@@ -42,6 +42,26 @@ export default tseslint.config(
     },
   },
   {
+    // CR-02.3: the UI reaches the core only through CoreClient (`#lib/core`), never the core's
+    // internals, so it can never read or change the document directly.
+    files: ["apps/web/src/**/*.{js,ts,svelte}"],
+    ignores: ["apps/web/src/lib/core/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^([#$]lib/core/.+|(.*/)?ts-core(/.*)?|\\.\\.?/(.*/)?core/.+)$",
+              message:
+                "Use CoreClient from #lib/core: the UI never reads or changes the document directly (CR-02.3).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["**/*.svelte", "**/*.svelte.ts"],
     languageOptions: {
       parserOptions: { parser: tseslint.parser, extraFileExtensions: [".svelte"] },

@@ -9,18 +9,20 @@ import { type CoreHandler, inProcessTransport } from "./transport";
 const shortTimeout = { timeoutMilliseconds: 100 };
 
 describe("conformance harness", () => {
-  test("CR-01.2 the harness drives the stub core only through messages, and every check passes", async () => {
+  test("CR-01.2 the harness drives the stub core only through messages, and every check it can run passes", async () => {
     const results = await runConformance(() => inProcessTransport(stubCore));
-    expect(results.length).toBeGreaterThanOrEqual(5);
-    expect(results.filter((result) => !result.passed)).toEqual([]);
+    expect(results.filter((result) => result.status === "passed").length).toBeGreaterThanOrEqual(5);
+    expect(results.filter((result) => result.status === "failed")).toEqual([]);
   });
 
   test("CR-01.2 the harness catches a core that echoes the wrong id", async () => {
     const coreWithWrongIds: CoreHandler = (message, post) =>
       stubCore({ ...message, id: message.id + 1 }, post);
     const results = await runConformance(() => inProcessTransport(coreWithWrongIds), shortTimeout);
-    expect(results.every((result) => !result.passed)).toBe(true);
-    expect(results[0]?.problem).toContain("no response to request 1");
+    const ran = results.filter((result) => result.status !== "skipped");
+    expect(ran.length).toBeGreaterThanOrEqual(5);
+    expect(ran.every((result) => result.status === "failed")).toBe(true);
+    expect(ran[0]?.problem).toContain("no response to request 1");
   });
 
   test("CR-01.2 the harness catches a core that accepts any request", async () => {
@@ -40,7 +42,7 @@ describe("conformance harness", () => {
     const failed = (
       await runConformance(() => inProcessTransport(coreAcceptingEverything), shortTimeout)
     )
-      .filter((result) => !result.passed)
+      .filter((result) => result.status === "failed")
       .map((result) => result.name);
     expect(failed).toEqual([
       "an unknown request type is refused with invalid_request",

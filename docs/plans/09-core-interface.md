@@ -89,9 +89,32 @@ exported, but `apply`, `undo`, `redo`, `import.apply` and `serialize` fail
 with `unsupported`, so the app never overwrites fields it does not know
 (`06-data-model.md`, File format).
 
-`capabilities` lists what the core supports (for example `import:dbml`,
-`code_mode`), so the TypeScript core can start small and the UI hides what
-it cannot do yet.
+`capabilities` lists what the core supports, so the TypeScript core can
+start small and the UI hides what it cannot do yet (settled 2026-11-30):
+every supported request by its name (`apply`, `viewport.set`), `op:<name>`
+for every supported operation (`op:table.add`), and `open:<format>`,
+`serialize:<format>`, `import:<format>` and `export:<format>` per format
+(`import:dbml`); feature flags such as `code_mode` are added as they come. A
+known request or operation the core does not support fails with
+`unsupported`; an unknown one with `invalid_request` (request) or
+`invalid_op` (operation).
+
+Session details (settled 2026-11-30, while building the TypeScript core):
+- `new` and `open` start at revision 0 with empty history and `dirty`
+  false, and announce `history` and `dirty`
+- `serialize` marks the current revision as saved, so `dirty` clears (there
+  is no separate "mark saved" request); saving the same document twice gives
+  the same bytes
+- Requests that need a document (everything except `hello`, `new`, `open`,
+  `close` and `cancel`) fail with `no_document` when none is open
+- `open` refuses bytes that are not JSON or a diagram file that breaks the
+  file format with `parse_error`, and a format it cannot open (not ours, or
+  a newer version it cannot read) with `unsupported`; `details.problems`
+  lists where (`/schema/tables/0/name: must be string`)
+- `meta.updated_at` and `meta.app_version` are stamped on every change
+  (including undo and redo), never on `serialize`
+- Bytes sent to the worker are transferred, so the caller's `ArrayBuffer`
+  is empty afterwards
 
 ## Editing: `apply`
 
@@ -122,6 +145,15 @@ atomic (all or nothing) and is one undo step.
   fields do not need it: they commit once, on Enter or blur
 - Result: `{ revision, issues_changed }`; the actual changes arrive as a
   `changed` event, the same way every other change does
+- The core sends `changed`, `history` and `dirty` before the response, so
+  the UI holds the change when the request's promise resolves
+- An empty `ops` list fails with `invalid_request`. A failing operation
+  rolls the whole batch back and its error carries `details.op_index`
+  (settled 2026-11-30)
+- Defaults for new objects (settled 2026-11-30): columns are not null,
+  not keys, no default, no comment; tables have no schema, color, group or
+  comment; relationships have no name, both ends required, no actions; a
+  new table without `position` is placed at 0, 0 with the default width
 
 ### Operations
 
@@ -278,11 +310,30 @@ the revision saved (`dirty` clears).
 - Implements the whole protocol shape; capabilities start with editing,
   history, viewport, search, JSON open and save, and grow as the UI needs
 - Built small and plain; it is replaced, not maintained long term
+- Lives in `apps/web/src/lib/core/ts-core/`, started by `startCoreWorker()`
+  (`lib/core/core-worker.ts`); the UI imports only `#lib/core` (`CoreClient`,
+  `startCoreWorker`), and a lint rule forbids the rest (CR-02.3)
+- `CoreClient.request(type, payload)` is typed per request and returns a
+  promise of its result or rejects with `CoreRequestError` (`code`,
+  `details`); `on(event, listener)` delivers events. State classes wrap
+  these in runes
+- Operations and requests are registries (one handler each, grouped by
+  area). Every operation changes the document through a change recorder
+  that keeps the steps to take it back: a failed batch rolls back with
+  them, undo runs them, and redo replays the batch's operations
 
 ## Conformance tests
 
 - One Vitest suite in `packages/core-protocol` drives a core only through
   messages: create, apply, undo, redo, viewport, import, export
+- Each check names the capabilities it needs and is skipped when the core
+  does not report them, so a core can start small; the TypeScript core must
+  skip none (`apps/web/src/lib/core/core-worker.test.ts` runs the suite in
+  a real Web Worker). Each check also lists the requests, operations and
+  error codes it proves, so coverage of Phase 1 (CR-05.1) is computed, not
+  claimed
+- Every operation has a check that applies it, compares the result, undoes
+  it (the document must match exactly, `meta` aside) and redoes it
 - It runs against the TypeScript core now and the Rust WASM core later; the
   swap is allowed only when both pass the same suite
 - Tests name acceptance criterion IDs where they prove one
