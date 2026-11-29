@@ -168,6 +168,37 @@ export const relationshipFieldChecks: FieldChecks = {
   comment: isText,
 };
 
+export const schemaFieldChecks: FieldChecks = {
+  name: isNonEmptyText,
+  comment: isText,
+};
+
+const isEnumValue: FieldCheck = (value) =>
+  isRecord(value) &&
+  Object.keys(value).length === 2 &&
+  isNonEmptyText(value.name) &&
+  isText(value.comment);
+
+export const enumFieldChecks: FieldChecks = {
+  name: isNonEmptyText,
+  schema_id: orNull(isNonEmptyText),
+  values: listOf(isEnumValue),
+  comment: isText,
+};
+
+export const indexFieldChecks: FieldChecks = {
+  name: orNull(isText),
+  kind: oneOf(["index", "unique", "primary"]),
+  method: orNull(isText),
+  parts: (value) => Array.isArray(value) && value.length > 0 && value.every(isIndexPart),
+  comment: isText,
+};
+
+export const checkFieldChecks: FieldChecks = {
+  name: orNull(isText),
+  expression: isText,
+};
+
 export const groupFieldChecks: FieldChecks = {
   name: isText,
   color: orNull(isColor),

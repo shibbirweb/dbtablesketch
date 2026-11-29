@@ -2,7 +2,13 @@
 // batches are atomic, errors change nothing, events come before the response, merge keys merge.
 import { isEvent, type Operation } from "../../src/index";
 import { type ConformanceSession, expect } from "../conformance-session";
-import { blogDiagram, encodeDocument, sameJson, withoutMeta } from "../documents";
+import {
+  blogDiagram,
+  blogDiagramWithEverything,
+  encodeDocument,
+  sameJson,
+  withoutMeta,
+} from "../documents";
 import type { ConformanceCheck } from "./conformance-check";
 
 const editing = ["open", "open:dbtablesketch", "serialize", "serialize:dbtablesketch", "apply"];
@@ -104,6 +110,15 @@ export const editingChecks: ConformanceCheck[] = [
         [{ op: "table.update", id: "t-users", set: { columns: [] } } as unknown as Operation],
         "invalid_op",
       );
+    },
+  },
+  {
+    name: "deleting an enum that columns still use fails with conflict and changes nothing",
+    requires: [...editing, "stats", "op:enum.delete"],
+    covers: { errors: ["conflict"] },
+    async run(session) {
+      await session.call("open", { bytes: encodeDocument(blogDiagramWithEverything()) });
+      await refuseAndKeep(session, [{ op: "enum.delete", id: "e-status" }], "conflict");
     },
   },
   {

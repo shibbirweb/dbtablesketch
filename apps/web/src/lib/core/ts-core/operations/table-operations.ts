@@ -11,9 +11,37 @@ import {
   requireTable,
   requireUnusedIds,
 } from "../document-lookup";
-import { applyFieldChanges, isFiniteNumber, isRecord, tableFieldChecks } from "../field-checks";
+import {
+  applyFieldChanges,
+  isFiniteNumber,
+  isNonEmptyText,
+  isRecord,
+  tableFieldChecks,
+} from "../field-checks";
+import { nameKey } from "../validation/validation-rule";
 import type { OperationHandlers } from "./operation-context";
-import { removeRelationship } from "./relationship-operations";
+import { deleteTable, idsInTable } from "./delete-objects";
+
+/** A duplicate without a position lands this far right of and below its source. */
+const duplicateOffset = 40;
+
+/** The name itself when free in its schema, otherwise `<name>_copy`, `<name>_copy2`, ... */
+export function uniqueTableName(document: Diagram, schemaId: Id | null, name: string): string {
+  const taken = new Set(
+    document.schema.tables
+      .filter((table) => table.schema_id === schemaId)
+      .map((table) => nameKey(table.name)),
+  );
+  if (!taken.has(nameKey(name))) {
+    return name;
+  }
+  for (let attempt = 1; ; attempt++) {
+    const candidate = `${name}_copy${attempt === 1 ? "" : attempt}`;
+    if (!taken.has(nameKey(candidate))) {
+      return candidate;
+    }
+  }
+}
 
 export function requirePosition(value: unknown, where: string): { x: number; y: number } | null {
   if (value === undefined) {
@@ -23,16 +51,6 @@ export function requirePosition(value: unknown, where: string): { x: number; y: 
     throw new CoreFailure("invalid_op", `${where}: position needs finite x and y`);
   }
   return { x: value.x as number, y: value.y as number };
-}
-
-/** Every id a table holds: itself, its columns, indexes and checks. */
-export function idsInTable(table: Table): Id[] {
-  return [
-    table.id,
-    ...table.columns.flatMap((column) => [column.id, ...column.checks.map((check) => check.id)]),
-    ...table.indexes.map((index) => index.id),
-    ...table.checks.map((check) => check.id),
-  ];
 }
 
 /** Index parts and records of a new table may only name the table's own columns. */
@@ -99,22 +117,71 @@ export const tableOperations: OperationHandlers = {
     change.touch(table.id);
     change.markSchemaChanged();
   },
-  "table.delete": (operation, context) => {
-    const { document, recorder, change } = context;
-    const table = requireTable(document, operation.id);
-    const relationships = document.schema.relationships;
-    for (let position = relationships.length - 1; position >= 0; position--) {
-      const relationship = relationships[position]!;
-      if (relationship.from.table_id === table.id || relationship.to.table_id === table.id) {
-        removeRelationship(context, position);
-      }
+  "table.duplicate": (operation, { document, recorder, change }) => {
+    const source = requireTable(document, operation.id);
+    if (!isRecord(operation.id_map)) {
+      throw new CoreFailure(
+        "invalid_op",
+        "table.duplicate needs id_map from every column, index and check id to a new id",
+      );
     }
-    recorder.deleteEntry(document.layout.tables, table.id);
-    recorder.removeAt(document.schema.tables, document.schema.tables.indexOf(table));
-    change.touch(...idsInTable(table));
-    if (table.group_id) {
-      change.touch(table.group_id);
+    const idMap = operation.id_map as Record<Id, unknown>;
+    const newIdFor = (oldId: Id): Id => {
+      const newId = idMap[oldId];
+      if (!isNonEmptyText(newId)) {
+        throw new CoreFailure("invalid_op", `table.duplicate: id_map has no new id for ${oldId}`, {
+          id: oldId,
+        });
+      }
+      return newId as Id;
+    };
+    if (!isNonEmptyText(operation.new_id)) {
+      throw new CoreFailure("invalid_op", "table.duplicate needs new_id");
+    }
+    const copy: Table = {
+      ...structuredClone(source),
+      id: operation.new_id,
+      name: uniqueTableName(document, source.schema_id, source.name),
+      columns: source.columns.map((column) => ({
+        ...structuredClone(column),
+        id: newIdFor(column.id),
+        checks: column.checks.map((check) => ({ ...check, id: newIdFor(check.id) })),
+      })),
+      indexes: source.indexes.map((index) => ({
+        ...structuredClone(index),
+        id: newIdFor(index.id),
+        parts: index.parts.map((part) =>
+          "column_id" in part ? { ...part, column_id: newIdFor(part.column_id) } : { ...part },
+        ),
+      })),
+      checks: source.checks.map((check) => ({ ...check, id: newIdFor(check.id) })),
+      records: source.records
+        ? {
+            columns: source.records.columns.map(newIdFor),
+            rows: structuredClone(source.records.rows),
+          }
+        : null,
+    };
+    requireUnusedIds(document, idsInTable(copy));
+    const sourceLayout = document.layout.tables[source.id] ?? {
+      x: 0,
+      y: 0,
+      width: defaultTableWidth,
+      collapsed: false,
+    };
+    const position = requirePosition(operation.position, "table.duplicate") ?? {
+      x: sourceLayout.x + duplicateOffset,
+      y: sourceLayout.y + duplicateOffset,
+    };
+    recorder.insertAt(document.schema.tables, document.schema.tables.length, copy);
+    recorder.setField(document.layout.tables, copy.id, { ...sourceLayout, ...position });
+    change.touch(...idsInTable(copy));
+    if (copy.group_id) {
+      change.touch(copy.group_id);
     }
     change.markSchemaChanged();
+  },
+  "table.delete": (operation, context) => {
+    deleteTable(context, requireTable(context.document, operation.id));
   },
 };

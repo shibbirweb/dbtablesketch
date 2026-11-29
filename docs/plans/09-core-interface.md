@@ -178,6 +178,35 @@ atomic (all or nothing) and is one undo step.
 Update operations carry only the fields that change:
 `{ "op": "column.update", "id": "c-new", "set": { "nullable": true } }`.
 
+Operation rules (settled 2026-11-30, while building the TypeScript core):
+- Deleting cascades to what depends on the object: a table takes its
+  relationships and layout; a column its index parts (an index left with
+  none goes too), relationships and sample data values; a group its layout,
+  and with `delete_members` its tables and notes (`keep_members` moves them
+  out); a schema moves its tables and enums to the default schema; an enum
+  still used by a column is refused with `conflict` (`details.column_ids`)
+- `table.duplicate` needs a new id in `id_map` for every column, index and
+  check (else `invalid_op`); the copy is named like a paste (`_copy`,
+  `_copy2`), keeps its schema and group, and without `position` lands 40
+  right and below its source. Relationships are not copied
+- `group.add` without a layout entry surrounds its members with 40 of
+  padding (400 by 300 at 0, 0 when it has none); members leave any group
+  they were in. `group.set_members` makes the listed tables and notes the
+  only members
+- `note.add` defaults: no name, empty text, the `yellow` note color, `m`
+  text, 220 by 140 at `position` or 0, 0
+- `check.add` takes a table or column id as `parent_id`
+- `records.set` and `records.update_cells` keep one value per records
+  column in every row and only name the table's own columns
+- `objects.delete` takes any deletable ids (tables, columns, indexes,
+  checks, relationships, groups with their members kept, notes, schemas,
+  enums); all must exist when it starts, and objects an earlier delete in
+  the same operation removed are skipped. `objects.recolor` takes a hex
+  color or null for tables, groups and relationships, and a note color name
+  for notes
+- `dialect.change` comes with DB-14 (Phase 2); until then cores report no
+  `op:dialect.change` capability and refuse it with `unsupported`
+
 Canvas drags are local to Svelte Flow while dragging; one `layout.move` is
 sent when the drag ends, so a drag is one undo step and costs one message.
 

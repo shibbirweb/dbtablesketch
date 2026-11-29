@@ -6,7 +6,8 @@ import { CoreFailure } from "../core-failure";
 import { buildRelationship } from "../defaults";
 import { requireRelationship, requireTable, requireUnusedIds } from "../document-lookup";
 import { applyFieldChanges, relationshipFieldChecks } from "../field-checks";
-import type { OperationContext, OperationHandlers } from "./operation-context";
+import { removeRelationship } from "./delete-objects";
+import type { OperationHandlers } from "./operation-context";
 
 function requireEnd(document: Diagram, end: RelationshipEnd, side: string): void {
   const table = requireTable(document, end.table_id);
@@ -19,15 +20,6 @@ function requireEnd(document: Diagram, end: RelationshipEnd, side: string): void
       );
     }
   }
-}
-
-/** Removes the relationship at `position` and its layout entry. */
-export function removeRelationship(context: OperationContext, position: number): void {
-  const { document, recorder, change } = context;
-  const relationship = recorder.removeAt(document.schema.relationships, position);
-  recorder.deleteEntry(document.layout.relationships, relationship.id);
-  change.touch(relationship.id, relationship.from.table_id, relationship.to.table_id);
-  change.markSchemaChanged();
 }
 
 export const relationshipOperations: OperationHandlers = {
