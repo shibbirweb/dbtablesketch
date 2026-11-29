@@ -313,8 +313,10 @@
   }
 
   /**
-   * RL-03.2: picks the side of the bend point that keeps the popup in view, off every table and
-   * off the line itself (so its grip and end marks stay visible). Earlier candidates win ties.
+   * RL-03.2: picks the spot beside the bend point that keeps the popup in view, off the
+   * relationship's own two tables and off the line itself (so its grip and end marks stay
+   * visible), as near the point as possible. Other tables may be covered. Earlier candidates
+   * win ties.
    */
   function choosePopupPlacement(
     line: NonNullable<typeof selectedRelationshipLine>,
@@ -323,7 +325,28 @@
     const sectionHeight = viewRectangle.height * renderZoom;
     const point = onScreen({ x: line.middle.x, y: line.middle.y, width: 0, height: 0 });
     const size = editor.isRelationshipPopupExpanded ? expandedPopupSize : compactPopupSize;
-    const tablesOnScreen = tableRectangles.map(onScreen);
+    // The relationship's own two tables must stay visible; other tables may be covered.
+    const endTableIds = new Set([line.relationship.fromTableId, line.relationship.toTableId]);
+    const endTablesOnScreen = diagram.tables
+      .filter((table) => endTableIds.has(table.id))
+      .map((table) =>
+        onScreen({
+          x: table.x,
+          y: table.y,
+          width: table.width,
+          height: tableHeight(table, editor.areCommentsShown),
+        }),
+      );
+    const otherTablesOnScreen = diagram.tables
+      .filter((table) => !endTableIds.has(table.id))
+      .map((table) =>
+        onScreen({
+          x: table.x,
+          y: table.y,
+          width: table.width,
+          height: tableHeight(table, editor.areCommentsShown),
+        }),
+      );
     const lineSegments = line.points.slice(1).map((end, index) => {
       const start = line.points[index] ?? end;
       const screenStart = onScreen({ x: start.x, y: start.y, width: 0, height: 0 });
@@ -368,7 +391,11 @@
           Math.max(0, 56 - rectangle.y) +
           Math.max(0, rectangle.x + rectangle.width - (sectionWidth - 8)) +
           Math.max(0, rectangle.y + rectangle.height - (sectionHeight - 8));
-        const coveredTable = tablesOnScreen.reduce(
+        const coveredEndTable = endTablesOnScreen.reduce(
+          (total, table) => total + overlapArea(rectangle, table),
+          0,
+        );
+        const coveredOtherTable = otherTablesOnScreen.reduce(
           (total, table) => total + overlapArea(rectangle, table),
           0,
         );
@@ -376,7 +403,29 @@
           (total, segment) => total + overlapArea(rectangle, segment),
           0,
         );
-        const cost = outOfView * 1000 + coveredLine * 20 + coveredTable + order * 4 + distance * 3;
+        // Staying in view and off the line and the end tables come first; then nearness;
+        // covering another table only breaks ties.
+        // Prefer spots where the expanded popup would also fit, so expanding does not move it.
+        const expandedRectangle = popupRectangle(
+          point,
+          candidate.side,
+          candidate.alignment,
+          expandedPopupSize,
+          distance,
+        );
+        const expandedOutOfView =
+          Math.max(0, 8 - expandedRectangle.x) +
+          Math.max(0, 56 - expandedRectangle.y) +
+          Math.max(0, expandedRectangle.x + expandedRectangle.width - (sectionWidth - 8)) +
+          Math.max(0, expandedRectangle.y + expandedRectangle.height - (sectionHeight - 8));
+        const cost =
+          expandedOutOfView * 2 +
+          outOfView * 1000 +
+          coveredLine * 20 +
+          coveredEndTable * 20 +
+          distance * 3 +
+          order * 4 +
+          coveredOtherTable * 0.001;
         if (cost < bestCost) {
           bestCost = cost;
           best = { ...candidate, distance };

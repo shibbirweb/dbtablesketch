@@ -439,3 +439,6 @@ rendering details, D12 memory panel details.
 - 2026-11-30: App design preview: the relationship popup opens as a kind
   bar with an Options toggle, is placed off the tables and the line, keeps
   its spot when expanding when it fits and moves when it does not (#65).
+- 2026-11-30: Relationship popup placement (owner): never covers its own
+  two tables or the line, may cover other tables, stays as near the line as
+  it can and favors spots with room to expand (#65).
