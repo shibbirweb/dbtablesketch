@@ -108,6 +108,7 @@ export const phaseMilestones: Record<string, string> = {
   "Phase 2": "0.3.0: Sharing, history, formats and code mode",
   "Phase 3": "0.4.0: Teams and real-time",
   "Phase 4": "0.5.0: API, agents and AI",
+  "Phase 4b": "1.0.0: Stable release",
   "Phase 5": "Later",
 };
 

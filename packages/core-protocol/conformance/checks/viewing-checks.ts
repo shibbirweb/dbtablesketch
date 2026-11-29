@@ -1,0 +1,250 @@
+// Viewing: the light index, the viewport subscription with stubs, `changed.upserted`, one object's
+// detail and render data without culling (09-core-interface.md, Viewing).
+import type { RenderData, TableRender } from "../../src/index";
+import { type ConformanceSession, expect } from "../conformance-session";
+import { blogDiagram, blogDiagramWithGroupAndNote, encodeDocument } from "../documents";
+import type { ConformanceCheck } from "./conformance-check";
+
+const opening = ["open", "open:dbtablesketch"];
+
+async function open(session: ConformanceSession, withExtras = false) {
+  const diagram = withExtras ? blogDiagramWithGroupAndNote() : blogDiagram();
+  await session.call("open", { bytes: encodeDocument(diagram) });
+}
+
+const tableIn = (render: RenderData[], tableId: string) =>
+  render.find((data): data is TableRender => data.kind === "table" && data.id === tableId);
+
+/** Covers users (at 0, 0) but not posts (at 360, 0). */
+const usersOnly = { x: -50, y: -50, w: 300, h: 200 };
+
+export const viewingChecks: ConformanceCheck[] = [
+  {
+    name: "index.get lists every table, group and note with its name, position and size",
+    requires: [...opening, "index.get"],
+    covers: { requests: ["index.get"] },
+    async run(session) {
+      await open(session, true);
+      const { entries } = await session.call("index.get", {});
+      expect(entries.length === 4, `got ${entries.length} entries`);
+      const users = entries.find((entry) => entry.id === "t-users");
+      expect(
+        users?.kind === "table" &&
+          users.name === "users" &&
+          users.x === 0 &&
+          users.w === 240 &&
+          users.h > 0,
+        `users entry is ${JSON.stringify(users)}`,
+      );
+      const posts = entries.find((entry) => entry.id === "t-posts");
+      expect(posts?.group_id === "g-content", "posts is not in its group");
+      const group = entries.find((entry) => entry.id === "g-content");
+      expect(
+        group?.kind === "group" && group.w === 300 && group.h === 260,
+        `group is ${JSON.stringify(group)}`,
+      );
+      const note = entries.find((entry) => entry.id === "n-todo");
+      expect(
+        note?.kind === "note" &&
+          note.name === "Remember to add tags to posts before the" &&
+          note.h === 140,
+        `note entry is ${JSON.stringify(note)}`,
+      );
+    },
+  },
+  {
+    name: "viewport.set renders the rectangle at the asked detail, with relationships and stubs for far ends",
+    requires: [...opening, "viewport.set"],
+    covers: { requests: ["viewport.set"] },
+    async run(session) {
+      await open(session);
+      const full = await session.call("viewport.set", { rect: usersOnly, zoom: 1, detail: "full" });
+      const users = tableIn(full.render, "t-users");
+      expect(users !== undefined && !users.stub, "users is not rendered");
+      expect(
+        users!.columns.length === 2 && users!.column_count === 2,
+        "full detail does not list every column",
+      );
+      expect(
+        users!.columns[0]?.primary_key === true && users!.columns[0]?.type === "bigint",
+        "column flags or type",
+      );
+      expect(
+        users!.columns[1]?.type === "varchar(255)",
+        `email type is ${users!.columns[1]?.type}`,
+      );
+      expect(users!.relationship_count === 1, "relationship_count");
+      const stub = tableIn(full.render, "t-posts");
+      expect(stub?.stub === true && stub.columns.length === 0, "posts is not a compact stub");
+      const line = full.render.find((data) => data.kind === "relationship");
+      expect(
+        line?.kind === "relationship" &&
+          line.from.column_id === "c-posts-user" &&
+          line.to.column_id === "c-users-id",
+        "the relationship and its column ends are missing",
+      );
+      const keys = await session.call("viewport.set", {
+        rect: { x: -50, y: -50, w: 900, h: 200 },
+        zoom: 0.4,
+        detail: "keys",
+      });
+      const postsKeys = tableIn(keys.render, "t-posts");
+      expect(
+        postsKeys?.columns.map((column) => column.id).join(",") === "c-posts-id,c-posts-user" &&
+          postsKeys.columns[1]?.foreign_key === true,
+        "keys detail must list primary and foreign key columns",
+      );
+      expect(tableIn(keys.render, "t-users")?.columns.length === 1, "users has one key column");
+      const compact = await session.call("viewport.set", {
+        rect: usersOnly,
+        zoom: 0.1,
+        detail: "compact",
+      });
+      expect(
+        tableIn(compact.render, "t-users")?.columns.length === 0,
+        "compact detail lists columns",
+      );
+    },
+  },
+  {
+    name: "after viewport.set, changed carries render data for changed objects on screen only",
+    requires: [...opening, "viewport.set", "apply", "op:table.update"],
+    covers: { requests: ["viewport.set", "apply"] },
+    async run(session) {
+      await open(session);
+      await session.call("viewport.set", { rect: usersOnly, zoom: 1, detail: "full" });
+      const rename = (id: string, name: string) =>
+        session.call("apply", {
+          label: "Rename",
+          merge_key: null,
+          ops: [{ op: "table.update", id, set: { name } }],
+        });
+      session.clearMessages();
+      await rename("t-users", "accounts");
+      const onScreen = session.events("changed")[0]!;
+      expect(
+        tableIn(onScreen.upserted, "t-users")?.name === "accounts",
+        "the visible table was not upserted",
+      );
+      session.clearMessages();
+      await rename("t-posts", "articles");
+      const offScreen = session.events("changed")[0]!;
+      expect(offScreen.ids.includes("t-posts"), "changed.ids misses the off-screen table");
+      expect(
+        !offScreen.upserted.some(
+          (data) => data.kind === "table" && data.id === "t-posts" && !data.stub,
+        ),
+        "an off-screen table was upserted",
+      );
+    },
+  },
+  {
+    name: "viewport.set refuses an unknown detail or a bad rectangle with invalid_request",
+    requires: [...opening, "viewport.set"],
+    covers: { errors: ["invalid_request"] },
+    async run(session) {
+      await open(session);
+      await session.refuse(
+        "viewport.set",
+        { rect: usersOnly, zoom: 1, detail: "huge" as "full" },
+        "invalid_request",
+      );
+      await session.refuse(
+        "viewport.set",
+        { rect: { x: 0, y: 0, w: -1, h: 1 }, zoom: 1, detail: "full" },
+        "invalid_request",
+      );
+    },
+  },
+  {
+    name: "object.get returns a table, relationship, group or note in full and refuses other ids with not_found",
+    requires: [...opening, "object.get"],
+    covers: { requests: ["object.get"], errors: ["not_found"] },
+    async run(session) {
+      await open(session, true);
+      const table = await session.call("object.get", { id: "t-users" });
+      expect(
+        table.object.kind === "table" && table.object.table.columns.length === 2,
+        "table detail",
+      );
+      const relationship = await session.call("object.get", { id: "r-user-posts" });
+      expect(
+        relationship.object.kind === "relationship" &&
+          relationship.object.relationship.on_delete === "cascade",
+        "relationship detail",
+      );
+      const group = await session.call("object.get", { id: "g-content" });
+      expect(
+        group.object.kind === "group" && group.object.group.name === "Content",
+        "group detail",
+      );
+      const note = await session.call("object.get", { id: "n-todo" });
+      expect(note.object.kind === "note" && note.object.note.color === "yellow", "note detail");
+      await session.refuse("object.get", { id: "t-missing" }, "not_found");
+      await session.refuse("object.get", { id: "c-users-id" }, "not_found");
+    },
+  },
+  {
+    name: "render.get renders a scope at the asked detail without culling or stubs",
+    requires: [...opening, "render.get"],
+    covers: { requests: ["render.get"], errors: ["not_found"] },
+    async run(session) {
+      await open(session, true);
+      const all = await session.call("render.get", { scope: "all", detail: "full" });
+      const kinds = all.render
+        .map((data) => data.kind)
+        .sort()
+        .join(",");
+      expect(kinds === "group,note,relationship,table,table", `scope all rendered ${kinds}`);
+      const usersAlone = await session.call("render.get", {
+        scope: { ids: ["t-users"] },
+        detail: "full",
+      });
+      expect(
+        usersAlone.render.length === 1 &&
+          tableIn(usersAlone.render, "t-users")?.columns.length === 2,
+        "a one-table scope must render only that table, with no stubs",
+      );
+      await session.refuse(
+        "render.get",
+        { scope: { ids: ["t-missing"] }, detail: "full" },
+        "not_found",
+      );
+    },
+  },
+  {
+    name: "search finds tables and columns, best matches first, within the limit",
+    requires: [...opening, "search"],
+    covers: { requests: ["search"] },
+    async run(session) {
+      await open(session);
+      const { matches } = await session.call("search", { query: "user", limit: 10 });
+      expect(
+        matches[0]?.kind === "table" && matches[0].id === "t-users",
+        `first match is ${JSON.stringify(matches[0])}`,
+      );
+      const userId = matches.find((match) => match.id === "c-posts-user");
+      expect(
+        userId?.kind === "column" && userId.table_id === "t-posts",
+        "the user_id column is not found",
+      );
+      expect(
+        matches.every(
+          (match, position) => position === 0 || matches[position - 1]!.score >= match.score,
+        ),
+        "matches are not ordered by score",
+      );
+      const dotted = await session.call("search", { query: "users.em", limit: 10 });
+      expect(
+        dotted.matches[0]?.id === "c-users-email",
+        "table.column search does not find users.email",
+      );
+      const limited = await session.call("search", { query: "i", limit: 1 });
+      expect(limited.matches.length === 1, "the limit is not kept");
+      const fuzzy = await session.call("search", { query: "psts", limit: 5 });
+      expect(fuzzy.matches[0]?.id === "t-posts", "a fuzzy query does not find posts");
+      const nothing = await session.call("search", { query: "   ", limit: 5 });
+      expect(nothing.matches.length === 0, "an empty query matched something");
+    },
+  },
+];

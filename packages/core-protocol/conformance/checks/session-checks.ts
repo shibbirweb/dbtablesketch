@@ -1,6 +1,13 @@
-// Session requests: new, open, close, serialize and stats (09-core-interface.md).
+// Session requests: new, open, close, serialize, stats and diagram.summary (09-core-interface.md).
 import { expect } from "../conformance-session";
-import { blogDiagram, decodeDocument, encodeDocument, sameJson } from "../documents";
+import {
+  blogDiagram,
+  blogDiagramFromNewerVersion,
+  blogDiagramWithGroupAndNote,
+  decodeDocument,
+  encodeDocument,
+  sameJson,
+} from "../documents";
 import type { ConformanceCheck } from "./conformance-check";
 
 const openBlog = ["open", "open:dbtablesketch", "serialize", "serialize:dbtablesketch"];
@@ -133,6 +140,28 @@ export const sessionChecks: ConformanceCheck[] = [
     },
   },
   {
+    name: "serialize with mark_saved false returns the bytes for a draft and leaves dirty set",
+    requires: [...openBlog, "apply", "op:table.update"],
+    covers: { requests: ["serialize"] },
+    async run(session) {
+      await session.call("open", { bytes: encodeDocument(blogDiagram()) });
+      await session.call("apply", {
+        label: "Rename table",
+        merge_key: null,
+        ops: [{ op: "table.update", id: "t-users", set: { name: "accounts" } }],
+      });
+      session.clearMessages();
+      const draft = await session.call("serialize", { format: "dbtablesketch", mark_saved: false });
+      expect(
+        decodeDocument(draft.bytes).schema.tables[0]?.name === "accounts",
+        "the draft does not hold the change",
+      );
+      expect(session.events("dirty").length === 0, "a draft changed the dirty state");
+      await session.call("serialize", { format: "dbtablesketch" });
+      expect(session.events("dirty").at(-1)?.dirty === false, "the real save did not clear dirty");
+    },
+  },
+  {
     name: "stats counts tables, columns and relationships",
     requires: ["open", "open:dbtablesketch", "stats"],
     covers: { requests: ["stats"] },
@@ -144,6 +173,42 @@ export const sessionChecks: ConformanceCheck[] = [
         `stats are ${JSON.stringify(stats)}`,
       );
       expect(stats.revision === 0, `a freshly opened diagram is at revision ${stats.revision}`);
+    },
+  },
+  {
+    name: "diagram.summary gives the name, dialect, read-only state and object counts, and follows renames",
+    requires: ["open", "open:dbtablesketch", "diagram.summary", "apply", "op:diagram.update"],
+    covers: { requests: ["diagram.summary"], errors: ["no_document"] },
+    async run(session) {
+      await session.refuse("diagram.summary", {}, "no_document");
+      await session.call("open", { bytes: encodeDocument(blogDiagramWithGroupAndNote()) });
+      const summary = await session.call("diagram.summary", {});
+      expect(
+        sameJson(summary, {
+          document_id: "d-blog",
+          name: "Blog",
+          dialect: "postgresql",
+          read_only: false,
+          tables: 2,
+          columns: 4,
+          relationships: 1,
+          groups: 1,
+          notes: 1,
+        }),
+        `summary is ${JSON.stringify(summary)}`,
+      );
+      await session.call("apply", {
+        label: "Rename diagram",
+        merge_key: null,
+        ops: [{ op: "diagram.update", set: { name: "Journal" } }],
+      });
+      const renamed = await session.call("diagram.summary", {});
+      expect(renamed.name === "Journal", `the name after a rename is ${renamed.name}`);
+      await session.call("open", { bytes: encodeDocument(blogDiagramFromNewerVersion()) });
+      expect(
+        (await session.call("diagram.summary", {})).read_only,
+        "a newer file is not read-only",
+      );
     },
   },
   {
