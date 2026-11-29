@@ -8,14 +8,17 @@ description: Open DBTableSketch in your browser and follow its development.
 The app runs in your browser, with nothing to install. Open it from the
 **Open the app** button at the top of this site.
 
-The diagram editor is still in development, so for now the app shows its
-start page. Each release adds to it; the [changelog](../../CHANGELOG.md)
-lists what changed.
+The diagram editor is still in development. For now the app shows a design
+preview with sample data: a list of diagrams, and an editor with the tables
+on a canvas, a Tables list, an Inspector for the selected table, an Issues
+panel and the File, Edit, View and Help menus. Saving and editing come with
+the next releases; the [changelog](../../CHANGELOG.md) lists what changed.
 
 ## Light and dark theme
 
 The app and this site follow your system's light or dark setting. Use the
-sun and moon button in the header to switch.
+sun and moon button in the header to switch, or in the editor pick System,
+Light or Dark under **View > Theme**. The app remembers your choice.
 
 ## Follow the development
 

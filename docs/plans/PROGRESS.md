@@ -373,3 +373,5 @@ rendering details, D12 memory panel details.
 - 2026-11-30: App design preview: Issues panel on the right (#245).
 - 2026-11-30: App design preview: File, Edit, View and Help menus with
   shortcuts and disabled items (#98).
+- 2026-11-30: App design preview: diagram list at `/`, docs and changelog
+  (#247).
