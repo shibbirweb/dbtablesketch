@@ -21,3 +21,4 @@
 - 2026-11-30: docs:[#251] 09-core-interface.md records what building the core settled: capability names, session details (revision 0 on open, serialize clears dirty, no_document, open error codes, meta stamping, transferred bytes), apply rules (events before the response, empty ops, op_index, defaults), where the TypeScript core lives and how the conformance suite skips and counts coverage.
 - 2026-11-30: chore:[#251] #341 (Vitest and workspace packages in apps/web) merged by the adviser with every check green; merged `develop` into `feat/ts-core`.
 - 2026-11-30: docs:[#251] opened #343 into `develop`.
+- 2026-11-30: chore:[#251] merged `develop` again for #342 (the acceptance job now runs the apps/web Vitest suite), so the CR-02 tests count in CI.
