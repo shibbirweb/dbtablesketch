@@ -117,7 +117,8 @@
   }
 
   function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    // Alt with an arrow key moves the column (CO-13.2), so the row handles it.
+    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !event.altKey) {
       event.preventDefault();
       if (!isOpen) {
         open();

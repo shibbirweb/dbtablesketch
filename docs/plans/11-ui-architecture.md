@@ -226,6 +226,16 @@ storage.
   bend), and expanding keeps the bar in place when the whole popup fits
   there, otherwise the popup moves to where it fits (owner request
   2026-11-30)
+- Reordering columns (CO-13): in the Tables list, each column row has a grip
+  at its left edge, shown on hover and focus, and always on coarse pointers.
+  Only the grip starts a drag, so the name and type fields keep working.
+  While dragging, the row is lifted and follows the pointer, and a line
+  shows where it will land; Escape cancels. The drop is one `column.move`
+  change, so it is one undo step. Alt+ArrowUp and Alt+ArrowDown in the row
+  (or the arrow keys on the grip) and Move up and Move down in the row's
+  `...` menu move it one place, and the new position is announced. Canvas
+  rows are not reorder targets, because dragging there draws relationships
+  (owner request 2026-11-30)
 - Double-click a header or note to rename (CV-13); Enter or blur commits,
   Escape cancels. A name edit is one `apply` when it commits, not one per
   keystroke

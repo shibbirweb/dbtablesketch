@@ -23,7 +23,10 @@ reload starts over.
   open table's header shows a comment field under every column; Enter moves
   down to the next one. Add column and Add
   index sit under the columns; an index's columns are picked, in order,
-  from a dropdown.
+  from a dropdown. To reorder columns, drag the grip at the left of a row
+  (it shows when you point at the row, and always on touch screens), or
+  press Alt and the up or down arrow in the row. Escape cancels a drag,
+  and undo puts the old order back.
 - **Relationships:** hover a table on the canvas and drag from the dot beside
   a column to a column of another table. A column named like `user_id`
   offers a one-click link to `users.id`. Click a line to select it, then

@@ -3,12 +3,15 @@
   // toggle (`?`, as on the canvas), the key type and a `...` menu with Link to, move and delete.
   // Keyboard: Enter in the name moves to the type; Enter in the type moves to the next column or
   // adds one after the last; Ctrl/Cmd+Enter adds a column below. A change is saved (one undo
-  // step) when the field is left, not on every keystroke.
+  // step) when the field is left, not on every keystroke. The grip at the row's left edge drags
+  // the column to a new place (CO-13.1); Alt+ArrowUp and Alt+ArrowDown anywhere in the row, or
+  // the arrow keys on the grip, move it one place (CO-13.2).
   import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
   import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
   import CircleDashedIcon from "@lucide/svelte/icons/circle-dashed";
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import FingerprintIcon from "@lucide/svelte/icons/fingerprint";
+  import GripVerticalIcon from "@lucide/svelte/icons/grip-vertical";
   import KeyRoundIcon from "@lucide/svelte/icons/key-round";
   import LinkIcon from "@lucide/svelte/icons/link";
   import ListTreeIcon from "@lucide/svelte/icons/list-tree";
@@ -37,13 +40,26 @@
     column: SampleColumn;
     columnIndex: number;
     onFocusColumn: (columnId: string) => void;
+    /** Whether this row is being dragged, and how far it has moved from its place. */
+    isDragged: boolean;
+    dragOffsetY: number;
+    onGripPointerDown: (event: PointerEvent) => void;
   };
 
-  let { table, column, columnIndex, onFocusColumn }: Props = $props();
+  let {
+    table,
+    column,
+    columnIndex,
+    onFocusColumn,
+    isDragged,
+    dragOffsetY,
+    onGripPointerDown,
+  }: Props = $props();
 
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
 
+  let rowElement = $state<HTMLLIElement | null>(null);
   let nameField = $state<HTMLInputElement | null>(null);
   let commentField = $state<HTMLInputElement | null>(null);
   let isEditingComment = $state(false);
@@ -174,6 +190,38 @@
     }
   }
 
+  /**
+   * Moves the column one place from the keyboard and keeps focus where it was, since the row's
+   * elements are moved in the page. A name being typed is saved first.
+   */
+  async function moveWithKeyboard(event: KeyboardEvent) {
+    const offset = event.key === "ArrowUp" ? -1 : 1;
+    const isGrip = (event.target as HTMLElement).closest("[data-column-grip]") !== null;
+    if (!(event.altKey || isGrip) || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const focusedElement = document.activeElement as HTMLElement | null;
+    if (focusedElement === nameField) {
+      nameField?.dispatchEvent(new Event("change"));
+    }
+    diagram.moveColumn(table.id, column.id, offset);
+    await tick();
+    focusedElement?.focus();
+  }
+
+  // The row listens for the move keys from any of its controls (they bubble up to it).
+  $effect(() => {
+    const row = rowElement;
+    if (!row) {
+      return;
+    }
+    const handleMoveKey = (event: KeyboardEvent) => void moveWithKeyboard(event);
+    row.addEventListener("keydown", handleMoveKey);
+    return () => row.removeEventListener("keydown", handleMoveKey);
+  });
+
   const keyIconClass = "size-3.5";
   const fieldClass =
     "h-8 min-w-0 rounded-md border bg-background px-2 font-mono text-[12.5px] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none";
@@ -193,8 +241,30 @@
   {/if}
 {/snippet}
 
-<li class="group/column" data-column-editor={column.id}>
+<li
+  class="group/column {isDragged
+    ? 'relative z-10 rounded-md bg-card shadow-lg ring-1 ring-blueprint/50 select-none'
+    : ''}"
+  style={isDragged ? `transform: translateY(${dragOffsetY}px);` : undefined}
+  data-column-editor={column.id}
+  data-dragging={isDragged ? "" : undefined}
+  bind:this={rowElement}
+>
   <div class="flex items-center gap-1">
+    <!-- Only the grip starts a drag, so the fields keep working. Shown on hover and focus, and
+         always on touch screens, which have no hover. -->
+    <button
+      type="button"
+      data-column-grip={column.id}
+      class="-mr-0.5 flex h-8 w-3.5 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted-foreground opacity-0 group-focus-within/column:opacity-100 group-hover/column:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none active:cursor-grabbing pointer-coarse:opacity-100 {isDragged
+        ? 'cursor-grabbing text-blueprint opacity-100'
+        : ''}"
+      aria-label={messages.columnGripOf(column.name)}
+      title={messages.columnGripOf(column.name)}
+      onpointerdown={onGripPointerDown}
+    >
+      <GripVerticalIcon aria-hidden="true" class="size-3.5" />
+    </button>
     <div class="relative min-w-0 flex-[11]">
       {#if isForeignKey}
         <LinkIcon
@@ -320,12 +390,18 @@
           onSelect={() => diagram.moveColumn(table.id, column.id, -1)}
         >
           <ArrowUpIcon aria-hidden="true" />{messages.moveColumnUp}
+          <DropdownMenu.Shortcut class="font-mono tracking-normal">
+            {formatShortcut("Alt+↑")}
+          </DropdownMenu.Shortcut>
         </DropdownMenu.Item>
         <DropdownMenu.Item
           disabled={columnIndex === table.columns.length - 1}
           onSelect={() => diagram.moveColumn(table.id, column.id, 1)}
         >
           <ArrowDownIcon aria-hidden="true" />{messages.moveColumnDown}
+          <DropdownMenu.Shortcut class="font-mono tracking-normal">
+            {formatShortcut("Alt+↓")}
+          </DropdownMenu.Shortcut>
         </DropdownMenu.Item>
         <DropdownMenu.Item onSelect={() => void addColumnAfterThis()}>
           {messages.addColumnBelow}
