@@ -436,3 +436,8 @@ rendering details, D12 memory panel details.
   main folder is the adviser and features run in parallel worktrees, each
   with its own progress file in `progress/` (AGENTS.md, Parallel work).
   Second worktree: `worktrees/file-format` for CR-06 (#255).
+- 2026-11-30: Laptop load (owner): heavy runs go through
+  `scripts/run-exclusive.ts` (one Playwright or Rust run at a time across
+  all worktrees, the others wait); Playwright uses at most 2 workers
+  locally; sessions run only their package's tests while developing and
+  leave the full matrix to CI.

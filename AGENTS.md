@@ -169,6 +169,14 @@ Parallel work (adviser and worktrees)
 - Bring `develop` into a branch only with a merge message:
   `git fetch && git merge origin/develop -m "chore:[#N] merge develop into <branch>"`
   (git's default merge message fails the `pr` check).
+- Keep the laptop responsive: while developing, run only the tests of the
+  package you are changing (for example `bunx --bun vitest run` in it, or
+  `bun test <file>`). Run heavy suites once before pushing, and only
+  through `bun scripts/run-exclusive.ts <command>`, which lets one heavy run
+  at a time go ahead across all worktrees and makes the others wait:
+  Playwright (`bun run test:e2e` already uses it, with at most 2 browser
+  workers locally) and Rust (`bun scripts/run-exclusive.ts cargo test`,
+  then `cargo clean`). Leave the full matrix to CI.
 - Never use `git stash` (the stash is shared by all worktrees); commit
   work in progress instead. Never change files in another session's
   worktree while it is working.
