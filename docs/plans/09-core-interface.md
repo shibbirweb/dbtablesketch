@@ -78,11 +78,16 @@ Error codes: `invalid_request`, `invalid_op`, `not_found`, `conflict`,
 | --- | --- | --- |
 | `hello` | `{ client_version }` | `{ core: "ts", "rust" or "stub" (the conformance harness's own test core), core_version, protocol_version, capabilities }` |
 | `new` | `{ name, dialect, settings? }` | `{ document_id }` |
-| `open` | `{ bytes, format? }` (our JSON, SQL, DBML, Rails; detected when omitted) | `{ document_id, warnings }` |
+| `open` | `{ bytes, format? }` (our JSON, SQL, DBML, Rails; detected when omitted) | `{ document_id, warnings, read_only }` (`read_only` for a file from a newer `format_version`, CR-06.3) |
 | `close` | | |
 | `serialize` | `{ format: "dbtablesketch" }` | `{ bytes }` (pretty JSON, stable key order) |
 | `stats` | | `{ wasm_memory_bytes, tables, columns, relationships, revision }` (for the memory panel, D12) |
 | `cancel` | `{ job_id }` | |
+
+A document opened with `read_only: true` can be viewed, searched and
+exported, but `apply`, `undo`, `redo`, `import.apply` and `serialize` fail
+with `unsupported`, so the app never overwrites fields it does not know
+(`06-data-model.md`, File format).
 
 `capabilities` lists what the core supports (for example `import:dbml`,
 `code_mode`), so the TypeScript core can start small and the UI hides what

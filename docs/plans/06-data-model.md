@@ -24,7 +24,8 @@ schemas, check constraints).
    produce the same document.
 5. Holds the union of what the editor, DBML and SQL DDL can express, so no
    import loses data and adding code mode later needs no format change.
-6. Versioned (`format_version`), with upgrade steps in the core for old files.
+6. Versioned (`format_version`), with upgrade steps for old files (see File
+   format).
 
 ## Top level
 
@@ -46,7 +47,7 @@ schemas, check constraints).
 | Field | Type | Notes |
 | --- | --- | --- |
 | `format` | string | Always `"dbtablesketch"`, used to detect our files on import |
-| `format_version` | integer | Starts at 1; bumped on breaking changes |
+| `format_version` | integer | Starts at 1; bumped on every change to the format, additive ones included (see File format) |
 | `id` | id | Diagram id |
 | `name` | string | Diagram name |
 | `description` | string | Free text (DM-08); also the DBML `Project` note |
@@ -377,12 +378,54 @@ Warnings (valid, but probably a mistake)
 
 ## File format (static mode)
 
-- Extension `.dbts.json` (decided; still opens in any JSON editor), pretty-printed with
-  2-space indentation and stable key order so files diff well in git
-- Open, upload and drop accept our files, SQL, DBML
-  and Rails `schema.rb`; all are converted into this model
-- Files with a newer `format_version` than the app knows open read-only with
-  a warning
+Decided 2026-11-30 (CR-06):
+
+- Extension `.dbts.json` (decided; still opens in any JSON editor). Saved
+  files are UTF-8 without a byte order mark, pretty-printed with 2-space
+  indentation and a final newline, with a stable key order so files diff
+  well in git: object keys in the order of this doc's field tables (the
+  JSON Schema lists them in that order), keys of the `layout` maps sorted
+  (UUIDv7 ids sort by creation time), arrays as they are
+- The suggested file name is the diagram name plus `.dbts.json`, with
+  characters that file systems reject (`/ \ : * ? " < > |` and control
+  characters) replaced by `-`, at most 120 characters, and `diagram` when
+  nothing is left
+- Open, upload and drop accept our files, SQL, DBML and Rails `schema.rb`;
+  all are converted into this model. Our files are recognised by
+  `"format": "dbtablesketch"`, whatever the extension
+- The JSON Schema of the current version is
+  `packages/file-format/schema/dbtablesketch.schema.json` (JSON Schema
+  2020-12). It is strict: an unknown field is an error, so a file never
+  loses data it does not understand
+- Because the schema is strict, `format_version` is bumped on every change
+  to the format, additive ones included. An older app then sees the newer
+  version and opens the file read-only instead of dropping the new fields
+  when it saves
+
+Reading a file, in order:
+
+1. Parse the JSON; check `format` is `"dbtablesketch"` and
+   `format_version` is a whole number of 0 or more
+2. Older version: apply the upgrade steps one by one, each taking version
+   `n` to `n + 1`, until the current version (a missing step is an error).
+   The open reports a warning that the file was upgraded and will be saved
+   in the current version
+3. Newer version: check it against a lenient copy of the schema (unknown
+   fields allowed, any version). If it passes, it opens read-only with a
+   warning to update the app; otherwise it cannot be opened
+4. Current or upgraded version: check it against the schema; any problem
+   stops the open and lists where it is (for example
+   `/schema/tables/0/name: must be string`)
+
+Upgrade steps are a registry: one step type per version change, each a
+pure function from one document to the next. Old fixtures keep every step
+tested. Version 0 never existed; the tests use a synthetic version 0
+fixture with a test-only step to prove the chain (CR-06.2).
+
+Who implements it: the TypeScript package `packages/file-format` in
+Phase 1 (used by the temporary TypeScript core and the app), then the
+Rust core's `format/` module, both proven against the same schema and
+fixtures (`10-architecture.md`, File format).
 
 ## Size estimate
 
@@ -469,7 +512,8 @@ compresses about 10x for saving and transfer.
       "t-posts": { "x": 360, "y": 0, "width": 240, "collapsed": false }
     },
     "groups": {},
-    "notes": {}
+    "notes": {},
+    "relationships": {}
   },
   "meta": {
     "created_at": "2026-11-29T10:00:00Z",

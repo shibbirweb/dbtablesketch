@@ -158,7 +158,8 @@ dbtablesketch/
 ├── website/                     Next.js landing page and docs with Fumadocs (GitHub Pages)
 ├── packages/
 │   ├── ui/                      shadcn-svelte components and theme tokens (shared)
-│   └── core-protocol/           UI to core message types and conformance tests
+│   ├── core-protocol/           UI to core message types and conformance tests
+│   └── file-format/             .dbts.json reading, upgrades and writing; JSON Schema and fixtures
 ├── docs/
 │   ├── plans/                   planning docs, PROGRESS.md, acceptance/
 │   └── wiki/                    user docs (source of the website docs)
@@ -190,7 +191,8 @@ export/         Exporter trait + registry: sql, laravel, blueprint, adonis, json
 layout/         auto layout
 search.rs       fuzzy search over tables and columns
 dbml/           lossless DBML syntax tree and code-to-canvas sync (Phase 2)
-format/         file format versions and upgrade steps
+format/         file format versions and upgrade steps (same schema and fixtures as
+                packages/file-format, see File format below)
 ```
 
 ### Rust WASM wrapper: `crates/dbtablesketch-wasm/`
@@ -288,7 +290,41 @@ tests/                      Playwright, axe, Lighthouse
 ```
 packages/ui/                shadcn-svelte components, theme tokens (CSS variables), Tailwind preset
 packages/core-protocol/     message types, CoreClient contract, conformance test suite
+packages/file-format/       .dbts.json files: read, upgrade, validate, write (TypeScript)
+├── schema/                 dbtablesketch.schema.json, the published JSON Schema
+├── fixtures/               documents every implementation is tested against
+└── src/                    reader, writer, upgrade steps registry, file names
 ```
+
+## File format (decided 2026-11-30, CR-06)
+
+The file format (`06-data-model.md`, File format) is specified by
+language-neutral files, so the TypeScript reader now and the Rust reader
+later are proven against the same thing, the way the conformance suite
+proves the two cores:
+
+- `packages/file-format/schema/dbtablesketch.schema.json`: the JSON Schema
+  of the current `format_version`. Its `properties` order is the stable key
+  order of saved files, so the writer and the schema cannot drift apart
+- `packages/file-format/fixtures/`: `valid/` documents (each must validate
+  and be written back byte for byte), `upgrade/` (a synthetic version 0
+  document and its expected result), `newer/` (opens read-only) and
+  `invalid/` (each must be refused). The folder's README lists them
+
+Phase 1 runs on the temporary TypeScript core (D14), so files are read and
+written in TypeScript first: `packages/file-format` (pure functions, no
+I/O) is used by the temporary core for `open` and `serialize`, and by the
+app where it needs a file name or a quick check before sending bytes to
+the core. It validates with Ajv against the schema; Ajv compiles
+validators with `new Function`, so a future Content Security Policy for
+the app needs Ajv's standalone code instead (verify then).
+
+Upgrade steps follow the registry rule: each is its own module with
+`fromVersion` and a pure `upgrade(document)`, listed in one array; the
+reader picks steps by version, never through a growing `match`. The Rust
+core's `format/` module follows with the Rust core (Phase 1b): serde types
+in the same key order, the same upgrade steps, and Rust tests that read
+the same fixtures and compare its output with theirs byte for byte.
 
 ## Mapping
 
