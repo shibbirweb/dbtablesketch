@@ -146,8 +146,8 @@ jobs:
         run: bun scripts/version.ts check
 
   # Runs on every change (W5): any acceptance file, test or README edit can break the rules.
-  # It runs the script tests and every package's Vitest suite itself for JUnit reports;
-  # Playwright and Rust reports join once those suites name criteria.
+  # It runs the script tests and every package's and app's Vitest suite itself for JUnit
+  # reports; Playwright and Rust reports join once those suites name criteria.
   acceptance:
     needs: changes
     runs-on: ubuntu-latest
@@ -167,11 +167,15 @@ jobs:
           CHECK_REPOSITORY_SETTINGS: "true"
           # The workflow token reads the ruleset; the merge settings (DR-01.4) need this secret.
           GH_TOKEN: ${{ secrets.REPOSITORY_SETTINGS_TOKEN || github.token }}
-      - name: Package tests (Vitest) with JUnit reports
+      - name: Package and app tests (Vitest) with JUnit reports
+        # A SvelteKit app needs its generated tsconfig before Vite can load its tests.
         run: |
-          for package_folder in packages/*/; do
+          for package_folder in packages/*/ apps/*/; do
             if grep -q '"vitest"' "${package_folder}package.json"; then
               package_name=$(basename "$package_folder")
+              if grep -q '"@sveltejs/kit"' "${package_folder}package.json"; then
+                (cd "$package_folder" && bunx --bun svelte-kit sync)
+              fi
               (cd "$package_folder" && bunx --bun vitest run --reporter=default --reporter=junit --outputFile.junit="$GITHUB_WORKSPACE/test-reports/$package_name.xml")
             fi
           done

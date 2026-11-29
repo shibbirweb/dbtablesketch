@@ -28,7 +28,8 @@ feature and records its progress in `progress/<feature>.md`
 | Worktree | Branch | Feature | Owned folders | Pull request | Status |
 | --- | --- | --- | --- | --- | --- |
 | `worktrees/ts-core` | `feat/ts-core` | CR-02 temporary TypeScript core (#251) and CR-05 conformance suite (#254) | `apps/web/src/lib/core/`, the conformance tests in `packages/core-protocol/`, `docs/plans/09-core-interface.md` | none yet | started 2026-11-30 |
-| `worktrees/storage` | `feat/storage` | Static mode storage: PG-08 browser storage (#247), PG-09 open, upload and save to file (#248), DM-04 make a copy (#111), PG-10 static mode on Pages (#249) | `apps/web/` except `src/lib/core/` (mainly `src/lib/storage/`, `src/lib/features/diagrams/`, the File menu, routes), `docs/wiki/` | none yet | started 2026-11-30 |
+| `worktrees/storage` | `feat/storage` | Static mode storage: PG-08 browser storage (#247), PG-09 open, upload and save to file (#248), DM-04 make a copy (#111), PG-10 static mode on Pages (#249) | `apps/web/` except `src/lib/core/` (mainly `src/lib/storage/`, `src/lib/features/diagrams/`, the File menu, routes), its own new pages in `docs/wiki/` | none yet | started 2026-11-30 |
+| `worktrees/website` | `feat/website` | Website for the first public release: WS-02 landing page (#280), WS-03 docs with search (#281), WS-05 llms.txt (#283), WS-06 changelog page (#284), WS-10 website tests (#288) | `website/`, `docs/wiki/` structure (`meta.json`, `index.md`, getting started), `docs/plans/07-site.md` | none yet | started 2026-11-30 |
 
 **Next up:**
 
@@ -74,7 +75,10 @@ rendering details, D12 memory panel details.
   no pull requests yet. Shared files (`apps/web/package.json`, `bun.lock`,
   `apps/web/vitest.config.ts`) belong to ts-core first; storage asks the
   adviser before changing them. PG-09.4 end to end belongs to storage, the
-  core's read-only refusal to ts-core. Merge each pull request once every check is green with
+  core's read-only refusal to ts-core. `worktrees/website`
+  (`feat/website`) builds WS-02, WS-03, WS-05, WS-06 and WS-10; it owns
+  the `docs/wiki/` structure, and feature worktrees add only their own
+  pages. Merge each pull request once every check is green with
   `--match-head-commit` pinned to the verified commit, restore the
   worktree's branch afterwards, watch the deploy and live tests.
 - App design preview (2026-11-30, worktree closed): #327, #329, #331, #336
@@ -490,3 +494,9 @@ rendering details, D12 memory panel details.
   folded into this one and deleted. Only `worktrees/ts-core` is running.
 - 2026-11-30: Adviser merged #339 and started `worktrees/storage` (owner
   choice) for static mode storage: PG-08, PG-09, DM-04, PG-10.
+- 2026-11-30: CI acceptance job also runs the apps' Vitest suites (with
+  `svelte-kit sync` first) for JUnit reports, so criteria tested in
+  `apps/web` unit tests count; #341 (ts-core) sets up Vitest in
+  `apps/web`.
+- 2026-11-30: Started `worktrees/website` (owner) for WS-02, WS-03,
+  WS-05, WS-06 and WS-10.
