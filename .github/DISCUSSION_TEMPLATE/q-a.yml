@@ -1,0 +1,28 @@
+title: "[Help] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for asking. Answers come faster with the details below.
+
+        - Search the [plan](https://github.com/shibbirweb/dbtablesketch/tree/develop/docs/plans) and existing discussions first.
+        - Found a bug? [Open an issue](https://github.com/shibbirweb/dbtablesketch/issues/new/choose) instead.
+        - Never post secrets: passwords, tokens, connection strings or private schemas.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: The goal, not only the step that fails.
+    validations:
+      required: true
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: DBTableSketch version and mode
+      placeholder: 0.1.0-beta.1, static mode in Chrome

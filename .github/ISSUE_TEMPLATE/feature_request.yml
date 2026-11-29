@@ -1,0 +1,52 @@
+name: Request a feature
+description: An idea that would make DBTableSketch more useful.
+labels:
+  - enhancement
+  - needs triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [roadmap issues](https://github.com/shibbirweb/dbtablesketch/issues?q=label%3Afeature) first: the feature may already be planned. Open ideas can also start in [Discussions](https://github.com/shibbirweb/dbtablesketch/discussions/categories/ideas).
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to design or do, and what gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like DBTableSketch to do
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part
+      multiple: true
+      options:
+        - Canvas editor
+        - Code mode (DBML)
+        - Import
+        - Export
+        - Saving and version history
+        - Sharing and teams
+        - Real-time and discussions
+        - AI, REST API or MCP
+        - Server and setup
+        - Performance
+        - Docs or website
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you tried
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      multiple: true
+      options:
+        - Static mode
+        - Server mode

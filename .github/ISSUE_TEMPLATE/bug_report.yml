@@ -1,0 +1,96 @@
+name: Report a bug
+description: Something in DBTableSketch does not work as it should.
+labels:
+  - bug
+  - needs triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Security problems go to [private vulnerability reporting](https://github.com/shibbirweb/dbtablesketch/security/advisories/new), not here.
+  - type: input
+    id: version
+    attributes:
+      label: DBTableSketch version
+      description: Help > About shows it.
+      placeholder: 0.1.0-beta.1
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: How you run DBTableSketch
+      options:
+        - Static mode (in the browser, GitHub Pages)
+        - Server mode with Docker
+        - Server mode with the binary
+        - Built from source
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      placeholder: Chrome 140 on macOS 15
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part
+      multiple: true
+      options:
+        - Canvas editor
+        - Code mode (DBML)
+        - Import
+        - Export
+        - Saving and version history
+        - Sharing and teams
+        - Real-time and discussions
+        - AI, REST API or MCP
+        - Server and setup
+        - Performance
+        - Docs or website
+  - type: dropdown
+    id: dialect
+    attributes:
+      label: Database dialect of the diagram
+      options:
+        - MySQL
+        - MariaDB
+        - PostgreSQL
+        - SQL Server
+        - SQLite
+        - Not related
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: A small SQL or DBML snippet that shows the problem helps a lot.
+      placeholder: |
+        1. Import this SQL ...
+        2. Click ...
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or output
+      description: Browser console errors or the server log.
+      render: shell
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed secrets, connection strings and private schema details from everything above.
+          required: true

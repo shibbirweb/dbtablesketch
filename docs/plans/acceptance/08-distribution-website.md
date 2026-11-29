@@ -1,0 +1,103 @@
+# Acceptance: Distribution and website (DR, WS)
+
+Plan: [08-releases.md](../08-releases.md), [07-site.md](../07-site.md),
+[12-phase-0.md](../12-phase-0.md). Rules: [README.md](README.md).
+
+## DR-01 Repository setup
+
+Phase 0.
+
+- [ ] DR-01.1 `develop` is the default branch and `main` exists; `LICENSE` (AGPL-3.0), `README.md`, `CHANGELOG.md`, `AGENTS.md` and the community files in `.github/` are present.
+- [ ] DR-01.2 The issue forms, discussion forms and `dependabot.yml` pass a schema check in CI, and the pull request template exists.
+- [ ] DR-01.3 Rulesets on `develop` and `main` require a pull request, every check and code scanning results, and block force pushes and deletion; `scripts/ci/repo-settings.test.ts` checks them, and the default branch and `main` (DR-01.1), through the GitHub API.
+- [ ] DR-01.4 Pull requests into `develop` can only be squash merged, with the pull request title as the commit message; `main` only takes merge commits. Checked by the same settings test.
+
+## DR-02 CI with gate jobs
+
+Phase 0.
+
+- [ ] DR-02.1 Every job in `ci.yml` reports on every pull request, as a fast no-op when its area did not change.
+- [ ] DR-02.2 The `passed` gate job fails when any other job fails.
+- [ ] DR-02.3 `scripts/ci/workflow-gates.test.ts` fails for a workflow with a path-filtered trigger, a missing gate, or a job its gate does not wait for.
+- [ ] DR-02.4 Rust jobs run on Linux, macOS and Windows; clippy warnings fail the build.
+- [ ] DR-02.5 The `pr` job fails when a pull request title does not follow the commit format, or when a commit message, the title or the description carries a co-author trailer or AI attribution.
+- [ ] DR-02.6 The license check fails when an installed JavaScript package has a license outside the AGPL-compatible allow list and is not listed as an exception with a reason.
+
+## DR-03 Version script and changelog
+
+Phase 0.
+
+- [ ] DR-03.1 `bun scripts/version.ts check` fails when any version copy differs from the workspace version.
+- [ ] DR-03.2 `next` follows every row of the bump table in `08-releases.md` and its edge cases (no tag yet; `beta` refused with no `feat:` or `fix:` since the last tag), one unit test each.
+- [ ] DR-03.3 `changelog` refuses a beta while `[Unreleased]` is empty and, for a stable, turns it into a dated section with a new empty `[Unreleased]` above.
+- [ ] DR-03.4 `notes` prints `[Unreleased]` or a given version's section exactly as written.
+
+## DR-04 Release workflows
+
+Phase 1 (first beta).
+
+- [ ] DR-04.1 Prepare release with `bump: minor` on `develop` opens `chore:[REL-N] release 0.1.0-beta.1` with the `[Unreleased]` section as its description; `dry_run` only prints the version and notes.
+- [ ] DR-04.2 Merging that pull request publishes a GitHub pre-release `v0.1.0-beta.1` whose body is the `[Unreleased]` section word for word.
+- [ ] DR-04.3 The stable promote and stable publish workflows exist and are tested with a dry run (no stable is published in Phase 1).
+- [ ] DR-04.4 Releases are refused while CI is red or a code scanning alert is open.
+
+## DR-06 Acceptance check
+
+Phase 0.
+
+- [ ] DR-06.1 `bun scripts/acceptance.ts` reports, per feature, which criteria have tests, and with `--reports` which of those passed in the CI run (from the test jobs' JUnit reports).
+- [ ] DR-06.2 It fails when an `Accepted` feature has a criterion without a passing test, a test names an unknown ID, or the README status line or status table (features, phases, criteria counts) disagrees with the files.
+
+## DR-07 Roadmap sync
+
+Phase 0.
+
+- [ ] DR-07.1 CI builds the roadmap from the plan docs (`bun scripts/roadmap/plan.ts --check`) and fails on a duplicate feature ID or key, an ID without an area, or a feature that is in no phase and not listed under "Not building".
+- [ ] DR-07.2 Unit tests cover feature parsing, phase ranges and short titles.
+- [ ] DR-07.3 Running `sync.ts` twice in a row against a fake `gh` changes nothing the second time.
+
+## WS-01 Website skeleton and Pages deploy
+
+Phase 0.
+
+- [ ] WS-01.1 `website.yml` deploys the landing page at `/dbtablesketch/`, docs at `/dbtablesketch/docs/` and the app at `/dbtablesketch/app/`; Playwright checks all three under the base path.
+- [ ] WS-01.2 Pull requests build and test the site without deploying.
+- [ ] WS-01.3 Reloading a deep app link (`/dbtablesketch/app/d/<id>`, with or without a `#` part) opens the app at that route, not the website's 404 page.
+
+## WS-02 Landing page
+
+Phase 1.
+
+- [ ] WS-02.1 The landing page has the sections in `07-site.md` (hero with Open the app and Self-host, how it works, two ways to design, quick start, works with, features, numbers, open source, footer).
+- [ ] WS-02.2 Animations respect reduced motion, and the page has no tracking.
+- [ ] WS-02.3 The numbers section's counts come from the same source as the pages they link to, checked by a test.
+
+## WS-03 Docs pages with search
+
+Phase 1.
+
+- [ ] WS-03.1 Docs pages are built from `docs/wiki/` by the sync script; the copied folder is not committed.
+- [ ] WS-03.2 The sidebar, table of contents and previous / next links follow the folder `meta.json` files.
+- [ ] WS-03.3 Pagefind search finds docs pages by their text.
+- [ ] WS-03.4 Phase 1 user docs exist: getting started, the canvas editor, import, export, saving, keyboard shortcuts, deploying static mode.
+
+## WS-05 llms.txt and Install with AI
+
+Phase 1.
+
+- [ ] WS-05.1 `/llms.txt` lists what DBTableSketch is and every docs page with its link and description; `/llms-full.txt` holds the full docs text.
+- [ ] WS-05.2 The Install with AI prompt exists on the getting started page; a test checks it uses only commands from the docs (server install lands in Phase 1b).
+
+## WS-06 Changelog page
+
+Phase 1.
+
+- [ ] WS-06.1 `/changelog/` renders `CHANGELOG.md`: `[Unreleased]` first, then each release with its date.
+
+## WS-10 Website tests
+
+Phase 1.
+
+- [ ] WS-10.1 Playwright checks every page loads under the base path and every internal link resolves.
+- [ ] WS-10.2 axe finds no violations on the landing page and a docs page.
+- [ ] WS-10.3 Lighthouse CI budgets (performance, accessibility, best practices, SEO at least 90) pass for the landing page.

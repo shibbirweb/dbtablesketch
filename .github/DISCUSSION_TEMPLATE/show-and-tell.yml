@@ -1,0 +1,14 @@
+title: "[Show] "
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What you made
+      description: A diagram, a template, an integration or a write-up.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link
+      placeholder: https://

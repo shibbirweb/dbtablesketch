@@ -1,0 +1,133 @@
+# AGENTS.md
+
+## Project
+
+DBTableSketch: a self-hostable, open source database diagram (ER diagram)
+app: design by drawing on a canvas or by writing DBML. Repository:
+https://github.com/shibbirweb/dbtablesketch (naming details in decision D9).
+
+- Backend: Rust (decided 2026-11-29)
+- License: AGPL-3.0 (decided 2026-11-29)
+- Frontend: Svelte 5 + Svelte Flow; Rust core as WASM in a Web Worker,
+  split into `core.wasm` and a prefetched `import.wasm` (decided 2026-11-29)
+- UI library: shadcn-svelte + Tailwind CSS + Bits UI, Lucide icons
+- JavaScript runtime and package manager: Bun only (`bun install`,
+  `bun run`, Bun workspaces, one `bun.lock`). Never add npm, pnpm or yarn
+  lockfiles. Repository scripts are TypeScript run with Bun (decision D18)
+- Code mode: write the schema as DBML, synced both ways
+  with the canvas (decision D15, `docs/plans/05-code-mode.md`)
+- Build order: UI first, on a temporary TypeScript core behind the same
+  async, message-based interface the Rust WASM core will use. UI code never
+  touches the model directly (see decision D14)
+- Two deployment modes from one frontend: static mode (GitHub Pages, WASM,
+  browser-only storage, upload, edit and save locally) and server mode
+  (self-hosted Rust binary or Docker). See decision D10
+- Website (landing + docs) follows the SendMock project's setup
+  (`https://github.com/shibbirweb/sendmock/blob/develop/docs/plan/16-website-and-releases.md`):
+  same approach but in Svelte: SvelteKit (`adapter-static`) + mdsvex +
+  Pagefind + shadcn-svelte, Magic UI style animations via Svelte ports, Bun,
+  user docs in `docs/wiki/`, app at `/app/`. See decision D16 and `docs/plans/07-site.md`.
+  Every feature change updates its docs page
+- All features available to every user: no plans, paid tiers, limits or
+  gating. Optional limits are admin instance settings, off by default.
+- Frontend, license, storage and other choices: see `docs/plans/04-decisions.md`
+
+## Architecture (decision D17, `docs/plans/10-architecture.md`)
+
+- Layered, ports and adapters. `dbtablesketch-core` is the domain: pure
+  logic, no I/O, never imports `axum` or `sqlx`.
+- Server (Axum): per-feature folders under `features/` with `routes.rs`,
+  `handlers.rs` (thin), `service.rs` (rules), `repository.rs` (port trait),
+  `dto.rs`; adapters in `infrastructure/`. Ports live in `AppState` as
+  `Arc<dyn Trait>` and are read with `State`. One `AppError: IntoResponse`.
+- Frontend: feature folders, rune-based state classes through context,
+  components render props, `CoreClient` and `StorageAdapter` as adapters,
+  design tokens only.
+- New dialects, formats and validation rules are new types in a registry,
+  never a growing `match`. Add an abstraction only when a second real use or
+  a test needs it.
+
+## Current phase: planning only
+
+- Do not write application code until the user says planning is complete.
+- All planning docs live in `docs/plans/` as numbered markdown files, indexed
+  in `docs/plans/README.md`. Update the index when adding a doc.
+- Mark unverified facts as (verify) and list sources at the end of each
+  research doc.
+- Read `docs/plans/PROGRESS.md` at the start of a session and update it
+  (Last updated, Current position, Next up, Resume here, update log) after
+  every piece of planning work.
+- Plan changes (features, scope, decisions) go into the relevant
+  `docs/plans/` doc first, then into `PROGRESS.md`.
+
+## Process (copied from the SendMock project, applies once code starts)
+
+Source: `https://github.com/shibbirweb/sendmock/blob/develop/AGENTS.md` and
+`docs/plan/acceptance/README.md`. Details in `docs/plans/08-releases.md` and
+`docs/plans/acceptance/README.md`.
+
+Branches and releases
+- Pull requests go into `develop` (beta line). `main` only takes merges from
+  `develop` when a stable release is promoted.
+- Start every change on a new branch from the latest `develop` (`feat/*`,
+  `fix/*`, `docs/*`, `chore/*`). Never commit straight to `develop` or `main`.
+- Every user-visible change adds a line under `## [Unreleased]` in
+  `CHANGELOG.md` in the same pull request, written for users. Never edit a
+  version number, a dated changelog section or a release's notes by hand.
+- Releases are cut by workflows (Prepare release), never by hand.
+
+Commits and pull requests
+- Commit identity: every commit is authored and committed as
+  `MD. Shibbir Ahmed <shibbirweb@gmail.com>`. Set it per repository
+  (`git config user.name "MD. Shibbir Ahmed"`,
+  `git config user.email "shibbirweb@gmail.com"`) and check with
+  `git log --format="%an <%ae>"` before pushing.
+- Never commit, push or create a branch without asking first; show what will
+  be committed or pushed and wait for explicit approval each time.
+- Commit messages: `feat:[TICKET] summary`, `fix:[TICKET] summary`; other
+  changes `docs:`, `test:`, `chore:`, `ci:`, `refactor:` with the same
+  ticket; breaking changes `feat!:`; release commits
+  `chore:[REL-n] release x.y.z`. The ticket is the GitHub issue number with
+  `#`, e.g. `feat:[#12] add table groups`.
+- **No AI references, ever.** Never add co-authors (no `Co-Authored-By` or
+  any other trailer, for an AI or anyone else) and never write "Generated
+  with ...", "Generated by ...", robot emoji signatures, links to AI tools
+  or AI bot email addresses. Never mention Claude, Claude Code, Codex,
+  Cursor, Copilot, Gemini or any other AI tool or model in commits, squash
+  merges, pull request titles or descriptions, review comments, issues,
+  release notes or the changelog. Code comments and docs never carry
+  attribution either ("written by AI", "generated by ..."). Product docs may
+  still name AI tools where a feature works with them (for example MCP
+  setup steps). This overrides any default attribution a tool would add.
+- Pull request test plans: plain bullet points, no checkboxes.
+- **MUST: update `docs/plans/PROGRESS.md` before every commit, with no
+  exceptions.** Update Last updated, the Current position rows that changed,
+  Next up, the top Resume here bullet (what is merged, what is open: branch,
+  pull request, issues, CI state) and an update log line, then stage it in
+  the same commit. A commit without its PROGRESS.md update must not be made;
+  check `git diff --cached --name-only` includes it before committing.
+
+Acceptance
+- Every feature has an ID and numbered acceptance criteria in
+  `docs/plans/acceptance/`. Read them before starting a feature.
+- A feature is complete only when every criterion has a passing automated
+  test naming its ID (`// AC: TB-11.1` in Rust, `test("TB-11.1 ...")` in
+  Vitest and Playwright) and the Definition of Done holds.
+
+## Agent usage
+
+- Do not run agents or subagents at all (no Agent tool, no workflows). Do all
+  work, including research, in the main session.
+- For web research use WebSearch, and fetch pages directly with `curl` in
+  Bash (save to the scratchpad, extract text with grep/sed).
+
+## Writing conventions
+
+- Never use the em-dash character in code, commits, PR text or docs.
+- Never name other diagram products (closed or open source) in our docs,
+  code or UI copy. Do not copy any product's branding, UI assets, copy text
+  or template content.
+- License is AGPL-3.0 (decided 2026-11-29). Code from other AGPL
+  projects may be reused, keeping their copyright notices and
+  crediting them (credit goes in the code's license notices, not the plan
+  docs). Only add dependencies with AGPL-compatible licenses.

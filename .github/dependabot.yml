@@ -1,0 +1,20 @@
+# Keeps the GitHub Actions the workflows use up to date, in one pull request a week into
+# develop. Cargo and Bun entries are added in Phase 0 once their manifests exist, with
+# open-pull-requests-limit: 0 so they get security updates only (turned on in the repository
+# settings) with this prefix and labels. Commits use the upkeep issue's number.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "chore:[#310]"
+    labels:
+      - dependencies

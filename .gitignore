@@ -1,0 +1,28 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# JavaScript and builds
+node_modules/
+dist/
+build/
+.svelte-kit/
+website/src/content/docs/
+coverage/
+playwright-report/
+test-results/
+
+# WASM build output
+pkg/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp

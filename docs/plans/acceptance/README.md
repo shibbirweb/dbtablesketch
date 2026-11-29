@@ -1,0 +1,233 @@
+# Acceptance criteria
+
+How we know a feature is really complete. Copied from our SendMock project
+(`https://github.com/shibbirweb/sendmock/blob/develop/docs/plan/acceptance/README.md`)
+and adapted.
+
+Every feature has a stable ID and a list of numbered, testable acceptance
+criteria. A feature is accepted only when every criterion is met, each one is
+proven by an automated test that runs in GitHub Actions, and the Definition
+of Done below holds.
+
+Project status lives in [PROGRESS.md](../PROGRESS.md); this folder tracks
+feature completeness.
+
+## Files
+
+Criteria are written per phase, before the phase starts. One file per area
+group (created when its first feature is planned):
+
+| File | Areas (prefixes) |
+| --- | --- |
+| `01-canvas-editor.md` | Canvas (CV), tables (TB), columns (CO), databases and types (DB), indexes (IX), relationships (RL), groups (GR), sticky notes (SN), selection and history (SE), panels and navigation (NV) |
+| `02-diagrams-and-storage.md` | Diagram management (DM), playground and static mode (PG), version history (VH), accounts (AC) |
+| `03-import-export.md` | Import (IM), export (EX), docs / data dictionary (DC), tools (TL) |
+| `04-code-mode.md` | Code mode (CM) |
+| `05-sharing-teams.md` | Sharing (SH), teams (TM), real-time (RT), discussions (DS), proposals (PR) |
+| `06-ai-api.md` | AI (AI), AI links (AL), REST API (AP), MCP (MC) |
+| `07-platform.md` | Core (CR), performance (PF), theme and access (TH), server mode (SV), templates (TP) |
+| `08-distribution-website.md` | Distribution and releases (DR), website (WS) |
+
+## IDs
+
+- Feature IDs are the IDs in `02-feature-inventory.md` and
+  `05-code-mode.md` (for example `TB-11` table resizing, `CM-04` canvas to
+  code sync), including section 30 "Our additions" (CR, PF, TH, SV, DR, WS
+  and the extra editor IDs). A new feature gets its ID in the inventory
+  first
+- Criterion ID: feature ID plus a number, for example `TB-11.2`
+- IDs never change or get reused. A dropped criterion is struck through with
+  a reason, not deleted; new criteria get the next free number
+
+Format (as in SendMock):
+
+```markdown
+## TB-11 Resize a table
+
+Phase 1. Plan: [02-feature-inventory.md](../02-feature-inventory.md#2-tables).
+
+- [ ] TB-11.1 Dragging a table's right edge changes its width; the width is
+  saved in `layout.tables[id].width` and restored on reload.
+- [ ] TB-11.2 Width never goes below the space the longest column name and
+  type need.
+```
+
+## Definition of Done (every feature)
+
+On top of its own criteria, a feature is done only when:
+
+1. Every acceptance criterion is ticked (each has a passing automated test).
+2. It works in static mode, and in server mode when the feature exists
+   there (see the mode table in `03-feature-scope.md`).
+3. From Phase 4, schema operations are reachable through the REST API and
+   MCP as well as the UI.
+4. Tests cover the main path, edge cases and errors at every layer touched.
+5. User docs (`docs/wiki/`) and generated references are updated, and a
+   user-visible change has its `CHANGELOG.md` line under `[Unreleased]`.
+6. Security defaults hold (no secrets exposed, safe defaults in server
+   mode).
+7. Size and performance budgets still pass (WASM size, D11 targets).
+8. Accessibility checks pass for any UI it adds.
+9. It has shipped in at least one beta release and no open bug blocks it.
+
+## Proving criteria with tests
+
+- Every test that proves a criterion names its ID:
+  - Rust: a comment directly above the test, `// AC: TB-11.1`
+  - Vitest and Playwright: the ID at the start of the test title,
+    `test("TB-11.1 resizing a table saves its width", ...)`
+- `bun scripts/acceptance.ts` (added in Phase 0) reads this folder and the
+  test suites and reports which criteria have tests
+- CI fails when a feature marked `Accepted` has a criterion without a passing
+  test, or a test names an ID that does not exist
+
+## How to tick
+
+- Tick a criterion (`- [x] TB-11.1 ...`) in the pull request that adds its
+  passing test, with the pull request number at the end: `(#42)`
+- When all criteria are ticked and the Definition of Done holds, set the
+  feature's status to `Accepted` with the date
+- Status values: `Not started`, `In progress`, `Accepted`, `Dropped`
+- A scope change updates the plan doc first, then the criteria here, then
+  [PROGRESS.md](../PROGRESS.md)
+
+## Status
+
+**Accepted: 0 / 132 features, 0 / 260 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+
+Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
+
+| Feature | Name | Phase | Criteria | Status |
+| --- | --- | --- | --- | --- |
+| [CV-01](01-canvas-editor.md#cv-01-infinite-canvas-with-pan-and-zoom) | Infinite canvas with pan and zoom | Phase 1 | 3 | Not started |
+| [CV-02](01-canvas-editor.md#cv-02-grid-background) | Grid background | Phase 1 | 2 | Not started |
+| [CV-03](01-canvas-editor.md#cv-03-viewport-culling) | Viewport culling | Phase 1 | 3 | Not started |
+| [CV-07](01-canvas-editor.md#cv-07-hover-outline) | Hover outline | Phase 1 | 1 | Not started |
+| [CV-08](01-canvas-editor.md#cv-08-locate-highlight) | Locate highlight | Phase 1 | 2 | Not started |
+| [CV-09](01-canvas-editor.md#cv-09-highlight-attached-relationships) | Highlight attached relationships | Phase 1 | 1 | Not started |
+| [CV-10](01-canvas-editor.md#cv-10-selection-survives-panning) | Selection survives panning | Phase 1 | 1 | Not started |
+| [CV-11](01-canvas-editor.md#cv-11-add-new-toolbar) | Add new toolbar | Phase 1 | 2 | Not started |
+| [CV-12](01-canvas-editor.md#cv-12-collapse-all-tables) | Collapse all tables | Phase 1 | 2 | Not started |
+| [CV-13](01-canvas-editor.md#cv-13-double-click-to-rename) | Double-click to rename | Phase 1 | 2 | Not started |
+| [CV-14](01-canvas-editor.md#cv-14-snap-to-grid) | Snap to grid | Phase 1 | 2 | Not started |
+| [CV-15](01-canvas-editor.md#cv-15-fullscreen-toggle) | Fullscreen toggle | Phase 1 | 2 | Not started |
+| [CV-16](01-canvas-editor.md#cv-16-batched-loading) | Batched loading | Phase 1 | 2 | Not started |
+| [CV-17](01-canvas-editor.md#cv-17-fit-zoom-keys-and-space-to-pan) | Fit, zoom keys and Space to pan | Phase 1 | 3 | Not started |
+| [CV-18](01-canvas-editor.md#cv-18-selected-table-to-the-front) | Selected table to the front | Phase 1 | 1 | Not started |
+| [TB-01](01-canvas-editor.md#tb-01-add-a-table) | Add a table | Phase 1 | 2 | Not started |
+| [TB-02](01-canvas-editor.md#tb-02-new-table-defaults) | New table defaults | Phase 1 | 2 | Not started |
+| [TB-03](01-canvas-editor.md#tb-03-rename-a-table) | Rename a table | Phase 1 | 2 | Not started |
+| [TB-04](01-canvas-editor.md#tb-04-table-colors) | Table colors | Phase 1 | 2 | Not started |
+| [TB-05](01-canvas-editor.md#tb-05-table-comment) | Table comment | Phase 1 | 2 | Not started |
+| [TB-06](01-canvas-editor.md#tb-06-duplicate-a-table) | Duplicate a table | Phase 1 | 2 | Not started |
+| [TB-07](01-canvas-editor.md#tb-07-delete-a-table) | Delete a table | Phase 1 | 2 | Not started |
+| [TB-08](01-canvas-editor.md#tb-08-drop-onto-a-group) | Drop onto a group | Phase 1 | 1 | Not started |
+| [TB-09](01-canvas-editor.md#tb-09-rename-keeps-relationships) | Rename keeps relationships | Phase 1 | 1 | Not started |
+| [TB-10](01-canvas-editor.md#tb-10-expand-and-collapse-in-the-panel) | Expand and collapse in the panel | Phase 1 | 1 | Not started |
+| [TB-11](01-canvas-editor.md#tb-11-resize-a-table) | Resize a table | Phase 1 | 2 | Not started |
+| [TB-12](01-canvas-editor.md#tb-12-default-name-for-an-empty-name) | Default name for an empty name | Phase 1 | 1 | Not started |
+| [CO-01](01-canvas-editor.md#co-01-add-a-column) | Add a column | Phase 1 | 2 | Not started |
+| [CO-02](01-canvas-editor.md#co-02-inline-column-controls) | Inline column controls | Phase 1 | 3 | Not started |
+| [CO-03](01-canvas-editor.md#co-03-data-type-picker) | Data type picker | Phase 1 | 3 | Not started |
+| [CO-04](01-canvas-editor.md#co-04-attributes-panel) | Attributes panel | Phase 1 | 1 | Not started |
+| [CO-05](01-canvas-editor.md#co-05-default-value-with-inferred-kind) | Default value with inferred kind | Phase 1 | 3 | Not started |
+| [CO-06](01-canvas-editor.md#co-06-auto-increment) | Auto increment | Phase 1 | 2 | Not started |
+| [CO-08](01-canvas-editor.md#co-08-unsigned) | Unsigned | Phase 1 | 1 | Not started |
+| [CO-09](01-canvas-editor.md#co-09-enum-values) | Enum values | Phase 1 | 2 | Not started |
+| [CO-10](01-canvas-editor.md#co-10-set-values) | Set values | Phase 1 | 1 | Not started |
+| [CO-11](01-canvas-editor.md#co-11-array-types) | Array types | Phase 1 | 1 | Not started |
+| [CO-12](01-canvas-editor.md#co-12-column-comment) | Column comment | Phase 1 | 2 | Not started |
+| [CO-13](01-canvas-editor.md#co-13-reorder-columns) | Reorder columns | Phase 1 | 2 | Not started |
+| [CO-14](01-canvas-editor.md#co-14-delete-a-column) | Delete a column | Phase 1 | 2 | Not started |
+| [CO-15](01-canvas-editor.md#co-15-type-change-clears-attributes) | Type change clears attributes | Phase 1 | 1 | Not started |
+| [CO-17](01-canvas-editor.md#co-17-selected-column-highlight) | Selected column highlight | Phase 1 | 1 | Not started |
+| [CO-18](01-canvas-editor.md#co-18-default-lengths-and-default-column-type) | Default lengths and default column type | Phase 1 | 2 | Not started |
+| [CO-19](01-canvas-editor.md#co-19-clipboard-in-text-fields) | Clipboard in text fields | Phase 1 | 1 | Not started |
+| [DB-01](01-canvas-editor.md#db-01-diagram-dialect) | Diagram dialect | Phase 1 | 1 | Not started |
+| [DB-03](01-canvas-editor.md#db-03-hosted-database-variants) | Hosted database variants | Phase 1 | 1 | Not started |
+| [DB-04](01-canvas-editor.md#db-04-dialect-drives-types-and-parsing) | Dialect drives types and parsing | Phase 1 | 1 | Not started |
+| [DB-05](01-canvas-editor.md#db-05-dialect-from-the-url-or-the-sql) | Dialect from the URL or the SQL | Phase 1 | 2 | Not started |
+| [DB-06](01-canvas-editor.md#db-06-type-catalog) | Type catalog | Phase 1 | 2 | Not started |
+| [DB-07](01-canvas-editor.md#db-07-explicit-types) | Explicit types | Phase 1 | 1 | Not started |
+| [DB-08](01-canvas-editor.md#db-08-dialect-detection-hints) | Dialect detection hints | Phase 1 | 1 | Not started |
+| [IX-01](01-canvas-editor.md#ix-01-single-column-index-from-the-key-type) | Single-column index from the key type | Phase 1 | 1 | Not started |
+| [IX-02](01-canvas-editor.md#ix-02-composite-index) | Composite index | Phase 1 | 2 | Not started |
+| [IX-03](01-canvas-editor.md#ix-03-index-section) | Index section | Phase 1 | 1 | Not started |
+| [IX-04](01-canvas-editor.md#ix-04-add-index-to-the-right-table) | Add index to the right table | Phase 1 | 1 | Not started |
+| [IX-05](01-canvas-editor.md#ix-05-long-index-names) | Long index names | Phase 1 | 1 | Not started |
+| [RL-01](01-canvas-editor.md#rl-01-draw-a-relationship) | Draw a relationship | Phase 1 | 2 | Not started |
+| [RL-02](01-canvas-editor.md#rl-02-relationship-kinds) | Relationship kinds | Phase 1 | 1 | Not started |
+| [RL-03](01-canvas-editor.md#rl-03-relationship-popup) | Relationship popup | Phase 1 | 2 | Not started |
+| [RL-04](01-canvas-editor.md#rl-04-selected-relationship) | Selected relationship | Phase 1 | 1 | Not started |
+| [RL-05](01-canvas-editor.md#rl-05-delete-from-the-context-menu) | Delete from the context menu | Phase 1 | 1 | Not started |
+| [RL-06](01-canvas-editor.md#rl-06-foreign-keys-import-as-relationships) | Foreign keys import as relationships | Phase 1 | 1 | Not started |
+| [RL-07](01-canvas-editor.md#rl-07-on-delete-and-on-update) | On delete and on update | Phase 1 | 2 | Not started |
+| [RL-08](01-canvas-editor.md#rl-08-several-relationships-on-one-column) | Several relationships on one column | Phase 1 | 1 | Not started |
+| [RL-09](01-canvas-editor.md#rl-09-automatic-routing) | Automatic routing | Phase 1 | 1 | Not started |
+| [RL-10](01-canvas-editor.md#rl-10-line-notation) | Line notation | Phase 1 | 2 | Not started |
+| [GR-01](01-canvas-editor.md#gr-01-create-a-group) | Create a group | Phase 1 | 2 | Not started |
+| [GR-02](01-canvas-editor.md#gr-02-add-and-remove-members) | Add and remove members | Phase 1 | 1 | Not started |
+| [GR-03](01-canvas-editor.md#gr-03-move-and-collapse) | Move and collapse | Phase 1 | 2 | Not started |
+| [GR-04](01-canvas-editor.md#gr-04-membership-rules) | Membership rules | Phase 1 | 1 | Not started |
+| [GR-05](01-canvas-editor.md#gr-05-group-actions) | Group actions | Phase 1 | 1 | Not started |
+| [GR-06](01-canvas-editor.md#gr-06-groups-are-visual-only) | Groups are visual only | Phase 1 | 1 | Not started |
+| [GR-07](01-canvas-editor.md#gr-07-create-group-shortcut) | Create group shortcut | Phase 1 | 1 | Not started |
+| [GR-08](01-canvas-editor.md#gr-08-group-comment-and-collapsed-state) | Group comment and collapsed state | Phase 1 | 1 | Not started |
+| [SN-01](01-canvas-editor.md#sn-01-add-a-note) | Add a note | Phase 1 | 1 | Not started |
+| [SN-02](01-canvas-editor.md#sn-02-note-colors) | Note colors | Phase 1 | 1 | Not started |
+| [SN-03](01-canvas-editor.md#sn-03-note-font-sizes) | Note font sizes | Phase 1 | 1 | Not started |
+| [SN-04](01-canvas-editor.md#sn-04-resize-notes) | Resize notes | Phase 1 | 1 | Not started |
+| [SN-05](01-canvas-editor.md#sn-05-notes-are-visual-only) | Notes are visual only | Phase 1 | 1 | Not started |
+| [SE-01](01-canvas-editor.md#se-01-multi-select) | Multi-select | Phase 1 | 2 | Not started |
+| [SE-02](01-canvas-editor.md#se-02-select-all) | Select all | Phase 1 | 1 | Not started |
+| [SE-03](01-canvas-editor.md#se-03-cut-copy-paste-duplicate) | Cut, copy, paste, duplicate | Phase 1 | 4 | Not started |
+| [SE-04](01-canvas-editor.md#se-04-undo-and-redo) | Undo and redo | Phase 1 | 3 | Not started |
+| [SE-05](01-canvas-editor.md#se-05-context-menus) | Context menus | Phase 1 | 3 | Not started |
+| [SE-06](01-canvas-editor.md#se-06-bulk-inspector) | Bulk inspector | Phase 1 | 1 | Not started |
+| [SE-07](01-canvas-editor.md#se-07-bulk-color) | Bulk color | Phase 1 | 1 | Not started |
+| [SE-08](01-canvas-editor.md#se-08-locate-selection) | Locate selection | Phase 1 | 1 | Not started |
+| [SE-09](01-canvas-editor.md#se-09-escape-and-delete-keys) | Escape and delete keys | Phase 1 | 1 | Not started |
+| [NV-01](01-canvas-editor.md#nv-01-left-panel) | Left panel | Phase 1 | 1 | Not started |
+| [NV-02](01-canvas-editor.md#nv-02-locate-from-the-tables-panel) | Locate from the tables panel | Phase 1 | 1 | Not started |
+| [NV-05](01-canvas-editor.md#nv-05-menu-bar) | Menu bar | Phase 1 | 2 | Not started |
+| [NV-06](01-canvas-editor.md#nv-06-click-tooltips) | Click tooltips | Phase 1 | 1 | Not started |
+| [NV-07](01-canvas-editor.md#nv-07-search) | Search | Phase 1 | 1 | Not started |
+| [NV-09](01-canvas-editor.md#nv-09-shortcut-scopes) | Shortcut scopes | Phase 1 | 2 | Not started |
+| [DM-04](02-diagrams-and-storage.md#dm-04-make-a-copy) | Make a copy | Phase 1 | 2 | Not started |
+| [PG-08](02-diagrams-and-storage.md#pg-08-save-to-browser-storage) | Save to browser storage | Phase 1 | 6 | Not started |
+| [PG-09](02-diagrams-and-storage.md#pg-09-open-upload-and-save-to-file) | Open, upload and save to file | Phase 1 | 4 | Not started |
+| [PG-10](02-diagrams-and-storage.md#pg-10-static-mode-on-github-pages) | Static mode on GitHub Pages | Phase 1 | 3 | Not started |
+| [IM-01](03-import-export.md#im-01-import-entry-and-sources) | Import entry and sources | Phase 1 | 2 | Not started |
+| [IM-02](03-import-export.md#im-02-format-detection) | Format detection | Phase 1 | 1 | Not started |
+| [IM-03](03-import-export.md#im-03-name-clashes-and-undo) | Name clashes and undo | Phase 1 | 3 | Not started |
+| [IM-04](03-import-export.md#im-04-import-log) | Import log | Phase 1 | 1 | Not started |
+| [IM-05](03-import-export.md#im-05-sql-ddl-import) | SQL DDL import | Phase 1 | 6 | Not started |
+| [IM-06](03-import-export.md#im-06-skipped-statements-and-size-limit) | Skipped statements and size limit | Phase 1 | 2 | Not started |
+| [IM-07](03-import-export.md#im-07-importer-edge-cases) | Importer edge cases | Phase 1 | 1 | Not started |
+| [EX-01](03-import-export.md#ex-01-export-dialog-with-scope-first) | Export dialog with scope first | Phase 1 | 2 | Not started |
+| [EX-02](03-import-export.md#ex-02-sql-ddl-export) | SQL DDL export | Phase 1 | 3 | Not started |
+| [EX-06](03-import-export.md#ex-06-json-export) | JSON export | Phase 1 | 1 | Not started |
+| [EX-07](03-import-export.md#ex-07-image-export) | Image export | Phase 1 | 5 | Not started |
+| [EX-08](03-import-export.md#ex-08-svg-export) | SVG export | Phase 1 | 1 | Not started |
+| [EX-12](03-import-export.md#ex-12-schema-issue-detection) | Schema issue detection | Phase 1 | 3 | Not started |
+| [CR-01](07-platform.md#cr-01-core-protocol-package) | Core protocol package | Phase 0 | 2 | Not started |
+| [CR-02](07-platform.md#cr-02-temporary-typescript-core) | Temporary TypeScript core | Phase 1 | 4 | Not started |
+| [CR-05](07-platform.md#cr-05-conformance-test-suite) | Conformance test suite | Phase 1 | 2 | Not started |
+| [CR-06](07-platform.md#cr-06-file-format-and-upgrades) | File format and upgrades | Phase 1 | 3 | Not started |
+| [PF-01](07-platform.md#pf-01-large-diagram-rendering) | Large diagram rendering | Phase 1 | 4 | Not started |
+| [PF-02](07-platform.md#pf-02-memory-and-performance-panel) | Memory and performance panel | Phase 1 | 3 | Not started |
+| [PF-03](07-platform.md#pf-03-performance-budgets-in-ci) | Performance budgets in CI | Phase 1 | 2 | Not started |
+| [TH-01](07-platform.md#th-01-light-and-dark-theme) | Light and dark theme | Phase 1 | 2 | Not started |
+| [TH-04](07-platform.md#th-04-keyboard-and-screen-reader-support) | Keyboard and screen reader support | Phase 1 | 5 | Not started |
+| [DR-01](08-distribution-website.md#dr-01-repository-setup) | Repository setup | Phase 0 | 4 | Not started |
+| [DR-02](08-distribution-website.md#dr-02-ci-with-gate-jobs) | CI with gate jobs | Phase 0 | 6 | Not started |
+| [DR-03](08-distribution-website.md#dr-03-version-script-and-changelog) | Version script and changelog | Phase 0 | 4 | Not started |
+| [DR-04](08-distribution-website.md#dr-04-release-workflows) | Release workflows | Phase 1 | 4 | Not started |
+| [DR-06](08-distribution-website.md#dr-06-acceptance-check) | Acceptance check | Phase 0 | 2 | Not started |
+| [DR-07](08-distribution-website.md#dr-07-roadmap-sync) | Roadmap sync | Phase 0 | 3 | Not started |
+| [WS-01](08-distribution-website.md#ws-01-website-skeleton-and-pages-deploy) | Website skeleton and Pages deploy | Phase 0 | 3 | Not started |
+| [WS-02](08-distribution-website.md#ws-02-landing-page) | Landing page | Phase 1 | 3 | Not started |
+| [WS-03](08-distribution-website.md#ws-03-docs-pages-with-search) | Docs pages with search | Phase 1 | 4 | Not started |
+| [WS-05](08-distribution-website.md#ws-05-llmstxt-and-install-with-ai) | llms.txt and Install with AI | Phase 1 | 2 | Not started |
+| [WS-06](08-distribution-website.md#ws-06-changelog-page) | Changelog page | Phase 1 | 1 | Not started |
+| [WS-10](08-distribution-website.md#ws-10-website-tests) | Website tests | Phase 1 | 3 | Not started |

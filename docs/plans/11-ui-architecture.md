@@ -1,0 +1,451 @@
+# 11 - UI architecture
+
+Status: draft (2026-11-29), reviewed 2026-11-29 (review changes applied)
+
+How the Svelte app (`apps/web`) is built: routes, the editor layout, the
+canvas, state, commands and shortcuts, dialogs, theming, accessibility and
+performance rules. It builds on the core interface (`09-core-interface.md`),
+the patterns and folders in `10-architecture.md`, and the decisions D5, D10,
+D11, D12, D13, D14 and D18.
+
+Features are Phase 1 unless a phase is named next to them.
+
+## Goals
+
+- Works first on the temporary TypeScript core, later on the WASM core,
+  with no UI change (D14)
+- One app for static mode and server mode (D10)
+- Smooth with large diagrams (D11): the UI only renders what is on screen
+- Keyboard first, accessible, light and dark themes
+- Every action defined once and reachable from menus, toolbar, context
+  menus, the command palette and shortcuts
+
+## Technology
+
+| Concern | Choice |
+| --- | --- |
+| App framework | SvelteKit in single-page mode: `adapter-static`, `ssr = false`, a fallback page for client-side routes (deep links: see below) |
+| Base path | from the build (`PUBLIC_BASE_PATH`): `<site base>/app`, `<site base>/next/app` and `<site base>/vX.Y/app` on GitHub Pages (`08-releases.md`), `/` in server mode |
+| UI | Svelte 5 runes; shadcn-svelte + Bits UI + Tailwind CSS v4 from `packages/ui`; Lucide icons |
+| Canvas | Svelte Flow (`@xyflow/svelte` 2.x) |
+| Code editor | CodeMirror 6 (Phase 2, `05-code-mode.md`) |
+| Dark mode | `mode-watcher` (MIT), the helper shadcn-svelte's own dark mode docs use |
+| Long lists | `virtua` (MIT, Svelte 5 native, no dependencies): tables panel, search results, issue list |
+| Tooling | Bun, Vite, Vitest, Playwright (D18) |
+
+Svelte Flow features we use (checked in `@xyflow/svelte` 2.0.3, MIT):
+`onlyRenderVisibleElements`, `snapGrid`, `multiSelectionKey`,
+`elevateNodesOnSelect`, `panActivationKey`, parent nodes (`parentId`), and
+the `Background`, `Controls`, `NodeResizer`, `NodeToolbar` and `EdgeToolbar`
+plugins.
+
+Svelte Flow features we turn off, because they change the canvas without
+going through the core:
+- `deleteKey={null}`: its default (Backspace) deletes nodes from Svelte
+  Flow's own state. Delete and Backspace are our registry commands
+- `disableKeyboardA11y`: its arrow keys move selected nodes straight in its
+  store (`moveSelectedNodes` in 2.0.3). Keyboard moves and focus are ours
+  (see Accessibility)
+- Its selection box (`selectionOnDrag={false}`, `selectionKey={null}`): the
+  lasso is ours, so selection has one source (`SelectionState`)
+- `MiniMap`: it only knows the nodes Svelte Flow holds, which are only the
+  visible ones; the minimap is ours (Phase 2)
+
+### Deep links on GitHub Pages
+
+GitHub Pages serves one `404.html`, at the root of the site, and that file
+belongs to the website. Reloading `<site base>/app/d/<id>` would show the
+website's 404 page. So:
+- The website build writes its root `404.html` with a small script: a path
+  under any app (`<site base>/app/`, `<site base>/next/app/`,
+  `<site base>/vX.Y/app/`) redirects to that app's root with the rest of
+  the path in `?route=` (the hash is kept); every other path shows the
+  website's 404 page
+- The app reads `route` at start, restores the path with
+  `history.replaceState` and routes to it
+- Hash routing is not used, because `#ddl=` and the other `#` links (PG-04)
+  need the hash
+- Server mode needs none of this: the Rust server answers every unknown
+  non-API path with the app's `index.html`
+
+## Routes
+
+| Route | Static mode | Server mode |
+| --- | --- | --- |
+| `/` | local diagram list (browser storage), New, Open file, drop a file (PG-08, PG-09) | dashboard: folders, favorites, sort, diagram cards (DM-01, DM-10, DM-11; Phase 1b) |
+| `/d/[id]` | editor | editor |
+| `/#ddl=`, `#dbml=`, `#patch=`, `#gh=` | opens a new local diagram from the link (PG-04, Phase 2) | same, as a draft until saved |
+| `/login`, `/setup` | none | sign in; first-run admin setup (SV-03, SV-04; Phase 1b) |
+| `/settings/...` | app settings (theme, memory panel) | plus account, team and instance settings |
+
+Mode and capabilities come from the build (`PUBLIC_APP_MODE=static` or
+`server`) plus the core's `hello` capabilities. Server-only UI (share, teams,
+discussions, account) is not rendered in static mode.
+
+## Editor layout
+
+```
++--------------------------------------------------------------------------------+
+| [logo] File Edit View Help | Diagram name   saved 2m ago | [Canvas|Code|Split] [Share] [avatar] |  top bar
++-----------+------------------------------------------------------+-------------+
+| Tables    |  [+Table T] [+Note N] [+Group] [Select|Pan]           | Issues (3)  |
+| Inspector |                                                      | History     |
+|           |                 canvas (Svelte Flow)                 | Discussions |
+| table     |                                                      | Proposals   |
+| editor,   |                                                      | AI          |
+| columns,  |                                     +-----------+    |             |
+| indexes   |                                     |  minimap  |    |             |
+|           |                         [- 100% + fit]+-----------+  |             |
++-----------+------------------------------------------------------+-------------+
+| MySQL  42 tables  318 columns  57 relations  | 2 warnings |  memory 84 MB (opt-in) |  status bar
++--------------------------------------------------------------------------------+
+```
+
+- Top bar: menu bar (NV-05), diagram name (click to rename), save state
+  (`dirty` event), view switch Canvas / Code / Split (Phase 2), Share and
+  account (server mode)
+- Left panel (NV-01, toggle Ctrl/Cmd+Shift+\), resizable, two tabs:
+  - Tables: virtualized list of every table with search and locate (NV-02,
+    CV-08), built from the light index (which carries names); groups shown
+    as folders
+  - Inspector: the selected table's editor (name, color, comment, schema,
+    columns with inline controls CO-02, attributes panel CO-04, indexes
+    IX-03, checks CO-20 in Phase 2); with several items selected, the bulk
+    inspector (SE-06: move to group, recolor, delete, locate)
+- Canvas toolbar: add table, note and group (CV-11), select or pan tool
+- Bottom right: zoom controls, fit to view (CV-17), minimap (CV-04, Phase 2)
+- Right panel, collapsible, one panel at a time. Phase 1 ships the panel
+  with Issues only (EX-12); NV-04 adds History in Phase 2, Discussions in
+  Phase 3, Proposals and AI in Phase 4
+- Status bar: dialect, object counts (from `changed.counts`), issue counts
+  (click opens Issues), memory panel summary when enabled (PF-02)
+
+Panel sizes, open state and active tabs are remembered per user in browser
+storage.
+
+## Canvas
+
+### Nodes and edges
+
+| Svelte Flow type | Renders | Notes |
+| --- | --- | --- |
+| `table` | header (name, color, comment icon), column rows (name, type, key icon, `?` for nullable, comment icon), indexes section | full level of detail; column handles plus table handles (see Anchors); `NodeResizer` for width (TB-11) |
+| `table-keys` | name, color and key columns only (primary and foreign keys) | middle level of detail (PF-01) |
+| `table-compact` | name and color only | lowest level of detail (PF-01); also used for off-screen relationship ends (stubs) |
+| `table-collapsed` | header only | a collapsed table (`layout.tables.collapsed`, CV-12) at the full and keys levels |
+| `group` | titled region, color | parent node of its tables and notes (GR-01 to GR-08); collapsed groups render as a header only |
+| `note` | sticky note text, color, font size | `NodeResizer` (SN-04) |
+| `relationship` (edge) | right-angle path with rounded corners, labels (`1`, `0..*`) or crow's foot markers by the diagram's `relationship_style` (RL-10), optional name (CM-12, Phase 2) | `EdgeToolbar` for the relationship popup (RL-03): kind, optional sides, on delete / update, swap, delete |
+
+### Anchors
+
+- Every table node has table handles on its left and right sides, at the
+  header. `table` nodes also have one handle per column on each side, and
+  `table-keys` nodes per key column
+- A relationship end attaches to its column's handle when that column is
+  drawn, otherwise to the table handle: non-key columns at the keys level,
+  every end at the compact level, on collapsed tables and on stubs
+- Members of a collapsed group are hidden, so their relationship ends
+  attach to the group header's handles (GR-03.2); a relationship between
+  two members of the same collapsed group is hidden with them
+- The UI picks the handle from the render data it holds; when the level of
+  detail changes, edges are rebuilt with the new handle ids
+- Drawing a relationship (RL-01) needs column handles, so it works at the
+  full level only; at lower levels the toolbar hint says to zoom in
+
+### What is rendered
+
+- The UI sends `viewport.set` with the view rectangle plus a margin of half
+  a screen on each side, so panning does not show empty space (CV-03.2).
+  During pan and zoom it is sent at most every 100 ms, plus once when the
+  gesture ends
+- The core answers with render data for objects in that rectangle, every
+  relationship touching them, and, for a relationship whose other table is
+  outside, that table as a stub (compact render data). Svelte Flow only
+  draws an edge when both nodes are in its store, so stubs keep long lines
+  visible. `onlyRenderVisibleElements` stays on as a second guard
+- When a table enters the rectangle, its full render data replaces the stub
+- Objects that leave the rectangle are dropped from `RenderCache`
+- Level of detail, three levels (decided 2026-11-29): full `table` above
+  50% zoom, `table-keys` from 25% to 50%, `table-compact` below 25%. The
+  UI owns the cut-offs (one constants file, tuned by SPIKE-01) and sends
+  `detail` in `viewport.set`, so neither core repeats them
+- Groups: the document stores absolute positions for every object. Svelte
+  Flow wants a member's position relative to its parent group and parents
+  before children in the node array, so the canvas adapter converts both
+  ways. A group is included whenever one of its members is in the rectangle
+- The minimap (Phase 2) is our own small canvas drawn from the light index;
+  it shows the whole diagram and the current view
+- Fit to view, the lasso, Select all (SE-02) and keyboard navigation use the
+  light index, so they see every object, not just the rendered ones
+
+### Interaction rules
+
+- Dragging and resizing update Svelte Flow locally; one `layout.move` or
+  `layout.resize` is sent when the gesture ends (one undo step). Moving a
+  group sends the group and all its members (absolute positions)
+- After a gesture the node keeps its local position until a `changed` event
+  at or after the request's revision arrives; if the request fails, the node
+  moves back and a toast explains
+- Snap to grid through `snapGrid` (CV-14)
+- Selection (SE-01): `SelectionState` is the only source. Node `selected`
+  flags are derived from it, clicks update it through `onnodeclick` and
+  `onpaneclick`, and `multiSelectionKey="Shift"` makes Shift-click add or
+  remove
+- Lasso (SE-01): our own overlay. Shift-drag on empty canvas (or a plain
+  drag with the Select tool) draws it, hit-tests the light index and
+  highlights what it will select while dragging; release sets the selection
+- Drawing a relationship: drag from a column handle to a column handle; the
+  app sends an `apply` with a `relationship.add` op and the client-made id
+- Double-click a header or note to rename (CV-13); Enter or blur commits,
+  Escape cancels. A name edit is one `apply` when it commits, not one per
+  keystroke
+- Right-click opens the context menu for the target (SE-05)
+- Selected table comes to the front (`elevateNodesOnSelect`, CV-18) and its
+  relationships are highlighted (CV-09)
+- Hold Space to pan (`panActivationKey`, CV-17)
+
+## State
+
+State lives in small classes built on Svelte 5 runes, created per editor
+and provided through Svelte context (no global singletons). Large
+collections use `$state.raw` and are replaced, not deeply mutated, so Svelte
+does not wrap thousands of objects in proxies.
+
+| Class | Holds | Fed by |
+| --- | --- | --- |
+| `CoreSession` | revision, dirty, history labels, issues, capabilities, object counts | core events (`changed`, `history`, `issues`, `dirty`) |
+| `DiagramIndex` | light index: id, kind, name, rect, group for every object | `index.get`, then `changed.index` patches |
+| `RenderCache` | render data for objects in the view rectangle (and stubs) at the current level of detail | `viewport.set` results and `changed.upserted` |
+| `ViewportState` | x, y, zoom | canvas; saved per diagram in browser storage or the server user settings |
+| `SelectionState` | selected ids, primary selection | canvas, lasso and panels |
+| `LayoutState` | panel widths, open panels, tabs, view mode | UI; saved in browser storage |
+| `AppSettings` | theme, memory panel on or off | settings screen; browser storage or server |
+
+The line notation is not a user setting: it is the diagram's
+`relationship_style` (`06-data-model.md`, RL-10), so exports and shared
+views look the same for everyone.
+
+The inspector and other side panels show objects that may be off screen, so
+they do not rely on `changed.upserted` (visible objects only). `changed.ids`
+lists every object a change touched; a panel refetches its object with
+`object.get` when its id is in that list.
+
+Data flow:
+
+```
+user action -> command -> CoreClient request -> core (worker)
+                                                   |
+       Svelte re-renders <- state classes <- events (changed, history, issues, dirty)
+```
+
+The UI never edits the document itself and never updates state ahead of the
+core, except the live position of a node during and right after a gesture
+(see Interaction rules).
+
+## Commands, menus and shortcuts
+
+- A `CommandRegistry` holds every user action once: id, label, icon,
+  shortcut, `when` (is it available now, for example "a table is
+  selected") and `run`
+- The menu bar, toolbar, context menus, command palette (NV-03, Phase 2)
+  and keyboard shortcuts all read from the registry, so a new action appears
+  everywhere at once
+- A `ShortcutManager` binds registry shortcuts with scopes: canvas, panel
+  input, code editor, dialog, and later proposal review (Phase 4, where Left
+  and Right step through changes). Canvas shortcuts never fire while typing
+  in an input or the code editor (NV-09, CO-19)
+- Shortcuts follow the table in `02-feature-inventory.md` section 11, with
+  Ctrl on Windows and Linux and Cmd on macOS
+- Key matching works on every keyboard layout:
+  - Shortcuts with Alt/Option match on `event.code`, because Option changes
+    the typed character on macOS (Option+M types "µ")
+  - Character shortcuts (`/`, `\`, `'`, `;`, `=`, `-`) match on `event.key`,
+    so they follow the character printed on the user's key, with
+    `event.code` as the fallback when the layout has no such key (verify
+    per layout in tests: US, UK, German, French)
+- Ctrl/Cmd+F focuses the search box of the Tables panel, which searches
+  tables and columns through the core's `search` (fuzzy) and locates the
+  chosen result (NV-07); from Phase 2 the command palette also jumps to any
+  table or column
+- Help > Keyboard shortcuts lists them from the registry (always in sync)
+- The command palette (Phase 2) searches commands and, through the core's
+  `search`, tables and columns (fuzzy)
+
+## Dialogs and flows
+
+| Dialog | Flow |
+| --- | --- |
+| Import (IM-01) | Phase 1: paste or upload (or a file dropped on the editor) -> `import.parse` preview with stats, warnings and name conflicts -> keep both or override -> `import.apply`. Phase 2 (IM-14): multi-step dialog with the GitHub source and an import log |
+| Export (EX-01) | scope first (all, selection, group) -> format -> options -> download |
+| Diagram settings | Phase 1: name, line notation (RL-10), defaults; the dialect is shown but fixed. Phase 1b (DM-05): description and autosave. Phase 2: dialect change with the conversion report (DB-14) |
+| New diagram | name, dialect, start empty or from a template |
+| Keyboard shortcuts, About | from the registry; version and channel, source link (SV-09) |
+
+Notifications use toasts (Sonner): saved, undo hints, import results,
+errors.
+
+### Image export
+
+The canvas only holds what is on screen at the current level of detail, so
+images are not taken from it (EX-07, EX-08):
+- The export dialog asks the core for `render.get` with the export scope at
+  the `full` level, so objects outside the view and below the zoom cut-offs
+  are included
+- Our own SVG renderer draws that data with the same geometry, colors and
+  notation as the canvas nodes; SVG export is that output
+- PNG, JPG and WebP are rasterized from the SVG in an `OffscreenCanvas`
+- Size limits (EX-07.3) are checked from the scope's bounds before
+  rendering
+- A Playwright visual test compares the renderer with the canvas, so the
+  two do not drift
+
+### Clipboard
+
+- Copy writes DBML as plain text, plus our JSON as a web custom format
+  (`web application/x-dbtablesketch+json`) where the browser supports it
+  (Chromium-based browsers; verify Firefox and Safari)
+- Where custom formats are missing, the app also keeps the last copied JSON
+  in browser storage, keyed by a hash of its DBML text; pasting text with
+  that hash restores the exact copy, across tabs
+- Any other pasted text goes to the import flow (DBML import from Phase 2)
+
+## Saving and recovery
+
+- Static mode: Save writes to browser storage (PG-08); Save to file writes
+  the `.dbts.json` file (PG-09)
+- A recovery draft is written to browser storage shortly after every change
+  (debounced), separate from the saved version, so a crash or a closed tab
+  never loses work; reopening offers to restore it
+- Static mode, the same diagram in two tabs: the first tab holds a Web Lock
+  for the diagram id (`navigator.locks`); a second tab opens it read-only
+  with a banner and an "Edit here" button that takes the lock over
+  (BroadcastChannel tells the first tab to go read-only)
+- Server mode: autosave through `ServerStorage` (DM-03, Phase 1b)
+- Leaving with unsaved changes asks for confirmation
+
+## Theming
+
+- All colors come from the shadcn-svelte theme tokens in `packages/ui`;
+  light and dark themes, following the system by default (TH-01)
+- The 12 table colors, 8 note colors and group colors are token palettes
+  tuned to read well in both themes
+- Image export renders with the chosen theme or the clean print style
+  (EX-07)
+
+## Accessibility (TH-04)
+
+- Every control reachable by keyboard; visible focus rings
+- Regions: F6 and Shift+F6 cycle focus between the top bar, left panel,
+  canvas, right panel and status bar
+- Canvas keyboard support (our own, with Svelte Flow's turned off):
+  - Tab and Shift+Tab move between tables in reading order from the light
+    index (top to bottom, then left to right), including tables outside
+    the view; the view pans to the focused table
+  - Arrow keys move the selected table one grid step (Shift for larger
+    steps) through `layout.move` with a `merge_key`, so a run of nudges is
+    one undo step
+  - Enter opens the table in the inspector; Delete removes the selection
+  - Escape returns focus to the canvas region, and the next Tab leaves the
+    canvas, so focus is never trapped; the canvas help text says so
+- ARIA labels on canvas nodes ("Table users, 6 columns, 2 relationships";
+  the counts are in the render data at every level) and live announcements
+  for actions ("Column email added")
+- Respects reduced motion and passes axe checks in CI
+
+## Performance rules
+
+- No message to the core per frame: drags and resizes commit once,
+  `viewport.set` is throttled to every 100 ms while panning or zooming
+- Large lists are virtualized (tables list, search results, issue list)
+- Large collections in `$state.raw`
+- The core batches `changed` events per frame of work
+- Heavy work (import, auto layout, export) runs in the worker with
+  progress and cancel
+- Code that loads on demand (dialogs, the export renderer) is prefetched
+  when the browser is idle after start, so static mode keeps working with
+  the network gone once the app has loaded (PG-10.2)
+- Performance budgets checked in CI (PF-03, PF-01.4)
+
+## Strings and localization
+
+All user-facing text lives in one messages module (`lib/i18n/en.ts`) from
+the start, so localization (TH-02) later means adding languages, not
+rewriting components.
+
+## Errors
+
+- A failed request shows a toast with a plain message and leaves the
+  diagram unchanged
+- If the worker crashes, the app restarts it and reloads the diagram from
+  the recovery draft, then tells the user that the work is restored and the
+  undo history was lost
+- An error boundary (`<svelte:boundary>`) around the canvas keeps the rest
+  of the app usable
+
+## Folder structure (`apps/web/src/`)
+
+```
+routes/
+├── +layout.svelte              app shell, theme, context providers, ?route= restore
+├── +page.svelte                diagram list or dashboard
+├── d/[id]/+page.svelte         editor
+├── login/, setup/              server mode
+└── settings/
+lib/
+├── core/                       CoreClient, worker bootstrap, WASM loader
+│   └── ts-core/                temporary TypeScript core
+├── storage/                    StorageAdapter + browser, file, server; tab lock
+├── state/                      CoreSession, DiagramIndex, RenderCache, ViewportState,
+│                               SelectionState, LayoutState, AppSettings
+├── commands/                   CommandRegistry, ShortcutManager, command definitions
+├── i18n/                       messages
+├── features/
+│   ├── shell/                  top bar, menu bar, status bar, panel layout
+│   ├── canvas/                 Canvas.svelte, nodes/, edges/, lasso/, minimap/, context-menu/
+│   ├── tables-panel/           virtualized table list, search, locate
+│   ├── inspector/              table editor, column rows, attributes, indexes, checks, bulk
+│   ├── issues/                 issues panel
+│   ├── import-export/          import and export dialogs, SVG renderer, clipboard
+│   ├── diagrams/               list, dashboard, settings dialog, new diagram
+│   ├── history/                versions panel (Phase 2)
+│   ├── code-mode/              CodeMirror editor (Phase 2)
+│   ├── command-palette/        (Phase 2)
+│   └── memory-panel/
+└── components/                 app-wide components on top of packages/ui
+tests/
+├── unit/                       Vitest: state classes, commands, components
+└── e2e/                        Playwright against the static build
+```
+
+## Testing
+
+- State classes and commands: Vitest with the TypeScript core in a test
+  worker
+- Components: Vitest component tests for the inspector, dialogs and nodes
+- End to end: Playwright against the static build (create, edit, undo,
+  import, export, save, reload, a deep link reloaded under the Pages base
+  path), the same tests later against server mode
+- Visual: the SVG export renderer compared with the canvas
+- Shortcuts: tested on the US, UK, German and French layouts
+- Tests name acceptance criterion IDs (`test("TB-11.1 ...")`)
+
+## Settled questions (2026-11-29)
+
+- Level of detail: three levels (full, keys only, name only) at about 50%
+  and 25% zoom; SPIKE-01 tunes the exact values; the UI owns the cut-offs
+  and sends `detail`
+- Long lists: `virtua`
+- Dark mode: `mode-watcher`, as in the shadcn-svelte docs
+- From the review:
+  - Lines to off-screen tables: the core sends the far table as a stub
+  - Anchors: table handles as the fallback when a column is not drawn
+  - The light index carries names (tables panel, search, keyboard order)
+  - `changed.ids` lists every touched object, so panels stay current
+  - Images come from `render.get` and our own SVG renderer, not the canvas
+  - Svelte Flow's delete key, keyboard moves, selection box and minimap are
+    off; ours replace them
+  - Deep links on Pages: the website's root `404.html` redirects app paths
+  - Line notation is a diagram setting, not a user setting
+  - Names commit on Enter or blur; `merge_key` is for nudges
+  - Same diagram in two tabs: Web Lock, second tab read-only

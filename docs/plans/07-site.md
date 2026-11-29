@@ -1,0 +1,151 @@
+# 07 - Website: landing page and docs
+
+Status: draft (2026-11-29)
+
+Follows the website setup of our SendMock project, using Svelte instead of React,
+(`https://github.com/shibbirweb/sendmock`, its
+`docs/plan/16-website-and-releases.md` Part 1, `website/`,
+`scripts/build-pages-site.ts`, `scripts/build-docs-versions.ts` and
+`.github/workflows/website.yml`). Where this doc says "as in SendMock", copy
+that project's approach and check it again when building.
+
+## Stack
+
+Same approach as SendMock, built with Svelte instead of React (decided
+2026-11-29), so the website, the app and their components share one
+framework.
+
+| Concern | Choice | SendMock equivalent | Notes |
+| --- | --- | --- | --- |
+| Location | `website/` in the repo, own `package.json`, Bun | same | |
+| Framework | SvelteKit with `adapter-static` (every page prerendered, `trailingSlash: "always"`, base path from `PUBLIC_BASE_PATH`) | Next.js static export | |
+| Docs engine | mdsvex (Markdown and Svelte components in docs pages) plus our own docs layout: sidebar from a `meta.json` per folder, table of contents from headings, previous / next links | Fumadocs | Evaluate Sveltepress (a SvelteKit docs framework) first; use it only if it supports versioned builds and our layout |
+| Search | Pagefind (fully static, per-version index) | Fumadocs static search | |
+| Code highlighting | Shiki | Fumadocs (Shiki) | same themes as the app's code mode |
+| Styling | Tailwind CSS v4 + shadcn-svelte | Tailwind v4 + shadcn/ui | same theme tokens as the app |
+| Shared components | `packages/ui` workspace package used by both `apps/web` and `website/` | none | lets the landing page embed real app pieces (for example a live mini diagram) |
+| Animated components | Svelte ports of Magic UI components (verify which exist and their licenses), otherwise our own built on `svelte/motion`, `svelte/transition` and the framework-free `motion` package | Magic UI | landing page only, never in the docs reading area; respects `prefers-reduced-motion` |
+| Icons | Lucide (`@lucide/svelte`) | Lucide | |
+| Hosting | GitHub Pages via Actions (`upload-pages-artifact`, `deploy-pages`) | same | https://shibbirweb.github.io/dbtablesketch/, dbtablesketch.com later |
+| Diagrams in docs | Mermaid | same | |
+| Tests | Playwright (pages, links, versioned builds), axe accessibility checks, Lighthouse CI | same | |
+
+## Site map
+
+| Path | Content | When |
+| --- | --- | --- |
+| `/` | Landing page | first public release |
+| `/docs/` | User docs | first public release, grows each phase |
+| `/app/` | The real app in static mode (works fully in the browser) | first public release |
+| `/changelog/` | Rendered `CHANGELOG.md` | first public release |
+| `/download/` | Self-host install: Docker, binaries per OS, detected OS first | Phase 1b |
+| `/api/` | REST API reference generated from the OpenAPI spec | Phase 4 |
+| `/mcp/` | MCP tools reference | Phase 4 |
+| `/templates/` | Template gallery, each opens in `/app/` | Phase 5 |
+| `/next/...` | Same site built from `develop` (beta docs), with a "Beta" banner | with versioning |
+| `/vX.Y/...` | Older stable minor versions | with versioning |
+| `/llms.txt`, `/llms-full.txt` | Docs for AI agents | first public release |
+| `/sitemap.xml` | Sitemap | first public release |
+
+The `/app/` build is the same static mode app users get anywhere, built with
+the base path of its site version (`<base>/app/`). Its Help links point to
+the docs of the same version.
+
+## Landing page
+
+| Section | Animated component (planned, Magic UI style) | Idea |
+| --- | --- | --- |
+| Hero | animated gradient text, shimmer button, dot pattern or grid background | "Design your database visually or in code" with Open the app and Self-host buttons |
+| How it works | Animated Beam | SQL / DBML / Rails / JSON flow into DBTableSketch, out come SQL, Laravel and Adonis migrations, images and Markdown for AI |
+| Two ways to design | Safari mockup with screenshots | canvas editing and DBML code mode side by side, synced |
+| Quick start | Terminal (typing animation) | tabs: Browser (open `/app/`), Docker (`docker run ... ghcr.io/shibbirweb/dbtablesketch`), binaries per OS, and an AI tab (see Install with AI) |
+| Works with | Marquee | text badges, no logos: MySQL, MariaDB, PostgreSQL, SQL Server, SQLite, DBML, Laravel, Rails, AdonisJS |
+| Features | Bento Grid | six cards with a small product scene each: Canvas editor, Code mode, Import and export, Teams and real-time, AI and MCP, Fast and self-hosted (Rust + WASM, memory panel) |
+| Numbers | Number Ticker | databases supported, import formats, export formats, keyboard shortcuts; each links to the page that lists them, kept in sync by a test |
+| Open source | plain section | AGPL-3.0, everything free, GitHub star badge |
+| Promotional video | Safari mockup as poster | later, when a video exists |
+| Footer | plain links | logo and tagline, GitHub, Product, Docs, Community columns |
+
+Each component is taken from a Svelte port of Magic UI where one exists
+(license checked), otherwise built in-house with the same look. A comparison with other tools, if added, uses accurate sourced facts
+and no logos or branding.
+
+## Docs content
+
+- Source of truth: user docs live as plain Markdown in `docs/wiki/` (reads
+  well on GitHub too) and are copied into `website/src/content/docs/` by a
+  sync script before `dev` and `build` (the copy is generated, not
+  committed), as in SendMock
+- Planning docs (`docs/plans/`) are not published on the website
+- Generated pages, checked in CI so docs never drift from code: keyboard
+  shortcuts, data types per database, supported DBML syntax, validation
+  rules, configuration (environment variables), REST API and MCP reference
+- Screenshots and short clips are generated from the real app with
+  Playwright, so they stay current
+
+Docs sections
+
+1. Getting started: what DBTableSketch is, static mode vs server mode, first
+   diagram in the browser, self-host in 5 minutes
+2. Using the editor: canvas, code mode (DBML), import (with dump commands
+   per database), export, saving (browser, file, autosave, version history),
+   large diagrams and the memory panel, keyboard shortcuts
+3. Working with a team (server mode): accounts, teams, roles, groups,
+   guests, sharing and embeds, real-time, discussions, proposals, AI setup
+4. Self-hosting: Docker, binaries, configuration, SQLite or PostgreSQL,
+   SMTP, SSO, reverse proxy and HTTPS, backups and upgrades, deploying your
+   own static mode on GitHub Pages
+5. Reference: diagram file format, data types, REST API, MCP tools,
+   validation rules
+6. Contributing: dev setup (Rust, Bun, WASM toolchain), architecture, coding
+   standards, tests, license
+7. Changelog
+
+## Install with AI
+
+As in SendMock: the Download and Getting started pages carry one copyable
+prompt that lets an AI coding agent self-host DBTableSketch for the user.
+The agent checks the computer (OS, CPU, Docker), asks Docker or binary and
+recommends one, uses only the official commands listed in the prompt, shows
+each command and waits for approval, starts the server, checks it works and
+reports the URL, and changes nothing else. `/llms.txt` lists every docs page
+so an agent given only the site address can find its way.
+
+## Versioned builds
+
+As in SendMock:
+
+| Path | Built from | Banner |
+| --- | --- | --- |
+| `/` | newest stable tag | none |
+| `/next/` | `develop` | "Beta docs" with a link to stable |
+| `/vX.Y/` | newest tag of each older minor | "Older release" with a link to latest |
+| `/` before the first stable tag | `develop` | "Preview" |
+
+- The version list comes from git tags through one unit-tested function
+- Each tag builds in a temporary `git worktree` with today's `website/`
+  code copied over it, so old versions get the current look and switcher
+- Each version has its own search index and its own `/app/` build
+- The site's root `404.html` is the only one Pages serves, so it redirects
+  any path under a version's `/app/` to that app with the rest of the path
+  in `?route=` (deep links into the app, `11-ui-architecture.md`)
+- Version switcher at the top of the docs sidebar keeps the same page
+- Every deploy rebuilds every version; Playwright tests the versioned output
+  under the Pages base path before upload
+
+## Deploys
+
+- `website.yml` builds and deploys when `develop` changes the website,
+  docs, app or changelog, when a release is published, or by hand
+- Pull requests build and test the site without deploying
+- One-time setup: Settings > Pages > Source: GitHub Actions; allow
+  `develop`, `main` and `v*` tags in the `github-pages` environment
+
+## Rules
+
+- Every feature pull request updates its `docs/wiki/` page
+- Animations only on the landing page, all respecting reduced motion
+- No tracking by default
+- Dark and light mode, matching the app
+- Accessible (axe checks in CI), Lighthouse budgets in CI
+- Open Graph images generated for every page

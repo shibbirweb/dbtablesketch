@@ -1,0 +1,314 @@
+# 12 - Phase 0: repository setup
+
+Status: draft (2026-11-29), reviewed 2026-11-29 (review changes applied)
+
+Phase 0 builds the foundation every later phase stands on: the repository
+and its rules, the Bun and Cargo workspaces, CI with required checks, the
+version script and changelog, the acceptance check, the core protocol
+package, empty app and UI skeletons, and the website deployed to GitHub
+Pages with the app at `/app/`. No product features yet. Format follows
+SendMock's Phase 0 plan.
+
+Scope: DR-01, DR-02, DR-03, DR-06, DR-07, WS-01, CR-01 (`03-feature-scope.md`,
+issues in milestone 0.1.0). The Phase 0 and Phase 1 acceptance criteria
+(PLAN-04) are already written.
+
+## Goal and done-when
+
+**Done when:**
+
+- `develop` is the default branch, `main` exists, and both are protected by
+  rulesets that require a pull request, every check and code scanning
+  results, with the merge methods from W10
+- a pull request into `develop` runs CI; every job reports (no-op when its
+  area did not change), each workflow's gate job passes, and nothing can
+  merge with a failing check
+- https://shibbirweb.github.io/dbtablesketch/ serves the landing page
+  placeholder, `/docs/` serves the docs skeleton from `docs/wiki/`, and
+  `/app/` serves the app shell (theme toggle, version), deployed by
+  `website.yml` from `develop`; reloading a deep app link opens the app
+- `bun scripts/version.ts check` passes in CI and `next minor` prints
+  `0.1.0-beta.1` (the first beta is made with `bump: minor`,
+  `08-releases.md`)
+- `bun scripts/acceptance.ts` runs in CI and every Phase 0 criterion has a
+  passing automated test that names it
+- `PROGRESS.md` shows Phase 0 complete
+
+The first published beta, `0.1.0-beta.1`, belongs to the end of Phase 1,
+since it is the first version with something to use.
+
+## Before it starts (W0)
+
+| Item | Needed by | Plan |
+| --- | --- | --- |
+| Phase 0 and Phase 1 acceptance criteria (PLAN-04) | everything (criteria define done) | done (2026-11-29), in `docs/plans/acceptance/` |
+| Tool versions | W2 | pin the newest stable Rust in `rust-toolchain.toml`, Bun in `package.json` `packageManager`, and exact npm versions in `bun.lock`. Bun does not enforce `packageManager` itself, so CI installs Bun from it (`oven-sh/setup-bun` with `bun-version-file: package.json`, verify) |
+| Formatting and lint tools | W2, W3 | Rust: `rustfmt`, `clippy` with warnings as errors. TypeScript and Svelte: Prettier (with `prettier-plugin-svelte`), ESLint (with `eslint-plugin-svelte`), `svelte-check` |
+| Owner steps on GitHub | W1, W9, W10 | Settings > Pages > Source: GitHub Actions; allow GitHub Actions to create and approve pull requests; turn on Dependabot security updates; merge settings (W10); register `dbtablesketch.com` (optional, later). Already done: Discussions, private vulnerability reporting, topics |
+
+## Runtimes
+
+Bun is the only package manager and the runner for our scripts (D18).
+Playwright does not officially support the Bun runtime, so the Playwright
+test runner uses the Node that GitHub's runners and developer machines
+already have (verify); it is still installed and started through Bun
+(`bun install`, `bunx playwright test`). Vitest runs the same way.
+
+## Workstreams and order
+
+```
+W0 criteria ──> W1 repo ──> W2 workspaces ──┬─> W3 CI ──────────────┐
+                                            ├─> W4 version script ──┤
+                                            ├─> W5 acceptance check ┤
+                                            ├─> W6 roadmap checks ──┤
+                                            ├─> W7 core protocol ───┤
+                                            └─> W8 app and UI ──> W9 website and Pages ──> W10 rulesets
+```
+
+Each workstream is one pull request into `develop`, titled with its issue
+(`chore:[#N] ...`), with its criteria ticked in the same pull request. An
+issue spanning several workstreams gets "Part of #N" in the earlier pull
+requests and "Closes #N" in the last.
+
+| Workstream | Issue | Criteria |
+| --- | --- | --- |
+| W1 repository and community files | DR-01 (#272) | DR-01.1, DR-01.2 |
+| W2 workspaces and skeletons | DR-01 (#272) | (foundation for the rest) |
+| W3 CI with gate jobs | DR-02 (#273) | DR-02.1 to DR-02.6 |
+| W4 version script and changelog | DR-03 (#274) | DR-03.1 to DR-03.4 |
+| W5 acceptance check | DR-06 (#277) | DR-06.1, DR-06.2 |
+| W6 roadmap checks | DR-07 (#278) | DR-07.1 to DR-07.3 |
+| W7 core protocol package | CR-01 (#250) | CR-01.1, CR-01.2 |
+| W8 app and UI skeletons | WS-01 (#279) | (the app WS-01 serves) |
+| W9 website and Pages deploy | WS-01 (#279) | WS-01.1 to WS-01.3 |
+| W10 rulesets and settings | DR-01 (#272) | DR-01.3, DR-01.4 |
+
+The first commit (W1) is the one commit made straight on `develop`, because
+the branch does not exist before it; everything after goes through pull
+requests.
+
+SPIKE-01 (#305, Svelte Flow with 500, 2,000 and 5,000 tables) runs right
+after W8, on a throwaway `spike/*` branch that is never merged. Its numbers
+settle D11 before the Phase 1 canvas work starts.
+
+## W1: Repository and community files (DR-01)
+
+- First commit on `develop`: plan docs, `README.md`, `LICENSE` (AGPL-3.0),
+  `CHANGELOG.md`, `AGENTS.md` and `CLAUDE.md`, `.github/` community files
+  and templates, `.editorconfig`, `.gitignore`, `.gitattributes`,
+  `scripts/roadmap/`
+- `main` created from the same commit; `develop` set as the default branch
+- Labels, milestones, the project board and roadmap issues already exist
+  (synced by `scripts/roadmap/sync.ts`)
+- `.github/dependabot.yml`: GitHub Actions version updates weekly into
+  `develop`, commit prefix with the upkeep issue number (#310). Cargo and
+  Bun get security updates only: security updates are turned on in the
+  repository settings (W0), and the `cargo` and `bun` entries are added
+  once their manifests exist with `open-pull-requests-limit: 0`, which
+  stops version updates but still applies our prefix, labels and target
+  branch to security pull requests (verify the `bun` ecosystem)
+- Discussions on, with the default categories matching the discussion
+  templates (Q&A, Ideas, Show and tell); private vulnerability reporting on
+  (both done)
+
+## W2: Workspaces and skeletons
+
+- Root `package.json`: Bun workspaces `apps/web`, `website`, `packages/*`;
+  scripts `lint`, `format`, `check`, `test`; `packageManager` pinned (D18)
+- Root `Cargo.toml`: workspace with `[workspace.package] version = "0.0.0"`
+  (the version source of truth), edition, license `AGPL-3.0-only`,
+  repository; shared lint settings
+- `crates/dbtablesketch-core`: library skeleton with the crate version and
+  one test; no dependencies yet
+- `crates/dbtablesketch-wasm` and `crates/dbtablesketch-server` are not
+  created yet (Phase 1b), so Phase 0 builds only what it tests
+- Shared config: `tsconfig.base.json`, Prettier and ESLint configs at the
+  root, `rust-toolchain.toml`, `clippy.toml`, `rustfmt.toml`
+- Test runners kept apart: `bun test` runs only `scripts/` (its own
+  `*.test.ts` files); Vitest runs the workspaces (`apps/web`, `website`,
+  `packages/*`). Without this, `bun test` would pick up Vitest files and
+  fail on them
+
+## W3: CI with gate jobs (DR-02)
+
+`ci.yml` on pull requests and pushes to `develop` and `main`. Each later
+workstream adds its own job in its own pull request, so no job runs a
+script that does not exist yet:
+
+| Job | Added in | Does |
+| --- | --- | --- |
+| `changes` | W3 | lists changed files and decides which areas run (as in SendMock) |
+| `rust` | W3 | `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` on Linux, macOS and Windows |
+| `js` | W3 | `bun install --frozen-lockfile`, Prettier check, ESLint, `svelte-check`, `bun test scripts`, Vitest, license check (`scripts/ci/licenses.ts`) |
+| `docs` | W3 | no em-dash characters in tracked files (`git ls-files`), Markdown links resolve (`lychee --offline`), issue forms, discussion forms and `dependabot.yml` pass a schema check |
+| `pr` | W3 | pull requests only: the title follows the commit format (`feat:[#N] ...`, `chore:[REL-N] ...`, see AGENTS.md), and no commit message, title or description carries a co-author trailer or AI attribution |
+| `passed` | W3 | gate: runs always, fails unless every other job succeeded or was skipped |
+| `version` | W4 | `bun scripts/version.ts check` |
+| `roadmap` | W6 | `bun scripts/roadmap/plan.ts --check` |
+| `e2e` | W8, extended in W9 | Playwright smoke tests of the app shell and website (with axe), JUnit report uploaded |
+| `acceptance` | W5 | runs after the test jobs, reads their reports: `bun scripts/acceptance.ts --reports <dir>` |
+
+- Unaffected jobs run as fast no-ops on Ubuntu instead of being skipped, so
+  every required check always reports
+- `scripts/ci/workflow-gates.test.ts` fails when a workflow filters by path
+  in its trigger, lacks its gate, or has a job its gate does not wait for
+- Test jobs write JUnit reports (`cargo test` through `cargo2junit` or
+  nextest, Vitest and Playwright natively) as artifacts for `acceptance`
+- The `pr` check covers squash merges: the pull request title becomes the
+  commit on `develop` (W10). Dependabot adds a colon after a prefix ending
+  in `]`, so its titles read `chore:[#310]: ...`; the check accepts that
+  form for Dependabot (verify)
+- The license check reads every installed package's license and fails on
+  one outside the allow list of AGPL-compatible licenses (MIT, ISC, BSD,
+  Apache-2.0, MPL-2.0, 0BSD, CC0, Unlicense, BlueOak, LGPL and GPL/AGPL
+  3.0, plus data licenses such as CC-BY-4.0); exceptions are listed with a
+  reason. Rust gets `cargo-deny` in Phase 1b, when the crates get
+  dependencies
+- CodeQL default setup for the languages it supports in this repository
+  (JavaScript and TypeScript, GitHub Actions; Rust if available, verify);
+  enforced through the rulesets' code scanning rule (W10), not as a named
+  required check
+
+## W4: Version script and changelog (DR-03)
+
+`scripts/version.ts` (Bun), with unit tests (`bun test`):
+
+| Command | Does |
+| --- | --- |
+| `show` | prints the workspace version |
+| `check` | every copy (crates, `Cargo.lock`, every `package.json`) matches |
+| `next <bump>` | prints the version a bump would make (`beta`, `patch`, `minor`, `major`, `stable`), using commit prefixes since the last tag |
+| `bump <bump>` | writes it into every file |
+| `changelog` | for a stable: dates `[Unreleased]`; for a beta: refuses an empty `[Unreleased]` |
+| `notes [version]` | prints `[Unreleased]` or a dated section |
+
+Rules exactly as in `08-releases.md`, including its two edge cases: no tag
+yet counts as stable `0.0.0`, and `beta` is refused when no `feat:` or
+`fix:` commit landed since the last tag. The release workflows that call it
+(DR-04) come at the end of Phase 1.
+
+## W5: Acceptance check (DR-06)
+
+`scripts/acceptance.ts` (Bun), with unit tests:
+
+- Reads `docs/plans/acceptance/*.md` (features, criteria, ticks, statuses)
+  and the test suites (`// AC: XX-NN.N` in Rust, `test("XX-NN.N ...")` in
+  TypeScript)
+- Reads the JUnit reports of the CI test jobs (`--reports <dir>`), so
+  "has a test" means "has a test that passed in this run"
+- Reports, per feature, which criteria have passing tests
+- Fails when a feature marked `Accepted` has a criterion without a passing
+  test, a test names an ID that does not exist, or the README status line
+  disagrees with the files
+- Locally it runs without reports and only checks names and the status line
+
+## W6: Roadmap checks (DR-07)
+
+- `scripts/roadmap/plan.ts` gets a `--check` mode for CI (W3 `roadmap`
+  job) that fails on a duplicate feature ID or key, an ID without an area,
+  and a feature that is in no phase and not listed under "Not building" in
+  `03-feature-scope.md` (today such a feature is skipped silently)
+- Unit tests for feature parsing, phase ranges and short titles
+- `sync.ts` takes its GitHub calls through one small runner that tests can
+  replace with a fake `gh` holding state in memory; a test runs the sync
+  twice against the fake and checks the second run changes nothing
+- The real sync stays a manual command run by the owner
+  (`bun scripts/roadmap/sync.ts`): writing to a user-owned project board
+  needs a personal token, which CI does not get
+
+## W7: Core protocol package (CR-01)
+
+- `packages/core-protocol`: TypeScript types for the envelope, requests,
+  responses, operations and events in `09-core-interface.md`
+- A conformance test harness that drives a core through messages only, over
+  a small `Transport` interface: a direct in-process call in Vitest (Node
+  has no browser Web Worker), and `postMessage` to a real worker once the
+  TypeScript core exists in Phase 1 (Vitest browser mode or Playwright)
+- In Phase 0 the harness runs against a stub that answers `hello`, so the
+  harness itself is tested
+- Later the Rust types generate these files with `ts-rs` and CI compares
+  them (Phase 1b)
+
+## W8: App and UI skeletons
+
+- `packages/ui`: shadcn-svelte set up with Tailwind CSS v4, theme tokens
+  (light and dark), the first components (button, dialog, dropdown, tooltip,
+  sonner), `mode-watcher`, Lucide icons
+- `apps/web`: SvelteKit in single-page mode (`adapter-static`, `ssr = false`,
+  a fallback page for client-side routes, `?route=` restore at start), base
+  path from `PUBLIC_BASE_PATH`, an app shell page with the name, version,
+  theme toggle and a "coming soon" editor area; `PUBLIC_APP_MODE=static`.
+  Pages serves only the site's root `404.html`, so deep links work through
+  the website's redirect (W9, `11-ui-architecture.md`)
+- The `e2e` CI job, with one Playwright smoke test: the shell loads under
+  the Pages base path, the theme toggle works, axe finds no violations
+
+## W9: Website skeleton and Pages deploy (WS-01)
+
+- `website/`: SvelteKit static site with the landing page placeholder and
+  `/docs/` rendering `docs/wiki/` through mdsvex (sync script as in
+  SendMock)
+- Early placeholders for Phase 1 features, with no Phase 0 criteria:
+  Pagefind search wired in (WS-03) and `/changelog/` from `CHANGELOG.md`
+  (WS-06)
+- `docs/wiki/index.md` and `getting-started.md` as the first user docs
+- `scripts/build-pages-site.ts`: builds the website at the base path and
+  `apps/web` at `<base>/app/` into one Pages artifact
+- The website's root `404.html` redirects any path under an app
+  (`<base>/app/`, later `<base>/next/app/` and `<base>/vX.Y/app/`) to that
+  app's root with the rest of the path in `?route=`, keeping the hash; other
+  paths show the website's 404 page
+- `website.yml`: builds on pull requests (no deploy), deploys on pushes to
+  `develop` and by hand; versioned builds (WS-04) come later
+- Playwright tests: landing, a docs page and `/app/` load under
+  `/dbtablesketch/`, internal links resolve, and reloading a deep app link
+  (`/dbtablesketch/app/d/<id>`) opens the app at that route. They run on
+  the built artifact in pull requests and against the live site after each
+  deploy (WS-01.1)
+
+## W10: Rulesets and settings
+
+- After W3 and W9 have reported on a pull request, two rulesets:
+  - "Core protection: develop": pull request required, every check
+    required, code scanning results required (CodeQL, no new alerts), no
+    force pushes, no deletion, squash merge only
+  - "Core protection: main": the same, merge commits only (stable
+    promotion from `develop`, never squashed)
+- Repository merge settings: squash merges use the pull request title as
+  the commit message and the description as the body; merge commits stay
+  allowed for `develop` into `main`
+- A small script (as in SendMock) sets the rulesets' required checks to
+  every check that passed on a given pull request, so new jobs are added in
+  one step
+- `scripts/ci/repo-settings.test.ts` reads the repository through the
+  GitHub API and checks the default branch, `main` existing, both rulesets
+  and the merge settings (DR-01.1, DR-01.3, DR-01.4). It runs in CI with
+  the workflow token if that can read rulesets (verify); otherwise in a
+  scheduled workflow with a read-only fine-grained token secret
+  (Administration: read)
+- `main` receives no pull requests until the first stable release
+
+## Criteria
+
+The criteria live in `docs/plans/acceptance/` and are not repeated here:
+DR-01.1 to DR-01.4, DR-02.1 to DR-02.6, DR-03.1 to DR-03.4, DR-06.1 and
+DR-06.2, DR-07.1 to DR-07.3 (`08-distribution-website.md`), CR-01.1 and
+CR-01.2 (`07-platform.md`), WS-01.1 to WS-01.3
+(`08-distribution-website.md`). The workstream table above says which
+workstream ticks which.
+
+## New dependencies
+
+Every dependency is checked for an AGPL-compatible license before it is
+added, and CI enforces it from W3 (license check).
+
+| Area | Packages |
+| --- | --- |
+| Rust | none in Phase 0 (the core skeleton uses only `std`) |
+| App and UI | `svelte`, `@sveltejs/kit`, `@sveltejs/adapter-static`, `vite`, `typescript`, `tailwindcss`, `@tailwindcss/vite`, `bits-ui`, `mode-watcher`, `@lucide/svelte`, shadcn-svelte CLI (dev only), and what the shadcn-svelte components pull in: `svelte-sonner`, `tailwind-variants`, `tailwind-merge`, `clsx`, `tw-animate-css` |
+| Website | the app list plus `mdsvex`, `pagefind`, `shiki` |
+| Tooling | `prettier`, `prettier-plugin-svelte`, `eslint`, `eslint-plugin-svelte`, `typescript-eslint`, `svelte-check`, `vitest`, `@playwright/test`, `@axe-core/playwright`, `ajv` (form schema check, with the SchemaStore schemas vendored under `scripts/ci/schemas/`, Apache-2.0) |
+| CI tools (not npm) | `lychee` (link check, MIT or Apache-2.0), `cargo2junit` or `cargo-nextest` (Rust test reports) |
+| YAML | `Bun.YAML` for the workflow gates test if the pinned Bun has it (verify), otherwise `yaml` (ISC) |
+
+Exact versions are pinned when each workstream lands.

@@ -1,0 +1,379 @@
+# 04 - Decisions
+
+Status: draft (2026-11-29)
+
+Each decision lists the options and a recommendation. Mark it "Decided" with
+the date once settled.
+
+## D1. Project license
+
+Options
+- AGPL-3.0: anyone offering a modified version as a hosted service must
+  publish their changes. Lets us reuse code from other AGPL projects with
+  attribution.
+- MIT or Apache-2.0: easier for companies to adopt, but allows closed hosted
+  forks. We cannot copy AGPL code.
+
+Recommendation: AGPL-3.0, unless wide commercial adoption matters more.
+
+Status: decided 2026-11-29: AGPL-3.0.
+
+Consequences
+- Code from other AGPL-3.0 projects may be reused, keeping their copyright
+  notices and crediting them
+- Dependencies must be AGPL-compatible (MIT, Apache-2.0, BSD, MPL-2.0 and
+  similar are fine); check licenses when adding crates and npm packages
+- Add the full license text as `LICENSE` at the repo root when the code
+  repo is set up, plus a short notice in the README
+- Server mode must offer its source to users (for example a "Source code"
+  link in the app footer pointing to the repo), so modified deployments can
+  easily comply
+
+Open follow-up: a contributor license agreement (CLA) is only needed if we
+might sell commercial licenses or relicense later. Decide before accepting
+the first outside contribution.
+
+## D2. Backend language
+
+Decided 2026-11-29: Rust.
+
+## D2a. Feature availability
+
+Decided 2026-11-29: all features are available to every user. No plans, paid
+tiers, seat limits, table limits, credits, watermarks or feature flags tied
+to payment. Any limits (for example AI usage or public sign-up) are optional
+instance settings an admin can turn on, off by default.
+
+## D3. Rust backend building blocks
+
+Candidates to confirm with a spike; versions to be pinned when we start.
+
+| Concern | Candidate | Why |
+| --- | --- | --- |
+| HTTP framework | Axum on Tokio | Most used async web stack, good websocket support |
+| Database access | SQLx | Compile-time checked SQL, supports SQLite and Postgres |
+| Migrations | SQLx migrations | Same tool, runs at startup |
+| Real-time sync | yrs (Rust port of Yjs) | CRDT compatible with the Yjs client libraries |
+| SQL DDL parsing | sqlparser-rs | Dialects for MySQL, PostgreSQL, SQL Server, SQLite |
+| Auth | argon2 password hashing, session cookies, openidconnect crate for SSO | Standard, no external service |
+| Serving frontend | Embed built assets in the binary (rust-embed or similar) | One binary, one Docker image |
+| API docs | utoipa (OpenAPI generation) | Covers AP-11 |
+| Image and PDF export | Frontend (browser) for images; server side for docs PDF (verify crate) | Rendering in the browser keeps static mode complete |
+
+Status: open (candidates)
+
+## D4. Shared core crate (native and WASM)
+
+Idea: put the diagram model, DDL import, SQL and framework export, and schema
+validation in one Rust crate. Compile it natively for the server (API, MCP,
+imports) and to WASM for the browser (offline playground, instant
+import and export without a round trip).
+
+Pro: one implementation of the hardest logic, consistent results everywhere.
+Con: WASM bundle size and build tooling to manage.
+
+Recommendation: yes, design the core crate this way from the start.
+
+Status: decided 2026-11-29 as a consequence of D10. Static mode has no
+server, so import, export and validation must run in the browser. The core
+crate avoids writing that logic twice (Rust and TypeScript).
+
+## D5. Frontend framework and canvas library
+
+Options
+- Vue 3 + Vue Flow
+- React + React Flow (xyflow), the most widely used node-graph library
+- Svelte + Svelte Flow
+- Custom SVG or canvas renderer (most control, most work)
+
+Needs: viewport culling for large diagrams (CV-03), minimap, custom nodes for
+tables with per-column handles, groups as parent nodes.
+
+Status: decided 2026-11-29: Svelte 5 + Svelte Flow.
+
+Why
+- Lowest memory and fastest updates of the options with a mature diagram
+  library: compiled, no virtual DOM, fine-grained reactivity (runes) so
+  editing one column updates only that element
+- Svelte Flow is built by the xyflow team (same as React Flow) on the shared
+  `@xyflow/system` core: pan, zoom, minimap, edges, custom nodes, parent
+  nodes for groups
+- Smaller framework bundle, faster first load on GitHub Pages
+
+Trade-offs accepted
+- Smaller ecosystem and hiring pool than React
+- Svelte Flow has fewer examples and add-ons than React Flow
+
+Check: the canvas spike measures Svelte Flow against React Flow at 500,
+2,000 and 5,000 tables before Phase 1 starts.
+
+## D6. App database
+
+Recommendation: SQLite by default, Postgres optional (both through SQLx).
+
+Status: open
+
+## D7. Diagram storage model
+
+Recommendation: one JSON document per diagram with a versioned schema.
+Version history stores
+document snapshots. Once real-time lands, the live document is a Yjs doc that
+is snapshotted to JSON on save.
+
+Status: proposed in detail in `06-data-model.md` (2026-11-29); its open
+questions were settled the same day (UUIDv7, `.dbts.json`, viewport kept
+out of the file).
+
+## D8. AI provider
+
+Recommendation: a provider trait in the backend with OpenAI-compatible and
+Anthropic implementations; instance admin configures endpoint and key. Off
+by default.
+
+Status: open
+
+## D9. Project name
+
+Status: decided 2026-11-29: DBTableSketch.
+
+Availability checked 2026-11-29: free on crates.io, npm and GitHub;
+dbtablesketch.com unregistered. Register the domain soon.
+
+| Where | Name |
+| --- | --- |
+| Product | DBTableSketch |
+| Repository | https://github.com/shibbirweb/dbtablesketch |
+| Static mode URL | https://shibbirweb.github.io/dbtablesketch/ (custom domain dbtablesketch.com later) |
+| Rust crates | `dbtablesketch-core`, `dbtablesketch-server` |
+| npm package (frontend) | `dbtablesketch` |
+| Docker image | `ghcr.io/shibbirweb/dbtablesketch` |
+| Server binary | `dbtablesketch` (optional short alias `dbts`) |
+
+Note: a GitHub Pages project site is served under `/dbtablesketch/`, so the
+static build must use that base path (or `/` once the custom domain is set).
+
+## D10. Deployment modes
+
+Decided 2026-11-29: two modes from one frontend codebase.
+
+Static mode
+- Hosted on GitHub Pages (or any static host); no backend
+- Frontend plus the core crate compiled to WASM
+- Single user. The user opens or uploads a file (diagram JSON, SQL, DBML,
+  Rails schema), edits it, and presses Save to keep it locally
+- Save writes to browser storage (IndexedDB), so the diagram is there on the
+  next visit. "Save to file" writes back to the opened file where the
+  browser supports the File System Access API (Chrome, Edge), and downloads a
+  file elsewhere (Firefox, Safari)
+- Doubles as the public demo and the no-account playground
+
+Server mode
+- Self-hosted Rust binary or Docker image, frontend embedded
+- Adds accounts, teams, server storage, sharing, real-time, discussions,
+  proposals, REST API, MCP
+
+How the frontend supports both
+- A storage interface with two implementations: browser storage (static)
+  and server API (server). Chosen at build time or detected at startup
+- Server-only UI (share dialog, team menus, discussions, API tokens) hidden
+  in static mode
+- Static build uses hash routes or a `404.html` fallback for GitHub Pages
+- Single-threaded WASM only, since GitHub Pages cannot send the headers
+  multi-threaded WASM needs
+
+GitHub Pages hosting details (https://shibbirweb.github.io/dbtablesketch/)
+- The `.wasm` files ship in the same build folder as the JS and CSS
+- Deploy with a GitHub Actions workflow (build Rust to WASM, build the
+  Svelte app, upload, deploy-pages). This skips Jekyll; if a branch deploy is
+  ever used instead, add a `.nojekyll` file, or Jekyll drops folders that
+  start with `_` (such as SvelteKit's `_app`)
+- Build with base path `/dbtablesketch/`; load WASM and worker files by
+  relative URL (`new URL('./x.wasm', import.meta.url)`) so they work under
+  the base path and later under the custom domain
+- Load WASM with `WebAssembly.instantiateStreaming`, which needs the
+  `application/wasm` content type (verify on first deploy with `curl -I`)
+- Content-hashed file names, because Pages caching cannot be configured
+- Keep WASM small: release profile with `opt-level = "z"`, LTO, strip, then
+  `wasm-opt -Oz`. Verify whether Pages compresses `.wasm` responses
+- Limits: 100 MB per file, 1 GB per site; our WASM target is about 2 MB
+
+Per-feature mode availability: see `03-feature-scope.md`.
+
+## D11. Rendering and large diagrams
+
+Goal: load diagrams as large as the user's browser allows, while staying
+smooth.
+
+Approach (recommended, open)
+- Hybrid: Svelte 5 for panels and forms, Svelte Flow for the canvas, Rust
+  core in WASM for all heavy logic
+- WASM runs in a Web Worker so imports, layout and validation never freeze
+  the UI
+- WASM is split into two modules (decided 2026-11-29): `core.wasm` (model,
+  validation, layout, export, search) loads at startup; `import.wasm`
+  (SQL, DBML and Rails parsers) is prefetched in the background right after
+  the page loads, so first load is fast and the first import has no delay.
+  Revisit the split boundary if the size spike shows a better one
+- The full diagram model lives in WASM memory; the UI receives only what is
+  on screen, so the model is not duplicated in JS
+- Viewport culling: only tables in view are rendered (CV-03)
+- Level of detail, three levels: full tables, then name plus key columns,
+  then name-only boxes as the user zooms out (about 50% and 25%; tuned in
+  SPIKE-01); relationship labels hidden at the lowest level
+- Virtualized lists for the table sidebar and search results (`virtua`)
+- Imports processed in chunks with progress
+- Canvas code behind an interface, so a GPU renderer (WebGL or WebGPU) can
+  replace Svelte Flow later for very large diagrams without rewriting the
+  rest
+
+Not chosen
+- UI written fully in Rust (Leptos, Dioxus, Yew): DOM updates still go
+  through JS, so no faster for this UI, and no diagram library like React Flow
+- GPU-only UI from day one (egui, wgpu): fastest, but text input, forms,
+  accessibility and IME all have to be built by hand
+
+Performance targets (to confirm with the spike)
+- 60 fps pan, zoom and drag at 500 tables; usable (30 fps or more) at 2,000
+- 1 MB SQL dump imports in under 1 second without blocking the UI
+- Auto layout of 200 tables in under 500 ms
+- WASM bundle under about 2 MB compressed
+
+Status: open
+
+## D12. Memory and performance monitor
+
+Decided 2026-11-29 (feature); details open.
+
+An opt-in panel (off by default, turned on in settings) that shows how much
+the browser is using, so users know how close they are to their limit.
+
+What it shows and where the numbers come from
+
+| Metric | Source | Browsers |
+| --- | --- | --- |
+| WASM memory used by the diagram model | `WebAssembly.Memory` buffer size | all |
+| JS heap used and heap limit | `performance.memory` (non-standard) | Chromium only |
+| Approximate device RAM | `navigator.deviceMemory` (rounded, capped) | Chromium only |
+| Local storage used and quota | `navigator.storage.estimate()` | all modern |
+| Frame rate while panning and zooming | `requestAnimationFrame` timing | all |
+| Diagram size: tables, columns, relationships, rendered nodes | our own counters | all |
+
+Behavior
+- Shows "not available in this browser" for metrics the browser does not
+  expose (Firefox and Safari have no JS heap API)
+- Warns when memory or storage passes a threshold (for example 80% of the
+  known limit), and suggests the zoomed-out simple view, collapsing tables
+  or saving to file
+- Works in both static and server mode
+- More precise memory measurement
+  (`performance.measureUserAgentSpecificMemory()`) needs cross-origin
+  isolation headers, which GitHub Pages cannot send; possible in server mode
+  later
+
+Limits to keep in mind
+- WASM memory is capped at 4 GB per module with 32-bit WASM; browsers may
+  allow less on some devices (verify current limits per browser)
+
+Status: details open
+
+## D13. UI component library (Svelte)
+
+Options
+- shadcn-svelte: Svelte port of shadcn/ui, built on Bits UI (accessible
+  headless primitives) and Tailwind CSS. Components are copied into our repo,
+  so we own the code and only ship what we use. MIT
+- Bits UI directly: headless primitives only, we style everything. MIT
+- Skeleton: full themed design system on Tailwind. MIT
+- Flowbite Svelte: Tailwind component set. MIT
+
+Recommendation: shadcn-svelte + Tailwind CSS + Bits UI, icons from Lucide.
+- Lightweight: no large runtime library, unused components are not shipped
+- Accessible: keyboard navigation, focus handling and ARIA from Bits UI
+- Covers what our inventory needs out of the box: command palette (NV-03)
+  via Command; right-click menu (SE-05) via Context Menu; File / Edit menus
+  (NV-05) via Menubar; data type picker (CO-03) via Combobox; import, export
+  and share dialogs via Dialog; resizable left and right panels via
+  Resizable; undo and status notifications via Sonner toasts; tooltips,
+  tabs, popovers, dropdowns
+- Dark mode through CSS variables, which Svelte Flow theming also uses
+- All MIT or ISC, compatible with AGPL-3.0
+
+Still needed beyond the library: color swatches for tables, groups and
+notes; the virtualized list library is `virtua` (decided 2026-11-29).
+
+Status: decided 2026-11-29: shadcn-svelte + Tailwind CSS + Bits UI, Lucide
+icons.
+
+## D15. Code mode (DBML editor)
+
+Decided 2026-11-29: users can write the schema as DBML in a code editor
+with a live diagram beside it, alongside canvas editing.
+Built in Phase 2 (confirmed 2026-11-29), after the Phase 1 canvas editor.
+Details in `05-code-mode.md`.
+
+Recommendations (open)
+- The core's diagram model is the single source of truth; code and canvas
+  are two views of it, synced both ways through a lossless DBML syntax tree
+  that keeps comments and formatting
+- Code editor: CodeMirror 6 with a Lezer grammar for highlighting (light,
+  MIT); not Monaco (heavy)
+- DBML parser in the Rust core; evaluate the `dbml-rs` crate first
+
+## D16. Landing page and docs site
+
+Decided 2026-11-29: build a landing page and a docs site, hosted on GitHub
+Pages with the static mode app (`/`, `/docs/`, `/app/`). Details in
+`07-site.md`.
+
+Decided 2026-11-29: follow the SendMock project's website setup
+(`https://github.com/shibbirweb/sendmock`), built with Svelte instead of
+React: SvelteKit (`adapter-static`) + mdsvex docs + Pagefind search, Tailwind
+CSS v4 + shadcn-svelte, Svelte ports of Magic UI (or in-house) animations on
+the landing page, Bun, docs source in `docs/wiki/`, versioned builds (`/`,
+`/next/`, `/vX.Y/`), `llms.txt`, Install with AI, Playwright + axe +
+Lighthouse tests. Shared Svelte components live in `packages/ui`. The static
+mode app is served at `/app/`.
+
+## D17. Architecture and design patterns
+
+Decided 2026-11-29: layered architecture with ports and adapters, as is
+standard for Axum (research and sources in `10-architecture.md`): a pure
+core crate as the domain, per-feature server modules (routes, handlers,
+service, repository trait), infrastructure adapters, `AppState` with
+`Arc<dyn Trait>` read through `State`, one `AppError: IntoResponse` edge,
+and the folder structure in `10-architecture.md`. Server framework: Axum on
+Tokio (D3).
+
+## D18. JavaScript runtime and package manager
+
+Decided 2026-11-29: Bun for everything JavaScript and TypeScript, as in
+SendMock.
+
+- Package manager: `bun install`, one `bun.lock`, Bun workspaces
+  (`apps/web`, `website`, `packages/*`); no npm, pnpm or yarn lockfiles
+- Scripts and tooling: `bun run`, repository scripts written in TypeScript
+  and run with Bun (`scripts/roadmap`, `scripts/version.ts`,
+  `scripts/acceptance.ts`)
+- Tests: `bun test` for scripts and plain TypeScript modules; Vitest for
+  Svelte components (it understands `.svelte` files through Vite);
+  Playwright for end-to-end tests, all started through `bun run`
+- CI installs Bun with `oven-sh/setup-bun`; Node is not required
+
+## D14. Build order
+
+Decided 2026-11-29: build the UI first.
+
+How
+1. UI shell: layout, menu bar, left and right panels, toolbar, theme, dark
+   mode, shortcuts, command palette
+2. Canvas and editor: tables, columns, indexes, relationships, groups, notes,
+   selection, undo, on Svelte Flow
+3. Temporary core in TypeScript behind the same interface the Rust core will
+   use, so the UI is usable before the WASM core exists
+4. Rust core crate compiled to WASM, swapped in behind that interface
+5. Server mode after static mode works
+
+Rule that keeps step 4 painless: the core interface is async and
+message-based from day one (requests in, changes out), exactly as it will be
+when the core runs in a Web Worker. UI code never reads or mutates the model
+directly.

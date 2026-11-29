@@ -1,0 +1,146 @@
+# Progress tracker
+
+Where DBTableSketch stands, what is done and what is left. The plan is in
+[README.md](README.md) and the phases in
+[03-feature-scope.md](03-feature-scope.md); this file only tracks status.
+Format copied from our SendMock project.
+
+**Last updated:** 2026-11-29
+
+## Current position
+
+| | |
+| --- | --- |
+| **Stage** | Planning (no code yet) |
+| **Current phase** | Planning docs: research, inventory, scope, decisions, code mode, data model, website, releases, core interface, architecture, UI architecture, Phase 0 plan done as drafts; UI architecture, Phase 0 plan and Phase 0 and 1 acceptance criteria reviewed and revised |
+| **Latest release** | none |
+| **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
+| **Blockers** | none |
+| **Live preview** | none yet (will be https://shibbirweb.github.io/dbtablesketch/) |
+| **Feature acceptance** | 0 / 132 features accepted, 0 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Repository** | https://github.com/shibbirweb/dbtablesketch (public; first commit made on local `develop`, not pushed yet) |
+| **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
+
+**Next up:**
+
+1. Push `develop` to GitHub, then create `main` from it and set `develop`
+   as the default branch (W1, DR-01, #272), with approval.
+2. Settle the open decisions Phase 1 needs: mark D7 decided, D12 memory
+   panel details; D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8
+   (Phase 4) can wait.
+3. Planning complete (your call), then Phase 0 starts with W1.
+4. Canvas spike (SPIKE-01: Svelte Flow with 500, 2,000 and 5,000 tables),
+   after W8 on a throwaway branch per `12-phase-0.md`; it should also try
+   stubs for off-screen relationship ends, table-handle fallback and our
+   own lasso (`11-ui-architecture.md`).
+
+## Decisions so far
+
+See [04-decisions.md](04-decisions.md). Decided: Rust backend (D2), all
+features free (D2a), AGPL-3.0 (D1), shared Rust core as WASM (D4), Svelte 5 +
+Svelte Flow (D5), name DBTableSketch (D9), static and server modes (D10),
+memory panel (D12), shadcn-svelte (D13), UI first (D14), code mode in Phase 2
+(D15), website following SendMock in Svelte (D16), releases following
+SendMock (`08-releases.md`). Open: D3 crates, D6 app database, D7 storage
+model (proposed), D8 AI provider, D11 rendering details.
+
+## Resume here (2026-11-29)
+
+- Planning only. The GitHub repo has labels, milestones, the project board and
+  310 roadmap issues; the first commit (repository, plan, roadmap sync and the three
+  reviews) is made on local branch `develop`, issue #272 (DR-01), and is
+  not pushed yet; no pull requests, no CI yet. All docs are in
+  `docs/plans/` of the local `db-design` folder.
+- UI architecture review applied (11, 09, 06, 02, 07, 12 and three
+  acceptance files) and synced to GitHub. On the board, PLAN-01 to PLAN-04
+  (#301 to #304) are Done, and the board's "Auto-close issue" workflow
+  closed those issues as completed when their status was set.
+- Phase 0 plan review applied (12, 08, the DR criteria and the
+  `dependabot.yml` comment) and synced to GitHub.
+- Acceptance criteria review applied (the five acceptance files, README
+  table, 11, 09, 03) and synced to GitHub (19 issues updated).
+- Resume prompt: "Read AGENTS.md and docs/plans/PROGRESS.md, then continue
+  with the first item under Next up."
+
+## Update log
+
+- 2026-11-29: Planning started. Research and feature inventory (233
+  features, verified in three passes), scope with phases, decisions D1 to D16, code mode, data
+  model, website plan and release plan written. Process copied from
+  SendMock: PROGRESS.md, acceptance criteria, release channels.
+- 2026-11-29: Commit identity set (MD. Shibbir Ahmed, shibbirweb@gmail.com).
+  Core interface doc written (`09-core-interface.md`).
+- 2026-11-29: Removed all references to other diagram products from the
+  planning docs; the inventory and research are now written as our own plan.
+- 2026-11-29: Created the public, empty GitHub repo shibbirweb/dbtablesketch.
+  Planning docs stay local until Phase 0.
+- 2026-11-29: Architecture researched (standard for Axum: layered, ports and
+  adapters) and written with patterns and folder structure
+  (`10-architecture.md`, D17).
+- 2026-11-29: Bun chosen for all JavaScript and TypeScript (D18).
+- 2026-11-29: Settled the data model and core interface questions: UUIDv7
+  ids, `.dbts.json`, viewport kept out of the file, JSON plus DBML on the
+  clipboard, `ts-rs` for TypeScript types, light index sent once then
+  patched.
+- 2026-11-29: UI architecture doc written (`11-ui-architecture.md`, PLAN-01).
+- 2026-11-29: Settled the UI doc's questions: three zoom levels of detail,
+  `virtua` for long lists, `mode-watcher` for dark mode.
+- 2026-11-29: Phase 0 setup plan written (`12-phase-0.md`): ten workstreams,
+  done-when, draft criteria, new dependencies.
+- 2026-11-29: Phase 0 and Phase 1 acceptance criteria written: 132 features,
+  249 criteria in five files (PLAN-04). Roadmap issue bodies now include each
+  feature's criteria (applied on the next sync). CO-07 moved to Phase 2;
+  RL-09 and NV-01 wording fixed.
+- 2026-11-29: Roadmap synced to GitHub: 24 labels, 7 milestones, project board
+  #8 with Area, Phase and Target fields, 310 issues (#1 to #310). Repository
+  settings applied (topics, Discussions, private vulnerability reporting).
+- 2026-11-29: Roadmap sync checked against GitHub: all 310 issues, labels,
+  milestones and board fields match the plan.
+- 2026-11-29: UI architecture doc reviewed (PLAN-01) and revised: stubs for
+  off-screen relationship ends, table-handle fallback (and collapsed
+  tables), names in the light index, `changed.ids` and `counts`,
+  `render.get` for image export with our own SVG renderer, Svelte Flow's
+  delete key, keyboard moves, selection box and minimap turned off, deep
+  links on Pages through the website's `404.html` redirect, line notation as
+  a diagram setting, names commit on Enter or blur, two-tab lock, clipboard
+  fallback, keyboard layouts, focus never trapped, phase labels. Core
+  interface, data model, PG-04 wording, site and Phase 0 plans updated to
+  match; four criteria added (CV-03.3, EX-07.5, TH-04.5, WS-01.3; 253 now).
+- 2026-11-29: Roadmap synced: issues #3, #117, #141, #262 and #279 updated
+  with the review's changes; GitHub matches the plan again.
+- 2026-11-29: Board statuses: PLAN-01 to PLAN-04 (#301 to #304) set to
+  Done; the other 306 items stay Todo.
+- 2026-11-29: Phase 0 plan reviewed and revised (`12-phase-0.md`):
+  done-when uses `next minor`; every Phase 0 criterion now has an automated
+  test path (repository settings test through the API, JUnit reports for
+  the acceptance check, fake `gh` for the sync test, form schema check);
+  each workstream adds its own CI job; `bun test` limited to `scripts/`;
+  Dependabot security-only through `open-pull-requests-limit: 0`;
+  workstream to issue table; `pr` job for title format and no AI
+  attribution; squash into `develop`, merge commits into `main`; CodeQL
+  through the ruleset's code scanning rule; conformance harness over a
+  `Transport`; SPIKE-01 after W8; Node for Playwright; license check;
+  dependency list completed. Bump table edge cases added to
+  `08-releases.md`. Criteria: DR-01.2, DR-01.3, DR-03.2, DR-06.1, DR-07.1
+  and DR-07.3 reworded, DR-01.4, DR-02.5 and DR-02.6 added (256 now).
+- 2026-11-29: Roadmap synced: issues #272, #273, #274, #277 and #278
+  updated. Found that #301 to #304 were closed by the board's "Auto-close
+  issue" workflow when set to Done; GitHub otherwise matches the plan.
+- 2026-11-29: Phase 0 and Phase 1 acceptance criteria reviewed and revised:
+  README status table counts fixed and now checked by DR-06.2; Phase 2
+  features pulled out of Phase 1 criteria (PG-09.1 `.dbml`, CV-08.1 command
+  palette, DB-05.1 `#ddl=`), Phase 1 import layout stated (IM-05.6, `03`);
+  CHECK and records kept by the core from Phase 1 (file intro); SE-04.2,
+  CV-13.2, SE-03.3 and CO-13.1 aligned with the UI decisions; CV-12 is now
+  canvas collapse (CV-12.2 added); RL-01.1 allows self-references;
+  PF-01.4 measured as dropped frames and long tasks; EX-02.2 on MySQL 8.4
+  and PostgreSQL 15 and 18 (verify); PG-10.2 with prefetching; IM-05.5
+  fixture licenses; CO-06.2 identity; SE-07.1 group color. Added CR-02.4
+  (worker crash), PG-08.6 (two tabs), NV-09.2 (keyboard layouts): 260
+  criteria. UI doc: collapsed group anchors, Ctrl/Cmd+F over columns,
+  prefetching. Core interface: `indexes` in import stats.
+- 2026-11-29: Roadmap synced: 19 issues updated with the acceptance
+  review's criteria; GitHub matches the plan.
+- 2026-11-29: First commit on local `develop` (`chore:[#272]`): repository
+  files, plan docs, acceptance criteria and roadmap sync scripts. Push
+  pending approval.

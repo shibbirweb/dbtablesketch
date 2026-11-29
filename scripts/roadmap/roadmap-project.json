@@ -1,0 +1,57 @@
+{
+  "number": 8,
+  "id": "PVT_kwHOAiP0Xc4Bto72",
+  "url": "https://github.com/users/shibbirweb/projects/8",
+  "fields": {
+    "Status": {
+      "id": "PVTSSF_lAHOAiP0Xc4Bto72zhrxcFQ",
+      "options": {
+        "Todo": "f75ad846",
+        "In Progress": "47fc9ee4",
+        "Done": "98236657"
+      }
+    },
+    "Area": {
+      "id": "PVTSSF_lAHOAiP0Xc4Bto72zhrxcJg",
+      "options": {
+        "Canvas editor": "be1fc401",
+        "Code mode": "9b3b750b",
+        "Diagrams and storage": "f71aa24e",
+        "Import and export": "8748dc8e",
+        "Sharing and teams": "610791e5",
+        "AI and API": "0b1b7dc3",
+        "Core": "1a873042",
+        "Performance": "983709b5",
+        "Theme and access": "078bd2a0",
+        "Server mode": "5dec1f82",
+        "Templates": "abefb084",
+        "Distribution": "f867fe08",
+        "Website": "4660c2ba"
+      }
+    },
+    "Phase": {
+      "id": "PVTSSF_lAHOAiP0Xc4Bto72zhrxcJk",
+      "options": {
+        "Phase 0": "c4d63003",
+        "Phase 1": "a31a3913",
+        "Phase 1b": "5b214917",
+        "Phase 2": "2e968586",
+        "Phase 3": "8ebf62c2",
+        "Phase 4": "ca2a4d94",
+        "Phase 5": "23540d38"
+      }
+    },
+    "Target": {
+      "id": "PVTSSF_lAHOAiP0Xc4Bto72zhrxcJo",
+      "options": {
+        "0.1.0: Static mode editor": "97d99883",
+        "0.2.0: Server mode": "788e36e9",
+        "0.3.0: Sharing, history, formats and code mode": "40663859",
+        "0.4.0: Teams and real-time": "d6ba9dda",
+        "0.5.0: API, agents and AI": "3f478ba2",
+        "1.0.0: Stable release": "df3a4b72",
+        "Later": "7bfe5391"
+      }
+    }
+  }
+}

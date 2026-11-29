@@ -1,0 +1,224 @@
+// Builds the list of roadmap issues from the plan docs: every feature ID in
+// 02-feature-inventory.md and 05-code-mode.md, its phase from 03-feature-scope.md, plus the
+// task issues from config.ts. Pure: reads files, returns data, changes nothing.
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import {
+  type Area,
+  areas,
+  docsBaseUrl,
+  phaseMilestones,
+  phaseNames,
+  taskIssues,
+} from "./config";
+
+const plansFolder = join(import.meta.dir, "..", "..", "docs", "plans");
+
+export type RoadmapIssue = {
+  key: string;
+  title: string;
+  body: string;
+  labels: string[];
+  milestone: string;
+  area: string;
+  phase: string;
+};
+
+type Feature = { id: string; text: string; source: string };
+
+function readPlan(fileName: string): string {
+  return readFileSync(join(plansFolder, fileName), "utf8");
+}
+
+/** `- XX-NN text` items, with their indented continuation lines. */
+export function parseFeatures(markdown: string, source: string): Feature[] {
+  const features: Feature[] = [];
+  let current: Feature | null = null;
+  for (const line of markdown.split("\n")) {
+    const match = /^- ([A-Z]{2}-\d{2}) (.*)$/.exec(line);
+    if (match) {
+      current = { id: match[1], text: match[2].trim(), source };
+      features.push(current);
+      continue;
+    }
+    if (current && /^ {2}\S/.test(line)) {
+      current.text += ` ${line.trim()}`;
+      continue;
+    }
+    current = null;
+  }
+  return features;
+}
+
+/** Feature ID -> first plan phase that names it (ranges like `CV-07 to CV-18` included). */
+export function parsePhases(scopeMarkdown: string): Map<string, string> {
+  const phases = new Map<string, string>();
+  let phase: string | null = null;
+  for (const line of scopeMarkdown.split("\n")) {
+    const heading = /^## (Phase \w+)/.exec(line);
+    if (heading) {
+      phase = phaseNames.includes(heading[1]) ? heading[1] : null;
+      continue;
+    }
+    if (/^## /.test(line)) {
+      phase = null;
+      continue;
+    }
+    if (!phase) {
+      continue;
+    }
+    const seen = new Set<string>();
+    for (const range of line.matchAll(/([A-Z]{2})-(\d{2}) to (?:[A-Z]{2}-)?(\d{2})/g)) {
+      for (let number = Number(range[2]); number <= Number(range[3]); number += 1) {
+        seen.add(`${range[1]}-${String(number).padStart(2, "0")}`);
+      }
+    }
+    for (const single of line.matchAll(/\b([A-Z]{2}-\d{2})\b/g)) {
+      seen.add(single[1]);
+    }
+    for (const id of seen) {
+      if (!phases.has(id)) {
+        phases.set(id, phase);
+      }
+    }
+  }
+  return phases;
+}
+
+export function areaFor(id: string): Area {
+  const prefix = id.slice(0, 2);
+  const area = areas.find((candidate) => candidate.prefixes.includes(prefix));
+  if (!area) {
+    throw new Error(`No area for ${id}`);
+  }
+  return area;
+}
+
+/** A short title from the feature text: up to the first ": ", "; " or " (". */
+export function shortName(text: string): string {
+  let name = text.split(/: |; | \(/)[0].replace(/\.$/, "").trim();
+  if (name.length > 80) {
+    name = `${name.slice(0, 77).trimEnd()}...`;
+  }
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+export type AcceptanceEntry = { file: string; anchor: string; criteria: string[] };
+
+/** Feature ID -> its acceptance section (file, heading anchor, criteria lines). */
+export function parseAcceptance(): Map<string, AcceptanceEntry> {
+  const folder = join(plansFolder, "acceptance");
+  const entries = new Map<string, AcceptanceEntry>();
+  for (const file of readdirSync(folder).filter((name) => /^\d\d-.*\.md$/.test(name)).sort()) {
+    let current: AcceptanceEntry | null = null;
+    for (const line of readFileSync(join(folder, file), "utf8").split("\n")) {
+      const heading = /^## ([A-Z]{2}-\d{2}) (.+)$/.exec(line);
+      if (heading) {
+        const anchor = line.slice(3).toLowerCase().replace(/[^a-z0-9 -]/g, "").trim().replaceAll(" ", "-");
+        current = { file, anchor, criteria: [] };
+        entries.set(heading[1], current);
+        continue;
+      }
+      if (current && /^- \[[ x]\] [A-Z]{2}-\d{2}\.\d+ /.test(line)) {
+        current.criteria.push(line);
+      }
+    }
+  }
+  return entries;
+}
+
+const acceptance = parseAcceptance();
+
+function featureBody(feature: Feature, phase: string, milestone: string): string {
+  const docUrl = `${docsBaseUrl}/${feature.source}`;
+  const entry = acceptance.get(feature.id);
+  const criteriaLines = entry
+    ? [
+        `**Acceptance criteria** ([${entry.file}](${docsBaseUrl}/acceptance/${entry.file}#${entry.anchor})):`,
+        "",
+        ...entry.criteria,
+        "",
+        `Tests that prove a criterion name it (\`${feature.id}.1\`).`,
+      ]
+    : [
+        "**Acceptance criteria:** written in [docs/plans/acceptance/](" +
+          `${docsBaseUrl}/acceptance/README.md) before this feature's phase starts. ` +
+          `Tests that prove a criterion name it (\`${feature.id}.1\`).`,
+      ];
+  return [
+    `**Feature ID:** \`${feature.id}\``,
+    "",
+    feature.text,
+    "",
+    `**Phase:** ${phase} (milestone: ${milestone})`,
+    "",
+    "**Plan:**",
+    `- Feature list: [${feature.source}](${docUrl})`,
+    `- Phases: [03-feature-scope.md](${docsBaseUrl}/03-feature-scope.md)`,
+    "",
+    ...criteriaLines,
+    "",
+    "<!-- roadmap: managed by scripts/roadmap/sync.ts; edit the plan docs, not this text -->",
+  ].join("\n");
+}
+
+export function buildRoadmap(): RoadmapIssue[] {
+  const features = [
+    ...parseFeatures(readPlan("02-feature-inventory.md"), "02-feature-inventory.md"),
+    ...parseFeatures(readPlan("05-code-mode.md"), "05-code-mode.md"),
+  ];
+  const phases = parsePhases(readPlan("03-feature-scope.md"));
+  const issues: RoadmapIssue[] = [];
+  for (const feature of features) {
+    const phase = phases.get(feature.id);
+    if (!phase) {
+      // Not in any phase: listed under "Not building" (for example AC-03, AC-04).
+      continue;
+    }
+    const area = areaFor(feature.id);
+    const milestone = phaseMilestones[phase];
+    issues.push({
+      key: feature.id,
+      title: `${area.name}: ${shortName(feature.text)} (${feature.id})`,
+      body: featureBody(feature, phase, milestone),
+      labels: ["feature", area.label],
+      milestone,
+      area: area.name,
+      phase,
+    });
+  }
+  for (const task of taskIssues) {
+    const areaLabel = task.labels.find((label) => label.startsWith("area: "));
+    const area = areas.find((candidate) => candidate.label === areaLabel);
+    issues.push({
+      key: task.key,
+      title: task.title,
+      body: `${task.body}\n\n<!-- roadmap: managed by scripts/roadmap/sync.ts -->`,
+      labels: task.labels,
+      milestone: phaseMilestones[task.phase],
+      area: area?.name ?? "",
+      phase: task.phase,
+    });
+  }
+  const keys = new Set<string>();
+  for (const issue of issues) {
+    if (keys.has(issue.key)) {
+      throw new Error(`Duplicate roadmap key ${issue.key}`);
+    }
+    keys.add(issue.key);
+  }
+  return issues;
+}
+
+if (import.meta.main) {
+  const issues = buildRoadmap();
+  const byMilestone = new Map<string, number>();
+  for (const issue of issues) {
+    byMilestone.set(issue.milestone, (byMilestone.get(issue.milestone) ?? 0) + 1);
+  }
+  console.log(`${issues.length} roadmap issues`);
+  for (const [milestone, count] of byMilestone) {
+    console.log(`  ${milestone}: ${count}`);
+  }
+}
