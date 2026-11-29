@@ -96,6 +96,11 @@ Branches and releases
   `CHANGELOG.md` in the same pull request, written for users. Never edit a
   version number, a dated changelog section or a release's notes by hand.
 - Releases are cut by workflows (Prepare release), never by hand.
+- `develop` and `main` are protected by the "Core Protection" ruleset:
+  pull request, merge commit only, every check and CodeQL results required.
+  A pull request that adds or renames a CI job runs
+  `bun scripts/ci/sync-required-checks.ts <pull request> --apply` once its
+  checks have passed (W10, `docs/plans/12-phase-0.md`).
 
 Commits and pull requests
 - Pull requests are merged with a merge commit, never squashed or rebased,

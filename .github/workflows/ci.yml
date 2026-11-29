@@ -158,10 +158,14 @@ jobs:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - name: Script tests with a JUnit report
-        # Bun does not create the report folder itself.
+        # Bun does not create the report folder itself. The repository settings tests (DR-01)
+        # read the real repository through the GitHub API with the workflow token.
         run: |
           mkdir -p test-reports
           bun test --pass-with-no-tests ./scripts --reporter=junit --reporter-outfile=test-reports/scripts.xml
+        env:
+          CHECK_REPOSITORY_SETTINGS: "true"
+          GH_TOKEN: ${{ github.token }}
       - name: Package tests (Vitest) with JUnit reports
         run: |
           for package_folder in packages/*/; do

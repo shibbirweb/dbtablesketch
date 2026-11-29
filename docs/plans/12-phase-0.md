@@ -433,6 +433,28 @@ Details settled in W9:
   (Administration: read)
 - `main` receives no pull requests until the first stable release
 
+Details settled in W10:
+- One ruleset, "Core Protection", covers both `develop` and `main` (as in
+  SendMock), instead of one ruleset per branch: the owner had already
+  created it with the pull request, deletion and force push rules, so W10
+  completed it. It allows only merge commits, requires every check (21
+  when W10 landed, taken from #323) and CodeQL results with no new alert of
+  any severity, and has no bypass actors
+- Merge settings: merge commits on, squash and rebase off, the merge commit
+  title is the pull request title and its body the description;
+  branches are deleted after merging
+- `scripts/ci/repo-settings.ts` holds the expected settings and the checks;
+  `--apply` writes the merge settings and the ruleset's base rules.
+  `scripts/ci/sync-required-checks.ts <pull request> --apply` sets the
+  required checks to every check that passed on that pull request; run it
+  after a pull request adds or renames a job
+- `scripts/ci/repo-settings.test.ts` tests the rules on fixtures
+  everywhere, and the real repository (DR-01.1, DR-01.3, DR-01.4) where
+  `CHECK_REPOSITORY_SETTINGS=true`: the CI `acceptance` job, with the
+  workflow token. Contributors cannot read the merge settings, so the live
+  tests are skipped in their local runs. The acceptance check now also
+  finds conditional tests (`test.if(condition)("DR-01.3 ...")`)
+
 ## Criteria
 
 The criteria live in `docs/plans/acceptance/` and are not repeated here:

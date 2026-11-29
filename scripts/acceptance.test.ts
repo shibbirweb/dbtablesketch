@@ -75,6 +75,15 @@ describe("reading", () => {
     ]);
   });
 
+  test("DR-06.1 conditional tests name criteria too", () => {
+    const source =
+      "  test.if(isLive)(\"DR-01.3 the ruleset protects develop\", () => {});\n  test.skipIf(!isLive)('DR-01.4 merge commits only', () => {});";
+    expect(typescriptTests("b.test.ts", source)).toEqual([
+      { id: "DR-01.3", name: "DR-01.3 the ruleset protects develop", file: "b.test.ts" },
+      { id: "DR-01.4", name: "DR-01.4 merge commits only", file: "b.test.ts" },
+    ]);
+  });
+
   test("DR-06.1 JUnit reports give passed and failed test cases", () => {
     const xml =
       '<testsuite><testcase name="TB-11.1 resizing saves the width" /><testcase name="x::width_has_a_minimum"><failure message="no"/></testcase><testcase name="TB-12.1 empty &quot;names&quot;"></testcase></testsuite>';
