@@ -5,3 +5,7 @@ All notable changes to DBTableSketch are documented in this file. The format is 
 Every user-visible change adds a line under `[Unreleased]` in the same pull request. Release notes come only from this file; versions and dated sections are written by the release workflows, never by hand.
 
 ## [Unreleased]
+
+### Added
+
+- The DBTableSketch website on GitHub Pages: a first landing page, the docs (introduction and getting started) with search, and the changelog. The app opens at `/app/`, and a link to any page in the app also works when the page is reloaded.

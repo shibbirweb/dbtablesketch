@@ -1,0 +1,44 @@
+@import "tailwindcss";
+@import "@dbtablesketch/ui/theme.css";
+
+/* Tailwind scans the shared components for the classes they use. */
+@source "../../packages/ui/src";
+
+/* Docs and changelog pages written in Markdown: readable defaults without a typography plugin. */
+@layer components {
+  .markdown-content {
+    @apply leading-7;
+  }
+  .markdown-content h1 {
+    @apply mb-4 text-3xl font-semibold tracking-tight;
+  }
+  .markdown-content h2 {
+    @apply mt-10 mb-3 border-b pb-2 text-2xl font-semibold tracking-tight;
+  }
+  .markdown-content h3 {
+    @apply mt-8 mb-2 text-xl font-semibold;
+  }
+  .markdown-content p,
+  .markdown-content ul,
+  .markdown-content ol {
+    @apply my-4;
+  }
+  .markdown-content ul {
+    @apply list-disc pl-6;
+  }
+  .markdown-content ol {
+    @apply list-decimal pl-6;
+  }
+  .markdown-content a {
+    @apply underline underline-offset-4;
+  }
+  .markdown-content code {
+    @apply bg-muted rounded px-1 py-0.5 font-mono text-sm;
+  }
+  .markdown-content pre {
+    @apply bg-muted my-4 overflow-x-auto rounded-md p-4;
+  }
+  .markdown-content pre code {
+    @apply bg-transparent p-0;
+  }
+}

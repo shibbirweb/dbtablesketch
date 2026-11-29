@@ -1,0 +1,35 @@
+// End-to-end tests of the whole GitHub Pages site (12-phase-0.md, W9): the website and the app
+// at /app/, under the Pages base path. By default they build the site with
+// scripts/build-pages-site.ts and serve it the way Pages does; with SITE_URL they test the live
+// site instead (the deploy job sets it after each deploy). Playwright runs on Node (.nvmrc).
+import { defineConfig, devices } from "@playwright/test";
+
+const port = 4174;
+const liveSiteUrl = process.env.SITE_URL;
+const siteUrl = new URL(liveSiteUrl ?? `http://127.0.0.1:${port}/dbtablesketch/`);
+
+/** The site's base path, without a trailing slash: "/dbtablesketch". */
+export const basePath = siteUrl.pathname.replace(/\/+$/, "");
+
+export default defineConfig({
+  testDir: "tests/e2e",
+  forbidOnly: Boolean(process.env.CI),
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI
+    ? [["list"], ["junit", { outputFile: "test-results/e2e-junit.xml" }]]
+    : "list",
+  use: {
+    baseURL: siteUrl.origin,
+    trace: "retain-on-failure",
+  },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: liveSiteUrl
+    ? undefined
+    : {
+        command: `bun ../scripts/build-pages-site.ts && bun scripts/serve-pages-site.ts build ${port} ${basePath}`,
+        url: `${siteUrl.origin}${basePath}/`,
+        env: { PAGES_BASE_PATH: basePath },
+        reuseExistingServer: !process.env.CI,
+        timeout: 300_000,
+      },
+});

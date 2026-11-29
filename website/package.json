@@ -1,0 +1,39 @@
+{
+  "name": "@dbtablesketch/website",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "The DBTableSketch website: landing page, user docs from docs/wiki and the changelog (SvelteKit, prerendered)",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "sync-docs": "bun scripts/sync-docs.ts",
+    "dev": "bun scripts/sync-docs.ts && bunx --bun vite dev",
+    "build": "bun scripts/sync-docs.ts && bunx --bun vite build && bunx --bun pagefind --site build",
+    "preview": "bun scripts/serve-pages-site.ts build 4174 /dbtablesketch",
+    "typecheck": "bun scripts/sync-docs.ts && bunx --bun svelte-kit sync && bunx --bun svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "test": "bun test ./scripts",
+    "test:e2e": "bunx playwright test"
+  },
+  "dependencies": {
+    "@dbtablesketch/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.65.1",
+    "@sveltejs/adapter-static": "4.0.1",
+    "@sveltejs/kit": "3.2.0",
+    "@sveltejs/vite-plugin-svelte": "7.3.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/bun": "1.4.4",
+    "mdsvex": "0.12.8",
+    "pagefind": "1.6.0",
+    "svelte": "5.57.3",
+    "svelte-check": "4.7.8",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vite": "8.3.8"
+  }
+}

@@ -5,9 +5,9 @@
 import { spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 
-export type Areas = { rust: boolean; js: boolean };
+export type Areas = { rust: boolean; js: boolean; website: boolean };
 
-const allAreas: Areas = { rust: true, js: true };
+const allAreas: Areas = { rust: true, js: true, website: true };
 
 const rustPatterns = [
   /^crates\//,
@@ -20,6 +20,21 @@ const rustPatterns = [
 // Files no JavaScript or TypeScript tool reads: hand-written docs and the license.
 const notJsPatterns = [/\.md$/, /^LICENSE$/];
 
+// Everything the GitHub Pages site is built from (website.yml): the website, the app and the
+// packages it uses, the user docs, the changelog, the build script and the shared setup.
+const websitePatterns = [
+  /^website\//,
+  /^apps\//,
+  /^packages\//,
+  /^docs\/wiki\//,
+  /^CHANGELOG\.md$/,
+  /^scripts\/build-pages-site\.ts$/,
+  /^package\.json$/,
+  /^bun\.lock$/,
+  /^tsconfig\.base\.json$/,
+  /^\.nvmrc$/,
+];
+
 /** Areas touched by a list of changed paths. A change to CI itself runs everything. */
 export function areasFor(files: string[]): Areas {
   if (files.some((file) => file.startsWith(".github/workflows/"))) {
@@ -30,6 +45,7 @@ export function areasFor(files: string[]): Areas {
   return {
     rust: files.some(isRust),
     js: files.some((file) => !isRust(file) && !isNotJs(file)),
+    website: files.some((file) => websitePatterns.some((pattern) => pattern.test(file))),
   };
 }
 

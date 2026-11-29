@@ -373,6 +373,41 @@ Details settled in W8:
   the built artifact in pull requests and against the live site after each
   deploy (WS-01.1)
 
+Details settled in W9:
+- mdsvex is pinned at 0.12.8: every 1.x release was under two weeks old.
+  Pagefind 1.6.0 indexes the docs pages' `data-pagefind-body` part; the
+  search box loads Pagefind's own UI from `<base>/pagefind/` and only
+  appears in a built site
+- The website's root `404.html` is SvelteKit's fallback page
+  (`adapter-static` `fallback: "404.html"`, absolute asset paths). The
+  redirect to an app runs inline in `website/src/app.html` before anything
+  else, so it works on the 404 page and does nothing on other pages; other
+  missing paths show the website's error page
+- The sync script (`website/scripts/sync-docs.ts`) also turns links between
+  wiki pages (`getting-started.md`) into website paths (`getting-started/`)
+  and links to other repository files into links to the file on GitHub, so
+  `docs/wiki/` keeps reading well on GitHub
+- Links use SvelteKit 3's pathname form of `resolve()` (`resolve("docs/")`):
+  the route id form drops the trailing slash every page has
+- The Playwright tests build the site themselves and serve it through
+  `website/scripts/serve-pages-site.ts`, which answers as GitHub Pages does
+  (folders, `name.html`, the root `404.html` with status 404). With
+  `SITE_URL` they test the live site instead, which the `website live` job
+  does after each deploy
+- `website.yml` follows the gate rules: no job-level `if`, a deploy decision
+  in the `website changes` job (pushes to `develop` and runs by hand on
+  `develop`), and the deploy job's environment is empty unless it deploys,
+  since pull requests may not use `github-pages`. Its jobs are named
+  `website ...` so their checks do not clash with `ci.yml`'s
+- The `changes` script gained a `website` area: the website, the app, the
+  packages, `docs/wiki/`, `CHANGELOG.md`, the build script and the shared
+  setup files
+- The Pages URL is http://shibbir.me/dbtablesketch/: GitHub sends
+  `shibbirweb.github.io` there, since the owner's user site has a custom
+  domain; the base path stays `/dbtablesketch`
+- WS-01.1 is ticked only after the first deploy from `develop` passes its
+  live tests, in a small follow-up pull request
+
 ## W10: Rulesets and settings
 
 - After W3 and W9 have reported on a pull request, two rulesets:

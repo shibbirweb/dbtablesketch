@@ -10,7 +10,7 @@ You need:
 
 - [Bun](https://bun.sh) (version in `package.json` under `packageManager`) for all JavaScript and TypeScript: packages, scripts, linting and tests. Do not add npm, pnpm or yarn lockfiles.
 - [Rust](https://www.rust-lang.org/) through [rustup](https://rustup.rs); the toolchain pinned in `rust-toolchain.toml` installs itself on first use.
-- [Node](https://nodejs.org) only for tools that cannot run on Bun (end-to-end tests, coming later), at the version in `.nvmrc` (`nvm use`).
+- [Node](https://nodejs.org) only for tools that cannot run on Bun (the Playwright end-to-end tests), at the version in `.nvmrc` (`nvm use`).
 
 Then:
 
@@ -25,9 +25,12 @@ cargo clippy --all-targets -- -D warnings
 cd apps/web && nvm use
 bunx playwright install chromium   # first time only
 bun run test:e2e
+
+# end-to-end tests of the whole GitHub Pages site: website and app under /dbtablesketch/
+cd website && nvm use && bun run test:e2e
 ```
 
-Run the app locally with `bun run --filter @dbtablesketch/web dev`.
+Run the app locally with `bun run --filter @dbtablesketch/web dev`, and the website with `bun run --filter @dbtablesketch/website dev`. The user docs live in `docs/wiki/`; the website copies them in before every build. To see the built site as GitHub Pages serves it, run `PAGES_BASE_PATH=/dbtablesketch bun scripts/build-pages-site.ts`, then `bun run --filter @dbtablesketch/website preview` and open http://127.0.0.1:4174/dbtablesketch/.
 
 ## Find something to work on
 
