@@ -12,14 +12,14 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 merged (#355); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); running: `worktrees/core-import-export` (feature) and `worktrees/roadmap-issue-sync` (maintenance) |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 merged (#355); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); running: `worktrees/core-import-export` (feature); the roadmap sync maintenance worktree closed after #358 |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
 | **Feature acceptance** | 0 / 132 features accepted, 42 / 262 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
+| **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 292 Todo, 15 In Progress, 4 Done |
 
 **Next up:**
 
@@ -69,12 +69,24 @@ rendering details, D12 memory panel details.
   import and export, Next up 1), no pull request yet; it records progress
   in `docs/plans/progress/core-import-export.md`. When its pull request
   merges, fold that file in here, delete it and remove the worktree.
-  Maintenance worktree (owner allowed one alongside the feature one,
-  #356 follow-up): `worktrees/roadmap-issue-sync` on
-  `chore/roadmap-issue-sync` (#278: check and sync the roadmap issues
-  and board Status; 7 issues behind their ticked criteria, board Status
-  not following the acceptance status), no pull request yet; progress in
-  `docs/plans/progress/roadmap-issue-sync.md`.
+  No maintenance worktree is running (one may run alongside, #357).
+- Roadmap sync (2026-11-30, #358 merged, worktree closed): the 7 issues
+  behind their ticked criteria (#50, #111, #247, #248, #281, #283, #284)
+  are synced. `sync.ts` now keeps board Status in step with the
+  acceptance status table (`boardStatusForAcceptance` in `config.ts`:
+  Not started to Todo, In progress to In Progress, Accepted to Done,
+  Dropped left as is; task issues keep their Status), reads the board once
+  per run and sets only the Area, Phase, Target and Status values that
+  differ (the per-item `fieldsHash` is gone), adds missing field options
+  keeping existing ids, and reports closed issues the plan does not mark
+  Done (it never reopens them). Owner approved: #1 (CV-01, closed by a
+  stray keyword in #316), #255 (CR-06) and #279 (WS-01) reopened; Phase
+  4b added to the board, NV-10 (#345) given it. Board: 292 Todo, 15 In
+  Progress, 4 Done (PLAN-01 to PLAN-04); a dry run changes nothing. Tests
+  name DR-07.1 to DR-07.3. Open question for the owner: add a DR-07.4
+  criterion "board Status follows the acceptance status". Watch: a merged
+  pull request with a closing keyword still closes its issue, and the
+  next sync only reports it; reopen by hand.
 - Earlier (2026-11-30): work was in the single folder for a while (#352)
   and every worktree from the first adviser setup was closed, its
   progress file folded in below. Merged on 2026-11-30, #329 to #353: the
@@ -598,3 +610,8 @@ rendering details, D12 memory panel details.
   Adviser and one worktree at a time). Started
   `worktrees/roadmap-issue-sync` (#278) to check and sync the roadmap
   issues and board Status.
+- 2026-11-30: Merged #358 (roadmap issue sync, #278): 7 issues synced,
+  board Status follows the acceptance status from now on, #1, #255 and
+  #279 reopened, Phase 4b added. Folded
+  `docs/plans/progress/roadmap-issue-sync.md` into this file, deleted it
+  and removed `worktrees/roadmap-issue-sync`.
