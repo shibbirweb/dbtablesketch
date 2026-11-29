@@ -318,10 +318,11 @@ instance settings.
 - EX-04 Laravel Blueprint `draft.yaml`
 - EX-05 AdonisJS migrations (Knex, Adonis v4 and v5)
 - EX-06 JSON (full snapshot with groups, notes, colors, layout)
-- EX-07 Image: WebP (default), JPG; quality "Standard (fast)" or "High
-  quality"; scale Standard (1.25x) or Large (2x); styles "Online docs"
-  (canvas background) or "Print" (clean white, no grid or shadow); capped at
-  25 megapixels and 16,384 px per edge; no watermark
+- EX-07 Image: WebP (default), PNG, JPG; quality "Standard (fast)" or
+  "High quality" (WebP and JPG; PNG is lossless); scale Standard (1.25x) or
+  Large (2x); styles "Online docs" (canvas background) or "Print" (clean
+  white, no grid or shadow); capped at 25 megapixels and 16,384 px per edge;
+  no watermark
 - EX-08 SVG, generated in the browser, background transparent or
   white
 - EX-09 Data dictionary PDF (see DC-05)
