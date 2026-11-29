@@ -5,7 +5,7 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-11-29
+**Last updated:** 2026-11-30
 
 ## Current position
 
@@ -53,6 +53,11 @@ rendering details, D12 memory panel details.
 
 ## Resume here (2026-11-29)
 
+- App design (2026-11-30, branch `feat/app-design` in `worktrees/app-design`):
+  a design preview of the app on sample data in the website's blueprint
+  look (diagram list, editor layout, Tables, Inspector, Issues, menu bar,
+  View > Theme). Not an acceptance of NV-01, NV-02, NV-05 or TH-01: their
+  tests come with the real editor in Phase 1.
 - Stage: Phase 0 (planning declared complete 2026-11-29). Merged into
   `develop` (each a merge commit, branch history kept): W2 workspaces
   (#313), W3 CI (#314), W4 version script (#315, plus the CodeQL fix #316),
@@ -359,3 +364,5 @@ rendering details, D12 memory panel details.
 - 2026-11-30: The owner still did not like the footer wordmark and chose to
   remove it for now (component, styles and font); a new design can come
   later. Merging #325 next, then the app design worktree.
+- 2026-11-30: App design preview: blueprint theme tokens in `packages/ui`
+  and View > Theme (#259).
