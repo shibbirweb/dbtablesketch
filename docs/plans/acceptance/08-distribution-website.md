@@ -10,7 +10,7 @@ Phase 0.
 - [ ] DR-01.1 `develop` is the default branch and `main` exists; `LICENSE` (AGPL-3.0), `README.md`, `CHANGELOG.md`, `AGENTS.md` and the community files in `.github/` are present.
 - [ ] DR-01.2 The issue forms, discussion forms and `dependabot.yml` pass a schema check in CI, and the pull request template exists.
 - [ ] DR-01.3 Rulesets on `develop` and `main` require a pull request, every check and code scanning results, and block force pushes and deletion; `scripts/ci/repo-settings.test.ts` checks them, and the default branch and `main` (DR-01.1), through the GitHub API.
-- [ ] DR-01.4 Pull requests into `develop` can only be squash merged, with the pull request title as the commit message; `main` only takes merge commits. Checked by the same settings test.
+- [ ] DR-01.4 Pull requests into `develop` and `main` can only be merged with a merge commit (squash and rebase merging are off), so branch commits are kept, and the merge commit message is the pull request title. Checked by the same settings test.
 
 ## DR-02 CI with gate jobs
 
@@ -20,7 +20,7 @@ Phase 0.
 - [ ] DR-02.2 The `passed` gate job fails when any other job fails.
 - [ ] DR-02.3 `scripts/ci/workflow-gates.test.ts` fails for a workflow with a path-filtered trigger, a missing gate, or a job its gate does not wait for.
 - [ ] DR-02.4 Rust jobs run on Linux, macOS and Windows; clippy warnings fail the build.
-- [ ] DR-02.5 The `pr` job fails when a pull request title does not follow the commit format, or when a commit message, the title or the description carries a co-author trailer or AI attribution.
+- [ ] DR-02.5 The `pr` job fails when a pull request title or any of its commit messages does not follow the commit format, or when a commit message, the title or the description carries a co-author trailer or AI attribution.
 - [ ] DR-02.6 The license check fails when an installed JavaScript package has a license outside the AGPL-compatible allow list and is not listed as an exception with a reason.
 
 ## DR-03 Version script and changelog

@@ -2,14 +2,25 @@
 
 Thanks for helping. This page covers how the project works: branches, commits, the changelog, tests and labels. The full rules for code are in [AGENTS.md](../AGENTS.md), and the plan is in [docs/plans](../docs/plans/README.md).
 
-DBTableSketch is in the planning stage. The best ways to help right now are to read the plan, comment on issues and start a discussion with ideas.
+DBTableSketch is setting up its repository (Phase 0). The best ways to help right now are to read the plan, comment on issues and start a discussion with ideas.
 
 ## Setup
 
-Setup instructions arrive with Phase 0. The project will use:
+You need:
 
-- [Rust](https://www.rust-lang.org/) (version pinned in `rust-toolchain.toml`) for the core and the server
-- [Bun](https://bun.sh) for all JavaScript; do not add npm, pnpm or yarn lockfiles
+- [Bun](https://bun.sh) (version in `package.json` under `packageManager`) for all JavaScript and TypeScript: packages, scripts, linting and tests. Do not add npm, pnpm or yarn lockfiles.
+- [Rust](https://www.rust-lang.org/) through [rustup](https://rustup.rs); the toolchain pinned in `rust-toolchain.toml` installs itself on first use.
+- [Node](https://nodejs.org) only for tools that cannot run on Bun (end-to-end tests, coming later), at the version in `.nvmrc` (`nvm use`).
+
+Then:
+
+```bash
+bun install          # JavaScript dependencies
+bun run check        # formatting, lint and type checks
+bun run test         # script tests
+cargo test           # Rust tests
+cargo clippy --all-targets -- -D warnings
+```
 
 ## Find something to work on
 
@@ -45,6 +56,7 @@ Setup instructions arrive with Phase 0. The project will use:
 
 - Fill in the template: a summary, the linked issue and a test plan as plain bullet points.
 - Keep pull requests focused on one change.
+- Pull requests are merged with a merge commit (never squashed), so every commit on your branch stays in the history: give each one a message in the commit format.
 - All checks must pass before a pull request is merged.
 
 ## Labels

@@ -4,14 +4,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import {
-  type Area,
-  areas,
-  docsBaseUrl,
-  phaseMilestones,
-  phaseNames,
-  taskIssues,
-} from "./config";
+import { type Area, areas, docsBaseUrl, phaseMilestones, phaseNames, taskIssues } from "./config";
 
 const plansFolder = join(import.meta.dir, "..", "..", "docs", "plans");
 
@@ -36,9 +29,9 @@ export function parseFeatures(markdown: string, source: string): Feature[] {
   const features: Feature[] = [];
   let current: Feature | null = null;
   for (const line of markdown.split("\n")) {
-    const match = /^- ([A-Z]{2}-\d{2}) (.*)$/.exec(line);
-    if (match) {
-      current = { id: match[1], text: match[2].trim(), source };
+    const [, id, text] = /^- ([A-Z]{2}-\d{2}) (.*)$/.exec(line) ?? [];
+    if (id && text !== undefined) {
+      current = { id, text: text.trim(), source };
       features.push(current);
       continue;
     }
@@ -56,9 +49,9 @@ export function parsePhases(scopeMarkdown: string): Map<string, string> {
   const phases = new Map<string, string>();
   let phase: string | null = null;
   for (const line of scopeMarkdown.split("\n")) {
-    const heading = /^## (Phase \w+)/.exec(line);
-    if (heading) {
-      phase = phaseNames.includes(heading[1]) ? heading[1] : null;
+    const heading = /^## (Phase \w+)/.exec(line)?.[1];
+    if (heading !== undefined) {
+      phase = phaseNames.includes(heading) ? heading : null;
       continue;
     }
     if (/^## /.test(line)) {
@@ -69,13 +62,17 @@ export function parsePhases(scopeMarkdown: string): Map<string, string> {
       continue;
     }
     const seen = new Set<string>();
-    for (const range of line.matchAll(/([A-Z]{2})-(\d{2}) to (?:[A-Z]{2}-)?(\d{2})/g)) {
-      for (let number = Number(range[2]); number <= Number(range[3]); number += 1) {
-        seen.add(`${range[1]}-${String(number).padStart(2, "0")}`);
+    for (const [, prefix, first, last] of line.matchAll(
+      /([A-Z]{2})-(\d{2}) to (?:[A-Z]{2}-)?(\d{2})/g,
+    )) {
+      for (let number = Number(first); number <= Number(last); number += 1) {
+        seen.add(`${prefix}-${String(number).padStart(2, "0")}`);
       }
     }
-    for (const single of line.matchAll(/\b([A-Z]{2}-\d{2})\b/g)) {
-      seen.add(single[1]);
+    for (const [, single] of line.matchAll(/\b([A-Z]{2}-\d{2})\b/g)) {
+      if (single) {
+        seen.add(single);
+      }
     }
     for (const id of seen) {
       if (!phases.has(id)) {
@@ -97,7 +94,7 @@ export function areaFor(id: string): Area {
 
 /** A short title from the feature text: up to the first ": ", "; " or " (". */
 export function shortName(text: string): string {
-  let name = text.split(/: |; | \(/)[0].replace(/\.$/, "").trim();
+  let name = (text.split(/: |; | \(/)[0] ?? "").replace(/\.$/, "").trim();
   if (name.length > 80) {
     name = `${name.slice(0, 77).trimEnd()}...`;
   }
@@ -110,14 +107,21 @@ export type AcceptanceEntry = { file: string; anchor: string; criteria: string[]
 export function parseAcceptance(): Map<string, AcceptanceEntry> {
   const folder = join(plansFolder, "acceptance");
   const entries = new Map<string, AcceptanceEntry>();
-  for (const file of readdirSync(folder).filter((name) => /^\d\d-.*\.md$/.test(name)).sort()) {
+  for (const file of readdirSync(folder)
+    .filter((name) => /^\d\d-.*\.md$/.test(name))
+    .sort()) {
     let current: AcceptanceEntry | null = null;
     for (const line of readFileSync(join(folder, file), "utf8").split("\n")) {
-      const heading = /^## ([A-Z]{2}-\d{2}) (.+)$/.exec(line);
-      if (heading) {
-        const anchor = line.slice(3).toLowerCase().replace(/[^a-z0-9 -]/g, "").trim().replaceAll(" ", "-");
+      const featureId = /^## ([A-Z]{2}-\d{2}) (.+)$/.exec(line)?.[1];
+      if (featureId !== undefined) {
+        const anchor = line
+          .slice(3)
+          .toLowerCase()
+          .replace(/[^a-z0-9 -]/g, "")
+          .trim()
+          .replaceAll(" ", "-");
         current = { file, anchor, criteria: [] };
-        entries.set(heading[1], current);
+        entries.set(featureId, current);
         continue;
       }
       if (current && /^- \[[ x]\] [A-Z]{2}-\d{2}\.\d+ /.test(line)) {
@@ -163,6 +167,14 @@ function featureBody(feature: Feature, phase: string, milestone: string): string
   ].join("\n");
 }
 
+function milestoneFor(phase: string): string {
+  const milestone = phaseMilestones[phase];
+  if (!milestone) {
+    throw new Error(`No milestone for ${phase} in config.ts`);
+  }
+  return milestone;
+}
+
 export function buildRoadmap(): RoadmapIssue[] {
   const features = [
     ...parseFeatures(readPlan("02-feature-inventory.md"), "02-feature-inventory.md"),
@@ -177,7 +189,7 @@ export function buildRoadmap(): RoadmapIssue[] {
       continue;
     }
     const area = areaFor(feature.id);
-    const milestone = phaseMilestones[phase];
+    const milestone = milestoneFor(phase);
     issues.push({
       key: feature.id,
       title: `${area.name}: ${shortName(feature.text)} (${feature.id})`,
@@ -196,7 +208,7 @@ export function buildRoadmap(): RoadmapIssue[] {
       title: task.title,
       body: `${task.body}\n\n<!-- roadmap: managed by scripts/roadmap/sync.ts -->`,
       labels: task.labels,
-      milestone: phaseMilestones[task.phase],
+      milestone: milestoneFor(task.phase),
       area: area?.name ?? "",
       phase: task.phase,
     });

@@ -1,0 +1,3 @@
+# Clippy settings for the workspace. Warnings fail CI (cargo clippy -- -D warnings).
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true

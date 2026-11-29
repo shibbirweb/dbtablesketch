@@ -48,11 +48,18 @@ since it is the first version with something to use.
 
 ## Runtimes
 
-Bun is the only package manager and the runner for our scripts (D18).
-Playwright does not officially support the Bun runtime, so the Playwright
-test runner uses the Node that GitHub's runners and developer machines
-already have (verify); it is still installed and started through Bun
-(`bun install`, `bunx playwright test`). Vitest runs the same way.
+Bun is the only package manager and the runner for our scripts (D18), and
+the tooling runs on the Bun runtime too: the package scripts call
+`bunx --bun prettier`, `bunx --bun eslint` and `bunx --bun tsc`, so they
+never depend on whatever Node a machine has (decided in W2, after a local
+Node 16 broke ESLint 10).
+
+Node is kept only for tools that do not support the Bun runtime:
+Playwright (W8), and Vitest if it does not run on Bun (verify in W7). The
+version is pinned in `.nvmrc` (Node 26.13.1, the latest stable and LTS
+release at W2), used locally through nvm (`nvm use`) and in CI through
+`actions/setup-node` with `node-version-file: .nvmrc`. Those tools are still
+installed and started through Bun (`bun install`, `bunx playwright test`).
 
 ## Workstreams and order
 
@@ -113,8 +120,20 @@ settle D11 before the Phase 1 canvas work starts.
 
 ## W2: Workspaces and skeletons
 
-- Root `package.json`: Bun workspaces `apps/web`, `website`, `packages/*`;
-  scripts `lint`, `format`, `check`, `test`; `packageManager` pinned (D18)
+- Root `package.json`: Bun workspaces `apps/*` and `packages/*` (`website`
+  joins in W9: Bun refuses a workspace path that does not exist yet);
+  scripts `format`, `format:check`, `lint`, `typecheck`, `check`, `test`,
+  all on the Bun runtime; `packageManager` pinned (D18). Versions pinned in
+  W2: Bun 1.4.4, Rust 1.100.1, Node 26.13.1 (`.nvmrc`), TypeScript 6.0.3
+  (typescript-eslint does not support TypeScript 7 yet), ESLint 10, Prettier
+  3; npm packages at least two weeks old when added
+- Prettier formats code and config, not the hand-written Markdown docs
+  (`.prettierignore`); ESLint enforces `curly` and `eqeqeq` on top of the
+  recommended TypeScript rules. The Svelte plugins for both join in W8 with
+  the first Svelte code
+- `scripts/roadmap/plan.ts` gets the small type fixes the strict
+  `noUncheckedIndexedAccess` setting needs; its output is unchanged (a sync
+  dry run shows no changes)
 - Root `Cargo.toml`: workspace with `[workspace.package] version = "0.0.0"`
   (the version source of truth), edition, license `AGPL-3.0-only`,
   repository; shared lint settings
@@ -141,7 +160,7 @@ script that does not exist yet:
 | `rust` | W3 | `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` on Linux, macOS and Windows |
 | `js` | W3 | `bun install --frozen-lockfile`, Prettier check, ESLint, `svelte-check`, `bun test scripts`, Vitest, license check (`scripts/ci/licenses.ts`) |
 | `docs` | W3 | no em-dash characters in tracked files (`git ls-files`), Markdown links resolve (`lychee --offline`), issue forms, discussion forms and `dependabot.yml` pass a schema check |
-| `pr` | W3 | pull requests only: the title follows the commit format (`feat:[#N] ...`, `chore:[REL-N] ...`, see AGENTS.md), and no commit message, title or description carries a co-author trailer or AI attribution |
+| `pr` | W3 | pull requests only: the title and every commit message follow the commit format (`feat:[#N] ...`, `chore:[REL-N] ...`, see AGENTS.md), and no commit message, title or description carries a co-author trailer or AI attribution |
 | `passed` | W3 | gate: runs always, fails unless every other job succeeded or was skipped |
 | `version` | W4 | `bun scripts/version.ts check` |
 | `roadmap` | W6 | `bun scripts/roadmap/plan.ts --check` |
@@ -154,8 +173,9 @@ script that does not exist yet:
   in its trigger, lacks its gate, or has a job its gate does not wait for
 - Test jobs write JUnit reports (`cargo test` through `cargo2junit` or
   nextest, Vitest and Playwright natively) as artifacts for `acceptance`
-- The `pr` check covers squash merges: the pull request title becomes the
-  commit on `develop` (W10). Dependabot adds a colon after a prefix ending
+- The `pr` check covers merge commits: every commit of the branch lands on
+  `develop` as it is, and the merge commit takes the pull request title
+  (W10), so both must follow the format. Dependabot adds a colon after a prefix ending
   in `]`, so its titles read `chore:[#310]: ...`; the check accepts that
   form for Dependabot (verify)
 - The license check reads every installed package's license and fails on
@@ -271,12 +291,13 @@ yet counts as stable `0.0.0`, and `beta` is refused when no `feat:` or
 - After W3 and W9 have reported on a pull request, two rulesets:
   - "Core protection: develop": pull request required, every check
     required, code scanning results required (CodeQL, no new alerts), no
-    force pushes, no deletion, squash merge only
+    force pushes, no deletion, merge commits only (no squash, no rebase),
+    so the branch's commit history is kept
   - "Core protection: main": the same, merge commits only (stable
-    promotion from `develop`, never squashed)
-- Repository merge settings: squash merges use the pull request title as
-  the commit message and the description as the body; merge commits stay
-  allowed for `develop` into `main`
+    promotion from `develop`)
+- Repository merge settings: merge commits on, squash and rebase merging
+  off; the merge commit message is the pull request title, with the
+  description as the body
 - A small script (as in SendMock) sets the rulesets' required checks to
   every check that passed on a given pull request, so new jobs are added in
   one step

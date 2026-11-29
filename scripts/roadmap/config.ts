@@ -27,12 +27,37 @@ export const typeLabels: Label[] = [
 export type Area = { name: string; label: string; color: string; prefixes: string[] };
 
 export const areas: Area[] = [
-  { name: "Canvas editor", label: "area: canvas", color: "5319e7", prefixes: ["CV", "TB", "CO", "DB", "IX", "RL", "GR", "SN", "SE", "NV"] },
+  {
+    name: "Canvas editor",
+    label: "area: canvas",
+    color: "5319e7",
+    prefixes: ["CV", "TB", "CO", "DB", "IX", "RL", "GR", "SN", "SE", "NV"],
+  },
   { name: "Code mode", label: "area: code mode", color: "0e8a16", prefixes: ["CM"] },
-  { name: "Diagrams and storage", label: "area: diagrams", color: "bfd4f2", prefixes: ["DM", "PG", "VH", "AC"] },
-  { name: "Import and export", label: "area: import-export", color: "c2e0c6", prefixes: ["IM", "EX", "DC", "TL"] },
-  { name: "Sharing and teams", label: "area: collaboration", color: "f9d0c4", prefixes: ["SH", "TM", "RT", "DS", "PR"] },
-  { name: "AI and API", label: "area: ai-api", color: "d4c5f9", prefixes: ["AI", "AL", "AP", "MC"] },
+  {
+    name: "Diagrams and storage",
+    label: "area: diagrams",
+    color: "bfd4f2",
+    prefixes: ["DM", "PG", "VH", "AC"],
+  },
+  {
+    name: "Import and export",
+    label: "area: import-export",
+    color: "c2e0c6",
+    prefixes: ["IM", "EX", "DC", "TL"],
+  },
+  {
+    name: "Sharing and teams",
+    label: "area: collaboration",
+    color: "f9d0c4",
+    prefixes: ["SH", "TM", "RT", "DS", "PR"],
+  },
+  {
+    name: "AI and API",
+    label: "area: ai-api",
+    color: "d4c5f9",
+    prefixes: ["AI", "AL", "AP", "MC"],
+  },
   { name: "Core", label: "area: core", color: "006b75", prefixes: ["CR"] },
   { name: "Performance", label: "area: performance", color: "fef2c0", prefixes: ["PF"] },
   { name: "Theme and access", label: "area: theme", color: "e99695", prefixes: ["TH"] },
@@ -45,12 +70,33 @@ export const areas: Area[] = [
 export type Milestone = { title: string; description: string };
 
 export const milestones: Milestone[] = [
-  { title: "0.1.0: Static mode editor", description: "Phase 0 (repository setup) and Phase 1: the canvas editor in the browser, saved locally, on GitHub Pages." },
-  { title: "0.2.0: Server mode", description: "Phase 1b: the self-hosted Rust server, accounts, server storage, Rust core in WASM." },
-  { title: "0.3.0: Sharing, history, formats and code mode", description: "Phase 2: sharing and embeds, version history, more dialects and formats, docs site, DBML code mode." },
-  { title: "0.4.0: Teams and real-time", description: "Phase 3: teams, permissions, real-time collaboration, discussions, SSO." },
-  { title: "0.5.0: API, agents and AI", description: "Phase 4: REST API, MCP server, proposals, AI assistant with your own provider." },
-  { title: "1.0.0: Stable release", description: "Stabilization, docs and install channels; first stable promoted to main." },
+  {
+    title: "0.1.0: Static mode editor",
+    description:
+      "Phase 0 (repository setup) and Phase 1: the canvas editor in the browser, saved locally, on GitHub Pages.",
+  },
+  {
+    title: "0.2.0: Server mode",
+    description:
+      "Phase 1b: the self-hosted Rust server, accounts, server storage, Rust core in WASM.",
+  },
+  {
+    title: "0.3.0: Sharing, history, formats and code mode",
+    description:
+      "Phase 2: sharing and embeds, version history, more dialects and formats, docs site, DBML code mode.",
+  },
+  {
+    title: "0.4.0: Teams and real-time",
+    description: "Phase 3: teams, permissions, real-time collaboration, discussions, SSO.",
+  },
+  {
+    title: "0.5.0: API, agents and AI",
+    description: "Phase 4: REST API, MCP server, proposals, AI assistant with your own provider.",
+  },
+  {
+    title: "1.0.0: Stable release",
+    description: "Stabilization, docs and install channels; first stable promoted to main.",
+  },
   { title: "Later", description: "Phase 5 and ideas beyond the first stable release." },
 ];
 

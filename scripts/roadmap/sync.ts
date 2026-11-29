@@ -76,20 +76,48 @@ function hashOf(...parts: string[]): string {
 
 function syncLabels(): void {
   const existing = JSON.parse(
-    run("gh", ["label", "list", "--repo", repository, "--limit", "300", "--json", "name,color,description"]),
+    run("gh", [
+      "label",
+      "list",
+      "--repo",
+      repository,
+      "--limit",
+      "300",
+      "--json",
+      "name,color,description",
+    ]),
   ) as { name: string; color: string; description: string }[];
   const wanted = [
     ...typeLabels,
-    ...areas.map((area) => ({ name: area.label, color: area.color, description: `Roadmap area: ${area.name}` })),
+    ...areas.map((area) => ({
+      name: area.label,
+      color: area.color,
+      description: `Roadmap area: ${area.name}`,
+    })),
   ];
   for (const label of wanted) {
     const current = existing.find((candidate) => candidate.name === label.name);
-    if (current && current.color.toLowerCase() === label.color && current.description === label.description) {
+    if (
+      current &&
+      current.color.toLowerCase() === label.color &&
+      current.description === label.description
+    ) {
       continue;
     }
     console.log(`${current ? "update" : "create"} label: ${label.name}`);
     if (!isDryRun) {
-      run("gh", ["label", "create", label.name, "--repo", repository, "--color", label.color, "--description", label.description, "--force"]);
+      run("gh", [
+        "label",
+        "create",
+        label.name,
+        "--repo",
+        repository,
+        "--color",
+        label.color,
+        "--description",
+        label.description,
+        "--force",
+      ]);
     }
   }
 }
@@ -108,9 +136,25 @@ function syncMilestones(): void {
       continue;
     }
     if (current) {
-      run("gh", ["api", "--method", "PATCH", `repos/${repository}/milestones/${current.number}`, "-f", `description=${milestone.description}`]);
+      run("gh", [
+        "api",
+        "--method",
+        "PATCH",
+        `repos/${repository}/milestones/${current.number}`,
+        "-f",
+        `description=${milestone.description}`,
+      ]);
     } else {
-      run("gh", ["api", "--method", "POST", `repos/${repository}/milestones`, "-f", `title=${milestone.title}`, "-f", `description=${milestone.description}`]);
+      run("gh", [
+        "api",
+        "--method",
+        "POST",
+        `repos/${repository}/milestones`,
+        "-f",
+        `title=${milestone.title}`,
+        "-f",
+        `description=${milestone.description}`,
+      ]);
     }
   }
 }
@@ -123,12 +167,24 @@ const fieldsQuery = `query($owner: String!, $number: Int!) {
 
 function readFields(projectNumber: number): Record<string, FieldInfo> {
   const data = graphql<{
-    user: { projectV2: { fields: { nodes: ({ id: string; name: string; options: { id: string; name: string }[] } | Record<string, never>)[] } } };
+    user: {
+      projectV2: {
+        fields: {
+          nodes: (
+            | { id: string; name: string; options: { id: string; name: string }[] }
+            | Record<string, never>
+          )[];
+        };
+      };
+    };
   }>(fieldsQuery, { owner: projectOwner, number: projectNumber });
   const fields: Record<string, FieldInfo> = {};
   for (const node of data.user.projectV2.fields.nodes) {
     if ("options" in node && node.options) {
-      fields[node.name] = { id: node.id, options: Object.fromEntries(node.options.map((option) => [option.name, option.id])) };
+      fields[node.name] = {
+        id: node.id,
+        options: Object.fromEntries(node.options.map((option) => [option.name, option.id])),
+      };
     }
   }
   return fields;
@@ -142,13 +198,38 @@ function syncProject(): ProjectInfo | null {
       return null;
     }
     const created = JSON.parse(
-      run("gh", ["project", "create", "--owner", projectOwner, "--title", projectTitle, "--format", "json"]),
+      run("gh", [
+        "project",
+        "create",
+        "--owner",
+        projectOwner,
+        "--title",
+        projectTitle,
+        "--format",
+        "json",
+      ]),
     ) as { number: number; id: string; url: string };
-    run("gh", ["project", "link", String(created.number), "--owner", projectOwner, "--repo", repository]);
     run("gh", [
-      "project", "edit", String(created.number), "--owner", projectOwner, "--visibility", "PUBLIC",
-      "--description", "Roadmap for DBTableSketch: every planned feature by area, phase and release.",
-      "--readme", "Every issue here comes from the plan docs in `docs/plans/` and is kept in sync by `scripts/roadmap/sync.ts`. Status shows progress; Area, Phase and Target group the work.",
+      "project",
+      "link",
+      String(created.number),
+      "--owner",
+      projectOwner,
+      "--repo",
+      repository,
+    ]);
+    run("gh", [
+      "project",
+      "edit",
+      String(created.number),
+      "--owner",
+      projectOwner,
+      "--visibility",
+      "PUBLIC",
+      "--description",
+      "Roadmap for DBTableSketch: every planned feature by area, phase and release.",
+      "--readme",
+      "Every issue here comes from the plan docs in `docs/plans/` and is kept in sync by `scripts/roadmap/sync.ts`. Status shows progress; Area, Phase and Target group the work.",
     ]);
     project = { number: created.number, id: created.id, url: created.url, fields: {} };
   }
@@ -167,10 +248,29 @@ function syncProject(): ProjectInfo | null {
       continue;
     }
     graphql(
-      `mutation($projectId: ID!, $name: String!, $options: [ProjectV2SingleSelectFieldOptionInput!]) {
-        createProjectV2Field(input: { projectId: $projectId, dataType: SINGLE_SELECT, name: $name, singleSelectOptions: $options }) { clientMutationId }
-      }`,
-      { projectId: project.id, name, options: options.map((option) => ({ name: option, color: "GRAY", description: "" })) },
+      `
+        mutation (
+          $projectId: ID!
+          $name: String!
+          $options: [ProjectV2SingleSelectFieldOptionInput!]
+        ) {
+          createProjectV2Field(
+            input: {
+              projectId: $projectId
+              dataType: SINGLE_SELECT
+              name: $name
+              singleSelectOptions: $options
+            }
+          ) {
+            clientMutationId
+          }
+        }
+      `,
+      {
+        projectId: project.id,
+        name,
+        options: options.map((option) => ({ name: option, color: "GRAY", description: "" })),
+      },
     );
   }
   fields = readFields(project.number);
@@ -221,8 +321,17 @@ function syncIssues(project: ProjectInfo | null): void {
       }
       writeFileSync(bodyPath, issue.body);
       const url = run("gh", [
-        "issue", "create", "--repo", repository, "--title", issue.title, "--body-file", bodyPath,
-        "--milestone", issue.milestone, ...issue.labels.flatMap((label) => ["--label", label]),
+        "issue",
+        "create",
+        "--repo",
+        repository,
+        "--title",
+        issue.title,
+        "--body-file",
+        bodyPath,
+        "--milestone",
+        issue.milestone,
+        ...issue.labels.flatMap((label) => ["--label", label]),
       ]);
       const number = Number(url.split("/").pop());
       state[issue.key] = { number, hash };
@@ -236,8 +345,18 @@ function syncIssues(project: ProjectInfo | null): void {
       }
       writeFileSync(bodyPath, issue.body);
       run("gh", [
-        "issue", "edit", String(current.number), "--repo", repository, "--title", issue.title, "--body-file", bodyPath,
-        "--milestone", issue.milestone, ...issue.labels.flatMap((label) => ["--add-label", label]),
+        "issue",
+        "edit",
+        String(current.number),
+        "--repo",
+        repository,
+        "--title",
+        issue.title,
+        "--body-file",
+        bodyPath,
+        "--milestone",
+        issue.milestone,
+        ...issue.labels.flatMap((label) => ["--add-label", label]),
       ]);
       current.hash = hash;
       writeJson(statePath, state);
@@ -250,7 +369,17 @@ function syncIssues(project: ProjectInfo | null): void {
     }
     if (!entry.itemId) {
       const item = JSON.parse(
-        run("gh", ["project", "item-add", String(project.number), "--owner", projectOwner, "--url", `https://github.com/${repository}/issues/${entry.number}`, "--format", "json"]),
+        run("gh", [
+          "project",
+          "item-add",
+          String(project.number),
+          "--owner",
+          projectOwner,
+          "--url",
+          `https://github.com/${repository}/issues/${entry.number}`,
+          "--format",
+          "json",
+        ]),
       ) as { id: string };
       entry.itemId = item.id;
       writeJson(statePath, state);

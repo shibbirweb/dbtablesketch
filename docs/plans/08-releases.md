@@ -30,9 +30,12 @@ As in SendMock:
 - Every check is marked required in a repository ruleset, and the ruleset's
   code scanning rule requires CodeQL results (a pull request that adds a
   code scanning alert cannot merge)
-- Pull requests into `develop` are squash merged with the title as the
-  commit message, so a CI job checks the title follows the commit format;
-  `develop` into `main` is a merge commit (`12-phase-0.md`, W10)
+- Pull requests are merged with a merge commit, never squashed or rebased,
+  so the branch's commit history is kept (decided 2026-11-29). Every commit
+  lands on `develop`, so a CI job checks that the title and every commit
+  message follow the commit format; the merge commit takes the pull
+  request title. `develop` into `main` is a merge commit too
+  (`12-phase-0.md`, W10)
 - A test keeps workflows following these rules
 
 ## Versioning

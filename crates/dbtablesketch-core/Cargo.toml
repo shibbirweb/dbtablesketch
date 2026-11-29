@@ -1,0 +1,12 @@
+[package]
+name = "dbtablesketch-core"
+description = "DBTableSketch domain core: the diagram model and its rules, with no I/O"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
