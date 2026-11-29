@@ -1,11 +1,16 @@
 <script lang="ts">
   // The diagram list in static mode (11-ui-architecture.md, Routes; PG-08, PG-09): the diagrams
   // saved in this browser, the most recently saved first, with rename and delete (PG-08.2), Open
-  // file and dropping a file (PG-09.1), and the sample diagram. New diagram comes later.
+  // file and dropping a file (PG-09.1), New diagram with its dialect (DB-01.1), and the sample
+  // diagram.
   import FileUpIcon from "@lucide/svelte/icons/file-up";
   import PlusIcon from "@lucide/svelte/icons/plus";
   import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
+  import type { Dialect } from "@dbtablesketch/core-protocol";
   import { onMount } from "svelte";
+
+  import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
 
   import { ThemeToggle } from "@dbtablesketch/ui/components/theme/index.js";
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
@@ -13,16 +18,21 @@
 
   import { appChannel, appVersion, sourceCodeUrl } from "#lib/app-info.ts";
   import AppLogo from "#lib/components/app-logo.svelte";
+  import { startCoreWorker } from "#lib/core";
+  import { createNewDiagram } from "#lib/features/diagrams/create-new-diagram.ts";
   import DeleteDiagramDialog from "#lib/features/diagrams/delete-diagram-dialog.svelte";
   import { provideDiagramListState } from "#lib/features/diagrams/diagram-list-state.svelte.ts";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
+  import NewDiagramDialog from "#lib/features/diagrams/new-diagram-dialog.svelte";
   import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
   import RenameDiagramDialog from "#lib/features/diagrams/rename-diagram-dialog.svelte";
   import SampleDiagramCard from "#lib/features/diagrams/sample-diagram-card.svelte";
   import { sampleDiagrams } from "#lib/features/diagrams/sample-diagrams.ts";
   import SavedDiagramCard from "#lib/features/diagrams/saved-diagram-card.svelte";
+  import { currentTimeIso } from "#lib/features/diagrams/saved-time.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { CoreSession } from "#lib/state/core-session.svelte.ts";
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { storageProblemOf, type DiagramSummary } from "#lib/storage/storage-adapter.ts";
   import { useAppStorage } from "#lib/storage/storage-context.ts";
@@ -34,6 +44,7 @@
   let now = $state(new Date());
   let diagramToRename = $state<DiagramSummary | null>(null);
   let diagramToDelete = $state<DiagramSummary | null>(null);
+  let isNewDiagramOpen = $state(false);
 
   onMount(() => {
     void diagramList.load();
@@ -42,8 +53,26 @@
     return () => clearInterval(clock);
   });
 
-  function showNotBuiltYet() {
-    toast(messages.diagramListNotBuiltYet);
+  async function createDiagram(diagramName: string, dialect: Dialect) {
+    try {
+      const diagramId = await createNewDiagram({
+        diagramName,
+        dialect,
+        startSession: async () => {
+          const session = new CoreSession(startCoreWorker());
+          await session.start(appVersion);
+          return session;
+        },
+        storage: storage.diagrams,
+        now: currentTimeIso,
+      });
+      isNewDiagramOpen = false;
+      await goto(resolve("/d/[id]", { id: diagramId }));
+    } catch (error) {
+      toast.error(messages.newDiagramDialog.notCreated, {
+        description: (error as Error).message,
+      });
+    }
   }
 
   function openFile(file: OpenedFile | null) {
@@ -127,7 +156,7 @@
           <p class="mt-2 text-muted-foreground">{messages.diagramsStoredLocally}</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <Button onclick={showNotBuiltYet}>
+          <Button onclick={() => (isNewDiagramOpen = true)}>
             <PlusIcon aria-hidden="true" />{messages.newDiagram}
           </Button>
           <Button variant="outline" onclick={chooseFileToOpen}>
@@ -202,6 +231,11 @@
 
 <FileDropTarget onFile={openFile} />
 
+<NewDiagramDialog
+  isOpen={isNewDiagramOpen}
+  onClose={() => (isNewDiagramOpen = false)}
+  onCreate={createDiagram}
+/>
 <RenameDiagramDialog
   diagram={diagramToRename}
   onClose={() => (diagramToRename = null)}

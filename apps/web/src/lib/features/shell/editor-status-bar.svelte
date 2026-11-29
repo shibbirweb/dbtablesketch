@@ -18,6 +18,7 @@
 </script>
 
 <footer
+  data-testid="status-bar"
   class="flex h-7 shrink-0 items-center gap-4 border-t bg-card px-3 font-mono text-[11px] text-muted-foreground"
 >
   <span class="rounded border px-1.5 text-foreground">{dialect}</span>

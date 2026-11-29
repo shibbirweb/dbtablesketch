@@ -96,7 +96,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 132 features, 37 / 262 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 132 features, 42 / 262 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -146,7 +146,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [CO-17](01-canvas-editor.md#co-17-selected-column-highlight) | Selected column highlight | Phase 1 | 1 | Not started |
 | [CO-18](01-canvas-editor.md#co-18-default-lengths-and-default-column-type) | Default lengths and default column type | Phase 1 | 2 | Not started |
 | [CO-19](01-canvas-editor.md#co-19-clipboard-in-text-fields) | Clipboard in text fields | Phase 1 | 1 | Not started |
-| [DB-01](01-canvas-editor.md#db-01-diagram-dialect) | Diagram dialect | Phase 1 | 1 | Not started |
+| [DB-01](01-canvas-editor.md#db-01-diagram-dialect) | Diagram dialect | Phase 1 | 1 | In progress |
 | [DB-03](01-canvas-editor.md#db-03-hosted-database-variants) | Hosted database variants | Phase 1 | 1 | Not started |
 | [DB-04](01-canvas-editor.md#db-04-dialect-drives-types-and-parsing) | Dialect drives types and parsing | Phase 1 | 1 | Not started |
 | [DB-05](01-canvas-editor.md#db-05-dialect-from-the-url-or-the-sql) | Dialect from the URL or the SQL | Phase 1 | 2 | Not started |
@@ -196,7 +196,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [NV-06](01-canvas-editor.md#nv-06-click-tooltips) | Click tooltips | Phase 1 | 1 | Not started |
 | [NV-07](01-canvas-editor.md#nv-07-search) | Search | Phase 1 | 1 | Not started |
 | [NV-09](01-canvas-editor.md#nv-09-shortcut-scopes) | Shortcut scopes | Phase 1 | 2 | Not started |
-| [DM-04](02-diagrams-and-storage.md#dm-04-make-a-copy) | Make a copy | Phase 1 | 2 | Not started |
+| [DM-04](02-diagrams-and-storage.md#dm-04-make-a-copy) | Make a copy | Phase 1 | 2 | In progress |
 | [PG-08](02-diagrams-and-storage.md#pg-08-save-to-browser-storage) | Save to browser storage | Phase 1 | 6 | In progress |
 | [PG-09](02-diagrams-and-storage.md#pg-09-open-upload-and-save-to-file) | Open, upload and save to file | Phase 1 | 4 | In progress |
 | [PG-10](02-diagrams-and-storage.md#pg-10-static-mode-on-github-pages) | Static mode on GitHub Pages | Phase 1 | 3 | Not started |

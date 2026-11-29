@@ -1,30 +1,46 @@
-// Open, Save and Save to file for the editor, with the toasts that report how each went
-// (PG-08.1, PG-08.5, PG-09.1, PG-09.2). When browser storage is full or blocked, the message
-// offers Save to file instead (PG-08.5).
+// Open, Save, Save to file, Make a copy, Diagram settings, and undo and redo of the real document
+// for the editor, with the toasts that report how each went (PG-08.1, PG-08.5, PG-09.1, PG-09.2,
+// DM-04.1). When browser storage is full or blocked, the message offers Save to file instead
+// (PG-08.5).
 import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
 import { messages } from "#lib/i18n/en.ts";
+import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import type { FileStorage } from "#lib/storage/file-storage.ts";
+import type { StorageAdapter } from "#lib/storage/storage-adapter.ts";
 
-import type { DiagramFileCommands } from "./diagram-file-commands.ts";
+import type { DiagramCommands, DocumentHistory } from "./diagram-commands.ts";
 import type { DiagramStorageController } from "./diagram-storage-controller.svelte.ts";
+import { makeDiagramCopy } from "./make-diagram-copy.ts";
 import { openFileInEditor } from "./open-file-command.ts";
 import type { OpenedFileHandOff } from "./opened-files.ts";
 
 type CommandOptions = {
   /** Null for the sample diagram, which is never saved. */
   controller: DiagramStorageController | null;
+  /** The open document's core session; null for the sample diagram. */
+  session: CoreSession | null;
+  /** Starts a second core session, for Make a copy. */
+  startSession: () => Promise<CoreSession>;
+  diagrams: StorageAdapter;
   files: FileStorage;
   handOff: OpenedFileHandOff;
   diagramId: string;
+  /** True for a file from a newer format version, or while another tab edits the diagram. */
   isReadOnly: () => boolean;
+  /** Opens the Diagram settings dialog. */
+  openSettings: () => void;
+  /** Opens another saved diagram's editor page. */
+  openDiagram: (diagramId: string) => Promise<void>;
+  /** The current time as ISO 8601. */
+  now: () => string;
 };
 
 /** How long a storage problem stays on screen, so there is time to choose Save to file. */
 const storageProblemToastMilliseconds = 20_000;
 
-export function createDiagramFileCommands(options: CommandOptions): DiagramFileCommands {
-  const { controller, files, handOff, diagramId, isReadOnly } = options;
+export function createDiagramCommands(options: CommandOptions): DiagramCommands {
+  const { controller, session, files, handOff, diagramId, isReadOnly, openSettings } = options;
 
   async function saveToFile(): Promise<void> {
     if (!controller) {
@@ -80,10 +96,50 @@ export function createDiagramFileCommands(options: CommandOptions): DiagramFileC
     }
   }
 
+  async function makeCopy(): Promise<void> {
+    if (!controller || !session) {
+      toast(messages.makeCopy.sampleNotCopied);
+      return;
+    }
+    try {
+      const copyId = await makeDiagramCopy({
+        source: session,
+        startSession: options.startSession,
+        storage: options.diagrams,
+        copyName: messages.makeCopy.copyName,
+        now: options.now,
+      });
+      await options.openDiagram(copyId);
+      toast.success(messages.makeCopy.made);
+    } catch (error) {
+      toast.error(messages.makeCopy.notMade, { description: (error as Error).message });
+    }
+  }
+
+  // Undo and redo go to the core for a real document; edits are refused while another tab edits.
+  const history: DocumentHistory | null = session
+    ? {
+        undo: () => session.undo(),
+        redo: () => session.redo(),
+        canUndo: () => session.history.canUndo && !isReadOnly(),
+        canRedo: () => session.history.canRedo && !isReadOnly(),
+      }
+    : null;
+
   return {
     open,
     save,
     saveToFile,
+    makeCopy,
+    canMakeCopy: () => controller?.status === "ready" && !isReadOnly(),
+    history,
+    openSettings: () => {
+      if (!controller) {
+        toast(messages.diagramSettings.sampleNotEditable);
+        return;
+      }
+      openSettings();
+    },
     // The sample's Save explains that it is not saved, so it stays available there.
     canSave: () => controller === null || (controller.status === "ready" && !isReadOnly()),
   };

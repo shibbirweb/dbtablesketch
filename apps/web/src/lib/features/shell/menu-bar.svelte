@@ -9,7 +9,7 @@
   import { MediaQuery } from "svelte/reactivity";
 
   import { docsUrl } from "#lib/app-info.ts";
-  import { useDiagramFileCommands } from "#lib/features/diagrams/diagram-file-commands.ts";
+  import { useDiagramCommands } from "#lib/features/diagrams/diagram-commands.ts";
   import {
     addColumnToSelectedTable,
     addIndexToSelectedTable,
@@ -43,7 +43,9 @@
 
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
-  const fileCommands = useDiagramFileCommands();
+  const diagramCommands = useDiagramCommands();
+  // A real document's undo and redo run in the core; the sample keeps the preview's history.
+  const documentHistory = diagramCommands?.history ?? null;
   const hasSelection = $derived(editor.selection !== null);
   const hasTableSelected = $derived(editor.selectedTableId !== null);
   const menuLabels = messages.menus;
@@ -57,7 +59,7 @@
     {
       label: menuLabels.open,
       shortcut: "Mod+O",
-      run: fileCommands && (() => void fileCommands.open()),
+      run: diagramCommands && (() => void diagramCommands.open()),
     },
     "separator",
     { label: menuLabels.import, shortcut: "Mod+I" },
@@ -66,32 +68,41 @@
     {
       label: menuLabels.save,
       shortcut: "Mod+S",
-      isAvailable: fileCommands?.canSave(),
-      run: fileCommands && (() => void fileCommands.save()),
+      isAvailable: diagramCommands?.canSave(),
+      run: diagramCommands && (() => void diagramCommands.save()),
     },
     {
       label: menuLabels.saveToFile,
       shortcut: "Mod+Shift+S",
-      isAvailable: fileCommands?.canSave(),
-      run: fileCommands && (() => void fileCommands.saveToFile()),
+      isAvailable: diagramCommands?.canSave(),
+      run: diagramCommands && (() => void diagramCommands.saveToFile()),
     },
-    { label: menuLabels.makeCopy },
+    {
+      label: menuLabels.makeCopy,
+      isAvailable: diagramCommands ? diagramCommands.canMakeCopy() : undefined,
+      run: diagramCommands && (() => void diagramCommands.makeCopy()),
+    },
     "separator",
-    { label: menuLabels.diagramSettings, shortcut: "Mod+," },
+    {
+      label: menuLabels.diagramSettings,
+      shortcut: "Mod+,",
+      isAvailable: diagramCommands?.canSave(),
+      run: diagramCommands && (() => diagramCommands.openSettings()),
+    },
   ]);
 
   const editMenu = $derived<MenuItem[]>([
     {
       label: menuLabels.undo,
       shortcut: "Mod+Z",
-      isAvailable: diagram.canUndo,
-      run: () => diagram.undo(),
+      isAvailable: documentHistory ? documentHistory.canUndo() : diagram.canUndo,
+      run: () => (documentHistory ? void documentHistory.undo() : diagram.undo()),
     },
     {
       label: menuLabels.redo,
       shortcut: "Mod+Shift+Z",
-      isAvailable: diagram.canRedo,
-      run: () => diagram.redo(),
+      isAvailable: documentHistory ? documentHistory.canRedo() : diagram.canRedo,
+      run: () => (documentHistory ? void documentHistory.redo() : diagram.redo()),
     },
     "separator",
     { label: menuLabels.addTable, shortcut: "T", run: () => addTableAtViewCenter(editor, diagram) },

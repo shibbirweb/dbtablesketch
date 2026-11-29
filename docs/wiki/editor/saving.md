@@ -1,6 +1,6 @@
 ---
 title: Your diagrams and saving
-description: Where DBTableSketch keeps your diagrams in the browser, and how to rename and delete them.
+description: Where DBTableSketch keeps your diagrams in the browser, how to save, copy and recover them, and how to rename and delete them.
 ---
 
 ## Diagrams stay in your browser
@@ -13,8 +13,15 @@ private window or another computer has its own, separate list.
 The editor itself is still being built: when you open a diagram, the
 canvas and panels still show the sample diagram, while the title, the
 saved state and the table count at the bottom are your diagram's. Open,
-Save and Save to file already work on your diagram. Recovering unsaved
-changes after a closed tab is being built; this page grows with it.
+Save, Save to file, Make a copy, recovering unsaved changes and renaming
+in Diagram settings already work on your diagram.
+
+## Start a new diagram
+
+On the list of your diagrams, click **New diagram**, give it a name and
+pick its database (MySQL or PostgreSQL; MySQL unless you choose another).
+The new, empty diagram is saved in this browser right away and opens in
+the editor. The database shows at the bottom left of the editor.
 
 ## Open a diagram file
 
@@ -51,6 +58,39 @@ diagram to a `.dbts.json` file on your computer:
 Saved files are formatted the same way every time, so saving a diagram you
 have not changed gives exactly the same file. That keeps them easy to
 compare and to keep in git.
+
+## Rename the open diagram
+
+**File > Diagram settings** (Ctrl+, or Cmd+, on a Mac) changes the
+diagram's name. The new name is an unsaved change until you press
+**Save**, and **Edit > Undo** (Ctrl+Z, or Cmd+Z) puts the old name back.
+
+## Make a copy
+
+**File > Make a copy** makes a new diagram with the same tables,
+relationships, groups and notes, named "Copy of" and the name, saves it in
+this browser and opens it. Changes you have not saved yet are copied too;
+the original stays as it was.
+
+## Unsaved changes are kept for you
+
+Shortly after every change, the app keeps a copy of your unsaved work in
+the browser. If the tab closes or the browser stops before you press
+**Save**, opening the diagram again shows a bar with **Restore changes**
+and **Discard**. Restored changes are still unsaved: press **Save** to
+keep them.
+
+Leaving a diagram with unsaved changes asks first. Going back to the list
+offers **Stay**, **Leave without saving** and **Save and leave**; closing
+or reloading the tab gets the browser's own question.
+
+## The same diagram in two tabs
+
+A diagram can be edited in one tab at a time. Open it in a second tab and
+that tab is read-only, with a bar saying the diagram is open in another
+tab: Save, Save to file and Diagram settings are turned off there. Click
+**Edit here** to edit in this tab instead; the other tab then turns
+read-only.
 
 ## The list of your diagrams
 

@@ -4,43 +4,13 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { basePath } from "../../playwright.config";
-
-const blogFileText = readFileSync(
-  new URL("../../../../packages/file-format/fixtures/valid/blog.dbts.json", import.meta.url),
-  "utf8",
-);
-const blogId = (JSON.parse(blogFileText) as { id: string }).id;
-const blogFile = {
-  name: "blog.dbts.json",
-  mimeType: "application/json",
-  buffer: Buffer.from(blogFileText),
-};
-
-/** Firefox and Safari have no File System Access API: Open uses a file input, Save to file downloads. */
-async function withoutFileSystemAccess(page: Page) {
-  await page.addInitScript(() => {
-    for (const name of ["showOpenFilePicker", "showSaveFilePicker"]) {
-      Object.defineProperty(window, name, { value: undefined, configurable: true });
-    }
-  });
-}
-
-async function openBlogFromTheList(page: Page) {
-  await page.goto(`${basePath}/`);
-  const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "Open file" }).click();
-  await (await chooser).setFiles(blogFile);
-  await expect(page).toHaveURL(new RegExp(`${basePath}/d/${blogId}$`));
-  await expect(page.getByTestId("editor-title")).toHaveText("Blog");
-}
-
-async function chooseFileMenuItem(page: Page, itemName: string) {
-  await page
-    .getByRole("navigation", { name: "Menu" })
-    .getByRole("button", { name: "File" })
-    .click();
-  await page.getByRole("menuitem", { name: itemName }).click();
-}
+import {
+  blogFile,
+  blogFileText,
+  chooseFileMenuItem,
+  openBlogFromTheList,
+  withoutFileSystemAccess,
+} from "./diagram-files";
 
 async function saveToFileAndRead(page: Page): Promise<{ fileName: string; text: string }> {
   const downloading = page.waitForEvent("download");

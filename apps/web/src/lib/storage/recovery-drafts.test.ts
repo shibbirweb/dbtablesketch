@@ -62,7 +62,7 @@ describe("DraftWriter", () => {
       readDocument: async () => bytesOf(documentText),
       delayMilliseconds: 1000,
       onProblem: (problem) => problems.push(problem),
-      now: () => new Date("2026-11-30T10:00:00.000Z"),
+      now: () => "2026-11-30T10:00:00.000Z",
     });
     return {
       writer,

@@ -17,8 +17,6 @@ export const messages = {
   openFile: "Open file",
   dropFileHint: "or drop a .dbts.json diagram file anywhere on the page",
   tableCount: (count: number) => `${count} ${count === 1 ? "table" : "tables"}`,
-  diagramListNotBuiltYet:
-    "Not built yet: new diagrams come with the editor. Open a diagram file meanwhile.",
   designPreviewBadge: "design preview",
   designPreviewNote: "Design preview with sample data: the editor is being built.",
   savedAgo: (when: string) => `saved ${when}`,
@@ -44,6 +42,16 @@ export const messages = {
     nameLabel: "Name",
     rename: "Rename",
     cancel: "Cancel",
+  },
+  newDiagramDialog: {
+    title: "New diagram",
+    description: "An empty diagram, saved in this browser right away.",
+    nameLabel: "Name",
+    defaultName: "Untitled diagram",
+    dialectLabel: "Database",
+    create: "Create",
+    cancel: "Cancel",
+    notCreated: "The diagram was not created",
   },
   deleteDialog: {
     title: (diagramName: string) => `Delete "${diagramName}"?`,
@@ -94,6 +102,46 @@ export const messages = {
     previewNoticeLabel: "About the editor preview",
     canvasShowsSample:
       "The editor is being built: the canvas and panels still show the sample diagram. Your diagram is open, and Save and Save to file work on it.",
+  },
+  recovery: {
+    label: "Recovered changes",
+    found: (when: string) =>
+      `Changes to this diagram from ${when} were never saved (the tab was closed or the browser stopped).`,
+    foundWithoutSave:
+      "Changes to this diagram were never saved here (the tab was closed or the browser stopped).",
+    restore: "Restore changes",
+    discard: "Discard",
+    restored: "The changes are back. Save to keep them.",
+  },
+  tabLock: {
+    label: "Open in another tab",
+    message: "This diagram is open in another tab, so it is read-only here.",
+    editHere: "Edit here",
+    editingHere: "You are editing here now. The other tab is read-only.",
+  },
+  diagramSettings: {
+    title: "Diagram settings",
+    description: "The name is part of the diagram: it is saved with it and used for file names.",
+    nameLabel: "Name",
+    apply: "Apply",
+    cancel: "Cancel",
+    sampleNotEditable:
+      "The sample diagram's settings cannot be changed. Open your own diagram file.",
+    renameFailed: "The diagram was not renamed",
+  },
+  makeCopy: {
+    copyName: (diagramName: string) => `Copy of ${diagramName}`,
+    made: "Copy made and saved in this browser",
+    notMade: "The copy was not made",
+    sampleNotCopied: "The sample diagram cannot be copied. Open your own diagram file.",
+  },
+  leaveDialog: {
+    title: "Leave without saving?",
+    description: (diagramName: string) =>
+      `Your changes to "${diagramName}" are not saved in this browser or in a file.`,
+    stay: "Stay",
+    leave: "Leave without saving",
+    saveAndLeave: "Save and leave",
   },
   listProblemTitle: "Your saved diagrams cannot be shown",
   renameFailed: "The diagram was not renamed.",

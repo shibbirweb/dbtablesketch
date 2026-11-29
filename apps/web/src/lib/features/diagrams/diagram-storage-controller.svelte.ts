@@ -1,12 +1,17 @@
 // Where the open diagram comes from and where it is saved (PG-08, PG-09), on top of CoreSession:
-// open from browser storage or a file, Save (serialize, then BrowserStorage) and Save to file
-// (serialize, then FileStorage). CoreSession only knows the core; this controller knows storage.
+// open from browser storage or a file, Save (serialize, then BrowserStorage), Save to file
+// (serialize, then FileStorage), and recovery drafts shortly after every change (PG-08.3). CoreSession only knows the core; this controller knows storage.
 import { getContext, setContext } from "svelte";
 
 import { currentTimeIso } from "./saved-time.ts";
 
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import type { FileStorage, OpenedFile, SavedFile } from "#lib/storage/file-storage.ts";
+import {
+  DraftWriter,
+  type RecoveryDraft,
+  type RecoveryDrafts,
+} from "#lib/storage/recovery-drafts.ts";
 import {
   StorageError,
   storageProblemOf,
@@ -26,6 +31,9 @@ type ControllerOptions = {
   session: CoreSession;
   storage: StorageAdapter;
   files: FileStorage;
+  recoveryDrafts: RecoveryDrafts;
+  /** How long after the last change a recovery draft is written. */
+  draftDelayMilliseconds?: number;
   /** The current time as ISO 8601. */
   now?: () => string;
 };
@@ -34,13 +42,13 @@ export class DiagramStorageController {
   readonly #session: CoreSession;
   readonly #storage: StorageAdapter;
   readonly #files: FileStorage;
+  readonly #recoveryDrafts: RecoveryDrafts;
+  readonly #draftWriter: DraftWriter;
   readonly #now: () => string;
 
   status = $state<DiagramLoadStatus>("loading");
   /** Why the diagram could not be opened, when status is `failed`. */
   loadProblem = $state<string | null>(null);
-  diagramName = $state("");
-  dialect = $state("");
   /** When the diagram was last saved in this browser; null when it never was. */
   savedAt = $state<string | null>(null);
   /** The opened or last saved file, where the browser lets Save to file write back to it. */
@@ -48,6 +56,11 @@ export class DiagramStorageController {
   /** Why the last Save to browser storage failed (PG-08.5); null after a successful one. */
   storageProblem = $state<StorageProblem | null>(null);
   isSaving = $state(false);
+  /**
+   * Unsaved changes from an earlier visit (a crash or a closed tab), newer than the saved
+   * diagram; the editor offers to restore or discard them (PG-08.3).
+   */
+  recoveryDraft = $state.raw<RecoveryDraft | null>(null);
   /**
    * Serialize marks the document saved in the core even when writing it then fails or the user
    * cancels the file picker, so the controller remembers that the changes are still unsaved.
@@ -58,7 +71,26 @@ export class DiagramStorageController {
     this.#session = options.session;
     this.#storage = options.storage;
     this.#files = options.files;
+    this.#recoveryDrafts = options.recoveryDrafts;
     this.#now = options.now ?? currentTimeIso;
+    this.#draftWriter = new DraftWriter({
+      diagramId: "",
+      drafts: this.#recoveryDrafts,
+      readDocument: () => this.#session.serialize({ markSaved: false }),
+      delayMilliseconds: options.draftDelayMilliseconds,
+      now: () => this.#now(),
+      // A draft that cannot be written is not reported: Save says what is wrong with storage.
+      onProblem: () => undefined,
+    });
+  }
+
+  /** The open diagram's name, from the core (it follows renames, undo and redo). */
+  get diagramName(): string {
+    return this.#session.diagramName;
+  }
+
+  get dialect(): string {
+    return this.#session.dialect;
   }
 
   /** Whether there are changes that are neither in browser storage nor in a file. */
@@ -66,13 +98,14 @@ export class DiagramStorageController {
     return this.#session.isDirty || this.#hasUnwrittenChanges;
   }
 
-  /** Opens a diagram saved in this browser. */
+  /** Opens a diagram saved in this browser, and finds unsaved changes from an earlier visit. */
   async openSaved(diagramId: string): Promise<void> {
     await this.#open(async () => {
       const bytes = await this.#storage.load(diagramId);
       await this.#openBytes(bytes);
       this.savedAt = await this.#savedTimeOf(diagramId);
     });
+    await this.#findRecoveryDraft(diagramId);
   }
 
   /** Opens a file from the computer; it joins the list when it is saved (D10). */
@@ -82,6 +115,44 @@ export class DiagramStorageController {
       this.fileHandle = file.handle;
       this.savedAt = await this.#savedTimeOf(this.#session.documentId ?? "");
     });
+  }
+
+  /**
+   * Call after every change to the document: a recovery draft is written shortly after the
+   * last of a burst of changes (PG-08.3).
+   */
+  noteChange(): void {
+    if (this.#session.documentId && !this.#session.isReadOnly) {
+      this.#draftWriter.diagramId = this.#session.documentId;
+      this.#draftWriter.schedule();
+    }
+  }
+
+  /** Writes a waiting draft now, for example when the page is being hidden. */
+  flushDraft(): Promise<void> {
+    return this.#draftWriter.flush();
+  }
+
+  /** Opens the recovered changes; they stay unsaved until Save. */
+  async restoreRecoveryDraft(): Promise<void> {
+    const draft = this.recoveryDraft;
+    if (!draft) {
+      return;
+    }
+    await this.#open(async () => {
+      await this.#openBytes(draft.bytes);
+      this.#hasUnwrittenChanges = true;
+    });
+    this.recoveryDraft = null;
+  }
+
+  /** Throws the recovered changes away. */
+  async discardRecoveryDraft(): Promise<void> {
+    const draft = this.recoveryDraft;
+    this.recoveryDraft = null;
+    if (draft) {
+      await this.#recoveryDrafts.remove(draft.diagramId).catch(() => undefined);
+    }
   }
 
   /** Save (PG-08.1): writes the diagram to browser storage. */
@@ -103,7 +174,10 @@ export class DiagramStorageController {
       this.#hasUnwrittenChanges = false;
       this.storageProblem = null;
       this.savedAt = summary.savedAt;
-      this.diagramName = summary.name;
+      // The saved diagram now holds every change: the draft is no longer needed.
+      this.#draftWriter.cancel();
+      this.recoveryDraft = null;
+      await this.#recoveryDrafts.remove(summary.id).catch(() => undefined);
       return { ok: true };
     } finally {
       this.isSaving = false;
@@ -143,6 +217,17 @@ export class DiagramStorageController {
     }
   }
 
+  /** Renames the diagram through the core, as one undo step; the change is unsaved until Save. */
+  async rename(diagramName: string): Promise<void> {
+    const trimmedName = diagramName.trim();
+    if (trimmedName === "" || trimmedName === this.diagramName) {
+      return;
+    }
+    await this.#session.apply("Rename diagram", [
+      { op: "diagram.update", set: { name: trimmedName } },
+    ]);
+  }
+
   async #open(load: () => Promise<void>): Promise<void> {
     this.status = "loading";
     this.loadProblem = null;
@@ -162,9 +247,6 @@ export class DiagramStorageController {
 
   async #openBytes(bytes: ArrayBuffer): Promise<void> {
     await this.#session.open(bytes);
-    const summary = await this.#session.summary();
-    this.diagramName = summary.name;
-    this.dialect = summary.dialect;
     this.#hasUnwrittenChanges = false;
   }
 
@@ -178,6 +260,22 @@ export class DiagramStorageController {
       tableCount: summary.tables,
       savedAt,
     };
+  }
+
+  /** A draft newer than the saved diagram (or of a diagram never saved here) is offered. */
+  async #findRecoveryDraft(diagramId: string): Promise<void> {
+    if (this.status !== "ready" && this.status !== "not_found") {
+      return;
+    }
+    let draft: RecoveryDraft | null;
+    try {
+      draft = await this.#recoveryDrafts.read(diagramId);
+    } catch {
+      return;
+    }
+    if (draft && (this.savedAt === null || draft.writtenAt > this.savedAt)) {
+      this.recoveryDraft = draft;
+    }
   }
 
   async #savedTimeOf(diagramId: string): Promise<string | null> {

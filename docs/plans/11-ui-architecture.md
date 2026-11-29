@@ -368,6 +368,25 @@ images are not taken from it (EX-07, EX-08):
   (BroadcastChannel tells the first tab to go read-only)
 - Server mode: autosave through `ServerStorage` (DM-03, Phase 1b)
 - Leaving with unsaved changes asks for confirmation
+- How it is built (PG-08.3, PG-08.4, PG-08.6): `DiagramStorageController`
+  (`features/diagrams/`) writes drafts through a `DraftWriter` about 1 s
+  after the last change with `serialize` and `mark_saved: false`, flushes
+  on `pagehide` and when the page is hidden, and offers a draft newer than
+  the saved diagram on open; Save removes it. `DiagramTabLock` takes the
+  Web Lock `dbtablesketch-diagram-<id>` with `ifAvailable` ("Edit here"
+  uses `steal`) and listens on the `dbtablesketch-tab-locks`
+  BroadcastChannel. The leave question is SvelteKit's `beforeNavigate`:
+  the browser's own question on unload, our dialog in the app
+- `CoreSession` keeps the diagram's name and dialect from
+  `diagram.summary`, refreshed after every apply, undo and redo, so the
+  title follows renames and their undo. For a real document, Edit > Undo
+  and Redo and their shortcuts go to the core; the sample diagram keeps the
+  design preview's history
+- Make a copy (DM-04.1) copies every table, group and note with
+  `clipboard.copy`, pastes them into a second core session (`new`, then
+  `objects.paste` at the same top left, which gives new ids), copies the
+  description and settings, saves the copy and opens it. New diagram
+  (DB-01.1) is `new` in a core session, saved at once
 
 ## Theming
 
