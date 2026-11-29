@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W3 done, W4 version script in review (branch `chore/w4-version-script`) |
+| **Current phase** | Phase 0: W1 to W4 done; fixing two CodeQL alerts from W4 |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -23,10 +23,8 @@ Format copied from our SendMock project.
 
 **Next up:**
 
-1. Merge W4 (version script, DR-03, #274, PR #315) with a merge commit; CI
-   is green and DR-03.1 to DR-03.4 are ticked.
-2. Owner step: turn on CodeQL default setup (needed by W10).
-3. W5 acceptance check, W6 roadmap checks, W7 core protocol, in any order.
+1. Merge the CodeQL fix for `scripts/version.ts` (two alerts on `develop`).
+2. W5 acceptance check, W6 roadmap checks, W7 core protocol, in any order.
 3. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
    Phase 1); D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8 (Phase 4)
    can wait.
@@ -49,9 +47,11 @@ rendering details, D12 memory panel details.
 ## Resume here (2026-11-29)
 
 - Phase 0 started (planning declared complete 2026-11-29). Merged: W2
-  workspaces (#313) and W3 CI (#314); CI is green on `develop`. In review:
-  W4 on branch `chore/w4-version-script`, with `scripts/version.ts` (show,
-  check, next, bump, changelog, notes), 23 tests and a `version` CI job.
+  workspaces (#313) and W3 CI (#314); CI is green on `develop`. Merged
+  W4 version script (#315): `scripts/version.ts` (show, check, next, bump,
+  changelog, notes), tests and a `version` CI job. CodeQL default setup is
+  on (actions, JavaScript and TypeScript); it found two alerts in
+  `scripts/version.ts`, fixed on a follow-up branch.
 - Tooling runs on Bun (`bun run check`, `bun run test`); Node only for
   Playwright later (`.nvmrc`); Rust pinned, `cargo clean` after local
   builds. CI: `changes`, `rust` (Linux, macOS, Windows), `js`, `docs`, `pr`,
@@ -203,3 +203,11 @@ rendering details, D12 memory panel details.
   to DR-03.4; `version` CI job. `next minor` prints `0.1.0-beta.1`.
 - 2026-11-29: W4 CI green on PR #315. Ticked DR-03.1 to DR-03.4 (#315);
   DR-03 in progress (11 / 260 criteria). Roadmap synced for #274.
+- 2026-11-29: W4 merged (#315), but with the CodeQL check failing: CodeQL had
+  been turned on and flagged `js/regex-injection` and
+  `js/incomplete-sanitization` in `scripts/version.ts` (`notes <version>`
+  built a regular expression from the argument), and the merge did not stop
+  on the failing check. Fix: changelog headings and `Cargo.lock` entries are
+  matched as plain text or read as TOML; no regular expression is built
+  from input; a test proves a pattern-like argument is plain text. Merges
+  now check every check, CodeQL included, first.

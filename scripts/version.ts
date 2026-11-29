@@ -175,6 +175,22 @@ export function workspaceVersion(cargoToml: string): string {
   return version;
 }
 
+/** A crate's version in Cargo.lock, read as TOML. */
+export function lockVersion(cargoLock: string, crateName: string): string | null {
+  const parsed = Bun.TOML.parse(cargoLock) as { package?: { name?: string; version?: string }[] };
+  return parsed.package?.find((entry) => entry.name === crateName)?.version ?? null;
+}
+
+/** Cargo.lock with one crate's version changed, line by line (no pattern built from input). */
+export function withLockVersion(cargoLock: string, crateName: string, version: string): string {
+  const lines = cargoLock.split("\n");
+  const nameLine = lines.indexOf(`name = "${crateName}"`);
+  if (nameLine >= 0 && lines[nameLine + 1]?.startsWith("version = ")) {
+    lines[nameLine + 1] = `version = "${version}"`;
+  }
+  return lines.join("\n");
+}
+
 /** Every place that holds a version, with the version it holds (null when it inherits). */
 export function versionCopies(
   files: RepoFile[],
@@ -187,9 +203,7 @@ export function versionCopies(
       copies.push({ where: file.path, version: manifest.version ?? "(missing)" });
     } else if (file.path === "Cargo.lock") {
       for (const name of crateNames) {
-        const version = new RegExp(`name = "${name}"\\nversion = "([^"]+)"`).exec(
-          file.content,
-        )?.[1];
+        const version = lockVersion(file.content, name);
         copies.push({ where: `Cargo.lock (${name})`, version: version ?? "(missing)" });
       }
     } else if (file.path.endsWith("Cargo.toml") && file.path !== "Cargo.toml") {
@@ -223,10 +237,7 @@ export function withVersion(files: RepoFile[], crateNames: string[], version: st
       );
     } else if (file.path === "Cargo.lock") {
       for (const name of crateNames) {
-        content = content.replace(
-          new RegExp(`(name = "${name}"\\nversion = ")[^"]*(")`),
-          `$1${version}$2`,
-        );
+        content = withLockVersion(content, name, version);
       }
     } else if (file.path.endsWith("Cargo.toml")) {
       content = content.replace(/(\[package\][^[]*?\nversion = ")[^"]*(")/, `$1${version}$2`);
@@ -241,24 +252,28 @@ export function withVersion(files: RepoFile[], crateNames: string[], version: st
 
 const unreleasedHeading = /^## \[Unreleased\][^\n]*$/m;
 
-/** The body of a `## [...]` section, without its heading and surrounding blank lines. */
-export function sectionBody(changelog: string, heading: RegExp): string | null {
-  const match = heading.exec(changelog);
-  if (!match) {
+/**
+ * The body of the `## [label]` section (label `Unreleased` or a version), without its heading
+ * and surrounding blank lines. Headings are matched as plain text, never as a regular
+ * expression built from input.
+ */
+export function sectionBody(changelog: string, label: string): string | null {
+  const lines = changelog.split("\n");
+  const start = lines.findIndex((line) => line.startsWith(`## [${label}]`));
+  if (start < 0) {
     return null;
   }
-  const start = match.index + match[0].length;
-  const rest = changelog.slice(start);
-  const next = /^## /m.exec(rest);
-  return (next ? rest.slice(0, next.index) : rest).replace(/^\n+/, "").replace(/\s+$/, "");
+  const after = lines.slice(start + 1);
+  const next = after.findIndex((line) => line.startsWith("## "));
+  return (next < 0 ? after : after.slice(0, next))
+    .join("\n")
+    .replace(/^\n+/, "")
+    .replace(/\s+$/, "");
 }
 
 /** `[Unreleased]` or the given version's section, exactly as written. */
 export function releaseNotes(changelog: string, version?: string): string {
-  const heading = version
-    ? new RegExp(`^## \\[${version.replace(/\./g, "\\.")}\\][^\\n]*$`, "m")
-    : unreleasedHeading;
-  const body = sectionBody(changelog, heading);
+  const body = sectionBody(changelog, version ?? "Unreleased");
   if (body === null) {
     throw new Error(`CHANGELOG.md has no ${version ? `[${version}]` : "[Unreleased]"} section`);
   }
@@ -267,7 +282,7 @@ export function releaseNotes(changelog: string, version?: string): string {
 
 /** Whether `[Unreleased]` lists no change at all (headings alone do not count). */
 export function unreleasedIsEmpty(changelog: string): boolean {
-  return !/^\s*[-*] \S/m.test(sectionBody(changelog, unreleasedHeading) ?? "");
+  return !/^\s*[-*] \S/m.test(sectionBody(changelog, "Unreleased") ?? "");
 }
 
 /**
