@@ -23,9 +23,9 @@ Format copied from our SendMock project.
 
 **Next up:**
 
-1. Settle the open decisions Phase 1 needs: mark D7 decided, D12 memory
-   panel details; D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8
-   (Phase 4) can wait.
+1. Settle the D12 memory panel details (needed for PF-02 in Phase 1, can
+   happen during Phase 0); D11 waits for SPIKE-01. D3, D6 (Phase 1b) and
+   D8 (Phase 4) can wait.
 2. Planning complete (your call), then Phase 0 continues with W2
    (workspaces), the first pull request into `develop` (W1 is done apart
    from its CI checks, which land with W3 and W10).
@@ -39,10 +39,11 @@ Format copied from our SendMock project.
 See [04-decisions.md](04-decisions.md). Decided: Rust backend (D2), all
 features free (D2a), AGPL-3.0 (D1), shared Rust core as WASM (D4), Svelte 5 +
 Svelte Flow (D5), name DBTableSketch (D9), static and server modes (D10),
-memory panel (D12), shadcn-svelte (D13), UI first (D14), code mode in Phase 2
-(D15), website following SendMock in Svelte (D16), releases following
-SendMock (`08-releases.md`). Open: D3 crates, D6 app database, D7 storage
-model (proposed), D8 AI provider, D11 rendering details.
+storage model (D7), memory panel (D12), shadcn-svelte (D13), UI first
+(D14), code mode in Phase 2 (D15), website following SendMock in Svelte
+(D16), architecture (D17), Bun (D18), releases following SendMock
+(`08-releases.md`). Open: D3 crates, D6 app database, D8 AI provider, D11
+rendering details, D12 memory panel details.
 
 ## Resume here (2026-11-29)
 
@@ -150,3 +151,7 @@ model (proposed), D8 AI provider, D11 rendering details.
 - 2026-11-29: First commit pushed: `develop` created on GitHub and set as
   the default branch, `main` created from the same commit (`c0ae25f`). The
   roadmap issues' links into `docs/plans/` resolve.
+- 2026-11-29: D7 storage model marked decided (one versioned JSON document
+  per diagram, snapshots for history; the real-time part is confirmed with
+  Phase 3). Plans README: next planning steps refreshed, 11 and 12 marked
+  reviewed.
