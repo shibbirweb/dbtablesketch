@@ -3,3 +3,22 @@
 
 /* Tailwind scans the shared components for the classes they use. */
 @source "../../../packages/ui/src";
+
+/* A selected relationship shows its direction with a flowing dash (RL-04); still with reduced
+   motion on. */
+@keyframes relationship-flow {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+
+.relationship-line-selected {
+  stroke-dasharray: 7 4;
+  animation: relationship-flow 1.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .relationship-line-selected {
+    animation: none;
+  }
+}

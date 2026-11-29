@@ -1,0 +1,200 @@
+// UI state for the editor's design preview: the selection, the canvas tool, zoom, the open
+// panels and requests to locate or fit. A rune-based class provided through context
+// (11-ui-architecture.md, State); the real editor splits this into SelectionState,
+// ViewportState and LayoutState in Phase 1. Panel widths, open state, tabs, the minimap and snap
+// to grid are remembered in browser storage (NV-01).
+import { getContext, setContext } from "svelte";
+
+export type LeftPanelTab = "tables" | "inspector";
+export type EditorView = "canvas" | "code" | "split";
+export type CanvasTool = "select" | "pan";
+export type Selection = { kind: "table" | "note" | "group" | "relationship"; id: string };
+
+type RememberedLayout = {
+  leftPanelTab: LeftPanelTab;
+  leftPanelWidth: number;
+  isLeftPanelOpen: boolean;
+  isRightPanelOpen: boolean;
+  isMinimapOpen: boolean;
+  isSnapToGridOn: boolean;
+};
+
+export const leftPanelMinimumWidth = 300;
+export const leftPanelMaximumWidth = 560;
+/** Moves snap to half a grid cell (CV-14). */
+export const snapStep = 12;
+const leftPanelDefaultWidth = 360;
+const layoutStorageKey = "dbtablesketch.editor-layout";
+const zoomLevels = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2];
+const contextKey = Symbol("editor-preview-state");
+
+function readRememberedLayout(): Partial<RememberedLayout> {
+  try {
+    const storedLayout = localStorage.getItem(layoutStorageKey);
+    return storedLayout ? (JSON.parse(storedLayout) as Partial<RememberedLayout>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Panels start open only where they fit beside the canvas (the md and lg breakpoints). */
+function isScreenAtLeast(width: number): boolean {
+  return typeof window !== "undefined" && window.matchMedia(`(min-width: ${width}px)`).matches;
+}
+
+export class EditorPreviewState {
+  selection = $state<Selection | null>(null);
+  tool = $state<CanvasTool>("select");
+  zoom = $state(1);
+  view = $state<EditorView>("canvas");
+  leftPanelTab = $state<LeftPanelTab>("tables");
+  leftPanelWidth = $state(leftPanelDefaultWidth);
+  isLeftPanelOpen = $state(true);
+  isRightPanelOpen = $state(true);
+  isMinimapOpen = $state(true);
+  isSnapToGridOn = $state(true);
+  /** The table the canvas should scroll into view; `sequence` repeats a request for one table. */
+  locateRequest = $state<{ tableId: string; sequence: number } | null>(null);
+  /** Counts fit to view requests; the canvas fits the diagram whenever it changes (CV-17). */
+  fitToViewRequest = $state(1);
+  /** A column whose name field should take focus once it is rendered. */
+  columnToFocus = $state<string | null>(null);
+  /** A table whose name field in the Tables list should open for renaming (TB-02.2, TB-03). */
+  tableToRename = $state<string | null>(null);
+  /** A note that should open for writing once it is rendered. */
+  noteToEdit = $state<string | null>(null);
+  /** The diagram point in the middle of the view, where toolbar and shortcut adds go. */
+  viewCenter = $state({ x: 400, y: 300 });
+
+  selectedTableId = $derived(this.selection?.kind === "table" ? this.selection.id : null);
+
+  constructor() {
+    const rememberedLayout = readRememberedLayout();
+    this.leftPanelTab = rememberedLayout.leftPanelTab ?? "tables";
+    this.leftPanelWidth = clampPanelWidth(rememberedLayout.leftPanelWidth ?? leftPanelDefaultWidth);
+    this.isLeftPanelOpen = isScreenAtLeast(768) && (rememberedLayout.isLeftPanelOpen ?? true);
+    this.isRightPanelOpen = isScreenAtLeast(1024) && (rememberedLayout.isRightPanelOpen ?? true);
+    this.isMinimapOpen = rememberedLayout.isMinimapOpen ?? isScreenAtLeast(768);
+    this.isSnapToGridOn = rememberedLayout.isSnapToGridOn ?? true;
+  }
+
+  selectTable(tableId: string | null) {
+    this.selection = tableId === null ? null : { kind: "table", id: tableId };
+  }
+
+  select(selection: Selection | null) {
+    this.selection = selection;
+  }
+
+  isSelected(kind: Selection["kind"], id: string): boolean {
+    return this.selection?.kind === kind && this.selection.id === id;
+  }
+
+  /** Select a table and scroll the canvas to it (NV-02, CV-08). */
+  locateTable(tableId: string) {
+    this.selectTable(tableId);
+    this.locateRequest = { tableId, sequence: (this.locateRequest?.sequence ?? 0) + 1 };
+  }
+
+  /** Open a table in the Tables list and put the cursor in a column's name. */
+  editColumn(tableId: string, columnId: string) {
+    this.selectTable(tableId);
+    this.showLeftPanelTab("tables");
+    this.columnToFocus = columnId;
+  }
+
+  showLeftPanelTab(tab: LeftPanelTab) {
+    this.leftPanelTab = tab;
+    this.isLeftPanelOpen = true;
+    this.rememberLayout();
+  }
+
+  /** Open the Tables tab and focus its search box (NV-07). */
+  focusTableSearch() {
+    this.showLeftPanelTab("tables");
+    requestAnimationFrame(() => document.getElementById("tables-search")?.focus());
+  }
+
+  setLeftPanelTab(tab: LeftPanelTab) {
+    this.leftPanelTab = tab;
+    this.rememberLayout();
+  }
+
+  setLeftPanelWidth(width: number) {
+    this.leftPanelWidth = clampPanelWidth(width);
+    this.rememberLayout();
+  }
+
+  toggleLeftPanel() {
+    this.isLeftPanelOpen = !this.isLeftPanelOpen;
+    this.rememberLayout();
+  }
+
+  setRightPanelOpen(isOpen: boolean) {
+    this.isRightPanelOpen = isOpen;
+    this.rememberLayout();
+  }
+
+  toggleMinimap() {
+    this.isMinimapOpen = !this.isMinimapOpen;
+    this.rememberLayout();
+  }
+
+  toggleSnapToGrid() {
+    this.isSnapToGridOn = !this.isSnapToGridOn;
+    this.rememberLayout();
+  }
+
+  /** Rounds a canvas position to the snap step when snapping is on. */
+  snap(position: number): number {
+    return this.isSnapToGridOn ? Math.round(position / snapStep) * snapStep : position;
+  }
+
+  zoomIn() {
+    this.zoom = zoomLevels.find((level) => level > this.zoom + 0.001) ?? this.zoom;
+  }
+
+  zoomOut() {
+    this.zoom = [...zoomLevels].reverse().find((level) => level < this.zoom - 0.001) ?? this.zoom;
+  }
+
+  resetZoom() {
+    this.zoom = 1;
+  }
+
+  setZoom(zoom: number) {
+    this.zoom = Math.min(zoomLevels.at(-1) ?? 1, Math.max(zoomLevels[0] ?? 1, zoom));
+  }
+
+  fitToView() {
+    this.fitToViewRequest += 1;
+  }
+
+  private rememberLayout() {
+    const layout: RememberedLayout = {
+      leftPanelTab: this.leftPanelTab,
+      leftPanelWidth: this.leftPanelWidth,
+      isLeftPanelOpen: this.isLeftPanelOpen,
+      isRightPanelOpen: this.isRightPanelOpen,
+      isMinimapOpen: this.isMinimapOpen,
+      isSnapToGridOn: this.isSnapToGridOn,
+    };
+    try {
+      localStorage.setItem(layoutStorageKey, JSON.stringify(layout));
+    } catch {
+      // Storage can be blocked (private windows); the layout then lasts for this visit only.
+    }
+  }
+}
+
+function clampPanelWidth(width: number): number {
+  return Math.min(leftPanelMaximumWidth, Math.max(leftPanelMinimumWidth, Math.round(width)));
+}
+
+export function provideEditorPreviewState(): EditorPreviewState {
+  return setContext(contextKey, new EditorPreviewState());
+}
+
+export function useEditorPreviewState(): EditorPreviewState {
+  return getContext<EditorPreviewState>(contextKey);
+}

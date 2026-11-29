@@ -8,14 +8,34 @@ description: Open DBTableSketch in your browser and follow its development.
 The app runs in your browser, with nothing to install. Open it from the
 **Open the app** button at the top of this site.
 
-The diagram editor is still in development, so for now the app shows its
-start page. Each release adds to it; the [changelog](../../CHANGELOG.md)
-lists what changed.
+The diagram editor is still in development. For now the app shows a design
+preview on a sample diagram that you can edit; nothing is saved yet, and a
+reload starts over.
+
+- **Tables list:** click a table to open it in place. Type a column's name,
+  press Enter for its type, Enter again for the next column. The `?` button
+  makes a column nullable, the key button picks Primary key, Unique, Index
+  or no key, and `...` has Link to, move and delete. Add column and Add
+  index sit under the columns.
+- **Relationships:** hover a table on the canvas and drag from the dot beside
+  a column to a column of another table. A column named like `user_id`
+  offers a one-click link to `users.id`. Click a line to select it, then
+  drag its grip (or the line) sideways to move it; double-click it or use
+  Reset line to put it back.
+- **Canvas:** drag tables, notes and group headers to move them,
+  double-click empty space to add a table, and use the bar at the bottom
+  right for the select and pan tools, undo and redo, zoom, fit and the
+  minimap.
+- **Issues:** the panel on the right lists problems as they appear, most
+  with a button that fixes them.
+
+The [changelog](../../CHANGELOG.md) lists what changed in each release.
 
 ## Light and dark theme
 
 The app and this site follow your system's light or dark setting. Use the
-sun and moon button in the header to switch.
+sun and moon button in the header to switch, or in the editor pick System,
+Light or Dark under **View > Theme**. The app remembers your choice.
 
 ## Follow the development
 

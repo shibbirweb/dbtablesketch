@@ -9,3 +9,4 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 ### Added
 
 - The DBTableSketch website on GitHub Pages: a landing page drawn like a database diagram, the docs (introduction and getting started) with search, and the changelog. The app opens at `/app/`, and a link to any page in the app also works when the page is reloaded.
+- A design preview of the app with an editable sample diagram, in the same blueprint look as the website: the list of your diagrams, and the editor. Click a table in the Tables list to edit its columns in place (name, type, nullable, key, Enter to move on), drag from a column's dot to another column to draw a relationship and drag its line sideways to move it, drag tables, notes and groups to move them, and undo or redo any change. Groups, sticky notes, a minimap, an Issues panel with one-click fixes, File, Edit, View and Help menus with shortcuts, and View > Theme (System, Light or Dark).

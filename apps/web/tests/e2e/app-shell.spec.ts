@@ -6,7 +6,8 @@ import { basePath } from "../../playwright.config";
 test.describe("app shell", () => {
   test("loads under the GitHub Pages base path with its name and version", async ({ page }) => {
     await page.goto(`${basePath}/`);
-    await expect(page.getByRole("heading", { name: "DBTableSketch" })).toBeVisible();
+    await expect(page).toHaveTitle(/DBTableSketch/);
+    await expect(page.getByRole("heading", { level: 1, name: "Your diagrams" })).toBeVisible();
     await expect(page.getByTestId("app-version")).toContainText("Version 0.0.0");
     await expect(page.getByTestId("editor-coming-soon")).toBeVisible();
   });
@@ -24,16 +25,23 @@ test.describe("app shell", () => {
     await expect(html).not.toHaveClass(/dark/);
   });
 
-  test("axe finds no accessibility violations in light and dark", async ({ page }) => {
+  test("axe finds no accessibility violations on the diagram list and the editor in light and dark", async ({
+    page,
+  }) => {
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
-      await page.goto(`${basePath}/`);
-      await expect(page.getByRole("heading", { name: "DBTableSketch" })).toBeVisible();
-      const results = await new AxeBuilder({ page }).analyze();
-      expect(
-        results.violations,
-        `${colorScheme}: ${JSON.stringify(results.violations, null, 2)}`,
-      ).toEqual([]);
+      for (const [path, heading] of [
+        ["/", "Your diagrams"],
+        ["/d/online-shop", "Online shop"],
+      ] as const) {
+        await page.goto(`${basePath}${path}`);
+        await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+        const results = await new AxeBuilder({ page }).analyze();
+        expect(
+          results.violations,
+          `${colorScheme} ${path}: ${JSON.stringify(results.violations, null, 2)}`,
+        ).toEqual([]);
+      }
     }
   });
 

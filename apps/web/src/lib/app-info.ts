@@ -3,3 +3,4 @@
 export const appVersion: string = __APP_VERSION__;
 export const appChannel: string = __APP_CHANNEL__;
 export const sourceCodeUrl = "https://github.com/shibbirweb/dbtablesketch";
+export const docsUrl = "https://shibbir.me/dbtablesketch/docs/";

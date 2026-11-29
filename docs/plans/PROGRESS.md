@@ -5,28 +5,26 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-11-29
+**Last updated:** 2026-11-30
 
 ## Current position
 
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website and its footer wordmark are live (#325, #326); a phone performance fix is in review (branch `fix/wordmark-performance`); the app design continues in `worktrees/app-design` |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its footer wordmark and the phone performance fix are live (#325, #326, #328); the app design preview is PR #327 (branch `feat/app-design`, worked on in `worktrees/app-design`) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 23 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 23 / 261 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
 **Next up:**
 
-1. Website rebuild (branch `feat/website-nextjs`, owner request
-   2026-11-30, D16 changed): Next.js and Fumadocs as in SendMock, with our
-   own database-table design. Open the pull request, merge when green; the
-   live tests run after the deploy.
+1. App design preview (PR #327, branch `feat/app-design`): merge when every
+   check is green; it is developed in `worktrees/app-design`.
 2. DR-01.4: the owner adds the `REPOSITORY_SETTINGS_TOKEN` secret
    (fine-grained, this repository, Administration: read); then tick
    DR-01.4 once the CI acceptance job passes it.
@@ -53,6 +51,13 @@ rendering details, D12 memory panel details.
 
 ## Resume here (2026-11-29)
 
+- App design (2026-11-30, PR #327, branch `feat/app-design` in `worktrees/app-design`):
+  a design preview of the app on sample data in the website's blueprint
+  look (diagram list, editor layout, Tables, Inspector, Issues, menu bar,
+  View > Theme), now editable: columns edited in place in the Tables list,
+  relationships drawn by dragging, groups, notes, minimap, undo, quick
+  fixes (owner request 2026-11-30). Not an acceptance of NV-01, NV-02, NV-05 or TH-01: their
+  tests come with the real editor in Phase 1.
 - Stage: Phase 0 (planning declared complete 2026-11-29). Merged into
   `develop` (each a merge commit, branch history kept): W2 workspaces
   (#313), W3 CI (#314), W4 version script (#315, plus the CodeQL fix #316),
@@ -71,7 +76,7 @@ rendering details, D12 memory panel details.
   21 checks plus CodeQL results; merge settings are merge commits only, PR
   title as commit title. After a pull request adds or renames a job, run
   `bun scripts/ci/sync-required-checks.ts <n> --apply`.
-- Criteria: 23 / 260 ticked (DR-01.1 to DR-01.3, DR-02, DR-03, DR-06,
+- Criteria: 23 / 261 ticked (DR-01.1 to DR-01.3, DR-02, DR-03, DR-06,
   DR-07, CR-01, WS-01). DR-01.4 waits for the `REPOSITORY_SETTINGS_TOKEN`
   secret (owner step).
 - How work is done: one branch and pull request per workstream into
@@ -378,3 +383,31 @@ rendering details, D12 memory panel details.
   skipped until near the screen. Measured on an emulated Pixel 7 with the
   CPU slowed 6x: no running animations, no style or layout work and no slow
   frames at rest or after tapping the wordmark; about 10 MB of JS memory.
+- 2026-11-30: App design preview: blueprint theme tokens in `packages/ui`
+  and View > Theme (#259).
+- 2026-11-30: App design preview: editor layout with the canvas, the left
+  panel (Tables and Inspector tabs, resizable, remembered) and status bar
+  (#94).
+- 2026-11-30: App design preview: Tables panel with search and locate (#95).
+- 2026-11-30: App design preview: Issues panel on the right (#245).
+- 2026-11-30: App design preview: File, Edit, View and Help menus with
+  shortcuts and disabled items (#98).
+- 2026-11-30: App design preview: diagram list at `/`, docs and changelog
+  (#247).
+- 2026-11-30: App design preview pull request #327 opened into `develop`.
+- 2026-11-30: #327's `pr` check failed on a merge commit with git's
+  default message. With the owner's approval the message was rewritten
+  (`chore:[#94] merge develop into feat/app-design`, same files) and
+  `develop` merged again with a proper message, keeping both sides' update
+  log lines. Always merge `develop` with `-m "chore:[#N] merge develop ..."`.
+- 2026-11-30: Owner asked for quicker, more direct editing: the Tables list now opens the selected table in place for column editing, and the drag rules for relationships are written down (`11-ui-architecture.md`).
+- 2026-11-30: App design preview: an editable sample with undo and redo; columns edited in place in the Tables list (#32).
+- 2026-11-30: App design preview: groups, sticky notes, minimap and the canvas control bar (#72).
+- 2026-11-30: App design preview: drag from a column dot to draw a relationship, drag to move tables, notes and groups (#63).
+- 2026-11-30: App design preview: live issues with one-click fixes and link suggestions (#245).
+- 2026-11-30: App design preview: tests for in-place editing, drawing relationships and fixes; docs and changelog (#32).
+- 2026-11-30: Owner asked for movable relationship lines: one optional
+  `bend_offset` per relationship in the layout (06-data-model.md), new
+  criterion RL-09.2 (261 criteria).
+- 2026-11-30: App design preview: drag a selected line's grip to move it,
+  Reset line or double-click to put it back (#71).

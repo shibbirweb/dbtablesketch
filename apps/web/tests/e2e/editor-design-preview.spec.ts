@@ -1,0 +1,179 @@
+import { expect, test } from "@playwright/test";
+
+import { basePath } from "../../playwright.config";
+
+// The editor's design preview on sample data: the layout, panels, menus and theme choice. The
+// acceptance tests for NV-01, NV-02, NV-05 and TH-01 come with the real editor in Phase 1.
+test.describe("editor design preview", () => {
+  test("a diagram on the list opens in the editor with its tables", async ({ page }) => {
+    await page.goto(`${basePath}/`);
+    await page.getByRole("link", { name: /Online shop/ }).click();
+    await expect(page.getByTestId("editor-title")).toHaveText("Online shop");
+    await expect(page.locator("[data-table-node]")).toHaveCount(6);
+    await expect(
+      page.getByRole("button", { name: "Table users, 5 columns, 1 relationship" }),
+    ).toBeVisible();
+  });
+
+  test("clicking a table in the Tables list opens its columns for editing in place", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const tablesPanel = page.getByRole("tabpanel", { name: "Tables" });
+    await tablesPanel.getByRole("button", { name: /^products/ }).click();
+    await expect(page.locator('[data-table-node="products"]')).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(
+      tablesPanel.getByRole("textbox", { name: "Name of column category_id" }),
+    ).toHaveValue("category_id");
+
+    await page.getByRole("tab", { name: "Inspector" }).click();
+    const inspector = page.getByRole("tabpanel", { name: "Inspector" });
+    await expect(inspector.getByRole("heading", { name: "products" })).toBeVisible();
+  });
+
+  test("columns are typed in a row: Enter moves from name to type to the next new column", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const tablesPanel = page.getByRole("tabpanel", { name: "Tables" });
+    await tablesPanel.getByRole("button", { name: /^categories/ }).click();
+    await tablesPanel.getByRole("button", { name: "Add column" }).click();
+    await page.keyboard.type("parent_id");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("uuid");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("position");
+    await page.keyboard.press("Tab");
+
+    const categories = page.locator('[data-table-node="categories"]');
+    await expect(categories.locator("[data-column-row]")).toHaveCount(5);
+    await expect(categories).toContainText("parent_id");
+    await expect(categories).toContainText("position");
+
+    // The new column looks like a foreign key to the same table: one click links it.
+    await tablesPanel.getByRole("button", { name: "Link to categories.id?" }).click();
+    await expect(page.locator('[data-table-node="categories"]')).toHaveAccessibleName(
+      /Table categories, 5 columns, 2 relationships/,
+    );
+
+    await page.locator("body").press("Escape");
+    await page.locator("body").press("Control+z");
+    await expect(page.locator('[data-table-node="categories"]')).toHaveAccessibleName(
+      /1 relationship$/,
+    );
+  });
+
+  test("dragging from a column's dot to another column draws a relationship", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const reviews = page.locator('[data-table-node="reviews"]');
+    await reviews.hover();
+    const handle = reviews
+      .locator('[data-column-row="reviews.user_id"] [data-connection-handle]')
+      .first();
+    const handleBox = await handle.boundingBox();
+    const targetBox = await page.locator('[data-column-row="users.id"]').boundingBox();
+    if (!handleBox || !targetBox) {
+      throw new Error("The handle or the target row is not on screen");
+    }
+    await page.mouse.move(handleBox.x + 4, handleBox.y + 4);
+    await page.mouse.down();
+    await page.mouse.move(targetBox.x + 30, targetBox.y + 6, { steps: 10 });
+    await page.mouse.up();
+    await expect(page.locator('[data-table-node="users"]')).toHaveAccessibleName(
+      /Table users, 5 columns, 2 relationships/,
+    );
+    await expect(page.getByRole("button", { name: /Link to users.id/ })).toHaveCount(0);
+  });
+
+  test("a selected relationship's line can be dragged sideways and reset", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const hitPath = page.locator("svg path.pointer-events-auto").nth(2);
+    const pathBefore = await hitPath.getAttribute("d");
+    const lineBox = await hitPath.boundingBox();
+    if (!lineBox) {
+      throw new Error("The relationship line is not on screen");
+    }
+    await hitPath.dispatchEvent("pointerdown", {
+      pointerId: 1,
+      button: 0,
+      clientX: lineBox.x + lineBox.width / 2,
+      clientY: lineBox.y + lineBox.height / 2,
+    });
+    await page.mouse.up();
+
+    const grip = page.locator("span.cursor-ew-resize");
+    const gripBox = await grip.boundingBox();
+    if (!gripBox) {
+      throw new Error("The line's grip did not show");
+    }
+    await page.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(gripBox.x + 100, gripBox.y + gripBox.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(hitPath).not.toHaveAttribute("d", pathBefore ?? "");
+
+    await page.getByRole("button", { name: "Reset line" }).click();
+    await expect(hitPath).toHaveAttribute("d", pathBefore ?? "");
+  });
+
+  test("an issue's fix button fixes it", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const issues = page.getByRole("complementary", { name: "Issues" });
+    await expect(issues.getByText("reviews has no primary key")).toBeVisible();
+    await issues.getByRole("button", { name: "Add an id primary key" }).click();
+    await expect(issues.getByText("reviews has no primary key")).toHaveCount(0);
+    await expect(page.locator('[data-table-node="reviews"]')).toContainText("id");
+  });
+
+  test("the left panel toggles with Ctrl+Shift+\\ and stays closed after a reload", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const tabs = page.getByRole("tablist", { name: "Left panel" });
+    await expect(tabs).toBeVisible();
+    await page.keyboard.press("Control+Shift+Backslash");
+    await expect(tabs).toBeHidden();
+    await page.reload();
+    await expect(page.getByTestId("editor-title")).toBeVisible();
+    await expect(tabs).toBeHidden();
+  });
+
+  test("menus show shortcuts and disable what is not available", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    const undo = page.getByRole("menuitem", { name: /Undo/ });
+    await expect(undo).toHaveAttribute("aria-disabled", "true");
+    await expect(undo).toContainText(/Ctrl\+Z|⌘Z/);
+    await expect(page.getByRole("menuitem", { name: /Delete/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
+  test("View > Theme switches to dark and the choice is remembered", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(`${basePath}/d/online-shop`);
+    const html = page.locator("html");
+    await expect(html).not.toHaveClass(/dark/);
+    await page.getByRole("button", { name: "View", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Theme" }).click();
+    await page.getByRole("menuitemradio", { name: "Dark" }).click();
+    await expect(html).toHaveClass(/dark/);
+    await page.reload();
+    await expect(html).toHaveClass(/dark/);
+  });
+
+  test("on a phone the canvas fills the screen and the panels open over it", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 760 });
+    await page.goto(`${basePath}/d/online-shop`);
+    const tabs = page.getByRole("tablist", { name: "Left panel" });
+    await expect(tabs).toBeHidden();
+    await page.getByRole("button", { name: "Toggle the left panel" }).click();
+    await expect(tabs).toBeVisible();
+    const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(pageWidth).toBeLessThanOrEqual(360);
+  });
+});

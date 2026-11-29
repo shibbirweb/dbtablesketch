@@ -96,7 +96,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 132 features, 23 / 260 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 132 features, 23 / 261 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -166,7 +166,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [RL-06](01-canvas-editor.md#rl-06-foreign-keys-import-as-relationships) | Foreign keys import as relationships | Phase 1 | 1 | Not started |
 | [RL-07](01-canvas-editor.md#rl-07-on-delete-and-on-update) | On delete and on update | Phase 1 | 2 | Not started |
 | [RL-08](01-canvas-editor.md#rl-08-several-relationships-on-one-column) | Several relationships on one column | Phase 1 | 1 | Not started |
-| [RL-09](01-canvas-editor.md#rl-09-automatic-routing) | Automatic routing | Phase 1 | 1 | Not started |
+| [RL-09](01-canvas-editor.md#rl-09-automatic-routing) | Automatic routing | Phase 1 | 2 | Not started |
 | [RL-10](01-canvas-editor.md#rl-10-line-notation) | Line notation | Phase 1 | 2 | Not started |
 | [GR-01](01-canvas-editor.md#gr-01-create-a-group) | Create a group | Phase 1 | 2 | Not started |
 | [GR-02](01-canvas-editor.md#gr-02-add-and-remove-members) | Add and remove members | Phase 1 | 1 | Not started |

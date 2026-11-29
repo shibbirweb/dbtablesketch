@@ -1,0 +1,284 @@
+<script lang="ts">
+  // One column in the open table of the Tables list (CO-02): name and type fields, the nullable
+  // toggle (`?`, as on the canvas), the key type and a `...` menu with Link to, move and delete.
+  // Keyboard: Enter in the name moves to the type; Enter in the type moves to the next column or
+  // adds one after the last; Ctrl/Cmd+Enter adds a column below. A change is saved (one undo
+  // step) when the field is left, not on every keystroke.
+  import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
+  import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
+  import CircleDashedIcon from "@lucide/svelte/icons/circle-dashed";
+  import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
+  import FingerprintIcon from "@lucide/svelte/icons/fingerprint";
+  import KeyRoundIcon from "@lucide/svelte/icons/key-round";
+  import LinkIcon from "@lucide/svelte/icons/link";
+  import ListTreeIcon from "@lucide/svelte/icons/list-tree";
+  import Trash2Icon from "@lucide/svelte/icons/trash-2";
+  import UnlinkIcon from "@lucide/svelte/icons/unlink";
+  import { tick } from "svelte";
+
+  import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
+
+  import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
+  import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
+  import { suggestedLinkTarget } from "#lib/features/design-preview/preview-issues.ts";
+  import type {
+    ColumnKeyType,
+    SampleColumn,
+    SampleTable,
+  } from "#lib/features/design-preview/sample-schema.ts";
+  import { formatShortcut } from "#lib/features/shell/shortcut-format.ts";
+  import { messages } from "#lib/i18n/en.ts";
+
+  type Props = {
+    table: SampleTable;
+    column: SampleColumn;
+    columnIndex: number;
+    onFocusColumn: (columnId: string) => void;
+  };
+
+  let { table, column, columnIndex, onFocusColumn }: Props = $props();
+
+  const editor = useEditorPreviewState();
+  const diagram = usePreviewDiagram();
+
+  let nameField = $state<HTMLInputElement | null>(null);
+  let typeField = $state<HTMLInputElement | null>(null);
+
+  const keyTypes: ColumnKeyType[] = ["primary", "unique", "index", "none"];
+  const isForeignKey = $derived(diagram.foreignKeyColumnIds.has(column.id));
+  const linkSuggestion = $derived(suggestedLinkTarget(diagram, table, column));
+  const outgoingLinks = $derived(
+    diagram.relationships.filter((relationship) => relationship.fromColumnId === column.id),
+  );
+  /** Columns this one can point at: the key columns of every table (the same table too). */
+  const linkTargets = $derived(
+    diagram.tables.flatMap((targetTable) =>
+      targetTable.columns
+        .filter(
+          (targetColumn) =>
+            targetColumn.id !== column.id &&
+            (targetColumn.keyType === "primary" || targetColumn.keyType === "unique"),
+        )
+        .map((targetColumn) => ({
+          tableId: targetTable.id,
+          columnId: targetColumn.id,
+          label: `${targetTable.name}.${targetColumn.name}`,
+        })),
+    ),
+  );
+
+  $effect(() => {
+    if (editor.columnToFocus === column.id && nameField) {
+      nameField.focus();
+      nameField.select();
+      editor.columnToFocus = null;
+    }
+  });
+
+  function focusField(columnId: string, field: "name" | "type") {
+    const input = document.querySelector<HTMLInputElement>(
+      `[data-column-${field}="${CSS.escape(columnId)}"]`,
+    );
+    input?.focus();
+    input?.select();
+  }
+
+  async function addColumnAfterThis() {
+    const columnId = diagram.addColumn(table.id, column.id);
+    await tick();
+    if (columnId) {
+      focusField(columnId, "name");
+    }
+  }
+
+  function handleKeyDown(event: KeyboardEvent, field: "name" | "type") {
+    if (event.key !== "Enter") {
+      return;
+    }
+    event.preventDefault();
+    (event.currentTarget as HTMLInputElement).dispatchEvent(new Event("change"));
+    if (event.metaKey || event.ctrlKey) {
+      void addColumnAfterThis();
+      return;
+    }
+    if (field === "name") {
+      typeField?.focus();
+      typeField?.select();
+      return;
+    }
+    const nextColumn = table.columns[columnIndex + 1];
+    if (nextColumn) {
+      focusField(nextColumn.id, "name");
+    } else {
+      void addColumnAfterThis();
+    }
+  }
+
+  const keyIconClass = "size-3.5";
+  const fieldClass =
+    "h-8 min-w-0 rounded-md border bg-background px-2 font-mono text-[12.5px] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none";
+  const iconButton =
+    "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none";
+</script>
+
+{#snippet keyIcon(keyType: ColumnKeyType)}
+  {#if keyType === "primary"}
+    <KeyRoundIcon aria-hidden="true" class="{keyIconClass} text-key" />
+  {:else if keyType === "unique"}
+    <FingerprintIcon aria-hidden="true" class="{keyIconClass} text-blueprint" />
+  {:else if keyType === "index"}
+    <ListTreeIcon aria-hidden="true" class="{keyIconClass} text-blueprint" />
+  {:else}
+    <CircleDashedIcon aria-hidden="true" class="{keyIconClass} opacity-60" />
+  {/if}
+{/snippet}
+
+<li class="group/column" data-column-editor={column.id}>
+  <div class="flex items-center gap-1">
+    <div class="relative min-w-0 flex-1">
+      {#if isForeignKey}
+        <LinkIcon
+          aria-hidden="true"
+          class="pointer-events-none absolute top-1/2 left-2 size-3 -translate-y-1/2 text-blueprint"
+        />
+      {/if}
+      <input
+        bind:this={nameField}
+        data-column-name={column.id}
+        class="{fieldClass} w-full {isForeignKey ? 'pl-6' : ''} {column.keyType === 'primary'
+          ? 'font-semibold'
+          : ''}"
+        value={column.name}
+        spellcheck="false"
+        autocomplete="off"
+        aria-label={messages.columnNameOf(column.name)}
+        onfocus={() => onFocusColumn(column.id)}
+        onchange={(event) =>
+          diagram.updateColumn(table.id, column.id, { name: event.currentTarget.value })}
+        onkeydown={(event) => handleKeyDown(event, "name")}
+      />
+    </div>
+    <input
+      bind:this={typeField}
+      data-column-type={column.id}
+      list="column-type-suggestions"
+      class="{fieldClass} w-[8.75rem] text-muted-foreground focus-visible:text-foreground"
+      value={column.type}
+      spellcheck="false"
+      autocomplete="off"
+      aria-label={messages.columnTypeOf(column.name)}
+      onfocus={() => onFocusColumn(column.id)}
+      onchange={(event) =>
+        diagram.updateColumn(table.id, column.id, { type: event.currentTarget.value })}
+      onkeydown={(event) => handleKeyDown(event, "type")}
+    />
+    <button
+      type="button"
+      class="{iconButton} font-mono text-sm font-semibold aria-pressed:bg-warning/15 aria-pressed:text-warning"
+      aria-pressed={column.isNullable}
+      aria-label={messages.columnNullableOf(column.name)}
+      title={messages.nullableToggleHint}
+      disabled={column.keyType === "primary"}
+      onclick={() => diagram.updateColumn(table.id, column.id, { isNullable: !column.isNullable })}
+    >
+      ?
+    </button>
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger
+        class={iconButton}
+        aria-label={messages.columnKeyTypeOf(column.name, messages.keyTypes[column.keyType])}
+        title={messages.keyTypes[column.keyType]}
+      >
+        {@render keyIcon(column.keyType)}
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content class="w-44" align="end">
+        <DropdownMenu.Label class="text-xs text-muted-foreground"
+          >{messages.keyType}</DropdownMenu.Label
+        >
+        <DropdownMenu.RadioGroup
+          value={column.keyType}
+          onValueChange={(keyType) =>
+            diagram.updateColumn(table.id, column.id, { keyType: keyType as ColumnKeyType })}
+        >
+          {#each keyTypes as keyType (keyType)}
+            <DropdownMenu.RadioItem value={keyType}>
+              {@render keyIcon(keyType)}
+              {messages.keyTypes[keyType]}
+            </DropdownMenu.RadioItem>
+          {/each}
+        </DropdownMenu.RadioGroup>
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger class={iconButton} aria-label={messages.columnMoreOf(column.name)}>
+        <EllipsisIcon aria-hidden="true" class="size-4" />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content class="w-60" align="end">
+        <DropdownMenu.Sub>
+          <DropdownMenu.SubTrigger>
+            <LinkIcon aria-hidden="true" />{messages.linkTo}
+          </DropdownMenu.SubTrigger>
+          <DropdownMenu.SubContent class="max-h-72 w-56 overflow-y-auto">
+            {#each linkTargets as linkTarget (linkTarget.columnId)}
+              <DropdownMenu.Item
+                class="font-mono text-[12.5px]"
+                onSelect={() =>
+                  diagram.linkColumns(
+                    { tableId: table.id, columnId: column.id },
+                    { tableId: linkTarget.tableId, columnId: linkTarget.columnId },
+                  )}
+              >
+                {linkTarget.label}
+              </DropdownMenu.Item>
+            {/each}
+          </DropdownMenu.SubContent>
+        </DropdownMenu.Sub>
+        {#each outgoingLinks as outgoingLink (outgoingLink.id)}
+          {@const targetTable = diagram.table(outgoingLink.toTableId)}
+          {@const targetColumn = diagram.column(outgoingLink.toTableId, outgoingLink.toColumnId)}
+          <DropdownMenu.Item onSelect={() => diagram.deleteRelationship(outgoingLink.id)}>
+            <UnlinkIcon aria-hidden="true" />{messages.unlinkFrom(
+              `${targetTable?.name}.${targetColumn?.name}`,
+            )}
+          </DropdownMenu.Item>
+        {/each}
+        <DropdownMenu.Separator />
+        <DropdownMenu.Item
+          disabled={columnIndex === 0}
+          onSelect={() => diagram.moveColumn(table.id, column.id, -1)}
+        >
+          <ArrowUpIcon aria-hidden="true" />{messages.moveColumnUp}
+        </DropdownMenu.Item>
+        <DropdownMenu.Item
+          disabled={columnIndex === table.columns.length - 1}
+          onSelect={() => diagram.moveColumn(table.id, column.id, 1)}
+        >
+          <ArrowDownIcon aria-hidden="true" />{messages.moveColumnDown}
+        </DropdownMenu.Item>
+        <DropdownMenu.Item onSelect={() => void addColumnAfterThis()}>
+          {messages.addColumnBelow}
+          <DropdownMenu.Shortcut class="font-mono tracking-normal">
+            {formatShortcut("Mod+Enter")}
+          </DropdownMenu.Shortcut>
+        </DropdownMenu.Item>
+        <DropdownMenu.Separator />
+        <DropdownMenu.Item
+          variant="destructive"
+          onSelect={() => diagram.deleteColumn(table.id, column.id)}
+        >
+          <Trash2Icon aria-hidden="true" />{messages.deleteColumn}
+        </DropdownMenu.Item>
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
+  </div>
+  {#if linkSuggestion}
+    <button
+      type="button"
+      class="mt-0.5 mb-1 ml-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[11.5px] text-blueprint hover:bg-blueprint-soft"
+      onclick={() =>
+        diagram.linkColumns({ tableId: table.id, columnId: column.id }, linkSuggestion)}
+    >
+      <LinkIcon aria-hidden="true" class="size-3" />{messages.suggestLink(linkSuggestion.label)}
+    </button>
+  {/if}
+</li>

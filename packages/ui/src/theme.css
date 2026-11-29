@@ -1,6 +1,6 @@
 /*
  * DBTableSketch theme tokens (decision D13, 11-ui-architecture.md, Theming). Every color in the
- * apps comes from these variables; light and dark follow the system by default (mode-watcher
+ * app comes from these variables, in the blueprint palette the website uses (D16); light and dark follow the system by default (mode-watcher
  * sets the `dark` class). Token names and structure follow shadcn-svelte (MIT).
  * Import after tailwindcss: @import "@dbtablesketch/ui/theme.css";
  */
@@ -8,47 +8,90 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Blueprint palette, the same as the website (website/app/global.css, D16): paper and blue ink
+   in light mode, a navy drafting board in dark mode. Every text colour passes WCAG AA. */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
+  --radius: 0.5rem;
+  --background: #f6f8fc;
+  --foreground: #0b1324;
+  --card: #ffffff;
+  --card-foreground: #0b1324;
+  --popover: #ffffff;
+  --popover-foreground: #0b1324;
+  --primary: #1d4ed8;
+  --primary-foreground: #ffffff;
+  --secondary: #eef3fb;
+  --secondary-foreground: #0b1324;
+  --muted: #eaf0f9;
+  --muted-foreground: #46546b;
+  --accent: #e3ecfa;
+  --accent-foreground: #0b1324;
+  --destructive: #c62828;
+  --border: #d3deee;
+  --input: #d3deee;
+  --ring: #3b82f6;
+
+  /* Diagram tokens: blueprint ink, the primary key colour, alternate table rows, canvas grid. */
+  --blueprint: #1d4ed8;
+  --blueprint-soft: #dbe7fb;
+  --key: #a3530a;
+  --warning: #a15c07;
+  --row-alternate: #f3f7fd;
+  --grid-line: rgb(29 78 216 / 0.06);
+  --grid-line-strong: rgb(29 78 216 / 0.12);
+  --canvas: #f6f8fc;
+  /* Sticky notes: pale paper with dark ink in light mode, a dim amber card in dark mode. */
+  --note: #fdf4c8;
+  --note-border: #ecd98a;
+  --note-foreground: #3b2f05;
+
+  /* Table header colours (11-ui-architecture.md, Theming): the stripe and the tinted header. */
+  --table-blue: #2563eb;
+  --table-teal: #0d9488;
+  --table-amber: #d97706;
+  --table-rose: #e11d48;
+  --table-violet: #7c3aed;
+  --table-green: #16a34a;
 }
 
 .dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
+  --background: #070c17;
+  --foreground: #e4ebf7;
+  --card: #0c1424;
+  --card-foreground: #e4ebf7;
+  --popover: #0d1526;
+  --popover-foreground: #e4ebf7;
+  --primary: #6ea8ff;
+  --primary-foreground: #07101f;
+  --secondary: #111a2c;
+  --secondary-foreground: #e4ebf7;
+  --muted: #111a2c;
+  --muted-foreground: #9aa8c0;
+  --accent: #15213a;
+  --accent-foreground: #e4ebf7;
+  --destructive: #f87171;
+  --border: #1c2840;
+  --input: #1c2840;
+  --ring: #6ea8ff;
+
+  --blueprint: #6ea8ff;
+  --blueprint-soft: #13233f;
+  --key: #fbbf24;
+  --warning: #fbbf24;
+  --row-alternate: #0e1729;
+  --grid-line: rgb(110 168 255 / 0.05);
+  --grid-line-strong: rgb(110 168 255 / 0.1);
+  --canvas: #060a14;
+  --note: #2b2610;
+  --note-border: #4d431a;
+  --note-foreground: #f5e9b8;
+
+  --table-blue: #60a5fa;
+  --table-teal: #2dd4bf;
+  --table-amber: #fbbf24;
+  --table-rose: #fb7185;
+  --table-violet: #a78bfa;
+  --table-green: #4ade80;
 }
 
 @theme inline {
@@ -74,6 +117,17 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-blueprint: var(--blueprint);
+  --color-blueprint-soft: var(--blueprint-soft);
+  --color-key: var(--key);
+  --color-warning: var(--warning);
+  --color-row-alternate: var(--row-alternate);
+  --color-grid-line: var(--grid-line);
+  --color-grid-line-strong: var(--grid-line-strong);
+  --color-canvas: var(--canvas);
+  --color-note: var(--note);
+  --color-note-border: var(--note-border);
+  --color-note-foreground: var(--note-foreground);
 }
 
 @layer base {
@@ -82,5 +136,22 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@layer utilities {
+  /* The canvas grid: a fine line every 24px and a stronger one every 120px. */
+  .blueprint-grid {
+    background-image:
+      linear-gradient(var(--grid-line-strong) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line-strong) 1px, transparent 1px),
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size:
+      120px 120px,
+      120px 120px,
+      24px 24px,
+      24px 24px;
+    background-position: -1px -1px;
   }
 }
