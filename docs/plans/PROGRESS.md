@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged (DR-01.4 waits for a token secret); the website is being rebuilt with Next.js and its own design (branch `feat/website-nextjs`) |
+| **Current phase** | Phase 0: W1 to W10 merged; the website's Next.js design is live (#325); the footer wordmark is in review (branch `feat/footer-wordmark`); the app design continues in `worktrees/app-design` |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -364,6 +364,17 @@ rendering details, D12 memory panel details.
 - 2026-11-30: The owner still did not like the footer wordmark and chose to
   remove it for now (component, styles and font); a new design can come
   later. Merging #325 next, then the app design worktree.
+- 2026-11-30: PR #325 merged; the deploy and all 10 live tests passed. New
+  footer wordmark on `feat/footer-wordmark`: the name drawn with
+  relationship lines (no font), DB, Table and Sketch in their own ink and
+  linked by dashed relationship lines; on hover it re-traces stroke by
+  stroke, then a pointer spotlight brightens the strokes and grid nearby.
+  The app design moved to the `worktrees/app-design` worktree
+  (`feat/app-design`) for a separate session.
+- 2026-11-30: Wordmark refinements (owner): Sketch drawn as a pencil sketch
+  (three rough graphite passes per stroke with overshooting ends and a
+  roughness filter); DB first in emerald, then in the site's own ink
+  (black or white) at the owner's request, so no third colour. PR #326.
 - 2026-11-30: App design preview: blueprint theme tokens in `packages/ui`
   and View > Theme (#259).
 - 2026-11-30: App design preview: editor layout with the canvas, the left

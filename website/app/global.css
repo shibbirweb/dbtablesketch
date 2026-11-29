@@ -117,6 +117,134 @@
   animation: relationship-flow 1.6s linear infinite;
 }
 
+/* The footer wordmark (components/footer-wordmark.tsx): the name drawn with relationship lines.
+   DB in the site's ink (black or white), Table in blueprint blue, Sketch in graphite pencil. At rest it is fully
+   drawn in soft ink; on hover bright ink re-traces each stroke in turn (pathLength 1, 40ms
+   apart) and the dashed link under the word flows. Leaving fades back at once. */
+.wordmark {
+  /* Solid, so strokes that cross do not darken where they overlap. */
+  --pencil: color-mix(in oklab, var(--color-fd-foreground) 75%, var(--color-fd-background));
+  /* DB in the site's own ink: near black on paper, white on the navy board. */
+  --database-ink: var(--color-fd-foreground);
+}
+
+.wordmark .wordmark-part-db {
+  stroke: var(--database-ink);
+}
+
+.wordmark .wordmark-part-table {
+  stroke: var(--blueprint);
+}
+
+.wordmark .wordmark-part-sketch {
+  stroke: var(--pencil);
+}
+
+/* Opacity on the group, not each stroke, so crossings do not darken. */
+.wordmark .wordmark-rest {
+  opacity: 0.55;
+  transition: opacity 0.4s ease;
+}
+
+.wordmark .wordmark-rest path {
+  stroke-width: 15;
+}
+
+.wordmark:hover .wordmark-rest {
+  opacity: 0.2;
+  transition: opacity 0.6s ease;
+}
+
+.wordmark .wordmark-ink path {
+  stroke-width: 15;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.3s ease-in;
+}
+
+.wordmark:hover .wordmark-ink path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.55s cubic-bezier(0.65, 0, 0.35, 1)
+    calc(var(--stroke-order) * 40ms);
+}
+
+.wordmark .wordmark-link {
+  stroke: var(--blueprint);
+  stroke-width: 3;
+  stroke-dasharray: 10 8;
+  opacity: 0.5;
+}
+
+.wordmark:hover .wordmark-link {
+  opacity: 0.9;
+  animation: wordmark-link-flow 1.2s linear infinite;
+}
+
+/* The Sketch part is graphite pencil: thin passes over each stroke instead of one thick line,
+   with the roughness filter on their group (components/footer-wordmark.tsx). */
+.wordmark .wordmark-rest .wordmark-part-sketch,
+.wordmark .wordmark-ink .wordmark-part-sketch {
+  stroke-width: 4;
+}
+
+.wordmark .wordmark-lit-strokes .wordmark-part-sketch {
+  stroke-width: 5;
+}
+
+/* The spotlight: once the drawing is done (about 1.6s), a soft circle around the pointer
+   (--pointer-x, --pointer-y from components/wordmark-spotlight.tsx) shows brighter, thicker
+   strokes and sharper grid lines. Only the masked layers repaint as the pointer moves. */
+.wordmark .wordmark-lit {
+  opacity: 0;
+  mask-image: radial-gradient(
+    circle 140px at var(--pointer-x) var(--pointer-y),
+    black 0%,
+    rgb(0 0 0 / 0.55) 45%,
+    transparent 100%
+  );
+  transition: opacity 0.3s ease;
+  contain: paint;
+}
+
+.wordmark:hover .wordmark-lit {
+  opacity: 1;
+  transition: opacity 0.6s ease 1.6s;
+}
+
+.wordmark .wordmark-lit-grid {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--blueprint) 35%, transparent) 1px, transparent 1px),
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--blueprint) 35%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+}
+
+.wordmark .wordmark-lit-strokes path {
+  stroke-width: 18;
+}
+
+.wordmark .wordmark-lit-strokes .wordmark-part-db {
+  stroke: var(--database-ink);
+}
+
+.wordmark .wordmark-lit-strokes .wordmark-part-table {
+  stroke: color-mix(in oklab, var(--blueprint) 70%, var(--color-fd-foreground));
+}
+
+.wordmark .wordmark-lit-strokes .wordmark-part-sketch {
+  stroke: var(--color-fd-foreground);
+}
+
+@keyframes wordmark-link-flow {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
