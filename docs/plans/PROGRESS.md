@@ -366,3 +366,6 @@ rendering details, D12 memory panel details.
   later. Merging #325 next, then the app design worktree.
 - 2026-11-30: App design preview: blueprint theme tokens in `packages/ui`
   and View > Theme (#259).
+- 2026-11-30: App design preview: editor layout with the canvas, the left
+  panel (Tables and Inspector tabs, resizable, remembered) and status bar
+  (#94).
