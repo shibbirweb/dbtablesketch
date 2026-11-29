@@ -108,10 +108,17 @@ discussions, account) is not rendered in static mode.
 - Left panel (NV-01, toggle Ctrl/Cmd+Shift+\), resizable, two tabs:
   - Tables: virtualized list of every table with search and locate (NV-02,
     CV-08), built from the light index (which carries names); groups shown
-    as folders
-  - Inspector: the selected table's editor (name, color, comment, schema,
-    columns with inline controls CO-02, attributes panel CO-04, indexes
-    IX-03, checks CO-20 in Phase 2); with several items selected, the bulk
+    as folders. The selected table opens in place (owner decision
+    2026-11-30: editing should be quick and direct): a pencil to rename
+    (TB-03), locate, and one row per column with name and type fields, a
+    nullable toggle, the key type (Primary key, Unique, Index, None) and a
+    `...` menu (attributes CO-04, link to another table's column, move,
+    delete) (CO-02); under the columns its indexes (IX-03) and the Add
+    index (IX-02) and Add column (CO-01) buttons. Enter in a name moves to
+    its type, Enter in the last type adds the next column, Ctrl/Cmd+Enter
+    adds a column anywhere. Clicking a table on the canvas opens it here
+  - Inspector: the selected table's settings (name, color, comment,
+    schema, checks CO-20 in Phase 2); with several items selected, the bulk
     inspector (SE-06: move to group, recolor, delete, locate)
 - Canvas toolbar: add table, note and group (CV-11), select or pan tool
 - Bottom right: zoom controls, fit to view (CV-17), minimap (CV-04, Phase 2)
@@ -197,7 +204,13 @@ storage.
   drag with the Select tool) draws it, hit-tests the light index and
   highlights what it will select while dragging; release sets the selection
 - Drawing a relationship: drag from a column handle to a column handle; the
-  app sends an `apply` with a `relationship.add` op and the client-made id
+  app sends an `apply` with a `relationship.add` op and the client-made id.
+  Column handles show on hover and on the selected table; while dragging, a
+  dashed line follows the pointer, every column handle shows and the row
+  under the pointer is highlighted. When one end is a primary key, the
+  other end is the foreign key (many side); otherwise the column dragged
+  from is. The keyboard alternative is the column's `...` menu, Link to,
+  which lists the other tables' key columns
 - Double-click a header or note to rename (CV-13); Enter or blur commits,
   Escape cancels. A name edit is one `apply` when it commits, not one per
   keystroke

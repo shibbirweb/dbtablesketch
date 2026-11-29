@@ -54,7 +54,9 @@ rendering details, D12 memory panel details.
 - App design (2026-11-30, PR #327, branch `feat/app-design` in `worktrees/app-design`):
   a design preview of the app on sample data in the website's blueprint
   look (diagram list, editor layout, Tables, Inspector, Issues, menu bar,
-  View > Theme). Not an acceptance of NV-01, NV-02, NV-05 or TH-01: their
+  View > Theme), now editable: columns edited in place in the Tables list,
+  relationships drawn by dragging, groups, notes, minimap, undo, quick
+  fixes (owner request 2026-11-30). Not an acceptance of NV-01, NV-02, NV-05 or TH-01: their
   tests come with the real editor in Phase 1.
 - Stage: Phase 0 (planning declared complete 2026-11-29). Merged into
   `develop` (each a merge commit, branch history kept): W2 workspaces
@@ -398,3 +400,4 @@ rendering details, D12 memory panel details.
   (`chore:[#94] merge develop into feat/app-design`, same files) and
   `develop` merged again with a proper message, keeping both sides' update
   log lines. Always merge `develop` with `-m "chore:[#N] merge develop ..."`.
+- 2026-11-30: Owner asked for quicker, more direct editing: the Tables list now opens the selected table in place for column editing, and the drag rules for relationships are written down (`11-ui-architecture.md`).
