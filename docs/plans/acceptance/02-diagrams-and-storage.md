@@ -9,7 +9,7 @@ Plan: [02-feature-inventory.md](../02-feature-inventory.md), storage:
 
 Phase 1 (static mode).
 
-- [ ] DM-04.1 File > Make a copy creates a new local diagram with the same content, new ids and the name "Copy of ...", and opens it.
+- [x] DM-04.1 File > Make a copy creates a new local diagram with the same content, new ids and the name "Copy of ...", and opens it. (#355)
 - [ ] DM-04.2 Make a copy can instead append the content into another local diagram; name clashes follow IM-03 (keep both or override).
 
 ## PG-08 Save to browser storage
@@ -18,10 +18,10 @@ Phase 1.
 
 - [x] PG-08.1 Save (Ctrl/Cmd+S) writes the diagram to IndexedDB; reloading the page and opening it from the list restores it exactly. (#350)
 - [x] PG-08.2 The diagram list shows every saved diagram with name, dialect, table count and last saved time, sorted by last saved; diagrams can be renamed and deleted (with confirmation). (#346)
-- [ ] PG-08.3 A recovery draft is written shortly after every change; after a crash or a closed tab, reopening the diagram offers to restore the unsaved changes.
-- [ ] PG-08.4 Leaving the page with unsaved changes asks for confirmation.
+- [x] PG-08.3 A recovery draft is written shortly after every change; after a crash or a closed tab, reopening the diagram offers to restore the unsaved changes. (#355)
+- [x] PG-08.4 Leaving the page with unsaved changes asks for confirmation. (#355)
 - [x] PG-08.5 When browser storage is full or blocked, saving shows a clear message and offers Save to file instead. (#350)
-- [ ] PG-08.6 Opening a diagram that is already open in another tab opens it read-only with a banner; "Edit here" takes over editing, and the first tab turns read-only.
+- [x] PG-08.6 Opening a diagram that is already open in another tab opens it read-only with a banner; "Edit here" takes over editing, and the first tab turns read-only. (#355)
 
 ## PG-09 Open, upload and save to file
 

@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 37 / 262 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 42 / 262 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
@@ -26,7 +26,7 @@ Format copied from our SendMock project.
 1. Storage PR 3 on `feat/storage-unsaved-changes` (pull request open):
    drafts, tab lock, leave prompt, Diagram settings, title from the core,
    real undo and redo, Make a copy (DM-04.1), New diagram (DB-01.1);
-   ticks PG-08.3, PG-08.4, PG-08.6, DM-04.1, DB-01.1 once CI is green.
+   PG-08.3, PG-08.4, PG-08.6, DM-04.1 and DB-01.1 ticked (#355).
    DM-04.2 waits for import.
 2. Core import and export (handoff below), then CR-05.1 and CR-05.2,
    CR-02.4 crash recovery, CR-02.2, and tick CR-02.1. Import also unlocks
@@ -567,3 +567,6 @@ rendering details, D12 memory panel details.
   go to the core for real documents, Make a copy through the core
   clipboard, New diagram dialog on the list, PG-08.3 Playwright test,
   docs and changelog.
+- 2026-11-30: #355 green; ticked PG-08.3, PG-08.4, PG-08.6, DM-04.1 and
+  DB-01.1 (42 / 262). PG-08 has every criterion ticked but stays In
+  progress until it ships in a beta (Definition of Done 9).

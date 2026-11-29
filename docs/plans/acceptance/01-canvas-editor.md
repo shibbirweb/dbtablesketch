@@ -324,7 +324,7 @@ Phase 1.
 
 Phase 1 (MySQL and PostgreSQL).
 
-- [ ] DB-01.1 A new diagram asks for its dialect, MySQL by default; the dialect is stored in the document and shown in the status bar.
+- [x] DB-01.1 A new diagram asks for its dialect, MySQL by default; the dialect is stored in the document and shown in the status bar. (#355)
 
 ## DB-03 Hosted database variants
 
