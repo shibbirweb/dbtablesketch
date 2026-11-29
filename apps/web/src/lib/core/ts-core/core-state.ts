@@ -1,17 +1,24 @@
 // Everything one core instance holds: the open document, its history, the revision and what was
 // last saved. Request handlers read and change it; nothing outside the worker sees it (CR-02.3).
 import type {
+  Detail,
   Diagram,
   EventPayload,
   EventType,
   Id,
   IndexEntry,
+  IssueList,
+  Rect,
+  RenderData,
 } from "@dbtablesketch/core-protocol";
 
 import { CoreFailure } from "./core-failure";
 import { collectObjectIds } from "./document-lookup";
 import { indexEntryFor } from "./geometry";
 import { History } from "./history";
+import { newUuidV7 } from "./ids";
+import { objectsInRect, RenderContext, renderObjects } from "./render-data";
+import { validateDocument } from "./validation";
 
 export type CoreOptions = {
   /** The app version written to `meta.app_version` of new and changed diagrams. */
@@ -26,10 +33,17 @@ export type OpenDocument = {
   readOnly: boolean;
 };
 
+/** What is on screen, from the last `viewport.set`; the core keeps pushing changes inside it. */
+export type Viewport = { rect: Rect; zoom: number; detail: Detail };
+
+const noIssues: IssueList = { errors: [], warnings: [] };
+
 export class CoreState {
   open: OpenDocument | null = null;
   revision = 0;
   savedRevision = 0;
+  viewport: Viewport | null = null;
+  issues: IssueList = noIssues;
   readonly history = new History();
   private lastDirty = { dirty: false, since_revision: 0 };
 
@@ -40,6 +54,9 @@ export class CoreState {
       payload: EventPayload<Type>,
     ) => void,
   ) {}
+
+  /** A new UUIDv7 from the core's clock. */
+  readonly makeId = (): Id => newUuidV7(this.options.now().getTime());
 
   /** The open document; fails with `no_document` when there is none. */
   requireDocument(): OpenDocument {
@@ -66,13 +83,19 @@ export class CoreState {
     this.open = open;
     this.revision = 0;
     this.savedRevision = 0;
+    this.viewport = null;
     this.history.clear();
     this.emit("history", this.history.status());
     this.announceDirty(true);
+    this.issues = open ? validateDocument(open.document) : noIssues;
+    this.emit("issues", this.issues);
   }
 
-  /** Counts one applied change: new revision, `meta` stamped, events announced. */
-  commitChange(touched: Iterable<Id>, schemaChanged: boolean): void {
+  /**
+   * Counts one applied change: new revision, `meta` stamped, events announced. Returns whether
+   * the issues changed (`issues_changed` in the `apply` result).
+   */
+  commitChange(touched: Iterable<Id>, schemaChanged: boolean): boolean {
     const document = this.requireDocument().document;
     this.revision += 1;
     document.meta.updated_at = this.options.now().toISOString();
@@ -80,6 +103,37 @@ export class CoreState {
     this.announceChange(document, touched, schemaChanged);
     this.emit("history", this.history.status());
     this.announceDirty(false);
+    return this.announceIssues(document);
+  }
+
+  private announceIssues(document: Diagram): boolean {
+    const issues = validateDocument(document);
+    if (JSON.stringify(issues) === JSON.stringify(this.issues)) {
+      return false;
+    }
+    this.issues = issues;
+    this.emit("issues", issues);
+    return true;
+  }
+
+  /** Render data of the touched objects that are on screen (`changed.upserted`). */
+  private visibleRenderData(document: Diagram, ids: Id[]): RenderData[] {
+    if (!this.viewport) {
+      return [];
+    }
+    const visible = objectsInRect(document, this.viewport.rect);
+    const touchedVisible = new Set(ids.filter((id) => visible.has(id)));
+    // A relationship on screen is drawn from its tables, so a touched one brings them along.
+    for (const relationship of document.schema.relationships) {
+      if (ids.includes(relationship.id)) {
+        for (const tableId of [relationship.from.table_id, relationship.to.table_id]) {
+          if (visible.has(tableId)) {
+            touchedVisible.add(tableId);
+          }
+        }
+      }
+    }
+    return renderObjects(new RenderContext(document), touchedVisible, this.viewport.detail, true);
   }
 
   markSaved(): void {
@@ -101,7 +155,7 @@ export class CoreState {
     this.emit("changed", {
       revision: this.revision,
       ids,
-      upserted: [],
+      upserted: this.visibleRenderData(document, ids),
       index,
       removed: ids.filter((id) => !existing.has(id)),
       schema_changed: schemaChanged,

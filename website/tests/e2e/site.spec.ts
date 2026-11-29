@@ -23,8 +23,11 @@ async function expectPathname(page: Page, pathname: string) {
   await expect(page).toHaveURL((url) => url.pathname === pathname);
 }
 
-async function expectAppAt(page: Page, diagramId: string) {
-  await expect(page.getByTestId("editor-title")).toHaveText(`Diagram ${diagramId}`);
+/** The app's sample diagram: it opens in the editor without anything saved in the browser. */
+const sampleDiagram = { id: "online-shop", title: "Online shop" };
+
+async function expectAppAtSampleDiagram(page: Page) {
+  await expect(page.getByTestId("editor-title")).toHaveText(sampleDiagram.title);
 }
 
 test.describe("Pages site", () => {
@@ -51,22 +54,22 @@ test.describe("Pages site", () => {
   });
 
   test("WS-01.3 reloading a deep app link opens the app at that route", async ({ page }) => {
-    const response = await page.goto(`${basePath}/app/d/demo-diagram`);
+    const response = await page.goto(`${basePath}/app/d/${sampleDiagram.id}`);
     // GitHub Pages answers with the website's 404.html, which sends the path to the app.
     expect(response?.status()).toBe(404);
-    await expectAppAt(page, "demo-diagram");
-    expect(new URL(page.url()).pathname).toBe(`${basePath}/app/d/demo-diagram`);
+    await expectAppAtSampleDiagram(page);
+    expect(new URL(page.url()).pathname).toBe(`${basePath}/app/d/${sampleDiagram.id}`);
 
     await page.reload();
-    await expectAppAt(page, "demo-diagram");
-    expect(new URL(page.url()).pathname).toBe(`${basePath}/app/d/demo-diagram`);
+    await expectAppAtSampleDiagram(page);
+    expect(new URL(page.url()).pathname).toBe(`${basePath}/app/d/${sampleDiagram.id}`);
   });
 
   test("WS-01.3 a deep app link keeps its query and its # part", async ({ page }) => {
-    await page.goto(`${basePath}/app/d/demo-diagram?view=code#table-users`);
-    await expectAppAt(page, "demo-diagram");
+    await page.goto(`${basePath}/app/d/${sampleDiagram.id}?view=code#table-users`);
+    await expectAppAtSampleDiagram(page);
     const url = new URL(page.url());
-    expect(url.pathname).toBe(`${basePath}/app/d/demo-diagram`);
+    expect(url.pathname).toBe(`${basePath}/app/d/${sampleDiagram.id}`);
     expect(url.search).toBe("?view=code");
     expect(url.hash).toBe("#table-users");
   });

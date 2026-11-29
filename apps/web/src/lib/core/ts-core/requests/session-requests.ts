@@ -71,6 +71,9 @@ export const sessionRequests: RequestHandlers = {
     if (payload.format !== "dbtablesketch") {
       throw new CoreFailure("unsupported", `serialize cannot write ${String(payload.format)}`);
     }
+    if (payload.mark_saved !== undefined && typeof payload.mark_saved !== "boolean") {
+      throw new CoreFailure("invalid_request", "mark_saved must be true or false");
+    }
     const document = state.requireEditableDocument("serialize");
     let text: string;
     try {
@@ -79,7 +82,9 @@ export const sessionRequests: RequestHandlers = {
       throw new CoreFailure("internal", (error as Error).message);
     }
     const bytes = new TextEncoder().encode(text).buffer as ArrayBuffer;
-    state.markSaved();
+    if (payload.mark_saved !== false) {
+      state.markSaved();
+    }
     return { bytes };
   },
   stats: (_payload, state) => {
@@ -92,6 +97,21 @@ export const sessionRequests: RequestHandlers = {
       columns: tables.reduce((sum, table) => sum + table.columns.length, 0),
       relationships: document.schema.relationships.length,
       revision: state.revision,
+    };
+  },
+  "diagram.summary": (_payload, state) => {
+    const { document, readOnly } = state.requireDocument();
+    const schema = document.schema;
+    return {
+      document_id: document.id,
+      name: document.name,
+      dialect: document.dialect,
+      read_only: readOnly,
+      tables: schema.tables.length,
+      columns: schema.tables.reduce((sum, table) => sum + table.columns.length, 0),
+      relationships: schema.relationships.length,
+      groups: schema.groups.length,
+      notes: schema.notes.length,
     };
   },
   cancel: (payload) => {

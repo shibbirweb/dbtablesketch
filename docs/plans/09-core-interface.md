@@ -80,8 +80,9 @@ Error codes: `invalid_request`, `invalid_op`, `not_found`, `conflict`,
 | `new` | `{ name, dialect, settings? }` | `{ document_id }` |
 | `open` | `{ bytes, format? }` (our JSON, SQL, DBML, Rails; detected when omitted) | `{ document_id, warnings, read_only }` (`read_only` for a file from a newer `format_version`, CR-06.3) |
 | `close` | | |
-| `serialize` | `{ format: "dbtablesketch" }` | `{ bytes }` (pretty JSON, stable key order) |
+| `serialize` | `{ format: "dbtablesketch", mark_saved? }` | `{ bytes }` (pretty JSON, stable key order); `mark_saved` defaults to true, false is for recovery drafts (added 2026-11-30) |
 | `stats` | | `{ wasm_memory_bytes, tables, columns, relationships, revision }` (for the memory panel, D12) |
+| `diagram.summary` | | `{ document_id, name, dialect, read_only, tables, columns, relationships, groups, notes }` (for the diagram list and the title bar; added 2026-11-30) |
 | `cancel` | `{ job_id }` | |
 
 A document opened with `read_only: true` can be viewed, searched and
@@ -104,7 +105,10 @@ Session details (settled 2026-11-30, while building the TypeScript core):
   false, and announce `history` and `dirty`
 - `serialize` marks the current revision as saved, so `dirty` clears (there
   is no separate "mark saved" request); saving the same document twice gives
-  the same bytes
+  the same bytes. With `mark_saved: false` it only returns the bytes and
+  leaves `dirty` and the saved revision alone: the app writes recovery drafts
+  that way shortly after every change (PG-08.3), so the leave-page prompt
+  and the save state stay right. A read-only document refuses both forms
 - Requests that need a document (everything except `hello`, `new`, `open`,
   `close` and `cancel`) fail with `no_document` when none is open
 - `open` refuses bytes that are not JSON or a diagram file that breaks the
@@ -222,13 +226,36 @@ render data marked `stub: true`. The canvas needs both ends of a line to
 draw it. A stub is replaced by normal render data once its table enters
 `rect`.
 
+Viewing details (settled 2026-11-30, while building the TypeScript core):
+- An object is in `rect` when its box meets the rectangle; a group comes
+  along whenever one of its members does
+- Table render data's `h` is always the table's full height (header plus
+  one row per column, the header only when collapsed), at every level of
+  detail, so a table keeps its place and size when the level changes; the
+  canvas draws its own rows
+- At `keys`, a key column is a primary key (its flag or a part of a primary
+  index) or a foreign key (a `from` column of any relationship)
+- An index without a name is shown as `<table>_<columns>_<index|unique|pkey>`
+- `render.get` includes relationships only between tables in the scope,
+  and no stubs. Unknown ids fail with `not_found`
+- `object.get` serves tables, relationships, groups and notes; other ids
+  fail with `not_found`
+- `changed.upserted` holds render data at the subscribed `detail` for the
+  touched tables, groups and notes in `rect`, with the relationships
+  touching them (and stubs for their far ends). `new` and `open` end the
+  subscription until the next `viewport.set`
+- `search` ranks an exact name, then names that start with the query, then
+  names that contain it, then names that hold its letters in order; a table
+  ranks just above a column with the same score. `users.em` searches
+  columns by table and column name. Scores run from 0 to 1
+
 ## Events (core to UI)
 
 | Event | Payload | Used for |
 | --- | --- | --- |
 | `changed` | `{ revision, ids: [every object the change touched, visible or not], upserted: [render data of changed objects in the view rectangle], index: [index entries that changed], removed: [ids], schema_changed: bool, counts?: { tables, columns, relationships } }` (`counts` when `schema_changed`) | redraw, minimap, side panel refresh (by `ids`), status bar counts |
 | `history` | `{ can_undo, can_redo, undo_label, redo_label }` | Edit menu, shortcuts |
-| `issues` | `{ errors: [...], warnings: [...] }` with object ids (debounced) | issue list, badges on tables |
+| `issues` | `{ errors: [...], warnings: [...] }`, each `{ code, message, object_ids }` (debounced; sent on `new` and `open`, then whenever they change) | issue list, badges on tables |
 | `dirty` | `{ dirty, since_revision }` | Save button state, autosave, leave-page warning |
 | `progress` | `{ job_id, label, done, total }` | import, auto layout, export of big diagrams |
 | `log` | `{ level, message }` | debug panel (development builds) |
@@ -269,6 +296,32 @@ from the canvas, which only holds what is on screen
 | `clipboard.copy` | `{ ids }` | `{ json, dbml }`: the UI writes both to the system clipboard (our JSON as a web custom format for exact pasting where the browser supports it, DBML as plain text for text editors and chats; fallback in `11-ui-architecture.md`, Clipboard) |
 | `diff` | `{ base: bytes, other: bytes }` or version ids | `{ added, changed, removed }` per object (version compare, VH-05) |
 
+Issue codes (settled 2026-11-30, `06-data-model.md`, Validation): errors
+`missing_reference`, `duplicate_table_name` (same schema, names compared
+without case), `duplicate_column_name`, `multiple_primary_keys` (column
+flags plus primary indexes above one), `relationship_column_count`;
+warnings `table_without_primary_key`, `foreign_key_type_mismatch` (type
+names differ), `relationship_target_not_unique`, `optional_mismatch`,
+`index_name_too_long` (MySQL and MariaDB 64, PostgreSQL 63, SQL Server
+128). The type catalog rules (unknown type, attribute the dialect does not
+support) join with the catalog. The `apply` result's `issues_changed` says
+whether this change altered them.
+
+Clipboard payload (settled 2026-11-30): `clipboard.copy` takes table,
+group and note ids (a group brings its members; other kinds are ignored;
+an unknown id fails with `not_found`, an empty list with
+`invalid_request`). Its `json` is
+`{ format: "dbtablesketch-clipboard", format_version: 1, dialect, schema, layout }`
+with the `schema` and `layout` sections of `06-data-model.md` holding only
+the copy: its tables, groups, notes, the relationships between copied
+tables and the enums and schemas they use. `objects.paste` recreates it
+with ids the core makes (a redo makes the same ones again), the top left
+of the copy at `position`; a table whose name is taken gets `_copy`, then
+`_copy2` and so on; enums and schemas join the ones with the same name or
+are added; a pasted table keeps its group when that group exists here.
+Types are pasted as they were copied (dialect conversion comes with
+DB-14).
+
 ## Code mode (Phase 2)
 
 | Request / event | Payload |
@@ -284,16 +337,34 @@ The core produces and accepts bytes; storage lives in the main thread
 because file handles need a user gesture there.
 
 ```ts
+type DiagramSummary = {
+  id: string;
+  name: string;
+  dialect: Dialect;
+  tableCount: number;
+  savedAt: string; // ISO 8601, when the diagram was last saved
+};
+
 interface StorageAdapter {
-  list(): Promise<DiagramSummary[]>;
+  list(): Promise<DiagramSummary[]>; // most recently saved first
   load(diagramId: string): Promise<ArrayBuffer>;
   save(diagramId: string, bytes: ArrayBuffer, summary: DiagramSummary): Promise<void>;
+  rename(diagramId: string, diagramName: string): Promise<DiagramSummary>;
   remove(diagramId: string): Promise<void>;
-  listVersions(diagramId: string): Promise<VersionSummary[]>;
-  saveVersion(diagramId: string, name: string, note: string, bytes: ArrayBuffer): Promise<VersionSummary>;
-  loadVersion(diagramId: string, versionId: string): Promise<ArrayBuffer>;
 }
 ```
+
+- `rename` changes a saved diagram's name without opening it in the core
+  (the diagram list): the summary and the document's `name` change, every
+  other field is kept
+- Failures reject with a `StorageError` whose `problem` is `full`,
+  `blocked`, `not_found` or `failed`
+- Version history adds `listVersions(diagramId)`,
+  `saveVersion(diagramId, name, note, bytes)` and
+  `loadVersion(diagramId, versionId)` with VH-01 (Phase 2); they are not
+  part of the Phase 1 port
+- The port lives in `apps/web/src/lib/storage/storage-adapter.ts`
+  (updated 2026-11-30 to match it)
 
 | Implementation | Mode | Notes |
 | --- | --- | --- |

@@ -19,7 +19,7 @@ Format copied from our SendMock project.
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
 | **Feature acceptance** | 0 / 132 features accepted, 26 / 262 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
+| **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
 **Parallel work:** the main folder is the adviser; each worktree builds one
 feature and records its progress in `progress/<feature>.md`
@@ -500,3 +500,6 @@ rendering details, D12 memory panel details.
   `apps/web`.
 - 2026-11-30: Started `worktrees/website` (owner) for WS-02, WS-03,
   WS-05, WS-06 and WS-10.
+- 2026-11-30: Owner request: NV-10, an optional guided tour for new users,
+  built last before 1.0. New Phase 4b (stable release, milestone 1.0.0)
+  holds it; roadmap synced (issue created).
