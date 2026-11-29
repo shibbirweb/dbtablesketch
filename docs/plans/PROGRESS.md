@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its footer wordmark and the phone performance fix are live (#325, #326, #328); the app design preview is PR #327 (branch `feat/app-design`, worked on in `worktrees/app-design`) |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); work now runs in parallel worktrees (see Parallel work) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -21,10 +21,20 @@ Format copied from our SendMock project.
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
+**Parallel work:** the main folder is the adviser; each worktree builds one
+feature and records its progress in `progress/<feature>.md`
+(AGENTS.md, Parallel work).
+
+| Worktree | Branch | Feature | Owned folders | Pull request | Status |
+| --- | --- | --- | --- | --- | --- |
+| `worktrees/app-design` | `feat/app-design` | App design preview (#94 and related) | `apps/web/`, `packages/ui/`, `docs/wiki/`, `docs/plans/11-ui-architecture.md` | #327 merged; #329 open (relationship popup, bent lines) | in progress |
+| `worktrees/file-format` | `feat/file-format` | CR-06 file format and upgrades (#255) | a new `packages/file-format/`, the schema and fixtures, `docs/plans/06-data-model.md`, `docs/plans/10-architecture.md` | none yet | started (instructions sent 2026-11-30) |
+
 **Next up:**
 
-1. App design preview (PR #327, branch `feat/app-design`): merge when every
-   check is green; it is developed in `worktrees/app-design`.
+1. Parallel work: merge each worktree's pull request once every check is
+   green, restore its branch, fold its progress file into this one, watch
+   the deploy and live tests.
 2. DR-01.4: the owner adds the `REPOSITORY_SETTINGS_TOKEN` secret
    (fine-grained, this repository, Administration: read); then tick
    DR-01.4 once the CI acceptance job passes it.
@@ -51,6 +61,16 @@ rendering details, D12 memory panel details.
 
 ## Resume here (2026-11-29)
 
+- Adviser resume (2026-11-30): this folder is the adviser (AGENTS.md,
+  Parallel work). Run `bun scripts/worktrees-status.ts` first. Open: the
+  `docs/parallel-work` pull request (this process, the status script and
+  `progress/`); #329 from `worktrees/app-design` (all checks passed when
+  last seen). Merge each once every check is green with `--match-head-commit`
+  pinned to the verified commit, restore the worktree's branch afterwards,
+  watch the deploy and live tests. The worktree sessions are reachable as
+  `app-design-...` and `file-format-...` in the session list; tell
+  app-design to switch to its own `progress/app-design.md` after the
+  `docs/parallel-work` pull request merges.
 - App design (2026-11-30, PR #327, branch `feat/app-design` in `worktrees/app-design`):
   a design preview of the app on sample data in the website's blueprint
   look (diagram list, editor layout, Tables, Inspector, Issues, menu bar,
@@ -411,3 +431,8 @@ rendering details, D12 memory panel details.
   criterion RL-09.2 (261 criteria).
 - 2026-11-30: App design preview: drag a selected line's grip to move it,
   Reset line or double-click to put it back (#71).
+- 2026-11-30: PR #327 (app design) merged (its branch restored for the
+  worktree); deploy and live tests passed. New way of working (owner): the
+  main folder is the adviser and features run in parallel worktrees, each
+  with its own progress file in `progress/` (AGENTS.md, Parallel work).
+  Second worktree: `worktrees/file-format` for CR-06 (#255).
