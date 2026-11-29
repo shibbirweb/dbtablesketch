@@ -23,6 +23,11 @@ export type OperationContext = {
   document: Diagram;
   recorder: ChangeRecorder;
   change: ChangeTracker;
+  /**
+   * Ids for objects the core creates itself (pasted copies). A redo gets the same ids again, so
+   * later history entries that name those objects still find them.
+   */
+  newId: () => Id;
 };
 
 export type OperationOf<Type extends OperationType> = Extract<Operation, { op: Type }>;

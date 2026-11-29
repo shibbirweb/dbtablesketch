@@ -36,7 +36,11 @@ export type RequestMap = {
     result: { document_id: Id; warnings: string[]; read_only: boolean };
   };
   close: { payload: Empty; result: Empty };
-  serialize: { payload: { format: "dbtablesketch" }; result: { bytes: ArrayBuffer } };
+  serialize: {
+    /** `mark_saved` (default true): false gives the bytes for a recovery draft and leaves dirty alone. */
+    payload: { format: "dbtablesketch"; mark_saved?: boolean };
+    result: { bytes: ArrayBuffer };
+  };
   stats: {
     payload: Empty;
     result: {
@@ -45,6 +49,21 @@ export type RequestMap = {
       columns: number;
       relationships: number;
       revision: number;
+    };
+  };
+  "diagram.summary": {
+    payload: Empty;
+    /** What a diagram list shows without reading the whole document. */
+    result: {
+      document_id: Id;
+      name: string;
+      dialect: Dialect;
+      read_only: boolean;
+      tables: number;
+      columns: number;
+      relationships: number;
+      groups: number;
+      notes: number;
     };
   };
   cancel: { payload: { job_id: string }; result: Empty };
@@ -143,6 +162,7 @@ export const requestTypes = [
   "close",
   "serialize",
   "stats",
+  "diagram.summary",
   "cancel",
   "apply",
   "undo",

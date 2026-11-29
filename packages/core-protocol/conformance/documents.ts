@@ -121,6 +121,30 @@ export function blogDiagram(): Diagram {
   };
 }
 
+/** The blog diagram with posts in a "Content" group and a sticky note, for index and render checks. */
+export function blogDiagramWithGroupAndNote(): Diagram {
+  const diagram = blogDiagram();
+  diagram.schema.tables[1]!.group_id = "g-content";
+  diagram.schema.groups.push({ id: "g-content", name: "Content", color: null, comment: "" });
+  diagram.schema.notes.push({
+    id: "n-todo",
+    name: null,
+    content: "Remember to add tags to posts before the launch next week\nSecond line",
+    color: "yellow",
+    font_size: "m",
+    group_id: null,
+  });
+  diagram.layout.groups["g-content"] = {
+    x: 340,
+    y: -40,
+    width: 300,
+    height: 260,
+    collapsed: false,
+  };
+  diagram.layout.notes["n-todo"] = { x: 0, y: 600, width: 220, height: 140 };
+  return diagram;
+}
+
 /** The same diagram as if saved by a future app: a newer format_version and a field we do not know. */
 export function blogDiagramFromNewerVersion(): Record<string, unknown> {
   return { ...blogDiagram(), format_version: 2, future_field: { kept: true } };

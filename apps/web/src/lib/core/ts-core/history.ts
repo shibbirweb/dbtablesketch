@@ -10,6 +10,8 @@ export type HistoryEntry = {
   mergeKey: string | null;
   operations: Operation[];
   undoSteps: UndoStep[];
+  /** Ids the core made while applying the entry (pasted copies), handed back on redo. */
+  createdIds: Id[];
   touched: Id[];
   schemaChanged: boolean;
 };
@@ -27,6 +29,7 @@ export class History {
     if (last && entry.mergeKey !== null && last.mergeKey === entry.mergeKey) {
       last.operations.push(...entry.operations);
       last.undoSteps.push(...entry.undoSteps);
+      last.createdIds.push(...entry.createdIds);
       last.touched = [...new Set([...last.touched, ...entry.touched])];
       last.schemaChanged ||= entry.schemaChanged;
       return;
