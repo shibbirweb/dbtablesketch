@@ -7,8 +7,8 @@
 | **Worktree** | `worktrees/website` |
 | **Branch** | `feat/website` |
 | **Owned folders** | `website/`, the `docs/wiki/` structure (`meta.json`, `index.md`, `getting-started.md`, folder and sidebar layout), `docs/plans/07-site.md` |
-| **Pull request** | #344 (WS-03, merged), #348 (WS-05.1, WS-06.1, merged); next: WS-05.2 |
-| **Status** | in review: WS-05.2 pull request, CI running |
+| **Pull request** | #344 (WS-03, merged), #348 (WS-05.1, WS-06.1, merged), #351 (WS-05.2) |
+| **Status** | in review: #351, the last task of this worktree (owner, 2026-11-30: work returns to the main folder) |
 
 ## Criteria
 
@@ -37,9 +37,57 @@ WS-03.4 pages (layout in `07-site.md`, Docs content), and who writes them:
 
 ## Next up
 
-1. WS-05.2 pull request: wait for CI and the adviser's merge.
-2. WS-10: Playwright for every page and link, axe on the landing page and a docs page, Lighthouse CI budgets (workflow change through the adviser).
-3. WS-03.4: list each Phase 1 page in `meta.json` as it lands (canvas, import, export, keyboard shortcuts still missing).
+Handoff to the main folder (owner, 2026-11-30: this worktree closes once
+#351 merges). State of each website feature and what is left:
+
+1. **#351 (WS-05.2)**: wait for CI and merge. It ticks WS-05.2 (33 / 262).
+2. **WS-10 website tests (#288), not started.** Criteria in
+   `acceptance/08-distribution-website.md`:
+   - WS-10.1 (every page loads under the base path, every internal link
+     resolves): `website/tests/e2e/site.spec.ts` already has "every internal
+     link resolves" (a crawler from `/` over same-origin anchors). Rename it
+     to `WS-10.1 ...` and extend it to fetch `/llms.txt`, `/llms-full.txt`
+     and every docs page from `docsPageOrder` (`website/lib/docs/docs-page-order.ts`),
+     so pages only reachable by search also count.
+   - WS-10.2 (axe on the landing page and a docs page): the three
+     `axe finds no accessibility violations on ...` tests (`/`, `/docs/`,
+     `/changelog/`, light and dark, WCAG 2.1 A and AA tags) already do it.
+     Rename the `/` and `/docs/` ones to start with `WS-10.2`.
+   - WS-10.3 (Lighthouse CI, performance, accessibility, best practices and
+     SEO at least 90 on the landing page): not built. Needs `@lhci/cli` (check
+     its license against `scripts/ci/licenses.ts`), a `lighthouserc` in
+     `website/`, and a step in `.github/workflows/website.yml` after the
+     build that serves `website/out` with `website/scripts/serve-pages-site.ts`.
+     A new job means running `bun scripts/ci/sync-required-checks.ts <pull request> --apply`
+     once its checks pass (W10).
+3. **WS-02 landing page (#280): deferred by the owner, 2026-11-30; landing
+   page kept as is.** WS-02.1 to WS-02.3 stay unticked. `07-site.md` keeps
+   the full plan. The owner's rule from the same day: the site and docs show
+   only what works today, with no planned features. Raise the section list
+   with the owner before starting it again.
+4. **WS-03.4 Phase 1 user docs (#281)**: ticked only when all of these exist
+   in `docs/wiki/`, each listed in its folder's `meta.json` (folders set
+   `"defaultOpen": true`, see `07-site.md`, Docs content): getting started
+   (exists), `editor/canvas.md`, `editor/import.md`, `editor/export.md`,
+   `editor/saving.md` (exists), `editor/keyboard-shortcuts.md`,
+   `self-hosting/static-mode-on-github-pages.md` (exists, #351). Today the
+   canvas text lives in `getting-started.md` ("Open the app"); moving it to
+   `editor/canvas.md` would leave getting started as a short first-steps page.
+   The test `WS-03.2 every page in docs/wiki is in the sidebar` fails for a
+   page that no `meta.json` lists.
+5. **WS-05.2 server part, Phase 1b**: when Docker and binaries exist, add
+   their commands to a self-hosting docs page and to the Install with AI
+   prompt in `getting-started.md`. The agent then checks OS, CPU and
+   Docker, and asks Docker or binary with a recommendation (`07-site.md`,
+   Install with AI). Every `$` command in the prompt must appear in an `sh`
+   block of the guide it follows; `website/lib/docs/install-with-ai.test.ts`
+   checks this against `self-hosting/static-mode-on-github-pages.md`, so
+   point it at the new page too.
+6. **Unchecked on a real account**: the fork, Pages (`gh api --method POST
+   .../pages -f build_type=workflow`) and workflow commands of the guide have
+   not been run, because they change a GitHub account. A trial run on a test
+   account would confirm step 4 (whether a new fork's `github-pages`
+   environment allows `develop` by default).
 
 ## Update log
 
@@ -50,3 +98,4 @@ WS-03.4 pages (layout in `07-site.md`, Docs content), and who writes them:
 - 2026-11-30: merged develop after #346 (storage): README count 32 / 262 with PG-08.2, WS-05.1 and WS-06.1; `llms.txt` lists the new saving page; 13 Playwright tests pass.
 - 2026-11-30: WS-02 deferred by the owner, 2026-11-30; landing page kept as is. The draft never reached `feat/website` or GitHub (it sits only on the local, unpushed branch `wip/website-landing`).
 - 2026-11-30: #348 merged (adviser). WS-05.2: guide `self-hosting/static-mode-on-github-pages.md` (fork, Actions, Pages, Website workflow; local build), Install with AI prompt on getting started with a test that it uses only the guide's commands, docs introduction rewritten to describe only what works today (adviser, owner's README rule).
+- 2026-11-30: opened #351; ticked WS-05.2 (33 / 262). Wrote the handoff to the main folder in Next up (owner: work returns to a single folder).
