@@ -10,7 +10,7 @@
   import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
   import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
   import Table2Icon from "@lucide/svelte/icons/table-2";
-  import { tick, untrack } from "svelte";
+  import { flushSync, tick, untrack } from "svelte";
 
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
@@ -217,10 +217,10 @@
   /** Where a diagram rectangle is in the canvas section, in screen pixels. */
   function onScreen(rectangle: Rectangle): Rectangle {
     return {
-      x: (rectangle.x - viewRectangle.x) * editor.zoom,
-      y: (rectangle.y - viewRectangle.y) * editor.zoom,
-      width: rectangle.width * editor.zoom,
-      height: rectangle.height * editor.zoom,
+      x: (rectangle.x - viewRectangle.x) * renderZoom,
+      y: (rectangle.y - viewRectangle.y) * renderZoom,
+      width: rectangle.width * renderZoom,
+      height: rectangle.height * renderZoom,
     };
   }
 
@@ -242,8 +242,8 @@
     if (!line) {
       return null;
     }
-    const sectionWidth = viewRectangle.width * editor.zoom;
-    const sectionHeight = viewRectangle.height * editor.zoom;
+    const sectionWidth = viewRectangle.width * renderZoom;
+    const sectionHeight = viewRectangle.height * renderZoom;
     const point = onScreen({ x: line.middle.x, y: line.middle.y, width: 0, height: 0 });
     const endTables = [line.relationship.fromTableId, line.relationship.toTableId].flatMap(
       (tableId) => {
@@ -308,8 +308,8 @@
       return { x: 0, y: 0 };
     }
     return {
-      x: (clientX - layerRect.left) / editor.zoom,
-      y: (clientY - layerRect.top) / editor.zoom,
+      x: (clientX - layerRect.left) / renderZoom,
+      y: (clientY - layerRect.top) / renderZoom,
     };
   }
 
@@ -320,8 +320,8 @@
     }
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     viewport.scrollTo({
-      left: (diagramX + boardPadding) * editor.zoom - viewport.clientWidth / 2,
-      top: (diagramY + boardPadding) * editor.zoom - viewport.clientHeight / 2,
+      left: (diagramX + boardPadding) * renderZoom - viewport.clientWidth / 2,
+      top: (diagramY + boardPadding) * renderZoom - viewport.clientHeight / 2,
       behavior: isSmooth && !prefersReducedMotion ? "smooth" : "auto",
     });
   }
@@ -331,10 +331,10 @@
       return;
     }
     viewRectangle = {
-      x: viewport.scrollLeft / editor.zoom - boardPadding,
-      y: viewport.scrollTop / editor.zoom - boardPadding,
-      width: viewport.clientWidth / editor.zoom,
-      height: viewport.clientHeight / editor.zoom,
+      x: viewport.scrollLeft / renderZoom - boardPadding,
+      y: viewport.scrollTop / renderZoom - boardPadding,
+      width: viewport.clientWidth / renderZoom,
+      height: viewport.clientHeight / renderZoom,
     };
     editor.viewCenter = {
       x: viewRectangle.x + viewRectangle.width / 2,
@@ -342,20 +342,117 @@
     };
   }
 
-  // Zooming keeps the middle of the view in place.
-  let previousZoom = 1;
+  // Zoom (CV-01.2). `renderZoom` is what is drawn; `editor.zoom` is the zoom asked for. Pinch
+  // and wheel set both at once around the pointer; the zoom buttons and keys glide to theirs.
+  let renderZoom = $state(1);
+  let zoomAnimationFrame = 0;
+
+  /** Draws `zoom` at once, keeping the diagram point under `anchor` (client pixels) in place. */
+  function applyZoom(zoom: number, anchor?: { clientX: number; clientY: number }) {
+    if (!viewport) {
+      renderZoom = zoom;
+      return;
+    }
+    const viewportRect = viewport.getBoundingClientRect();
+    const anchorX =
+      (anchor?.clientX ?? viewportRect.left + viewportRect.width / 2) - viewportRect.left;
+    const anchorY =
+      (anchor?.clientY ?? viewportRect.top + viewportRect.height / 2) - viewportRect.top;
+    const diagramX = (viewport.scrollLeft + anchorX) / renderZoom - boardPadding;
+    const diagramY = (viewport.scrollTop + anchorY) / renderZoom - boardPadding;
+    renderZoom = zoom;
+    flushSync();
+    viewport.scrollLeft = (diagramX + boardPadding) * zoom - anchorX;
+    viewport.scrollTop = (diagramY + boardPadding) * zoom - anchorY;
+    updateViewRectangle();
+  }
+
   $effect(() => {
-    const zoom = editor.zoom;
-    untrack(async () => {
-      if (!viewport || zoom === previousZoom) {
+    const targetZoom = editor.zoom;
+    untrack(() => {
+      if (Math.abs(targetZoom - renderZoom) < 0.0001) {
         return;
       }
-      const center = { ...editor.viewCenter };
-      previousZoom = zoom;
-      await tick();
-      centerOn(center.x, center.y, false);
-      updateViewRectangle();
+      cancelAnimationFrame(zoomAnimationFrame);
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        applyZoom(targetZoom);
+        return;
+      }
+      const startZoom = renderZoom;
+      const startTime = performance.now();
+      const duration = 180;
+      const step = (now: number) => {
+        const progress = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - (1 - progress) ** 3;
+        applyZoom(startZoom * (targetZoom / startZoom) ** eased);
+        if (progress < 1) {
+          zoomAnimationFrame = requestAnimationFrame(step);
+        }
+      };
+      zoomAnimationFrame = requestAnimationFrame(step);
     });
+  });
+
+  /** Zooms to `zoom` at once around a point: pinch, Ctrl/Cmd + wheel and mouse wheel steps. */
+  function zoomAroundPointer(zoom: number, clientX: number, clientY: number) {
+    cancelAnimationFrame(zoomAnimationFrame);
+    editor.setZoom(zoom);
+    applyZoom(editor.zoom, { clientX, clientY });
+  }
+
+  /**
+   * A mouse wheel moves in notches (whole lines, or steps of 120 in `wheelDelta`); a trackpad
+   * sends small, uneven pixel deltas, which pan the view instead (CV-01.3).
+   */
+  function isMouseWheel(event: WheelEvent): boolean {
+    const wheelDelta = (event as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
+    return (
+      event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL ||
+      (event.deltaX === 0 &&
+        wheelDelta !== undefined &&
+        wheelDelta !== 0 &&
+        wheelDelta % 120 === 0 &&
+        Math.abs(event.deltaY) >= 50)
+    );
+  }
+
+  // Wheel and pinch listeners are not passive, so the browser does not zoom the whole page.
+  $effect(() => {
+    const element = viewport;
+    if (!element) {
+      return;
+    }
+    const handleWheel = (event: WheelEvent) => {
+      const isPinchOrZoomKey = event.ctrlKey || event.metaKey;
+      if (!isPinchOrZoomKey && !isMouseWheel(event)) {
+        return;
+      }
+      event.preventDefault();
+      const pixels =
+        event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * 16 : event.deltaY;
+      // Pinch deltas are small and frequent; wheel notches are large. Both scale smoothly.
+      const sensitivity = isPinchOrZoomKey ? 0.01 : 0.0025;
+      zoomAroundPointer(renderZoom * Math.exp(-pixels * sensitivity), event.clientX, event.clientY);
+    };
+    // Safari reports a trackpad pinch as gesture events with a running scale.
+    let gestureStartZoom = 1;
+    const handleGestureStart = (event: Event) => {
+      event.preventDefault();
+      gestureStartZoom = renderZoom;
+    };
+    const handleGestureChange = (event: Event) => {
+      event.preventDefault();
+      const gesture = event as Event & { scale: number; clientX: number; clientY: number };
+      zoomAroundPointer(gestureStartZoom * gesture.scale, gesture.clientX, gesture.clientY);
+    };
+    element.addEventListener("wheel", handleWheel, { passive: false });
+    element.addEventListener("gesturestart", handleGestureStart);
+    element.addEventListener("gesturechange", handleGestureChange);
+    return () => {
+      element.removeEventListener("wheel", handleWheel);
+      element.removeEventListener("gesturestart", handleGestureStart);
+      element.removeEventListener("gesturechange", handleGestureChange);
+    };
   });
 
   $effect(() => {
@@ -389,6 +486,7 @@
       }
       const margin = 80;
       // Never below 45%, so names stay readable on small screens; the rest is a pan away.
+      cancelAnimationFrame(zoomAnimationFrame);
       editor.setZoom(
         Math.min(
           1,
@@ -401,7 +499,7 @@
           ),
         ),
       );
-      previousZoom = editor.zoom;
+      renderZoom = editor.zoom;
       await tick();
       centerOn(
         contentBounds.x + contentBounds.width / 2,
@@ -593,8 +691,8 @@
         diagram.recordStep("Relationship line moved");
       }
       diagram.bendRelationship(gesture.id, {
-        x: editor.snap(gesture.startBend.x + deltaX / editor.zoom),
-        y: editor.snap(gesture.startBend.y + deltaY / editor.zoom),
+        x: editor.snap(gesture.startBend.x + deltaX / renderZoom),
+        y: editor.snap(gesture.startBend.y + deltaY / renderZoom),
       });
       return;
     }
@@ -608,8 +706,8 @@
             : "Table moved",
       );
     }
-    const diagramDeltaX = deltaX / editor.zoom;
-    const diagramDeltaY = deltaY / editor.zoom;
+    const diagramDeltaX = deltaX / renderZoom;
+    const diagramDeltaY = deltaY / renderZoom;
     if (gesture.kind === "move-table") {
       diagram.placeTable(
         gesture.id,
@@ -713,11 +811,11 @@
   >
     <div
       class="relative"
-      style="width: {boardWidth * editor.zoom}px; height: {boardHeight * editor.zoom}px;"
+      style="width: {boardWidth * renderZoom}px; height: {boardHeight * renderZoom}px;"
     >
       <div
         class="absolute top-0 left-0 origin-top-left"
-        style="width: {boardWidth}px; height: {boardHeight}px; transform: scale({editor.zoom});"
+        style="width: {boardWidth}px; height: {boardHeight}px; transform: scale({renderZoom});"
       >
         <div
           bind:this={diagramLayer}

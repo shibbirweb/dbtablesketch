@@ -192,6 +192,46 @@ test.describe("editor design preview", () => {
     await expect(orderLink).toBeVisible();
   });
 
+  test("a pinch (Ctrl + wheel) zooms smoothly around the pointer; a plain scroll pans", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const zoomLevel = page.getByRole("button", { name: /zoom, reset to 100%/ });
+    const products = page.locator('[data-table-node="products"]');
+    const before = await products.boundingBox();
+    if (!before) {
+      throw new Error("The products table is not on screen");
+    }
+    const levelBefore = await zoomLevel.textContent();
+    await page.mouse.move(before.x + 10, before.y + 10);
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -20);
+    await page.keyboard.up("Control");
+    await expect(zoomLevel).not.toHaveText(levelBefore ?? "");
+    const after = await products.boundingBox();
+    // The point under the pointer stays put: the corner 10px away moves out by the zoom factor.
+    const factor = (after?.width ?? 0) / before.width;
+    expect(factor).toBeGreaterThan(1.1);
+    expect(Math.abs((after?.x ?? 0) - (before.x + 10 - 10 * factor))).toBeLessThan(2);
+
+    const levelAfterPinch = await zoomLevel.textContent();
+    await page.mouse.wheel(0, 30);
+    await expect(zoomLevel).toHaveText(levelAfterPinch ?? "");
+  });
+
+  test("an index's columns are picked in a dropdown, in order", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const tablesPanel = page.getByRole("tabpanel", { name: "Tables" });
+    await tablesPanel.getByRole("button", { name: /^reviews/ }).click();
+    const indexColumns = tablesPanel.getByRole("button", { name: /pick the index columns/ });
+    await expect(indexColumns).toContainText("(product_id, user_id)");
+    await indexColumns.click();
+    await page.getByRole("menuitemcheckbox", { name: /rating/ }).click();
+    await page.getByRole("menuitemcheckbox", { name: /product_id/ }).click();
+    await page.keyboard.press("Escape");
+    await expect(indexColumns).toContainText("(user_id, rating)");
+  });
+
   test("an issue's fix button fixes it", async ({ page }) => {
     await page.goto(`${basePath}/d/online-shop`);
     const issues = page.getByRole("complementary", { name: "Issues" });

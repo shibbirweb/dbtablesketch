@@ -26,7 +26,8 @@ export const leftPanelMaximumWidth = 560;
 export const snapStep = 12;
 const leftPanelDefaultWidth = 360;
 const layoutStorageKey = "dbtablesketch.editor-layout";
-const zoomLevels = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2];
+/** Zoom steps for the buttons and keys (CV-17.2); pinch and wheel zoom anywhere from 10% to 200%. */
+const zoomLevels = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2];
 const contextKey = Symbol("editor-preview-state");
 
 function readRememberedLayout(): Partial<RememberedLayout> {

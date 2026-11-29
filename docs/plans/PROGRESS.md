@@ -424,3 +424,6 @@ rendering details, D12 memory panel details.
   (owner request); a table stays open while its relationship is edited (#65).
 - 2026-11-30: App design preview: index columns picked from a dropdown
   in order (#59, owner request).
+- 2026-11-30: App design preview: pinch, Ctrl/Cmd + wheel and mouse wheel
+  zoom smoothly around the pointer (10% to 200%), two-finger scroll pans,
+  zoom steps glide (#1, owner request).
