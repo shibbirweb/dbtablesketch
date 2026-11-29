@@ -171,7 +171,7 @@ export const messages = {
   minimap: "Minimap",
   deleteRelationship: "Delete",
   relationshipTools: "Relationship",
-  moveRelationshipLine: "Drag to move the line, double-click to reset it",
+  moveRelationshipLine: "Drag to bend the line any way, double-click to reset it",
   resetRelationshipLine: "Reset line",
   alreadyLinked: "Those columns are already linked.",
   selectTableToGroup: "Select a table first, then make a group from it.",

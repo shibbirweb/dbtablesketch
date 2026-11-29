@@ -88,7 +88,7 @@ test.describe("editor design preview", () => {
     await expect(page.getByRole("button", { name: /Link to users.id/ })).toHaveCount(0);
   });
 
-  test("a selected relationship's line can be dragged sideways and reset", async ({ page }) => {
+  test("a selected relationship's line bends in any direction and resets", async ({ page }) => {
     await page.goto(`${basePath}/d/online-shop`);
     const hitPath = page.locator("svg path.pointer-events-auto").nth(2);
     const pathBefore = await hitPath.getAttribute("d");
@@ -104,16 +104,19 @@ test.describe("editor design preview", () => {
     });
     await page.mouse.up();
 
-    const grip = page.locator("span.cursor-ew-resize");
+    const grip = page.locator("span.cursor-move");
     const gripBox = await grip.boundingBox();
     if (!gripBox) {
       throw new Error("The line's grip did not show");
     }
     await page.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2);
     await page.mouse.down();
-    await page.mouse.move(gripBox.x + 100, gripBox.y + gripBox.height / 2, { steps: 8 });
+    await page.mouse.move(gripBox.x + 100, gripBox.y + 150, { steps: 8 });
     await page.mouse.up();
     await expect(hitPath).not.toHaveAttribute("d", pathBefore ?? "");
+    const movedGripBox = await grip.boundingBox();
+    expect(movedGripBox?.x ?? 0).toBeGreaterThan(gripBox.x + 60);
+    expect(movedGripBox?.y ?? 0).toBeGreaterThan(gripBox.y + 100);
 
     await page.getByRole("button", { name: "Reset line" }).click();
     await expect(hitPath).toHaveAttribute("d", pathBefore ?? "");

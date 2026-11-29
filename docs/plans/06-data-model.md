@@ -282,7 +282,7 @@ table can never be in two groups.
   "tables": { "<table-id>": { "x": 120, "y": 80, "width": 260, "collapsed": false } },
   "groups": { "<group-id>": { "x": 80, "y": 40, "width": 900, "height": 600, "collapsed": false } },
   "notes":  { "<note-id>":  { "x": 400, "y": 700, "width": 220, "height": 140 } },
-  "relationships": { "<relationship-id>": { "bend_offset": 40 } }
+  "relationships": { "<relationship-id>": { "bend": { "dx": 40, "dy": -60 } } }
 }
 ```
 
@@ -298,10 +298,11 @@ table can never be in two groups.
   static mode and as a per-user setting in server mode, so panning never
   marks a file as changed
 - Relationship lines are routed automatically. A relationship gets a layout
-  entry only when the user drags its middle segment (owner request
-  2026-11-30, RL-09.2): `bend_offset` moves that segment, in canvas units,
-  from where the router puts it. Being relative, the line still follows its
-  tables when they move; resetting the line removes the entry
+  entry only when the user drags its line (owner request 2026-11-30,
+  RL-09.2): `bend` is the point the line is routed through, as `dx`, `dy`
+  in canvas units from the automatic route's middle. Being relative, the
+  line keeps its shape when its tables move; resetting the line removes the
+  entry
 
 ## Meta and things outside the document
 

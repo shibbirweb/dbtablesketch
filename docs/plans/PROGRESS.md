@@ -411,3 +411,6 @@ rendering details, D12 memory panel details.
   criterion RL-09.2 (261 criteria).
 - 2026-11-30: App design preview: drag a selected line's grip to move it,
   Reset line or double-click to put it back (#71).
+- 2026-11-30: Owner: lines must bend in any direction. The bend is now a
+  free point (`layout.relationships[id].bend` with `dx`, `dy`); the route
+  goes through it, picks the table sides that avoid other tables (#71).

@@ -60,7 +60,7 @@
         starts: Map<string, Point>;
         hasMoved: boolean;
       }
-    | { kind: "bend"; id: string; pointer: Point; startOffset: number; hasMoved: boolean }
+    | { kind: "bend"; id: string; pointer: Point; startBend: Point; hasMoved: boolean }
     | { kind: "connect"; source: ColumnEnd; start: Point; end: Point; target: ColumnEnd | null };
 
   const editor = useEditorPreviewState();
@@ -131,6 +131,14 @@
 
   const boardWidth = $derived(contentBounds.x + contentBounds.width + boardPadding * 2);
   const boardHeight = $derived(contentBounds.y + contentBounds.height + boardPadding * 2);
+  const tableRectangles = $derived(
+    diagram.tables.map((table) => ({
+      x: table.x,
+      y: table.y,
+      width: table.width,
+      height: tableHeight(table),
+    })),
+  );
   const tablesById = $derived(new Map(diagram.tables.map((table) => [table.id, table])));
 
   const relationshipLines = $derived(
@@ -145,7 +153,8 @@
         relationship.fromColumnId,
         toTable,
         relationship.toColumnId,
-        relationship.bendOffset,
+        relationship.bend,
+        tableRectangles,
       );
       const isSelected = editor.isSelected("relationship", relationship.id);
       const isHighlighted =
@@ -386,18 +395,35 @@
   }
 
   /** Selects a line and starts dragging its middle segment; a click without moving only selects. */
-  function startBend(event: PointerEvent, relationshipId: string) {
+  /**
+   * Selects a line and starts moving its bend point; a click without moving only selects. From
+   * the grip the point follows the pointer; from anywhere else on the line the point starts
+   * where the line was grabbed, so the line is pulled from there.
+   */
+  function startBend(event: PointerEvent, relationshipId: string, isFromGrip: boolean) {
     event.stopPropagation();
     if (!viewport) {
       return;
     }
     editor.select({ kind: "relationship", id: relationshipId });
     const relationship = diagram.relationships.find((candidate) => candidate.id === relationshipId);
+    const line = relationshipLines.find(
+      (candidate) => candidate.relationship.id === relationshipId,
+    );
+    const currentBend = relationship?.bend ?? { x: 0, y: 0 };
+    const grabPoint = diagramPoint(event.clientX, event.clientY);
+    const startBend =
+      isFromGrip || !line
+        ? currentBend
+        : {
+            x: currentBend.x + grabPoint.x - line.middle.x,
+            y: currentBend.y + grabPoint.y - line.middle.y,
+          };
     gesture = {
       kind: "bend",
       id: relationshipId,
       pointer: { x: event.clientX, y: event.clientY },
-      startOffset: relationship?.bendOffset ?? 0,
+      startBend,
       hasMoved: false,
     };
     viewport.setPointerCapture(event.pointerId);
@@ -448,7 +474,10 @@
         gesture.hasMoved = true;
         diagram.recordStep("Relationship line moved");
       }
-      diagram.bendRelationship(gesture.id, editor.snap(gesture.startOffset + deltaX / editor.zoom));
+      diagram.bendRelationship(gesture.id, {
+        x: editor.snap(gesture.startBend.x + deltaX / editor.zoom),
+        y: editor.snap(gesture.startBend.y + deltaY / editor.zoom),
+      });
       return;
     }
     if (!gesture.hasMoved) {
@@ -595,11 +624,9 @@
                   d={line.path}
                   stroke="transparent"
                   stroke-width="12"
-                  class="pointer-events-auto {line.isSelected
-                    ? 'cursor-ew-resize'
-                    : 'cursor-pointer'}"
+                  class="pointer-events-auto {line.isSelected ? 'cursor-move' : 'cursor-pointer'}"
                   role="presentation"
-                  onpointerdown={(event) => startBend(event, line.relationship.id)}
+                  onpointerdown={(event) => startBend(event, line.relationship.id, false)}
                   ondblclick={(event) => {
                     event.stopPropagation();
                     diagram.resetRelationshipBend(line.relationship.id);
@@ -675,21 +702,20 @@
 
           {#if selectedRelationshipLine}
             {@const middle = selectedRelationshipLine.middle}
-            <!-- The grip moves the line's middle segment sideways (RL-09.2); pointer only, like
-                 the line itself. Delete sits beside it. -->
+            <!-- The grip moves the line's bend point in any direction (RL-09.2); pointer only,
+                 like the line itself. The toolbar sits beside it. -->
             <span
               aria-hidden="true"
               data-canvas-control
               title={messages.moveRelationshipLine}
-              class="absolute z-20 flex h-7 w-3.5 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize flex-col items-center justify-center gap-0.5 rounded-full border-2 border-blueprint bg-card shadow-md"
+              class="absolute z-20 flex size-4 -translate-x-1/2 -translate-y-1/2 cursor-move items-center justify-center rounded-full border-2 border-blueprint bg-card shadow-md ring-4 ring-blueprint/15 hover:scale-125"
               style="left: {middle.x}px; top: {middle.y}px;"
-              onpointerdown={(event) => startBend(event, selectedRelationshipLine.relationship.id)}
+              onpointerdown={(event) =>
+                startBend(event, selectedRelationshipLine.relationship.id, true)}
               ondblclick={() =>
                 diagram.resetRelationshipBend(selectedRelationshipLine.relationship.id)}
             >
-              <span class="h-px w-1.5 bg-blueprint"></span>
-              <span class="h-px w-1.5 bg-blueprint"></span>
-              <span class="h-px w-1.5 bg-blueprint"></span>
+              <span class="size-1.5 rounded-full bg-blueprint"></span>
             </span>
             <div
               data-canvas-control
@@ -700,7 +726,7 @@
               aria-label={messages.relationshipTools}
               tabindex="-1"
             >
-              {#if selectedRelationshipLine.relationship.bendOffset}
+              {#if selectedRelationshipLine.relationship.bend}
                 <button
                   type="button"
                   class="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"

@@ -40,80 +40,246 @@ export function columnRowMiddle(table: SampleTable, columnId: string): number {
   return table.y + tableHeaderHeight + rowIndex * columnRowHeight + columnRowHeight / 2;
 }
 
+type Point = { x: number; y: number };
+type Side = "left" | "right";
+export type LineEnd = Point & { side: Side };
+/** A bend point as an offset from the automatic route's middle (RL-09.2). */
+export type BendOffset = { x: number; y: number };
+
 export type RelationshipPath = {
   path: string;
   /** Where the line meets the many side (the foreign key) and the one side. */
-  manyEnd: { x: number; y: number; side: "left" | "right" };
-  oneEnd: { x: number; y: number; side: "left" | "right" };
-  /** The middle of the movable segment: where its grip and toolbar sit (RL-09.2). */
-  middle: { x: number; y: number };
+  manyEnd: LineEnd;
+  oneEnd: LineEnd;
+  /** The bend point: where the grip sits, and the point the route goes through. */
+  middle: Point;
 };
 
-/** A corner of radius `radius` turning from horizontal travel into vertical travel, or back. */
-function roundedElbow(
-  fromX: number,
-  fromY: number,
-  middleX: number,
-  toX: number,
-  toY: number,
-): string {
-  const firstDirection = Math.sign(middleX - fromX) || 1;
-  const secondDirection = Math.sign(toX - middleX) || 1;
-  const verticalDirection = toY > fromY ? 1 : -1;
-  const radius = Math.min(
-    10,
-    Math.abs(toY - fromY) / 2,
-    Math.abs(middleX - fromX),
-    Math.abs(toX - middleX),
-  );
-  return [
-    `M${fromX} ${fromY}`,
-    `H${middleX - radius * firstDirection}`,
-    `Q${middleX} ${fromY} ${middleX} ${fromY + radius * verticalDirection}`,
-    `V${toY - radius * verticalDirection}`,
-    `Q${middleX} ${toY} ${middleX + radius * secondDirection} ${toY}`,
-    `H${toX}`,
-  ].join(" ");
+/** How far a line runs straight out of a table before it may turn. */
+const lineStub = 20;
+const cornerRadius = 10;
+
+function tableEdgeX(table: SampleTable, side: Side): number {
+  return side === "right" ? table.x + table.width : table.x;
 }
 
+function outwardDirection(side: Side): 1 | -1 {
+  return side === "right" ? 1 : -1;
+}
+
+/** Drops repeated points and points in the middle of a straight run (or of a back-and-forth). */
+function simplifiedPoints(points: Point[]): Point[] {
+  const withoutRepeats = points.filter(
+    (point, index) =>
+      index === 0 ||
+      Math.abs(point.x - (points[index - 1]?.x ?? 0)) > 0.5 ||
+      Math.abs(point.y - (points[index - 1]?.y ?? 0)) > 0.5,
+  );
+  const simplified: Point[] = [];
+  for (const point of withoutRepeats) {
+    const previous = simplified.at(-1);
+    const beforePrevious = simplified.at(-2);
+    const isStraightRun =
+      previous &&
+      beforePrevious &&
+      ((Math.abs(beforePrevious.x - previous.x) < 0.5 && Math.abs(previous.x - point.x) < 0.5) ||
+        (Math.abs(beforePrevious.y - previous.y) < 0.5 && Math.abs(previous.y - point.y) < 0.5));
+    if (isStraightRun) {
+      simplified.pop();
+    }
+    simplified.push(point);
+  }
+  return simplified;
+}
+
+/** An SVG path through right-angle points, each corner rounded to fit its two segments. */
+function roundedPolyline(points: Point[]): string {
+  const [first, ...rest] = points;
+  if (!first) {
+    return "";
+  }
+  const commands = [`M${first.x} ${first.y}`];
+  for (let index = 0; index < rest.length; index += 1) {
+    const corner = rest[index];
+    const previous = points[index];
+    const next = rest[index + 1];
+    if (!corner || !previous) {
+      continue;
+    }
+    if (!next) {
+      commands.push(`L${corner.x} ${corner.y}`);
+      continue;
+    }
+    const incomingLength = Math.hypot(corner.x - previous.x, corner.y - previous.y);
+    const outgoingLength = Math.hypot(next.x - corner.x, next.y - corner.y);
+    const radius = Math.min(cornerRadius, incomingLength / 2, outgoingLength / 2);
+    const incomingX = Math.sign(corner.x - previous.x);
+    const incomingY = Math.sign(corner.y - previous.y);
+    const outgoingX = Math.sign(next.x - corner.x);
+    const outgoingY = Math.sign(next.y - corner.y);
+    commands.push(
+      `L${corner.x - incomingX * radius} ${corner.y - incomingY * radius}`,
+      `Q${corner.x} ${corner.y} ${corner.x + outgoingX * radius} ${corner.y + outgoingY * radius}`,
+    );
+  }
+  return commands.join(" ");
+}
+
+/** Whether an axis-aligned segment passes through a rectangle's inside (touching an edge is fine). */
+function segmentCrossesRectangle(start: Point, end: Point, rectangle: Rectangle): boolean {
+  const inset = 2;
+  const left = rectangle.x + inset;
+  const right = rectangle.x + rectangle.width - inset;
+  const top = rectangle.y + inset;
+  const bottom = rectangle.y + rectangle.height - inset;
+  const segmentLeft = Math.min(start.x, end.x);
+  const segmentRight = Math.max(start.x, end.x);
+  const segmentTop = Math.min(start.y, end.y);
+  const segmentBottom = Math.max(start.y, end.y);
+  return segmentLeft < right && segmentRight > left && segmentTop < bottom && segmentBottom > top;
+}
+
+/** Whether a point lies on an axis-aligned segment (within half a unit). */
+function isPointOnSegment(point: Point, start: Point, end: Point): boolean {
+  return (
+    point.x >= Math.min(start.x, end.x) - 0.5 &&
+    point.x <= Math.max(start.x, end.x) + 0.5 &&
+    point.y >= Math.min(start.y, end.y) - 0.5 &&
+    point.y <= Math.max(start.y, end.y) + 0.5
+  );
+}
+
+type Route = { points: Point[]; fromEnd: LineEnd; toEnd: LineEnd; bendPoint: Point };
+
+/** The right-angle points from one table side to another, through the bend point. */
+function routeThrough(
+  fromTable: SampleTable,
+  fromY: number,
+  fromSide: Side,
+  toTable: SampleTable,
+  toY: number,
+  toSide: Side,
+  bendPoint: Point,
+  isBent: boolean,
+): Route {
+  const fromEnd: LineEnd = { x: tableEdgeX(fromTable, fromSide), y: fromY, side: fromSide };
+  const toEnd: LineEnd = { x: tableEdgeX(toTable, toSide), y: toY, side: toSide };
+  // The vertical runs: through the bend point where each side allows, else just past the stub.
+  const fromDirection = outwardDirection(fromSide);
+  const toDirection = outwardDirection(toSide);
+  const fromRunX =
+    fromDirection > 0
+      ? Math.max(bendPoint.x, fromEnd.x + lineStub)
+      : Math.min(bendPoint.x, fromEnd.x - lineStub);
+  let toRunX =
+    toDirection > 0
+      ? Math.max(bendPoint.x, toEnd.x + lineStub)
+      : Math.min(bendPoint.x, toEnd.x - lineStub);
+  const isAboveOrBelowBothRows =
+    bendPoint.y < Math.min(fromY, toY) - 1 || bendPoint.y > Math.max(fromY, toY) + 1;
+  if (isBent && isAboveOrBelowBothRows && Math.abs(fromRunX - toRunX) < 0.5) {
+    // Go round: down (or up) at the bend point, across, and back on the target's side.
+    toRunX = toEnd.x + toDirection * lineStub;
+  }
+  const points = simplifiedPoints([
+    fromEnd,
+    { x: fromRunX, y: fromY },
+    { x: fromRunX, y: bendPoint.y },
+    { x: toRunX, y: bendPoint.y },
+    { x: toRunX, y: toY },
+    toEnd,
+  ]);
+  return { points, fromEnd, toEnd, bendPoint: { x: fromRunX, y: bendPoint.y } };
+}
+
+/** Lower is better: crossing a table costs far more than any length or extra turn. */
+function routeCost(route: Route, obstacles: Rectangle[]): number {
+  let crossings = 0;
+  let length = 0;
+  for (let index = 1; index < route.points.length; index += 1) {
+    const start = route.points[index - 1];
+    const end = route.points[index];
+    if (!start || !end) {
+      continue;
+    }
+    length += Math.abs(end.x - start.x) + Math.abs(end.y - start.y);
+    crossings += obstacles.filter((obstacle) =>
+      segmentCrossesRectangle(start, end, obstacle),
+    ).length;
+  }
+  return crossings * 100_000 + length + route.points.length * 20;
+}
+
+const sides: Side[] = ["left", "right"];
+
 /**
- * A right-angle path with rounded corners from the foreign key's row to the referenced row: out
- * of the facing sides, across at the middle, and in. `bendOffset` moves the middle segment
- * sideways from where it would be (RL-09.2), so the line still follows its tables.
+ * The line between a foreign key's row and the referenced row, at right angles with rounded
+ * corners (RL-09.1). Without a bend it leaves the facing sides and turns once in the middle.
+ * With a bend (RL-09.2) the route goes through the bend point; of the four ways to leave the two
+ * tables (left or right side each), it takes the one that crosses the fewest tables in
+ * `obstacles`, then the shortest. A point above or below both rows makes the line go round there.
  */
 export function relationshipPath(
   fromTable: SampleTable,
   fromColumnId: string,
   toTable: SampleTable,
   toColumnId: string,
-  bendOffset = 0,
+  bend?: BendOffset,
+  obstacles: Rectangle[] = [],
 ): RelationshipPath {
   const fromY = columnRowMiddle(fromTable, fromColumnId);
   const toY = columnRowMiddle(toTable, toColumnId);
-  if (fromTable.id === toTable.id) {
-    // A self-reference (`parent_id`) loops out of the right side and back in.
-    const edgeX = fromTable.x + fromTable.width;
-    const loopX = Math.max(edgeX + 16, edgeX + 32 + bendOffset);
-    return {
-      path: roundedElbow(edgeX, fromY, loopX, edgeX, toY),
-      manyEnd: { x: edgeX, y: fromY, side: "right" },
-      oneEnd: { x: edgeX, y: toY, side: "right" },
-      middle: { x: loopX, y: (fromY + toY) / 2 },
-    };
-  }
+  const isSelfReference = fromTable.id === toTable.id;
+
+  // The automatic route and its middle point, which a bend is measured from.
   const isTargetToTheRight = toTable.x > fromTable.x + fromTable.width / 2;
-  const fromX = isTargetToTheRight ? fromTable.x + fromTable.width : fromTable.x;
-  const toX = isTargetToTheRight ? toTable.x : toTable.x + toTable.width;
-  const middleX = (fromX + toX) / 2 + bendOffset;
-  const path =
-    Math.abs(toY - fromY) < 1 && bendOffset === 0
-      ? `M${fromX} ${fromY} H${toX}`
-      : roundedElbow(fromX, fromY, middleX, toX, toY);
+  const automaticFromSide: Side = isSelfReference || isTargetToTheRight ? "right" : "left";
+  const automaticToSide: Side = isSelfReference || !isTargetToTheRight ? "right" : "left";
+  const automaticFromX = tableEdgeX(fromTable, automaticFromSide);
+  const automaticToX = tableEdgeX(toTable, automaticToSide);
+  const automaticMiddle = {
+    x: isSelfReference ? automaticFromX + 32 : (automaticFromX + automaticToX) / 2,
+    y: (fromY + toY) / 2,
+  };
+
+  let route: Route;
+  if (!bend) {
+    route = routeThrough(
+      fromTable,
+      fromY,
+      automaticFromSide,
+      toTable,
+      toY,
+      automaticToSide,
+      automaticMiddle,
+      false,
+    );
+  } else {
+    const bendPoint = { x: automaticMiddle.x + bend.x, y: automaticMiddle.y + bend.y };
+    const candidates = sides.flatMap((fromSide) =>
+      sides.map((toSide) =>
+        routeThrough(fromTable, fromY, fromSide, toTable, toY, toSide, bendPoint, true),
+      ),
+    );
+    // Routes that really pass through the point come first; then the fewest crossings.
+    const passesThroughPoint = (candidate: Route) =>
+      candidate.points.some((start, index) => {
+        const end = candidate.points[index + 1];
+        return end !== undefined && isPointOnSegment(bendPoint, start, end);
+      });
+    const throughPoint = candidates.filter(passesThroughPoint);
+    const pool = throughPoint.length > 0 ? throughPoint : candidates;
+    route = pool.reduce((best, candidate) =>
+      routeCost(candidate, obstacles) < routeCost(best, obstacles) ? candidate : best,
+    );
+    route = { ...route, bendPoint };
+  }
+
   return {
-    path,
-    manyEnd: { x: fromX, y: fromY, side: isTargetToTheRight ? "right" : "left" },
-    oneEnd: { x: toX, y: toY, side: isTargetToTheRight ? "left" : "right" },
-    middle: { x: middleX, y: (fromY + toY) / 2 },
+    path: roundedPolyline(route.points),
+    manyEnd: route.fromEnd,
+    oneEnd: route.toEnd,
+    middle: route.bendPoint,
   };
 }
 

@@ -60,8 +60,8 @@ export type SampleRelationship = {
   /** The one side: the referenced table and column. */
   toTableId: string;
   toColumnId: string;
-  /** How far the line's middle segment was dragged from its automatic place (RL-09.2). */
-  bendOffset?: number;
+  /** The point the line is routed through, from the automatic route's middle (RL-09.2). */
+  bend?: { x: number; y: number };
 };
 
 export const sampleDiagram = {

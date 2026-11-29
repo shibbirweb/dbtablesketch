@@ -453,8 +453,8 @@ Phase 1.
 
 Phase 1.
 
-- [ ] RL-09.1 Lines route at right angles with rounded corners and update live while tables move; no route points are stored, only the optional bend offset of RL-09.2.
-- [ ] RL-09.2 Dragging a line's middle segment moves it sideways (snapped to the grid, one undo step) and the offset is saved as `layout.relationships[id].bend_offset`; double-clicking the line resets it to the automatic route.
+- [ ] RL-09.1 Lines route at right angles with rounded corners and update live while tables move; no route points are stored, only the optional bend point of RL-09.2.
+- [ ] RL-09.2 Dragging a line (or its grip) moves its bend point in any direction (snapped to the grid, one undo step): the line reroutes at right angles through the point, leaving each table from the side facing it, and the point is saved as `layout.relationships[id].bend`; double-clicking the line resets it to the automatic route.
 
 ## RL-10 Line notation
 

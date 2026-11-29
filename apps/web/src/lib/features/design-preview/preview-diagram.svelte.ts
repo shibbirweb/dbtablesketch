@@ -536,22 +536,22 @@ export class PreviewDiagram {
     return true;
   }
 
-  /** Moves a line's middle segment during a drag (the drag records the undo step). */
-  bendRelationship(relationshipId: string, bendOffset: number) {
+  /** Moves a line's bend point during a drag (the drag records the undo step). */
+  bendRelationship(relationshipId: string, bend: { x: number; y: number }) {
     const relationship = this.relationships.find((candidate) => candidate.id === relationshipId);
     if (relationship) {
-      relationship.bendOffset = Math.round(bendOffset);
+      relationship.bend = { x: Math.round(bend.x), y: Math.round(bend.y) };
     }
   }
 
   /** Puts a line back on its automatic route. */
   resetRelationshipBend(relationshipId: string) {
     const relationship = this.relationships.find((candidate) => candidate.id === relationshipId);
-    if (!relationship?.bendOffset) {
+    if (!relationship?.bend) {
       return;
     }
     this.change("Relationship line reset", () => {
-      relationship.bendOffset = undefined;
+      relationship.bend = undefined;
     });
   }
 
