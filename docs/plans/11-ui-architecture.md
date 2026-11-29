@@ -253,7 +253,7 @@ does not wrap thousands of objects in proxies.
 
 | Class | Holds | Fed by |
 | --- | --- | --- |
-| `CoreSession` | revision, dirty, history labels, issues, capabilities, object counts | core events (`changed`, `history`, `issues`, `dirty`) |
+| `CoreSession` | the open document's id, read-only flag and open warnings, revision, dirty, history labels, issues, capabilities, object counts; starts the core and opens documents in it | `hello`, `new`, `open` and `stats` results, then core events (`changed`, `history`, `issues`, `dirty`) |
 | `DiagramIndex` | light index: id, kind, name, rect, group for every object | `index.get`, then `changed.index` patches |
 | `RenderCache` | render data for objects in the view rectangle (and stubs) at the current level of detail | `viewport.set` results and `changed.upserted` |
 | `ViewportState` | x, y, zoom | canvas; saved per diagram in browser storage or the server user settings |
@@ -269,6 +269,12 @@ The inspector and other side panels show objects that may be off screen, so
 they do not rely on `changed.upserted` (visible objects only). `changed.ids`
 lists every object a change touched; a panel refetches its object with
 `object.get` when its id is in that list.
+
+Storage is not part of `CoreSession`: the diagrams feature has a small
+controller on top of it (`features/diagrams/diagram-storage-controller`)
+that opens a document from browser storage or a file and runs Save
+(`serialize`, then `BrowserStorage`) and Save to file (`serialize`, then
+`FileStorage`).
 
 Data flow:
 

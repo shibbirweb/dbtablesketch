@@ -1,0 +1,193 @@
+// Where the open diagram comes from and where it is saved (PG-08, PG-09), on top of CoreSession:
+// open from browser storage or a file, Save (serialize, then BrowserStorage) and Save to file
+// (serialize, then FileStorage). CoreSession only knows the core; this controller knows storage.
+import { getContext, setContext } from "svelte";
+
+import { currentTimeIso } from "./saved-time.ts";
+
+import type { CoreSession } from "#lib/state/core-session.svelte.ts";
+import { describeDiagramFile, diagramSummaryOf } from "#lib/storage/diagram-summary.ts";
+import type { FileStorage, OpenedFile, SavedFile } from "#lib/storage/file-storage.ts";
+import {
+  StorageError,
+  storageProblemOf,
+  type StorageAdapter,
+  type StorageProblem,
+} from "#lib/storage/storage-adapter.ts";
+
+export type DiagramLoadStatus = "loading" | "ready" | "not_found" | "failed";
+
+export type SaveResult =
+  | { ok: true }
+  | { ok: false; reason: "read_only" }
+  | { ok: false; reason: "storage"; problem: StorageProblem };
+
+type ControllerOptions = {
+  session: CoreSession;
+  storage: StorageAdapter;
+  files: FileStorage;
+  /** The current time as ISO 8601. */
+  now?: () => string;
+};
+
+export class DiagramStorageController {
+  readonly #session: CoreSession;
+  readonly #storage: StorageAdapter;
+  readonly #files: FileStorage;
+  readonly #now: () => string;
+
+  status = $state<DiagramLoadStatus>("loading");
+  /** Why the diagram could not be opened, when status is `failed`. */
+  loadProblem = $state<string | null>(null);
+  diagramName = $state("");
+  dialect = $state("");
+  /** When the diagram was last saved in this browser; null when it never was. */
+  savedAt = $state<string | null>(null);
+  /** The opened or last saved file, where the browser lets Save to file write back to it. */
+  fileHandle = $state.raw<FileSystemFileHandle | null>(null);
+  /** Why the last Save to browser storage failed (PG-08.5); null after a successful one. */
+  storageProblem = $state<StorageProblem | null>(null);
+  isSaving = $state(false);
+  /**
+   * Serialize marks the document saved in the core even when writing it then fails or the user
+   * cancels the file picker, so the controller remembers that the changes are still unsaved.
+   */
+  #hasUnwrittenChanges = $state(false);
+
+  constructor(options: ControllerOptions) {
+    this.#session = options.session;
+    this.#storage = options.storage;
+    this.#files = options.files;
+    this.#now = options.now ?? currentTimeIso;
+  }
+
+  /** Whether there are changes that are neither in browser storage nor in a file. */
+  get hasUnsavedChanges(): boolean {
+    return this.#session.isDirty || this.#hasUnwrittenChanges;
+  }
+
+  /** Opens a diagram saved in this browser. */
+  async openSaved(diagramId: string): Promise<void> {
+    await this.#open(async () => {
+      const bytes = await this.#storage.load(diagramId);
+      await this.#openBytes(bytes);
+      this.savedAt = await this.#savedTimeOf(diagramId);
+    });
+  }
+
+  /** Opens a file from the computer; it joins the list when it is saved (D10). */
+  async openFile(file: OpenedFile): Promise<void> {
+    await this.#open(async () => {
+      await this.#openBytes(file.bytes);
+      this.fileHandle = file.handle;
+      this.savedAt = await this.#savedTimeOf(this.#session.documentId ?? "");
+    });
+  }
+
+  /** Save (PG-08.1): writes the diagram to browser storage. */
+  async save(): Promise<SaveResult> {
+    if (this.#session.isReadOnly) {
+      return { ok: false, reason: "read_only" };
+    }
+    this.isSaving = true;
+    try {
+      const bytes = await this.#session.serialize();
+      const summary = diagramSummaryOf(bytes, this.#now());
+      try {
+        await this.#storage.save(summary.id, bytes, summary);
+      } catch (error) {
+        this.#hasUnwrittenChanges = true;
+        this.storageProblem = storageProblemOf(error);
+        return { ok: false, reason: "storage", problem: this.storageProblem };
+      }
+      this.#hasUnwrittenChanges = false;
+      this.storageProblem = null;
+      this.savedAt = summary.savedAt;
+      this.diagramName = summary.name;
+      return { ok: true };
+    } finally {
+      this.isSaving = false;
+    }
+  }
+
+  /** Save to file (PG-09.2): back to the opened file, to a picked file, or as a download. */
+  async saveToFile(): Promise<SavedFile | null | { readOnly: true }> {
+    if (this.#session.isReadOnly) {
+      return { readOnly: true };
+    }
+    this.isSaving = true;
+    try {
+      const bytes = await this.#session.serialize();
+      let saved: SavedFile | null;
+      try {
+        saved = await this.#files.save({
+          bytes,
+          diagramName: this.diagramName,
+          handle: this.fileHandle,
+        });
+      } catch (error) {
+        this.#hasUnwrittenChanges = true;
+        throw error;
+      }
+      if (!saved) {
+        this.#hasUnwrittenChanges = true;
+        return null;
+      }
+      this.#hasUnwrittenChanges = false;
+      if (saved.method === "file") {
+        this.fileHandle = saved.handle;
+      }
+      return saved;
+    } finally {
+      this.isSaving = false;
+    }
+  }
+
+  async #open(load: () => Promise<void>): Promise<void> {
+    this.status = "loading";
+    this.loadProblem = null;
+    try {
+      await load();
+      this.status = "ready";
+    } catch (error) {
+      if (error instanceof StorageError && error.problem === "not_found") {
+        this.status = "not_found";
+        return;
+      }
+      this.status = "failed";
+      // Core refusals (CoreRequestError) and storage errors both carry a sentence for the user.
+      this.loadProblem = error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  async #openBytes(bytes: ArrayBuffer): Promise<void> {
+    const description = describeDiagramFile(bytes);
+    await this.#session.open(bytes);
+    this.diagramName = description.name;
+    this.dialect = description.dialect;
+    this.#hasUnwrittenChanges = false;
+  }
+
+  async #savedTimeOf(diagramId: string): Promise<string | null> {
+    try {
+      const summaries = await this.#storage.list();
+      return summaries.find((summary) => summary.id === diagramId)?.savedAt ?? null;
+    } catch {
+      // Blocked storage: the diagram still opens; Save says what is wrong.
+      return null;
+    }
+  }
+}
+
+const contextKey = Symbol("diagram-storage-controller");
+
+export function provideDiagramStorageController(
+  controller: DiagramStorageController,
+): DiagramStorageController {
+  return setContext(contextKey, controller);
+}
+
+/** The controller of the open diagram; undefined in the sample diagram's design preview. */
+export function useDiagramStorageController(): DiagramStorageController | undefined {
+  return getContext<DiagramStorageController | undefined>(contextKey);
+}

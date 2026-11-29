@@ -12,11 +12,12 @@
 
 ## Next up
 
-1. PR 1 (#346): wait for CI and the adviser. It has the StorageAdapter port, BrowserStorage (IndexedDB), recovery drafts store and writer, storage errors, and the real diagram list with rename and delete (PG-08.2 ticked; PG-08.1, .3 and .5 have storage-level tests and are ticked once Save, the drafts and the storage message run in the editor).
-2. PR 2: Open, drag and drop, the list's Open button and Save to file (PG-09.1 to PG-09.3), on the core's `open` and `serialize` (#343).
-3. PR 3: Save in the editor (PG-08.1, .3, .5), the unsaved-changes prompt (PG-08.4), the tab lock (PG-08.6), Make a copy (DM-04).
-4. PR 4: PG-10 deep links, offline after load, Help > About.
-5. PR 5: PG-09.4 end to end.
+1. PR 1 (#346): green at 38323c1, waiting for the adviser to merge.
+2. PR 2 (committed locally, pushed once #346 merges): CoreSession (`apps/web/src/lib/state/`), the storage controller, Open (list button, File > Open, drop), Save, Save to file (File System Access write-back or download), the editor loading the real document (title, saved state, counts; the canvas and panels stay on the design preview's sample until the real canvas replaces them). Ticks PG-08.1, PG-08.5, PG-09.2 and PG-09.3 with its pull request number. Waiting on the adviser for two shared-file edits: `"#lib/core"` in `apps/web/package.json` imports, and the website's WS-01.3 deep-link tests.
+3. Switch the list summary from reading the serialized bytes (`describeDiagramFile`) to the core's `diagram.summary` once #349 is in `develop`.
+4. PR 3: recovery drafts in the editor with `serialize { mark_saved: false }` (PG-08.3), the unsaved-changes prompt (PG-08.4), the tab lock (PG-08.6), Make a copy (DM-04), New diagram.
+5. PR 4: PG-10 deep links, offline after load, Help > About.
+6. PR 5: PG-09.4 end to end; PG-09.1 for `.sql` once SQL import exists.
 
 ## Update log
 
@@ -26,3 +27,4 @@
 - 2026-11-30: chore:[#247] merged `develop` after #344 (website, WS-03.1 to WS-03.3); kept both CHANGELOG lines and recounted the acceptance status line (30 / 262).
 - 2026-11-30: docs:[#247] moved the docs page to `docs/wiki/editor/saving.md` (07-site.md layout) and, as a one-off approved by the adviser, listed it in the sidebar (`editor` in `docs/wiki/meta.json`, new `docs/wiki/editor/meta.json`), so the WS-03.2 sidebar test passes.
 - 2026-11-30: docs:[#247] opened the "Using the editor" sidebar folder by default (`defaultOpen` in `docs/wiki/editor/meta.json`), so the site's WS-03.2 sidebar test sees the saving page.
+- 2026-11-30: feat:[#248] CoreSession (rune state class on CoreClient: capabilities, document id, read-only, warnings, revision, dirty, history, issues, counts), DiagramStorageController (open from browser or file, Save, Save to file, unsaved changes kept when a write fails), FileStorage (File System Access open and write-back, save picker, input and download fallbacks, dropped files with handles), File > Open, Save and Save to file with shortcuts, the list's Open file button and drop to open, the editor loading the real document with loading, not-found and failed states; Svelte plugin in `apps/web/vitest.config.ts` (adviser approved); 11-ui-architecture.md State table updated; docs page and CHANGELOG updated. Not pushed yet.

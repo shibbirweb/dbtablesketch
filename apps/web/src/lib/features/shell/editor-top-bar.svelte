@@ -15,7 +15,7 @@
 
   import MenuBar from "./menu-bar.svelte";
 
-  let { diagramName }: { diagramName: string } = $props();
+  let { diagramName, savedState }: { diagramName: string; savedState: string } = $props();
   const editor = useEditorPreviewState();
   const views: EditorView[] = ["canvas", "code", "split"];
 
@@ -38,8 +38,11 @@
 
   <div class="flex min-w-0 items-baseline gap-2">
     <h1 class="truncate text-sm font-semibold" data-testid="editor-title">{diagramName}</h1>
-    <span class="hidden font-mono text-xs whitespace-nowrap text-muted-foreground lg:inline">
-      {messages.savedState(messages.sampleSavedWhen)}
+    <span
+      class="hidden font-mono text-xs whitespace-nowrap text-muted-foreground lg:inline"
+      data-testid="saved-state"
+    >
+      {savedState}
     </span>
   </div>
 
