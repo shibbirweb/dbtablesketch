@@ -106,6 +106,11 @@ export class CoreSession {
     return created.document_id;
   }
 
+  /** The open diagram's name, dialect, read-only flag and counts. */
+  async summary(): Promise<RequestResult<"diagram.summary">> {
+    return this.#client.request("diagram.summary", {});
+  }
+
   /** The document's bytes as a `.dbts.json` file. The core marks them saved (dirty clears). */
   async serialize(): Promise<ArrayBuffer> {
     const { bytes } = await this.#client.request("serialize", { format: "dbtablesketch" });

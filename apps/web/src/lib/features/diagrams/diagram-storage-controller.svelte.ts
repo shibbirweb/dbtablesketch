@@ -6,11 +6,11 @@ import { getContext, setContext } from "svelte";
 import { currentTimeIso } from "./saved-time.ts";
 
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
-import { describeDiagramFile, diagramSummaryOf } from "#lib/storage/diagram-summary.ts";
 import type { FileStorage, OpenedFile, SavedFile } from "#lib/storage/file-storage.ts";
 import {
   StorageError,
   storageProblemOf,
+  type DiagramSummary,
   type StorageAdapter,
   type StorageProblem,
 } from "#lib/storage/storage-adapter.ts";
@@ -92,7 +92,7 @@ export class DiagramStorageController {
     this.isSaving = true;
     try {
       const bytes = await this.#session.serialize();
-      const summary = diagramSummaryOf(bytes, this.#now());
+      const summary = await this.#summary(this.#now());
       try {
         await this.#storage.save(summary.id, bytes, summary);
       } catch (error) {
@@ -161,11 +161,23 @@ export class DiagramStorageController {
   }
 
   async #openBytes(bytes: ArrayBuffer): Promise<void> {
-    const description = describeDiagramFile(bytes);
     await this.#session.open(bytes);
-    this.diagramName = description.name;
-    this.dialect = description.dialect;
+    const summary = await this.#session.summary();
+    this.diagramName = summary.name;
+    this.dialect = summary.dialect;
     this.#hasUnwrittenChanges = false;
+  }
+
+  /** The list summary of the open diagram, from the core (`diagram.summary`). */
+  async #summary(savedAt: string): Promise<DiagramSummary> {
+    const summary = await this.#session.summary();
+    return {
+      id: summary.document_id,
+      name: summary.name,
+      dialect: summary.dialect,
+      tableCount: summary.tables,
+      savedAt,
+    };
   }
 
   async #savedTimeOf(diagramId: string): Promise<string | null> {

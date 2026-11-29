@@ -1,7 +1,7 @@
-// The list summary of a diagram, read from its `.dbts.json` bytes.
-// Interim: the core has no request yet that returns the diagram's name and dialect, so the
-// summary is read from the serialized file (our own format). Switch to the core's summary
-// request when ts-core adds it (docs/plans/progress/storage.md, Next up).
+// A quick look at a diagram file before it goes to the core (10-architecture.md, File format: the
+// app uses file-format "where it needs a quick check before sending bytes to the core"): its id,
+// so an opened file gets its editor address, and a clear reason when it is not a diagram. The
+// summary of an open diagram comes from the core (`diagram.summary`).
 import { readDiagramFile } from "@dbtablesketch/file-format";
 
 import { StorageError, type DiagramSummary } from "./storage-adapter.ts";
@@ -22,10 +22,4 @@ export function describeDiagramFile(
     tableCount: diagram.schema.tables.length,
     isReadOnly: read.readOnly,
   };
-}
-
-/** The summary to save next to the bytes. */
-export function diagramSummaryOf(bytes: ArrayBuffer, savedAt: string): DiagramSummary {
-  const { id, name, dialect, tableCount } = describeDiagramFile(bytes);
-  return { id, name, dialect, tableCount, savedAt };
 }
