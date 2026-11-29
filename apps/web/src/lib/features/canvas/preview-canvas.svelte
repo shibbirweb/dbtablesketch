@@ -88,7 +88,7 @@
   const groupRegions = $derived(
     diagram.groups.flatMap((group) => {
       const memberTables = diagram.tables.filter((table) => table.groupId === group.id);
-      const region = groupRegion(memberTables);
+      const region = groupRegion(memberTables, editor.areCommentsShown);
       return region
         ? [{ id: group.id, color: group.color, group, region, tableCount: memberTables.length }]
         : [];
@@ -102,7 +102,7 @@
         x: table.x,
         y: table.y,
         width: table.width,
-        height: tableHeight(table),
+        height: tableHeight(table, editor.areCommentsShown),
       })),
       ...diagram.notes,
       ...groupRegions.map((groupRegion) => groupRegion.region),
@@ -171,7 +171,7 @@
       x: table.x,
       y: table.y,
       width: table.width,
-      height: tableHeight(table),
+      height: tableHeight(table, editor.areCommentsShown),
     })),
   );
   const tablesById = $derived(new Map(diagram.tables.map((table) => [table.id, table])));
@@ -190,6 +190,7 @@
         relationship.toColumnId,
         relationship.bend,
         tableRectangles,
+        editor.areCommentsShown,
       );
       const isSelected = editor.isSelected("relationship", relationship.id);
       const isHighlighted =
@@ -284,7 +285,14 @@
       (tableId) => {
         const table = tablesById.get(tableId);
         return table
-          ? [onScreen({ x: table.x, y: table.y, width: table.width, height: tableHeight(table) })]
+          ? [
+              onScreen({
+                x: table.x,
+                y: table.y,
+                width: table.width,
+                height: tableHeight(table, editor.areCommentsShown),
+              }),
+            ]
           : [];
       },
     );
@@ -506,7 +514,13 @@
     if (!table) {
       return;
     }
-    untrack(() => centerOn(table.x + table.width / 2, table.y + tableHeight(table) / 2, true));
+    untrack(() =>
+      centerOn(
+        table.x + table.width / 2,
+        table.y + tableHeight(table, editor.areCommentsShown) / 2,
+        true,
+      ),
+    );
   });
 
   // Fit to view (CV-17): the zoom that shows everything with a margin, then the diagram in the
@@ -1007,6 +1021,7 @@
                 ? (gesture.target?.columnId ?? null)
                 : null}
               {highlightedColumnIds}
+              showsComments={editor.areCommentsShown}
               onNodePointerDown={handleTablePointerDown}
               onConnectionStart={handleConnectionStart}
               onColumnDoubleClick={(tableId, columnId) => editor.editColumn(tableId, columnId)}
@@ -1089,6 +1104,7 @@
         <CanvasMinimap
           bounds={minimapBounds}
           tables={diagram.tables}
+          showsComments={editor.areCommentsShown}
           {groupRegions}
           notes={diagram.notes}
           viewRectangle={minimapViewFrame}

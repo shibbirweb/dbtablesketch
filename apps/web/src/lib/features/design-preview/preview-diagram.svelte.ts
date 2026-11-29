@@ -417,6 +417,21 @@ export class PreviewDiagram {
     column.keyType = keyType;
   }
 
+  /** Sets or clears a column's comment (CO-12); an empty comment removes it. */
+  setColumnComment(tableId: string, columnId: string, comment: string) {
+    const table = this.table(tableId);
+    const column = this.column(tableId, columnId);
+    const trimmedComment = comment.trim();
+    if (!table || !column || (column.comment ?? "") === trimmedComment) {
+      return;
+    }
+    const action =
+      trimmedComment === "" ? "removed from" : column.comment ? "changed on" : "added to";
+    this.change(`Comment ${action} ${table.name}.${column.name}`, () => {
+      column.comment = trimmedComment || undefined;
+    });
+  }
+
   moveColumn(tableId: string, columnId: string, offset: -1 | 1) {
     const table = this.table(tableId);
     const fromIndex = table?.columns.findIndex((column) => column.id === columnId) ?? -1;

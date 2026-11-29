@@ -17,6 +17,7 @@ type RememberedLayout = {
   isRightPanelOpen: boolean;
   isMinimapOpen: boolean;
   isLinkDetailsShown: boolean;
+  areCommentsShown: boolean;
   isSnapToGridOn: boolean;
 };
 
@@ -74,6 +75,8 @@ export class EditorPreviewState {
   openTableId = $state<string | null>(null);
   /** Whether linked columns show their relationship chips in the Tables list. */
   isLinkDetailsShown = $state(false);
+  /** Whether table and column comments show on the canvas under their header and rows (CO-12.3). */
+  areCommentsShown = $state(false);
   selectedTableId = $derived(this.selection?.kind === "table" ? this.selection.id : null);
 
   constructor() {
@@ -84,6 +87,7 @@ export class EditorPreviewState {
     this.isRightPanelOpen = isScreenAtLeast(1024) && (rememberedLayout.isRightPanelOpen ?? true);
     this.isMinimapOpen = rememberedLayout.isMinimapOpen ?? isScreenAtLeast(768);
     this.isLinkDetailsShown = rememberedLayout.isLinkDetailsShown ?? false;
+    this.areCommentsShown = rememberedLayout.areCommentsShown ?? false;
     this.isSnapToGridOn = rememberedLayout.isSnapToGridOn ?? true;
   }
 
@@ -103,6 +107,11 @@ export class EditorPreviewState {
   /** Leaves a relationship: back to the table open in the list, or to nothing. */
   closeRelationship() {
     this.selectTable(this.openTableId);
+  }
+
+  toggleComments() {
+    this.areCommentsShown = !this.areCommentsShown;
+    this.rememberLayout();
   }
 
   toggleLinkDetails() {
@@ -202,6 +211,7 @@ export class EditorPreviewState {
       isRightPanelOpen: this.isRightPanelOpen,
       isMinimapOpen: this.isMinimapOpen,
       isLinkDetailsShown: this.isLinkDetailsShown,
+      areCommentsShown: this.areCommentsShown,
       isSnapToGridOn: this.isSnapToGridOn,
     };
     try {

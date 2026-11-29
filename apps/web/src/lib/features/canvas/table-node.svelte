@@ -12,7 +12,7 @@
   import type { SampleTable } from "#lib/features/design-preview/sample-schema.ts";
   import { messages } from "#lib/i18n/en.ts";
 
-  import { columnRowHeight, tableHeaderHeight } from "./table-geometry.ts";
+  import { columnRowHeight, commentLineHeight, tableHeaderHeight } from "./table-geometry.ts";
 
   type Props = {
     table: SampleTable;
@@ -23,6 +23,8 @@
     isConnecting: boolean;
     /** The row under the pointer while drawing, highlighted as the drop target. */
     connectionTargetColumnId: string | null;
+    /** Comments shown under the header and the rows (CO-12.3). */
+    showsComments: boolean;
     /** Rows at the ends of the selected table's relationships (CV-09). */
     highlightedColumnIds: ReadonlySet<string>;
     onNodePointerDown: (event: PointerEvent, tableId: string) => void;
@@ -39,6 +41,7 @@
     isConnecting,
     connectionTargetColumnId,
     highlightedColumnIds,
+    showsComments,
     onNodePointerDown,
     onConnectionStart,
     onColumnDoubleClick,
@@ -73,10 +76,22 @@
     style="height: {tableHeaderHeight}px;"
   >
     <span class="truncate font-semibold text-foreground">{table.name}</span>
-    {#if table.comment}
-      <MessageSquareIcon class="ml-auto size-3 shrink-0 text-muted-foreground" />
+    {#if table.comment && !showsComments}
+      <span class="ml-auto flex shrink-0" title={table.comment}>
+        <MessageSquareIcon class="size-3 text-muted-foreground" />
+      </span>
     {/if}
   </div>
+  {#if showsComments && table.comment}
+    <div
+      aria-hidden="true"
+      title={table.comment}
+      class="truncate border-b px-3 font-sans text-[11px] leading-[18px] text-muted-foreground italic"
+      style="height: {commentLineHeight}px;"
+    >
+      {table.comment}
+    </div>
+  {/if}
   {#each table.columns as column, index (column.id)}
     {@const isForeignKey = foreignKeyColumnIds.has(column.id)}
     <!-- Rows are hidden from assistive tech (the node's label names the table); the column
@@ -88,9 +103,9 @@
       ondblclick={() => onColumnDoubleClick(table.id, column.id)}
       class="relative flex items-center gap-2 px-3 {index % 2 === 1
         ? 'bg-row-alternate'
-        : ''} {index === table.columns.length - 1 ? 'rounded-b-lg' : ''} {highlightedColumnIds.has(
-        column.id,
-      )
+        : ''} {index === table.columns.length - 1 && !(showsComments && column.comment)
+        ? 'rounded-b-lg'
+        : ''} {highlightedColumnIds.has(column.id)
         ? 'bg-blueprint-soft/70'
         : ''} {connectionTargetColumnId === column.id
         ? 'bg-blueprint-soft outline-2 -outline-offset-2 outline-blueprint'
@@ -111,8 +126,10 @@
       <span class="truncate text-foreground {column.keyType === 'primary' ? 'font-semibold' : ''}">
         {column.name}
       </span>
-      {#if column.comment}
-        <MessageSquareIcon class="size-3 shrink-0 text-muted-foreground" />
+      {#if column.comment && !showsComments}
+        <span class="flex shrink-0" title={column.comment}>
+          <MessageSquareIcon class="size-3 text-muted-foreground" />
+        </span>
       {/if}
       <span class="ml-auto shrink-0 text-muted-foreground">
         {column.type}{#if column.isNullable}<span class="text-warning">?</span>{/if}
@@ -130,6 +147,20 @@
         ></span>
       {/each}
     </div>
+    {#if showsComments && column.comment}
+      <div
+        aria-hidden="true"
+        title={column.comment}
+        class="truncate pr-3 pl-[2.375rem] font-sans text-[11px] leading-[16px] text-muted-foreground italic {index %
+          2 ===
+        1
+          ? 'bg-row-alternate'
+          : ''} {index === table.columns.length - 1 ? 'rounded-b-lg' : ''}"
+        style="height: {commentLineHeight}px;"
+      >
+        {column.comment}
+      </div>
+    {/if}
   {/each}
   {#if isSelected}
     {#each corners as corner (corner)}

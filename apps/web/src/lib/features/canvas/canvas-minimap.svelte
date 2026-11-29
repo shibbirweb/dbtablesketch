@@ -10,13 +10,15 @@
   type Props = {
     bounds: Rectangle;
     tables: SampleTable[];
+    showsComments: boolean;
     groupRegions: { id: string; color: string; region: Rectangle }[];
     notes: SampleNote[];
     viewRectangle: Rectangle;
     onNavigate: (diagramX: number, diagramY: number) => void;
   };
 
-  let { bounds, tables, groupRegions, notes, viewRectangle, onNavigate }: Props = $props();
+  let { bounds, tables, showsComments, groupRegions, notes, viewRectangle, onNavigate }: Props =
+    $props();
 
   const minimapWidth = 200;
   const minimapHeight = $derived(
@@ -74,7 +76,7 @@
         x={table.x}
         y={table.y}
         width={table.width}
-        height={tableHeight(table)}
+        height={tableHeight(table, showsComments)}
         rx="6"
         style="fill: color-mix(in oklab, var(--table-{table.color}) 55%, var(--card));"
       />

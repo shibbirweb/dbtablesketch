@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 23 / 261 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 23 / 262 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
@@ -77,7 +77,7 @@ rendering details, D12 memory panel details.
   21 checks plus CodeQL results; merge settings are merge commits only, PR
   title as commit title. After a pull request adds or renames a job, run
   `bun scripts/ci/sync-required-checks.ts <n> --apply`.
-- Criteria: 23 / 261 ticked (DR-01.1 to DR-01.3, DR-02, DR-03, DR-06,
+- Criteria: 23 / 262 ticked (DR-01.1 to DR-01.3, DR-02, DR-03, DR-06,
   DR-07, CR-01, WS-01). DR-01.4 waits for the `REPOSITORY_SETTINGS_TOKEN`
   secret (owner step).
 - How work is done: one branch and pull request per workstream into
@@ -430,3 +430,6 @@ rendering details, D12 memory panel details.
 - 2026-11-30: App design preview: no canvas edge (CV-01.1); tables, notes
   and groups move anywhere, negative positions too, the board grows without
   the view jumping, and dragging at an edge scrolls (#1, owner request).
+- 2026-11-30: App design preview: column comments (CO-12) added from the
+  column menu with a comment icon to edit; a canvas button and View > Show
+  comments show comments on the canvas, new criterion CO-12.3 (262) (#42).

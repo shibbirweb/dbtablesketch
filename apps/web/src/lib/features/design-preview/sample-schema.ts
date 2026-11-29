@@ -102,15 +102,22 @@ export const sampleColumnTypes = [
   "varchar(255)",
 ];
 
-type ColumnShorthand = [name: string, type: string, keyType?: ColumnKeyType, isNullable?: boolean];
+type ColumnShorthand = [
+  name: string,
+  type: string,
+  keyType?: ColumnKeyType,
+  isNullable?: boolean,
+  comment?: string,
+];
 
 function columns(tableId: string, shorthands: ColumnShorthand[]): SampleColumn[] {
-  return shorthands.map(([name, type, keyType = "none", isNullable = false]) => ({
+  return shorthands.map(([name, type, keyType = "none", isNullable = false, comment]) => ({
     id: `${tableId}.${name}`,
     name,
     type,
     keyType,
     isNullable,
+    ...(comment ? { comment } : {}),
   }));
 }
 
@@ -127,7 +134,7 @@ export function sampleTables(): SampleTable[] {
       width: 240,
       columns: columns("users", [
         ["id", "uuid", "primary"],
-        ["email", "varchar(255)", "unique"],
+        ["email", "varchar(255)", "unique", false, "Used to sign in; stored lowercase"],
         ["name", "varchar(120)"],
         ["phone", "varchar(32)", "none", true],
         ["created_at", "timestamptz"],
@@ -145,8 +152,8 @@ export function sampleTables(): SampleTable[] {
       columns: columns("orders", [
         ["id", "uuid", "primary"],
         ["user_id", "uuid", "index"],
-        ["status", "varchar(32)"],
-        ["total_cents", "integer"],
+        ["status", "varchar(32)", "none", false, "pending, paid, shipped or cancelled"],
+        ["total_cents", "integer", "none", false, "Sum of the order items, in cents"],
         ["note", "text", "none", true],
         ["placed_at", "timestamptz"],
       ]),
@@ -182,7 +189,7 @@ export function sampleTables(): SampleTable[] {
         ["category_id", "uuid", "index"],
         ["name", "varchar(200)"],
         ["price_cents", "integer"],
-        ["stock", "integer"],
+        ["stock", "integer", "none", false, "Units on hand; never below zero"],
       ]),
       indexes: [],
     },

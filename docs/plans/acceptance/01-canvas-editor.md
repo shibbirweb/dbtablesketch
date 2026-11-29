@@ -277,6 +277,7 @@ Phase 1.
 
 - [ ] CO-12.1 A column comment shows a comment icon on the canvas row and its text on hover or focus.
 - [ ] CO-12.2 SQL export writes column comments for MySQL and PostgreSQL.
+- [ ] CO-12.3 A canvas control and View > Show comments show every column comment under its row and the table comment under its header on the canvas (owner request 2026-11-30); lines and group regions follow the taller tables, and the choice is remembered.
 
 ## CO-13 Reorder columns
 

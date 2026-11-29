@@ -12,6 +12,7 @@
   import KeyRoundIcon from "@lucide/svelte/icons/key-round";
   import LinkIcon from "@lucide/svelte/icons/link";
   import ListTreeIcon from "@lucide/svelte/icons/list-tree";
+  import MessageSquareIcon from "@lucide/svelte/icons/message-square";
   import Settings2Icon from "@lucide/svelte/icons/settings-2";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import UnlinkIcon from "@lucide/svelte/icons/unlink";
@@ -43,6 +44,23 @@
   const diagram = usePreviewDiagram();
 
   let nameField = $state<HTMLInputElement | null>(null);
+  let commentField = $state<HTMLInputElement | null>(null);
+  let isEditingComment = $state(false);
+  let isCommentEditCancelled = false;
+
+  /**
+   * Opens the comment field under the row. Focus moves there after the menu that may have
+   * opened it has handed focus back to its button.
+   */
+  function startEditingComment() {
+    isEditingComment = true;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        commentField?.focus();
+        commentField?.select();
+      }),
+    );
+  }
   let typeField = $state<HTMLInputElement | null>(null);
 
   const keyTypes: ColumnKeyType[] = ["primary", "unique", "index", "none"];
@@ -174,9 +192,9 @@
       <input
         bind:this={nameField}
         data-column-name={column.id}
-        class="{fieldClass} w-full {isForeignKey ? 'pl-6' : ''} {column.keyType === 'primary'
-          ? 'font-semibold'
-          : ''}"
+        class="{fieldClass} w-full {isForeignKey ? 'pl-6' : ''} {column.comment
+          ? 'pr-7'
+          : ''} {column.keyType === 'primary' ? 'font-semibold' : ''}"
         value={column.name}
         spellcheck="false"
         autocomplete="off"
@@ -186,6 +204,17 @@
           diagram.updateColumn(table.id, column.id, { name: event.currentTarget.value })}
         onkeydown={(event) => handleKeyDown(event, "name")}
       />
+      {#if column.comment}
+        <button
+          type="button"
+          class="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+          aria-label={messages.editCommentOf(column.name)}
+          title={column.comment}
+          onclick={startEditingComment}
+        >
+          <MessageSquareIcon aria-hidden="true" class="size-3.5" />
+        </button>
+      {/if}
     </div>
     <input
       bind:this={typeField}
@@ -272,6 +301,11 @@
             <UnlinkIcon aria-hidden="true" />{messages.unlinkFrom(attachedLink.otherLabel)}
           </DropdownMenu.Item>
         {/each}
+        <DropdownMenu.Item onSelect={startEditingComment}>
+          <MessageSquareIcon aria-hidden="true" />{column.comment
+            ? messages.editComment
+            : messages.addComment}
+        </DropdownMenu.Item>
         <DropdownMenu.Separator />
         <DropdownMenu.Item
           disabled={columnIndex === 0}
@@ -301,6 +335,36 @@
       </DropdownMenu.Content>
     </DropdownMenu.Root>
   </div>
+  {#if isEditingComment}
+    <div class="mt-1 mb-1 flex items-center gap-1.5 pl-1">
+      <MessageSquareIcon aria-hidden="true" class="size-3.5 shrink-0 text-muted-foreground" />
+      <input
+        bind:this={commentField}
+        class="h-7 min-w-0 flex-1 rounded-md border bg-background px-2 text-[12.5px] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
+        value={column.comment ?? ""}
+        placeholder={messages.commentOf(column.name)}
+        aria-label={messages.commentOf(column.name)}
+        title={messages.commentHint}
+        onkeydown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            event.currentTarget.blur();
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            isCommentEditCancelled = true;
+            event.currentTarget.blur();
+          }
+        }}
+        onblur={(event) => {
+          if (!isCommentEditCancelled) {
+            diagram.setColumnComment(table.id, column.id, event.currentTarget.value);
+          }
+          isCommentEditCancelled = false;
+          isEditingComment = false;
+        }}
+      />
+    </div>
+  {/if}
   {#if editor.isLinkDetailsShown && attachedLinks.length > 0}
     <ul class="mt-1 mb-1.5 ml-1 flex flex-wrap gap-1" aria-label={messages.linksOf(column.name)}>
       {#each attachedLinks as attachedLink (attachedLink.relationship.id)}

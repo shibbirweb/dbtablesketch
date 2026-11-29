@@ -8,14 +8,14 @@ export const groupPadding = 20;
 export const groupHeaderHeight = 30;
 
 /** A group's region: its tables' bounds plus padding and a header strip for its name. */
-export function groupRegion(tables: SampleTable[]): Rectangle | undefined {
+export function groupRegion(tables: SampleTable[], showsComments = false): Rectangle | undefined {
   if (tables.length === 0) {
     return undefined;
   }
   const left = Math.min(...tables.map((table) => table.x));
   const top = Math.min(...tables.map((table) => table.y));
   const right = Math.max(...tables.map((table) => table.x + table.width));
-  const bottom = Math.max(...tables.map((table) => table.y + tableHeight(table)));
+  const bottom = Math.max(...tables.map((table) => table.y + tableHeight(table, showsComments)));
   return {
     x: left - groupPadding,
     y: top - groupPadding - groupHeaderHeight,
@@ -27,17 +27,43 @@ export function groupRegion(tables: SampleTable[]): Rectangle | undefined {
 export const tableHeaderHeight = 34;
 export const columnRowHeight = 26;
 
-export function tableHeight(table: SampleTable): number {
-  return tableHeaderHeight + table.columns.length * columnRowHeight;
+/** One line of comment text under a header or a row when comments are shown (CO-12.3). */
+export const commentLineHeight = 18;
+
+/** The header, plus the table comment's line when comments are shown. */
+export function tableHeaderBlockHeight(table: SampleTable, showsComments = false): number {
+  return tableHeaderHeight + (showsComments && table.comment ? commentLineHeight : 0);
 }
 
-/** The vertical middle of a column's row, in canvas coordinates. */
-export function columnRowMiddle(table: SampleTable, columnId: string): number {
-  const rowIndex = Math.max(
-    0,
-    table.columns.findIndex((column) => column.id === columnId),
+/** A column's row, plus its comment's line when comments are shown. */
+export function columnBlockHeight(
+  column: SampleTable["columns"][number],
+  showsComments = false,
+): number {
+  return columnRowHeight + (showsComments && column.comment ? commentLineHeight : 0);
+}
+
+export function tableHeight(table: SampleTable, showsComments = false): number {
+  return (
+    tableHeaderBlockHeight(table, showsComments) +
+    table.columns.reduce((total, column) => total + columnBlockHeight(column, showsComments), 0)
   );
-  return table.y + tableHeaderHeight + rowIndex * columnRowHeight + columnRowHeight / 2;
+}
+
+/** The vertical middle of a column's row (not its comment line), in canvas coordinates. */
+export function columnRowMiddle(
+  table: SampleTable,
+  columnId: string,
+  showsComments = false,
+): number {
+  let top = table.y + tableHeaderBlockHeight(table, showsComments);
+  for (const column of table.columns) {
+    if (column.id === columnId) {
+      return top + columnRowHeight / 2;
+    }
+    top += columnBlockHeight(column, showsComments);
+  }
+  return table.y + tableHeaderBlockHeight(table, showsComments) + columnRowHeight / 2;
 }
 
 type Point = { x: number; y: number };
@@ -226,9 +252,10 @@ export function relationshipPath(
   toColumnId: string,
   bend?: BendOffset,
   obstacles: Rectangle[] = [],
+  showsComments = false,
 ): RelationshipPath {
-  const fromY = columnRowMiddle(fromTable, fromColumnId);
-  const toY = columnRowMiddle(toTable, toColumnId);
+  const fromY = columnRowMiddle(fromTable, fromColumnId, showsComments);
+  const toY = columnRowMiddle(toTable, toColumnId, showsComments);
   const isSelfReference = fromTable.id === toTable.id;
 
   // The automatic route and its middle point, which a bend is measured from.

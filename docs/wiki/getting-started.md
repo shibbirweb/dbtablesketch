@@ -15,7 +15,8 @@ reload starts over.
 - **Tables list:** click a table to open it in place. Type a column's name,
   press Enter for its type, Enter again for the next column. The `?` button
   makes a column nullable, the key button picks Primary key, Unique, Index
-  or no key, and `...` has Link to, move and delete. Add column and Add
+  or no key, and `...` has Link to, Add comment, move and delete; a column with a comment
+  shows a comment icon you can click to edit it. Add column and Add
   index sit under the columns; an index's columns are picked, in order,
   from a dropdown.
 - **Relationships:** hover a table on the canvas and drag from the dot beside
@@ -33,7 +34,8 @@ reload starts over.
 - **Canvas:** drag tables, notes and group headers to move them anywhere
   (drag to an edge of the view and it scrolls along),
   double-click empty space to add a table, and use the bar at the bottom
-  right for the select and pan tools, undo and redo, zoom, fit and the
+  right for the select and pan tools, undo and redo, zoom, fit, the
+  comments button (shows table and column comments on the canvas) and the
   minimap. Pinch on a trackpad (or hold Ctrl or Cmd and scroll) to zoom
   smoothly around the pointer; scrolling with two fingers pans.
 - **Issues:** the panel on the right lists problems as they appear, most

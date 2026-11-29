@@ -112,8 +112,8 @@ discussions, account) is not rendered in static mode.
     2026-11-30: editing should be quick and direct): a pencil to rename
     (TB-03), locate, and one row per column with name and type fields, a
     nullable toggle, the key type (Primary key, Unique, Index, None) and a
-    `...` menu (attributes CO-04, link to another table's column, move,
-    delete) (CO-02); under the columns its indexes (IX-03) and the Add
+    `...` menu (attributes CO-04, comment CO-12, link to another table's
+    column, move, delete) (CO-02); under the columns its indexes (IX-03) and the Add
     index (IX-02) and Add column (CO-01) buttons. Enter in a name moves to
     its type, Enter in the last type adds the next column, Ctrl/Cmd+Enter
     adds a column anywhere. Clicking a table on the canvas opens it here

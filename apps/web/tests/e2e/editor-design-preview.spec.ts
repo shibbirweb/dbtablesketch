@@ -253,6 +253,35 @@ test.describe("editor design preview", () => {
     expect(Math.abs(usersBefore.x - (usersAfter?.x ?? 0) - 100)).toBeLessThan(12);
   });
 
+  test("a column comment is written in the list and shown on the canvas when turned on", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const tablesPanel = page.getByRole("tabpanel", { name: "Tables" });
+    await tablesPanel.getByRole("button", { name: /^orders/ }).click();
+    await tablesPanel.getByRole("button", { name: "More actions for column user_id" }).click();
+    await page.getByRole("menuitem", { name: "Add comment" }).click();
+    const commentField = tablesPanel.getByRole("textbox", { name: "Comment on user_id" });
+    await expect(commentField).toBeFocused();
+    await page.keyboard.type("The customer who placed the order");
+    await page.keyboard.press("Enter");
+    await expect(
+      tablesPanel.getByRole("button", { name: "Edit the comment on user_id" }),
+    ).toBeVisible();
+
+    const orders = page.locator('[data-table-node="orders"]');
+    await expect(orders).not.toContainText("The customer who placed the order");
+    const showComments = page.getByRole("button", { name: "Show comments on the canvas" });
+    await showComments.click();
+    await expect(showComments).toHaveAttribute("aria-pressed", "true");
+    await expect(orders).toContainText("The customer who placed the order");
+
+    // The row the relationship line meets moved down by the comment lines above it.
+    const userIdRow = await page.locator('[data-column-row="orders.user_id"]').boundingBox();
+    const statusRow = await page.locator('[data-column-row="orders.status"]').boundingBox();
+    expect((statusRow?.y ?? 0) - (userIdRow?.y ?? 0)).toBeGreaterThan((userIdRow?.height ?? 0) + 5);
+  });
+
   test("an issue's fix button fixes it", async ({ page }) => {
     await page.goto(`${basePath}/d/online-shop`);
     const issues = page.getByRole("complementary", { name: "Issues" });
