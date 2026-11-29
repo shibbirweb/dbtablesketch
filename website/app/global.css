@@ -135,7 +135,7 @@
   contain: layout paint;
 }
 
-/* Archivo Black: heavy, with clean outlines, sized so the word fits without being squeezed. */
+/* Dela Gothic One: heavy, with clean outlines, sized so the word fits without being squeezed. */
 .footer-wordmark text {
   font-family: var(--font-wordmark), var(--font-display);
   paint-order: stroke;

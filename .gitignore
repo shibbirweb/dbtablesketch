@@ -34,3 +34,6 @@ pkg/
 # CI test reports
 test-reports/
 *.tsbuildinfo
+
+# Git worktrees for parallel work (git worktree add worktrees/<name> ...).
+/worktrees/

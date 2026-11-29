@@ -351,3 +351,8 @@ rendering details, D12 memory panel details.
   without squeezing; one weight, so its outlines have no seams (Unbounded's
   variable outlines showed overlaps when stroked). Inked DB and Table are
   near solid; only the grid fades at the bottom, not the letters.
+- 2026-11-30: Wordmark font chosen by the owner from a comparison of ten:
+  Dela Gothic One (one weight, clean outlines), sized to fit unsqueezed.
+  Owner: the landing page and docs are good enough for now; the main app's
+  design moves to its own worktree in this folder (`worktrees/app-design`,
+  branch `feat/app-design`, ignored by git, Prettier and ESLint).

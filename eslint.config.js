@@ -19,6 +19,7 @@ export default tseslint.config(
       "**/pkg/",
       "**/test-results/",
       "**/playwright-report/",
+      "worktrees/",
       "**/.next/",
       "website/out/",
       "website/.source/",

@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 
 /** The word's box: wide and short, so it spans the footer at every width. */
 const viewBoxWidth = 1000;
-const viewBoxHeight = 122;
+const viewBoxHeight = 116;
 
 /**
  * The name in its three parts, each drawn its own way (app/global.css): DB in the primary-key
@@ -28,11 +28,11 @@ function WordmarkText({ className }: { className: string }) {
   return (
     <text
       x={viewBoxWidth / 2}
-      y={108}
+      y={98}
       textAnchor="middle"
       textLength={viewBoxWidth - 40}
       lengthAdjust="spacingAndGlyphs"
-      fontSize={113}
+      fontSize={100}
       fontWeight={400}
       className={className}
     >

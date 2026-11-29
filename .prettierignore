@@ -31,3 +31,6 @@ scripts/ci/schemas/
 .svelte-kit/
 apps/web/test-results/
 apps/web/playwright-report/
+
+# Git worktrees: each checks itself.
+worktrees/
