@@ -1,0 +1,161 @@
+// Diagrams the checks open, written as plain JSON so the suite needs nothing but messages: the
+// blog example from 06-data-model.md with short ids.
+import type { Diagram } from "../src/index";
+
+export function blogDiagram(): Diagram {
+  const bigint = { name: "bigint", params: [], array_dims: 0 };
+  const column = (
+    id: string,
+    name: string,
+    extra: Partial<Diagram["schema"]["tables"][number]["columns"][number]> = {},
+  ) => ({
+    id,
+    name,
+    type: bigint,
+    nullable: false,
+    primary_key: false,
+    unique: false,
+    auto_increment: false,
+    identity: null,
+    unsigned: false,
+    default: null,
+    checks: [],
+    comment: "",
+    ...extra,
+  });
+  return {
+    format: "dbtablesketch",
+    format_version: 1,
+    id: "d-blog",
+    name: "Blog",
+    description: "",
+    dialect: "postgresql",
+    settings: {
+      default_table_color: "auto",
+      default_column_type: bigint,
+      comments_collapsed: false,
+      autosave_seconds: null,
+      relationship_style: "labels",
+    },
+    schema: {
+      schemas: [],
+      enums: [],
+      tables: [
+        {
+          id: "t-users",
+          schema_id: null,
+          name: "users",
+          alias: null,
+          comment: "",
+          color: null,
+          group_id: null,
+          columns: [
+            column("c-users-id", "id", { primary_key: true, auto_increment: true }),
+            column("c-users-email", "email", {
+              type: { name: "varchar", params: [255], array_dims: 0 },
+              unique: true,
+            }),
+          ],
+          indexes: [],
+          checks: [],
+          records: null,
+        },
+        {
+          id: "t-posts",
+          schema_id: null,
+          name: "posts",
+          alias: null,
+          comment: "",
+          color: null,
+          group_id: null,
+          columns: [
+            column("c-posts-id", "id", { primary_key: true, auto_increment: true }),
+            column("c-posts-user", "user_id", { nullable: true }),
+          ],
+          indexes: [
+            {
+              id: "i-posts-user",
+              name: null,
+              kind: "index",
+              method: null,
+              parts: [{ column_id: "c-posts-user", order: "asc" }],
+              comment: "",
+            },
+          ],
+          checks: [],
+          records: null,
+        },
+      ],
+      relationships: [
+        {
+          id: "r-user-posts",
+          name: "user_posts",
+          kind: "many_to_one",
+          from: { table_id: "t-posts", column_ids: ["c-posts-user"] },
+          to: { table_id: "t-users", column_ids: ["c-users-id"] },
+          from_optional: true,
+          to_optional: true,
+          on_delete: "cascade",
+          on_update: null,
+          color: null,
+          comment: "",
+        },
+      ],
+      groups: [],
+      notes: [],
+    },
+    layout: {
+      tables: {
+        "t-users": { x: 0, y: 0, width: 240, collapsed: false },
+        "t-posts": { x: 360, y: 0, width: 240, collapsed: false },
+      },
+      groups: {},
+      notes: {},
+      relationships: {},
+    },
+    meta: {
+      created_at: "2026-11-29T10:00:00Z",
+      updated_at: "2026-11-29T10:05:00Z",
+      app_version: "0.1.0",
+    },
+  };
+}
+
+/** The same diagram as if saved by a future app: a newer format_version and a field we do not know. */
+export function blogDiagramFromNewerVersion(): Record<string, unknown> {
+  return { ...blogDiagram(), format_version: 2, future_field: { kept: true } };
+}
+
+export function encodeDocument(document: unknown): ArrayBuffer {
+  return new TextEncoder().encode(JSON.stringify(document, null, 2)).buffer as ArrayBuffer;
+}
+
+export function decodeDocument(bytes: ArrayBuffer): Diagram {
+  return JSON.parse(new TextDecoder().decode(bytes)) as Diagram;
+}
+
+/** The document without `meta`, whose timestamps change with every edit. */
+export function withoutMeta(document: Diagram): Omit<Diagram, "meta"> {
+  const copy: Partial<Diagram> = structuredClone(document);
+  delete copy.meta;
+  return copy as Omit<Diagram, "meta">;
+}
+
+/** Deep equality that ignores object key order (the writer orders keys its own way). */
+export function sameJson(first: unknown, second: unknown): boolean {
+  return canonicalJson(first) === canonicalJson(second);
+}
+
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalJson).join(",")}]`;
+  }
+  if (value !== null && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value);
+}

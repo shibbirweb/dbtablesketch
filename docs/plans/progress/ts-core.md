@@ -1,0 +1,22 @@
+# Temporary TypeScript core and conformance suite (CR-02 #251, CR-05 #254)
+
+**Last updated:** 2026-11-30
+
+| | |
+| --- | --- |
+| **Worktree** | `worktrees/ts-core` |
+| **Branch** | `feat/ts-core` |
+| **Owned folders** | `apps/web/src/lib/core/`, the conformance tests in `packages/core-protocol/`, `docs/plans/09-core-interface.md`; small edits to `eslint.config.js` (CR-02.3 rule) and `apps/web/package.json` |
+| **Pull request** | none yet; the apps/web test setup goes first as its own pull request (`chore/web-test-setup`, adviser request) |
+| **Status** | in progress |
+
+## Next up
+
+1. Open the apps/web test setup pull request (`chore:[#251] set up Vitest and workspace packages in apps/web`) from `origin/develop`; the adviser merges it, then merge `develop` into `feat/ts-core`.
+2. Record the protocol details settled while building in `09-core-interface.md` (capabilities naming, column defaults, serialize clears dirty, empty `ops` is `invalid_request`, error mapping for `open`).
+3. Open the first core pull request: worker, CoreClient, session, apply, undo and redo for diagram, table, column, relationship and layout operations, JSON open and serialize, read-only refusals, CR-05 suite skeleton, CR-02.3 lint rule.
+4. Then: viewport and index, search, validation, clipboard, the remaining operations, import and export, crash recovery (CR-02.4), the 50 ms main-thread check (CR-02.2).
+
+## Update log
+
+- 2026-11-30: feat:[#251] temporary TypeScript core in a Web Worker with CoreClient, session requests, apply, undo and redo for the first operations, read-only refusals; CR-05 conformance suite with capability-based skipping, per-operation undo and redo checks; CR-02.3 import rule. Work in progress, no pull request yet.

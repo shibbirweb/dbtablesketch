@@ -1,0 +1,77 @@
+// The core as the app runs it: in a real Web Worker, started by startCoreWorker and reached only
+// through CoreClient and messages (09-core-interface.md, Pieces).
+import { describe, expect, test } from "vitest";
+
+import { conformanceChecks, runConformance } from "@dbtablesketch/core-protocol/conformance";
+import newerBlogFile from "../../../../../packages/file-format/fixtures/newer/blog-version-2.dbts.json?raw";
+
+import { CoreRequestError } from "./core-client";
+import { startCoreWorker } from "./start-core-worker";
+import { workerTransport } from "./worker-transport";
+
+function startWorker(): Worker {
+  return new Worker(new URL("./core-worker.ts", import.meta.url), { type: "module" });
+}
+
+describe("core in a Web Worker", () => {
+  test("CR-02.1 the TypeScript core answers in a Web Worker and passes every conformance check so far", async () => {
+    const results = await runConformance(() => workerTransport(startWorker()), {
+      timeoutMilliseconds: 5000,
+    });
+    expect(results.filter((result) => result.status !== "passed")).toEqual([]);
+    expect(results).toHaveLength(conformanceChecks.length);
+    // Every check starts its own worker, so the whole suite takes a few seconds.
+  }, 30_000);
+
+  test("CR-02.1 file bytes move to the worker and the saved file comes back as bytes", async () => {
+    const client = startCoreWorker();
+    const hello = await client.request("hello", { client_version: "test" });
+    expect(hello.core).toBe("ts");
+    await client.request("new", { name: "Shop", dialect: "mysql" });
+    const { bytes } = await client.request("serialize", { format: "dbtablesketch" });
+    const text = new TextDecoder().decode(bytes);
+    const reopenBytes = new TextEncoder().encode(text).buffer as ArrayBuffer;
+    await client.request("open", { bytes: reopenBytes });
+    expect(reopenBytes.byteLength).toBe(0);
+    const again = await client.request("serialize", { format: "dbtablesketch" });
+    expect(new TextDecoder().decode(again.bytes)).toBe(text);
+    client.close();
+  });
+
+  test("CR-02.1 a diagram open read-only refuses apply, undo, redo and serialize with unsupported, and stays viewable", async () => {
+    const client = startCoreWorker();
+    const opened = await client.request("open", {
+      bytes: new TextEncoder().encode(newerBlogFile).buffer as ArrayBuffer,
+    });
+    expect(opened.read_only).toBe(true);
+    expect(opened.warnings.join(" ")).toContain("read-only");
+    const refusals = await Promise.all(
+      [
+        client.request("apply", {
+          label: "Rename",
+          merge_key: null,
+          ops: [{ op: "diagram.update", set: { name: "Changed" } }],
+        }),
+        client.request("undo", {}),
+        client.request("redo", {}),
+        client.request("serialize", { format: "dbtablesketch" }),
+      ].map((request) =>
+        request.then(
+          () => null,
+          (error: CoreRequestError) => error.code,
+        ),
+      ),
+    );
+    expect(refusals).toEqual(["unsupported", "unsupported", "unsupported", "unsupported"]);
+    const stats = await client.request("stats", {});
+    expect(stats.tables).toBeGreaterThan(0);
+    client.close();
+  });
+
+  test("closing the client fails requests still waiting with cancelled", async () => {
+    const client = startCoreWorker();
+    const waiting = client.request("hello", { client_version: "test" });
+    client.close();
+    await expect(waiting).rejects.toMatchObject({ code: "cancelled" });
+  });
+});

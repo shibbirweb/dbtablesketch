@@ -13,9 +13,12 @@
     "build": "bunx --bun vite build",
     "preview": "bunx --bun vite preview",
     "typecheck": "bunx --bun svelte-kit sync && bunx --bun svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
-    "test:e2e": "bun ../../scripts/run-exclusive.ts bunx playwright test"
+    "test:e2e": "bun ../../scripts/run-exclusive.ts bunx playwright test",
+    "test": "bunx --bun svelte-kit sync && bunx --bun vitest run"
   },
   "dependencies": {
+    "@dbtablesketch/core-protocol": "workspace:*",
+    "@dbtablesketch/file-format": "workspace:*",
     "@dbtablesketch/ui": "workspace:*",
     "@lucide/svelte": "1.73.0"
   },
@@ -30,6 +33,7 @@
     "svelte-check": "4.7.8",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
-    "vite": "8.3.8"
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
   }
 }
