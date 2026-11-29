@@ -52,9 +52,9 @@ Phase 0.
 
 Phase 0.
 
-- [ ] DR-07.1 CI builds the roadmap from the plan docs (`bun scripts/roadmap/plan.ts --check`) and fails on a duplicate feature ID or key, an ID without an area, or a feature that is in no phase and not listed under "Not building".
-- [ ] DR-07.2 Unit tests cover feature parsing, phase ranges and short titles.
-- [ ] DR-07.3 Running `sync.ts` twice in a row against a fake `gh` changes nothing the second time.
+- [x] DR-07.1 CI builds the roadmap from the plan docs (`bun scripts/roadmap/plan.ts --check`) and fails on a duplicate feature ID or key, an ID without an area, or a feature that is in no phase and not listed under "Not building". (#318)
+- [x] DR-07.2 Unit tests cover feature parsing, phase ranges and short titles. (#318)
+- [x] DR-07.3 Running `sync.ts` twice in a row against a fake `gh` changes nothing the second time. (#318)
 
 ## WS-01 Website skeleton and Pages deploy
 

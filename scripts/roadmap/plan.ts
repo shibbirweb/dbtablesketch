@@ -175,17 +175,82 @@ function milestoneFor(phase: string): string {
   return milestone;
 }
 
-export function buildRoadmap(): RoadmapIssue[] {
-  const features = [
-    ...parseFeatures(readPlan("02-feature-inventory.md"), "02-feature-inventory.md"),
-    ...parseFeatures(readPlan("05-code-mode.md"), "05-code-mode.md"),
+/** The three plan docs the roadmap is built from. */
+export type PlanDocs = { inventory: string; codeMode: string; scope: string };
+
+export function readPlanDocs(): PlanDocs {
+  return {
+    inventory: readPlan("02-feature-inventory.md"),
+    codeMode: readPlan("05-code-mode.md"),
+    scope: readPlan("03-feature-scope.md"),
+  };
+}
+
+function featuresOf(docs: PlanDocs): Feature[] {
+  return [
+    ...parseFeatures(docs.inventory, "02-feature-inventory.md"),
+    ...parseFeatures(docs.codeMode, "05-code-mode.md"),
   ];
-  const phases = parsePhases(readPlan("03-feature-scope.md"));
+}
+
+/** Feature IDs listed under "## Not building" in the scope doc. */
+export function parseNotBuilding(scopeMarkdown: string): Set<string> {
+  const start = scopeMarkdown.search(/^## Not building/m);
+  if (start < 0) {
+    return new Set();
+  }
+  const rest = scopeMarkdown.slice(start).split("\n").slice(1).join("\n");
+  const next = rest.search(/^## /m);
+  const section = next < 0 ? rest : rest.slice(0, next);
+  return new Set([...section.matchAll(/\b([A-Z]{2}-\d{2})\b/g)].map(([, id]) => id ?? ""));
+}
+
+/**
+ * Problems that would make the roadmap wrong (DR-07.1): a feature ID used twice, an ID whose
+ * prefix has no area, a feature in no phase that is not listed under "Not building", or a
+ * task key that clashes with a feature.
+ */
+export function roadmapProblems(docs: PlanDocs): string[] {
+  const problems: string[] = [];
+  const features = featuresOf(docs);
+  const phases = parsePhases(docs.scope);
+  const notBuilding = parseNotBuilding(docs.scope);
+  const seen = new Map<string, string>();
+  for (const feature of features) {
+    const earlier = seen.get(feature.id);
+    if (earlier) {
+      problems.push(`${feature.id} is listed twice (${earlier} and ${feature.source})`);
+    }
+    seen.set(feature.id, feature.source);
+    if (!areas.some((area) => area.prefixes.includes(feature.id.slice(0, 2)))) {
+      problems.push(`${feature.id} has no area in config.ts`);
+    }
+    if (!phases.has(feature.id) && !notBuilding.has(feature.id)) {
+      problems.push(
+        `${feature.id} is in no phase of 03-feature-scope.md and not under "Not building"`,
+      );
+    }
+  }
+  for (const task of taskIssues) {
+    if (seen.has(task.key)) {
+      problems.push(`task key ${task.key} clashes with a feature ID`);
+    }
+  }
+  return problems;
+}
+
+export function buildRoadmap(docs: PlanDocs = readPlanDocs()): RoadmapIssue[] {
+  const problems = roadmapProblems(docs);
+  if (problems.length > 0) {
+    throw new Error(`The plan docs do not make a valid roadmap:\n${problems.join("\n")}`);
+  }
+  const features = featuresOf(docs);
+  const phases = parsePhases(docs.scope);
   const issues: RoadmapIssue[] = [];
   for (const feature of features) {
     const phase = phases.get(feature.id);
     if (!phase) {
-      // Not in any phase: listed under "Not building" (for example AC-03, AC-04).
+      // Listed under "Not building" (for example AC-03, AC-04); roadmapProblems checked it.
       continue;
     }
     const area = areaFor(feature.id);
@@ -224,6 +289,13 @@ export function buildRoadmap(): RoadmapIssue[] {
 }
 
 if (import.meta.main) {
+  if (process.argv.includes("--check")) {
+    const problems = roadmapProblems(readPlanDocs());
+    if (problems.length > 0) {
+      console.error(`Roadmap problems:\n${problems.join("\n")}`);
+      process.exit(1);
+    }
+  }
   const issues = buildRoadmap();
   const byMilestone = new Map<string, number>();
   for (const issue of issues) {

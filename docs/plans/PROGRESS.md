@@ -12,20 +12,20 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W4 done, W5 acceptance check in review (branch `chore/w5-acceptance-check`) |
+| **Current phase** | Phase 0: W1 to W5 done, W6 roadmap checks in review (branch `chore/w6-roadmap-checks`) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | none yet (will be https://shibbirweb.github.io/dbtablesketch/) |
-| **Feature acceptance** | 0 / 132 features accepted, 13 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 16 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; no rulesets until W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
 **Next up:**
 
-1. Merge W5 (acceptance check, DR-06, #277, PR #317); every check is green
-   and DR-06.1 and DR-06.2 are ticked.
-2. W6 roadmap checks and W7 core protocol, in any order.
+1. Merge W6 (roadmap checks, DR-07, #278, PR #318); every check is green
+   and DR-07.1 to DR-07.3 are ticked.
+2. W7 core protocol package (CR-01, #250).
 3. Close the two CodeQL alerts on `develop` if they stay open (the fix,
    #316, is merged and the latest scan reports 0 results).
 3. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
@@ -54,9 +54,10 @@ rendering details, D12 memory panel details.
   W4 version script (#315): `scripts/version.ts` (show, check, next, bump,
   changelog, notes), tests and a `version` CI job. CodeQL default setup is
   on; its two alerts in `scripts/version.ts` are fixed (#316), though GitHub
-  still lists them as open. In review: W5 on branch
-  `chore/w5-acceptance-check`, with `scripts/acceptance.ts`, 12 tests and an
-  `acceptance` CI job.
+  still lists them as open. W5 acceptance check
+  merged (#317). In review: W6 on branch `chore/w6-roadmap-checks`, with
+  `plan.ts --check`, a testable `runSync()`, a fake `gh` and a `roadmap` CI
+  job.
 - Tooling runs on Bun (`bun run check`, `bun run test`); Node only for
   Playwright later (`.nvmrc`); Rust pinned, `cargo clean` after local
   builds. CI: `changes`, `rust` (Linux, macOS, Windows), `js`, `docs`, `pr`,
@@ -224,3 +225,11 @@ rendering details, D12 memory panel details.
 - 2026-11-29: W5 green on PR #317 (14 checks, CodeQL included; the CI
   acceptance job read its JUnit report). Ticked DR-06.1 and DR-06.2 (#317);
   DR-06 in progress (13 / 260 criteria). Roadmap synced for #277.
+- 2026-11-29: W5 merged (#317). W6 roadmap checks: `plan.ts --check`
+  (duplicate IDs, IDs without an area, unplanned features) and
+  `buildRoadmap()` refusing a broken plan; `sync.ts` refactored into
+  `runSync()` with an injectable `gh`; `fake-gh.ts`; 14 tests naming DR-07.1
+  to DR-07.3; `roadmap` CI job. Board Status is now set only for new items.
+- 2026-11-29: W6 green on PR #318 (15 checks, CodeQL included). Ticked
+  DR-07.1 to DR-07.3 (#318); DR-07 in progress (16 / 260 criteria).
+  Roadmap synced for #278.

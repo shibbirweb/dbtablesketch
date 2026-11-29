@@ -165,9 +165,21 @@ jobs:
       - name: Criteria, their tests and the README status
         run: bun scripts/acceptance.ts --reports test-reports
 
+  # Runs on every change (W6): a plan doc edit that breaks the roadmap is caught in review.
+  roadmap:
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - name: The plan docs build a valid roadmap
+        run: bun scripts/roadmap/plan.ts --check
+
   passed:
     if: always()
-    needs: [changes, rust, js, docs, pr, version, acceptance]
+    needs: [changes, rust, js, docs, pr, version, acceptance, roadmap]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
