@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  boardStatusFor,
   buildRoadmap,
   parseFeatures,
   parseNotBuilding,
@@ -114,5 +115,45 @@ describe("roadmap check", () => {
     expect(roadmapProblems(docs)).toEqual([]);
     const unplanned = { ...docs, inventory: `${inventory}\n- TB-50 Unplanned table feature` };
     expect(() => buildRoadmap(unplanned)).toThrow("do not make a valid roadmap");
+  });
+});
+
+function acceptanceReadme(rows: [string, string][]): string {
+  return [
+    "| Feature | Name | Phase | Criteria | Status |",
+    "| --- | --- | --- | --- | --- |",
+    ...rows.map(([id, status]) => `| [${id}](01.md#x) | Name | Phase 1 | 2 | ${status} |`),
+  ].join("\n");
+}
+
+describe("board status", () => {
+  test("DR-07.2 a feature's board Status comes from its acceptance status", () => {
+    const withStatuses = {
+      ...docs,
+      acceptanceReadme: acceptanceReadme([
+        ["CV-01", "In progress"],
+        ["CV-07", "Accepted 2026-12-01"],
+      ]),
+    };
+    const statuses = Object.fromEntries(
+      buildRoadmap(withStatuses).map((issue) => [issue.key, issue.status]),
+    );
+    expect(statuses["CV-01"]).toBe("In Progress");
+    expect(statuses["CV-07"]).toBe("Done");
+    expect(statuses["CM-01"]).toBe("Todo");
+    expect(statuses["PLAN-01"]).toBeNull();
+  });
+
+  test("DR-07.2 Dropped leaves the board Status alone, an unknown status has none", () => {
+    expect(boardStatusFor("Not started")).toBe("Todo");
+    expect(boardStatusFor("Dropped (merged into CV-02)")).toBeNull();
+    expect(boardStatusFor("Paused")).toBeUndefined();
+  });
+
+  test("DR-07.1 an acceptance status with no board Status fails", () => {
+    const paused = { ...docs, acceptanceReadme: acceptanceReadme([["CV-01", "Paused"]]) };
+    expect(roadmapProblems(paused)).toEqual([
+      'CV-01 has the acceptance status "Paused", which has no board Status',
+    ]);
   });
 });

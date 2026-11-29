@@ -282,6 +282,12 @@ Details settled in W6:
   `gh` calls the sync makes and records every call that changes something
 - Board Status is set to Todo only for newly added items, so a phase or
   milestone change no longer resets an item someone moved to Done
+- Changed 2026-11-30 (#278, owner): board Status follows the acceptance
+  status table (Not started to Todo, In progress to In Progress, Accepted
+  to Done; Dropped and the task issues keep the Status they have). Each run
+  reads the board once and sets only the Area, Phase, Target and Status
+  values that differ, adds missing options to existing fields, and reports
+  closed issues the plan does not mark Done (never reopening them)
 
 ## W7: Core protocol package (CR-01)
 

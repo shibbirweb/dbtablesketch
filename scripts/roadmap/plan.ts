@@ -1,10 +1,20 @@
 // Builds the list of roadmap issues from the plan docs: every feature ID in
-// 02-feature-inventory.md and 05-code-mode.md, its phase from 03-feature-scope.md, plus the
-// task issues from config.ts. Pure: reads files, returns data, changes nothing.
+// 02-feature-inventory.md and 05-code-mode.md, its phase from 03-feature-scope.md and its board
+// Status from the acceptance status table, plus the task issues from config.ts. Pure: reads
+// files, returns data, changes nothing.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { type Area, areas, docsBaseUrl, phaseMilestones, phaseNames, taskIssues } from "./config";
+import { parseReadmeStatus } from "../acceptance";
+import {
+  type Area,
+  areas,
+  boardStatusForAcceptance,
+  docsBaseUrl,
+  phaseMilestones,
+  phaseNames,
+  taskIssues,
+} from "./config";
 
 const plansFolder = join(import.meta.dir, "..", "..", "docs", "plans");
 
@@ -16,6 +26,8 @@ export type RoadmapIssue = {
   milestone: string;
   area: string;
   phase: string;
+  /** The board Status the item should have; null leaves the Status as it is. */
+  status: string | null;
 };
 
 type Feature = { id: string; text: string; source: string };
@@ -175,15 +187,38 @@ function milestoneFor(phase: string): string {
   return milestone;
 }
 
-/** The three plan docs the roadmap is built from. */
-export type PlanDocs = { inventory: string; codeMode: string; scope: string };
+/**
+ * The plan docs the roadmap is built from. Without the acceptance README every feature is
+ * Not started.
+ */
+export type PlanDocs = {
+  inventory: string;
+  codeMode: string;
+  scope: string;
+  acceptanceReadme?: string;
+};
 
 export function readPlanDocs(): PlanDocs {
   return {
     inventory: readPlan("02-feature-inventory.md"),
     codeMode: readPlan("05-code-mode.md"),
     scope: readPlan("03-feature-scope.md"),
+    acceptanceReadme: readPlan(join("acceptance", "README.md")),
   };
+}
+
+/** Feature ID -> its acceptance status from the README's status table. */
+function acceptanceStatuses(docs: PlanDocs): Map<string, string> {
+  const rows = parseReadmeStatus(docs.acceptanceReadme ?? "").rows;
+  return new Map(rows.map((row) => [row.id, row.status]));
+}
+
+/** The board Status for an acceptance status, or undefined when the status is unknown. */
+export function boardStatusFor(acceptanceStatus: string): string | null | undefined {
+  const known = Object.keys(boardStatusForAcceptance).find((status) =>
+    acceptanceStatus.startsWith(status),
+  );
+  return known === undefined ? undefined : boardStatusForAcceptance[known];
 }
 
 function featuresOf(docs: PlanDocs): Feature[] {
@@ -236,6 +271,11 @@ export function roadmapProblems(docs: PlanDocs): string[] {
       problems.push(`task key ${task.key} clashes with a feature ID`);
     }
   }
+  for (const [id, status] of acceptanceStatuses(docs)) {
+    if (boardStatusFor(status) === undefined) {
+      problems.push(`${id} has the acceptance status "${status}", which has no board Status`);
+    }
+  }
   return problems;
 }
 
@@ -246,6 +286,7 @@ export function buildRoadmap(docs: PlanDocs = readPlanDocs()): RoadmapIssue[] {
   }
   const features = featuresOf(docs);
   const phases = parsePhases(docs.scope);
+  const statuses = acceptanceStatuses(docs);
   const issues: RoadmapIssue[] = [];
   for (const feature of features) {
     const phase = phases.get(feature.id);
@@ -263,6 +304,7 @@ export function buildRoadmap(docs: PlanDocs = readPlanDocs()): RoadmapIssue[] {
       milestone,
       area: area.name,
       phase,
+      status: boardStatusFor(statuses.get(feature.id) ?? "Not started") ?? null,
     });
   }
   for (const task of taskIssues) {
@@ -276,6 +318,7 @@ export function buildRoadmap(docs: PlanDocs = readPlanDocs()): RoadmapIssue[] {
       milestone: milestoneFor(task.phase),
       area: area?.name ?? "",
       phase: task.phase,
+      status: null,
     });
   }
   const keys = new Set<string>();
