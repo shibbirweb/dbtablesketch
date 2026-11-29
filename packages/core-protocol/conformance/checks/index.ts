@@ -4,6 +4,7 @@ import { clipboardChecks } from "./clipboard-checks";
 import type { ConformanceCheck } from "./conformance-check";
 import { editingChecks } from "./editing-checks";
 import { envelopeChecks } from "./envelope-checks";
+import { importExportChecks } from "./import-export-checks";
 import { operationChecks } from "./operation-checks";
 import { readOnlyChecks } from "./read-only-checks";
 import { sessionChecks } from "./session-checks";
@@ -18,6 +19,7 @@ export const conformanceChecks: ConformanceCheck[] = [
   ...viewingChecks,
   ...validationChecks,
   ...clipboardChecks,
+  ...importExportChecks,
   ...readOnlyChecks,
 ];
 

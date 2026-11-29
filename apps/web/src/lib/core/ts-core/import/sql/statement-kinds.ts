@@ -1,0 +1,420 @@
+// The SQL statements the importer understands, one entry each (IM-05, IM-06). The first entry
+// whose `matches` accepts a statement reads it. Statements that only set up a session (SET,
+// LOCK, GRANT, ownership) are passed over quietly; everything else the importer does not read
+// (views, triggers, functions, procedures, INSERT and COPY data) is listed as skipped (IM-06.1).
+import { readColumnDefinition, readDefault } from "./column-definition";
+import type { SqlSchemaBuilder } from "./sql-schema-builder";
+import { findColumn } from "./sql-schema-builder";
+import type { SqlStatement } from "./sql-statements";
+import { readIndexParts, readTableConstraint, tableConstraintWords } from "./table-constraint";
+import { splitAtCommas, type TokenReader } from "./token-reader";
+
+export type StatementKind = {
+  name: string;
+  matches: (reader: TokenReader) => boolean;
+  read: (reader: TokenReader, builder: SqlSchemaBuilder, statement: SqlStatement) => void;
+};
+
+/**
+ * How a skipped statement is listed: its start, on one line, at most 100 characters, without
+ * the markers of MySQL versioned comments around its words.
+ */
+export function statementSummary(reader: TokenReader): string {
+  const text = reader
+    .textOf(reader.tokens)
+    .replace(/\/\*M?!\d*|\*\//g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length > 100 ? `${text.slice(0, 97)}...` : text;
+}
+
+/** Takes `CREATE`, then any of these words, then says whether `objectWords` follow. */
+function createsObject(reader: TokenReader, objectWords: string[]): boolean {
+  if (!reader.isWord("CREATE")) {
+    return false;
+  }
+  let offset = 1;
+  while (
+    reader.peek(offset)?.kind === "word" &&
+    ["OR", "REPLACE", "GLOBAL", "LOCAL", "TEMPORARY", "TEMP", "UNLOGGED"].includes(
+      reader.peek(offset)!.value.toUpperCase(),
+    )
+  ) {
+    offset += 1;
+  }
+  return objectWords.every(
+    (word, index) => reader.peek(offset + index)?.value.toUpperCase() === word,
+  );
+}
+
+function skipCreateWords(reader: TokenReader, objectWord: string): void {
+  while (!reader.isAtEnd && !reader.acceptWords(objectWord)) {
+    reader.next();
+  }
+}
+
+const createTable: StatementKind = {
+  name: "CREATE TABLE",
+  matches: (reader) => createsObject(reader, ["TABLE"]),
+  read(reader, builder, statement) {
+    skipCreateWords(reader, "TABLE");
+    reader.acceptWords("IF", "NOT", "EXISTS");
+    const name = reader.readQualifiedName();
+    const definitions = name ? reader.readParenthesized() : null;
+    if (!name || !definitions) {
+      // `CREATE TABLE ... AS SELECT`, `LIKE`, `PARTITION OF`: nothing to read column by column.
+      builder.skip(statement.line, statementSummary(reader));
+      return;
+    }
+    const imported = builder.addTable(name, statement.line);
+    const context = { imported, builder };
+    const columnParts = splitAtCommas(definitions).filter(
+      (part) => !reader.readerFor(part).isAnyWord(tableConstraintWords),
+    );
+    const constraintParts = splitAtCommas(definitions).filter((part) =>
+      reader.readerFor(part).isAnyWord(tableConstraintWords),
+    );
+    // Columns first, so keys written before a column still find it.
+    for (const part of columnParts) {
+      readColumnDefinition(reader.readerFor(part), context);
+    }
+    for (const part of constraintParts) {
+      readTableConstraint(reader.readerFor(part), context);
+    }
+    readTableOptions(reader, builder, imported.table.name, (comment) => {
+      imported.table.comment = comment;
+    });
+  },
+};
+
+/** `ENGINE=InnoDB COMMENT='...'` and PostgreSQL `INHERITS (...)` after the columns. */
+function readTableOptions(
+  reader: TokenReader,
+  builder: SqlSchemaBuilder,
+  tableName: string,
+  setComment: (comment: string) => void,
+): void {
+  while (!reader.isAtEnd) {
+    const line = reader.line;
+    if (reader.acceptWords("COMMENT")) {
+      reader.acceptSymbol("=");
+      setComment(reader.readString() ?? "");
+    } else if (reader.acceptWords("INHERITS")) {
+      reader.readParenthesized();
+      builder.warn(
+        line,
+        `Table ${tableName} inherits from another table; only its own columns were imported`,
+      );
+    } else {
+      reader.skipOne();
+    }
+  }
+}
+
+const createIndex: StatementKind = {
+  name: "CREATE INDEX",
+  matches: (reader) =>
+    createsObject(reader, ["INDEX"]) ||
+    createsObject(reader, ["UNIQUE", "INDEX"]) ||
+    createsObject(reader, ["FULLTEXT", "INDEX"]) ||
+    createsObject(reader, ["SPATIAL", "INDEX"]),
+  read(reader, builder, statement) {
+    reader.next();
+    const kindWord = reader.isWord("INDEX") ? "INDEX" : reader.next()!.value.toUpperCase();
+    reader.acceptWords("INDEX");
+    reader.acceptWords("CONCURRENTLY");
+    reader.acceptWords("IF", "NOT", "EXISTS");
+    const indexName = reader.isWord("ON") ? null : reader.readName();
+    let method: string | null =
+      kindWord === "FULLTEXT" || kindWord === "SPATIAL" ? kindWord.toLowerCase() : null;
+    if (reader.acceptWords("USING")) {
+      method = reader.next()?.value.toLowerCase() ?? method;
+    }
+    reader.acceptWords("ON");
+    reader.acceptWords("ONLY");
+    const tableName = reader.readQualifiedName();
+    if (reader.acceptWords("USING")) {
+      method = reader.next()?.value.toLowerCase() ?? method;
+    }
+    const parts = reader.readParenthesized();
+    const imported = tableName
+      ? builder.requireTable(tableName, statement.line, `Index ${indexName ?? ""}`.trim())
+      : undefined;
+    if (!imported || !parts) {
+      return;
+    }
+    let comment = "";
+    while (!reader.isAtEnd) {
+      const line = reader.line;
+      if (reader.acceptWords("USING")) {
+        method = reader.next()?.value.toLowerCase() ?? method;
+      } else if (reader.acceptWords("COMMENT")) {
+        comment = reader.readString() ?? "";
+      } else if (reader.acceptWords("WHERE")) {
+        builder.warn(
+          line,
+          `Index ${indexName ?? "on " + imported.table.name} only covers rows where ${reader.textOf(reader.rest())}; it was imported for every row`,
+        );
+      } else {
+        reader.skipOne();
+      }
+    }
+    builder.addIndex(
+      imported,
+      {
+        name: indexName,
+        kind: kindWord === "UNIQUE" ? "unique" : "index",
+        method,
+        parts: readIndexParts(reader, parts),
+        comment,
+      },
+      statement.line,
+    );
+  },
+};
+
+const alterTable: StatementKind = {
+  name: "ALTER TABLE",
+  matches: (reader) => reader.isWord("ALTER", "TABLE"),
+  read(reader, builder, statement) {
+    reader.next();
+    reader.next();
+    reader.acceptWords("IF", "EXISTS");
+    reader.acceptWords("ONLY");
+    const name = reader.readQualifiedName();
+    const imported = name ? builder.requireTable(name, statement.line, "ALTER TABLE") : undefined;
+    if (!imported) {
+      return;
+    }
+    const context = { imported, builder };
+    for (const action of splitAtCommas(reader.rest())) {
+      const actionReader = reader.readerFor(action);
+      const line = actionReader.line;
+      if (actionReader.acceptWords("ADD")) {
+        if (readTableConstraint(actionReader, context)) {
+          continue;
+        }
+        actionReader.acceptWords("COLUMN");
+        actionReader.acceptWords("IF", "NOT", "EXISTS");
+        readColumnDefinition(actionReader, context);
+        continue;
+      }
+      if (actionReader.isWord("ALTER")) {
+        alterColumn(actionReader, builder, imported.table, line);
+        continue;
+      }
+      // Ownership, keys switched off during a dump load, storage and the like change nothing here.
+      if (
+        actionReader.isAnyWord([
+          "OWNER",
+          "DISABLE",
+          "ENABLE",
+          "REPLICA",
+          "CLUSTER",
+          "SET",
+          "AUTO_INCREMENT",
+          "ATTACH",
+          "FORCE",
+          "NO",
+          "INHERIT",
+        ])
+      ) {
+        continue;
+      }
+      builder.warn(
+        line,
+        `ALTER TABLE ${imported.table.name}: ${actionReader.textOf(action)} was not imported`,
+      );
+    }
+  },
+};
+
+function alterColumn(
+  reader: TokenReader,
+  builder: SqlSchemaBuilder,
+  table: Parameters<typeof findColumn>[0],
+  line: number,
+): void {
+  reader.next();
+  reader.acceptWords("COLUMN");
+  const columnName = reader.readName() ?? "";
+  const column = findColumn(table, columnName);
+  if (!column) {
+    builder.warn(
+      line,
+      `ALTER TABLE ${table.name} changes column ${columnName}, which does not exist`,
+    );
+    return;
+  }
+  if (reader.acceptWords("SET", "DEFAULT")) {
+    const { value, countsUp } = readDefault(reader, "name" in column.type ? column.type.name : "");
+    column.default = value;
+    column.auto_increment ||= countsUp;
+  } else if (reader.acceptWords("DROP", "DEFAULT")) {
+    column.default = null;
+  } else if (reader.acceptWords("SET", "NOT", "NULL")) {
+    column.nullable = false;
+  } else if (reader.acceptWords("DROP", "NOT", "NULL")) {
+    column.nullable = true;
+  } else if (reader.acceptWords("ADD", "GENERATED")) {
+    column.auto_increment = true;
+    column.nullable = false;
+  } else if (!reader.isAnyWord(["SET"])) {
+    builder.warn(
+      line,
+      `ALTER TABLE ${table.name}: ${reader.textOf(reader.tokens)} was not imported`,
+    );
+  }
+}
+
+const createEnumType: StatementKind = {
+  name: "CREATE TYPE AS ENUM",
+  matches: (reader) =>
+    createsObject(reader, ["TYPE"]) &&
+    reader.tokens.some(
+      (token, index) =>
+        token.value.toUpperCase() === "AS" &&
+        reader.tokens[index + 1]?.value.toUpperCase() === "ENUM",
+    ),
+  read(reader, builder) {
+    skipCreateWords(reader, "TYPE");
+    const name = reader.readQualifiedName();
+    reader.acceptWords("AS", "ENUM");
+    const values = reader.readParenthesized() ?? [];
+    if (name) {
+      builder.addEnum(
+        name,
+        splitAtCommas(values).map((part) => reader.readerFor(part).readString() ?? ""),
+      );
+    }
+  },
+};
+
+const createSchema: StatementKind = {
+  name: "CREATE SCHEMA",
+  matches: (reader) => reader.isWord("CREATE", "SCHEMA") && reader.flavor === "postgresql",
+  read(reader, builder) {
+    reader.next();
+    reader.next();
+    reader.acceptWords("IF", "NOT", "EXISTS");
+    const schemaName = reader.readName();
+    if (schemaName) {
+      builder.addSchema(schemaName);
+    }
+  },
+};
+
+const commentOn: StatementKind = {
+  name: "COMMENT ON",
+  matches: (reader) =>
+    reader.isWord("COMMENT", "ON", "TABLE") || reader.isWord("COMMENT", "ON", "COLUMN"),
+  read(reader, builder, statement) {
+    reader.next();
+    reader.next();
+    const isColumn = reader.next()!.value.toUpperCase() === "COLUMN";
+    const parts = reader.readNameParts();
+    reader.acceptWords("IS");
+    const comment = reader.readString() ?? "";
+    const columnName = isColumn ? parts.pop() : undefined;
+    const tableName = parts.pop();
+    if (!tableName) {
+      return;
+    }
+    const imported = builder.requireTable(
+      { schema: parts.pop() ?? null, name: tableName },
+      statement.line,
+      "COMMENT ON",
+    );
+    if (!imported) {
+      return;
+    }
+    if (columnName === undefined) {
+      imported.table.comment = comment;
+      return;
+    }
+    const column = findColumn(imported.table, columnName);
+    if (column) {
+      column.comment = comment;
+    } else {
+      builder.warn(
+        statement.line,
+        `COMMENT ON COLUMN names ${tableName}.${columnName}, which does not exist`,
+      );
+    }
+  },
+};
+
+const dropTable: StatementKind = {
+  name: "DROP TABLE",
+  matches: (reader) => reader.isWord("DROP", "TABLE"),
+  read(reader, builder) {
+    reader.next();
+    reader.next();
+    reader.acceptWords("IF", "EXISTS");
+    for (const part of splitAtCommas(reader.rest())) {
+      const name = reader.readerFor(part).readQualifiedName();
+      if (name) {
+        builder.dropTable(name);
+      }
+    }
+  },
+};
+
+/** Statements that only set up the session or permissions: nothing to import or to list. */
+const sessionSetup: StatementKind = {
+  name: "session setup",
+  matches: (reader) =>
+    reader.isAnyWord([
+      "SET",
+      "RESET",
+      "DROP",
+      "LOCK",
+      "UNLOCK",
+      "START",
+      "BEGIN",
+      "COMMIT",
+      "ROLLBACK",
+      "USE",
+      "GRANT",
+      "REVOKE",
+      "SELECT",
+      "ANALYZE",
+      "VACUUM",
+      "FLUSH",
+    ]) ||
+    createsObject(reader, ["SEQUENCE"]) ||
+    createsObject(reader, ["EXTENSION"]) ||
+    createsObject(reader, ["DATABASE"]) ||
+    createsObject(reader, ["SCHEMA"]) ||
+    reader.isWord("ALTER", "SEQUENCE") ||
+    reader.isWord("ALTER", "DATABASE") ||
+    reader.isWord("COMMENT", "ON") ||
+    (reader.isWord("ALTER") &&
+      reader.tokens.some(
+        (token, index) =>
+          token.value.toUpperCase() === "OWNER" &&
+          reader.tokens[index + 1]?.value.toUpperCase() === "TO",
+      )),
+  read: () => {},
+};
+
+/** Everything else: listed in the import log as skipped (IM-06.1). */
+const otherStatement: StatementKind = {
+  name: "other",
+  matches: () => true,
+  read(reader, builder, statement) {
+    builder.skip(statement.line, statementSummary(reader));
+  },
+};
+
+export const statementKinds: readonly StatementKind[] = [
+  createTable,
+  createIndex,
+  alterTable,
+  createEnumType,
+  createSchema,
+  commentOn,
+  dropTable,
+  sessionSetup,
+  otherStatement,
+];

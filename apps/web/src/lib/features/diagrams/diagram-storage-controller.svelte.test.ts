@@ -172,6 +172,27 @@ describe("DiagramStorageController", () => {
     expect(thisBrowser.files.downloads).toEqual([]);
   });
 
+  test("PG-09.1 an SQL file opens as a new diagram named after the file, and Save to file never writes over the SQL file", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller } = await thisBrowser.openPage();
+    const sqlFile = fakeFileHandle("shop.sql");
+    await controller.openFile(
+      openedFile(
+        "shop.sql",
+        "CREATE TABLE `customers` (`id` int NOT NULL AUTO_INCREMENT, PRIMARY KEY (`id`)) ENGINE=InnoDB;",
+        sqlFile.handle,
+      ),
+    );
+    expect(controller.status).toBe("ready");
+    expect(controller.diagramName).toBe("shop");
+    expect(controller.fileHandle).toBeNull();
+    expect(await controller.saveToFile()).toMatchObject({
+      method: "file",
+      name: "picked.dbts.json",
+    });
+    expect(sqlFile.writes).toEqual([]);
+  });
+
   test("PG-09.2 Save to file asks where to save a diagram that came from elsewhere", async () => {
     const thisBrowser = browser({ canWriteFiles: true });
     const { controller } = await thisBrowser.openPage();

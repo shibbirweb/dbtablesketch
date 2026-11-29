@@ -95,12 +95,18 @@ export class CoreSession {
   /**
    * Opens a document from file bytes. The bytes are copied first, because the core takes
    * (transfers) the buffer it is sent. Throws a CoreRequestError when the core refuses them.
+   * `diagramName` names a diagram the core makes from another format (an SQL file).
    */
   async open(
     bytes: ArrayBuffer,
     format?: RequestPayload<"open">["format"],
+    diagramName?: string,
   ): Promise<RequestResult<"open">> {
-    const opened = await this.#client.request("open", { bytes: bytes.slice(0), format });
+    const opened = await this.#client.request("open", {
+      bytes: bytes.slice(0),
+      format,
+      ...(diagramName === undefined ? {} : { name: diagramName }),
+    });
     await this.#adopt(opened.document_id, opened.read_only, opened.warnings);
     return opened;
   }

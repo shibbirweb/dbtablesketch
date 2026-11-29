@@ -108,11 +108,15 @@ export class DiagramStorageController {
     await this.#findRecoveryDraft(diagramId);
   }
 
-  /** Opens a file from the computer; it joins the list when it is saved (D10). */
+  /**
+   * Opens a file from the computer; it joins the list when it is saved (D10). An SQL file becomes
+   * a new diagram named after the file, and Save to file never writes the diagram back over it.
+   */
   async openFile(file: OpenedFile): Promise<void> {
+    const isSqlFile = file.name.toLowerCase().endsWith(".sql");
     await this.#open(async () => {
-      await this.#openBytes(file.bytes);
-      this.fileHandle = file.handle;
+      await this.#openBytes(file.bytes, isSqlFile ? file.name.slice(0, -".sql".length) : undefined);
+      this.fileHandle = isSqlFile ? null : file.handle;
       this.savedAt = await this.#savedTimeOf(this.#session.documentId ?? "");
     });
   }
@@ -245,8 +249,8 @@ export class DiagramStorageController {
     }
   }
 
-  async #openBytes(bytes: ArrayBuffer): Promise<void> {
-    await this.#session.open(bytes);
+  async #openBytes(bytes: ArrayBuffer, diagramName?: string): Promise<void> {
+    await this.#session.open(bytes, undefined, diagramName);
     this.#hasUnwrittenChanges = false;
   }
 

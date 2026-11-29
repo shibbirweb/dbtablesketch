@@ -1,6 +1,6 @@
 ---
 title: Your diagrams and saving
-description: Where DBTableSketch keeps your diagrams in the browser, how to save, copy and recover them, and how to rename and delete them.
+description: Where DBTableSketch keeps your diagrams in the browser, how to open diagram and SQL files, how to save, copy and recover diagrams, and how to rename and delete them.
 ---
 
 ## Diagrams stay in your browser
@@ -12,9 +12,10 @@ private window or another computer has its own, separate list.
 
 The editor itself is still being built: when you open a diagram, the
 canvas and panels still show the sample diagram, while the title, the
-saved state and the table count at the bottom are your diagram's. Open,
-Save, Save to file, Make a copy, recovering unsaved changes and renaming
-in Diagram settings already work on your diagram.
+saved state and the table count at the bottom are your diagram's. Open
+(diagram files and SQL files), Save, Save to file, Make a copy, recovering
+unsaved changes and renaming in Diagram settings already work on your
+diagram.
 
 ## Start a new diagram
 
@@ -32,8 +33,27 @@ in any text editor). To open one:
 - in the editor, choose **File > Open** (Ctrl+O, or Cmd+O on a Mac), or
 - drag the file from your computer and drop it anywhere on the page.
 
-A file that is not a DBTableSketch diagram is not opened, and a message
-says why. Opening SQL files comes with SQL import.
+A file that is not a DBTableSketch diagram or an SQL file is not opened,
+and a message says why.
+
+## Open an SQL file
+
+Open a `.sql` file the same way (Open file, **File > Open** or drop it on
+the page) to start a new diagram from it. MySQL, MariaDB and PostgreSQL
+are read, for example the output of `mysqldump --no-data` or
+`pg_dump --schema-only`; the database is worked out from the file. The new
+diagram is named after the file and brings in:
+
+- every `CREATE TABLE`, with column types, nullability, defaults, primary
+  keys, unique keys, indexes and checks
+- foreign keys (inside the table or added later with `ALTER TABLE`) as
+  relationships, with their on delete and on update actions
+- table and column comments, MySQL `ENUM` and `SET` values, PostgreSQL
+  enum types and arrays, and PostgreSQL schemas
+
+Views, triggers, functions, procedures and data (`INSERT`, `COPY`) are
+left out. Files over 10 MB are not opened. The SQL file itself is never
+changed: **Save to file** asks where to save the new `.dbts.json` diagram.
 
 An opened file is not in the list yet: press **Save** to keep it in this
 browser.
