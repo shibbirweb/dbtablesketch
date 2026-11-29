@@ -5,7 +5,7 @@
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Status: under development](https://img.shields.io/badge/status-under%20development-orange.svg)](https://github.com/shibbirweb/dbtablesketch/issues)
 
-> DBTableSketch is under development and not ready for use yet. A design preview of the app runs at [shibbir.me/dbtablesketch](https://shibbir.me/dbtablesketch/).
+> This project is under development.
 
 ## Built with
 

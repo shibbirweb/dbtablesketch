@@ -448,4 +448,5 @@ rendering details, D12 memory panel details.
 - 2026-11-30: Adviser merged #330 and #329, restored `feat/app-design`,
   restarted the app-design session with a handoff in
   `progress/app-design.md`. README trimmed (owner): it says the app is
-  under development and no longer lists future plans or the roadmap.
+  under development (one line, no site link) and no longer lists future
+  plans or the roadmap.
