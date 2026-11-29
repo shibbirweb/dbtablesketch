@@ -96,7 +96,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 132 features, 29 / 262 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 132 features, 31 / 262 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -231,6 +231,6 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [WS-01](08-distribution-website.md#ws-01-website-skeleton-and-pages-deploy) | Website skeleton and Pages deploy | Phase 0 | 3 | In progress |
 | [WS-02](08-distribution-website.md#ws-02-landing-page) | Landing page | Phase 1 | 3 | Not started |
 | [WS-03](08-distribution-website.md#ws-03-docs-pages-with-search) | Docs pages with search | Phase 1 | 4 | In progress |
-| [WS-05](08-distribution-website.md#ws-05-llmstxt-and-install-with-ai) | llms.txt and Install with AI | Phase 1 | 2 | Not started |
-| [WS-06](08-distribution-website.md#ws-06-changelog-page) | Changelog page | Phase 1 | 1 | Not started |
+| [WS-05](08-distribution-website.md#ws-05-llmstxt-and-install-with-ai) | llms.txt and Install with AI | Phase 1 | 2 | In progress |
+| [WS-06](08-distribution-website.md#ws-06-changelog-page) | Changelog page | Phase 1 | 1 | In progress |
 | [WS-10](08-distribution-website.md#ws-10-website-tests) | Website tests | Phase 1 | 3 | Not started |

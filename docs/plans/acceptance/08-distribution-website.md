@@ -85,14 +85,14 @@ Phase 1.
 
 Phase 1.
 
-- [ ] WS-05.1 `/llms.txt` lists what DBTableSketch is and every docs page with its link and description; `/llms-full.txt` holds the full docs text.
+- [x] WS-05.1 `/llms.txt` lists what DBTableSketch is and every docs page with its link and description; `/llms-full.txt` holds the full docs text. (#348)
 - [ ] WS-05.2 The Install with AI prompt exists on the getting started page; a test checks it uses only commands from the docs (server install lands in Phase 1b).
 
 ## WS-06 Changelog page
 
 Phase 1.
 
-- [ ] WS-06.1 `/changelog/` renders `CHANGELOG.md`: `[Unreleased]` first, then each release with its date.
+- [x] WS-06.1 `/changelog/` renders `CHANGELOG.md`: `[Unreleased]` first, then each release with its date. (#348)
 
 ## WS-10 Website tests
 
