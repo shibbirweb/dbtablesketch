@@ -215,6 +215,21 @@ yet counts as stable `0.0.0`, and `beta` is refused when no `feat:` or
 `fix:` commit landed since the last tag. The release workflows that call it
 (DR-04) come at the end of Phase 1.
 
+Details settled in W4:
+- The current version is the newest `v*` tag by SemVer, read with
+  `git tag --list` (every tag, not only those reachable from the branch);
+  commits since that tag decide the change (`feat!:`/`fix!:`, `feat:`,
+  `fix:`)
+- `check` covers the workspace `Cargo.toml`, `Cargo.lock` entries of our
+  crates, crates that set their own version (inheriting with
+  `version.workspace = true` is fine) and every workspace `package.json`;
+  Docker labels join in Phase 1b
+- `changelog [version] [--date YYYY-MM-DD]` defaults to the workspace
+  version and today's date; `[Unreleased]` counts as empty when it lists no
+  change, even if it has `### Added` style headings
+- The `version` CI job runs `check` on every change (it is fast, and any
+  manifest can hold a version copy)
+
 ## W5: Acceptance check (DR-06)
 
 `scripts/acceptance.ts` (Bun), with unit tests:
