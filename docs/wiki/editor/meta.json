@@ -1,4 +1,5 @@
 {
   "title": "Using the editor",
+  "defaultOpen": true,
   "pages": ["saving"]
 }

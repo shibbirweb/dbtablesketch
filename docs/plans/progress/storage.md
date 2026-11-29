@@ -25,3 +25,4 @@
 - 2026-11-30: docs:[#247] opened #346 into `develop`; ticked PG-08.2 (PG-08 In progress, 27 / 262 criteria ticked).
 - 2026-11-30: chore:[#247] merged `develop` after #344 (website, WS-03.1 to WS-03.3); kept both CHANGELOG lines and recounted the acceptance status line (30 / 262).
 - 2026-11-30: docs:[#247] moved the docs page to `docs/wiki/editor/saving.md` (07-site.md layout) and, as a one-off approved by the adviser, listed it in the sidebar (`editor` in `docs/wiki/meta.json`, new `docs/wiki/editor/meta.json`), so the WS-03.2 sidebar test passes.
+- 2026-11-30: docs:[#247] opened the "Using the editor" sidebar folder by default (`defaultOpen` in `docs/wiki/editor/meta.json`), so the site's WS-03.2 sidebar test sees the saving page.
