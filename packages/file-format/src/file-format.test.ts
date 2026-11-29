@@ -1,0 +1,418 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import Ajv2020 from "ajv/dist/2020";
+import addFormats from "ajv-formats";
+import { describe, expect, test } from "vitest";
+
+import {
+  currentFormatVersion,
+  diagramFileName,
+  isDiagramFileName,
+  readDiagramFile,
+  schemaProblems,
+  upgradeDocument,
+  upgradeStepProblems,
+  upgradeSteps,
+  writeDiagramFile,
+  type DocumentJson,
+  type FileProblemCode,
+  type UpgradeStep,
+} from "./index";
+
+const packageFolder = join(import.meta.dirname, "..");
+const fixturesFolder = join(packageFolder, "fixtures");
+const schemaPath = join(packageFolder, "schema", "dbtablesketch.schema.json");
+const dataModelDoc = readFileSync(join(packageFolder, "../../docs/plans/06-data-model.md"), "utf8");
+
+function fixtureNames(folder: string): string[] {
+  return readdirSync(join(fixturesFolder, folder)).sort();
+}
+
+function readFixture(folder: string, name: string): string {
+  return readFileSync(join(fixturesFolder, folder, name), "utf8");
+}
+
+const publishedSchema = JSON.parse(readFileSync(schemaPath, "utf8")) as Record<string, unknown>;
+const definitions = publishedSchema.$defs as Record<string, Record<string, unknown>>;
+
+/** The property names of a schema object, in order. */
+function propertyNames(node: Record<string, unknown> | undefined): string[] {
+  return Object.keys((node?.properties as Record<string, unknown> | undefined) ?? {});
+}
+
+/** The doc split into sections by `##`, `###` and `####` headings, keyed by heading. */
+function docSections(markdown: string): Map<string, string> {
+  const found = new Map<string, string>();
+  for (const part of markdown.split(/^#{2,4} /m).slice(1)) {
+    const newline = part.indexOf("\n");
+    found.set(part.slice(0, newline).trim(), part.slice(newline + 1));
+  }
+  return found;
+}
+
+/** The backticked field names in the first cell of a section's table rows, in order. */
+function fieldNames(section: string): string[] {
+  return section
+    .split("\n")
+    .map((line) => /^\| `([a-z_]+)` \|/.exec(line)?.[1])
+    .filter((name): name is string => name !== undefined);
+}
+
+/** A copy of a JSON value with every object's keys in reverse order. */
+function reverseKeys(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(reverseKeys);
+  }
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value)
+        .reverse()
+        .map(([key, child]) => [key, reverseKeys(child)]),
+    );
+  }
+  return value;
+}
+
+/** The test-only step from the synthetic version 0 (fixtures/README.md). */
+const syntheticStepFromVersion0: UpgradeStep = {
+  fromVersion: 0,
+  summary:
+    "Rename relationship cardinality to kind; add relationship_style and layout.relationships",
+  upgrade: (document) => {
+    const settings = document.settings as Record<string, unknown>;
+    settings.relationship_style = "labels";
+    const layout = document.layout as Record<string, unknown>;
+    layout.relationships = {};
+    const schemaSection = document.schema as { relationships: Record<string, unknown>[] };
+    schemaSection.relationships = schemaSection.relationships.map(
+      ({ cardinality, ...relationship }) => ({ ...relationship, kind: cardinality }),
+    );
+    return document;
+  },
+};
+
+describe("CR-06.1 saved documents follow the data model and the published schema", () => {
+  const sections = docSections(dataModelDoc);
+  const sectionToDefinition: [string, Record<string, unknown> | undefined][] = [
+    ["Top level", publishedSchema],
+    ["Settings", definitions.settings],
+    ["Schema (namespace)", definitions.schema],
+    ["Enum (named type)", definitions.enum],
+    ["Table", definitions.table],
+    ["Column", definitions.column],
+    ["Index", definitions.index],
+    ["Check", definitions.check],
+    ["Relationship", definitions.relationship],
+    ["Group", definitions.group],
+    ["Sticky note", definitions.note],
+  ];
+
+  test.each(sectionToDefinition)(
+    "CR-06.1 the schema has the fields of 06-data-model.md %s, in the doc's order",
+    (heading, definition) => {
+      const section = sections.get(heading);
+      expect(section, `section ${heading}`).toBeDefined();
+      expect(propertyNames(definition)).toEqual(fieldNames(section ?? ""));
+    },
+  );
+
+  test("CR-06.1 the schema's column types have the fields of 06-data-model.md ColumnType", () => {
+    const branches = (definitions.columnType?.oneOf ?? []) as Record<string, unknown>[];
+    const fromSchema = new Set(branches.flatMap((branch) => propertyNames(branch)));
+    expect([...fromSchema].sort()).toEqual(fieldNames(sections.get("ColumnType") ?? "").sort());
+  });
+
+  test("CR-06.1 the documents of 06-data-model.md follow the schema", () => {
+    const example = /## Example\n\n```json\n([\s\S]*?)\n```/.exec(dataModelDoc)?.[1] ?? "";
+    expect(schemaProblems(JSON.parse(example))).toEqual([]);
+    const layoutBlock = /```json\n"layout": ([\s\S]*?)\n```/.exec(
+      sections.get("Layout section") ?? "",
+    )?.[1];
+    const layout = JSON.parse(layoutBlock ?? "") as Record<string, Record<string, object>>;
+    expect(Object.keys(layout)).toEqual(propertyNames(definitions.layout));
+    const layoutDefinitions = definitions.layout?.properties as Record<
+      string,
+      { additionalProperties: Record<string, unknown> }
+    >;
+    for (const [map, entries] of Object.entries(layout)) {
+      for (const entry of Object.values(entries)) {
+        expect(Object.keys(entry), map).toEqual(
+          propertyNames(layoutDefinitions[map]?.additionalProperties),
+        );
+      }
+    }
+  });
+
+  test("CR-06.1 the published schema validates every valid fixture (Ajv, JSON Schema 2020-12)", () => {
+    const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true });
+    addFormats(ajv);
+    const validate = ajv.compile(publishedSchema);
+    expect(fixtureNames("valid").length).toBeGreaterThanOrEqual(3);
+    for (const name of fixtureNames("valid")) {
+      const document = JSON.parse(readFixture("valid", name)) as DocumentJson;
+      expect(validate(document), `${name}: ${ajv.errorsText(validate.errors)}`).toBe(true);
+      expect(document.format).toBe("dbtablesketch");
+      expect(document.format_version).toBe(1);
+    }
+  });
+
+  test("CR-06.1 the published schema refuses every invalid fixture", () => {
+    const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true });
+    addFormats(ajv);
+    const validate = ajv.compile(publishedSchema);
+    for (const name of fixtureNames("invalid")) {
+      let document: unknown;
+      try {
+        document = JSON.parse(readFixture("invalid", name));
+      } catch {
+        continue;
+      }
+      expect(validate(document), name).toBe(false);
+    }
+  });
+
+  test("CR-06.1 every valid fixture reads without warnings and writes back byte for byte", () => {
+    for (const name of fixtureNames("valid")) {
+      const text = readFixture("valid", name);
+      const result = readDiagramFile(text);
+      expect(result.ok, name).toBe(true);
+      if (!result.ok) {
+        continue;
+      }
+      expect(result.readOnly).toBe(false);
+      expect(result.upgradedFrom).toBeNull();
+      expect(result.warnings).toEqual([]);
+      expect(writeDiagramFile(result.diagram)).toBe(text);
+    }
+  });
+
+  test("CR-06.1 the writer uses 2-space indentation, a final newline and the schema's key order", () => {
+    const text = readFixture("valid", "every-field.dbts.json");
+    const result = readDiagramFile(text);
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    const shuffled = reverseKeys(result.diagram) as typeof result.diagram;
+    expect(Object.keys(shuffled)[0]).toBe("meta");
+    const written = writeDiagramFile(shuffled);
+    expect(written).toBe(text);
+    expect(written.endsWith("}\n")).toBe(true);
+    expect(written.split("\n")[1]).toBe('  "format": "dbtablesketch",');
+  });
+
+  test("CR-06.1 the writer sorts the layout maps by id", () => {
+    const result = readDiagramFile(readFixture("valid", "blog.dbts.json"));
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    const tables = result.diagram.layout.tables;
+    const ids = Object.keys(tables).sort();
+    result.diagram.layout.tables = { [ids[1]!]: tables[ids[1]!]!, [ids[0]!]: tables[ids[0]!]! };
+    const written = writeDiagramFile(result.diagram);
+    expect(written.indexOf(`"${ids[0]}": {`)).toBeGreaterThan(0);
+    expect(written.indexOf(`"${ids[0]}": {`)).toBeLessThan(written.indexOf(`"${ids[1]}": {`));
+  });
+
+  test("CR-06.1 the writer refuses a document that breaks the format", () => {
+    const result = readDiagramFile(readFixture("valid", "blog.dbts.json"));
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    const broken = structuredClone(result.diagram);
+    (broken.schema.tables[0] as { name: unknown }).name = 42;
+    expect(() => writeDiagramFile(broken)).toThrow("/schema/tables/0/name: must be string");
+    expect(() => writeDiagramFile({ ...result.diagram, format_version: 2 })).toThrow(
+      "Only format version 1 can be written",
+    );
+  });
+
+  const expectedProblems: Record<string, FileProblemCode> = {
+    "column-type-name-and-enum.dbts.json": "invalid_document",
+    "fractional-format-version.dbts.json": "invalid_version",
+    "json-array.dbts.json": "not_a_diagram",
+    "layout-without-relationships.dbts.json": "invalid_document",
+    "missing-format-version.dbts.json": "invalid_version",
+    "negative-format-version.dbts.json": "invalid_version",
+    "not-json.dbts.json": "not_json",
+    "other-format.json": "not_a_diagram",
+    "relationship-kind-one-to-many.dbts.json": "invalid_document",
+    "table-color-not-hex.dbts.json": "invalid_document",
+    "table-without-name.dbts.json": "invalid_document",
+    "unknown-column-field.dbts.json": "invalid_document",
+    "updated-at-not-a-date.dbts.json": "invalid_document",
+  };
+
+  test("CR-06.1 every invalid fixture is refused with its problem and where it is", () => {
+    expect(fixtureNames("invalid")).toEqual(Object.keys(expectedProblems).sort());
+    for (const [name, code] of Object.entries(expectedProblems)) {
+      const result = readDiagramFile(readFixture("invalid", name));
+      expect(result.ok, name).toBe(false);
+      if (result.ok) {
+        continue;
+      }
+      expect(result.problem.code, name).toBe(code);
+      expect(result.problem.message.length).toBeGreaterThan(0);
+      if (code === "invalid_document") {
+        expect(result.problem.details.length, name).toBeGreaterThan(0);
+      }
+    }
+    const unknownField = readDiagramFile(readFixture("invalid", "unknown-column-field.dbts.json"));
+    expect(unknownField.ok ? [] : unknownField.problem.details).toContain(
+      "/schema/tables/0/columns/0: must NOT have additional properties (collation)",
+    );
+  });
+});
+
+describe("CR-06.2 older documents are upgraded on open by ordered steps", () => {
+  const version0 = readFixture("upgrade", "blog-version-0.dbts.json");
+
+  test("CR-06.2 the synthetic version 0 fixture is upgraded to the current version", () => {
+    const result = readDiagramFile(version0, { upgradeSteps: [syntheticStepFromVersion0] });
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    expect(result.readOnly).toBe(false);
+    expect(result.upgradedFrom).toBe(0);
+    expect(result.diagram.format_version).toBe(currentFormatVersion);
+    expect(result.warnings).toEqual([
+      "The diagram was saved in file format version 0; it was upgraded to version 1 and will be saved in that version.",
+    ]);
+    expect(writeDiagramFile(result.diagram)).toBe(readFixture("valid", "blog.dbts.json"));
+  });
+
+  test("CR-06.2 the steps run in version order, whatever order they are listed in", () => {
+    const recordingStep = (fromVersion: number): UpgradeStep => ({
+      fromVersion,
+      summary: `step from ${fromVersion}`,
+      upgrade: (document) => ({
+        ...document,
+        steps_run: [...((document.steps_run as number[] | undefined) ?? []), fromVersion],
+      }),
+    });
+    const steps = [recordingStep(2), recordingStep(0), recordingStep(1)];
+    const result = upgradeDocument({ format_version: 0 }, 3, steps);
+    expect(result).toEqual({ ok: true, document: { format_version: 3, steps_run: [0, 1, 2] } });
+    const fromMiddle = upgradeDocument({ format_version: 1 }, 3, steps);
+    expect(fromMiddle).toEqual({ ok: true, document: { format_version: 3, steps_run: [1, 2] } });
+  });
+
+  test("CR-06.2 a missing step stops the open instead of guessing", () => {
+    const result = readDiagramFile(version0, { upgradeSteps: [] });
+    expect(result.ok).toBe(false);
+    expect(result.ok ? null : result.problem.code).toBe("missing_upgrade");
+    const unchanged: UpgradeStep = {
+      fromVersion: 0,
+      summary: "changes nothing",
+      upgrade: (document) => document,
+    };
+    expect(upgradeDocument({ format_version: 0 }, 2, [unchanged])).toEqual({
+      ok: false,
+      missingFromVersion: 1,
+    });
+  });
+
+  test("CR-06.2 an upgrade leaves the caller's document unchanged", () => {
+    const document = JSON.parse(version0) as DocumentJson;
+    const before = structuredClone(document);
+    upgradeDocument(document, 1, [syntheticStepFromVersion0]);
+    expect(document).toEqual(before);
+  });
+
+  test("CR-06.2 an upgrade that produces a broken document is refused", () => {
+    const careless: UpgradeStep = {
+      fromVersion: 0,
+      summary: "forgets the fields",
+      upgrade: (document) => document,
+    };
+    const result = readDiagramFile(version0, { upgradeSteps: [careless] });
+    expect(result.ok ? null : result.problem.code).toBe("invalid_document");
+  });
+
+  test("CR-06.2 the shipped steps form one chain up to the current version", () => {
+    expect(upgradeStepProblems(upgradeSteps)).toEqual([]);
+    const versions = upgradeSteps.map((step) => step.fromVersion).sort((a, b) => a - b);
+    versions.forEach((version, index) => {
+      expect(version).toBe(currentFormatVersion - versions.length + index);
+    });
+    expect(() =>
+      upgradeDocument({ format_version: 0 }, 1, [
+        syntheticStepFromVersion0,
+        syntheticStepFromVersion0,
+      ]),
+    ).toThrow("Two steps upgrade from version 0");
+  });
+});
+
+describe("CR-06.3 newer documents open read-only with a warning", () => {
+  test("CR-06.3 a version 2 document opens read-only and says why", () => {
+    const result = readDiagramFile(readFixture("newer", "blog-version-2.dbts.json"));
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    expect(result.readOnly).toBe(true);
+    expect(result.upgradedFrom).toBeNull();
+    expect(result.diagram.schema.tables.map((table) => table.name)).toEqual(["users", "posts"]);
+    expect(result.warnings).toEqual([
+      "The diagram was saved by a newer version of DBTableSketch (file format version 2; this app reads up to version 1). It is open read-only: update DBTableSketch to edit it.",
+    ]);
+  });
+
+  test("CR-06.3 a newer document whose known parts changed shape is refused, not misread", () => {
+    const result = readDiagramFile(readFixture("newer", "tables-as-map-version-2.dbts.json"));
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      return;
+    }
+    expect(result.problem.code).toBe("unreadable_newer_version");
+    expect(result.problem.details).toContain("/schema/tables: must be array");
+  });
+
+  test("CR-06.3 every fixture in newer/ is from a newer version", () => {
+    for (const name of fixtureNames("newer")) {
+      const document = JSON.parse(readFixture("newer", name)) as DocumentJson;
+      expect(document.format_version as number, name).toBeGreaterThan(currentFormatVersion);
+    }
+  });
+});
+
+describe("reading bytes", () => {
+  test("reads UTF-8 bytes with or without a byte order mark", () => {
+    const byteOrderMark = String.fromCharCode(0xfeff);
+    const text = readFixture("valid", "empty.dbts.json");
+    const bytes = new TextEncoder().encode(text);
+    const withMark = new Uint8Array([0xef, 0xbb, 0xbf, ...bytes]);
+    expect(readDiagramFile(bytes).ok).toBe(true);
+    expect(readDiagramFile(withMark.buffer).ok).toBe(true);
+    expect(readDiagramFile(`${byteOrderMark}${text}`).ok).toBe(true);
+  });
+
+  test("refuses bytes that are not UTF-8", () => {
+    const result = readDiagramFile(new Uint8Array([0x7b, 0xff, 0xfe, 0x7d]));
+    expect(result.ok ? null : result.problem.code).toBe("not_json");
+  });
+});
+
+describe("file names", () => {
+  test("a diagram's file name is its name, made safe, plus .dbts.json", () => {
+    expect(diagramFileName("Blog")).toBe("Blog.dbts.json");
+    expect(diagramFileName('Sales: Q1/Q2 "draft"?')).toBe("Sales- Q1-Q2 -draft--.dbts.json");
+    expect(diagramFileName("  ..hidden. ")).toBe("hidden.dbts.json");
+    expect(diagramFileName("tab\there\u0007")).toBe("tab-here-.dbts.json");
+    expect(diagramFileName("")).toBe("diagram.dbts.json");
+    expect(diagramFileName("...")).toBe("diagram.dbts.json");
+    expect(diagramFileName("x".repeat(300))).toBe(`${"x".repeat(120)}.dbts.json`);
+    expect(diagramFileName("Café 数据库")).toBe("Café 数据库.dbts.json");
+  });
+
+  test("diagram files are recognised by their extension in any letter case", () => {
+    expect(isDiagramFileName("blog.dbts.json")).toBe(true);
+    expect(isDiagramFileName("BLOG.DBTS.JSON")).toBe(true);
+    expect(isDiagramFileName("blog.json")).toBe(false);
+  });
+});

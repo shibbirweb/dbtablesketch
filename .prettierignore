@@ -34,3 +34,6 @@ apps/web/playwright-report/
 
 # Git worktrees: each checks itself.
 worktrees/
+
+# Diagram file fixtures are the writer's exact output (2-space JSON, one array item per line).
+packages/file-format/fixtures/

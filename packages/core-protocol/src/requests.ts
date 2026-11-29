@@ -32,7 +32,8 @@ export type RequestMap = {
   };
   open: {
     payload: { bytes: ArrayBuffer; format?: InputFormat };
-    result: { document_id: Id; warnings: string[] };
+    /** `read_only`: the file is from a newer format_version; editing and saving fail (CR-06.3). */
+    result: { document_id: Id; warnings: string[]; read_only: boolean };
   };
   close: { payload: Empty; result: Empty };
   serialize: { payload: { format: "dbtablesketch" }; result: { bytes: ArrayBuffer } };

@@ -1,0 +1,193 @@
+{
+  "format": "dbtablesketch",
+  "format_version": 1,
+  "id": "01a2291d-7571-713d-9fe5-38a9bf9a473e",
+  "name": "Blog",
+  "description": "",
+  "dialect": "postgresql",
+  "settings": {
+    "default_table_color": "auto",
+    "default_column_type": {
+      "name": "bigint",
+      "params": [],
+      "array_dims": 0
+    },
+    "comments_collapsed": false,
+    "autosave_seconds": null,
+    "relationship_style": "labels"
+  },
+  "schema": {
+    "schemas": [],
+    "enums": [],
+    "tables": [
+      {
+        "id": "01a2291d-7571-7137-9195-a41b879f8eca",
+        "schema_id": null,
+        "name": "users",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "01a2291d-7571-7135-83ea-bf96620fc8df",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "",
+            "collation": "C"
+          },
+          {
+            "id": "01a2291d-7571-7136-baea-0cf918346611",
+            "name": "email",
+            "type": {
+              "name": "varchar",
+              "params": [
+                255
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "01a2291d-7571-713b-bbb7-9ca1f3ea590a",
+        "schema_id": null,
+        "name": "posts",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "01a2291d-7571-7138-8545-d1215b66fb7f",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "01a2291d-7571-7139-b877-57b368dd625c",
+            "name": "user_id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "01a2291d-7571-713a-bdf5-8862136f3eb4",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "01a2291d-7571-7139-b877-57b368dd625c",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      }
+    ],
+    "relationships": [
+      {
+        "id": "01a2291d-7571-713c-92d8-485eb53d0f32",
+        "name": "user_posts",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "01a2291d-7571-713b-bbb7-9ca1f3ea590a",
+          "column_ids": [
+            "01a2291d-7571-7139-b877-57b368dd625c"
+          ]
+        },
+        "to": {
+          "table_id": "01a2291d-7571-7137-9195-a41b879f8eca",
+          "column_ids": [
+            "01a2291d-7571-7135-83ea-bf96620fc8df"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      }
+    ],
+    "groups": [],
+    "notes": []
+  },
+  "layout": {
+    "tables": {
+      "01a2291d-7571-7137-9195-a41b879f8eca": {
+        "x": 0,
+        "y": 0,
+        "width": 240,
+        "collapsed": false
+      },
+      "01a2291d-7571-713b-bbb7-9ca1f3ea590a": {
+        "x": 360,
+        "y": 0,
+        "width": 240,
+        "collapsed": false
+      }
+    },
+    "groups": {},
+    "notes": {},
+    "relationships": {}
+  },
+  "meta": {
+    "created_at": "2026-11-30T10:00:00Z",
+    "updated_at": "2026-11-30T10:05:00Z",
+    "app_version": "0.1.0"
+  }
+}

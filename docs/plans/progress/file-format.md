@@ -32,7 +32,8 @@ already in 06-data-model.md).
 
 ## Update log
 
-- 2026-11-30: File format decided in 06-data-model.md and 10-architecture.md;
-  `packages/file-format` added with the JSON Schema, fixtures, reader,
-  upgrade steps registry, writer and file names; tests for CR-06.1 to
-  CR-06.3.
+- 2026-11-30: File format decided in 06-data-model.md, 09-core-interface.md
+  (`open` returns `read_only`) and 10-architecture.md.
+- 2026-11-30: `packages/file-format` added with the JSON Schema, fixtures,
+  reader, upgrade steps registry, writer and file names; tests for CR-06.1
+  to CR-06.3.
