@@ -71,7 +71,8 @@ https://github.com/shibbirweb/dbtablesketch (naming details in decision D9).
 - Node is only for tools that cannot run on Bun (Playwright, from W8); its
   version is pinned in `.nvmrc` (latest stable Node), used through nvm.
   End-to-end tests: `cd apps/web && nvm use && bun run test:e2e` (the first
-  time also `bunx playwright install chromium`).
+  time also `bunx playwright install chromium`), and for the whole Pages
+  site (website plus app) `cd website && nvm use && bun run test:e2e`.
 - App code imports its own modules as `#lib/...` (SvelteKit 3 subpath
   imports), and shared components from `@dbtablesketch/ui/...`.
 - Rust is pinned in `rust-toolchain.toml`; rustup installs it on first use.

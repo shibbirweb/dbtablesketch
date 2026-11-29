@@ -99,12 +99,43 @@ describe("ci.yml", () => {
   });
 
   test("DR-02.1 the changes job maps files to areas", () => {
-    expect(areasFor(["docs/plans/PROGRESS.md"])).toEqual({ rust: false, js: false });
-    expect(areasFor(["crates/dbtablesketch-core/src/lib.rs"])).toEqual({ rust: true, js: false });
-    expect(areasFor(["scripts/ci/gate.ts"])).toEqual({ rust: false, js: true });
-    expect(areasFor([".github/dependabot.yml"])).toEqual({ rust: false, js: true });
-    expect(areasFor(["Cargo.lock", "bun.lock"])).toEqual({ rust: true, js: true });
-    expect(areasFor([".github/workflows/ci.yml"])).toEqual({ rust: true, js: true });
+    expect(areasFor(["docs/plans/PROGRESS.md"])).toEqual({
+      rust: false,
+      js: false,
+      website: false,
+    });
+    expect(areasFor(["crates/dbtablesketch-core/src/lib.rs"])).toEqual({
+      rust: true,
+      js: false,
+      website: false,
+    });
+    expect(areasFor(["scripts/ci/gate.ts"])).toEqual({ rust: false, js: true, website: false });
+    expect(areasFor([".github/dependabot.yml"])).toEqual({
+      rust: false,
+      js: true,
+      website: false,
+    });
+    expect(areasFor(["Cargo.lock", "bun.lock"])).toEqual({ rust: true, js: true, website: true });
+    expect(areasFor([".github/workflows/ci.yml"])).toEqual({
+      rust: true,
+      js: true,
+      website: true,
+    });
+  });
+
+  test("WS-01.2 changes to the site's sources run the website workflow", () => {
+    for (const file of [
+      "website/src/routes/+page.svelte",
+      "apps/web/src/app.html",
+      "packages/ui/src/theme.css",
+      "docs/wiki/getting-started.md",
+      "CHANGELOG.md",
+      "scripts/build-pages-site.ts",
+    ]) {
+      expect(areasFor([file]).website, file).toBe(true);
+    }
+    expect(areasFor(["docs/plans/07-site.md"]).website).toBe(false);
+    expect(areasFor(["crates/dbtablesketch-core/src/lib.rs"]).website).toBe(false);
   });
 
   test("DR-02.4 Rust runs on Linux, macOS and Windows, and clippy warnings fail", () => {

@@ -12,23 +12,23 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W7 merged; W8 app and UI skeletons is PR #320, merging once this commit's checks are green; W9 next |
+| **Current phase** | Phase 0: W1 to W8 merged; W9 website and Pages deploy is PR #321, all 21 checks green, merging next |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
-| **Live preview** | none yet (will be https://shibbirweb.github.io/dbtablesketch/) |
-| **Feature acceptance** | 0 / 132 features accepted, 18 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Live preview** | after W9 merges: http://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
+| **Feature acceptance** | 0 / 132 features accepted, 20 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; no rulesets until W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
 **Next up:**
 
-1. Merge PR #320 (W8, branch `chore/w8-app-skeleton`): every check passed on
-   `9732685`, including the new `e2e` job (4 Playwright tests). It has no
-   criteria of its own, so no tick commit is needed.
-2. W9 website and Pages deploy (WS-01.1 to WS-01.3; the owner sets the Pages
-   source to GitHub Actions), then W10 rulesets (repository settings need
-   the owner's go-ahead).
+1. Merge PR #321 (W9, part of WS-01, #279) once the checks on its tick
+   commit are green. Then watch the first `website.yml` deploy from
+   `develop`; once its `website live` tests pass, a small follow-up pull
+   request ticks WS-01.1 (closes #279).
+2. W10 rulesets and merge settings (repository settings need the owner's
+   go-ahead); the required checks now include the `website ...` jobs.
 3. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
    Phase 1); D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8 (Phase 4)
    can wait.
@@ -54,14 +54,19 @@ rendering details, D12 memory panel details.
   `develop` (each a merge commit, branch history kept): W2 workspaces
   (#313), W3 CI (#314), W4 version script (#315, plus the CodeQL fix #316),
   W5 acceptance check (#317), W6 roadmap checks (#318), W7 core protocol
-  (#319). Open: PR #320 (W8), all checks green on `9732685`; merged
-  once the checks on this PROGRESS.md commit pass.
-- After merging #320: W9 website skeleton and Pages deploy (WS-01.1 to
-  WS-01.3, ticks after its CI is green; the owner first sets Settings >
-  Pages > Source to GitHub Actions), then W10 rulesets and merge settings
-  (they change repository settings, so ask first).
-- Criteria: 18 / 260 ticked (DR-01.2, DR-02, DR-03, DR-06, DR-07, CR-01).
-  WS-01 waits for W9; DR-01.1, DR-01.3 and DR-01.4 wait for W10.
+  (#319), W8 app and UI skeletons (#320). Open: PR #321 (W9, branch
+  `chore/w9-website`, all 21 checks green on `c3362bb`): `website/` (SvelteKit, mdsvex docs from `docs/wiki/`,
+  Pagefind, changelog page, 404 redirect into the app),
+  `scripts/build-pages-site.ts`, `website.yml` (build and test on pull
+  requests, deploy and live tests on `develop`), six Playwright tests.
+- Pages is already set to GitHub Actions and the `github-pages`
+  environment allows `develop`; the site will be at
+  http://shibbir.me/dbtablesketch/ (the owner's custom domain).
+- After W9: tick WS-01.1 after the first live deploy, then W10 rulesets and
+  merge settings (they change repository settings, so ask first).
+- Criteria: 20 / 260 ticked (DR-01.2, DR-02, DR-03, DR-06, DR-07, CR-01,
+  WS-01.2, WS-01.3). WS-01.1 waits for the first live deploy; DR-01.1,
+  DR-01.3 and DR-01.4 wait for W10.
 - How work is done: one branch and pull request per workstream into
   `develop`, titled `chore:[#issue] ...`; tick criteria with `(#PR)` once
   CI is green, run `bun scripts/roadmap/sync.ts`, commit the updated
@@ -77,7 +82,9 @@ rendering details, D12 memory panel details.
   `#lib/...` imports, `packages/ui` used as source.
 - CI jobs: `changes`, `rust` (Linux, macOS, Windows), `js`, `docs`, `pr`,
   `version`, `acceptance`, `roadmap`, `e2e` and the `passed` gate, plus
-  CodeQL (actions, JavaScript and TypeScript, Rust). Bun now uses its
+  CodeQL (actions, JavaScript and TypeScript, Rust). W9 adds `website.yml`:
+  `website changes`, `website build`, `website deploy`, `website live`,
+  `website passed`. Bun now uses its
   isolated `node_modules` layout; the license check reads it.
 - GitHub: `develop` is the default branch, `main` is still at `c0ae25f`;
   no rulesets yet. Board: PLAN-01 to PLAN-04 Done and closed (the board
@@ -267,3 +274,9 @@ rendering details, D12 memory panel details.
   merge waits for the next session.
 - 2026-11-29: Resumed: this PROGRESS.md update committed onto PR #320; it
   is merged when every check is green, then W9 starts.
+- 2026-11-29: PR #320 (W8) merged after all 16 checks passed. W9 started on
+  `chore/w9-website`: website skeleton, Pages build script, `website.yml`,
+  first user docs; all local checks and both Playwright suites pass.
+- 2026-11-29: PR #321 (W9) passed all 21 checks, including `website build`
+  (6 Playwright tests) with deploy and live as no-ops on the pull request.
+  WS-01.2 and WS-01.3 ticked (20 / 260); roadmap synced (#279 updated).

@@ -1,0 +1,188 @@
+# Builds the GitHub Pages site (docs/plans/07-site.md, 12-phase-0.md W9): the website at
+# /dbtablesketch/ and the app in static mode at /dbtablesketch/app/, built by
+# scripts/build-pages-site.ts and tested with Playwright under the base path.
+#
+# Pull requests build and test the site without deploying (WS-01.2). Pushes to develop and runs
+# by hand also deploy it, then test the live site (WS-01.1). Versioned builds come with WS-04.
+#
+# Set up once (done): Settings > Pages > Source: GitHub Actions, and the github-pages
+# environment allows deployments from develop.
+#
+# Follows the gate rules (scripts/ci/workflow-gates.ts): no path filters and no job-level if,
+# so every job always reports; steps run only when the `changes` job says the site changed.
+name: Website
+
+on:
+  pull_request:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    name: website changes
+    runs-on: ubuntu-latest
+    outputs:
+      website: ${{ steps.areas.outputs.website }}
+      is_deploy: ${{ steps.deploy.outputs.is_deploy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - id: areas
+        run: bun scripts/ci/changes.ts
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      - id: deploy
+        name: Deploy only from develop, never from a pull request
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ] && [ "$GIT_REF" = "refs/heads/develop" ]; then
+            echo "is_deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GIT_REF: ${{ github.ref }}
+
+  # Builds the site and runs the Playwright tests against it, served as GitHub Pages serves it.
+  build:
+    name: website build
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - if: needs.changes.outputs.website != 'true'
+        run: echo "No changes to the site, nothing to build."
+      - if: needs.changes.outputs.website == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.website == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - if: needs.changes.outputs.website == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - if: needs.changes.outputs.website == 'true'
+        run: bun install --frozen-lockfile
+      - if: needs.changes.outputs.website == 'true'
+        name: Install Chromium for Playwright
+        working-directory: website
+        run: bunx playwright install --with-deps chromium
+      - if: needs.changes.outputs.website == 'true'
+        name: Build the site and test it under /dbtablesketch/
+        working-directory: website
+        run: bun run test:e2e
+        env:
+          PUBLIC_APP_CHANNEL: ${{ needs.changes.outputs.is_deploy == 'true' && 'beta' || 'dev' }}
+      - if: failure() && needs.changes.outputs.website == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: website-playwright-results
+          path: website/test-results/
+          retention-days: 7
+      - if: needs.changes.outputs.is_deploy == 'true' && needs.changes.outputs.website == 'true'
+        name: Upload the site for GitHub Pages
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: website/build
+
+  deploy:
+    name: website deploy
+    needs: [changes, build]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    # No environment unless this run deploys: pull requests may not use github-pages.
+    environment:
+      name: ${{ needs.changes.outputs.is_deploy == 'true' && 'github-pages' || '' }}
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - if: needs.changes.outputs.is_deploy != 'true'
+        run: echo "Not a push to develop, nothing to deploy."
+      - if: needs.changes.outputs.is_deploy == 'true'
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # The same Playwright tests against the deployed site (WS-01.1).
+  live:
+    name: website live
+    needs: [changes, deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - if: needs.changes.outputs.is_deploy != 'true'
+        run: echo "Nothing was deployed, nothing to test live."
+      - if: needs.changes.outputs.is_deploy == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.is_deploy == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - if: needs.changes.outputs.is_deploy == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - if: needs.changes.outputs.is_deploy == 'true'
+        run: bun install --frozen-lockfile
+      - if: needs.changes.outputs.is_deploy == 'true'
+        name: Install Chromium for Playwright
+        working-directory: website
+        run: bunx playwright install --with-deps chromium
+      - if: needs.changes.outputs.is_deploy == 'true'
+        name: Wait until the deployed site answers
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail --location --output /dev/null "$SITE_URL"; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$SITE_URL did not answer within five minutes"
+          exit 1
+        env:
+          SITE_URL: ${{ needs.deploy.outputs.page_url }}
+      - if: needs.changes.outputs.is_deploy == 'true'
+        name: Test the live site
+        working-directory: website
+        run: bun run test:e2e
+        env:
+          SITE_URL: ${{ needs.deploy.outputs.page_url }}
+      - if: failure() && needs.changes.outputs.is_deploy == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-site-playwright-results
+          path: website/test-results/
+          retention-days: 7
+
+  passed:
+    name: website passed
+    if: always()
+    needs: [changes, build, deploy, live]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun scripts/ci/gate.ts
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
