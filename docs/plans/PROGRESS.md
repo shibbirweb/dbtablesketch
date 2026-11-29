@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website's Next.js design is live (#325); the footer wordmark is in review (branch `feat/footer-wordmark`); the app design continues in `worktrees/app-design` |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its footer wordmark and the phone performance fix are live (#325, #326, #328); the app design preview is PR #327 (branch `feat/app-design`, worked on in `worktrees/app-design`) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -23,10 +23,8 @@ Format copied from our SendMock project.
 
 **Next up:**
 
-1. Website rebuild (branch `feat/website-nextjs`, owner request
-   2026-11-30, D16 changed): Next.js and Fumadocs as in SendMock, with our
-   own database-table design. Open the pull request, merge when green; the
-   live tests run after the deploy.
+1. App design preview (PR #327, branch `feat/app-design`): merge when every
+   check is green; it is developed in `worktrees/app-design`.
 2. DR-01.4: the owner adds the `REPOSITORY_SETTINGS_TOKEN` secret
    (fine-grained, this repository, Administration: read); then tick
    DR-01.4 once the CI acceptance job passes it.
@@ -375,6 +373,14 @@ rendering details, D12 memory panel details.
   (three rough graphite passes per stroke with overshooting ends and a
   roughness filter); DB first in emerald, then in the site's own ink
   (black or white) at the owner's request, so no third colour. PR #326.
+- 2026-11-30: PR #326 (wordmark) merged; its deploy and 10 live tests
+  passed. Phone performance (owner): the pencil wobble is built into the
+  line geometry (no SVG filter), the wordmark's tracing, link flow and
+  spotlight and the hero's flowing lines run only with a real pointer, the
+  spotlight layers are not rendered on touch screens and the wordmark is
+  skipped until near the screen. Measured on an emulated Pixel 7 with the
+  CPU slowed 6x: no running animations, no style or layout work and no slow
+  frames at rest or after tapping the wordmark; about 10 MB of JS memory.
 - 2026-11-30: App design preview: blueprint theme tokens in `packages/ui`
   and View > Theme (#259).
 - 2026-11-30: App design preview: editor layout with the canvas, the left
@@ -387,3 +393,8 @@ rendering details, D12 memory panel details.
 - 2026-11-30: App design preview: diagram list at `/`, docs and changelog
   (#247).
 - 2026-11-30: App design preview pull request #327 opened into `develop`.
+- 2026-11-30: #327's `pr` check failed on a merge commit with git's
+  default message. With the owner's approval the message was rewritten
+  (`chore:[#94] merge develop into feat/app-design`, same files) and
+  `develop` merged again with a proper message, keeping both sides' update
+  log lines. Always merge `develop` with `-m "chore:[#N] merge develop ..."`.

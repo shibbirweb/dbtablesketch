@@ -104,8 +104,8 @@
   }
 }
 
-/* Relationship lines in the hero diagram flow from one table to the next; with reduced motion
-   on they stand still. */
+/* Relationship lines in the hero diagram flow from one table to the next on devices with a
+   real pointer; on phones and with reduced motion on they stand still. */
 @keyframes relationship-flow {
   to {
     stroke-dashoffset: -24;
@@ -114,7 +114,13 @@
 
 .relationship-line {
   stroke-dasharray: 6 6;
-  animation: relationship-flow 1.6s linear infinite;
+}
+
+/* Only on devices with a real pointer: phones keep the lines still, so nothing animates there. */
+@media (hover: hover) and (pointer: fine) {
+  .relationship-line {
+    animation: relationship-flow 1.6s linear infinite;
+  }
 }
 
 /* The footer wordmark (components/footer-wordmark.tsx): the name drawn with relationship lines.
@@ -150,22 +156,11 @@
   stroke-width: 15;
 }
 
-.wordmark:hover .wordmark-rest {
-  opacity: 0.2;
-  transition: opacity 0.6s ease;
-}
-
 .wordmark .wordmark-ink path {
   stroke-width: 15;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   transition: stroke-dashoffset 0.3s ease-in;
-}
-
-.wordmark:hover .wordmark-ink path {
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset 0.55s cubic-bezier(0.65, 0, 0.35, 1)
-    calc(var(--stroke-order) * 40ms);
 }
 
 .wordmark .wordmark-link {
@@ -175,13 +170,8 @@
   opacity: 0.5;
 }
 
-.wordmark:hover .wordmark-link {
-  opacity: 0.9;
-  animation: wordmark-link-flow 1.2s linear infinite;
-}
-
-/* The Sketch part is graphite pencil: thin passes over each stroke instead of one thick line,
-   with the roughness filter on their group (components/footer-wordmark.tsx). */
+/* The Sketch part is graphite pencil: thin wobbly passes over each stroke instead of one thick
+   line (components/footer-wordmark.tsx). */
 .wordmark .wordmark-rest .wordmark-part-sketch,
 .wordmark .wordmark-ink .wordmark-part-sketch {
   stroke-width: 4;
@@ -204,11 +194,6 @@
   );
   transition: opacity 0.3s ease;
   contain: paint;
-}
-
-.wordmark:hover .wordmark-lit {
-  opacity: 1;
-  transition: opacity 0.6s ease 1.6s;
 }
 
 .wordmark .wordmark-lit-grid {
@@ -237,6 +222,51 @@
 
 .wordmark .wordmark-lit-strokes .wordmark-part-sketch {
   stroke: var(--color-fd-foreground);
+}
+
+/* Performance on phones and small devices: the browser skips the wordmark until it is near the
+   screen. The tracing, the flowing links and the spotlight run only on devices with a real
+   pointer (a mouse or a trackpad); on touch screens, where a tap would leave hover on, the
+   wordmark is a still picture and its ink and spotlight layers are not rendered at all. */
+.wordmark {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px;
+}
+
+.wordmark .wordmark-ink,
+.wordmark .wordmark-lit {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wordmark .wordmark-ink {
+    display: inline;
+  }
+
+  .wordmark .wordmark-lit {
+    display: block;
+  }
+
+  .wordmark:hover .wordmark-rest {
+    opacity: 0.2;
+    transition: opacity 0.6s ease;
+  }
+
+  .wordmark:hover .wordmark-ink path {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 0.55s cubic-bezier(0.65, 0, 0.35, 1)
+      calc(var(--stroke-order) * 40ms);
+  }
+
+  .wordmark:hover .wordmark-link {
+    opacity: 0.9;
+    animation: wordmark-link-flow 1.2s linear infinite;
+  }
+
+  .wordmark:hover .wordmark-lit {
+    opacity: 1;
+    transition: opacity 0.6s ease 1.6s;
+  }
 }
 
 @keyframes wordmark-link-flow {

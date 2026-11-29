@@ -48,7 +48,8 @@ export function WordmarkSpotlight({ children }: { children: ReactNode }) {
 
   function moveLight(event: PointerEvent<HTMLDivElement>) {
     const container = containerRef.current;
-    if (!container) {
+    // Touch has no spotlight (app/global.css hides it there), so a finger moving does no work.
+    if (!container || event.pointerType === "touch") {
       return;
     }
     const box = container.getBoundingClientRect();

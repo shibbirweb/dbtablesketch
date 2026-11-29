@@ -228,7 +228,8 @@ const linkDrop = 3;
 function pointsToPath(points: Point[], originX: number): string {
   return points
     .map(
-      ([x, y], index) => `${index === 0 ? "M" : "L"}${(originX + x) * unit} ${(margin + y) * unit}`,
+      ([x, y], index) =>
+        `${index === 0 ? "M" : "L"}${((originX + x) * unit).toFixed(1)} ${((margin + y) * unit).toFixed(1)}`,
     )
     .join(" ");
 }
@@ -262,6 +263,37 @@ function seededRandom(seed: number): number {
 const pencilPasses = 3;
 const pencilJitter = 0.22;
 const pencilOvershoot = 0.45;
+/** The wobble along a pencil line: a gentle wave, a step every unit, nudged sideways a little. */
+const wobbleStep = 1.1;
+const wobbleSize = 0.05;
+
+/**
+ * Pencil wobble built into the line itself (no SVG filter, so nothing extra to draw at run
+ * time): every segment is cut into short steps and each step is nudged sideways a little.
+ */
+function wobblePoints(points: Point[], seed: number): Point[] {
+  const wobbled: Point[] = [];
+  points.forEach((point, index) => {
+    const next = points[index + 1];
+    wobbled.push(point);
+    if (!next) {
+      return;
+    }
+    const length = Math.hypot(next[0] - point[0], next[1] - point[1]);
+    const stepCount = Math.floor(length / wobbleStep);
+    const sidewaysX = -(next[1] - point[1]) / (length || 1);
+    const sidewaysY = (next[0] - point[0]) / (length || 1);
+    for (let step = 1; step < stepCount; step++) {
+      const along = step / stepCount;
+      const nudge = (seededRandom(seed + index * 13.3 + step * 1.7) - 0.5) * 2 * wobbleSize;
+      wobbled.push([
+        point[0] + (next[0] - point[0]) * along + sidewaysX * nudge,
+        point[1] + (next[1] - point[1]) * along + sidewaysY * nudge,
+      ]);
+    }
+  });
+  return wobbled;
+}
 
 /**
  * One pencil pass over a stroke: every point nudged a little, and the two ends run on past where
@@ -277,7 +309,7 @@ function pencilPassPoints(points: Point[], seed: number): Point[] {
     points[0]?.[0] === points.at(-1)?.[0] &&
     points[0]?.[1] === points.at(-1)?.[1];
   if (isClosed || nudged.length < 2) {
-    return nudged;
+    return wobblePoints(nudged, seed);
   }
   const extend = (from: Point, to: Point): Point => {
     const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
@@ -291,7 +323,10 @@ function pencilPassPoints(points: Point[], seed: number): Point[] {
   const second = nudged[1] as Point;
   const last = nudged.at(-1) as Point;
   const beforeLast = nudged.at(-2) as Point;
-  return [extend(second, first), ...nudged.slice(1, -1), extend(beforeLast, last)];
+  return wobblePoints(
+    [extend(second, first), ...nudged.slice(1, -1), extend(beforeLast, last)],
+    seed,
+  );
 }
 
 function layOutWordmark() {
@@ -357,19 +392,7 @@ const linkPath = wordmark.partCentres
 const inkStrokes = wordmark.strokes.filter((stroke) => stroke.part !== "sketch");
 const pencilStrokes = wordmark.strokes.filter((stroke) => stroke.part === "sketch");
 
-/** The pencil roughness filter: graphite lines wobble a little, like on paper. */
-function PencilFilter() {
-  return (
-    <defs>
-      <filter id="wordmark-pencil" x="-5%" y="-5%" width="110%" height="110%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7" />
-        <feDisplacementMap in="SourceGraphic" scale="3.5" />
-      </filter>
-    </defs>
-  );
-}
-
-/** Every stroke; the Sketch part's pencil passes share one roughness filter. */
+/** Every stroke; the Sketch part's pencil passes are kept together after the other parts. */
 function WordmarkStrokes({
   className,
   isTraced = false,
@@ -383,13 +406,17 @@ function WordmarkStrokes({
       d={path}
       pathLength={isTraced ? 1 : undefined}
       className={`wordmark-part-${part}`}
+      // Pencil passes press a little harder or lighter each time, like graphite grain.
+      strokeOpacity={
+        part === "sketch" ? (0.55 + seededRandom(order * 5.3) * 0.4).toFixed(2) : undefined
+      }
       style={isTraced ? ({ "--stroke-order": order } as CSSProperties) : undefined}
     />
   );
   return (
     <g className={className}>
       {inkStrokes.map(drawStroke)}
-      <g filter="url(#wordmark-pencil)">{pencilStrokes.map(drawStroke)}</g>
+      <g>{pencilStrokes.map(drawStroke)}</g>
     </g>
   );
 }
@@ -420,7 +447,6 @@ export function FooterWordmark() {
           xmlns="http://www.w3.org/2000/svg"
         >
           <path d={linkPath} className="wordmark-link" />
-          <PencilFilter />
           <WordmarkStrokes className="wordmark-rest" />
           <WordmarkStrokes className="wordmark-ink" isTraced />
         </svg>
