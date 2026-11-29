@@ -76,10 +76,13 @@ On top of its own criteria, a feature is done only when:
   - Rust: a comment directly above the test, `// AC: TB-11.1`
   - Vitest and Playwright: the ID at the start of the test title,
     `test("TB-11.1 resizing a table saves its width", ...)`
-- `bun scripts/acceptance.ts` (added in Phase 0) reads this folder and the
-  test suites and reports which criteria have tests
-- CI fails when a feature marked `Accepted` has a criterion without a passing
-  test, or a test names an ID that does not exist
+- `bun scripts/acceptance.ts` reads this folder and the test suites and
+  reports which criteria have tests; with `--reports <dir>` it also reads
+  JUnit reports and says which passed in that run (the CI `acceptance` job)
+- CI fails when a feature marked `Accepted` has a criterion that is not
+  ticked or has no passing test, a ticked criterion has no test naming it, a
+  test names an ID that does not exist, or the status line or table below
+  disagrees with the files
 
 ## How to tick
 
@@ -93,7 +96,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 132 features, 11 / 260 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 132 features, 13 / 260 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -223,7 +226,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [DR-02](08-distribution-website.md#dr-02-ci-with-gate-jobs) | CI with gate jobs | Phase 0 | 6 | In progress |
 | [DR-03](08-distribution-website.md#dr-03-version-script-and-changelog) | Version script and changelog | Phase 0 | 4 | In progress |
 | [DR-04](08-distribution-website.md#dr-04-release-workflows) | Release workflows | Phase 1 | 4 | Not started |
-| [DR-06](08-distribution-website.md#dr-06-acceptance-check) | Acceptance check | Phase 0 | 2 | Not started |
+| [DR-06](08-distribution-website.md#dr-06-acceptance-check) | Acceptance check | Phase 0 | 2 | In progress |
 | [DR-07](08-distribution-website.md#dr-07-roadmap-sync) | Roadmap sync | Phase 0 | 3 | Not started |
 | [WS-01](08-distribution-website.md#ws-01-website-skeleton-and-pages-deploy) | Website skeleton and Pages deploy | Phase 0 | 3 | Not started |
 | [WS-02](08-distribution-website.md#ws-02-landing-page) | Landing page | Phase 1 | 3 | Not started |

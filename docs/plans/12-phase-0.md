@@ -165,7 +165,7 @@ script that does not exist yet:
 | `version` | W4 | `bun scripts/version.ts check` |
 | `roadmap` | W6 | `bun scripts/roadmap/plan.ts --check` |
 | `e2e` | W8, extended in W9 | Playwright smoke tests of the app shell and website (with axe), JUnit report uploaded |
-| `acceptance` | W5 | runs after the test jobs, reads their reports: `bun scripts/acceptance.ts --reports <dir>` |
+| `acceptance` | W5 | runs on every change: the script tests with a JUnit report, then `bun scripts/acceptance.ts --reports test-reports` |
 
 - Unaffected jobs run as fast no-ops on Ubuntu instead of being skipped, so
   every required check always reports
@@ -244,6 +244,19 @@ Details settled in W4:
   test, a test names an ID that does not exist, or the README status line
   disagrees with the files
 - Locally it runs without reports and only checks names and the status line
+
+Details settled in W5:
+- The `acceptance` job runs the Bun script tests itself to get its JUnit
+  report (they take under a second), so it does not depend on the `js` job,
+  which is a no-op when no code changed. Reports from Vitest, Playwright and
+  Rust join as artifacts once those suites name criteria; a Rust test is
+  matched by its function name, found under its `// AC:` comment
+- It also fails when a ticked criterion has no test naming it, when an
+  `Accepted` feature has an unticked criterion, and when the README table
+  differs from the files in a feature's name, phase or criteria count, or
+  lists a feature the files do not have
+- With `--reports`, an empty reports folder is an error, so a broken report
+  step cannot pass as "no tests"
 
 ## W6: Roadmap checks (DR-07)
 
