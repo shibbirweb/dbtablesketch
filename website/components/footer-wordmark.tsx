@@ -1,10 +1,17 @@
+import { MousePointer2Icon } from "lucide-react";
+import type { CSSProperties } from "react";
+
 /** The word's box: wide and short, so it spans the footer at every width. */
 const viewBoxWidth = 1000;
 const viewBoxHeight = 150;
 
+const wordmarkLetters = [..."DBTableSketch"];
 const corners = ["-left-1 -top-1", "-right-1 -top-1", "-left-1 -bottom-1", "-right-1 -bottom-1"];
 
-/** The name as SVG text; the classes in app/global.css draw it as an outline. */
+/**
+ * The name as SVG text, one tspan per letter so each can ink in after the one before
+ * (--letter-index); the classes in app/global.css draw it as an outline.
+ */
 function WordmarkText({ className }: { className: string }) {
   return (
     <text
@@ -17,7 +24,11 @@ function WordmarkText({ className }: { className: string }) {
       fontWeight={700}
       className={className}
     >
-      DBTableSketch
+      {wordmarkLetters.map((letter, index) => (
+        <tspan key={index} style={{ "--letter-index": index } as CSSProperties}>
+          {letter}
+        </tspan>
+      ))}
     </text>
   );
 }
@@ -25,10 +36,11 @@ function WordmarkText({ className }: { className: string }) {
 /**
  * The large DBTableSketch wordmark at the foot of the landing page, the changelog and the 404
  * page, drawn like a sketch on graph paper. At rest the name is a faint dashed construction
- * outline; on hover blueprint ink slowly traces each letter, a soft fill washes in, and a
- * selection frame with handles and a table tab appears, the way the editor shows a selected
- * table. CSS only (app/global.css, `.footer-wordmark`); reduced motion makes it instant.
- * Decorative and hidden from assistive technology; the footer above names the project.
+ * outline. On hover it plays out like the editor: a pointer drags a selection frame across the
+ * word, the frame's handles and table tab appear, blueprint ink traces the letters one after
+ * another, a soft fill washes in and the grid behind glows. Leaving fades back quickly. CSS only
+ * (app/global.css, `.footer-wordmark`); reduced motion makes it instant. Decorative and hidden
+ * from assistive technology; the footer above names the project.
  */
 export function FooterWordmark() {
   return (
@@ -37,19 +49,22 @@ export function FooterWordmark() {
         <div
           aria-hidden="true"
           data-footer-wordmark=""
-          className="footer-wordmark group relative mx-auto w-full max-w-6xl px-6 pt-12 pb-6"
+          className="footer-wordmark relative mx-auto w-full max-w-6xl px-6 pt-12 pb-6"
         >
+          <span className="wordmark-glow pointer-events-none absolute inset-0" />
           <div className="relative">
-            <span className="wordmark-selection absolute -inset-x-2 -inset-y-1 rounded-sm border border-blueprint">
-              <span className="absolute -top-6 left-0 rounded-t-sm border border-b-0 border-blueprint bg-blueprint-soft px-2 py-0.5 font-mono text-[11px] text-blueprint">
+            <span className="wordmark-selection absolute -inset-x-2 -inset-y-1">
+              <span className="wordmark-frame absolute inset-0 rounded-sm border border-blueprint bg-blueprint/[0.03]" />
+              <span className="wordmark-tab absolute -top-6 left-0 rounded-t-sm border border-b-0 border-blueprint bg-blueprint-soft px-2 py-0.5 font-mono text-[11px] text-blueprint">
                 table: dbtablesketch
               </span>
               {corners.map((corner) => (
                 <span
                   key={corner}
-                  className={`absolute size-2 rounded-[2px] border border-blueprint bg-fd-background ${corner}`}
+                  className={`wordmark-handle absolute size-2 rounded-[2px] border border-blueprint bg-fd-background ${corner}`}
                 />
               ))}
+              <MousePointer2Icon className="wordmark-lasso-pointer absolute size-5 fill-fd-foreground text-fd-background" />
             </span>
             <svg
               viewBox={`0 0 ${viewBoxWidth} ${viewBoxHeight}`}

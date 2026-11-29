@@ -332,3 +332,7 @@ rendering details, D12 memory panel details.
   traces each letter slowly, a fill washes in and a selected-table frame
   (handles, `table: dbtablesketch` tab) appears. CSS only, instant with
   reduced motion. Pushed to #325.
+- 2026-11-30: Wordmark hover improved on the owner's request: a pointer
+  drags the selection frame across the word, the handles and table tab
+  pop in, the letters ink one after another, a fill washes in and the grid
+  glows; leaving fades back quickly. Pushed to #325.
