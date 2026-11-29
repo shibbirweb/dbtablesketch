@@ -869,11 +869,22 @@
           "additionalProperties": {
             "type": "object",
             "properties": {
-              "bend_offset": {
-                "type": "number"
+              "bend": {
+                "description": "The point the line is routed through, in canvas units from the automatic route's middle.",
+                "type": "object",
+                "properties": {
+                  "dx": {
+                    "type": "number"
+                  },
+                  "dy": {
+                    "type": "number"
+                  }
+                },
+                "required": ["dx", "dy"],
+                "additionalProperties": false
               }
             },
-            "required": ["bend_offset"],
+            "required": ["bend"],
             "additionalProperties": false
           }
         }

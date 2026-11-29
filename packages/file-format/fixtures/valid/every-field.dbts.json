@@ -595,7 +595,10 @@
     },
     "relationships": {
       "01a2291d-7571-7157-8beb-47c89cf75a78": {
-        "bend_offset": -40
+        "bend": {
+          "dx": 40,
+          "dy": -60
+        }
       }
     }
   },

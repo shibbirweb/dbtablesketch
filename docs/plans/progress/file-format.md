@@ -8,7 +8,7 @@
 | **Branch** | `feat/file-format` |
 | **Owned folders** | `packages/file-format/` (package, `schema/`, `fixtures/`); the File format sections of `docs/plans/06-data-model.md` and `docs/plans/10-architecture.md` |
 | **Pull request** | none yet |
-| **Status** | in progress |
+| **Status** | in review |
 
 Decided in the plan docs first: the JSON Schema and fixtures are
 language-neutral files in `packages/file-format/schema/` and
@@ -16,7 +16,7 @@ language-neutral files in `packages/file-format/schema/` and
 validates and writes files in Phase 1 (temporary core and app), and the
 Rust core's `format/` module follows in Phase 1b against the same files.
 Additive protocol changes: `open` returns `read_only` (09-core-interface.md,
-`requests.ts`), and the `Layout` type gains `relationships` (bend offsets,
+`requests.ts`), and the `Layout` type gains `relationships` (line bend points,
 already in 06-data-model.md).
 
 ## Next up
@@ -37,3 +37,5 @@ already in 06-data-model.md).
 - 2026-11-30: `packages/file-format` added with the JSON Schema, fixtures,
   reader, upgrade steps registry, writer and file names; tests for CR-06.1
   to CR-06.3.
+- 2026-11-30: Merged develop; relationship layout entries follow its new
+  `bend: { dx, dy }` (schema, `Layout` type, every-field fixture).
