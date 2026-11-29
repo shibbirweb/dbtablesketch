@@ -1,0 +1,131 @@
+import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
+
+import { areasFor } from "./changes";
+import { failedJobs } from "./gate";
+import { readWorkflows, type Workflow, workflowProblems } from "./workflow-gates";
+
+const workflowsFolder = join(import.meta.dir, "..", "..", ".github", "workflows");
+const workflows = readWorkflows(workflowsFolder);
+const ci = workflows.find(([file]) => file === "ci.yml")?.[1] as Workflow & {
+  jobs: Record<
+    string,
+    {
+      "runs-on"?: string;
+      strategy?: { matrix?: { os?: string[] } };
+      steps?: { if?: string; run?: string; uses?: string }[];
+    }
+  >;
+};
+
+const goodWorkflow: Workflow = {
+  on: { pull_request: {}, push: { branches: ["develop"] } },
+  jobs: {
+    build: { "runs-on": "ubuntu-latest" },
+    passed: { if: "always()", needs: ["build"] },
+  },
+};
+
+describe("workflow gates", () => {
+  test("DR-02.3 every workflow in the repository follows the gate rules", () => {
+    expect(workflows.length).toBeGreaterThan(0);
+    const problems = workflows.flatMap(([file, workflow]) => workflowProblems(file, workflow));
+    expect(problems).toEqual([]);
+  });
+
+  test("DR-02.3 a well-formed workflow has no problems", () => {
+    expect(workflowProblems("good.yml", goodWorkflow)).toEqual([]);
+  });
+
+  test("DR-02.3 a path-filtered trigger fails", () => {
+    const workflow = { ...goodWorkflow, on: { pull_request: { paths: ["crates/**"] } } };
+    expect(workflowProblems("paths.yml", workflow)).toEqual([
+      "paths.yml: the pull_request trigger filters by path; use a changes job instead",
+    ]);
+    const ignored = { ...goodWorkflow, on: { push: { "paths-ignore": ["docs/**"] } } };
+    expect(workflowProblems("ignore.yml", ignored)).toHaveLength(1);
+  });
+
+  test("DR-02.3 a missing gate fails", () => {
+    const workflow = { on: {}, jobs: { build: {} } };
+    expect(workflowProblems("nogate.yml", workflow)).toEqual(['nogate.yml: no "passed" gate job']);
+  });
+
+  test("DR-02.3 a job the gate does not wait for fails", () => {
+    const workflow = {
+      ...goodWorkflow,
+      jobs: { ...goodWorkflow.jobs, lint: {}, passed: { if: "always()", needs: ["build"] } },
+    };
+    expect(workflowProblems("missing.yml", workflow)).toEqual([
+      'missing.yml: the passed gate does not wait for job "lint"',
+    ]);
+  });
+
+  test("DR-02.3 a gate that does not always run fails", () => {
+    const workflow = {
+      ...goodWorkflow,
+      jobs: { ...goodWorkflow.jobs, passed: { needs: ["build"] } },
+    };
+    expect(workflowProblems("noalways.yml", workflow)).toEqual([
+      "noalways.yml: the passed gate must run with if: always()",
+    ]);
+  });
+});
+
+describe("ci.yml", () => {
+  test("DR-02.1 no job can be skipped: only the gate has a job-level if", () => {
+    const withIf = Object.entries(ci.jobs)
+      .filter(([, job]) => "if" in job)
+      .map(([name]) => name);
+    expect(withIf).toEqual(["passed"]);
+  });
+
+  test("DR-02.1 area jobs run as no-ops when their area did not change", () => {
+    for (const [job, area] of [
+      ["rust", "rust"],
+      ["js", "js"],
+    ] as const) {
+      const steps = ci.jobs[job]?.steps ?? [];
+      const noOps = steps.filter((step) => step.if === `needs.changes.outputs.${area} != 'true'`);
+      expect(noOps).toHaveLength(1);
+      expect(noOps[0]?.run).toStartWith("echo ");
+      const real = steps.filter((step) => step !== noOps[0]);
+      for (const step of real) {
+        expect(step.if ?? "").toContain(`needs.changes.outputs.${area} == 'true'`);
+      }
+    }
+    expect(ci.jobs.rust?.["runs-on"]).toContain("'ubuntu-latest'");
+  });
+
+  test("DR-02.1 the changes job maps files to areas", () => {
+    expect(areasFor(["docs/plans/PROGRESS.md"])).toEqual({ rust: false, js: false });
+    expect(areasFor(["crates/dbtablesketch-core/src/lib.rs"])).toEqual({ rust: true, js: false });
+    expect(areasFor(["scripts/ci/gate.ts"])).toEqual({ rust: false, js: true });
+    expect(areasFor([".github/dependabot.yml"])).toEqual({ rust: false, js: true });
+    expect(areasFor(["Cargo.lock", "bun.lock"])).toEqual({ rust: true, js: true });
+    expect(areasFor([".github/workflows/ci.yml"])).toEqual({ rust: true, js: true });
+  });
+
+  test("DR-02.4 Rust runs on Linux, macOS and Windows, and clippy warnings fail", () => {
+    expect(ci.jobs.rust?.strategy?.matrix?.os).toEqual([
+      "ubuntu-latest",
+      "macos-latest",
+      "windows-latest",
+    ]);
+    const runs = (ci.jobs.rust?.steps ?? []).map((step) => step.run ?? "");
+    expect(runs.some((run) => run.includes("cargo clippy") && run.includes("-D warnings"))).toBe(
+      true,
+    );
+    expect(runs.some((run) => run.startsWith("cargo test"))).toBe(true);
+  });
+});
+
+describe("gate", () => {
+  test("DR-02.2 the passed gate fails when any other job fails", () => {
+    expect(failedJobs({ a: { result: "success" }, b: { result: "skipped" } })).toEqual([]);
+    expect(failedJobs({ a: { result: "success" }, b: { result: "failure" } })).toEqual([
+      "b: failure",
+    ]);
+    expect(failedJobs({ a: { result: "cancelled" } })).toEqual(["a: cancelled"]);
+  });
+});

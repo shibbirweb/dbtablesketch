@@ -12,19 +12,21 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 done (CI checks for it land with W3 and W10), W2 workspaces in review; plan docs reviewed and revised |
+| **Current phase** | Phase 0: W1 and W2 done, W3 CI in review (branch `ci/w3-ci`) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | none yet (will be https://shibbirweb.github.io/dbtablesketch/) |
-| **Feature acceptance** | 0 / 132 features accepted, 0 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 7 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; no rulesets until W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
 **Next up:**
 
-1. Merge W2 (workspaces and skeletons, #272) with a merge commit (PR #313).
-2. W3 CI with gate jobs (DR-02, #273); then W4 to W7 in any order.
+1. Merge W3 (CI with gate jobs, DR-02, #273, PR #314) with a merge commit;
+   CI is green and DR-01.2 and DR-02.1 to DR-02.6 are ticked.
+2. Owner step: turn on CodeQL default setup (W3), then W4 to W7 in any
+   order.
 3. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
    Phase 1); D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8 (Phase 4)
    can wait.
@@ -46,8 +48,11 @@ rendering details, D12 memory panel details.
 
 ## Resume here (2026-11-29)
 
-- Phase 0 started (planning declared complete 2026-11-29). W2 is on branch
-  `chore/w2-workspaces`, pull request #313 (open, no CI yet): Bun and Cargo workspaces,
+- Phase 0 started (planning declared complete 2026-11-29). W2 is merged
+  (#313). W3 is on branch `ci/w3-ci`: `.github/workflows/ci.yml` with the
+  `changes`, `rust` (Linux, macOS, Windows), `js`, `docs`, `pr` and
+  `passed` jobs, every check a Bun script in `scripts/ci/` with tests. W2
+  details: Bun and Cargo workspaces,
   `dbtablesketch-core` skeleton, shared TypeScript, Prettier, ESLint and
   Rust configs, `.nvmrc`. Tooling runs on Bun; Node only for Playwright
   later. Local checks pass: `bun run check`, `bun run test`, `cargo fmt`,
@@ -176,3 +181,20 @@ rendering details, D12 memory panel details.
   template. Every commit now follows the commit format.
 - 2026-11-29: Roadmap synced: issues #272 and #273 updated with the
   merge-commit wording of DR-01.4 and DR-02.5.
+- 2026-11-29: W3 CI: `.github/workflows/ci.yml` (no path filters, step-level
+  no-ops, `passed` gate, actions pinned to SHAs) and `scripts/ci/`
+  (`changes`, `gate`, `no-em-dash`, `links`, `schemas` with vendored
+  SchemaStore schemas, `pr-check`, `licenses`, `workflow-gates`), 34 tests
+  naming DR-01.2 and DR-02.1 to DR-02.6. ajv and ajv-formats added.
+  Dependabot `bun` and `cargo` entries (security only). Own link check
+  instead of lychee.
+- 2026-11-29: W3 first CI run (PR #314): every job reported; `docs` failed
+  on em-dashes in the vendored Dependabot schema and in two of our files
+  (Prettier had turned a `\u2014` escape back into the character). The
+  check now skips vendored `scripts/ci/schemas/` and builds the character
+  from its code point.
+- 2026-11-29: W3 CI green on PR #314 (all eight jobs). Ticked DR-01.2 and
+  DR-02.1 to DR-02.6 (#314); DR-01 and DR-02 in progress (7 / 260 criteria).
+- 2026-11-29: AGENTS.md Tooling: run `cargo clean` after local Rust builds
+  and checks, so `target/` does not fill the disk.
+- 2026-11-29: Roadmap synced: #272 and #273 show the ticked W3 criteria.
