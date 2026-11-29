@@ -23,8 +23,7 @@ Format copied from our SendMock project.
 
 **Next up:**
 
-1. Merge W2 (workspaces and skeletons, #272) with a merge commit (PR #313),
-   then run the roadmap sync for the DR-01.4 and DR-02.5 changes.
+1. Merge W2 (workspaces and skeletons, #272) with a merge commit (PR #313).
 2. W3 CI with gate jobs (DR-02, #273); then W4 to W7 in any order.
 3. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
    Phase 1); D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8 (Phase 4)
@@ -175,3 +174,5 @@ rendering details, D12 memory panel details.
   `08-releases.md`, the W3 `pr` job and W10 rulesets in `12-phase-0.md`,
   DR-01.4 and DR-02.5, AGENTS.md, CONTRIBUTING and the pull request
   template. Every commit now follows the commit format.
+- 2026-11-29: Roadmap synced: issues #272 and #273 updated with the
+  merge-commit wording of DR-01.4 and DR-02.5.
