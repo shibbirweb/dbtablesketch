@@ -1,81 +1,65 @@
-"use client";
-
-import { type PointerEvent, useRef } from "react";
-
 /** The word's box: wide and short, so it spans the footer at every width. */
 const viewBoxWidth = 1000;
-const viewBoxHeight = 132;
+const viewBoxHeight = 150;
 
-/**
- * The word drawn with a fill of small table cells, so it reads as a data grid.
- * `cellsId` keeps each layer's pattern apart.
- */
-function WordmarkLayer({ cellsId, className }: { cellsId: string; className: string }) {
+const corners = ["-left-1 -top-1", "-right-1 -top-1", "-left-1 -bottom-1", "-right-1 -bottom-1"];
+
+/** The name as SVG text; the classes in app/global.css draw it as an outline. */
+function WordmarkText({ className }: { className: string }) {
   return (
-    <svg
-      viewBox={`0 0 ${viewBoxWidth} ${viewBoxHeight}`}
+    <text
+      x={viewBoxWidth / 2}
+      y={118}
+      textAnchor="middle"
+      textLength={viewBoxWidth - 40}
+      lengthAdjust="spacingAndGlyphs"
+      fontSize={146}
+      fontWeight={700}
       className={className}
-      xmlns="http://www.w3.org/2000/svg"
     >
-      <defs>
-        <pattern id={cellsId} width="9" height="9" patternUnits="userSpaceOnUse">
-          <rect x="1" y="1" width="7" height="7" rx="1.2" fill="currentColor" />
-        </pattern>
-      </defs>
-      <text
-        x={viewBoxWidth / 2}
-        y={114}
-        textAnchor="middle"
-        textLength={viewBoxWidth - 16}
-        lengthAdjust="spacingAndGlyphs"
-        fontSize={146}
-        fontWeight={700}
-        fill={`url(#${cellsId})`}
-        style={{ fontFamily: "var(--font-display)" }}
-      >
-        DBTableSketch
-      </text>
-    </svg>
+      DBTableSketch
+    </text>
   );
 }
 
 /**
  * The large DBTableSketch wordmark at the foot of the landing page, the changelog and the 404
- * page: the name built from table cells, faint at rest, with the cells near the pointer
- * lit in blueprint blue. Pointer moves only update CSS variables, never React state.
+ * page, drawn like a sketch on graph paper. At rest the name is a faint dashed construction
+ * outline; on hover blueprint ink slowly traces each letter, a soft fill washes in, and a
+ * selection frame with handles and a table tab appears, the way the editor shows a selected
+ * table. CSS only (app/global.css, `.footer-wordmark`); reduced motion makes it instant.
  * Decorative and hidden from assistive technology; the footer above names the project.
  */
 export function FooterWordmark() {
-  const wordmarkRef = useRef<HTMLDivElement>(null);
-
-  function moveSpotlight(event: PointerEvent<HTMLDivElement>) {
-    const wordmark = wordmarkRef.current;
-    if (!wordmark) {
-      return;
-    }
-    const box = wordmark.getBoundingClientRect();
-    wordmark.style.setProperty("--pointer-x", `${event.clientX - box.left}px`);
-    wordmark.style.setProperty("--pointer-y", `${event.clientY - box.top}px`);
-    wordmark.style.setProperty("--spotlight-opacity", "1");
-  }
-
-  function hideSpotlight() {
-    wordmarkRef.current?.style.setProperty("--spotlight-opacity", "0");
-  }
-
   return (
-    <div className="overflow-hidden">
-      <div
-        ref={wordmarkRef}
-        aria-hidden="true"
-        data-footer-wordmark=""
-        onPointerMove={moveSpotlight}
-        onPointerLeave={hideSpotlight}
-        className="relative mx-auto w-full max-w-6xl px-4 pt-4 [--pointer-x:50%] [--pointer-y:50%] [--spotlight-opacity:0] [mask-image:linear-gradient(to_bottom,black_70%,transparent)]"
-      >
-        <WordmarkLayer cellsId="wordmark-cells-rest" className="w-full text-grid-line-strong" />
-        <div className="pointer-events-none absolute inset-0 px-4 pt-4 opacity-(--spotlight-opacity) transition-opacity duration-300 [mask-image:radial-gradient(circle_220px_at_var(--pointer-x)_var(--pointer-y),black,transparent)]">
-          <WordmarkLayer cellsId="wordmark-cells-lit" className="w-full text-blueprint" />
+    <div className="overflow-hidden border-t">
+      <div className="blueprint-grid [mask-image:linear-gradient(to_bottom,black_55%,transparent)]">
+        <div
+          aria-hidden="true"
+          data-footer-wordmark=""
+          className="footer-wordmark group relative mx-auto w-full max-w-6xl px-6 pt-12 pb-6"
+        >
+          <div className="relative">
+            <span className="wordmark-selection absolute -inset-x-2 -inset-y-1 rounded-sm border border-blueprint">
+              <span className="absolute -top-6 left-0 rounded-t-sm border border-b-0 border-blueprint bg-blueprint-soft px-2 py-0.5 font-mono text-[11px] text-blueprint">
+                table: dbtablesketch
+              </span>
+              {corners.map((corner) => (
+                <span
+                  key={corner}
+                  className={`absolute size-2 rounded-[2px] border border-blueprint bg-fd-background ${corner}`}
+                />
+              ))}
+            </span>
+            <svg
+              viewBox={`0 0 ${viewBoxWidth} ${viewBoxHeight}`}
+              className="relative block w-full"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <WordmarkText className="wordmark-sketch" />
+              <WordmarkText className="wordmark-ink" />
+            </svg>
+          </div>
         </div>
       </div>
     </div>

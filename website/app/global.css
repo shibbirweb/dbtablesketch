@@ -117,6 +117,51 @@
   animation: relationship-flow 1.6s linear infinite;
 }
 
+/* The footer wordmark (components/footer-wordmark.tsx): a dashed construction outline at rest;
+   on hover blueprint ink traces each letter slowly, a soft fill washes in, and a selection
+   frame fades in. The dash length is longer than any glyph's outline, so one dash covers it. */
+.footer-wordmark text {
+  font-family: var(--font-display);
+  paint-order: stroke;
+}
+
+.footer-wordmark .wordmark-sketch {
+  fill: transparent;
+  stroke: color-mix(in oklab, var(--blueprint) 32%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+.footer-wordmark .wordmark-ink {
+  fill: color-mix(in oklab, var(--blueprint) 0%, transparent);
+  stroke: var(--blueprint);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-dasharray: 1200;
+  stroke-dashoffset: 1200;
+  transition:
+    stroke-dashoffset 2.6s cubic-bezier(0.65, 0, 0.35, 1),
+    fill 1.4s ease 1.2s;
+}
+
+.footer-wordmark:hover .wordmark-ink {
+  stroke-dashoffset: 0;
+  fill: color-mix(in oklab, var(--blueprint) 16%, transparent);
+}
+
+.footer-wordmark .wordmark-selection {
+  opacity: 0;
+  transform: scale(0.985);
+  transition:
+    opacity 0.9s ease 0.3s,
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.3s;
+}
+
+.footer-wordmark:hover .wordmark-selection {
+  opacity: 1;
+  transform: scale(1);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
