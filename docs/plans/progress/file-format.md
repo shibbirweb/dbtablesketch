@@ -7,7 +7,7 @@
 | **Worktree** | `worktrees/file-format` |
 | **Branch** | `feat/file-format` |
 | **Owned folders** | `packages/file-format/` (package, `schema/`, `fixtures/`); the File format sections of `docs/plans/06-data-model.md` and `docs/plans/10-architecture.md` |
-| **Pull request** | none yet |
+| **Pull request** | #333 |
 | **Status** | in review |
 
 Decided in the plan docs first: the JSON Schema and fixtures are
@@ -21,14 +21,15 @@ already in 06-data-model.md).
 
 ## Next up
 
-1. Open the pull request into `develop`; the adviser merges it once every
-   check is green.
-2. Once CI is green, tick CR-06.1 to CR-06.3 with the pull request number,
-   run `bun scripts/roadmap/sync.ts` and commit the updated
-   `roadmap-issue-numbers.json`.
-3. Later (CR-02): the temporary TypeScript core uses `readDiagramFile` for
-   `open` and `writeDiagramFile` for `serialize`, and refuses editing while
-   `read_only`.
+1. Once every check on #333 is green, tick CR-06.1 to CR-06.3 with (#333),
+   run `bun scripts/roadmap/sync.ts`, commit the updated
+   `roadmap-issue-numbers.json` and tell the adviser the head; the adviser
+   merges.
+2. Later (CR-02 and PG-09.4): the temporary TypeScript core uses
+   `readDiagramFile` for `open` and `writeDiagramFile` for `serialize`, and
+   refuses `apply`, `undo`, `redo`, `import.apply` and `serialize` while
+   `read_only`. That enforcement test lands with PG-09.4 (adviser
+   2026-11-30); CR-06.3 covers the format layer.
 
 ## Update log
 
@@ -39,3 +40,6 @@ already in 06-data-model.md).
   to CR-06.3.
 - 2026-11-30: Merged develop; relationship layout entries follow its new
   `bend: { dx, dy }` (schema, `Layout` type, every-field fixture).
+- 2026-11-30: File names are trimmed with plain loops instead of a regular
+  expression (CodeQL polynomial ReDoS alert on #333); whitespace runs become
+  one space.

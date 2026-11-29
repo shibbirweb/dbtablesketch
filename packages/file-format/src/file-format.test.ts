@@ -403,11 +403,18 @@ describe("file names", () => {
     expect(diagramFileName("Blog")).toBe("Blog.dbts.json");
     expect(diagramFileName('Sales: Q1/Q2 "draft"?')).toBe("Sales- Q1-Q2 -draft--.dbts.json");
     expect(diagramFileName("  ..hidden. ")).toBe("hidden.dbts.json");
-    expect(diagramFileName("tab\there\u0007")).toBe("tab-here-.dbts.json");
+    expect(diagramFileName("tab\there\u0007")).toBe("tab here-.dbts.json");
     expect(diagramFileName("")).toBe("diagram.dbts.json");
     expect(diagramFileName("...")).toBe("diagram.dbts.json");
     expect(diagramFileName("x".repeat(300))).toBe(`${"x".repeat(120)}.dbts.json`);
     expect(diagramFileName("Café 数据库")).toBe("Café 数据库.dbts.json");
+  });
+
+  test("a long run of spaces, tabs or dots in a name stays fast", () => {
+    const started = performance.now();
+    expect(diagramFileName(`${"\t".repeat(50000)}a${".".repeat(50000)}`)).toBe("a.dbts.json");
+    expect(diagramFileName(`a${" ".repeat(50000)}b${" .".repeat(50000)}`)).toBe("a b.dbts.json");
+    expect(performance.now() - started).toBeLessThan(500);
   });
 
   test("diagram files are recognised by their extension in any letter case", () => {

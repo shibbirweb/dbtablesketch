@@ -389,8 +389,9 @@ Decided 2026-11-30 (CR-06):
   (UUIDv7 ids sort by creation time), arrays as they are
 - The suggested file name is the diagram name plus `.dbts.json`, with
   characters that file systems reject (`/ \ : * ? " < > |` and control
-  characters) replaced by `-`, at most 120 characters, and `diagram` when
-  nothing is left
+  characters) replaced by `-`, each run of whitespace (tabs and new lines
+  included) turned into one space, leading and trailing spaces and dots
+  removed, at most 120 characters, and `diagram` when nothing is left
 - Open, upload and drop accept our files, SQL, DBML and Rails `schema.rb`;
   all are converted into this model. Our files are recognised by
   `"format": "dbtablesketch"`, whatever the extension
