@@ -12,22 +12,28 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W9 merged and the site is live; WS-01.1 tick in review (branch `docs/ws-01-live-tick`); W10 next |
+| **Current phase** | Phase 0: W1 to W9 merged and the site is live; W10 rulesets and settings applied, its pull request in review (branch `chore/w10-rulesets`) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 21 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
-| **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; no rulesets until W10) |
+| **Feature acceptance** | 0 / 132 features accepted, 23 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
 **Next up:**
 
-1. Merge the WS-01.1 tick (branch `docs/ws-01-live-tick`, closes #279)
-   once its checks are green.
-2. W10 rulesets and merge settings (repository settings need the owner's
-   go-ahead first); the required checks now include the `website ...`
-   jobs.
+1. W10 (PR #324, branch `chore/w10-rulesets`, DR-01, #272): DR-01.1 and
+   DR-01.3 ticked (live tests passed in CI); merge once the checks on the
+   tick commit are green. The workflow token cannot read the merge settings, so DR-01.4
+   waits for the owner to add the `REPOSITORY_SETTINGS_TOKEN` secret
+   (fine-grained, this repository, Administration: read).
+2. Website look (owner request 2026-11-29): restyle the landing and docs
+   pages like SendMock's site (shadcn style, docs layout with sidebar,
+   table of contents, previous and next links), from the local SendMock
+   checkout at `/Users/shibbir/Personal/mail-sms-server`.
+3. Phase 0 is then done: review it against `12-phase-0.md` and start
+   SPIKE-01 (below).
 3. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
    Phase 1); D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8 (Phase 4)
    can wait.
@@ -54,20 +60,23 @@ rendering details, D12 memory panel details.
   (#313), W3 CI (#314), W4 version script (#315, plus the CodeQL fix #316),
   W5 acceptance check (#317), W6 roadmap checks (#318), W7 core protocol
   (#319), W8 app and UI skeletons (#320), W9 website and Pages deploy
-  (#321), and the live test fix (#322). The site is live at
-  https://shibbir.me/dbtablesketch/ and the `website live` job passed on
-  `develop` (`d6d08c3`). Open: the WS-01.1 tick on `docs/ws-01-live-tick`.
-  W9 has: `website/` (SvelteKit, mdsvex docs from `docs/wiki/`,
+  (#321), the live test fix (#322) and the WS-01.1 tick (#323, closed
+  #279). The site is live at https://shibbir.me/dbtablesketch/. W9 has: `website/` (SvelteKit, mdsvex docs from `docs/wiki/`,
   Pagefind, changelog page, 404 redirect into the app),
   `scripts/build-pages-site.ts`, `website.yml` (build and test on pull
   requests, deploy and live tests on `develop`), six Playwright tests.
 - Pages is already set to GitHub Actions and the `github-pages`
   environment allows `develop`; the site will be at
   http://shibbir.me/dbtablesketch/ (the owner's custom domain).
-- After the WS-01.1 tick: W10 rulesets and merge settings (they change
-  repository settings, so ask first).
-- Criteria: 21 / 260 ticked (DR-01.2, DR-02, DR-03, DR-06, DR-07, CR-01,
-  WS-01). DR-01.1, DR-01.3 and DR-01.4 wait for W10.
+- W10 (owner approved 2026-11-29): applied to GitHub. The "Core
+  Protection" ruleset (owner-made, on `develop` and `main`) now allows only
+  merge commits and requires 21 checks plus CodeQL results; merge settings
+  are merge commits only, PR title as commit title. Tests and scripts on
+  `chore/w10-rulesets`. After a pull request adds or renames a job, run
+  `bun scripts/ci/sync-required-checks.ts <n> --apply`.
+- Criteria: 23 / 260 ticked (DR-01.1 to DR-01.3, DR-02, DR-03, DR-06,
+  DR-07, CR-01, WS-01). DR-01.4 waits for the `REPOSITORY_SETTINGS_TOKEN`
+  secret (owner step).
 - How work is done: one branch and pull request per workstream into
   `develop`, titled `chore:[#issue] ...`; tick criteria with `(#PR)` once
   CI is green, run `bun scripts/roadmap/sync.ts`, commit the updated
@@ -88,7 +97,7 @@ rendering details, D12 memory panel details.
   `website passed`. Bun now uses its
   isolated `node_modules` layout; the license check reads it.
 - GitHub: `develop` is the default branch, `main` is still at `c0ae25f`;
-  no rulesets yet. Board: PLAN-01 to PLAN-04 Done and closed (the board
+  the "Core Protection" ruleset protects both (W10). Board: PLAN-01 to PLAN-04 Done and closed (the board
   closes issues set to Done). Merges done on github.com use the noreply
   email until the owner sets the commit email in Settings > Emails.
 - Resume prompt: "Read AGENTS.md and docs/plans/PROGRESS.md, then continue
@@ -289,3 +298,16 @@ rendering details, D12 memory panel details.
 - 2026-11-29: PR #322 merged; the redeploy from `develop` passed its live
   tests (6 Playwright tests against https://shibbir.me/dbtablesketch/).
   WS-01.1 ticked (21 / 260); roadmap synced.
+- 2026-11-29: PR #323 merged (WS-01.1, 21 / 260; #279 closed). W10 started
+  with the owner's go-ahead: merge settings (merge commits only, PR title)
+  and the "Core Protection" ruleset (merge only, 21 required checks,
+  CodeQL) applied; `repo-settings.ts`, `sync-required-checks.ts` and their
+  tests on `chore/w10-rulesets`.
+- 2026-11-29: PR #324 (W10) opened. In CI the workflow token read the
+  ruleset (DR-01.1, DR-01.3 passed live) but not the merge settings, so
+  DR-01.4 now uses an optional `REPOSITORY_SETTINGS_TOKEN` secret and is
+  skipped without it. The owner asked for the website to look like
+  SendMock's (shadcn style); that follows W10.
+- 2026-11-30: PR #324 green on `d6f983f`: DR-01.1 and DR-01.3 passed live
+  in CI (DR-01.4 skipped without the token secret). Ticked DR-01.1 and
+  DR-01.3 (23 / 260); roadmap synced.
