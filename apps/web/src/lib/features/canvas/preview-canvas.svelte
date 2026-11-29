@@ -23,6 +23,7 @@
   import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
   import {
     type ColumnEnd,
+    PreviewDiagram,
     usePreviewDiagram,
   } from "#lib/features/design-preview/preview-diagram.svelte.ts";
   import { messages } from "#lib/i18n/en.ts";
@@ -30,7 +31,7 @@
   import CanvasControls from "./canvas-controls.svelte";
   import CanvasMinimap from "./canvas-minimap.svelte";
   import GroupRegion from "./group-region.svelte";
-  import NoteNode from "./note-node.svelte";
+  import NoteNode, { type NoteResizeHandle } from "./note-node.svelte";
   import {
     crowsFootPath,
     groupRegion,
@@ -68,6 +69,15 @@
         pointer: Point;
         diagramStart: Point;
         startBend: Point;
+        hasMoved: boolean;
+      }
+    | {
+        kind: "resize-note";
+        id: string;
+        handle: NoteResizeHandle;
+        pointer: Point;
+        diagramStart: Point;
+        startBounds: Rectangle;
         hasMoved: boolean;
       }
     | { kind: "connect"; source: ColumnEnd; start: Point; end: Point; target: ColumnEnd | null };
@@ -886,6 +896,54 @@
     viewport.setPointerCapture(event.pointerId);
   }
 
+  /**
+   * A note's bounds after dragging one of its handles: the dragged edges follow the pointer
+   * (snapped to the grid); the opposite edges stay put, down to the smallest note size.
+   */
+  function resizedBounds(
+    start: Rectangle,
+    handle: NoteResizeHandle,
+    deltaX: number,
+    deltaY: number,
+  ): Rectangle {
+    const minimum = PreviewDiagram.noteMinimumSize;
+    let left = start.x;
+    let top = start.y;
+    let right = start.x + start.width;
+    let bottom = start.y + start.height;
+    if (handle.includes("w")) {
+      left = Math.min(editor.snap(start.x + deltaX), right - minimum.width);
+    }
+    if (handle.includes("e")) {
+      right = Math.max(editor.snap(right + deltaX), left + minimum.width);
+    }
+    if (handle.includes("n")) {
+      top = Math.min(editor.snap(start.y + deltaY), bottom - minimum.height);
+    }
+    if (handle.includes("s")) {
+      bottom = Math.max(editor.snap(bottom + deltaY), top + minimum.height);
+    }
+    return { x: left, y: top, width: right - left, height: bottom - top };
+  }
+
+  function handleNoteResizeStart(event: PointerEvent, noteId: string, handle: NoteResizeHandle) {
+    event.stopPropagation();
+    const note = diagram.notes.find((candidate) => candidate.id === noteId);
+    if (!note || !viewport) {
+      return;
+    }
+    gesture = {
+      kind: "resize-note",
+      id: noteId,
+      handle,
+      pointer: { x: event.clientX, y: event.clientY },
+      diagramStart: diagramPoint(event.clientX, event.clientY),
+      startBounds: { x: note.x, y: note.y, width: note.width, height: note.height },
+      hasMoved: false,
+    };
+    viewport.setPointerCapture(event.pointerId);
+  }
+
   function handleConnectionStart(event: PointerEvent, tableId: string, columnId: string) {
     event.stopPropagation();
     if (!viewport) {
@@ -954,6 +1012,17 @@
         x: editor.snap(gesture.startBend.x + diagramDeltaX),
         y: editor.snap(gesture.startBend.y + diagramDeltaY),
       });
+      return;
+    }
+    if (gesture.kind === "resize-note") {
+      if (!gesture.hasMoved) {
+        gesture.hasMoved = true;
+        diagram.recordStep("Note resized");
+      }
+      diagram.sizeNote(
+        gesture.id,
+        resizedBounds(gesture.startBounds, gesture.handle, diagramDeltaX, diagramDeltaY),
+      );
       return;
     }
     if (!gesture.hasMoved) {
@@ -1210,6 +1279,7 @@
                 : null}
               {highlightedColumnIds}
               showsComments={editor.areCommentsShown}
+              zoom={renderZoom}
               onNodePointerDown={handleTablePointerDown}
               onConnectionStart={handleConnectionStart}
               onColumnDoubleClick={(tableId, columnId) => editor.editColumn(tableId, columnId)}
@@ -1225,7 +1295,17 @@
               {note}
               isSelected={editor.isSelected("note", note.id)}
               startEditing={editor.noteToEdit === note.id}
+              zoom={renderZoom}
+              isToolbarShown={editor.isNoteToolbarShown}
+              onToggleToolbar={() => editor.toggleNoteToolbar()}
               onNodePointerDown={handleNotePointerDown}
+              onResizeStart={handleNoteResizeStart}
+              onColorChange={(noteId, color) => diagram.setNoteColor(noteId, color)}
+              onFontSizeChange={(noteId, fontSize) => diagram.setNoteFontSize(noteId, fontSize)}
+              onDelete={(noteId) => {
+                diagram.deleteNote(noteId);
+                editor.select(null);
+              }}
               onTextChange={(noteId, text) => diagram.setNoteText(noteId, text)}
               onEditingDone={() => (editor.noteToEdit = null)}
             />

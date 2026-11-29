@@ -40,6 +40,9 @@ reload starts over.
   comments button (shows table and column comments on the canvas) and the
   minimap. Pinch on a trackpad (or hold Ctrl or Cmd and scroll) to zoom
   smoothly around the pointer; scrolling with two fingers pans.
+- **Notes:** select a note to resize it from its edges and corners; the
+  palette button by its corner opens its colors (8), text size (S to XL)
+  and Delete.
 - **Issues:** the panel on the right lists problems as they appear, most
   with a button that fixes them.
 

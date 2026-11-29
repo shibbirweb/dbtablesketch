@@ -444,3 +444,6 @@ rendering details, D12 memory panel details.
   it can and favors spots with room to expand (#65).
 - 2026-11-30: Canvas margin is at least one view at the current zoom, so
   empty canvas pans at any zoom, 10% included (owner report, #1).
+- 2026-11-30: App design preview: notes resize from edges and corners
+  (SN-04), 8 note colors (SN-02) and text sizes (SN-03) in a toolbar behind
+  a palette toggle (owner request, #83).

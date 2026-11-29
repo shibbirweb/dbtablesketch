@@ -6,6 +6,8 @@ import { getContext, setContext } from "svelte";
 
 import {
   type ColumnKeyType,
+  type NoteColorName,
+  type NoteFontSize,
   type SampleColumn,
   type SampleGroup,
   type SampleNote,
@@ -305,10 +307,12 @@ export class PreviewDiagram {
       this.notes.push({
         id: noteId,
         text: "",
+        color: "yellow",
+        fontSize: "small",
         x: Math.round(x),
         y: Math.round(y),
-        width: 200,
-        height: 120,
+        width: 220,
+        height: 140,
       });
     });
     return noteId;
@@ -330,6 +334,41 @@ export class PreviewDiagram {
       note.x = Math.round(x);
       note.y = Math.round(y);
     }
+  }
+
+  /** The smallest a note can be resized to (SN-04). */
+  static readonly noteMinimumSize = { width: 120, height: 72 };
+
+  /** Resizes a note during a drag (the drag records the undo step). */
+  sizeNote(noteId: string, bounds: { x: number; y: number; width: number; height: number }) {
+    const note = this.notes.find((candidate) => candidate.id === noteId);
+    if (!note) {
+      return;
+    }
+    note.x = Math.round(bounds.x);
+    note.y = Math.round(bounds.y);
+    note.width = Math.round(Math.max(PreviewDiagram.noteMinimumSize.width, bounds.width));
+    note.height = Math.round(Math.max(PreviewDiagram.noteMinimumSize.height, bounds.height));
+  }
+
+  setNoteColor(noteId: string, color: NoteColorName) {
+    const note = this.notes.find((candidate) => candidate.id === noteId);
+    if (!note || note.color === color) {
+      return;
+    }
+    this.change("Note color changed", () => {
+      note.color = color;
+    });
+  }
+
+  setNoteFontSize(noteId: string, fontSize: NoteFontSize) {
+    const note = this.notes.find((candidate) => candidate.id === noteId);
+    if (!note || note.fontSize === fontSize) {
+      return;
+    }
+    this.change("Note font size changed", () => {
+      note.fontSize = fontSize;
+    });
   }
 
   deleteNote(noteId: string) {

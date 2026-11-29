@@ -88,7 +88,7 @@
         width={note.width}
         height={note.height}
         rx="4"
-        class="fill-note"
+        style="fill: var(--note-{note.color});"
       />
     {/each}
     <rect

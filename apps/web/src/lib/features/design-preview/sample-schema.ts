@@ -43,9 +43,28 @@ export type SampleGroup = {
   color: TableColorName;
 };
 
+/** The 8 note colors (SN-02); yellow is the default. */
+export const noteColorNames = [
+  "yellow",
+  "orange",
+  "pink",
+  "purple",
+  "blue",
+  "teal",
+  "green",
+  "gray",
+] as const;
+export type NoteColorName = (typeof noteColorNames)[number];
+
+/** Note text sizes (SN-03): 16, 18, 20 and 22 px at 100% zoom. */
+export const noteFontSizes = { small: 16, medium: 18, large: 20, extraLarge: 22 } as const;
+export type NoteFontSize = keyof typeof noteFontSizes;
+
 export type SampleNote = {
   id: string;
   text: string;
+  color: NoteColorName;
+  fontSize: NoteFontSize;
   x: number;
   y: number;
   width: number;
@@ -282,10 +301,12 @@ export function sampleNotes(): SampleNote[] {
     {
       id: "note-review-key",
       text: "reviews: one review per user and product, so the unique index on (product_id, user_id) can become the primary key.",
+      color: "yellow",
+      fontSize: "small",
       x: 990,
       y: 400,
-      width: 200,
-      height: 120,
+      width: 260,
+      height: 150,
     },
   ];
 }

@@ -338,6 +338,41 @@ test.describe("editor design preview", () => {
     expect(Math.round((after?.y ?? 0) - (before?.y ?? 0))).toBe(-100);
   });
 
+  test("a note resizes from its corner and its toolbar sets the color and text size", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const note = page.locator("[data-note-node]");
+    await note.scrollIntoViewIfNeeded();
+    await note.click({ position: { x: 20, y: 20 } });
+    const before = await note.boundingBox();
+    const corner = await page.locator('[data-note-resize="se"]').boundingBox();
+    if (!before || !corner) {
+      throw new Error("The note or its resize handle is not on screen");
+    }
+    await page.mouse.move(corner.x + corner.width / 2, corner.y + corner.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(corner.x - 40, corner.y - 30, { steps: 6 });
+    await page.mouse.up();
+    const after = await note.boundingBox();
+    expect(after?.width ?? 0).toBeLessThan(before.width - 20);
+    expect(after?.height ?? 0).toBeLessThan(before.height - 15);
+
+    const toolbar = page.getByRole("toolbar", { name: "Note" });
+    await expect(toolbar).toHaveCount(0);
+    await page.getByRole("button", { name: "Note color, text size and delete" }).click();
+    await toolbar.getByRole("radio", { name: "Teal" }).click();
+    await toolbar
+      .getByRole("radio", { name: /large$/ })
+      .first()
+      .click();
+    await expect(toolbar.getByRole("radio", { name: "Teal" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await expect(note).toHaveCSS("font-size", "20px");
+  });
+
   test("an issue's fix button fixes it", async ({ page }) => {
     await page.goto(`${basePath}/d/online-shop`);
     const issues = page.getByRole("complementary", { name: "Issues" });

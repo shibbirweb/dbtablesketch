@@ -23,6 +23,8 @@
     isConnecting: boolean;
     /** The row under the pointer while drawing, highlighted as the drop target. */
     connectionTargetColumnId: string | null;
+    /** The canvas zoom, so connection dots stay the same size on screen. */
+    zoom: number;
     /** Comments shown under the header and the rows (CO-12.3). */
     showsComments: boolean;
     /** Rows at the ends of the selected table's relationships (CV-09). */
@@ -42,6 +44,7 @@
     connectionTargetColumnId,
     highlightedColumnIds,
     showsComments,
+    zoom,
     onNodePointerDown,
     onConnectionStart,
     onColumnDoubleClick,
@@ -49,7 +52,9 @@
   }: Props = $props();
 
   const corners = ["-left-1 -top-1", "-right-1 -top-1", "-left-1 -bottom-1", "-right-1 -bottom-1"];
-  const handleSides = ["-left-[5px]", "-right-[5px]"];
+  const handleSides = ["left", "right"] as const;
+  /** Connection dots keep 10px on screen at any zoom, with a wider invisible hit area. */
+  const handleSize = $derived(10 / zoom);
 </script>
 
 <div
@@ -140,10 +145,12 @@
         <span
           data-connection-handle
           onpointerdown={(event) => onConnectionStart(event, table.id, column.id)}
-          class="absolute top-1/2 {handleSide} size-2.5 -translate-y-1/2 cursor-crosshair rounded-full border-2 border-card bg-blueprint transition-opacity hover:scale-125 {isConnecting ||
+          class="absolute top-1/2 -translate-y-1/2 cursor-crosshair rounded-full border-card bg-blueprint transition-opacity before:absolute before:-inset-[60%] before:content-[''] hover:scale-125 {isConnecting ||
           isSelected
             ? 'opacity-100'
             : 'opacity-0 group-hover/table:opacity-100'}"
+          style="{handleSide}: {-handleSize /
+            2}px; width: {handleSize}px; height: {handleSize}px; border-width: {2 / zoom}px;"
         ></span>
       {/each}
     </div>

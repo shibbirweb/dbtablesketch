@@ -20,6 +20,7 @@ type RememberedLayout = {
   areCommentsShown: boolean;
   areCommentFieldsShown: boolean;
   isRelationshipPopupExpanded: boolean;
+  isNoteToolbarShown: boolean;
   isSnapToGridOn: boolean;
 };
 
@@ -83,6 +84,8 @@ export class EditorPreviewState {
   areCommentFieldsShown = $state(false);
   /** Whether the relationship popup shows every option or only the kind (RL-03). */
   isRelationshipPopupExpanded = $state(false);
+  /** Whether a selected note shows its color, size and delete toolbar (SN-02, SN-03). */
+  isNoteToolbarShown = $state(false);
   selectedTableId = $derived(this.selection?.kind === "table" ? this.selection.id : null);
 
   constructor() {
@@ -96,6 +99,7 @@ export class EditorPreviewState {
     this.areCommentsShown = rememberedLayout.areCommentsShown ?? false;
     this.areCommentFieldsShown = rememberedLayout.areCommentFieldsShown ?? false;
     this.isRelationshipPopupExpanded = rememberedLayout.isRelationshipPopupExpanded ?? false;
+    this.isNoteToolbarShown = rememberedLayout.isNoteToolbarShown ?? false;
     this.isSnapToGridOn = rememberedLayout.isSnapToGridOn ?? true;
   }
 
@@ -115,6 +119,11 @@ export class EditorPreviewState {
   /** Leaves a relationship: back to the table open in the list, or to nothing. */
   closeRelationship() {
     this.selectTable(this.openTableId);
+  }
+
+  toggleNoteToolbar() {
+    this.isNoteToolbarShown = !this.isNoteToolbarShown;
+    this.rememberLayout();
   }
 
   toggleRelationshipPopupExpanded() {
@@ -232,6 +241,7 @@ export class EditorPreviewState {
       areCommentsShown: this.areCommentsShown,
       areCommentFieldsShown: this.areCommentFieldsShown,
       isRelationshipPopupExpanded: this.isRelationshipPopupExpanded,
+      isNoteToolbarShown: this.isNoteToolbarShown,
       isSnapToGridOn: this.isSnapToGridOn,
     };
     try {
