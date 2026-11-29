@@ -490,3 +490,7 @@ rendering details, D12 memory panel details.
   folded into this one and deleted. Only `worktrees/ts-core` is running.
 - 2026-11-30: Adviser merged #339 and started `worktrees/storage` (owner
   choice) for static mode storage: PG-08, PG-09, DM-04, PG-10.
+- 2026-11-30: CI acceptance job also runs the apps' Vitest suites (with
+  `svelte-kit sync` first) for JUnit reports, so criteria tested in
+  `apps/web` unit tests count; #341 (ts-core) sets up Vitest in
+  `apps/web`.
