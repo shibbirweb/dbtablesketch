@@ -18,6 +18,7 @@
   import { diagramIssues } from "#lib/features/design-preview/preview-issues.ts";
   import { sampleDiagram } from "#lib/features/design-preview/sample-schema.ts";
   import { sampleDiagramName } from "#lib/features/diagrams/sample-diagrams.ts";
+  import ExportDialog from "#lib/features/import-export/export-dialog.svelte";
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
   import EditorStatusBar from "#lib/features/shell/editor-status-bar.svelte";
   import EditorTopBar from "#lib/features/shell/editor-top-bar.svelte";
@@ -46,7 +47,7 @@
   }
 
   // Editor shortcuts (02-feature-inventory.md section 11). Canvas keys do nothing while typing
-  // or in a menu (NV-09); the panel toggle, search, add column and add index work everywhere.
+  // or in a menu (NV-09); the panel toggle, search, export, add column and add index work everywhere.
   function handleShortcut(event: KeyboardEvent) {
     const hasModifier = event.metaKey || event.ctrlKey;
     const isTypingNow = isTyping(event.target);
@@ -61,6 +62,11 @@
     if (hasModifier && !event.shiftKey && event.key.toLowerCase() === "f") {
       event.preventDefault();
       editor.focusTableSearch();
+      return;
+    }
+    if (hasModifier && !event.shiftKey && event.key.toLowerCase() === "e") {
+      event.preventDefault();
+      editor.openExport();
       return;
     }
     if (hasModifier && event.key === "Enter" && !isTypingNow) {
@@ -191,6 +197,8 @@
     relationshipCount={diagram.relationships.length}
     warningCount={issues.length}
   />
+
+  <ExportDialog {diagramName} />
 
   <p class="sr-only" aria-live="polite">{diagram.announcement}</p>
 </div>

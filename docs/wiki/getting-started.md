@@ -48,6 +48,14 @@ reload starts over.
   and Delete.
 - **Issues:** the panel on the right lists problems as they appear, most
   with a button that fixes them.
+- **Export:** **File > Export** lists the formats by group: SQL (MySQL,
+  MariaDB, PostgreSQL, SQL Server, SQLite), images (WebP, PNG, JPG, SVG),
+  code (DBML, JSON, Laravel migrations, Laravel Blueprint, AdonisJS
+  migrations) and docs (Markdown for AI, a data dictionary PDF). Pick one, or
+  press Ctrl+E (Cmd+E on a Mac) to start from the format you used last. The
+  export dialog asks what to export first (the whole diagram, the selected
+  table or a group), then the format and its options. In the preview only
+  JSON downloads; the other formats come with the editor.
 
 The [changelog](../../CHANGELOG.md) lists what changed in each release.
 
