@@ -1,0 +1,9 @@
+{
+  "extends": "$app/tsconfig",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "types": ["$app/types", "vite/client"]
+  },
+  "include": ["src", "tests", "*"],
+  "exclude": ["src/service-worker"]
+}

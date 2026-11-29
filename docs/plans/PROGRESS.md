@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W6 done, W7 core protocol in review (branch `chore/w7-core-protocol`) |
+| **Current phase** | Phase 0: W1 to W7 merged; W8 app and UI skeletons is PR #320, merging once this commit's checks are green; W9 next |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -23,10 +23,12 @@ Format copied from our SendMock project.
 
 **Next up:**
 
-1. Merge W7 (core protocol, CR-01, #250, PR #319); every check is green and
-   CR-01.1 and CR-01.2 are ticked.
-2. W8 app and UI skeletons, then W9 website and Pages, then W10 rulesets
-   (repository settings need the owner's go-ahead).
+1. Merge PR #320 (W8, branch `chore/w8-app-skeleton`): every check passed on
+   `9732685`, including the new `e2e` job (4 Playwright tests). It has no
+   criteria of its own, so no tick commit is needed.
+2. W9 website and Pages deploy (WS-01.1 to WS-01.3; the owner sets the Pages
+   source to GitHub Actions), then W10 rulesets (repository settings need
+   the owner's go-ahead).
 3. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
    Phase 1); D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8 (Phase 4)
    can wait.
@@ -48,36 +50,39 @@ rendering details, D12 memory panel details.
 
 ## Resume here (2026-11-29)
 
-- Phase 0 started (planning declared complete 2026-11-29). Merged: W2
-  workspaces (#313) and W3 CI (#314); CI is green on `develop`. Merged
-  W4 version script (#315): `scripts/version.ts` (show, check, next, bump,
-  changelog, notes), tests and a `version` CI job. CodeQL default setup is
-  on; its two alerts in `scripts/version.ts` are fixed (#316), though GitHub
-  still lists them as open. W5 acceptance check
-  merged (#317). W6 roadmap checks merged
-  (#318); the CodeQL alerts are closed. In review: W7 on branch
-  `chore/w7-core-protocol`, with `packages/core-protocol` (types for every
-  message in 09, the conformance harness, a stub core) and Vitest on Bun.
-- Tooling runs on Bun (`bun run check`, `bun run test`); Node only for
-  Playwright later (`.nvmrc`); Rust pinned, `cargo clean` after local
-  builds. CI: `changes`, `rust` (Linux, macOS, Windows), `js`, `docs`, `pr`,
-  `version` and the `passed` gate, each check a Bun script in `scripts/ci/`.
-- The GitHub repo has labels, milestones, the project board and
-  310 roadmap issues. The first commit `c0ae25f` (`chore:[#272]`:
-  repository, plan, roadmap sync and the three reviews) is pushed to
-  `develop`, which is the default branch; `main` points to the same commit.
-  No pull requests, no CI and no rulesets yet, so the branches are
-  unprotected until W10; every change still goes through a branch and a
-  pull request into `develop`. Issue #272 (DR-01) stays open for W2 and
-  W10. The docs the roadmap issues link to now resolve on `develop`.
-- UI architecture review applied (11, 09, 06, 02, 07, 12 and three
-  acceptance files) and synced to GitHub. On the board, PLAN-01 to PLAN-04
-  (#301 to #304) are Done, and the board's "Auto-close issue" workflow
-  closed those issues as completed when their status was set.
-- Phase 0 plan review applied (12, 08, the DR criteria and the
-  `dependabot.yml` comment) and synced to GitHub.
-- Acceptance criteria review applied (the five acceptance files, README
-  table, 11, 09, 03) and synced to GitHub (19 issues updated).
+- Stage: Phase 0 (planning declared complete 2026-11-29). Merged into
+  `develop` (each a merge commit, branch history kept): W2 workspaces
+  (#313), W3 CI (#314), W4 version script (#315, plus the CodeQL fix #316),
+  W5 acceptance check (#317), W6 roadmap checks (#318), W7 core protocol
+  (#319). Open: PR #320 (W8), all checks green on `9732685`; merged
+  once the checks on this PROGRESS.md commit pass.
+- After merging #320: W9 website skeleton and Pages deploy (WS-01.1 to
+  WS-01.3, ticks after its CI is green; the owner first sets Settings >
+  Pages > Source to GitHub Actions), then W10 rulesets and merge settings
+  (they change repository settings, so ask first).
+- Criteria: 18 / 260 ticked (DR-01.2, DR-02, DR-03, DR-06, DR-07, CR-01).
+  WS-01 waits for W9; DR-01.1, DR-01.3 and DR-01.4 wait for W10.
+- How work is done: one branch and pull request per workstream into
+  `develop`, titled `chore:[#issue] ...`; tick criteria with `(#PR)` once
+  CI is green, run `bun scripts/roadmap/sync.ts`, commit the updated
+  `roadmap-issue-numbers.json`; merge with a merge commit
+  (`gh pr merge <n> --merge --subject "<title> (#n)" --body "" --author-email
+  shibbirweb@gmail.com --delete-branch`) only after checking every check,
+  CodeQL included, in its own step.
+- Tooling: Bun runs everything (`bun run check`, `bun run test`, the
+  scripts in `scripts/` and `scripts/ci/`); Node 26.13.1 from `.nvmrc`
+  only for Playwright (`cd apps/web && nvm use && bun run test:e2e`;
+  Chromium is installed locally). Rust 1.100.1 pinned; run `cargo clean`
+  after local Rust builds. SvelteKit 3: options in `apps/web/vite.config.ts`,
+  `#lib/...` imports, `packages/ui` used as source.
+- CI jobs: `changes`, `rust` (Linux, macOS, Windows), `js`, `docs`, `pr`,
+  `version`, `acceptance`, `roadmap`, `e2e` and the `passed` gate, plus
+  CodeQL (actions, JavaScript and TypeScript, Rust). Bun now uses its
+  isolated `node_modules` layout; the license check reads it.
+- GitHub: `develop` is the default branch, `main` is still at `c0ae25f`;
+  no rulesets yet. Board: PLAN-01 to PLAN-04 Done and closed (the board
+  closes issues set to Done). Merges done on github.com use the noreply
+  email until the owner sets the commit email in Settings > Emails.
 - Resume prompt: "Read AGENTS.md and docs/plans/PROGRESS.md, then continue
   with the first item under Next up."
 
@@ -248,3 +253,17 @@ rendering details, D12 memory panel details.
 - 2026-11-29: W7 green on PR #319 (15 checks; CI read the Vitest report, CR-01
   2 / 2 passed; 144 packages licensed fine). Ticked CR-01.1 and CR-01.2
   (#319); CR-01 in progress (18 / 260 criteria). Roadmap synced for #250.
+- 2026-11-29: W7 merged (#319). W8 app and UI skeletons: `packages/ui` with
+  five shadcn-svelte components from its CLI, theme tokens and a theme
+  toggle; `apps/web` on SvelteKit 3 (config in the Vite plugin, `#lib`
+  subpath imports, absolute asset paths), the app shell with name, version
+  and channel, the `?route=` restore and a placeholder `/d/[id]`; Svelte
+  plugins for Prettier and ESLint; `svelte-check` in `bun run check`; an
+  `e2e` CI job with four Playwright tests (shell, theme toggle, axe in both
+  themes, deep-link restore). License exceptions for `runed` and
+  `svelte-toolbelt` (MIT files, no license field).
+- 2026-11-29: W8 is PR #320 with all 16 checks green (e2e: 4 Playwright
+  tests passed in CI). Paused at the owner's request before merging; the
+  merge waits for the next session.
+- 2026-11-29: Resumed: this PROGRESS.md update committed onto PR #320; it
+  is merged when every check is green, then W9 starts.

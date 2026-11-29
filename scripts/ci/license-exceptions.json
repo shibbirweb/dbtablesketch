@@ -1,1 +1,4 @@
-{}
+{
+  "runed": "MIT (its LICENSE file, checked 2026-11-29 for 0.23.4 and 0.25.0); package.json has no license field. Used by bits-ui and mode-watcher.",
+  "svelte-toolbelt": "MIT (its LICENSE file, checked 2026-11-29 for 0.7.1 and 0.10.7); package.json has no license field. Used by bits-ui."
+}
