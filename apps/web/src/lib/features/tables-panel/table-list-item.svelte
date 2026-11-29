@@ -222,56 +222,76 @@
 
       {#if table.indexes.length > 0}
         <div class="mt-3 pr-2 pl-4">
-          <h3 class="mb-1.5 font-mono text-[11px] tracking-wide text-muted-foreground uppercase">
+          <p
+            id="indexes-of-{table.id}"
+            class="mb-1.5 font-mono text-[11px] tracking-wide text-muted-foreground uppercase"
+          >
             {messages.indexes}
-          </h3>
-          <ul class="space-y-1.5">
+          </p>
+          <ul class="space-y-1" aria-labelledby="indexes-of-{table.id}">
             {#each table.indexes as tableIndex (tableIndex.id)}
-              <li class="rounded-md border bg-card p-2">
-                <div class="mb-1.5 flex items-center gap-1.5">
-                  <ListTreeIcon aria-hidden="true" class="size-3.5 text-blueprint" />
-                  <span class="min-w-0 flex-1 truncate font-mono text-[12px]">
-                    {messages.indexColumns(
-                      tableIndex.columnIds
-                        .map((columnId) => diagram.column(table.id, columnId)?.name)
-                        .filter(Boolean)
-                        .join(", ") || messages.noIndexColumns,
+              {@const indexColumnNames = tableIndex.columnIds
+                .map((columnId) => diagram.column(table.id, columnId)?.name)
+                .filter(Boolean)
+                .join(", ")}
+              <li class="flex items-center gap-1.5 rounded-md border bg-card py-1 pr-1 pl-2">
+                <ListTreeIcon aria-hidden="true" class="size-3.5 shrink-0 text-blueprint" />
+                <DropdownMenu.Root>
+                  <DropdownMenu.Trigger
+                    class="flex min-w-0 flex-1 items-center gap-1 rounded px-1 py-0.5 text-left font-mono text-[12px] hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+                    aria-label={messages.indexColumnsButton(
+                      indexColumnNames || messages.noIndexColumns,
                     )}
-                  </span>
-                  <button
-                    type="button"
-                    class="rounded border px-1.5 font-mono text-[10.5px] uppercase aria-pressed:border-blueprint/50 aria-pressed:bg-blueprint-soft aria-pressed:text-blueprint"
-                    aria-pressed={tableIndex.isUnique}
-                    onclick={() =>
-                      diagram.setIndexUnique(table.id, tableIndex.id, !tableIndex.isUnique)}
                   >
-                    {messages.unique}
-                  </button>
-                  <button
-                    type="button"
-                    class="{iconButton} size-6"
-                    aria-label={messages.deleteIndex}
-                    onclick={() => diagram.deleteIndex(table.id, tableIndex.id)}
-                  >
-                    <XIcon aria-hidden="true" class="size-3.5" />
-                  </button>
-                </div>
-                <div
-                  class="flex flex-wrap gap-1"
-                  role="group"
-                  aria-label={messages.indexColumnsPicker}
-                >
-                  {#each table.columns as column (column.id)}
-                    <button
-                      type="button"
-                      aria-pressed={tableIndex.columnIds.includes(column.id)}
-                      onclick={() => diagram.toggleIndexColumn(table.id, tableIndex.id, column.id)}
-                      class="rounded-full border px-2 py-0.5 font-mono text-[11px] text-muted-foreground hover:border-blueprint/50 aria-pressed:border-blueprint aria-pressed:bg-blueprint aria-pressed:text-primary-foreground"
+                    <span
+                      class="min-w-0 flex-1 truncate {indexColumnNames
+                        ? ''
+                        : 'text-muted-foreground'}"
                     >
-                      {column.name}
-                    </button>
-                  {/each}
-                </div>
+                      {messages.indexColumns(indexColumnNames || messages.noIndexColumns)}
+                    </span>
+                    <ChevronDownIcon
+                      aria-hidden="true"
+                      class="size-3.5 shrink-0 text-muted-foreground"
+                    />
+                  </DropdownMenu.Trigger>
+                  <DropdownMenu.Content class="max-h-72 w-56" align="start">
+                    <DropdownMenu.Label class="text-xs text-muted-foreground">
+                      {messages.indexColumnsPicker}
+                    </DropdownMenu.Label>
+                    {#each table.columns as column (column.id)}
+                      {@const position = tableIndex.columnIds.indexOf(column.id)}
+                      <DropdownMenu.CheckboxItem
+                        checked={position !== -1}
+                        onCheckedChange={() =>
+                          diagram.toggleIndexColumn(table.id, tableIndex.id, column.id)}
+                        class="font-mono text-[12.5px]"
+                      >
+                        <span aria-hidden="true" class="w-4 text-center text-[11px] text-blueprint">
+                          {position === -1 ? "" : position + 1}
+                        </span>
+                        {column.name}
+                      </DropdownMenu.CheckboxItem>
+                    {/each}
+                  </DropdownMenu.Content>
+                </DropdownMenu.Root>
+                <button
+                  type="button"
+                  class="shrink-0 rounded border px-1.5 font-mono text-[10.5px] uppercase aria-pressed:border-blueprint/50 aria-pressed:bg-blueprint-soft aria-pressed:text-blueprint"
+                  aria-pressed={tableIndex.isUnique}
+                  onclick={() =>
+                    diagram.setIndexUnique(table.id, tableIndex.id, !tableIndex.isUnique)}
+                >
+                  {messages.unique}
+                </button>
+                <button
+                  type="button"
+                  class="{iconButton} size-6"
+                  aria-label={messages.deleteIndex}
+                  onclick={() => diagram.deleteIndex(table.id, tableIndex.id)}
+                >
+                  <XIcon aria-hidden="true" class="size-3.5" />
+                </button>
               </li>
             {/each}
           </ul>

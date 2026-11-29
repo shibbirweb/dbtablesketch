@@ -422,3 +422,5 @@ rendering details, D12 memory panel details.
 - 2026-11-30: App design preview: relationship chips under linked columns
   in the Tables list, hidden behind a link toggle in the table header
   (owner request); a table stays open while its relationship is edited (#65).
+- 2026-11-30: App design preview: index columns picked from a dropdown
+  in order (#59, owner request).
