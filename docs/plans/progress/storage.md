@@ -7,12 +7,12 @@
 | **Worktree** | `worktrees/storage` |
 | **Branch** | `feat/storage` |
 | **Owned folders** | `apps/web/` except `apps/web/src/lib/core/` (mainly `apps/web/src/lib/storage/`, `apps/web/src/lib/features/diagrams/`, the File menu and the routes), new pages in `docs/wiki/`, `CHANGELOG.md`; `apps/web/package.json` and `bun.lock` for `fake-indexeddb` (adviser approved) |
-| **Pull request** | #346 merged (PR 1); #350 (PR 2) green at 2709bad, waiting to merge; PR 3 work pushed as branch `feat/storage-unsaved-changes` (no pull request) |
+| **Pull request** | #346 (PR 1) and #350 (PR 2) merged; PR 3 work pushed as branch `feat/storage-unsaved-changes` (no pull request) |
 | **Status** | handed off to the main folder (owner decision 2026-11-30: single folder, worktrees close) |
 
 ## Next up (handoff to the main folder)
 
-The worktree closes after #350 merges. Continue from branch `feat/storage-unsaved-changes` (pushed, no pull request). It holds everything in #350 plus the PR 3 work below. After #350 merges, merge `develop` into it (`chore:[#247] merge develop into ...`), then open PR 3 into `develop`.
+The worktree closes after #350 merges. Continue from branch `feat/storage-unsaved-changes` (pushed, no pull request). #350 is merged, and `develop` is merged into the branch. It holds the PR 3 work below: merge `develop` again if it moved, then open PR 3 into `develop`.
 
 ### PR 3: done on `feat/storage-unsaved-changes`
 
@@ -75,3 +75,4 @@ The worktree closes after #350 merges. Continue from branch `feat/storage-unsave
 - 2026-11-30: chore:[#247] merged `feat/storage` (PR 2) into the local PR 3 branch `feat/storage-unsaved-changes`; kept both CoreSession additions (apply, undo, redo and summary).
 - 2026-11-30: chore:[#247] merged `feat/storage` again (develop after #348) into the local PR 3 branch.
 - 2026-11-30: feat:[#247] PR 3 work on `feat/storage-unsaved-changes`: tab lock with read-only banner and Edit here (PG-08.6), leave-without-saving prompt (PG-08.4), Diagram settings (rename through the core), recovery drafts with `serialize { mark_saved: false }` (PG-08.3, Vitest); pushed as a branch for the main folder with the handoff above (owner decision: single folder).
+- 2026-11-30: chore:[#247] merged `develop` (with #350) into `feat/storage-unsaved-changes` and pushed it for the main folder.
