@@ -10,8 +10,8 @@ core: [09-core-interface.md](../09-core-interface.md), data:
 
 Phase 0.
 
-- [ ] CR-01.1 `packages/core-protocol` exports types for the envelope, every request, response, operation and event in `09-core-interface.md`.
-- [ ] CR-01.2 A conformance harness drives a core only through messages and passes against a stub core that answers `hello`.
+- [x] CR-01.1 `packages/core-protocol` exports types for the envelope, every request, response, operation and event in `09-core-interface.md`. (#319)
+- [x] CR-01.2 A conformance harness drives a core only through messages and passes against a stub core that answers `hello`. (#319)
 
 ## CR-02 Temporary TypeScript core
 

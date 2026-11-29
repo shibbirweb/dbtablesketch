@@ -17,14 +17,14 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | none yet (will be https://shibbirweb.github.io/dbtablesketch/) |
-| **Feature acceptance** | 0 / 132 features accepted, 16 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 18 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; no rulesets until W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
 **Next up:**
 
-1. Merge W7 (core protocol, CR-01, #250) once every check is green; tick
-   CR-01.1 and CR-01.2 with the pull request number.
+1. Merge W7 (core protocol, CR-01, #250, PR #319); every check is green and
+   CR-01.1 and CR-01.2 are ticked.
 2. W8 app and UI skeletons, then W9 website and Pages, then W10 rulesets
    (repository settings need the owner's go-ahead).
 3. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
@@ -245,3 +245,6 @@ rendering details, D12 memory panel details.
   workspace package existed: it follows symlinks, counts each package once
   and fails when it finds none. Found because the count dropped from 111 to
   2 in W7.
+- 2026-11-29: W7 green on PR #319 (15 checks; CI read the Vitest report, CR-01
+  2 / 2 passed; 144 packages licensed fine). Ticked CR-01.1 and CR-01.2
+  (#319); CR-01 in progress (18 / 260 criteria). Roadmap synced for #250.
