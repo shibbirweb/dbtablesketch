@@ -1,0 +1,166 @@
+// Every request the UI sends and the result the core answers with (09-core-interface.md).
+import type { Exact } from "./exact";
+import type { IssueList } from "./events";
+import type { Diagram, Dialect, Id, Settings } from "./model";
+import type { Operation } from "./operations";
+import type { Detail, IndexEntry, Rect, RenderData, Scope } from "./render";
+
+export type CoreKind = "ts" | "rust" | "stub";
+
+/** Formats `open` and `import.parse` read; detected from the bytes when omitted. */
+export type InputFormat = "dbtablesketch" | "sql" | "dbml" | "rails";
+
+export type ExportFormat =
+  "sql" | "laravel" | "laravel_blueprint" | "adonis" | "json" | "dbml" | "markdown_ai";
+
+type Empty = Record<string, never>;
+
+export type RequestMap = {
+  // Session
+  hello: {
+    payload: { client_version: string };
+    result: {
+      core: CoreKind;
+      core_version: string;
+      protocol_version: number;
+      capabilities: string[];
+    };
+  };
+  new: {
+    payload: { name: string; dialect: Dialect; settings?: Partial<Settings> };
+    result: { document_id: Id };
+  };
+  open: {
+    payload: { bytes: ArrayBuffer; format?: InputFormat };
+    result: { document_id: Id; warnings: string[] };
+  };
+  close: { payload: Empty; result: Empty };
+  serialize: { payload: { format: "dbtablesketch" }; result: { bytes: ArrayBuffer } };
+  stats: {
+    payload: Empty;
+    result: {
+      wasm_memory_bytes: number;
+      tables: number;
+      columns: number;
+      relationships: number;
+      revision: number;
+    };
+  };
+  cancel: { payload: { job_id: string }; result: Empty };
+
+  // Editing and history
+  apply: {
+    payload: { label: string; merge_key: string | null; ops: Operation[] };
+    result: { revision: number; issues_changed: boolean };
+  };
+  undo: { payload: Empty; result: { revision: number } };
+  redo: { payload: Empty; result: { revision: number } };
+
+  // Viewing
+  "index.get": { payload: Empty; result: { entries: IndexEntry[] } };
+  "viewport.set": {
+    payload: { rect: Rect; zoom: number; detail: Detail };
+    result: { render: RenderData[] };
+  };
+  "object.get": { payload: { id: Id }; result: { object: ObjectDetail } };
+  "render.get": { payload: { scope: Scope; detail: Detail }; result: { render: RenderData[] } };
+  search: {
+    payload: { query: string; limit: number };
+    result: {
+      matches: { kind: "table" | "column"; id: Id; table_id: Id; name: string; score: number }[];
+    };
+  };
+
+  // Import and export
+  "import.parse": {
+    payload: { bytes: ArrayBuffer; format?: InputFormat; dialect?: Dialect };
+    result: {
+      import_id: string;
+      format: InputFormat;
+      stats: {
+        tables: number;
+        columns: number;
+        relationships: number;
+        indexes: number;
+        groups: number;
+        notes: number;
+      };
+      warnings: { line: number | null; message: string }[];
+      skipped: { line: number | null; statement: string }[];
+      conflicts: string[];
+    };
+  };
+  "import.apply": {
+    payload: {
+      import_id: string;
+      on_conflict: "keep_both" | "override";
+      position?: { x: number; y: number };
+    };
+    result: { revision: number; created_ids: Id[] };
+  };
+  "import.discard": { payload: { import_id: string }; result: Empty };
+  export: {
+    payload: { format: ExportFormat; scope: Scope; options: Record<string, unknown> };
+    result: { filename: string; mime: string; bytes: ArrayBuffer };
+  };
+
+  // Tools
+  "layout.auto": { payload: { scope: Scope }; result: { revision: number } };
+  validate: { payload: Empty; result: IssueList };
+  "clipboard.copy": { payload: { ids: Id[] }; result: { json: string; dbml: string } };
+  diff: {
+    payload: { base: ArrayBuffer; other: ArrayBuffer } | { base_version: Id; other_version: Id };
+    result: { added: Id[]; changed: Id[]; removed: Id[] };
+  };
+
+  // Code mode (Phase 2)
+  "dbml.get": { payload: Empty; result: { text: string } };
+  "dbml.edit": {
+    payload: { changes: TextChange[]; editor_revision: number };
+    result: { revision: number };
+  };
+};
+
+export type TextChange = { from: number; to: number; insert: string };
+
+/** Full detail of one object for the inspector: the document object itself. */
+export type ObjectDetail =
+  | { kind: "table"; table: Diagram["schema"]["tables"][number] }
+  | { kind: "relationship"; relationship: Diagram["schema"]["relationships"][number] }
+  | { kind: "group"; group: Diagram["schema"]["groups"][number] }
+  | { kind: "note"; note: Diagram["schema"]["notes"][number] };
+
+export type RequestType = keyof RequestMap;
+export type RequestPayload<Type extends RequestType> = RequestMap[Type]["payload"];
+export type RequestResult<Type extends RequestType> = RequestMap[Type]["result"];
+
+/** Every request name, in the order of 09-core-interface.md. */
+export const requestTypes = [
+  "hello",
+  "new",
+  "open",
+  "close",
+  "serialize",
+  "stats",
+  "cancel",
+  "apply",
+  "undo",
+  "redo",
+  "index.get",
+  "viewport.set",
+  "object.get",
+  "render.get",
+  "search",
+  "import.parse",
+  "import.apply",
+  "import.discard",
+  "export",
+  "layout.auto",
+  "validate",
+  "clipboard.copy",
+  "diff",
+  "dbml.get",
+  "dbml.edit",
+] as const;
+
+export const requestListIsExact: Exact<(typeof requestTypes)[number], RequestType> = true;

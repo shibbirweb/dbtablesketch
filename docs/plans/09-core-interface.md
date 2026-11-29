@@ -76,7 +76,7 @@ Error codes: `invalid_request`, `invalid_op`, `not_found`, `conflict`,
 
 | Request | Payload | Result |
 | --- | --- | --- |
-| `hello` | `{ client_version }` | `{ core: "ts" or "rust", core_version, protocol_version, capabilities }` |
+| `hello` | `{ client_version }` | `{ core: "ts", "rust" or "stub" (the conformance harness's own test core), core_version, protocol_version, capabilities }` |
 | `new` | `{ name, dialect, settings? }` | `{ document_id }` |
 | `open` | `{ bytes, format? }` (our JSON, SQL, DBML, Rails; detected when omitted) | `{ document_id, warnings }` |
 | `close` | | |

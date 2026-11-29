@@ -3,7 +3,7 @@
 // license-exceptions.json. Rust crates get cargo-deny once they have dependencies (Phase 1b).
 //
 //     bun scripts/ci/licenses.ts
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 /** SPDX identifiers we accept: permissive licenses and the GPL family that AGPL-3.0 can use. */
@@ -83,34 +83,59 @@ export function licenseProblems(
     );
 }
 
-/** Every package under node_modules, nested ones included. */
-function installedPackages(folder: string): InstalledPackage[] {
-  if (!existsSync(folder)) {
-    return [];
-  }
+/**
+ * Every installed package, each real folder counted once. Handles both layouts Bun uses: the
+ * hoisted one (packages directly in node_modules, nested node_modules for duplicates) and the
+ * isolated one (real folders in node_modules/.bun/<name>@<version>/node_modules/, with
+ * symlinks everywhere else). Symlinks are followed; leftovers such as .old_modules-* are not.
+ */
+export function installedPackages(nodeModules: string): InstalledPackage[] {
   const found: InstalledPackage[] = [];
-  for (const entry of readdirSync(folder, { withFileTypes: true })) {
-    if (!entry.isDirectory() || entry.name.startsWith(".")) {
-      continue;
+  const seenFolders = new Set<string>();
+
+  function readPackage(packageFolder: string): void {
+    if (!existsSync(packageFolder) || !statSync(packageFolder).isDirectory()) {
+      return;
     }
-    const packageFolders = entry.name.startsWith("@")
-      ? readdirSync(join(folder, entry.name)).map((name) => join(folder, entry.name, name))
-      : [join(folder, entry.name)];
-    for (const packageFolder of packageFolders) {
-      const manifestPath = join(packageFolder, "package.json");
-      if (existsSync(manifestPath)) {
-        const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as PackageJson;
-        if (manifest.name && manifest.version) {
-          found.push({
-            name: manifest.name,
-            version: manifest.version,
-            license: licenseOf(manifest),
-          });
-        }
+    const realFolder = realpathSync(packageFolder);
+    if (seenFolders.has(realFolder)) {
+      return;
+    }
+    seenFolders.add(realFolder);
+    const manifestPath = join(realFolder, "package.json");
+    if (existsSync(manifestPath)) {
+      const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as PackageJson;
+      if (manifest.name && manifest.version) {
+        found.push({
+          name: manifest.name,
+          version: manifest.version,
+          license: licenseOf(manifest),
+        });
       }
-      found.push(...installedPackages(join(packageFolder, "node_modules")));
+    }
+    walkModules(join(realFolder, "node_modules"));
+  }
+
+  function walkModules(folder: string): void {
+    if (!existsSync(folder)) {
+      return;
+    }
+    for (const name of readdirSync(folder)) {
+      if (name === ".bun") {
+        for (const storeEntry of readdirSync(join(folder, name))) {
+          walkModules(join(folder, name, storeEntry, "node_modules"));
+        }
+      } else if (name.startsWith("@")) {
+        for (const scoped of readdirSync(join(folder, name))) {
+          readPackage(join(folder, name, scoped));
+        }
+      } else if (!name.startsWith(".")) {
+        readPackage(join(folder, name));
+      }
     }
   }
+
+  walkModules(nodeModules);
   return found;
 }
 
@@ -118,6 +143,10 @@ if (import.meta.main) {
   const exceptionsPath = join(import.meta.dir, "license-exceptions.json");
   const exceptions = JSON.parse(readFileSync(exceptionsPath, "utf8")) as Record<string, string>;
   const packages = installedPackages("node_modules");
+  if (packages.length === 0) {
+    console.error("No installed packages found in node_modules; run bun install first.");
+    process.exit(1);
+  }
   const problems = licenseProblems(packages, exceptions);
   if (problems.length > 0) {
     console.error(`License problems:\n${problems.join("\n")}`);

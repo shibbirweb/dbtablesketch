@@ -12,22 +12,21 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W5 done, W6 roadmap checks in review (branch `chore/w6-roadmap-checks`) |
+| **Current phase** | Phase 0: W1 to W6 done, W7 core protocol in review (branch `chore/w7-core-protocol`) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | none yet (will be https://shibbirweb.github.io/dbtablesketch/) |
-| **Feature acceptance** | 0 / 132 features accepted, 16 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 18 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; no rulesets until W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
 **Next up:**
 
-1. Merge W6 (roadmap checks, DR-07, #278, PR #318); every check is green
-   and DR-07.1 to DR-07.3 are ticked.
-2. W7 core protocol package (CR-01, #250).
-3. Close the two CodeQL alerts on `develop` if they stay open (the fix,
-   #316, is merged and the latest scan reports 0 results).
+1. Merge W7 (core protocol, CR-01, #250, PR #319); every check is green and
+   CR-01.1 and CR-01.2 are ticked.
+2. W8 app and UI skeletons, then W9 website and Pages, then W10 rulesets
+   (repository settings need the owner's go-ahead).
 3. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
    Phase 1); D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8 (Phase 4)
    can wait.
@@ -55,9 +54,10 @@ rendering details, D12 memory panel details.
   changelog, notes), tests and a `version` CI job. CodeQL default setup is
   on; its two alerts in `scripts/version.ts` are fixed (#316), though GitHub
   still lists them as open. W5 acceptance check
-  merged (#317). In review: W6 on branch `chore/w6-roadmap-checks`, with
-  `plan.ts --check`, a testable `runSync()`, a fake `gh` and a `roadmap` CI
-  job.
+  merged (#317). W6 roadmap checks merged
+  (#318); the CodeQL alerts are closed. In review: W7 on branch
+  `chore/w7-core-protocol`, with `packages/core-protocol` (types for every
+  message in 09, the conformance harness, a stub core) and Vitest on Bun.
 - Tooling runs on Bun (`bun run check`, `bun run test`); Node only for
   Playwright later (`.nvmrc`); Rust pinned, `cargo clean` after local
   builds. CI: `changes`, `rust` (Linux, macOS, Windows), `js`, `docs`, `pr`,
@@ -233,3 +233,18 @@ rendering details, D12 memory panel details.
 - 2026-11-29: W6 green on PR #318 (15 checks, CodeQL included). Ticked
   DR-07.1 to DR-07.3 (#318); DR-07 in progress (16 / 260 criteria).
   Roadmap synced for #278.
+- 2026-11-29: W6 merged (#318); GitHub closed both CodeQL alerts as fixed.
+  AGENTS.md gets a Naming section (human-readable names for files,
+  variables, functions, classes and the rest). W7 core protocol:
+  `packages/core-protocol` with request, operation and event maps kept in
+  step with 09 by compile-time checks and a doc test, the conformance
+  harness over a `Transport`, a stub core, 8 Vitest tests naming CR-01.1
+  and CR-01.2; Vitest runs on Bun; `hello` may answer `core: "stub"` (09).
+- 2026-11-29: License check fixed for Bun's isolated layout (real packages
+  in `node_modules/.bun/`, symlinks elsewhere), which Bun switched to once a
+  workspace package existed: it follows symlinks, counts each package once
+  and fails when it finds none. Found because the count dropped from 111 to
+  2 in W7.
+- 2026-11-29: W7 green on PR #319 (15 checks; CI read the Vitest report, CR-01
+  2 / 2 passed; 144 packages licensed fine). Ticked CR-01.1 and CR-01.2
+  (#319); CR-01 in progress (18 / 260 criteria). Roadmap synced for #250.

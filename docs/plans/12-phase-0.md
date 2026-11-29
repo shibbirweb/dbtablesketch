@@ -55,7 +55,8 @@ never depend on whatever Node a machine has (decided in W2, after a local
 Node 16 broke ESLint 10).
 
 Node is kept only for tools that do not support the Bun runtime:
-Playwright (W8), and Vitest if it does not run on Bun (verify in W7). The
+Playwright (W8). Vitest runs on the Bun runtime (`bunx --bun vitest`, checked
+in W7), so it needs no Node. The
 version is pinned in `.nvmrc` (Node 26.13.1, the latest stable and LTS
 release at W2), used locally through nvm (`nvm use`) and in CI through
 `actions/setup-node` with `node-version-file: .nvmrc`. Those tools are still
@@ -294,6 +295,23 @@ Details settled in W6:
   harness itself is tested
 - Later the Rust types generate these files with `ts-rs` and CI compares
   them (Phase 1b)
+
+Details settled in W7:
+- One map type per message family (`RequestMap`, `OperationMap`,
+  `EventMap`) with a runtime list of names next to it; a compile-time
+  `Exact` check keeps each list and map in step, and a test compares the
+  lists with the tables in `09-core-interface.md`, so the doc and the
+  package cannot drift apart
+- `hello` may answer `core: "stub"`, the harness's own test core
+- The harness returns one result per check (envelope, `hello`, ids,
+  unknown requests, protocol version), so tests prove it catches broken
+  cores as well as passing a good one
+- The package has two TypeScript configs: the protocol code has no runtime
+  types (it runs in a browser worker), the tests get Bun's
+- The root `test` and `typecheck` scripts run every workspace's scripts
+  through `bun run --filter`; the `acceptance` CI job adds each package's
+  Vitest JUnit report, and the acceptance check matches Vitest's
+  `suite > title` names
 
 ## W8: App and UI skeletons
 

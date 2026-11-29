@@ -13,9 +13,9 @@
     "format": "bunx --bun prettier --write .",
     "format:check": "bunx --bun prettier --check .",
     "lint": "bunx --bun eslint .",
-    "typecheck": "bunx --bun tsc --noEmit -p tsconfig.json",
+    "typecheck": "bunx --bun tsc --noEmit -p tsconfig.json && bun run --filter \"*\" typecheck",
     "check": "bun run format:check && bun run lint && bun run typecheck",
-    "test": "bun test --pass-with-no-tests ./scripts"
+    "test": "bun test --pass-with-no-tests ./scripts && bun run --filter \"*\" test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

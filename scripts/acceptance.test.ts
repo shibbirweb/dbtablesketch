@@ -8,6 +8,7 @@ import {
   parseReadmeStatus,
   type ReadmeStatus,
   rustTests,
+  testPassed,
   typescriptTests,
 } from "./acceptance";
 
@@ -49,7 +50,7 @@ function readmeWith(
 }
 
 const typescriptSource =
-  '  test("TB-11.1 resizing saves the width", () => {});\n  it(\'TB-12.1 empty names\', () => {});\n  const x = "TB-11.2 not a test";';
+  '  test("TB-11.1 resizing saves the width", () => {});\n  it(\'TB-12.1 empty names\', () => {});\n  const label = "TB-11.2 not a test";';
 const rustSource =
   "    // AC: TB-11.2\n    #[test]\n    fn width_has_a_minimum() {}\n    #[test]\n    fn unrelated() {}";
 
@@ -82,6 +83,28 @@ describe("reading", () => {
       { name: "x::width_has_a_minimum", passed: false },
       { name: 'TB-12.1 empty "names"', passed: true },
     ]);
+  });
+
+  test("DR-06.1 results match Bun titles, Vitest suite paths and Rust function paths", () => {
+    const bunTest = { id: "TB-11.1", name: "TB-11.1 resizing saves the width", file: "a.test.ts" };
+    const rustTest = { id: "TB-11.2", name: "width_has_a_minimum", file: "lib.rs" };
+    expect(testPassed(bunTest, [{ name: "TB-11.1 resizing saves the width", passed: true }])).toBe(
+      true,
+    );
+    expect(
+      testPassed(bunTest, [
+        { name: "canvas > tables > TB-11.1 resizing saves the width", passed: true },
+      ]),
+    ).toBe(true);
+    expect(
+      testPassed(rustTest, [{ name: "core::layout::tests::width_has_a_minimum", passed: true }]),
+    ).toBe(true);
+    expect(
+      testPassed(bunTest, [{ name: "TB-11.1 resizing saves the width again", passed: true }]),
+    ).toBe(false);
+    expect(testPassed(bunTest, [{ name: "TB-11.1 resizing saves the width", passed: false }])).toBe(
+      false,
+    );
   });
 });
 
