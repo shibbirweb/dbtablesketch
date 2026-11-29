@@ -155,7 +155,7 @@ dbtablesketch/
 │   └── dbtablesketch-server/    Axum server (server mode)
 ├── apps/
 │   └── web/                     Svelte 5 app (static mode and server mode UI)
-├── website/                     SvelteKit landing page and docs (GitHub Pages)
+├── website/                     Next.js landing page and docs with Fumadocs (GitHub Pages)
 ├── packages/
 │   ├── ui/                      shadcn-svelte components and theme tokens (shared)
 │   └── core-protocol/           UI to core message types and conformance tests

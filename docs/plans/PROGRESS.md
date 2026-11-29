@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W9 merged and the site is live; W10 rulesets and settings applied, its pull request in review (branch `chore/w10-rulesets`) |
+| **Current phase** | Phase 0: W1 to W10 merged (DR-01.4 waits for a token secret); the website is being rebuilt with Next.js and its own design (branch `feat/website-nextjs`) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -23,21 +23,19 @@ Format copied from our SendMock project.
 
 **Next up:**
 
-1. W10 (PR #324, branch `chore/w10-rulesets`, DR-01, #272): DR-01.1 and
-   DR-01.3 ticked (live tests passed in CI); merge once the checks on the
-   tick commit are green. The workflow token cannot read the merge settings, so DR-01.4
-   waits for the owner to add the `REPOSITORY_SETTINGS_TOKEN` secret
-   (fine-grained, this repository, Administration: read).
-2. Website look (owner request 2026-11-29): restyle the landing and docs
-   pages like SendMock's site (shadcn style, docs layout with sidebar,
-   table of contents, previous and next links), from the local SendMock
-   checkout at `/Users/shibbir/Personal/mail-sms-server`.
+1. Website rebuild (branch `feat/website-nextjs`, owner request
+   2026-11-30, D16 changed): Next.js and Fumadocs as in SendMock, with our
+   own database-table design. Open the pull request, merge when green; the
+   live tests run after the deploy.
+2. DR-01.4: the owner adds the `REPOSITORY_SETTINGS_TOKEN` secret
+   (fine-grained, this repository, Administration: read); then tick
+   DR-01.4 once the CI acceptance job passes it.
 3. Phase 0 is then done: review it against `12-phase-0.md` and start
    SPIKE-01 (below).
-3. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
+4. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
    Phase 1); D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8 (Phase 4)
    can wait.
-4. Canvas spike (SPIKE-01: Svelte Flow with 500, 2,000 and 5,000 tables),
+5. Canvas spike (SPIKE-01: Svelte Flow with 500, 2,000 and 5,000 tables),
    after W8 on a throwaway branch per `12-phase-0.md`; it should also try
    stubs for off-screen relationship ends, table-handle fallback and our
    own lasso (`11-ui-architecture.md`).
@@ -68,11 +66,10 @@ rendering details, D12 memory panel details.
 - Pages is already set to GitHub Actions and the `github-pages`
   environment allows `develop`; the site will be at
   http://shibbir.me/dbtablesketch/ (the owner's custom domain).
-- W10 (owner approved 2026-11-29): applied to GitHub. The "Core
-  Protection" ruleset (owner-made, on `develop` and `main`) now allows only
-  merge commits and requires 21 checks plus CodeQL results; merge settings
-  are merge commits only, PR title as commit title. Tests and scripts on
-  `chore/w10-rulesets`. After a pull request adds or renames a job, run
+- W10 merged (#324, owner approved 2026-11-29). The "Core Protection"
+  ruleset (on `develop` and `main`) allows only merge commits and requires
+  21 checks plus CodeQL results; merge settings are merge commits only, PR
+  title as commit title. After a pull request adds or renames a job, run
   `bun scripts/ci/sync-required-checks.ts <n> --apply`.
 - Criteria: 23 / 260 ticked (DR-01.1 to DR-01.3, DR-02, DR-03, DR-06,
   DR-07, CR-01, WS-01). DR-01.4 waits for the `REPOSITORY_SETTINGS_TOKEN`
@@ -311,3 +308,54 @@ rendering details, D12 memory panel details.
 - 2026-11-30: PR #324 green on `d6f983f`: DR-01.1 and DR-01.3 passed live
   in CI (DR-01.4 skipped without the token secret). Ticked DR-01.1 and
   DR-01.3 (23 / 260); roadmap synced.
+- 2026-11-30: PR #324 (W10) merged. Owner asked for the website to look
+  like SendMock's, then allowed React and Next.js as in SendMock, then
+  asked for its own database-table design: D16 changed; `website/` rebuilt
+  with Next.js, Fumadocs and a blueprint grid design on
+  `feat/website-nextjs`. 10 Playwright site tests pass locally (WCAG axe in
+  both themes on three pages, the theme switch); responsive from 320px.
+  PR #325 opened; all 21 checks passed on `1adfe77`.
+- 2026-11-30: Owner could not change the theme by clicking light or dark
+  and wanted no system choice: the website now has its own switch
+  (`website/components/theme-switch.tsx`, Light and Dark buttons on
+  `next-themes`) in Fumadocs' `themeSwitch` slot, with a Playwright test on
+  the landing and docs pages. Pushed to #325.
+- 2026-11-30: The theme switch still did nothing for the owner: the dev
+  server was opened at 127.0.0.1, and Next 16 serves its dev scripts only
+  to localhost, so the page never became interactive. `allowedDevOrigins`
+  now includes 127.0.0.1 (dev server only); checked in Chromium, WebKit and
+  Firefox. Caches cleared and the Pages site rebuilt.
+- 2026-11-30: Owner asked for a large wordmark at the foot of the site, as
+  SendMock has, then for something more unique than a cell or pixel fill:
+  `website/components/footer-wordmark.tsx` draws DBTableSketch as a sketch
+  on graph paper, a dashed construction outline at rest; on hover ink
+  traces each letter slowly, a fill washes in and a selected-table frame
+  (handles, `table: dbtablesketch` tab) appears. CSS only, instant with
+  reduced motion. Pushed to #325.
+- 2026-11-30: Wordmark hover improved on the owner's request: a pointer
+  drags the selection frame across the word, the handles and table tab
+  pop in, the letters ink one after another, a fill washes in and the grid
+  glows; leaving fades back quickly. Pushed to #325.
+- 2026-11-30: Wordmark follow-ups from the owner: it must not slow the
+  site (pointer moves by transform only, `contain: layout paint`,
+  `content-visibility: auto`; measured 60 fps with no slow frames at rest
+  and during the hover with the CPU slowed 4x, 2 layouts per hover); after
+  the drawing the letter under the pointer lights up; the whole band is
+  the hover area; the resting outline is stronger so it reads at a glance.
+- 2026-11-30: Wordmark parts and weight (owner): DB in the primary-key
+  amber, Table in blueprint blue, Sketch in pencil with hatched shading,
+  each inking in its own way; set in JetBrains Mono ExtraBold (already
+  loaded) with thicker lines, since Space Grotesk 700 outlines felt light.
+- 2026-11-30: Wordmark font (owner: not strong enough): the word was being
+  squeezed to 65% of its width, thinning it. Now Archivo Black, sized to fit
+  without squeezing; one weight, so its outlines have no seams (Unbounded's
+  variable outlines showed overlaps when stroked). Inked DB and Table are
+  near solid; only the grid fades at the bottom, not the letters.
+- 2026-11-30: Wordmark font chosen by the owner from a comparison of ten:
+  Dela Gothic One (one weight, clean outlines), sized to fit unsqueezed.
+  Owner: the landing page and docs are good enough for now; the main app's
+  design moves to its own worktree in this folder (`worktrees/app-design`,
+  branch `feat/app-design`, ignored by git, Prettier and ESLint).
+- 2026-11-30: The owner still did not like the footer wordmark and chose to
+  remove it for now (component, styles and font); a new design can come
+  later. Merging #325 next, then the app design worktree.

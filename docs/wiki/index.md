@@ -3,8 +3,6 @@ title: Introduction
 description: What DBTableSketch is and how these docs are organized.
 ---
 
-# DBTableSketch
-
 DBTableSketch is a self-hostable, open source database diagram (ER diagram)
 tool. Design a schema by drawing tables and relationships on a canvas, or by
 writing it as DBML; both views stay in sync.
@@ -28,5 +26,5 @@ DBTableSketch is licensed under the
 
 ## Next steps
 
-- [Getting started](getting-started.md): open the app and find your way
+- [Getting started](./getting-started.md): open the app and find your way
   around.

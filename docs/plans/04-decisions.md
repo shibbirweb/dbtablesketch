@@ -337,6 +337,29 @@ the landing page, Bun, docs source in `docs/wiki/`, versioned builds (`/`,
 Lighthouse tests. Shared Svelte components live in `packages/ui`. The static
 mode app is served at `/app/`.
 
+Changed 2026-11-30 (owner): the website uses React and Next.js exactly as
+SendMock does, so the landing page and docs look and work like SendMock's:
+Next.js static export (`output: "export"`, `trailingSlash: true`, base path
+from `NEXT_PUBLIC_BASE_PATH`), Fumadocs (core, MDX, UI) for the docs layout
+and its built-in static search (instead of mdsvex and Pagefind), shadcn/ui
+and Magic UI components on the landing page, Tailwind CSS v4, Lucide. Still
+Bun only (`bun --bun next build`), one `bun.lock`, docs in `docs/wiki/`.
+The app stays Svelte (`apps/web`), so `packages/ui` is the app's alone and
+the landing page cannot reuse Svelte app pieces directly (a live mini
+diagram would be an embedded `/app/` page instead). Reason: the first
+SvelteKit website (W9) needed its own docs layout and landing components
+rebuilt by hand, while SendMock's already exist and are proven.
+
+Decided 2026-11-30 (owner): the same stack as SendMock, but not its look.
+DBTableSketch has its own design taken from its subject, database tables on
+a canvas grid: a blueprint palette (blue lines on paper in light mode, on
+navy in dark mode), amber for primary keys, graph-paper grid backgrounds,
+table cards with typed columns and relationship lines with crow's feet, the
+roadmap and project facts shown as data grids and records, SQL lines as
+section labels, Space Grotesk for headings, Inter for text and JetBrains
+Mono for table and type labels (served from the site through `next/font`,
+no requests to Google). No Magic UI components.
+
 ## D17. Architecture and design patterns
 
 Decided 2026-11-29: layered architecture with ports and adapters, as is

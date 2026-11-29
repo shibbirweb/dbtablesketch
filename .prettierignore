@@ -14,7 +14,11 @@ coverage/
 playwright-report/
 test-results/
 pkg/
-website/src/content/docs/
+website/content/
+website/.next/
+website/out/
+website/.source/
+website/next-env.d.ts
 
 # Written by scripts/roadmap/sync.ts.
 scripts/roadmap/roadmap-issue-numbers.json
@@ -27,3 +31,6 @@ scripts/ci/schemas/
 .svelte-kit/
 apps/web/test-results/
 apps/web/playwright-report/
+
+# Git worktrees: each checks itself.
+worktrees/

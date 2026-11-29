@@ -24,9 +24,9 @@ https://github.com/shibbirweb/dbtablesketch (naming details in decision D9).
   (self-hosted Rust binary or Docker). See decision D10
 - Website (landing + docs) follows the SendMock project's setup
   (`https://github.com/shibbirweb/sendmock/blob/develop/docs/plan/16-website-and-releases.md`):
-  same approach but in Svelte: SvelteKit (`adapter-static`) + mdsvex +
-  Pagefind + shadcn-svelte, Magic UI style animations via Svelte ports, Bun,
-  user docs in `docs/wiki/`, app at `/app/`. See decision D16 and `docs/plans/07-site.md`.
+  the same stack: Next.js static export + Fumadocs (docs, search) +
+  shadcn/ui + Magic UI, on Bun (changed from Svelte on 2026-11-30), user
+  docs in `docs/wiki/`, app at `/app/`. See decision D16 and `docs/plans/07-site.md`.
   Every feature change updates its docs page
 - All features available to every user: no plans, paid tiers, limits or
   gating. Optional limits are admin instance settings, off by default.

@@ -4,7 +4,7 @@
 //
 //     PAGES_BASE_PATH=/dbtablesketch bun scripts/build-pages-site.ts
 //
-// Output: website/build.
+// Output: website/out (the Next.js static export).
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -27,7 +27,7 @@ export function normalizeBasePath(basePath: string): string {
 /** The two builds and their settings: the website at the base path, the app under /app. */
 export function pagesBuildSteps(basePath: string, appChannel: string): BuildStep[] {
   return [
-    { folder: "website", environment: { PUBLIC_BASE_PATH: basePath } },
+    { folder: "website", environment: { NEXT_PUBLIC_BASE_PATH: basePath } },
     {
       folder: "apps/web",
       environment: {
@@ -39,7 +39,7 @@ export function pagesBuildSteps(basePath: string, appChannel: string): BuildStep
   ];
 }
 
-/** Builds the site into <repositoryRoot>/website/build and returns that folder. */
+/** Builds the site into <repositoryRoot>/website/out and returns that folder. */
 export function buildPagesSite(
   repositoryRoot: string,
   basePath: string,
@@ -52,7 +52,7 @@ export function buildPagesSite(
       env: { ...process.env, ...step.environment },
     });
   }
-  const siteFolder = join(repositoryRoot, "website", "build");
+  const siteFolder = join(repositoryRoot, "website", "out");
   const appFolder = join(siteFolder, "app");
   if (existsSync(appFolder)) {
     throw new Error("The website build has its own app/ folder; the app must own <base>/app/.");

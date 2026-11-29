@@ -30,7 +30,7 @@ bun run test:e2e
 cd website && nvm use && bun run test:e2e
 ```
 
-Run the app locally with `bun run --filter @dbtablesketch/web dev`, and the website with `bun run --filter @dbtablesketch/website dev`. The user docs live in `docs/wiki/`; the website copies them in before every build. To see the built site as GitHub Pages serves it, run `PAGES_BASE_PATH=/dbtablesketch bun scripts/build-pages-site.ts`, then `bun run --filter @dbtablesketch/website preview` and open http://127.0.0.1:4174/dbtablesketch/.
+Run the app locally with `bun run --filter @dbtablesketch/web dev`, and the website (Next.js with Fumadocs) with `bun run --filter @dbtablesketch/website dev`, then open http://localhost:5190/. The user docs live in `docs/wiki/`; the website copies them in before every build. To see the built site as GitHub Pages serves it, with the app at `/app/`, run `PAGES_BASE_PATH=/dbtablesketch bun scripts/build-pages-site.ts`, then `bun run --filter @dbtablesketch/website preview` and open http://127.0.0.1:4174/dbtablesketch/.
 
 ## Find something to work on
 

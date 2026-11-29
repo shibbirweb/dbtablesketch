@@ -26,7 +26,7 @@ export default defineConfig({
   webServer: liveSiteUrl
     ? undefined
     : {
-        command: `bun ../scripts/build-pages-site.ts && bun scripts/serve-pages-site.ts build ${port} ${basePath}`,
+        command: `bun ../scripts/build-pages-site.ts && bun scripts/serve-pages-site.ts out ${port} ${basePath}`,
         url: `${siteUrl.origin}${basePath}/`,
         env: { PAGES_BASE_PATH: basePath },
         reuseExistingServer: !process.env.CI,

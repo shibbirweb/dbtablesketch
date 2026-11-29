@@ -373,7 +373,9 @@ Details settled in W8:
   the built artifact in pull requests and against the live site after each
   deploy (WS-01.1)
 
-Details settled in W9:
+Details settled in W9 (the website was rebuilt with Next.js and Fumadocs on
+2026-11-30, D16; the mdsvex, Pagefind and `resolve()` notes below describe
+the first SvelteKit version):
 - mdsvex is pinned at 0.12.8: every 1.x release was under two weeks old.
   Pagefind 1.6.0 indexes the docs pages' `data-pagefind-body` part; the
   search box loads Pagefind's own UI from `<base>/pagefind/` and only
@@ -432,6 +434,28 @@ Details settled in W9:
   scheduled workflow with a read-only fine-grained token secret
   (Administration: read)
 - `main` receives no pull requests until the first stable release
+
+Website rebuilt with Next.js and Fumadocs (2026-11-30, D16, after W9):
+- `website/` is SendMock's setup (Next.js 16 static export, Fumadocs core,
+  MDX and UI, Fumadocs static search, Tailwind CSS v4) with our own look
+  (blueprint palette, grid, table cards, data grids; D16). Versions are
+  SendMock's working set, each at least two weeks old
+- The build writes `website/out`; `scripts/build-pages-site.ts` sets
+  `NEXT_PUBLIC_BASE_PATH` and copies the app to `out/app/`
+- `docs/wiki/` pages carry their title in front matter only (no `# H1`),
+  link each other as `./page.md` (Fumadocs resolves those), and links out
+  of the wiki go to the changelog page or the file on GitHub
+  (`components/mdx.tsx`); the sync script is a plain copy again
+- The redirect into the app is `website/public/app-redirect.js`, loaded
+  without `async` in the root layout with the base path in
+  `data-base-path`, so it runs before anything renders on `404.html`
+- Fumadocs opens external nav items (the header's Open the app) in a new
+  tab; the hero's button opens the app in the same tab
+- The axe tests check the WCAG 2.1 A and AA rules, as SendMock's do:
+  Fumadocs' table of contents sits outside a landmark, which only the
+  best-practice `region` rule reports
+- The changelog page and its parser come from SendMock; their tests name
+  WS-06.1
 
 Details settled in W10:
 - One ruleset, "Core Protection", covers both `develop` and `main` (as in
