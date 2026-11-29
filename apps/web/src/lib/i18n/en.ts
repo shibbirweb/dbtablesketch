@@ -15,9 +15,10 @@ export const messages = {
   diagramsStoredLocally: "Diagrams are kept in this browser. Nothing is uploaded.",
   newDiagram: "New diagram",
   openFile: "Open file",
-  dropFileHint: "or drop a .dbts.json, .dbml or .sql file anywhere",
+  dropFileHint: "or drop a .dbts.json diagram file anywhere on the page",
   tableCount: (count: number) => `${count} ${count === 1 ? "table" : "tables"}`,
-  diagramListNotBuiltYet: "Not built yet: new diagrams and opening files come with the editor.",
+  diagramListNotBuiltYet:
+    "Not built yet: new diagrams come with the editor. Open a diagram file meanwhile.",
   designPreviewBadge: "design preview",
   designPreviewNote: "Design preview with sample data: the editor is being built.",
   savedAgo: (when: string) => `saved ${when}`,
@@ -61,6 +62,38 @@ export const messages = {
     not_found:
       "This diagram is not saved in this browser any more. It may have been deleted in another tab.",
     failed: "Browser storage did not work this time. Try again, or use Save to file.",
+  },
+  fileOpening: {
+    sqlNotYet: "SQL files open once SQL import is ready. For now, open a .dbts.json diagram file.",
+    notOpenable: (fileName: string) =>
+      `${fileName} is not a file DBTableSketch opens. Open a .dbts.json diagram file.`,
+    couldNotOpen: "The file could not be opened",
+    dropToOpen: "Drop the file to open it",
+  },
+  saving: {
+    savedInBrowser: "Saved in this browser",
+    savedToFile: (fileName: string) => `Saved to ${fileName}`,
+    downloaded: (fileName: string) => `Downloaded ${fileName}`,
+    readOnly:
+      "This diagram is open read-only: it was saved by a newer version of DBTableSketch. Update the app to edit or save it.",
+    notSaved: "The diagram was not saved",
+    saveToFileInstead: "Save to file",
+    sampleNotSaved:
+      "The sample diagram is not saved. Open a diagram file to edit and save your own work.",
+    notSavedYet: "not saved in this browser yet",
+    saving: "saving...",
+    unsavedChanges: "unsaved changes",
+  },
+  editorStates: {
+    loading: "Opening the diagram...",
+    notFoundTitle: "This diagram is not in this browser",
+    notFoundText:
+      "It may have been deleted, saved in another browser, or opened from a file and never saved here. Open the file again to keep working on it.",
+    failedTitle: "The diagram could not be opened",
+    backToList: "Back to your diagrams",
+    previewNoticeLabel: "About the editor preview",
+    canvasShowsSample:
+      "The editor is being built: the canvas and panels still show the sample diagram. Your diagram is open, and Save and Save to file work on it.",
   },
   listProblemTitle: "Your saved diagrams cannot be shown",
   renameFailed: "The diagram was not renamed.",

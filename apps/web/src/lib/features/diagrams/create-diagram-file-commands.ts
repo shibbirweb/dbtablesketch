@@ -1,0 +1,90 @@
+// Open, Save and Save to file for the editor, with the toasts that report how each went
+// (PG-08.1, PG-08.5, PG-09.1, PG-09.2). When browser storage is full or blocked, the message
+// offers Save to file instead (PG-08.5).
+import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
+
+import { messages } from "#lib/i18n/en.ts";
+import type { FileStorage } from "#lib/storage/file-storage.ts";
+
+import type { DiagramFileCommands } from "./diagram-file-commands.ts";
+import type { DiagramStorageController } from "./diagram-storage-controller.svelte.ts";
+import { openFileInEditor } from "./open-file-command.ts";
+import type { OpenedFileHandOff } from "./opened-files.ts";
+
+type CommandOptions = {
+  /** Null for the sample diagram, which is never saved. */
+  controller: DiagramStorageController | null;
+  files: FileStorage;
+  handOff: OpenedFileHandOff;
+  diagramId: string;
+  isReadOnly: () => boolean;
+};
+
+/** How long a storage problem stays on screen, so there is time to choose Save to file. */
+const storageProblemToastMilliseconds = 20_000;
+
+export function createDiagramFileCommands(options: CommandOptions): DiagramFileCommands {
+  const { controller, files, handOff, diagramId, isReadOnly } = options;
+
+  async function saveToFile(): Promise<void> {
+    if (!controller) {
+      toast(messages.saving.sampleNotSaved);
+      return;
+    }
+    try {
+      const saved = await controller.saveToFile();
+      if (saved === null) {
+        return;
+      }
+      if ("readOnly" in saved) {
+        toast.error(messages.saving.notSaved, { description: messages.saving.readOnly });
+      } else if (saved.method === "file") {
+        toast.success(messages.saving.savedToFile(saved.name));
+      } else {
+        toast.success(messages.saving.downloaded(saved.name));
+      }
+    } catch (error) {
+      toast.error(messages.saving.notSaved, { description: (error as Error).message });
+    }
+  }
+
+  async function save(): Promise<void> {
+    if (!controller) {
+      toast(messages.saving.sampleNotSaved);
+      return;
+    }
+    const result = await controller.save();
+    if (result.ok) {
+      toast.success(messages.saving.savedInBrowser);
+    } else if (result.reason === "read_only") {
+      toast.error(messages.saving.notSaved, { description: messages.saving.readOnly });
+    } else {
+      toast.error(messages.saving.notSaved, {
+        description: messages.storageProblems[result.problem],
+        duration: storageProblemToastMilliseconds,
+        action: { label: messages.saving.saveToFileInstead, onClick: () => void saveToFile() },
+      });
+    }
+  }
+
+  async function open(): Promise<void> {
+    try {
+      const file = await files.chooseFile();
+      await openFileInEditor(file, {
+        handOff,
+        currentDiagramId: diagramId,
+        openHere: controller ? (chosen) => controller.openFile(chosen) : undefined,
+      });
+    } catch (error) {
+      toast.error(messages.fileOpening.couldNotOpen, { description: (error as Error).message });
+    }
+  }
+
+  return {
+    open,
+    save,
+    saveToFile,
+    // The sample's Save explains that it is not saved, so it stays available there.
+    canSave: () => controller === null || (controller.status === "ready" && !isReadOnly()),
+  };
+}

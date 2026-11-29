@@ -6,6 +6,7 @@
   "license": "AGPL-3.0-only",
   "description": "The DBTableSketch app (SvelteKit, single-page mode) for static mode and server mode",
   "imports": {
+    "#lib/core": "./src/lib/core/index.ts",
     "#lib/*": "./src/lib/*"
   },
   "scripts": {

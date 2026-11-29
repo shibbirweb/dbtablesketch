@@ -40,7 +40,7 @@ WS-03.4 pages (layout in `07-site.md`, Docs content), and who writes them:
 Handoff to the main folder (owner, 2026-11-30: this worktree closes once
 #351 merges). State of each website feature and what is left:
 
-1. **#351 (WS-05.2)**: wait for CI and merge. It ticks WS-05.2 (33 / 262).
+1. **#351 (WS-05.2)**: wait for CI and merge. It ticks WS-05.2 (37 / 262 after merging develop with storage's #350).
 2. **WS-10 website tests (#288), not started.** Criteria in
    `acceptance/08-distribution-website.md`:
    - WS-10.1 (every page loads under the base path, every internal link
@@ -99,3 +99,4 @@ Handoff to the main folder (owner, 2026-11-30: this worktree closes once
 - 2026-11-30: WS-02 deferred by the owner, 2026-11-30; landing page kept as is. The draft never reached `feat/website` or GitHub (it sits only on the local, unpushed branch `wip/website-landing`).
 - 2026-11-30: #348 merged (adviser). WS-05.2: guide `self-hosting/static-mode-on-github-pages.md` (fork, Actions, Pages, Website workflow; local build), Install with AI prompt on getting started with a test that it uses only the guide's commands, docs introduction rewritten to describe only what works today (adviser, owner's README rule).
 - 2026-11-30: opened #351; ticked WS-05.2 (33 / 262). Wrote the handoff to the main folder in Next up (owner: work returns to a single folder).
+- 2026-11-30: merged develop after storage's #350 (its deep-link test changes in `site.spec.ts`): count 37 / 262 with WS-05.2.

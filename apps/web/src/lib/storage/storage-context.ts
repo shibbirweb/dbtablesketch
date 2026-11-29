@@ -1,4 +1,4 @@
-// The storage the app uses, provided once by the root layout through Svelte context
+// The storage the app uses (saved diagrams, recovery drafts and files), provided once by the root layout through Svelte context
 // (10-architecture.md, Frontend patterns: no global singletons). Static mode is the only mode
 // so far: saved diagrams and recovery drafts both live in IndexedDB, over one connection.
 // Server mode (Phase 1b) provides ServerStorage here instead.
@@ -6,12 +6,15 @@ import { getContext, setContext } from "svelte";
 
 import { sharedDatabaseConnection } from "./browser-database.ts";
 import { BrowserStorage } from "./browser-storage.ts";
+import { FileStorage } from "./file-storage.ts";
 import { RecoveryDrafts } from "./recovery-drafts.ts";
 import type { StorageAdapter } from "./storage-adapter.ts";
 
 export type AppStorage = {
   diagrams: StorageAdapter;
   recoveryDrafts: RecoveryDrafts;
+  /** Open files and Save to file (PG-09). */
+  files: FileStorage;
 };
 
 const contextKey = Symbol("app-storage");
@@ -22,6 +25,7 @@ export function createBrowserAppStorage(): AppStorage {
   return {
     diagrams: new BrowserStorage({ database }),
     recoveryDrafts: new RecoveryDrafts(database),
+    files: new FileStorage(),
   };
 }
 
