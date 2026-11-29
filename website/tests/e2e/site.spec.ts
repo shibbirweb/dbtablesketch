@@ -3,6 +3,12 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { basePath } from "../../playwright.config";
 
+// Paths, not whole URLs: the live site may answer on another scheme than the one Pages reports
+// (http://shibbir.me redirects to https).
+async function expectPathname(page: Page, pathname: string) {
+  await expect(page).toHaveURL((url) => url.pathname === pathname);
+}
+
 async function expectAppAt(page: Page, diagramId: string) {
   await expect(page.getByTestId("editor-title")).toHaveText(`Diagram ${diagramId}`);
 }
@@ -17,7 +23,7 @@ test.describe("Pages site", () => {
     ).toBeVisible();
 
     await page.getByRole("link", { name: "Read the docs" }).click();
-    await expect(page).toHaveURL(`${basePath}/docs/`);
+    await expectPathname(page, `${basePath}/docs/`);
     await expect(page.getByRole("heading", { level: 1, name: "DBTableSketch" })).toBeVisible();
 
     await page.goto(`${basePath}/docs/getting-started/`);
@@ -25,7 +31,7 @@ test.describe("Pages site", () => {
 
     await page.goto(`${basePath}/`);
     await page.getByRole("link", { name: "Open the app" }).first().click();
-    await expect(page).toHaveURL(`${basePath}/app/`);
+    await expectPathname(page, `${basePath}/app/`);
     await expect(page.getByTestId("editor-coming-soon")).toBeVisible();
   });
 
