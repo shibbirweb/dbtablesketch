@@ -17,14 +17,14 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | none yet (will be https://shibbirweb.github.io/dbtablesketch/) |
-| **Feature acceptance** | 0 / 132 features accepted, 11 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 13 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; no rulesets until W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
 **Next up:**
 
-1. Merge W5 (acceptance check, DR-06, #277) once every check is green; tick
-   DR-06.1 and DR-06.2 with the pull request number.
+1. Merge W5 (acceptance check, DR-06, #277, PR #317); every check is green
+   and DR-06.1 and DR-06.2 are ticked.
 2. W6 roadmap checks and W7 core protocol, in any order.
 3. Close the two CodeQL alerts on `develop` if they stay open (the fix,
    #316, is merged and the latest scan reports 0 results).
@@ -221,3 +221,6 @@ rendering details, D12 memory panel details.
   `scripts/acceptance.ts` (criteria, TypeScript and Rust tests, JUnit
   reports, README status line and table), 12 tests naming DR-06.1 and
   DR-06.2, `acceptance` CI job; `test-reports/` ignored.
+- 2026-11-29: W5 green on PR #317 (14 checks, CodeQL included; the CI
+  acceptance job read its JUnit report). Ticked DR-06.1 and DR-06.2 (#317);
+  DR-06 in progress (13 / 260 criteria). Roadmap synced for #277.

@@ -45,8 +45,8 @@ Phase 1 (first beta).
 
 Phase 0.
 
-- [ ] DR-06.1 `bun scripts/acceptance.ts` reports, per feature, which criteria have tests, and with `--reports` which of those passed in the CI run (from the test jobs' JUnit reports).
-- [ ] DR-06.2 It fails when an `Accepted` feature has a criterion without a passing test, a test names an unknown ID, or the README status line or status table (features, phases, criteria counts) disagrees with the files.
+- [x] DR-06.1 `bun scripts/acceptance.ts` reports, per feature, which criteria have tests, and with `--reports` which of those passed in the CI run (from the test jobs' JUnit reports). (#317)
+- [x] DR-06.2 It fails when an `Accepted` feature has a criterion without a passing test, a test names an unknown ID, or the README status line or status table (features, phases, criteria counts) disagrees with the files. (#317)
 
 ## DR-07 Roadmap sync
 
