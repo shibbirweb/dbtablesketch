@@ -40,6 +40,10 @@
   --grid-line: rgb(29 78 216 / 0.06);
   --grid-line-strong: rgb(29 78 216 / 0.12);
   --canvas: #f6f8fc;
+  /* Sticky notes: pale paper with dark ink in light mode, a dim amber card in dark mode. */
+  --note: #fdf4c8;
+  --note-border: #ecd98a;
+  --note-foreground: #3b2f05;
 
   /* Table header colours (11-ui-architecture.md, Theming): the stripe and the tinted header. */
   --table-blue: #2563eb;
@@ -78,6 +82,9 @@
   --grid-line: rgb(110 168 255 / 0.05);
   --grid-line-strong: rgb(110 168 255 / 0.1);
   --canvas: #060a14;
+  --note: #2b2610;
+  --note-border: #4d431a;
+  --note-foreground: #f5e9b8;
 
   --table-blue: #60a5fa;
   --table-teal: #2dd4bf;
@@ -118,6 +125,9 @@
   --color-grid-line: var(--grid-line);
   --color-grid-line-strong: var(--grid-line-strong);
   --color-canvas: var(--canvas);
+  --color-note: var(--note);
+  --color-note-border: var(--note-border);
+  --color-note-foreground: var(--note-foreground);
 }
 
 @layer base {
