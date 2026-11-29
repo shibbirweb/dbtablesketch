@@ -76,25 +76,35 @@ test.describe("Pages site", () => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto(`${basePath}/`);
     const html = page.locator("html");
-    const themeSwitch = page.locator("[data-theme-toggle]").filter({ visible: true }).first();
+    const themeSwitch = () =>
+      page.getByRole("group", { name: "Theme" }).filter({ visible: true }).first();
     await expect(html).not.toHaveClass(/dark/);
+    await expect(themeSwitch().getByRole("button")).toHaveCount(2);
+    await expect(themeSwitch().getByRole("button", { name: "Light" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
 
-    await themeSwitch.getByRole("button", { name: "Dark" }).click();
+    await themeSwitch().getByRole("button", { name: "Dark" }).click();
     await expect(html).toHaveClass(/dark/);
+    await expect(themeSwitch().getByRole("button", { name: "Dark" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     // Clicking the current choice again keeps it.
-    await themeSwitch.getByRole("button", { name: "Dark" }).click();
+    await themeSwitch().getByRole("button", { name: "Dark" }).click();
     await expect(html).toHaveClass(/dark/);
 
     await page.reload();
     await expect(html).toHaveClass(/dark/);
 
-    await page
-      .locator("[data-theme-toggle]")
-      .filter({ visible: true })
-      .first()
-      .getByRole("button", { name: "Light" })
-      .click();
+    await themeSwitch().getByRole("button", { name: "Light" }).click();
     await expect(html).not.toHaveClass(/dark/);
+
+    // The docs pages use the same switch.
+    await page.goto(`${basePath}/docs/`);
+    await themeSwitch().getByRole("button", { name: "Dark" }).click();
+    await expect(html).toHaveClass(/dark/);
   });
 
   test("other missing paths show the website's not found page", async ({ page }) => {

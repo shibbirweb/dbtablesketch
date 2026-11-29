@@ -314,5 +314,9 @@ rendering details, D12 memory panel details.
   with Next.js, Fumadocs and a blueprint grid design on
   `feat/website-nextjs`. 10 Playwright site tests pass locally (WCAG axe in
   both themes on three pages, the theme switch); responsive from 320px.
-  The theme switch has one button per choice (light, dark, system): the
-  default single button flipped the theme wherever it was clicked.
+  PR #325 opened; all 21 checks passed on `1adfe77`.
+- 2026-11-30: Owner could not change the theme by clicking light or dark
+  and wanted no system choice: the website now has its own switch
+  (`website/components/theme-switch.tsx`, Light and Dark buttons on
+  `next-themes`) in Fumadocs' `themeSwitch` slot, with a Playwright test on
+  the landing and docs pages. Pushed to #325.

@@ -2,6 +2,7 @@ import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
 
 import { DbTableSketchLogo } from "@/components/dbtablesketch-logo";
 import { GithubStarBadge } from "@/components/github-star-badge";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { basePath } from "@/lib/base-path";
 import { repositoryUrl } from "@/lib/community-links";
 
@@ -16,9 +17,8 @@ export const appUrl = `${basePath}/app/`;
  */
 export function baseOptions(): BaseLayoutProps {
   return {
-    // One button per choice (light, dark, system): each sets exactly what it shows. The default
-    // switch is a single button that flips the theme wherever it is clicked.
-    themeSwitch: { mode: "light-dark-system" },
+    // Our own light and dark buttons (components/theme-switch.tsx) instead of Fumadocs' switch.
+    slots: { themeSwitch: ThemeSwitch },
     nav: {
       title: (
         <>
