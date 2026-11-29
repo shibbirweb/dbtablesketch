@@ -371,3 +371,5 @@ rendering details, D12 memory panel details.
   (#94).
 - 2026-11-30: App design preview: Tables panel with search and locate (#95).
 - 2026-11-30: App design preview: Issues panel on the right (#245).
+- 2026-11-30: App design preview: File, Edit, View and Help menus with
+  shortcuts and disabled items (#98).
