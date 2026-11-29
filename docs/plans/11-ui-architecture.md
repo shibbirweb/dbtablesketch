@@ -112,8 +112,8 @@ discussions, account) is not rendered in static mode.
     2026-11-30: editing should be quick and direct): a pencil to rename
     (TB-03), locate, and one row per column with name and type fields, a
     nullable toggle, the key type (Primary key, Unique, Index, None) and a
-    `...` menu (attributes CO-04, link to another table's column, move,
-    delete) (CO-02); under the columns its indexes (IX-03) and the Add
+    `...` menu (attributes CO-04, comment CO-12, link to another table's
+    column, move, delete) (CO-02); under the columns its indexes (IX-03) and the Add
     index (IX-02) and Add column (CO-01) buttons. Enter in a name moves to
     its type, Enter in the last type adds the next column, Ctrl/Cmd+Enter
     adds a column anywhere. Clicking a table on the canvas opens it here
@@ -211,10 +211,21 @@ storage.
   other end is the foreign key (many side); otherwise the column dragged
   from is. The keyboard alternative is the column's `...` menu, Link to,
   which lists the other tables' key columns
-- Moving a line (RL-09.2): a selected relationship shows a grip on its
-  middle segment; dragging the grip or the segment moves it sideways and
-  sends one `layout` change with the new `bend_offset` when the drag ends.
-  Double-click the line to reset it
+- Moving a line (RL-09.2): a selected relationship shows a grip at its
+  bend point; dragging the grip or the line moves the point in any
+  direction, and the route goes through it at right angles (out of the
+  table side facing the point, round the tables when the point is above or
+  below both), recomputed live. One `layout` change with the new `bend` is
+  sent when the drag ends. Double-click the line to reset it
+- Relationship popup (RL-03): opens as a small bar with the kind only; its
+  Options button shows the rest, and the choice is remembered. It is placed
+  beside the bend point, as near as it can be, where it stays in view and
+  covers neither of its own two tables nor the line (other tables may be
+  covered), trying further out when the near spots are taken. The spot is
+  kept while it stays open (re-chosen only for another line or after a
+  bend), and expanding keeps the bar in place when the whole popup fits
+  there, otherwise the popup moves to where it fits (owner request
+  2026-11-30)
 - Double-click a header or note to rename (CV-13); Enter or blur commits,
   Escape cancels. A name edit is one `apply` when it commits, not one per
   keystroke

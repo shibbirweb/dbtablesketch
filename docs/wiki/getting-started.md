@@ -13,19 +13,39 @@ preview on a sample diagram that you can edit; nothing is saved yet, and a
 reload starts over.
 
 - **Tables list:** click a table to open it in place. Type a column's name,
-  press Enter for its type, Enter again for the next column. The `?` button
+  press Enter for its type, Enter again for the next column. The type field
+  lists the PostgreSQL types by group with a short description; typing
+  filters it (aliases work: `int8` finds `bigint`), parameters you type are
+  kept (`varchar(80)`), and an unknown name is kept as a custom type. The `?` button
   makes a column nullable, the key button picks Primary key, Unique, Index
-  or no key, and `...` has Link to, move and delete. Add column and Add
-  index sit under the columns.
+  or no key, and `...` has Link to, Add comment, move and delete; a column with a comment
+  shows a comment icon you can click to edit it. The comments button in an
+  open table's header shows a comment field under every column; Enter moves
+  down to the next one. Add column and Add
+  index sit under the columns; an index's columns are picked, in order,
+  from a dropdown.
 - **Relationships:** hover a table on the canvas and drag from the dot beside
   a column to a column of another table. A column named like `user_id`
   offers a one-click link to `users.id`. Click a line to select it, then
-  drag its grip (or the line) sideways to move it; double-click it or use
-  Reset line to put it back.
-- **Canvas:** drag tables, notes and group headers to move them,
+  drag its grip (or the line itself) any way you like: the line reroutes
+  through that point at right angles and keeps clear of other tables.
+  Double-click it or use Reset line to put it back. The selected line also
+  opens a small bar with its kind; its Options button shows the rest: one-to-one, one-to-many or many-to-one (with a sentence
+  saying what that means), whether each end is optional, what happens on
+  delete and on update, swap ends and delete. In the Tables list, the link
+  button in an open table's header shows a chip under each linked column
+  with the other end, the kind and its on delete and on update; click a
+  chip to open the details.
+- **Canvas:** drag tables, notes and group headers to move them anywhere
+  (drag to an edge of the view and it scrolls along),
   double-click empty space to add a table, and use the bar at the bottom
-  right for the select and pan tools, undo and redo, zoom, fit and the
-  minimap.
+  right for the select and pan tools, undo and redo, zoom, fit, the
+  comments button (shows table and column comments on the canvas) and the
+  minimap. Pinch on a trackpad (or hold Ctrl or Cmd and scroll) to zoom
+  smoothly around the pointer; scrolling with two fingers pans.
+- **Notes:** select a note to resize it from its edges and corners; the
+  palette button by its corner opens its colors (8), text size (S to XL)
+  and Delete.
 - **Issues:** the panel on the right lists problems as they appear, most
   with a button that fixes them.
 

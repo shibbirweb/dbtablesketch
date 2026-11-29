@@ -10,9 +10,7 @@
   import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
   import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
   import Table2Icon from "@lucide/svelte/icons/table-2";
-  import RouteIcon from "@lucide/svelte/icons/route";
-  import Trash2Icon from "@lucide/svelte/icons/trash-2";
-  import { tick, untrack } from "svelte";
+  import { flushSync, tick, untrack } from "svelte";
 
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
@@ -25,6 +23,7 @@
   import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
   import {
     type ColumnEnd,
+    PreviewDiagram,
     usePreviewDiagram,
   } from "#lib/features/design-preview/preview-diagram.svelte.ts";
   import { messages } from "#lib/i18n/en.ts";
@@ -32,15 +31,17 @@
   import CanvasControls from "./canvas-controls.svelte";
   import CanvasMinimap from "./canvas-minimap.svelte";
   import GroupRegion from "./group-region.svelte";
-  import NoteNode from "./note-node.svelte";
+  import NoteNode, { type NoteResizeHandle } from "./note-node.svelte";
   import {
     crowsFootPath,
     groupRegion,
     oneMarkPath,
+    optionalMarkCenter,
     type Rectangle,
     relationshipPath,
     tableHeight,
   } from "./table-geometry.ts";
+  import RelationshipPopup from "./relationship-popup.svelte";
   import TableNode from "./table-node.svelte";
 
   type Point = { x: number; y: number };
@@ -50,6 +51,7 @@
         kind: "move-table" | "move-note";
         id: string;
         pointer: Point;
+        diagramStart: Point;
         start: Point;
         hasMoved: boolean;
       }
@@ -57,17 +59,45 @@
         kind: "move-group";
         id: string;
         pointer: Point;
+        diagramStart: Point;
         starts: Map<string, Point>;
         hasMoved: boolean;
       }
-    | { kind: "bend"; id: string; pointer: Point; startOffset: number; hasMoved: boolean }
+    | {
+        kind: "bend";
+        id: string;
+        pointer: Point;
+        diagramStart: Point;
+        startBend: Point;
+        hasMoved: boolean;
+      }
+    | {
+        kind: "resize-note";
+        id: string;
+        handle: NoteResizeHandle;
+        pointer: Point;
+        diagramStart: Point;
+        startBounds: Rectangle;
+        hasMoved: boolean;
+      }
     | { kind: "connect"; source: ColumnEnd; start: Point; end: Point; target: ColumnEnd | null };
 
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
 
   /** Empty board around the diagram, so it can be panned past its edges. */
-  const boardPadding = 600;
+  /** The zoom that is drawn; `editor.zoom` is the zoom asked for (see the Zoom section below). */
+  let renderZoom = $state(1);
+  /** The view's size in screen pixels, kept up to date by a resize observer. */
+  let viewportSize = $state({ width: 800, height: 600 });
+  /**
+   * The empty margin around the diagram, in diagram units: at least one whole view at the
+   * current zoom, so the canvas can be panned at any zoom (at 20% the diagram is small and the
+   * board would otherwise fit inside the view, leaving nothing to pan).
+   */
+  const boardPadding = $derived(
+    Math.max(1200, Math.ceil(Math.max(viewportSize.width, viewportSize.height) / renderZoom)),
+  );
   const dragThreshold = 3;
 
   let viewport = $state<HTMLDivElement | null>(null);
@@ -79,7 +109,7 @@
   const groupRegions = $derived(
     diagram.groups.flatMap((group) => {
       const memberTables = diagram.tables.filter((table) => table.groupId === group.id);
-      const region = groupRegion(memberTables);
+      const region = groupRegion(memberTables, editor.areCommentsShown);
       return region
         ? [{ id: group.id, color: group.color, group, region, tableCount: memberTables.length }]
         : [];
@@ -93,7 +123,7 @@
         x: table.x,
         y: table.y,
         width: table.width,
-        height: tableHeight(table),
+        height: tableHeight(table, editor.areCommentsShown),
       })),
       ...diagram.notes,
       ...groupRegions.map((groupRegion) => groupRegion.region),
@@ -129,8 +159,42 @@
     return { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
   });
 
-  const boardWidth = $derived(contentBounds.x + contentBounds.width + boardPadding * 2);
-  const boardHeight = $derived(contentBounds.y + contentBounds.height + boardPadding * 2);
+  // The board has no fixed edge (CV-01.1): it starts a padding's width before the left-most and
+  // top-most object, wherever that is (negative positions too), and ends a padding after the
+  // right-most and bottom-most one. `boardOrigin` is the diagram point at the board's top left.
+  const boardOrigin = $derived({
+    x: Math.min(0, contentBounds.x) - boardPadding,
+    y: Math.min(0, contentBounds.y) - boardPadding,
+  });
+  const boardWidth = $derived(contentBounds.x + contentBounds.width + boardPadding - boardOrigin.x);
+  const boardHeight = $derived(
+    contentBounds.y + contentBounds.height + boardPadding - boardOrigin.y,
+  );
+
+  // When the board grows to the left or top, everything on it moves right or down on screen;
+  // scrolling by the same amount keeps the view still, also in the middle of a drag.
+  let previousBoardOrigin = { x: 0, y: 0 };
+  let isBoardOriginKnown = false;
+  $effect(() => {
+    const origin = boardOrigin;
+    untrack(() => {
+      if (viewport && isBoardOriginKnown) {
+        viewport.scrollLeft += (previousBoardOrigin.x - origin.x) * renderZoom;
+        viewport.scrollTop += (previousBoardOrigin.y - origin.y) * renderZoom;
+        updateViewRectangle();
+      }
+      previousBoardOrigin = { ...origin };
+      isBoardOriginKnown = viewport !== null;
+    });
+  });
+  const tableRectangles = $derived(
+    diagram.tables.map((table) => ({
+      x: table.x,
+      y: table.y,
+      width: table.width,
+      height: tableHeight(table, editor.areCommentsShown),
+    })),
+  );
   const tablesById = $derived(new Map(diagram.tables.map((table) => [table.id, table])));
 
   const relationshipLines = $derived(
@@ -145,7 +209,9 @@
         relationship.fromColumnId,
         toTable,
         relationship.toColumnId,
-        relationship.bendOffset,
+        relationship.bend,
+        tableRectangles,
+        editor.areCommentsShown,
       );
       const isSelected = editor.isSelected("relationship", relationship.id);
       const isHighlighted =
@@ -173,6 +239,304 @@
 
   const selectedRelationshipLine = $derived(relationshipLines.find((line) => line.isSelected));
 
+  // The popup's ends keep the order they had when the line was selected: the table further
+  // left on the canvas first, so the header reads like the diagram.
+  let popupEnds = $state<{
+    relationshipId: string;
+    leftEnd: ColumnEnd;
+    rightEnd: ColumnEnd;
+  } | null>(null);
+  $effect(() => {
+    const relationship = selectedRelationshipLine?.relationship;
+    if (!relationship) {
+      popupEnds = null;
+      return;
+    }
+    if (untrack(() => popupEnds?.relationshipId) === relationship.id) {
+      return;
+    }
+    untrack(() => {
+      const fromEnd = { tableId: relationship.fromTableId, columnId: relationship.fromColumnId };
+      const toEnd = { tableId: relationship.toTableId, columnId: relationship.toColumnId };
+      const fromX = diagram.table(fromEnd.tableId)?.x ?? 0;
+      const toX = diagram.table(toEnd.tableId)?.x ?? 0;
+      popupEnds =
+        fromX <= toX
+          ? { relationshipId: relationship.id, leftEnd: fromEnd, rightEnd: toEnd }
+          : { relationshipId: relationship.id, leftEnd: toEnd, rightEnd: fromEnd };
+    });
+  });
+
+  // The popup's size: the kind bar alone, or every option (RL-03).
+  const compactPopupSize = { width: 228, height: 46 };
+  const expandedPopupSize = { width: 352, height: 320 };
+  const popupGap = 16;
+
+  type PopupSide = "above" | "below" | "right" | "left";
+  type PopupAlignment = "center" | "after" | "before";
+  type PopupPlacement = {
+    relationshipId: string;
+    side: PopupSide;
+    alignment: PopupAlignment;
+    /** How far past the gap the popup moved to find clear space. */
+    distance: number;
+  };
+
+  /** Where a diagram rectangle is in the canvas section, in screen pixels. */
+  function onScreen(rectangle: Rectangle): Rectangle {
+    return {
+      x: (rectangle.x - viewRectangle.x) * renderZoom,
+      y: (rectangle.y - viewRectangle.y) * renderZoom,
+      width: rectangle.width * renderZoom,
+      height: rectangle.height * renderZoom,
+    };
+  }
+
+  function overlapArea(first: Rectangle, second: Rectangle): number {
+    const width =
+      Math.min(first.x + first.width, second.x + second.width) - Math.max(first.x, second.x);
+    const height =
+      Math.min(first.y + first.height, second.y + second.height) - Math.max(first.y, second.y);
+    return width > 0 && height > 0 ? width * height : 0;
+  }
+
+  /**
+   * The popup's rectangle for a placement. The kind bar stays where it is when the popup
+   * expands: above the line the options grow upward (the bar is at the bottom), elsewhere they
+   * grow downward.
+   */
+  function popupRectangle(
+    point: Point,
+    side: PopupSide,
+    alignment: PopupAlignment,
+    size: { width: number; height: number },
+    distance = 0,
+  ): Rectangle {
+    // The left edge comes from the kind bar's width, so expanding only grows outward.
+    const barWidth = compactPopupSize.width;
+    const verticalTop =
+      side === "above"
+        ? point.y - popupGap - distance - size.height
+        : side === "below"
+          ? point.y + popupGap + distance
+          : point.y - compactPopupSize.height / 2;
+    const horizontalLeft =
+      side === "right"
+        ? point.x + popupGap + distance
+        : side === "left"
+          ? point.x - popupGap - distance - barWidth
+          : alignment === "after"
+            ? point.x + popupGap
+            : alignment === "before"
+              ? point.x - popupGap - barWidth
+              : point.x - barWidth / 2;
+    return { x: horizontalLeft, y: verticalTop, width: size.width, height: size.height };
+  }
+
+  /**
+   * RL-03.2: picks the spot beside the bend point that keeps the popup in view, off the
+   * relationship's own two tables and off the line itself (so its grip and end marks stay
+   * visible), as near the point as possible. Other tables may be covered. Earlier candidates
+   * win ties.
+   */
+  function choosePopupPlacement(
+    line: NonNullable<typeof selectedRelationshipLine>,
+  ): PopupPlacement {
+    const sectionWidth = viewRectangle.width * renderZoom;
+    const sectionHeight = viewRectangle.height * renderZoom;
+    const point = onScreen({ x: line.middle.x, y: line.middle.y, width: 0, height: 0 });
+    const size = editor.isRelationshipPopupExpanded ? expandedPopupSize : compactPopupSize;
+    // The relationship's own two tables must stay visible; other tables may be covered.
+    const endTableIds = new Set([line.relationship.fromTableId, line.relationship.toTableId]);
+    const endTablesOnScreen = diagram.tables
+      .filter((table) => endTableIds.has(table.id))
+      .map((table) =>
+        onScreen({
+          x: table.x,
+          y: table.y,
+          width: table.width,
+          height: tableHeight(table, editor.areCommentsShown),
+        }),
+      );
+    const otherTablesOnScreen = diagram.tables
+      .filter((table) => !endTableIds.has(table.id))
+      .map((table) =>
+        onScreen({
+          x: table.x,
+          y: table.y,
+          width: table.width,
+          height: tableHeight(table, editor.areCommentsShown),
+        }),
+      );
+    const lineSegments = line.points.slice(1).map((end, index) => {
+      const start = line.points[index] ?? end;
+      const screenStart = onScreen({ x: start.x, y: start.y, width: 0, height: 0 });
+      const screenEnd = onScreen({ x: end.x, y: end.y, width: 0, height: 0 });
+      // A segment as a thin rectangle, a few pixels wide, so touching it counts.
+      return {
+        x: Math.min(screenStart.x, screenEnd.x) - 6,
+        y: Math.min(screenStart.y, screenEnd.y) - 6,
+        width: Math.abs(screenEnd.x - screenStart.x) + 12,
+        height: Math.abs(screenEnd.y - screenStart.y) + 12,
+      };
+    });
+    const candidates: { side: PopupSide; alignment: PopupAlignment }[] = [
+      { side: "above", alignment: "center" },
+      { side: "below", alignment: "center" },
+      { side: "above", alignment: "after" },
+      { side: "below", alignment: "after" },
+      { side: "above", alignment: "before" },
+      { side: "below", alignment: "before" },
+      { side: "right", alignment: "center" },
+      { side: "left", alignment: "center" },
+    ];
+    let best: { side: PopupSide; alignment: PopupAlignment; distance: number } = {
+      side: "above",
+      alignment: "center",
+      distance: 0,
+    };
+    let bestCost = Number.POSITIVE_INFINITY;
+    // Each side is tried close to the point first, then further out until there is room.
+    const distances = [0, 32, 64, 96, 144, 192, 256];
+    for (const [order, candidate] of candidates.entries()) {
+      for (const distance of distances) {
+        const rectangle = popupRectangle(
+          point,
+          candidate.side,
+          candidate.alignment,
+          size,
+          distance,
+        );
+        const outOfView =
+          Math.max(0, 8 - rectangle.x) +
+          Math.max(0, 56 - rectangle.y) +
+          Math.max(0, rectangle.x + rectangle.width - (sectionWidth - 8)) +
+          Math.max(0, rectangle.y + rectangle.height - (sectionHeight - 8));
+        const coveredEndTable = endTablesOnScreen.reduce(
+          (total, table) => total + overlapArea(rectangle, table),
+          0,
+        );
+        const coveredOtherTable = otherTablesOnScreen.reduce(
+          (total, table) => total + overlapArea(rectangle, table),
+          0,
+        );
+        const coveredLine = lineSegments.reduce(
+          (total, segment) => total + overlapArea(rectangle, segment),
+          0,
+        );
+        // Staying in view and off the line and the end tables come first; then nearness;
+        // covering another table only breaks ties.
+        // Prefer spots where the expanded popup would also fit, so expanding does not move it.
+        const expandedRectangle = popupRectangle(
+          point,
+          candidate.side,
+          candidate.alignment,
+          expandedPopupSize,
+          distance,
+        );
+        const expandedOutOfView =
+          Math.max(0, 8 - expandedRectangle.x) +
+          Math.max(0, 56 - expandedRectangle.y) +
+          Math.max(0, expandedRectangle.x + expandedRectangle.width - (sectionWidth - 8)) +
+          Math.max(0, expandedRectangle.y + expandedRectangle.height - (sectionHeight - 8));
+        const cost =
+          expandedOutOfView * 2 +
+          outOfView * 1000 +
+          coveredLine * 20 +
+          coveredEndTable * 20 +
+          distance * 3 +
+          order * 4 +
+          coveredOtherTable * 0.001;
+        if (cost < bestCost) {
+          bestCost = cost;
+          best = { ...candidate, distance };
+        }
+      }
+    }
+    return { relationshipId: line.relationship.id, ...best };
+  }
+
+  // The placement is chosen when a line is selected and again after its bend moves; it is not
+  // re-chosen when the popup expands, so the kind bar stays put.
+  let popupPlacement = $state<PopupPlacement | null>(null);
+  $effect(() => {
+    const line = selectedRelationshipLine;
+    const isGestureRunning = gesture !== null;
+    void line?.path;
+    void renderZoom;
+    untrack(() => {
+      if (!line) {
+        popupPlacement = null;
+        return;
+      }
+      const isSameLine = popupPlacement?.relationshipId === line.relationship.id;
+      if (isGestureRunning && isSameLine) {
+        return;
+      }
+      popupPlacement = choosePopupPlacement(line);
+    });
+  });
+
+  // Expanding keeps the kind bar where it is when the whole popup fits there; when it does not
+  // (no room above or below), the popup moves to the best spot with room for all of it.
+  $effect(() => {
+    const isExpanded = editor.isRelationshipPopupExpanded;
+    untrack(() => {
+      const line = selectedRelationshipLine;
+      if (!line || !popupPlacement || !isExpanded) {
+        return;
+      }
+      const sectionWidth = viewRectangle.width * renderZoom;
+      const sectionHeight = viewRectangle.height * renderZoom;
+      const point = onScreen({ x: line.middle.x, y: line.middle.y, width: 0, height: 0 });
+      const expanded = popupRectangle(
+        point,
+        popupPlacement.side,
+        popupPlacement.alignment,
+        expandedPopupSize,
+        popupPlacement.distance,
+      );
+      const fitsInView =
+        expanded.x >= 8 &&
+        expanded.y >= 56 &&
+        expanded.x + expanded.width <= sectionWidth - 8 &&
+        expanded.y + expanded.height <= sectionHeight - 8;
+      if (!fitsInView) {
+        popupPlacement = choosePopupPlacement(line);
+      }
+    });
+  });
+
+  const popupPosition = $derived.by(() => {
+    const line = selectedRelationshipLine;
+    if (!line || !popupPlacement) {
+      return null;
+    }
+    const sectionWidth = viewRectangle.width * renderZoom;
+    const sectionHeight = viewRectangle.height * renderZoom;
+    const size = editor.isRelationshipPopupExpanded ? expandedPopupSize : compactPopupSize;
+    const point = onScreen({ x: line.middle.x, y: line.middle.y, width: 0, height: 0 });
+    const rectangle = popupRectangle(
+      point,
+      popupPlacement.side,
+      popupPlacement.alignment,
+      size,
+      popupPlacement.distance,
+    );
+    const isAbove = popupPlacement.side === "above";
+    return {
+      left: Math.min(Math.max(8, rectangle.x), Math.max(8, sectionWidth - size.width - 8)),
+      // Above the line the popup is placed by its bottom edge, so it grows upward.
+      top: isAbove
+        ? undefined
+        : Math.min(Math.max(56, rectangle.y), Math.max(56, sectionHeight - size.height - 8)),
+      bottom: isAbove
+        ? Math.max(8, sectionHeight - (point.y - popupGap - popupPlacement.distance))
+        : undefined,
+      growsUpward: isAbove,
+    };
+  });
+
   // Coordinates
 
   function diagramPoint(clientX: number, clientY: number): Point {
@@ -181,8 +545,8 @@
       return { x: 0, y: 0 };
     }
     return {
-      x: (clientX - layerRect.left) / editor.zoom,
-      y: (clientY - layerRect.top) / editor.zoom,
+      x: (clientX - layerRect.left) / renderZoom,
+      y: (clientY - layerRect.top) / renderZoom,
     };
   }
 
@@ -193,8 +557,8 @@
     }
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     viewport.scrollTo({
-      left: (diagramX + boardPadding) * editor.zoom - viewport.clientWidth / 2,
-      top: (diagramY + boardPadding) * editor.zoom - viewport.clientHeight / 2,
+      left: (diagramX - boardOrigin.x) * renderZoom - viewport.clientWidth / 2,
+      top: (diagramY - boardOrigin.y) * renderZoom - viewport.clientHeight / 2,
       behavior: isSmooth && !prefersReducedMotion ? "smooth" : "auto",
     });
   }
@@ -204,10 +568,10 @@
       return;
     }
     viewRectangle = {
-      x: viewport.scrollLeft / editor.zoom - boardPadding,
-      y: viewport.scrollTop / editor.zoom - boardPadding,
-      width: viewport.clientWidth / editor.zoom,
-      height: viewport.clientHeight / editor.zoom,
+      x: viewport.scrollLeft / renderZoom + boardOrigin.x,
+      y: viewport.scrollTop / renderZoom + boardOrigin.y,
+      width: viewport.clientWidth / renderZoom,
+      height: viewport.clientHeight / renderZoom,
     };
     editor.viewCenter = {
       x: viewRectangle.x + viewRectangle.width / 2,
@@ -215,27 +579,128 @@
     };
   }
 
-  // Zooming keeps the middle of the view in place.
-  let previousZoom = 1;
+  // Zoom (CV-01.2). `renderZoom` is what is drawn; `editor.zoom` is the zoom asked for. Pinch
+  // and wheel set both at once around the pointer; the zoom buttons and keys glide to theirs.
+  let zoomAnimationFrame = 0;
+
+  /** Draws `zoom` at once, keeping the diagram point under `anchor` (client pixels) in place. */
+  function applyZoom(zoom: number, anchor?: { clientX: number; clientY: number }) {
+    if (!viewport) {
+      renderZoom = zoom;
+      return;
+    }
+    const viewportRect = viewport.getBoundingClientRect();
+    const anchorX =
+      (anchor?.clientX ?? viewportRect.left + viewportRect.width / 2) - viewportRect.left;
+    const anchorY =
+      (anchor?.clientY ?? viewportRect.top + viewportRect.height / 2) - viewportRect.top;
+    const diagramX = (viewport.scrollLeft + anchorX) / renderZoom + boardOrigin.x;
+    const diagramY = (viewport.scrollTop + anchorY) / renderZoom + boardOrigin.y;
+    renderZoom = zoom;
+    flushSync();
+    viewport.scrollLeft = (diagramX - boardOrigin.x) * zoom - anchorX;
+    viewport.scrollTop = (diagramY - boardOrigin.y) * zoom - anchorY;
+    updateViewRectangle();
+  }
+
   $effect(() => {
-    const zoom = editor.zoom;
-    untrack(async () => {
-      if (!viewport || zoom === previousZoom) {
+    const targetZoom = editor.zoom;
+    untrack(() => {
+      if (Math.abs(targetZoom - renderZoom) < 0.0001) {
         return;
       }
-      const center = { ...editor.viewCenter };
-      previousZoom = zoom;
-      await tick();
-      centerOn(center.x, center.y, false);
-      updateViewRectangle();
+      cancelAnimationFrame(zoomAnimationFrame);
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        applyZoom(targetZoom);
+        return;
+      }
+      const startZoom = renderZoom;
+      const startTime = performance.now();
+      const duration = 180;
+      const step = (now: number) => {
+        const progress = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - (1 - progress) ** 3;
+        applyZoom(startZoom * (targetZoom / startZoom) ** eased);
+        if (progress < 1) {
+          zoomAnimationFrame = requestAnimationFrame(step);
+        }
+      };
+      zoomAnimationFrame = requestAnimationFrame(step);
     });
+  });
+
+  /** Zooms to `zoom` at once around a point: pinch, Ctrl/Cmd + wheel and mouse wheel steps. */
+  function zoomAroundPointer(zoom: number, clientX: number, clientY: number) {
+    cancelAnimationFrame(zoomAnimationFrame);
+    editor.setZoom(zoom);
+    applyZoom(editor.zoom, { clientX, clientY });
+  }
+
+  /**
+   * A mouse wheel moves in notches (whole lines, or steps of 120 in `wheelDelta`); a trackpad
+   * sends small, uneven pixel deltas, which pan the view instead (CV-01.3).
+   */
+  function isMouseWheel(event: WheelEvent): boolean {
+    const wheelDelta = (event as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
+    return (
+      event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL ||
+      (event.deltaX === 0 &&
+        wheelDelta !== undefined &&
+        wheelDelta !== 0 &&
+        wheelDelta % 120 === 0 &&
+        Math.abs(event.deltaY) >= 50)
+    );
+  }
+
+  // Wheel and pinch listeners are not passive, so the browser does not zoom the whole page.
+  $effect(() => {
+    const element = viewport;
+    if (!element) {
+      return;
+    }
+    const handleWheel = (event: WheelEvent) => {
+      const isPinchOrZoomKey = event.ctrlKey || event.metaKey;
+      if (!isPinchOrZoomKey && !isMouseWheel(event)) {
+        return;
+      }
+      event.preventDefault();
+      const pixels =
+        event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * 16 : event.deltaY;
+      // Pinch deltas are small and frequent; wheel notches are large. Both scale smoothly.
+      const sensitivity = isPinchOrZoomKey ? 0.01 : 0.0025;
+      zoomAroundPointer(renderZoom * Math.exp(-pixels * sensitivity), event.clientX, event.clientY);
+    };
+    // Safari reports a trackpad pinch as gesture events with a running scale.
+    let gestureStartZoom = 1;
+    const handleGestureStart = (event: Event) => {
+      event.preventDefault();
+      gestureStartZoom = renderZoom;
+    };
+    const handleGestureChange = (event: Event) => {
+      event.preventDefault();
+      const gesture = event as Event & { scale: number; clientX: number; clientY: number };
+      zoomAroundPointer(gestureStartZoom * gesture.scale, gesture.clientX, gesture.clientY);
+    };
+    element.addEventListener("wheel", handleWheel, { passive: false });
+    element.addEventListener("gesturestart", handleGestureStart);
+    element.addEventListener("gesturechange", handleGestureChange);
+    return () => {
+      element.removeEventListener("wheel", handleWheel);
+      element.removeEventListener("gesturestart", handleGestureStart);
+      element.removeEventListener("gesturechange", handleGestureChange);
+    };
   });
 
   $effect(() => {
     if (!viewport) {
       return;
     }
-    const resizeObserver = new ResizeObserver(() => updateViewRectangle());
+    const resizeObserver = new ResizeObserver(() => {
+      if (viewport) {
+        viewportSize = { width: viewport.clientWidth, height: viewport.clientHeight };
+      }
+      updateViewRectangle();
+    });
     resizeObserver.observe(viewport);
     return () => resizeObserver.disconnect();
   });
@@ -247,7 +712,13 @@
     if (!table) {
       return;
     }
-    untrack(() => centerOn(table.x + table.width / 2, table.y + tableHeight(table) / 2, true));
+    untrack(() =>
+      centerOn(
+        table.x + table.width / 2,
+        table.y + tableHeight(table, editor.areCommentsShown) / 2,
+        true,
+      ),
+    );
   });
 
   // Fit to view (CV-17): the zoom that shows everything with a margin, then the diagram in the
@@ -262,6 +733,7 @@
       }
       const margin = 80;
       // Never below 45%, so names stay readable on small screens; the rest is a pan away.
+      cancelAnimationFrame(zoomAnimationFrame);
       editor.setZoom(
         Math.min(
           1,
@@ -274,7 +746,7 @@
           ),
         ),
       );
-      previousZoom = editor.zoom;
+      renderZoom = editor.zoom;
       await tick();
       centerOn(
         contentBounds.x + contentBounds.width / 2,
@@ -333,6 +805,7 @@
       kind: "move-table",
       id: tableId,
       pointer: { x: event.clientX, y: event.clientY },
+      diagramStart: diagramPoint(event.clientX, event.clientY),
       start: { x: table.x, y: table.y },
       hasMoved: false,
     };
@@ -354,6 +827,7 @@
       kind: "move-note",
       id: noteId,
       pointer: { x: event.clientX, y: event.clientY },
+      diagramStart: diagramPoint(event.clientX, event.clientY),
       start: { x: note.x, y: note.y },
       hasMoved: false,
     };
@@ -379,6 +853,7 @@
       kind: "move-group",
       id: groupId,
       pointer: { x: event.clientX, y: event.clientY },
+      diagramStart: diagramPoint(event.clientX, event.clientY),
       starts,
       hasMoved: false,
     };
@@ -386,18 +861,84 @@
   }
 
   /** Selects a line and starts dragging its middle segment; a click without moving only selects. */
-  function startBend(event: PointerEvent, relationshipId: string) {
+  /**
+   * Selects a line and starts moving its bend point; a click without moving only selects. From
+   * the grip the point follows the pointer; from anywhere else on the line the point starts
+   * where the line was grabbed, so the line is pulled from there.
+   */
+  function startBend(event: PointerEvent, relationshipId: string, isFromGrip: boolean) {
     event.stopPropagation();
     if (!viewport) {
       return;
     }
     editor.select({ kind: "relationship", id: relationshipId });
     const relationship = diagram.relationships.find((candidate) => candidate.id === relationshipId);
+    const line = relationshipLines.find(
+      (candidate) => candidate.relationship.id === relationshipId,
+    );
+    const currentBend = relationship?.bend ?? { x: 0, y: 0 };
+    const grabPoint = diagramPoint(event.clientX, event.clientY);
+    const startBend =
+      isFromGrip || !line
+        ? currentBend
+        : {
+            x: currentBend.x + grabPoint.x - line.middle.x,
+            y: currentBend.y + grabPoint.y - line.middle.y,
+          };
     gesture = {
       kind: "bend",
       id: relationshipId,
       pointer: { x: event.clientX, y: event.clientY },
-      startOffset: relationship?.bendOffset ?? 0,
+      diagramStart: diagramPoint(event.clientX, event.clientY),
+      startBend,
+      hasMoved: false,
+    };
+    viewport.setPointerCapture(event.pointerId);
+  }
+
+  /**
+   * A note's bounds after dragging one of its handles: the dragged edges follow the pointer
+   * (snapped to the grid); the opposite edges stay put, down to the smallest note size.
+   */
+  function resizedBounds(
+    start: Rectangle,
+    handle: NoteResizeHandle,
+    deltaX: number,
+    deltaY: number,
+  ): Rectangle {
+    const minimum = PreviewDiagram.noteMinimumSize;
+    let left = start.x;
+    let top = start.y;
+    let right = start.x + start.width;
+    let bottom = start.y + start.height;
+    if (handle.includes("w")) {
+      left = Math.min(editor.snap(start.x + deltaX), right - minimum.width);
+    }
+    if (handle.includes("e")) {
+      right = Math.max(editor.snap(right + deltaX), left + minimum.width);
+    }
+    if (handle.includes("n")) {
+      top = Math.min(editor.snap(start.y + deltaY), bottom - minimum.height);
+    }
+    if (handle.includes("s")) {
+      bottom = Math.max(editor.snap(bottom + deltaY), top + minimum.height);
+    }
+    return { x: left, y: top, width: right - left, height: bottom - top };
+  }
+
+  function handleNoteResizeStart(event: PointerEvent, noteId: string, handle: NoteResizeHandle) {
+    event.stopPropagation();
+    const note = diagram.notes.find((candidate) => candidate.id === noteId);
+    if (!note || !viewport) {
+      return;
+    }
+    gesture = {
+      kind: "resize-note",
+      id: noteId,
+      handle,
+      pointer: { x: event.clientX, y: event.clientY },
+      diagramStart: diagramPoint(event.clientX, event.clientY),
+      startBounds: { x: note.x, y: note.y, width: note.width, height: note.height },
       hasMoved: false,
     };
     viewport.setPointerCapture(event.pointerId);
@@ -422,33 +963,66 @@
     return tableId && columnId ? { tableId, columnId } : null;
   }
 
+  let lastPointer: { clientX: number; clientY: number } | null = null;
+  let edgeScrollFrame = 0;
+  const edgeScrollZone = 40;
+  const edgeScrollSpeed = 14;
+
   function handlePointerMove(event: PointerEvent) {
+    lastPointer = { clientX: event.clientX, clientY: event.clientY };
+    updateGesture(event.clientX, event.clientY);
+    startEdgeScroll();
+  }
+
+  /**
+   * Applies the pointer to the current gesture. Moves are measured in diagram coordinates
+   * (pointer now minus pointer at the start), so the object stays under the pointer while the
+   * view scrolls, zooms or the board grows.
+   */
+  function updateGesture(clientX: number, clientY: number) {
     if (!gesture || !viewport) {
       return;
     }
     if (gesture.kind === "connect") {
-      gesture.end = diagramPoint(event.clientX, event.clientY);
-      const target = columnUnderPointer(event.clientX, event.clientY);
+      gesture.end = diagramPoint(clientX, clientY);
+      const target = columnUnderPointer(clientX, clientY);
       gesture.target = target && target.columnId !== gesture.source.columnId ? target : null;
       return;
     }
-    const deltaX = event.clientX - gesture.pointer.x;
-    const deltaY = event.clientY - gesture.pointer.y;
-    if (!gesture.hasMoved && Math.hypot(deltaX, deltaY) < dragThreshold) {
+    const screenDeltaX = clientX - gesture.pointer.x;
+    const screenDeltaY = clientY - gesture.pointer.y;
+    if (!gesture.hasMoved && Math.hypot(screenDeltaX, screenDeltaY) < dragThreshold) {
       return;
     }
     if (gesture.kind === "pan") {
       gesture.hasMoved = true;
-      viewport.scrollLeft = gesture.scrollLeft - deltaX;
-      viewport.scrollTop = gesture.scrollTop - deltaY;
+      viewport.scrollLeft = gesture.scrollLeft - screenDeltaX;
+      viewport.scrollTop = gesture.scrollTop - screenDeltaY;
       return;
     }
+    const pointerNow = diagramPoint(clientX, clientY);
+    const diagramDeltaX = pointerNow.x - gesture.diagramStart.x;
+    const diagramDeltaY = pointerNow.y - gesture.diagramStart.y;
     if (gesture.kind === "bend") {
       if (!gesture.hasMoved) {
         gesture.hasMoved = true;
         diagram.recordStep("Relationship line moved");
       }
-      diagram.bendRelationship(gesture.id, editor.snap(gesture.startOffset + deltaX / editor.zoom));
+      diagram.bendRelationship(gesture.id, {
+        x: editor.snap(gesture.startBend.x + diagramDeltaX),
+        y: editor.snap(gesture.startBend.y + diagramDeltaY),
+      });
+      return;
+    }
+    if (gesture.kind === "resize-note") {
+      if (!gesture.hasMoved) {
+        gesture.hasMoved = true;
+        diagram.recordStep("Note resized");
+      }
+      diagram.sizeNote(
+        gesture.id,
+        resizedBounds(gesture.startBounds, gesture.handle, diagramDeltaX, diagramDeltaY),
+      );
       return;
     }
     if (!gesture.hasMoved) {
@@ -461,8 +1035,6 @@
             : "Table moved",
       );
     }
-    const diagramDeltaX = deltaX / editor.zoom;
-    const diagramDeltaY = deltaY / editor.zoom;
     if (gesture.kind === "move-table") {
       diagram.placeTable(
         gesture.id,
@@ -486,9 +1058,50 @@
     }
   }
 
+  /** While dragging near an edge of the view, scroll that way so objects go anywhere. */
+  function startEdgeScroll() {
+    if (edgeScrollFrame !== 0) {
+      return;
+    }
+    const step = () => {
+      edgeScrollFrame = 0;
+      const isDragging =
+        gesture !== null &&
+        gesture.kind !== "pan" &&
+        (gesture.kind === "connect" || gesture.hasMoved);
+      if (!viewport || !lastPointer || !isDragging) {
+        return;
+      }
+      const viewportRect = viewport.getBoundingClientRect();
+      const horizontal =
+        lastPointer.clientX < viewportRect.left + edgeScrollZone
+          ? -1
+          : lastPointer.clientX > viewportRect.right - edgeScrollZone
+            ? 1
+            : 0;
+      const vertical =
+        lastPointer.clientY < viewportRect.top + edgeScrollZone
+          ? -1
+          : lastPointer.clientY > viewportRect.bottom - edgeScrollZone
+            ? 1
+            : 0;
+      if (horizontal === 0 && vertical === 0) {
+        return;
+      }
+      viewport.scrollLeft += horizontal * edgeScrollSpeed;
+      viewport.scrollTop += vertical * edgeScrollSpeed;
+      updateGesture(lastPointer.clientX, lastPointer.clientY);
+      edgeScrollFrame = requestAnimationFrame(step);
+    };
+    edgeScrollFrame = requestAnimationFrame(step);
+  }
+
   function handlePointerUp() {
     const finishedGesture = gesture;
     gesture = null;
+    lastPointer = null;
+    cancelAnimationFrame(edgeScrollFrame);
+    edgeScrollFrame = 0;
     if (!finishedGesture) {
       return;
     }
@@ -566,16 +1179,16 @@
   >
     <div
       class="relative"
-      style="width: {boardWidth * editor.zoom}px; height: {boardHeight * editor.zoom}px;"
+      style="width: {boardWidth * renderZoom}px; height: {boardHeight * renderZoom}px;"
     >
       <div
         class="absolute top-0 left-0 origin-top-left"
-        style="width: {boardWidth}px; height: {boardHeight}px; transform: scale({editor.zoom});"
+        style="width: {boardWidth}px; height: {boardHeight}px; transform: scale({renderZoom});"
       >
         <div
           bind:this={diagramLayer}
           class="absolute"
-          style="left: {boardPadding}px; top: {boardPadding}px;"
+          style="left: {-boardOrigin.x}px; top: {-boardOrigin.y}px;"
         >
           {#each groupRegions as groupRegionItem (groupRegionItem.id)}
             <GroupRegion
@@ -595,11 +1208,9 @@
                   d={line.path}
                   stroke="transparent"
                   stroke-width="12"
-                  class="pointer-events-auto {line.isSelected
-                    ? 'cursor-ew-resize'
-                    : 'cursor-pointer'}"
+                  class="pointer-events-auto {line.isSelected ? 'cursor-move' : 'cursor-pointer'}"
                   role="presentation"
-                  onpointerdown={(event) => startBend(event, line.relationship.id)}
+                  onpointerdown={(event) => startBend(event, line.relationship.id, false)}
                   ondblclick={(event) => {
                     event.stopPropagation();
                     diagram.resetRelationshipBend(line.relationship.id);
@@ -612,7 +1223,9 @@
                   class="pointer-events-none {line.isSelected ? 'relationship-line-selected' : ''}"
                 />
                 <path
-                  d={crowsFootPath(line.manyEnd)}
+                  d={line.relationship.kind === "one_to_one"
+                    ? oneMarkPath(line.manyEnd)
+                    : crowsFootPath(line.manyEnd)}
                   stroke="currentColor"
                   stroke-width="1.5"
                   class="pointer-events-none"
@@ -623,6 +1236,19 @@
                   stroke-width="1.5"
                   class="pointer-events-none"
                 />
+                {#each [{ end: line.manyEnd, isOptional: line.relationship.fromOptional }, { end: line.oneEnd, isOptional: line.relationship.toOptional }] as lineEnd, endIndex (endIndex)}
+                  {#if lineEnd.isOptional}
+                    {@const optionalMark = optionalMarkCenter(lineEnd.end)}
+                    <circle
+                      cx={optionalMark.x}
+                      cy={optionalMark.y}
+                      r="3.5"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      class="pointer-events-none fill-canvas"
+                    />
+                  {/if}
+                {/each}
               </g>
             {/each}
             {#if gesture?.kind === "connect"}
@@ -652,6 +1278,8 @@
                 ? (gesture.target?.columnId ?? null)
                 : null}
               {highlightedColumnIds}
+              showsComments={editor.areCommentsShown}
+              zoom={renderZoom}
               onNodePointerDown={handleTablePointerDown}
               onConnectionStart={handleConnectionStart}
               onColumnDoubleClick={(tableId, columnId) => editor.editColumn(tableId, columnId)}
@@ -667,7 +1295,17 @@
               {note}
               isSelected={editor.isSelected("note", note.id)}
               startEditing={editor.noteToEdit === note.id}
+              zoom={renderZoom}
+              isToolbarShown={editor.isNoteToolbarShown}
+              onToggleToolbar={() => editor.toggleNoteToolbar()}
               onNodePointerDown={handleNotePointerDown}
+              onResizeStart={handleNoteResizeStart}
+              onColorChange={(noteId, color) => diagram.setNoteColor(noteId, color)}
+              onFontSizeChange={(noteId, fontSize) => diagram.setNoteFontSize(noteId, fontSize)}
+              onDelete={(noteId) => {
+                diagram.deleteNote(noteId);
+                editor.select(null);
+              }}
               onTextChange={(noteId, text) => diagram.setNoteText(noteId, text)}
               onEditingDone={() => (editor.noteToEdit = null)}
             />
@@ -675,52 +1313,21 @@
 
           {#if selectedRelationshipLine}
             {@const middle = selectedRelationshipLine.middle}
-            <!-- The grip moves the line's middle segment sideways (RL-09.2); pointer only, like
-                 the line itself. Delete sits beside it. -->
+            <!-- The grip moves the line's bend point in any direction (RL-09.2); pointer only,
+                 like the line itself. The relationship popup sits beside it. -->
             <span
               aria-hidden="true"
               data-canvas-control
               title={messages.moveRelationshipLine}
-              class="absolute z-20 flex h-7 w-3.5 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize flex-col items-center justify-center gap-0.5 rounded-full border-2 border-blueprint bg-card shadow-md"
+              class="absolute z-20 flex size-4 -translate-x-1/2 -translate-y-1/2 cursor-move items-center justify-center rounded-full border-2 border-blueprint bg-card shadow-md ring-4 ring-blueprint/15 hover:scale-125"
               style="left: {middle.x}px; top: {middle.y}px;"
-              onpointerdown={(event) => startBend(event, selectedRelationshipLine.relationship.id)}
+              onpointerdown={(event) =>
+                startBend(event, selectedRelationshipLine.relationship.id, true)}
               ondblclick={() =>
                 diagram.resetRelationshipBend(selectedRelationshipLine.relationship.id)}
             >
-              <span class="h-px w-1.5 bg-blueprint"></span>
-              <span class="h-px w-1.5 bg-blueprint"></span>
-              <span class="h-px w-1.5 bg-blueprint"></span>
+              <span class="size-1.5 rounded-full bg-blueprint"></span>
             </span>
-            <div
-              data-canvas-control
-              class="absolute z-20 flex -translate-y-1/2 items-center gap-0.5 rounded-md border bg-card p-0.5 whitespace-nowrap shadow-md"
-              style="left: {middle.x + 16}px; top: {middle.y}px;"
-              onpointerdown={(event) => event.stopPropagation()}
-              role="toolbar"
-              aria-label={messages.relationshipTools}
-              tabindex="-1"
-            >
-              {#if selectedRelationshipLine.relationship.bendOffset}
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-                  onclick={() =>
-                    diagram.resetRelationshipBend(selectedRelationshipLine.relationship.id)}
-                >
-                  <RouteIcon aria-hidden="true" class="size-3.5" />{messages.resetRelationshipLine}
-                </button>
-              {/if}
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-destructive hover:bg-destructive/10"
-                onclick={() => {
-                  diagram.deleteRelationship(selectedRelationshipLine.relationship.id);
-                  editor.select(null);
-                }}
-              >
-                <Trash2Icon aria-hidden="true" class="size-3.5" />{messages.deleteRelationship}
-              </button>
-            </div>
           {/if}
         </div>
       </div>
@@ -765,6 +1372,7 @@
         <CanvasMinimap
           bounds={minimapBounds}
           tables={diagram.tables}
+          showsComments={editor.areCommentsShown}
           {groupRegions}
           notes={diagram.notes}
           viewRectangle={minimapViewFrame}
@@ -776,4 +1384,16 @@
       <CanvasControls />
     </div>
   </div>
+
+  {#if selectedRelationshipLine && popupEnds && popupPosition}
+    <RelationshipPopup
+      relationship={selectedRelationshipLine.relationship}
+      leftEnd={popupEnds.leftEnd}
+      rightEnd={popupEnds.rightEnd}
+      left={popupPosition.left}
+      top={popupPosition.top}
+      bottom={popupPosition.bottom}
+      growsUpward={popupPosition.growsUpward}
+    />
+  {/if}
 </section>

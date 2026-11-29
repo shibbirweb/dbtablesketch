@@ -19,7 +19,8 @@ mode on GitHub Pages (WASM, browser-only storage) and server mode
 | [10-architecture.md](10-architecture.md) | Architecture (Axum research), design patterns, folder structure | draft |
 | [11-ui-architecture.md](11-ui-architecture.md) | Svelte app: routes, editor layout, canvas, state, commands, shortcuts, theming, accessibility | reviewed |
 | [12-phase-0.md](12-phase-0.md) | Phase 0 plan: repository, workspaces, CI, version script, acceptance check, skeletons, Pages deploy, rulesets | reviewed |
-| [PROGRESS.md](PROGRESS.md) | Where the project stands, next up, resume point | live |
+| [PROGRESS.md](PROGRESS.md) | Where the project stands, next up, resume point, parallel work | live |
+| [progress/README.md](progress/README.md) | One progress file per worktree for parallel work (AGENTS.md, Parallel work) | live |
 | [acceptance/README.md](acceptance/README.md) | Feature IDs, acceptance criteria rules, Definition of Done | live |
 
 ## Next planning steps

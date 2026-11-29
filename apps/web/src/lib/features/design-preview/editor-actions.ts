@@ -58,6 +58,8 @@ export function deleteSelection(editor: EditorPreviewState, diagram: PreviewDiag
     diagram.deleteGroup(selection.id);
   } else {
     diagram.deleteRelationship(selection.id);
+    editor.closeRelationship();
+    return;
   }
   editor.select(null);
 }

@@ -96,7 +96,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 132 features, 23 / 261 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 132 features, 23 / 262 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -139,7 +139,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [CO-09](01-canvas-editor.md#co-09-enum-values) | Enum values | Phase 1 | 2 | Not started |
 | [CO-10](01-canvas-editor.md#co-10-set-values) | Set values | Phase 1 | 1 | Not started |
 | [CO-11](01-canvas-editor.md#co-11-array-types) | Array types | Phase 1 | 1 | Not started |
-| [CO-12](01-canvas-editor.md#co-12-column-comment) | Column comment | Phase 1 | 2 | Not started |
+| [CO-12](01-canvas-editor.md#co-12-column-comment) | Column comment | Phase 1 | 3 | Not started |
 | [CO-13](01-canvas-editor.md#co-13-reorder-columns) | Reorder columns | Phase 1 | 2 | Not started |
 | [CO-14](01-canvas-editor.md#co-14-delete-a-column) | Delete a column | Phase 1 | 2 | Not started |
 | [CO-15](01-canvas-editor.md#co-15-type-change-clears-attributes) | Type change clears attributes | Phase 1 | 1 | Not started |

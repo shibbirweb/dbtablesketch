@@ -12,6 +12,8 @@
   import KeyRoundIcon from "@lucide/svelte/icons/key-round";
   import LinkIcon from "@lucide/svelte/icons/link";
   import ListTreeIcon from "@lucide/svelte/icons/list-tree";
+  import MessageSquareIcon from "@lucide/svelte/icons/message-square";
+  import Settings2Icon from "@lucide/svelte/icons/settings-2";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import UnlinkIcon from "@lucide/svelte/icons/unlink";
   import { tick } from "svelte";
@@ -27,6 +29,7 @@
     SampleTable,
   } from "#lib/features/design-preview/sample-schema.ts";
   import { formatShortcut } from "#lib/features/shell/shortcut-format.ts";
+  import ColumnTypePicker from "#lib/features/tables-panel/column-type-picker.svelte";
   import { messages } from "#lib/i18n/en.ts";
 
   type Props = {
@@ -42,14 +45,58 @@
   const diagram = usePreviewDiagram();
 
   let nameField = $state<HTMLInputElement | null>(null);
-  let typeField = $state<HTMLInputElement | null>(null);
+  let commentField = $state<HTMLInputElement | null>(null);
+  let isEditingComment = $state(false);
+  let isCommentEditCancelled = false;
+
+  /**
+   * Opens the comment field under the row. Focus moves there after the menu that may have
+   * opened it has handed focus back to its button.
+   */
+  function startEditingComment() {
+    isEditingComment = true;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        commentField?.focus();
+        commentField?.select();
+      }),
+    );
+  }
 
   const keyTypes: ColumnKeyType[] = ["primary", "unique", "index", "none"];
   const isForeignKey = $derived(diagram.foreignKeyColumnIds.has(column.id));
   const linkSuggestion = $derived(suggestedLinkTarget(diagram, table, column));
-  const outgoingLinks = $derived(
-    diagram.relationships.filter((relationship) => relationship.fromColumnId === column.id),
+  /** Every relationship this column is an end of, with the column at the other end. */
+  const attachedLinks = $derived(
+    diagram.relationships
+      .filter(
+        (relationship) =>
+          relationship.fromColumnId === column.id || relationship.toColumnId === column.id,
+      )
+      .map((relationship) => {
+        const isFromThisColumn = relationship.fromColumnId === column.id;
+        const otherTableId = isFromThisColumn ? relationship.toTableId : relationship.fromTableId;
+        const otherColumnId = isFromThisColumn
+          ? relationship.toColumnId
+          : relationship.fromColumnId;
+        // The kind as seen from this column: the foreign key side reads N:1, the other 1:N.
+        const cardinality =
+          relationship.kind === "one_to_one" ? "1:1" : isFromThisColumn ? "N:1" : "1:N";
+        return {
+          relationship,
+          isFromThisColumn,
+          cardinality,
+          otherLabel: `${diagram.table(otherTableId)?.name}.${diagram.column(otherTableId, otherColumnId)?.name}`,
+        };
+      }),
   );
+
+  /** Shows the table on the canvas, then selects the link, which opens its popup in focus. */
+  function editLink(relationshipId: string) {
+    editor.locateTable(table.id);
+    editor.select({ kind: "relationship", id: relationshipId });
+    editor.isRelationshipPopupFocusWanted = true;
+  }
   /** Columns this one can point at: the key columns of every table (the same table too). */
   const linkTargets = $derived(
     diagram.tables.flatMap((targetTable) =>
@@ -102,8 +149,21 @@
       return;
     }
     if (field === "name") {
-      typeField?.focus();
-      typeField?.select();
+      focusField(column.id, "type");
+      return;
+    }
+    const nextColumn = table.columns[columnIndex + 1];
+    if (nextColumn) {
+      focusField(nextColumn.id, "name");
+    } else {
+      void addColumnAfterThis();
+    }
+  }
+
+  /** After Enter in the type picker: the next column's name, or a new column after the last. */
+  function moveOnFromType(withModifier: boolean) {
+    if (withModifier) {
+      void addColumnAfterThis();
       return;
     }
     const nextColumn = table.columns[columnIndex + 1];
@@ -135,7 +195,7 @@
 
 <li class="group/column" data-column-editor={column.id}>
   <div class="flex items-center gap-1">
-    <div class="relative min-w-0 flex-1">
+    <div class="relative min-w-0 flex-[11]">
       {#if isForeignKey}
         <LinkIcon
           aria-hidden="true"
@@ -145,9 +205,10 @@
       <input
         bind:this={nameField}
         data-column-name={column.id}
-        class="{fieldClass} w-full {isForeignKey ? 'pl-6' : ''} {column.keyType === 'primary'
-          ? 'font-semibold'
-          : ''}"
+        class="{fieldClass} w-full {isForeignKey ? 'pl-6' : ''} {column.comment &&
+        !editor.areCommentFieldsShown
+          ? 'pr-7'
+          : ''} {column.keyType === 'primary' ? 'font-semibold' : ''}"
         value={column.name}
         spellcheck="false"
         autocomplete="off"
@@ -157,20 +218,25 @@
           diagram.updateColumn(table.id, column.id, { name: event.currentTarget.value })}
         onkeydown={(event) => handleKeyDown(event, "name")}
       />
+      {#if column.comment && !editor.areCommentFieldsShown}
+        <button
+          type="button"
+          class="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+          aria-label={messages.editCommentOf(column.name)}
+          title={column.comment}
+          onclick={startEditingComment}
+        >
+          <MessageSquareIcon aria-hidden="true" class="size-3.5" />
+        </button>
+      {/if}
     </div>
-    <input
-      bind:this={typeField}
-      data-column-type={column.id}
-      list="column-type-suggestions"
-      class="{fieldClass} w-[8.75rem] text-muted-foreground focus-visible:text-foreground"
+    <ColumnTypePicker
       value={column.type}
-      spellcheck="false"
-      autocomplete="off"
-      aria-label={messages.columnTypeOf(column.name)}
-      onfocus={() => onFocusColumn(column.id)}
-      onchange={(event) =>
-        diagram.updateColumn(table.id, column.id, { type: event.currentTarget.value })}
-      onkeydown={(event) => handleKeyDown(event, "type")}
+      columnId={column.id}
+      ariaLabel={messages.columnTypeOf(column.name)}
+      onFocus={() => onFocusColumn(column.id)}
+      onCommit={(typeText) => diagram.updateColumn(table.id, column.id, { type: typeText })}
+      onEnter={(withModifier) => moveOnFromType(withModifier)}
     />
     <button
       type="button"
@@ -233,15 +299,21 @@
             {/each}
           </DropdownMenu.SubContent>
         </DropdownMenu.Sub>
-        {#each outgoingLinks as outgoingLink (outgoingLink.id)}
-          {@const targetTable = diagram.table(outgoingLink.toTableId)}
-          {@const targetColumn = diagram.column(outgoingLink.toTableId, outgoingLink.toColumnId)}
-          <DropdownMenu.Item onSelect={() => diagram.deleteRelationship(outgoingLink.id)}>
-            <UnlinkIcon aria-hidden="true" />{messages.unlinkFrom(
-              `${targetTable?.name}.${targetColumn?.name}`,
-            )}
+        {#each attachedLinks as attachedLink (attachedLink.relationship.id)}
+          <DropdownMenu.Item onSelect={() => editLink(attachedLink.relationship.id)}>
+            <Settings2Icon aria-hidden="true" />{messages.editLinkTo(attachedLink.otherLabel)}
+          </DropdownMenu.Item>
+          <DropdownMenu.Item
+            onSelect={() => diagram.deleteRelationship(attachedLink.relationship.id)}
+          >
+            <UnlinkIcon aria-hidden="true" />{messages.unlinkFrom(attachedLink.otherLabel)}
           </DropdownMenu.Item>
         {/each}
+        <DropdownMenu.Item onSelect={startEditingComment}>
+          <MessageSquareIcon aria-hidden="true" />{column.comment
+            ? messages.editComment
+            : messages.addComment}
+        </DropdownMenu.Item>
         <DropdownMenu.Separator />
         <DropdownMenu.Item
           disabled={columnIndex === 0}
@@ -271,6 +343,96 @@
       </DropdownMenu.Content>
     </DropdownMenu.Root>
   </div>
+  {#if isEditingComment || editor.areCommentFieldsShown}
+    <div class="mt-1 mb-1 flex items-center gap-1.5 pl-1">
+      <MessageSquareIcon aria-hidden="true" class="size-3.5 shrink-0 text-muted-foreground" />
+      <input
+        bind:this={commentField}
+        data-column-comment={column.id}
+        class="h-7 min-w-0 flex-1 rounded-md border bg-background px-2 text-[12.5px] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
+        value={column.comment ?? ""}
+        placeholder={editor.areCommentFieldsShown
+          ? messages.addCommentPlaceholder
+          : messages.commentOf(column.name)}
+        aria-label={messages.commentOf(column.name)}
+        title={messages.commentHint}
+        onkeydown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            const nextColumn = table.columns[columnIndex + 1];
+            const nextCommentField = nextColumn
+              ? document.querySelector<HTMLInputElement>(
+                  `[data-column-comment="${CSS.escape(nextColumn.id)}"]`,
+                )
+              : null;
+            // With every comment field open, Enter moves down the columns like a SQL script.
+            if (nextCommentField) {
+              nextCommentField.focus();
+            } else {
+              event.currentTarget.blur();
+            }
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            isCommentEditCancelled = true;
+            event.currentTarget.value = column.comment ?? "";
+            event.currentTarget.blur();
+          }
+        }}
+        onblur={(event) => {
+          if (!isCommentEditCancelled) {
+            diagram.setColumnComment(table.id, column.id, event.currentTarget.value);
+          }
+          isCommentEditCancelled = false;
+          isEditingComment = false;
+        }}
+      />
+    </div>
+  {/if}
+  {#if editor.isLinkDetailsShown && attachedLinks.length > 0}
+    <ul class="mt-1 mb-1.5 ml-1 flex flex-wrap gap-1" aria-label={messages.linksOf(column.name)}>
+      {#each attachedLinks as attachedLink (attachedLink.relationship.id)}
+        {@const relationship = attachedLink.relationship}
+        <li>
+          <button
+            type="button"
+            title={messages.editLinkTo(attachedLink.otherLabel)}
+            onclick={() => editLink(relationship.id)}
+            class="inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 font-mono text-[11px] hover:border-blueprint/60 hover:bg-blueprint-soft focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none {attachedLink.isFromThisColumn
+              ? 'border-blueprint/35 bg-blueprint-soft/50 text-foreground'
+              : 'border-border bg-background text-muted-foreground'}"
+          >
+            <span class="sr-only">{messages.editLinkPrefix}</span>
+            <span aria-hidden="true" class={attachedLink.isFromThisColumn ? "text-blueprint" : ""}>
+              {attachedLink.isFromThisColumn ? "→" : "←"}
+            </span>
+            <span>{attachedLink.otherLabel}</span>
+            <span class="rounded bg-blueprint px-1 font-semibold text-primary-foreground">
+              {attachedLink.cardinality}
+            </span>
+            {#if attachedLink.isFromThisColumn && relationship.fromOptional}
+              <span class="rounded border border-warning px-1 text-foreground">
+                {messages.optionalEnd}
+              </span>
+            {/if}
+            {#if relationship.onDelete}
+              <span class="text-muted-foreground">
+                {messages.onDeleteShort}<span class="text-foreground"
+                  >{messages.referentialActions[relationship.onDelete]}</span
+                >
+              </span>
+            {/if}
+            {#if relationship.onUpdate}
+              <span class="text-muted-foreground">
+                {messages.onUpdateShort}<span class="text-foreground"
+                  >{messages.referentialActions[relationship.onUpdate]}</span
+                >
+              </span>
+            {/if}
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {/if}
   {#if linkSuggestion}
     <button
       type="button"

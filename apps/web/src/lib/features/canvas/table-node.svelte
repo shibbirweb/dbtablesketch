@@ -12,7 +12,7 @@
   import type { SampleTable } from "#lib/features/design-preview/sample-schema.ts";
   import { messages } from "#lib/i18n/en.ts";
 
-  import { columnRowHeight, tableHeaderHeight } from "./table-geometry.ts";
+  import { columnRowHeight, commentLineHeight, tableHeaderHeight } from "./table-geometry.ts";
 
   type Props = {
     table: SampleTable;
@@ -23,6 +23,10 @@
     isConnecting: boolean;
     /** The row under the pointer while drawing, highlighted as the drop target. */
     connectionTargetColumnId: string | null;
+    /** The canvas zoom, so connection dots stay the same size on screen. */
+    zoom: number;
+    /** Comments shown under the header and the rows (CO-12.3). */
+    showsComments: boolean;
     /** Rows at the ends of the selected table's relationships (CV-09). */
     highlightedColumnIds: ReadonlySet<string>;
     onNodePointerDown: (event: PointerEvent, tableId: string) => void;
@@ -39,6 +43,8 @@
     isConnecting,
     connectionTargetColumnId,
     highlightedColumnIds,
+    showsComments,
+    zoom,
     onNodePointerDown,
     onConnectionStart,
     onColumnDoubleClick,
@@ -46,7 +52,9 @@
   }: Props = $props();
 
   const corners = ["-left-1 -top-1", "-right-1 -top-1", "-left-1 -bottom-1", "-right-1 -bottom-1"];
-  const handleSides = ["-left-[5px]", "-right-[5px]"];
+  const handleSides = ["left", "right"] as const;
+  /** Connection dots keep 10px on screen at any zoom, with a wider invisible hit area. */
+  const handleSize = $derived(10 / zoom);
 </script>
 
 <div
@@ -73,10 +81,22 @@
     style="height: {tableHeaderHeight}px;"
   >
     <span class="truncate font-semibold text-foreground">{table.name}</span>
-    {#if table.comment}
-      <MessageSquareIcon class="ml-auto size-3 shrink-0 text-muted-foreground" />
+    {#if table.comment && !showsComments}
+      <span class="ml-auto flex shrink-0" title={table.comment}>
+        <MessageSquareIcon class="size-3 text-muted-foreground" />
+      </span>
     {/if}
   </div>
+  {#if showsComments && table.comment}
+    <div
+      aria-hidden="true"
+      title={table.comment}
+      class="truncate border-b px-3 font-sans text-[11px] leading-[18px] text-muted-foreground italic"
+      style="height: {commentLineHeight}px;"
+    >
+      {table.comment}
+    </div>
+  {/if}
   {#each table.columns as column, index (column.id)}
     {@const isForeignKey = foreignKeyColumnIds.has(column.id)}
     <!-- Rows are hidden from assistive tech (the node's label names the table); the column
@@ -88,9 +108,9 @@
       ondblclick={() => onColumnDoubleClick(table.id, column.id)}
       class="relative flex items-center gap-2 px-3 {index % 2 === 1
         ? 'bg-row-alternate'
-        : ''} {index === table.columns.length - 1 ? 'rounded-b-lg' : ''} {highlightedColumnIds.has(
-        column.id,
-      )
+        : ''} {index === table.columns.length - 1 && !(showsComments && column.comment)
+        ? 'rounded-b-lg'
+        : ''} {highlightedColumnIds.has(column.id)
         ? 'bg-blueprint-soft/70'
         : ''} {connectionTargetColumnId === column.id
         ? 'bg-blueprint-soft outline-2 -outline-offset-2 outline-blueprint'
@@ -111,8 +131,10 @@
       <span class="truncate text-foreground {column.keyType === 'primary' ? 'font-semibold' : ''}">
         {column.name}
       </span>
-      {#if column.comment}
-        <MessageSquareIcon class="size-3 shrink-0 text-muted-foreground" />
+      {#if column.comment && !showsComments}
+        <span class="flex shrink-0" title={column.comment}>
+          <MessageSquareIcon class="size-3 text-muted-foreground" />
+        </span>
       {/if}
       <span class="ml-auto shrink-0 text-muted-foreground">
         {column.type}{#if column.isNullable}<span class="text-warning">?</span>{/if}
@@ -123,13 +145,29 @@
         <span
           data-connection-handle
           onpointerdown={(event) => onConnectionStart(event, table.id, column.id)}
-          class="absolute top-1/2 {handleSide} size-2.5 -translate-y-1/2 cursor-crosshair rounded-full border-2 border-card bg-blueprint transition-opacity hover:scale-125 {isConnecting ||
+          class="absolute top-1/2 -translate-y-1/2 cursor-crosshair rounded-full border-card bg-blueprint transition-opacity before:absolute before:-inset-[60%] before:content-[''] hover:scale-125 {isConnecting ||
           isSelected
             ? 'opacity-100'
             : 'opacity-0 group-hover/table:opacity-100'}"
+          style="{handleSide}: {-handleSize /
+            2}px; width: {handleSize}px; height: {handleSize}px; border-width: {2 / zoom}px;"
         ></span>
       {/each}
     </div>
+    {#if showsComments && column.comment}
+      <div
+        aria-hidden="true"
+        title={column.comment}
+        class="truncate pr-3 pl-[2.375rem] font-sans text-[11px] leading-[16px] text-muted-foreground italic {index %
+          2 ===
+        1
+          ? 'bg-row-alternate'
+          : ''} {index === table.columns.length - 1 ? 'rounded-b-lg' : ''}"
+        style="height: {commentLineHeight}px;"
+      >
+        {column.comment}
+      </div>
+    {/if}
   {/each}
   {#if isSelected}
     {#each corners as corner (corner)}
