@@ -1,0 +1,106 @@
+// Layout operations: positions, sizes and collapsing. They change only the layout section, so
+// they never mark the schema as changed (06-data-model.md, Principles).
+import type { Diagram, Id } from "@dbtablesketch/core-protocol";
+
+import { CoreFailure } from "../core-failure";
+import { defaultTableWidth } from "../defaults";
+import { collectObjectIds } from "../document-lookup";
+import { isBoolean, isFiniteNumber, isRecord } from "../field-checks";
+import { defaultGroupSize, defaultNoteSize } from "../geometry";
+import type { OperationHandlers } from "./operation-context";
+import type { ChangeRecorder } from "../change-recorder";
+
+type LayoutKind = "table" | "group" | "note";
+
+function layoutKindOf(document: Diagram, id: Id): LayoutKind {
+  const kind = collectObjectIds(document).get(id);
+  if (kind === "table" || kind === "group" || kind === "note") {
+    return kind;
+  }
+  if (kind) {
+    throw new CoreFailure("invalid_op", `A ${kind} has no position or size of its own`, { id });
+  }
+  throw new CoreFailure("not_found", `Object ${id} does not exist`, { id });
+}
+
+/** The layout entry of an object, created with defaults (recorded) when the file had none. */
+function layoutEntry(document: Diagram, recorder: ChangeRecorder, kind: LayoutKind, id: Id) {
+  const layout = document.layout;
+  if (kind === "table") {
+    if (!layout.tables[id]) {
+      recorder.setField(layout.tables, id, {
+        x: 0,
+        y: 0,
+        width: defaultTableWidth,
+        collapsed: false,
+      });
+    }
+    return layout.tables[id]!;
+  }
+  if (kind === "group") {
+    if (!layout.groups[id]) {
+      recorder.setField(layout.groups, id, { x: 0, y: 0, ...defaultGroupSize, collapsed: false });
+    }
+    return layout.groups[id]!;
+  }
+  if (!layout.notes[id]) {
+    recorder.setField(layout.notes, id, { x: 0, y: 0, ...defaultNoteSize });
+  }
+  return layout.notes[id]!;
+}
+
+function requireSize(value: unknown, field: string): number {
+  if (!isFiniteNumber(value) || (value as number) <= 0) {
+    throw new CoreFailure("invalid_op", `${field} must be a number above 0`, { field });
+  }
+  return value as number;
+}
+
+export const layoutOperations: OperationHandlers = {
+  "layout.move": (operation, { document, recorder, change }) => {
+    if (!Array.isArray(operation.moves)) {
+      throw new CoreFailure("invalid_op", "layout.move: moves must be a list");
+    }
+    for (const move of operation.moves) {
+      if (!isRecord(move) || !isFiniteNumber(move.x) || !isFiniteNumber(move.y)) {
+        throw new CoreFailure(
+          "invalid_op",
+          "layout.move: every move needs an id and finite x and y",
+        );
+      }
+      const entry = layoutEntry(document, recorder, layoutKindOf(document, move.id), move.id);
+      recorder.setField(entry, "x", move.x);
+      recorder.setField(entry, "y", move.y);
+      change.touch(move.id);
+    }
+  },
+  "layout.resize": (operation, { document, recorder, change }) => {
+    const kind = layoutKindOf(document, operation.id);
+    const entry = layoutEntry(document, recorder, kind, operation.id);
+    recorder.setField(entry, "width", requireSize(operation.width, "width"));
+    if (operation.height !== undefined) {
+      if (kind === "table") {
+        throw new CoreFailure("invalid_op", "A table's height comes from its columns", {
+          id: operation.id,
+        });
+      }
+      const sizedEntry = entry as { height: number };
+      recorder.setField(sizedEntry, "height", requireSize(operation.height, "height"));
+    }
+    change.touch(operation.id);
+  },
+  "layout.collapse": (operation, { document, recorder, change }) => {
+    if (!Array.isArray(operation.ids) || !isBoolean(operation.collapsed)) {
+      throw new CoreFailure("invalid_op", "layout.collapse needs a list of ids and collapsed");
+    }
+    for (const id of operation.ids) {
+      const kind = layoutKindOf(document, id);
+      if (kind === "note") {
+        throw new CoreFailure("invalid_op", "A note cannot be collapsed", { id });
+      }
+      const entry = layoutEntry(document, recorder, kind, id) as { collapsed: boolean };
+      recorder.setField(entry, "collapsed", operation.collapsed);
+      change.touch(id);
+    }
+  },
+};
