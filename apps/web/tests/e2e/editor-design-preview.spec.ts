@@ -411,6 +411,103 @@ test.describe("editor design preview", () => {
     ).toBeVisible();
   });
 
+  test("dragging a column's grip reorders it on the list and the canvas; Escape cancels; undo restores", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const tablesPanel = page.getByRole("tabpanel", { name: "Tables" });
+    await tablesPanel.getByRole("button", { name: /^orders/ }).click();
+    const columnList = tablesPanel.getByRole("list", { name: "Columns of orders" });
+    const columnNames = () =>
+      columnList
+        .locator("[data-column-name]")
+        .evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
+    const canvasRowNames = () =>
+      page
+        .locator('[data-table-node="orders"] [data-column-row]')
+        .evaluateAll((rows) => rows.map((row) => row.textContent?.trim().split(/\s+/)[0]));
+    const originalOrder = ["id", "user_id", "status", "total_cents", "note", "placed_at"];
+    expect(await columnNames()).toEqual(originalOrder);
+
+    const grip = columnList.getByRole("button", { name: /^Reorder status/ });
+    const noteRow = columnList.locator("[data-column-editor]").nth(4);
+    const dragStatusBelowNote = async () => {
+      await columnList.locator("[data-column-editor]").nth(2).hover();
+      const gripBox = await grip.boundingBox();
+      const noteBox = await noteRow.boundingBox();
+      if (!gripBox || !noteBox) {
+        throw new Error("The grip or the note row is not on screen");
+      }
+      await page.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(gripBox.x + gripBox.width / 2, noteBox.y + noteBox.height - 4, {
+        steps: 8,
+      });
+      await expect(columnList.locator("[data-column-drop-indicator]")).toBeVisible();
+      await expect(columnList.locator("[data-dragging]")).toHaveCount(1);
+    };
+
+    // Escape puts it back.
+    await dragStatusBelowNote();
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await expect(columnList.locator("[data-column-drop-indicator]")).toHaveCount(0);
+    expect(await columnNames()).toEqual(originalOrder);
+
+    await dragStatusBelowNote();
+    await page.mouse.up();
+    const movedOrder = ["id", "user_id", "total_cents", "note", "status", "placed_at"];
+    await expect.poll(columnNames).toEqual(movedOrder);
+    await expect.poll(canvasRowNames).toEqual(movedOrder);
+
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(columnNames).toEqual(originalOrder);
+    await expect.poll(canvasRowNames).toEqual(originalOrder);
+  });
+
+  test("Alt+arrow keys and the column menu move a column one place, announced", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const tablesPanel = page.getByRole("tabpanel", { name: "Tables" });
+    await tablesPanel.getByRole("button", { name: /^orders/ }).click();
+    const columnList = tablesPanel.getByRole("list", { name: "Columns of orders" });
+    const columnNames = () =>
+      columnList
+        .locator("[data-column-name]")
+        .evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
+
+    const statusName = tablesPanel.getByRole("textbox", { name: "Name of column status" });
+    await statusName.focus();
+    await page.keyboard.press("Alt+ArrowUp");
+    await expect
+      .poll(columnNames)
+      .toEqual(["id", "status", "user_id", "total_cents", "note", "placed_at"]);
+    await expect(statusName).toBeFocused();
+    await expect(page.locator("[aria-live=polite]").filter({ hasText: "moved" })).toHaveText(
+      "status moved to position 2 of 6 in orders",
+    );
+
+    // In the type field too: Alt+arrow moves the column instead of stepping through the types.
+    const statusType = tablesPanel.getByRole("combobox", { name: "Type of column status" });
+    await statusType.focus();
+    await page.keyboard.press("Alt+ArrowDown");
+    await expect
+      .poll(columnNames)
+      .toEqual(["id", "user_id", "status", "total_cents", "note", "placed_at"]);
+    await expect(statusType).toBeFocused();
+    await expect(statusType).toHaveValue("varchar(32)");
+    await statusType.press("Escape");
+
+    await tablesPanel.getByRole("button", { name: "More actions for column status" }).click();
+    const moveDown = page.getByRole("menuitem", { name: /Move down/ });
+    await expect(moveDown).toContainText(/Alt\+↓|⌥↓/);
+    await moveDown.click();
+    await expect
+      .poll(columnNames)
+      .toEqual(["id", "user_id", "total_cents", "status", "note", "placed_at"]);
+  });
+
   test("an issue's fix button fixes it", async ({ page }) => {
     await page.goto(`${basePath}/d/online-shop`);
     const issues = page.getByRole("complementary", { name: "Issues" });

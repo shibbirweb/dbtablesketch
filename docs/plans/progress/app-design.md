@@ -63,3 +63,4 @@ these are design previews, not the real editor.
 - 2026-11-30: chore:[#94] merge develop (parallel work process, #330) into feat/app-design; took develop's `PROGRESS.md`
 - 2026-11-30: fix:[#83] the note toolbar opens beside its palette toggle instead of covering it (owner report); the note e2e test closes it with the toggle
 - 2026-11-30: #329 merged by the adviser as `cc12630` (branch restored at `81443f9`); opened #331 for the note toolbar fix
+- 2026-11-30: feat:[#43] drag columns by a grip to reorder them in the Tables list, Alt+arrow keys and the menu move them one place, announced; one undo step

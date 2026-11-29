@@ -25,6 +25,7 @@
   import { formatShortcut } from "#lib/features/shell/shortcut-format.ts";
   import { messages } from "#lib/i18n/en.ts";
 
+  import { ColumnDrag } from "./column-drag.svelte.ts";
   import ColumnRowEditor from "./column-row-editor.svelte";
 
   let { table }: { table: SampleTable } = $props();
@@ -45,6 +46,11 @@
   let isRenaming = $state(false);
   /** The column last focused, where Add index starts. */
   let activeColumnId = $state<string | null>(null);
+  let columnList = $state<HTMLUListElement | null>(null);
+  /** Dragging a column's grip reorders the columns (CO-13.1); the drop is one undo step. */
+  const columnDrag = new ColumnDrag((columnId, toIndex) =>
+    diagram.placeColumn(table.id, columnId, toIndex),
+  );
 
   // The table opened from the canvas scrolls into view in the list.
   $effect(() => {
@@ -220,15 +226,35 @@
         </DropdownMenu.Root>
       </div>
 
-      <ul class="space-y-1 pr-2 pl-4" aria-label={messages.columnsOf(table.name)}>
+      <ul
+        bind:this={columnList}
+        class="relative space-y-1 pr-2 pl-0.5"
+        aria-label={messages.columnsOf(table.name)}
+      >
         {#each table.columns as column, columnIndex (column.id)}
           <ColumnRowEditor
             {table}
             {column}
             {columnIndex}
             onFocusColumn={(columnId) => (activeColumnId = columnId)}
+            isDragged={columnDrag.columnId === column.id}
+            dragOffsetY={columnDrag.offsetY}
+            onGripPointerDown={(event) => {
+              if (columnList) {
+                columnDrag.start(event, columnList, column.id, columnIndex);
+              }
+            }}
           />
         {/each}
+        {#if columnDrag.columnId}
+          <li
+            role="presentation"
+            aria-hidden="true"
+            data-column-drop-indicator
+            class="pointer-events-none absolute right-2 left-0.5 z-20 h-0.5 -translate-y-1/2 rounded-full bg-blueprint"
+            style="top: {columnDrag.indicatorTop}px;"
+          ></li>
+        {/if}
       </ul>
 
       {#if table.indexes.length > 0}
