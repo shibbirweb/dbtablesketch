@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); work is in the single main folder again (owner, 2026-11-30); every worktree is closed |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 merged (#355); the main folder is the adviser with one worktree at a time (owner, 2026-11-30); `worktrees/core-import-export` is running |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -23,26 +23,27 @@ Format copied from our SendMock project.
 
 **Next up:**
 
-1. Storage PR 3 on `feat/storage-unsaved-changes` (pull request open):
-   drafts, tab lock, leave prompt, Diagram settings, title from the core,
-   real undo and redo, Make a copy (DM-04.1), New diagram (DB-01.1);
-   PG-08.3, PG-08.4, PG-08.6, DM-04.1 and DB-01.1 ticked (#355).
-   DM-04.2 waits for import.
-2. Core import and export (handoff below), then CR-05.1 and CR-05.2,
+1. Core import and export (handoff below), in `worktrees/core-import-export`
+   on the pushed branch `feat/core-import-export` (work in progress:
+   importer registry with the JSON importer, `import.parse`,
+   `import.apply` through `objects.paste` with Keep both or Override,
+   placed beside the existing objects, `import.discard`, parsed imports
+   kept on `CoreState`; not yet wired into the request registry, no
+   exporters, no tests; no pull request yet). Then CR-05.1 and CR-05.2,
    CR-02.4 crash recovery, CR-02.2, and tick CR-02.1. Import also unlocks
-   PG-09.1 (open `.sql`).
-3. PG-10 static mode on Pages and PG-09.4 end to end.
-4. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
+   PG-09.1 (open `.sql`) and DM-04.2.
+2. PG-10 static mode on Pages and PG-09.4 end to end.
+3. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
    exist.
-5. DR-01.4: the owner adds the `REPOSITORY_SETTINGS_TOKEN` secret
+4. DR-01.4: the owner adds the `REPOSITORY_SETTINGS_TOKEN` secret
    (fine-grained, this repository, Administration: read); then tick
    DR-01.4 once the CI acceptance job passes it.
-6. Phase 0 is then done: review it against `12-phase-0.md` and start
+5. Phase 0 is then done: review it against `12-phase-0.md` and start
    SPIKE-01 (below).
-7. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
+6. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
    Phase 1); D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8 (Phase 4)
    can wait.
-8. Canvas spike (SPIKE-01: Svelte Flow with 500, 2,000 and 5,000 tables),
+7. Canvas spike (SPIKE-01: Svelte Flow with 500, 2,000 and 5,000 tables),
    after W8 on a throwaway branch per `12-phase-0.md`; it should also try
    stubs for off-screen relationship ends, table-handle fallback and our
    own lasso (`11-ui-architecture.md`).
@@ -60,8 +61,16 @@ rendering details, D12 memory panel details.
 
 ## Resume here (2026-11-29)
 
-- Resume (2026-11-30): work is in this single folder, one branch at a
-  time (owner; AGENTS.md, One folder). Every worktree is closed and its
+- Resume (2026-11-30, adviser): the main folder is the adviser again,
+  with one worktree at a time per task (owner; AGENTS.md, Adviser and one
+  worktree at a time). Storage PR 3 merged (#355, PG-08.3, PG-08.4,
+  PG-08.6, DM-04.1 and DB-01.1 ticked; 42 / 262). Running:
+  `worktrees/core-import-export` on `feat/core-import-export` (core
+  import and export, Next up 1), no pull request yet; it records progress
+  in `docs/plans/progress/core-import-export.md`. When its pull request
+  merges, fold that file in here, delete it and remove the worktree.
+- Earlier (2026-11-30): work was in the single folder for a while (#352)
+  and every worktree from the first adviser setup was closed, its
   progress file folded in below. Merged on 2026-11-30, #329 to #353: the
   app design preview, CR-06 file format (#333), the TypeScript core (#343,
   #349, #353), storage (#346, #350), website docs, llms.txt, changelog
@@ -570,3 +579,11 @@ rendering details, D12 memory panel details.
 - 2026-11-30: #355 green; ticked PG-08.3, PG-08.4, PG-08.6, DM-04.1 and
   DB-01.1 (42 / 262). PG-08 has every criterion ticked but stays In
   progress until it ships in a beta (Definition of Done 9).
+- 2026-11-30: Merged #355 (storage PR 3). Started core import on
+  `feat/core-import-export` (work in progress, pushed, no pull request).
+- 2026-11-30: Owner: the main folder is the adviser again, with one
+  worktree at a time per task, removed once its task merges; worktree
+  sessions keep `docs/plans/progress/<feature>.md`, folded into this file
+  and deleted when the worktree is removed. AGENTS.md's "One folder, one
+  branch at a time" replaced by "Adviser and one worktree at a time".
+  Started `worktrees/core-import-export` from `feat/core-import-export`.
