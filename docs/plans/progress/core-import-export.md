@@ -7,8 +7,8 @@
 | **Worktree** | `worktrees/core-import-export` |
 | **Branch** | `feat/core-import-export` |
 | **Owned folders** | `apps/web/src/lib/core/`, `packages/core-protocol/`, the open path in `apps/web/src/lib/state/` and `apps/web/src/lib/features/diagrams/` |
-| **Pull request** | none yet |
-| **Status** | in progress: steps 1 to 5 done, checks green locally; commit, push and pull request next |
+| **Pull request** | #359 into `develop` |
+| **Status** | in review: steps 1 to 5 done; CI running on #359 |
 
 ## Done
 
@@ -71,3 +71,4 @@
   SQL DDL importer, the exporter registry (sql, json, dbml), conformance
   checks and tests, docs; PROGRESS.md taken back to develop's version and
   these notes moved here.
+- 2026-11-30: opened #359 (`feat:[#251] import and export in the TypeScript core`).
