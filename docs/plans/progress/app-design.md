@@ -7,11 +7,11 @@
 | **Worktree** | `worktrees/app-design` |
 | **Branch** | `feat/app-design` |
 | **Owned folders** | `apps/web/`, `packages/ui/`, `docs/wiki/`, `docs/plans/11-ui-architecture.md`, plus `CHANGELOG.md` and this file |
-| **Pull request** | #329 merged (`cc12630`); #331 (open, into `develop`): the note toolbar fix |
-| **Status** | in review: #331 waiting for CI; the adviser merges it |
+| **Pull request** | #329 merged (`cc12630`), #331 merged (`38de6f4`); next one not opened yet |
+| **Status** | waiting for the owner's next feedback; branch restored at `e9ca95a` |
 
-PRs #327 (the first app design preview) and #329 (its follow-up) are merged; #331 fixes the
-note toolbar. The editor is an editable design preview on an in-memory sample
+PRs #327 (the first app design preview), #329 (its follow-up) and #331 (the note toolbar
+fix) are merged. The editor is an editable design preview on an in-memory sample
 (`apps/web/src/lib/features/design-preview/`, `PreviewDiagram` with command-shaped methods
 and undo; Phase 1 replaces it with CoreClient calls). No acceptance criteria are ticked:
 these are design previews, not the real editor.
@@ -23,8 +23,8 @@ these are design previews, not the real editor.
    merges pull requests; never merge your own.
 2. `develop` (with #330) is merged in. Record progress only in this file, never in
    `docs/plans/PROGRESS.md`.
-3. Check CI on #331 (`gh pr checks 331`); every check, CodeQL
-   included, must pass. Fix anything that fails on this branch.
+3. The next fix goes in a new pull request into `develop`; every check, CodeQL included,
+   must pass before the adviser merges it.
 4. Run the app to look at it: `cd apps/web && bun run dev --port 5174 --host 127.0.0.1`,
    open http://127.0.0.1:5174/d/online-shop (light and dark, 360, 768 and 1440 px).
 5. Tests while developing: only what you change (`bun run --filter @dbtablesketch/web
@@ -63,3 +63,4 @@ these are design previews, not the real editor.
 - 2026-11-30: chore:[#94] merge develop (parallel work process, #330) into feat/app-design; took develop's `PROGRESS.md`
 - 2026-11-30: fix:[#83] the note toolbar opens beside its palette toggle instead of covering it (owner report); the note e2e test closes it with the toggle
 - 2026-11-30: #329 merged by the adviser as `cc12630` (branch restored at `81443f9`); opened #331 for the note toolbar fix
+- 2026-11-30: #331 merged by the adviser as `38de6f4` (CI all green); branch restored at `e9ca95a`
