@@ -197,3 +197,4 @@ rendering details, D12 memory panel details.
   DR-02.1 to DR-02.6 (#314); DR-01 and DR-02 in progress (7 / 260 criteria).
 - 2026-11-29: AGENTS.md Tooling: run `cargo clean` after local Rust builds
   and checks, so `target/` does not fill the disk.
+- 2026-11-29: Roadmap synced: #272 and #273 show the ticked W3 criteria.
