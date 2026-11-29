@@ -325,3 +325,7 @@ rendering details, D12 memory panel details.
   to localhost, so the page never became interactive. `allowedDevOrigins`
   now includes 127.0.0.1 (dev server only); checked in Chromium, WebKit and
   Firefox. Caches cleared and the Pages site rebuilt.
+- 2026-11-30: Owner asked for a large wordmark at the foot of the site, as
+  SendMock has: `website/components/footer-wordmark.tsx` draws
+  DBTableSketch from table cells (SVG pattern), faint at rest and lit in
+  blueprint blue near the pointer. Pushed to #325.
