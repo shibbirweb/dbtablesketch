@@ -118,18 +118,14 @@
 }
 
 /* The footer wordmark (components/footer-wordmark.tsx): the name drawn with relationship lines.
-   DB in emerald, Table in blueprint blue, Sketch in graphite pencil. At rest it is fully
+   DB in the site's ink (black or white), Table in blueprint blue, Sketch in graphite pencil. At rest it is fully
    drawn in soft ink; on hover bright ink re-traces each stroke in turn (pathLength 1, 40ms
    apart) and the dashed link under the word flows. Leaving fades back at once. */
 .wordmark {
   /* Solid, so strokes that cross do not darken where they overlap. */
   --pencil: color-mix(in oklab, var(--color-fd-foreground) 75%, var(--color-fd-background));
-  /* DB in emerald: deeper on paper, brighter on the navy board. */
-  --database-ink: #059669;
-}
-
-.dark .wordmark {
-  --database-ink: #34d399;
+  /* DB in the site's own ink: near black on paper, white on the navy board. */
+  --database-ink: var(--color-fd-foreground);
 }
 
 .wordmark .wordmark-part-db {
@@ -232,7 +228,7 @@
 }
 
 .wordmark .wordmark-lit-strokes .wordmark-part-db {
-  stroke: color-mix(in oklab, var(--database-ink) 70%, var(--color-fd-foreground));
+  stroke: var(--database-ink);
 }
 
 .wordmark .wordmark-lit-strokes .wordmark-part-table {

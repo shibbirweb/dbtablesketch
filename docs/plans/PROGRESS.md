@@ -368,4 +368,5 @@ rendering details, D12 memory panel details.
   (`feat/app-design`) for a separate session.
 - 2026-11-30: Wordmark refinements (owner): Sketch drawn as a pencil sketch
   (three rough graphite passes per stroke with overshooting ends and a
-  roughness filter), DB in emerald (owner's pick).
+  roughness filter); DB first in emerald, then in the site's own ink
+  (black or white) at the owner's request, so no third colour. PR #326.
