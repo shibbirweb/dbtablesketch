@@ -168,6 +168,20 @@ export const relationshipFieldChecks: FieldChecks = {
   comment: isText,
 };
 
+export const groupFieldChecks: FieldChecks = {
+  name: isText,
+  color: orNull(isColor),
+  comment: isText,
+};
+
+export const noteFieldChecks: FieldChecks = {
+  name: orNull(isText),
+  content: isText,
+  color: isNonEmptyText,
+  font_size: oneOf(["s", "m", "l", "xl"]),
+  group_id: orNull(isNonEmptyText),
+};
+
 /** Fails with `invalid_op` unless every field is known and its value passes its check. */
 export function checkFields(
   fields: unknown,

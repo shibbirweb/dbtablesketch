@@ -1,0 +1,38 @@
+// The storage the app uses, provided once by the root layout through Svelte context
+// (10-architecture.md, Frontend patterns: no global singletons). Static mode is the only mode
+// so far: saved diagrams and recovery drafts both live in IndexedDB, over one connection.
+// Server mode (Phase 1b) provides ServerStorage here instead.
+import { getContext, setContext } from "svelte";
+
+import { sharedDatabaseConnection } from "./browser-database.ts";
+import { BrowserStorage } from "./browser-storage.ts";
+import { RecoveryDrafts } from "./recovery-drafts.ts";
+import type { StorageAdapter } from "./storage-adapter.ts";
+
+export type AppStorage = {
+  diagrams: StorageAdapter;
+  recoveryDrafts: RecoveryDrafts;
+};
+
+const contextKey = Symbol("app-storage");
+
+/** Storage for static mode: this browser's IndexedDB. */
+export function createBrowserAppStorage(): AppStorage {
+  const database = sharedDatabaseConnection();
+  return {
+    diagrams: new BrowserStorage({ database }),
+    recoveryDrafts: new RecoveryDrafts(database),
+  };
+}
+
+export function provideAppStorage(storage: AppStorage): AppStorage {
+  return setContext(contextKey, storage);
+}
+
+export function useAppStorage(): AppStorage {
+  const storage = getContext<AppStorage | undefined>(contextKey);
+  if (!storage) {
+    throw new Error("useAppStorage needs provideAppStorage in a parent component");
+  }
+  return storage;
+}
