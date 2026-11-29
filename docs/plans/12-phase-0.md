@@ -402,9 +402,11 @@ Details settled in W9:
 - The `changes` script gained a `website` area: the website, the app, the
   packages, `docs/wiki/`, `CHANGELOG.md`, the build script and the shared
   setup files
-- The Pages URL is http://shibbir.me/dbtablesketch/: GitHub sends
+- The site is at https://shibbir.me/dbtablesketch/: GitHub sends
   `shibbirweb.github.io` there, since the owner's user site has a custom
-  domain; the base path stays `/dbtablesketch`
+  domain; the base path stays `/dbtablesketch`. The deploy reports the URL
+  as `http://`, which redirects to `https://`, so the tests compare paths,
+  not whole URLs (found by the first live run)
 - WS-01.1 is ticked only after the first deploy from `develop` passes its
   live tests, in a small follow-up pull request
 

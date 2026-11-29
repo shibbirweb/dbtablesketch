@@ -12,21 +12,21 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W8 merged; W9 website and Pages deploy is PR #321, all 21 checks green, merging next |
+| **Current phase** | Phase 0: W1 to W9 merged; the site is live; a test fix for the live run is in review (branch `fix/live-site-url`), then WS-01.1 |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
-| **Live preview** | after W9 merges: http://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
+| **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
 | **Feature acceptance** | 0 / 132 features accepted, 20 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; no rulesets until W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
 **Next up:**
 
-1. Merge PR #321 (W9, part of WS-01, #279) once the checks on its tick
-   commit are green. Then watch the first `website.yml` deploy from
-   `develop`; once its `website live` tests pass, a small follow-up pull
-   request ticks WS-01.1 (closes #279).
+1. Merge the `fix/live-site-url` pull request (WS-01 tests compare paths,
+   since the live site redirects http to https). Its merge redeploys; once
+   the `website live` job passes on `develop`, a small pull request ticks
+   WS-01.1 and closes #279.
 2. W10 rulesets and merge settings (repository settings need the owner's
    go-ahead); the required checks now include the `website ...` jobs.
 3. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
@@ -54,8 +54,9 @@ rendering details, D12 memory panel details.
   `develop` (each a merge commit, branch history kept): W2 workspaces
   (#313), W3 CI (#314), W4 version script (#315, plus the CodeQL fix #316),
   W5 acceptance check (#317), W6 roadmap checks (#318), W7 core protocol
-  (#319), W8 app and UI skeletons (#320). Open: PR #321 (W9, branch
-  `chore/w9-website`, all 21 checks green on `c3362bb`): `website/` (SvelteKit, mdsvex docs from `docs/wiki/`,
+  (#319), W8 app and UI skeletons (#320), W9 website and Pages deploy
+  (#321). The first deploy from `develop` worked, but one live test failed
+  on http versus https; the fix is on `fix/live-site-url`. W9 has: `website/` (SvelteKit, mdsvex docs from `docs/wiki/`,
   Pagefind, changelog page, 404 redirect into the app),
   `scripts/build-pages-site.ts`, `website.yml` (build and test on pull
   requests, deploy and live tests on `develop`), six Playwright tests.
@@ -280,3 +281,8 @@ rendering details, D12 memory panel details.
 - 2026-11-29: PR #321 (W9) passed all 21 checks, including `website build`
   (6 Playwright tests) with deploy and live as no-ops on the pull request.
   WS-01.2 and WS-01.3 ticked (20 / 260); roadmap synced (#279 updated).
+- 2026-11-29: PR #321 (W9) merged. The first deploy put the site live at
+  https://shibbir.me/dbtablesketch/; 5 of 6 live tests passed, WS-01.1 failed
+  because Pages reports an http URL that redirects to https. Fix on
+  `fix/live-site-url`: the tests compare paths; all 6 pass against the live
+  site locally.
