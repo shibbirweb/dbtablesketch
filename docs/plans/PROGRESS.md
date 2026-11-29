@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); work now runs in parallel worktrees (see Parallel work) |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); work is back in the single main folder (owner, 2026-11-30); the last worktrees close as their current pull requests merge |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -21,9 +21,10 @@ Format copied from our SendMock project.
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
-**Parallel work:** the main folder is the adviser; each worktree builds one
-feature and records its progress in `progress/<feature>.md`
-(AGENTS.md, Parallel work).
+**Closing worktrees:** work is back in the single main folder (owner,
+2026-11-30; AGENTS.md, One folder). Each worktree below finishes only its
+current pull request, then is removed and its progress file folded in
+here.
 
 | Worktree | Branch | Feature | Owned folders | Pull request | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -33,9 +34,12 @@ feature and records its progress in `progress/<feature>.md`
 
 **Next up:**
 
-1. Parallel work: merge each worktree's pull request once every check is
-   green, restore its branch, fold its progress file into this one, watch
-   the deploy and live tests.
+1. Close the last worktrees: merge each one's current pull request once
+   every check is green (storage #350, ts-core's remaining operations,
+   website's WS-05.2), then remove the worktree, fold its progress file in
+   here and continue its handoff in the main folder (storage's pushed
+   `feat/storage-unsaved-changes` branch, ts-core import and export,
+   CR-02.4, CR-02.2, website WS-10).
 2. DR-01.4: the owner adds the `REPOSITORY_SETTINGS_TOKEN` secret
    (fine-grained, this repository, Administration: read); then tick
    DR-01.4 once the CI acceptance job passes it.
@@ -62,8 +66,9 @@ rendering details, D12 memory panel details.
 
 ## Resume here (2026-11-29)
 
-- Adviser resume (2026-11-30): this folder is the adviser (AGENTS.md,
-  Parallel work). Run `bun scripts/worktrees-status.ts` first. Merged
+- Resume (2026-11-30): work is back in this single folder (owner). Run
+  `git worktree list` first; close any worktree whose pull request has
+  merged. Also merged since: #340 to #344, #346 to #349. Merged
   today: #330 (parallel work process), #329 (relationship popup, bent
   lines), #331 (note toolbar fix), #332 (README says under development),
   #333 (CR-06 file format), #334 (PNG in EX-07), #335, #336 (Export
@@ -503,3 +508,8 @@ rendering details, D12 memory panel details.
 - 2026-11-30: Owner request: NV-10, an optional guided tour for new users,
   built last before 1.0. New Phase 4b (stable release, milestone 1.0.0)
   holds it; roadmap synced (issue created).
+
+- 2026-11-30: Owner: back to a single folder, one branch at a time; no
+  new worktrees. AGENTS.md's parallel work section replaced by "One
+  folder, one branch at a time"; ts-core, storage and website close once
+  their current pull requests merge.
