@@ -369,3 +369,4 @@ rendering details, D12 memory panel details.
 - 2026-11-30: App design preview: editor layout with the canvas, the left
   panel (Tables and Inspector tabs, resizable, remembered) and status bar
   (#94).
+- 2026-11-30: App design preview: Tables panel with search and locate (#95).
