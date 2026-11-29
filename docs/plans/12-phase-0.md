@@ -454,6 +454,12 @@ Details settled in W10:
   workflow token. Contributors cannot read the merge settings, so the live
   tests are skipped in their local runs. The acceptance check now also
   finds conditional tests (`test.if(condition)("DR-01.3 ...")`)
+- Verified on #324: the workflow token reads the ruleset (DR-01.1 and
+  DR-01.3 pass in CI, including the ruleset's merge commits only rule) but
+  not the repository's merge settings. The `acceptance` job uses the
+  `REPOSITORY_SETTINGS_TOKEN` secret when it exists (owner step: a
+  fine-grained token for this repository with Administration: read); until
+  then the DR-01.4 live test is skipped and DR-01.4 stays unticked
 
 ## Criteria
 

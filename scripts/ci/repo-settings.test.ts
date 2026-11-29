@@ -138,6 +138,9 @@ describe("repository settings rules", () => {
 
 describe("the real repository", () => {
   const settings = isLiveCheck ? readRepositorySettings() : goodSettings;
+  // The workflow token reads the ruleset but not the merge settings; those need the
+  // REPOSITORY_SETTINGS_TOKEN secret (Administration: read), so DR-01.4 waits for it.
+  const canReadMergeSettings = settings.repository.allow_merge_commit !== undefined;
 
   test.if(isLiveCheck)("DR-01.1 develop is the default branch and main exists", () => {
     expect(branchProblems(settings)).toEqual([]);
@@ -150,7 +153,7 @@ describe("the real repository", () => {
     },
   );
 
-  test.if(isLiveCheck)(
+  test.if(isLiveCheck && canReadMergeSettings)(
     "DR-01.4 pull requests merge only with a merge commit titled after them",
     () => {
       expect(mergeProblems(settings)).toEqual([]);

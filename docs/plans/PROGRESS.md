@@ -23,13 +23,16 @@ Format copied from our SendMock project.
 
 **Next up:**
 
-1. W10 (branch `chore/w10-rulesets`, DR-01, #272): open the pull request;
-   once every check is green (the CI `acceptance` job runs the live
-   settings tests with the workflow token), tick DR-01.1, DR-01.3 and
-   DR-01.4 with `(#PR)`, sync the roadmap and merge. If the workflow token
-   cannot read the merge settings, fall back to a scheduled workflow with a
-   read-only token secret (owner step).
-2. Phase 0 is then done: review it against `12-phase-0.md` and start
+1. W10 (PR #324, branch `chore/w10-rulesets`, DR-01, #272): once every
+   check is green, tick DR-01.1 and DR-01.3 with `(#324)`, sync the roadmap
+   and merge. The workflow token cannot read the merge settings, so DR-01.4
+   waits for the owner to add the `REPOSITORY_SETTINGS_TOKEN` secret
+   (fine-grained, this repository, Administration: read).
+2. Website look (owner request 2026-11-29): restyle the landing and docs
+   pages like SendMock's site (shadcn style, docs layout with sidebar,
+   table of contents, previous and next links), from the local SendMock
+   checkout at `/Users/shibbir/Personal/mail-sms-server`.
+3. Phase 0 is then done: review it against `12-phase-0.md` and start
    SPIKE-01 (below).
 3. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
    Phase 1); D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8 (Phase 4)
@@ -299,3 +302,8 @@ rendering details, D12 memory panel details.
   and the "Core Protection" ruleset (merge only, 21 required checks,
   CodeQL) applied; `repo-settings.ts`, `sync-required-checks.ts` and their
   tests on `chore/w10-rulesets`.
+- 2026-11-29: PR #324 (W10) opened. In CI the workflow token read the
+  ruleset (DR-01.1, DR-01.3 passed live) but not the merge settings, so
+  DR-01.4 now uses an optional `REPOSITORY_SETTINGS_TOKEN` secret and is
+  skipped without it. The owner asked for the website to look like
+  SendMock's (shadcn style); that follows W10.

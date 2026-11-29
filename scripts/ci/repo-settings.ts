@@ -61,7 +61,7 @@ export function branchProblems(settings: RepositorySettings): string[] {
   return problems;
 }
 
-/** DR-01.3: the ruleset protecting develop and main. */
+/** DR-01.3 (and DR-01.4's merge commits only): the ruleset protecting develop and main. */
 export function rulesetProblems(settings: RepositorySettings): string[] {
   const ruleset = settings.rulesets.find((candidate) => candidate.name === rulesetName);
   if (!ruleset) {
@@ -77,6 +77,12 @@ export function rulesetProblems(settings: RepositorySettings): string[] {
     if (!included.includes(branch) || excluded.includes(branch)) {
       problems.push(`${rulesetName} does not cover ${branch}`);
     }
+  }
+  const methods = ruleOf(ruleset, "pull_request")?.parameters?.allowed_merge_methods;
+  if (JSON.stringify(methods) !== JSON.stringify(["merge"])) {
+    problems.push(
+      `${rulesetName} allows the merge methods ${JSON.stringify(methods)}, not only merge`,
+    );
   }
   if ((ruleset.bypass_actors ?? []).length > 0) {
     problems.push(`${rulesetName} lets someone bypass it`);
@@ -101,7 +107,7 @@ export function rulesetProblems(settings: RepositorySettings): string[] {
   return problems;
 }
 
-/** DR-01.4: merge commits only, titled after the pull request. */
+/** DR-01.4: the repository allows merge commits only, titled after the pull request. */
 export function mergeProblems(settings: RepositorySettings): string[] {
   const problems: string[] = [];
   const info = settings.repository;
@@ -120,13 +126,6 @@ export function mergeProblems(settings: RepositorySettings): string[] {
   if (info.merge_commit_title !== mergeSettings.merge_commit_title) {
     problems.push(
       `the merge commit title is ${info.merge_commit_title}, not the pull request title`,
-    );
-  }
-  const ruleset = settings.rulesets.find((candidate) => candidate.name === rulesetName);
-  const methods = ruleset && ruleOf(ruleset, "pull_request")?.parameters?.allowed_merge_methods;
-  if (JSON.stringify(methods) !== JSON.stringify(["merge"])) {
-    problems.push(
-      `${rulesetName} allows the merge methods ${JSON.stringify(methods)}, not only merge`,
     );
   }
   return problems;

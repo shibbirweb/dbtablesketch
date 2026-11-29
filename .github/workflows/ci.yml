@@ -165,7 +165,8 @@ jobs:
           bun test --pass-with-no-tests ./scripts --reporter=junit --reporter-outfile=test-reports/scripts.xml
         env:
           CHECK_REPOSITORY_SETTINGS: "true"
-          GH_TOKEN: ${{ github.token }}
+          # The workflow token reads the ruleset; the merge settings (DR-01.4) need this secret.
+          GH_TOKEN: ${{ secrets.REPOSITORY_SETTINGS_TOKEN || github.token }}
       - name: Package tests (Vitest) with JUnit reports
         run: |
           for package_folder in packages/*/; do
