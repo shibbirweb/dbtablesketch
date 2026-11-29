@@ -4,10 +4,12 @@ import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
+import { parseChangelog } from "../../lib/changelog/parse-changelog";
 import { docsPageOrder, sidebarLinkOrder } from "../../lib/docs/docs-page-order";
 import { basePath } from "../../playwright.config";
 
-const wikiFolder = join(import.meta.dirname, "..", "..", "..", "docs", "wiki");
+const repositoryFolder = join(import.meta.dirname, "..", "..", "..");
+const wikiFolder = join(repositoryFolder, "docs", "wiki");
 
 /** The `## ` headings of a wiki page, outside code blocks: what its table of contents lists. */
 function secondLevelHeadings(docsUrlPath: string): string[] {
@@ -120,6 +122,53 @@ test.describe("Pages site", () => {
         .locator("article#nd-page > div:last-child > a")
         .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
       expect(pagerLinks, `previous / next on ${docsPath}`).toEqual(neighbours);
+    }
+  });
+
+  test("WS-06.1 /changelog/ renders CHANGELOG.md, [Unreleased] first, then each release with its date", async ({
+    page,
+  }) => {
+    const releases = parseChangelog(readFileSync(join(repositoryFolder, "CHANGELOG.md"), "utf8"));
+    expect(releases[0]?.version).toBe("Unreleased");
+
+    await page.goto(`${basePath}/changelog/`);
+    const releaseSections = page.getByTestId("changelog-release");
+    await expect(releaseSections).toHaveCount(releases.length);
+    for (const [index, release] of releases.entries()) {
+      const releaseSection = releaseSections.nth(index);
+      const releaseHeading = releaseSection.getByRole("heading", { level: 2 });
+      await expect(releaseHeading).toContainText(release.version);
+      if (release.releaseDate !== "") {
+        await expect(releaseHeading).toContainText(release.releaseDate);
+      }
+      await expect(releaseSection.getByRole("listitem")).toHaveCount(
+        release.groups.reduce((count, group) => count + group.entries.length, 0),
+      );
+    }
+  });
+
+  test("WS-05.1 llms.txt links every docs page with its description, llms-full.txt holds their text", async ({
+    request,
+  }) => {
+    const llmsResponse = await request.get(`${basePath}/llms.txt`);
+    expect(llmsResponse.status()).toBe(200);
+    const llmsText = await llmsResponse.text();
+    expect(llmsText).toMatch(/^# DBTableSketch\n\n> /);
+
+    const fullResponse = await request.get(`${basePath}/llms-full.txt`);
+    expect(fullResponse.status()).toBe(200);
+    const fullText = await fullResponse.text();
+
+    const linkedUrls = [...llmsText.matchAll(/\]\((\/[^)]+)\)/g)].map((match) => match[1] ?? "");
+    for (const docsPath of docsPageOrder(wikiFolder)) {
+      const docsUrl = `${basePath}${docsPath}`;
+      // Listed as "- [Title](url): description", with a description.
+      expect(llmsText).toMatch(new RegExp(`- \\[[^\\]]+\\]\\(${docsUrl}\\): \\S`));
+      expect(fullText).toContain(`Source: ${docsUrl}\n`);
+    }
+    // Every address it gives answers.
+    for (const linkedUrl of linkedUrls) {
+      expect((await request.get(linkedUrl)).status(), linkedUrl).toBe(200);
     }
   });
 
