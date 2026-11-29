@@ -16,6 +16,7 @@ type RememberedLayout = {
   isLeftPanelOpen: boolean;
   isRightPanelOpen: boolean;
   isMinimapOpen: boolean;
+  isLinkDetailsShown: boolean;
   isSnapToGridOn: boolean;
 };
 
@@ -68,6 +69,10 @@ export class EditorPreviewState {
   /** The diagram point in the middle of the view, where toolbar and shortcut adds go. */
   viewCenter = $state({ x: 400, y: 300 });
 
+  /** The table open for editing in the Tables list (CO-02). */
+  openTableId = $state<string | null>(null);
+  /** Whether linked columns show their relationship chips in the Tables list. */
+  isLinkDetailsShown = $state(false);
   selectedTableId = $derived(this.selection?.kind === "table" ? this.selection.id : null);
 
   constructor() {
@@ -77,15 +82,31 @@ export class EditorPreviewState {
     this.isLeftPanelOpen = isScreenAtLeast(768) && (rememberedLayout.isLeftPanelOpen ?? true);
     this.isRightPanelOpen = isScreenAtLeast(1024) && (rememberedLayout.isRightPanelOpen ?? true);
     this.isMinimapOpen = rememberedLayout.isMinimapOpen ?? isScreenAtLeast(768);
+    this.isLinkDetailsShown = rememberedLayout.isLinkDetailsShown ?? false;
     this.isSnapToGridOn = rememberedLayout.isSnapToGridOn ?? true;
   }
 
   selectTable(tableId: string | null) {
     this.selection = tableId === null ? null : { kind: "table", id: tableId };
+    this.openTableId = tableId;
   }
 
+  /** A table stays open in the Tables list while one of its relationships is selected. */
   select(selection: Selection | null) {
     this.selection = selection;
+    if (selection === null || selection.kind === "table") {
+      this.openTableId = selection?.id ?? null;
+    }
+  }
+
+  /** Leaves a relationship: back to the table open in the list, or to nothing. */
+  closeRelationship() {
+    this.selectTable(this.openTableId);
+  }
+
+  toggleLinkDetails() {
+    this.isLinkDetailsShown = !this.isLinkDetailsShown;
+    this.rememberLayout();
   }
 
   isSelected(kind: Selection["kind"], id: string): boolean {
@@ -179,6 +200,7 @@ export class EditorPreviewState {
       isLeftPanelOpen: this.isLeftPanelOpen,
       isRightPanelOpen: this.isRightPanelOpen,
       isMinimapOpen: this.isMinimapOpen,
+      isLinkDetailsShown: this.isLinkDetailsShown,
       isSnapToGridOn: this.isSnapToGridOn,
     };
     try {

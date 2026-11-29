@@ -61,8 +61,13 @@
         const otherColumnId = isFromThisColumn
           ? relationship.toColumnId
           : relationship.fromColumnId;
+        // The kind as seen from this column: the foreign key side reads N:1, the other 1:N.
+        const cardinality =
+          relationship.kind === "one_to_one" ? "1:1" : isFromThisColumn ? "N:1" : "1:N";
         return {
           relationship,
+          isFromThisColumn,
+          cardinality,
           otherLabel: `${diagram.table(otherTableId)?.name}.${diagram.column(otherTableId, otherColumnId)?.name}`,
         };
       }),
@@ -159,7 +164,7 @@
 
 <li class="group/column" data-column-editor={column.id}>
   <div class="flex items-center gap-1">
-    <div class="relative min-w-0 flex-1">
+    <div class="relative min-w-0 flex-[11]">
       {#if isForeignKey}
         <LinkIcon
           aria-hidden="true"
@@ -186,7 +191,7 @@
       bind:this={typeField}
       data-column-type={column.id}
       list="column-type-suggestions"
-      class="{fieldClass} w-[8.75rem] text-muted-foreground focus-visible:text-foreground"
+      class="{fieldClass} min-w-0 flex-[9] text-muted-foreground focus-visible:text-foreground"
       value={column.type}
       spellcheck="false"
       autocomplete="off"
@@ -296,6 +301,51 @@
       </DropdownMenu.Content>
     </DropdownMenu.Root>
   </div>
+  {#if editor.isLinkDetailsShown && attachedLinks.length > 0}
+    <ul class="mt-1 mb-1.5 ml-1 flex flex-wrap gap-1" aria-label={messages.linksOf(column.name)}>
+      {#each attachedLinks as attachedLink (attachedLink.relationship.id)}
+        {@const relationship = attachedLink.relationship}
+        <li>
+          <button
+            type="button"
+            title={messages.editLinkTo(attachedLink.otherLabel)}
+            onclick={() => editLink(relationship.id)}
+            class="inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 font-mono text-[11px] hover:border-blueprint/60 hover:bg-blueprint-soft focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none {attachedLink.isFromThisColumn
+              ? 'border-blueprint/35 bg-blueprint-soft/50 text-foreground'
+              : 'border-border bg-background text-muted-foreground'}"
+          >
+            <span class="sr-only">{messages.editLinkPrefix}</span>
+            <span aria-hidden="true" class={attachedLink.isFromThisColumn ? "text-blueprint" : ""}>
+              {attachedLink.isFromThisColumn ? "→" : "←"}
+            </span>
+            <span>{attachedLink.otherLabel}</span>
+            <span class="rounded bg-blueprint px-1 font-semibold text-primary-foreground">
+              {attachedLink.cardinality}
+            </span>
+            {#if attachedLink.isFromThisColumn && relationship.fromOptional}
+              <span class="rounded border border-warning px-1 text-foreground">
+                {messages.optionalEnd}
+              </span>
+            {/if}
+            {#if relationship.onDelete}
+              <span class="text-muted-foreground">
+                {messages.onDeleteShort}<span class="text-foreground"
+                  >{messages.referentialActions[relationship.onDelete]}</span
+                >
+              </span>
+            {/if}
+            {#if relationship.onUpdate}
+              <span class="text-muted-foreground">
+                {messages.onUpdateShort}<span class="text-foreground"
+                  >{messages.referentialActions[relationship.onUpdate]}</span
+                >
+              </span>
+            {/if}
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {/if}
   {#if linkSuggestion}
     <button
       type="button"

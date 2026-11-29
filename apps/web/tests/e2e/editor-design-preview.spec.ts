@@ -164,6 +164,34 @@ test.describe("editor design preview", () => {
     );
   });
 
+  test("a linked column shows its relationship and opens it in the popup", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const tablesPanel = page.getByRole("tabpanel", { name: "Tables" });
+    await tablesPanel.getByRole("button", { name: /^order_items/ }).click();
+    const orderLink = tablesPanel.getByRole("button", { name: /Edit link: .*orders\.id/ });
+    // The details are hidden until the table's link toggle shows them.
+    await expect(orderLink).toHaveCount(0);
+    const linkToggle = tablesPanel.getByRole("button", { name: /show relationship details/i });
+    await linkToggle.click();
+    await expect(linkToggle).toHaveAttribute("aria-pressed", "true");
+    await expect(orderLink).toContainText("N:1");
+    await expect(orderLink).toContainText("delete: cascade");
+
+    await orderLink.click();
+    const popup = page.getByRole("dialog", {
+      name: "Relationship between orders.id and order_items.order_id",
+    });
+    await expect(popup).toBeVisible();
+    await expect(popup.getByRole("radio", { name: "1:N" })).toBeFocused();
+    await popup.getByLabel("On update").selectOption("restrict");
+    await expect(orderLink).toContainText("update: restrict");
+
+    // Closing the popup goes back to the table, still open in the list.
+    await popup.getByRole("button", { name: "Close the relationship details" }).click();
+    await expect(popup).toHaveCount(0);
+    await expect(orderLink).toBeVisible();
+  });
+
   test("an issue's fix button fixes it", async ({ page }) => {
     await page.goto(`${basePath}/d/online-shop`);
     const issues = page.getByRole("complementary", { name: "Issues" });

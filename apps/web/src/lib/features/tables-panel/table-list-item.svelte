@@ -7,6 +7,7 @@
   import CrosshairIcon from "@lucide/svelte/icons/crosshair";
   import EllipsisVerticalIcon from "@lucide/svelte/icons/ellipsis-vertical";
   import FolderInputIcon from "@lucide/svelte/icons/folder-input";
+  import LinkIcon from "@lucide/svelte/icons/link";
   import ListTreeIcon from "@lucide/svelte/icons/list-tree";
   import PencilIcon from "@lucide/svelte/icons/pencil";
   import PlusIcon from "@lucide/svelte/icons/plus";
@@ -30,7 +31,14 @@
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
 
-  const isOpen = $derived(editor.selectedTableId === table.id);
+  const isOpen = $derived(editor.openTableId === table.id);
+  /** Relationships that touch this table, for the link details toggle. */
+  const linkCount = $derived(
+    diagram.relationships.filter(
+      (relationship) =>
+        relationship.fromTableId === table.id || relationship.toTableId === table.id,
+    ).length,
+  );
   let itemElement = $state<HTMLLIElement | null>(null);
   let nameField = $state<HTMLInputElement | null>(null);
   let isRenaming = $state(false);
@@ -146,6 +154,19 @@
             onclick={startRenaming}
           >
             <PencilIcon aria-hidden="true" class="size-3.5" />
+          </button>
+        {/if}
+        {#if linkCount > 0}
+          <button
+            type="button"
+            class="{iconButton} w-auto gap-0.5 px-1 aria-pressed:bg-blueprint-soft aria-pressed:text-blueprint"
+            aria-pressed={editor.isLinkDetailsShown}
+            aria-label={messages.showLinkDetails(linkCount)}
+            title={messages.showLinkDetails(linkCount)}
+            onclick={() => editor.toggleLinkDetails()}
+          >
+            <LinkIcon aria-hidden="true" class="size-3.5" />
+            <span class="font-mono text-[11px]">{linkCount}</span>
           </button>
         {/if}
         <button

@@ -419,3 +419,6 @@ rendering details, D12 memory panel details.
   1:1, 1:N or N:1 (RL-02), optional ends, on delete and on update (RL-07),
   swap and delete; optional ends drawn as circles; one-to-one check (#65).
 - 2026-11-30: Follow-up pull request #329 opened into `develop`.
+- 2026-11-30: App design preview: relationship chips under linked columns
+  in the Tables list, hidden behind a link toggle in the table header
+  (owner request); a table stays open while its relationship is edited (#65).

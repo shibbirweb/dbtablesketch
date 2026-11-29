@@ -94,7 +94,7 @@
   });
 
   function close() {
-    editor.select(null);
+    editor.closeRelationship();
   }
 
   const selectClass =

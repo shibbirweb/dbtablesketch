@@ -25,8 +25,10 @@ reload starts over.
   Double-click it or use Reset line to put it back. The selected line also
   opens its details: one-to-one, one-to-many or many-to-one (with a sentence
   saying what that means), whether each end is optional, what happens on
-  delete and on update, swap ends and delete. From the keyboard, a column's
-  `...` menu has Edit link.
+  delete and on update, swap ends and delete. In the Tables list, the link
+  button in an open table's header shows a chip under each linked column
+  with the other end, the kind and its on delete and on update; click a
+  chip to open the details.
 - **Canvas:** drag tables, notes and group headers to move them,
   double-click empty space to add a table, and use the bar at the bottom
   right for the select and pan tools, undo and redo, zoom, fit and the

@@ -194,6 +194,12 @@ export const messages = {
   swapEnds: "Swap ends",
   swapEndsHint: "Move the foreign key to the other table",
   editLinkTo: (columnLabel: string) => `Edit link to ${columnLabel}`,
+  editLinkPrefix: "Edit link: ",
+  linksOf: (columnName: string) => `Links of ${columnName}`,
+  showLinkDetails: (linkCount: number) =>
+    `${linkCount} ${linkCount === 1 ? "link" : "links"}, show relationship details`,
+  onDeleteShort: "delete: ",
+  onUpdateShort: "update: ",
   moveRelationshipLine: "Drag to bend the line any way, double-click to reset it",
   resetRelationshipLine: "Reset line",
   alreadyLinked: "Those columns are already linked.",
