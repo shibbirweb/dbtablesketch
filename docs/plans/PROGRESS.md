@@ -17,15 +17,15 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 21 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 23 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
 **Next up:**
 
-1. W10 (PR #324, branch `chore/w10-rulesets`, DR-01, #272): once every
-   check is green, tick DR-01.1 and DR-01.3 with `(#324)`, sync the roadmap
-   and merge. The workflow token cannot read the merge settings, so DR-01.4
+1. W10 (PR #324, branch `chore/w10-rulesets`, DR-01, #272): DR-01.1 and
+   DR-01.3 ticked (live tests passed in CI); merge once the checks on the
+   tick commit are green. The workflow token cannot read the merge settings, so DR-01.4
    waits for the owner to add the `REPOSITORY_SETTINGS_TOKEN` secret
    (fine-grained, this repository, Administration: read).
 2. Website look (owner request 2026-11-29): restyle the landing and docs
@@ -74,8 +74,9 @@ rendering details, D12 memory panel details.
   are merge commits only, PR title as commit title. Tests and scripts on
   `chore/w10-rulesets`. After a pull request adds or renames a job, run
   `bun scripts/ci/sync-required-checks.ts <n> --apply`.
-- Criteria: 21 / 260 ticked (DR-01.2, DR-02, DR-03, DR-06, DR-07, CR-01,
-  WS-01). DR-01.1, DR-01.3 and DR-01.4 wait for W10.
+- Criteria: 23 / 260 ticked (DR-01.1 to DR-01.3, DR-02, DR-03, DR-06,
+  DR-07, CR-01, WS-01). DR-01.4 waits for the `REPOSITORY_SETTINGS_TOKEN`
+  secret (owner step).
 - How work is done: one branch and pull request per workstream into
   `develop`, titled `chore:[#issue] ...`; tick criteria with `(#PR)` once
   CI is green, run `bun scripts/roadmap/sync.ts`, commit the updated
@@ -307,3 +308,6 @@ rendering details, D12 memory panel details.
   DR-01.4 now uses an optional `REPOSITORY_SETTINGS_TOKEN` secret and is
   skipped without it. The owner asked for the website to look like
   SendMock's (shadcn style); that follows W10.
+- 2026-11-30: PR #324 green on `d6f983f`: DR-01.1 and DR-01.3 passed live
+  in CI (DR-01.4 skipped without the token secret). Ticked DR-01.1 and
+  DR-01.3 (23 / 260); roadmap synced.
