@@ -3,8 +3,6 @@ title: Getting started
 description: Open DBTableSketch in your browser and follow its development.
 ---
 
-# Getting started
-
 ## Open the app
 
 The app runs in your browser, with nothing to install. Open it from the
@@ -27,4 +25,4 @@ are welcome in its Discussions.
 
 ## Back to the introduction
 
-Read the [introduction](index.md) for what DBTableSketch is and how it runs.
+Read the [introduction](./index.md) for what DBTableSketch is and how it runs.

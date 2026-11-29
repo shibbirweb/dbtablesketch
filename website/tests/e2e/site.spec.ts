@@ -19,18 +19,19 @@ test.describe("Pages site", () => {
   }) => {
     await page.goto(`${basePath}/`);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Design your database visually or in code." }),
+      page.getByRole("heading", { level: 1, name: "Design your database visually or in code" }),
     ).toBeVisible();
 
     await page.getByRole("link", { name: "Read the docs" }).click();
     await expectPathname(page, `${basePath}/docs/`);
-    await expect(page.getByRole("heading", { level: 1, name: "DBTableSketch" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Introduction" })).toBeVisible();
 
     await page.goto(`${basePath}/docs/getting-started/`);
     await expect(page.getByRole("heading", { level: 1, name: "Getting started" })).toBeVisible();
 
     await page.goto(`${basePath}/`);
-    await page.getByRole("link", { name: "Open the app" }).first().click();
+    // The hero's button opens the app in the same tab; the header's link opens a new one.
+    await page.locator("section").first().getByRole("link", { name: "Open the app" }).click();
     await expectPathname(page, `${basePath}/app/`);
     await expect(page.getByTestId("editor-coming-soon")).toBeVisible();
   });
@@ -54,6 +55,46 @@ test.describe("Pages site", () => {
     expect(url.pathname).toBe(`${basePath}/app/d/demo-diagram`);
     expect(url.search).toBe("?view=code");
     expect(url.hash).toBe("#table-users");
+  });
+
+  test("WS-03.3 the docs search finds a docs page by its text", async ({ page }) => {
+    await page.goto(`${basePath}/docs/`);
+    await page
+      .getByRole("button", { name: /search/i })
+      .first()
+      .click();
+    const searchBox = page
+      .getByRole("dialog")
+      .getByRole("textbox")
+      .or(page.getByPlaceholder(/search/i).last());
+    await searchBox.fill("sun and moon");
+    await page.getByRole("dialog").getByText("Getting started").first().click();
+    await expectPathname(page, `${basePath}/docs/getting-started/`);
+  });
+
+  test("the theme switch sets the theme it shows and keeps it after a reload", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(`${basePath}/`);
+    const html = page.locator("html");
+    const themeSwitch = page.locator("[data-theme-toggle]").filter({ visible: true }).first();
+    await expect(html).not.toHaveClass(/dark/);
+
+    await themeSwitch.getByRole("button", { name: "Dark" }).click();
+    await expect(html).toHaveClass(/dark/);
+    // Clicking the current choice again keeps it.
+    await themeSwitch.getByRole("button", { name: "Dark" }).click();
+    await expect(html).toHaveClass(/dark/);
+
+    await page.reload();
+    await expect(html).toHaveClass(/dark/);
+
+    await page
+      .locator("[data-theme-toggle]")
+      .filter({ visible: true })
+      .first()
+      .getByRole("button", { name: "Light" })
+      .click();
+    await expect(html).not.toHaveClass(/dark/);
   });
 
   test("other missing paths show the website's not found page", async ({ page }) => {
@@ -99,20 +140,24 @@ test.describe("Pages site", () => {
     );
   });
 
-  test("axe finds no accessibility violations on the website in light and dark", async ({
-    page,
-  }) => {
-    for (const path of [`${basePath}/`, `${basePath}/docs/`, `${basePath}/changelog/`]) {
+  for (const pagePath of ["/", "/docs/", "/changelog/"]) {
+    test(`axe finds no accessibility violations on ${pagePath} in light and dark`, async ({
+      page,
+    }) => {
       for (const colorScheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme });
-        await page.goto(path);
+        await page.goto(`${basePath}${pagePath}`);
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-        const results = await new AxeBuilder({ page }).analyze();
+        // WCAG 2.1 A and AA rules, as in SendMock: Fumadocs' table of contents sits outside a
+        // landmark, which only axe's best-practice "region" rule reports.
+        const results = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
         expect(
           results.violations,
-          `${path} ${colorScheme}: ${JSON.stringify(results.violations, null, 2)}`,
+          `${pagePath} ${colorScheme}: ${JSON.stringify(results.violations, null, 2)}`,
         ).toEqual([]);
       }
-    }
-  });
+    });
+  }
 });

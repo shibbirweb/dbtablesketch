@@ -8,4 +8,4 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
-- The DBTableSketch website on GitHub Pages: a first landing page, the docs (introduction and getting started) with search, and the changelog. The app opens at `/app/`, and a link to any page in the app also works when the page is reloaded.
+- The DBTableSketch website on GitHub Pages: a landing page drawn like a database diagram, the docs (introduction and getting started) with search, and the changelog. The app opens at `/app/`, and a link to any page in the app also works when the page is reloaded.

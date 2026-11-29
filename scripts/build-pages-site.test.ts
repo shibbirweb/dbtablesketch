@@ -13,7 +13,7 @@ describe("build-pages-site", () => {
 
   test("the website builds at the base path and the static mode app under /app", () => {
     expect(pagesBuildSteps("/dbtablesketch", "beta")).toEqual([
-      { folder: "website", environment: { PUBLIC_BASE_PATH: "/dbtablesketch" } },
+      { folder: "website", environment: { NEXT_PUBLIC_BASE_PATH: "/dbtablesketch" } },
       {
         folder: "apps/web",
         environment: {

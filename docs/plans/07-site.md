@@ -2,7 +2,8 @@
 
 Status: draft (2026-11-29)
 
-Follows the website setup of our SendMock project, using Svelte instead of React,
+Follows the website setup of our SendMock project, with the same stack (React,
+Next.js and Fumadocs; changed from Svelte on 2026-11-30, decision D16)
 (`https://github.com/shibbirweb/sendmock`, its
 `docs/plan/16-website-and-releases.md` Part 1, `website/`,
 `scripts/build-pages-site.ts`, `scripts/build-docs-versions.ts` and
@@ -11,21 +12,21 @@ that project's approach and check it again when building.
 
 ## Stack
 
-Same approach as SendMock, built with Svelte instead of React (decided
-2026-11-29), so the website, the app and their components share one
-framework.
+The same stack as SendMock (D16, changed 2026-11-30 from a SvelteKit
+version): React and Next.js with Fumadocs, so the landing page and docs look
+and work like SendMock's. The app stays Svelte.
 
 | Concern | Choice | SendMock equivalent | Notes |
 | --- | --- | --- | --- |
 | Location | `website/` in the repo, own `package.json`, Bun | same | |
-| Framework | SvelteKit with `adapter-static` (every page prerendered, `trailingSlash: "always"`, base path from `PUBLIC_BASE_PATH`) | Next.js static export | |
-| Docs engine | mdsvex (Markdown and Svelte components in docs pages) plus our own docs layout: sidebar from a `meta.json` per folder, table of contents from headings, previous / next links | Fumadocs | Evaluate Sveltepress (a SvelteKit docs framework) first; use it only if it supports versioned builds and our layout |
-| Search | Pagefind (fully static, per-version index) | Fumadocs static search | |
+| Framework | Next.js static export (`output: "export"`, `trailingSlash: true`, base path from `NEXT_PUBLIC_BASE_PATH`), run on Bun | same | |
+| Docs engine | Fumadocs (core, MDX, UI): sidebar from a `meta.json` per folder, table of contents from headings, previous / next links | same | |
+| Search | Fumadocs static search (index built at export, searched in the browser, per version) | same | |
 | Code highlighting | Shiki | Fumadocs (Shiki) | same themes as the app's code mode |
-| Styling | Tailwind CSS v4 + shadcn-svelte | Tailwind v4 + shadcn/ui | same theme tokens as the app |
-| Shared components | `packages/ui` workspace package used by both `apps/web` and `website/` | none | lets the landing page embed real app pieces (for example a live mini diagram) |
-| Animated components | Svelte ports of Magic UI components (verify which exist and their licenses), otherwise our own built on `svelte/motion`, `svelte/transition` and the framework-free `motion` package | Magic UI | landing page only, never in the docs reading area; respects `prefers-reduced-motion` |
-| Icons | Lucide (`@lucide/svelte`) | Lucide | |
+| Styling | Tailwind CSS v4 on Fumadocs' layout with our own blueprint theme (`website/app/global.css`, D16) | Fumadocs neutral theme | the app moves to the same palette with its theme work (TH-01) |
+| Shared components | none: `packages/ui` is the Svelte app's | none | a live mini diagram on the landing page would embed an `/app/` page |
+| Animated components | our own: the hero's schema diagram with moving relationship lines | Magic UI | landing page only, never in the docs reading area; respects `prefers-reduced-motion` |
+| Icons | Lucide (`lucide-react`) | same | |
 | Hosting | GitHub Pages via Actions (`upload-pages-artifact`, `deploy-pages`) | same | https://shibbirweb.github.io/dbtablesketch/, dbtablesketch.com later |
 | Diagrams in docs | Mermaid | same | |
 | Tests | Playwright (pages, links, versioned builds), axe accessibility checks, Lighthouse CI | same | |
@@ -66,8 +67,11 @@ the docs of the same version.
 | Promotional video | Safari mockup as poster | later, when a video exists |
 | Footer | plain links | logo and tagline, GitHub, Product, Docs, Community columns |
 
-Each component is taken from a Svelte port of Magic UI where one exists
-(license checked), otherwise built in-house with the same look. A comparison with other tools, if added, uses accurate sourced facts
+The look is our own (D16, 2026-11-30), not SendMock's: database tables on a
+canvas grid. The component column above was written for the SendMock look
+and is revisited when WS-02 builds these sections; each section should show
+the product's own objects (tables, columns, relationships, DBML, data grids)
+rather than generic animated widgets. A comparison with other tools, if added, uses accurate sourced facts
 and no logos or branding.
 
 ## Docs content

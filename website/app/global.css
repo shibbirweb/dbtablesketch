@@ -1,0 +1,172 @@
+/* DBTableSketch website styles (docs/plans/07-site.md). The look comes from the app's own
+   subject: database tables on a canvas grid. A blueprint palette (blue lines on paper or navy),
+   amber for primary keys, a monospace face for table and type labels, and Fumadocs' layout
+   colours mapped onto the same palette. */
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --color-grid-line: var(--grid-line);
+  --color-grid-line-strong: var(--grid-line-strong);
+  --color-blueprint: var(--blueprint);
+  --color-blueprint-soft: var(--blueprint-soft);
+  --color-key: var(--key);
+  --color-row-alternate: var(--row-alternate);
+}
+
+/* Paper and blue ink in light mode; every text colour passes WCAG AA (4.5:1) on its surface. */
+:root {
+  --color-fd-background: #f6f8fc;
+  --color-fd-foreground: #0b1324;
+  --color-fd-muted: #eaf0f9;
+  --color-fd-muted-foreground: #46546b;
+  --color-fd-popover: #ffffff;
+  --color-fd-popover-foreground: #0b1324;
+  --color-fd-card: #ffffff;
+  --color-fd-card-foreground: #0b1324;
+  --color-fd-border: #d3deee;
+  --color-fd-primary: #1d4ed8;
+  --color-fd-primary-foreground: #ffffff;
+  --color-fd-secondary: #eef3fb;
+  --color-fd-secondary-foreground: #0b1324;
+  --color-fd-accent: #e3ecfa;
+  --color-fd-accent-foreground: #0b1324;
+  --color-fd-ring: #3b82f6;
+
+  --blueprint: #1d4ed8;
+  --blueprint-soft: #dbe7fb;
+  --key: #a3530a;
+  --row-alternate: #f3f7fd;
+  --grid-line: rgb(29 78 216 / 0.06);
+  --grid-line-strong: rgb(29 78 216 / 0.12);
+}
+
+/* A navy drafting board in dark mode. */
+.dark {
+  --color-fd-background: #070c17;
+  --color-fd-foreground: #e4ebf7;
+  --color-fd-muted: #111a2c;
+  --color-fd-muted-foreground: #9aa8c0;
+  --color-fd-popover: #0d1526;
+  --color-fd-popover-foreground: #e4ebf7;
+  --color-fd-card: #0c1424;
+  --color-fd-card-foreground: #e4ebf7;
+  --color-fd-border: #1c2840;
+  --color-fd-primary: #6ea8ff;
+  --color-fd-primary-foreground: #07101f;
+  --color-fd-secondary: #111a2c;
+  --color-fd-secondary-foreground: #e4ebf7;
+  --color-fd-accent: #15213a;
+  --color-fd-accent-foreground: #e4ebf7;
+  --color-fd-ring: #6ea8ff;
+
+  --blueprint: #6ea8ff;
+  --blueprint-soft: #13233f;
+  --key: #fbbf24;
+  --row-alternate: #0e1729;
+  --grid-line: rgb(110 168 255 / 0.05);
+  --grid-line-strong: rgb(110 168 255 / 0.1);
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer utilities {
+  /* Graph paper: a fine line every 24px and a stronger one every 120px, like the editor canvas. */
+  .blueprint-grid {
+    background-image:
+      linear-gradient(var(--grid-line-strong) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line-strong) 1px, transparent 1px),
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size:
+      120px 120px,
+      120px 120px,
+      24px 24px,
+      24px 24px;
+    background-position: -1px -1px;
+  }
+}
+
+/* Relationship lines in the hero diagram flow from one table to the next; with reduced motion
+   on they stand still. */
+@keyframes relationship-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.relationship-line {
+  stroke-dasharray: 6 6;
+  animation: relationship-flow 1.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Tables in the docs read like a data grid: monospace headers and alternating rows. */
+.prose table th {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  text-transform: lowercase;
+  letter-spacing: 0.02em;
+}
+
+.prose table tbody tr:nth-child(even) {
+  background: var(--row-alternate);
+}
+
+/* The docs read on the same drafting board: a grid fading out under the page title. */
+#nd-page::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 260px;
+  pointer-events: none;
+  z-index: -1;
+  background-image:
+    linear-gradient(var(--grid-line-strong) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line-strong) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(to bottom, black, transparent);
+}
+
+#nd-page {
+  position: relative;
+  isolation: isolate;
+}
+
+/* An empty line in a code block is an empty span with no height; keep its line. */
+figure.shiki code .line > span:empty::before,
+figure.shiki code .line:empty::before {
+  content: "\200b";
+}

@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W9 merged and the site is live; W10 rulesets and settings applied, its pull request in review (branch `chore/w10-rulesets`) |
+| **Current phase** | Phase 0: W1 to W10 merged (DR-01.4 waits for a token secret); the website is being rebuilt with Next.js and its own design (branch `feat/website-nextjs`) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -23,21 +23,19 @@ Format copied from our SendMock project.
 
 **Next up:**
 
-1. W10 (PR #324, branch `chore/w10-rulesets`, DR-01, #272): DR-01.1 and
-   DR-01.3 ticked (live tests passed in CI); merge once the checks on the
-   tick commit are green. The workflow token cannot read the merge settings, so DR-01.4
-   waits for the owner to add the `REPOSITORY_SETTINGS_TOKEN` secret
-   (fine-grained, this repository, Administration: read).
-2. Website look (owner request 2026-11-29): restyle the landing and docs
-   pages like SendMock's site (shadcn style, docs layout with sidebar,
-   table of contents, previous and next links), from the local SendMock
-   checkout at `/Users/shibbir/Personal/mail-sms-server`.
+1. Website rebuild (branch `feat/website-nextjs`, owner request
+   2026-11-30, D16 changed): Next.js and Fumadocs as in SendMock, with our
+   own database-table design. Open the pull request, merge when green; the
+   live tests run after the deploy.
+2. DR-01.4: the owner adds the `REPOSITORY_SETTINGS_TOKEN` secret
+   (fine-grained, this repository, Administration: read); then tick
+   DR-01.4 once the CI acceptance job passes it.
 3. Phase 0 is then done: review it against `12-phase-0.md` and start
    SPIKE-01 (below).
-3. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
+4. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
    Phase 1); D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8 (Phase 4)
    can wait.
-4. Canvas spike (SPIKE-01: Svelte Flow with 500, 2,000 and 5,000 tables),
+5. Canvas spike (SPIKE-01: Svelte Flow with 500, 2,000 and 5,000 tables),
    after W8 on a throwaway branch per `12-phase-0.md`; it should also try
    stubs for off-screen relationship ends, table-handle fallback and our
    own lasso (`11-ui-architecture.md`).
@@ -68,11 +66,10 @@ rendering details, D12 memory panel details.
 - Pages is already set to GitHub Actions and the `github-pages`
   environment allows `develop`; the site will be at
   http://shibbir.me/dbtablesketch/ (the owner's custom domain).
-- W10 (owner approved 2026-11-29): applied to GitHub. The "Core
-  Protection" ruleset (owner-made, on `develop` and `main`) now allows only
-  merge commits and requires 21 checks plus CodeQL results; merge settings
-  are merge commits only, PR title as commit title. Tests and scripts on
-  `chore/w10-rulesets`. After a pull request adds or renames a job, run
+- W10 merged (#324, owner approved 2026-11-29). The "Core Protection"
+  ruleset (on `develop` and `main`) allows only merge commits and requires
+  21 checks plus CodeQL results; merge settings are merge commits only, PR
+  title as commit title. After a pull request adds or renames a job, run
   `bun scripts/ci/sync-required-checks.ts <n> --apply`.
 - Criteria: 23 / 260 ticked (DR-01.1 to DR-01.3, DR-02, DR-03, DR-06,
   DR-07, CR-01, WS-01). DR-01.4 waits for the `REPOSITORY_SETTINGS_TOKEN`
@@ -311,3 +308,11 @@ rendering details, D12 memory panel details.
 - 2026-11-30: PR #324 green on `d6f983f`: DR-01.1 and DR-01.3 passed live
   in CI (DR-01.4 skipped without the token secret). Ticked DR-01.1 and
   DR-01.3 (23 / 260); roadmap synced.
+- 2026-11-30: PR #324 (W10) merged. Owner asked for the website to look
+  like SendMock's, then allowed React and Next.js as in SendMock, then
+  asked for its own database-table design: D16 changed; `website/` rebuilt
+  with Next.js, Fumadocs and a blueprint grid design on
+  `feat/website-nextjs`. 10 Playwright site tests pass locally (WCAG axe in
+  both themes on three pages, the theme switch); responsive from 320px.
+  The theme switch has one button per choice (light, dark, system): the
+  default single button flipped the theme wherever it was clicked.

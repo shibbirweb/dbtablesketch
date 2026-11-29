@@ -7,7 +7,11 @@ node_modules/
 dist/
 build/
 .svelte-kit/
-website/src/content/docs/
+website/content/
+website/.next/
+website/out/
+website/.source/
+website/next-env.d.ts
 coverage/
 playwright-report/
 test-results/
@@ -29,3 +33,4 @@ pkg/
 
 # CI test reports
 test-reports/
+*.tsbuildinfo
