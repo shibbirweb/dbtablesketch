@@ -12,7 +12,7 @@
 
 ## Next up
 
-1. Open the first core pull request: worker, CoreClient, session, apply, undo and redo for diagram, table, column, relationship and layout operations, JSON open and serialize, read-only refusals, CR-05 suite skeleton, CR-02.3 lint rule.
+1. #343 (worker, CoreClient, session, apply, undo and redo for diagram, table, column, relationship and layout operations, JSON open and serialize, read-only refusals, the CR-05 suite, the CR-02.3 rule): wait for CI and the adviser.
 2. Then: viewport and index, search, validation, clipboard, the remaining operations, import and export, crash recovery (CR-02.4), the 50 ms main-thread check (CR-02.2).
 
 ## Update log
