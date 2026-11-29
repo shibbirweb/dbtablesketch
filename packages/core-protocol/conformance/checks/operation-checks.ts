@@ -2,11 +2,20 @@
 // exactly and redo applies it again (CR-05.1). They start from the blog diagram.
 import type { Diagram, Operation, OperationType } from "../../src/index";
 import { expect } from "../conformance-session";
-import { blogDiagram, encodeDocument, sameJson, withoutMeta } from "../documents";
+import {
+  blogDiagram,
+  blogDiagramWithEverything,
+  blogDiagramWithGroupAndNote,
+  encodeDocument,
+  sameJson,
+  withoutMeta,
+} from "../documents";
 import type { ConformanceCheck } from "./conformance-check";
 
 type OperationCase = {
   operation: OperationType;
+  /** The diagram the check opens; the blog diagram when left out. */
+  start?: () => Diagram;
   /** What the change does, in the check's name. */
   does: string;
   ops: Operation[];
@@ -228,6 +237,360 @@ const operationCases: OperationCase[] = [
   },
 ];
 
+const everything = blogDiagramWithEverything;
+const withGroup = blogDiagramWithGroupAndNote;
+const usersOf = (document: Diagram) => table(document, "t-users")!;
+const postsOf = (document: Diagram) => table(document, "t-posts")!;
+const note = (document: Diagram, noteId: string) =>
+  document.schema.notes.find((candidate) => candidate.id === noteId);
+const group = (document: Diagram, groupId: string) =>
+  document.schema.groups.find((candidate) => candidate.id === groupId);
+
+const moreOperationCases: OperationCase[] = [
+  {
+    operation: "schema.add",
+    does: "adds a schema",
+    ops: [{ op: "schema.add", schema: { id: "s-core", name: "core", comment: "" } }],
+    verify: (_before, after) =>
+      expect(
+        after.schema.schemas.some(
+          (namespace) => namespace.id === "s-core" && namespace.name === "core",
+        ),
+        "schema",
+      ),
+  },
+  {
+    operation: "schema.update",
+    start: everything,
+    does: "renames a schema",
+    ops: [{ op: "schema.update", id: "s-auth", set: { name: "accounts" } }],
+    verify: (_before, after) => expect(after.schema.schemas[0]?.name === "accounts", "schema name"),
+  },
+  {
+    operation: "schema.delete",
+    start: everything,
+    does: "deletes a schema and moves its tables to the default schema",
+    ops: [{ op: "schema.delete", id: "s-auth" }],
+    verify: (_before, after) =>
+      expect(
+        after.schema.schemas.length === 0 && usersOf(after).schema_id === null,
+        "schema or table",
+      ),
+  },
+  {
+    operation: "enum.add",
+    does: "adds an enum with its values",
+    ops: [
+      {
+        op: "enum.add",
+        enum: {
+          id: "e-role",
+          name: "role",
+          schema_id: null,
+          values: [{ name: "admin", comment: "" }],
+          comment: "",
+        },
+      },
+    ],
+    verify: (_before, after) => expect(after.schema.enums[0]?.values[0]?.name === "admin", "enum"),
+  },
+  {
+    operation: "enum.update",
+    start: everything,
+    does: "changes an enum's values",
+    ops: [
+      {
+        op: "enum.update",
+        id: "e-status",
+        set: { values: [{ name: "archived", comment: "old" }] },
+      },
+    ],
+    verify: (_before, after) => expect(after.schema.enums[0]?.values.length === 1, "enum values"),
+  },
+  {
+    operation: "enum.delete",
+    start: everything,
+    does: "deletes an unused enum",
+    ops: [{ op: "enum.delete", id: "e-unused" }],
+    verify: (_before, after) => expect(after.schema.enums.length === 1, "enum still there"),
+  },
+  {
+    operation: "table.duplicate",
+    start: everything,
+    does: "copies a table with new ids for its columns, indexes, checks and sample data",
+    ops: [
+      {
+        op: "table.duplicate",
+        id: "t-users",
+        new_id: "t-users-2",
+        id_map: {
+          "c-users-id": "c-2-id",
+          "c-users-email": "c-2-email",
+          "k-users-id": "k-2-id",
+          "k-users-email": "k-2-email",
+        },
+      },
+    ],
+    verify: (_before, after) => {
+      const copy = table(after, "t-users-2");
+      expect(
+        copy?.name === "users_copy" && copy.schema_id === "s-auth",
+        `copy is ${JSON.stringify(copy?.name)}`,
+      );
+      expect(
+        copy.columns.map((column) => column.id).join(",") === "c-2-id,c-2-email",
+        "column ids",
+      );
+      expect(
+        copy.columns[1]?.checks[0]?.id === "k-2-email" && copy.checks[0]?.id === "k-2-id",
+        "check ids",
+      );
+      expect(copy.records?.columns.join(",") === "c-2-id,c-2-email", "records columns");
+      const layout = after.layout.tables["t-users-2"];
+      expect(
+        layout?.x === 40 && layout.y === 40,
+        "a duplicate lands 40 right and below its source",
+      );
+    },
+  },
+  {
+    operation: "index.add",
+    does: "adds an index",
+    ops: [
+      {
+        op: "index.add",
+        table_id: "t-users",
+        index: {
+          id: "i-users-email",
+          name: null,
+          kind: "index",
+          method: "btree",
+          parts: [{ column_id: "c-users-email", order: "asc" }],
+          comment: "",
+        },
+      },
+    ],
+    verify: (_before, after) => expect(usersOf(after).indexes[0]?.id === "i-users-email", "index"),
+  },
+  {
+    operation: "index.update",
+    does: "makes an index unique and names it",
+    ops: [
+      {
+        op: "index.update",
+        id: "i-posts-user",
+        set: { kind: "unique", name: "posts_user_unique" },
+      },
+    ],
+    verify: (_before, after) =>
+      expect(
+        postsOf(after).indexes[0]?.kind === "unique" &&
+          postsOf(after).indexes[0]?.name === "posts_user_unique",
+        "index",
+      ),
+  },
+  {
+    operation: "index.delete",
+    does: "deletes an index",
+    ops: [{ op: "index.delete", id: "i-posts-user" }],
+    verify: (_before, after) => expect(postsOf(after).indexes.length === 0, "index still there"),
+  },
+  {
+    operation: "index.move",
+    start: everything,
+    does: "moves an index to another position",
+    ops: [{ op: "index.move", id: "i-posts-pair", index: 0 }],
+    verify: (_before, after) =>
+      expect(postsOf(after).indexes[0]?.id === "i-posts-pair", "index order"),
+  },
+  {
+    operation: "check.add",
+    does: "adds a check to a column",
+    ops: [
+      {
+        op: "check.add",
+        parent_id: "c-users-id",
+        check: { id: "k-new", name: null, expression: "id > 0" },
+      },
+    ],
+    verify: (_before, after) =>
+      expect(usersOf(after).columns[0]?.checks[0]?.id === "k-new", "check"),
+  },
+  {
+    operation: "check.update",
+    start: everything,
+    does: "changes a check's expression",
+    ops: [{ op: "check.update", id: "k-users-id", set: { expression: "id >= 1" } }],
+    verify: (_before, after) =>
+      expect(usersOf(after).checks[0]?.expression === "id >= 1", "expression"),
+  },
+  {
+    operation: "check.delete",
+    start: everything,
+    does: "deletes a column check",
+    ops: [{ op: "check.delete", id: "k-users-email" }],
+    verify: (_before, after) =>
+      expect(usersOf(after).columns[1]?.checks.length === 0, "check still there"),
+  },
+  {
+    operation: "group.add",
+    does: "adds a group around its members",
+    ops: [{ op: "group.add", group: { id: "g-people", name: "People" }, member_ids: ["t-users"] }],
+    verify: (_before, after) => {
+      expect(
+        group(after, "g-people")?.color === null && usersOf(after).group_id === "g-people",
+        "group or membership",
+      );
+      const layout = after.layout.groups["g-people"];
+      expect(
+        layout !== undefined && layout.x < 0 && layout.y < 0 && layout.width > 240,
+        "the group does not surround its member",
+      );
+    },
+  },
+  {
+    operation: "group.update",
+    start: withGroup,
+    does: "recolors and renames a group",
+    ops: [{ op: "group.update", id: "g-content", set: { name: "Writing", color: "#22c55e" } }],
+    verify: (_before, after) =>
+      expect(
+        group(after, "g-content")?.name === "Writing" &&
+          group(after, "g-content")?.color === "#22c55e",
+        "group",
+      ),
+  },
+  {
+    operation: "group.delete",
+    start: withGroup,
+    does: "deletes a group and keeps its members",
+    ops: [{ op: "group.delete", id: "g-content", members: "keep_members" }],
+    verify: (_before, after) =>
+      expect(
+        !group(after, "g-content") &&
+          postsOf(after).group_id === null &&
+          !after.layout.groups["g-content"],
+        "group or members",
+      ),
+  },
+  {
+    operation: "group.delete",
+    start: withGroup,
+    does: "deletes a group with its members",
+    ops: [{ op: "group.delete", id: "g-content", members: "delete_members" }],
+    verify: (_before, after) =>
+      expect(
+        !table(after, "t-posts") && after.schema.relationships.length === 0,
+        "members or their relationships remain",
+      ),
+  },
+  {
+    operation: "group.set_members",
+    start: withGroup,
+    does: "replaces a group's members",
+    ops: [{ op: "group.set_members", id: "g-content", member_ids: ["t-users", "n-todo"] }],
+    verify: (_before, after) =>
+      expect(
+        usersOf(after).group_id === "g-content" &&
+          postsOf(after).group_id === null &&
+          note(after, "n-todo")?.group_id === "g-content",
+        "membership",
+      ),
+  },
+  {
+    operation: "note.add",
+    does: "adds a note at a position, filling defaults",
+    ops: [{ op: "note.add", note: { id: "n-new", content: "Hello" }, position: { x: 50, y: 60 } }],
+    verify: (_before, after) => {
+      const added = note(after, "n-new");
+      expect(
+        added?.font_size === "m" && added.name === null && added.color.length > 0,
+        "note defaults",
+      );
+      expect(
+        after.layout.notes["n-new"]?.x === 50 && after.layout.notes["n-new"]?.y === 60,
+        "note position",
+      );
+    },
+  },
+  {
+    operation: "note.update",
+    start: withGroup,
+    does: "changes a note's text and size",
+    ops: [{ op: "note.update", id: "n-todo", set: { content: "Done", font_size: "xl" } }],
+    verify: (_before, after) =>
+      expect(
+        note(after, "n-todo")?.content === "Done" && note(after, "n-todo")?.font_size === "xl",
+        "note",
+      ),
+  },
+  {
+    operation: "note.delete",
+    start: withGroup,
+    does: "deletes a note and its layout",
+    ops: [{ op: "note.delete", id: "n-todo" }],
+    verify: (_before, after) =>
+      expect(!note(after, "n-todo") && !after.layout.notes["n-todo"], "note still there"),
+  },
+  {
+    operation: "records.set",
+    does: "sets a table's sample data",
+    ops: [
+      {
+        op: "records.set",
+        table_id: "t-users",
+        records: { columns: ["c-users-email"], rows: [["a@example.com"], [null]] },
+      },
+    ],
+    verify: (_before, after) => expect(usersOf(after).records?.rows.length === 2, "records"),
+  },
+  {
+    operation: "records.update_cells",
+    start: everything,
+    does: "changes sample data cells",
+    ops: [
+      {
+        op: "records.update_cells",
+        table_id: "t-users",
+        cells: [{ row: 1, column_id: "c-users-email", value: { expression: "lower('X')" } }],
+      },
+    ],
+    verify: (_before, after) =>
+      expect(sameJson(usersOf(after).records?.rows[1], [2, { expression: "lower('X')" }]), "cell"),
+  },
+  {
+    operation: "objects.delete",
+    start: withGroup,
+    does: "deletes a mixed selection, skipping what an earlier delete already removed",
+    ops: [{ op: "objects.delete", ids: ["t-users", "c-users-email", "n-todo", "g-content"] }],
+    verify: (_before, after) => {
+      expect(
+        !table(after, "t-users") && !note(after, "n-todo") && !group(after, "g-content"),
+        "objects remain",
+      );
+      expect(
+        postsOf(after).group_id === null && after.schema.relationships.length === 0,
+        "dependent objects remain",
+      );
+    },
+  },
+  {
+    operation: "objects.recolor",
+    start: withGroup,
+    does: "recolors tables, groups and relationships",
+    ops: [
+      { op: "objects.recolor", ids: ["t-users", "g-content", "r-user-posts"], color: "#ef4444" },
+    ],
+    verify: (_before, after) =>
+      expect(
+        usersOf(after).color === "#ef4444" &&
+          group(after, "g-content")?.color === "#ef4444" &&
+          relationship(after, "r-user-posts")?.color === "#ef4444",
+        "colors",
+      ),
+  },
+];
+
 const requiredForEveryCase = [
   "open",
   "open:dbtablesketch",
@@ -238,32 +601,35 @@ const requiredForEveryCase = [
   "redo",
 ];
 
-export const operationChecks: ConformanceCheck[] = operationCases.map((operationCase) => ({
-  name: `${operationCase.operation} ${operationCase.does}; undo restores the diagram and redo applies it again`,
-  requires: [...requiredForEveryCase, `op:${operationCase.operation}`],
-  covers: { requests: ["apply", "undo", "redo"], operations: [operationCase.operation] },
-  async run(session) {
-    await session.call("open", { bytes: encodeDocument(blogDiagram()) });
-    const before = await session.document();
-    const applied = await session.call("apply", {
-      label: operationCase.does,
-      merge_key: null,
-      ops: operationCase.ops,
-    });
-    expect(applied.revision === 1, `the first change gave revision ${applied.revision}`);
-    const after = await session.document();
-    operationCase.verify(before, after);
-    const undone = await session.call("undo", {});
-    expect(undone.revision === 2, `undo gave revision ${undone.revision}`);
-    expect(
-      sameJson(withoutMeta(await session.document()), withoutMeta(before)),
-      "undo did not restore the diagram exactly",
-    );
-    const redone = await session.call("redo", {});
-    expect(redone.revision === 3, `redo gave revision ${redone.revision}`);
-    expect(
-      sameJson(withoutMeta(await session.document()), withoutMeta(after)),
-      "redo did not give the same diagram as the change",
-    );
-  },
-}));
+export const operationChecks: ConformanceCheck[] = [...operationCases, ...moreOperationCases].map(
+  (operationCase) => ({
+    name: `${operationCase.operation} ${operationCase.does}; undo restores the diagram and redo applies it again`,
+    requires: [...requiredForEveryCase, `op:${operationCase.operation}`],
+    covers: { requests: ["apply", "undo", "redo"], operations: [operationCase.operation] },
+    async run(session) {
+      const start = operationCase.start ?? blogDiagram;
+      await session.call("open", { bytes: encodeDocument(start()) });
+      const before = await session.document();
+      const applied = await session.call("apply", {
+        label: operationCase.does,
+        merge_key: null,
+        ops: operationCase.ops,
+      });
+      expect(applied.revision === 1, `the first change gave revision ${applied.revision}`);
+      const after = await session.document();
+      operationCase.verify(before, after);
+      const undone = await session.call("undo", {});
+      expect(undone.revision === 2, `undo gave revision ${undone.revision}`);
+      expect(
+        sameJson(withoutMeta(await session.document()), withoutMeta(before)),
+        "undo did not restore the diagram exactly",
+      );
+      const redone = await session.call("redo", {});
+      expect(redone.revision === 3, `redo gave revision ${redone.revision}`);
+      expect(
+        sameJson(withoutMeta(await session.document()), withoutMeta(after)),
+        "redo did not give the same diagram as the change",
+      );
+    },
+  }),
+);

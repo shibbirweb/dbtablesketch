@@ -12,39 +12,36 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); work now runs in parallel worktrees (see Parallel work) |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); work is in the single main folder again (owner, 2026-11-30); every worktree is closed |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 26 / 262 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 37 / 262 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
-**Parallel work:** the main folder is the adviser; each worktree builds one
-feature and records its progress in `progress/<feature>.md`
-(AGENTS.md, Parallel work).
-
-| Worktree | Branch | Feature | Owned folders | Pull request | Status |
-| --- | --- | --- | --- | --- | --- |
-| `worktrees/ts-core` | `feat/ts-core` | CR-02 temporary TypeScript core (#251) and CR-05 conformance suite (#254) | `apps/web/src/lib/core/`, the conformance tests in `packages/core-protocol/`, `docs/plans/09-core-interface.md` | none yet | started 2026-11-30 |
-| `worktrees/storage` | `feat/storage` | Static mode storage: PG-08 browser storage (#247), PG-09 open, upload and save to file (#248), DM-04 make a copy (#111), PG-10 static mode on Pages (#249) | `apps/web/` except `src/lib/core/` (mainly `src/lib/storage/`, `src/lib/features/diagrams/`, the File menu, routes), its own new pages in `docs/wiki/` | none yet | started 2026-11-30 |
-| `worktrees/website` | `feat/website` | Website for the first public release: WS-02 landing page (#280), WS-03 docs with search (#281), WS-05 llms.txt (#283), WS-06 changelog page (#284), WS-10 website tests (#288) | `website/`, `docs/wiki/` structure (`meta.json`, `index.md`, getting started), `docs/plans/07-site.md` | none yet | started 2026-11-30 |
-
 **Next up:**
 
-1. Parallel work: merge each worktree's pull request once every check is
-   green, restore its branch, fold its progress file into this one, watch
-   the deploy and live tests.
-2. DR-01.4: the owner adds the `REPOSITORY_SETTINGS_TOKEN` secret
+1. Storage PR 3 from the pushed branch `feat/storage-unsaved-changes`
+   (handoff below): merge develop, add the PG-08.3 Playwright test, title
+   from `diagram.summary`, real undo and redo, Make a copy (DM-04), New
+   diagram, docs and changelog; tick PG-08.3, PG-08.4, PG-08.6.
+2. Core import and export (handoff below), then CR-05.1 and CR-05.2,
+   CR-02.4 crash recovery, CR-02.2, and tick CR-02.1. Import also unlocks
+   PG-09.1 (open `.sql`).
+3. PG-10 static mode on Pages and PG-09.4 end to end.
+4. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
+   exist.
+5. DR-01.4: the owner adds the `REPOSITORY_SETTINGS_TOKEN` secret
    (fine-grained, this repository, Administration: read); then tick
    DR-01.4 once the CI acceptance job passes it.
-3. Phase 0 is then done: review it against `12-phase-0.md` and start
+6. Phase 0 is then done: review it against `12-phase-0.md` and start
    SPIKE-01 (below).
-4. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
+7. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
    Phase 1); D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8 (Phase 4)
    can wait.
-5. Canvas spike (SPIKE-01: Svelte Flow with 500, 2,000 and 5,000 tables),
+8. Canvas spike (SPIKE-01: Svelte Flow with 500, 2,000 and 5,000 tables),
    after W8 on a throwaway branch per `12-phase-0.md`; it should also try
    stubs for off-screen relationship ends, table-handle fallback and our
    own lasso (`11-ui-architecture.md`).
@@ -62,25 +59,74 @@ rendering details, D12 memory panel details.
 
 ## Resume here (2026-11-29)
 
-- Adviser resume (2026-11-30): this folder is the adviser (AGENTS.md,
-  Parallel work). Run `bun scripts/worktrees-status.ts` first. Merged
-  today: #330 (parallel work process), #329 (relationship popup, bent
-  lines), #331 (note toolbar fix), #332 (README says under development),
-  #333 (CR-06 file format), #334 (PNG in EX-07), #335, #336 (Export
-  submenu and dialog), #337 and #338 (column reorder); every deploy and
-  live test green. `worktrees/file-format` and `worktrees/app-design` are
-  closed (owner); their notes are below. Running: `worktrees/ts-core`
-  (`feat/ts-core`) for CR-02 (#251) and CR-05 (#254), and
-  `worktrees/storage` (`feat/storage`) for PG-08, PG-09, DM-04 and PG-10;
-  no pull requests yet. Shared files (`apps/web/package.json`, `bun.lock`,
-  `apps/web/vitest.config.ts`) belong to ts-core first; storage asks the
-  adviser before changing them. PG-09.4 end to end belongs to storage, the
-  core's read-only refusal to ts-core. `worktrees/website`
-  (`feat/website`) builds WS-02, WS-03, WS-05, WS-06 and WS-10; it owns
-  the `docs/wiki/` structure, and feature worktrees add only their own
-  pages. Merge each pull request once every check is green with
-  `--match-head-commit` pinned to the verified commit, restore the
-  worktree's branch afterwards, watch the deploy and live tests.
+- Resume (2026-11-30): work is in this single folder, one branch at a
+  time (owner; AGENTS.md, One folder). Every worktree is closed and its
+  progress file folded in below. Merged on 2026-11-30, #329 to #353: the
+  app design preview, CR-06 file format (#333), the TypeScript core (#343,
+  #349, #353), storage (#346, #350), website docs, llms.txt, changelog
+  page and the Pages guide (#344, #348, #351), PNG export and the new-user
+  tour in the plan (#334, #347; NV-10 in Phase 4b), and the single-folder
+  rule (#352). Criteria: 37 / 262. Merge each pull request once every
+  check is green with `--match-head-commit` pinned to the verified commit,
+  then watch the deploy and live tests.
+- Storage handoff (2026-11-30): PG-08.1, PG-08.2, PG-08.5, PG-09.2 and
+  PG-09.3 ticked. `CoreSession` (`apps/web/src/lib/state/`) holds the real
+  document; `DiagramStorageController` (`features/diagrams/`) opens from
+  browser storage or a file, saves, and saves to file; `BrowserStorage`
+  (IndexedDB), `FileStorage` (File System Access with download fallback)
+  and the recovery drafts store sit behind `StorageAdapter`. The canvas
+  and panels still render the design preview sample; the title, saved
+  state and counts are real. Branch `feat/storage-unsaved-changes`
+  (pushed at `085a0ef`, no pull request) has PR 3: tab lock with a
+  read-only banner and Edit here (PG-08.6), leave prompt and dialog
+  (PG-08.4), Diagram settings (name), recovery drafts with Restore or
+  Discard using `serialize` with `mark_saved: false` (PG-08.3). Left for
+  PR 3: a PG-08.3 Playwright test (Save, rename, wait for the 1 s draft,
+  close without unload, reopen, Restore), refresh the title from
+  `session.summary()` on `changed`, route Edit > Undo and Redo to
+  `session.undo()` and `redo()` for real documents, Make a copy through
+  the core clipboard into a new session (DM-04.1; DM-04.2 needs import),
+  the list's New diagram dialog, docs (`editor/saving.md`), changelog and
+  `11-ui-architecture.md` Saving and recovery. Then PG-10 (deep link test,
+  prefetch the worker chunk and test offline, Help > About from
+  `app-info.ts`), PG-09.4 end to end, and PG-09.1 once import exists. The
+  branch's `docs/plans/progress/storage.md` holds the full handoff; delete
+  that file when merging develop into the branch.
+- Core handoff (2026-11-30): the temporary TypeScript core is in
+  `apps/web/src/lib/core/ts-core/`, in a Web Worker behind `CoreClient`
+  (`#lib/core`; the CR-02.3 lint rule and `import-boundary.test.ts` keep
+  the UI out). Requests and operations are registries; changes go through
+  `ChangeRecorder`, batches through `run-operations.ts`, undo and redo
+  through `history.ts`. Every Phase 1 operation exists except
+  `dialect.change` (DB-14, refused). Not built: `import.parse`,
+  `import.apply`, `import.discard`, `export`, `layout.auto`. The
+  conformance suite (`packages/core-protocol/conformance/`, 82 checks)
+  runs in process and in a real worker. Left, in order: an importer
+  registry (our JSON, SQL DDL) with `import.apply` through
+  `runOperations`, progress and cancel, and `open` accepting SQL; an
+  exporter registry (sql per dialect, json, dbml from `write-dbml.ts`,
+  markdown_ai, laravel, laravel_blueprint, adonis, as Phase 1 allows);
+  import and export conformance checks and the read-only refusal of
+  `import.apply`; a `CR-05.1 ...` coverage test, then tick CR-05.1 and
+  CR-05.2 (decide first whether `layout.auto`, CV-06, is Phase 1);
+  CR-02.4 (restart the worker on failure, reopen the recovery draft, fail
+  pending requests, show a toast); CR-02.2 (no main-thread block over
+  50 ms while importing 1 MB of SQL, in Playwright); then tick CR-02.1.
+  Protocol details are in `09-core-interface.md`.
+- Website handoff (2026-11-30): WS-03.1 to WS-03.3, WS-05.1, WS-05.2 and
+  WS-06.1 ticked. Left: WS-10.1 (rename the link crawler in
+  `website/tests/e2e/site.spec.ts` to `WS-10.1 ...` and extend it to
+  `/llms.txt`, `/llms-full.txt` and every page in `docsPageOrder`),
+  WS-10.2 (rename the axe tests for `/` and `/docs/`), WS-10.3
+  (Lighthouse CI: `@lhci/cli` after a license check, a `lighthouserc`, a
+  `website.yml` step, then `bun scripts/ci/sync-required-checks.ts <n>
+  --apply`). WS-02, the landing page, is deferred by the owner and kept
+  as is; the site and docs show only what works today. WS-03.4 needs
+  `editor/canvas.md`, `editor/import.md`, `editor/export.md` and
+  `editor/keyboard-shortcuts.md`, each in its folder's `meta.json`
+  (folders set `"defaultOpen": true`). WS-05.2's server part comes in
+  Phase 1b. The Pages guide's fork, Pages and workflow commands are
+  untried on a real account.
 - App design preview (2026-11-30, worktree closed): #327, #329, #331, #336
   and #338 merged. The editor at `/d/online-shop` is an editable design
   preview on an in-memory sample (`apps/web/src/lib/features/design-preview/`,
@@ -503,3 +549,15 @@ rendering details, D12 memory panel details.
 - 2026-11-30: Owner request: NV-10, an optional guided tour for new users,
   built last before 1.0. New Phase 4b (stable release, milestone 1.0.0)
   holds it; roadmap synced (issue created).
+
+- 2026-11-30: Owner: back to a single folder, one branch at a time; no
+  new worktrees. AGENTS.md's parallel work section replaced by "One
+  folder, one branch at a time"; ts-core, storage and website close once
+  their current pull requests merge.
+- 2026-11-30: Merged #350, #351, #352 and #353; removed the storage,
+  website and ts-core worktrees; folded their progress files into this one
+  and deleted `docs/plans/progress/` and `scripts/worktrees-status.ts`.
+  Every worktree is closed.
+- 2026-11-30: Storage PR 3 resumed in the main folder on
+  `feat/storage-unsaved-changes` (develop merged in, the branch's progress
+  file removed; its handoff is in Resume here).

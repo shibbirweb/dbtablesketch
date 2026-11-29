@@ -81,20 +81,20 @@ describe("TypeScript core, in process", () => {
     client.close();
   });
 
-  test("operations this core does not support yet fail with unsupported", async () => {
+  test("dialect.change is not supported yet (Phase 2, DB-14) and is left out of the capabilities", async () => {
     const client = startInProcessCore();
     await client.request("open", { bytes: encodeDocument(blogDiagram()) });
     const failure = await client
       .request("apply", {
-        label: "Add note",
+        label: "Change dialect",
         merge_key: null,
-        ops: [{ op: "note.add", note: { id: "n-1" } }],
+        ops: [{ op: "dialect.change", dialect: "mysql" }],
       })
       .catch((error: unknown) => error);
     expect((failure as CoreRequestError).code).toBe("unsupported");
     const { capabilities } = await client.request("hello", { client_version: "test" });
-    expect(capabilities).not.toContain("op:note.add");
-    expect(capabilities).toContain("op:table.add");
+    expect(capabilities).not.toContain("op:dialect.change");
+    expect(capabilities).toContain("op:note.add");
     client.close();
   });
 

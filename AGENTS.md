@@ -58,8 +58,7 @@ https://github.com/shibbirweb/dbtablesketch (naming details in decision D9).
   research doc.
 - Read `docs/plans/PROGRESS.md` at the start of a session and update it
   (Last updated, Current position, Next up, Resume here, update log) after
-  every piece of work. In a worktree, update your own
-  `docs/plans/progress/<feature>.md` instead (see Parallel work).
+  every piece of work.
 - Plan changes (features, scope, decisions) go into the relevant
   `docs/plans/` doc first, then into `PROGRESS.md`.
 
@@ -136,54 +135,23 @@ Commits and pull requests
   exceptions.** In the main folder that is `docs/plans/PROGRESS.md`: Last
   updated, the Current position rows that changed, Next up, the top Resume
   here bullet (what is merged, what is open: branch, pull request, issues,
-  CI state), the Parallel work table and an update log line. In a worktree
-  it is the worktree's own `docs/plans/progress/<feature>.md` (format in
-  `docs/plans/progress/README.md`); a worktree never edits `PROGRESS.md`.
-  Stage it in the same commit; check `git diff --cached --name-only`
+  CI state) and an update log line. Stage it in the same commit; check `git diff --cached --name-only`
   includes it before committing.
 
-Parallel work (adviser and worktrees)
-- The session in the main folder (`develop` checked out) is the adviser. It
-  plans the work and splits it into subtasks with clear file ownership,
-  creates a git worktree for each (`git worktree add worktrees/<name> -b
-  <branch> origin/develop`, then `bun install`) with a starting prompt,
-  checks CI on their pull requests, merges them once every check is green,
-  watches the deploy and live tests, and resolves anything that spans
-  subtasks (shared files, hand-offs, merge order). It keeps `PROGRESS.md`
-  and its Parallel work table, folding each subtask's progress file in when
-  it merges. It does not build features itself, only small fixes to shared
-  setup.
-- Each worktree session builds one feature on its own branch, inside the
-  folders the adviser gave it, and opens one pull request into `develop`.
-  It never merges its own pull request and never touches another
-  worktree's folders.
-- The adviser reads every worktree's state with
-  `bun scripts/worktrees-status.ts` (branch, ahead and behind `develop`,
-  uncommitted files, last commit, pull request and checks, and the progress
-  file read straight from the worktree's folder) and steers the worktree
-  sessions: it sends them instructions (start, pause, rebase on a hand-off,
-  fix a failing check, open or update the pull request), and they follow
-  them. Sessions report back through their progress file and pull request.
-- Before starting a subtask, the adviser checks its folders do not overlap
-  with running worktrees (`git worktree list` and the Parallel work table).
+One folder, one branch at a time (owner, 2026-11-30)
+- All work happens in the main folder, on one branch and pull request at a
+  time, built by the main session. No git worktrees and no parallel
+  sessions. The adviser and worktree setup tried on 2026-11-30 ended that
+  day, and every worktree from it is closed.
 - Bring `develop` into a branch only with a merge message:
   `git fetch && git merge origin/develop -m "chore:[#N] merge develop into <branch>"`
   (git's default merge message fails the `pr` check).
 - Keep the laptop responsive: while developing, run only the tests of the
   package you are changing (for example `bunx --bun vitest run` in it, or
-  `bun test <file>`). Run heavy suites once before pushing, and only
-  through `bun scripts/run-exclusive.ts <command>`, which lets one heavy run
-  at a time go ahead across all worktrees and makes the others wait:
-  Playwright (`bun run test:e2e` already uses it, with at most 2 browser
-  workers locally) and Rust (`bun scripts/run-exclusive.ts cargo test`,
-  then `cargo clean`). Leave the full matrix to CI.
-- Never use `git stash` (the stash is shared by all worktrees); commit
-  work in progress instead. Never change files in another session's
-  worktree while it is working.
-- The repository deletes a pull request's branch when it merges; the
-  adviser restores a worktree's branch afterwards
-  (`git push origin <sha>:refs/heads/<branch>`) while its worktree keeps
-  working.
+  `bun test <file>`). Run heavy suites once before pushing:
+  Playwright (`bun run test:e2e`, with at most 2 browser workers locally)
+  and Rust (`cargo test`, then `cargo clean`). Leave the full matrix to CI.
+- Never use `git stash`; commit work in progress instead.
 
 Acceptance
 - Every feature has an ID and numbered acceptance criteria in
