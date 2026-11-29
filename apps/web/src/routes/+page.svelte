@@ -1,11 +1,11 @@
 <script lang="ts">
-  // The diagram list in static mode (11-ui-architecture.md, Routes; PG-08, PG-09): diagrams kept in
-  // this browser, New diagram, Open file and dropping a file. A design preview on sample data
-  // until browser storage lands in Phase 1.
+  // The diagram list in static mode (11-ui-architecture.md, Routes; PG-08, PG-09): the diagrams
+  // saved in this browser, the most recently saved first, with rename and delete (PG-08.2), and
+  // the sample diagram. New diagram, Open file and dropping a file arrive with PG-09.
   import FileUpIcon from "@lucide/svelte/icons/file-up";
   import PlusIcon from "@lucide/svelte/icons/plus";
-
-  import { resolve } from "$app/paths";
+  import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
+  import { onMount } from "svelte";
 
   import { ThemeToggle } from "@dbtablesketch/ui/components/theme/index.js";
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
@@ -13,11 +13,55 @@
 
   import { appChannel, appVersion, sourceCodeUrl } from "#lib/app-info.ts";
   import AppLogo from "#lib/components/app-logo.svelte";
+  import DeleteDiagramDialog from "#lib/features/diagrams/delete-diagram-dialog.svelte";
+  import { provideDiagramListState } from "#lib/features/diagrams/diagram-list-state.svelte.ts";
+  import RenameDiagramDialog from "#lib/features/diagrams/rename-diagram-dialog.svelte";
+  import SampleDiagramCard from "#lib/features/diagrams/sample-diagram-card.svelte";
   import { sampleDiagrams } from "#lib/features/diagrams/sample-diagrams.ts";
+  import SavedDiagramCard from "#lib/features/diagrams/saved-diagram-card.svelte";
   import { messages } from "#lib/i18n/en.ts";
+  import { storageProblemOf, type DiagramSummary } from "#lib/storage/storage-adapter.ts";
+  import { useAppStorage } from "#lib/storage/storage-context.ts";
+
+  const diagramList = provideDiagramListState(useAppStorage().diagrams);
+
+  let now = $state(new Date());
+  let diagramToRename = $state<DiagramSummary | null>(null);
+  let diagramToDelete = $state<DiagramSummary | null>(null);
+
+  onMount(() => {
+    void diagramList.load();
+    // Keeps "saved 5 minutes ago" current while the page stays open.
+    const clock = setInterval(() => (now = new Date()), 30_000);
+    return () => clearInterval(clock);
+  });
 
   function showNotBuiltYet() {
     toast(messages.diagramListNotBuiltYet);
+  }
+
+  async function renameDiagram(diagram: DiagramSummary, diagramName: string) {
+    try {
+      await diagramList.rename(diagram.id, diagramName);
+      diagramToRename = null;
+      toast.success(messages.diagramRenamed(diagramName.trim()));
+    } catch (error) {
+      toast.error(messages.renameFailed, {
+        description: messages.storageProblems[storageProblemOf(error)],
+      });
+    }
+  }
+
+  async function deleteDiagram(diagram: DiagramSummary) {
+    try {
+      await diagramList.remove(diagram.id);
+      diagramToDelete = null;
+      toast.success(messages.diagramDeleted(diagram.name));
+    } catch (error) {
+      toast.error(messages.deleteFailed, {
+        description: messages.storageProblems[storageProblemOf(error)],
+      });
+    }
   }
 </script>
 
@@ -77,64 +121,59 @@
         {messages.dropFileHint}
       </p>
 
-      <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={messages.yourDiagrams}>
-        {#each sampleDiagrams as diagram (diagram.id)}
-          <li>
-            <a
-              href={resolve("/d/[id]", { id: diagram.id })}
-              class="group block overflow-hidden rounded-lg border bg-card shadow-sm transition hover:border-blueprint/60 hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-            >
-              <div class="blueprint-grid border-b bg-canvas px-6 py-5">
-                <svg viewBox="0 0 120 64" class="h-24 w-full" aria-hidden="true">
-                  {#each diagram.thumbnailTables as table, index (index)}
-                    <rect
-                      x={table.x}
-                      y={table.y}
-                      width={table.width}
-                      height={table.height}
-                      rx="2"
-                      class="fill-card stroke-border"
-                      stroke-width="0.75"
-                    />
-                    <rect
-                      x={table.x}
-                      y={table.y}
-                      width={table.width}
-                      height="4"
-                      rx="1"
-                      style="fill: var(--table-{table.color});"
-                    />
-                    {#each [9, 14, 19, 24].filter((rowOffset) => rowOffset < table.height - 3) as rowOffset (rowOffset)}
-                      <path
-                        d="M{table.x + 3} {table.y + rowOffset}h{table.width -
-                          6 -
-                          (rowOffset % 2) * 6}"
-                        class="stroke-muted-foreground/35"
-                        stroke-width="1"
-                      />
-                    {/each}
-                  {/each}
-                </svg>
-              </div>
-              <div class="flex items-start gap-3 p-4">
-                <div class="min-w-0 flex-1">
-                  <h2 class="truncate font-medium group-hover:text-blueprint">{diagram.name}</h2>
-                  <p class="mt-1 font-mono text-xs text-muted-foreground">
-                    {messages.tableCount(diagram.tableCount)} · {messages.editedAgo(
-                      diagram.editedWhen,
-                    )}
-                  </p>
-                </div>
-                <span
-                  class="rounded border px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground"
-                >
-                  {diagram.dialect}
-                </span>
-              </div>
-            </a>
-          </li>
-        {/each}
-      </ul>
+      <section class="mt-8" aria-labelledby="saved-diagrams-heading">
+        <h2 id="saved-diagrams-heading" class="sr-only">{messages.yourDiagrams}</h2>
+        {#if diagramList.status === "loading"}
+          <p class="text-sm text-muted-foreground" role="status">{messages.loadingDiagrams}</p>
+        {:else if diagramList.status === "failed"}
+          <div
+            class="flex gap-3 rounded-lg border border-destructive/40 bg-card p-4"
+            role="alert"
+            data-testid="storage-problem"
+          >
+            <TriangleAlertIcon aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-destructive" />
+            <div>
+              <p class="font-medium">{messages.listProblemTitle}</p>
+              <p class="mt-1 text-sm text-muted-foreground">
+                {messages.storageProblems[diagramList.problem ?? "failed"]}
+              </p>
+            </div>
+          </div>
+        {:else if diagramList.diagrams.length === 0}
+          <div class="rounded-lg border border-dashed bg-card/60 p-6 text-center">
+            <p class="font-medium">{messages.noDiagramsYet}</p>
+            <p class="mt-1 text-sm text-muted-foreground">{messages.noDiagramsHint}</p>
+          </div>
+        {:else}
+          <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={messages.yourDiagrams}>
+            {#each diagramList.diagrams as diagram (diagram.id)}
+              <li>
+                <SavedDiagramCard
+                  {diagram}
+                  {now}
+                  onRename={(chosen) => (diagramToRename = chosen)}
+                  onDelete={(chosen) => (diagramToDelete = chosen)}
+                />
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </section>
+
+      <section class="mt-12" aria-labelledby="sample-diagram-heading">
+        <h2 id="sample-diagram-heading" class="text-lg font-semibold tracking-tight">
+          {messages.sampleDiagram}
+        </h2>
+        <p class="mt-1 text-sm text-muted-foreground">{messages.sampleDiagramHint}</p>
+        <ul
+          class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          aria-label={messages.sampleDiagram}
+        >
+          {#each sampleDiagrams as diagram (diagram.id)}
+            <li><SampleDiagramCard {diagram} /></li>
+          {/each}
+        </ul>
+      </section>
     </div>
   </main>
 
@@ -142,3 +181,14 @@
     {messages.tagline}
   </footer>
 </div>
+
+<RenameDiagramDialog
+  diagram={diagramToRename}
+  onClose={() => (diagramToRename = null)}
+  onRename={renameDiagram}
+/>
+<DeleteDiagramDialog
+  diagram={diagramToDelete}
+  onClose={() => (diagramToDelete = null)}
+  onDelete={deleteDiagram}
+/>

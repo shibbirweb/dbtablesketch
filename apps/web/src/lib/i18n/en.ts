@@ -17,10 +17,54 @@ export const messages = {
   openFile: "Open file",
   dropFileHint: "or drop a .dbts.json, .dbml or .sql file anywhere",
   tableCount: (count: number) => `${count} ${count === 1 ? "table" : "tables"}`,
-  editedAgo: (when: string) => `edited ${when}`,
   diagramListNotBuiltYet: "Not built yet: new diagrams and opening files come with the editor.",
   designPreviewBadge: "design preview",
   designPreviewNote: "Design preview with sample data: the editor is being built.",
+  savedAgo: (when: string) => `saved ${when}`,
+  loadingDiagrams: "Loading your diagrams...",
+  noDiagramsYet: "No diagrams in this browser yet",
+  noDiagramsHint: "Diagrams you save appear here. They stay in this browser until you delete them.",
+  sampleDiagram: "Sample diagram",
+  sampleDiagramHint:
+    "An editable sample: try the editor on it. Changes to the sample are not saved.",
+  diagramActions: (diagramName: string) => `Actions for ${diagramName}`,
+  renameDiagram: "Rename",
+  deleteDiagram: "Delete",
+  dialectNames: {
+    mysql: "MySQL",
+    mariadb: "MariaDB",
+    postgresql: "PostgreSQL",
+    sqlserver: "SQL Server",
+    sqlite: "SQLite",
+  },
+  renameDialog: {
+    title: "Rename diagram",
+    description: "The new name is saved in this browser right away.",
+    nameLabel: "Name",
+    rename: "Rename",
+    cancel: "Cancel",
+  },
+  deleteDialog: {
+    title: (diagramName: string) => `Delete "${diagramName}"?`,
+    description:
+      "The diagram is removed from this browser, with its unsaved changes. This cannot be undone. Files you saved to your computer are not touched.",
+    delete: "Delete",
+    cancel: "Cancel",
+  },
+  diagramRenamed: (diagramName: string) => `Renamed to "${diagramName}"`,
+  diagramDeleted: (diagramName: string) => `Deleted "${diagramName}"`,
+  /** Why browser storage failed (PG-08.5), by StorageProblem. */
+  storageProblems: {
+    full: "Browser storage is full, so DBTableSketch cannot save here. Free some space (delete diagrams you no longer need, or clear other sites' data), or use Save to file.",
+    blocked:
+      "This browser does not let DBTableSketch store anything (private windows and some privacy settings block it). Allow site data for this page, or use Save to file and open the file next time.",
+    not_found:
+      "This diagram is not saved in this browser any more. It may have been deleted in another tab.",
+    failed: "Browser storage did not work this time. Try again, or use Save to file.",
+  },
+  listProblemTitle: "Your saved diagrams cannot be shown",
+  renameFailed: "The diagram was not renamed.",
+  deleteFailed: "The diagram was not deleted.",
 
   // Editor
   menuBar: "Menu",
