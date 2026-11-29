@@ -27,7 +27,7 @@ feature and records its progress in `progress/<feature>.md`
 
 | Worktree | Branch | Feature | Owned folders | Pull request | Status |
 | --- | --- | --- | --- | --- | --- |
-| `worktrees/app-design` | `feat/app-design` | App design preview (#94 and related) | `apps/web/`, `packages/ui/`, `docs/wiki/`, `docs/plans/11-ui-architecture.md` | #327 merged; #329 open (relationship popup, bent lines) | in progress |
+| `worktrees/app-design` | `feat/app-design` | App design preview (#94 and related) | `apps/web/`, `packages/ui/`, `docs/wiki/`, `docs/plans/11-ui-architecture.md` | #327 and #329 merged; #331 open (note toolbar fix) | in progress; progress in `progress/app-design.md` |
 | `worktrees/file-format` | `feat/file-format` | CR-06 file format and upgrades (#255) | a new `packages/file-format/`, the schema and fixtures, `docs/plans/06-data-model.md`, `docs/plans/10-architecture.md` | none yet | started (instructions sent 2026-11-30) |
 
 **Next up:**
@@ -62,15 +62,19 @@ rendering details, D12 memory panel details.
 ## Resume here (2026-11-29)
 
 - Adviser resume (2026-11-30): this folder is the adviser (AGENTS.md,
-  Parallel work). Run `bun scripts/worktrees-status.ts` first. Open: the
-  `docs/parallel-work` pull request (this process, the status script and
-  `progress/`); #329 from `worktrees/app-design` (all checks passed when
-  last seen). Merge each once every check is green with `--match-head-commit`
-  pinned to the verified commit, restore the worktree's branch afterwards,
-  watch the deploy and live tests. The worktree sessions are reachable as
-  `app-design-...` and `file-format-...` in the session list; tell
-  app-design to switch to its own `progress/app-design.md` after the
-  `docs/parallel-work` pull request merges.
+  Parallel work). Run `bun scripts/worktrees-status.ts` first. Merged:
+  #330 (the parallel work process, `98d8e03`) and #329 (relationship popup
+  and bent lines, `cc12630`); both deploys and live tests green;
+  `feat/app-design` restored. app-design was restarted in a fresh session
+  and now records progress only in `progress/app-design.md`. Open: #331
+  from `worktrees/app-design` (note toolbar fix), the README pull request
+  (`docs/readme-under-development`, README now says the app is under
+  development, no future plans). file-format is building CR-06 (#255), no
+  pull request yet. Merge each once every check is green with
+  `--match-head-commit` pinned to the verified commit, restore the
+  worktree's branch afterwards, watch the deploy and live tests. Sessions
+  are reachable as `app-design-...` and `file-format-...` in the session
+  list.
 - App design (2026-11-30, PR #327, branch `feat/app-design` in `worktrees/app-design`):
   a design preview of the app on sample data in the website's blueprint
   look (diagram list, editor layout, Tables, Inspector, Issues, menu bar,
@@ -441,3 +445,7 @@ rendering details, D12 memory panel details.
   all worktrees, the others wait); Playwright uses at most 2 workers
   locally; sessions run only their package's tests while developing and
   leave the full matrix to CI.
+- 2026-11-30: Adviser merged #330 and #329, restored `feat/app-design`,
+  restarted the app-design session with a handoff in
+  `progress/app-design.md`. README trimmed (owner): it says the app is
+  under development and no longer lists future plans or the roadmap.
