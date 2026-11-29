@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W6 done, W7 core protocol in review (branch `chore/w7-core-protocol`) |
+| **Current phase** | Phase 0: W1 to W7 done, W8 app and UI skeletons in review (branch `chore/w8-app-skeleton`) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -23,10 +23,11 @@ Format copied from our SendMock project.
 
 **Next up:**
 
-1. Merge W7 (core protocol, CR-01, #250, PR #319); every check is green and
-   CR-01.1 and CR-01.2 are ticked.
-2. W8 app and UI skeletons, then W9 website and Pages, then W10 rulesets
-   (repository settings need the owner's go-ahead).
+1. Merge W8 (app and UI skeletons, part of WS-01, #279) once every check is
+   green; it has no criteria of its own.
+2. W9 website and Pages deploy (WS-01.1 to WS-01.3; the owner sets the Pages
+   source to GitHub Actions), then W10 rulesets (repository settings need
+   the owner's go-ahead).
 3. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
    Phase 1); D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8 (Phase 4)
    can wait.
@@ -55,9 +56,11 @@ rendering details, D12 memory panel details.
   on; its two alerts in `scripts/version.ts` are fixed (#316), though GitHub
   still lists them as open. W5 acceptance check
   merged (#317). W6 roadmap checks merged
-  (#318); the CodeQL alerts are closed. In review: W7 on branch
-  `chore/w7-core-protocol`, with `packages/core-protocol` (types for every
-  message in 09, the conformance harness, a stub core) and Vitest on Bun.
+  (#318); the CodeQL alerts are closed. W7 core protocol merged
+  (#319). In review: W8 on branch `chore/w8-app-skeleton`: `packages/ui`
+  (shadcn-svelte components, theme tokens, theme toggle), `apps/web`
+  (SvelteKit 3 app shell, `?route=` restore, placeholder `/d/[id]`), Svelte
+  Prettier and ESLint support, `svelte-check`, and an `e2e` Playwright job.
 - Tooling runs on Bun (`bun run check`, `bun run test`); Node only for
   Playwright later (`.nvmrc`); Rust pinned, `cargo clean` after local
   builds. CI: `changes`, `rust` (Linux, macOS, Windows), `js`, `docs`, `pr`,
@@ -248,3 +251,12 @@ rendering details, D12 memory panel details.
 - 2026-11-29: W7 green on PR #319 (15 checks; CI read the Vitest report, CR-01
   2 / 2 passed; 144 packages licensed fine). Ticked CR-01.1 and CR-01.2
   (#319); CR-01 in progress (18 / 260 criteria). Roadmap synced for #250.
+- 2026-11-29: W7 merged (#319). W8 app and UI skeletons: `packages/ui` with
+  five shadcn-svelte components from its CLI, theme tokens and a theme
+  toggle; `apps/web` on SvelteKit 3 (config in the Vite plugin, `#lib`
+  subpath imports, absolute asset paths), the app shell with name, version
+  and channel, the `?route=` restore and a placeholder `/d/[id]`; Svelte
+  plugins for Prettier and ESLint; `svelte-check` in `bun run check`; an
+  `e2e` CI job with four Playwright tests (shell, theme toggle, axe in both
+  themes, deep-link restore). License exceptions for `runed` and
+  `svelte-toolbelt` (MIT files, no license field).

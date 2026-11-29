@@ -32,6 +32,7 @@ Features are Phase 1 unless a phase is named next to them.
 | Dark mode | `mode-watcher` (MIT), the helper shadcn-svelte's own dark mode docs use |
 | Long lists | `virtua` (MIT, Svelte 5 native, no dependencies): tables panel, search results, issue list |
 | Tooling | Bun, Vite, Vitest, Playwright (D18) |
+| Imports | app modules as `#lib/...` (SvelteKit 3 subpath imports, set in `apps/web/package.json`), shared components as `@dbtablesketch/ui/...` |
 
 Svelte Flow features we use (checked in `@xyflow/svelte` 2.0.3, MIT):
 `onlyRenderVisibleElements`, `snapGrid`, `multiSelectionKey`,

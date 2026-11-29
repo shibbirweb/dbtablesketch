@@ -327,6 +327,29 @@ Details settled in W7:
 - The `e2e` CI job, with one Playwright smoke test: the shell loads under
   the Pages base path, the theme toggle works, axe finds no violations
 
+Details settled in W8:
+- SvelteKit 3 (3.2.0) changed three things the plan assumed: its options go
+  to the `sveltekit()` Vite plugin (no `svelte.config.js`), the app's
+  tsconfig extends `$app/tsconfig`, and `$lib` is gone in favour of Node
+  subpath imports, so app code imports `#lib/...` (`imports` in
+  `apps/web/package.json`)
+- `packages/ui` is used as source: it exports `./*` from `src/lib` for
+  TypeScript, and the app's Vite config aliases every `@dbtablesketch/ui/...`
+  import to that source (the deprecated SvelteKit `alias` option is not used)
+- The shadcn-svelte CLI (`bunx shadcn-svelte@1.8.1 add`) generated the five
+  components from `packages/ui/components.json`; it is not a dependency.
+  Their dependencies are pinned exactly in `packages/ui`, and the theme file
+  imports `tw-animate-css` itself
+- Assets use absolute paths (`paths.relative: false`), otherwise a deep link
+  restored by `?route=` would load code from the wrong folder (found by the
+  Playwright test)
+- `/d/[id]` exists as a placeholder editor route, so deep links have a real
+  target before the editor lands
+- `runed` and `svelte-toolbelt` (used by Bits UI) ship MIT license files but
+  no `license` field; they are listed in `scripts/ci/license-exceptions.json`
+  with the reason
+- Vitest is not used in `apps/web` yet; the first component tests bring it
+
 ## W9: Website skeleton and Pages deploy (WS-01)
 
 - `website/`: SvelteKit static site with the landing page placeholder and
@@ -390,7 +413,7 @@ added, and CI enforces it from W3 (license check).
 | Area | Packages |
 | --- | --- |
 | Rust | none in Phase 0 (the core skeleton uses only `std`) |
-| App and UI | `svelte`, `@sveltejs/kit`, `@sveltejs/adapter-static`, `vite`, `typescript`, `tailwindcss`, `@tailwindcss/vite`, `bits-ui`, `mode-watcher`, `@lucide/svelte`, shadcn-svelte CLI (dev only), and what the shadcn-svelte components pull in: `svelte-sonner`, `tailwind-variants`, `tailwind-merge`, `clsx`, `tw-animate-css` |
+| App and UI | `svelte`, `@sveltejs/kit`, `@sveltejs/adapter-static`, `vite`, `typescript`, `tailwindcss`, `@tailwindcss/vite`, `bits-ui`, `mode-watcher`, `@lucide/svelte`, the shadcn-svelte CLI (run with `bunx`, not installed), and what the shadcn-svelte components pull in: `svelte-sonner`, `tailwind-variants`, `tailwind-merge`, `clsx`, `tw-animate-css` |
 | Website | the app list plus `mdsvex`, `pagefind`, `shiki` |
 | Tooling | `prettier`, `prettier-plugin-svelte`, `eslint`, `eslint-plugin-svelte`, `typescript-eslint`, `svelte-check`, `vitest`, `@playwright/test`, `@axe-core/playwright`, `ajv` and `ajv-formats` (form schema check, with the SchemaStore schemas vendored under `scripts/ci/schemas/`, Apache-2.0) |
 | CI tools (not npm) | `cargo2junit` or `cargo-nextest` (Rust test reports, W5). The link check is our own `scripts/ci/links.ts` instead of `lychee`: it runs with Bun locally and also checks heading anchors (decided in W3) |

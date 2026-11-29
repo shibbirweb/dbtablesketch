@@ -1,0 +1,5 @@
+@import "tailwindcss";
+@import "@dbtablesketch/ui/theme.css";
+
+/* Tailwind scans the shared components for the classes they use. */
+@source "../../../packages/ui/src";

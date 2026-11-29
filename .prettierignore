@@ -22,3 +22,8 @@ scripts/roadmap/roadmap-project.json
 
 # Vendored SchemaStore schemas, kept exactly as downloaded.
 scripts/ci/schemas/
+
+# SvelteKit and Playwright output.
+.svelte-kit/
+apps/web/test-results/
+apps/web/playwright-report/

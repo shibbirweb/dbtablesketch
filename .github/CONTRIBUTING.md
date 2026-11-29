@@ -20,7 +20,14 @@ bun run check        # formatting, lint and type checks
 bun run test         # script tests
 cargo test           # Rust tests
 cargo clippy --all-targets -- -D warnings
+
+# end-to-end tests of the app (Node from .nvmrc)
+cd apps/web && nvm use
+bunx playwright install chromium   # first time only
+bun run test:e2e
 ```
+
+Run the app locally with `bun run --filter @dbtablesketch/web dev`.
 
 ## Find something to work on
 

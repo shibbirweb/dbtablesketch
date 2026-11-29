@@ -1,0 +1,50 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+import { basePath } from "../../playwright.config";
+
+test.describe("app shell", () => {
+  test("loads under the GitHub Pages base path with its name and version", async ({ page }) => {
+    await page.goto(`${basePath}/`);
+    await expect(page.getByRole("heading", { name: "DBTableSketch" })).toBeVisible();
+    await expect(page.getByTestId("app-version")).toContainText("Version 0.0.0");
+    await expect(page.getByTestId("editor-coming-soon")).toBeVisible();
+  });
+
+  test("the theme toggle switches between light and dark", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(`${basePath}/`);
+    const html = page.locator("html");
+    await expect(html).not.toHaveClass(/dark/);
+    const toggle = page.getByRole("button", { name: "Toggle light and dark theme" });
+    await toggle.click();
+    await expect(html).toHaveClass(/dark/);
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await toggle.click();
+    await expect(html).not.toHaveClass(/dark/);
+  });
+
+  test("axe finds no accessibility violations in light and dark", async ({ page }) => {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(`${basePath}/`);
+      await expect(page.getByRole("heading", { name: "DBTableSketch" })).toBeVisible();
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(
+        results.violations,
+        `${colorScheme}: ${JSON.stringify(results.violations, null, 2)}`,
+      ).toEqual([]);
+    }
+  });
+
+  test("a ?route= deep link is restored before the router starts, keeping query and hash", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/?route=d/demo-diagram&view=code#table-users`);
+    await expect(page.getByTestId("editor-title")).toHaveText("Diagram demo-diagram");
+    const url = new URL(page.url());
+    expect(url.pathname).toBe(`${basePath}/d/demo-diagram`);
+    expect(url.search).toBe("?view=code");
+    expect(url.hash).toBe("#table-users");
+  });
+});
