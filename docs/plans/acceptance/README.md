@@ -76,10 +76,13 @@ On top of its own criteria, a feature is done only when:
   - Rust: a comment directly above the test, `// AC: TB-11.1`
   - Vitest and Playwright: the ID at the start of the test title,
     `test("TB-11.1 resizing a table saves its width", ...)`
-- `bun scripts/acceptance.ts` (added in Phase 0) reads this folder and the
-  test suites and reports which criteria have tests
-- CI fails when a feature marked `Accepted` has a criterion without a passing
-  test, or a test names an ID that does not exist
+- `bun scripts/acceptance.ts` reads this folder and the test suites and
+  reports which criteria have tests; with `--reports <dir>` it also reads
+  JUnit reports and says which passed in that run (the CI `acceptance` job)
+- CI fails when a feature marked `Accepted` has a criterion that is not
+  ticked or has no passing test, a ticked criterion has no test naming it, a
+  test names an ID that does not exist, or the status line or table below
+  disagrees with the files
 
 ## How to tick
 

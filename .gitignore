@@ -26,3 +26,6 @@ pkg/
 .vscode/*
 !.vscode/extensions.json
 *.swp
+
+# CI test reports
+test-reports/

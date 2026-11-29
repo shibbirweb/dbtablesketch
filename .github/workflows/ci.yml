@@ -145,9 +145,29 @@ jobs:
       - name: Every version copy matches the workspace version
         run: bun scripts/version.ts check
 
+  # Runs on every change (W5): any acceptance file, test or README edit can break the rules.
+  # It runs the script tests itself for a JUnit report; reports from Vitest, Playwright and
+  # Rust join as artifacts once those suites name criteria.
+  acceptance:
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: Script tests with a JUnit report
+        # Bun does not create the report folder itself.
+        run: |
+          mkdir -p test-reports
+          bun test --pass-with-no-tests ./scripts --reporter=junit --reporter-outfile=test-reports/scripts.xml
+      - name: Criteria, their tests and the README status
+        run: bun scripts/acceptance.ts --reports test-reports
+
   passed:
     if: always()
-    needs: [changes, rust, js, docs, pr, version]
+    needs: [changes, rust, js, docs, pr, version, acceptance]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
