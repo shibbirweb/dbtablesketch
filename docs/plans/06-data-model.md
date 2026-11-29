@@ -281,7 +281,8 @@ table can never be in two groups.
 "layout": {
   "tables": { "<table-id>": { "x": 120, "y": 80, "width": 260, "collapsed": false } },
   "groups": { "<group-id>": { "x": 80, "y": 40, "width": 900, "height": 600, "collapsed": false } },
-  "notes":  { "<note-id>":  { "x": 400, "y": 700, "width": 220, "height": 140 } }
+  "notes":  { "<note-id>":  { "x": 400, "y": 700, "width": 220, "height": 140 } },
+  "relationships": { "<relationship-id>": { "bend_offset": 40 } }
 }
 ```
 
@@ -296,7 +297,11 @@ table can never be in two groups.
   (decided 2026-11-29): the UI keeps it per user, in browser storage in
   static mode and as a per-user setting in server mode, so panning never
   marks a file as changed
-- Relationship lines are routed automatically, so they have no layout
+- Relationship lines are routed automatically. A relationship gets a layout
+  entry only when the user drags its middle segment (owner request
+  2026-11-30, RL-09.2): `bend_offset` moves that segment, in canvas units,
+  from where the router puts it. Being relative, the line still follows its
+  tables when they move; resetting the line removes the entry
 
 ## Meta and things outside the document
 

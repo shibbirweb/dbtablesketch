@@ -211,6 +211,10 @@ storage.
   other end is the foreign key (many side); otherwise the column dragged
   from is. The keyboard alternative is the column's `...` menu, Link to,
   which lists the other tables' key columns
+- Moving a line (RL-09.2): a selected relationship shows a grip on its
+  middle segment; dragging the grip or the segment moves it sideways and
+  sends one `layout` change with the new `bend_offset` when the drag ends.
+  Double-click the line to reset it
 - Double-click a header or note to rename (CV-13); Enter or blur commits,
   Escape cancels. A name edit is one `apply` when it commits, not one per
   keystroke
