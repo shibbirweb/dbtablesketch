@@ -2,6 +2,28 @@
 // relationship lines so the lines meet the rows exactly.
 import type { SampleTable } from "#lib/features/design-preview/sample-schema.ts";
 
+export type Rectangle = { x: number; y: number; width: number; height: number };
+
+export const groupPadding = 20;
+export const groupHeaderHeight = 30;
+
+/** A group's region: its tables' bounds plus padding and a header strip for its name. */
+export function groupRegion(tables: SampleTable[]): Rectangle | undefined {
+  if (tables.length === 0) {
+    return undefined;
+  }
+  const left = Math.min(...tables.map((table) => table.x));
+  const top = Math.min(...tables.map((table) => table.y));
+  const right = Math.max(...tables.map((table) => table.x + table.width));
+  const bottom = Math.max(...tables.map((table) => table.y + tableHeight(table)));
+  return {
+    x: left - groupPadding,
+    y: top - groupPadding - groupHeaderHeight,
+    width: right - left + groupPadding * 2,
+    height: bottom - top + groupPadding * 2 + groupHeaderHeight,
+  };
+}
+
 export const tableHeaderHeight = 34;
 export const columnRowHeight = 26;
 
@@ -10,10 +32,10 @@ export function tableHeight(table: SampleTable): number {
 }
 
 /** The vertical middle of a column's row, in canvas coordinates. */
-export function columnRowMiddle(table: SampleTable, columnName: string): number {
+export function columnRowMiddle(table: SampleTable, columnId: string): number {
   const rowIndex = Math.max(
     0,
-    table.columns.findIndex((column) => column.name === columnName),
+    table.columns.findIndex((column) => column.id === columnId),
   );
   return table.y + tableHeaderHeight + rowIndex * columnRowHeight + columnRowHeight / 2;
 }
@@ -31,12 +53,22 @@ export type RelationshipPath = {
  */
 export function relationshipPath(
   fromTable: SampleTable,
-  fromColumn: string,
+  fromColumnId: string,
   toTable: SampleTable,
-  toColumn: string,
+  toColumnId: string,
 ): RelationshipPath {
-  const fromY = columnRowMiddle(fromTable, fromColumn);
-  const toY = columnRowMiddle(toTable, toColumn);
+  const fromY = columnRowMiddle(fromTable, fromColumnId);
+  const toY = columnRowMiddle(toTable, toColumnId);
+  if (fromTable.id === toTable.id) {
+    // A self-reference (`parent_id`) loops out of the right side and back in.
+    const edgeX = fromTable.x + fromTable.width;
+    const loopX = edgeX + 32;
+    return {
+      path: `M${edgeX} ${fromY} H${loopX - 8} Q${loopX} ${fromY} ${loopX} ${fromY + 8 * Math.sign(toY - fromY)} V${toY - 8 * Math.sign(toY - fromY)} Q${loopX} ${toY} ${loopX - 8} ${toY} H${edgeX}`,
+      manyEnd: { x: edgeX, y: fromY, side: "right" },
+      oneEnd: { x: edgeX, y: toY, side: "right" },
+    };
+  }
   const isTargetToTheRight = toTable.x > fromTable.x + fromTable.width / 2;
   const fromX = isTargetToTheRight ? fromTable.x + fromTable.width : fromTable.x;
   const toX = isTargetToTheRight ? toTable.x : toTable.x + toTable.width;

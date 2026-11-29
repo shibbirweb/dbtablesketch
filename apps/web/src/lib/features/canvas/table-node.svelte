@@ -1,8 +1,12 @@
 <script lang="ts">
-  // A table on the canvas at the full level of detail (11-ui-architecture.md, Nodes): a coloured
-  // header with the name, then one row per column with its key, name, type and markers.
+  // A table on the canvas at the full level of detail (11-ui-architecture.md, Nodes and Anchors):
+  // a colored header with the name, then one row per column with its key, name, type and `?` for
+  // nullable. Every row has a connection dot on each side; dragging from one to another column
+  // draws a relationship (RL-01). The canvas owns the gestures; this component reports them.
+  import FingerprintIcon from "@lucide/svelte/icons/fingerprint";
   import KeyRoundIcon from "@lucide/svelte/icons/key-round";
   import LinkIcon from "@lucide/svelte/icons/link";
+  import ListTreeIcon from "@lucide/svelte/icons/list-tree";
   import MessageSquareIcon from "@lucide/svelte/icons/message-square";
 
   import type { SampleTable } from "#lib/features/design-preview/sample-schema.ts";
@@ -12,64 +16,120 @@
 
   type Props = {
     table: SampleTable;
+    foreignKeyColumnIds: ReadonlySet<string>;
     relationshipCount: number;
     isSelected: boolean;
-    onSelect: (tableId: string) => void;
+    /** True while a relationship is being drawn: every row shows its connection dots. */
+    isConnecting: boolean;
+    /** The row under the pointer while drawing, highlighted as the drop target. */
+    connectionTargetColumnId: string | null;
+    /** Rows at the ends of the selected table's relationships (CV-09). */
+    highlightedColumnIds: ReadonlySet<string>;
+    onNodePointerDown: (event: PointerEvent, tableId: string) => void;
+    onConnectionStart: (event: PointerEvent, tableId: string, columnId: string) => void;
+    onColumnDoubleClick: (tableId: string, columnId: string) => void;
+    onSelectWithKeyboard: (tableId: string) => void;
   };
 
-  let { table, relationshipCount, isSelected, onSelect }: Props = $props();
+  let {
+    table,
+    foreignKeyColumnIds,
+    relationshipCount,
+    isSelected,
+    isConnecting,
+    connectionTargetColumnId,
+    highlightedColumnIds,
+    onNodePointerDown,
+    onConnectionStart,
+    onColumnDoubleClick,
+    onSelectWithKeyboard,
+  }: Props = $props();
+
   const corners = ["-left-1 -top-1", "-right-1 -top-1", "-left-1 -bottom-1", "-right-1 -bottom-1"];
+  const handleSides = ["-left-[5px]", "-right-[5px]"];
 </script>
 
-<button
-  type="button"
+<div
+  role="button"
+  tabindex="0"
   data-table-node={table.id}
   aria-pressed={isSelected}
-  onclick={(event) => {
-    event.stopPropagation();
-    onSelect(table.id);
+  onpointerdown={(event) => onNodePointerDown(event, table.id)}
+  onkeydown={(event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onSelectWithKeyboard(table.id);
+    }
   }}
-  class="group absolute rounded-lg border bg-card text-left font-mono text-[12px] shadow-sm transition-shadow hover:shadow-md aria-pressed:border-blueprint aria-pressed:ring-2 aria-pressed:ring-blueprint/25"
+  class="group/table absolute rounded-lg border bg-card text-left font-mono text-[12px] shadow-sm transition-shadow select-none hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:z-10 aria-pressed:border-blueprint aria-pressed:ring-2 aria-pressed:ring-blueprint/25"
   style="left: {table.x}px; top: {table.y}px; width: {table.width}px; --table-color: var(--table-{table.color});"
 >
-  <span
-    class="flex items-center gap-2 rounded-t-lg border-b border-t-[3px] border-t-(--table-color) bg-[color-mix(in_oklab,var(--table-color)_12%,var(--card))] px-3"
+  <span class="sr-only">
+    {messages.tableNodeLabel(table.name, table.columns.length, relationshipCount)}
+  </span>
+  <div
+    aria-hidden="true"
+    class="flex cursor-grab items-center gap-2 rounded-t-lg border-b border-t-[3px] border-t-(--table-color) bg-[color-mix(in_oklab,var(--table-color)_12%,var(--card))] px-3 active:cursor-grabbing"
     style="height: {tableHeaderHeight}px;"
   >
-    <span aria-hidden="true" class="font-semibold text-foreground">{table.name}</span>
-    <span class="sr-only">
-      {messages.tableNodeLabel(table.name, table.columns.length, relationshipCount)}
-    </span>
+    <span class="truncate font-semibold text-foreground">{table.name}</span>
     {#if table.comment}
-      <MessageSquareIcon aria-hidden="true" class="ml-auto size-3 text-muted-foreground" />
+      <MessageSquareIcon class="ml-auto size-3 shrink-0 text-muted-foreground" />
     {/if}
-  </span>
-  {#each table.columns as column, index (column.name)}
-    <span
+  </div>
+  {#each table.columns as column, index (column.id)}
+    {@const isForeignKey = foreignKeyColumnIds.has(column.id)}
+    <!-- Rows are hidden from assistive tech (the node's label names the table); the column
+         editor in the Tables panel is the accessible way to edit and link columns. -->
+    <div
       aria-hidden="true"
-      class="flex items-center gap-2 px-3 {index % 2 === 1 ? 'bg-row-alternate' : ''} {index ===
-      table.columns.length - 1
-        ? 'rounded-b-lg'
+      data-column-row={column.id}
+      data-table-id={table.id}
+      ondblclick={() => onColumnDoubleClick(table.id, column.id)}
+      class="relative flex items-center gap-2 px-3 {index % 2 === 1
+        ? 'bg-row-alternate'
+        : ''} {index === table.columns.length - 1 ? 'rounded-b-lg' : ''} {highlightedColumnIds.has(
+        column.id,
+      )
+        ? 'bg-blueprint-soft/70'
+        : ''} {connectionTargetColumnId === column.id
+        ? 'bg-blueprint-soft outline-2 -outline-offset-2 outline-blueprint'
         : ''}"
       style="height: {columnRowHeight}px;"
     >
       <span class="flex w-3.5 shrink-0 justify-center">
-        {#if column.key === "primary"}
-          <KeyRoundIcon aria-hidden="true" class="size-3 text-key" />
-        {:else if column.key === "foreign"}
-          <LinkIcon aria-hidden="true" class="size-3 text-blueprint" />
+        {#if column.keyType === "primary"}
+          <KeyRoundIcon class="size-3 text-key" />
+        {:else if isForeignKey}
+          <LinkIcon class="size-3 text-blueprint" />
+        {:else if column.keyType === "unique"}
+          <FingerprintIcon class="size-3 text-muted-foreground" />
+        {:else if column.keyType === "index"}
+          <ListTreeIcon class="size-3 text-muted-foreground" />
         {/if}
       </span>
-      <span class="truncate text-foreground">{column.name}</span>
-      {#if column.hasComment}
-        <MessageSquareIcon aria-hidden="true" class="size-3 shrink-0 text-muted-foreground" />
+      <span class="truncate text-foreground {column.keyType === 'primary' ? 'font-semibold' : ''}">
+        {column.name}
+      </span>
+      {#if column.comment}
+        <MessageSquareIcon class="size-3 shrink-0 text-muted-foreground" />
       {/if}
       <span class="ml-auto shrink-0 text-muted-foreground">
-        {column.type}{#if column.isNullable}<span title={messages.nullable} class="text-warning"
-            >?</span
-          >{/if}
+        {column.type}{#if column.isNullable}<span class="text-warning">?</span>{/if}
       </span>
-    </span>
+      {#each handleSides as handleSide (handleSide)}
+        <!-- Pointer-only drag start; the keyboard way is the column's Link to menu. -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <span
+          data-connection-handle
+          onpointerdown={(event) => onConnectionStart(event, table.id, column.id)}
+          class="absolute top-1/2 {handleSide} size-2.5 -translate-y-1/2 cursor-crosshair rounded-full border-2 border-card bg-blueprint transition-opacity hover:scale-125 {isConnecting ||
+          isSelected
+            ? 'opacity-100'
+            : 'opacity-0 group-hover/table:opacity-100'}"
+        ></span>
+      {/each}
+    </div>
   {/each}
   {#if isSelected}
     {#each corners as corner (corner)}
@@ -79,4 +139,4 @@
       ></span>
     {/each}
   {/if}
-</button>
+</div>

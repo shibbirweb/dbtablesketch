@@ -403,3 +403,4 @@ rendering details, D12 memory panel details.
 - 2026-11-30: Owner asked for quicker, more direct editing: the Tables list now opens the selected table in place for column editing, and the drag rules for relationships are written down (`11-ui-architecture.md`).
 - 2026-11-30: App design preview: an editable sample with undo and redo; columns edited in place in the Tables list (#32).
 - 2026-11-30: App design preview: groups, sticky notes, minimap and the canvas control bar (#72).
+- 2026-11-30: App design preview: drag from a column dot to draw a relationship, drag to move tables, notes and groups (#63).
