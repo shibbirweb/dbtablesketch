@@ -1,7 +1,7 @@
 <script lang="ts">
   // The diagram list in static mode (11-ui-architecture.md, Routes; PG-08, PG-09): the diagrams
-  // saved in this browser, the most recently saved first, with rename and delete (PG-08.2), and
-  // the sample diagram. New diagram, Open file and dropping a file arrive with PG-09.
+  // saved in this browser, the most recently saved first, with rename and delete (PG-08.2), Open
+  // file and dropping a file (PG-09.1), and the sample diagram. New diagram comes later.
   import FileUpIcon from "@lucide/svelte/icons/file-up";
   import PlusIcon from "@lucide/svelte/icons/plus";
   import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
@@ -15,15 +15,21 @@
   import AppLogo from "#lib/components/app-logo.svelte";
   import DeleteDiagramDialog from "#lib/features/diagrams/delete-diagram-dialog.svelte";
   import { provideDiagramListState } from "#lib/features/diagrams/diagram-list-state.svelte.ts";
+  import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
+  import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
+  import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
   import RenameDiagramDialog from "#lib/features/diagrams/rename-diagram-dialog.svelte";
   import SampleDiagramCard from "#lib/features/diagrams/sample-diagram-card.svelte";
   import { sampleDiagrams } from "#lib/features/diagrams/sample-diagrams.ts";
   import SavedDiagramCard from "#lib/features/diagrams/saved-diagram-card.svelte";
   import { messages } from "#lib/i18n/en.ts";
+  import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { storageProblemOf, type DiagramSummary } from "#lib/storage/storage-adapter.ts";
   import { useAppStorage } from "#lib/storage/storage-context.ts";
 
-  const diagramList = provideDiagramListState(useAppStorage().diagrams);
+  const storage = useAppStorage();
+  const handOff = useOpenedFileHandOff();
+  const diagramList = provideDiagramListState(storage.diagrams);
 
   let now = $state(new Date());
   let diagramToRename = $state<DiagramSummary | null>(null);
@@ -38,6 +44,18 @@
 
   function showNotBuiltYet() {
     toast(messages.diagramListNotBuiltYet);
+  }
+
+  function openFile(file: OpenedFile | null) {
+    void openFileInEditor(file, { handOff });
+  }
+
+  async function chooseFileToOpen() {
+    try {
+      openFile(await storage.files.chooseFile());
+    } catch (error) {
+      toast.error(messages.fileOpening.couldNotOpen, { description: (error as Error).message });
+    }
   }
 
   async function renameDiagram(diagram: DiagramSummary, diagramName: string) {
@@ -112,7 +130,7 @@
           <Button onclick={showNotBuiltYet}>
             <PlusIcon aria-hidden="true" />{messages.newDiagram}
           </Button>
-          <Button variant="outline" onclick={showNotBuiltYet}>
+          <Button variant="outline" onclick={chooseFileToOpen}>
             <FileUpIcon aria-hidden="true" />{messages.openFile}
           </Button>
         </div>
@@ -181,6 +199,8 @@
     {messages.tagline}
   </footer>
 </div>
+
+<FileDropTarget onFile={openFile} />
 
 <RenameDiagramDialog
   diagram={diagramToRename}

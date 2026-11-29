@@ -120,6 +120,7 @@ test.describe("diagram list", () => {
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
       await expect(savedDiagramList(page).getByRole("article")).toHaveCount(1);
+      await expect(page.getByRole("menu")).toHaveCount(0);
       const listResults = await new AxeBuilder({ page }).analyze();
       expect(listResults.violations, JSON.stringify(listResults.violations, null, 2)).toEqual([]);
 
@@ -127,6 +128,8 @@ test.describe("diagram list", () => {
       await page.getByRole("menuitem", { name: "Rename" }).click();
       const dialog = page.getByRole("dialog", { name: "Rename diagram" });
       await expect(dialog).toBeVisible();
+      // The actions menu has to be gone, not just closing, or axe sees it outside a landmark.
+      await expect(page.locator("[data-bits-floating-content-wrapper]")).toHaveCount(0);
       const dialogResults = await new AxeBuilder({ page }).analyze();
       expect(dialogResults.violations, JSON.stringify(dialogResults.violations, null, 2)).toEqual(
         [],

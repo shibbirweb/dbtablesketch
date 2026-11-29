@@ -16,11 +16,11 @@ Phase 1 (static mode).
 
 Phase 1.
 
-- [ ] PG-08.1 Save (Ctrl/Cmd+S) writes the diagram to IndexedDB; reloading the page and opening it from the list restores it exactly.
+- [x] PG-08.1 Save (Ctrl/Cmd+S) writes the diagram to IndexedDB; reloading the page and opening it from the list restores it exactly. (#350)
 - [x] PG-08.2 The diagram list shows every saved diagram with name, dialect, table count and last saved time, sorted by last saved; diagrams can be renamed and deleted (with confirmation). (#346)
 - [ ] PG-08.3 A recovery draft is written shortly after every change; after a crash or a closed tab, reopening the diagram offers to restore the unsaved changes.
 - [ ] PG-08.4 Leaving the page with unsaved changes asks for confirmation.
-- [ ] PG-08.5 When browser storage is full or blocked, saving shows a clear message and offers Save to file instead.
+- [x] PG-08.5 When browser storage is full or blocked, saving shows a clear message and offers Save to file instead. (#350)
 - [ ] PG-08.6 Opening a diagram that is already open in another tab opens it read-only with a banner; "Edit here" takes over editing, and the first tab turns read-only.
 
 ## PG-09 Open, upload and save to file
@@ -28,8 +28,8 @@ Phase 1.
 Phase 1.
 
 - [ ] PG-09.1 File > Open, drag and drop onto the page, and the list's Open button accept `.dbts.json` and `.sql` files (`.dbml` joins with DBML import, IM-09, in Phase 2).
-- [ ] PG-09.2 Save to file writes `.dbts.json` back to the opened file where the File System Access API exists (Chrome, Edge), and downloads a file elsewhere (Firefox, Safari).
-- [ ] PG-09.3 The saved file is pretty-printed with stable key order, so saving an unchanged diagram twice produces identical files.
+- [x] PG-09.2 Save to file writes `.dbts.json` back to the opened file where the File System Access API exists (Chrome, Edge), and downloads a file elsewhere (Firefox, Safari). (#350)
+- [x] PG-09.3 The saved file is pretty-printed with stable key order, so saving an unchanged diagram twice produces identical files. (#350)
 - [ ] PG-09.4 A file with a newer `format_version` than the app knows opens read-only with a warning (with CR-06).
 
 ## PG-10 Static mode on GitHub Pages

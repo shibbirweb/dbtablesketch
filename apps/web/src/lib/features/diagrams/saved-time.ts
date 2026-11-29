@@ -26,3 +26,8 @@ export function describeSavedTime(savedAt: string, now: Date, locale = "en"): st
   }
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(saved);
 }
+
+/** The current date and time as ISO 8601, for `savedAt` and draft times. */
+export function currentTimeIso(): string {
+  return new Date().toISOString();
+}

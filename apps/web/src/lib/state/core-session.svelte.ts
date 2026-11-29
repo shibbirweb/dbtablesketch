@@ -1,0 +1,150 @@
+// CoreSession (11-ui-architecture.md, State): what the UI knows about the open document, fed
+// only by the core's responses and events, never ahead of them. It starts and holds the core
+// (through CoreClient, CR-02.3) and opens documents in it. Created per editor page and provided
+// through context; the canvas, panels and storage controller build on it.
+import type {
+  Dialect,
+  IssueList,
+  RequestPayload,
+  RequestResult,
+} from "@dbtablesketch/core-protocol";
+import { getContext, setContext } from "svelte";
+
+import type { CoreClient } from "#lib/core";
+
+export type ObjectCounts = { tables: number; columns: number; relationships: number };
+
+export type HistoryState = {
+  canUndo: boolean;
+  canRedo: boolean;
+  undoLabel: string | null;
+  redoLabel: string | null;
+};
+
+const emptyHistory: HistoryState = {
+  canUndo: false,
+  canRedo: false,
+  undoLabel: null,
+  redoLabel: null,
+};
+const noCounts: ObjectCounts = { tables: 0, columns: 0, relationships: 0 };
+const noIssues: IssueList = { errors: [], warnings: [] };
+
+export class CoreSession {
+  readonly #client: CoreClient;
+  readonly #stopListening: (() => void)[];
+
+  /** What the core supports (`open:dbtablesketch`, `op:table.add`, ...), from `hello`. */
+  capabilities = $state.raw<readonly string[]>([]);
+  /** The open document's id, or null before a document is open. */
+  documentId = $state<string | null>(null);
+  /** True for a file from a newer format version: it can be viewed, not edited or saved. */
+  isReadOnly = $state(false);
+  /** What the last open reported, such as an upgrade from an older format version. */
+  warnings = $state.raw<string[]>([]);
+  revision = $state(0);
+  /** Whether the document has changes since it was opened or last serialized. */
+  isDirty = $state(false);
+  history = $state.raw<HistoryState>(emptyHistory);
+  issues = $state.raw<IssueList>(noIssues);
+  counts = $state.raw<ObjectCounts>(noCounts);
+
+  constructor(client: CoreClient) {
+    this.#client = client;
+    this.#stopListening = [
+      client.on("changed", (payload) => {
+        this.revision = payload.revision;
+        if (payload.counts) {
+          this.counts = payload.counts;
+        }
+      }),
+      client.on("history", (payload) => {
+        this.history = {
+          canUndo: payload.can_undo,
+          canRedo: payload.can_redo,
+          undoLabel: payload.undo_label,
+          redoLabel: payload.redo_label,
+        };
+      }),
+      client.on("dirty", (payload) => {
+        this.isDirty = payload.dirty;
+      }),
+      client.on("issues", (payload) => {
+        this.issues = payload;
+      }),
+    ];
+  }
+
+  /** Greets the core and keeps its capabilities. */
+  async start(clientVersion: string): Promise<void> {
+    const hello = await this.#client.request("hello", { client_version: clientVersion });
+    this.capabilities = hello.capabilities;
+  }
+
+  /** Whether the core supports a request, operation (`op:...`) or format (`open:sql`). */
+  can(capability: string): boolean {
+    return this.capabilities.includes(capability);
+  }
+
+  /**
+   * Opens a document from file bytes. The bytes are copied first, because the core takes
+   * (transfers) the buffer it is sent. Throws a CoreRequestError when the core refuses them.
+   */
+  async open(
+    bytes: ArrayBuffer,
+    format?: RequestPayload<"open">["format"],
+  ): Promise<RequestResult<"open">> {
+    const opened = await this.#client.request("open", { bytes: bytes.slice(0), format });
+    await this.#adopt(opened.document_id, opened.read_only, opened.warnings);
+    return opened;
+  }
+
+  /** Starts a new, empty document. */
+  async create(diagramName: string, dialect: Dialect): Promise<string> {
+    const created = await this.#client.request("new", { name: diagramName, dialect });
+    await this.#adopt(created.document_id, false, []);
+    return created.document_id;
+  }
+
+  /** The open diagram's name, dialect, read-only flag and counts. */
+  async summary(): Promise<RequestResult<"diagram.summary">> {
+    return this.#client.request("diagram.summary", {});
+  }
+
+  /** The document's bytes as a `.dbts.json` file. The core marks them saved (dirty clears). */
+  async serialize(): Promise<ArrayBuffer> {
+    const { bytes } = await this.#client.request("serialize", { format: "dbtablesketch" });
+    return bytes;
+  }
+
+  /** Stops listening and stops the core. */
+  close(): void {
+    for (const stopListening of this.#stopListening) {
+      stopListening();
+    }
+    this.#client.close();
+  }
+
+  async #adopt(documentId: string, isReadOnly: boolean, warnings: string[]): Promise<void> {
+    const stats = await this.#client.request("stats", {});
+    this.documentId = documentId;
+    this.isReadOnly = isReadOnly;
+    this.warnings = warnings;
+    this.revision = stats.revision;
+    this.counts = {
+      tables: stats.tables,
+      columns: stats.columns,
+      relationships: stats.relationships,
+    };
+  }
+}
+
+const contextKey = Symbol("core-session");
+
+export function provideCoreSession(session: CoreSession): CoreSession {
+  return setContext(contextKey, session);
+}
+
+export function useCoreSession(): CoreSession {
+  return getContext<CoreSession>(contextKey);
+}

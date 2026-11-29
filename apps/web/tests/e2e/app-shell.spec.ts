@@ -49,7 +49,10 @@ test.describe("app shell", () => {
     page,
   }) => {
     await page.goto(`${basePath}/?route=d/demo-diagram&view=code#table-users`);
-    await expect(page.getByTestId("editor-title")).toHaveText("Diagram demo-diagram");
+    // demo-diagram is not saved in this browser, so the editor route says so.
+    await expect(page.getByTestId("editor-problem")).toHaveText(
+      "This diagram is not in this browser",
+    );
     const url = new URL(page.url());
     expect(url.pathname).toBe(`${basePath}/d/demo-diagram`);
     expect(url.search).toBe("?view=code");
