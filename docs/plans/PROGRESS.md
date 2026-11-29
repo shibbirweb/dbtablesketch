@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website's Next.js design is live (#325); the footer wordmark is in review (branch `feat/footer-wordmark`); the app design continues in `worktrees/app-design` |
+| **Current phase** | Phase 0: W1 to W10 merged; the website and its footer wordmark are live (#325, #326); a phone performance fix is in review (branch `fix/wordmark-performance`); the app design continues in `worktrees/app-design` |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -370,3 +370,11 @@ rendering details, D12 memory panel details.
   (three rough graphite passes per stroke with overshooting ends and a
   roughness filter); DB first in emerald, then in the site's own ink
   (black or white) at the owner's request, so no third colour. PR #326.
+- 2026-11-30: PR #326 (wordmark) merged; its deploy and 10 live tests
+  passed. Phone performance (owner): the pencil wobble is built into the
+  line geometry (no SVG filter), the wordmark's tracing, link flow and
+  spotlight and the hero's flowing lines run only with a real pointer, the
+  spotlight layers are not rendered on touch screens and the wordmark is
+  skipped until near the screen. Measured on an emulated Pixel 7 with the
+  CPU slowed 6x: no running animations, no style or layout work and no slow
+  frames at rest or after tapping the wordmark; about 10 MB of JS memory.
