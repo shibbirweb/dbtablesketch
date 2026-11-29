@@ -211,4 +211,10 @@ describe("changelog", () => {
     expect(releaseNotes(changelog, "0.3.0")).toBe("### Fixed\n\n- Rename keeps relationships.");
     expect(() => releaseNotes(changelog, "9.9.9")).toThrow();
   });
+
+  test("DR-03.4 the version argument is plain text, never a pattern", () => {
+    expect(() => releaseNotes(changelog, "0.3.")).toThrow();
+    expect(() => releaseNotes(changelog, ".*")).toThrow();
+    expect(() => releaseNotes(changelog, "0\\.3\\.0")).toThrow();
+  });
 });
