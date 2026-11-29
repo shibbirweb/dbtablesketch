@@ -28,6 +28,7 @@ feature and records its progress in `progress/<feature>.md`
 | Worktree | Branch | Feature | Owned folders | Pull request | Status |
 | --- | --- | --- | --- | --- | --- |
 | `worktrees/ts-core` | `feat/ts-core` | CR-02 temporary TypeScript core (#251) and CR-05 conformance suite (#254) | `apps/web/src/lib/core/`, the conformance tests in `packages/core-protocol/`, `docs/plans/09-core-interface.md` | none yet | started 2026-11-30 |
+| `worktrees/storage` | `feat/storage` | Static mode storage: PG-08 browser storage (#247), PG-09 open, upload and save to file (#248), DM-04 make a copy (#111), PG-10 static mode on Pages (#249) | `apps/web/` except `src/lib/core/` (mainly `src/lib/storage/`, `src/lib/features/diagrams/`, the File menu, routes), `docs/wiki/` | none yet | started 2026-11-30 |
 
 **Next up:**
 
@@ -68,8 +69,12 @@ rendering details, D12 memory panel details.
   submenu and dialog), #337 and #338 (column reorder); every deploy and
   live test green. `worktrees/file-format` and `worktrees/app-design` are
   closed (owner); their notes are below. Running: `worktrees/ts-core`
-  (`feat/ts-core`) for CR-02 (#251) and CR-05 (#254), no pull request
-  yet. Merge each pull request once every check is green with
+  (`feat/ts-core`) for CR-02 (#251) and CR-05 (#254), and
+  `worktrees/storage` (`feat/storage`) for PG-08, PG-09, DM-04 and PG-10;
+  no pull requests yet. Shared files (`apps/web/package.json`, `bun.lock`,
+  `apps/web/vitest.config.ts`) belong to ts-core first; storage asks the
+  adviser before changing them. PG-09.4 end to end belongs to storage, the
+  core's read-only refusal to ts-core. Merge each pull request once every check is green with
   `--match-head-commit` pinned to the verified commit, restore the
   worktree's branch afterwards, watch the deploy and live tests.
 - App design preview (2026-11-30, worktree closed): #327, #329, #331, #336
@@ -483,3 +488,5 @@ rendering details, D12 memory panel details.
   checked it works) and closed `worktrees/app-design` (owner): worktree,
   `feat/app-design` and `feat/column-reorder` removed, its progress file
   folded into this one and deleted. Only `worktrees/ts-core` is running.
+- 2026-11-30: Adviser merged #339 and started `worktrees/storage` (owner
+  choice) for static mode storage: PG-08, PG-09, DM-04, PG-10.
