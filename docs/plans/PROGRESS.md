@@ -27,8 +27,8 @@ feature and records its progress in `progress/<feature>.md`
 
 | Worktree | Branch | Feature | Owned folders | Pull request | Status |
 | --- | --- | --- | --- | --- | --- |
-| `worktrees/app-design` | `feat/app-design` | App design preview (#94 and related) | `apps/web/` (except `src/lib/core/`), `packages/ui/`, `docs/wiki/`, `docs/plans/11-ui-architecture.md` | #327, #329, #331 and #336 (Export submenu) merged; column reorder (CO-13) on `feat/column-reorder` | in progress; progress in `progress/app-design.md` |
 | `worktrees/ts-core` | `feat/ts-core` | CR-02 temporary TypeScript core (#251) and CR-05 conformance suite (#254) | `apps/web/src/lib/core/`, the conformance tests in `packages/core-protocol/`, `docs/plans/09-core-interface.md` | none yet | started 2026-11-30 |
+| `worktrees/storage` | `feat/storage` | Static mode storage: PG-08 browser storage (#247), PG-09 open, upload and save to file (#248), DM-04 make a copy (#111), PG-10 static mode on Pages (#249) | `apps/web/` except `src/lib/core/` (mainly `src/lib/storage/`, `src/lib/features/diagrams/`, the File menu, routes), `docs/wiki/` | none yet | started 2026-11-30 |
 
 **Next up:**
 
@@ -64,19 +64,34 @@ rendering details, D12 memory panel details.
 - Adviser resume (2026-11-30): this folder is the adviser (AGENTS.md,
   Parallel work). Run `bun scripts/worktrees-status.ts` first. Merged
   today: #330 (parallel work process), #329 (relationship popup, bent
-  lines), #331 (note toolbar fix), #332 (README says under development,
-  no future plans) and #333 (CR-06 file format, `23ed0e6`); deploys and
-  live tests green; `feat/app-design` and `feat/file-format` restored.
-  Also merged: #334 (PNG added to EX-07), #335, #336 (Export submenu and
-  dialog). New worktree `worktrees/ts-core` for CR-02 and CR-05. `worktrees/file-format` closed
-  (owner, 2026-11-30); its notes are folded in below. app-design
-  has two owner requests in order, each its own pull request: File >
-  Export submenu with every EX-11 format plus PNG and the export dialog
-  (EX-01, design preview, only JSON downloads), then drag and keyboard
-  column reorder in the Tables panel (CO-13, #43). Merge each once every check is green with
+  lines), #331 (note toolbar fix), #332 (README says under development),
+  #333 (CR-06 file format), #334 (PNG in EX-07), #335, #336 (Export
+  submenu and dialog), #337 and #338 (column reorder); every deploy and
+  live test green. `worktrees/file-format` and `worktrees/app-design` are
+  closed (owner); their notes are below. Running: `worktrees/ts-core`
+  (`feat/ts-core`) for CR-02 (#251) and CR-05 (#254), and
+  `worktrees/storage` (`feat/storage`) for PG-08, PG-09, DM-04 and PG-10;
+  no pull requests yet. Shared files (`apps/web/package.json`, `bun.lock`,
+  `apps/web/vitest.config.ts`) belong to ts-core first; storage asks the
+  adviser before changing them. PG-09.4 end to end belongs to storage, the
+  core's read-only refusal to ts-core. Merge each pull request once every check is green with
   `--match-head-commit` pinned to the verified commit, restore the
-  worktree's branch afterwards, watch the deploy and live tests. Sessions
-  are reachable as `app-design-...` in the session list.
+  worktree's branch afterwards, watch the deploy and live tests.
+- App design preview (2026-11-30, worktree closed): #327, #329, #331, #336
+  and #338 merged. The editor at `/d/online-shop` is an editable design
+  preview on an in-memory sample (`apps/web/src/lib/features/design-preview/`,
+  `PreviewDiagram` with command-shaped methods and undo; Phase 1 replaces
+  it with `CoreClient` calls): Tables list with inline column editing and
+  type picker, drag or Alt+arrow column reorder, relationships drawn by
+  dragging with a popup and bendable lines, groups, notes with a toolbar,
+  minimap, undo, quick fixes, File > Export submenu with every EX-11
+  format plus PNG and a scope-first export dialog (only JSON downloads).
+  No acceptance criteria ticked: their tests come with the real editor.
+  Known limits: a free-spinning mouse wheel may pan instead of zoom
+  (Ctrl or Cmd + wheel always zooms); dragging lines, note handles and
+  connection dots is pointer only (keyboard linking is a column's `...` >
+  Link to); fit to view never goes below 45%. The app suite has 29
+  Playwright tests in `apps/web/tests/e2e/`.
 - CR-06 file format (2026-11-30, #333, worktree closed):
   `packages/file-format` has the published JSON Schema (format_version 1),
   fixtures (valid, upgrade from a synthetic v0, newer, invalid), the
@@ -89,13 +104,6 @@ rendering details, D12 memory panel details.
   (Phase 1b). Watch: Ajv compiles with `new Function`, so a Content
   Security Policy without `unsafe-eval` needs precompiled validators; the
   strict schema means every format change bumps `format_version`.
-- App design (2026-11-30, PR #327, branch `feat/app-design` in `worktrees/app-design`):
-  a design preview of the app on sample data in the website's blueprint
-  look (diagram list, editor layout, Tables, Inspector, Issues, menu bar,
-  View > Theme), now editable: columns edited in place in the Tables list,
-  relationships drawn by dragging, groups, notes, minimap, undo, quick
-  fixes (owner request 2026-11-30). Not an acceptance of NV-01, NV-02, NV-05 or TH-01: their
-  tests come with the real editor in Phase 1.
 - Stage: Phase 0 (planning declared complete 2026-11-29). Merged into
   `develop` (each a merge commit, branch history kept): W2 workspaces
   (#313), W3 CI (#314), W4 version script (#315, plus the CodeQL fix #316),
@@ -476,3 +484,9 @@ rendering details, D12 memory panel details.
   started `worktrees/ts-core` (CR-02 temporary TypeScript core, CR-05
   conformance suite, owner choice); app-design no longer owns
   `apps/web/src/lib/core/`.
+- 2026-11-30: Adviser merged #337 and #338 (column reorder, owner
+  checked it works) and closed `worktrees/app-design` (owner): worktree,
+  `feat/app-design` and `feat/column-reorder` removed, its progress file
+  folded into this one and deleted. Only `worktrees/ts-core` is running.
+- 2026-11-30: Adviser merged #339 and started `worktrees/storage` (owner
+  choice) for static mode storage: PG-08, PG-09, DM-04, PG-10.

@@ -4,6 +4,8 @@
 // context; the canvas, the Tables panel, the Inspector and the menus all read it.
 import { getContext, setContext } from "svelte";
 
+import { messages } from "#lib/i18n/en.ts";
+
 import {
   type ColumnKeyType,
   type NoteColorName,
@@ -472,18 +474,39 @@ export class PreviewDiagram {
   }
 
   moveColumn(tableId: string, columnId: string, offset: -1 | 1) {
-    const table = this.table(tableId);
-    const fromIndex = table?.columns.findIndex((column) => column.id === columnId) ?? -1;
-    const toIndex = fromIndex + offset;
-    if (!table || fromIndex === -1 || toIndex < 0 || toIndex >= table.columns.length) {
+    const fromIndex = this.table(tableId)?.columns.findIndex((column) => column.id === columnId);
+    if (fromIndex === undefined || fromIndex === -1) {
       return;
     }
-    this.change(`Column moved in ${table.name}`, () => {
-      const [column] = table.columns.splice(fromIndex, 1);
-      if (column) {
-        table.columns.splice(toIndex, 0, column);
-      }
-    });
+    this.placeColumn(tableId, columnId, fromIndex + offset);
+  }
+
+  /**
+   * Moves a column to a position in its table (CO-13), as one undo step; the canvas rows and
+   * exports follow the new order. The announcement says where it landed.
+   */
+  placeColumn(tableId: string, columnId: string, toIndex: number) {
+    const table = this.table(tableId);
+    const fromIndex = table?.columns.findIndex((column) => column.id === columnId) ?? -1;
+    if (
+      !table ||
+      fromIndex === -1 ||
+      toIndex === fromIndex ||
+      toIndex < 0 ||
+      toIndex >= table.columns.length
+    ) {
+      return;
+    }
+    const columnName = table.columns[fromIndex]?.name ?? "";
+    this.change(
+      messages.columnMovedTo(columnName, table.name, toIndex + 1, table.columns.length),
+      () => {
+        const [column] = table.columns.splice(fromIndex, 1);
+        if (column) {
+          table.columns.splice(toIndex, 0, column);
+        }
+      },
+    );
   }
 
   deleteColumn(tableId: string, columnId: string) {

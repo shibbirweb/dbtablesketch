@@ -157,6 +157,10 @@ export const messages = {
   suggestLink: (columnLabel: string) => `Link to ${columnLabel}?`,
   moveColumnUp: "Move up",
   moveColumnDown: "Move down",
+  columnMovedTo: (columnName: string, tableName: string, position: number, columnCount: number) =>
+    `${columnName} moved to position ${position} of ${columnCount} in ${tableName}`,
+  columnGripOf: (columnName: string) =>
+    `Reorder ${columnName}: drag, or press Alt and an arrow key`,
   addColumnBelow: "Add a column below",
   deleteColumn: "Delete column",
   addIndex: "Add index",
