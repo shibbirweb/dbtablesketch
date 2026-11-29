@@ -433,3 +433,6 @@ rendering details, D12 memory panel details.
 - 2026-11-30: App design preview: column comments (CO-12) added from the
   column menu with a comment icon to edit; a canvas button and View > Show
   comments show comments on the canvas, new criterion CO-12.3 (262) (#42).
+- 2026-11-30: App design preview: a comments button in an open table's
+  header shows a comment field under every column, Enter moves down (owner
+  request, #42).

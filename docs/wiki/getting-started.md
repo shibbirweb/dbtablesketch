@@ -16,7 +16,9 @@ reload starts over.
   press Enter for its type, Enter again for the next column. The `?` button
   makes a column nullable, the key button picks Primary key, Unique, Index
   or no key, and `...` has Link to, Add comment, move and delete; a column with a comment
-  shows a comment icon you can click to edit it. Add column and Add
+  shows a comment icon you can click to edit it. The comments button in an
+  open table's header shows a comment field under every column; Enter moves
+  down to the next one. Add column and Add
   index sit under the columns; an index's columns are picked, in order,
   from a dropdown.
 - **Relationships:** hover a table on the canvas and drag from the dot beside

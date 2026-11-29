@@ -18,6 +18,7 @@ type RememberedLayout = {
   isMinimapOpen: boolean;
   isLinkDetailsShown: boolean;
   areCommentsShown: boolean;
+  areCommentFieldsShown: boolean;
   isSnapToGridOn: boolean;
 };
 
@@ -77,6 +78,8 @@ export class EditorPreviewState {
   isLinkDetailsShown = $state(false);
   /** Whether table and column comments show on the canvas under their header and rows (CO-12.3). */
   areCommentsShown = $state(false);
+  /** Whether every column in the Tables list shows its comment field (CO-12). */
+  areCommentFieldsShown = $state(false);
   selectedTableId = $derived(this.selection?.kind === "table" ? this.selection.id : null);
 
   constructor() {
@@ -88,6 +91,7 @@ export class EditorPreviewState {
     this.isMinimapOpen = rememberedLayout.isMinimapOpen ?? isScreenAtLeast(768);
     this.isLinkDetailsShown = rememberedLayout.isLinkDetailsShown ?? false;
     this.areCommentsShown = rememberedLayout.areCommentsShown ?? false;
+    this.areCommentFieldsShown = rememberedLayout.areCommentFieldsShown ?? false;
     this.isSnapToGridOn = rememberedLayout.isSnapToGridOn ?? true;
   }
 
@@ -107,6 +111,11 @@ export class EditorPreviewState {
   /** Leaves a relationship: back to the table open in the list, or to nothing. */
   closeRelationship() {
     this.selectTable(this.openTableId);
+  }
+
+  toggleCommentFields() {
+    this.areCommentFieldsShown = !this.areCommentFieldsShown;
+    this.rememberLayout();
   }
 
   toggleComments() {
@@ -212,6 +221,7 @@ export class EditorPreviewState {
       isMinimapOpen: this.isMinimapOpen,
       isLinkDetailsShown: this.isLinkDetailsShown,
       areCommentsShown: this.areCommentsShown,
+      areCommentFieldsShown: this.areCommentFieldsShown,
       isSnapToGridOn: this.isSnapToGridOn,
     };
     try {

@@ -8,6 +8,7 @@
   import EllipsisVerticalIcon from "@lucide/svelte/icons/ellipsis-vertical";
   import FolderInputIcon from "@lucide/svelte/icons/folder-input";
   import LinkIcon from "@lucide/svelte/icons/link";
+  import MessageSquareTextIcon from "@lucide/svelte/icons/message-square-text";
   import ListTreeIcon from "@lucide/svelte/icons/list-tree";
   import PencilIcon from "@lucide/svelte/icons/pencil";
   import PlusIcon from "@lucide/svelte/icons/plus";
@@ -156,6 +157,16 @@
             <PencilIcon aria-hidden="true" class="size-3.5" />
           </button>
         {/if}
+        <button
+          type="button"
+          class="{iconButton} aria-pressed:bg-blueprint-soft aria-pressed:text-blueprint"
+          aria-pressed={editor.areCommentFieldsShown}
+          aria-label={messages.showCommentFields}
+          title={messages.showCommentFields}
+          onclick={() => editor.toggleCommentFields()}
+        >
+          <MessageSquareTextIcon aria-hidden="true" class="size-3.5" />
+        </button>
         {#if linkCount > 0}
           <button
             type="button"

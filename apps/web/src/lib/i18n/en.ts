@@ -177,6 +177,8 @@ export const messages = {
   editComment: "Edit comment",
   commentOf: (columnName: string) => `Comment on ${columnName}`,
   editCommentOf: (columnName: string) => `Edit the comment on ${columnName}`,
+  showCommentFields: "Show a comment field under every column",
+  addCommentPlaceholder: "Add a comment",
   commentHint: "Enter to save, Escape to cancel; empty removes it",
   deleteRelationship: "Delete",
   relationshipPopupLabel: (leftColumn: string, rightColumn: string) =>

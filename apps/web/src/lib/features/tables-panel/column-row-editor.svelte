@@ -192,7 +192,8 @@
       <input
         bind:this={nameField}
         data-column-name={column.id}
-        class="{fieldClass} w-full {isForeignKey ? 'pl-6' : ''} {column.comment
+        class="{fieldClass} w-full {isForeignKey ? 'pl-6' : ''} {column.comment &&
+        !editor.areCommentFieldsShown
           ? 'pr-7'
           : ''} {column.keyType === 'primary' ? 'font-semibold' : ''}"
         value={column.name}
@@ -204,7 +205,7 @@
           diagram.updateColumn(table.id, column.id, { name: event.currentTarget.value })}
         onkeydown={(event) => handleKeyDown(event, "name")}
       />
-      {#if column.comment}
+      {#if column.comment && !editor.areCommentFieldsShown}
         <button
           type="button"
           class="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
@@ -335,23 +336,38 @@
       </DropdownMenu.Content>
     </DropdownMenu.Root>
   </div>
-  {#if isEditingComment}
+  {#if isEditingComment || editor.areCommentFieldsShown}
     <div class="mt-1 mb-1 flex items-center gap-1.5 pl-1">
       <MessageSquareIcon aria-hidden="true" class="size-3.5 shrink-0 text-muted-foreground" />
       <input
         bind:this={commentField}
-        class="h-7 min-w-0 flex-1 rounded-md border bg-background px-2 text-[12.5px] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
+        data-column-comment={column.id}
+        class="h-7 min-w-0 flex-1 rounded-md border bg-background px-2 text-[12.5px] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
         value={column.comment ?? ""}
-        placeholder={messages.commentOf(column.name)}
+        placeholder={editor.areCommentFieldsShown
+          ? messages.addCommentPlaceholder
+          : messages.commentOf(column.name)}
         aria-label={messages.commentOf(column.name)}
         title={messages.commentHint}
         onkeydown={(event) => {
           if (event.key === "Enter") {
             event.preventDefault();
-            event.currentTarget.blur();
+            const nextColumn = table.columns[columnIndex + 1];
+            const nextCommentField = nextColumn
+              ? document.querySelector<HTMLInputElement>(
+                  `[data-column-comment="${CSS.escape(nextColumn.id)}"]`,
+                )
+              : null;
+            // With every comment field open, Enter moves down the columns like a SQL script.
+            if (nextCommentField) {
+              nextCommentField.focus();
+            } else {
+              event.currentTarget.blur();
+            }
           } else if (event.key === "Escape") {
             event.preventDefault();
             isCommentEditCancelled = true;
+            event.currentTarget.value = column.comment ?? "";
             event.currentTarget.blur();
           }
         }}

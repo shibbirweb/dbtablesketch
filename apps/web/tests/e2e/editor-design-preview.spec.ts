@@ -282,6 +282,29 @@ test.describe("editor design preview", () => {
     expect((statusRow?.y ?? 0) - (userIdRow?.y ?? 0)).toBeGreaterThan((userIdRow?.height ?? 0) + 5);
   });
 
+  test("the comments button opens a comment field under every column; Enter moves down", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const tablesPanel = page.getByRole("tabpanel", { name: "Tables" });
+    await tablesPanel.getByRole("button", { name: /^orders/ }).click();
+    await tablesPanel
+      .getByRole("button", { name: "Show a comment field under every column" })
+      .click();
+    await expect(tablesPanel.getByRole("textbox", { name: /^Comment on / })).toHaveCount(6);
+    await expect(tablesPanel.getByRole("textbox", { name: "Comment on status" })).toHaveValue(
+      "pending, paid, shipped or cancelled",
+    );
+
+    await tablesPanel.getByRole("textbox", { name: "Comment on id" }).click();
+    await page.keyboard.type("Order number");
+    await page.keyboard.press("Enter");
+    await expect(tablesPanel.getByRole("textbox", { name: "Comment on user_id" })).toBeFocused();
+    await expect(tablesPanel.getByRole("textbox", { name: "Comment on id" })).toHaveValue(
+      "Order number",
+    );
+  });
+
   test("an issue's fix button fixes it", async ({ page }) => {
     await page.goto(`${basePath}/d/online-shop`);
     const issues = page.getByRole("complementary", { name: "Issues" });
