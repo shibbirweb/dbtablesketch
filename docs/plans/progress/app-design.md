@@ -7,22 +7,23 @@
 | **Worktree** | `worktrees/app-design` |
 | **Branch** | `feat/app-design` |
 | **Owned folders** | `apps/web/`, `packages/ui/`, `docs/wiki/`, `docs/plans/11-ui-architecture.md`, plus `CHANGELOG.md` and this file |
-| **Pull request** | #329 (open, into `develop`) |
-| **Status** | in review: `develop` (with #330, parallel work) merged in; waiting for CI on the merge push |
+| **Pull request** | #329 merged (`cc12630`); #331 (open, into `develop`): the note toolbar fix |
+| **Status** | in review: #331 waiting for CI; the adviser merges it |
 
-PR #327 (the first app design preview) is merged. #329 is the follow-up: the editor is
-an editable design preview on an in-memory sample (`apps/web/src/lib/features/design-preview/`,
-`PreviewDiagram` with command-shaped methods and undo; Phase 1 replaces it with CoreClient
-calls). No acceptance criteria are ticked: these are design previews, not the real editor.
+PRs #327 (the first app design preview) and #329 (its follow-up) are merged; #331 fixes the
+note toolbar. The editor is an editable design preview on an in-memory sample
+(`apps/web/src/lib/features/design-preview/`, `PreviewDiagram` with command-shaped methods
+and undo; Phase 1 replaces it with CoreClient calls). No acceptance criteria are ticked:
+these are design previews, not the real editor.
 
 ## Next up
 
 1. Read `AGENTS.md`, this file and `docs/plans/11-ui-architecture.md` (Editor layout,
    Interaction rules, the Relationship popup note). The adviser session in the main folder
-   merges pull requests; do not merge #329 yourself.
+   merges pull requests; never merge your own.
 2. `develop` (with #330) is merged in. Record progress only in this file, never in
    `docs/plans/PROGRESS.md`.
-3. Check CI on #329 for the merge push (`gh pr checks 329`); every check, CodeQL
+3. Check CI on #331 (`gh pr checks 331`); every check, CodeQL
    included, must pass. Fix anything that fails on this branch.
 4. Run the app to look at it: `cd apps/web && bun run dev --port 5174 --host 127.0.0.1`,
    open http://127.0.0.1:5174/d/online-shop (light and dark, 360, 768 and 1440 px).
@@ -34,8 +35,8 @@ calls). No acceptance criteria are ticked: these are design previews, not the re
    PATH="$NVM_DIR/versions/node/v26.13.1/bin:$PATH"`). The app suite has 24 tests in
    `apps/web/tests/e2e/` and passed at `b213399`. Prettier under Bun may be killed on this
    machine; run `node node_modules/prettier/bin/prettier.cjs` with the `.nvmrc` Node instead.
-6. Open owner requests: none outstanding. The last ones (all done) were the type picker,
-   note resize and colors behind a toolbar toggle, and pan at every zoom. Wait for the
+6. Open owner requests: none outstanding. The last one (done) was that the open note
+   toolbar hid its palette toggle; it now opens to the toggle's left, in the same row. Wait for the
    owner's next feedback on the preview before adding features.
 7. Known limits to mention if asked: a free-spinning mouse wheel may pan instead of zoom
    (Ctrl or Cmd + wheel always zooms); dragging lines, notes' handles and connection dots is
@@ -60,3 +61,5 @@ calls). No acceptance criteria are ticked: these are design previews, not the re
 - 2026-11-30: `b213399` feat:[#33] column type picker: grouped, filterable, aliases, parameters kept, custom types flagged
 - 2026-11-30: handoff note written (this file)
 - 2026-11-30: chore:[#94] merge develop (parallel work process, #330) into feat/app-design; took develop's `PROGRESS.md`
+- 2026-11-30: fix:[#83] the note toolbar opens beside its palette toggle instead of covering it (owner report); the note e2e test closes it with the toggle
+- 2026-11-30: #329 merged by the adviser as `cc12630` (branch restored at `81443f9`); opened #331 for the note toolbar fix

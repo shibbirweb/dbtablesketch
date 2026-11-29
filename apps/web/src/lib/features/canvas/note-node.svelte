@@ -177,14 +177,17 @@
   </button>
 
   {#if isToolbarShown}
+    <!-- Opens to the left of the toggle (28px wide, at the note's right edge), in the same row,
+         so it never covers the toggle that closes it. Its bottom sits 3px above the note: the
+         toolbar is 6px taller than the toggle, so the two share a center line. -->
     <div
       data-canvas-control
       role="toolbar"
       aria-label={messages.noteTools}
       tabindex="-1"
       class="absolute z-20 flex items-center gap-1 rounded-lg border bg-popover p-1 text-popover-foreground shadow-md"
-      style="left: {note.x}px; top: {note.y}px; transform: scale({1 /
-        zoom}) translateY(calc(-100% - 12px)); transform-origin: top left; font-size: 12px;"
+      style="left: {note.x + note.width}px; top: {note.y}px; transform: scale({1 /
+        zoom}) translate(calc(-100% - 34px), calc(-100% - 3px)); transform-origin: top left; font-size: 12px;"
       onpointerdown={(event) => event.stopPropagation()}
       ondblclick={(event) => event.stopPropagation()}
     >

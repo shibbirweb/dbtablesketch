@@ -371,6 +371,10 @@ test.describe("editor design preview", () => {
       "true",
     );
     await expect(note).toHaveCSS("font-size", "20px");
+
+    // The open toolbar leaves its toggle uncovered, so the toggle closes it again.
+    await page.getByRole("button", { name: "Note color, text size and delete" }).click();
+    await expect(toolbar).toHaveCount(0);
   });
 
   test("the type picker lists grouped types, finds aliases and keeps typed parameters", async ({
