@@ -76,7 +76,18 @@
   const diagram = usePreviewDiagram();
 
   /** Empty board around the diagram, so it can be panned past its edges. */
-  const boardPadding = 1200;
+  /** The zoom that is drawn; `editor.zoom` is the zoom asked for (see the Zoom section below). */
+  let renderZoom = $state(1);
+  /** The view's size in screen pixels, kept up to date by a resize observer. */
+  let viewportSize = $state({ width: 800, height: 600 });
+  /**
+   * The empty margin around the diagram, in diagram units: at least one whole view at the
+   * current zoom, so the canvas can be panned at any zoom (at 20% the diagram is small and the
+   * board would otherwise fit inside the view, leaving nothing to pan).
+   */
+  const boardPadding = $derived(
+    Math.max(1200, Math.ceil(Math.max(viewportSize.width, viewportSize.height) / renderZoom)),
+  );
   const dragThreshold = 3;
 
   let viewport = $state<HTMLDivElement | null>(null);
@@ -560,7 +571,6 @@
 
   // Zoom (CV-01.2). `renderZoom` is what is drawn; `editor.zoom` is the zoom asked for. Pinch
   // and wheel set both at once around the pointer; the zoom buttons and keys glide to theirs.
-  let renderZoom = $state(1);
   let zoomAnimationFrame = 0;
 
   /** Draws `zoom` at once, keeping the diagram point under `anchor` (client pixels) in place. */
@@ -675,7 +685,12 @@
     if (!viewport) {
       return;
     }
-    const resizeObserver = new ResizeObserver(() => updateViewRectangle());
+    const resizeObserver = new ResizeObserver(() => {
+      if (viewport) {
+        viewportSize = { width: viewport.clientWidth, height: viewport.clientHeight };
+      }
+      updateViewRectangle();
+    });
     resizeObserver.observe(viewport);
     return () => resizeObserver.disconnect();
   });

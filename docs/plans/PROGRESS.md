@@ -442,3 +442,5 @@ rendering details, D12 memory panel details.
 - 2026-11-30: Relationship popup placement (owner): never covers its own
   two tables or the line, may cover other tables, stays as near the line as
   it can and favors spots with room to expand (#65).
+- 2026-11-30: Canvas margin is at least one view at the current zoom, so
+  empty canvas pans at any zoom, 10% included (owner report, #1).

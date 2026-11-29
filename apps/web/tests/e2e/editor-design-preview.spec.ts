@@ -312,6 +312,32 @@ test.describe("editor design preview", () => {
     );
   });
 
+  test("dragging empty canvas pans also when zoomed far out", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const canvas = await page.getByRole("region", { name: "Diagram canvas" }).boundingBox();
+    if (!canvas) {
+      throw new Error("The canvas is not on screen");
+    }
+    await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+    await page.keyboard.down("Control");
+    for (let step = 0; step < 20; step += 1) {
+      await page.mouse.wheel(0, 40);
+    }
+    await page.keyboard.up("Control");
+    await expect(page.getByRole("button", { name: /zoom, reset to 100%/ })).toContainText("10%");
+
+    const users = page.locator('[data-table-node="users"]');
+    const before = await users.boundingBox();
+    const start = { x: canvas.x + canvas.width / 2, y: canvas.y + canvas.height - 120 };
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 150, start.y - 100, { steps: 8 });
+    await page.mouse.up();
+    const after = await users.boundingBox();
+    expect(Math.round((after?.x ?? 0) - (before?.x ?? 0))).toBe(150);
+    expect(Math.round((after?.y ?? 0) - (before?.y ?? 0))).toBe(-100);
+  });
+
   test("an issue's fix button fixes it", async ({ page }) => {
     await page.goto(`${basePath}/d/online-shop`);
     const issues = page.getByRole("complementary", { name: "Issues" });
