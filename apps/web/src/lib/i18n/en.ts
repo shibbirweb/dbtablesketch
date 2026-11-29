@@ -185,6 +185,9 @@ export const messages = {
     `Relationship between ${leftColumn} and ${rightColumn}`,
   relationshipKind: "Relationship kind",
   closeRelationshipPopup: "Close the relationship details",
+  options: "Options",
+  allOptions: "Show all options: ends, on delete and on update, swap and delete",
+  fewerOptions: "Show only the kind",
   cardinalityOneToOne: (leftTable: string, rightTable: string) =>
     `Each ${leftTable} row matches at most one ${rightTable} row.`,
   cardinalityManyToOne: (manyTable: string, oneTable: string) =>

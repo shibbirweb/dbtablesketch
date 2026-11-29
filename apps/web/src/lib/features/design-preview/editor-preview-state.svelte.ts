@@ -19,6 +19,7 @@ type RememberedLayout = {
   isLinkDetailsShown: boolean;
   areCommentsShown: boolean;
   areCommentFieldsShown: boolean;
+  isRelationshipPopupExpanded: boolean;
   isSnapToGridOn: boolean;
 };
 
@@ -80,6 +81,8 @@ export class EditorPreviewState {
   areCommentsShown = $state(false);
   /** Whether every column in the Tables list shows its comment field (CO-12). */
   areCommentFieldsShown = $state(false);
+  /** Whether the relationship popup shows every option or only the kind (RL-03). */
+  isRelationshipPopupExpanded = $state(false);
   selectedTableId = $derived(this.selection?.kind === "table" ? this.selection.id : null);
 
   constructor() {
@@ -92,6 +95,7 @@ export class EditorPreviewState {
     this.isLinkDetailsShown = rememberedLayout.isLinkDetailsShown ?? false;
     this.areCommentsShown = rememberedLayout.areCommentsShown ?? false;
     this.areCommentFieldsShown = rememberedLayout.areCommentFieldsShown ?? false;
+    this.isRelationshipPopupExpanded = rememberedLayout.isRelationshipPopupExpanded ?? false;
     this.isSnapToGridOn = rememberedLayout.isSnapToGridOn ?? true;
   }
 
@@ -111,6 +115,11 @@ export class EditorPreviewState {
   /** Leaves a relationship: back to the table open in the list, or to nothing. */
   closeRelationship() {
     this.selectTable(this.openTableId);
+  }
+
+  toggleRelationshipPopupExpanded() {
+    this.isRelationshipPopupExpanded = !this.isRelationshipPopupExpanded;
+    this.rememberLayout();
   }
 
   toggleCommentFields() {
@@ -222,6 +231,7 @@ export class EditorPreviewState {
       isLinkDetailsShown: this.isLinkDetailsShown,
       areCommentsShown: this.areCommentsShown,
       areCommentFieldsShown: this.areCommentFieldsShown,
+      isRelationshipPopupExpanded: this.isRelationshipPopupExpanded,
       isSnapToGridOn: this.isSnapToGridOn,
     };
     try {

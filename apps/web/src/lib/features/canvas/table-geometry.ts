@@ -79,6 +79,8 @@ export type RelationshipPath = {
   oneEnd: LineEnd;
   /** The bend point: where the grip sits, and the point the route goes through. */
   middle: Point;
+  /** The right-angle corner points of the route, for keeping popups off the line. */
+  points: Point[];
 };
 
 /** How far a line runs straight out of a table before it may turn. */
@@ -304,6 +306,7 @@ export function relationshipPath(
 
   return {
     path: roundedPolyline(route.points),
+    points: route.points,
     manyEnd: route.fromEnd,
     oneEnd: route.toEnd,
     middle: route.bendPoint,

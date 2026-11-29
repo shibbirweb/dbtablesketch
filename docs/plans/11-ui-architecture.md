@@ -217,6 +217,14 @@ storage.
   table side facing the point, round the tables when the point is above or
   below both), recomputed live. One `layout` change with the new `bend` is
   sent when the drag ends. Double-click the line to reset it
+- Relationship popup (RL-03): opens as a small bar with the kind only; its
+  Options button shows the rest, and the choice is remembered. It is placed
+  beside the bend point where it stays in view and covers no table and not
+  the line, trying further out when the near spots are taken. The spot is
+  kept while it stays open (re-chosen only for another line or after a
+  bend), and expanding keeps the bar in place when the whole popup fits
+  there, otherwise the popup moves to where it fits (owner request
+  2026-11-30)
 - Double-click a header or note to rename (CV-13); Enter or blur commits,
   Escape cancels. A name edit is one `apply` when it commits, not one per
   keystroke

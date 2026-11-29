@@ -118,6 +118,7 @@ test.describe("editor design preview", () => {
     expect(movedGripBox?.x ?? 0).toBeGreaterThan(gripBox.x + 60);
     expect(movedGripBox?.y ?? 0).toBeGreaterThan(gripBox.y + 100);
 
+    await page.getByRole("button", { name: "Options", exact: true }).click();
     await page.getByRole("button", { name: "Reset line" }).click();
     await expect(hitPath).toHaveAttribute("d", pathBefore ?? "");
   });
@@ -141,6 +142,11 @@ test.describe("editor design preview", () => {
       name: "Relationship between users.id and orders.user_id",
     });
     await expect(popup.getByRole("radio", { name: "1:N" })).toHaveAttribute("aria-checked", "true");
+    // Only the kind shows at first; Options opens the rest.
+    await expect(popup.getByLabel("On delete")).toHaveCount(0);
+    const optionsToggle = popup.getByRole("button", { name: "Options", exact: true });
+    await optionsToggle.click();
+    await expect(optionsToggle).toHaveAttribute("aria-expanded", "true");
     await expect(popup).toContainText("Many orders rows can point at the same users row.");
 
     await popup.getByRole("radio", { name: "1:1" }).click();
@@ -183,6 +189,7 @@ test.describe("editor design preview", () => {
     });
     await expect(popup).toBeVisible();
     await expect(popup.getByRole("radio", { name: "1:N" })).toBeFocused();
+    await popup.getByRole("button", { name: "Options", exact: true }).click();
     await popup.getByLabel("On update").selectOption("restrict");
     await expect(orderLink).toContainText("update: restrict");
 

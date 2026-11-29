@@ -5,7 +5,9 @@
   // keep the order they had when the popup opened, so picking a kind never flips the header.
   import ArrowLeftRightIcon from "@lucide/svelte/icons/arrow-left-right";
   import ArrowRightIcon from "@lucide/svelte/icons/arrow-right";
+  import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
   import RouteIcon from "@lucide/svelte/icons/route";
+  import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import XIcon from "@lucide/svelte/icons/x";
 
@@ -27,10 +29,14 @@
     leftEnd: ColumnEnd;
     rightEnd: ColumnEnd;
     left: number;
-    top: number;
+    /** The popup is placed by its top edge, or by its bottom edge when it sits above the line. */
+    top?: number;
+    bottom?: number;
+    /** Above the line the options open upward, so the kind bar stays where it was. */
+    growsUpward: boolean;
   };
 
-  let { relationship, leftEnd, rightEnd, left, top }: Props = $props();
+  let { relationship, leftEnd, rightEnd, left, top, bottom, growsUpward }: Props = $props();
 
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
@@ -140,8 +146,14 @@
   )}
   data-canvas-control
   tabindex="-1"
-  class="absolute z-30 w-[22rem] max-w-[calc(100%-1.5rem)] overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-xl"
-  style="left: {left}px; top: {top}px;"
+  class="absolute z-30 flex {growsUpward
+    ? 'flex-col-reverse'
+    : 'flex-col'} {editor.isRelationshipPopupExpanded
+    ? 'w-[22rem]'
+    : 'w-auto'} max-w-[calc(100%-1.5rem)] overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-xl"
+  style="left: {left}px; {top === undefined ? '' : `top: ${top}px;`} {bottom === undefined
+    ? ''
+    : `bottom: ${bottom}px;`}"
   onpointerdown={(event) => event.stopPropagation()}
   onkeydown={(event) => {
     if (event.key === "Escape") {
@@ -150,117 +162,139 @@
     }
   }}
 >
-  <div class="flex items-stretch gap-2 p-2.5">
-    {@render endChip(leftLabel, leftEnd)}
-    <span class="flex items-center text-muted-foreground" aria-hidden="true">
-      <ArrowRightIcon class="size-4" />
-    </span>
-    {@render endChip(rightLabel, rightEnd)}
-  </div>
-
-  <div class="space-y-2.5 border-t bg-muted/50 p-2.5">
-    <div class="flex items-center gap-2">
-      <div
-        role="radiogroup"
-        aria-label={messages.relationshipKind}
-        class="flex rounded-md border bg-background p-0.5"
-      >
-        {#each cardinalities as choice (choice)}
-          <button
-            type="button"
-            role="radio"
-            aria-checked={cardinality === choice}
-            class="rounded px-2.5 py-0.5 font-mono text-[12.5px] text-muted-foreground hover:text-foreground aria-checked:bg-blueprint aria-checked:font-semibold aria-checked:text-primary-foreground"
-            onclick={() => chooseCardinality(choice)}
-          >
-            {choice}
-          </button>
-        {/each}
-      </div>
-      <button
-        type="button"
-        class="ml-auto rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-        aria-label={messages.closeRelationshipPopup}
-        onclick={close}
-      >
-        <XIcon aria-hidden="true" class="size-4" />
-      </button>
-    </div>
-    <p class="text-[12.5px] leading-snug text-muted-foreground">
-      {#if cardinality === "1:1"}
-        {messages.cardinalityOneToOne(leftLabel.tableName, rightLabel.tableName)}
-      {:else if cardinality === "N:1"}
-        {messages.cardinalityManyToOne(leftLabel.tableName, rightLabel.tableName)}
-      {:else}
-        {messages.cardinalityManyToOne(rightLabel.tableName, leftLabel.tableName)}
-      {/if}
-    </p>
-
-    <div class="grid grid-cols-2 gap-2">
-      <label class="space-y-0.5">
-        <span class="text-[11px] font-medium text-muted-foreground">{messages.onDelete}</span>
-        <select
-          class={selectClass}
-          value={relationship.onDelete ?? ""}
-          onchange={(event) =>
-            diagram.updateRelationship(relationship.id, {
-              onDelete: actionFromSelect(event.currentTarget.value),
-            })}
+  <div class="flex items-center gap-1 p-1.5">
+    <div
+      role="radiogroup"
+      aria-label={messages.relationshipKind}
+      class="flex rounded-md border bg-background p-0.5"
+    >
+      {#each cardinalities as choice (choice)}
+        <button
+          type="button"
+          role="radio"
+          aria-checked={cardinality === choice}
+          class="rounded px-2.5 py-0.5 font-mono text-[12.5px] text-muted-foreground hover:text-foreground aria-checked:bg-blueprint aria-checked:font-semibold aria-checked:text-primary-foreground"
+          onclick={() => chooseCardinality(choice)}
         >
-          <option value="">{messages.referentialDefault}</option>
-          {#each referentialActions as action (action)}
-            <option value={action}>{messages.referentialActions[action]}</option>
-          {/each}
-        </select>
-      </label>
-      <label class="space-y-0.5">
-        <span class="text-[11px] font-medium text-muted-foreground">{messages.onUpdate}</span>
-        <select
-          class={selectClass}
-          value={relationship.onUpdate ?? ""}
-          onchange={(event) =>
-            diagram.updateRelationship(relationship.id, {
-              onUpdate: actionFromSelect(event.currentTarget.value),
-            })}
-        >
-          <option value="">{messages.referentialDefault}</option>
-          {#each referentialActions as action (action)}
-            <option value={action}>{messages.referentialActions[action]}</option>
-          {/each}
-        </select>
-      </label>
+          {choice}
+        </button>
+      {/each}
     </div>
-  </div>
-
-  <div class="flex items-center gap-1 border-t px-1.5 py-1">
-    {#if relationship.kind === "one_to_one"}
-      <button
-        type="button"
-        class="{footerButton} text-muted-foreground hover:text-foreground"
-        title={messages.swapEndsHint}
-        onclick={() => diagram.swapRelationshipEnds(relationship.id)}
-      >
-        <ArrowLeftRightIcon aria-hidden="true" class="size-3.5" />{messages.swapEnds}
-      </button>
-    {/if}
-    {#if relationship.bend}
-      <button
-        type="button"
-        class="{footerButton} text-muted-foreground hover:text-foreground"
-        onclick={() => diagram.resetRelationshipBend(relationship.id)}
-      >
-        <RouteIcon aria-hidden="true" class="size-3.5" />{messages.resetRelationshipLine}
-      </button>
-    {/if}
     <button
       type="button"
-      class="{footerButton} ml-auto text-destructive hover:bg-destructive/10"
-      onclick={() => {
-        diagram.deleteRelationship(relationship.id);
-        close();
-      }}
+      class="ml-auto inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground aria-expanded:text-blueprint"
+      aria-expanded={editor.isRelationshipPopupExpanded}
+      aria-controls="relationship-popup-details"
+      title={editor.isRelationshipPopupExpanded ? messages.fewerOptions : messages.allOptions}
+      onclick={() => editor.toggleRelationshipPopupExpanded()}
     >
-      <Trash2Icon aria-hidden="true" class="size-3.5" />{messages.deleteRelationship}
+      <SlidersHorizontalIcon aria-hidden="true" class="size-3.5" />
+      <span class={editor.isRelationshipPopupExpanded ? "" : "sr-only"}>{messages.options}</span>
+      <ChevronDownIcon
+        aria-hidden="true"
+        class="size-3.5 transition-transform {editor.isRelationshipPopupExpanded
+          ? 'rotate-180'
+          : ''}"
+      />
+    </button>
+    <button
+      type="button"
+      class="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+      aria-label={messages.closeRelationshipPopup}
+      onclick={close}
+    >
+      <XIcon aria-hidden="true" class="size-4" />
     </button>
   </div>
+
+  {#if editor.isRelationshipPopupExpanded}
+    <div id="relationship-popup-details" class={growsUpward ? "border-b" : ""}>
+      <div class="flex items-stretch gap-2 p-2.5 {growsUpward ? '' : 'border-t'}">
+        {@render endChip(leftLabel, leftEnd)}
+        <span class="flex items-center text-muted-foreground" aria-hidden="true">
+          <ArrowRightIcon class="size-4" />
+        </span>
+        {@render endChip(rightLabel, rightEnd)}
+      </div>
+
+      <div class="space-y-2.5 border-t bg-muted/50 p-2.5">
+        <p class="text-[12.5px] leading-snug text-muted-foreground">
+          {#if cardinality === "1:1"}
+            {messages.cardinalityOneToOne(leftLabel.tableName, rightLabel.tableName)}
+          {:else if cardinality === "N:1"}
+            {messages.cardinalityManyToOne(leftLabel.tableName, rightLabel.tableName)}
+          {:else}
+            {messages.cardinalityManyToOne(rightLabel.tableName, leftLabel.tableName)}
+          {/if}
+        </p>
+
+        <div class="grid grid-cols-2 gap-2">
+          <label class="space-y-0.5">
+            <span class="text-[11px] font-medium text-muted-foreground">{messages.onDelete}</span>
+            <select
+              class={selectClass}
+              value={relationship.onDelete ?? ""}
+              onchange={(event) =>
+                diagram.updateRelationship(relationship.id, {
+                  onDelete: actionFromSelect(event.currentTarget.value),
+                })}
+            >
+              <option value="">{messages.referentialDefault}</option>
+              {#each referentialActions as action (action)}
+                <option value={action}>{messages.referentialActions[action]}</option>
+              {/each}
+            </select>
+          </label>
+          <label class="space-y-0.5">
+            <span class="text-[11px] font-medium text-muted-foreground">{messages.onUpdate}</span>
+            <select
+              class={selectClass}
+              value={relationship.onUpdate ?? ""}
+              onchange={(event) =>
+                diagram.updateRelationship(relationship.id, {
+                  onUpdate: actionFromSelect(event.currentTarget.value),
+                })}
+            >
+              <option value="">{messages.referentialDefault}</option>
+              {#each referentialActions as action (action)}
+                <option value={action}>{messages.referentialActions[action]}</option>
+              {/each}
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 border-t px-1.5 py-1">
+        {#if relationship.kind === "one_to_one"}
+          <button
+            type="button"
+            class="{footerButton} text-muted-foreground hover:text-foreground"
+            title={messages.swapEndsHint}
+            onclick={() => diagram.swapRelationshipEnds(relationship.id)}
+          >
+            <ArrowLeftRightIcon aria-hidden="true" class="size-3.5" />{messages.swapEnds}
+          </button>
+        {/if}
+        {#if relationship.bend}
+          <button
+            type="button"
+            class="{footerButton} text-muted-foreground hover:text-foreground"
+            onclick={() => diagram.resetRelationshipBend(relationship.id)}
+          >
+            <RouteIcon aria-hidden="true" class="size-3.5" />{messages.resetRelationshipLine}
+          </button>
+        {/if}
+        <button
+          type="button"
+          class="{footerButton} ml-auto text-destructive hover:bg-destructive/10"
+          onclick={() => {
+            diagram.deleteRelationship(relationship.id);
+            close();
+          }}
+        >
+          <Trash2Icon aria-hidden="true" class="size-3.5" />{messages.deleteRelationship}
+        </button>
+      </div>
+    </div>
+  {/if}
 </div>

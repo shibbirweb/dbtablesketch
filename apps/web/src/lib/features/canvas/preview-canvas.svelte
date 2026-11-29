@@ -246,9 +246,20 @@
     });
   });
 
-  const popupWidth = 352;
-  const popupHeight = 236;
-  const popupGap = 18;
+  // The popup's size: the kind bar alone, or every option (RL-03).
+  const compactPopupSize = { width: 228, height: 46 };
+  const expandedPopupSize = { width: 352, height: 320 };
+  const popupGap = 16;
+
+  type PopupSide = "above" | "below" | "right" | "left";
+  type PopupAlignment = "center" | "after" | "before";
+  type PopupPlacement = {
+    relationshipId: string;
+    side: PopupSide;
+    alignment: PopupAlignment;
+    /** How far past the gap the popup moved to find clear space. */
+    distance: number;
+  };
 
   /** Where a diagram rectangle is in the canvas section, in screen pixels. */
   function onScreen(rectangle: Rectangle): Rectangle {
@@ -260,86 +271,199 @@
     };
   }
 
-  function rectanglesOverlap(first: Rectangle, second: Rectangle): boolean {
-    return (
-      first.x < second.x + second.width &&
-      first.x + first.width > second.x &&
-      first.y < second.y + second.height &&
-      first.y + first.height > second.y
-    );
+  function overlapArea(first: Rectangle, second: Rectangle): number {
+    const width =
+      Math.min(first.x + first.width, second.x + second.width) - Math.max(first.x, second.x);
+    const height =
+      Math.min(first.y + first.height, second.y + second.height) - Math.max(first.y, second.y);
+    return width > 0 && height > 0 ? width * height : 0;
   }
 
   /**
-   * RL-03.2: beside the bend point, on the first side (right, left, below, above) where the
-   * popup fits in the view and covers neither table; otherwise the first side that fits.
+   * The popup's rectangle for a placement. The kind bar stays where it is when the popup
+   * expands: above the line the options grow upward (the bar is at the bottom), elsewhere they
+   * grow downward.
    */
+  function popupRectangle(
+    point: Point,
+    side: PopupSide,
+    alignment: PopupAlignment,
+    size: { width: number; height: number },
+    distance = 0,
+  ): Rectangle {
+    // The left edge comes from the kind bar's width, so expanding only grows outward.
+    const barWidth = compactPopupSize.width;
+    const verticalTop =
+      side === "above"
+        ? point.y - popupGap - distance - size.height
+        : side === "below"
+          ? point.y + popupGap + distance
+          : point.y - compactPopupSize.height / 2;
+    const horizontalLeft =
+      side === "right"
+        ? point.x + popupGap + distance
+        : side === "left"
+          ? point.x - popupGap - distance - barWidth
+          : alignment === "after"
+            ? point.x + popupGap
+            : alignment === "before"
+              ? point.x - popupGap - barWidth
+              : point.x - barWidth / 2;
+    return { x: horizontalLeft, y: verticalTop, width: size.width, height: size.height };
+  }
+
+  /**
+   * RL-03.2: picks the side of the bend point that keeps the popup in view, off every table and
+   * off the line itself (so its grip and end marks stay visible). Earlier candidates win ties.
+   */
+  function choosePopupPlacement(
+    line: NonNullable<typeof selectedRelationshipLine>,
+  ): PopupPlacement {
+    const sectionWidth = viewRectangle.width * renderZoom;
+    const sectionHeight = viewRectangle.height * renderZoom;
+    const point = onScreen({ x: line.middle.x, y: line.middle.y, width: 0, height: 0 });
+    const size = editor.isRelationshipPopupExpanded ? expandedPopupSize : compactPopupSize;
+    const tablesOnScreen = tableRectangles.map(onScreen);
+    const lineSegments = line.points.slice(1).map((end, index) => {
+      const start = line.points[index] ?? end;
+      const screenStart = onScreen({ x: start.x, y: start.y, width: 0, height: 0 });
+      const screenEnd = onScreen({ x: end.x, y: end.y, width: 0, height: 0 });
+      // A segment as a thin rectangle, a few pixels wide, so touching it counts.
+      return {
+        x: Math.min(screenStart.x, screenEnd.x) - 6,
+        y: Math.min(screenStart.y, screenEnd.y) - 6,
+        width: Math.abs(screenEnd.x - screenStart.x) + 12,
+        height: Math.abs(screenEnd.y - screenStart.y) + 12,
+      };
+    });
+    const candidates: { side: PopupSide; alignment: PopupAlignment }[] = [
+      { side: "above", alignment: "center" },
+      { side: "below", alignment: "center" },
+      { side: "above", alignment: "after" },
+      { side: "below", alignment: "after" },
+      { side: "above", alignment: "before" },
+      { side: "below", alignment: "before" },
+      { side: "right", alignment: "center" },
+      { side: "left", alignment: "center" },
+    ];
+    let best: { side: PopupSide; alignment: PopupAlignment; distance: number } = {
+      side: "above",
+      alignment: "center",
+      distance: 0,
+    };
+    let bestCost = Number.POSITIVE_INFINITY;
+    // Each side is tried close to the point first, then further out until there is room.
+    const distances = [0, 32, 64, 96, 144, 192, 256];
+    for (const [order, candidate] of candidates.entries()) {
+      for (const distance of distances) {
+        const rectangle = popupRectangle(
+          point,
+          candidate.side,
+          candidate.alignment,
+          size,
+          distance,
+        );
+        const outOfView =
+          Math.max(0, 8 - rectangle.x) +
+          Math.max(0, 56 - rectangle.y) +
+          Math.max(0, rectangle.x + rectangle.width - (sectionWidth - 8)) +
+          Math.max(0, rectangle.y + rectangle.height - (sectionHeight - 8));
+        const coveredTable = tablesOnScreen.reduce(
+          (total, table) => total + overlapArea(rectangle, table),
+          0,
+        );
+        const coveredLine = lineSegments.reduce(
+          (total, segment) => total + overlapArea(rectangle, segment),
+          0,
+        );
+        const cost = outOfView * 1000 + coveredLine * 20 + coveredTable + order * 4 + distance * 3;
+        if (cost < bestCost) {
+          bestCost = cost;
+          best = { ...candidate, distance };
+        }
+      }
+    }
+    return { relationshipId: line.relationship.id, ...best };
+  }
+
+  // The placement is chosen when a line is selected and again after its bend moves; it is not
+  // re-chosen when the popup expands, so the kind bar stays put.
+  let popupPlacement = $state<PopupPlacement | null>(null);
+  $effect(() => {
+    const line = selectedRelationshipLine;
+    const isGestureRunning = gesture !== null;
+    void line?.path;
+    void renderZoom;
+    untrack(() => {
+      if (!line) {
+        popupPlacement = null;
+        return;
+      }
+      const isSameLine = popupPlacement?.relationshipId === line.relationship.id;
+      if (isGestureRunning && isSameLine) {
+        return;
+      }
+      popupPlacement = choosePopupPlacement(line);
+    });
+  });
+
+  // Expanding keeps the kind bar where it is when the whole popup fits there; when it does not
+  // (no room above or below), the popup moves to the best spot with room for all of it.
+  $effect(() => {
+    const isExpanded = editor.isRelationshipPopupExpanded;
+    untrack(() => {
+      const line = selectedRelationshipLine;
+      if (!line || !popupPlacement || !isExpanded) {
+        return;
+      }
+      const sectionWidth = viewRectangle.width * renderZoom;
+      const sectionHeight = viewRectangle.height * renderZoom;
+      const point = onScreen({ x: line.middle.x, y: line.middle.y, width: 0, height: 0 });
+      const expanded = popupRectangle(
+        point,
+        popupPlacement.side,
+        popupPlacement.alignment,
+        expandedPopupSize,
+        popupPlacement.distance,
+      );
+      const fitsInView =
+        expanded.x >= 8 &&
+        expanded.y >= 56 &&
+        expanded.x + expanded.width <= sectionWidth - 8 &&
+        expanded.y + expanded.height <= sectionHeight - 8;
+      if (!fitsInView) {
+        popupPlacement = choosePopupPlacement(line);
+      }
+    });
+  });
+
   const popupPosition = $derived.by(() => {
     const line = selectedRelationshipLine;
-    if (!line) {
+    if (!line || !popupPlacement) {
       return null;
     }
     const sectionWidth = viewRectangle.width * renderZoom;
     const sectionHeight = viewRectangle.height * renderZoom;
+    const size = editor.isRelationshipPopupExpanded ? expandedPopupSize : compactPopupSize;
     const point = onScreen({ x: line.middle.x, y: line.middle.y, width: 0, height: 0 });
-    const endTables = [line.relationship.fromTableId, line.relationship.toTableId].flatMap(
-      (tableId) => {
-        const table = tablesById.get(tableId);
-        return table
-          ? [
-              onScreen({
-                x: table.x,
-                y: table.y,
-                width: table.width,
-                height: tableHeight(table, editor.areCommentsShown),
-              }),
-            ]
-          : [];
-      },
+    const rectangle = popupRectangle(
+      point,
+      popupPlacement.side,
+      popupPlacement.alignment,
+      size,
+      popupPlacement.distance,
     );
-    const candidates: Rectangle[] = [
-      {
-        x: point.x + popupGap,
-        y: point.y - popupHeight / 2,
-        width: popupWidth,
-        height: popupHeight,
-      },
-      {
-        x: point.x - popupGap - popupWidth,
-        y: point.y - popupHeight / 2,
-        width: popupWidth,
-        height: popupHeight,
-      },
-      {
-        x: point.x - popupWidth / 2,
-        y: point.y + popupGap,
-        width: popupWidth,
-        height: popupHeight,
-      },
-      {
-        x: point.x - popupWidth / 2,
-        y: point.y - popupGap - popupHeight,
-        width: popupWidth,
-        height: popupHeight,
-      },
-    ];
-    const isInView = (candidate: Rectangle) =>
-      candidate.x >= 8 &&
-      candidate.y >= 56 &&
-      candidate.x + candidate.width <= sectionWidth - 8 &&
-      candidate.y + candidate.height <= sectionHeight - 8;
-    const chosen =
-      candidates.find(
-        (candidate) =>
-          isInView(candidate) && !endTables.some((table) => rectanglesOverlap(candidate, table)),
-      ) ??
-      candidates.find(isInView) ??
-      candidates[0];
-    if (!chosen) {
-      return null;
-    }
+    const isAbove = popupPlacement.side === "above";
     return {
-      left: Math.min(Math.max(8, chosen.x), Math.max(8, sectionWidth - popupWidth - 8)),
-      top: Math.min(Math.max(56, chosen.y), Math.max(56, sectionHeight - popupHeight - 8)),
+      left: Math.min(Math.max(8, rectangle.x), Math.max(8, sectionWidth - size.width - 8)),
+      // Above the line the popup is placed by its bottom edge, so it grows upward.
+      top: isAbove
+        ? undefined
+        : Math.min(Math.max(56, rectangle.y), Math.max(56, sectionHeight - size.height - 8)),
+      bottom: isAbove
+        ? Math.max(8, sectionHeight - (point.y - popupGap - popupPlacement.distance))
+        : undefined,
+      growsUpward: isAbove,
     };
   });
 
@@ -1124,6 +1248,8 @@
       rightEnd={popupEnds.rightEnd}
       left={popupPosition.left}
       top={popupPosition.top}
+      bottom={popupPosition.bottom}
+      growsUpward={popupPosition.growsUpward}
     />
   {/if}
 </section>
