@@ -114,6 +114,21 @@ export const phaseMilestones: Record<string, string> = {
 
 export const phaseNames = Object.keys(phaseMilestones);
 
+/**
+ * Acceptance status (the Status column in docs/plans/acceptance/README.md) -> board Status.
+ * A status that starts with a key here maps to its value ("Accepted 2026-12-01" is
+ * Accepted); null leaves the board Status as it is. A feature without a row is Not started.
+ */
+export const boardStatusForAcceptance: Record<string, string | null> = {
+  "Not started": "Todo",
+  "In progress": "In Progress",
+  Accepted: "Done",
+  Dropped: null,
+};
+
+/** Board Status for an item that has none yet and no acceptance status (the task issues). */
+export const newItemStatus = "Todo";
+
 export type TaskIssue = {
   key: string;
   title: string;

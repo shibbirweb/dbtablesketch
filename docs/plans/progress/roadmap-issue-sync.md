@@ -47,13 +47,38 @@ against `gh issue list` and `gh project item-list 8`.
 
 - `bun scripts/roadmap/sync.ts` updated the 7 issue bodies (#50, #111,
   #247, #248, #281, #283, #284); a second dry run changes nothing.
+- Owner approved (2026-11-30) all 15 Status changes, reopening #1, #255
+  and #279, adding Phase 4b, and keeping Status in step from now on.
+- Reopened #1, #255 and #279 (by hand, `gh issue reopen`).
+- The new `sync.ts` added the Phase 4b option to the board's Phase field
+  (existing option ids kept) and set 16 items: the 15 Status changes and
+  #345 (NV-10) Phase 4b. A before and after comparison of every board item
+  shows exactly those 16 values changed. Board now: 292 Todo, 15 In
+  Progress, 4 Done (PLAN-01 to PLAN-04). A dry run afterwards changes
+  nothing.
+
+## Decisions
+
+- Board Status follows the acceptance status table
+  (`boardStatusForAcceptance` in `config.ts`): Not started (or no row) to
+  Todo, In progress to In Progress, Accepted to Done, Dropped left as it
+  is. Task issues get Todo when first added and then keep their Status.
+- Each run reads the board once (`gh project item-list`) and sets only the
+  Area, Phase, Target and Status values that differ. This replaces the
+  per-item `fieldsHash` in `roadmap-issue-numbers.json` (removed), which
+  is how NV-10's missing Phase went unnoticed.
+- Missing options are added to existing fields, sending the existing
+  options back with their ids so no item loses its value.
+- Closed issues the plan does not mark Done are reported at the end of a
+  run, never reopened by the sync.
+- Tests name DR-07.3 (sync, second run changes nothing), DR-07.2 (status
+  mapping) and DR-07.1 (an unknown acceptance status fails
+  `plan.ts --check`). No new criterion was added; the adviser may want a
+  DR-07.4 for "board Status follows the acceptance status".
 
 ## Left
 
-- Owner decisions: the 15 Status changes, reopening #1, #255 and #279, and
-  adding the missing Phase 4b option for NV-10.
-- If the owner wants it: a Status step in `sync.ts` with fake-gh tests.
-- `bun test scripts/roadmap`, `bun run check`, push, pull request.
+- Push, open the pull request, watch CI. The adviser merges.
 
 ## Branch, pull request and CI
 
@@ -63,3 +88,6 @@ against `gh issue list` and `gh project item-list 8`.
 
 - 2026-11-30: findings written.
 - 2026-11-30: synced the 7 issue bodies; committed `roadmap-issue-numbers.json`.
+- 2026-11-30: board step in `sync.ts` (Status from acceptance, missing
+  options, closed issue report) with tests; applied on the live board;
+  `bun test scripts/roadmap` (20 pass) and `bun run check` pass.

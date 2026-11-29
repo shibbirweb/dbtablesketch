@@ -1,12 +1,20 @@
 // An in-memory stand-in for the `gh` commands sync.ts uses, for tests (DR-07.3). It keeps
-// labels, milestones, issues and one project board, and records every call that changes
-// something, so a test can check that a second sync changes nothing.
+// labels, milestones, issues (open or closed) and one project board, and records every call
+// that changes something, so a test can check that a second sync changes nothing.
 import { readFileSync } from "node:fs";
 
 type Label = { name: string; color: string; description: string };
 type Milestone = { number: number; title: string; description: string };
-type Issue = { number: number; title: string; body: string; milestone: string; labels: string[] };
-type Field = { id: string; name: string; options: { id: string; name: string }[] };
+type Issue = {
+  number: number;
+  title: string;
+  body: string;
+  milestone: string;
+  labels: string[];
+  isClosed: boolean;
+};
+type FieldOption = { id: string; name: string; color: string; description: string };
+type Field = { id: string; name: string; options: FieldOption[] };
 
 export class FakeGh {
   labels: Label[] = [];
@@ -42,8 +50,20 @@ export class FakeGh {
     if (first === "issue" && second === "edit") {
       return this.editIssue(args);
     }
+    if (first === "issue" && second === "list") {
+      const isClosedWanted = flag(args, "--state") === "closed";
+      return JSON.stringify(
+        this.issues
+          .filter((issue) => issue.isClosed === isClosedWanted)
+          .map((issue) => ({ number: issue.number })),
+      );
+    }
     throw new Error(`fake gh does not know: ${args.join(" ")}`);
   };
+
+  private option(name: string): FieldOption {
+    return { id: this.id("OPT"), name, color: "GRAY", description: "" };
+  }
 
   private id(prefix: string): string {
     const id = `${prefix}_${this.nextId}`;
@@ -102,7 +122,7 @@ export class FakeGh {
           {
             id: this.id("FIELD"),
             name: "Status",
-            options: ["Todo", "In Progress", "Done"].map((name) => ({ id: this.id("OPT"), name })),
+            options: ["Todo", "In Progress", "Done"].map((name) => this.option(name)),
           },
         ],
       };
@@ -124,13 +144,30 @@ export class FakeGh {
       this.changes.push(`item add #${number}`);
       return JSON.stringify({ id });
     }
+    if (command === "item-list") {
+      const items = [...this.items].map(([id, number]) => ({
+        id,
+        content: { number, type: "Issue" },
+        ...Object.fromEntries(
+          [...(this.itemValues.get(id) ?? [])].map(([fieldName, value]) => [
+            fieldName.toLowerCase(),
+            value,
+          ]),
+        ),
+      }));
+      return JSON.stringify({ items, totalCount: items.length });
+    }
     throw new Error(`fake gh does not know: ${args.join(" ")}`);
   }
 
   private graphql(args: string[]): string {
     const input = JSON.parse(readFileSync(flag(args, "--input"), "utf8")) as {
       query: string;
-      variables: { name?: string; options?: { name: string }[] };
+      variables: {
+        name?: string;
+        fieldId?: string;
+        options?: { id?: string; name: string; color: string; description: string }[];
+      };
     };
     const project = this.project;
     if (!project) {
@@ -140,12 +177,22 @@ export class FakeGh {
       project.fields.push({
         id: this.id("FIELD"),
         name: input.variables.name ?? "",
-        options: (input.variables.options ?? []).map((option) => ({
-          id: this.id("OPT"),
-          name: option.name,
-        })),
+        options: (input.variables.options ?? []).map((option) => this.option(option.name)),
       });
       this.changes.push(`field create ${input.variables.name}`);
+      return JSON.stringify({ data: {} });
+    }
+    if (input.query.includes("updateProjectV2Field(")) {
+      // Like GitHub: the options sent replace the field's options; one sent with its id keeps
+      // that id (and the item values that use it), one without an id is new.
+      const field = project.fields.find((candidate) => candidate.id === input.variables.fieldId);
+      if (!field) {
+        throw new Error(`fake gh: no field ${input.variables.fieldId}`);
+      }
+      field.options = (input.variables.options ?? []).map((option) =>
+        option.id ? { ...option, id: option.id } : this.option(option.name),
+      );
+      this.changes.push(`field options ${field.name}`);
       return JSON.stringify({ data: {} });
     }
     if (input.query.includes("updateProjectV2ItemFieldValue")) {
@@ -174,6 +221,7 @@ export class FakeGh {
       body: readFileSync(flag(args, "--body-file"), "utf8"),
       milestone: flag(args, "--milestone"),
       labels: allFlags(args, "--label"),
+      isClosed: false,
     });
     this.changes.push(`issue create #${number}`);
     return `https://github.com/example/repo/issues/${number}`;
@@ -201,6 +249,27 @@ export class FakeGh {
       }
     }
     return undefined;
+  }
+
+  /** Closes an issue, as a merged pull request with a closing keyword would. */
+  closeByHand(issueNumber: number): void {
+    const issue = this.issues.find((candidate) => candidate.number === issueNumber);
+    if (issue) {
+      issue.isClosed = true;
+    }
+  }
+
+  /** Removes an option from a board field and clears it on every item, as on an old board. */
+  removeOptionByHand(fieldName: string, optionName: string): void {
+    const field = this.project?.fields.find((candidate) => candidate.name === fieldName);
+    if (field) {
+      field.options = field.options.filter((option) => option.name !== optionName);
+    }
+    for (const values of this.itemValues.values()) {
+      if (values.get(fieldName) === optionName) {
+        values.delete(fieldName);
+      }
+    }
   }
 
   /** Changes a board field by hand, as a person would on GitHub. */
