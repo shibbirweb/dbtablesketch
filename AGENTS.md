@@ -47,20 +47,32 @@ https://github.com/shibbirweb/dbtablesketch (naming details in decision D9).
   never a growing `match`. Add an abstraction only when a second real use or
   a test needs it.
 
-## Current phase: planning only
+## Current phase: Phase 0, repository setup
 
-- Do not write application code until the user says planning is complete.
+- Planning was declared complete on 2026-11-29. Phase 0 follows
+  `docs/plans/12-phase-0.md`, one workstream per pull request; read a
+  feature's acceptance criteria before starting it.
 - All planning docs live in `docs/plans/` as numbered markdown files, indexed
   in `docs/plans/README.md`. Update the index when adding a doc.
 - Mark unverified facts as (verify) and list sources at the end of each
   research doc.
 - Read `docs/plans/PROGRESS.md` at the start of a session and update it
   (Last updated, Current position, Next up, Resume here, update log) after
-  every piece of planning work.
+  every piece of work.
 - Plan changes (features, scope, decisions) go into the relevant
   `docs/plans/` doc first, then into `PROGRESS.md`.
 
-## Process (copied from the SendMock project, applies once code starts)
+## Tooling
+
+- Bun runs every JavaScript and TypeScript tool and script, on the Bun
+  runtime (`bunx --bun ...` in the package scripts), so Node is not needed
+  for them. Check everything with `bun run check`, `bun run test` and
+  `cargo test`.
+- Node is only for tools that cannot run on Bun (Playwright, from W8); its
+  version is pinned in `.nvmrc` (latest stable Node), used through nvm.
+- Rust is pinned in `rust-toolchain.toml`; rustup installs it on first use.
+
+## Process (copied from the SendMock project)
 
 Source: `https://github.com/shibbirweb/sendmock/blob/develop/AGENTS.md` and
 `docs/plan/acceptance/README.md`. Details in `docs/plans/08-releases.md` and

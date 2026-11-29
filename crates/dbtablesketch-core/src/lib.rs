@@ -1,0 +1,25 @@
+//! DBTableSketch domain core.
+//!
+//! Pure logic with no I/O: the diagram model, validation, import, export and
+//! layout live here (decision D17). It never depends on the server or on
+//! browser APIs, so the same code runs in the server and as WASM.
+
+/// The version of this crate, taken from the workspace version.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[cfg(test)]
+mod tests {
+    use super::VERSION;
+
+    #[test]
+    fn version_is_semver() {
+        let parts: Vec<&str> = VERSION.split('.').collect();
+        assert_eq!(parts.len(), 3, "version {VERSION} has three parts");
+        for part in parts {
+            assert!(
+                part.chars().all(|character| character.is_ascii_digit()),
+                "version part {part} is a number"
+            );
+        }
+    }
+}

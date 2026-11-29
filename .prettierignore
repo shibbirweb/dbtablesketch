@@ -1,0 +1,21 @@
+# Hand-written docs keep their own wrapping and table layout.
+*.md
+LICENSE
+
+# Generated or vendored files.
+bun.lock
+Cargo.lock
+target/
+node_modules/
+dist/
+build/
+.svelte-kit/
+coverage/
+playwright-report/
+test-results/
+pkg/
+website/src/content/docs/
+
+# Written by scripts/roadmap/sync.ts.
+scripts/roadmap/roadmap-issue-numbers.json
+scripts/roadmap/roadmap-project.json

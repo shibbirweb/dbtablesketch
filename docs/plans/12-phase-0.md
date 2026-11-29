@@ -48,11 +48,18 @@ since it is the first version with something to use.
 
 ## Runtimes
 
-Bun is the only package manager and the runner for our scripts (D18).
-Playwright does not officially support the Bun runtime, so the Playwright
-test runner uses the Node that GitHub's runners and developer machines
-already have (verify); it is still installed and started through Bun
-(`bun install`, `bunx playwright test`). Vitest runs the same way.
+Bun is the only package manager and the runner for our scripts (D18), and
+the tooling runs on the Bun runtime too: the package scripts call
+`bunx --bun prettier`, `bunx --bun eslint` and `bunx --bun tsc`, so they
+never depend on whatever Node a machine has (decided in W2, after a local
+Node 16 broke ESLint 10).
+
+Node is kept only for tools that do not support the Bun runtime:
+Playwright (W8), and Vitest if it does not run on Bun (verify in W7). The
+version is pinned in `.nvmrc` (Node 26.13.1, the latest stable and LTS
+release at W2), used locally through nvm (`nvm use`) and in CI through
+`actions/setup-node` with `node-version-file: .nvmrc`. Those tools are still
+installed and started through Bun (`bun install`, `bunx playwright test`).
 
 ## Workstreams and order
 
@@ -113,8 +120,20 @@ settle D11 before the Phase 1 canvas work starts.
 
 ## W2: Workspaces and skeletons
 
-- Root `package.json`: Bun workspaces `apps/web`, `website`, `packages/*`;
-  scripts `lint`, `format`, `check`, `test`; `packageManager` pinned (D18)
+- Root `package.json`: Bun workspaces `apps/*` and `packages/*` (`website`
+  joins in W9: Bun refuses a workspace path that does not exist yet);
+  scripts `format`, `format:check`, `lint`, `typecheck`, `check`, `test`,
+  all on the Bun runtime; `packageManager` pinned (D18). Versions pinned in
+  W2: Bun 1.4.4, Rust 1.100.1, Node 26.13.1 (`.nvmrc`), TypeScript 6.0.3
+  (typescript-eslint does not support TypeScript 7 yet), ESLint 10, Prettier
+  3; npm packages at least two weeks old when added
+- Prettier formats code and config, not the hand-written Markdown docs
+  (`.prettierignore`); ESLint enforces `curly` and `eqeqeq` on top of the
+  recommended TypeScript rules. The Svelte plugins for both join in W8 with
+  the first Svelte code
+- `scripts/roadmap/plan.ts` gets the small type fixes the strict
+  `noUncheckedIndexedAccess` setting needs; its output is unchanged (a sync
+  dry run shows no changes)
 - Root `Cargo.toml`: workspace with `[workspace.package] version = "0.0.0"`
   (the version source of truth), edition, license `AGPL-3.0-only`,
   repository; shared lint settings

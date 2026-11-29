@@ -1,0 +1,6 @@
+# Pinned Rust toolchain for local builds and CI. Update it in its own pull
+# request, together with `rust-version` in Cargo.toml.
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"
