@@ -53,7 +53,7 @@ rendering details, D12 memory panel details.
 
 ## Resume here (2026-11-29)
 
-- App design (2026-11-30, branch `feat/app-design` in `worktrees/app-design`):
+- App design (2026-11-30, PR #327, branch `feat/app-design` in `worktrees/app-design`):
   a design preview of the app on sample data in the website's blueprint
   look (diagram list, editor layout, Tables, Inspector, Issues, menu bar,
   View > Theme). Not an acceptance of NV-01, NV-02, NV-05 or TH-01: their
@@ -386,3 +386,4 @@ rendering details, D12 memory panel details.
   shortcuts and disabled items (#98).
 - 2026-11-30: App design preview: diagram list at `/`, docs and changelog
   (#247).
+- 2026-11-30: App design preview pull request #327 opened into `develop`.
