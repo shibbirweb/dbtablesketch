@@ -5,12 +5,24 @@ import type { CSSProperties } from "react";
 const viewBoxWidth = 1000;
 const viewBoxHeight = 150;
 
-const wordmarkLetters = [..."DBTableSketch"];
+/**
+ * The name in its three parts, each drawn its own way (app/global.css): DB in the primary-key
+ * amber, Table in blueprint blue, Sketch in pencil with hatched shading.
+ */
+const wordmarkParts = [
+  { part: "db", letters: "DB" },
+  { part: "table", letters: "Table" },
+  { part: "sketch", letters: "Sketch" },
+] as const;
+
+const wordmarkLetters = wordmarkParts.flatMap(({ part, letters }) =>
+  [...letters].map((letter) => ({ part, letter })),
+);
 const corners = ["-left-1 -top-1", "-right-1 -top-1", "-left-1 -bottom-1", "-right-1 -bottom-1"];
 
 /**
  * The name as SVG text, one tspan per letter so each can ink in after the one before
- * (--letter-index); the classes in app/global.css draw it as an outline.
+ * (--letter-index) and be drawn as its part; the classes in app/global.css draw it as an outline.
  */
 function WordmarkText({ className }: { className: string }) {
   return (
@@ -21,11 +33,15 @@ function WordmarkText({ className }: { className: string }) {
       textLength={viewBoxWidth - 40}
       lengthAdjust="spacingAndGlyphs"
       fontSize={146}
-      fontWeight={700}
+      fontWeight={800}
       className={className}
     >
-      {wordmarkLetters.map((letter, index) => (
-        <tspan key={index} style={{ "--letter-index": index } as CSSProperties}>
+      {wordmarkLetters.map(({ part, letter }, index) => (
+        <tspan
+          key={index}
+          className={`wordmark-part-${part}`}
+          style={{ "--letter-index": index } as CSSProperties}
+        >
           {letter}
         </tspan>
       ))}
@@ -74,6 +90,25 @@ export function FooterWordmark() {
               className="relative block w-full"
               xmlns="http://www.w3.org/2000/svg"
             >
+              <defs>
+                {/* Pencil hatching for the Sketch part's shading. */}
+                <pattern
+                  id="wordmark-hatch"
+                  width="5"
+                  height="5"
+                  patternUnits="userSpaceOnUse"
+                  patternTransform="rotate(45)"
+                >
+                  <line
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="5"
+                    strokeWidth="1.6"
+                    style={{ stroke: "var(--pencil)" }}
+                  />
+                </pattern>
+              </defs>
               <WordmarkText className="wordmark-sketch" />
               <WordmarkText className="wordmark-ink" />
             </svg>

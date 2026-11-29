@@ -135,17 +135,50 @@
   contain: layout paint;
 }
 
+/* JetBrains Mono ExtraBold: heavy, and its monospace shapes suit a database tool. */
 .footer-wordmark text {
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   paint-order: stroke;
 }
 
+/* Each part has its own ink (--part-ink) and fill: DB in the primary-key amber, Table in
+   blueprint blue, Sketch in pencil graphite with hatched shading. */
+.footer-wordmark {
+  --pencil: color-mix(in oklab, var(--color-fd-foreground) 72%, transparent);
+}
+
+.footer-wordmark .wordmark-part-db {
+  --part-ink: var(--key);
+  --part-fill: var(--key);
+}
+
+.footer-wordmark .wordmark-part-table {
+  --part-ink: var(--blueprint);
+  --part-fill: var(--blueprint);
+}
+
+.footer-wordmark .wordmark-part-sketch {
+  --part-ink: var(--pencil);
+  --part-fill: url(#wordmark-hatch);
+}
+
+.footer-wordmark .wordmark-sketch tspan {
+  fill: var(--part-fill);
+  fill-opacity: 0.1;
+  stroke: var(--part-ink);
+  stroke-opacity: 0.8;
+  stroke-width: 2.2;
+  stroke-dasharray: 7 4;
+}
+
 .footer-wordmark .wordmark-sketch {
-  fill: color-mix(in oklab, var(--blueprint) 6%, transparent);
-  stroke: color-mix(in oklab, var(--blueprint) 65%, transparent);
-  stroke-width: 1.6;
-  stroke-dasharray: 6 4;
   transition: opacity 0.4s ease;
+}
+
+/* The navy board needs a stronger line to read as clearly as on paper. */
+.dark .footer-wordmark .wordmark-sketch tspan {
+  stroke-opacity: 0.95;
+  fill-opacity: 0.12;
 }
 
 .wordmark-section:hover .footer-wordmark .wordmark-sketch {
@@ -153,41 +186,45 @@
   transition: opacity 1.6s ease 0.6s;
 }
 
-/* The navy board needs a stronger line to read as clearly as on paper. */
-.dark .footer-wordmark .wordmark-sketch {
-  fill: color-mix(in oklab, var(--blueprint) 8%, transparent);
-  stroke: color-mix(in oklab, var(--blueprint) 85%, transparent);
-}
-
 .footer-wordmark .wordmark-ink tspan {
-  fill: color-mix(in oklab, var(--blueprint) 0%, transparent);
-  stroke: var(--blueprint);
-  stroke-width: 1.5;
+  fill: var(--part-fill);
+  fill-opacity: 0;
+  stroke: var(--part-ink);
+  stroke-width: 2.4;
   stroke-linejoin: round;
   stroke-dasharray: 1200;
   stroke-dashoffset: 1200;
   transition:
     stroke-dashoffset 0.5s ease-in,
-    fill 0.4s ease;
+    fill-opacity 0.4s ease;
 }
 
+/* Pencil shading shows fully; the coloured parts get a soft wash. */
 .wordmark-section:hover .footer-wordmark .wordmark-ink tspan {
   stroke-dashoffset: 0;
-  fill: color-mix(in oklab, var(--blueprint) 16%, transparent);
+  fill-opacity: 0.3;
   transition:
     stroke-dashoffset 1.8s cubic-bezier(0.65, 0, 0.35, 1) calc(0.5s + var(--letter-index) * 70ms),
-    fill 1.2s ease calc(1.4s + var(--letter-index) * 70ms);
+    fill-opacity 1.2s ease calc(1.4s + var(--letter-index) * 70ms);
+}
+
+.wordmark-section:hover .footer-wordmark .wordmark-ink .wordmark-part-sketch {
+  fill-opacity: 0.75;
 }
 
 /* After the drawing, the letter under the pointer lights up like a hovered table row and fades
    back when the pointer moves on: quick, so it follows the pointer. */
 .wordmark-section:hover .footer-wordmark .wordmark-ink tspan:hover {
-  fill: color-mix(in oklab, var(--blueprint) 55%, transparent);
-  stroke-width: 2.5;
+  fill-opacity: 0.6;
+  stroke-width: 3.4;
   stroke-dashoffset: 0;
   transition:
-    fill 0.25s ease,
+    fill-opacity 0.25s ease,
     stroke-width 0.25s ease;
+}
+
+.wordmark-section:hover .footer-wordmark .wordmark-ink .wordmark-part-sketch:hover {
+  fill-opacity: 1;
 }
 
 /* The selection frame grows from the top-left corner to the bottom-right, like a drag. */

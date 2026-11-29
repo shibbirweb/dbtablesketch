@@ -342,3 +342,7 @@ rendering details, D12 memory panel details.
   and during the hover with the CPU slowed 4x, 2 layouts per hover); after
   the drawing the letter under the pointer lights up; the whole band is
   the hover area; the resting outline is stronger so it reads at a glance.
+- 2026-11-30: Wordmark parts and weight (owner): DB in the primary-key
+  amber, Table in blueprint blue, Sketch in pencil with hatched shading,
+  each inking in its own way; set in JetBrains Mono ExtraBold (already
+  loaded) with thicker lines, since Space Grotesk 700 outlines felt light.
