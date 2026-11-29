@@ -346,3 +346,8 @@ rendering details, D12 memory panel details.
   amber, Table in blueprint blue, Sketch in pencil with hatched shading,
   each inking in its own way; set in JetBrains Mono ExtraBold (already
   loaded) with thicker lines, since Space Grotesk 700 outlines felt light.
+- 2026-11-30: Wordmark font (owner: not strong enough): the word was being
+  squeezed to 65% of its width, thinning it. Now Archivo Black, sized to fit
+  without squeezing; one weight, so its outlines have no seams (Unbounded's
+  variable outlines showed overlaps when stroked). Inked DB and Table are
+  near solid; only the grid fades at the bottom, not the letters.

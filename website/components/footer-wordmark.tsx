@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 
 /** The word's box: wide and short, so it spans the footer at every width. */
 const viewBoxWidth = 1000;
-const viewBoxHeight = 150;
+const viewBoxHeight = 122;
 
 /**
  * The name in its three parts, each drawn its own way (app/global.css): DB in the primary-key
@@ -28,12 +28,12 @@ function WordmarkText({ className }: { className: string }) {
   return (
     <text
       x={viewBoxWidth / 2}
-      y={118}
+      y={108}
       textAnchor="middle"
       textLength={viewBoxWidth - 40}
       lengthAdjust="spacingAndGlyphs"
-      fontSize={146}
-      fontWeight={800}
+      fontSize={113}
+      fontWeight={400}
       className={className}
     >
       {wordmarkLetters.map(({ part, letter }, index) => (
@@ -60,8 +60,13 @@ function WordmarkText({ className }: { className: string }) {
  */
 export function FooterWordmark() {
   return (
-    <div className="wordmark-section overflow-hidden border-t">
-      <div className="blueprint-grid [mask-image:linear-gradient(to_bottom,black_55%,transparent)]">
+    <div className="wordmark-section relative overflow-hidden border-t">
+      {/* The grid fades out at the bottom; the word on top stays solid. */}
+      <div
+        aria-hidden="true"
+        className="blueprint-grid pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black_45%,transparent)]"
+      />
+      <div className="relative">
         <div
           aria-hidden="true"
           data-footer-wordmark=""
