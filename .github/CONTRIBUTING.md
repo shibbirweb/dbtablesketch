@@ -56,6 +56,7 @@ cargo clippy --all-targets -- -D warnings
 
 - Fill in the template: a summary, the linked issue and a test plan as plain bullet points.
 - Keep pull requests focused on one change.
+- Pull requests are merged with a merge commit (never squashed), so every commit on your branch stays in the history: give each one a message in the commit format.
 - All checks must pass before a pull request is merged.
 
 ## Labels

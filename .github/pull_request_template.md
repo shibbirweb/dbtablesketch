@@ -18,5 +18,5 @@ Plain bullets; delete the ones that do not apply.
 - `docs/plans/PROGRESS.md` is updated in this pull request.
 - A user-visible change adds its line under `## [Unreleased]` in `CHANGELOG.md`, written for users. Versions are written by the release workflow, not by hand.
 - User docs in `docs/wiki/` are updated for any feature change.
-- The title keeps the commit format (`feat:[#12] ...`, `fix:[#12] ...`).
+- The title and every commit keep the commit format (`feat:[#12] ...`, `fix:[#12] ...`); pull requests are merged with a merge commit, so each commit stays in the history.
 - No em-dash characters in code, comments, commits or docs.

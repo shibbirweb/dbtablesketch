@@ -160,7 +160,7 @@ script that does not exist yet:
 | `rust` | W3 | `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` on Linux, macOS and Windows |
 | `js` | W3 | `bun install --frozen-lockfile`, Prettier check, ESLint, `svelte-check`, `bun test scripts`, Vitest, license check (`scripts/ci/licenses.ts`) |
 | `docs` | W3 | no em-dash characters in tracked files (`git ls-files`), Markdown links resolve (`lychee --offline`), issue forms, discussion forms and `dependabot.yml` pass a schema check |
-| `pr` | W3 | pull requests only: the title follows the commit format (`feat:[#N] ...`, `chore:[REL-N] ...`, see AGENTS.md), and no commit message, title or description carries a co-author trailer or AI attribution |
+| `pr` | W3 | pull requests only: the title and every commit message follow the commit format (`feat:[#N] ...`, `chore:[REL-N] ...`, see AGENTS.md), and no commit message, title or description carries a co-author trailer or AI attribution |
 | `passed` | W3 | gate: runs always, fails unless every other job succeeded or was skipped |
 | `version` | W4 | `bun scripts/version.ts check` |
 | `roadmap` | W6 | `bun scripts/roadmap/plan.ts --check` |
@@ -173,8 +173,9 @@ script that does not exist yet:
   in its trigger, lacks its gate, or has a job its gate does not wait for
 - Test jobs write JUnit reports (`cargo test` through `cargo2junit` or
   nextest, Vitest and Playwright natively) as artifacts for `acceptance`
-- The `pr` check covers squash merges: the pull request title becomes the
-  commit on `develop` (W10). Dependabot adds a colon after a prefix ending
+- The `pr` check covers merge commits: every commit of the branch lands on
+  `develop` as it is, and the merge commit takes the pull request title
+  (W10), so both must follow the format. Dependabot adds a colon after a prefix ending
   in `]`, so its titles read `chore:[#310]: ...`; the check accepts that
   form for Dependabot (verify)
 - The license check reads every installed package's license and fails on
@@ -290,12 +291,13 @@ yet counts as stable `0.0.0`, and `beta` is refused when no `feat:` or
 - After W3 and W9 have reported on a pull request, two rulesets:
   - "Core protection: develop": pull request required, every check
     required, code scanning results required (CodeQL, no new alerts), no
-    force pushes, no deletion, squash merge only
+    force pushes, no deletion, merge commits only (no squash, no rebase),
+    so the branch's commit history is kept
   - "Core protection: main": the same, merge commits only (stable
-    promotion from `develop`, never squashed)
-- Repository merge settings: squash merges use the pull request title as
-  the commit message and the description as the body; merge commits stay
-  allowed for `develop` into `main`
+    promotion from `develop`)
+- Repository merge settings: merge commits on, squash and rebase merging
+  off; the merge commit message is the pull request title, with the
+  description as the body
 - A small script (as in SendMock) sets the rulesets' required checks to
   every check that passed on a given pull request, so new jobs are added in
   one step

@@ -23,7 +23,8 @@ Format copied from our SendMock project.
 
 **Next up:**
 
-1. Merge W2 (workspaces and skeletons, #272).
+1. Merge W2 (workspaces and skeletons, #272) with a merge commit (PR #313),
+   then run the roadmap sync for the DR-01.4 and DR-02.5 changes.
 2. W3 CI with gate jobs (DR-02, #273); then W4 to W7 in any order.
 3. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
    Phase 1); D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8 (Phase 4)
@@ -47,7 +48,7 @@ rendering details, D12 memory panel details.
 ## Resume here (2026-11-29)
 
 - Phase 0 started (planning declared complete 2026-11-29). W2 is on branch
-  `chore/w2-workspaces` (pull request pending): Bun and Cargo workspaces,
+  `chore/w2-workspaces`, pull request #313 (open, no CI yet): Bun and Cargo workspaces,
   `dbtablesketch-core` skeleton, shared TypeScript, Prettier, ESLint and
   Rust configs, `.nvmrc`. Tooling runs on Bun; Node only for Playwright
   later. Local checks pass: `bun run check`, `bun run test`, `cargo fmt`,
@@ -169,3 +170,8 @@ rendering details, D12 memory panel details.
   type fixes and Prettier formatting of the roadmap scripts (output
   unchanged). AGENTS.md phase and tooling sections, CONTRIBUTING setup
   steps and the Phase 0 plan updated.
+- 2026-11-29: Merge method changed: pull requests are merged with a merge
+  commit, never squashed or rebased, so branch commits are kept. Updated
+  `08-releases.md`, the W3 `pr` job and W10 rulesets in `12-phase-0.md`,
+  DR-01.4 and DR-02.5, AGENTS.md, CONTRIBUTING and the pull request
+  template. Every commit now follows the commit format.

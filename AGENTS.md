@@ -89,6 +89,11 @@ Branches and releases
 - Releases are cut by workflows (Prepare release), never by hand.
 
 Commits and pull requests
+- Pull requests are merged with a merge commit, never squashed or rebased,
+  so the commit history is kept. Every commit on a branch lands on
+  `develop` as it is, so each one follows the commit format below; the
+  merge commit takes the pull request title. With `gh`:
+  `gh pr merge <n> --merge --subject "<title>" --body "" --author-email shibbirweb@gmail.com`.
 - Commit identity: every commit is authored and committed as
   `MD. Shibbir Ahmed <shibbirweb@gmail.com>`. Set it per repository
   (`git config user.name "MD. Shibbir Ahmed"`,
