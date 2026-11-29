@@ -78,11 +78,13 @@ against `gh issue list` and `gh project item-list 8`.
 
 ## Left
 
-- Push, open the pull request, watch CI. The adviser merges.
+- The adviser checks CI on the head commit and merges #358.
 
 ## Branch, pull request and CI
 
-- Branch `chore/roadmap-issue-sync`, not pushed. No pull request yet.
+- Branch `chore/roadmap-issue-sync`, pushed. Pull request #358 into
+  `develop`. CI on `55335c9`: every check passed, CodeQL too. This commit
+  only updates this file, so CI runs again on it.
 
 ## Update log
 
@@ -91,3 +93,4 @@ against `gh issue list` and `gh project item-list 8`.
 - 2026-11-30: board step in `sync.ts` (Status from acceptance, missing
   options, closed issue report) with tests; applied on the live board;
   `bun test scripts/roadmap` (20 pass) and `bun run check` pass.
+- 2026-11-30: pushed, opened #358; CI green on `55335c9`.
