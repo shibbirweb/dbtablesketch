@@ -3,20 +3,20 @@ title: Introduction
 description: What DBTableSketch is and how these docs are organized.
 ---
 
-DBTableSketch is a self-hostable, open source database diagram (ER diagram)
-tool. Design a schema by drawing tables and relationships on a canvas, or by
-writing it as DBML; both views stay in sync.
+DBTableSketch is an open source database diagram (ER diagram) tool: you
+design a schema by drawing tables, columns and relationships on a canvas.
 
-DBTableSketch is in early development. The editor is not ready yet; these
-docs grow with every feature that lands.
+DBTableSketch is under development. These docs describe what works today
+and grow with every feature that lands.
 
-## Two ways to run it
+## Runs in your browser
 
-- **In the browser**: the app on this site runs fully in your browser.
-  Diagrams stay on your computer: in the browser's storage, or in files you
-  open and save yourself.
-- **On your own server** (planned): a single binary or a Docker image adds
-  accounts, teams and sharing.
+The app on this site runs fully in your browser, with nothing to install.
+Your diagrams stay on your computer, in the browser's own storage; nothing
+is uploaded.
+
+You can also publish your own copy of this site and the app on GitHub
+Pages.
 
 ## Everything is free
 
@@ -28,3 +28,7 @@ DBTableSketch is licensed under the
 
 - [Getting started](./getting-started.md): open the app and find your way
   around.
+- [Your diagrams and saving](./editor/saving.md): where your diagrams are
+  kept.
+- [Your own copy on GitHub Pages](./self-hosting/static-mode-on-github-pages.md):
+  publish the app and these docs from a fork.

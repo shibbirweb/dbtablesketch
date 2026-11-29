@@ -7,8 +7,8 @@
 | **Worktree** | `worktrees/website` |
 | **Branch** | `feat/website` |
 | **Owned folders** | `website/`, the `docs/wiki/` structure (`meta.json`, `index.md`, `getting-started.md`, folder and sidebar layout), `docs/plans/07-site.md` |
-| **Pull request** | #344 (WS-03, merged), #348 (WS-05.1, WS-06.1) |
-| **Status** | in review: #348 updated with develop (after #346), CI running |
+| **Pull request** | #344 (WS-03, merged), #348 (WS-05.1, WS-06.1, merged); next: WS-05.2 |
+| **Status** | in review: WS-05.2 pull request, CI running |
 
 ## Criteria
 
@@ -17,9 +17,10 @@
 | WS-03.1 docs built from `docs/wiki/`, copy not committed | `website/scripts/sync-docs.test.ts` (2 tests) | ticked (#344) |
 | WS-03.2 sidebar, table of contents, previous / next follow `meta.json` | `website/lib/docs/docs-page-order.test.ts`, Playwright `WS-03.2 ...` | ticked (#344) |
 | WS-03.3 static search finds pages by text | Playwright `WS-03.3 ...` (from W9) | ticked (#344) |
+| WS-02.1 to WS-02.3 landing page | none | WS-02 deferred by the owner, 2026-11-30; landing page kept as is |
 | WS-03.4 Phase 1 user docs exist | waits for the pages below | open |
 | WS-05.1 `/llms.txt` lists every docs page, `/llms-full.txt` holds the text | `website/lib/llms/llms-text.test.ts`, Playwright `WS-05.1 ...` | ticked (#348) |
-| WS-05.2 Install with AI prompt on getting started, test that it uses only documented commands | none yet | adviser (2026-11-30): write it now for deploying static mode to your own GitHub Pages, from the commands in `docs/wiki/self-hosting/static-mode-on-github-pages.md` (this worktree writes that page); add the server install in Phase 1b. Own pull request, after WS-02 |
+| WS-05.2 Install with AI prompt on getting started, test that it uses only documented commands | `website/lib/docs/install-with-ai.test.ts`, Playwright `WS-05.2 ...` | passing locally; the prompt covers your own GitHub Pages copy, the server install joins when it exists |
 | WS-06.1 `/changelog/` renders `CHANGELOG.md`, `[Unreleased]` first, then releases with dates | `website/lib/changelog/parse-changelog.test.ts`, Playwright `WS-06.1 ...` | ticked (#348) |
 
 WS-03.4 pages (layout in `07-site.md`, Docs content), and who writes them:
@@ -32,14 +33,13 @@ WS-03.4 pages (layout in `07-site.md`, Docs content), and who writes them:
 | Export | `docs/wiki/editor/export.md` | missing (export feature) |
 | Saving | `docs/wiki/editor/saving.md` | exists ("Your diagrams and saving", #346, with `editor/meta.json`); in the sidebar and in `llms.txt` |
 | Keyboard shortcuts | `docs/wiki/editor/keyboard-shortcuts.md` | missing |
-| Deploying static mode | `docs/wiki/self-hosting/static-mode-on-github-pages.md` | missing; this worktree writes it with WS-05.2 (adviser, 2026-11-30) |
+| Deploying static mode | `docs/wiki/self-hosting/static-mode-on-github-pages.md` | exists (WS-05.2 pull request); local build commands run as written, read-only `gh` commands checked; fork, Pages and workflow commands not run (they change a GitHub account) |
 
 ## Next up
 
-1. #348: CI on the develop merge, then the adviser merges it.
-2. WS-02 landing page (owner, 2026-11-30: only what works today): built on the local branch `wip/website-landing`, not pushed. One test to fix (the footer's headings count as level 2). Moves onto `feat/website` once #348 merges, as its own pull request.
-3. WS-05.2 in its own pull request: `self-hosting/static-mode-on-github-pages.md` from `website.yml` and `build-pages-site.ts`, and the Install with AI prompt on getting started.
-4. WS-10: Playwright for every page and link, axe, Lighthouse CI (workflow change through the adviser).
+1. WS-05.2 pull request: wait for CI and the adviser's merge.
+2. WS-10: Playwright for every page and link, axe on the landing page and a docs page, Lighthouse CI budgets (workflow change through the adviser).
+3. WS-03.4: list each Phase 1 page in `meta.json` as it lands (canvas, import, export, keyboard shortcuts still missing).
 
 ## Update log
 
@@ -48,3 +48,5 @@ WS-03.4 pages (layout in `07-site.md`, Docs content), and who writes them:
 - 2026-11-30: #344 merged (adviser). WS-06.1 Playwright test of the changelog page against `CHANGELOG.md`; WS-05.1 `/llms.txt` and `/llms-full.txt` built at export from the docs in sidebar order, with unit and Playwright tests.
 - 2026-11-30: opened #348; ticked WS-05.1 and WS-06.1, WS-05 and WS-06 in progress.
 - 2026-11-30: merged develop after #346 (storage): README count 32 / 262 with PG-08.2, WS-05.1 and WS-06.1; `llms.txt` lists the new saving page; 13 Playwright tests pass.
+- 2026-11-30: WS-02 deferred by the owner, 2026-11-30; landing page kept as is. The draft never reached `feat/website` or GitHub (it sits only on the local, unpushed branch `wip/website-landing`).
+- 2026-11-30: #348 merged (adviser). WS-05.2: guide `self-hosting/static-mode-on-github-pages.md` (fork, Actions, Pages, Website workflow; local build), Install with AI prompt on getting started with a test that it uses only the guide's commands, docs introduction rewritten to describe only what works today (adviser, owner's README rule).
