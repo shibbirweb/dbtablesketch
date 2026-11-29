@@ -106,21 +106,6 @@ export const sampleDiagram = {
   dialect: "PostgreSQL",
 };
 
-/** Common PostgreSQL types offered while typing a column type (CO-03 brings the real picker). */
-export const sampleColumnTypes = [
-  "bigint",
-  "boolean",
-  "date",
-  "decimal(10,2)",
-  "integer",
-  "jsonb",
-  "smallint",
-  "text",
-  "timestamptz",
-  "uuid",
-  "varchar(255)",
-];
-
 type ColumnShorthand = [
   name: string,
   type: string,

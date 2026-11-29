@@ -13,7 +13,10 @@ preview on a sample diagram that you can edit; nothing is saved yet, and a
 reload starts over.
 
 - **Tables list:** click a table to open it in place. Type a column's name,
-  press Enter for its type, Enter again for the next column. The `?` button
+  press Enter for its type, Enter again for the next column. The type field
+  lists the PostgreSQL types by group with a short description; typing
+  filters it (aliases work: `int8` finds `bigint`), parameters you type are
+  kept (`varchar(80)`), and an unknown name is kept as a custom type. The `?` button
   makes a column nullable, the key button picks Primary key, Unique, Index
   or no key, and `...` has Link to, Add comment, move and delete; a column with a comment
   shows a comment icon you can click to edit it. The comments button in an

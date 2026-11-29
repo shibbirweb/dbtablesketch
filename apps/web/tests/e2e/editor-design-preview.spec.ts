@@ -373,6 +373,40 @@ test.describe("editor design preview", () => {
     await expect(note).toHaveCSS("font-size", "20px");
   });
 
+  test("the type picker lists grouped types, finds aliases and keeps typed parameters", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const tablesPanel = page.getByRole("tabpanel", { name: "Tables" });
+    await tablesPanel.getByRole("button", { name: /^orders/ }).click();
+    const statusType = tablesPanel.getByRole("combobox", { name: "Type of column status" });
+    await statusType.click();
+    const typeList = page.getByRole("listbox", { name: "Column types" });
+    await expect(typeList).toBeVisible();
+    await expect(typeList).toContainText("Numbers");
+    await expect(typeList).toContainText("Date and time");
+
+    await statusType.fill("int8");
+    await expect(page.getByRole("option").first()).toContainText("bigint");
+    await statusType.press("Enter");
+    await expect(statusType).toHaveValue("bigint");
+    await expect(
+      tablesPanel.getByRole("textbox", { name: "Name of column total_cents" }),
+    ).toBeFocused();
+
+    const noteType = tablesPanel.getByRole("combobox", { name: "Type of column note" });
+    await noteType.fill("varchar(80)");
+    await noteType.press("Enter");
+    await expect(noteType).toHaveValue("varchar(80)");
+
+    const totalType = tablesPanel.getByRole("combobox", { name: "Type of column total_cents" });
+    await totalType.fill("my_money");
+    await totalType.press("Enter");
+    await expect(
+      page.getByRole("complementary", { name: "Issues" }).getByText(/uses my_money/),
+    ).toBeVisible();
+  });
+
   test("an issue's fix button fixes it", async ({ page }) => {
     await page.goto(`${basePath}/d/online-shop`);
     const issues = page.getByRole("complementary", { name: "Issues" });

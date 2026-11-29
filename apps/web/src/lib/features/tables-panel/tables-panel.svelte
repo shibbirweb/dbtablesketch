@@ -9,7 +9,6 @@
   import { SvelteSet } from "svelte/reactivity";
 
   import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
-  import { sampleColumnTypes } from "#lib/features/design-preview/sample-schema.ts";
   import type { SampleTable } from "#lib/features/design-preview/sample-schema.ts";
   import { messages } from "#lib/i18n/en.ts";
 
@@ -57,12 +56,6 @@
     }
   }
 </script>
-
-<datalist id="column-type-suggestions">
-  {#each sampleColumnTypes as columnType (columnType)}
-    <option value={columnType}></option>
-  {/each}
-</datalist>
 
 <div class="flex h-full min-h-0 flex-col">
   <div class="border-b p-2">

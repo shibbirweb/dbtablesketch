@@ -29,6 +29,7 @@
     SampleTable,
   } from "#lib/features/design-preview/sample-schema.ts";
   import { formatShortcut } from "#lib/features/shell/shortcut-format.ts";
+  import ColumnTypePicker from "#lib/features/tables-panel/column-type-picker.svelte";
   import { messages } from "#lib/i18n/en.ts";
 
   type Props = {
@@ -61,7 +62,6 @@
       }),
     );
   }
-  let typeField = $state<HTMLInputElement | null>(null);
 
   const keyTypes: ColumnKeyType[] = ["primary", "unique", "index", "none"];
   const isForeignKey = $derived(diagram.foreignKeyColumnIds.has(column.id));
@@ -149,8 +149,21 @@
       return;
     }
     if (field === "name") {
-      typeField?.focus();
-      typeField?.select();
+      focusField(column.id, "type");
+      return;
+    }
+    const nextColumn = table.columns[columnIndex + 1];
+    if (nextColumn) {
+      focusField(nextColumn.id, "name");
+    } else {
+      void addColumnAfterThis();
+    }
+  }
+
+  /** After Enter in the type picker: the next column's name, or a new column after the last. */
+  function moveOnFromType(withModifier: boolean) {
+    if (withModifier) {
+      void addColumnAfterThis();
       return;
     }
     const nextColumn = table.columns[columnIndex + 1];
@@ -217,19 +230,13 @@
         </button>
       {/if}
     </div>
-    <input
-      bind:this={typeField}
-      data-column-type={column.id}
-      list="column-type-suggestions"
-      class="{fieldClass} min-w-0 flex-[9] text-muted-foreground focus-visible:text-foreground"
+    <ColumnTypePicker
       value={column.type}
-      spellcheck="false"
-      autocomplete="off"
-      aria-label={messages.columnTypeOf(column.name)}
-      onfocus={() => onFocusColumn(column.id)}
-      onchange={(event) =>
-        diagram.updateColumn(table.id, column.id, { type: event.currentTarget.value })}
-      onkeydown={(event) => handleKeyDown(event, "type")}
+      columnId={column.id}
+      ariaLabel={messages.columnTypeOf(column.name)}
+      onFocus={() => onFocusColumn(column.id)}
+      onCommit={(typeText) => diagram.updateColumn(table.id, column.id, { type: typeText })}
+      onEnter={(withModifier) => moveOnFromType(withModifier)}
     />
     <button
       type="button"

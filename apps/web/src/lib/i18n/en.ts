@@ -176,6 +176,15 @@ export const messages = {
   addComment: "Add comment",
   editComment: "Edit comment",
   commentOf: (columnName: string) => `Comment on ${columnName}`,
+  columnTypes: "Column types",
+  columnTypeGroups: {
+    numbers: "Numbers",
+    text: "Text",
+    dateAndTime: "Date and time",
+    other: "Other",
+  },
+  customColumnType: (typeText: string) =>
+    `No PostgreSQL type matches. Enter keeps ${typeText || "it"} as a custom type.`,
   editCommentOf: (columnName: string) => `Edit the comment on ${columnName}`,
   showCommentFields: "Show a comment field under every column",
   addCommentPlaceholder: "Add a comment",

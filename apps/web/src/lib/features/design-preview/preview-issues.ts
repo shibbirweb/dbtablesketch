@@ -2,6 +2,7 @@
 // there is an obvious one. In Phase 1 the core's validation rules produce issues; this is the
 // shape the panel is designed for.
 import type { ColumnEnd, PreviewDiagram } from "./preview-diagram.svelte.ts";
+import { knownColumnType } from "./postgresql-types.ts";
 import type { SampleColumn, SampleTable } from "./sample-schema.ts";
 
 export type IssueFix = { label: string; apply: () => void };
@@ -70,6 +71,15 @@ export function diagramIssues(diagram: PreviewDiagram): PreviewIssue[] {
       });
     }
     for (const column of table.columns) {
+      if (!knownColumnType(column.type)) {
+        issues.push({
+          id: `${column.id}:custom-type`,
+          severity: "warning",
+          tableId: table.id,
+          tableName: table.name,
+          message: `${table.name}.${column.name} uses ${column.type}, which is not a PostgreSQL type; it is kept as a custom type`,
+        });
+      }
       const linkTarget = suggestedLinkTarget(diagram, table, column);
       if (linkTarget) {
         issues.push({

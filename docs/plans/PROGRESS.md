@@ -447,3 +447,5 @@ rendering details, D12 memory panel details.
 - 2026-11-30: App design preview: notes resize from edges and corners
   (SN-04), 8 note colors (SN-02) and text sizes (SN-03) in a toolbar behind
   a palette toggle (owner request, #83).
+- 2026-11-30: App design preview: column type picker (CO-03, #33) and
+  connection dots that keep their screen size at any zoom.
