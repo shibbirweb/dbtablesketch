@@ -24,6 +24,8 @@
       "name": "@dbtablesketch/web",
       "version": "0.0.0",
       "dependencies": {
+        "@dbtablesketch/core-protocol": "workspace:*",
+        "@dbtablesketch/file-format": "workspace:*",
         "@dbtablesketch/ui": "workspace:*",
         "@lucide/svelte": "1.73.0",
       },
@@ -39,6 +41,7 @@
         "tailwindcss": "4.3.5",
         "typescript": "6.0.3",
         "vite": "8.3.8",
+        "vitest": "5.1.0",
       },
     },
     "packages/core-protocol": {
