@@ -2,9 +2,13 @@
 
 **Last updated:** 2026-11-30
 
-| Worktree | Branch | Owned folders | Pull request | Status |
-| --- | --- | --- | --- | --- |
-| `worktrees/app-design` | `feat/app-design` | `apps/web/`, `packages/ui/`, `docs/wiki/`, `docs/plans/11-ui-architecture.md` | #329 (open, into `develop`) | Ready for review: everything below is committed and pushed (head `b213399` before this note); CI was green on every push up to `5d7acec`, the type picker push is the last one to check |
+| | |
+| --- | --- |
+| **Worktree** | `worktrees/app-design` |
+| **Branch** | `feat/app-design` |
+| **Owned folders** | `apps/web/`, `packages/ui/`, `docs/wiki/`, `docs/plans/11-ui-architecture.md`, plus `CHANGELOG.md` and this file |
+| **Pull request** | #329 (open, into `develop`) |
+| **Status** | in review: `develop` (with #330, parallel work) merged in; waiting for CI on the merge push |
 
 PR #327 (the first app design preview) is merged. #329 is the follow-up: the editor is
 an editable design preview on an in-memory sample (`apps/web/src/lib/features/design-preview/`,
@@ -16,19 +20,17 @@ calls). No acceptance criteria are ticked: these are design previews, not the re
 1. Read `AGENTS.md`, this file and `docs/plans/11-ui-architecture.md` (Editor layout,
    Interaction rules, the Relationship popup note). The adviser session in the main folder
    merges pull requests; do not merge #329 yourself.
-2. Bring `develop` in once #330 (parallel work process) is merged:
-   `git fetch && git merge origin/develop -m "chore:[#94] merge develop into feat/app-design"`.
-   From then on record progress only in this file, never in `docs/plans/PROGRESS.md` (the
-   earlier update-log lines in `PROGRESS.md` came from before this rule).
-3. Check CI on #329 for the type picker commit (`gh pr checks 329`); every check, CodeQL
+2. `develop` (with #330) is merged in. Record progress only in this file, never in
+   `docs/plans/PROGRESS.md`.
+3. Check CI on #329 for the merge push (`gh pr checks 329`); every check, CodeQL
    included, must pass. Fix anything that fails on this branch.
 4. Run the app to look at it: `cd apps/web && bun run dev --port 5174 --host 127.0.0.1`,
    open http://127.0.0.1:5174/d/online-shop (light and dark, 360, 768 and 1440 px).
 5. Tests while developing: only what you change (`bun run --filter @dbtablesketch/web
    typecheck`, `bunx --bun eslint apps/web`, Prettier on the changed files). Playwright once
    before pushing, one heavy job at a time across worktrees: from `apps/web`,
-   `bun ../../scripts/run-exclusive.ts bunx playwright test` once #330 is in `develop`, until
-   then `bunx playwright test --workers=2` (needs Node from `.nvmrc`: `export
+   `bun ../../scripts/run-exclusive.ts bunx playwright test` (or `bun run test:e2e`, which
+   already uses it; needs Node from `.nvmrc`: `export
    PATH="$NVM_DIR/versions/node/v26.13.1/bin:$PATH"`). The app suite has 24 tests in
    `apps/web/tests/e2e/` and passed at `b213399`. Prettier under Bun may be killed on this
    machine; run `node node_modules/prettier/bin/prettier.cjs` with the `.nvmrc` Node instead.
@@ -57,3 +59,4 @@ calls). No acceptance criteria are ticked: these are design previews, not the re
 - 2026-11-30: `5d7acec` feat:[#83] resize notes, note colors and text size behind a toolbar toggle; connection dots keep their screen size
 - 2026-11-30: `b213399` feat:[#33] column type picker: grouped, filterable, aliases, parameters kept, custom types flagged
 - 2026-11-30: handoff note written (this file)
+- 2026-11-30: chore:[#94] merge develop (parallel work process, #330) into feat/app-design; took develop's `PROGRESS.md`

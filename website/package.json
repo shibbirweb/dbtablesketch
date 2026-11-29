@@ -12,7 +12,7 @@
     "preview": "bun scripts/serve-pages-site.ts out 4174 /dbtablesketch",
     "typecheck": "bun scripts/sync-docs.ts && bun --bun next typegen && bun --bun tsc --noEmit",
     "test": "bun test ./scripts ./lib",
-    "test:e2e": "bunx playwright test"
+    "test:e2e": "bun ../scripts/run-exclusive.ts bunx playwright test"
   },
   "dependencies": {
     "@radix-ui/react-icons": "1.3.2",

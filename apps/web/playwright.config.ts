@@ -8,6 +8,8 @@ const port = 4173;
 export default defineConfig({
   testDir: "tests/e2e",
   forbidOnly: Boolean(process.env.CI),
+  // Two browsers at most on a laptop, so parallel worktrees do not overload it; CI uses its default.
+  workers: process.env.CI ? undefined : 2,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI
     ? [["list"], ["junit", { outputFile: "test-results/e2e-junit.xml" }]]

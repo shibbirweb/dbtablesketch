@@ -13,7 +13,7 @@
     "build": "bunx --bun vite build",
     "preview": "bunx --bun vite preview",
     "typecheck": "bunx --bun svelte-kit sync && bunx --bun svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
-    "test:e2e": "bunx playwright test"
+    "test:e2e": "bun ../../scripts/run-exclusive.ts bunx playwright test"
   },
   "dependencies": {
     "@dbtablesketch/ui": "workspace:*",

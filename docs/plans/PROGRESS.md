@@ -12,19 +12,29 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its footer wordmark and the phone performance fix are live (#325, #326, #328); the app design preview is PR #327 (branch `feat/app-design`, worked on in `worktrees/app-design`) |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); work now runs in parallel worktrees (see Parallel work) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 23 / 262 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 23 / 261 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
+**Parallel work:** the main folder is the adviser; each worktree builds one
+feature and records its progress in `progress/<feature>.md`
+(AGENTS.md, Parallel work).
+
+| Worktree | Branch | Feature | Owned folders | Pull request | Status |
+| --- | --- | --- | --- | --- | --- |
+| `worktrees/app-design` | `feat/app-design` | App design preview (#94 and related) | `apps/web/`, `packages/ui/`, `docs/wiki/`, `docs/plans/11-ui-architecture.md` | #327 merged; #329 open (relationship popup, bent lines) | in progress |
+| `worktrees/file-format` | `feat/file-format` | CR-06 file format and upgrades (#255) | a new `packages/file-format/`, the schema and fixtures, `docs/plans/06-data-model.md`, `docs/plans/10-architecture.md` | none yet | started (instructions sent 2026-11-30) |
+
 **Next up:**
 
-1. App design preview (PR #327, branch `feat/app-design`): merge when every
-   check is green; it is developed in `worktrees/app-design`.
+1. Parallel work: merge each worktree's pull request once every check is
+   green, restore its branch, fold its progress file into this one, watch
+   the deploy and live tests.
 2. DR-01.4: the owner adds the `REPOSITORY_SETTINGS_TOKEN` secret
    (fine-grained, this repository, Administration: read); then tick
    DR-01.4 once the CI acceptance job passes it.
@@ -51,8 +61,17 @@ rendering details, D12 memory panel details.
 
 ## Resume here (2026-11-29)
 
-- App design (2026-11-30): PR #327 merged; follow-up PR #329 on `feat/app-design` in
-  `worktrees/app-design` (free line bends, relationship popup):
+- Adviser resume (2026-11-30): this folder is the adviser (AGENTS.md,
+  Parallel work). Run `bun scripts/worktrees-status.ts` first. Open: the
+  `docs/parallel-work` pull request (this process, the status script and
+  `progress/`); #329 from `worktrees/app-design` (all checks passed when
+  last seen). Merge each once every check is green with `--match-head-commit`
+  pinned to the verified commit, restore the worktree's branch afterwards,
+  watch the deploy and live tests. The worktree sessions are reachable as
+  `app-design-...` and `file-format-...` in the session list; tell
+  app-design to switch to its own `progress/app-design.md` after the
+  `docs/parallel-work` pull request merges.
+- App design (2026-11-30, PR #327, branch `feat/app-design` in `worktrees/app-design`):
   a design preview of the app on sample data in the website's blueprint
   look (diagram list, editor layout, Tables, Inspector, Issues, menu bar,
   View > Theme), now editable: columns edited in place in the Tables list,
@@ -77,7 +96,7 @@ rendering details, D12 memory panel details.
   21 checks plus CodeQL results; merge settings are merge commits only, PR
   title as commit title. After a pull request adds or renames a job, run
   `bun scripts/ci/sync-required-checks.ts <n> --apply`.
-- Criteria: 23 / 262 ticked (DR-01.1 to DR-01.3, DR-02, DR-03, DR-06,
+- Criteria: 23 / 261 ticked (DR-01.1 to DR-01.3, DR-02, DR-03, DR-06,
   DR-07, CR-01, WS-01). DR-01.4 waits for the `REPOSITORY_SETTINGS_TOKEN`
   secret (owner step).
 - How work is done: one branch and pull request per workstream into
@@ -412,40 +431,13 @@ rendering details, D12 memory panel details.
   criterion RL-09.2 (261 criteria).
 - 2026-11-30: App design preview: drag a selected line's grip to move it,
   Reset line or double-click to put it back (#71).
-- 2026-11-30: Owner: lines must bend in any direction. The bend is now a
-  free point (`layout.relationships[id].bend` with `dx`, `dy`); the route
-  goes through it, picks the table sides that avoid other tables (#71).
-- 2026-11-30: App design preview: relationship popup (RL-03) with kind
-  1:1, 1:N or N:1 (RL-02), optional ends, on delete and on update (RL-07),
-  swap and delete; optional ends drawn as circles; one-to-one check (#65).
-- 2026-11-30: Follow-up pull request #329 opened into `develop`.
-- 2026-11-30: App design preview: relationship chips under linked columns
-  in the Tables list, hidden behind a link toggle in the table header
-  (owner request); a table stays open while its relationship is edited (#65).
-- 2026-11-30: App design preview: index columns picked from a dropdown
-  in order (#59, owner request).
-- 2026-11-30: App design preview: pinch, Ctrl/Cmd + wheel and mouse wheel
-  zoom smoothly around the pointer (10% to 200%), two-finger scroll pans,
-  zoom steps glide (#1, owner request).
-- 2026-11-30: App design preview: no canvas edge (CV-01.1); tables, notes
-  and groups move anywhere, negative positions too, the board grows without
-  the view jumping, and dragging at an edge scrolls (#1, owner request).
-- 2026-11-30: App design preview: column comments (CO-12) added from the
-  column menu with a comment icon to edit; a canvas button and View > Show
-  comments show comments on the canvas, new criterion CO-12.3 (262) (#42).
-- 2026-11-30: App design preview: a comments button in an open table's
-  header shows a comment field under every column, Enter moves down (owner
-  request, #42).
-- 2026-11-30: App design preview: the relationship popup opens as a kind
-  bar with an Options toggle, is placed off the tables and the line, keeps
-  its spot when expanding when it fits and moves when it does not (#65).
-- 2026-11-30: Relationship popup placement (owner): never covers its own
-  two tables or the line, may cover other tables, stays as near the line as
-  it can and favors spots with room to expand (#65).
-- 2026-11-30: Canvas margin is at least one view at the current zoom, so
-  empty canvas pans at any zoom, 10% included (owner report, #1).
-- 2026-11-30: App design preview: notes resize from edges and corners
-  (SN-04), 8 note colors (SN-02) and text sizes (SN-03) in a toolbar behind
-  a palette toggle (owner request, #83).
-- 2026-11-30: App design preview: column type picker (CO-03, #33) and
-  connection dots that keep their screen size at any zoom.
+- 2026-11-30: PR #327 (app design) merged (its branch restored for the
+  worktree); deploy and live tests passed. New way of working (owner): the
+  main folder is the adviser and features run in parallel worktrees, each
+  with its own progress file in `progress/` (AGENTS.md, Parallel work).
+  Second worktree: `worktrees/file-format` for CR-06 (#255).
+- 2026-11-30: Laptop load (owner): heavy runs go through
+  `scripts/run-exclusive.ts` (one Playwright or Rust run at a time across
+  all worktrees, the others wait); Playwright uses at most 2 workers
+  locally; sessions run only their package's tests while developing and
+  leave the full matrix to CI.
