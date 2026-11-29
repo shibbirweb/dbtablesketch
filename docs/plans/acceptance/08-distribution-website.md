@@ -8,7 +8,7 @@ Plan: [08-releases.md](../08-releases.md), [07-site.md](../07-site.md),
 Phase 0.
 
 - [ ] DR-01.1 `develop` is the default branch and `main` exists; `LICENSE` (AGPL-3.0), `README.md`, `CHANGELOG.md`, `AGENTS.md` and the community files in `.github/` are present.
-- [ ] DR-01.2 The issue forms, discussion forms and `dependabot.yml` pass a schema check in CI, and the pull request template exists.
+- [x] DR-01.2 The issue forms, discussion forms and `dependabot.yml` pass a schema check in CI, and the pull request template exists. (#314)
 - [ ] DR-01.3 Rulesets on `develop` and `main` require a pull request, every check and code scanning results, and block force pushes and deletion; `scripts/ci/repo-settings.test.ts` checks them, and the default branch and `main` (DR-01.1), through the GitHub API.
 - [ ] DR-01.4 Pull requests into `develop` and `main` can only be merged with a merge commit (squash and rebase merging are off), so branch commits are kept, and the merge commit message is the pull request title. Checked by the same settings test.
 
@@ -16,12 +16,12 @@ Phase 0.
 
 Phase 0.
 
-- [ ] DR-02.1 Every job in `ci.yml` reports on every pull request, as a fast no-op when its area did not change.
-- [ ] DR-02.2 The `passed` gate job fails when any other job fails.
-- [ ] DR-02.3 `scripts/ci/workflow-gates.test.ts` fails for a workflow with a path-filtered trigger, a missing gate, or a job its gate does not wait for.
-- [ ] DR-02.4 Rust jobs run on Linux, macOS and Windows; clippy warnings fail the build.
-- [ ] DR-02.5 The `pr` job fails when a pull request title or any of its commit messages does not follow the commit format, or when a commit message, the title or the description carries a co-author trailer or AI attribution.
-- [ ] DR-02.6 The license check fails when an installed JavaScript package has a license outside the AGPL-compatible allow list and is not listed as an exception with a reason.
+- [x] DR-02.1 Every job in `ci.yml` reports on every pull request, as a fast no-op when its area did not change. (#314)
+- [x] DR-02.2 The `passed` gate job fails when any other job fails. (#314)
+- [x] DR-02.3 `scripts/ci/workflow-gates.test.ts` fails for a workflow with a path-filtered trigger, a missing gate, or a job its gate does not wait for. (#314)
+- [x] DR-02.4 Rust jobs run on Linux, macOS and Windows; clippy warnings fail the build. (#314)
+- [x] DR-02.5 The `pr` job fails when a pull request title or any of its commit messages does not follow the commit format, or when a commit message, the title or the description carries a co-author trailer or AI attribution. (#314)
+- [x] DR-02.6 The license check fails when an installed JavaScript package has a license outside the AGPL-compatible allow list and is not listed as an exception with a reason. (#314)
 
 ## DR-03 Version script and changelog
 

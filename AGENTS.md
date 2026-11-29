@@ -71,6 +71,10 @@ https://github.com/shibbirweb/dbtablesketch (naming details in decision D9).
 - Node is only for tools that cannot run on Bun (Playwright, from W8); its
   version is pinned in `.nvmrc` (latest stable Node), used through nvm.
 - Rust is pinned in `rust-toolchain.toml`; rustup installs it on first use.
+- Clear the Rust build after every local build or check (`cargo build`,
+  `cargo test`, `cargo clippy` and the like): run `cargo clean` when it
+  finishes, so `target/` does not fill the disk. Run it after the last cargo
+  command of a piece of work, before reporting the result.
 
 ## Process (copied from the SendMock project)
 
