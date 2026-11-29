@@ -8,7 +8,7 @@
 | **Branch** | `feat/website` |
 | **Owned folders** | `website/`, the `docs/wiki/` structure (`meta.json`, `index.md`, `getting-started.md`, folder and sidebar layout), `docs/plans/07-site.md` |
 | **Pull request** | #344 (WS-03, merged), #348 (WS-05.1, WS-06.1) |
-| **Status** | ready to merge: #348, all 21 checks green on a7b7ef0 (CodeQL included), mergeable |
+| **Status** | in review: #348 updated with develop (after #346), CI running |
 
 ## Criteria
 
@@ -30,17 +30,16 @@ WS-03.4 pages (layout in `07-site.md`, Docs content), and who writes them:
 | Canvas editor | `docs/wiki/editor/canvas.md` | missing (today the canvas text lives in `getting-started.md`; propose moving it once storage is done with that page) |
 | Import | `docs/wiki/editor/import.md` | missing (import feature) |
 | Export | `docs/wiki/editor/export.md` | missing (export feature) |
-| Saving | `docs/wiki/editor/saving.md` | storage writes it ("Your diagrams and saving", #346), moved to `docs/wiki/editor/saving.md` at the adviser's request; once #346 is in develop, add `docs/wiki/editor/meta.json` if missing and list it |
+| Saving | `docs/wiki/editor/saving.md` | exists ("Your diagrams and saving", #346, with `editor/meta.json`); in the sidebar and in `llms.txt` |
 | Keyboard shortcuts | `docs/wiki/editor/keyboard-shortcuts.md` | missing |
 | Deploying static mode | `docs/wiki/self-hosting/static-mode-on-github-pages.md` | missing; this worktree writes it with WS-05.2 (adviser, 2026-11-30) |
 
 ## Next up
 
-1. #348: every check green on a7b7ef0; waiting for the adviser to merge. If it merges after #346, merge develop and recount the ticked criteria (adviser says when).
-2. When #346 is in develop: merge develop; storage adds `editor` to the root `meta.json` and `docs/wiki/editor/meta.json` ("Using the editor", `saving`) itself (adviser, 2026-11-30), so this worktree only retitles or reorders. Feature worktrees add their pages to `meta.json` the same minimal way from now on.
-3. WS-02 landing page: copy sent to the adviser 2026-11-30 (sections 1 to 9, numbers from the app's export format and PostgreSQL type registries); waiting for the answer before publishing.
-4. WS-05.2 in its own pull request: `self-hosting/static-mode-on-github-pages.md` from `website.yml` and `build-pages-site.ts`, and the Install with AI prompt on getting started.
-5. WS-10: Playwright for every page and link, axe, Lighthouse CI (workflow change through the adviser).
+1. #348: CI on the develop merge, then the adviser merges it.
+2. WS-02 landing page (owner, 2026-11-30: only what works today): built on the local branch `wip/website-landing`, not pushed. One test to fix (the footer's headings count as level 2). Moves onto `feat/website` once #348 merges, as its own pull request.
+3. WS-05.2 in its own pull request: `self-hosting/static-mode-on-github-pages.md` from `website.yml` and `build-pages-site.ts`, and the Install with AI prompt on getting started.
+4. WS-10: Playwright for every page and link, axe, Lighthouse CI (workflow change through the adviser).
 
 ## Update log
 
@@ -48,3 +47,4 @@ WS-03.4 pages (layout in `07-site.md`, Docs content), and who writes them:
 - 2026-11-30: opened #344; ticked WS-03.1 to WS-03.3 (29 / 262), WS-03 in progress.
 - 2026-11-30: #344 merged (adviser). WS-06.1 Playwright test of the changelog page against `CHANGELOG.md`; WS-05.1 `/llms.txt` and `/llms-full.txt` built at export from the docs in sidebar order, with unit and Playwright tests.
 - 2026-11-30: opened #348; ticked WS-05.1 and WS-06.1, WS-05 and WS-06 in progress.
+- 2026-11-30: merged develop after #346 (storage): README count 32 / 262 with PG-08.2, WS-05.1 and WS-06.1; `llms.txt` lists the new saving page; 13 Playwright tests pass.
