@@ -27,10 +27,10 @@ Phase 0.
 
 Phase 0.
 
-- [ ] DR-03.1 `bun scripts/version.ts check` fails when any version copy differs from the workspace version.
-- [ ] DR-03.2 `next` follows every row of the bump table in `08-releases.md` and its edge cases (no tag yet; `beta` refused with no `feat:` or `fix:` since the last tag), one unit test each.
-- [ ] DR-03.3 `changelog` refuses a beta while `[Unreleased]` is empty and, for a stable, turns it into a dated section with a new empty `[Unreleased]` above.
-- [ ] DR-03.4 `notes` prints `[Unreleased]` or a given version's section exactly as written.
+- [x] DR-03.1 `bun scripts/version.ts check` fails when any version copy differs from the workspace version. (#315)
+- [x] DR-03.2 `next` follows every row of the bump table in `08-releases.md` and its edge cases (no tag yet; `beta` refused with no `feat:` or `fix:` since the last tag), one unit test each. (#315)
+- [x] DR-03.3 `changelog` refuses a beta while `[Unreleased]` is empty and, for a stable, turns it into a dated section with a new empty `[Unreleased]` above. (#315)
+- [x] DR-03.4 `notes` prints `[Unreleased]` or a given version's section exactly as written. (#315)
 
 ## DR-04 Release workflows
 

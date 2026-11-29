@@ -17,14 +17,14 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | none yet (will be https://shibbirweb.github.io/dbtablesketch/) |
-| **Feature acceptance** | 0 / 132 features accepted, 7 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 11 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; no rulesets until W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
 **Next up:**
 
-1. Merge W4 (version script, DR-03, #274) once its CI run is green; tick
-   DR-03.1 to DR-03.4 with the pull request number.
+1. Merge W4 (version script, DR-03, #274, PR #315) with a merge commit; CI
+   is green and DR-03.1 to DR-03.4 are ticked.
 2. Owner step: turn on CodeQL default setup (needed by W10).
 3. W5 acceptance check, W6 roadmap checks, W7 core protocol, in any order.
 3. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
@@ -201,3 +201,5 @@ rendering details, D12 memory panel details.
   green. W4 version script: `scripts/version.ts` with the bump table, its
   edge cases, version copies, changelog and notes; 23 tests naming DR-03.1
   to DR-03.4; `version` CI job. `next minor` prints `0.1.0-beta.1`.
+- 2026-11-29: W4 CI green on PR #315. Ticked DR-03.1 to DR-03.4 (#315);
+  DR-03 in progress (11 / 260 criteria). Roadmap synced for #274.
