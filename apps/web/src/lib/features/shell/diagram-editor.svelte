@@ -17,6 +17,7 @@
 
   import { appVersion } from "#lib/app-info.ts";
   import { startCoreWorker } from "#lib/core";
+  import { currentTimeIso } from "#lib/features/diagrams/saved-time.ts";
   import PreviewCanvas from "#lib/features/canvas/preview-canvas.svelte";
   import {
     addColumnToSelectedTable,
@@ -80,12 +81,21 @@
   const diagramCommands = provideDiagramCommands(
     createDiagramCommands({
       controller,
+      session,
+      startSession: async () => {
+        const copySession = new CoreSession(startCoreWorker());
+        await copySession.start(appVersion);
+        return copySession;
+      },
+      diagrams: storage.diagrams,
       files: storage.files,
       handOff,
       // svelte-ignore state_referenced_locally
       diagramId,
       isReadOnly: () => (session?.isReadOnly ?? false) || !(tabLock?.isEditingHere ?? true),
       openSettings: () => (isSettingsOpen = true),
+      openDiagram: (copyId) => goto(resolve("/d/[id]", { id: copyId })),
+      now: currentTimeIso,
     }),
   );
 
@@ -285,15 +295,15 @@
     if (hasModifier && event.key.toLowerCase() === "z") {
       event.preventDefault();
       if (event.shiftKey) {
-        diagram.redo();
+        redo();
       } else {
-        diagram.undo();
+        undo();
       }
       return;
     }
     if (hasModifier && event.key.toLowerCase() === "y") {
       event.preventDefault();
-      diagram.redo();
+      redo();
       return;
     }
     if (hasModifier && event.key.toLowerCase() === "g") {
@@ -315,6 +325,25 @@
       return;
     }
     runCanvasKey(event);
+  }
+
+  // A real document undoes and redoes in the core; the sample's design preview keeps its own history.
+  function undo() {
+    const history = diagramCommands.history;
+    if (!history) {
+      diagram.undo();
+    } else if (history.canUndo()) {
+      void history.undo();
+    }
+  }
+
+  function redo() {
+    const history = diagramCommands.history;
+    if (!history) {
+      diagram.redo();
+    } else if (history.canRedo()) {
+      void history.redo();
+    }
   }
 
   function runCanvasKey(event: KeyboardEvent) {

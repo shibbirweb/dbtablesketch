@@ -23,10 +23,11 @@ Format copied from our SendMock project.
 
 **Next up:**
 
-1. Storage PR 3 from the pushed branch `feat/storage-unsaved-changes`
-   (handoff below): merge develop, add the PG-08.3 Playwright test, title
-   from `diagram.summary`, real undo and redo, Make a copy (DM-04), New
-   diagram, docs and changelog; tick PG-08.3, PG-08.4, PG-08.6.
+1. Storage PR 3 on `feat/storage-unsaved-changes` (pull request open):
+   drafts, tab lock, leave prompt, Diagram settings, title from the core,
+   real undo and redo, Make a copy (DM-04.1), New diagram (DB-01.1);
+   ticks PG-08.3, PG-08.4, PG-08.6, DM-04.1, DB-01.1 once CI is green.
+   DM-04.2 waits for import.
 2. Core import and export (handoff below), then CR-05.1 and CR-05.2,
    CR-02.4 crash recovery, CR-02.2, and tick CR-02.1. Import also unlocks
    PG-09.1 (open `.sql`).
@@ -561,3 +562,8 @@ rendering details, D12 memory panel details.
 - 2026-11-30: Storage PR 3 resumed in the main folder on
   `feat/storage-unsaved-changes` (develop merged in, the branch's progress
   file removed; its handoff is in Resume here).
+- 2026-11-30: Storage PR 3 finished in the main folder: `CoreSession`
+  keeps the name and dialect from `diagram.summary`, Edit > Undo and Redo
+  go to the core for real documents, Make a copy through the core
+  clipboard, New diagram dialog on the list, PG-08.3 Playwright test,
+  docs and changelog.

@@ -4,6 +4,8 @@
 // through context; the canvas, panels and storage controller build on it.
 import type {
   Dialect,
+  Id,
+  IndexEntry,
   Operation,
   IssueList,
   RequestPayload,
@@ -49,6 +51,9 @@ export class CoreSession {
   history = $state.raw<HistoryState>(emptyHistory);
   issues = $state.raw<IssueList>(noIssues);
   counts = $state.raw<ObjectCounts>(noCounts);
+  /** The open diagram's name, kept in step with the core after every change (undo included). */
+  diagramName = $state("");
+  dialect = $state<Dialect | "">("");
 
   constructor(client: CoreClient) {
     this.#client = client;
@@ -113,19 +118,35 @@ export class CoreSession {
    */
   async apply(label: string, operations: Operation[]): Promise<void> {
     await this.#client.request("apply", { label, merge_key: null, ops: operations });
+    await this.#refreshSummary();
   }
 
+  // A rename, its undo or redo: the name follows the core, never the UI's guess.
   async undo(): Promise<void> {
     await this.#client.request("undo", {});
+    await this.#refreshSummary();
   }
 
   async redo(): Promise<void> {
     await this.#client.request("redo", {});
+    await this.#refreshSummary();
   }
 
   /** The open diagram's name, dialect, read-only flag and counts. */
   async summary(): Promise<RequestResult<"diagram.summary">> {
     return this.#client.request("diagram.summary", {});
+  }
+
+  /** The light index of every table, group and note (`index.get`). */
+  async objectIndex(): Promise<IndexEntry[]> {
+    const { entries } = await this.#client.request("index.get", {});
+    return entries;
+  }
+
+  /** The clipboard payload (our JSON) for tables, groups and notes (`clipboard.copy`). */
+  async copyObjects(ids: Id[]): Promise<string> {
+    const { json } = await this.#client.request("clipboard.copy", { ids });
+    return json;
   }
 
   /**
@@ -159,6 +180,20 @@ export class CoreSession {
       columns: stats.columns,
       relationships: stats.relationships,
     };
+    await this.#refreshSummary();
+  }
+
+  async #refreshSummary(): Promise<void> {
+    if (!this.documentId) {
+      return;
+    }
+    try {
+      const summary = await this.#client.request("diagram.summary", {});
+      this.diagramName = summary.name;
+      this.dialect = summary.dialect;
+    } catch {
+      // Closed or replaced meanwhile: the next open or change refreshes it.
+    }
   }
 }
 

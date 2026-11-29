@@ -48,6 +48,24 @@ describe("CoreSession", () => {
     expect(session.isDirty).toBe(false);
   });
 
+  test("the diagram's name and dialect follow the core through a rename, undo and redo", async () => {
+    const session = await startedSession();
+    await session.open(bytesOf(blogFileText));
+    expect(session.diagramName).toBe("Blog");
+    expect(session.dialect).toBe("postgresql");
+
+    await session.apply("Rename diagram", [
+      { op: "diagram.update", set: { name: "Company blog" } },
+    ]);
+    expect(session.diagramName).toBe("Company blog");
+
+    await session.undo();
+    expect(session.diagramName).toBe("Blog");
+
+    await session.redo();
+    expect(session.diagramName).toBe("Company blog");
+  });
+
   test("serialize gives the file back byte for byte", async () => {
     const session = await startedSession();
     await session.open(bytesOf(blogFileText));

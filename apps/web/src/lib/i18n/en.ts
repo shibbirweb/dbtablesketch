@@ -17,8 +17,6 @@ export const messages = {
   openFile: "Open file",
   dropFileHint: "or drop a .dbts.json diagram file anywhere on the page",
   tableCount: (count: number) => `${count} ${count === 1 ? "table" : "tables"}`,
-  diagramListNotBuiltYet:
-    "Not built yet: new diagrams come with the editor. Open a diagram file meanwhile.",
   designPreviewBadge: "design preview",
   designPreviewNote: "Design preview with sample data: the editor is being built.",
   savedAgo: (when: string) => `saved ${when}`,
@@ -44,6 +42,16 @@ export const messages = {
     nameLabel: "Name",
     rename: "Rename",
     cancel: "Cancel",
+  },
+  newDiagramDialog: {
+    title: "New diagram",
+    description: "An empty diagram, saved in this browser right away.",
+    nameLabel: "Name",
+    defaultName: "Untitled diagram",
+    dialectLabel: "Database",
+    create: "Create",
+    cancel: "Cancel",
+    notCreated: "The diagram was not created",
   },
   deleteDialog: {
     title: (diagramName: string) => `Delete "${diagramName}"?`,
@@ -120,6 +128,12 @@ export const messages = {
     sampleNotEditable:
       "The sample diagram's settings cannot be changed. Open your own diagram file.",
     renameFailed: "The diagram was not renamed",
+  },
+  makeCopy: {
+    copyName: (diagramName: string) => `Copy of ${diagramName}`,
+    made: "Copy made and saved in this browser",
+    notMade: "The copy was not made",
+    sampleNotCopied: "The sample diagram cannot be copied. Open your own diagram file.",
   },
   leaveDialog: {
     title: "Leave without saving?",

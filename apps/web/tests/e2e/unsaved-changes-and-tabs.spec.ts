@@ -104,6 +104,65 @@ test.describe("unsaved changes", () => {
   });
 });
 
+test.describe("recovered changes and history", () => {
+  test("PG-08.3 a recovery draft is written after a change; reopening after a closed tab offers to restore it", async ({
+    page,
+    context,
+  }) => {
+    await withoutFileSystemAccess(page);
+    await openBlogFromTheList(page);
+    await saveInBrowser(page);
+    await renameDiagram(page, "Company blog");
+    // The draft is written about a second after the last change.
+    await page.waitForTimeout(1_500);
+    await page.close({ runBeforeUnload: false });
+
+    const reopened = await context.newPage();
+    await reopened.goto(`${basePath}/d/${blogId}`);
+    await expect(reopened.getByTestId("editor-title")).toHaveText("Blog");
+    const offer = reopened.getByTestId("recovery-offer");
+    await expect(offer).toBeVisible();
+    await offer.getByRole("button", { name: "Restore changes" }).click();
+    await expect(offer).toBeHidden();
+    await expect(reopened.getByTestId("editor-title")).toHaveText("Company blog");
+    await expect(reopened.getByTestId("saved-state")).toContainText("unsaved changes");
+  });
+
+  test("Discard drops the recovered changes", async ({ page, context }) => {
+    await withoutFileSystemAccess(page);
+    await openBlogFromTheList(page);
+    await saveInBrowser(page);
+    await renameDiagram(page, "Company blog");
+    await page.waitForTimeout(1_500);
+    await page.close({ runBeforeUnload: false });
+
+    const reopened = await context.newPage();
+    await reopened.goto(`${basePath}/d/${blogId}`);
+    const offer = reopened.getByTestId("recovery-offer");
+    await offer.getByRole("button", { name: "Discard" }).click();
+    await expect(offer).toBeHidden();
+    await reopened.reload();
+    await expect(reopened.getByTestId("editor-title")).toHaveText("Blog");
+    await expect(reopened.getByTestId("recovery-offer")).toBeHidden();
+  });
+
+  test("Edit > Undo and Redo undo and redo a rename, and the title follows", async ({ page }) => {
+    await withoutFileSystemAccess(page);
+    await openBlogFromTheList(page);
+    await renameDiagram(page, "Company blog");
+
+    await page
+      .getByRole("navigation", { name: "Menu" })
+      .getByRole("button", { name: "Edit" })
+      .click();
+    await page.getByRole("menuitem", { name: /^Undo/ }).click();
+    await expect(page.getByTestId("editor-title")).toHaveText("Blog");
+
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await expect(page.getByTestId("editor-title")).toHaveText("Company blog");
+  });
+});
+
 test.describe("one editing tab", () => {
   test("PG-08.6 a diagram already open in another tab opens read-only; Edit here takes over and the first tab turns read-only", async ({
     page,

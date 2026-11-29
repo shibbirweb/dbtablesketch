@@ -49,8 +49,6 @@ export class DiagramStorageController {
   status = $state<DiagramLoadStatus>("loading");
   /** Why the diagram could not be opened, when status is `failed`. */
   loadProblem = $state<string | null>(null);
-  diagramName = $state("");
-  dialect = $state("");
   /** When the diagram was last saved in this browser; null when it never was. */
   savedAt = $state<string | null>(null);
   /** The opened or last saved file, where the browser lets Save to file write back to it. */
@@ -84,6 +82,15 @@ export class DiagramStorageController {
       // A draft that cannot be written is not reported: Save says what is wrong with storage.
       onProblem: () => undefined,
     });
+  }
+
+  /** The open diagram's name, from the core (it follows renames, undo and redo). */
+  get diagramName(): string {
+    return this.#session.diagramName;
+  }
+
+  get dialect(): string {
+    return this.#session.dialect;
   }
 
   /** Whether there are changes that are neither in browser storage nor in a file. */
@@ -171,7 +178,6 @@ export class DiagramStorageController {
       this.#draftWriter.cancel();
       this.recoveryDraft = null;
       await this.#recoveryDrafts.remove(summary.id).catch(() => undefined);
-      this.diagramName = summary.name;
       return { ok: true };
     } finally {
       this.isSaving = false;
@@ -220,7 +226,6 @@ export class DiagramStorageController {
     await this.#session.apply("Rename diagram", [
       { op: "diagram.update", set: { name: trimmedName } },
     ]);
-    this.diagramName = trimmedName;
   }
 
   async #open(load: () => Promise<void>): Promise<void> {
@@ -242,9 +247,6 @@ export class DiagramStorageController {
 
   async #openBytes(bytes: ArrayBuffer): Promise<void> {
     await this.#session.open(bytes);
-    const summary = await this.#session.summary();
-    this.diagramName = summary.name;
-    this.dialect = summary.dialect;
     this.#hasUnwrittenChanges = false;
   }
 
