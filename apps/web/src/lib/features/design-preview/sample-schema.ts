@@ -52,8 +52,26 @@ export type SampleNote = {
   height: number;
 };
 
+/** One-to-many is stored as many-to-one with the ends swapped (06-data-model.md). */
+export type RelationshipKind = "many_to_one" | "one_to_one";
+export const referentialActions = [
+  "cascade",
+  "restrict",
+  "set_null",
+  "set_default",
+  "no_action",
+] as const;
+export type ReferentialAction = (typeof referentialActions)[number];
+
 export type SampleRelationship = {
   id: string;
+  kind: RelationshipKind;
+  /** Child rows may have no parent (a nullable foreign key). */
+  fromOptional: boolean;
+  /** Parent rows may have no children. */
+  toOptional: boolean;
+  onDelete: ReferentialAction | null;
+  onUpdate: ReferentialAction | null;
   /** The many side: the table and column holding the foreign key. */
   fromTableId: string;
   fromColumnId: string;
@@ -208,11 +226,22 @@ export function sampleTables(): SampleTable[] {
   ];
 }
 
-function relationship(from: string, to: string): SampleRelationship {
+function relationship(
+  from: string,
+  to: string,
+  details: Partial<
+    Pick<SampleRelationship, "kind" | "fromOptional" | "toOptional" | "onDelete">
+  > = {},
+): SampleRelationship {
   const [fromTableId = "", fromColumnName = ""] = from.split(".");
   const [toTableId = "", toColumnName = ""] = to.split(".");
   return {
     id: `${from}->${to}`,
+    kind: details.kind ?? "many_to_one",
+    fromOptional: details.fromOptional ?? false,
+    toOptional: details.toOptional ?? true,
+    onDelete: details.onDelete ?? null,
+    onUpdate: null,
     fromTableId,
     fromColumnId: `${fromTableId}.${fromColumnName}`,
     toTableId,
@@ -222,10 +251,13 @@ function relationship(from: string, to: string): SampleRelationship {
 
 export function sampleRelationships(): SampleRelationship[] {
   return [
-    relationship("orders.user_id", "users.id"),
-    relationship("order_items.order_id", "orders.id"),
-    relationship("order_items.product_id", "products.id"),
-    relationship("products.category_id", "categories.id"),
+    relationship("orders.user_id", "users.id", { onDelete: "restrict" }),
+    relationship("order_items.order_id", "orders.id", { onDelete: "cascade" }),
+    relationship("order_items.product_id", "products.id", { onDelete: "restrict" }),
+    relationship("products.category_id", "categories.id", {
+      fromOptional: true,
+      onDelete: "set_null",
+    }),
     relationship("reviews.product_id", "products.id"),
   ];
 }

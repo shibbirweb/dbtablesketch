@@ -22,7 +22,11 @@ reload starts over.
   offers a one-click link to `users.id`. Click a line to select it, then
   drag its grip (or the line itself) any way you like: the line reroutes
   through that point at right angles and keeps clear of other tables.
-  Double-click it or use Reset line to put it back.
+  Double-click it or use Reset line to put it back. The selected line also
+  opens its details: one-to-one, one-to-many or many-to-one (with a sentence
+  saying what that means), whether each end is optional, what happens on
+  delete and on update, swap ends and delete. From the keyboard, a column's
+  `...` menu has Edit link.
 - **Canvas:** drag tables, notes and group headers to move them,
   double-click empty space to add a table, and use the bar at the bottom
   right for the select and pan tools, undo and redo, zoom, fit and the

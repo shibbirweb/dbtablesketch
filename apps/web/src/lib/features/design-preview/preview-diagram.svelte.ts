@@ -9,6 +9,7 @@ import {
   type SampleColumn,
   type SampleGroup,
   type SampleNote,
+  type RelationshipKind,
   type SampleRelationship,
   type SampleTable,
   type TableColorName,
@@ -34,6 +35,17 @@ let nextIdNumber = 1;
 function newId(prefix: string): string {
   nextIdNumber += 1;
   return `${prefix}-${Date.now().toString(36)}-${nextIdNumber}`;
+}
+
+function swapEnds(relationship: SampleRelationship) {
+  const { fromTableId, fromColumnId, toTableId, toColumnId, fromOptional, toOptional } =
+    relationship;
+  relationship.fromTableId = toTableId;
+  relationship.fromColumnId = toColumnId;
+  relationship.toTableId = fromTableId;
+  relationship.toColumnId = fromColumnId;
+  relationship.fromOptional = toOptional;
+  relationship.toOptional = fromOptional;
 }
 
 /** A plain set rebuilt from the relationships whenever they change; nothing mutates it. */
@@ -526,6 +538,11 @@ export class PreviewDiagram {
       () => {
         this.relationships.push({
           id: newId("relationship"),
+          kind: "many_to_one",
+          fromOptional: manyColumn?.isNullable ?? false,
+          toOptional: true,
+          onDelete: null,
+          onUpdate: null,
           fromTableId: manyEnd.tableId,
           fromColumnId: manyEnd.columnId,
           toTableId: oneEnd.tableId,
@@ -534,6 +551,52 @@ export class PreviewDiagram {
       },
     );
     return true;
+  }
+
+  /**
+   * Sets the kind (RL-02). `manyColumnId` names the column on the many side, which must hold the
+   * foreign key: the ends are swapped when it is the other one. `null` makes it one-to-one.
+   */
+  setRelationshipCardinality(relationshipId: string, manyColumnId: string | null) {
+    const relationship = this.relationships.find((candidate) => candidate.id === relationshipId);
+    if (!relationship) {
+      return;
+    }
+    const kind: RelationshipKind = manyColumnId === null ? "one_to_one" : "many_to_one";
+    const needsSwap = manyColumnId !== null && manyColumnId !== relationship.fromColumnId;
+    if (kind === relationship.kind && !needsSwap) {
+      return;
+    }
+    this.change(`Relationship made ${kind === "one_to_one" ? "one-to-one" : "many-to-one"}`, () => {
+      relationship.kind = kind;
+      if (needsSwap) {
+        swapEnds(relationship);
+      }
+    });
+  }
+
+  /** Swaps which end holds the foreign key; for one-to-one this is the only change (RL-03). */
+  swapRelationshipEnds(relationshipId: string) {
+    const relationship = this.relationships.find((candidate) => candidate.id === relationshipId);
+    if (!relationship) {
+      return;
+    }
+    this.change("Relationship ends swapped", () => swapEnds(relationship));
+  }
+
+  updateRelationship(
+    relationshipId: string,
+    relationshipChange: Partial<
+      Pick<SampleRelationship, "fromOptional" | "toOptional" | "onDelete" | "onUpdate">
+    >,
+  ) {
+    const relationship = this.relationships.find((candidate) => candidate.id === relationshipId);
+    if (!relationship) {
+      return;
+    }
+    this.change("Relationship changed", () => {
+      Object.assign(relationship, relationshipChange);
+    });
   }
 
   /** Moves a line's bend point during a drag (the drag records the undo step). */

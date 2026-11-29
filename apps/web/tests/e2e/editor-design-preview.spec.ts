@@ -122,6 +122,48 @@ test.describe("editor design preview", () => {
     await expect(hitPath).toHaveAttribute("d", pathBefore ?? "");
   });
 
+  test("the relationship popup changes the kind, optional ends and on delete", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const hitPath = page.locator("svg path.pointer-events-auto").first();
+    const lineBox = await hitPath.boundingBox();
+    if (!lineBox) {
+      throw new Error("The relationship line is not on screen");
+    }
+    await hitPath.dispatchEvent("pointerdown", {
+      pointerId: 1,
+      button: 0,
+      clientX: lineBox.x + lineBox.width / 2,
+      clientY: lineBox.y + lineBox.height / 2,
+    });
+    await page.mouse.up();
+
+    const popup = page.getByRole("dialog", {
+      name: "Relationship between users.id and orders.user_id",
+    });
+    await expect(popup.getByRole("radio", { name: "1:N" })).toHaveAttribute("aria-checked", "true");
+    await expect(popup).toContainText("Many orders rows can point at the same users row.");
+
+    await popup.getByRole("radio", { name: "1:1" }).click();
+    const issues = page.getByRole("complementary", { name: "Issues" });
+    await expect(issues.getByText("orders.user_id is one-to-one but not unique")).toBeVisible();
+    await issues.getByRole("button", { name: "Make it unique" }).click();
+    await expect(issues.getByText("orders.user_id is one-to-one but not unique")).toHaveCount(0);
+
+    await popup.getByRole("button", { name: "required: orders.user_id" }).click();
+    await expect(popup.getByRole("button", { name: "optional: orders.user_id" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await popup.getByLabel("On delete").selectOption("cascade");
+    await expect(popup.getByLabel("On delete")).toHaveValue("cascade");
+
+    await popup.getByRole("button", { name: "Delete" }).click();
+    await expect(popup).toHaveCount(0);
+    await expect(page.locator('[data-table-node="users"]')).toHaveAccessibleName(
+      /0 relationships$/,
+    );
+  });
+
   test("an issue's fix button fixes it", async ({ page }) => {
     await page.goto(`${basePath}/d/online-shop`);
     const issues = page.getByRole("complementary", { name: "Issues" });

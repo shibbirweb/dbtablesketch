@@ -296,3 +296,11 @@ export function oneMarkPath(end: { x: number; y: number; side: "left" | "right" 
   const barX = end.x + 9 * outward;
   return `M${barX} ${end.y - 6} L${barX} ${end.y + 6}`;
 }
+
+/** Where the small circle of an optional end sits: just outside the end's mark (RL-10.2). */
+export function optionalMarkCenter(end: { x: number; y: number; side: "left" | "right" }): {
+  x: number;
+  y: number;
+} {
+  return { x: end.x + 19 * (end.side === "right" ? 1 : -1), y: end.y };
+}

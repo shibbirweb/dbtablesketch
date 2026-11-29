@@ -100,5 +100,23 @@ export function diagramIssues(diagram: PreviewDiagram): PreviewIssue[] {
       }
     }
   }
+  for (const relationship of diagram.relationships) {
+    const table = diagram.table(relationship.fromTableId);
+    const column = diagram.column(relationship.fromTableId, relationship.fromColumnId);
+    const isUnique = column?.keyType === "primary" || column?.keyType === "unique";
+    if (relationship.kind === "one_to_one" && table && column && !isUnique) {
+      issues.push({
+        id: `${relationship.id}:one-to-one-not-unique`,
+        severity: "warning",
+        tableId: table.id,
+        tableName: table.name,
+        message: `${table.name}.${column.name} is one-to-one but not unique`,
+        fix: {
+          label: "Make it unique",
+          apply: () => diagram.updateColumn(table.id, column.id, { keyType: "unique" }),
+        },
+      });
+    }
+  }
   return issues;
 }

@@ -63,6 +63,8 @@ export class EditorPreviewState {
   tableToRename = $state<string | null>(null);
   /** A note that should open for writing once it is rendered. */
   noteToEdit = $state<string | null>(null);
+  /** Set when a keyboard action opens the relationship popup, so focus moves into it. */
+  isRelationshipPopupFocusWanted = $state(false);
   /** The diagram point in the middle of the view, where toolbar and shortcut adds go. */
   viewCenter = $state({ x: 400, y: 300 });
 

@@ -10,8 +10,6 @@
   import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
   import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
   import Table2Icon from "@lucide/svelte/icons/table-2";
-  import RouteIcon from "@lucide/svelte/icons/route";
-  import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import { tick, untrack } from "svelte";
 
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
@@ -37,10 +35,12 @@
     crowsFootPath,
     groupRegion,
     oneMarkPath,
+    optionalMarkCenter,
     type Rectangle,
     relationshipPath,
     tableHeight,
   } from "./table-geometry.ts";
+  import RelationshipPopup from "./relationship-popup.svelte";
   import TableNode from "./table-node.svelte";
 
   type Point = { x: number; y: number };
@@ -181,6 +181,124 @@
   }
 
   const selectedRelationshipLine = $derived(relationshipLines.find((line) => line.isSelected));
+
+  // The popup's ends keep the order they had when the line was selected: the table further
+  // left on the canvas first, so the header reads like the diagram.
+  let popupEnds = $state<{
+    relationshipId: string;
+    leftEnd: ColumnEnd;
+    rightEnd: ColumnEnd;
+  } | null>(null);
+  $effect(() => {
+    const relationship = selectedRelationshipLine?.relationship;
+    if (!relationship) {
+      popupEnds = null;
+      return;
+    }
+    if (untrack(() => popupEnds?.relationshipId) === relationship.id) {
+      return;
+    }
+    untrack(() => {
+      const fromEnd = { tableId: relationship.fromTableId, columnId: relationship.fromColumnId };
+      const toEnd = { tableId: relationship.toTableId, columnId: relationship.toColumnId };
+      const fromX = diagram.table(fromEnd.tableId)?.x ?? 0;
+      const toX = diagram.table(toEnd.tableId)?.x ?? 0;
+      popupEnds =
+        fromX <= toX
+          ? { relationshipId: relationship.id, leftEnd: fromEnd, rightEnd: toEnd }
+          : { relationshipId: relationship.id, leftEnd: toEnd, rightEnd: fromEnd };
+    });
+  });
+
+  const popupWidth = 352;
+  const popupHeight = 236;
+  const popupGap = 18;
+
+  /** Where a diagram rectangle is in the canvas section, in screen pixels. */
+  function onScreen(rectangle: Rectangle): Rectangle {
+    return {
+      x: (rectangle.x - viewRectangle.x) * editor.zoom,
+      y: (rectangle.y - viewRectangle.y) * editor.zoom,
+      width: rectangle.width * editor.zoom,
+      height: rectangle.height * editor.zoom,
+    };
+  }
+
+  function rectanglesOverlap(first: Rectangle, second: Rectangle): boolean {
+    return (
+      first.x < second.x + second.width &&
+      first.x + first.width > second.x &&
+      first.y < second.y + second.height &&
+      first.y + first.height > second.y
+    );
+  }
+
+  /**
+   * RL-03.2: beside the bend point, on the first side (right, left, below, above) where the
+   * popup fits in the view and covers neither table; otherwise the first side that fits.
+   */
+  const popupPosition = $derived.by(() => {
+    const line = selectedRelationshipLine;
+    if (!line) {
+      return null;
+    }
+    const sectionWidth = viewRectangle.width * editor.zoom;
+    const sectionHeight = viewRectangle.height * editor.zoom;
+    const point = onScreen({ x: line.middle.x, y: line.middle.y, width: 0, height: 0 });
+    const endTables = [line.relationship.fromTableId, line.relationship.toTableId].flatMap(
+      (tableId) => {
+        const table = tablesById.get(tableId);
+        return table
+          ? [onScreen({ x: table.x, y: table.y, width: table.width, height: tableHeight(table) })]
+          : [];
+      },
+    );
+    const candidates: Rectangle[] = [
+      {
+        x: point.x + popupGap,
+        y: point.y - popupHeight / 2,
+        width: popupWidth,
+        height: popupHeight,
+      },
+      {
+        x: point.x - popupGap - popupWidth,
+        y: point.y - popupHeight / 2,
+        width: popupWidth,
+        height: popupHeight,
+      },
+      {
+        x: point.x - popupWidth / 2,
+        y: point.y + popupGap,
+        width: popupWidth,
+        height: popupHeight,
+      },
+      {
+        x: point.x - popupWidth / 2,
+        y: point.y - popupGap - popupHeight,
+        width: popupWidth,
+        height: popupHeight,
+      },
+    ];
+    const isInView = (candidate: Rectangle) =>
+      candidate.x >= 8 &&
+      candidate.y >= 56 &&
+      candidate.x + candidate.width <= sectionWidth - 8 &&
+      candidate.y + candidate.height <= sectionHeight - 8;
+    const chosen =
+      candidates.find(
+        (candidate) =>
+          isInView(candidate) && !endTables.some((table) => rectanglesOverlap(candidate, table)),
+      ) ??
+      candidates.find(isInView) ??
+      candidates[0];
+    if (!chosen) {
+      return null;
+    }
+    return {
+      left: Math.min(Math.max(8, chosen.x), Math.max(8, sectionWidth - popupWidth - 8)),
+      top: Math.min(Math.max(56, chosen.y), Math.max(56, sectionHeight - popupHeight - 8)),
+    };
+  });
 
   // Coordinates
 
@@ -639,7 +757,9 @@
                   class="pointer-events-none {line.isSelected ? 'relationship-line-selected' : ''}"
                 />
                 <path
-                  d={crowsFootPath(line.manyEnd)}
+                  d={line.relationship.kind === "one_to_one"
+                    ? oneMarkPath(line.manyEnd)
+                    : crowsFootPath(line.manyEnd)}
                   stroke="currentColor"
                   stroke-width="1.5"
                   class="pointer-events-none"
@@ -650,6 +770,19 @@
                   stroke-width="1.5"
                   class="pointer-events-none"
                 />
+                {#each [{ end: line.manyEnd, isOptional: line.relationship.fromOptional }, { end: line.oneEnd, isOptional: line.relationship.toOptional }] as lineEnd, endIndex (endIndex)}
+                  {#if lineEnd.isOptional}
+                    {@const optionalMark = optionalMarkCenter(lineEnd.end)}
+                    <circle
+                      cx={optionalMark.x}
+                      cy={optionalMark.y}
+                      r="3.5"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      class="pointer-events-none fill-canvas"
+                    />
+                  {/if}
+                {/each}
               </g>
             {/each}
             {#if gesture?.kind === "connect"}
@@ -703,7 +836,7 @@
           {#if selectedRelationshipLine}
             {@const middle = selectedRelationshipLine.middle}
             <!-- The grip moves the line's bend point in any direction (RL-09.2); pointer only,
-                 like the line itself. The toolbar sits beside it. -->
+                 like the line itself. The relationship popup sits beside it. -->
             <span
               aria-hidden="true"
               data-canvas-control
@@ -717,36 +850,6 @@
             >
               <span class="size-1.5 rounded-full bg-blueprint"></span>
             </span>
-            <div
-              data-canvas-control
-              class="absolute z-20 flex -translate-y-1/2 items-center gap-0.5 rounded-md border bg-card p-0.5 whitespace-nowrap shadow-md"
-              style="left: {middle.x + 16}px; top: {middle.y}px;"
-              onpointerdown={(event) => event.stopPropagation()}
-              role="toolbar"
-              aria-label={messages.relationshipTools}
-              tabindex="-1"
-            >
-              {#if selectedRelationshipLine.relationship.bend}
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-                  onclick={() =>
-                    diagram.resetRelationshipBend(selectedRelationshipLine.relationship.id)}
-                >
-                  <RouteIcon aria-hidden="true" class="size-3.5" />{messages.resetRelationshipLine}
-                </button>
-              {/if}
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-destructive hover:bg-destructive/10"
-                onclick={() => {
-                  diagram.deleteRelationship(selectedRelationshipLine.relationship.id);
-                  editor.select(null);
-                }}
-              >
-                <Trash2Icon aria-hidden="true" class="size-3.5" />{messages.deleteRelationship}
-              </button>
-            </div>
           {/if}
         </div>
       </div>
@@ -802,4 +905,14 @@
       <CanvasControls />
     </div>
   </div>
+
+  {#if selectedRelationshipLine && popupEnds && popupPosition}
+    <RelationshipPopup
+      relationship={selectedRelationshipLine.relationship}
+      leftEnd={popupEnds.leftEnd}
+      rightEnd={popupEnds.rightEnd}
+      left={popupPosition.left}
+      top={popupPosition.top}
+    />
+  {/if}
 </section>

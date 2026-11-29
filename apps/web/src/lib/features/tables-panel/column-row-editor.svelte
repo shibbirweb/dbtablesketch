@@ -12,6 +12,7 @@
   import KeyRoundIcon from "@lucide/svelte/icons/key-round";
   import LinkIcon from "@lucide/svelte/icons/link";
   import ListTreeIcon from "@lucide/svelte/icons/list-tree";
+  import Settings2Icon from "@lucide/svelte/icons/settings-2";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import UnlinkIcon from "@lucide/svelte/icons/unlink";
   import { tick } from "svelte";
@@ -47,9 +48,32 @@
   const keyTypes: ColumnKeyType[] = ["primary", "unique", "index", "none"];
   const isForeignKey = $derived(diagram.foreignKeyColumnIds.has(column.id));
   const linkSuggestion = $derived(suggestedLinkTarget(diagram, table, column));
-  const outgoingLinks = $derived(
-    diagram.relationships.filter((relationship) => relationship.fromColumnId === column.id),
+  /** Every relationship this column is an end of, with the column at the other end. */
+  const attachedLinks = $derived(
+    diagram.relationships
+      .filter(
+        (relationship) =>
+          relationship.fromColumnId === column.id || relationship.toColumnId === column.id,
+      )
+      .map((relationship) => {
+        const isFromThisColumn = relationship.fromColumnId === column.id;
+        const otherTableId = isFromThisColumn ? relationship.toTableId : relationship.fromTableId;
+        const otherColumnId = isFromThisColumn
+          ? relationship.toColumnId
+          : relationship.fromColumnId;
+        return {
+          relationship,
+          otherLabel: `${diagram.table(otherTableId)?.name}.${diagram.column(otherTableId, otherColumnId)?.name}`,
+        };
+      }),
   );
+
+  /** Shows the table on the canvas, then selects the link, which opens its popup in focus. */
+  function editLink(relationshipId: string) {
+    editor.locateTable(table.id);
+    editor.select({ kind: "relationship", id: relationshipId });
+    editor.isRelationshipPopupFocusWanted = true;
+  }
   /** Columns this one can point at: the key columns of every table (the same table too). */
   const linkTargets = $derived(
     diagram.tables.flatMap((targetTable) =>
@@ -233,13 +257,14 @@
             {/each}
           </DropdownMenu.SubContent>
         </DropdownMenu.Sub>
-        {#each outgoingLinks as outgoingLink (outgoingLink.id)}
-          {@const targetTable = diagram.table(outgoingLink.toTableId)}
-          {@const targetColumn = diagram.column(outgoingLink.toTableId, outgoingLink.toColumnId)}
-          <DropdownMenu.Item onSelect={() => diagram.deleteRelationship(outgoingLink.id)}>
-            <UnlinkIcon aria-hidden="true" />{messages.unlinkFrom(
-              `${targetTable?.name}.${targetColumn?.name}`,
-            )}
+        {#each attachedLinks as attachedLink (attachedLink.relationship.id)}
+          <DropdownMenu.Item onSelect={() => editLink(attachedLink.relationship.id)}>
+            <Settings2Icon aria-hidden="true" />{messages.editLinkTo(attachedLink.otherLabel)}
+          </DropdownMenu.Item>
+          <DropdownMenu.Item
+            onSelect={() => diagram.deleteRelationship(attachedLink.relationship.id)}
+          >
+            <UnlinkIcon aria-hidden="true" />{messages.unlinkFrom(attachedLink.otherLabel)}
           </DropdownMenu.Item>
         {/each}
         <DropdownMenu.Separator />

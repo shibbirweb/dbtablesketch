@@ -51,7 +51,8 @@ rendering details, D12 memory panel details.
 
 ## Resume here (2026-11-29)
 
-- App design (2026-11-30, PR #327, branch `feat/app-design` in `worktrees/app-design`):
+- App design (2026-11-30): PR #327 merged; follow-up on `feat/app-design` in
+  `worktrees/app-design` (free line bends, relationship popup):
   a design preview of the app on sample data in the website's blueprint
   look (diagram list, editor layout, Tables, Inspector, Issues, menu bar,
   View > Theme), now editable: columns edited in place in the Tables list,
@@ -414,3 +415,6 @@ rendering details, D12 memory panel details.
 - 2026-11-30: Owner: lines must bend in any direction. The bend is now a
   free point (`layout.relationships[id].bend` with `dx`, `dy`); the route
   goes through it, picks the table sides that avoid other tables (#71).
+- 2026-11-30: App design preview: relationship popup (RL-03) with kind
+  1:1, 1:N or N:1 (RL-02), optional ends, on delete and on update (RL-07),
+  swap and delete; optional ends drawn as circles; one-to-one check (#65).
