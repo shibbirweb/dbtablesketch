@@ -28,7 +28,12 @@ Format copied from our SendMock project.
    real undo and redo, Make a copy (DM-04.1), New diagram (DB-01.1);
    PG-08.3, PG-08.4, PG-08.6, DM-04.1 and DB-01.1 ticked (#355).
    DM-04.2 waits for import.
-2. Core import and export (handoff below), then CR-05.1 and CR-05.2,
+2. Core import and export (handoff below; work in progress on the pushed
+   branch `feat/core-import-export`: importer registry with the JSON
+   importer, `import.parse`, `import.apply` (through `objects.paste`, Keep
+   both or Override, placed beside the existing objects), `import.discard`,
+   parsed imports kept on `CoreState`; not yet wired into the request
+   registry, no exporters, no tests), then CR-05.1 and CR-05.2,
    CR-02.4 crash recovery, CR-02.2, and tick CR-02.1. Import also unlocks
    PG-09.1 (open `.sql`).
 3. PG-10 static mode on Pages and PG-09.4 end to end.
@@ -570,3 +575,7 @@ rendering details, D12 memory panel details.
 - 2026-11-30: #355 green; ticked PG-08.3, PG-08.4, PG-08.6, DM-04.1 and
   DB-01.1 (42 / 262). PG-08 has every criterion ticked but stays In
   progress until it ships in a beta (Definition of Done 9).
+- 2026-11-30: Merged #355 (storage PR 3). Started core import on
+  `feat/core-import-export` (work in progress, pushed, no pull request).
+  Owner: from the next session the main folder is the adviser again, with
+  one worktree at a time per task, removed once its task merges.

@@ -19,6 +19,7 @@ import { History } from "./history";
 import { newUuidV7 } from "./ids";
 import { objectsInRect, RenderContext, renderObjects } from "./render-data";
 import { validateDocument } from "./validation";
+import type { ParsedImport } from "./import/importer";
 
 export type CoreOptions = {
   /** The app version written to `meta.app_version` of new and changed diagrams. */
@@ -45,6 +46,8 @@ export class CoreState {
   viewport: Viewport | null = null;
   issues: IssueList = noIssues;
   readonly history = new History();
+  /** Parsed imports waiting for `import.apply` or `import.discard`, by import id. */
+  readonly imports = new Map<string, ParsedImport>();
   private lastDirty = { dirty: false, since_revision: 0 };
 
   constructor(
@@ -85,6 +88,7 @@ export class CoreState {
     this.savedRevision = 0;
     this.viewport = null;
     this.history.clear();
+    this.imports.clear();
     this.emit("history", this.history.status());
     this.announceDirty(true);
     this.issues = open ? validateDocument(open.document) : noIssues;
