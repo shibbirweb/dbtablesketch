@@ -366,3 +366,6 @@ rendering details, D12 memory panel details.
   stroke, then a pointer spotlight brightens the strokes and grid nearby.
   The app design moved to the `worktrees/app-design` worktree
   (`feat/app-design`) for a separate session.
+- 2026-11-30: Wordmark refinements (owner): Sketch drawn as a pencil sketch
+  (three rough graphite passes per stroke with overshooting ends and a
+  roughness filter), DB in emerald (owner's pick).

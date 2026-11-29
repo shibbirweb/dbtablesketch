@@ -118,16 +118,22 @@
 }
 
 /* The footer wordmark (components/footer-wordmark.tsx): the name drawn with relationship lines.
-   DB in the primary-key amber, Table in blueprint blue, Sketch in pencil. At rest it is fully
+   DB in emerald, Table in blueprint blue, Sketch in graphite pencil. At rest it is fully
    drawn in soft ink; on hover bright ink re-traces each stroke in turn (pathLength 1, 40ms
    apart) and the dashed link under the word flows. Leaving fades back at once. */
 .wordmark {
   /* Solid, so strokes that cross do not darken where they overlap. */
   --pencil: color-mix(in oklab, var(--color-fd-foreground) 75%, var(--color-fd-background));
+  /* DB in emerald: deeper on paper, brighter on the navy board. */
+  --database-ink: #059669;
+}
+
+.dark .wordmark {
+  --database-ink: #34d399;
 }
 
 .wordmark .wordmark-part-db {
-  stroke: var(--key);
+  stroke: var(--database-ink);
 }
 
 .wordmark .wordmark-part-table {
@@ -178,6 +184,17 @@
   animation: wordmark-link-flow 1.2s linear infinite;
 }
 
+/* The Sketch part is graphite pencil: thin passes over each stroke instead of one thick line,
+   with the roughness filter on their group (components/footer-wordmark.tsx). */
+.wordmark .wordmark-rest .wordmark-part-sketch,
+.wordmark .wordmark-ink .wordmark-part-sketch {
+  stroke-width: 4;
+}
+
+.wordmark .wordmark-lit-strokes .wordmark-part-sketch {
+  stroke-width: 5;
+}
+
 /* The spotlight: once the drawing is done (about 1.6s), a soft circle around the pointer
    (--pointer-x, --pointer-y from components/wordmark-spotlight.tsx) shows brighter, thicker
    strokes and sharper grid lines. Only the masked layers repaint as the pointer moves. */
@@ -215,7 +232,7 @@
 }
 
 .wordmark .wordmark-lit-strokes .wordmark-part-db {
-  stroke: color-mix(in oklab, var(--key) 70%, var(--color-fd-foreground));
+  stroke: color-mix(in oklab, var(--database-ink) 70%, var(--color-fd-foreground));
 }
 
 .wordmark .wordmark-lit-strokes .wordmark-part-table {
