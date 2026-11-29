@@ -17,7 +17,7 @@ Phase 1 (static mode).
 Phase 1.
 
 - [ ] PG-08.1 Save (Ctrl/Cmd+S) writes the diagram to IndexedDB; reloading the page and opening it from the list restores it exactly.
-- [ ] PG-08.2 The diagram list shows every saved diagram with name, dialect, table count and last saved time, sorted by last saved; diagrams can be renamed and deleted (with confirmation).
+- [x] PG-08.2 The diagram list shows every saved diagram with name, dialect, table count and last saved time, sorted by last saved; diagrams can be renamed and deleted (with confirmation). (#346)
 - [ ] PG-08.3 A recovery draft is written shortly after every change; after a crash or a closed tab, reopening the diagram offers to restore the unsaved changes.
 - [ ] PG-08.4 Leaving the page with unsaved changes asks for confirmation.
 - [ ] PG-08.5 When browser storage is full or blocked, saving shows a clear message and offers Save to file instead.
