@@ -13,10 +13,12 @@ import type {
 } from "@dbtablesketch/core-protocol";
 
 import { CoreFailure } from "./core-failure";
+import type { CoreJob } from "./core-job";
 import { collectObjectIds } from "./document-lookup";
 import { indexEntryFor } from "./geometry";
 import { History } from "./history";
 import { newUuidV7 } from "./ids";
+import type { ParsedImport } from "./import/importer";
 import { objectsInRect, RenderContext, renderObjects } from "./render-data";
 import { validateDocument } from "./validation";
 
@@ -45,6 +47,12 @@ export class CoreState {
   viewport: Viewport | null = null;
   issues: IssueList = noIssues;
   readonly history = new History();
+  /** Parsed imports waiting for `import.apply` or `import.discard`, by import id. */
+  readonly imports = new Map<string, ParsedImport>();
+  /** Running jobs (imports), by job id, so `cancel` can stop them. */
+  readonly jobs = new Map<string, CoreJob>();
+  /** Counts the sessions: `new`, `open` and `close` each start one, so a running job can tell. */
+  sessionNumber = 0;
   private lastDirty = { dirty: false, since_revision: 0 };
 
   constructor(
@@ -81,10 +89,12 @@ export class CoreState {
   /** Starts a session on a document (or none): revision 0, empty history, nothing to save. */
   replaceDocument(open: OpenDocument | null): void {
     this.open = open;
+    this.sessionNumber += 1;
     this.revision = 0;
     this.savedRevision = 0;
     this.viewport = null;
     this.history.clear();
+    this.imports.clear();
     this.emit("history", this.history.status());
     this.announceDirty(true);
     this.issues = open ? validateDocument(open.document) : noIssues;
@@ -134,6 +144,10 @@ export class CoreState {
       }
     }
     return renderObjects(new RenderContext(document), touchedVisible, this.viewport.detail, true);
+  }
+
+  announceProgress(progress: EventPayload<"progress">): void {
+    this.emit("progress", progress);
   }
 
   markSaved(): void {

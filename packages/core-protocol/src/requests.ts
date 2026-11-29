@@ -31,7 +31,8 @@ export type RequestMap = {
     result: { document_id: Id };
   };
   open: {
-    payload: { bytes: ArrayBuffer; format?: InputFormat };
+    /** `name`: the name of a diagram made from another format (SQL), usually the file's name. */
+    payload: { bytes: ArrayBuffer; format?: InputFormat; name?: string };
     /** `read_only`: the file is from a newer format_version; editing and saving fail (CR-06.3). */
     result: { document_id: Id; warnings: string[]; read_only: boolean };
   };
@@ -97,6 +98,8 @@ export type RequestMap = {
     result: {
       import_id: string;
       format: InputFormat;
+      /** The dialect the input was read as: the one asked for, detected, or the file's own. */
+      dialect: Dialect;
       stats: {
         tables: number;
         columns: number;
