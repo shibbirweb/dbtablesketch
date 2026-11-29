@@ -27,7 +27,8 @@ feature and records its progress in `progress/<feature>.md`
 
 | Worktree | Branch | Feature | Owned folders | Pull request | Status |
 | --- | --- | --- | --- | --- | --- |
-| `worktrees/app-design` | `feat/app-design` | App design preview (#94 and related) | `apps/web/`, `packages/ui/`, `docs/wiki/`, `docs/plans/11-ui-architecture.md` | #327, #329 and #331 merged; next: Export submenu and dialog, then column reorder (CO-13) | in progress; progress in `progress/app-design.md` |
+| `worktrees/app-design` | `feat/app-design` | App design preview (#94 and related) | `apps/web/` (except `src/lib/core/`), `packages/ui/`, `docs/wiki/`, `docs/plans/11-ui-architecture.md` | #327, #329, #331 and #336 (Export submenu) merged; column reorder (CO-13) on `feat/column-reorder` | in progress; progress in `progress/app-design.md` |
+| `worktrees/ts-core` | `feat/ts-core` | CR-02 temporary TypeScript core (#251) and CR-05 conformance suite (#254) | `apps/web/src/lib/core/`, the conformance tests in `packages/core-protocol/`, `docs/plans/09-core-interface.md` | none yet | started 2026-11-30 |
 
 **Next up:**
 
@@ -66,7 +67,8 @@ rendering details, D12 memory panel details.
   lines), #331 (note toolbar fix), #332 (README says under development,
   no future plans) and #333 (CR-06 file format, `23ed0e6`); deploys and
   live tests green; `feat/app-design` and `feat/file-format` restored.
-  Also merged: #334 (PNG added to EX-07). `worktrees/file-format` closed
+  Also merged: #334 (PNG added to EX-07), #335, #336 (Export submenu and
+  dialog). New worktree `worktrees/ts-core` for CR-02 and CR-05. `worktrees/file-format` closed
   (owner, 2026-11-30); its notes are folded in below. app-design
   has two owner requests in order, each its own pull request: File >
   Export submenu with every EX-11 format plus PNG and the export dialog
@@ -470,3 +472,7 @@ rendering details, D12 memory panel details.
 - 2026-11-30: Adviser merged #334 (PNG export in EX-07) and closed
   `worktrees/file-format` (owner): worktree and branch removed, its
   progress file folded into this one and deleted.
+- 2026-11-30: Adviser merged #335 and #336 (Export submenu and dialog);
+  started `worktrees/ts-core` (CR-02 temporary TypeScript core, CR-05
+  conformance suite, owner choice); app-design no longer owns
+  `apps/web/src/lib/core/`.
