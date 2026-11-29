@@ -427,3 +427,6 @@ rendering details, D12 memory panel details.
 - 2026-11-30: App design preview: pinch, Ctrl/Cmd + wheel and mouse wheel
   zoom smoothly around the pointer (10% to 200%), two-finger scroll pans,
   zoom steps glide (#1, owner request).
+- 2026-11-30: App design preview: no canvas edge (CV-01.1); tables, notes
+  and groups move anywhere, negative positions too, the board grows without
+  the view jumping, and dragging at an edge scrolls (#1, owner request).

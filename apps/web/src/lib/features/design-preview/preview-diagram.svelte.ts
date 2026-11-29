@@ -190,8 +190,8 @@ export class PreviewDiagram {
   placeTable(tableId: string, x: number, y: number) {
     const table = this.table(tableId);
     if (table) {
-      table.x = Math.max(0, Math.round(x));
-      table.y = Math.max(0, Math.round(y));
+      table.x = Math.round(x);
+      table.y = Math.round(y);
     }
   }
 
@@ -327,8 +327,8 @@ export class PreviewDiagram {
   placeNote(noteId: string, x: number, y: number) {
     const note = this.notes.find((candidate) => candidate.id === noteId);
     if (note) {
-      note.x = Math.max(0, Math.round(x));
-      note.y = Math.max(0, Math.round(y));
+      note.x = Math.round(x);
+      note.y = Math.round(y);
     }
   }
 

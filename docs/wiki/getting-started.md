@@ -30,7 +30,8 @@ reload starts over.
   button in an open table's header shows a chip under each linked column
   with the other end, the kind and its on delete and on update; click a
   chip to open the details.
-- **Canvas:** drag tables, notes and group headers to move them,
+- **Canvas:** drag tables, notes and group headers to move them anywhere
+  (drag to an edge of the view and it scrolls along),
   double-click empty space to add a table, and use the bar at the bottom
   right for the select and pan tools, undo and redo, zoom, fit and the
   minimap. Pinch on a trackpad (or hold Ctrl or Cmd and scroll) to zoom

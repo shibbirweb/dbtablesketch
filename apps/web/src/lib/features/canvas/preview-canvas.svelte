@@ -50,6 +50,7 @@
         kind: "move-table" | "move-note";
         id: string;
         pointer: Point;
+        diagramStart: Point;
         start: Point;
         hasMoved: boolean;
       }
@@ -57,17 +58,25 @@
         kind: "move-group";
         id: string;
         pointer: Point;
+        diagramStart: Point;
         starts: Map<string, Point>;
         hasMoved: boolean;
       }
-    | { kind: "bend"; id: string; pointer: Point; startBend: Point; hasMoved: boolean }
+    | {
+        kind: "bend";
+        id: string;
+        pointer: Point;
+        diagramStart: Point;
+        startBend: Point;
+        hasMoved: boolean;
+      }
     | { kind: "connect"; source: ColumnEnd; start: Point; end: Point; target: ColumnEnd | null };
 
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
 
   /** Empty board around the diagram, so it can be panned past its edges. */
-  const boardPadding = 600;
+  const boardPadding = 1200;
   const dragThreshold = 3;
 
   let viewport = $state<HTMLDivElement | null>(null);
@@ -129,8 +138,34 @@
     return { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
   });
 
-  const boardWidth = $derived(contentBounds.x + contentBounds.width + boardPadding * 2);
-  const boardHeight = $derived(contentBounds.y + contentBounds.height + boardPadding * 2);
+  // The board has no fixed edge (CV-01.1): it starts a padding's width before the left-most and
+  // top-most object, wherever that is (negative positions too), and ends a padding after the
+  // right-most and bottom-most one. `boardOrigin` is the diagram point at the board's top left.
+  const boardOrigin = $derived({
+    x: Math.min(0, contentBounds.x) - boardPadding,
+    y: Math.min(0, contentBounds.y) - boardPadding,
+  });
+  const boardWidth = $derived(contentBounds.x + contentBounds.width + boardPadding - boardOrigin.x);
+  const boardHeight = $derived(
+    contentBounds.y + contentBounds.height + boardPadding - boardOrigin.y,
+  );
+
+  // When the board grows to the left or top, everything on it moves right or down on screen;
+  // scrolling by the same amount keeps the view still, also in the middle of a drag.
+  let previousBoardOrigin = { x: 0, y: 0 };
+  let isBoardOriginKnown = false;
+  $effect(() => {
+    const origin = boardOrigin;
+    untrack(() => {
+      if (viewport && isBoardOriginKnown) {
+        viewport.scrollLeft += (previousBoardOrigin.x - origin.x) * renderZoom;
+        viewport.scrollTop += (previousBoardOrigin.y - origin.y) * renderZoom;
+        updateViewRectangle();
+      }
+      previousBoardOrigin = { ...origin };
+      isBoardOriginKnown = viewport !== null;
+    });
+  });
   const tableRectangles = $derived(
     diagram.tables.map((table) => ({
       x: table.x,
@@ -320,8 +355,8 @@
     }
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     viewport.scrollTo({
-      left: (diagramX + boardPadding) * renderZoom - viewport.clientWidth / 2,
-      top: (diagramY + boardPadding) * renderZoom - viewport.clientHeight / 2,
+      left: (diagramX - boardOrigin.x) * renderZoom - viewport.clientWidth / 2,
+      top: (diagramY - boardOrigin.y) * renderZoom - viewport.clientHeight / 2,
       behavior: isSmooth && !prefersReducedMotion ? "smooth" : "auto",
     });
   }
@@ -331,8 +366,8 @@
       return;
     }
     viewRectangle = {
-      x: viewport.scrollLeft / renderZoom - boardPadding,
-      y: viewport.scrollTop / renderZoom - boardPadding,
+      x: viewport.scrollLeft / renderZoom + boardOrigin.x,
+      y: viewport.scrollTop / renderZoom + boardOrigin.y,
       width: viewport.clientWidth / renderZoom,
       height: viewport.clientHeight / renderZoom,
     };
@@ -358,12 +393,12 @@
       (anchor?.clientX ?? viewportRect.left + viewportRect.width / 2) - viewportRect.left;
     const anchorY =
       (anchor?.clientY ?? viewportRect.top + viewportRect.height / 2) - viewportRect.top;
-    const diagramX = (viewport.scrollLeft + anchorX) / renderZoom - boardPadding;
-    const diagramY = (viewport.scrollTop + anchorY) / renderZoom - boardPadding;
+    const diagramX = (viewport.scrollLeft + anchorX) / renderZoom + boardOrigin.x;
+    const diagramY = (viewport.scrollTop + anchorY) / renderZoom + boardOrigin.y;
     renderZoom = zoom;
     flushSync();
-    viewport.scrollLeft = (diagramX + boardPadding) * zoom - anchorX;
-    viewport.scrollTop = (diagramY + boardPadding) * zoom - anchorY;
+    viewport.scrollLeft = (diagramX - boardOrigin.x) * zoom - anchorX;
+    viewport.scrollTop = (diagramY - boardOrigin.y) * zoom - anchorY;
     updateViewRectangle();
   }
 
@@ -558,6 +593,7 @@
       kind: "move-table",
       id: tableId,
       pointer: { x: event.clientX, y: event.clientY },
+      diagramStart: diagramPoint(event.clientX, event.clientY),
       start: { x: table.x, y: table.y },
       hasMoved: false,
     };
@@ -579,6 +615,7 @@
       kind: "move-note",
       id: noteId,
       pointer: { x: event.clientX, y: event.clientY },
+      diagramStart: diagramPoint(event.clientX, event.clientY),
       start: { x: note.x, y: note.y },
       hasMoved: false,
     };
@@ -604,6 +641,7 @@
       kind: "move-group",
       id: groupId,
       pointer: { x: event.clientX, y: event.clientY },
+      diagramStart: diagramPoint(event.clientX, event.clientY),
       starts,
       hasMoved: false,
     };
@@ -639,6 +677,7 @@
       kind: "bend",
       id: relationshipId,
       pointer: { x: event.clientX, y: event.clientY },
+      diagramStart: diagramPoint(event.clientX, event.clientY),
       startBend,
       hasMoved: false,
     };
@@ -664,35 +703,54 @@
     return tableId && columnId ? { tableId, columnId } : null;
   }
 
+  let lastPointer: { clientX: number; clientY: number } | null = null;
+  let edgeScrollFrame = 0;
+  const edgeScrollZone = 40;
+  const edgeScrollSpeed = 14;
+
   function handlePointerMove(event: PointerEvent) {
+    lastPointer = { clientX: event.clientX, clientY: event.clientY };
+    updateGesture(event.clientX, event.clientY);
+    startEdgeScroll();
+  }
+
+  /**
+   * Applies the pointer to the current gesture. Moves are measured in diagram coordinates
+   * (pointer now minus pointer at the start), so the object stays under the pointer while the
+   * view scrolls, zooms or the board grows.
+   */
+  function updateGesture(clientX: number, clientY: number) {
     if (!gesture || !viewport) {
       return;
     }
     if (gesture.kind === "connect") {
-      gesture.end = diagramPoint(event.clientX, event.clientY);
-      const target = columnUnderPointer(event.clientX, event.clientY);
+      gesture.end = diagramPoint(clientX, clientY);
+      const target = columnUnderPointer(clientX, clientY);
       gesture.target = target && target.columnId !== gesture.source.columnId ? target : null;
       return;
     }
-    const deltaX = event.clientX - gesture.pointer.x;
-    const deltaY = event.clientY - gesture.pointer.y;
-    if (!gesture.hasMoved && Math.hypot(deltaX, deltaY) < dragThreshold) {
+    const screenDeltaX = clientX - gesture.pointer.x;
+    const screenDeltaY = clientY - gesture.pointer.y;
+    if (!gesture.hasMoved && Math.hypot(screenDeltaX, screenDeltaY) < dragThreshold) {
       return;
     }
     if (gesture.kind === "pan") {
       gesture.hasMoved = true;
-      viewport.scrollLeft = gesture.scrollLeft - deltaX;
-      viewport.scrollTop = gesture.scrollTop - deltaY;
+      viewport.scrollLeft = gesture.scrollLeft - screenDeltaX;
+      viewport.scrollTop = gesture.scrollTop - screenDeltaY;
       return;
     }
+    const pointerNow = diagramPoint(clientX, clientY);
+    const diagramDeltaX = pointerNow.x - gesture.diagramStart.x;
+    const diagramDeltaY = pointerNow.y - gesture.diagramStart.y;
     if (gesture.kind === "bend") {
       if (!gesture.hasMoved) {
         gesture.hasMoved = true;
         diagram.recordStep("Relationship line moved");
       }
       diagram.bendRelationship(gesture.id, {
-        x: editor.snap(gesture.startBend.x + deltaX / renderZoom),
-        y: editor.snap(gesture.startBend.y + deltaY / renderZoom),
+        x: editor.snap(gesture.startBend.x + diagramDeltaX),
+        y: editor.snap(gesture.startBend.y + diagramDeltaY),
       });
       return;
     }
@@ -706,8 +764,6 @@
             : "Table moved",
       );
     }
-    const diagramDeltaX = deltaX / renderZoom;
-    const diagramDeltaY = deltaY / renderZoom;
     if (gesture.kind === "move-table") {
       diagram.placeTable(
         gesture.id,
@@ -731,9 +787,50 @@
     }
   }
 
+  /** While dragging near an edge of the view, scroll that way so objects go anywhere. */
+  function startEdgeScroll() {
+    if (edgeScrollFrame !== 0) {
+      return;
+    }
+    const step = () => {
+      edgeScrollFrame = 0;
+      const isDragging =
+        gesture !== null &&
+        gesture.kind !== "pan" &&
+        (gesture.kind === "connect" || gesture.hasMoved);
+      if (!viewport || !lastPointer || !isDragging) {
+        return;
+      }
+      const viewportRect = viewport.getBoundingClientRect();
+      const horizontal =
+        lastPointer.clientX < viewportRect.left + edgeScrollZone
+          ? -1
+          : lastPointer.clientX > viewportRect.right - edgeScrollZone
+            ? 1
+            : 0;
+      const vertical =
+        lastPointer.clientY < viewportRect.top + edgeScrollZone
+          ? -1
+          : lastPointer.clientY > viewportRect.bottom - edgeScrollZone
+            ? 1
+            : 0;
+      if (horizontal === 0 && vertical === 0) {
+        return;
+      }
+      viewport.scrollLeft += horizontal * edgeScrollSpeed;
+      viewport.scrollTop += vertical * edgeScrollSpeed;
+      updateGesture(lastPointer.clientX, lastPointer.clientY);
+      edgeScrollFrame = requestAnimationFrame(step);
+    };
+    edgeScrollFrame = requestAnimationFrame(step);
+  }
+
   function handlePointerUp() {
     const finishedGesture = gesture;
     gesture = null;
+    lastPointer = null;
+    cancelAnimationFrame(edgeScrollFrame);
+    edgeScrollFrame = 0;
     if (!finishedGesture) {
       return;
     }
@@ -820,7 +917,7 @@
         <div
           bind:this={diagramLayer}
           class="absolute"
-          style="left: {boardPadding}px; top: {boardPadding}px;"
+          style="left: {-boardOrigin.x}px; top: {-boardOrigin.y}px;"
         >
           {#each groupRegions as groupRegionItem (groupRegionItem.id)}
             <GroupRegion

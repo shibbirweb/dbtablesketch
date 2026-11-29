@@ -232,6 +232,27 @@ test.describe("editor design preview", () => {
     await expect(indexColumns).toContainText("(user_id, rating)");
   });
 
+  test("a group moves anywhere, also above and left of where the diagram started", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const header = page.getByRole("button", { name: /^Group Accounts/ });
+    const users = page.locator('[data-table-node="users"]');
+    const headerBox = await header.boundingBox();
+    const usersBefore = await users.boundingBox();
+    if (!headerBox || !usersBefore) {
+      throw new Error("The Accounts group is not on screen");
+    }
+    await page.mouse.move(headerBox.x + 40, headerBox.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(headerBox.x - 60, headerBox.y - 160, { steps: 12 });
+    await page.mouse.up();
+    // The group followed the pointer (within the grid snap) and the view did not jump.
+    const usersAfter = await users.boundingBox();
+    expect(Math.abs(usersBefore.y - (usersAfter?.y ?? 0) - 168)).toBeLessThan(12);
+    expect(Math.abs(usersBefore.x - (usersAfter?.x ?? 0) - 100)).toBeLessThan(12);
+  });
+
   test("an issue's fix button fixes it", async ({ page }) => {
     await page.goto(`${basePath}/d/online-shop`);
     const issues = page.getByRole("complementary", { name: "Issues" });
