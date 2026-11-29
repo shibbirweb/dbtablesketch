@@ -78,7 +78,7 @@ Error codes: `invalid_request`, `invalid_op`, `not_found`, `conflict`,
 | --- | --- | --- |
 | `hello` | `{ client_version }` | `{ core: "ts", "rust" or "stub" (the conformance harness's own test core), core_version, protocol_version, capabilities }` |
 | `new` | `{ name, dialect, settings? }` | `{ document_id }` |
-| `open` | `{ bytes, format? }` (our JSON, SQL, DBML, Rails; detected when omitted) | `{ document_id, warnings, read_only }` (`read_only` for a file from a newer `format_version`, CR-06.3) |
+| `open` | `{ bytes, format?, name? }` (our JSON, SQL, DBML, Rails; detected when omitted; `name` names a diagram made from another format, added 2026-11-30) | `{ document_id, warnings, read_only }` (`read_only` for a file from a newer `format_version`, CR-06.3) |
 | `close` | | |
 | `serialize` | `{ format: "dbtablesketch", mark_saved? }` | `{ bytes }` (pretty JSON, stable key order); `mark_saved` defaults to true, false is for recovery drafts (added 2026-11-30) |
 | `stats` | | `{ wasm_memory_bytes, tables, columns, relationships, revision }` (for the memory panel, D12) |
@@ -296,11 +296,44 @@ worth of work.
 
 | Request | Payload | Result |
 | --- | --- | --- |
-| `import.parse` | `{ bytes, format?, dialect? }` | `{ import_id, format, stats: { tables, columns, relationships, indexes, groups, notes }, warnings, skipped, conflicts: [table names that exist] }` (nothing changed yet) |
+| `import.parse` | `{ bytes, format?, dialect? }` | `{ import_id, format, dialect, stats: { tables, columns, relationships, indexes, groups, notes }, warnings, skipped, conflicts: [table names that exist] }` (nothing changed yet) |
 | `import.apply` | `{ import_id, on_conflict: "keep_both" or "override", position? }` | `{ revision, created_ids }` (one undo step, IM-03) |
 | `import.discard` | `{ import_id }` | |
 
 Large imports report `progress` and can be cancelled.
+
+Import details (settled 2026-11-30, while building the TypeScript core):
+- Importers and exporters are registries (one entry per format), listed in
+  `capabilities` as `import:<format>` and `export:<format>`. Detection asks
+  the importers in order: our JSON (`"format": "dbtablesketch"`), then SQL
+- `dialect` in the result is the dialect the input was read as: the one
+  asked for, else detected from the text (MySQL or PostgreSQL signs), else
+  the open diagram's. Phase 1 SQL reads MySQL, MariaDB (MySQL rules) and
+  PostgreSQL; asking for another dialect fails with `unsupported`. When it
+  differs from the diagram's dialect, the first warning says so (types are
+  kept as written until DB-14)
+- Inputs over 10 MB fail with `too_large` before any parsing (IM-06.2); a
+  format that cannot be recognized fails with `parse_error`
+- `warnings` and `skipped` are `{ line, ... }` entries sorted by line
+  (`line` is null when no line applies). Statements that only set up a
+  session (`SET`, `LOCK`, `GRANT`, ownership, sequences) are passed over
+  without a log entry; views, triggers, functions, procedures, `INSERT`,
+  `COPY` data and anything else not read are listed in `skipped`
+- Parsing runs as a job: the first `progress` event (with its `job_id`)
+  comes before any parsing, then one about every 20 ms of work, and a last
+  one with `done` equal to `total`. `cancel { job_id }` makes the request
+  fail with `cancelled`; so does `new`, `open` or `close` while it runs. A
+  finished or unknown job id fails `cancel` with `not_found`
+- `import.parse` works on a read-only diagram; `import.apply` refuses it
+  with `unsupported`. Applying goes through `objects.paste` (Keep both
+  names clashing tables `_copy`; Override deletes the clashing tables in
+  the same undo step). Without `position`, the block is placed to the right
+  of everything on the canvas, level with its top (IM-05.6); in an empty
+  diagram at (80, 80). SQL imports come laid out on a near-square grid in
+  input order
+- `open` of SQL makes a new diagram in the detected dialect, named `name`
+  (default "Imported diagram"), with the import applied and no undo history;
+  its `warnings` are the import log as text (`Line 12: ...`)
 
 ## Export
 
@@ -310,7 +343,27 @@ Large imports report `progress` and can be cancelled.
 
 Formats from the core: `sql` (per dialect, optional `INSERT`s for records),
 `laravel`, `laravel_blueprint`, `adonis`, `json` (our format), `dbml`,
-`markdown_ai`. Images (PNG, JPG, WebP, SVG) and the docs PDF are rendered by
+`markdown_ai`.
+
+Export details (settled 2026-11-30, while building the TypeScript core):
+- The scope is cut like a copy (`clipboard.copy`): the chosen tables, groups
+  (with their members) and notes, the relationships between chosen tables
+  and the enums and schemas they use (EX-01.2). An unknown id fails with
+  `not_found`, an empty list with `invalid_request`
+- `sql` writes the diagram's own dialect (MySQL and MariaDB, PostgreSQL in
+  Phase 1; others fail with `unsupported`): schemas and enum types first
+  (PostgreSQL), one `CREATE TABLE` per table with its keys, checks and
+  indexes (PostgreSQL indexes and `COMMENT ON` right after the table), then
+  `INSERT`s when `options.include_records` is true, then foreign keys as
+  `ALTER TABLE`. File `<diagram>.sql`, `application/sql`
+- `json` writes the `.dbts.json` file of the scope, as `serialize` does;
+  a read-only diagram (newer `format_version`) refuses it with
+  `unsupported`, since its unknown fields would be lost. Other formats
+  export from a read-only diagram
+- `dbml` writes the clipboard's DBML (`<diagram>.dbml`, `text/plain`)
+- The TypeScript core writes `sql`, `json` and `dbml`; the framework and
+  Markdown formats are Phase 2 (`03-feature-scope.md`) and fail with
+  `unsupported` until then Images (PNG, JPG, WebP, SVG) and the docs PDF are rendered by
 the UI, not the core: the UI fetches the scope with `render.get` at the
 `full` level and draws it with its own SVG renderer. They are never taken
 from the canvas, which only holds what is on screen

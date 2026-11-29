@@ -1,0 +1,334 @@
+// Splits SQL text into statements of tokens (IM-05), the way MySQL and PostgreSQL clients read a
+// dump: comments, strings, quoted identifiers and PostgreSQL dollar quotes are understood, MySQL
+// versioned comments (`/*!40101 ... */`) count as code, `DELIMITER` lines change the statement
+// end, and psql meta commands (`\connect`) and `COPY ... FROM stdin` data are passed over.
+
+/** The SQL flavors the importer reads; MariaDB is read with the MySQL rules. */
+export type SqlFlavor = "mysql" | "postgresql";
+
+export type TokenKind =
+  /** A bare word: a keyword or an unquoted identifier. */
+  | "word"
+  /** A quoted identifier (`name`, "name"); in MySQL a double-quoted text may also be a string. */
+  | "quoted"
+  /** A string literal; `value` holds the text without quotes and escapes. */
+  | "string"
+  | "number"
+  | "symbol";
+
+export type Token = {
+  kind: TokenKind;
+  /** The token as written. */
+  text: string;
+  /** Unquoted and unescaped for `quoted` and `string`, the text itself otherwise. */
+  value: string;
+  /** The quote character of `quoted` tokens; the prefix of strings such as `b'0'` or `E'a'`. */
+  quote: string;
+  line: number;
+  /** Offsets in the whole input, for taking expressions as written. */
+  start: number;
+  end: number;
+};
+
+export type SqlStatement = { tokens: Token[]; line: number };
+
+const wordStart = /[A-Za-z_\u0080-￿]/;
+const wordPart = /[A-Za-z0-9_$\u0080-￿]/;
+const digit = /[0-9]/;
+const multiCharacterSymbols = ["::", "<=", ">=", "<>", "!=", "||", "->>", "->", ":=", "=>"];
+
+class StatementScanner {
+  private position = 0;
+  private line = 1;
+  private delimiter = ";";
+  private insideVersionedComment = false;
+  private tokens: Token[] = [];
+  readonly statements: SqlStatement[] = [];
+
+  constructor(
+    private readonly text: string,
+    private readonly flavor: SqlFlavor,
+  ) {}
+
+  scan(): SqlStatement[] {
+    while (this.position < this.text.length) {
+      this.scanNext();
+    }
+    this.endStatement();
+    return this.statements;
+  }
+
+  private character(offset = 0): string {
+    return this.text[this.position + offset] ?? "";
+  }
+
+  private advance(count: number): void {
+    for (let step = 0; step < count && this.position < this.text.length; step += 1) {
+      if (this.text[this.position] === "\n") {
+        this.line += 1;
+      }
+      this.position += 1;
+    }
+  }
+
+  private skipToLineEnd(): void {
+    while (this.position < this.text.length && this.character() !== "\n") {
+      this.position += 1;
+    }
+  }
+
+  private isAtLineStart(): boolean {
+    let back = this.position - 1;
+    while (back >= 0 && (this.text[back] === " " || this.text[back] === "\t")) {
+      back -= 1;
+    }
+    return back < 0 || this.text[back] === "\n";
+  }
+
+  private endStatement(): void {
+    if (this.tokens.length === 0) {
+      return;
+    }
+    const statement = { tokens: this.tokens, line: this.tokens[0]!.line };
+    this.statements.push(statement);
+    this.tokens = [];
+    if (this.isCopyFromStandardInput(statement.tokens)) {
+      this.skipCopyData();
+    }
+  }
+
+  /** PostgreSQL `COPY table (...) FROM stdin;` is followed by data lines up to `\.`. */
+  private isCopyFromStandardInput(tokens: Token[]): boolean {
+    if (tokens[0]?.kind !== "word" || tokens[0].value.toUpperCase() !== "COPY") {
+      return false;
+    }
+    return tokens.some(
+      (token, index) =>
+        token.kind === "word" &&
+        token.value.toUpperCase() === "FROM" &&
+        tokens[index + 1]?.value.toUpperCase() === "STDIN",
+    );
+  }
+
+  private skipCopyData(): void {
+    this.skipToLineEnd();
+    while (this.position < this.text.length) {
+      this.advance(1);
+      const lineStart = this.position;
+      this.skipToLineEnd();
+      if (this.text.slice(lineStart, this.position).trim() === "\\.") {
+        return;
+      }
+    }
+  }
+
+  private scanNext(): void {
+    const current = this.character();
+    const next = this.character(1);
+    if (/\s/.test(current)) {
+      this.advance(1);
+      return;
+    }
+    if (this.tokens.length === 0 && this.isAtLineStart()) {
+      if (current === "\\") {
+        // A psql meta command (`\connect db`, `\restrict key`) runs to the end of its line.
+        this.skipToLineEnd();
+        return;
+      }
+      const delimiterLine = /^delimiter[ \t]+(\S+)/i.exec(
+        this.text.slice(this.position, this.position + 64),
+      );
+      if (this.flavor === "mysql" && delimiterLine) {
+        this.delimiter = delimiterLine[1]!;
+        this.skipToLineEnd();
+        return;
+      }
+    }
+    if (this.text.startsWith(this.delimiter, this.position)) {
+      this.advance(this.delimiter.length);
+      this.endStatement();
+      return;
+    }
+    if (current === "-" && next === "-") {
+      this.skipToLineEnd();
+      return;
+    }
+    if (current === "#" && this.flavor === "mysql") {
+      this.skipToLineEnd();
+      return;
+    }
+    if (current === "*" && next === "/" && this.insideVersionedComment) {
+      this.insideVersionedComment = false;
+      this.advance(2);
+      return;
+    }
+    if (current === "/" && next === "*") {
+      this.scanBlockComment();
+      return;
+    }
+    if (current === "'") {
+      this.scanString(this.position, "", this.flavor === "mysql");
+      return;
+    }
+    if (current === '"') {
+      this.scanQuoted('"', '"');
+      return;
+    }
+    if (current === "`") {
+      this.scanQuoted("`", "`");
+      return;
+    }
+    if (current === "$" && this.flavor === "postgresql" && this.scanDollarString()) {
+      return;
+    }
+    if (digit.test(current) || (current === "." && digit.test(next))) {
+      this.scanNumber();
+      return;
+    }
+    if (wordStart.test(current)) {
+      this.scanWord();
+      return;
+    }
+    const symbol =
+      multiCharacterSymbols.find((candidate) => this.text.startsWith(candidate, this.position)) ??
+      current;
+    this.push("symbol", this.position, this.position + symbol.length, symbol, "");
+  }
+
+  private push(kind: TokenKind, start: number, end: number, value: string, quote: string): void {
+    const line = this.line;
+    const text = this.text.slice(start, end);
+    this.advance(end - this.position);
+    this.tokens.push({ kind, text, value, quote, line, start, end });
+  }
+
+  private scanBlockComment(): void {
+    // MySQL runs the inside of `/*!40101 ... */` and MariaDB of `/*M!100100 ... */`.
+    const versioned = /^\/\*M?!\d*/.exec(this.text.slice(this.position, this.position + 16));
+    if (versioned && this.flavor === "mysql") {
+      this.insideVersionedComment = true;
+      this.advance(versioned[0].length);
+      return;
+    }
+    const end = this.text.indexOf("*/", this.position + 2);
+    this.advance((end === -1 ? this.text.length : end + 2) - this.position);
+  }
+
+  /** A string whose opening quote is at the scan position; `start` includes any prefix (`E`, `b`). */
+  private scanString(start: number, prefix: string, backslashEscapes: boolean): void {
+    let cursor = this.position + 1;
+    let value = "";
+    while (cursor < this.text.length) {
+      const character = this.text[cursor]!;
+      if (character === "\\" && backslashEscapes) {
+        value += unescapeBackslash(this.text[cursor + 1] ?? "");
+        cursor += 2;
+        continue;
+      }
+      if (character === "'") {
+        if (this.text[cursor + 1] === "'") {
+          value += "'";
+          cursor += 2;
+          continue;
+        }
+        cursor += 1;
+        break;
+      }
+      value += character;
+      cursor += 1;
+    }
+    this.push("string", start, cursor, value, prefix);
+  }
+
+  private scanQuoted(open: string, close: string): void {
+    let cursor = this.position + 1;
+    let value = "";
+    const backslashEscapes = open === '"' && this.flavor === "mysql";
+    while (cursor < this.text.length) {
+      const character = this.text[cursor]!;
+      if (character === "\\" && backslashEscapes) {
+        value += unescapeBackslash(this.text[cursor + 1] ?? "");
+        cursor += 2;
+        continue;
+      }
+      if (character === close) {
+        if (this.text[cursor + 1] === close) {
+          value += close;
+          cursor += 2;
+          continue;
+        }
+        cursor += 1;
+        break;
+      }
+      value += character;
+      cursor += 1;
+    }
+    this.push("quoted", this.position, cursor, value, open);
+  }
+
+  /** PostgreSQL `$tag$ ... $tag$` (function bodies); false when the `$` starts no such string. */
+  private scanDollarString(): boolean {
+    const opening = /^\$([A-Za-z_][A-Za-z0-9_]*)?\$/.exec(
+      this.text.slice(this.position, this.position + 64),
+    );
+    if (!opening) {
+      return false;
+    }
+    const tag = opening[0];
+    const close = this.text.indexOf(tag, this.position + tag.length);
+    const end = close === -1 ? this.text.length : close + tag.length;
+    this.push(
+      "string",
+      this.position,
+      end,
+      this.text.slice(this.position + tag.length, close === -1 ? end : close),
+      "$",
+    );
+    return true;
+  }
+
+  private scanNumber(): void {
+    const match = /^(0x[0-9a-f]+|(\d+\.?\d*|\.\d+)(e[+-]?\d+)?)/i.exec(
+      this.text.slice(this.position, this.position + 64),
+    )!;
+    this.push("number", this.position, this.position + match[0].length, match[0], "");
+  }
+
+  private scanWord(): void {
+    let cursor = this.position + 1;
+    while (cursor < this.text.length && wordPart.test(this.text[cursor]!)) {
+      cursor += 1;
+    }
+    const word = this.text.slice(this.position, cursor);
+    // A prefixed string: E'a\n' (PostgreSQL), b'1', x'ff', N'text' and _utf8mb4'text' (MySQL).
+    if (this.text[cursor] === "'" && /^([ebnx]|_[a-z0-9]+)$/i.test(word)) {
+      const start = this.position;
+      this.advance(cursor - this.position);
+      const backslashEscapes = this.flavor === "mysql" || word.toLowerCase() === "e";
+      this.scanString(start, word.toLowerCase(), backslashEscapes);
+      return;
+    }
+    this.push("word", this.position, cursor, word, "");
+  }
+}
+
+function unescapeBackslash(character: string): string {
+  switch (character) {
+    case "n":
+      return "\n";
+    case "r":
+      return "\r";
+    case "t":
+      return "\t";
+    case "0":
+      return "\0";
+    case "Z":
+      return "\x1a";
+    default:
+      return character;
+  }
+}
+
+export function splitStatements(text: string, flavor: SqlFlavor): SqlStatement[] {
+  return new StatementScanner(text, flavor).scan();
+}

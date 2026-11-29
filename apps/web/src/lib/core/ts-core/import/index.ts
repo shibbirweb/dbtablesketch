@@ -4,8 +4,9 @@ import type { InputFormat } from "@dbtablesketch/core-protocol";
 
 import type { Importer } from "./importer";
 import { jsonImporter } from "./json-importer";
+import { sqlImporter } from "./sql/sql-importer";
 
-export const importers: readonly Importer[] = [jsonImporter];
+export const importers: readonly Importer[] = [jsonImporter, sqlImporter];
 
 /** The largest input `import.parse` reads in Phase 1 (IM-06.2), checked before parsing. */
 export const largestImportBytes = 10 * 1024 * 1024;

@@ -18,9 +18,13 @@ export type ClipboardPayload = {
   layout: Layout;
 };
 
-export function buildClipboard(document: Diagram, ids: readonly Id[]): ClipboardPayload {
+export function buildClipboard(
+  document: Diagram,
+  ids: readonly Id[],
+  requestType = "clipboard.copy",
+): ClipboardPayload {
   if (!Array.isArray(ids) || ids.length === 0) {
-    throw new CoreFailure("invalid_request", "clipboard.copy needs at least one id");
+    throw new CoreFailure("invalid_request", `${requestType} needs at least one id`);
   }
   const known = collectObjectIds(document);
   const groupIds = new Set<Id>();

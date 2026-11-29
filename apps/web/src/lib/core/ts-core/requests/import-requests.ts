@@ -3,13 +3,12 @@
 // or discarded. Applying adds them through `objects.paste` as one undo step (IM-03.3), with
 // Keep both (clashing imported tables get `_copy` names) or Override existing (the clashing
 // tables are deleted first in the same step); nothing outside the import is removed (IM-03.2).
-import type { Diagram, Id, Operation, RequestResult } from "@dbtablesketch/core-protocol";
+import type { Diagram, Dialect, Id, Operation, RequestResult } from "@dbtablesketch/core-protocol";
 
 import { CoreFailure } from "../core-failure";
-import { isDialect } from "../field-checks";
 import { indexEntryFor } from "../geometry";
-import { detectImporter, importerFor, largestImportBytes } from "../import";
 import type { ParsedImport } from "../import/importer";
+import { checkImportRequest, firstImportPosition, parseImport } from "../import/parse-import";
 import { requirePosition } from "../operations/table-operations";
 import { runOperations } from "../run-operations";
 import { nameKey } from "../validation/validation-rule";
@@ -17,12 +16,14 @@ import type { RequestHandlers } from "./request-handler";
 
 /** The space between the existing objects and an imported block (IM-05.6). */
 const importGap = 80;
-/** Where an import goes in an empty diagram: near the top left, not on the origin. */
-const emptyDiagramPosition = { x: 80, y: 80 };
 
-function textOf(bytes: ArrayBuffer): string {
-  return new TextDecoder("utf-8").decode(bytes).replace(/^﻿/, "");
-}
+const dialectNames: Record<Dialect, string> = {
+  mysql: "MySQL",
+  mariadb: "MariaDB",
+  postgresql: "PostgreSQL",
+  sqlserver: "SQL Server",
+  sqlite: "SQLite",
+};
 
 /** `schema.table`, by name, the way table name clashes are found. */
 function qualifiedTableNames(
@@ -48,7 +49,9 @@ function conflictsOf(document: Diagram, parsed: ParsedImport): string[] {
 /** Ids of the diagram's tables whose names the import takes over (Override existing). */
 function overriddenTableIds(document: Diagram, parsed: ParsedImport): Id[] {
   const imported = qualifiedTableNames(parsed.payload.schema.tables, parsed.payload.schema.schemas);
-  const schemaNames = new Map(document.schema.schemas.map((namespace) => [namespace.id, namespace.name]));
+  const schemaNames = new Map(
+    document.schema.schemas.map((namespace) => [namespace.id, namespace.name]),
+  );
   return document.schema.tables
     .filter((table) =>
       imported.has(
@@ -72,7 +75,7 @@ function positionBeside(document: Diagram, leaveOut: ReadonlySet<Id>): { x: numb
     .map((id) => indexEntryFor(document, id))
     .filter((entry) => entry !== null);
   if (entries.length === 0) {
-    return emptyDiagramPosition;
+    return firstImportPosition;
   }
   return {
     x: Math.max(...entries.map((entry) => entry.x + entry.w)) + importGap,
@@ -103,45 +106,32 @@ function requireImport(state: { imports: Map<string, ParsedImport> }, importId: 
 }
 
 export const importRequests: RequestHandlers = {
-  "import.parse": (payload, state) => {
+  "import.parse": async (payload, state) => {
     const { document } = state.requireDocument();
-    if (!(payload.bytes instanceof ArrayBuffer)) {
-      throw new CoreFailure("invalid_request", "import.parse needs the input's bytes as an ArrayBuffer");
-    }
-    if (payload.bytes.byteLength > largestImportBytes) {
-      throw new CoreFailure(
-        "too_large",
-        `The input is over the ${largestImportBytes / (1024 * 1024)} MB import limit`,
-        { bytes: payload.bytes.byteLength, limit: largestImportBytes },
-      );
-    }
-    if (payload.dialect !== undefined && !isDialect(payload.dialect)) {
-      throw new CoreFailure("invalid_request", `Unknown dialect ${String(payload.dialect)}`);
-    }
-    const text = textOf(payload.bytes);
-    const importer =
-      payload.format === undefined ? detectImporter(text) : importerFor(payload.format);
-    if (!importer) {
-      throw payload.format === undefined
-        ? new CoreFailure("parse_error", "The format of this input could not be recognized")
-        : new CoreFailure("unsupported", `This core cannot import ${payload.format} yet`, {
-            format: payload.format,
-          });
-    }
-    const parsed = importer.parse({
-      text,
-      bytes: payload.bytes,
-      dialect: payload.dialect ?? document.dialect,
-    });
+    const bytes = checkImportRequest(payload, "import.parse");
+    const parsed = await parseImport(state, payload, bytes, document.dialect);
+    // The diagram may have changed while the input was parsed, so clashes are found now.
+    const current = state.requireDocument().document;
+    const warnings =
+      parsed.dialect === current.dialect
+        ? parsed.warnings
+        : [
+            {
+              line: null,
+              message: `The input is ${dialectNames[parsed.dialect]} and the diagram is ${dialectNames[current.dialect]}; column types are kept as written`,
+            },
+            ...parsed.warnings,
+          ];
     const importId = state.makeId();
-    state.imports.set(importId, parsed);
+    state.imports.set(importId, { ...parsed, warnings });
     return {
       import_id: importId,
       format: parsed.format,
+      dialect: parsed.dialect,
       stats: statsOf(parsed),
-      warnings: parsed.warnings,
+      warnings,
       skipped: parsed.skipped,
-      conflicts: conflictsOf(document, parsed),
+      conflicts: conflictsOf(current, parsed),
     };
   },
   "import.apply": (payload, state) => {

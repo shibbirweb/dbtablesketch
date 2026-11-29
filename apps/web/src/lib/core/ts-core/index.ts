@@ -75,14 +75,24 @@ function handleRequest(
     fail("invalid_request", `${message.type} needs a payload object`);
     return;
   }
-  try {
-    const result = handler(message.payload as never, state);
+  const succeed = (result: unknown) =>
     post({ v: PROTOCOL_VERSION, id: message.id, ok: true, revision: state.revision, result });
-  } catch (error) {
+  const failWith = (error: unknown) => {
     if (error instanceof CoreFailure) {
       fail(error.code, error.message, error.details);
     } else {
       fail("internal", error instanceof Error ? error.message : String(error));
     }
+  };
+  try {
+    const result = handler(message.payload as never, state);
+    // Most requests answer at once; a job (an import) answers when it ends.
+    if (result instanceof Promise) {
+      result.then(succeed, failWith);
+    } else {
+      succeed(result);
+    }
+  } catch (error) {
+    failWith(error);
   }
 }

@@ -1,13 +1,23 @@
 // Session requests: new, open, close, serialize, stats and cancel (09-core-interface.md). Files
-// are read and written by @dbtablesketch/file-format, so the core and the app agree on the format.
+// are read and written by @dbtablesketch/file-format, so the core and the app agree on the format;
+// `open` of SQL makes a new diagram through the importer registry. `cancel` stops a running job.
 import type { FileProblemCode } from "@dbtablesketch/file-format";
 import { readDiagramFile, writeDiagramFile } from "@dbtablesketch/file-format";
-import type { ErrorCode } from "@dbtablesketch/core-protocol";
+import type { ErrorCode, InputFormat, RequestResult } from "@dbtablesketch/core-protocol";
 
 import { CoreFailure } from "../core-failure";
+import type { CoreState } from "../core-state";
 import { checkSettings, newDiagram } from "../defaults";
 import { isDialect } from "../field-checks";
 import { newUuidV7 } from "../ids";
+import { detectImporter } from "../import";
+import {
+  checkImportRequest,
+  firstImportPosition,
+  parseImport,
+  textOf,
+} from "../import/parse-import";
+import { runOperations } from "../run-operations";
 import type { RequestHandlers } from "./request-handler";
 
 const fileProblemErrors: Record<FileProblemCode, ErrorCode> = {
@@ -19,8 +29,52 @@ const fileProblemErrors: Record<FileProblemCode, ErrorCode> = {
   unreadable_newer_version: "unsupported",
 };
 
-/** The formats `open` reads; SQL, DBML and Rails join with import (CR-02.1). */
-export const openFormats = ["dbtablesketch"] as const;
+/** The formats `open` reads; DBML and Rails join with their importers (CR-02.1). */
+export const openFormats = ["dbtablesketch", "sql"] as const;
+
+/** Our own files (and anything that looks like JSON) open as diagrams; other text is detected. */
+function detectOpenFormat(bytes: ArrayBuffer): InputFormat {
+  const text = textOf(bytes);
+  if (text.trimStart().startsWith("{")) {
+    return "dbtablesketch";
+  }
+  return detectImporter(text)?.format ?? "dbtablesketch";
+}
+
+/** A new diagram made from another format (SQL), named after the file when the UI gives a name. */
+async function openImported(
+  state: CoreState,
+  bytes: ArrayBuffer,
+  format: InputFormat,
+  name: string | undefined,
+): Promise<RequestResult<"open">> {
+  checkImportRequest({ bytes }, "open");
+  const parsed = await parseImport(state, { bytes, format }, bytes, null);
+  const now = state.options.now();
+  const document = newDiagram({
+    id: newUuidV7(now.getTime()),
+    name: name ?? "Imported diagram",
+    dialect: parsed.dialect,
+    settings: {},
+    now: now.toISOString(),
+    appVersion: state.options.appVersion,
+  });
+  runOperations(
+    document,
+    [{ op: "objects.paste", json: JSON.stringify(parsed.payload), position: firstImportPosition }],
+    state.makeId,
+  );
+  state.replaceDocument({ document, readOnly: false });
+  const lineText = (line: number | null) => (line === null ? "" : `Line ${line}: `);
+  return {
+    document_id: document.id,
+    warnings: [
+      ...parsed.warnings.map((warning) => `${lineText(warning.line)}${warning.message}`),
+      ...parsed.skipped.map((skipped) => `${lineText(skipped.line)}skipped ${skipped.statement}`),
+    ],
+    read_only: false,
+  };
+}
 export const serializeFormats = ["dbtablesketch"] as const;
 
 export const sessionRequests: RequestHandlers = {
@@ -48,10 +102,17 @@ export const sessionRequests: RequestHandlers = {
     if (!(payload.bytes instanceof ArrayBuffer)) {
       throw new CoreFailure("invalid_request", "open needs the file's bytes as an ArrayBuffer");
     }
-    if (payload.format !== undefined && payload.format !== "dbtablesketch") {
-      throw new CoreFailure("unsupported", `This core cannot open ${payload.format} files yet`, {
-        format: payload.format,
-      });
+    if (payload.name !== undefined && typeof payload.name !== "string") {
+      throw new CoreFailure("invalid_request", "open: name must be text");
+    }
+    const format = payload.format ?? detectOpenFormat(payload.bytes);
+    if (format !== "dbtablesketch") {
+      if (!(openFormats as readonly string[]).includes(format)) {
+        throw new CoreFailure("unsupported", `This core cannot open ${format} files yet`, {
+          format,
+        });
+      }
+      return openImported(state, payload.bytes, format, payload.name);
     }
     const read = readDiagramFile(payload.bytes);
     if (!read.ok) {
@@ -114,7 +175,12 @@ export const sessionRequests: RequestHandlers = {
       notes: schema.notes.length,
     };
   },
-  cancel: (payload) => {
+  cancel: (payload, state) => {
+    const job = typeof payload.job_id === "string" ? state.jobs.get(payload.job_id) : undefined;
+    if (job) {
+      job.cancel();
+      return {};
+    }
     throw new CoreFailure("not_found", `No running job ${String(payload.job_id)}`, {
       job_id: payload.job_id,
     });

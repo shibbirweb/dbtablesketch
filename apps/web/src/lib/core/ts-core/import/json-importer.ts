@@ -13,7 +13,7 @@ export const jsonImporter: Importer = {
     const start = text.trimStart();
     return start.startsWith("{") && /"format"\s*:\s*"dbtablesketch"/.test(start.slice(0, 2048));
   },
-  parse: ({ bytes }) => {
+  parse: async ({ bytes }) => {
     const read = readDiagramFile(bytes);
     if (!read.ok) {
       throw new CoreFailure("parse_error", read.problem.message, {
@@ -30,6 +30,7 @@ export const jsonImporter: Importer = {
     const diagram = read.diagram;
     return {
       format: "dbtablesketch",
+      dialect: diagram.dialect,
       payload: {
         format: clipboardFormat,
         format_version: clipboardFormatVersion,
