@@ -272,6 +272,16 @@ Details settled in W5:
   (`bun scripts/roadmap/sync.ts`): writing to a user-owned project board
   needs a personal token, which CI does not get
 
+Details settled in W6:
+- The `roadmap` job runs `plan.ts --check` on every change; `buildRoadmap()`
+  also refuses a plan with problems, so the sync can never publish a
+  half-valid roadmap
+- `sync.ts` is a `runSync()` function with the `gh` runner, paths, dry run
+  and pause passed in; the fake (`fake-gh.ts`) understands exactly the
+  `gh` calls the sync makes and records every call that changes something
+- Board Status is set to Todo only for newly added items, so a phase or
+  milestone change no longer resets an item someone moved to Done
+
 ## W7: Core protocol package (CR-01)
 
 - `packages/core-protocol`: TypeScript types for the envelope, requests,
