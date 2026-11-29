@@ -37,17 +37,18 @@ export const editingRequests: RequestHandlers = {
       throw new CoreFailure("invalid_request", "merge_key must be a string or null");
     }
     const operations = requireOperations(payload.ops);
-    const { undoSteps, change } = runOperations(document, operations);
+    const { undoSteps, change, createdIds } = runOperations(document, operations, state.makeId);
     state.history.record({
       label: payload.label,
       mergeKey: payload.merge_key,
       operations: structuredClone(operations),
       undoSteps,
+      createdIds,
       touched: [...change.touched],
       schemaChanged: change.schemaChanged,
     });
-    state.commitChange(change.touched, change.schemaChanged);
-    return { revision: state.revision, issues_changed: false };
+    const issuesChanged = state.commitChange(change.touched, change.schemaChanged);
+    return { revision: state.revision, issues_changed: issuesChanged };
   },
   undo: (_payload, state) => {
     state.requireEditableDocument("undo");
@@ -66,7 +67,7 @@ export const editingRequests: RequestHandlers = {
     if (!entry) {
       throw new CoreFailure("invalid_request", "Nothing to redo");
     }
-    const { undoSteps } = runOperations(document, entry.operations);
+    const { undoSteps } = runOperations(document, entry.operations, state.makeId, entry.createdIds);
     state.history.redone(undoSteps);
     state.commitChange(entry.touched, entry.schemaChanged);
     return { revision: state.revision };

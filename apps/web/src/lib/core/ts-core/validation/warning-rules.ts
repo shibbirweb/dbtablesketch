@@ -1,0 +1,143 @@
+// Warnings: valid, but probably a mistake (06-data-model.md, Validation). Type catalog rules
+// (unknown types, attributes a dialect does not support) join with the type catalog.
+import type {
+  Column,
+  ColumnType,
+  Diagram,
+  Dialect,
+  Issue,
+  Table,
+} from "@dbtablesketch/core-protocol";
+
+import type { ValidationRule } from "./validation-rule";
+
+/** The longest identifier each dialect accepts; SQLite has no limit. */
+const identifierLimits: Record<Dialect, number | null> = {
+  mysql: 64,
+  mariadb: 64,
+  postgresql: 63,
+  sqlserver: 128,
+  sqlite: null,
+};
+
+function tableWithoutPrimaryKey(document: Diagram): Issue[] {
+  return document.schema.tables
+    .filter(
+      (table) =>
+        !table.columns.some((column) => column.primary_key) &&
+        !table.indexes.some((index) => index.kind === "primary"),
+    )
+    .map((table) => ({
+      code: "table_without_primary_key",
+      message: `Table ${table.name} has no primary key`,
+      object_ids: [table.id],
+    }));
+}
+
+type ResolvedEnd = { table: Table; columns: Column[] };
+
+function resolveEnds(document: Diagram) {
+  const tables = new Map(document.schema.tables.map((table) => [table.id, table]));
+  const resolve = (end: { table_id: string; column_ids: string[] }): ResolvedEnd | null => {
+    const table = tables.get(end.table_id);
+    const columns = end.column_ids.map((columnId) =>
+      table?.columns.find((column) => column.id === columnId),
+    );
+    return table && columns.every(Boolean) ? { table, columns: columns as Column[] } : null;
+  };
+  return document.schema.relationships.flatMap((relationship) => {
+    const from = resolve(relationship.from);
+    const to = resolve(relationship.to);
+    return from && to ? [{ relationship, from, to }] : [];
+  });
+}
+
+function typeKey(type: ColumnType): string {
+  return "enum_id" in type ? `enum:${type.enum_id}` : type.name.toLowerCase();
+}
+
+function foreignKeyTypeMismatch(document: Diagram): Issue[] {
+  return resolveEnds(document).flatMap(({ relationship, from, to }) =>
+    from.columns.flatMap((column, position) => {
+      const target = to.columns[position];
+      if (!target || typeKey(column.type) === typeKey(target.type)) {
+        return [];
+      }
+      return [
+        {
+          code: "foreign_key_type_mismatch",
+          message: `${from.table.name}.${column.name} and ${to.table.name}.${target.name} have different types`,
+          object_ids: [relationship.id, column.id, target.id],
+        },
+      ];
+    }),
+  );
+}
+
+function isUniqueKey(table: Table, columns: Column[]): boolean {
+  if (columns.length === 1 && (columns[0]!.primary_key || columns[0]!.unique)) {
+    return true;
+  }
+  const wanted = new Set(columns.map((column) => column.id));
+  return table.indexes.some(
+    (index) =>
+      index.kind !== "index" &&
+      index.parts.length === wanted.size &&
+      index.parts.every((part) => "column_id" in part && wanted.has(part.column_id)),
+  );
+}
+
+function targetNotUnique(document: Diagram): Issue[] {
+  return resolveEnds(document)
+    .filter(
+      ({ relationship, to }) =>
+        relationship.kind !== "many_to_many" && !isUniqueKey(to.table, to.columns),
+    )
+    .map(({ relationship, to }) => ({
+      code: "relationship_target_not_unique",
+      message: `Relationship ${relationship.name ?? relationship.id} points to columns of ${to.table.name} that are not a primary key or unique`,
+      object_ids: [relationship.id, ...to.columns.map((column) => column.id)],
+    }));
+}
+
+function optionalMismatch(document: Diagram): Issue[] {
+  return resolveEnds(document).flatMap(({ relationship, from }) => {
+    const nullable = from.columns.some((column) => column.nullable);
+    if (relationship.kind === "many_to_many" || nullable === relationship.from_optional) {
+      return [];
+    }
+    return [
+      {
+        code: "optional_mismatch",
+        message: relationship.from_optional
+          ? `Relationship ${relationship.name ?? relationship.id} is optional, but its foreign key in ${from.table.name} is not nullable`
+          : `Relationship ${relationship.name ?? relationship.id} is required, but its foreign key in ${from.table.name} is nullable`,
+        object_ids: [relationship.id, ...from.columns.map((column) => column.id)],
+      },
+    ];
+  });
+}
+
+function indexNameTooLong(document: Diagram): Issue[] {
+  const limit = identifierLimits[document.dialect];
+  if (limit === null) {
+    return [];
+  }
+  return document.schema.tables.flatMap((table) =>
+    table.indexes
+      .filter((index) => index.name !== null && index.name.length > limit)
+      .map((index) => ({
+        code: "index_name_too_long",
+        message: `Index ${index.name} in table ${table.name} is longer than ${limit} characters`,
+        object_ids: [table.id, index.id],
+      })),
+  );
+}
+
+export const warningRules: ValidationRule[] = [
+  { code: "table_without_primary_key", severity: "warning", check: tableWithoutPrimaryKey },
+  { code: "foreign_key_type_mismatch", severity: "warning", check: foreignKeyTypeMismatch },
+  { code: "relationship_target_not_unique", severity: "warning", check: targetNotUnique },
+  { code: "optional_mismatch", severity: "warning", check: optionalMismatch },
+  { code: "index_name_too_long", severity: "warning", check: indexNameTooLong },
+];

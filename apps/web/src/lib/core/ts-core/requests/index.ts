@@ -6,6 +6,8 @@ import { operationHandlers } from "../operations";
 import { editingRequests } from "./editing-requests";
 import type { RequestHandlers } from "./request-handler";
 import { openFormats, serializeFormats, sessionRequests } from "./session-requests";
+import { toolRequests } from "./tool-requests";
+import { viewingRequests } from "./viewing-requests";
 
 export const typescriptCoreVersion = "0.1.0";
 
@@ -18,6 +20,8 @@ export const requestHandlers: RequestHandlers = {
   }),
   ...sessionRequests,
   ...editingRequests,
+  ...viewingRequests,
+  ...toolRequests,
 };
 
 /**
