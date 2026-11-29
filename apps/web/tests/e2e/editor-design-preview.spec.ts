@@ -15,7 +15,7 @@ test.describe("editor design preview", () => {
     ).toBeVisible();
   });
 
-  test("clicking a table in the Tables panel selects it and the Inspector shows it", async ({
+  test("clicking a table in the Tables list opens its columns for editing in place", async ({
     page,
   }) => {
     await page.goto(`${basePath}/d/online-shop`);
@@ -25,13 +25,76 @@ test.describe("editor design preview", () => {
       "aria-pressed",
       "true",
     );
+    await expect(
+      tablesPanel.getByRole("textbox", { name: "Name of column category_id" }),
+    ).toHaveValue("category_id");
 
     await page.getByRole("tab", { name: "Inspector" }).click();
     const inspector = page.getByRole("tabpanel", { name: "Inspector" });
     await expect(inspector.getByRole("heading", { name: "products" })).toBeVisible();
-    await expect(
-      inspector.getByRole("textbox", { name: "Name of column category_id" }),
-    ).toHaveValue("category_id");
+  });
+
+  test("columns are typed in a row: Enter moves from name to type to the next new column", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const tablesPanel = page.getByRole("tabpanel", { name: "Tables" });
+    await tablesPanel.getByRole("button", { name: /^categories/ }).click();
+    await tablesPanel.getByRole("button", { name: "Add column" }).click();
+    await page.keyboard.type("parent_id");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("uuid");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("position");
+    await page.keyboard.press("Tab");
+
+    const categories = page.locator('[data-table-node="categories"]');
+    await expect(categories.locator("[data-column-row]")).toHaveCount(5);
+    await expect(categories).toContainText("parent_id");
+    await expect(categories).toContainText("position");
+
+    // The new column looks like a foreign key to the same table: one click links it.
+    await tablesPanel.getByRole("button", { name: "Link to categories.id?" }).click();
+    await expect(page.locator('[data-table-node="categories"]')).toHaveAccessibleName(
+      /Table categories, 5 columns, 2 relationships/,
+    );
+
+    await page.locator("body").press("Escape");
+    await page.locator("body").press("Control+z");
+    await expect(page.locator('[data-table-node="categories"]')).toHaveAccessibleName(
+      /1 relationship$/,
+    );
+  });
+
+  test("dragging from a column's dot to another column draws a relationship", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const reviews = page.locator('[data-table-node="reviews"]');
+    await reviews.hover();
+    const handle = reviews
+      .locator('[data-column-row="reviews.user_id"] [data-connection-handle]')
+      .first();
+    const handleBox = await handle.boundingBox();
+    const targetBox = await page.locator('[data-column-row="users.id"]').boundingBox();
+    if (!handleBox || !targetBox) {
+      throw new Error("The handle or the target row is not on screen");
+    }
+    await page.mouse.move(handleBox.x + 4, handleBox.y + 4);
+    await page.mouse.down();
+    await page.mouse.move(targetBox.x + 30, targetBox.y + 6, { steps: 10 });
+    await page.mouse.up();
+    await expect(page.locator('[data-table-node="users"]')).toHaveAccessibleName(
+      /Table users, 5 columns, 2 relationships/,
+    );
+    await expect(page.getByRole("button", { name: /Link to users.id/ })).toHaveCount(0);
+  });
+
+  test("an issue's fix button fixes it", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const issues = page.getByRole("complementary", { name: "Issues" });
+    await expect(issues.getByText("reviews has no primary key")).toBeVisible();
+    await issues.getByRole("button", { name: "Add an id primary key" }).click();
+    await expect(issues.getByText("reviews has no primary key")).toHaveCount(0);
+    await expect(page.locator('[data-table-node="reviews"]')).toContainText("id");
   });
 
   test("the left panel toggles with Ctrl+Shift+\\ and stays closed after a reload", async ({

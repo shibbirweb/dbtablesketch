@@ -405,3 +405,4 @@ rendering details, D12 memory panel details.
 - 2026-11-30: App design preview: groups, sticky notes, minimap and the canvas control bar (#72).
 - 2026-11-30: App design preview: drag from a column dot to draw a relationship, drag to move tables, notes and groups (#63).
 - 2026-11-30: App design preview: live issues with one-click fixes and link suggestions (#245).
+- 2026-11-30: App design preview: tests for in-place editing, drawing relationships and fixes; docs and changelog (#32).
