@@ -175,6 +175,21 @@ test.describe("Pages site", () => {
     }
   });
 
+  test("WS-05.2 the getting started page shows the Install with AI prompt and links its guide", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/docs/getting-started/`);
+    await expect(page.getByRole("heading", { level: 2, name: "Install with AI" })).toBeVisible();
+    await expect(
+      page.locator("pre").filter({ hasText: "Help me publish my own copy" }),
+    ).toContainText("$ gh repo fork shibbirweb/dbtablesketch --clone=false --default-branch-only");
+    await page.getByRole("link", { name: "Your own copy on GitHub Pages" }).first().click();
+    await expectPathname(page, `${basePath}/docs/self-hosting/static-mode-on-github-pages/`);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Your own copy on GitHub Pages" }),
+    ).toBeVisible();
+  });
+
   test("the theme switch sets the theme it shows and keeps it after a reload", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto(`${basePath}/`);
