@@ -6,9 +6,12 @@ import { getContext, setContext } from "svelte";
 
 import {
   type ColumnKeyType,
+  type NoteColorName,
+  type NoteFontSize,
   type SampleColumn,
   type SampleGroup,
   type SampleNote,
+  type RelationshipKind,
   type SampleRelationship,
   type SampleTable,
   type TableColorName,
@@ -34,6 +37,17 @@ let nextIdNumber = 1;
 function newId(prefix: string): string {
   nextIdNumber += 1;
   return `${prefix}-${Date.now().toString(36)}-${nextIdNumber}`;
+}
+
+function swapEnds(relationship: SampleRelationship) {
+  const { fromTableId, fromColumnId, toTableId, toColumnId, fromOptional, toOptional } =
+    relationship;
+  relationship.fromTableId = toTableId;
+  relationship.fromColumnId = toColumnId;
+  relationship.toTableId = fromTableId;
+  relationship.toColumnId = fromColumnId;
+  relationship.fromOptional = toOptional;
+  relationship.toOptional = fromOptional;
 }
 
 /** A plain set rebuilt from the relationships whenever they change; nothing mutates it. */
@@ -178,8 +192,8 @@ export class PreviewDiagram {
   placeTable(tableId: string, x: number, y: number) {
     const table = this.table(tableId);
     if (table) {
-      table.x = Math.max(0, Math.round(x));
-      table.y = Math.max(0, Math.round(y));
+      table.x = Math.round(x);
+      table.y = Math.round(y);
     }
   }
 
@@ -293,10 +307,12 @@ export class PreviewDiagram {
       this.notes.push({
         id: noteId,
         text: "",
+        color: "yellow",
+        fontSize: "small",
         x: Math.round(x),
         y: Math.round(y),
-        width: 200,
-        height: 120,
+        width: 220,
+        height: 140,
       });
     });
     return noteId;
@@ -315,9 +331,44 @@ export class PreviewDiagram {
   placeNote(noteId: string, x: number, y: number) {
     const note = this.notes.find((candidate) => candidate.id === noteId);
     if (note) {
-      note.x = Math.max(0, Math.round(x));
-      note.y = Math.max(0, Math.round(y));
+      note.x = Math.round(x);
+      note.y = Math.round(y);
     }
+  }
+
+  /** The smallest a note can be resized to (SN-04). */
+  static readonly noteMinimumSize = { width: 120, height: 72 };
+
+  /** Resizes a note during a drag (the drag records the undo step). */
+  sizeNote(noteId: string, bounds: { x: number; y: number; width: number; height: number }) {
+    const note = this.notes.find((candidate) => candidate.id === noteId);
+    if (!note) {
+      return;
+    }
+    note.x = Math.round(bounds.x);
+    note.y = Math.round(bounds.y);
+    note.width = Math.round(Math.max(PreviewDiagram.noteMinimumSize.width, bounds.width));
+    note.height = Math.round(Math.max(PreviewDiagram.noteMinimumSize.height, bounds.height));
+  }
+
+  setNoteColor(noteId: string, color: NoteColorName) {
+    const note = this.notes.find((candidate) => candidate.id === noteId);
+    if (!note || note.color === color) {
+      return;
+    }
+    this.change("Note color changed", () => {
+      note.color = color;
+    });
+  }
+
+  setNoteFontSize(noteId: string, fontSize: NoteFontSize) {
+    const note = this.notes.find((candidate) => candidate.id === noteId);
+    if (!note || note.fontSize === fontSize) {
+      return;
+    }
+    this.change("Note font size changed", () => {
+      note.fontSize = fontSize;
+    });
   }
 
   deleteNote(noteId: string) {
@@ -403,6 +454,21 @@ export class PreviewDiagram {
       column.isNullable = false;
     }
     column.keyType = keyType;
+  }
+
+  /** Sets or clears a column's comment (CO-12); an empty comment removes it. */
+  setColumnComment(tableId: string, columnId: string, comment: string) {
+    const table = this.table(tableId);
+    const column = this.column(tableId, columnId);
+    const trimmedComment = comment.trim();
+    if (!table || !column || (column.comment ?? "") === trimmedComment) {
+      return;
+    }
+    const action =
+      trimmedComment === "" ? "removed from" : column.comment ? "changed on" : "added to";
+    this.change(`Comment ${action} ${table.name}.${column.name}`, () => {
+      column.comment = trimmedComment || undefined;
+    });
   }
 
   moveColumn(tableId: string, columnId: string, offset: -1 | 1) {
@@ -526,6 +592,11 @@ export class PreviewDiagram {
       () => {
         this.relationships.push({
           id: newId("relationship"),
+          kind: "many_to_one",
+          fromOptional: manyColumn?.isNullable ?? false,
+          toOptional: true,
+          onDelete: null,
+          onUpdate: null,
           fromTableId: manyEnd.tableId,
           fromColumnId: manyEnd.columnId,
           toTableId: oneEnd.tableId,
@@ -536,22 +607,68 @@ export class PreviewDiagram {
     return true;
   }
 
-  /** Moves a line's middle segment during a drag (the drag records the undo step). */
-  bendRelationship(relationshipId: string, bendOffset: number) {
+  /**
+   * Sets the kind (RL-02). `manyColumnId` names the column on the many side, which must hold the
+   * foreign key: the ends are swapped when it is the other one. `null` makes it one-to-one.
+   */
+  setRelationshipCardinality(relationshipId: string, manyColumnId: string | null) {
+    const relationship = this.relationships.find((candidate) => candidate.id === relationshipId);
+    if (!relationship) {
+      return;
+    }
+    const kind: RelationshipKind = manyColumnId === null ? "one_to_one" : "many_to_one";
+    const needsSwap = manyColumnId !== null && manyColumnId !== relationship.fromColumnId;
+    if (kind === relationship.kind && !needsSwap) {
+      return;
+    }
+    this.change(`Relationship made ${kind === "one_to_one" ? "one-to-one" : "many-to-one"}`, () => {
+      relationship.kind = kind;
+      if (needsSwap) {
+        swapEnds(relationship);
+      }
+    });
+  }
+
+  /** Swaps which end holds the foreign key; for one-to-one this is the only change (RL-03). */
+  swapRelationshipEnds(relationshipId: string) {
+    const relationship = this.relationships.find((candidate) => candidate.id === relationshipId);
+    if (!relationship) {
+      return;
+    }
+    this.change("Relationship ends swapped", () => swapEnds(relationship));
+  }
+
+  updateRelationship(
+    relationshipId: string,
+    relationshipChange: Partial<
+      Pick<SampleRelationship, "fromOptional" | "toOptional" | "onDelete" | "onUpdate">
+    >,
+  ) {
+    const relationship = this.relationships.find((candidate) => candidate.id === relationshipId);
+    if (!relationship) {
+      return;
+    }
+    this.change("Relationship changed", () => {
+      Object.assign(relationship, relationshipChange);
+    });
+  }
+
+  /** Moves a line's bend point during a drag (the drag records the undo step). */
+  bendRelationship(relationshipId: string, bend: { x: number; y: number }) {
     const relationship = this.relationships.find((candidate) => candidate.id === relationshipId);
     if (relationship) {
-      relationship.bendOffset = Math.round(bendOffset);
+      relationship.bend = { x: Math.round(bend.x), y: Math.round(bend.y) };
     }
   }
 
   /** Puts a line back on its automatic route. */
   resetRelationshipBend(relationshipId: string) {
     const relationship = this.relationships.find((candidate) => candidate.id === relationshipId);
-    if (!relationship?.bendOffset) {
+    if (!relationship?.bend) {
       return;
     }
     this.change("Relationship line reset", () => {
-      relationship.bendOffset = undefined;
+      relationship.bend = undefined;
     });
   }
 

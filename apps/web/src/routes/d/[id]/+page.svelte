@@ -123,7 +123,13 @@
       h: () => (editor.tool = "pan"),
       Delete: () => deleteSelection(editor, diagram),
       Backspace: () => deleteSelection(editor, diagram),
-      Escape: () => editor.select(null),
+      Escape: () => {
+        if (editor.selection?.kind === "relationship") {
+          editor.closeRelationship();
+        } else {
+          editor.select(null);
+        }
+      },
       F2: () => {
         if (editor.selectedTableId) {
           editor.tableToRename = editor.selectedTableId;

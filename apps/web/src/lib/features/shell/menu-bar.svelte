@@ -118,6 +118,10 @@
       run: () => editor.toggleSnapToGrid(),
     },
     {
+      label: editor.areCommentsShown ? menuLabels.hideComments : menuLabels.showComments,
+      run: () => editor.toggleComments(),
+    },
+    {
       label: editor.isMinimapOpen ? menuLabels.hideMinimap : menuLabels.showMinimap,
       shortcut: "Alt+M",
       run: () => editor.toggleMinimap(),

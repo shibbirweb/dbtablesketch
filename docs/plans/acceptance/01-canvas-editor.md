@@ -277,6 +277,7 @@ Phase 1.
 
 - [ ] CO-12.1 A column comment shows a comment icon on the canvas row and its text on hover or focus.
 - [ ] CO-12.2 SQL export writes column comments for MySQL and PostgreSQL.
+- [ ] CO-12.3 A canvas control and View > Show comments show every column comment under its row and the table comment under its header on the canvas (owner request 2026-11-30); lines and group regions follow the taller tables, and the choice is remembered.
 
 ## CO-13 Reorder columns
 
@@ -453,8 +454,8 @@ Phase 1.
 
 Phase 1.
 
-- [ ] RL-09.1 Lines route at right angles with rounded corners and update live while tables move; no route points are stored, only the optional bend offset of RL-09.2.
-- [ ] RL-09.2 Dragging a line's middle segment moves it sideways (snapped to the grid, one undo step) and the offset is saved as `layout.relationships[id].bend_offset`; double-clicking the line resets it to the automatic route.
+- [ ] RL-09.1 Lines route at right angles with rounded corners and update live while tables move; no route points are stored, only the optional bend point of RL-09.2.
+- [ ] RL-09.2 Dragging a line (or its grip) moves its bend point in any direction (snapped to the grid, one undo step): the line reroutes at right angles through the point, leaving each table from the side facing it, and the point is saved as `layout.relationships[id].bend`; double-clicking the line resets it to the automatic route.
 
 ## RL-10 Line notation
 

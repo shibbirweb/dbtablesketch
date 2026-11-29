@@ -5,6 +5,7 @@
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import HandIcon from "@lucide/svelte/icons/hand";
   import MaximizeIcon from "@lucide/svelte/icons/maximize";
+  import MessageSquareTextIcon from "@lucide/svelte/icons/message-square-text";
   import MinusIcon from "@lucide/svelte/icons/minus";
   import MousePointer2Icon from "@lucide/svelte/icons/mouse-pointer-2";
   import PlusIcon from "@lucide/svelte/icons/plus";
@@ -107,6 +108,17 @@
     onclick={() => editor.fitToView()}
   >
     <MaximizeIcon aria-hidden="true" class="size-4" />
+  </button>
+  <span aria-hidden="true" class="mx-0.5 h-5 w-px bg-border"></span>
+  <button
+    type="button"
+    class={controlButton}
+    aria-pressed={editor.areCommentsShown}
+    aria-label={messages.showComments}
+    title={messages.showComments}
+    onclick={() => editor.toggleComments()}
+  >
+    <MessageSquareTextIcon aria-hidden="true" class="size-4" />
   </button>
   <DropdownMenu.Root>
     <DropdownMenu.Trigger class={controlButton} aria-label={messages.moreCanvasOptions}>

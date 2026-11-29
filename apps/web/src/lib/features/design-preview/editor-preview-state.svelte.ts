@@ -16,6 +16,11 @@ type RememberedLayout = {
   isLeftPanelOpen: boolean;
   isRightPanelOpen: boolean;
   isMinimapOpen: boolean;
+  isLinkDetailsShown: boolean;
+  areCommentsShown: boolean;
+  areCommentFieldsShown: boolean;
+  isRelationshipPopupExpanded: boolean;
+  isNoteToolbarShown: boolean;
   isSnapToGridOn: boolean;
 };
 
@@ -25,7 +30,8 @@ export const leftPanelMaximumWidth = 560;
 export const snapStep = 12;
 const leftPanelDefaultWidth = 360;
 const layoutStorageKey = "dbtablesketch.editor-layout";
-const zoomLevels = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2];
+/** Zoom steps for the buttons and keys (CV-17.2); pinch and wheel zoom anywhere from 10% to 200%. */
+const zoomLevels = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2];
 const contextKey = Symbol("editor-preview-state");
 
 function readRememberedLayout(): Partial<RememberedLayout> {
@@ -63,9 +69,23 @@ export class EditorPreviewState {
   tableToRename = $state<string | null>(null);
   /** A note that should open for writing once it is rendered. */
   noteToEdit = $state<string | null>(null);
+  /** Set when a keyboard action opens the relationship popup, so focus moves into it. */
+  isRelationshipPopupFocusWanted = $state(false);
   /** The diagram point in the middle of the view, where toolbar and shortcut adds go. */
   viewCenter = $state({ x: 400, y: 300 });
 
+  /** The table open for editing in the Tables list (CO-02). */
+  openTableId = $state<string | null>(null);
+  /** Whether linked columns show their relationship chips in the Tables list. */
+  isLinkDetailsShown = $state(false);
+  /** Whether table and column comments show on the canvas under their header and rows (CO-12.3). */
+  areCommentsShown = $state(false);
+  /** Whether every column in the Tables list shows its comment field (CO-12). */
+  areCommentFieldsShown = $state(false);
+  /** Whether the relationship popup shows every option or only the kind (RL-03). */
+  isRelationshipPopupExpanded = $state(false);
+  /** Whether a selected note shows its color, size and delete toolbar (SN-02, SN-03). */
+  isNoteToolbarShown = $state(false);
   selectedTableId = $derived(this.selection?.kind === "table" ? this.selection.id : null);
 
   constructor() {
@@ -75,15 +95,55 @@ export class EditorPreviewState {
     this.isLeftPanelOpen = isScreenAtLeast(768) && (rememberedLayout.isLeftPanelOpen ?? true);
     this.isRightPanelOpen = isScreenAtLeast(1024) && (rememberedLayout.isRightPanelOpen ?? true);
     this.isMinimapOpen = rememberedLayout.isMinimapOpen ?? isScreenAtLeast(768);
+    this.isLinkDetailsShown = rememberedLayout.isLinkDetailsShown ?? false;
+    this.areCommentsShown = rememberedLayout.areCommentsShown ?? false;
+    this.areCommentFieldsShown = rememberedLayout.areCommentFieldsShown ?? false;
+    this.isRelationshipPopupExpanded = rememberedLayout.isRelationshipPopupExpanded ?? false;
+    this.isNoteToolbarShown = rememberedLayout.isNoteToolbarShown ?? false;
     this.isSnapToGridOn = rememberedLayout.isSnapToGridOn ?? true;
   }
 
   selectTable(tableId: string | null) {
     this.selection = tableId === null ? null : { kind: "table", id: tableId };
+    this.openTableId = tableId;
   }
 
+  /** A table stays open in the Tables list while one of its relationships is selected. */
   select(selection: Selection | null) {
     this.selection = selection;
+    if (selection === null || selection.kind === "table") {
+      this.openTableId = selection?.id ?? null;
+    }
+  }
+
+  /** Leaves a relationship: back to the table open in the list, or to nothing. */
+  closeRelationship() {
+    this.selectTable(this.openTableId);
+  }
+
+  toggleNoteToolbar() {
+    this.isNoteToolbarShown = !this.isNoteToolbarShown;
+    this.rememberLayout();
+  }
+
+  toggleRelationshipPopupExpanded() {
+    this.isRelationshipPopupExpanded = !this.isRelationshipPopupExpanded;
+    this.rememberLayout();
+  }
+
+  toggleCommentFields() {
+    this.areCommentFieldsShown = !this.areCommentFieldsShown;
+    this.rememberLayout();
+  }
+
+  toggleComments() {
+    this.areCommentsShown = !this.areCommentsShown;
+    this.rememberLayout();
+  }
+
+  toggleLinkDetails() {
+    this.isLinkDetailsShown = !this.isLinkDetailsShown;
+    this.rememberLayout();
   }
 
   isSelected(kind: Selection["kind"], id: string): boolean {
@@ -177,6 +237,11 @@ export class EditorPreviewState {
       isLeftPanelOpen: this.isLeftPanelOpen,
       isRightPanelOpen: this.isRightPanelOpen,
       isMinimapOpen: this.isMinimapOpen,
+      isLinkDetailsShown: this.isLinkDetailsShown,
+      areCommentsShown: this.areCommentsShown,
+      areCommentFieldsShown: this.areCommentFieldsShown,
+      isRelationshipPopupExpanded: this.isRelationshipPopupExpanded,
+      isNoteToolbarShown: this.isNoteToolbarShown,
       isSnapToGridOn: this.isSnapToGridOn,
     };
     try {
