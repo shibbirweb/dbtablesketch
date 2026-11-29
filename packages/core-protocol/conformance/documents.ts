@@ -145,6 +145,70 @@ export function blogDiagramWithGroupAndNote(): Diagram {
   return diagram;
 }
 
+/**
+ * The blog diagram with something of every kind: users in an `auth` schema with a table check, a
+ * column check and sample data; posts with a `status` enum column, a second index and its group;
+ * an unused enum and a sticky note.
+ */
+export function blogDiagramWithEverything(): Diagram {
+  const diagram = blogDiagramWithGroupAndNote();
+  const [users, posts] = diagram.schema.tables;
+  diagram.schema.schemas.push({ id: "s-auth", name: "auth", comment: "" });
+  diagram.schema.enums.push(
+    {
+      id: "e-status",
+      schema_id: null,
+      name: "post_status",
+      values: [
+        { name: "draft", comment: "" },
+        { name: "published", comment: "" },
+      ],
+      comment: "",
+    },
+    { id: "e-unused", schema_id: null, name: "unused", values: [], comment: "" },
+  );
+  users!.schema_id = "s-auth";
+  users!.checks.push({ id: "k-users-id", name: null, expression: "id > 0" });
+  users!.columns[1]!.checks.push({
+    id: "k-users-email",
+    name: "email_has_at",
+    expression: "email like '%@%'",
+  });
+  users!.records = {
+    columns: ["c-users-id", "c-users-email"],
+    rows: [
+      [1, "ada@example.com"],
+      [2, "grace@example.com"],
+    ],
+  };
+  posts!.columns.push({
+    id: "c-posts-status",
+    name: "status",
+    type: { enum_id: "e-status", array_dims: 0 },
+    nullable: false,
+    primary_key: false,
+    unique: false,
+    auto_increment: false,
+    identity: null,
+    unsigned: false,
+    default: { kind: "string", value: "draft" },
+    checks: [],
+    comment: "",
+  });
+  posts!.indexes.push({
+    id: "i-posts-pair",
+    name: "posts_pair",
+    kind: "unique",
+    method: null,
+    parts: [
+      { column_id: "c-posts-id", order: "asc" },
+      { column_id: "c-posts-status", order: "desc" },
+    ],
+    comment: "",
+  });
+  return diagram;
+}
+
 /** The same diagram as if saved by a future app: a newer format_version and a field we do not know. */
 export function blogDiagramFromNewerVersion(): Record<string, unknown> {
   return { ...blogDiagram(), format_version: 2, future_field: { kept: true } };

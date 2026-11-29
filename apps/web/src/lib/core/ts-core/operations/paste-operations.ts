@@ -4,7 +4,6 @@
 import type {
   Column,
   ColumnType,
-  Diagram,
   Enum,
   Group,
   Id,
@@ -25,7 +24,7 @@ import {
 } from "../field-checks";
 import { nameKey } from "../validation/validation-rule";
 import type { OperationContext, OperationHandlers } from "./operation-context";
-import { requirePosition } from "./table-operations";
+import { requirePosition, uniqueTableName } from "./table-operations";
 
 function readPayload(json: unknown): ClipboardPayload {
   let payload: unknown;
@@ -52,23 +51,6 @@ function readPayload(json: unknown): ClipboardPayload {
     }
   }
   return payload as ClipboardPayload;
-}
-
-function uniqueTableName(document: Diagram, schemaId: Id | null, name: string): string {
-  const taken = new Set(
-    document.schema.tables
-      .filter((table) => table.schema_id === schemaId)
-      .map((table) => nameKey(table.name)),
-  );
-  if (!taken.has(nameKey(name))) {
-    return name;
-  }
-  for (let attempt = 1; ; attempt++) {
-    const candidate = `${name}_copy${attempt === 1 ? "" : attempt}`;
-    if (!taken.has(nameKey(candidate))) {
-      return candidate;
-    }
-  }
 }
 
 function pasteObjects(
