@@ -60,7 +60,7 @@ Phase 0.
 
 Phase 0.
 
-- [ ] WS-01.1 `website.yml` deploys the landing page at `/dbtablesketch/`, docs at `/dbtablesketch/docs/` and the app at `/dbtablesketch/app/`; Playwright checks all three under the base path.
+- [x] WS-01.1 `website.yml` deploys the landing page at `/dbtablesketch/`, docs at `/dbtablesketch/docs/` and the app at `/dbtablesketch/app/`; Playwright checks all three under the base path. (#322)
 - [x] WS-01.2 Pull requests build and test the site without deploying. (#321)
 - [x] WS-01.3 Reloading a deep app link (`/dbtablesketch/app/d/<id>`, with or without a `#` part) opens the app at that route, not the website's 404 page. (#321)
 

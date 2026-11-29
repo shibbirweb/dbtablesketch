@@ -12,23 +12,22 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W9 merged; the site is live; a test fix for the live run is in review (branch `fix/live-site-url`), then WS-01.1 |
+| **Current phase** | Phase 0: W1 to W9 merged and the site is live; WS-01.1 tick in review (branch `docs/ws-01-live-tick`); W10 next |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 20 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 21 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; no rulesets until W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
 **Next up:**
 
-1. Merge the `fix/live-site-url` pull request (WS-01 tests compare paths,
-   since the live site redirects http to https). Its merge redeploys; once
-   the `website live` job passes on `develop`, a small pull request ticks
-   WS-01.1 and closes #279.
+1. Merge the WS-01.1 tick (branch `docs/ws-01-live-tick`, closes #279)
+   once its checks are green.
 2. W10 rulesets and merge settings (repository settings need the owner's
-   go-ahead); the required checks now include the `website ...` jobs.
+   go-ahead first); the required checks now include the `website ...`
+   jobs.
 3. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
    Phase 1); D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8 (Phase 4)
    can wait.
@@ -55,19 +54,20 @@ rendering details, D12 memory panel details.
   (#313), W3 CI (#314), W4 version script (#315, plus the CodeQL fix #316),
   W5 acceptance check (#317), W6 roadmap checks (#318), W7 core protocol
   (#319), W8 app and UI skeletons (#320), W9 website and Pages deploy
-  (#321). The first deploy from `develop` worked, but one live test failed
-  on http versus https; the fix is on `fix/live-site-url`. W9 has: `website/` (SvelteKit, mdsvex docs from `docs/wiki/`,
+  (#321), and the live test fix (#322). The site is live at
+  https://shibbir.me/dbtablesketch/ and the `website live` job passed on
+  `develop` (`d6d08c3`). Open: the WS-01.1 tick on `docs/ws-01-live-tick`.
+  W9 has: `website/` (SvelteKit, mdsvex docs from `docs/wiki/`,
   Pagefind, changelog page, 404 redirect into the app),
   `scripts/build-pages-site.ts`, `website.yml` (build and test on pull
   requests, deploy and live tests on `develop`), six Playwright tests.
 - Pages is already set to GitHub Actions and the `github-pages`
   environment allows `develop`; the site will be at
   http://shibbir.me/dbtablesketch/ (the owner's custom domain).
-- After W9: tick WS-01.1 after the first live deploy, then W10 rulesets and
-  merge settings (they change repository settings, so ask first).
-- Criteria: 20 / 260 ticked (DR-01.2, DR-02, DR-03, DR-06, DR-07, CR-01,
-  WS-01.2, WS-01.3). WS-01.1 waits for the first live deploy; DR-01.1,
-  DR-01.3 and DR-01.4 wait for W10.
+- After the WS-01.1 tick: W10 rulesets and merge settings (they change
+  repository settings, so ask first).
+- Criteria: 21 / 260 ticked (DR-01.2, DR-02, DR-03, DR-06, DR-07, CR-01,
+  WS-01). DR-01.1, DR-01.3 and DR-01.4 wait for W10.
 - How work is done: one branch and pull request per workstream into
   `develop`, titled `chore:[#issue] ...`; tick criteria with `(#PR)` once
   CI is green, run `bun scripts/roadmap/sync.ts`, commit the updated
@@ -286,3 +286,6 @@ rendering details, D12 memory panel details.
   because Pages reports an http URL that redirects to https. Fix on
   `fix/live-site-url`: the tests compare paths; all 6 pass against the live
   site locally.
+- 2026-11-29: PR #322 merged; the redeploy from `develop` passed its live
+  tests (6 Playwright tests against https://shibbir.me/dbtablesketch/).
+  WS-01.1 ticked (21 / 260); roadmap synced.
