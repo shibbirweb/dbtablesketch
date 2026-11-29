@@ -44,7 +44,7 @@ function WordmarkText({ className }: { className: string }) {
  */
 export function FooterWordmark() {
   return (
-    <div className="overflow-hidden border-t">
+    <div className="wordmark-section overflow-hidden border-t">
       <div className="blueprint-grid [mask-image:linear-gradient(to_bottom,black_55%,transparent)]">
         <div
           aria-hidden="true"
@@ -64,7 +64,10 @@ export function FooterWordmark() {
                   className={`wordmark-handle absolute size-2 rounded-[2px] border border-blueprint bg-fd-background ${corner}`}
                 />
               ))}
-              <MousePointer2Icon className="wordmark-lasso-pointer absolute size-5 fill-fd-foreground text-fd-background" />
+              {/* Moved by transform only: the wrapper spans the frame and slides by its own size. */}
+              <span className="wordmark-lasso absolute inset-0">
+                <MousePointer2Icon className="absolute top-0 left-0 size-5 fill-fd-foreground text-fd-background" />
+              </span>
             </span>
             <svg
               viewBox={`0 0 ${viewBoxWidth} ${viewBoxHeight}`}

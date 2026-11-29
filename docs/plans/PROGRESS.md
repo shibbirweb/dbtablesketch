@@ -336,3 +336,9 @@ rendering details, D12 memory panel details.
   drags the selection frame across the word, the handles and table tab
   pop in, the letters ink one after another, a fill washes in and the grid
   glows; leaving fades back quickly. Pushed to #325.
+- 2026-11-30: Wordmark follow-ups from the owner: it must not slow the
+  site (pointer moves by transform only, `contain: layout paint`,
+  `content-visibility: auto`; measured 60 fps with no slow frames at rest
+  and during the hover with the CPU slowed 4x, 2 layouts per hover); after
+  the drawing the letter under the pointer lights up; the whole band is
+  the hover area; the resting outline is stronger so it reads at a glance.

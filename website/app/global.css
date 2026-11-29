@@ -121,24 +121,42 @@
    On hover, like the editor: a pointer drags a selection frame across the word (0 to 0.9s), the
    handles and the table tab appear, ink traces the letters one after another (from 0.5s, 70ms
    apart), a soft fill washes in and the grid glows. The hover rules carry the slow, staggered
-   transitions; the base rules carry quick ones, so leaving fades back at once. The ink's dash
+   transitions; the base rules carry quick ones, so leaving fades back at once. The whole band
+   (.wordmark-section) is the hover area, so the effect holds anywhere over it. The ink's dash
    is longer than any glyph's outline, so one dash covers it. */
+/* Performance: the browser skips the footer wordmark until it is near the screen, and its
+   repaints stay inside it. Nothing here runs until the pointer is over it. */
+.wordmark-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
+}
+
+.footer-wordmark {
+  contain: layout paint;
+}
+
 .footer-wordmark text {
   font-family: var(--font-display);
   paint-order: stroke;
 }
 
 .footer-wordmark .wordmark-sketch {
-  fill: transparent;
-  stroke: color-mix(in oklab, var(--blueprint) 32%, transparent);
-  stroke-width: 1;
-  stroke-dasharray: 3 5;
+  fill: color-mix(in oklab, var(--blueprint) 6%, transparent);
+  stroke: color-mix(in oklab, var(--blueprint) 65%, transparent);
+  stroke-width: 1.6;
+  stroke-dasharray: 6 4;
   transition: opacity 0.4s ease;
 }
 
-.footer-wordmark:hover .wordmark-sketch {
+.wordmark-section:hover .footer-wordmark .wordmark-sketch {
   opacity: 0.35;
   transition: opacity 1.6s ease 0.6s;
+}
+
+/* The navy board needs a stronger line to read as clearly as on paper. */
+.dark .footer-wordmark .wordmark-sketch {
+  fill: color-mix(in oklab, var(--blueprint) 8%, transparent);
+  stroke: color-mix(in oklab, var(--blueprint) 85%, transparent);
 }
 
 .footer-wordmark .wordmark-ink tspan {
@@ -153,12 +171,23 @@
     fill 0.4s ease;
 }
 
-.footer-wordmark:hover .wordmark-ink tspan {
+.wordmark-section:hover .footer-wordmark .wordmark-ink tspan {
   stroke-dashoffset: 0;
   fill: color-mix(in oklab, var(--blueprint) 16%, transparent);
   transition:
     stroke-dashoffset 1.8s cubic-bezier(0.65, 0, 0.35, 1) calc(0.5s + var(--letter-index) * 70ms),
     fill 1.2s ease calc(1.4s + var(--letter-index) * 70ms);
+}
+
+/* After the drawing, the letter under the pointer lights up like a hovered table row and fades
+   back when the pointer moves on: quick, so it follows the pointer. */
+.wordmark-section:hover .footer-wordmark .wordmark-ink tspan:hover {
+  fill: color-mix(in oklab, var(--blueprint) 55%, transparent);
+  stroke-width: 2.5;
+  stroke-dashoffset: 0;
+  transition:
+    fill 0.25s ease,
+    stroke-width 0.25s ease;
 }
 
 /* The selection frame grows from the top-left corner to the bottom-right, like a drag. */
@@ -170,7 +199,7 @@
     clip-path 0s linear 0.35s;
 }
 
-.footer-wordmark:hover .wordmark-selection {
+.wordmark-section:hover .footer-wordmark .wordmark-selection {
   clip-path: inset(-2rem -1rem -1rem -1rem);
   opacity: 1;
   transition:
@@ -178,21 +207,18 @@
     clip-path 0.9s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* The pointer that drags the frame: it travels with the growing corner, then fades. */
-.footer-wordmark .wordmark-lasso-pointer {
-  left: 0;
-  top: 0;
+/* The pointer that drags the frame: its wrapper spans the frame and slides by 100% of its own
+   size, so it travels with the growing corner using transform only, then fades. */
+.footer-wordmark .wordmark-lasso {
+  transform: translate(0, 0);
   opacity: 0;
   transition: opacity 0.2s ease;
 }
 
-.footer-wordmark:hover .wordmark-lasso-pointer {
-  left: calc(100% - 0.5rem);
-  top: calc(100% - 0.5rem);
+.wordmark-section:hover .footer-wordmark .wordmark-lasso {
+  transform: translate(calc(100% - 0.5rem), calc(100% - 0.5rem));
   animation: wordmark-lasso-pointer-fade 1.3s ease forwards;
-  transition:
-    left 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-    top 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes wordmark-lasso-pointer-fade {
@@ -219,7 +245,7 @@
   transform-origin: bottom left;
 }
 
-.footer-wordmark:hover .wordmark-handle {
+.wordmark-section:hover .footer-wordmark .wordmark-handle {
   opacity: 1;
   transform: scale(1);
   transition:
@@ -227,7 +253,7 @@
     transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.85s;
 }
 
-.footer-wordmark:hover .wordmark-tab {
+.wordmark-section:hover .footer-wordmark .wordmark-tab {
   opacity: 1;
   transform: translateY(0);
   transition:
@@ -246,7 +272,7 @@
   transition: opacity 0.5s ease;
 }
 
-.footer-wordmark:hover .wordmark-glow {
+.wordmark-section:hover .footer-wordmark .wordmark-glow {
   opacity: 1;
   transition: opacity 1.8s ease 0.3s;
 }
