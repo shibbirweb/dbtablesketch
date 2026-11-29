@@ -95,6 +95,16 @@ export const messages = {
     canvasShowsSample:
       "The editor is being built: the canvas and panels still show the sample diagram. Your diagram is open, and Save and Save to file work on it.",
   },
+  recovery: {
+    label: "Recovered changes",
+    found: (when: string) =>
+      `Changes to this diagram from ${when} were never saved (the tab was closed or the browser stopped).`,
+    foundWithoutSave:
+      "Changes to this diagram were never saved here (the tab was closed or the browser stopped).",
+    restore: "Restore changes",
+    discard: "Discard",
+    restored: "The changes are back. Save to keep them.",
+  },
   tabLock: {
     label: "Open in another tab",
     message: "This diagram is open in another tab, so it is read-only here.",

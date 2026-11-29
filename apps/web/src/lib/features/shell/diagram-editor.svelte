@@ -67,6 +67,7 @@
         session,
         storage: storage.diagrams,
         files: storage.files,
+        recoveryDrafts: storage.recoveryDrafts,
       })
     : null;
   // svelte-ignore state_referenced_locally
@@ -136,6 +137,29 @@
     tabLock?.close();
     session?.close();
   });
+
+  // A recovery draft shortly after every change (PG-08.3), while this tab edits the diagram.
+  $effect(() => {
+    if (session && controller && session.isDirty && (tabLock?.isEditingHere ?? true)) {
+      // Reading the revision makes every change run this again.
+      void session.revision;
+      controller.noteChange();
+    }
+  });
+
+  function flushDraftWhenHidden() {
+    if (document.visibilityState === "hidden") {
+      void controller?.flushDraft();
+    }
+  }
+
+  async function restoreRecoveredChanges() {
+    await controller?.restoreRecoveryDraft();
+    if (controller?.status === "ready") {
+      toast(messages.recovery.restored);
+      await tabLock?.start();
+    }
+  }
 
   /** "Edit here" (PG-08.6): take editing over, then reload what the other tab saved. */
   async function editHere() {
@@ -342,7 +366,8 @@
   <title>{diagramName} | {messages.appName}</title>
 </svelte:head>
 
-<svelte:window onkeydown={handleShortcut} />
+<svelte:window onkeydown={handleShortcut} onpagehide={() => void controller?.flushDraft()} />
+<svelte:document onvisibilitychange={flushDraftWhenHidden} />
 
 <FileDropTarget onFile={openDroppedFile} />
 
@@ -361,6 +386,17 @@
           ? messages.editorStates.notFoundText
           : controller.loadProblem}
       </p>
+      {#if controller.recoveryDraft}
+        <p class="max-w-md text-sm" data-testid="recovery-offer">
+          {messages.recovery.foundWithoutSave}
+        </p>
+        <div class="flex gap-2">
+          <Button onclick={restoreRecoveredChanges}>{messages.recovery.restore}</Button>
+          <Button variant="outline" onclick={() => controller.discardRecoveryDraft()}>
+            {messages.recovery.discard}
+          </Button>
+        </div>
+      {/if}
       <a
         href={resolve("/")}
         class="text-sm text-blueprint underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
@@ -372,6 +408,22 @@
 {:else}
   <div class="flex h-dvh flex-col overflow-hidden">
     <EditorTopBar {diagramName} {savedState} />
+
+    {#if controller?.recoveryDraft}
+      <aside
+        aria-label={messages.recovery.label}
+        class="flex flex-wrap items-center gap-3 border-b bg-warning/10 px-3 py-1.5 text-sm"
+        data-testid="recovery-offer"
+      >
+        <span>
+          {messages.recovery.found(describeSavedTime(controller.recoveryDraft.writtenAt, now))}
+        </span>
+        <Button size="sm" onclick={restoreRecoveredChanges}>{messages.recovery.restore}</Button>
+        <Button size="sm" variant="outline" onclick={() => controller.discardRecoveryDraft()}>
+          {messages.recovery.discard}
+        </Button>
+      </aside>
+    {/if}
 
     {#if tabLock && !tabLock.isEditingHere}
       <aside

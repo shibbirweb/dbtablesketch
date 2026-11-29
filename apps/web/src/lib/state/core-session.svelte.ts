@@ -128,9 +128,15 @@ export class CoreSession {
     return this.#client.request("diagram.summary", {});
   }
 
-  /** The document's bytes as a `.dbts.json` file. The core marks them saved (dirty clears). */
-  async serialize(): Promise<ArrayBuffer> {
-    const { bytes } = await this.#client.request("serialize", { format: "dbtablesketch" });
+  /**
+   * The document's bytes as a `.dbts.json` file. By default the core marks them saved (dirty
+   * clears); a recovery draft passes `markSaved: false`, so the changes stay unsaved.
+   */
+  async serialize(options: { markSaved?: boolean } = {}): Promise<ArrayBuffer> {
+    const { bytes } = await this.#client.request("serialize", {
+      format: "dbtablesketch",
+      mark_saved: options.markSaved ?? true,
+    });
     return bytes;
   }
 

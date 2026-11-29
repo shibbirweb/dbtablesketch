@@ -124,10 +124,12 @@ test.describe("one editing tab", () => {
       .getByRole("navigation", { name: "Menu" })
       .getByRole("button", { name: "File" })
       .click();
-    for (const itemName of ["Save", "Save to file", "Diagram settings"]) {
-      await expect(
-        secondTab.getByRole("menuitem", { name: itemName, exact: true }),
-      ).toHaveAttribute("aria-disabled", "true");
+    // Menu items' names end with their shortcut, such as "SaveCtrl+S".
+    for (const itemName of [/^Save(?! to file)/, /^Save to file/, /^Diagram settings/]) {
+      await expect(secondTab.getByRole("menuitem", { name: itemName })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
     }
     await secondTab.keyboard.press("Escape");
     const axeResults = await new AxeBuilder({ page: secondTab }).analyze();

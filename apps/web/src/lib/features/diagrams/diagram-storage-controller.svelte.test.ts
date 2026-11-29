@@ -10,6 +10,7 @@ import { CoreSession } from "#lib/state/core-session.svelte.ts";
 import { openBrowserDatabase, sharedDatabaseConnection } from "#lib/storage/browser-database.ts";
 import { BrowserStorage } from "#lib/storage/browser-storage.ts";
 import { FileStorage, type FileSystemAccess, type OpenedFile } from "#lib/storage/file-storage.ts";
+import { RecoveryDrafts } from "#lib/storage/recovery-drafts.ts";
 
 import { DiagramStorageController } from "./diagram-storage-controller.svelte.ts";
 
@@ -70,8 +71,10 @@ const sessions: CoreSession[] = [];
 function browser(options: { canWriteFiles?: boolean; storageBlocked?: boolean } = {}) {
   const databaseFactory = new IDBFactory();
   const files = fileAccess({ canWriteFiles: options.canWriteFiles ?? false });
+  const clock = { time: "2026-11-30T12:00:00.000Z" };
   return {
     files,
+    clock,
     async openPage() {
       const session = new CoreSession(startCoreWorker());
       sessions.push(session);
@@ -84,7 +87,8 @@ function browser(options: { canWriteFiles?: boolean; storageBlocked?: boolean } 
         session,
         storage,
         files: new FileStorage(files.access),
-        now: () => "2026-11-30T12:00:00.000Z",
+        recoveryDrafts: new RecoveryDrafts(database),
+        now: () => clock.time,
       });
       return { session, storage, controller };
     },
@@ -217,5 +221,37 @@ describe("DiagramStorageController", () => {
     expect(await controller.save()).toEqual({ ok: false, reason: "read_only" });
     expect(await controller.saveToFile()).toEqual({ readOnly: true });
     expect(thisBrowser.files.downloads).toEqual([]);
+  });
+
+  test("PG-08.3 a change gets a recovery draft without being marked saved; the next visit offers to restore it", async () => {
+    const thisBrowser = browser();
+    const firstPage = await thisBrowser.openPage();
+    await firstPage.controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await firstPage.controller.save();
+
+    thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
+    await firstPage.controller.rename("Company blog");
+    firstPage.controller.noteChange();
+    await firstPage.controller.flushDraft();
+    // The draft is written with mark_saved: false, so the change is still unsaved.
+    expect(firstPage.session.isDirty).toBe(true);
+    expect(firstPage.controller.hasUnsavedChanges).toBe(true);
+
+    const nextPage = await thisBrowser.openPage();
+    await nextPage.controller.openSaved(blogId);
+    expect(nextPage.controller.diagramName).toBe("Blog");
+    expect(nextPage.controller.recoveryDraft).not.toBeNull();
+
+    await nextPage.controller.restoreRecoveryDraft();
+    expect(nextPage.controller.diagramName).toBe("Company blog");
+    expect(nextPage.controller.hasUnsavedChanges).toBe(true);
+    expect(nextPage.controller.recoveryDraft).toBeNull();
+
+    // Save keeps the restored changes and drops the draft.
+    await nextPage.controller.save();
+    const lastPage = await thisBrowser.openPage();
+    await lastPage.controller.openSaved(blogId);
+    expect(lastPage.controller.diagramName).toBe("Company blog");
+    expect(lastPage.controller.recoveryDraft).toBeNull();
   });
 });

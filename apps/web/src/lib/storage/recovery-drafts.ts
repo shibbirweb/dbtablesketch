@@ -66,6 +66,7 @@ export class RecoveryDrafts {
 }
 
 type DraftWriterOptions = {
+  /** The diagram the drafts belong to; it can change later through `diagramId`. */
   diagramId: string;
   drafts: Pick<RecoveryDrafts, "write">;
   /** The current document, for example from the core's `serialize`. */
@@ -74,7 +75,8 @@ type DraftWriterOptions = {
   delayMilliseconds?: number;
   /** Told when a draft could not be written; the writer keeps trying after later changes. */
   onProblem?: (error: StorageError) => void;
-  now?: () => Date;
+  /** The current time as ISO 8601. */
+  now?: () => string;
 };
 
 /** Writes a recovery draft a short time after the last of a burst of changes (debounced). */
@@ -82,10 +84,17 @@ export class DraftWriter {
   readonly #options: Required<Omit<DraftWriterOptions, "onProblem">> &
     Pick<DraftWriterOptions, "onProblem">;
   #timer: ReturnType<typeof setTimeout> | null = null;
+  /** The diagram the next draft is written for. */
+  diagramId: string;
   #writing: Promise<void> = Promise.resolve();
 
   constructor(options: DraftWriterOptions) {
-    this.#options = { delayMilliseconds: 1000, now: () => new Date(), ...options };
+    this.#options = {
+      ...options,
+      delayMilliseconds: options.delayMilliseconds ?? 1000,
+      now: options.now ?? (() => new Date().toISOString()),
+    };
+    this.diagramId = options.diagramId;
   }
 
   /** Whether a change is waiting to be written. */
@@ -120,12 +129,13 @@ export class DraftWriter {
   }
 
   #write(): Promise<void> {
-    const { diagramId, drafts, readDocument, now, onProblem } = this.#options;
+    const { drafts, readDocument, now, onProblem } = this.#options;
+    const diagramId = this.diagramId;
     // One write at a time, in order, so an older draft never replaces a newer one.
     this.#writing = this.#writing.then(async () => {
       try {
         const bytes = await readDocument();
-        await drafts.write({ diagramId, bytes, writtenAt: now().toISOString() });
+        await drafts.write({ diagramId, bytes, writtenAt: now() });
       } catch (error) {
         onProblem?.(toStorageError(error, "The recovery draft could not be written."));
       }
