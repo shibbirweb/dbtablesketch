@@ -77,7 +77,7 @@ and no logos or branding.
 ## Docs content
 
 - Source of truth: user docs live as plain Markdown in `docs/wiki/` (reads
-  well on GitHub too) and are copied into `website/src/content/docs/` by a
+  well on GitHub too) and are copied into `website/content/docs/` by a
   sync script before `dev` and `build` (the copy is generated, not
   committed), as in SendMock
 - Planning docs (`docs/plans/`) are not published on the website
@@ -104,6 +104,30 @@ Docs sections
 6. Contributing: dev setup (Rust, Bun, WASM toolchain), architecture, coding
    standards, tests, license
 7. Changelog
+
+Folder and sidebar layout (WS-03.2, 2026-11-30). Each section is a folder
+in `docs/wiki/` with its own `meta.json` (`title` and `pages` in sidebar
+order); the root `meta.json` lists the Getting started pages, then the
+section folders, then a `[Changelog](/changelog)` link. A folder is added
+with its first page, so the sidebar never shows an empty section. Every page
+must be listed in a `meta.json`: a unit test fails for a page the sidebar
+would miss, and Playwright checks the sidebar, table of contents and
+previous / next links against these files.
+
+| Section | Folder | Pages (file names) |
+| --- | --- | --- |
+| Getting started | `docs/wiki/` (root) | `index.md` (Introduction), `getting-started.md` |
+| Using the editor | `editor/` | `canvas.md`, `import.md`, `export.md`, `saving.md`, `keyboard-shortcuts.md`; later `code-mode.md`, `large-diagrams.md` |
+| Self-hosting | `self-hosting/` | `static-mode-on-github-pages.md` (Phase 1); `docker.md`, `binaries.md`, `configuration.md` and the rest from Phase 1b |
+| Working with a team | `teams/` | server mode pages, later phases |
+| Reference | `reference/` | `file-format.md`, `data-types.md`, later the REST API and MCP references |
+| Contributing | `contributing/` | `dev-setup.md`, `architecture.md`, later phases |
+
+The Phase 1 pages WS-03.4 asks for are getting started, `editor/canvas.md`,
+`editor/import.md`, `editor/export.md`, `editor/saving.md`,
+`editor/keyboard-shortcuts.md` and
+`self-hosting/static-mode-on-github-pages.md`. The feature that builds a
+page writes it; the website worktree adds it to the sidebar.
 
 ## Install with AI
 

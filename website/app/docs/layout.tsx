@@ -39,6 +39,16 @@ const sidebarIconLinks: LinkItemType[] = [
   },
 ];
 
+/**
+ * Header links the docs sidebar leaves out: the page tree already is the docs and ends with the
+ * changelog (docs/wiki/meta.json), and GitHub sits with the icons below.
+ */
+const linksTheSidebarAlreadyHas = new Set<string | undefined>([
+  repositoryUrl,
+  "/docs",
+  "/changelog",
+]);
+
 export default function Layout({ children }: { children: ReactNode }) {
   const sharedOptions = baseOptions();
 
@@ -48,7 +58,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       {...sharedOptions}
       links={[
         ...(sharedOptions.links ?? []).filter(
-          (linkItem) => !("url" in linkItem && linkItem.url === repositoryUrl),
+          (linkItem) => !("url" in linkItem && linksTheSidebarAlreadyHas.has(linkItem.url)),
         ),
         ...sidebarIconLinks,
       ]}

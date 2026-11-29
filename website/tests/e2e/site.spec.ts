@@ -1,7 +1,21 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
+import { docsPageOrder, sidebarLinkOrder } from "../../lib/docs/docs-page-order";
 import { basePath } from "../../playwright.config";
+
+const wikiFolder = join(import.meta.dirname, "..", "..", "..", "docs", "wiki");
+
+/** The `## ` headings of a wiki page, outside code blocks: what its table of contents lists. */
+function secondLevelHeadings(docsUrlPath: string): string[] {
+  const slug = docsUrlPath.replace(/^\/docs\/?/, "").replace(/\/$/, "");
+  const markdown = readFileSync(join(wikiFolder, `${slug === "" ? "index" : slug}.md`), "utf8");
+  const withoutCode = markdown.replace(/```[\s\S]*?```/g, "");
+  return [...withoutCode.matchAll(/^## (.+)$/gm)].map((match) => (match[1] ?? "").trim());
+}
 
 // Paths, not whole URLs: the live site may answer on another scheme than the one Pages reports
 // (http://shibbir.me redirects to https).
@@ -70,6 +84,43 @@ test.describe("Pages site", () => {
     await searchBox.fill("sun and moon");
     await page.getByRole("dialog").getByText("Getting started").first().click();
     await expectPathname(page, `${basePath}/docs/getting-started/`);
+  });
+
+  test("WS-03.2 the sidebar, table of contents and previous / next links follow meta.json", async ({
+    page,
+  }) => {
+    const pageOrder = docsPageOrder(wikiFolder);
+    const sidebarOrder = sidebarLinkOrder(wikiFolder).map((path) => `${basePath}${path}`);
+    expect(pageOrder.length).toBeGreaterThan(1);
+
+    for (const docsPath of pageOrder) {
+      await page.goto(`${basePath}${docsPath}`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+      // The sidebar lists the meta.json entries in order, after the app link from the header.
+      const sidebarLinks = await page
+        .locator(`#nd-sidebar a[data-active][href^="${basePath}/"]`)
+        .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+      expect(sidebarLinks.filter((href) => href !== `${basePath}/app/`)).toEqual(sidebarOrder);
+
+      // The table of contents lists the page's second-level headings.
+      const tableOfContents = page.locator("#nd-toc");
+      for (const heading of secondLevelHeadings(docsPath)) {
+        await expect(
+          tableOfContents.getByRole("link", { name: heading, exact: true }),
+        ).toBeVisible();
+      }
+
+      // The previous / next links at the end of the page are its neighbours in the sidebar.
+      const position = sidebarOrder.indexOf(`${basePath}${docsPath}`);
+      const neighbours = [sidebarOrder[position - 1], sidebarOrder[position + 1]].filter(
+        (path) => path !== undefined,
+      );
+      const pagerLinks = await page
+        .locator("article#nd-page > div:last-child > a")
+        .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+      expect(pagerLinks, `previous / next on ${docsPath}`).toEqual(neighbours);
+    }
   });
 
   test("the theme switch sets the theme it shows and keeps it after a reload", async ({ page }) => {
