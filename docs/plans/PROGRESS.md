@@ -356,3 +356,6 @@ rendering details, D12 memory panel details.
   Owner: the landing page and docs are good enough for now; the main app's
   design moves to its own worktree in this folder (`worktrees/app-design`,
   branch `feat/app-design`, ignored by git, Prettier and ESLint).
+- 2026-11-30: The owner still did not like the footer wordmark and chose to
+  remove it for now (component, styles and font); a new design can come
+  later. Merging #325 next, then the app design worktree.

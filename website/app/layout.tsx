@@ -2,7 +2,7 @@ import "./global.css";
 
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata } from "next";
-import { Dela_Gothic_One, Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { basePath } from "@/lib/base-path";
@@ -16,15 +16,6 @@ const headingFont = Space_Grotesk({
   display: "swap",
 });
 const codeFont = JetBrains_Mono({ subsets: ["latin"], variable: "--font-code", display: "swap" });
-// The footer wordmark only (owner's pick from ten candidates): heavy, wide and distinctive, with
-// one weight, so its letters have clean outlines to draw (a variable font's overlapping shapes
-// show seams when stroked).
-const wordmarkFont = Dela_Gothic_One({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-wordmark",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: {
@@ -40,12 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn(
-        bodyFont.variable,
-        headingFont.variable,
-        codeFont.variable,
-        wordmarkFont.variable,
-      )}
+      className={cn(bodyFont.variable, headingFont.variable, codeFont.variable)}
     >
       <head>
         {/* Sends deep app links from the 404 page to the app; see public/app-redirect.js. */}

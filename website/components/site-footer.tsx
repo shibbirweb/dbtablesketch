@@ -2,7 +2,6 @@ import { GitHubLogoIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
 
 import { DbTableSketchLogo } from "@/components/dbtablesketch-logo";
-import { FooterWordmark } from "@/components/footer-wordmark";
 import {
   bugReportUrl,
   discussionsUrl,
@@ -111,7 +110,6 @@ export function SiteFooter() {
           -- open source under the AGPL-3.0 license; every feature is free
         </p>
       </div>
-      <FooterWordmark />
     </footer>
   );
 }
