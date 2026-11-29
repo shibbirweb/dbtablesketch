@@ -151,8 +151,14 @@ Adviser and one worktree at a time (owner, 2026-11-30)
   starting prompt for a fresh session there from the handoff in
   `PROGRESS.md`, checks CI on its pull request, merges it once every check
   is green, watches the deploy and live tests, then removes the worktree
-  and starts the next task. One worktree at a time, never two, so every
+  and starts the next task. One feature worktree at a time, so every
   session's context stays short.
+- Alongside it, at most one maintenance worktree may run (owner,
+  2026-11-30): repository upkeep such as syncing the roadmap issues and
+  board, CI or tooling fixes, or docs that no feature owns. It uses a
+  `chore/*`, `ci/*` or `docs/*` branch, stays out of the folders the
+  feature worktree is changing, and follows the same rules (own progress
+  file, one pull request, the adviser merges). Never more than these two.
 - The owner starts the fresh session in the worktree folder with the
   adviser's starting prompt. The adviser never runs subagents for it (see
   Agent usage).
