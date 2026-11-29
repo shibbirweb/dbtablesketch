@@ -2,8 +2,14 @@
 // panels and requests to locate or fit. A rune-based class provided through context
 // (11-ui-architecture.md, State); the real editor splits this into SelectionState,
 // ViewportState and LayoutState in Phase 1. Panel widths, open state, tabs, the minimap and snap
-// to grid are remembered in browser storage (NV-01).
+// to grid are remembered in browser storage (NV-01), and so is the last export format.
 import { getContext, setContext } from "svelte";
+
+import {
+  defaultExportFormatId,
+  isExportFormatId,
+  type ExportFormatId,
+} from "#lib/features/import-export/export-formats.ts";
 
 export type LeftPanelTab = "tables" | "inspector";
 export type EditorView = "canvas" | "code" | "split";
@@ -22,6 +28,7 @@ type RememberedLayout = {
   isRelationshipPopupExpanded: boolean;
   isNoteToolbarShown: boolean;
   isSnapToGridOn: boolean;
+  exportFormat: ExportFormatId;
 };
 
 export const leftPanelMinimumWidth = 300;
@@ -86,6 +93,10 @@ export class EditorPreviewState {
   isRelationshipPopupExpanded = $state(false);
   /** Whether a selected note shows its color, size and delete toolbar (SN-02, SN-03). */
   isNoteToolbarShown = $state(false);
+  /** Whether the export dialog is open (EX-01). */
+  isExportDialogOpen = $state(false);
+  /** The format the export dialog shows: the one picked from the menu, or the last one used. */
+  exportFormat = $state<ExportFormatId>(defaultExportFormatId);
   selectedTableId = $derived(this.selection?.kind === "table" ? this.selection.id : null);
 
   constructor() {
@@ -101,6 +112,26 @@ export class EditorPreviewState {
     this.isRelationshipPopupExpanded = rememberedLayout.isRelationshipPopupExpanded ?? false;
     this.isNoteToolbarShown = rememberedLayout.isNoteToolbarShown ?? false;
     this.isSnapToGridOn = rememberedLayout.isSnapToGridOn ?? true;
+    this.exportFormat = isExportFormatId(rememberedLayout.exportFormat)
+      ? rememberedLayout.exportFormat
+      : defaultExportFormatId;
+  }
+
+  /** Opens the export dialog on a format, or on the last format used (File > Export..., Mod+E). */
+  openExport(formatId?: ExportFormatId) {
+    if (formatId) {
+      this.chooseExportFormat(formatId);
+    }
+    this.isExportDialogOpen = true;
+  }
+
+  closeExport() {
+    this.isExportDialogOpen = false;
+  }
+
+  chooseExportFormat(formatId: ExportFormatId) {
+    this.exportFormat = formatId;
+    this.rememberLayout();
   }
 
   selectTable(tableId: string | null) {
@@ -243,6 +274,7 @@ export class EditorPreviewState {
       isRelationshipPopupExpanded: this.isRelationshipPopupExpanded,
       isNoteToolbarShown: this.isNoteToolbarShown,
       isSnapToGridOn: this.isSnapToGridOn,
+      exportFormat: this.exportFormat,
     };
     try {
       localStorage.setItem(layoutStorageKey, JSON.stringify(layout));

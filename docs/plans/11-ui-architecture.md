@@ -316,7 +316,7 @@ core, except the live position of a node during and right after a gesture
 | Dialog | Flow |
 | --- | --- |
 | Import (IM-01) | Phase 1: paste or upload (or a file dropped on the editor) -> `import.parse` preview with stats, warnings and name conflicts -> keep both or override -> `import.apply`. Phase 2 (IM-14): multi-step dialog with the GitHub source and an import log |
-| Export (EX-01) | scope first (all, selection, group) -> format -> options -> download |
+| Export (EX-01) | File > Export is a submenu: Export... (Mod+E) opens the dialog on the last format used, then every format (EX-11) grouped as SQL, Image, Code and Docs opens it with that format picked. The dialog runs scope first (all, selection, group) -> format -> options (SQL: comments, drop statements, a transaction where the dialect allows it; images: quality for WebP and JPG, scale, style, and a transparent background for PNG and SVG with the size checked against EX-07.3; AdonisJS version) -> download. The formats are a registry (`features/import-export/export-formats.ts`); the last one used is remembered |
 | Diagram settings | Phase 1: name, line notation (RL-10), defaults; the dialect is shown but fixed. Phase 1b (DM-05): description and autosave. Phase 2: dialect change with the conversion report (DB-14) |
 | New diagram | name, dialect, start empty or from a template |
 | Keyboard shortcuts, About | from the registry; version and channel, source link (SV-09) |

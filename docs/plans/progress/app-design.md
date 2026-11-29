@@ -5,15 +5,16 @@
 | | |
 | --- | --- |
 | **Worktree** | `worktrees/app-design` |
-| **Branch** | `feat/app-design` |
-| **Owned folders** | `apps/web/`, `packages/ui/`, `docs/wiki/`, `docs/plans/11-ui-architecture.md`, plus `CHANGELOG.md` and this file |
-| **Pull request** | #329 merged (`cc12630`); #331 (open, into `develop`): the note toolbar fix |
-| **Status** | in review: #331 waiting for CI; the adviser merges it |
+| **Branch** | `feat/column-reorder` (this pull request); `feat/app-design` is restored at `8e7c16d` |
+| **Owned folders** | `apps/web/` except `apps/web/src/lib/core/` (owned by `worktrees/ts-core`), `packages/ui/`, `docs/wiki/`, `docs/plans/11-ui-architecture.md`, plus `CHANGELOG.md` and this file |
+| **Pull request** | #329, #331 and #336 (export, `a12cb5b`) merged; column reorder (#43): pull request being opened |
+| **Status** | in review: column reorder pushed, CI to check; the adviser merges it |
 
-PRs #327 (the first app design preview) and #329 (its follow-up) are merged; #331 fixes the
-note toolbar. The editor is an editable design preview on an in-memory sample
-(`apps/web/src/lib/features/design-preview/`, `PreviewDiagram` with command-shaped methods
-and undo; Phase 1 replaces it with CoreClient calls). No acceptance criteria are ticked:
+PRs #327 (the first app design preview), #329 (its follow-up), #331 (the note toolbar
+fix) and #336 (export submenu and dialog) are merged. The editor is an editable design
+preview on an in-memory sample (`apps/web/src/lib/features/design-preview/`,
+`PreviewDiagram` with command-shaped methods and undo; Phase 1 replaces it with CoreClient
+calls). No acceptance criteria are ticked:
 these are design previews, not the real editor.
 
 ## Next up
@@ -23,8 +24,8 @@ these are design previews, not the real editor.
    merges pull requests; never merge your own.
 2. `develop` (with #330) is merged in. Record progress only in this file, never in
    `docs/plans/PROGRESS.md`.
-3. Check CI on #331 (`gh pr checks 331`); every check, CodeQL
-   included, must pass. Fix anything that fails on this branch.
+3. The next fix goes in a new pull request into `develop`; every check, CodeQL included,
+   must pass before the adviser merges it.
 4. Run the app to look at it: `cd apps/web && bun run dev --port 5174 --host 127.0.0.1`,
    open http://127.0.0.1:5174/d/online-shop (light and dark, 360, 768 and 1440 px).
 5. Tests while developing: only what you change (`bun run --filter @dbtablesketch/web
@@ -32,12 +33,20 @@ these are design previews, not the real editor.
    before pushing, one heavy job at a time across worktrees: from `apps/web`,
    `bun ../../scripts/run-exclusive.ts bunx playwright test` (or `bun run test:e2e`, which
    already uses it; needs Node from `.nvmrc`: `export
-   PATH="$NVM_DIR/versions/node/v26.13.1/bin:$PATH"`). The app suite has 24 tests in
-   `apps/web/tests/e2e/` and passed at `b213399`. Prettier under Bun may be killed on this
+   PATH="$NVM_DIR/versions/node/v26.13.1/bin:$PATH"`). The app suite has 31 tests in
+   `apps/web/tests/e2e/` and passed with the column reorder work. Prettier under Bun may be killed on this
    machine; run `node node_modules/prettier/bin/prettier.cjs` with the `.nvmrc` Node instead.
-6. Open owner requests: none outstanding. The last one (done) was that the open note
-   toolbar hid its palette toggle; it now opens to the toggle's left, in the same row. Wait for the
-   owner's next feedback on the preview before adding features.
+6. Open owner requests (2026-11-30, through the adviser):
+   - More export options (#145): done, merged in #336.
+   - Drag columns to reorder them in the Tables list (#43, CO-13): done in this pull
+     request (branch `feat/column-reorder`). A grip at each row's left edge (hover, focus,
+     always on coarse pointers) drags the row, lifted, with a drop line; Escape cancels; the
+     drop is one undo step (`PreviewDiagram.placeColumn`). Alt+ArrowUp and Alt+ArrowDown in
+     the row, the arrow keys on the grip, and Move up and Move down in the `...` menu move it
+     one place, announced. Code: `apps/web/src/lib/features/tables-panel/column-drag.svelte.ts`.
+     CO-13 is not ticked.
+   - Do not create or edit files under `apps/web/src/lib/core/` (the ts-core worktree owns
+     it); ask the adviser for anything needed from the core.
 7. Known limits to mention if asked: a free-spinning mouse wheel may pan instead of zoom
    (Ctrl or Cmd + wheel always zooms); dragging lines, notes' handles and connection dots is
    pointer only (the keyboard way to link is a column's `...` > Link to); fit to view never
@@ -63,4 +72,8 @@ these are design previews, not the real editor.
 - 2026-11-30: chore:[#94] merge develop (parallel work process, #330) into feat/app-design; took develop's `PROGRESS.md`
 - 2026-11-30: fix:[#83] the note toolbar opens beside its palette toggle instead of covering it (owner report); the note e2e test closes it with the toggle
 - 2026-11-30: #329 merged by the adviser as `cc12630` (branch restored at `81443f9`); opened #331 for the note toolbar fix
+- 2026-11-30: #331 merged by the adviser as `38de6f4` (CI all green); branch restored at `e9ca95a`
+- 2026-11-30: feat:[#145] File > Export submenu with every planned format and the export dialog (scope, format, options); JSON downloads, the rest say they come with the editor
+- 2026-11-30: #336 merged by the adviser as `a12cb5b`
 - 2026-11-30: feat:[#43] drag columns by a grip to reorder them in the Tables list, Alt+arrow keys and the menu move them one place, announced; one undo step
+- 2026-11-30: chore:[#43] merge develop into feat/column-reorder

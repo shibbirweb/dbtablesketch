@@ -1,0 +1,431 @@
+<script lang="ts">
+  // The export dialog (EX-01, 11-ui-architecture.md, Dialogs and flows): the scope first (whole
+  // diagram, selected tables or a group), then the format (EX-11), then that format's options,
+  // then Download. Opened from File > Export with a format picked, or with the last format used
+  // (Mod+E). In the design preview only JSON downloads; the other formats say they come with the
+  // editor, since their generators belong to the core in Phase 1 (D14).
+  import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
+  import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
+  import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
+
+  import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
+  import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
+  import { sampleDiagram } from "#lib/features/design-preview/sample-schema.ts";
+  import { messages } from "#lib/i18n/en.ts";
+
+  import {
+    exportFileName,
+    exportFormatCategories,
+    exportFormatsIn,
+    findExportFormat,
+    isExportFormatId,
+    type ExportFormat,
+  } from "./export-formats.ts";
+  import {
+    contentsInScope,
+    downloadTextFile,
+    estimateImageSize,
+    previewJson,
+    type ExportScope,
+  } from "./preview-export.ts";
+
+  type Props = { diagramName: string };
+  type Choice = { value: string; label: string; hint?: string };
+
+  let { diagramName }: Props = $props();
+
+  const editor = useEditorPreviewState();
+  const diagram = usePreviewDiagram();
+  const labels = messages.exportDialog;
+
+  let scope = $state<ExportScope>("diagram");
+  let groupId = $state<string | null>(null);
+  // Options are kept while the page is open, so switching formats back and forth loses nothing.
+  let includeDropStatements = $state(false);
+  let includeComments = $state(true);
+  let wrapInTransaction = $state(false);
+  let imageQuality = $state("standard");
+  let imageScale = $state("standard");
+  let imageStyle = $state("onlineDocs");
+  let pngBackground = $state("style");
+  let svgBackground = $state("transparent");
+  let adonisVersion = $state("v5");
+
+  const scaleFactors: Record<string, number> = { standard: 1.25, large: 2 };
+
+  const format = $derived<ExportFormat>(
+    findExportFormat(editor.exportFormat) ?? exportFormatsIn("sql")[0]!,
+  );
+  const formatLabel = $derived(labels.formats[editor.exportFormat]);
+  const selectedTableIds = $derived(editor.selectedTableId ? [editor.selectedTableId] : []);
+  const contents = $derived(
+    contentsInScope(
+      {
+        tables: diagram.tables,
+        relationships: diagram.relationships,
+        groups: diagram.groups,
+        notes: diagram.notes,
+      },
+      { scope, selectedTableIds, groupId },
+    ),
+  );
+  const isScopeEmpty = $derived(contents.tables.length === 0);
+  const imageSize = $derived(
+    format.category === "image" && format.optionsKind !== "svg"
+      ? estimateImageSize(contents, scaleFactors[imageScale] ?? 1.25)
+      : null,
+  );
+  const fileName = $derived(exportFileName(diagramName, format));
+  const canDownload = $derived(
+    format.isDownloadableInPreview && !isScopeEmpty && !imageSize?.isTooLarge,
+  );
+
+  const scopeChoices = $derived<
+    { value: ExportScope; label: string; detail: string; isAvailable: boolean }[]
+  >([
+    {
+      value: "diagram",
+      label: labels.scopes.diagram,
+      detail: labels.tableCount(diagram.tables.length),
+      isAvailable: true,
+    },
+    {
+      value: "selection",
+      label: labels.scopes.selection,
+      detail:
+        selectedTableIds.length > 0
+          ? labels.tableCount(selectedTableIds.length)
+          : labels.noSelection,
+      isAvailable: selectedTableIds.length > 0,
+    },
+    {
+      value: "group",
+      label: labels.scopes.group,
+      detail:
+        diagram.groups.length > 0 ? labels.groupCount(diagram.groups.length) : labels.noGroups,
+      isAvailable: diagram.groups.length > 0,
+    },
+  ]);
+
+  // Each time the dialog opens: a scope that is no longer possible falls back to the whole diagram.
+  $effect(() => {
+    if (!editor.isExportDialogOpen) {
+      return;
+    }
+    if (scope === "selection" && selectedTableIds.length === 0) {
+      scope = "diagram";
+    }
+    if (!diagram.groups.some((group) => group.id === groupId)) {
+      groupId = diagram.groups[0]?.id ?? null;
+    }
+    if (scope === "group" && groupId === null) {
+      scope = "diagram";
+    }
+  });
+
+  function chooseFormat(formatId: string) {
+    if (isExportFormatId(formatId)) {
+      editor.chooseExportFormat(formatId);
+    }
+  }
+
+  function download() {
+    if (!canDownload) {
+      return;
+    }
+    if (format.id === "json") {
+      downloadTextFile(
+        fileName,
+        previewJson(diagramName, sampleDiagram.dialect, contents),
+        "application/json",
+      );
+    }
+    toast(labels.downloaded(fileName));
+    editor.closeExport();
+  }
+</script>
+
+{#snippet sectionHeading(id: string, text: string)}
+  <h3 {id} class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{text}</h3>
+{/snippet}
+
+{#snippet choiceGroup(
+  legend: string,
+  name: string,
+  choices: Choice[],
+  value: string,
+  onChange: (value: string) => void,
+)}
+  <fieldset class="flex flex-col gap-1.5">
+    <legend class="mb-1.5 text-sm font-medium">{legend}</legend>
+    <div class="flex flex-wrap gap-1.5">
+      {#each choices as choice (choice.value)}
+        <label
+          class="flex cursor-pointer flex-col rounded-md border bg-background px-2.5 py-1.5 text-sm has-checked:border-blueprint has-checked:bg-blueprint/10 has-checked:text-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50 hover:bg-accent"
+        >
+          <input
+            type="radio"
+            class="sr-only"
+            {name}
+            value={choice.value}
+            checked={value === choice.value}
+            onchange={() => onChange(choice.value)}
+          />
+          <span>{choice.label}</span>
+          {#if choice.hint}
+            <span class="text-xs text-muted-foreground">{choice.hint}</span>
+          {/if}
+        </label>
+      {/each}
+    </div>
+  </fieldset>
+{/snippet}
+
+{#snippet checkbox(label: string, checked: boolean, onChange: (checked: boolean) => void)}
+  <label class="flex cursor-pointer items-start gap-2 text-sm">
+    <input
+      type="checkbox"
+      class="mt-0.5 size-4 shrink-0 accent-blueprint"
+      {checked}
+      onchange={(event) => onChange(event.currentTarget.checked)}
+    />
+    <span>{label}</span>
+  </label>
+{/snippet}
+
+<Dialog.Root
+  open={editor.isExportDialogOpen}
+  onOpenChange={(isOpen) => {
+    if (!isOpen) {
+      editor.closeExport();
+    }
+  }}
+>
+  <Dialog.Content
+    data-export-dialog
+    class="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
+  >
+    <Dialog.Header class="border-b p-4 pr-12">
+      <Dialog.Title>{labels.title}</Dialog.Title>
+      <Dialog.Description class="text-sm text-muted-foreground">
+        {labels.description}
+      </Dialog.Description>
+    </Dialog.Header>
+
+    <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
+      <section aria-labelledby="export-scope-heading" class="flex flex-col gap-2">
+        {@render sectionHeading("export-scope-heading", labels.scopeStep)}
+        <fieldset class="grid gap-1.5 sm:grid-cols-3">
+          <legend class="sr-only">{labels.scopeStep}</legend>
+          {#each scopeChoices as scopeChoice (scopeChoice.value)}
+            <label
+              class="flex cursor-pointer flex-col rounded-md border bg-background px-3 py-2 text-sm has-checked:border-blueprint has-checked:bg-blueprint/10 has-disabled:cursor-not-allowed has-disabled:opacity-60 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 [&:not(:has(:disabled))]:hover:bg-accent"
+            >
+              <input
+                type="radio"
+                class="sr-only"
+                name="export-scope"
+                value={scopeChoice.value}
+                checked={scope === scopeChoice.value}
+                disabled={!scopeChoice.isAvailable}
+                onchange={() => (scope = scopeChoice.value)}
+              />
+              <span class="font-medium">{scopeChoice.label}</span>
+              {#if scopeChoice.detail}
+                <span class="text-xs text-muted-foreground">{scopeChoice.detail}</span>
+              {/if}
+            </label>
+          {/each}
+        </fieldset>
+        {#if scope === "group" && diagram.groups.length > 0}
+          <label class="flex flex-wrap items-center gap-2 text-sm">
+            <span>{labels.groupPicker}</span>
+            <select
+              class="h-8 rounded-md border bg-background px-2 text-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              value={groupId}
+              onchange={(event) => (groupId = event.currentTarget.value)}
+            >
+              {#each diagram.groups as group (group.id)}
+                <option value={group.id}>
+                  {group.name} ({labels.tableCount(
+                    diagram.tables.filter((table) => table.groupId === group.id).length,
+                  )})
+                </option>
+              {/each}
+            </select>
+          </label>
+        {/if}
+      </section>
+
+      <section aria-labelledby="export-format-heading" class="flex flex-col gap-2">
+        {@render sectionHeading("export-format-heading", labels.formatStep)}
+        <div class="flex flex-col gap-3">
+          {#each exportFormatCategories as category (category)}
+            <fieldset class="flex flex-col gap-1.5">
+              <legend class="mb-1.5 text-xs font-medium text-muted-foreground">
+                {labels.categories[category]}
+              </legend>
+              <div class="flex flex-wrap gap-1.5">
+                {#each exportFormatsIn(category) as categoryFormat (categoryFormat.id)}
+                  <label
+                    class="cursor-pointer rounded-md border bg-background px-2.5 py-1 text-sm has-checked:border-blueprint has-checked:bg-blueprint has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50 [&:not(:has(:checked))]:hover:bg-accent"
+                  >
+                    <input
+                      type="radio"
+                      class="sr-only"
+                      name="export-format"
+                      value={categoryFormat.id}
+                      checked={editor.exportFormat === categoryFormat.id}
+                      onchange={() => chooseFormat(categoryFormat.id)}
+                    />
+                    {labels.formats[categoryFormat.id as keyof typeof labels.formats]}
+                  </label>
+                {/each}
+              </div>
+            </fieldset>
+          {/each}
+        </div>
+        <p class="text-sm text-muted-foreground" data-export-format-description>
+          {labels.formatDescriptions[editor.exportFormat]}
+        </p>
+      </section>
+
+      <section aria-labelledby="export-options-heading" class="flex flex-col gap-3">
+        {@render sectionHeading("export-options-heading", labels.optionsStep)}
+        {#if format.optionsKind === "sql"}
+          <div class="flex flex-col gap-2">
+            {@render checkbox(labels.includeComments, includeComments, (checked) => {
+              includeComments = checked;
+            })}
+            {@render checkbox(labels.includeDropStatements, includeDropStatements, (checked) => {
+              includeDropStatements = checked;
+            })}
+            {#if format.hasTransactionalDdl}
+              {@render checkbox(labels.wrapInTransaction, wrapInTransaction, (checked) => {
+                wrapInTransaction = checked;
+              })}
+            {/if}
+          </div>
+        {:else if format.category === "image"}
+          {#if format.optionsKind === "lossyImage"}
+            {@render choiceGroup(
+              labels.quality,
+              "export-image-quality",
+              [
+                { value: "standard", label: labels.qualities.standard },
+                { value: "high", label: labels.qualities.high },
+              ],
+              imageQuality,
+              (value) => (imageQuality = value),
+            )}
+          {/if}
+          {#if format.optionsKind !== "svg"}
+            {@render choiceGroup(
+              labels.scale,
+              "export-image-scale",
+              [
+                { value: "standard", label: labels.scales.standard },
+                { value: "large", label: labels.scales.large },
+              ],
+              imageScale,
+              (value) => (imageScale = value),
+            )}
+          {/if}
+          {@render choiceGroup(
+            labels.style,
+            "export-image-style",
+            [
+              {
+                value: "onlineDocs",
+                label: labels.styles.onlineDocs,
+                hint: labels.styleHints.onlineDocs,
+              },
+              { value: "print", label: labels.styles.print, hint: labels.styleHints.print },
+            ],
+            imageStyle,
+            (value) => (imageStyle = value),
+          )}
+          {#if format.optionsKind === "png"}
+            {@render choiceGroup(
+              labels.background,
+              "export-png-background",
+              [
+                { value: "style", label: labels.backgrounds.style },
+                { value: "transparent", label: labels.backgrounds.transparent },
+              ],
+              pngBackground,
+              (value) => (pngBackground = value),
+            )}
+          {:else if format.optionsKind === "svg"}
+            {@render choiceGroup(
+              labels.background,
+              "export-svg-background",
+              [
+                { value: "transparent", label: labels.backgrounds.transparent },
+                { value: "white", label: labels.backgrounds.white },
+              ],
+              svgBackground,
+              (value) => (svgBackground = value),
+            )}
+          {/if}
+          {#if imageSize}
+            <p
+              data-export-image-size
+              class={imageSize.isTooLarge
+                ? "text-sm text-destructive"
+                : "text-sm text-muted-foreground"}
+            >
+              {labels.imageSize(imageSize.width, imageSize.height)}{#if imageSize.isTooLarge}.
+                {labels.imageTooLarge}{/if}
+            </p>
+          {/if}
+        {:else if format.optionsKind === "adonisMigrations"}
+          {@render choiceGroup(
+            labels.adonisVersion,
+            "export-adonis-version",
+            [
+              { value: "v5", label: labels.adonisVersions.v5 },
+              { value: "v4", label: labels.adonisVersions.v4 },
+            ],
+            adonisVersion,
+            (value) => (adonisVersion = value),
+          )}
+        {:else if format.optionsKind === "laravelMigrations"}
+          <p class="text-sm text-muted-foreground">{labels.laravelNote}</p>
+        {:else}
+          <p class="text-sm text-muted-foreground">{labels.noOptions}</p>
+        {/if}
+      </section>
+    </div>
+
+    <div
+      class="flex flex-col gap-3 border-t bg-muted/40 p-4 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div class="flex min-w-0 flex-col gap-1 text-sm">
+        <p class="truncate">
+          <span class="text-muted-foreground">{labels.fileName}:</span>
+          <span class="font-mono" data-export-file-name>{fileName}</span>
+        </p>
+        <p id="export-download-note" class="text-xs text-muted-foreground">
+          {#if isScopeEmpty}
+            {labels.emptyScope}
+          {:else if format.isDownloadableInPreview}
+            {labels.jsonPreviewNote}
+          {:else}
+            {labels.comesWithEditor(formatLabel)}
+          {/if}
+        </p>
+      </div>
+      <div class="flex shrink-0 justify-end gap-2">
+        <Dialog.Close>
+          {#snippet child({ props })}
+            <Button variant="outline" {...props}>{labels.cancel}</Button>
+          {/snippet}
+        </Dialog.Close>
+        <Button disabled={!canDownload} aria-describedby="export-download-note" onclick={download}>
+          {labels.download}
+        </Button>
+      </div>
+    </div>
+  </Dialog.Content>
+</Dialog.Root>

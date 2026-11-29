@@ -28,7 +28,6 @@ feature and records its progress in `progress/<feature>.md`
 | Worktree | Branch | Feature | Owned folders | Pull request | Status |
 | --- | --- | --- | --- | --- | --- |
 | `worktrees/app-design` | `feat/app-design` | App design preview (#94 and related) | `apps/web/`, `packages/ui/`, `docs/wiki/`, `docs/plans/11-ui-architecture.md` | #327, #329 and #331 merged; next: Export submenu and dialog, then column reorder (CO-13) | in progress; progress in `progress/app-design.md` |
-| `worktrees/file-format` | `feat/file-format` | CR-06 file format and upgrades (#255) | a new `packages/file-format/`, the schema and fixtures, `docs/plans/06-data-model.md`, `docs/plans/10-architecture.md` | #333 merged (CR-06.1 to CR-06.3 ticked) | waiting; enforcement with PG-09.4 and CR-02 |
 
 **Next up:**
 
@@ -67,17 +66,27 @@ rendering details, D12 memory panel details.
   lines), #331 (note toolbar fix), #332 (README says under development,
   no future plans) and #333 (CR-06 file format, `23ed0e6`); deploys and
   live tests green; `feat/app-design` and `feat/file-format` restored.
-  Open: the `docs/png-export` pull request (PNG added to EX-07). app-design
+  Also merged: #334 (PNG added to EX-07). `worktrees/file-format` closed
+  (owner, 2026-11-30); its notes are folded in below. app-design
   has two owner requests in order, each its own pull request: File >
   Export submenu with every EX-11 format plus PNG and the export dialog
   (EX-01, design preview, only JSON downloads), then drag and keyboard
-  column reorder in the Tables panel (CO-13, #43). file-format: CR-06
-  done at the format layer; its read-only enforcement test lands with
-  PG-09.4 and CR-02. Merge each once every check is green with
+  column reorder in the Tables panel (CO-13, #43). Merge each once every check is green with
   `--match-head-commit` pinned to the verified commit, restore the
   worktree's branch afterwards, watch the deploy and live tests. Sessions
-  are reachable as `app-design-...` and `file-format-...` in the session
-  list.
+  are reachable as `app-design-...` in the session list.
+- CR-06 file format (2026-11-30, #333, worktree closed):
+  `packages/file-format` has the published JSON Schema (format_version 1),
+  fixtures (valid, upgrade from a synthetic v0, newer, invalid), the
+  reader (`readDiagramFile`), writer (`writeDiagramFile`), upgrade steps
+  registry and file names; CR-06.1 to CR-06.3 ticked, CR-06 In progress.
+  Left: CR-02 (the temporary core uses the reader for `open` and the
+  writer for `serialize`, and refuses `apply`, `undo`, `redo`,
+  `import.apply` and `serialize` while `read_only`), PG-09.4 (the editor
+  enforcement test), the Rust `format/` module against the same fixtures
+  (Phase 1b). Watch: Ajv compiles with `new Function`, so a Content
+  Security Policy without `unsafe-eval` needs precompiled validators; the
+  strict schema means every format change bumps `format_version`.
 - App design (2026-11-30, PR #327, branch `feat/app-design` in `worktrees/app-design`):
   a design preview of the app on sample data in the website's blueprint
   look (diagram list, editor layout, Tables, Inspector, Issues, menu bar,
@@ -458,3 +467,6 @@ rendering details, D12 memory panel details.
   app-design: an Export submenu with every format and the export dialog,
   and drag to reorder columns (CO-13). PNG added to image export (EX-07,
   EX-07.1; issue #141 synced).
+- 2026-11-30: Adviser merged #334 (PNG export in EX-07) and closed
+  `worktrees/file-format` (owner): worktree and branch removed, its
+  progress file folded into this one and deleted.

@@ -6,6 +6,7 @@
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
   import { resetMode, setMode, userPrefersMode } from "@dbtablesketch/ui/theme.js";
+  import { MediaQuery } from "svelte/reactivity";
 
   import { docsUrl } from "#lib/app-info.ts";
   import {
@@ -18,6 +19,11 @@
   } from "#lib/features/design-preview/editor-actions.ts";
   import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
   import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
+  import {
+    exportFormatCategories,
+    exportFormatsIn,
+    isExportFormatId,
+  } from "#lib/features/import-export/export-formats.ts";
   import { messages } from "#lib/i18n/en.ts";
 
   import { formatShortcut } from "./shortcut-format.ts";
@@ -29,7 +35,8 @@
         isAvailable?: boolean;
         run?: () => void;
       }
-    | "separator";
+    | "separator"
+    | "exportSubmenu";
 
   type ThemeChoice = "system" | "light" | "dark";
 
@@ -48,7 +55,7 @@
     { label: menuLabels.open, shortcut: "Mod+O" },
     "separator",
     { label: menuLabels.import, shortcut: "Mod+I" },
-    { label: menuLabels.export, shortcut: "Mod+E" },
+    "exportSubmenu",
     "separator",
     { label: menuLabels.save, shortcut: "Mod+S" },
     { label: menuLabels.saveToFile, shortcut: "Mod+Shift+S" },
@@ -158,6 +165,14 @@
 
   const themeChoices: ThemeChoice[] = ["system", "light", "dark"];
 
+  const exportLabels = messages.exportDialog;
+  /** Below the sm breakpoint a submenu cannot fit beside its menu. */
+  const isNarrowScreen = new MediaQuery("max-width: 639px");
+
+  function openExport(formatId?: string) {
+    editor.openExport(isExportFormatId(formatId) ? formatId : undefined);
+  }
+
   function chooseTheme(choice: string) {
     if (choice === "system") {
       resetMode();
@@ -176,9 +191,40 @@
         {menu.label}
       </DropdownMenu.Trigger>
       <DropdownMenu.Content class="w-64">
-        {#each menu.items as item, index (typeof item === "string" ? `separator-${index}` : item.label)}
+        {#each menu.items as item, index (typeof item === "string" ? `${item}-${index}` : item.label)}
           {#if item === "separator"}
             <DropdownMenu.Separator />
+          {:else if item === "exportSubmenu"}
+            <!-- File > Export (EX-11): Export... opens the dialog on the last format used; each
+                 format opens it with that format picked. On a phone there is no room beside the
+                 File menu, so the list opens below the Export row and scrolls. -->
+            <DropdownMenu.Sub>
+              <DropdownMenu.SubTrigger>{menuLabels.export}</DropdownMenu.SubTrigger>
+              <DropdownMenu.SubContent
+                side={isNarrowScreen.current ? "bottom" : "right"}
+                class="max-h-[min(32rem,var(--bits-dropdown-menu-content-available-height))] w-60 overflow-auto"
+              >
+                <DropdownMenu.Item onSelect={() => openExport()}>
+                  {menuLabels.exportWithLastFormat}
+                  <DropdownMenu.Shortcut class="font-mono tracking-normal">
+                    {formatShortcut("Mod+E")}
+                  </DropdownMenu.Shortcut>
+                </DropdownMenu.Item>
+                {#each exportFormatCategories as category (category)}
+                  <DropdownMenu.Separator />
+                  <DropdownMenu.Group>
+                    <DropdownMenu.GroupHeading>
+                      {exportLabels.categories[category]}
+                    </DropdownMenu.GroupHeading>
+                    {#each exportFormatsIn(category) as format (format.id)}
+                      <DropdownMenu.Item onSelect={() => openExport(format.id)}>
+                        {exportLabels.formats[format.id as keyof typeof exportLabels.formats]}
+                      </DropdownMenu.Item>
+                    {/each}
+                  </DropdownMenu.Group>
+                {/each}
+              </DropdownMenu.SubContent>
+            </DropdownMenu.Sub>
           {:else}
             <DropdownMenu.Item
               disabled={item.isAvailable === false}
