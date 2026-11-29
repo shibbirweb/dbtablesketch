@@ -141,11 +141,8 @@ Commits and pull requests
 One folder, one branch at a time (owner, 2026-11-30)
 - All work happens in the main folder, on one branch and pull request at a
   time, built by the main session. No git worktrees and no parallel
-  sessions. The adviser and worktree setup used on 2026-11-30 ended that
-  day: a worktree left from it finishes only its current pull request, is
-  then removed with its merged branch, and its
-  `docs/plans/progress/<feature>.md` is folded into `PROGRESS.md` and
-  deleted.
+  sessions. The adviser and worktree setup tried on 2026-11-30 ended that
+  day, and every worktree from it is closed.
 - Bring `develop` into a branch only with a merge message:
   `git fetch && git merge origin/develop -m "chore:[#N] merge develop into <branch>"`
   (git's default merge message fails the `pr` check).
