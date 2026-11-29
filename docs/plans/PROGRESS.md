@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 23 / 261 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 26 / 262 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
@@ -27,8 +27,8 @@ feature and records its progress in `progress/<feature>.md`
 
 | Worktree | Branch | Feature | Owned folders | Pull request | Status |
 | --- | --- | --- | --- | --- | --- |
-| `worktrees/app-design` | `feat/app-design` | App design preview (#94 and related) | `apps/web/`, `packages/ui/`, `docs/wiki/`, `docs/plans/11-ui-architecture.md` | #327 and #329 merged; #331 open (note toolbar fix) | in progress; progress in `progress/app-design.md` |
-| `worktrees/file-format` | `feat/file-format` | CR-06 file format and upgrades (#255) | a new `packages/file-format/`, the schema and fixtures, `docs/plans/06-data-model.md`, `docs/plans/10-architecture.md` | none yet | started (instructions sent 2026-11-30) |
+| `worktrees/app-design` | `feat/app-design` | App design preview (#94 and related) | `apps/web/`, `packages/ui/`, `docs/wiki/`, `docs/plans/11-ui-architecture.md` | #327, #329 and #331 merged; next: Export submenu and dialog, then column reorder (CO-13) | in progress; progress in `progress/app-design.md` |
+| `worktrees/file-format` | `feat/file-format` | CR-06 file format and upgrades (#255) | a new `packages/file-format/`, the schema and fixtures, `docs/plans/06-data-model.md`, `docs/plans/10-architecture.md` | #333 merged (CR-06.1 to CR-06.3 ticked) | waiting; enforcement with PG-09.4 and CR-02 |
 
 **Next up:**
 
@@ -62,15 +62,18 @@ rendering details, D12 memory panel details.
 ## Resume here (2026-11-29)
 
 - Adviser resume (2026-11-30): this folder is the adviser (AGENTS.md,
-  Parallel work). Run `bun scripts/worktrees-status.ts` first. Merged:
-  #330 (the parallel work process, `98d8e03`) and #329 (relationship popup
-  and bent lines, `cc12630`); both deploys and live tests green;
-  `feat/app-design` restored. app-design was restarted in a fresh session
-  and now records progress only in `progress/app-design.md`. Open: #331
-  from `worktrees/app-design` (note toolbar fix), the README pull request
-  (`docs/readme-under-development`, README now says the app is under
-  development, no future plans). file-format is building CR-06 (#255), no
-  pull request yet. Merge each once every check is green with
+  Parallel work). Run `bun scripts/worktrees-status.ts` first. Merged
+  today: #330 (parallel work process), #329 (relationship popup, bent
+  lines), #331 (note toolbar fix), #332 (README says under development,
+  no future plans) and #333 (CR-06 file format, `23ed0e6`); deploys and
+  live tests green; `feat/app-design` and `feat/file-format` restored.
+  Open: the `docs/png-export` pull request (PNG added to EX-07). app-design
+  has two owner requests in order, each its own pull request: File >
+  Export submenu with every EX-11 format plus PNG and the export dialog
+  (EX-01, design preview, only JSON downloads), then drag and keyboard
+  column reorder in the Tables panel (CO-13, #43). file-format: CR-06
+  done at the format layer; its read-only enforcement test lands with
+  PG-09.4 and CR-02. Merge each once every check is green with
   `--match-head-commit` pinned to the verified commit, restore the
   worktree's branch afterwards, watch the deploy and live tests. Sessions
   are reachable as `app-design-...` and `file-format-...` in the session
@@ -450,3 +453,8 @@ rendering details, D12 memory panel details.
   `progress/app-design.md`. README trimmed (owner): it says the app is
   under development (one line, no site link) and no longer lists future
   plans or the roadmap.
+- 2026-11-30: Adviser merged #331, #332 and #333 (CR-06, 26 / 262
+  criteria), restored both worktree branches. Owner requests sent to
+  app-design: an Export submenu with every format and the export dialog,
+  and drag to reorder columns (CO-13). PNG added to image export (EX-07,
+  EX-07.1; issue #141 synced).

@@ -83,7 +83,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] EX-07.1 Export as WebP (default) or JPG, with quality Standard or High and scale Standard (1.25x) or Large (2x).
+- [ ] EX-07.1 Export as WebP (default), PNG or JPG, with quality Standard or High for WebP and JPG (PNG is lossless) and scale Standard (1.25x) or Large (2x).
 - [ ] EX-07.2 Style Online docs uses the canvas look; Print uses a clean white background with no grid or shadows.
 - [ ] EX-07.3 Images over 25 megapixels or 16,384 px per edge are refused with a message suggesting a smaller scale or scope.
 - [ ] EX-07.4 Exports have no watermark.
