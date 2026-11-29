@@ -8,7 +8,7 @@
 | **Branch** | `feat/file-format` |
 | **Owned folders** | `packages/file-format/` (package, `schema/`, `fixtures/`); the File format sections of `docs/plans/06-data-model.md` and `docs/plans/10-architecture.md` |
 | **Pull request** | #333 |
-| **Status** | in review |
+| **Status** | ready to merge |
 
 Decided in the plan docs first: the JSON Schema and fixtures are
 language-neutral files in `packages/file-format/schema/` and
@@ -21,15 +21,14 @@ already in 06-data-model.md).
 
 ## Next up
 
-1. Once every check on #333 is green, tick CR-06.1 to CR-06.3 with (#333),
-   run `bun scripts/roadmap/sync.ts`, commit the updated
-   `roadmap-issue-numbers.json` and tell the adviser the head; the adviser
-   merges.
+1. The adviser merges #333 once every check (CodeQL included) is green on
+   the head.
 2. Later (CR-02 and PG-09.4): the temporary TypeScript core uses
    `readDiagramFile` for `open` and `writeDiagramFile` for `serialize`, and
    refuses `apply`, `undo`, `redo`, `import.apply` and `serialize` while
    `read_only`. That enforcement test lands with PG-09.4 (adviser
-   2026-11-30); CR-06.3 covers the format layer.
+   2026-11-30); CR-06.3 covers the format layer. CR-06 becomes Accepted
+   once it works in static mode (Definition of Done 2).
 
 ## Update log
 
@@ -43,3 +42,5 @@ already in 06-data-model.md).
 - 2026-11-30: File names are trimmed with plain loops instead of a regular
   expression (CodeQL polynomial ReDoS alert on #333); whitespace runs become
   one space.
+- 2026-11-30: CI green on 3f10359 (CodeQL included); CR-06.1 to CR-06.3
+  ticked with (#333), CR-06 In progress, roadmap synced (#255 body).
