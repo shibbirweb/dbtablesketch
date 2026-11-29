@@ -320,3 +320,8 @@ rendering details, D12 memory panel details.
   (`website/components/theme-switch.tsx`, Light and Dark buttons on
   `next-themes`) in Fumadocs' `themeSwitch` slot, with a Playwright test on
   the landing and docs pages. Pushed to #325.
+- 2026-11-30: The theme switch still did nothing for the owner: the dev
+  server was opened at 127.0.0.1, and Next 16 serves its dev scripts only
+  to localhost, so the page never became interactive. `allowedDevOrigins`
+  now includes 127.0.0.1 (dev server only); checked in Chromium, WebKit and
+  Firefox. Caches cleared and the Pages site rebuilt.
