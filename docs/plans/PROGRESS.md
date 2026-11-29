@@ -18,18 +18,18 @@ Format copied from our SendMock project.
 | **Blockers** | none |
 | **Live preview** | none yet (will be https://shibbirweb.github.io/dbtablesketch/) |
 | **Feature acceptance** | 0 / 132 features accepted, 0 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
-| **Repository** | https://github.com/shibbirweb/dbtablesketch (public; first commit made on local `develop`, not pushed yet) |
+| **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; no rulesets until W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
 **Next up:**
 
-1. Push `develop` to GitHub, then create `main` from it and set `develop`
-   as the default branch (W1, DR-01, #272), with approval.
-2. Settle the open decisions Phase 1 needs: mark D7 decided, D12 memory
+1. Settle the open decisions Phase 1 needs: mark D7 decided, D12 memory
    panel details; D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8
    (Phase 4) can wait.
-3. Planning complete (your call), then Phase 0 starts with W1.
-4. Canvas spike (SPIKE-01: Svelte Flow with 500, 2,000 and 5,000 tables),
+2. Planning complete (your call), then Phase 0 continues with W2
+   (workspaces), the first pull request into `develop` (W1 is done apart
+   from its CI checks, which land with W3 and W10).
+3. Canvas spike (SPIKE-01: Svelte Flow with 500, 2,000 and 5,000 tables),
    after W8 on a throwaway branch per `12-phase-0.md`; it should also try
    stubs for off-screen relationship ends, table-handle fallback and our
    own lasso (`11-ui-architecture.md`).
@@ -47,10 +47,13 @@ model (proposed), D8 AI provider, D11 rendering details.
 ## Resume here (2026-11-29)
 
 - Planning only. The GitHub repo has labels, milestones, the project board and
-  310 roadmap issues; the first commit (repository, plan, roadmap sync and the three
-  reviews) is made on local branch `develop`, issue #272 (DR-01), and is
-  not pushed yet; no pull requests, no CI yet. All docs are in
-  `docs/plans/` of the local `db-design` folder.
+  310 roadmap issues. The first commit `c0ae25f` (`chore:[#272]`:
+  repository, plan, roadmap sync and the three reviews) is pushed to
+  `develop`, which is the default branch; `main` points to the same commit.
+  No pull requests, no CI and no rulesets yet, so the branches are
+  unprotected until W10; every change still goes through a branch and a
+  pull request into `develop`. Issue #272 (DR-01) stays open for W2 and
+  W10. The docs the roadmap issues link to now resolve on `develop`.
 - UI architecture review applied (11, 09, 06, 02, 07, 12 and three
   acceptance files) and synced to GitHub. On the board, PLAN-01 to PLAN-04
   (#301 to #304) are Done, and the board's "Auto-close issue" workflow
@@ -144,3 +147,6 @@ model (proposed), D8 AI provider, D11 rendering details.
 - 2026-11-29: First commit on local `develop` (`chore:[#272]`): repository
   files, plan docs, acceptance criteria and roadmap sync scripts. Push
   pending approval.
+- 2026-11-29: First commit pushed: `develop` created on GitHub and set as
+  the default branch, `main` created from the same commit (`c0ae25f`). The
+  roadmap issues' links into `docs/plans/` resolve.
