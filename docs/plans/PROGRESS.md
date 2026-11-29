@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 merged (#355); the main folder is the adviser with one worktree at a time (owner, 2026-11-30); `worktrees/core-import-export` is running |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 merged (#355); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); running: `worktrees/core-import-export` (feature) and `worktrees/roadmap-issue-sync` (maintenance) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -69,6 +69,12 @@ rendering details, D12 memory panel details.
   import and export, Next up 1), no pull request yet; it records progress
   in `docs/plans/progress/core-import-export.md`. When its pull request
   merges, fold that file in here, delete it and remove the worktree.
+  Maintenance worktree (owner allowed one alongside the feature one,
+  #356 follow-up): `worktrees/roadmap-issue-sync` on
+  `chore/roadmap-issue-sync` (#278: check and sync the roadmap issues
+  and board Status; 7 issues behind their ticked criteria, board Status
+  not following the acceptance status), no pull request yet; progress in
+  `docs/plans/progress/roadmap-issue-sync.md`.
 - Earlier (2026-11-30): work was in the single folder for a while (#352)
   and every worktree from the first adviser setup was closed, its
   progress file folded in below. Merged on 2026-11-30, #329 to #353: the
@@ -587,3 +593,8 @@ rendering details, D12 memory panel details.
   and deleted when the worktree is removed. AGENTS.md's "One folder, one
   branch at a time" replaced by "Adviser and one worktree at a time".
   Started `worktrees/core-import-export` from `feat/core-import-export`.
+- 2026-11-30: #356 merged, deploy and live tests green. Owner: one
+  maintenance worktree may run alongside the feature worktree (AGENTS.md,
+  Adviser and one worktree at a time). Started
+  `worktrees/roadmap-issue-sync` (#278) to check and sync the roadmap
+  issues and board Status.
