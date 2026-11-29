@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W7 done, W8 app and UI skeletons in review (branch `chore/w8-app-skeleton`) |
+| **Current phase** | Phase 0: W1 to W7 merged; W8 app and UI skeletons is PR #320, merging once this commit's checks are green; W9 next |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -23,8 +23,9 @@ Format copied from our SendMock project.
 
 **Next up:**
 
-1. Merge W8 (app and UI skeletons, part of WS-01, #279) once every check is
-   green; it has no criteria of its own.
+1. Merge PR #320 (W8, branch `chore/w8-app-skeleton`): every check passed on
+   `9732685`, including the new `e2e` job (4 Playwright tests). It has no
+   criteria of its own, so no tick commit is needed.
 2. W9 website and Pages deploy (WS-01.1 to WS-01.3; the owner sets the Pages
    source to GitHub Actions), then W10 rulesets (repository settings need
    the owner's go-ahead).
@@ -49,38 +50,39 @@ rendering details, D12 memory panel details.
 
 ## Resume here (2026-11-29)
 
-- Phase 0 started (planning declared complete 2026-11-29). Merged: W2
-  workspaces (#313) and W3 CI (#314); CI is green on `develop`. Merged
-  W4 version script (#315): `scripts/version.ts` (show, check, next, bump,
-  changelog, notes), tests and a `version` CI job. CodeQL default setup is
-  on; its two alerts in `scripts/version.ts` are fixed (#316), though GitHub
-  still lists them as open. W5 acceptance check
-  merged (#317). W6 roadmap checks merged
-  (#318); the CodeQL alerts are closed. W7 core protocol merged
-  (#319). In review: W8 on branch `chore/w8-app-skeleton`: `packages/ui`
-  (shadcn-svelte components, theme tokens, theme toggle), `apps/web`
-  (SvelteKit 3 app shell, `?route=` restore, placeholder `/d/[id]`), Svelte
-  Prettier and ESLint support, `svelte-check`, and an `e2e` Playwright job.
-- Tooling runs on Bun (`bun run check`, `bun run test`); Node only for
-  Playwright later (`.nvmrc`); Rust pinned, `cargo clean` after local
-  builds. CI: `changes`, `rust` (Linux, macOS, Windows), `js`, `docs`, `pr`,
-  `version` and the `passed` gate, each check a Bun script in `scripts/ci/`.
-- The GitHub repo has labels, milestones, the project board and
-  310 roadmap issues. The first commit `c0ae25f` (`chore:[#272]`:
-  repository, plan, roadmap sync and the three reviews) is pushed to
-  `develop`, which is the default branch; `main` points to the same commit.
-  No pull requests, no CI and no rulesets yet, so the branches are
-  unprotected until W10; every change still goes through a branch and a
-  pull request into `develop`. Issue #272 (DR-01) stays open for W2 and
-  W10. The docs the roadmap issues link to now resolve on `develop`.
-- UI architecture review applied (11, 09, 06, 02, 07, 12 and three
-  acceptance files) and synced to GitHub. On the board, PLAN-01 to PLAN-04
-  (#301 to #304) are Done, and the board's "Auto-close issue" workflow
-  closed those issues as completed when their status was set.
-- Phase 0 plan review applied (12, 08, the DR criteria and the
-  `dependabot.yml` comment) and synced to GitHub.
-- Acceptance criteria review applied (the five acceptance files, README
-  table, 11, 09, 03) and synced to GitHub (19 issues updated).
+- Stage: Phase 0 (planning declared complete 2026-11-29). Merged into
+  `develop` (each a merge commit, branch history kept): W2 workspaces
+  (#313), W3 CI (#314), W4 version script (#315, plus the CodeQL fix #316),
+  W5 acceptance check (#317), W6 roadmap checks (#318), W7 core protocol
+  (#319). Open: PR #320 (W8), all checks green on `9732685`; merged
+  once the checks on this PROGRESS.md commit pass.
+- After merging #320: W9 website skeleton and Pages deploy (WS-01.1 to
+  WS-01.3, ticks after its CI is green; the owner first sets Settings >
+  Pages > Source to GitHub Actions), then W10 rulesets and merge settings
+  (they change repository settings, so ask first).
+- Criteria: 18 / 260 ticked (DR-01.2, DR-02, DR-03, DR-06, DR-07, CR-01).
+  WS-01 waits for W9; DR-01.1, DR-01.3 and DR-01.4 wait for W10.
+- How work is done: one branch and pull request per workstream into
+  `develop`, titled `chore:[#issue] ...`; tick criteria with `(#PR)` once
+  CI is green, run `bun scripts/roadmap/sync.ts`, commit the updated
+  `roadmap-issue-numbers.json`; merge with a merge commit
+  (`gh pr merge <n> --merge --subject "<title> (#n)" --body "" --author-email
+  shibbirweb@gmail.com --delete-branch`) only after checking every check,
+  CodeQL included, in its own step.
+- Tooling: Bun runs everything (`bun run check`, `bun run test`, the
+  scripts in `scripts/` and `scripts/ci/`); Node 26.13.1 from `.nvmrc`
+  only for Playwright (`cd apps/web && nvm use && bun run test:e2e`;
+  Chromium is installed locally). Rust 1.100.1 pinned; run `cargo clean`
+  after local Rust builds. SvelteKit 3: options in `apps/web/vite.config.ts`,
+  `#lib/...` imports, `packages/ui` used as source.
+- CI jobs: `changes`, `rust` (Linux, macOS, Windows), `js`, `docs`, `pr`,
+  `version`, `acceptance`, `roadmap`, `e2e` and the `passed` gate, plus
+  CodeQL (actions, JavaScript and TypeScript, Rust). Bun now uses its
+  isolated `node_modules` layout; the license check reads it.
+- GitHub: `develop` is the default branch, `main` is still at `c0ae25f`;
+  no rulesets yet. Board: PLAN-01 to PLAN-04 Done and closed (the board
+  closes issues set to Done). Merges done on github.com use the noreply
+  email until the owner sets the commit email in Settings > Emails.
 - Resume prompt: "Read AGENTS.md and docs/plans/PROGRESS.md, then continue
   with the first item under Next up."
 
@@ -260,3 +262,8 @@ rendering details, D12 memory panel details.
   `e2e` CI job with four Playwright tests (shell, theme toggle, axe in both
   themes, deep-link restore). License exceptions for `runed` and
   `svelte-toolbelt` (MIT files, no license field).
+- 2026-11-29: W8 is PR #320 with all 16 checks green (e2e: 4 Playwright
+  tests passed in CI). Paused at the owner's request before merging; the
+  merge waits for the next session.
+- 2026-11-29: Resumed: this PROGRESS.md update committed onto PR #320; it
+  is merged when every check is green, then W9 starts.
