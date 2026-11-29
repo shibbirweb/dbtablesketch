@@ -56,9 +56,11 @@ https://github.com/shibbirweb/dbtablesketch (naming details in decision D9).
   in `docs/plans/README.md`. Update the index when adding a doc.
 - Mark unverified facts as (verify) and list sources at the end of each
   research doc.
-- Read `docs/plans/PROGRESS.md` at the start of a session and update it
-  (Last updated, Current position, Next up, Resume here, update log) after
-  every piece of work.
+- Read `docs/plans/PROGRESS.md` at the start of a session. The adviser
+  updates it (Last updated, Current position, Next up, Resume here, update
+  log) after every piece of work; a worktree session updates its own
+  `docs/plans/progress/<feature>.md` instead (see Adviser and one worktree
+  at a time).
 - Plan changes (features, scope, decisions) go into the relevant
   `docs/plans/` doc first, then into `PROGRESS.md`.
 
@@ -135,14 +137,40 @@ Commits and pull requests
   exceptions.** In the main folder that is `docs/plans/PROGRESS.md`: Last
   updated, the Current position rows that changed, Next up, the top Resume
   here bullet (what is merged, what is open: branch, pull request, issues,
-  CI state) and an update log line. Stage it in the same commit; check `git diff --cached --name-only`
-  includes it before committing.
+  CI state) and an update log line. In a worktree it is
+  `docs/plans/progress/<feature>.md` (done, left, decisions, branch, pull
+  request and CI state, an update log line). Stage it in the same commit;
+  check `git diff --cached --name-only` includes it before committing.
 
-One folder, one branch at a time (owner, 2026-11-30)
-- All work happens in the main folder, on one branch and pull request at a
-  time, built by the main session. No git worktrees and no parallel
-  sessions. The adviser and worktree setup tried on 2026-11-30 ended that
-  day, and every worktree from it is closed.
+Adviser and one worktree at a time (owner, 2026-11-30)
+- The session in the main folder (`develop` checked out) is the adviser. It
+  does not build features. It takes the tasks in Next up one at a time:
+  creates one git worktree for the task (`git worktree add worktrees/<name>
+  -b <branch> origin/develop`, or `git worktree add worktrees/<name>
+  <branch>` for a pushed branch, then `bun install` in it), writes the
+  starting prompt for a fresh session there from the handoff in
+  `PROGRESS.md`, checks CI on its pull request, merges it once every check
+  is green, watches the deploy and live tests, then removes the worktree
+  and starts the next task. One worktree at a time, never two, so every
+  session's context stays short.
+- The owner starts the fresh session in the worktree folder with the
+  adviser's starting prompt. The adviser never runs subagents for it (see
+  Agent usage).
+- A worktree session builds its one task on its own branch and opens one
+  pull request into `develop`. It never merges its own pull request and
+  never edits `docs/plans/PROGRESS.md`. It records its progress in
+  `docs/plans/progress/<feature>.md`, committed on its branch, written so
+  the next session could resume from it alone.
+- Before merging, the adviser checks every check on the head commit (CodeQL
+  too) in its own step, then merges with `--match-head-commit` pinned to
+  that commit.
+- When the task's pull request merges, the adviser stops the worktree
+  session, folds `docs/plans/progress/<feature>.md` into `PROGRESS.md`
+  (Resume here, Next up, update log) and deletes it in the same commit, on
+  a `docs/*` branch, then removes the worktree
+  (`git worktree remove worktrees/<name>`) and its local branch. If the
+  task is not finished when its pull request merges, the next worktree
+  continues from that file instead.
 - Bring `develop` into a branch only with a merge message:
   `git fetch && git merge origin/develop -m "chore:[#N] merge develop into <branch>"`
   (git's default merge message fails the `pr` check).
@@ -151,7 +179,8 @@ One folder, one branch at a time (owner, 2026-11-30)
   `bun test <file>`). Run heavy suites once before pushing:
   Playwright (`bun run test:e2e`, with at most 2 browser workers locally)
   and Rust (`cargo test`, then `cargo clean`). Leave the full matrix to CI.
-- Never use `git stash`; commit work in progress instead.
+- Never use `git stash` (the stash is shared by every worktree); commit
+  work in progress instead.
 
 Acceptance
 - Every feature has an ID and numbered acceptance criteria in
