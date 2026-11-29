@@ -9,7 +9,7 @@
   import { MediaQuery } from "svelte/reactivity";
 
   import { docsUrl } from "#lib/app-info.ts";
-  import { useDiagramFileCommands } from "#lib/features/diagrams/diagram-file-commands.ts";
+  import { useDiagramCommands } from "#lib/features/diagrams/diagram-commands.ts";
   import {
     addColumnToSelectedTable,
     addIndexToSelectedTable,
@@ -43,7 +43,7 @@
 
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
-  const fileCommands = useDiagramFileCommands();
+  const diagramCommands = useDiagramCommands();
   const hasSelection = $derived(editor.selection !== null);
   const hasTableSelected = $derived(editor.selectedTableId !== null);
   const menuLabels = messages.menus;
@@ -57,7 +57,7 @@
     {
       label: menuLabels.open,
       shortcut: "Mod+O",
-      run: fileCommands && (() => void fileCommands.open()),
+      run: diagramCommands && (() => void diagramCommands.open()),
     },
     "separator",
     { label: menuLabels.import, shortcut: "Mod+I" },
@@ -66,18 +66,23 @@
     {
       label: menuLabels.save,
       shortcut: "Mod+S",
-      isAvailable: fileCommands?.canSave(),
-      run: fileCommands && (() => void fileCommands.save()),
+      isAvailable: diagramCommands?.canSave(),
+      run: diagramCommands && (() => void diagramCommands.save()),
     },
     {
       label: menuLabels.saveToFile,
       shortcut: "Mod+Shift+S",
-      isAvailable: fileCommands?.canSave(),
-      run: fileCommands && (() => void fileCommands.saveToFile()),
+      isAvailable: diagramCommands?.canSave(),
+      run: diagramCommands && (() => void diagramCommands.saveToFile()),
     },
     { label: menuLabels.makeCopy },
     "separator",
-    { label: menuLabels.diagramSettings, shortcut: "Mod+," },
+    {
+      label: menuLabels.diagramSettings,
+      shortcut: "Mod+,",
+      isAvailable: diagramCommands?.canSave(),
+      run: diagramCommands && (() => diagramCommands.openSettings()),
+    },
   ]);
 
   const editMenu = $derived<MenuItem[]>([

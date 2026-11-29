@@ -1,0 +1,43 @@
+// Opening the blog fixture in the app, shared by the end-to-end specs.
+import { readFileSync } from "node:fs";
+
+import { expect, type Page } from "@playwright/test";
+
+import { basePath } from "../../playwright.config";
+
+export const blogFileText = readFileSync(
+  new URL("../../../../packages/file-format/fixtures/valid/blog.dbts.json", import.meta.url),
+  "utf8",
+);
+export const blogId = (JSON.parse(blogFileText) as { id: string }).id;
+export const blogFile = {
+  name: "blog.dbts.json",
+  mimeType: "application/json",
+  buffer: Buffer.from(blogFileText),
+};
+
+/** Firefox and Safari have no File System Access API: Open uses a file input, Save to file downloads. */
+export async function withoutFileSystemAccess(page: Page) {
+  await page.addInitScript(() => {
+    for (const name of ["showOpenFilePicker", "showSaveFilePicker"]) {
+      Object.defineProperty(window, name, { value: undefined, configurable: true });
+    }
+  });
+}
+
+export async function openBlogFromTheList(page: Page) {
+  await page.goto(`${basePath}/`);
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Open file" }).click();
+  await (await chooser).setFiles(blogFile);
+  await expect(page).toHaveURL(new RegExp(`${basePath}/d/${blogId}$`));
+  await expect(page.getByTestId("editor-title")).toHaveText("Blog");
+}
+
+export async function chooseFileMenuItem(page: Page, itemName: string) {
+  await page
+    .getByRole("navigation", { name: "Menu" })
+    .getByRole("button", { name: "File" })
+    .click();
+  await page.getByRole("menuitem", { name: itemName }).click();
+}

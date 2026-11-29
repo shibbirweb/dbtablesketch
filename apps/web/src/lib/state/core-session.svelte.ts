@@ -4,6 +4,7 @@
 // through context; the canvas, panels and storage controller build on it.
 import type {
   Dialect,
+  Operation,
   IssueList,
   RequestPayload,
   RequestResult,
@@ -104,6 +105,22 @@ export class CoreSession {
     const created = await this.#client.request("new", { name: diagramName, dialect });
     await this.#adopt(created.document_id, false, []);
     return created.document_id;
+  }
+
+  /**
+   * Applies a batch of operations as one undo step (09-core-interface.md, Editing: apply).
+   * State follows from the core's events; throws a CoreRequestError when the core refuses.
+   */
+  async apply(label: string, operations: Operation[]): Promise<void> {
+    await this.#client.request("apply", { label, merge_key: null, ops: operations });
+  }
+
+  async undo(): Promise<void> {
+    await this.#client.request("undo", {});
+  }
+
+  async redo(): Promise<void> {
+    await this.#client.request("redo", {});
   }
 
   /** The document's bytes as a `.dbts.json` file. The core marks them saved (dirty clears). */

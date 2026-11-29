@@ -95,6 +95,30 @@ export const messages = {
     canvasShowsSample:
       "The editor is being built: the canvas and panels still show the sample diagram. Your diagram is open, and Save and Save to file work on it.",
   },
+  tabLock: {
+    label: "Open in another tab",
+    message: "This diagram is open in another tab, so it is read-only here.",
+    editHere: "Edit here",
+    editingHere: "You are editing here now. The other tab is read-only.",
+  },
+  diagramSettings: {
+    title: "Diagram settings",
+    description: "The name is part of the diagram: it is saved with it and used for file names.",
+    nameLabel: "Name",
+    apply: "Apply",
+    cancel: "Cancel",
+    sampleNotEditable:
+      "The sample diagram's settings cannot be changed. Open your own diagram file.",
+    renameFailed: "The diagram was not renamed",
+  },
+  leaveDialog: {
+    title: "Leave without saving?",
+    description: (diagramName: string) =>
+      `Your changes to "${diagramName}" are not saved in this browser or in a file.`,
+    stay: "Stay",
+    leave: "Leave without saving",
+    saveAndLeave: "Save and leave",
+  },
   listProblemTitle: "Your saved diagrams cannot be shown",
   renameFailed: "The diagram was not renamed.",
   deleteFailed: "The diagram was not deleted.",

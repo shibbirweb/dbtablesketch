@@ -4,11 +4,16 @@
   // diagram is loaded into the core (CoreSession) and its storage controller: the title, saved
   // state, status bar counts, Open, Save and Save to file work on it (PG-08, PG-09). The canvas
   // and panels still render the design preview's sample until the real canvas replaces them;
-  // the sample diagram itself has no core and is never saved.
+  // the sample diagram itself has no core and is never saved. One tab edits a diagram at a time
+  // (PG-08.6), and leaving with unsaved changes asks first (PG-08.4).
   import type { Dialect } from "@dbtablesketch/core-protocol";
   import { onDestroy, onMount } from "svelte";
 
+  import { beforeNavigate, goto } from "$app/navigation";
   import { resolve } from "$app/paths";
+
+  import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
+  import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import { appVersion } from "#lib/app-info.ts";
   import { startCoreWorker } from "#lib/core";
@@ -25,13 +30,16 @@
   import { providePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
   import { diagramIssues } from "#lib/features/design-preview/preview-issues.ts";
   import { sampleDiagram } from "#lib/features/design-preview/sample-schema.ts";
-  import { createDiagramFileCommands } from "#lib/features/diagrams/create-diagram-file-commands.ts";
-  import { provideDiagramFileCommands } from "#lib/features/diagrams/diagram-file-commands.ts";
+  import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
+  import { provideDiagramCommands } from "#lib/features/diagrams/diagram-commands.ts";
+  import DiagramSettingsDialog from "#lib/features/diagrams/diagram-settings-dialog.svelte";
   import {
     DiagramStorageController,
     provideDiagramStorageController,
   } from "#lib/features/diagrams/diagram-storage-controller.svelte.ts";
+  import { DiagramTabLock } from "#lib/features/diagrams/diagram-tab-lock.svelte.ts";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
+  import LeaveWithoutSavingDialog from "#lib/features/diagrams/leave-without-saving-dialog.svelte";
   import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
   import { sampleDiagramName } from "#lib/features/diagrams/sample-diagrams.ts";
@@ -61,18 +69,22 @@
         files: storage.files,
       })
     : null;
+  // svelte-ignore state_referenced_locally
+  const tabLock = session ? new DiagramTabLock(diagramId) : null;
   if (session && controller) {
     provideCoreSession(session);
     provideDiagramStorageController(controller);
   }
-  const fileCommands = provideDiagramFileCommands(
-    createDiagramFileCommands({
+  let isSettingsOpen = $state(false);
+  const diagramCommands = provideDiagramCommands(
+    createDiagramCommands({
       controller,
       files: storage.files,
       handOff,
       // svelte-ignore state_referenced_locally
       diagramId,
-      isReadOnly: () => session?.isReadOnly ?? false,
+      isReadOnly: () => (session?.isReadOnly ?? false) || !(tabLock?.isEditingHere ?? true),
+      openSettings: () => (isSettingsOpen = true),
     }),
   );
 
@@ -108,16 +120,68 @@
     const clock = setInterval(() => (now = new Date()), 30_000);
     if (session && controller) {
       const file = handOff.take(diagramId);
-      void session.start(appVersion).then(() => {
-        return file ? controller.openFile(file) : controller.openSaved(diagramId);
-      });
+      void session
+        .start(appVersion)
+        .then(() => (file ? controller.openFile(file) : controller.openSaved(diagramId)))
+        .then(() => {
+          if (controller.status === "ready") {
+            return tabLock?.start();
+          }
+        });
     }
     return () => clearInterval(clock);
   });
 
   onDestroy(() => {
+    tabLock?.close();
     session?.close();
   });
+
+  /** "Edit here" (PG-08.6): take editing over, then reload what the other tab saved. */
+  async function editHere() {
+    if (!tabLock || !controller) {
+      return;
+    }
+    await tabLock.takeOver();
+    if (controller.savedAt) {
+      await controller.openSaved(diagramId);
+    }
+    toast(messages.tabLock.editingHere);
+  }
+
+  // Leaving with unsaved changes (PG-08.4): the browser asks when the tab closes or reloads;
+  // moving to another page of the app opens our own dialog.
+  let pendingLeaveUrl = $state<URL | null>(null);
+  let isLeaveConfirmed = false;
+
+  beforeNavigate((navigation) => {
+    if (!controller?.hasUnsavedChanges || isLeaveConfirmed) {
+      return;
+    }
+    navigation.cancel();
+    if (!navigation.willUnload && navigation.to) {
+      pendingLeaveUrl = navigation.to.url;
+    }
+  });
+
+  async function leave() {
+    const url = pendingLeaveUrl;
+    pendingLeaveUrl = null;
+    if (url) {
+      isLeaveConfirmed = true;
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- SvelteKit's own navigation target, already resolved
+      await goto(url);
+    }
+  }
+
+  async function saveAndLeave() {
+    await diagramCommands.save();
+    if (!controller?.hasUnsavedChanges) {
+      await leave();
+    } else {
+      pendingLeaveUrl = null;
+    }
+  }
 
   function openDroppedFile(file: OpenedFile | null) {
     void openFileInEditor(file, {
@@ -149,14 +213,21 @@
     // Open, Save and Save to file work while typing too.
     if (hasModifier && !event.altKey && event.key.toLowerCase() === "s") {
       event.preventDefault();
-      if (fileCommands.canSave()) {
-        void (event.shiftKey ? fileCommands.saveToFile() : fileCommands.save());
+      if (diagramCommands.canSave()) {
+        void (event.shiftKey ? diagramCommands.saveToFile() : diagramCommands.save());
       }
       return;
     }
     if (hasModifier && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "o") {
       event.preventDefault();
-      void fileCommands.open();
+      void diagramCommands.open();
+      return;
+    }
+    if (hasModifier && !event.shiftKey && !event.altKey && event.key === ",") {
+      event.preventDefault();
+      if (diagramCommands.canSave()) {
+        diagramCommands.openSettings();
+      }
       return;
     }
     if (hasModifier && event.shiftKey && event.code === "Backslash") {
@@ -302,6 +373,17 @@
   <div class="flex h-dvh flex-col overflow-hidden">
     <EditorTopBar {diagramName} {savedState} />
 
+    {#if tabLock && !tabLock.isEditingHere}
+      <aside
+        aria-label={messages.tabLock.label}
+        class="flex flex-wrap items-center gap-3 border-b bg-warning/10 px-3 py-1.5 text-sm"
+        data-testid="read-only-banner"
+      >
+        <span>{messages.tabLock.message}</span>
+        <Button size="sm" onclick={editHere}>{messages.tabLock.editHere}</Button>
+      </aside>
+    {/if}
+
     {#if session}
       <aside
         aria-label={messages.editorStates.previewNoticeLabel}
@@ -350,6 +432,22 @@
     {/if}
 
     <ExportDialog {diagramName} />
+
+    {#if controller}
+      <DiagramSettingsDialog
+        {controller}
+        isOpen={isSettingsOpen}
+        onClose={() => (isSettingsOpen = false)}
+      />
+      <LeaveWithoutSavingDialog
+        isOpen={pendingLeaveUrl !== null}
+        {diagramName}
+        canSave={diagramCommands.canSave()}
+        onStay={() => (pendingLeaveUrl = null)}
+        onLeave={leave}
+        onSaveAndLeave={saveAndLeave}
+      />
+    {/if}
 
     <p class="sr-only" aria-live="polite">{diagram.announcement}</p>
   </div>

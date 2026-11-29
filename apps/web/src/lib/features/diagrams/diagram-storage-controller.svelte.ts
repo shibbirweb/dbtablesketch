@@ -143,6 +143,18 @@ export class DiagramStorageController {
     }
   }
 
+  /** Renames the diagram through the core, as one undo step; the change is unsaved until Save. */
+  async rename(diagramName: string): Promise<void> {
+    const trimmedName = diagramName.trim();
+    if (trimmedName === "" || trimmedName === this.diagramName) {
+      return;
+    }
+    await this.#session.apply("Rename diagram", [
+      { op: "diagram.update", set: { name: trimmedName } },
+    ]);
+    this.diagramName = trimmedName;
+  }
+
   async #open(load: () => Promise<void>): Promise<void> {
     this.status = "loading";
     this.loadProblem = null;
