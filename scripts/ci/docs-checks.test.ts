@@ -1,12 +1,18 @@
 import { describe, expect, test } from "bun:test";
 
 import { brokenLinks, headingAnchors, linkTargets } from "./links";
-import { emDashLines } from "./no-em-dash";
+import { emDash, emDashLines, isChecked } from "./no-em-dash";
 
 describe("em-dash check", () => {
   test("finds the lines with an em-dash", () => {
-    expect(emDashLines("a.md", "fine\nnot — fine\nfine")).toEqual(["a.md:2"]);
+    expect(emDashLines("a.md", `fine\nnot ${emDash} fine\nfine`)).toEqual(["a.md:2"]);
     expect(emDashLines("a.md", "a - b, a -- b")).toEqual([]);
+  });
+
+  test("checks every tracked file except vendored third-party files", () => {
+    expect(isChecked("docs/plans/README.md")).toBe(true);
+    expect(isChecked("scripts/ci/no-em-dash.ts")).toBe(true);
+    expect(isChecked("scripts/ci/schemas/dependabot-2.0.json")).toBe(false);
   });
 });
 

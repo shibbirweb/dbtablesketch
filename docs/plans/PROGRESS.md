@@ -188,3 +188,8 @@ rendering details, D12 memory panel details.
   naming DR-01.2 and DR-02.1 to DR-02.6. ajv and ajv-formats added.
   Dependabot `bun` and `cargo` entries (security only). Own link check
   instead of lychee.
+- 2026-11-29: W3 first CI run (PR #314): every job reported; `docs` failed
+  on em-dashes in the vendored Dependabot schema and in two of our files
+  (Prettier had turned a `\u2014` escape back into the character). The
+  check now skips vendored `scripts/ci/schemas/` and builds the character
+  from its code point.
