@@ -146,8 +146,8 @@ jobs:
         run: bun scripts/version.ts check
 
   # Runs on every change (W5): any acceptance file, test or README edit can break the rules.
-  # It runs the script tests itself for a JUnit report; reports from Vitest, Playwright and
-  # Rust join as artifacts once those suites name criteria.
+  # It runs the script tests and every package's Vitest suite itself for JUnit reports;
+  # Playwright and Rust reports join once those suites name criteria.
   acceptance:
     needs: changes
     runs-on: ubuntu-latest
@@ -162,6 +162,14 @@ jobs:
         run: |
           mkdir -p test-reports
           bun test --pass-with-no-tests ./scripts --reporter=junit --reporter-outfile=test-reports/scripts.xml
+      - name: Package tests (Vitest) with JUnit reports
+        run: |
+          for package_folder in packages/*/; do
+            if grep -q '"vitest"' "${package_folder}package.json"; then
+              package_name=$(basename "$package_folder")
+              (cd "$package_folder" && bunx --bun vitest run --reporter=default --reporter=junit --outputFile.junit="$GITHUB_WORKSPACE/test-reports/$package_name.xml")
+            fi
+          done
       - name: Criteria, their tests and the README status
         run: bun scripts/acceptance.ts --reports test-reports
 

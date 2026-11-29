@@ -1,0 +1,95 @@
+// What the canvas draws (09-core-interface.md, Viewing: viewport subscription).
+import type { Color, Id, RelationshipKind } from "./model";
+
+export type ObjectKind = "table" | "group" | "note";
+
+/** The light index of every object, sent once on open and then patched. */
+export type IndexEntry = {
+  id: Id;
+  kind: ObjectKind;
+  name: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  group_id: Id | null;
+};
+
+export type Rect = { x: number; y: number; w: number; h: number };
+
+/** Level of detail, chosen by the UI (11-ui-architecture.md owns the zoom cut-offs). */
+export type Detail = "full" | "keys" | "compact";
+
+export type Scope = "all" | { ids: Id[] };
+
+export type ColumnRender = {
+  id: Id;
+  name: string;
+  type: string;
+  primary_key: boolean;
+  foreign_key: boolean;
+  unique: boolean;
+  nullable: boolean;
+  has_comment: boolean;
+};
+
+/** Table render data at any level; `columns` and `indexes` depend on the level. */
+export type TableRender = {
+  kind: "table";
+  id: Id;
+  name: string;
+  color: Color | null;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  collapsed: boolean;
+  column_count: number;
+  relationship_count: number;
+  has_comment: boolean;
+  /** All columns at `full`, key columns at `keys`, none at `compact`. */
+  columns: ColumnRender[];
+  /** Composite and non-key index names at `full`. */
+  indexes: { id: Id; name: string; kind: "index" | "unique" | "primary" }[];
+  /** The far end of a relationship whose table is outside the view rectangle. */
+  stub?: true;
+};
+
+export type RelationshipRender = {
+  kind: "relationship";
+  id: Id;
+  name: string | null;
+  relationship_kind: RelationshipKind;
+  /** Each end names the column it uses; the UI falls back to the table handle. */
+  from: { table_id: Id; column_id: Id };
+  to: { table_id: Id; column_id: Id };
+  from_optional: boolean;
+  to_optional: boolean;
+  color: Color | null;
+};
+
+export type GroupRender = {
+  kind: "group";
+  id: Id;
+  name: string;
+  color: Color | null;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  collapsed: boolean;
+};
+
+export type NoteRender = {
+  kind: "note";
+  id: Id;
+  content: string;
+  color: string;
+  font_size: "s" | "m" | "l" | "xl";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
+export type RenderData = TableRender | RelationshipRender | GroupRender | NoteRender;

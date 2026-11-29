@@ -160,14 +160,16 @@ export function junitResults(xml: string): TestResult[] {
   return results;
 }
 
-/** Whether a named test passed in the reports: by full title, or by Rust function name. */
-function testPassed(test: NamedTest, results: TestResult[]): boolean {
+/**
+ * Whether a named test passed in the reports. Bun reports the test title, Vitest prefixes it
+ * with its describe blocks (`suite > title`), and Rust reports `module::function`.
+ */
+export function testPassed(test: NamedTest, results: TestResult[]): boolean {
   return results.some(
     (result) =>
       result.passed &&
       (result.name === test.name ||
-        result.name.startsWith(`${test.name} `) ||
-        result.name === test.name.trim() ||
+        result.name.endsWith(` > ${test.name}`) ||
         result.name.endsWith(`::${test.name}`)),
   );
 }

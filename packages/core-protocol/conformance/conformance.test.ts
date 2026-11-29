@@ -1,0 +1,64 @@
+import { describe, expect, test } from "vitest";
+
+import { PROTOCOL_VERSION, type RequestMessage } from "../src/envelope";
+import { runConformance } from "./harness";
+import { stubCore } from "./stub-core";
+import { type CoreHandler, inProcessTransport } from "./transport";
+
+// Broken cores may never answer; a short wait keeps those tests fast.
+const shortTimeout = { timeoutMilliseconds: 100 };
+
+describe("conformance harness", () => {
+  test("CR-01.2 the harness drives the stub core only through messages, and every check passes", async () => {
+    const results = await runConformance(() => inProcessTransport(stubCore));
+    expect(results.length).toBeGreaterThanOrEqual(5);
+    expect(results.filter((result) => !result.passed)).toEqual([]);
+  });
+
+  test("CR-01.2 the harness catches a core that echoes the wrong id", async () => {
+    const coreWithWrongIds: CoreHandler = (message, post) =>
+      stubCore({ ...message, id: message.id + 1 }, post);
+    const results = await runConformance(() => inProcessTransport(coreWithWrongIds), shortTimeout);
+    expect(results.every((result) => !result.passed)).toBe(true);
+    expect(results[0]?.problem).toContain("no response to request 1");
+  });
+
+  test("CR-01.2 the harness catches a core that accepts any request", async () => {
+    const coreAcceptingEverything: CoreHandler = (message, post) =>
+      post({
+        v: PROTOCOL_VERSION,
+        id: message.id,
+        ok: true,
+        revision: 0,
+        result: {
+          core: "stub",
+          core_version: "1",
+          protocol_version: PROTOCOL_VERSION,
+          capabilities: [],
+        },
+      });
+    const failed = (
+      await runConformance(() => inProcessTransport(coreAcceptingEverything), shortTimeout)
+    )
+      .filter((result) => !result.passed)
+      .map((result) => result.name);
+    expect(failed).toEqual([
+      "an unknown request type is refused with invalid_request",
+      "another protocol version is refused with invalid_request",
+    ]);
+  });
+
+  test("the in-process transport copies messages like a worker boundary", async () => {
+    const seen: RequestMessage[] = [];
+    const transport = inProcessTransport((message, post) => {
+      seen.push(message);
+      stubCore(message, post);
+    });
+    const payload = { client_version: "x" };
+    transport.send({ v: PROTOCOL_VERSION, id: 1, type: "hello", payload });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(seen[0]?.payload).toEqual(payload);
+    expect(seen[0]?.payload).not.toBe(payload);
+    transport.close();
+  });
+});

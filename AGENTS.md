@@ -142,6 +142,26 @@ Acceptance
 - For web research use WebSearch, and fetch pages directly with `curl` in
   Bash (save to the scratchpad, extract text with grep/sed).
 
+## Naming
+
+- Use human-readable names everywhere: files and folders, variables,
+  constants, functions, parameters, classes, types, interfaces, enums, test
+  names, CSS classes, CLI flags and CI job names. A name says what the thing
+  is or does in plain words (`relationshipStyle`, `parseAcceptanceFile`,
+  `stub-core.ts`), not an abbreviation or a single letter (`rs`, `pAF`,
+  `sc.ts`, `x`, `tmp`, `cfg`, `btn`, `idx`).
+- Allowed short forms: well-known words (`id`, `url`, `json`, `sql`, `html`,
+  `api`, `ui`), tool and format names (`gh`, `ajv`, `dbml`), and loop
+  counters only where a name adds nothing (`index` is still preferred).
+- Name things after the domain: `table`, `column`, `relationship`,
+  `diagram`, `group`, `note`, not `item`, `obj`, `data` or `thing`.
+- Booleans read as questions (`isDryRun`, `hasComment`); functions start
+  with a verb (`buildRoadmap`, `readPlanDocs`) unless they return a value
+  named by a noun (`versionProblems`).
+- Wire formats keep the names the protocol and file format define
+  (`format_version`, `schema_id`), even where TypeScript would use camel
+  case.
+
 ## Writing conventions
 
 - Never use the em-dash character in code, commits, PR text or docs.

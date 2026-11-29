@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-import { isAllowed, licenseOf, licenseProblems } from "./licenses";
+import { installedPackages, isAllowed, licenseOf, licenseProblems } from "./licenses";
 
 describe("licenses", () => {
   test("DR-02.6 permissive and GPL-family licenses are allowed", () => {
@@ -54,5 +57,45 @@ describe("licenses", () => {
       "closed@2.0.0: SSPL-1.0 is not on the allow list",
     ]);
     expect(licenseProblems(packages, { closed: "dev only, never shipped" })).toEqual([]);
+  });
+});
+
+describe("finding installed packages", () => {
+  function writePackage(folder: string, name: string, license: string): void {
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(
+      join(folder, "package.json"),
+      JSON.stringify({ name, version: "1.0.0", license }),
+    );
+  }
+
+  test("DR-02.6 the hoisted layout is read, nested copies included", () => {
+    const nodeModules = join(mkdtempSync(join(tmpdir(), "licenses-hoisted-")), "node_modules");
+    writePackage(join(nodeModules, "left"), "left", "MIT");
+    writePackage(join(nodeModules, "@scope", "right"), "@scope/right", "ISC");
+    writePackage(join(nodeModules, "left", "node_modules", "nested"), "nested", "SSPL-1.0");
+    writePackage(join(nodeModules, ".old_modules-1", "stale"), "stale", "SSPL-1.0");
+    const names = installedPackages(nodeModules)
+      .map((found) => found.name)
+      .sort();
+    expect(names).toEqual(["@scope/right", "left", "nested"]);
+  });
+
+  test("DR-02.6 the isolated layout is read through its store, each package once", () => {
+    const nodeModules = join(mkdtempSync(join(tmpdir(), "licenses-isolated-")), "node_modules");
+    const store = join(nodeModules, ".bun");
+    const leftFolder = join(store, "left@1.0.0", "node_modules", "left");
+    const rightFolder = join(store, "@scope+right@1.0.0", "node_modules", "@scope", "right");
+    writePackage(leftFolder, "left", "MIT");
+    writePackage(rightFolder, "@scope/right", "BUSL-1.1");
+    mkdirSync(join(nodeModules, "@scope"), { recursive: true });
+    symlinkSync(leftFolder, join(nodeModules, "left"));
+    symlinkSync(rightFolder, join(nodeModules, "@scope", "right"));
+    symlinkSync(rightFolder, join(store, "left@1.0.0", "node_modules", "right-link"));
+    const packages = installedPackages(nodeModules);
+    expect(packages.map((found) => found.name).sort()).toEqual(["@scope/right", "left"]);
+    expect(licenseProblems(packages, {})).toEqual([
+      "@scope/right@1.0.0: BUSL-1.1 is not on the allow list",
+    ]);
   });
 });

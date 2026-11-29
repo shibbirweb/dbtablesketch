@@ -7,7 +7,7 @@ import { readWorkflows, type Workflow, workflowProblems } from "./workflow-gates
 
 const workflowsFolder = join(import.meta.dir, "..", "..", ".github", "workflows");
 const workflows = readWorkflows(workflowsFolder);
-const ci = workflows.find(([file]) => file === "ci.yml")?.[1] as Workflow & {
+const ciWorkflow = workflows.find(([file]) => file === "ci.yml")?.[1] as Workflow & {
   jobs: Record<
     string,
     {
@@ -74,7 +74,7 @@ describe("workflow gates", () => {
 
 describe("ci.yml", () => {
   test("DR-02.1 no job can be skipped: only the gate has a job-level if", () => {
-    const withIf = Object.entries(ci.jobs)
+    const withIf = Object.entries(ciWorkflow.jobs)
       .filter(([, job]) => "if" in job)
       .map(([name]) => name);
     expect(withIf).toEqual(["passed"]);
@@ -85,7 +85,7 @@ describe("ci.yml", () => {
       ["rust", "rust"],
       ["js", "js"],
     ] as const) {
-      const steps = ci.jobs[job]?.steps ?? [];
+      const steps = ciWorkflow.jobs[job]?.steps ?? [];
       const noOps = steps.filter((step) => step.if === `needs.changes.outputs.${area} != 'true'`);
       expect(noOps).toHaveLength(1);
       expect(noOps[0]?.run).toStartWith("echo ");
@@ -94,7 +94,7 @@ describe("ci.yml", () => {
         expect(step.if ?? "").toContain(`needs.changes.outputs.${area} == 'true'`);
       }
     }
-    expect(ci.jobs.rust?.["runs-on"]).toContain("'ubuntu-latest'");
+    expect(ciWorkflow.jobs.rust?.["runs-on"]).toContain("'ubuntu-latest'");
   });
 
   test("DR-02.1 the changes job maps files to areas", () => {
@@ -107,12 +107,12 @@ describe("ci.yml", () => {
   });
 
   test("DR-02.4 Rust runs on Linux, macOS and Windows, and clippy warnings fail", () => {
-    expect(ci.jobs.rust?.strategy?.matrix?.os).toEqual([
+    expect(ciWorkflow.jobs.rust?.strategy?.matrix?.os).toEqual([
       "ubuntu-latest",
       "macos-latest",
       "windows-latest",
     ]);
-    const runs = (ci.jobs.rust?.steps ?? []).map((step) => step.run ?? "");
+    const runs = (ciWorkflow.jobs.rust?.steps ?? []).map((step) => step.run ?? "");
     expect(runs.some((run) => run.includes("cargo clippy") && run.includes("-D warnings"))).toBe(
       true,
     );
