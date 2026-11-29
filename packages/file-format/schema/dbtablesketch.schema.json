@@ -1,0 +1,915 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/shibbirweb/dbtablesketch/develop/packages/file-format/schema/dbtablesketch.schema.json",
+  "title": "DBTableSketch diagram file (.dbts.json)",
+  "description": "One database diagram, format_version 1 (docs/plans/06-data-model.md). Property order is the key order of saved files.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "dbtablesketch"
+    },
+    "format_version": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "dialect": {
+      "$ref": "#/$defs/dialect"
+    },
+    "settings": {
+      "$ref": "#/$defs/settings"
+    },
+    "schema": {
+      "$ref": "#/$defs/schemaSection"
+    },
+    "layout": {
+      "$ref": "#/$defs/layout"
+    },
+    "meta": {
+      "$ref": "#/$defs/meta"
+    }
+  },
+  "required": [
+    "format",
+    "format_version",
+    "id",
+    "name",
+    "description",
+    "dialect",
+    "settings",
+    "schema",
+    "layout",
+    "meta"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "description": "Object id: a UUIDv7 string in files the app writes; any non-empty string is read.",
+      "type": "string",
+      "minLength": 1
+    },
+    "color": {
+      "description": "CSS hex color such as #3b82f6.",
+      "type": "string",
+      "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+    },
+    "dialect": {
+      "enum": ["mysql", "mariadb", "postgresql", "sqlserver", "sqlite"]
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "default_table_color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/color"
+            },
+            {
+              "const": "auto"
+            }
+          ]
+        },
+        "default_column_type": {
+          "$ref": "#/$defs/columnType"
+        },
+        "comments_collapsed": {
+          "type": "boolean"
+        },
+        "autosave_seconds": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relationship_style": {
+          "enum": ["labels", "crows_foot"]
+        }
+      },
+      "required": [
+        "default_table_color",
+        "default_column_type",
+        "comments_collapsed",
+        "autosave_seconds",
+        "relationship_style"
+      ],
+      "additionalProperties": false
+    },
+    "schemaSection": {
+      "type": "object",
+      "properties": {
+        "schemas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/schema"
+          }
+        },
+        "enums": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/enum"
+          }
+        },
+        "tables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/table"
+          }
+        },
+        "relationships": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/relationship"
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/group"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        }
+      },
+      "required": ["schemas", "enums", "tables", "relationships", "groups", "notes"],
+      "additionalProperties": false
+    },
+    "schema": {
+      "description": "A database schema (namespace) such as public or dbo.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "comment": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "name", "comment"],
+      "additionalProperties": false
+    },
+    "enum": {
+      "description": "A named enum type.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "schema_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "comment": {
+                "type": "string"
+              }
+            },
+            "required": ["name", "comment"],
+            "additionalProperties": false
+          }
+        },
+        "comment": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "schema_id", "name", "values", "comment"],
+      "additionalProperties": false
+    },
+    "table": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "schema_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "alias": {
+          "type": ["string", "null"]
+        },
+        "comment": {
+          "type": "string"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/color"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "group_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/column"
+          }
+        },
+        "indexes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/index"
+          }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/check"
+          }
+        },
+        "records": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/records"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "schema_id",
+        "name",
+        "alias",
+        "comment",
+        "color",
+        "group_id",
+        "columns",
+        "indexes",
+        "checks",
+        "records"
+      ],
+      "additionalProperties": false
+    },
+    "column": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "$ref": "#/$defs/columnType"
+        },
+        "nullable": {
+          "type": "boolean"
+        },
+        "primary_key": {
+          "type": "boolean"
+        },
+        "unique": {
+          "type": "boolean"
+        },
+        "auto_increment": {
+          "type": "boolean"
+        },
+        "identity": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "seed": {
+                  "type": "integer"
+                },
+                "increment": {
+                  "type": "integer"
+                }
+              },
+              "required": ["seed", "increment"],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unsigned": {
+          "type": "boolean"
+        },
+        "default": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/default"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/check"
+          }
+        },
+        "comment": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "nullable",
+        "primary_key",
+        "unique",
+        "auto_increment",
+        "identity",
+        "unsigned",
+        "default",
+        "checks",
+        "comment"
+      ],
+      "additionalProperties": false
+    },
+    "columnType": {
+      "description": "A type from the dialect's catalog (or a custom name), or a named enum.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "params": {
+              "type": "array",
+              "items": {
+                "type": ["number", "string"]
+              }
+            },
+            "array_dims": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": ["name", "params", "array_dims"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "enum_id": {
+              "$ref": "#/$defs/id"
+            },
+            "array_dims": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": ["enum_id", "array_dims"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "default": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": ["kind", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "number"
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": ["kind", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "boolean"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": ["kind", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "null"
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "expression"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": ["kind", "value"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "index": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": ["string", "null"]
+        },
+        "kind": {
+          "enum": ["index", "unique", "primary"]
+        },
+        "method": {
+          "type": ["string", "null"]
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/indexPart"
+          },
+          "minItems": 1
+        },
+        "comment": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "name", "kind", "method", "parts", "comment"],
+      "additionalProperties": false
+    },
+    "indexPart": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "column_id": {
+              "$ref": "#/$defs/id"
+            },
+            "order": {
+              "$ref": "#/$defs/sortOrder"
+            }
+          },
+          "required": ["column_id", "order"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "expression": {
+              "type": "string",
+              "minLength": 1
+            },
+            "order": {
+              "$ref": "#/$defs/sortOrder"
+            }
+          },
+          "required": ["expression", "order"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "sortOrder": {
+      "enum": ["asc", "desc"]
+    },
+    "check": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": ["string", "null"]
+        },
+        "expression": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["id", "name", "expression"],
+      "additionalProperties": false
+    },
+    "records": {
+      "description": "Sample data: each row has one value per column in columns.",
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/recordValue"
+            }
+          }
+        }
+      },
+      "required": ["columns", "rows"],
+      "additionalProperties": false
+    },
+    "recordValue": {
+      "anyOf": [
+        {
+          "type": ["string", "number", "boolean", "null"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "expression": {
+              "type": "string"
+            }
+          },
+          "required": ["expression"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "relationship": {
+      "description": "Stored from the foreign key side: from is the child, to the referenced parent.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": ["string", "null"]
+        },
+        "kind": {
+          "enum": ["many_to_one", "one_to_one", "many_to_many"]
+        },
+        "from": {
+          "$ref": "#/$defs/relationshipEnd"
+        },
+        "to": {
+          "$ref": "#/$defs/relationshipEnd"
+        },
+        "from_optional": {
+          "type": "boolean"
+        },
+        "to_optional": {
+          "type": "boolean"
+        },
+        "on_delete": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/referentialAction"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "on_update": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/referentialAction"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/color"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "comment": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "from",
+        "to",
+        "from_optional",
+        "to_optional",
+        "on_delete",
+        "on_update",
+        "color",
+        "comment"
+      ],
+      "additionalProperties": false
+    },
+    "relationshipEnd": {
+      "type": "object",
+      "properties": {
+        "table_id": {
+          "$ref": "#/$defs/id"
+        },
+        "column_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1
+        }
+      },
+      "required": ["table_id", "column_ids"],
+      "additionalProperties": false
+    },
+    "referentialAction": {
+      "enum": ["cascade", "restrict", "set_null", "set_default", "no_action"]
+    },
+    "group": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/color"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "comment": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "name", "color", "comment"],
+      "additionalProperties": false
+    },
+    "note": {
+      "description": "A sticky note.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": ["string", "null"]
+        },
+        "content": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string",
+          "minLength": 1
+        },
+        "font_size": {
+          "enum": ["s", "m", "l", "xl"]
+        },
+        "group_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["id", "name", "content", "color", "font_size", "group_id"],
+      "additionalProperties": false
+    },
+    "layout": {
+      "description": "Positions and sizes, keyed by object id.",
+      "type": "object",
+      "properties": {
+        "tables": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "collapsed": {
+                "type": "boolean"
+              }
+            },
+            "required": ["x", "y", "width", "collapsed"],
+            "additionalProperties": false
+          }
+        },
+        "groups": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "collapsed": {
+                "type": "boolean"
+              }
+            },
+            "required": ["x", "y", "width", "height", "collapsed"],
+            "additionalProperties": false
+          }
+        },
+        "notes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": ["x", "y", "width", "height"],
+            "additionalProperties": false
+          }
+        },
+        "relationships": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "bend": {
+                "description": "The point the line is routed through, in canvas units from the automatic route's middle.",
+                "type": "object",
+                "properties": {
+                  "dx": {
+                    "type": "number"
+                  },
+                  "dy": {
+                    "type": "number"
+                  }
+                },
+                "required": ["dx", "dy"],
+                "additionalProperties": false
+              }
+            },
+            "required": ["bend"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["tables", "groups", "notes", "relationships"],
+      "additionalProperties": false
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "app_version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["created_at", "updated_at", "app_version"],
+      "additionalProperties": false
+    }
+  }
+}

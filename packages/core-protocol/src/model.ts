@@ -156,6 +156,8 @@ export type Layout = {
   tables: Record<Id, { x: number; y: number; width: number; collapsed: boolean }>;
   groups: Record<Id, { x: number; y: number; width: number; height: number; collapsed: boolean }>;
   notes: Record<Id, { x: number; y: number; width: number; height: number }>;
+  /** Only relationships whose line was dragged (RL-09.2): the bend point from the route's middle. */
+  relationships: Record<Id, { bend: { dx: number; dy: number } }>;
 };
 
 /** Makes every field optional except the listed ones: new objects omit fields that have defaults. */

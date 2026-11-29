@@ -33,9 +33,9 @@ Phase 1.
 
 Phase 1.
 
-- [ ] CR-06.1 Saved documents follow `06-data-model.md` with `format: "dbtablesketch"` and `format_version: 1`; a JSON Schema for the format is published in the repository and validates every fixture.
-- [ ] CR-06.2 Documents with an older `format_version` are upgraded on open by ordered upgrade steps (tested with a synthetic version 0 fixture).
-- [ ] CR-06.3 Documents with a newer `format_version` open read-only with a warning.
+- [x] CR-06.1 Saved documents follow `06-data-model.md` with `format: "dbtablesketch"` and `format_version: 1`; a JSON Schema for the format is published in the repository and validates every fixture. (#333)
+- [x] CR-06.2 Documents with an older `format_version` are upgraded on open by ordered upgrade steps (tested with a synthetic version 0 fixture). (#333)
+- [x] CR-06.3 Documents with a newer `format_version` open read-only with a warning. (#333)
 
 ## PF-01 Large diagram rendering
 

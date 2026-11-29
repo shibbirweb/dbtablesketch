@@ -1,0 +1,610 @@
+{
+  "format": "dbtablesketch",
+  "format_version": 1,
+  "id": "01a2291d-7571-715c-b8ca-3223c2c3f6cc",
+  "name": "Shop: every field",
+  "description": "Uses every field of the format at least once.",
+  "dialect": "postgresql",
+  "settings": {
+    "default_table_color": "#0ea5e9",
+    "default_column_type": {
+      "name": "uuid",
+      "params": [],
+      "array_dims": 0
+    },
+    "comments_collapsed": true,
+    "autosave_seconds": 300,
+    "relationship_style": "crows_foot"
+  },
+  "schema": {
+    "schemas": [
+      {
+        "id": "01a2291d-7571-713e-a8c0-ac096815a883",
+        "name": "core",
+        "comment": "Core business tables"
+      }
+    ],
+    "enums": [
+      {
+        "id": "01a2291d-7571-713f-8a92-1118491f7744",
+        "schema_id": "01a2291d-7571-713e-a8c0-ac096815a883",
+        "name": "order_status",
+        "values": [
+          {
+            "name": "pending",
+            "comment": ""
+          },
+          {
+            "name": "shipped",
+            "comment": "Left the warehouse"
+          }
+        ],
+        "comment": "Where an order is"
+      }
+    ],
+    "tables": [
+      {
+        "id": "01a2291d-7571-7147-af92-eaec33cca9fa",
+        "schema_id": "01a2291d-7571-713e-a8c0-ac096815a883",
+        "name": "customers",
+        "alias": "c",
+        "comment": "People who order",
+        "color": "#3b82f6",
+        "group_id": "01a2291d-7571-7140-82f0-63944edbbcb4",
+        "columns": [
+          {
+            "id": "01a2291d-7571-7141-bd34-31ff0c920b29",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": {
+              "seed": 1,
+              "increment": 1
+            },
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "01a2291d-7571-7142-926e-4923f6238f2f",
+            "name": "name",
+            "type": {
+              "name": "varchar",
+              "params": [
+                120
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "string",
+              "value": "unknown"
+            },
+            "checks": [],
+            "comment": "Full name"
+          },
+          {
+            "id": "01a2291d-7571-7143-8b2d-8e83d1954132",
+            "name": "tags",
+            "type": {
+              "name": "text",
+              "params": [],
+              "array_dims": 1
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "null"
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "01a2291d-7571-7144-820c-946f350a1d4e",
+            "name": "code",
+            "type": {
+              "name": "char",
+              "params": [
+                8
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "01a2291d-7571-7145-91c2-830f10c4b5fd",
+            "name": "customers_lower_name",
+            "kind": "index",
+            "method": "btree",
+            "parts": [
+              {
+                "expression": "lower(name)",
+                "order": "desc"
+              }
+            ],
+            "comment": "Case-insensitive search"
+          }
+        ],
+        "checks": [
+          {
+            "id": "01a2291d-7571-7146-9fa3-7c0f071d5e33",
+            "name": "customers_name_not_blank",
+            "expression": "length(name) > 0"
+          }
+        ],
+        "records": {
+          "columns": [
+            "01a2291d-7571-7141-bd34-31ff0c920b29",
+            "01a2291d-7571-7142-926e-4923f6238f2f"
+          ],
+          "rows": [
+            [
+              1,
+              "Alice"
+            ],
+            [
+              2,
+              {
+                "expression": "upper('bob')"
+              }
+            ],
+            [
+              3,
+              null
+            ]
+          ]
+        }
+      },
+      {
+        "id": "01a2291d-7571-7152-8817-29b35f7b7c30",
+        "schema_id": "01a2291d-7571-713e-a8c0-ac096815a883",
+        "name": "orders",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": "01a2291d-7571-7140-82f0-63944edbbcb4",
+        "columns": [
+          {
+            "id": "01a2291d-7571-7148-8717-6e864ee9b34b",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "01a2291d-7571-7149-a292-9bf679cc3cef",
+            "name": "line",
+            "type": {
+              "name": "integer",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "01a2291d-7571-714a-8a25-81a7f3e66f0e",
+            "name": "customer_id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "01a2291d-7571-714b-8547-35c9c36dec4e",
+            "name": "status",
+            "type": {
+              "enum_id": "01a2291d-7571-713f-8a92-1118491f7744",
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "expression",
+              "value": "'pending'::core.order_status"
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "01a2291d-7571-714d-9c97-f2374edd92ae",
+            "name": "total",
+            "type": {
+              "name": "decimal",
+              "params": [
+                8,
+                2
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "number",
+              "value": 0
+            },
+            "checks": [
+              {
+                "id": "01a2291d-7571-714c-b764-5846b96c1406",
+                "name": null,
+                "expression": "total >= 0"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "01a2291d-7571-714e-9076-524e4d385c7e",
+            "name": "paid",
+            "type": {
+              "name": "boolean",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "boolean",
+              "value": false
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "01a2291d-7571-714f-84f9-03efe605df62",
+            "name": "size",
+            "type": {
+              "name": "enum",
+              "params": [],
+              "array_dims": 0,
+              "values": [
+                "small",
+                "large"
+              ]
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "01a2291d-7571-7150-ac82-5173ec9c1a38",
+            "name": "orders_pkey",
+            "kind": "primary",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "01a2291d-7571-7148-8717-6e864ee9b34b",
+                "order": "asc"
+              },
+              {
+                "column_id": "01a2291d-7571-7149-a292-9bf679cc3cef",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "01a2291d-7571-7151-8355-0c180bcc3198",
+            "name": null,
+            "kind": "unique",
+            "method": "hash",
+            "parts": [
+              {
+                "column_id": "01a2291d-7571-714a-8a25-81a7f3e66f0e",
+                "order": "asc"
+              },
+              {
+                "column_id": "01a2291d-7571-7149-a292-9bf679cc3cef",
+                "order": "desc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "01a2291d-7571-7154-9e8c-9610c0100cd5",
+        "schema_id": null,
+        "name": "profiles",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "01a2291d-7571-7153-a2d3-09b5681e6258",
+            "name": "customer_id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "01a2291d-7571-7156-a7b6-d1ce6525eb8d",
+        "schema_id": null,
+        "name": "tags",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "01a2291d-7571-7155-9c7c-d75b5ee7d181",
+            "name": "name",
+            "type": {
+              "name": "varchar",
+              "params": [
+                40
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      }
+    ],
+    "relationships": [
+      {
+        "id": "01a2291d-7571-7157-8beb-47c89cf75a78",
+        "name": "orders_customer_fk",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "01a2291d-7571-7152-8817-29b35f7b7c30",
+          "column_ids": [
+            "01a2291d-7571-714a-8a25-81a7f3e66f0e"
+          ]
+        },
+        "to": {
+          "table_id": "01a2291d-7571-7147-af92-eaec33cca9fa",
+          "column_ids": [
+            "01a2291d-7571-7141-bd34-31ff0c920b29"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "restrict",
+        "on_update": "cascade",
+        "color": "#ef4444",
+        "comment": "Every order has a customer"
+      },
+      {
+        "id": "01a2291d-7571-7158-8f72-54dd7f035118",
+        "name": null,
+        "kind": "one_to_one",
+        "from": {
+          "table_id": "01a2291d-7571-7154-9e8c-9610c0100cd5",
+          "column_ids": [
+            "01a2291d-7571-7153-a2d3-09b5681e6258"
+          ]
+        },
+        "to": {
+          "table_id": "01a2291d-7571-7147-af92-eaec33cca9fa",
+          "column_ids": [
+            "01a2291d-7571-7141-bd34-31ff0c920b29"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": "no_action",
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "01a2291d-7571-7159-88b6-0c151bfe98fd",
+        "name": null,
+        "kind": "many_to_many",
+        "from": {
+          "table_id": "01a2291d-7571-7147-af92-eaec33cca9fa",
+          "column_ids": [
+            "01a2291d-7571-7144-820c-946f350a1d4e"
+          ]
+        },
+        "to": {
+          "table_id": "01a2291d-7571-7156-a7b6-d1ce6525eb8d",
+          "column_ids": [
+            "01a2291d-7571-7155-9c7c-d75b5ee7d181"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "set_null",
+        "on_update": "set_default",
+        "color": null,
+        "comment": ""
+      }
+    ],
+    "groups": [
+      {
+        "id": "01a2291d-7571-7140-82f0-63944edbbcb4",
+        "name": "Sales",
+        "color": "#16a34a",
+        "comment": "Orders and customers"
+      }
+    ],
+    "notes": [
+      {
+        "id": "01a2291d-7571-715a-a1e6-139efad924e5",
+        "name": "Read me",
+        "content": "Totals are in cents.\nAsk the billing team first.",
+        "color": "yellow",
+        "font_size": "m",
+        "group_id": "01a2291d-7571-7140-82f0-63944edbbcb4"
+      },
+      {
+        "id": "01a2291d-7571-715b-aa06-dc34ffeeda87",
+        "name": null,
+        "content": "",
+        "color": "blue",
+        "font_size": "xl",
+        "group_id": null
+      }
+    ]
+  },
+  "layout": {
+    "tables": {
+      "01a2291d-7571-7147-af92-eaec33cca9fa": {
+        "x": 100,
+        "y": 80,
+        "width": 260,
+        "collapsed": false
+      },
+      "01a2291d-7571-7152-8817-29b35f7b7c30": {
+        "x": 480,
+        "y": 80,
+        "width": 280,
+        "collapsed": false
+      },
+      "01a2291d-7571-7154-9e8c-9610c0100cd5": {
+        "x": 100,
+        "y": 420,
+        "width": 220,
+        "collapsed": true
+      },
+      "01a2291d-7571-7156-a7b6-d1ce6525eb8d": {
+        "x": -320.5,
+        "y": 80.25,
+        "width": 200,
+        "collapsed": false
+      }
+    },
+    "groups": {
+      "01a2291d-7571-7140-82f0-63944edbbcb4": {
+        "x": 60,
+        "y": 20,
+        "width": 760,
+        "height": 520,
+        "collapsed": false
+      }
+    },
+    "notes": {
+      "01a2291d-7571-715a-a1e6-139efad924e5": {
+        "x": 860,
+        "y": 80,
+        "width": 220,
+        "height": 140
+      },
+      "01a2291d-7571-715b-aa06-dc34ffeeda87": {
+        "x": 860,
+        "y": 260,
+        "width": 160,
+        "height": 100
+      }
+    },
+    "relationships": {
+      "01a2291d-7571-7157-8beb-47c89cf75a78": {
+        "bend": {
+          "dx": 40,
+          "dy": -60
+        }
+      }
+    }
+  },
+  "meta": {
+    "created_at": "2026-11-30T10:00:00Z",
+    "updated_at": "2026-11-30T10:05:00Z",
+    "app_version": "0.1.0"
+  }
+}
