@@ -10,6 +10,7 @@
   import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
   import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
   import Table2Icon from "@lucide/svelte/icons/table-2";
+  import RouteIcon from "@lucide/svelte/icons/route";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import { tick, untrack } from "svelte";
 
@@ -59,6 +60,7 @@
         starts: Map<string, Point>;
         hasMoved: boolean;
       }
+    | { kind: "bend"; id: string; pointer: Point; startOffset: number; hasMoved: boolean }
     | { kind: "connect"; source: ColumnEnd; start: Point; end: Point; target: ColumnEnd | null };
 
   const editor = useEditorPreviewState();
@@ -143,6 +145,7 @@
         relationship.fromColumnId,
         toTable,
         relationship.toColumnId,
+        relationship.bendOffset,
       );
       const isSelected = editor.isSelected("relationship", relationship.id);
       const isHighlighted =
@@ -382,6 +385,24 @@
     viewport.setPointerCapture(event.pointerId);
   }
 
+  /** Selects a line and starts dragging its middle segment; a click without moving only selects. */
+  function startBend(event: PointerEvent, relationshipId: string) {
+    event.stopPropagation();
+    if (!viewport) {
+      return;
+    }
+    editor.select({ kind: "relationship", id: relationshipId });
+    const relationship = diagram.relationships.find((candidate) => candidate.id === relationshipId);
+    gesture = {
+      kind: "bend",
+      id: relationshipId,
+      pointer: { x: event.clientX, y: event.clientY },
+      startOffset: relationship?.bendOffset ?? 0,
+      hasMoved: false,
+    };
+    viewport.setPointerCapture(event.pointerId);
+  }
+
   function handleConnectionStart(event: PointerEvent, tableId: string, columnId: string) {
     event.stopPropagation();
     if (!viewport) {
@@ -420,6 +441,14 @@
       gesture.hasMoved = true;
       viewport.scrollLeft = gesture.scrollLeft - deltaX;
       viewport.scrollTop = gesture.scrollTop - deltaY;
+      return;
+    }
+    if (gesture.kind === "bend") {
+      if (!gesture.hasMoved) {
+        gesture.hasMoved = true;
+        diagram.recordStep("Relationship line moved");
+      }
+      diagram.bendRelationship(gesture.id, editor.snap(gesture.startOffset + deltaX / editor.zoom));
       return;
     }
     if (!gesture.hasMoved) {
@@ -566,11 +595,14 @@
                   d={line.path}
                   stroke="transparent"
                   stroke-width="12"
-                  class="pointer-events-auto cursor-pointer"
+                  class="pointer-events-auto {line.isSelected
+                    ? 'cursor-ew-resize'
+                    : 'cursor-pointer'}"
                   role="presentation"
-                  onpointerdown={(event) => {
+                  onpointerdown={(event) => startBend(event, line.relationship.id)}
+                  ondblclick={(event) => {
                     event.stopPropagation();
-                    editor.select({ kind: "relationship", id: line.relationship.id });
+                    diagram.resetRelationshipBend(line.relationship.id);
                   }}
                 />
                 <path
@@ -642,23 +674,53 @@
           {/each}
 
           {#if selectedRelationshipLine}
-            {@const middle = {
-              x: (selectedRelationshipLine.manyEnd.x + selectedRelationshipLine.oneEnd.x) / 2,
-              y: (selectedRelationshipLine.manyEnd.y + selectedRelationshipLine.oneEnd.y) / 2,
-            }}
-            <button
-              type="button"
+            {@const middle = selectedRelationshipLine.middle}
+            <!-- The grip moves the line's middle segment sideways (RL-09.2); pointer only, like
+                 the line itself. Delete sits beside it. -->
+            <span
+              aria-hidden="true"
               data-canvas-control
-              class="absolute z-20 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-md border bg-card px-2 py-1 text-xs text-destructive shadow-md hover:bg-destructive/10"
+              title={messages.moveRelationshipLine}
+              class="absolute z-20 flex h-7 w-3.5 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize flex-col items-center justify-center gap-0.5 rounded-full border-2 border-blueprint bg-card shadow-md"
               style="left: {middle.x}px; top: {middle.y}px;"
-              onpointerdown={(event) => event.stopPropagation()}
-              onclick={() => {
-                diagram.deleteRelationship(selectedRelationshipLine.relationship.id);
-                editor.select(null);
-              }}
+              onpointerdown={(event) => startBend(event, selectedRelationshipLine.relationship.id)}
+              ondblclick={() =>
+                diagram.resetRelationshipBend(selectedRelationshipLine.relationship.id)}
             >
-              <Trash2Icon aria-hidden="true" class="size-3.5" />{messages.deleteRelationship}
-            </button>
+              <span class="h-px w-1.5 bg-blueprint"></span>
+              <span class="h-px w-1.5 bg-blueprint"></span>
+              <span class="h-px w-1.5 bg-blueprint"></span>
+            </span>
+            <div
+              data-canvas-control
+              class="absolute z-20 flex -translate-y-1/2 items-center gap-0.5 rounded-md border bg-card p-0.5 whitespace-nowrap shadow-md"
+              style="left: {middle.x + 16}px; top: {middle.y}px;"
+              onpointerdown={(event) => event.stopPropagation()}
+              role="toolbar"
+              aria-label={messages.relationshipTools}
+              tabindex="-1"
+            >
+              {#if selectedRelationshipLine.relationship.bendOffset}
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                  onclick={() =>
+                    diagram.resetRelationshipBend(selectedRelationshipLine.relationship.id)}
+                >
+                  <RouteIcon aria-hidden="true" class="size-3.5" />{messages.resetRelationshipLine}
+                </button>
+              {/if}
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-destructive hover:bg-destructive/10"
+                onclick={() => {
+                  diagram.deleteRelationship(selectedRelationshipLine.relationship.id);
+                  editor.select(null);
+                }}
+              >
+                <Trash2Icon aria-hidden="true" class="size-3.5" />{messages.deleteRelationship}
+              </button>
+            </div>
           {/if}
         </div>
       </div>

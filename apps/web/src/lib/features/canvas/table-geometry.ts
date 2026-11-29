@@ -45,52 +45,75 @@ export type RelationshipPath = {
   /** Where the line meets the many side (the foreign key) and the one side. */
   manyEnd: { x: number; y: number; side: "left" | "right" };
   oneEnd: { x: number; y: number; side: "left" | "right" };
+  /** The middle of the movable segment: where its grip and toolbar sit (RL-09.2). */
+  middle: { x: number; y: number };
 };
+
+/** A corner of radius `radius` turning from horizontal travel into vertical travel, or back. */
+function roundedElbow(
+  fromX: number,
+  fromY: number,
+  middleX: number,
+  toX: number,
+  toY: number,
+): string {
+  const firstDirection = Math.sign(middleX - fromX) || 1;
+  const secondDirection = Math.sign(toX - middleX) || 1;
+  const verticalDirection = toY > fromY ? 1 : -1;
+  const radius = Math.min(
+    10,
+    Math.abs(toY - fromY) / 2,
+    Math.abs(middleX - fromX),
+    Math.abs(toX - middleX),
+  );
+  return [
+    `M${fromX} ${fromY}`,
+    `H${middleX - radius * firstDirection}`,
+    `Q${middleX} ${fromY} ${middleX} ${fromY + radius * verticalDirection}`,
+    `V${toY - radius * verticalDirection}`,
+    `Q${middleX} ${toY} ${middleX + radius * secondDirection} ${toY}`,
+    `H${toX}`,
+  ].join(" ");
+}
 
 /**
  * A right-angle path with rounded corners from the foreign key's row to the referenced row: out
- * of the facing sides, across at the middle, and in.
+ * of the facing sides, across at the middle, and in. `bendOffset` moves the middle segment
+ * sideways from where it would be (RL-09.2), so the line still follows its tables.
  */
 export function relationshipPath(
   fromTable: SampleTable,
   fromColumnId: string,
   toTable: SampleTable,
   toColumnId: string,
+  bendOffset = 0,
 ): RelationshipPath {
   const fromY = columnRowMiddle(fromTable, fromColumnId);
   const toY = columnRowMiddle(toTable, toColumnId);
   if (fromTable.id === toTable.id) {
     // A self-reference (`parent_id`) loops out of the right side and back in.
     const edgeX = fromTable.x + fromTable.width;
-    const loopX = edgeX + 32;
+    const loopX = Math.max(edgeX + 16, edgeX + 32 + bendOffset);
     return {
-      path: `M${edgeX} ${fromY} H${loopX - 8} Q${loopX} ${fromY} ${loopX} ${fromY + 8 * Math.sign(toY - fromY)} V${toY - 8 * Math.sign(toY - fromY)} Q${loopX} ${toY} ${loopX - 8} ${toY} H${edgeX}`,
+      path: roundedElbow(edgeX, fromY, loopX, edgeX, toY),
       manyEnd: { x: edgeX, y: fromY, side: "right" },
       oneEnd: { x: edgeX, y: toY, side: "right" },
+      middle: { x: loopX, y: (fromY + toY) / 2 },
     };
   }
   const isTargetToTheRight = toTable.x > fromTable.x + fromTable.width / 2;
   const fromX = isTargetToTheRight ? fromTable.x + fromTable.width : fromTable.x;
   const toX = isTargetToTheRight ? toTable.x : toTable.x + toTable.width;
-  const middleX = (fromX + toX) / 2;
-  const cornerRadius = Math.min(10, Math.abs(toY - fromY) / 2, Math.abs(middleX - fromX));
-  const horizontalDirection = toX > fromX ? 1 : -1;
-  const verticalDirection = toY > fromY ? 1 : -1;
+  const middleX = (fromX + toX) / 2 + bendOffset;
   const path =
-    Math.abs(toY - fromY) < 1
+    Math.abs(toY - fromY) < 1 && bendOffset === 0
       ? `M${fromX} ${fromY} H${toX}`
-      : [
-          `M${fromX} ${fromY}`,
-          `H${middleX - cornerRadius * horizontalDirection}`,
-          `Q${middleX} ${fromY} ${middleX} ${fromY + cornerRadius * verticalDirection}`,
-          `V${toY - cornerRadius * verticalDirection}`,
-          `Q${middleX} ${toY} ${middleX + cornerRadius * horizontalDirection} ${toY}`,
-          `H${toX}`,
-        ].join(" ");
+      : roundedElbow(fromX, fromY, middleX, toX, toY);
   return {
     path,
     manyEnd: { x: fromX, y: fromY, side: isTargetToTheRight ? "right" : "left" },
     oneEnd: { x: toX, y: toY, side: isTargetToTheRight ? "left" : "right" },
+    middle: { x: middleX, y: (fromY + toY) / 2 },
   };
 }
 

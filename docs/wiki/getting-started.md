@@ -19,7 +19,9 @@ reload starts over.
   index sit under the columns.
 - **Relationships:** hover a table on the canvas and drag from the dot beside
   a column to a column of another table. A column named like `user_id`
-  offers a one-click link to `users.id`.
+  offers a one-click link to `users.id`. Click a line to select it, then
+  drag its grip (or the line) sideways to move it; double-click it or use
+  Reset line to put it back.
 - **Canvas:** drag tables, notes and group headers to move them,
   double-click empty space to add a table, and use the bar at the bottom
   right for the select and pan tools, undo and redo, zoom, fit and the

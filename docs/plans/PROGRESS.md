@@ -409,3 +409,5 @@ rendering details, D12 memory panel details.
 - 2026-11-30: Owner asked for movable relationship lines: one optional
   `bend_offset` per relationship in the layout (06-data-model.md), new
   criterion RL-09.2 (261 criteria).
+- 2026-11-30: App design preview: drag a selected line's grip to move it,
+  Reset line or double-click to put it back (#71).

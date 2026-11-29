@@ -88,6 +88,37 @@ test.describe("editor design preview", () => {
     await expect(page.getByRole("button", { name: /Link to users.id/ })).toHaveCount(0);
   });
 
+  test("a selected relationship's line can be dragged sideways and reset", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const hitPath = page.locator("svg path.pointer-events-auto").nth(2);
+    const pathBefore = await hitPath.getAttribute("d");
+    const lineBox = await hitPath.boundingBox();
+    if (!lineBox) {
+      throw new Error("The relationship line is not on screen");
+    }
+    await hitPath.dispatchEvent("pointerdown", {
+      pointerId: 1,
+      button: 0,
+      clientX: lineBox.x + lineBox.width / 2,
+      clientY: lineBox.y + lineBox.height / 2,
+    });
+    await page.mouse.up();
+
+    const grip = page.locator("span.cursor-ew-resize");
+    const gripBox = await grip.boundingBox();
+    if (!gripBox) {
+      throw new Error("The line's grip did not show");
+    }
+    await page.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(gripBox.x + 100, gripBox.y + gripBox.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(hitPath).not.toHaveAttribute("d", pathBefore ?? "");
+
+    await page.getByRole("button", { name: "Reset line" }).click();
+    await expect(hitPath).toHaveAttribute("d", pathBefore ?? "");
+  });
+
   test("an issue's fix button fixes it", async ({ page }) => {
     await page.goto(`${basePath}/d/online-shop`);
     const issues = page.getByRole("complementary", { name: "Issues" });
