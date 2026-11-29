@@ -190,6 +190,11 @@ Legend
 - NV-07 Search tables and columns
 - NV-08 Help docs search; quick switching between diagrams
 - NV-09 Canvas shortcuts are disabled while typing in panels (e.g. AI chat)
+- NV-10 Optional guided tour for new users: offered once on first visit,
+  skippable at any step, can be finished or dismissed, and restarted from
+  Help; it walks through the main editor areas on a sample diagram and
+  never changes the user's own diagrams (owner request 2026-11-30, built
+  last so it shows the finished UI)
 
 ## 11. Keyboard shortcuts
 

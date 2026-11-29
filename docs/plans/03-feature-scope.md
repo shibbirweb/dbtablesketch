@@ -147,6 +147,14 @@ Goal: the same editor, self-hosted, with accounts and server storage.
 - AI assistant with bring-your-own provider: AI-01 to AI-11
 - AI links: AL-01 to AL-03
 
+## Phase 4b: stable release
+
+Goal: polish for the first stable release (1.0.0), built last, once every
+feature before 1.0 exists.
+
+- Onboarding: NV-10 optional guided tour for new users (owner request
+  2026-11-30)
+
 ## Phase 5: beyond the basics
 
 - Template gallery: TP-01 to TP-06 (our own templates from open source
