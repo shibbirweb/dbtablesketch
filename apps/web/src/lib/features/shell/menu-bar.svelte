@@ -8,7 +8,16 @@
   import { resetMode, setMode, userPrefersMode } from "@dbtablesketch/ui/theme.js";
 
   import { docsUrl } from "#lib/app-info.ts";
+  import {
+    addColumnToSelectedTable,
+    addIndexToSelectedTable,
+    addNoteAtViewCenter,
+    addTableAtViewCenter,
+    deleteSelection,
+    groupSelection,
+  } from "#lib/features/design-preview/editor-actions.ts";
   import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
+  import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
   import { messages } from "#lib/i18n/en.ts";
 
   import { formatShortcut } from "./shortcut-format.ts";
@@ -25,7 +34,9 @@
   type ThemeChoice = "system" | "light" | "dark";
 
   const editor = useEditorPreviewState();
-  const hasSelection = $derived(editor.selectedTableId !== null);
+  const diagram = usePreviewDiagram();
+  const hasSelection = $derived(editor.selection !== null);
+  const hasTableSelected = $derived(editor.selectedTableId !== null);
   const menuLabels = messages.menus;
 
   function showNotBuiltYet() {
@@ -47,23 +58,53 @@
   ]);
 
   const editMenu = $derived<MenuItem[]>([
-    { label: menuLabels.undo, shortcut: "Mod+Z", isAvailable: false },
-    { label: menuLabels.redo, shortcut: "Mod+Shift+Z", isAvailable: false },
-    "separator",
-    { label: menuLabels.cut, shortcut: "Mod+X", isAvailable: hasSelection },
-    { label: menuLabels.copy, shortcut: "Mod+C", isAvailable: hasSelection },
-    { label: menuLabels.paste, shortcut: "Mod+V", isAvailable: false },
-    { label: menuLabels.duplicate, shortcut: "Mod+D", isAvailable: hasSelection },
-    "separator",
-    { label: menuLabels.selectAll, shortcut: "Mod+A" },
-    { label: menuLabels.group, shortcut: "Mod+G", isAvailable: hasSelection },
     {
-      label: menuLabels.search,
-      shortcut: "Mod+F",
-      run: () => editor.focusTableSearch(),
+      label: menuLabels.undo,
+      shortcut: "Mod+Z",
+      isAvailable: diagram.canUndo,
+      run: () => diagram.undo(),
+    },
+    {
+      label: menuLabels.redo,
+      shortcut: "Mod+Shift+Z",
+      isAvailable: diagram.canRedo,
+      run: () => diagram.redo(),
     },
     "separator",
-    { label: menuLabels.delete, shortcut: "Delete", isAvailable: hasSelection },
+    { label: menuLabels.addTable, shortcut: "T", run: () => addTableAtViewCenter(editor, diagram) },
+    {
+      label: menuLabels.addColumn,
+      shortcut: "Mod+Enter",
+      isAvailable: hasTableSelected,
+      run: () => addColumnToSelectedTable(editor, diagram),
+    },
+    {
+      label: menuLabels.addIndex,
+      shortcut: "Mod+'",
+      isAvailable: hasTableSelected,
+      run: () => addIndexToSelectedTable(editor, diagram),
+    },
+    { label: menuLabels.addNote, shortcut: "N", run: () => addNoteAtViewCenter(editor, diagram) },
+    {
+      label: menuLabels.group,
+      shortcut: "Mod+G",
+      isAvailable: hasTableSelected,
+      run: () => groupSelection(editor, diagram),
+    },
+    "separator",
+    { label: menuLabels.cut, shortcut: "Mod+X", isAvailable: false },
+    { label: menuLabels.copy, shortcut: "Mod+C", isAvailable: false },
+    { label: menuLabels.paste, shortcut: "Mod+V", isAvailable: false },
+    { label: menuLabels.duplicate, shortcut: "Mod+D", isAvailable: false },
+    "separator",
+    { label: menuLabels.search, shortcut: "Mod+F", run: () => editor.focusTableSearch() },
+    "separator",
+    {
+      label: menuLabels.delete,
+      shortcut: "Delete",
+      isAvailable: hasSelection,
+      run: () => deleteSelection(editor, diagram),
+    },
   ]);
 
   const viewMenu = $derived<MenuItem[]>([
@@ -72,7 +113,15 @@
     { label: messages.resetZoom, shortcut: "Mod+0", run: () => editor.resetZoom() },
     { label: messages.fitToView, shortcut: "Shift+1", run: () => editor.fitToView() },
     "separator",
-    { label: menuLabels.snapToGrid },
+    {
+      label: editor.isSnapToGridOn ? menuLabels.turnSnapOff : menuLabels.turnSnapOn,
+      run: () => editor.toggleSnapToGrid(),
+    },
+    {
+      label: editor.isMinimapOpen ? menuLabels.hideMinimap : menuLabels.showMinimap,
+      shortcut: "Alt+M",
+      run: () => editor.toggleMinimap(),
+    },
     {
       label: menuLabels.fullscreen,
       shortcut: "F11",

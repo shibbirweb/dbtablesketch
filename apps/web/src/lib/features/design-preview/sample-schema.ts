@@ -1,27 +1,34 @@
-// A fixed sample schema for the editor's design preview: an online shop. The real editor reads
-// diagrams through the core (D14); until the canvas work in Phase 1 lands, the layout is designed
-// against this data. Positions are canvas coordinates at 100% zoom.
+// The sample schema for the editor's design preview: an online shop. The real editor reads
+// diagrams through the core (D14); until then the layout and its editing are designed against
+// this data. Positions are canvas coordinates at 100% zoom. Columns have ids, so renaming one
+// keeps its relationships and indexes.
 export const tableColorNames = ["blue", "teal", "amber", "rose", "violet", "green"] as const;
 export type TableColorName = (typeof tableColorNames)[number];
 
+/** A column's key type (CO-02): foreign keys are not a key type, they come from relationships. */
+export type ColumnKeyType = "primary" | "unique" | "index" | "none";
+
 export type SampleColumn = {
+  id: string;
   name: string;
   type: string;
-  key?: "primary" | "foreign";
-  isNullable?: boolean;
-  hasComment?: boolean;
+  keyType: ColumnKeyType;
+  isNullable: boolean;
+  comment?: string;
 };
 
 export type SampleIndex = {
-  name: string;
-  columns: string[];
-  isUnique?: boolean;
+  id: string;
+  columnIds: string[];
+  isUnique: boolean;
 };
 
 export type SampleTable = {
   id: string;
   name: string;
   color: TableColorName;
+  /** The group the table belongs to (GR-01); its region on the canvas wraps its tables. */
+  groupId?: string;
   comment?: string;
   x: number;
   y: number;
@@ -30,21 +37,29 @@ export type SampleTable = {
   indexes: SampleIndex[];
 };
 
+export type SampleGroup = {
+  id: string;
+  name: string;
+  color: TableColorName;
+};
+
+export type SampleNote = {
+  id: string;
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
 export type SampleRelationship = {
   id: string;
   /** The many side: the table and column holding the foreign key. */
   fromTableId: string;
-  fromColumn: string;
+  fromColumnId: string;
   /** The one side: the referenced table and column. */
   toTableId: string;
-  toColumn: string;
-};
-
-export type SampleIssue = {
-  id: string;
-  severity: "warning" | "error";
-  tableId: string;
-  message: string;
+  toColumnId: string;
 };
 
 export const sampleDiagram = {
@@ -52,159 +67,184 @@ export const sampleDiagram = {
   dialect: "PostgreSQL",
 };
 
-export const sampleTables: SampleTable[] = [
-  {
-    id: "users",
-    name: "users",
-    color: "blue",
-    comment: "People who can sign in and order",
-    x: 60,
-    y: 80,
-    width: 230,
-    columns: [
-      { name: "id", type: "uuid", key: "primary" },
-      { name: "email", type: "varchar(255)" },
-      { name: "name", type: "varchar(120)" },
-      { name: "phone", type: "varchar(32)", isNullable: true },
-      { name: "created_at", type: "timestamptz" },
-    ],
-    indexes: [{ name: "users_email_unique", columns: ["email"], isUnique: true }],
-  },
-  {
-    id: "orders",
-    name: "orders",
-    color: "teal",
-    x: 400,
-    y: 60,
-    width: 240,
-    columns: [
-      { name: "id", type: "uuid", key: "primary" },
-      { name: "user_id", type: "uuid", key: "foreign" },
-      { name: "status", type: "order_status" },
-      { name: "total_cents", type: "integer" },
-      { name: "note", type: "text", isNullable: true, hasComment: true },
-      { name: "placed_at", type: "timestamptz" },
-    ],
-    indexes: [{ name: "orders_user_id_index", columns: ["user_id"] }],
-  },
-  {
-    id: "order_items",
-    name: "order_items",
-    color: "teal",
-    x: 740,
-    y: 120,
-    width: 240,
-    columns: [
-      { name: "id", type: "uuid", key: "primary" },
-      { name: "order_id", type: "uuid", key: "foreign" },
-      { name: "product_id", type: "uuid", key: "foreign" },
-      { name: "quantity", type: "integer" },
-      { name: "price_cents", type: "integer" },
-    ],
-    indexes: [],
-  },
-  {
-    id: "products",
-    name: "products",
-    color: "amber",
-    x: 420,
-    y: 360,
-    width: 240,
-    columns: [
-      { name: "id", type: "uuid", key: "primary" },
-      { name: "category_id", type: "uuid", key: "foreign" },
-      { name: "name", type: "varchar(200)" },
-      { name: "price_cents", type: "integer" },
-      { name: "stock", type: "integer" },
-    ],
-    indexes: [{ name: "products_category_id_index", columns: ["category_id"] }],
-  },
-  {
-    id: "categories",
-    name: "categories",
-    color: "violet",
-    x: 80,
-    y: 400,
-    width: 220,
-    columns: [
-      { name: "id", type: "uuid", key: "primary" },
-      { name: "name", type: "varchar(120)" },
-      { name: "slug", type: "varchar(120)" },
-    ],
-    indexes: [{ name: "categories_slug_unique", columns: ["slug"], isUnique: true }],
-  },
-  {
-    id: "reviews",
-    name: "reviews",
-    color: "rose",
-    x: 760,
-    y: 420,
-    width: 230,
-    columns: [
-      { name: "product_id", type: "uuid", key: "foreign" },
-      { name: "user_id", type: "uuid", key: "foreign" },
-      { name: "rating", type: "smallint" },
-      { name: "body", type: "text", isNullable: true },
-    ],
-    indexes: [],
-  },
+/** Common PostgreSQL types offered while typing a column type (CO-03 brings the real picker). */
+export const sampleColumnTypes = [
+  "bigint",
+  "boolean",
+  "date",
+  "decimal(10,2)",
+  "integer",
+  "jsonb",
+  "smallint",
+  "text",
+  "timestamptz",
+  "uuid",
+  "varchar(255)",
 ];
 
-export const sampleRelationships: SampleRelationship[] = [
-  {
-    id: "orders-users",
-    fromTableId: "orders",
-    fromColumn: "user_id",
-    toTableId: "users",
-    toColumn: "id",
-  },
-  {
-    id: "order-items-orders",
-    fromTableId: "order_items",
-    fromColumn: "order_id",
-    toTableId: "orders",
-    toColumn: "id",
-  },
-  {
-    id: "order-items-products",
-    fromTableId: "order_items",
-    fromColumn: "product_id",
-    toTableId: "products",
-    toColumn: "id",
-  },
-  {
-    id: "products-categories",
-    fromTableId: "products",
-    fromColumn: "category_id",
-    toTableId: "categories",
-    toColumn: "id",
-  },
-  {
-    id: "reviews-products",
-    fromTableId: "reviews",
-    fromColumn: "product_id",
-    toTableId: "products",
-    toColumn: "id",
-  },
-];
+type ColumnShorthand = [name: string, type: string, keyType?: ColumnKeyType, isNullable?: boolean];
 
-export const sampleIssues: SampleIssue[] = [
-  {
-    id: "reviews-no-primary-key",
-    severity: "warning",
-    tableId: "reviews",
-    message: "reviews has no primary key",
-  },
-  {
-    id: "reviews-user-id-unlinked",
-    severity: "warning",
-    tableId: "reviews",
-    message: "reviews.user_id looks like a foreign key but has no relationship",
-  },
-  {
-    id: "order-items-no-index",
-    severity: "warning",
-    tableId: "order_items",
-    message: "order_items.order_id has no index",
-  },
-];
+function columns(tableId: string, shorthands: ColumnShorthand[]): SampleColumn[] {
+  return shorthands.map(([name, type, keyType = "none", isNullable = false]) => ({
+    id: `${tableId}.${name}`,
+    name,
+    type,
+    keyType,
+    isNullable,
+  }));
+}
+
+export function sampleTables(): SampleTable[] {
+  return [
+    {
+      id: "users",
+      name: "users",
+      color: "blue",
+      groupId: "accounts",
+      comment: "People who can sign in and order",
+      x: 40,
+      y: 70,
+      width: 240,
+      columns: columns("users", [
+        ["id", "uuid", "primary"],
+        ["email", "varchar(255)", "unique"],
+        ["name", "varchar(120)"],
+        ["phone", "varchar(32)", "none", true],
+        ["created_at", "timestamptz"],
+      ]),
+      indexes: [],
+    },
+    {
+      id: "orders",
+      name: "orders",
+      color: "teal",
+      groupId: "sales",
+      x: 360,
+      y: 70,
+      width: 250,
+      columns: columns("orders", [
+        ["id", "uuid", "primary"],
+        ["user_id", "uuid", "index"],
+        ["status", "varchar(32)"],
+        ["total_cents", "integer"],
+        ["note", "text", "none", true],
+        ["placed_at", "timestamptz"],
+      ]),
+      indexes: [],
+    },
+    {
+      id: "order_items",
+      name: "order_items",
+      color: "teal",
+      groupId: "sales",
+      x: 670,
+      y: 70,
+      width: 250,
+      columns: columns("order_items", [
+        ["id", "uuid", "primary"],
+        ["order_id", "uuid"],
+        ["product_id", "uuid"],
+        ["quantity", "integer"],
+        ["price_cents", "integer"],
+      ]),
+      indexes: [],
+    },
+    {
+      id: "products",
+      name: "products",
+      color: "amber",
+      groupId: "catalog",
+      x: 360,
+      y: 400,
+      width: 250,
+      columns: columns("products", [
+        ["id", "uuid", "primary"],
+        ["category_id", "uuid", "index"],
+        ["name", "varchar(200)"],
+        ["price_cents", "integer"],
+        ["stock", "integer"],
+      ]),
+      indexes: [],
+    },
+    {
+      id: "categories",
+      name: "categories",
+      color: "violet",
+      groupId: "catalog",
+      x: 40,
+      y: 400,
+      width: 230,
+      columns: columns("categories", [
+        ["id", "uuid", "primary"],
+        ["name", "varchar(120)"],
+        ["slug", "varchar(120)", "unique"],
+      ]),
+      indexes: [],
+    },
+    {
+      id: "reviews",
+      name: "reviews",
+      color: "rose",
+      groupId: "catalog",
+      x: 670,
+      y: 400,
+      width: 240,
+      columns: columns("reviews", [
+        ["product_id", "uuid"],
+        ["user_id", "uuid"],
+        ["rating", "smallint"],
+        ["body", "text", "none", true],
+      ]),
+      indexes: [
+        {
+          id: "reviews_product_id_user_id_unique",
+          columnIds: ["reviews.product_id", "reviews.user_id"],
+          isUnique: true,
+        },
+      ],
+    },
+  ];
+}
+
+function relationship(from: string, to: string): SampleRelationship {
+  const [fromTableId = "", fromColumnName = ""] = from.split(".");
+  const [toTableId = "", toColumnName = ""] = to.split(".");
+  return {
+    id: `${from}->${to}`,
+    fromTableId,
+    fromColumnId: `${fromTableId}.${fromColumnName}`,
+    toTableId,
+    toColumnId: `${toTableId}.${toColumnName}`,
+  };
+}
+
+export function sampleRelationships(): SampleRelationship[] {
+  return [
+    relationship("orders.user_id", "users.id"),
+    relationship("order_items.order_id", "orders.id"),
+    relationship("order_items.product_id", "products.id"),
+    relationship("products.category_id", "categories.id"),
+    relationship("reviews.product_id", "products.id"),
+  ];
+}
+
+export function sampleGroups(): SampleGroup[] {
+  return [
+    { id: "accounts", name: "Accounts", color: "blue" },
+    { id: "sales", name: "Sales", color: "teal" },
+    { id: "catalog", name: "Catalog", color: "amber" },
+  ];
+}
+
+export function sampleNotes(): SampleNote[] {
+  return [
+    {
+      id: "note-review-key",
+      text: "reviews: one review per user and product, so the unique index on (product_id, user_id) can become the primary key.",
+      x: 990,
+      y: 400,
+      width: 200,
+      height: 120,
+    },
+  ];
+}

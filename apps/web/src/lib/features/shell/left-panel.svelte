@@ -8,12 +8,9 @@
     useEditorPreviewState,
   } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
   import type { LeftPanelTab } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
-  import type { SampleTable } from "#lib/features/design-preview/sample-schema.ts";
   import InspectorPanel from "#lib/features/inspector/inspector-panel.svelte";
   import TablesPanel from "#lib/features/tables-panel/tables-panel.svelte";
   import { messages } from "#lib/i18n/en.ts";
-
-  let { tables }: { tables: SampleTable[] } = $props();
 
   const editor = useEditorPreviewState();
   const tabs: LeftPanelTab[] = ["tables", "inspector"];
@@ -94,9 +91,9 @@
       class="min-h-0 flex-1"
     >
       {#if tab === "tables"}
-        <TablesPanel {tables} />
+        <TablesPanel />
       {:else}
-        <InspectorPanel {tables} />
+        <InspectorPanel />
       {/if}
     </div>
   {/each}

@@ -10,5 +10,5 @@
 </script>
 
 <ModeWatcher />
-<Toaster />
+<Toaster position="bottom-center" />
 {@render children()}

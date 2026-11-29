@@ -8,6 +8,7 @@ const appleKeyNames: Record<string, string> = {
   Shift: "⇧",
   Alt: "⌥",
   Delete: "⌫",
+  Enter: "↩",
 };
 
 const otherKeyNames: Record<string, string> = {
