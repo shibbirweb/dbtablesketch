@@ -1,0 +1,147 @@
+# CI for every pull request and every push to develop and main (docs/plans/12-phase-0.md, W3).
+#
+# Rules (checked by scripts/ci/workflow-gates.test.ts):
+# - no path filters in the trigger: the `changes` job decides which areas run, and unaffected
+#   jobs run as fast no-ops, so every required check always reports;
+# - no job-level `if` except on the gate, so no job is ever skipped;
+# - the `passed` gate waits for every other job and fails unless all of them succeeded.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.areas.outputs.rust }}
+      js: ${{ steps.areas.outputs.js }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - id: areas
+        run: bun scripts/ci/changes.ts
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+  rust:
+    name: rust (${{ matrix.os }})
+    needs: changes
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    # Without Rust changes the job still reports, as a no-op on Ubuntu.
+    runs-on: ${{ needs.changes.outputs.rust == 'true' && matrix.os || 'ubuntu-latest' }}
+    steps:
+      - if: needs.changes.outputs.rust != 'true'
+        run: echo "No Rust changes, nothing to check."
+      - if: needs.changes.outputs.rust == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.rust == 'true'
+        name: Install the pinned toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - if: needs.changes.outputs.rust == 'true'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        run: cargo fmt --all --check
+      - if: needs.changes.outputs.rust == 'true'
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - if: needs.changes.outputs.rust == 'true'
+        run: cargo test --locked
+
+  js:
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - if: needs.changes.outputs.js != 'true'
+        run: echo "No JavaScript or TypeScript changes, nothing to check."
+      - if: needs.changes.outputs.js == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.js == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - if: needs.changes.outputs.js == 'true'
+        run: bun install --frozen-lockfile
+      - if: needs.changes.outputs.js == 'true'
+        name: Prettier, ESLint and TypeScript
+        run: bun run check
+      - if: needs.changes.outputs.js == 'true'
+        name: Script tests
+        run: bun run test
+      - if: needs.changes.outputs.js == 'true'
+        name: Dependency licenses
+        run: bun scripts/ci/licenses.ts
+
+  # Fast enough to run on every change: the em-dash check covers every tracked file.
+  docs:
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: No em-dash characters
+        run: bun scripts/ci/no-em-dash.ts
+      - name: Markdown links resolve
+        run: bun scripts/ci/links.ts
+      - name: GitHub forms and dependabot.yml match their schemas
+        run: bun scripts/ci/schemas.ts
+
+  pr:
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - if: github.event_name != 'pull_request'
+        run: echo "Not a pull request, nothing to check."
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - if: github.event_name == 'pull_request'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - if: github.event_name == 'pull_request'
+        name: Title, description and commits
+        run: bun scripts/ci/pr-check.ts
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+  passed:
+    if: always()
+    needs: [changes, rust, js, docs, pr]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun scripts/ci/gate.ts
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}

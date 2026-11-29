@@ -158,8 +158,8 @@ script that does not exist yet:
 | --- | --- | --- |
 | `changes` | W3 | lists changed files and decides which areas run (as in SendMock) |
 | `rust` | W3 | `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` on Linux, macOS and Windows |
-| `js` | W3 | `bun install --frozen-lockfile`, Prettier check, ESLint, `svelte-check`, `bun test scripts`, Vitest, license check (`scripts/ci/licenses.ts`) |
-| `docs` | W3 | no em-dash characters in tracked files (`git ls-files`), Markdown links resolve (`lychee --offline`), issue forms, discussion forms and `dependabot.yml` pass a schema check |
+| `js` | W3 | `bun install --frozen-lockfile`, `bun run check` (Prettier, ESLint, `tsc`), `bun run test` (script tests), license check (`scripts/ci/licenses.ts`); `svelte-check` and Vitest join when the first Svelte and Vitest code lands (W7, W8) |
+| `docs` | W3 | runs on every change (fast, and the em-dash check covers every file): no em-dash characters in tracked files (`scripts/ci/no-em-dash.ts`), relative Markdown links and `#anchors` resolve (`scripts/ci/links.ts`), issue forms, discussion forms and `dependabot.yml` pass a schema check (`scripts/ci/schemas.ts`) |
 | `pr` | W3 | pull requests only: the title and every commit message follow the commit format (`feat:[#N] ...`, `chore:[REL-N] ...`, see AGENTS.md), and no commit message, title or description carries a co-author trailer or AI attribution |
 | `passed` | W3 | gate: runs always, fails unless every other job succeeded or was skipped |
 | `version` | W4 | `bun scripts/version.ts check` |
@@ -170,7 +170,15 @@ script that does not exist yet:
 - Unaffected jobs run as fast no-ops on Ubuntu instead of being skipped, so
   every required check always reports
 - `scripts/ci/workflow-gates.test.ts` fails when a workflow filters by path
-  in its trigger, lacks its gate, or has a job its gate does not wait for
+  in its trigger, lacks its gate, has a job its gate does not wait for, or
+  has a job-level `if` other than the gate's (a job-level `if` can skip a
+  required check); no-ops are step conditions instead
+- Every CI check is a small Bun script in `scripts/ci/` with pure functions
+  and unit tests (`bun test`), so it runs the same locally and in CI
+- Actions are pinned to full commit SHAs with the version in a comment;
+  Dependabot updates them weekly
+- The `bun` and `cargo` Dependabot entries from W1 land here, now that
+  their manifests exist
 - Test jobs write JUnit reports (`cargo test` through `cargo2junit` or
   nextest, Vitest and Playwright natively) as artifacts for `acceptance`
 - The `pr` check covers merge commits: every commit of the branch lands on
@@ -328,8 +336,8 @@ added, and CI enforces it from W3 (license check).
 | Rust | none in Phase 0 (the core skeleton uses only `std`) |
 | App and UI | `svelte`, `@sveltejs/kit`, `@sveltejs/adapter-static`, `vite`, `typescript`, `tailwindcss`, `@tailwindcss/vite`, `bits-ui`, `mode-watcher`, `@lucide/svelte`, shadcn-svelte CLI (dev only), and what the shadcn-svelte components pull in: `svelte-sonner`, `tailwind-variants`, `tailwind-merge`, `clsx`, `tw-animate-css` |
 | Website | the app list plus `mdsvex`, `pagefind`, `shiki` |
-| Tooling | `prettier`, `prettier-plugin-svelte`, `eslint`, `eslint-plugin-svelte`, `typescript-eslint`, `svelte-check`, `vitest`, `@playwright/test`, `@axe-core/playwright`, `ajv` (form schema check, with the SchemaStore schemas vendored under `scripts/ci/schemas/`, Apache-2.0) |
-| CI tools (not npm) | `lychee` (link check, MIT or Apache-2.0), `cargo2junit` or `cargo-nextest` (Rust test reports) |
+| Tooling | `prettier`, `prettier-plugin-svelte`, `eslint`, `eslint-plugin-svelte`, `typescript-eslint`, `svelte-check`, `vitest`, `@playwright/test`, `@axe-core/playwright`, `ajv` and `ajv-formats` (form schema check, with the SchemaStore schemas vendored under `scripts/ci/schemas/`, Apache-2.0) |
+| CI tools (not npm) | `cargo2junit` or `cargo-nextest` (Rust test reports, W5). The link check is our own `scripts/ci/links.ts` instead of `lychee`: it runs with Bun locally and also checks heading anchors (decided in W3) |
 | YAML | `Bun.YAML` for the workflow gates test if the pinned Bun has it (verify), otherwise `yaml` (ISC) |
 
 Exact versions are pinned when each workstream lands.

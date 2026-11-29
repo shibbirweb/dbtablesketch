@@ -19,3 +19,6 @@ website/src/content/docs/
 # Written by scripts/roadmap/sync.ts.
 scripts/roadmap/roadmap-issue-numbers.json
 scripts/roadmap/roadmap-project.json
+
+# Vendored SchemaStore schemas, kept exactly as downloaded.
+scripts/ci/schemas/
