@@ -17,14 +17,14 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | none yet (will be https://shibbirweb.github.io/dbtablesketch/) |
-| **Feature acceptance** | 0 / 132 features accepted, 13 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 16 / 260 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; no rulesets until W10) |
 | **Roadmap** | 310 issues (300 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
 
 **Next up:**
 
-1. Merge W6 (roadmap checks, DR-07, #278) once every check is green; tick
-   DR-07.1 to DR-07.3 with the pull request number.
+1. Merge W6 (roadmap checks, DR-07, #278, PR #318); every check is green
+   and DR-07.1 to DR-07.3 are ticked.
 2. W7 core protocol package (CR-01, #250).
 3. Close the two CodeQL alerts on `develop` if they stay open (the fix,
    #316, is merged and the latest scan reports 0 results).
@@ -230,3 +230,6 @@ rendering details, D12 memory panel details.
   `buildRoadmap()` refusing a broken plan; `sync.ts` refactored into
   `runSync()` with an injectable `gh`; `fake-gh.ts`; 14 tests naming DR-07.1
   to DR-07.3; `roadmap` CI job. Board Status is now set only for new items.
+- 2026-11-29: W6 green on PR #318 (15 checks, CodeQL included). Ticked
+  DR-07.1 to DR-07.3 (#318); DR-07 in progress (16 / 260 criteria).
+  Roadmap synced for #278.
