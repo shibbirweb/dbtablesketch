@@ -21,3 +21,4 @@
 ## Update log
 
 - 2026-11-30: feat:[#247] StorageAdapter port, BrowserStorage over IndexedDB (summaries and documents in one transaction, rename keeps every field, delete also drops the recovery draft), recovery drafts store and debounced DraftWriter, `full` and `blocked` storage errors, the diagram list reading browser storage (newest first, dialect, table count, saved time, rename, delete with confirmation, a message when storage is blocked) next to the sample diagram; Vitest tests with fake-indexeddb, Playwright tests seeding IndexedDB; user docs page `docs/wiki/saving.md`.
+- 2026-11-30: chore:[#247] merged `develop` (#341 Vitest setup, #342 app unit tests in the acceptance reports, #343 the TypeScript core); 33 unit and 37 end-to-end app tests pass after the merge.
