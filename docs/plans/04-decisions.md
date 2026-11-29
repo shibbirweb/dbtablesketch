@@ -120,9 +120,12 @@ Version history stores
 document snapshots. Once real-time lands, the live document is a Yjs doc that
 is snapshotted to JSON on save.
 
-Status: proposed in detail in `06-data-model.md` (2026-11-29); its open
-questions were settled the same day (UUIDv7, `.dbts.json`, viewport kept
-out of the file).
+Status: decided 2026-11-29: one JSON document per diagram with a versioned
+format (`format_version`, upgrade steps on open), exactly as specified in
+`06-data-model.md` (UUIDv7 ids, `.dbts.json` files, viewport kept out of
+the file); version history stores document snapshots. The real-time part
+(a Yjs document, yrs on the server, snapshotted to JSON on save) stays the
+recommendation and is confirmed when Phase 3 is planned.
 
 ## D8. AI provider
 
