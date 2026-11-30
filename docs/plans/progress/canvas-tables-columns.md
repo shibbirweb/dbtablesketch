@@ -11,9 +11,9 @@ tables), #31 (CO-01, columns).
 Canvas foundation and tables done (2026-11-30); columns left for the next
 worktree (see Left). Local checks: `bun run check` clean, `bun run test`
 passes (web 118 Vitest tests), the app's Playwright suite passes on the
-production build (97 tests, 2 workers). Committing (owner approved
-2026-12-01): canvas foundation first (`feat:[#1]`), then tables
-(`feat:[#19]`). Not pushed yet; no pull request yet. Rust untouched, so
+production build (97 tests, 2 workers). Committed (owner approved
+2026-12-01): canvas foundation (`feat:[#1]`), then tables (`feat:[#19]`).
+Pushing and opening the pull request into `develop` next. Rust untouched, so
 `cargo test` was not run.
 
 ## Decisions
@@ -130,3 +130,4 @@ production build (97 tests, 2 workers). Committing (owner approved
 - 2026-11-30: tables spec, unit tests, docs and changelog; all local checks
   and the Playwright suite pass; columns left for the next worktree.
 - 2026-12-01: owner approved commit and push; committed the canvas foundation.
+- 2026-12-01: committed tables; pushing the branch.
