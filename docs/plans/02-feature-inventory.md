@@ -143,7 +143,8 @@ Legend
 - GR-03 Group moves as one; collapse for focus
 - GR-04 Resizing does not change membership; one group per table; no nesting
 - GR-05 Group actions: Delete (keep children), Delete all, Duplicate, set
-  color for the whole group
+  color for the whole group, rename (header double-click, context menu or
+  inspector)
 - GR-06 Visual only, not part of the SQL schema
 - GR-07 Create group from selected tables or notes with Ctrl/Cmd+G
 - GR-08 Group has an optional comment and a collapsed state (from the API

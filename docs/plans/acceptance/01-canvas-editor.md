@@ -497,6 +497,7 @@ Phase 1.
 Phase 1.
 
 - [ ] GR-05.1 Delete keeps the members (ungrouped); Delete all removes the group and its members; Duplicate copies the group with its members; a group color can be set.
+- [ ] GR-05.2 A group can be renamed by double-clicking its header, from its context menu (Rename) or in its inspector, and its color can be chosen from the group palette in its context menu (Color) or inspector; each change is one undo step.
 
 ## GR-06 Groups are visual only
 

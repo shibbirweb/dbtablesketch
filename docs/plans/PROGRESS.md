@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 56 / 263 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 56 / 264 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 286 Todo, 21 In Progress, 4 Done |
 
@@ -646,3 +646,10 @@ rendering details, D12 memory panel details.
   `docs/plans/progress/core-import-export.md` into this file, deleted it
   and removed `worktrees/core-import-export`; started
   `worktrees/import-fixtures` for IM-05.5 (owner).
+- 2026-11-30: Owner noticed the editor has no way to rename a group or
+  pick its color (only a hidden header double-click rename in the design
+  preview). Color was planned (GR-05.1); renaming an existing group had no
+  criterion. Added GR-05.2 (rename by header double-click, context menu
+  or inspector; color from the group palette in the context menu or
+  inspector; one undo step each), the group inspector in
+  `11-ui-architecture.md` and the inventory line. 56 / 264.
