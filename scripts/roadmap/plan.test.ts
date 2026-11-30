@@ -127,7 +127,7 @@ function acceptanceReadme(rows: [string, string][]): string {
 }
 
 describe("board status", () => {
-  test("DR-07.2 a feature's board Status comes from its acceptance status", () => {
+  test("DR-07.4 a feature's board Status comes from its acceptance status", () => {
     const withStatuses = {
       ...docs,
       acceptanceReadme: acceptanceReadme([
@@ -144,7 +144,7 @@ describe("board status", () => {
     expect(statuses["PLAN-01"]).toBeNull();
   });
 
-  test("DR-07.2 Dropped leaves the board Status alone, an unknown status has none", () => {
+  test("DR-07.4 Dropped leaves the board Status alone, an unknown status has none", () => {
     expect(boardStatusFor("Not started")).toBe("Todo");
     expect(boardStatusFor("Dropped (merged into CV-02)")).toBeNull();
     expect(boardStatusFor("Paused")).toBeUndefined();
