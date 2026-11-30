@@ -13,7 +13,9 @@ worktree (see Left). Local checks: `bun run check` clean, `bun run test`
 passes (web 118 Vitest tests), the app's Playwright suite passes on the
 production build (97 tests, 2 workers). Committed (owner approved
 2026-12-01): canvas foundation (`feat:[#1]`), then tables (`feat:[#19]`).
-Pushing and opening the pull request into `develop` next. Rust untouched, so
+Pushed; pull request #364 into `develop`. CI: the docs check
+failed on three wiki links (fixed, relative `.md` links); js, acceptance,
+e2e, website build and CodeQL were still running. Rust untouched, so
 `cargo test` was not run.
 
 ## Decisions
@@ -131,3 +133,4 @@ Pushing and opening the pull request into `develop` next. Rust untouched, so
   and the Playwright suite pass; columns left for the next worktree.
 - 2026-12-01: owner approved commit and push; committed the canvas foundation.
 - 2026-12-01: committed tables; pushing the branch.
+- 2026-12-01: pushed, opened pull request #364; fixed the wiki links the docs check flagged.

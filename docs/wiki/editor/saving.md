@@ -11,8 +11,8 @@ you open the app in the same browser, and only there. Another browser, a
 private window or another computer has its own, separate list.
 
 The editor is still being built: the canvas and the Tables and Inspector
-panels show and edit your diagram's tables (see [The canvas](/docs/editor/canvas/)
-and [Tables](/docs/editor/tables/)). Lines between tables are drawn, but
+panels show and edit your diagram's tables (see [The canvas](./canvas.md)
+and [Tables](./tables.md)). Lines between tables are drawn, but
 relationships, groups, notes and column editing are not built yet. The
 sample diagram on the list shows a design preview of the full editor.
 
