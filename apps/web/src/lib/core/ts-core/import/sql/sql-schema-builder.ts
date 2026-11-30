@@ -67,6 +67,8 @@ export class SqlSchemaBuilder {
   private readonly schemas = new Map<string, Schema>();
   private readonly enums = new Map<string, Enum>();
   private readonly tables = new Map<string, ImportedTable>();
+  /** Views and materialized views passed over, so statements on them are skipped, not warned. */
+  private readonly skippedViews = new Set<string>();
   private nextId = 1;
 
   constructor(readonly flavor: SqlFlavor) {}
@@ -162,6 +164,26 @@ export class SqlSchemaBuilder {
       (imported) => nameKey(imported.table.name) === nameKey(name.name),
     );
     return matches.length === 1 ? matches[0] : undefined;
+  }
+
+  /** A view's key; unlike a table's, it never adds its schema to the diagram. */
+  private viewKey(name: QualifiedName): string {
+    const schemaName =
+      name.schema === null || (this.flavor === "postgresql" && nameKey(name.schema) === "public")
+        ? ""
+        : nameKey(name.schema);
+    return `${schemaName}.${nameKey(name.name)}`;
+  }
+
+  /** Lists a view or materialized view as skipped and remembers its name. */
+  skipView(name: QualifiedName, line: number, statement: string): void {
+    this.skippedViews.add(this.viewKey(name));
+    this.skip(line, statement);
+  }
+
+  /** Whether the name is a view passed over earlier, such as a materialized view with an index. */
+  isSkippedView(name: QualifiedName): boolean {
+    return this.findTable(name) === undefined && this.skippedViews.has(this.viewKey(name));
   }
 
   /** Finds the table or warns that a statement refers to a table that is not defined. */

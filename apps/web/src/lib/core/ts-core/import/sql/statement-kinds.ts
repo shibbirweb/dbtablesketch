@@ -6,7 +6,7 @@ import { readColumnDefinition, readDefault } from "./column-definition";
 import type { SqlSchemaBuilder } from "./sql-schema-builder";
 import { findColumn } from "./sql-schema-builder";
 import type { SqlStatement } from "./sql-statements";
-import { readIndexParts, readTableConstraint, tableConstraintWords } from "./table-constraint";
+import { readIndexParts, readTableConstraint, startsTableConstraint } from "./table-constraint";
 import { splitAtCommas, type TokenReader } from "./token-reader";
 
 export type StatementKind = {
@@ -69,10 +69,10 @@ const createTable: StatementKind = {
     const imported = builder.addTable(name, statement.line);
     const context = { imported, builder };
     const columnParts = splitAtCommas(definitions).filter(
-      (part) => !reader.readerFor(part).isAnyWord(tableConstraintWords),
+      (part) => !startsTableConstraint(reader.readerFor(part)),
     );
     const constraintParts = splitAtCommas(definitions).filter((part) =>
-      reader.readerFor(part).isAnyWord(tableConstraintWords),
+      startsTableConstraint(reader.readerFor(part)),
     );
     // Columns first, so keys written before a column still find it.
     for (const part of columnParts) {
@@ -137,6 +137,10 @@ const createIndex: StatementKind = {
       method = reader.next()?.value.toLowerCase() ?? method;
     }
     const parts = reader.readParenthesized();
+    if (tableName && builder.isSkippedView(tableName)) {
+      builder.skip(statement.line, statementSummary(reader));
+      return;
+    }
     const imported = tableName
       ? builder.requireTable(tableName, statement.line, `Index ${indexName ?? ""}`.trim())
       : undefined;
@@ -182,6 +186,11 @@ const alterTable: StatementKind = {
     reader.acceptWords("IF", "EXISTS");
     reader.acceptWords("ONLY");
     const name = reader.readQualifiedName();
+    if (name && builder.isSkippedView(name)) {
+      // `CLUSTER ON` or `OWNER TO` of a materialized view written as ALTER TABLE.
+      builder.skip(statement.line, statementSummary(reader));
+      return;
+    }
     const imported = name ? builder.requireTable(name, statement.line, "ALTER TABLE") : undefined;
     if (!imported) {
       return;
@@ -360,7 +369,7 @@ const dropTable: StatementKind = {
   },
 };
 
-/** Statements that only set up the session or permissions: nothing to import or to list. */
+/** Statements that only set up the session, permissions or partitions: nothing to import or to list. */
 const sessionSetup: StatementKind = {
   name: "session setup",
   matches: (reader) =>
@@ -388,6 +397,13 @@ const sessionSetup: StatementKind = {
     createsObject(reader, ["SCHEMA"]) ||
     reader.isWord("ALTER", "SEQUENCE") ||
     reader.isWord("ALTER", "DATABASE") ||
+    // pg_dump attaches each partition's index to the partitioned table's index; both are imported.
+    (reader.isWord("ALTER", "INDEX") &&
+      reader.tokens.some(
+        (token, index) =>
+          token.value.toUpperCase() === "ATTACH" &&
+          reader.tokens[index + 1]?.value.toUpperCase() === "PARTITION",
+      )) ||
     reader.isWord("COMMENT", "ON") ||
     (reader.isWord("ALTER") &&
       reader.tokens.some(
@@ -396,6 +412,28 @@ const sessionSetup: StatementKind = {
           reader.tokens[index + 1]?.value.toUpperCase() === "TO",
       )),
   read: () => {},
+};
+
+/**
+ * Views and materialized views: listed as skipped (IM-06.1), and their names kept, so an index on a
+ * materialized view or an `ALTER TABLE` of a view is skipped too instead of warned about.
+ */
+const createView: StatementKind = {
+  name: "CREATE VIEW",
+  matches: (reader) =>
+    createsObject(reader, ["VIEW"]) ||
+    createsObject(reader, ["RECURSIVE", "VIEW"]) ||
+    createsObject(reader, ["MATERIALIZED", "VIEW"]),
+  read(reader, builder, statement) {
+    skipCreateWords(reader, "VIEW");
+    reader.acceptWords("IF", "NOT", "EXISTS");
+    const name = reader.readQualifiedName();
+    if (name) {
+      builder.skipView(name, statement.line, statementSummary(reader));
+    } else {
+      builder.skip(statement.line, statementSummary(reader));
+    }
+  },
 };
 
 /** Everything else: listed in the import log as skipped (IM-06.1). */
@@ -416,5 +454,6 @@ export const statementKinds: readonly StatementKind[] = [
   commentOn,
   dropTable,
   sessionSetup,
+  createView,
   otherStatement,
 ];

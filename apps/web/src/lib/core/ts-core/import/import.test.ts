@@ -453,6 +453,91 @@ describe("importer edge cases", () => {
     expect(lines.schema_id).toBe(postgresql.document.schema.schemas[0]!.id);
     expect(lines.indexes[0]?.name).toBe("invoice lines_pkey");
   });
+
+  test("IM-05.1 PostgreSQL columns named key, index, fulltext or spatial stay columns", async () => {
+    const sql = [
+      "CREATE TABLE public.film (",
+      "    film_id integer NOT NULL,",
+      "    key text,",
+      "    index integer,",
+      "    fulltext tsvector NOT NULL,",
+      "    spatial point,",
+      "    exclude boolean,",
+      "    EXCLUDE USING gist (spatial WITH ~=)",
+      ");",
+      "CREATE INDEX film_fulltext_idx ON public.film USING gist (fulltext);",
+    ].join("\n");
+    const { parsed, document } = await importSql(sql, "postgresql");
+    const film = table(document, "film");
+    expect(film.columns.map((owned) => owned.name)).toEqual([
+      "film_id",
+      "key",
+      "index",
+      "fulltext",
+      "spatial",
+      "exclude",
+    ]);
+    expect(column(film, "fulltext")).toMatchObject({ type: { name: "tsvector" }, nullable: false });
+    expect(film.indexes).toEqual([
+      expect.objectContaining({
+        name: "film_fulltext_idx",
+        method: "gist",
+        parts: [{ column_id: column(film, "fulltext").id, order: "asc" }],
+      }),
+    ]);
+    expect(
+      parsed.warnings.some((warning) => /fulltext|lists no columns/.test(warning.message)),
+    ).toBe(false);
+    // In MySQL the same words start keys and indexes.
+    const mysql = await importSql(
+      "CREATE TABLE film (\n  id int PRIMARY KEY,\n  body text,\n  FULLTEXT KEY film_body (body)\n);",
+    );
+    expect(table(mysql.document, "film").indexes).toEqual([
+      expect.objectContaining({ name: "film_body", method: "fulltext" }),
+    ]);
+  });
+
+  test("IM-06.1 an index on a materialized view and its CLUSTER ON are skipped and listed, not warned about", async () => {
+    const sql = [
+      "CREATE TABLE public.rental (rental_id integer NOT NULL, category text);",
+      "CREATE MATERIALIZED VIEW public.rental_by_category AS",
+      "  SELECT category, count(*) AS total FROM public.rental GROUP BY category",
+      "  WITH NO DATA;",
+      "CREATE UNIQUE INDEX rental_category ON public.rental_by_category USING btree (category);",
+      "ALTER TABLE public.rental_by_category CLUSTER ON rental_category;",
+      "CREATE INDEX missing_idx ON public.missing (id);",
+    ].join("\n");
+    const { parsed, document } = await importSql(sql, "postgresql");
+    expect(document.schema.tables.map((owned) => owned.name)).toEqual(["rental"]);
+    expect(parsed.skipped.map((skipped) => skipped.line)).toEqual([2, 5, 6]);
+    expect(parsed.skipped[1]!.statement).toMatch(/^CREATE UNIQUE INDEX rental_category ON /);
+    // A table that is not defined anywhere is still a warning.
+    expect(parsed.warnings).toEqual([
+      {
+        line: 7,
+        message:
+          "Index missing_idx refers to table missing, which is not defined; it was not imported",
+      },
+    ]);
+  });
+
+  test("IM-05.5 pg_dump's ALTER INDEX ... ATTACH PARTITION is passed over without a log entry", async () => {
+    const sql = [
+      "CREATE TABLE public.payment (payment_id integer NOT NULL, paid_on date NOT NULL)",
+      "  PARTITION BY RANGE (paid_on);",
+      "CREATE TABLE public.payment_2022 (payment_id integer NOT NULL, paid_on date NOT NULL);",
+      "ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_2022",
+      "  FOR VALUES FROM ('2022-01-01') TO ('2023-01-01');",
+      "ALTER TABLE ONLY public.payment ADD CONSTRAINT payment_pkey PRIMARY KEY (payment_id, paid_on);",
+      "ALTER TABLE ONLY public.payment_2022",
+      "  ADD CONSTRAINT payment_2022_pkey PRIMARY KEY (payment_id, paid_on);",
+      "ALTER INDEX public.payment_pkey ATTACH PARTITION public.payment_2022_pkey;",
+    ].join("\n");
+    const { parsed, document } = await importSql(sql, "postgresql");
+    expect(document.schema.tables.map((owned) => owned.name)).toEqual(["payment", "payment_2022"]);
+    expect(parsed.skipped).toEqual([]);
+    expect(parsed.warnings).toEqual([]);
+  });
 });
 
 describe("applying an import", () => {
