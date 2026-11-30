@@ -96,39 +96,39 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 132 features, 57 / 264 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 132 features, 97 / 264 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
 | Feature | Name | Phase | Criteria | Status |
 | --- | --- | --- | --- | --- |
-| [CV-01](01-canvas-editor.md#cv-01-infinite-canvas-with-pan-and-zoom) | Infinite canvas with pan and zoom | Phase 1 | 3 | Not started |
-| [CV-02](01-canvas-editor.md#cv-02-grid-background) | Grid background | Phase 1 | 2 | Not started |
-| [CV-03](01-canvas-editor.md#cv-03-viewport-culling) | Viewport culling | Phase 1 | 3 | Not started |
-| [CV-07](01-canvas-editor.md#cv-07-hover-outline) | Hover outline | Phase 1 | 1 | Not started |
+| [CV-01](01-canvas-editor.md#cv-01-infinite-canvas-with-pan-and-zoom) | Infinite canvas with pan and zoom | Phase 1 | 3 | In progress |
+| [CV-02](01-canvas-editor.md#cv-02-grid-background) | Grid background | Phase 1 | 2 | In progress |
+| [CV-03](01-canvas-editor.md#cv-03-viewport-culling) | Viewport culling | Phase 1 | 3 | In progress |
+| [CV-07](01-canvas-editor.md#cv-07-hover-outline) | Hover outline | Phase 1 | 1 | In progress |
 | [CV-08](01-canvas-editor.md#cv-08-locate-highlight) | Locate highlight | Phase 1 | 2 | Not started |
 | [CV-09](01-canvas-editor.md#cv-09-highlight-attached-relationships) | Highlight attached relationships | Phase 1 | 1 | Not started |
-| [CV-10](01-canvas-editor.md#cv-10-selection-survives-panning) | Selection survives panning | Phase 1 | 1 | Not started |
-| [CV-11](01-canvas-editor.md#cv-11-add-new-toolbar) | Add new toolbar | Phase 1 | 2 | Not started |
-| [CV-12](01-canvas-editor.md#cv-12-collapse-all-tables) | Collapse all tables | Phase 1 | 2 | Not started |
-| [CV-13](01-canvas-editor.md#cv-13-double-click-to-rename) | Double-click to rename | Phase 1 | 2 | Not started |
-| [CV-14](01-canvas-editor.md#cv-14-snap-to-grid) | Snap to grid | Phase 1 | 2 | Not started |
-| [CV-15](01-canvas-editor.md#cv-15-fullscreen-toggle) | Fullscreen toggle | Phase 1 | 2 | Not started |
-| [CV-16](01-canvas-editor.md#cv-16-batched-loading) | Batched loading | Phase 1 | 2 | Not started |
-| [CV-17](01-canvas-editor.md#cv-17-fit-zoom-keys-and-space-to-pan) | Fit, zoom keys and Space to pan | Phase 1 | 3 | Not started |
-| [CV-18](01-canvas-editor.md#cv-18-selected-table-to-the-front) | Selected table to the front | Phase 1 | 1 | Not started |
-| [TB-01](01-canvas-editor.md#tb-01-add-a-table) | Add a table | Phase 1 | 2 | Not started |
-| [TB-02](01-canvas-editor.md#tb-02-new-table-defaults) | New table defaults | Phase 1 | 2 | Not started |
-| [TB-03](01-canvas-editor.md#tb-03-rename-a-table) | Rename a table | Phase 1 | 2 | Not started |
-| [TB-04](01-canvas-editor.md#tb-04-table-colors) | Table colors | Phase 1 | 2 | Not started |
-| [TB-05](01-canvas-editor.md#tb-05-table-comment) | Table comment | Phase 1 | 2 | Not started |
-| [TB-06](01-canvas-editor.md#tb-06-duplicate-a-table) | Duplicate a table | Phase 1 | 2 | Not started |
-| [TB-07](01-canvas-editor.md#tb-07-delete-a-table) | Delete a table | Phase 1 | 2 | Not started |
+| [CV-10](01-canvas-editor.md#cv-10-selection-survives-panning) | Selection survives panning | Phase 1 | 1 | In progress |
+| [CV-11](01-canvas-editor.md#cv-11-add-new-toolbar) | Add new toolbar | Phase 1 | 2 | In progress |
+| [CV-12](01-canvas-editor.md#cv-12-collapse-all-tables) | Collapse all tables | Phase 1 | 2 | In progress |
+| [CV-13](01-canvas-editor.md#cv-13-double-click-to-rename) | Double-click to rename | Phase 1 | 2 | In progress |
+| [CV-14](01-canvas-editor.md#cv-14-snap-to-grid) | Snap to grid | Phase 1 | 2 | In progress |
+| [CV-15](01-canvas-editor.md#cv-15-fullscreen-toggle) | Fullscreen toggle | Phase 1 | 2 | In progress |
+| [CV-16](01-canvas-editor.md#cv-16-batched-loading) | Batched loading | Phase 1 | 2 | In progress |
+| [CV-17](01-canvas-editor.md#cv-17-fit-zoom-keys-and-space-to-pan) | Fit, zoom keys and Space to pan | Phase 1 | 3 | In progress |
+| [CV-18](01-canvas-editor.md#cv-18-selected-table-to-the-front) | Selected table to the front | Phase 1 | 1 | In progress |
+| [TB-01](01-canvas-editor.md#tb-01-add-a-table) | Add a table | Phase 1 | 2 | In progress |
+| [TB-02](01-canvas-editor.md#tb-02-new-table-defaults) | New table defaults | Phase 1 | 2 | In progress |
+| [TB-03](01-canvas-editor.md#tb-03-rename-a-table) | Rename a table | Phase 1 | 2 | In progress |
+| [TB-04](01-canvas-editor.md#tb-04-table-colors) | Table colors | Phase 1 | 2 | In progress |
+| [TB-05](01-canvas-editor.md#tb-05-table-comment) | Table comment | Phase 1 | 2 | In progress |
+| [TB-06](01-canvas-editor.md#tb-06-duplicate-a-table) | Duplicate a table | Phase 1 | 2 | In progress |
+| [TB-07](01-canvas-editor.md#tb-07-delete-a-table) | Delete a table | Phase 1 | 2 | In progress |
 | [TB-08](01-canvas-editor.md#tb-08-drop-onto-a-group) | Drop onto a group | Phase 1 | 1 | Not started |
-| [TB-09](01-canvas-editor.md#tb-09-rename-keeps-relationships) | Rename keeps relationships | Phase 1 | 1 | Not started |
-| [TB-10](01-canvas-editor.md#tb-10-expand-and-collapse-in-the-panel) | Expand and collapse in the panel | Phase 1 | 1 | Not started |
-| [TB-11](01-canvas-editor.md#tb-11-resize-a-table) | Resize a table | Phase 1 | 2 | Not started |
-| [TB-12](01-canvas-editor.md#tb-12-default-name-for-an-empty-name) | Default name for an empty name | Phase 1 | 1 | Not started |
+| [TB-09](01-canvas-editor.md#tb-09-rename-keeps-relationships) | Rename keeps relationships | Phase 1 | 1 | In progress |
+| [TB-10](01-canvas-editor.md#tb-10-expand-and-collapse-in-the-panel) | Expand and collapse in the panel | Phase 1 | 1 | In progress |
+| [TB-11](01-canvas-editor.md#tb-11-resize-a-table) | Resize a table | Phase 1 | 2 | In progress |
+| [TB-12](01-canvas-editor.md#tb-12-default-name-for-an-empty-name) | Default name for an empty name | Phase 1 | 1 | In progress |
 | [CO-01](01-canvas-editor.md#co-01-add-a-column) | Add a column | Phase 1 | 2 | Not started |
 | [CO-02](01-canvas-editor.md#co-02-inline-column-controls) | Inline column controls | Phase 1 | 3 | Not started |
 | [CO-03](01-canvas-editor.md#co-03-data-type-picker) | Data type picker | Phase 1 | 3 | Not started |
