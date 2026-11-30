@@ -1,0 +1,221 @@
+// The editor's commands for a real diagram (11-ui-architecture.md, Commands, menus and shortcuts):
+// what the menu bar, the canvas controls and the keyboard run. Actions the editor does not have
+// yet are not registered, so they do not show in the menus.
+import { docsUrl } from "#lib/app-info.ts";
+import type { CanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
+import type { DiagramCommands } from "#lib/features/diagrams/diagram-commands.ts";
+import { messages } from "#lib/i18n/en.ts";
+import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
+import type { LayoutState } from "#lib/state/layout-state.svelte.ts";
+import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
+import type { ViewportState } from "#lib/state/viewport-state.svelte.ts";
+
+import type { EditorCommand } from "./command-registry.ts";
+import type { TableActions } from "./table-actions.svelte.ts";
+
+type Dependencies = {
+  diagramCommands: DiagramCommands;
+  actions: TableActions;
+  canvas: CanvasState;
+  index: DiagramIndex;
+  layout: LayoutState;
+  selection: SelectionState;
+  viewport: ViewportState;
+  isEditable: () => boolean;
+};
+
+/** Whether the browser can put the editor in fullscreen (CV-15.2 hides the action otherwise). */
+function canGoFullscreen(): boolean {
+  return typeof document !== "undefined" && document.fullscreenEnabled === true;
+}
+
+function toggleFullscreen(): void {
+  if (document.fullscreenElement) {
+    void document.exitFullscreen();
+  } else {
+    void document.documentElement.requestFullscreen();
+  }
+}
+
+export function createEditorCommands(dependencies: Dependencies): EditorCommand[] {
+  const { diagramCommands, actions, canvas, index, layout, selection, viewport, isEditable } =
+    dependencies;
+  const labels = messages.menus;
+  const selectedTableIds = () =>
+    selection.selectedIds.filter((id) => index.get(id)?.kind === "table");
+  const history = diagramCommands.history;
+
+  const commands: EditorCommand[] = [
+    {
+      id: "file.open",
+      label: labels.open,
+      shortcut: "Mod+O",
+      worksWhileTyping: true,
+      run: () => void diagramCommands.open(),
+    },
+    {
+      id: "file.save",
+      label: labels.save,
+      shortcut: "Mod+S",
+      worksWhileTyping: true,
+      isAvailable: () => diagramCommands.canSave(),
+      run: () => void diagramCommands.save(),
+    },
+    {
+      id: "file.saveToFile",
+      label: labels.saveToFile,
+      shortcut: "Mod+Shift+S",
+      worksWhileTyping: true,
+      isAvailable: () => diagramCommands.canSave(),
+      run: () => void diagramCommands.saveToFile(),
+    },
+    {
+      id: "file.makeCopy",
+      label: labels.makeCopy,
+      isAvailable: () => diagramCommands.canMakeCopy(),
+      run: () => void diagramCommands.makeCopy(),
+    },
+    {
+      id: "file.settings",
+      label: labels.diagramSettings,
+      shortcut: "Mod+,",
+      worksWhileTyping: true,
+      isAvailable: () => diagramCommands.canSave(),
+      run: () => diagramCommands.openSettings(),
+    },
+    {
+      id: "edit.undo",
+      label: labels.undo,
+      shortcut: "Mod+Z",
+      isAvailable: () => history?.canUndo() ?? false,
+      run: () => void history?.undo(),
+    },
+    {
+      id: "edit.redo",
+      label: labels.redo,
+      shortcut: "Mod+Shift+Z",
+      extraShortcuts: ["Mod+Y"],
+      isAvailable: () => history?.canRedo() ?? false,
+      run: () => void history?.redo(),
+    },
+    {
+      id: "edit.addTable",
+      label: labels.addTable,
+      shortcut: "T",
+      isAvailable: isEditable,
+      run: () => (canvas.isPlacingTable = true),
+    },
+    {
+      id: "edit.duplicate",
+      label: labels.duplicate,
+      shortcut: "Mod+D",
+      isAvailable: () => isEditable() && selectedTableIds().length === 1,
+      run: () => void actions.duplicateTable(selectedTableIds()[0]!),
+    },
+    {
+      id: "edit.search",
+      label: labels.search,
+      shortcut: "Mod+F",
+      worksWhileTyping: true,
+      run: () => layout.focusTableSearch(),
+    },
+    {
+      id: "edit.delete",
+      label: labels.delete,
+      shortcut: "Delete",
+      extraShortcuts: ["Backspace"],
+      isAvailable: () => isEditable() && selectedTableIds().length > 0,
+      run: () => void actions.deleteTables(selectedTableIds()),
+    },
+    {
+      id: "edit.rename",
+      label: messages.tableEditing.labels.rename,
+      shortcut: "F2",
+      isAvailable: () => isEditable() && selectedTableIds().length === 1,
+      run: () => (actions.tableNameToFocus = selectedTableIds()[0]!),
+    },
+    {
+      id: "view.zoomIn",
+      label: messages.zoomIn,
+      shortcut: "=",
+      extraShortcuts: ["+"],
+      run: () => viewport.zoomIn(),
+    },
+    { id: "view.zoomOut", label: messages.zoomOut, shortcut: "-", run: () => viewport.zoomOut() },
+    {
+      id: "view.resetZoom",
+      label: messages.resetZoom,
+      shortcut: "Mod+0",
+      run: () => viewport.zoomTo(1),
+    },
+    {
+      id: "view.fitToView",
+      label: messages.fitToView,
+      shortcut: "Shift+1",
+      run: () => viewport.fitTo(index.bounds()),
+    },
+    {
+      id: "view.snapToGrid",
+      get label() {
+        return layout.isSnapToGridOn ? labels.turnSnapOff : labels.turnSnapOn;
+      },
+      run: () => layout.toggleSnapToGrid(),
+    },
+    {
+      id: "view.collapseAllTables",
+      label: messages.tableEditing.collapseAll,
+      isAvailable: () => isEditable() && index.tables.length > 0,
+      run: () => void actions.setAllTablesCollapsed(true),
+    },
+    {
+      id: "view.expandAllTables",
+      label: messages.tableEditing.expandAll,
+      isAvailable: () => isEditable() && index.tables.length > 0,
+      run: () => void actions.setAllTablesCollapsed(false),
+    },
+    {
+      id: "view.leftPanel",
+      label: messages.toggleLeftPanel,
+      shortcut: "Mod+Shift+\\",
+      worksWhileTyping: true,
+      run: () => layout.toggleLeftPanel(),
+    },
+    {
+      id: "view.rightPanel",
+      label: messages.toggleRightPanel,
+      run: () => layout.setRightPanelOpen(!layout.isRightPanelOpen),
+    },
+    {
+      id: "help.docs",
+      label: labels.docs,
+      run: () => window.open(docsUrl, "_blank", "noopener"),
+    },
+    {
+      id: "canvas.selectTool",
+      label: messages.selectTool,
+      shortcut: "V",
+      run: () => (canvas.tool = "select"),
+    },
+    {
+      id: "canvas.panTool",
+      label: messages.panTool,
+      shortcut: "H",
+      run: () => (canvas.tool = "pan"),
+    },
+    {
+      id: "canvas.clearSelection",
+      label: messages.canvas.clearSelection,
+      shortcut: "Escape",
+      run: () => selection.clear(),
+    },
+  ];
+  if (canGoFullscreen()) {
+    commands.push({
+      id: "view.fullscreen",
+      label: labels.fullscreen,
+      shortcut: "F11",
+      run: toggleFullscreen,
+    });
+  }
+  return commands;
+}

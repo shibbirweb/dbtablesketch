@@ -1,12 +1,13 @@
 // Sizes the core reports in the light index (09-core-interface.md, index.get). Table height is
-// computed from its columns, never stored (06-data-model.md, Layout). The canvas draws its own
-// exact geometry; these sizes serve culling, fit to view, the lasso and the minimap.
+// computed from its columns, never stored (06-data-model.md, Layout). The header and row heights
+// are the canvas's own (34 and 26, 11-ui-architecture.md, Performance rules), so culling, fit to
+// view, the lasso and the minimap see the boxes the canvas draws.
 import type { Diagram, Id, IndexEntry, Table } from "@dbtablesketch/core-protocol";
 
 import { defaultTableWidth } from "./defaults";
 
-export const tableHeaderHeight = 40;
-export const columnRowHeight = 28;
+export const tableHeaderHeight = 34;
+export const columnRowHeight = 26;
 export const defaultNoteSize = { width: 220, height: 140 };
 export const defaultGroupSize = { width: 400, height: 300 };
 const noteNameLength = 40;

@@ -10,12 +10,11 @@ The app on this site keeps your diagrams in your browser's own storage
 you open the app in the same browser, and only there. Another browser, a
 private window or another computer has its own, separate list.
 
-The editor itself is still being built: when you open a diagram, the
-canvas and panels still show the sample diagram, while the title, the
-saved state and the table count at the bottom are your diagram's. Open
-(diagram files and SQL files), Save, Save to file, Make a copy, recovering
-unsaved changes and renaming in Diagram settings already work on your
-diagram.
+The editor is still being built: the canvas and the Tables and Inspector
+panels show and edit your diagram's tables (see [The canvas](/docs/editor/canvas/)
+and [Tables](/docs/editor/tables/)). Lines between tables are drawn, but
+relationships, groups, notes and column editing are not built yet. The
+sample diagram on the list shows a design preview of the full editor.
 
 ## Start a new diagram
 

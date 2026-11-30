@@ -3,8 +3,11 @@ export { ConformanceSession, exchange, expect as expectInCheck } from "./conform
 export {
   blogDiagram,
   blogDiagramFromNewerVersion,
+  blogDiagramWithEverything,
   decodeDocument,
   encodeDocument,
+  sameJson,
+  withoutMeta,
 } from "./documents";
 export {
   type CheckResult,

@@ -130,7 +130,7 @@ function pasteObjects(
   };
 
   for (const copied of payload.schema.tables) {
-    const source = buildTable(copied, "objects.paste table");
+    const source = buildTable(copied, "objects.paste table", document.settings.default_column_type);
     const tableId = newId();
     idMap.set(source.id, tableId);
     for (const column of source.columns) {

@@ -1,0 +1,192 @@
+// Diagrams and helpers for the canvas specs: a generated diagram of any size (tables on a grid,
+// each with an `id` key and a foreign key to the table before it), opened from a file, and
+// readers for what the canvas shows.
+import { expect, type Locator, type Page } from "@playwright/test";
+
+import { basePath } from "../../playwright.config";
+import { withoutFileSystemAccess } from "./diagram-files";
+
+type GeneratedDiagram = { id: string; text: string };
+
+const gridColumns = 25;
+const cellWidth = 360;
+const cellHeight = 220;
+
+function generatedId(kind: number, number: number): string {
+  return `00000000-0000-7000-8${kind.toString(16).padStart(3, "0")}-${number.toString(16).padStart(12, "0")}`;
+}
+
+function column(id: string, name: string, extra: Record<string, unknown> = {}) {
+  return {
+    id,
+    name,
+    type: { name: "bigint", params: [], array_dims: 0 },
+    nullable: false,
+    primary_key: false,
+    unique: false,
+    auto_increment: false,
+    identity: null,
+    unsigned: false,
+    default: null,
+    checks: [],
+    comment: "",
+    ...extra,
+  };
+}
+
+/**
+ * A diagram with `tableCount` tables named `table_0001` and up, laid out 25 to a row, each one
+ * linked to the table before it. `farLinks` adds relationships from the first table to tables
+ * far away (for lines to off-screen tables).
+ */
+export function generateDiagram(
+  tableCount: number,
+  options: { name?: string; farLinks?: number[] } = {},
+): GeneratedDiagram {
+  const tables = [];
+  const relationships = [];
+  const layout: Record<string, { x: number; y: number; width: number; collapsed: boolean }> = {};
+  const idColumn = (number: number) => generatedId(2, number);
+  const parentColumn = (number: number) => generatedId(3, number);
+  for (let number = 0; number < tableCount; number++) {
+    const tableId = generatedId(1, number);
+    const columns = [column(idColumn(number), "id", { primary_key: true })];
+    if (number > 0) {
+      columns.push(column(parentColumn(number), "parent_id", { nullable: true }));
+    }
+    columns.push(
+      column(generatedId(4, number), "name", {
+        type: { name: "varchar", params: [120], array_dims: 0 },
+      }),
+    );
+    tables.push({
+      id: tableId,
+      schema_id: null,
+      name: `table_${String(number + 1).padStart(4, "0")}`,
+      alias: null,
+      comment: "",
+      color: null,
+      group_id: null,
+      columns,
+      indexes: [],
+      checks: [],
+      records: null,
+    });
+    layout[tableId] = {
+      x: (number % gridColumns) * cellWidth,
+      y: Math.floor(number / gridColumns) * cellHeight,
+      width: 240,
+      collapsed: false,
+    };
+    if (number > 0) {
+      relationships.push(relationship(generatedId(5, number), number, number - 1));
+    }
+  }
+  for (const [position, farNumber] of (options.farLinks ?? []).entries()) {
+    relationships.push(relationship(generatedId(6, position), 0, farNumber, true));
+  }
+
+  function relationship(id: string, fromNumber: number, toNumber: number, isFromId = false) {
+    return {
+      id,
+      name: null,
+      kind: "many_to_one",
+      from: {
+        table_id: generatedId(1, fromNumber),
+        column_ids: [isFromId ? idColumn(fromNumber) : parentColumn(fromNumber)],
+      },
+      to: { table_id: generatedId(1, toNumber), column_ids: [idColumn(toNumber)] },
+      from_optional: true,
+      to_optional: false,
+      on_delete: null,
+      on_update: null,
+      color: null,
+      comment: "",
+    };
+  }
+
+  const id = generatedId(0, tableCount);
+  const diagram = {
+    format: "dbtablesketch",
+    format_version: 1,
+    id,
+    name: options.name ?? `Generated ${tableCount}`,
+    description: "",
+    dialect: "postgresql",
+    settings: {
+      default_table_color: "auto",
+      default_column_type: { name: "bigint", params: [], array_dims: 0 },
+      comments_collapsed: false,
+      autosave_seconds: null,
+      relationship_style: "labels",
+    },
+    schema: { schemas: [], enums: [], tables, relationships, groups: [], notes: [] },
+    layout: { tables: layout, groups: {}, notes: {}, relationships: {} },
+    meta: {
+      created_at: "2026-11-30T10:00:00Z",
+      updated_at: "2026-11-30T10:00:00Z",
+      app_version: "0.1.0",
+    },
+  };
+  return { id, text: JSON.stringify(diagram) };
+}
+
+/** Opens a diagram file from the start page's Open file button. */
+export async function openDiagramFile(page: Page, diagram: GeneratedDiagram, name = "diagram") {
+  await withoutFileSystemAccess(page);
+  await page.goto(`${basePath}/`);
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Open file" }).click();
+  await (
+    await chooser
+  ).setFiles({
+    name: `${name}.dbts.json`,
+    mimeType: "application/json",
+    buffer: Buffer.from(diagram.text),
+  });
+  await expect(page).toHaveURL(new RegExp(`${basePath}/d/${diagram.id}$`));
+  await waitForCanvas(page);
+}
+
+/** Waits until the canvas has drawn its tables and the view stopped gliding. */
+export async function waitForCanvas(page: Page) {
+  await expect(page.locator(".svelte-flow__node").first()).toBeVisible();
+  await expect(page.getByTestId("drawing-progress")).toHaveCount(0);
+  await page.waitForTimeout(300);
+}
+
+/** A table's node on the canvas, found by its name. */
+export function tableNode(page: Page, tableName: string): Locator {
+  return page.locator(".svelte-flow__node", {
+    has: page.getByTestId("table-name").getByText(tableName, { exact: true }),
+  });
+}
+
+/** A node's position in diagram coordinates, read from its transform. */
+export async function nodePosition(node: Locator): Promise<{ x: number; y: number }> {
+  const transform = await node.evaluate((element) => (element as HTMLElement).style.transform);
+  const match = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(transform);
+  return { x: Number(match?.[1]), y: Number(match?.[2]) };
+}
+
+/** A node's width in diagram pixels (its style, not its zoomed size on screen). */
+export async function nodeWidth(node: Locator): Promise<number> {
+  return node.evaluate((element) => Number.parseFloat((element as HTMLElement).style.width));
+}
+
+/** The canvas viewport: x, y and zoom, read from its transform. */
+export async function canvasViewport(page: Page): Promise<{ x: number; y: number; zoom: number }> {
+  const transform = await page
+    .locator(".svelte-flow__viewport")
+    .evaluate((element) => (element as HTMLElement).style.transform);
+  const match = /translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)/.exec(transform);
+  return { x: Number(match?.[1]), y: Number(match?.[2]), zoom: Number(match?.[3]) };
+}
+
+export async function chooseMenuItem(page: Page, menuName: string, itemName: string) {
+  await page
+    .getByRole("navigation", { name: "Menu" })
+    .getByRole("button", { name: menuName })
+    .click();
+  await page.getByRole("menuitem", { name: itemName }).click();
+}

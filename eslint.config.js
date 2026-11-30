@@ -62,6 +62,18 @@ export default tseslint.config(
     },
   },
   {
+    // State classes keep large collections in `$state.raw` and replace them on every change,
+    // never mutating them, so Svelte does not proxy thousands of objects (11-ui-architecture.md,
+    // State). A reactive SvelteMap or SvelteSet would defeat that.
+    files: [
+      "apps/web/src/lib/state/**/*.svelte.ts",
+      "apps/web/src/lib/features/tables-panel/expanded-tables.svelte.ts",
+    ],
+    rules: {
+      "svelte/prefer-svelte-reactivity": "off",
+    },
+  },
+  {
     files: ["**/*.svelte", "**/*.svelte.ts"],
     languageOptions: {
       parserOptions: { parser: tseslint.parser, extraFileExtensions: [".svelte"] },

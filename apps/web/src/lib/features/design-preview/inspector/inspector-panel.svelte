@@ -1,0 +1,117 @@
+<script lang="ts">
+  // The Inspector tab of the left panel (11-ui-architecture.md, Editor layout): the selected
+  // table's settings: name (TB-03), color (TB-04), group and comment (TB-05). Columns and
+  // indexes are edited in place in the Tables list. Each field is saved when it is left.
+  import ListIcon from "@lucide/svelte/icons/list";
+  import MousePointerClickIcon from "@lucide/svelte/icons/mouse-pointer-click";
+
+  import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
+  import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
+  import { tableColorNames } from "#lib/features/design-preview/sample-schema.ts";
+  import { messages } from "#lib/i18n/en.ts";
+
+  const editor = useEditorPreviewState();
+  const diagram = usePreviewDiagram();
+  const selectedTable = $derived(
+    editor.selectedTableId ? diagram.table(editor.selectedTableId) : undefined,
+  );
+
+  const fieldClass =
+    "h-8 w-full rounded-md border bg-background px-2 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none";
+</script>
+
+{#if selectedTable}
+  {@const table = selectedTable}
+  <div class="flex h-full min-h-0 flex-col overflow-y-auto">
+    <section class="space-y-4 p-3" aria-label={messages.tableSettings}>
+      <div class="flex items-center gap-2">
+        <span
+          aria-hidden="true"
+          class="size-3 shrink-0 rounded-[3px]"
+          style="background: var(--table-{table.color});"
+        ></span>
+        <h2 class="min-w-0 flex-1 truncate font-mono text-sm font-semibold">{table.name}</h2>
+      </div>
+
+      {#key table.id}
+        <label class="block space-y-1">
+          <span class="text-xs font-medium text-muted-foreground">{messages.tableName}</span>
+          <input
+            class="{fieldClass} font-mono"
+            value={table.name}
+            spellcheck="false"
+            onchange={(event) => diagram.renameTable(table.id, event.currentTarget.value)}
+          />
+        </label>
+
+        <fieldset class="space-y-1">
+          <legend class="text-xs font-medium text-muted-foreground">{messages.tableColor}</legend>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            {#each tableColorNames as colorName (colorName)}
+              <label
+                class="relative flex size-7 cursor-pointer items-center justify-center rounded-md border has-checked:border-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/40"
+              >
+                <input
+                  type="radio"
+                  name="table-color"
+                  value={colorName}
+                  checked={table.color === colorName}
+                  class="sr-only"
+                  onchange={() => diagram.setTableColor(table.id, colorName)}
+                />
+                <span class="sr-only">{messages.tableColors[colorName]}</span>
+                <span
+                  aria-hidden="true"
+                  class="size-4 rounded-[3px]"
+                  style="background: var(--table-{colorName});"
+                ></span>
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+
+        <label class="block space-y-1">
+          <span class="text-xs font-medium text-muted-foreground">{messages.tableGroup}</span>
+          <select
+            class={fieldClass}
+            value={table.groupId ?? ""}
+            onchange={(event) =>
+              diagram.setTableGroup(table.id, event.currentTarget.value || undefined)}
+          >
+            {#each diagram.groups as group (group.id)}
+              <option value={group.id}>{group.name}</option>
+            {/each}
+            <option value="">{messages.noGroup}</option>
+          </select>
+        </label>
+
+        <label class="block space-y-1">
+          <span class="text-xs font-medium text-muted-foreground">{messages.tableComment}</span>
+          <textarea
+            class="{fieldClass} h-auto min-h-16 py-1.5"
+            rows="3"
+            value={table.comment ?? ""}
+            onchange={(event) => diagram.setTableComment(table.id, event.currentTarget.value)}
+          ></textarea>
+        </label>
+      {/key}
+
+      <button
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm text-blueprint hover:bg-blueprint-soft"
+        onclick={() => editor.showLeftPanelTab("tables")}
+      >
+        <ListIcon aria-hidden="true" class="size-3.5" />{messages.editColumnsInList}
+      </button>
+    </section>
+  </div>
+{:else}
+  <div class="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+    <span
+      class="flex size-10 items-center justify-center rounded-lg border border-dashed border-blueprint/50 text-blueprint"
+    >
+      <MousePointerClickIcon aria-hidden="true" class="size-5" />
+    </span>
+    <p class="max-w-56 text-sm text-muted-foreground">{messages.noTableSelected}</p>
+  </div>
+{/if}

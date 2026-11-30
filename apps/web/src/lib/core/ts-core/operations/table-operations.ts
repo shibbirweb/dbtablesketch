@@ -93,7 +93,7 @@ function requireTableReferences(document: Diagram, table: Table, where: string):
 
 export const tableOperations: OperationHandlers = {
   "table.add": (operation, { document, recorder, change }) => {
-    const table = buildTable(operation.table, "table.add");
+    const table = buildTable(operation.table, "table.add", document.settings.default_column_type);
     const position = requirePosition(operation.position, "table.add") ?? { x: 0, y: 0 };
     requireUnusedIds(document, idsInTable(table));
     requireTableReferences(document, table, "table.add");

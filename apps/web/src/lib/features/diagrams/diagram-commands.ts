@@ -1,8 +1,7 @@
 // The editor's diagram commands (Open, Save, Save to file, Make a copy, Diagram settings, and
-// undo and redo of the real document), provided by the
-// editor page so the menu bar and the shortcuts run the same code. The CommandRegistry takes these over when it
-// arrives (11-ui-architecture.md, Commands, menus and shortcuts).
-import { getContext, setContext } from "svelte";
+// undo and redo of the real document). The editor registers them in its CommandRegistry, so the
+// menu bar and the shortcuts run the same code (11-ui-architecture.md, Commands, menus and
+// shortcuts).
 
 export type DiagramCommands = {
   open: () => Promise<void>;
@@ -28,13 +27,3 @@ export type DocumentHistory = {
   canUndo: () => boolean;
   canRedo: () => boolean;
 };
-
-const contextKey = Symbol("diagram-commands");
-
-export function provideDiagramCommands(commands: DiagramCommands): DiagramCommands {
-  return setContext(contextKey, commands);
-}
-
-export function useDiagramCommands(): DiagramCommands | undefined {
-  return getContext<DiagramCommands | undefined>(contextKey);
-}

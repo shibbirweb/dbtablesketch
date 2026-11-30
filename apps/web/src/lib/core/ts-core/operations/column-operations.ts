@@ -28,7 +28,11 @@ function requireListPosition(value: unknown, largest: number, where: string): nu
 export const columnOperations: OperationHandlers = {
   "column.add": (operation, { document, recorder, change }) => {
     const table = requireTable(document, operation.table_id);
-    const column = buildColumn(operation.column, "column.add");
+    const column = buildColumn(
+      operation.column,
+      "column.add",
+      document.settings.default_column_type,
+    );
     requireUnusedIds(document, [column.id, ...column.checks.map((check) => check.id)]);
     requireEnumReference(document, column);
     const position =

@@ -39,6 +39,7 @@
   --row-alternate: #f3f7fd;
   --grid-line: rgb(29 78 216 / 0.06);
   --grid-line-strong: rgb(29 78 216 / 0.12);
+  --grid-dot: rgb(29 78 216 / 0.2);
   --canvas: #f6f8fc;
   /* Sticky notes (SN-02): 8 pale papers with dark ink in light mode; deep tints with light
      ink in dark mode. Yellow is the default; --note is kept as its alias. */
@@ -54,13 +55,20 @@
   --note-border: rgb(43 34 8 / 0.18);
   --note-foreground: #2b2208;
 
-  /* Table header colours (11-ui-architecture.md, Theming): the stripe and the tinted header. */
+  /* Table header colours (11-ui-architecture.md, Theming; TB-04): 12 stripes for the tinted
+     header. A diagram stores the light value as the table's hex color. */
   --table-blue: #2563eb;
+  --table-sky: #0284c7;
+  --table-cyan: #0891b2;
   --table-teal: #0d9488;
-  --table-amber: #d97706;
-  --table-rose: #e11d48;
-  --table-violet: #7c3aed;
   --table-green: #16a34a;
+  --table-lime: #65a30d;
+  --table-amber: #d97706;
+  --table-orange: #ea580c;
+  --table-rose: #e11d48;
+  --table-pink: #db2777;
+  --table-violet: #7c3aed;
+  --table-slate: #475569;
 }
 
 .dark {
@@ -90,6 +98,7 @@
   --row-alternate: #0e1729;
   --grid-line: rgb(110 168 255 / 0.05);
   --grid-line-strong: rgb(110 168 255 / 0.1);
+  --grid-dot: rgb(110 168 255 / 0.18);
   --canvas: #060a14;
   --note-yellow: #2b2610;
   --note-orange: #33230f;
@@ -104,11 +113,17 @@
   --note-foreground: #f3ecd8;
 
   --table-blue: #60a5fa;
+  --table-sky: #38bdf8;
+  --table-cyan: #22d3ee;
   --table-teal: #2dd4bf;
-  --table-amber: #fbbf24;
-  --table-rose: #fb7185;
-  --table-violet: #a78bfa;
   --table-green: #4ade80;
+  --table-lime: #a3e635;
+  --table-amber: #fbbf24;
+  --table-orange: #fb923c;
+  --table-rose: #fb7185;
+  --table-pink: #f472b6;
+  --table-violet: #a78bfa;
+  --table-slate: #94a3b8;
 }
 
 @theme inline {

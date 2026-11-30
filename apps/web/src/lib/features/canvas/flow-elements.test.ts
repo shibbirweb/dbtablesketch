@@ -1,0 +1,156 @@
+// The canvas adapter (11-ui-architecture.md, What is rendered and Anchors): node types per level
+// of detail, our own sizes and handles, reuse of unchanged nodes, and line ends on the table
+// handle when a column is not drawn.
+import type { RelationshipRender, TableRender } from "@dbtablesketch/core-protocol";
+import { describe, expect, test } from "vitest";
+
+import { buildFlowElements, type BuildOptions } from "./flow-elements.ts";
+
+function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRender {
+  return {
+    kind: "table",
+    id,
+    name: id,
+    color: null,
+    x,
+    y: 0,
+    w: 240,
+    h: 86,
+    collapsed: false,
+    column_count: 2,
+    relationship_count: 1,
+    has_comment: false,
+    group_id: null,
+    columns: [
+      {
+        id: `${id}-id`,
+        name: "id",
+        type: "bigint",
+        primary_key: true,
+        foreign_key: false,
+        unique: false,
+        nullable: false,
+        has_comment: false,
+      },
+      {
+        id: `${id}-ref`,
+        name: "ref",
+        type: "bigint",
+        primary_key: false,
+        foreign_key: true,
+        unique: false,
+        nullable: true,
+        has_comment: false,
+      },
+    ],
+    indexes: [],
+    ...extra,
+  };
+}
+
+const line: RelationshipRender = {
+  kind: "relationship",
+  id: "line",
+  name: null,
+  relationship_kind: "many_to_one",
+  from: { table_id: "posts", column_id: "posts-ref" },
+  to: { table_id: "users", column_id: "users-id" },
+  from_optional: true,
+  to_optional: false,
+  color: null,
+};
+
+function options(extra: Partial<BuildOptions> = {}): BuildOptions {
+  return {
+    detail: "full",
+    selectedIds: new Set(),
+    areTablesDraggable: true,
+    localBoxes: new Map(),
+    previousNodes: new Map(),
+    previousEdges: new Map(),
+    ...extra,
+  };
+}
+
+describe("buildFlowElements", () => {
+  test("every node gets its size, measured size and handles from our geometry", () => {
+    const { nodes } = buildFlowElements([table("users", 0)], options());
+    const [users] = nodes;
+    expect(users).toMatchObject({ type: "table", width: 240, height: 34 + 2 * 26 });
+    expect(users!.measured).toEqual({ width: 240, height: 86 });
+    expect(users!.handles!.map((handle) => handle.id)).toEqual([
+      "table-left",
+      "table-right",
+      "users-id-left",
+      "users-id-right",
+      "users-ref-left",
+      "users-ref-right",
+    ]);
+  });
+
+  test("the node type follows the level of detail; stubs and collapsed tables have table handles only", () => {
+    const keys = buildFlowElements([table("users", 0)], options({ detail: "keys" })).nodes[0]!;
+    expect(keys.type).toBe("table-keys");
+    const compact = buildFlowElements([table("users", 0)], options({ detail: "compact" }))
+      .nodes[0]!;
+    expect(compact.type).toBe("table-compact");
+    expect(compact.handles).toHaveLength(2);
+    const stub = buildFlowElements([table("users", 0, { stub: true, columns: [] })], options())
+      .nodes[0]!;
+    expect(stub).toMatchObject({ type: "table-compact", draggable: false, selectable: false });
+    const collapsed = buildFlowElements([table("users", 0, { collapsed: true, h: 34 })], options())
+      .nodes[0]!;
+    expect(collapsed).toMatchObject({ type: "table-collapsed", height: 34 });
+    expect(collapsed.handles).toHaveLength(2);
+  });
+
+  test("CV-03.3 a line to a stub, drawn as a compact table, ends on its table handle at every level", () => {
+    for (const detail of ["full", "keys", "compact"] as const) {
+      const { edges } = buildFlowElements(
+        [table("posts", 600), table("users", 0, { stub: true, columns: [] }), line],
+        options({ detail }),
+      );
+      expect(edges).toHaveLength(1);
+      expect(edges[0]!.targetHandle).toBe("table-right");
+      expect(edges[0]!.sourceHandle).toBe(detail === "compact" ? "table-left" : "posts-ref-left");
+    }
+  });
+
+  test("CV-12.2 a collapsed table's lines end on its header handles", () => {
+    const { edges } = buildFlowElements(
+      [table("posts", 600, { collapsed: true }), table("users", 0), line],
+      options(),
+    );
+    expect(edges[0]).toMatchObject({ sourceHandle: "table-left", targetHandle: "users-id-right" });
+  });
+
+  test("nodes and edges built from unchanged render data are reused; a selection change rebuilds one", () => {
+    const render = [table("posts", 600), table("users", 0), line];
+    const first = buildFlowElements(render, options());
+    const second = buildFlowElements(
+      render,
+      options({ previousNodes: first.reusableNodes, previousEdges: first.reusableEdges }),
+    );
+    expect(second.nodes[0]).toBe(first.nodes[0]);
+    expect(second.edges[0]).toBe(first.edges[0]);
+    const selected = buildFlowElements(
+      render,
+      options({
+        selectedIds: new Set(["users"]),
+        previousNodes: second.reusableNodes,
+        previousEdges: second.reusableEdges,
+      }),
+    );
+    expect(selected.nodes[0]).toBe(second.nodes[0]);
+    expect(selected.nodes[1]).not.toBe(second.nodes[1]);
+    expect(selected.nodes[1]!.selected).toBe(true);
+  });
+
+  test("a gesture's local box wins over the render data until the core answers", () => {
+    const { nodes } = buildFlowElements(
+      [table("users", 0)],
+      options({ localBoxes: new Map([["users", { x: 48, y: 24, width: 300 }]]) }),
+    );
+    expect(nodes[0]).toMatchObject({ position: { x: 48, y: 24 }, width: 300 });
+  });
+});
