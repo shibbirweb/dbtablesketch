@@ -107,6 +107,17 @@ Trade-offs accepted
 Check: the canvas spike measures Svelte Flow against React Flow at 500,
 2,000 and 5,000 tables before Phase 1 starts.
 
+Checked by SPIKE-01 (2026-11-30, branch `spike/svelte-flow-scale`, see
+D11): keep Svelte Flow (`@xyflow/svelte` 2.0.3), but only behind our
+viewport subscription. On its own it fails past 500 tables (5,000 tables:
+18 s load with a 12 s task, 5 to 21 fps panning in Chrome). Behind our
+culling path it holds 107 to 120 fps on every pan, drag and lasso at 500,
+2,000 and 5,000 tables in Chrome on a 120 Hz Apple M3, loads in 1 to 2.5 s
+and keeps about 10 MB of heap. React Flow 13 on its own does better than
+Svelte Flow on its own, but worse than our path (5,000 tables: 9 s load
+with a 2.7 s task, 4 times the heap, 54 fps zoomed out against our 107),
+so there is no case for switching.
+
 ## D6. App database
 
 Recommendation: SQLite by default, Postgres optional (both through SQLx).
@@ -235,13 +246,39 @@ Not chosen
 - GPU-only UI from day one (egui, wgpu): fastest, but text input, forms,
   accessibility and IME all have to be built by hand
 
-Performance targets (to confirm with the spike)
+Performance targets (confirmed by SPIKE-01 for the canvas, 2026-11-30)
 - 60 fps pan, zoom and drag at 500 tables; usable (30 fps or more) at 2,000
 - 1 MB SQL dump imports in under 1 second without blocking the UI
 - Auto layout of 200 tables in under 500 ms
 - WASM bundle under about 2 MB compressed
 
-Status: open
+SPIKE-01 results (2026-11-30, branch `spike/svelte-flow-scale`, numbers
+and how to reproduce them in its `docs/plans/progress/canvas-spike.md`;
+Chrome 158 on a 120 Hz Apple M3, and headless Chromium):
+- The canvas targets hold behind the viewport subscription: 500 tables 118
+  to 120 fps on pans and 101 on a full zoom sweep; 2,000 tables 111 to 120
+  on pans and 73 on the zoom sweep; 5,000 tables 107 to 120 on pans
+- Level of detail cut-offs stay at 50% and 25%: each level is clean (no
+  task over 50 ms, 113 fps or more) down to its cut-off and starts to fail
+  one step below it (full at 40%, keys at 20%); name-only boxes are clean
+  down to 15% and fail from 10%
+- Open point: below about 12% zoom on big diagrams (1,000 to 2,900
+  name-only boxes at 5,000 tables) the canvas drops to 24 to 52 fps with
+  130 to 310 ms tasks. Proposed: a fourth way of drawing there, tables as
+  plain colored rectangles on one `<canvas>` drawn from the light index
+  (like the minimap), with Svelte Flow holding no table nodes (verify; not
+  built or measured)
+- Frames are main-thread DOM work, so WASM does not change frame rate. The
+  temporary TypeScript core's `viewport.set` grows with the square of the
+  table count (50 to 340 ms round trips at 5,000 tables); the Rust core
+  needs an id map and a spatial index, with a suggested budget of 16 ms
+  for `viewport.set` at 5,000 tables (verify once it exists)
+- Not yet measured: Firefox and Safari, 60 Hz or older laptops, CI runners,
+  and edits arriving during a gesture
+
+Status: open. The spike confirmed the approach and the cut-offs; the open
+point is the drawing below about 12% zoom. The import, layout and bundle
+targets wait for the Rust core.
 
 ## D12. Memory and performance monitor
 

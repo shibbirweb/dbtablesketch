@@ -23,26 +23,30 @@ Format copied from our SendMock project.
 
 **Next up:**
 
-1. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and PostgreSQL 15
+1. The real canvas on Svelte Flow, tables and columns first (owner,
+   2026-11-30): `@xyflow/svelte` 2.0.3 behind the viewport subscription,
+   following the canvas adapter rules SPIKE-01 proved
+   (`11-ui-architecture.md`, Performance rules), replacing the design
+   preview's in-memory sample with `CoreClient` for tables and columns;
+   `group_id` added to the core's table render data. Later slices:
+   relationships and indexes; groups, notes and selection. The spike's
+   code on `spike/svelte-flow-scale` (generator, node components, adapter,
+   lasso, measurement suite) is a starting point, not merge-ready.
+2. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and PostgreSQL 15
    and 18 in CI), the import dialog (IM-01; then tick IM-02.1, IM-03.1,
    IM-04.1, PG-09.1 and EX-01.2 once image export respects the scope),
    CR-05.1 and CR-05.2, CR-02.4 crash recovery, CR-02.2, and tick CR-02.1.
    DM-04.2 is unblocked.
-2. PG-10 static mode on Pages and PG-09.4 end to end.
-3. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
+3. PG-10 static mode on Pages and PG-09.4 end to end.
+4. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
    exist.
-4. DR-01.4: the owner adds the `REPOSITORY_SETTINGS_TOKEN` secret
+5. DR-01.4: the owner adds the `REPOSITORY_SETTINGS_TOKEN` secret
    (fine-grained, this repository, Administration: read); then tick
    DR-01.4 once the CI acceptance job passes it.
-5. Phase 0 is then done: review it against `12-phase-0.md` and start
-   SPIKE-01 (below).
-6. Settle the D12 memory panel details during Phase 0 (needed for PF-02 in
-   Phase 1); D11 waits for SPIKE-01. D3, D6 (Phase 1b) and D8 (Phase 4)
-   can wait.
-7. Canvas spike (SPIKE-01: Svelte Flow with 500, 2,000 and 5,000 tables),
-   after W8 on a throwaway branch per `12-phase-0.md`; it should also try
-   stubs for off-screen relationship ends, table-handle fallback and our
-   own lasso (`11-ui-architecture.md`).
+6. Phase 0 is then done: review it against `12-phase-0.md`.
+7. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+   the D11 open point (drawing below about 12% zoom, before PF-01.4 covers
+   a zoom sweep). D3, D6 (Phase 1b) and D8 (Phase 4) can wait.
 
 ## Decisions so far
 
@@ -63,9 +67,23 @@ rendering details, D12 memory panel details.
   PG-08.6, DM-04.1 and DB-01.1 ticked), core import and export merged
   (#359, 13 criteria ticked), the roadmap sync merged (#358, DR-07.4
   added and ticked in #360), the real dump fixtures merged (#361,
-  IM-05.5 ticked), GR-05.2 added (#362). Criteria: 57 / 264. No worktree
-  is running; the next feature worktree starts from Next up 1 (a
-  maintenance worktree may run alongside, #357).
+  IM-05.5 ticked), GR-05.2 added (#362), SPIKE-01 done (#363). Criteria:
+  57 / 264. No worktree is running; the next feature worktree starts from
+  Next up 1, the real canvas (a maintenance worktree may run alongside,
+  #357).
+- Canvas spike (2026-11-30, SPIKE-01, #305, worktree closed): branch
+  `spike/svelte-flow-scale` (pushed at 9b838e9, never merged) holds the
+  spike code, the raw results (`apps/web/tests/spike/results/`) and the
+  full findings with how to reproduce them
+  (`docs/plans/progress/canvas-spike.md` on that branch). Results taken
+  into D5 (keep Svelte Flow, behind our culling path), D11 (targets and
+  50% and 25% cut-offs confirmed; open point below about 12% zoom),
+  `11-ui-architecture.md` (canvas adapter rules, PF-01.4 budgets, the
+  `table-group` node type) and `09-core-interface.md` (`group_id` in
+  table render data). Measured on an Apple M3 (8 GB, 120 Hz) with Chrome
+  158 and Playwright's headless Chromium, `@xyflow/svelte` 2.0.3 and
+  React Flow 13.0.3 (comparison only). Not measured: Firefox, Safari,
+  slower laptops, CI runners, edits during a gesture.
 - Import fixtures (2026-11-30, #361 merged, worktree closed): six real
   schema dumps in
   `apps/web/src/lib/core/ts-core/import/sql/fixtures/real-dumps/`, one
@@ -667,3 +685,11 @@ rendering details, D12 memory panel details.
   per dialect, three importer fixes; ticked IM-05.5 (57 / 264). Folded
   `docs/plans/progress/import-fixtures.md` into this file, deleted it and
   removed `worktrees/import-fixtures`.
+- 2026-11-30: Owner chose to run SPIKE-01 before building the real canvas.
+  SPIKE-01 done in `worktrees/canvas-spike` (branch
+  `spike/svelte-flow-scale`, never merged): keep Svelte Flow behind our
+  viewport subscription (107 to 120 fps at up to 5,000 tables in Chrome;
+  Svelte Flow alone fails past 500); D11 targets and cut-offs confirmed,
+  drawing below about 12% zoom left open. Results taken into D5, D11,
+  `11-ui-architecture.md` and `09-core-interface.md`; worktree removed.
+  Next up 1 is now the real canvas, tables and columns first.

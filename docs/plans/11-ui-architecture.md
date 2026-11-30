@@ -143,7 +143,7 @@ storage.
 | `table-keys` | name, color and key columns only (primary and foreign keys) | middle level of detail (PF-01) |
 | `table-compact` | name and color only | lowest level of detail (PF-01); also used for off-screen relationship ends (stubs) |
 | `table-collapsed` | header only | a collapsed table (`layout.tables.collapsed`, CV-12) at the full and keys levels |
-| `group` | titled region, color | parent node of its tables and notes (GR-01 to GR-08); collapsed groups render as a header only |
+| `table-group` | titled region, color | parent node of its tables and notes (GR-01 to GR-08); collapsed groups render as a header only; not named `group`, which is Svelte Flow's built-in type with its own styles (SPIKE-01) |
 | `note` | sticky note text, color, font size | `NodeResizer` (SN-04) |
 | `relationship` (edge) | right-angle path with rounded corners, labels (`1`, `0..*`) or crow's foot markers by the diagram's `relationship_style` (RL-10), optional name (CM-12, Phase 2) | `EdgeToolbar` for the relationship popup (RL-03): kind, optional sides, on delete / update, swap, delete |
 
@@ -178,7 +178,7 @@ storage.
 - Objects that leave the rectangle are dropped from `RenderCache`
 - Level of detail, three levels (decided 2026-11-29): full `table` above
   50% zoom, `table-keys` from 25% to 50%, `table-compact` below 25%. The
-  UI owns the cut-offs (one constants file, tuned by SPIKE-01) and sends
+  UI owns the cut-offs (one constants file; 50% and 25%, confirmed by SPIKE-01) and sends
   `detail` in `viewport.set`, so neither core repeats them
 - Groups: the document stores absolute positions for every object. Svelte
   Flow wants a member's position relative to its parent group and parents
@@ -431,7 +431,35 @@ images are not taken from it (EX-07, EX-08):
 - Code that loads on demand (dialogs, the export renderer) is prefetched
   when the browser is idle after start, so static mode keeps working with
   the network gone once the app has loaded (PG-10.2)
-- Performance budgets checked in CI (PF-03, PF-01.4)
+- Performance budgets checked in CI (PF-03, PF-01.4). From SPIKE-01:
+  scripted pans at 100%, 35% and 15% with 500 and 2,000 tables in
+  headless Chromium, no main-thread task over 50 ms (one retry allowed),
+  a dropped-frame share of at most 10% at 500 tables and 20% at 2,000
+  (the spike's path: 0% to 4%; verify on a GitHub runner). A zoom sweep
+  across levels stays out of PF-01.4 until the drawing below about 12%
+  zoom changes (D11 open point); today it has 79 to 153 ms tasks
+  headless. Compare dropped-frame share and long tasks, not single worst
+  frames: the headless shell shows long frame gaps with no long task
+- Canvas adapter rules, proven by SPIKE-01 (`spike/svelte-flow-scale`):
+  - every node gets `width`, `height` and `handles` from our own
+    geometry (header 34 px, row 26 px). Without them Svelte Flow mounts
+    every new node once to measure it before it can cull it: 58 fps falls
+    to 17 at 2,000 tables zoomed out, and to 8 with a 665 ms task at 5,000
+  - `onlyRenderVisibleElements` stays on; culling only by our margin
+    rectangle is worse (32 fps with 258 ms tasks on the 5,000-table zoom
+    sweep)
+  - node and edge objects are reused while their render data is unchanged
+    (Svelte Flow keeps a node's measured internals for the same object);
+    building the arrays takes at most 14 ms at 5,000 tables
+  - stubs have no `parentId` (their group is not in the render data);
+    groups come first in the node array with members at relative positions
+  - an edge end goes to the table handle when its column is not drawn;
+    `ConnectionMode.Loose` with every handle of type `source`
+  - our lasso hit-tests the light index (0.2 ms at 5,000 tables) and
+    highlights through a reactive set in context; Shift-drag on empty
+    canvas is kept from Svelte Flow's pan with a capture listener
+  - edges draw under nodes, so a group's light tint lies over the lines
+    inside it (accepted; check in review)
 
 ## Strings and localization
 
@@ -498,9 +526,10 @@ tests/
 
 ## Settled questions (2026-11-29)
 
-- Level of detail: three levels (full, keys only, name only) at about 50%
-  and 25% zoom; SPIKE-01 tunes the exact values; the UI owns the cut-offs
-  and sends `detail`
+- Level of detail: three levels (full, keys only, name only) at 50% and
+  25% zoom, confirmed by SPIKE-01 (2026-11-30); the UI owns the cut-offs
+  and sends `detail`. Below about 12% on big diagrams a fourth way of
+  drawing is proposed (D11 open point)
 - Long lists: `virtua`
 - Dark mode: `mode-watcher`, as in the shadcn-svelte docs
 - From the review:

@@ -31,9 +31,9 @@ into roadmap issues, storage model decided (D7). Live status is in
 [PROGRESS.md](PROGRESS.md).
 
 1. Settle the memory panel details (D12) before PF-02 in Phase 1.
-2. Spike: Svelte Flow with 500, 2,000 and 5,000 tables (SPIKE-01, after
-   Phase 0 W8); measure frame rate and memory against the D11 targets and
-   settle D11.
+2. Done 2026-11-30: SPIKE-01 measured Svelte Flow with 500, 2,000 and
+   5,000 tables; D5 kept, D11 targets and cut-offs confirmed, one D11 point
+   open (drawing below about 12% zoom).
 3. Before the Rust core (Phase 1b): sqlparser-rs coverage spike on real
    MySQL and PostgreSQL dumps (SPIKE-02), WASM size spike (SPIKE-03), server
    architecture details, Rust crates (D3) and the app database (D6).

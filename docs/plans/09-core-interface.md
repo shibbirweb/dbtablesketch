@@ -244,8 +244,10 @@ Render data depends on the level of detail (D11), three levels:
 - `compact` (below about 25%): `{ id, name, color, w, h, column_count,
   relationship_count }`
 
-At every level, table render data includes `collapsed`, `column_count` and
-`relationship_count` (for accessible names), and each relationship end says
+At every level, table render data includes `collapsed`, `column_count`,
+`relationship_count` (for accessible names) and `group_id` (or null; the
+canvas makes a table a child of its group's node, SPIKE-01), and each
+relationship end says
 which column it uses. The UI attaches an end to that column's handle when
 the column is drawn, otherwise to the table's own handle.
 
