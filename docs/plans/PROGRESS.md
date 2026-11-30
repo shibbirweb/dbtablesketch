@@ -5,33 +5,31 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-11-30
+**Last updated:** 2026-12-01
 
 ## Current position
 
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); no worktree is running |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables merged (#364), columns next; the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); no worktree is running |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 57 / 264 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 97 / 264 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 286 Todo, 21 In Progress, 4 Done |
+| **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 261 Todo, 45 In Progress, 5 Done |
 
 **Next up:**
 
-1. The real canvas on Svelte Flow, tables and columns first (owner,
-   2026-11-30): `@xyflow/svelte` 2.0.3 behind the viewport subscription,
-   following the canvas adapter rules SPIKE-01 proved
-   (`11-ui-architecture.md`, Performance rules), replacing the design
-   preview's in-memory sample with `CoreClient` for tables and columns;
-   `group_id` added to the core's table render data. Later slices:
-   relationships and indexes; groups, notes and selection. The spike's
-   code on `spike/svelte-flow-scale` (generator, node components, adapter,
-   lasso, measurement suite) is a starting point, not merge-ready.
+1. Columns on the real canvas (CO-01 to CO-06, CO-08 to CO-15, CO-17
+   to CO-19), from the Canvas tables handoff below; also rename the three
+   tests that name two criteria so CV-16.2, TB-06.2 and TB-07.2 can be
+   ticked (the acceptance check reads only the first ID). Later canvas
+   slices: relationships and indexes; groups, notes and selection (with
+   GR-05.2, TB-08 and Add note and Add group for CV-11.1); the design
+   preview route is deleted in the last one.
 2. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and PostgreSQL 15
    and 18 in CI), the import dialog (IM-01; then tick IM-02.1, IM-03.1,
    IM-04.1, PG-09.1 and EX-01.2 once image export respects the scope),
@@ -67,10 +65,48 @@ rendering details, D12 memory panel details.
   PG-08.6, DM-04.1 and DB-01.1 ticked), core import and export merged
   (#359, 13 criteria ticked), the roadmap sync merged (#358, DR-07.4
   added and ticked in #360), the real dump fixtures merged (#361,
-  IM-05.5 ticked), GR-05.2 added (#362), SPIKE-01 done (#363). Criteria:
-  57 / 264. No worktree is running; the next feature worktree starts from
-  Next up 1, the real canvas (a maintenance worktree may run alongside,
-  #357).
+  IM-05.5 ticked), GR-05.2 added (#362), SPIKE-01 done (#363, issue #305
+  closed), the real canvas with tables merged (#364, 40 criteria ticked).
+  Criteria: 97 / 264. Next: the columns worktree from Next up 1 (a
+  maintenance worktree may run alongside, #357).
+- Canvas tables (2026-12-01, #364 merged, worktree closed; issues #1,
+  #19, #31): the editor at `/d/<id>` draws the real document on
+  `@xyflow/svelte` 2.0.3 (MIT) behind the viewport subscription, and the
+  tables panel and inspector edit it through `TableActions`
+  (`commands/table-actions.svelte.ts`, one `session.apply` per action).
+  `/d/online-shop` keeps the design preview unchanged (owner,
+  2026-11-30); its code moved into `features/design-preview/`, so
+  `canvas/`, `tables-panel/` and `inspector/` hold only core-backed code.
+  Built: `LayoutState` (shared by both editors), a `CommandRegistry`
+  (menus, canvas controls and shortcuts show only built actions),
+  `DiagramIndex`, `RenderCache`, `SelectionState`, `ViewportState`,
+  `TableDetails`, `ExpandedTables`; the adapter `flow-elements.ts` (node
+  type per level of detail, sizes and handles from our geometry, node and
+  edge reuse); our own wheel handler; 12 table colors with six new theme
+  tokens. Core: `group_id` in table render data, the light index uses the
+  canvas geometry (header 34, row 26), a new column without a type takes
+  `default_column_type` (all in `09-core-interface.md`). Groups and notes
+  are drawn only, relationship lines drawn only (no selection or popup);
+  dragging empty canvas pans until the lasso (SE-01). Accepted for now:
+  the rename check compares names across schemas. Tests:
+  `tests/e2e/canvas.spec.ts` (with `canvas-diagrams.ts`, any size),
+  `tests/e2e/tables.spec.ts`, Vitest for the adapter, colors, index,
+  shortcuts and `core/ts-core/table-acceptance.test.ts`. Left for columns
+  (none of CO is in the UI; the Tables list shows columns read-only):
+  CO-01 add (Ctrl/Cmd+Enter uses `SelectionState.lastEditedTableId`),
+  CO-02 rows in the list (CO-02.3 Index adds a one-column index), CO-03
+  type picker per dialect (needs MySQL and PostgreSQL type catalogs; the
+  preview's `design-preview/postgresql-types.ts` is a start; CO-03.3
+  needs an `unknown_type` warning rule in the core), CO-04, CO-05, CO-06,
+  CO-08 to CO-11 and CO-15 (check the SQL exporter for each export part),
+  CO-12 comments (CO-12.1 needs comment text in `ColumnRender`, a core
+  interface change; CO-12.3 changes table heights, so the index heights and
+  canvas geometry must agree), CO-13 reorder (`column.move`; the preview's
+  `column-drag.svelte.ts` is a start), CO-14 delete, CO-17 (highlight
+  works, needs a test), CO-18.1, CO-18.2 (core done, needs the UI test),
+  CO-19 (needs a test). Not in this slice: CV-02.2 (EX-07), CV-11.1 (Add
+  note and Add group), TB-08 (groups). The Tables list is not virtualized
+  yet (NV-02).
 - Canvas spike (2026-11-30, SPIKE-01, #305, worktree closed): branch
   `spike/svelte-flow-scale` (pushed at 9b838e9, never merged) holds the
   spike code, the raw results (`apps/web/tests/spike/results/`) and the
@@ -693,3 +729,8 @@ rendering details, D12 memory panel details.
   drawing below about 12% zoom left open. Results taken into D5, D11,
   `11-ui-architecture.md` and `09-core-interface.md`; worktree removed.
   Next up 1 is now the real canvas, tables and columns first.
+- 2026-12-01: The real canvas on Svelte Flow with tables merged (#364):
+  canvas foundation and tables through the core, `/d/online-shop` kept as
+  the design preview. 40 criteria ticked (97 / 264); CV-16.2, TB-06.2 and
+  TB-07.2 wait for tests that name them first, CV-11.1 for Add note and
+  Add group. Worktree removed; columns are next.

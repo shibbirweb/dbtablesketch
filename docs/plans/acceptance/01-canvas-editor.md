@@ -18,30 +18,30 @@ delete, undo and export with their table, so criteria here mention them.
 
 Phase 1.
 
-- [ ] CV-01.1 Dragging empty canvas with the pan tool, or with the mouse while holding Space, moves the view; there is no edge to the canvas.
-- [ ] CV-01.2 Mouse wheel and trackpad pinch zoom around the pointer, between 10% and 200%.
-- [ ] CV-01.3 Two-finger trackpad scroll pans the view instead of zooming.
+- [x] CV-01.1 Dragging empty canvas with the pan tool, or with the mouse while holding Space, moves the view; there is no edge to the canvas. (#364)
+- [x] CV-01.2 Mouse wheel and trackpad pinch zoom around the pointer, between 10% and 200%. (#364)
+- [x] CV-01.3 Two-finger trackpad scroll pans the view instead of zooming. (#364)
 
 ## CV-02 Grid background
 
 Phase 1.
 
-- [ ] CV-02.1 The canvas shows a dot grid that scales with zoom and follows the theme colors.
+- [x] CV-02.1 The canvas shows a dot grid that scales with zoom and follows the theme colors. (#364)
 - [ ] CV-02.2 Image export in the print style has no grid (with EX-07).
 
 ## CV-03 Viewport culling
 
 Phase 1.
 
-- [ ] CV-03.1 With 500 tables loaded, only tables intersecting the view (plus a margin) exist in the DOM.
-- [ ] CV-03.2 Panning brings tables into view without visible pop-in at normal pan speed.
-- [ ] CV-03.3 A relationship between a table in view and a table outside it stays drawn, at every level of detail.
+- [x] CV-03.1 With 500 tables loaded, only tables intersecting the view (plus a margin) exist in the DOM. (#364)
+- [x] CV-03.2 Panning brings tables into view without visible pop-in at normal pan speed. (#364)
+- [x] CV-03.3 A relationship between a table in view and a table outside it stays drawn, at every level of detail. (#364)
 
 ## CV-07 Hover outline
 
 Phase 1.
 
-- [ ] CV-07.1 Hovering a table, group or note shows an outline; moving away removes it.
+- [x] CV-07.1 Hovering a table, group or note shows an outline; moving away removes it. (#364)
 
 ## CV-08 Locate highlight
 
@@ -60,63 +60,63 @@ Phase 1.
 
 Phase 1.
 
-- [ ] CV-10.1 Panning or zooming never clears the current selection.
+- [x] CV-10.1 Panning or zooming never clears the current selection. (#364)
 
 ## CV-11 Add new toolbar
 
 Phase 1.
 
 - [ ] CV-11.1 The toolbar has Add table, Add note and Add group; choosing one shows a placement preview under the pointer, and a click places the object there.
-- [ ] CV-11.2 Escape cancels placement without creating anything.
+- [x] CV-11.2 Escape cancels placement without creating anything. (#364)
 
 ## CV-12 Collapse all tables
 
 Phase 1.
 
-- [ ] CV-12.1 One action collapses every expanded table on the canvas to its header, saved in `layout.tables[id].collapsed`, as one undo step; Expand all reverses it.
-- [ ] CV-12.2 While a table is collapsed, its relationships attach to its header and stay drawn; expanding it attaches them to their columns again.
+- [x] CV-12.1 One action collapses every expanded table on the canvas to its header, saved in `layout.tables[id].collapsed`, as one undo step; Expand all reverses it. (#364)
+- [x] CV-12.2 While a table is collapsed, its relationships attach to its header and stay drawn; expanding it attaches them to their columns again. (#364)
 
 ## CV-13 Double-click to rename
 
 Phase 1.
 
-- [ ] CV-13.1 Double-clicking a table header, group header or note opens an inline name editor with the text selected.
-- [ ] CV-13.2 Enter or leaving the field saves the new name as one undo step; Escape cancels.
+- [x] CV-13.1 Double-clicking a table header, group header or note opens an inline name editor with the text selected. (#364)
+- [x] CV-13.2 Enter or leaving the field saves the new name as one undo step; Escape cancels. (#364)
 
 ## CV-14 Snap to grid
 
 Phase 1.
 
-- [ ] CV-14.1 Moving or resizing objects snaps their position and size to the grid.
-- [ ] CV-14.2 Snapping can be turned off in View, and the choice is remembered.
+- [x] CV-14.1 Moving or resizing objects snaps their position and size to the grid. (#364)
+- [x] CV-14.2 Snapping can be turned off in View, and the choice is remembered. (#364)
 
 ## CV-15 Fullscreen toggle
 
 Phase 1.
 
-- [ ] CV-15.1 View > Fullscreen puts the editor in fullscreen and back.
-- [ ] CV-15.2 In a browser without the Fullscreen API the action is hidden and nothing throws.
+- [x] CV-15.1 View > Fullscreen puts the editor in fullscreen and back. (#364)
+- [x] CV-15.2 In a browser without the Fullscreen API the action is hidden and nothing throws. (#364)
 
 ## CV-16 Batched loading
 
 Phase 1.
 
-- [ ] CV-16.1 Opening a 1,000-table diagram renders in batches; the page responds to scrolling and clicks while the rest loads.
+- [x] CV-16.1 Opening a 1,000-table diagram renders in batches; the page responds to scrolling and clicks while the rest loads. (#364)
 - [ ] CV-16.2 A progress indicator shows until every visible table is rendered.
 
 ## CV-17 Fit, zoom keys and Space to pan
 
 Phase 1.
 
-- [ ] CV-17.1 Fit to view shows every object with a margin.
-- [ ] CV-17.2 `=` zooms in and `-` zooms out by fixed steps (for example 25%, 50%, 75%, 100%, 150%, 200%); the zoom buttons use the same steps.
-- [ ] CV-17.3 Holding Space turns the pointer into a hand and dragging pans; releasing returns to the previous tool.
+- [x] CV-17.1 Fit to view shows every object with a margin. (#364)
+- [x] CV-17.2 `=` zooms in and `-` zooms out by fixed steps (for example 25%, 50%, 75%, 100%, 150%, 200%); the zoom buttons use the same steps. (#364)
+- [x] CV-17.3 Holding Space turns the pointer into a hand and dragging pans; releasing returns to the previous tool. (#364)
 
 ## CV-18 Selected table to the front
 
 Phase 1.
 
-- [ ] CV-18.1 Selecting a table draws it above overlapping tables until another table is selected.
+- [x] CV-18.1 Selecting a table draws it above overlapping tables until another table is selected. (#364)
 
 ## Tables
 
@@ -124,49 +124,49 @@ Phase 1.
 
 Phase 1.
 
-- [ ] TB-01.1 Pressing `T` (or Add table) and clicking the canvas creates a table at the click position.
-- [ ] TB-01.2 The new table is selected and appears in the tables panel.
+- [x] TB-01.1 Pressing `T` (or Add table) and clicking the canvas creates a table at the click position. (#364)
+- [x] TB-01.2 The new table is selected and appears in the tables panel. (#364)
 
 ## TB-02 New table defaults
 
 Phase 1.
 
-- [ ] TB-02.1 A new table gets a unique name (`table_1`, `table_2`, ...) and one `id` column of the diagram's default column type set as primary key.
-- [ ] TB-02.2 Focus moves to the table name input with the name selected.
+- [x] TB-02.1 A new table gets a unique name (`table_1`, `table_2`, ...) and one `id` column of the diagram's default column type set as primary key. (#364)
+- [x] TB-02.2 Focus moves to the table name input with the name selected. (#364)
 
 ## TB-03 Rename a table
 
 Phase 1.
 
-- [ ] TB-03.1 The table can be renamed from the inspector name field, the pencil icon and a header double-click.
-- [ ] TB-03.2 Renaming to a name already used in the same schema shows an error and keeps the old name.
+- [x] TB-03.1 The table can be renamed from the inspector name field, the pencil icon and a header double-click. (#364)
+- [x] TB-03.2 Renaming to a name already used in the same schema shows an error and keeps the old name. (#364)
 
 ## TB-04 Table colors
 
 Phase 1.
 
-- [ ] TB-04.1 The inspector offers 12 colors; the chosen color shows on the table header and is saved.
-- [ ] TB-04.2 Every color keeps readable header text in both light and dark themes (contrast at least 4.5:1).
+- [x] TB-04.1 The inspector offers 12 colors; the chosen color shows on the table header and is saved. (#364)
+- [x] TB-04.2 Every color keeps readable header text in both light and dark themes (contrast at least 4.5:1). (#364)
 
 ## TB-05 Table comment
 
 Phase 1.
 
-- [ ] TB-05.1 A table comment can be added, edited and removed in the inspector; the table header shows a comment icon when one is set.
-- [ ] TB-05.2 SQL export writes the comment for MySQL (`COMMENT`) and PostgreSQL (`COMMENT ON TABLE`).
+- [x] TB-05.1 A table comment can be added, edited and removed in the inspector; the table header shows a comment icon when one is set. (#364)
+- [x] TB-05.2 SQL export writes the comment for MySQL (`COMMENT`) and PostgreSQL (`COMMENT ON TABLE`). (#364)
 
 ## TB-06 Duplicate a table
 
 Phase 1.
 
-- [ ] TB-06.1 Duplicate creates a copy beside the original with every column, index, check and attribute, a unique name and new ids.
+- [x] TB-06.1 Duplicate creates a copy beside the original with every column, index, check and attribute, a unique name and new ids. (#364)
 - [ ] TB-06.2 Relationships are not copied for a single duplicated table.
 
 ## TB-07 Delete a table
 
 Phase 1.
 
-- [ ] TB-07.1 Deleting a table removes its columns, indexes, checks, records and every relationship attached to it, as one undo step.
+- [x] TB-07.1 Deleting a table removes its columns, indexes, checks, records and every relationship attached to it, as one undo step. (#364)
 - [ ] TB-07.2 Undo restores the table and all of those exactly.
 
 ## TB-08 Drop onto a group
@@ -179,26 +179,26 @@ Phase 1.
 
 Phase 1.
 
-- [ ] TB-09.1 Renaming a table keeps every relationship pointing to it, and SQL export uses the new name in `REFERENCES`.
+- [x] TB-09.1 Renaming a table keeps every relationship pointing to it, and SQL export uses the new name in `REFERENCES`. (#364)
 
 ## TB-10 Expand and collapse in the panel
 
 Phase 1.
 
-- [ ] TB-10.1 Each table in the tables panel expands to show its columns and collapses again; the state is remembered per diagram.
+- [x] TB-10.1 Each table in the tables panel expands to show its columns and collapses again; the state is remembered per diagram. (#364)
 
 ## TB-11 Resize a table
 
 Phase 1.
 
-- [ ] TB-11.1 Dragging a table's left or right edge changes its width; the width is saved in `layout.tables[id].width` and restored on reload.
-- [ ] TB-11.2 Width never goes below the space the longest column name and type need.
+- [x] TB-11.1 Dragging a table's left or right edge changes its width; the width is saved in `layout.tables[id].width` and restored on reload. (#364)
+- [x] TB-11.2 Width never goes below the space the longest column name and type need. (#364)
 
 ## TB-12 Default name for an empty name
 
 Phase 1.
 
-- [ ] TB-12.1 Saving an empty table name restores a generated unique name instead of leaving it blank.
+- [x] TB-12.1 Saving an empty table name restores a generated unique name instead of leaving it blank. (#364)
 
 ## Columns
 
