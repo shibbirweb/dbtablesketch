@@ -14,6 +14,9 @@ const suite = process.env.SPIKE_SUITE ?? "main";
 const sizes = (process.env.SPIKE_SIZES ?? "500,2000,5000").split(",").map(Number);
 const setups = (process.env.SPIKE_SETUPS ?? "plain,culled").split(",") as Setup[];
 const moveIntervalMilliseconds = 16;
+/** Extra URL settings for a variant (`&visible=0`), and the label its results get (`own-culling`). */
+const variantSettings = process.env.SPIKE_EXTRA ?? "";
+const variantLabel = process.env.SPIKE_LABEL ? `-${process.env.SPIKE_LABEL}` : "";
 
 function pageUrl(setup: Setup, tableCount: number, extra = ""): string {
   if (setup === "react") {
@@ -140,7 +143,13 @@ async function lasso(page: Page): Promise<GestureResult> {
   if (!start) {
     return { skipped: "no empty point" };
   }
-  const origin = { x: Math.min(start.x, 500), y: Math.min(start.y, 300) };
+  // Start on empty canvas: the clipped point only when it is still empty canvas.
+  const clipped = { x: Math.min(start.x, 500), y: Math.min(start.y, 300) };
+  const isClippedEmpty = await page.evaluate(({ x, y }) => {
+    const target = document.elementFromPoint(x, y);
+    return !!target && (target.classList.contains("svelte-flow__pane") || target.classList.contains("react-flow__pane"));
+  }, clipped);
+  const origin = isClippedEmpty ? clipped : start;
   await page.keyboard.down("Shift");
   await page.mouse.move(origin.x, origin.y);
   await page.mouse.down();
@@ -162,7 +171,12 @@ async function lasso(page: Page): Promise<GestureResult> {
   });
 }
 
-type Gesture = { name: string; zoom: number; run: (page: Page) => Promise<GestureResult> };
+type Gesture = { name: string; zoom: number; isOnGroup?: boolean; run: (page: Page) => Promise<GestureResult> };
+
+async function viewGroupAt(page: Page, zoom: number): Promise<void> {
+  await page.evaluate((targetZoom) => (window as never as { spike: { centerOnGroup: (zoom: number) => Promise<boolean> } }).spike.centerOnGroup(targetZoom), zoom);
+  await settle(page);
+}
 
 const mainGestures: Gesture[] = [
   { name: "pan at 100%", zoom: 1, run: pan },
@@ -170,12 +184,16 @@ const mainGestures: Gesture[] = [
   { name: "pan at 15%", zoom: 0.15, run: pan },
   { name: "zoom 100% to 6% and back", zoom: 1, run: zoomSweep },
   { name: "drag table at 100%", zoom: 1, run: (page) => dragFrom(page, "tableHeaderPoint", { x: 350, y: 200 }) },
-  { name: "drag group at 50%", zoom: 0.5, run: (page) => dragFrom(page, "groupHeaderPoint", { x: 300, y: 150 }) },
+  { name: "drag group at 50%", zoom: 0.5, isOnGroup: true, run: (page) => dragFrom(page, "groupHeaderPoint", { x: 300, y: 150 }) },
   { name: "lasso at 20%", zoom: 0.2, run: lasso },
 ];
 
 async function measureGesture(page: Page, session: CDPSession, gesture: Gesture) {
-  await viewMiddleAt(page, gesture.zoom);
+  if (gesture.isOnGroup) {
+    await viewGroupAt(page, gesture.zoom);
+  } else {
+    await viewMiddleAt(page, gesture.zoom);
+  }
   const before = await readMetrics(session);
   await page.evaluate(() => (window as never as { spike: { startRecording: () => void } }).spike.startRecording());
   const gestureResult = await gesture.run(page);
@@ -272,11 +290,11 @@ function record(projectName: string, entry: Record<string, unknown>): void {
 if (suite === "main") {
   for (const setup of setups) {
     for (const tableCount of sizes) {
-      test(`SPIKE-01 ${setup} ${tableCount} tables`, async ({ page, browser }, testInfo) => {
-        const url = pageUrl(setup, tableCount);
+      test(`SPIKE-01 ${setup}${variantLabel} ${tableCount} tables`, async ({ page, browser }, testInfo) => {
+        const url = pageUrl(setup, tableCount, variantSettings);
         const { session, load } = await openSpikePage(page, url);
         expect(load.phase, load.error).toBe("ready");
-        const base = { suite, setup, tableCount, url, browser: browser.version(), project: testInfo.project.name };
+        const base = { suite, setup: `${setup}${variantLabel}`, tableCount, url, browser: browser.version(), project: testInfo.project.name };
         record(testInfo.project.name, { ...base, kind: "load", load });
         for (const gesture of mainGestures) {
           const result = await measureGesture(page, session, gesture);

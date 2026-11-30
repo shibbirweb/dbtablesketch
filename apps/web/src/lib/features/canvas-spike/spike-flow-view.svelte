@@ -319,6 +319,20 @@
       stopRecording: () => recorder.stop(),
       refreshInterval: () => recorder.refreshIntervalMilliseconds,
       setViewport: (viewport: Viewport) => flow.setViewport(viewport),
+      /** Centers the group nearest the diagram's middle under the screen's middle, at a zoom. */
+      centerOnGroup: async (zoom: number) => {
+        const middle = { x: (summary?.width ?? 0) / 2, y: (summary?.height ?? 0) / 2 };
+        const groups = lightIndex.filter((entry) => entry.kind === "group");
+        groups.sort((first, second) => Math.hypot(first.x - middle.x, first.y - middle.y) - Math.hypot(second.x - middle.x, second.y - middle.y));
+        const group = groups[0];
+        if (!group) {
+          return false;
+        }
+        const width = container?.clientWidth ?? 1280;
+        const height = container?.clientHeight ?? 720;
+        await flow.setViewport({ x: -(group.x + 60) * zoom + width / 2, y: -(group.y + 15) * zoom + height / 2, zoom });
+        return true;
+      },
       getViewport: () => flow.getViewport(),
       /** A point on empty canvas near the middle, to start a pan or a lasso. */
       emptyPoint: () => findPoint((element) => element.classList.contains("svelte-flow__pane")),
