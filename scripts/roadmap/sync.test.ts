@@ -7,7 +7,14 @@ import { FakeGh } from "./fake-gh";
 import { buildRoadmap, type RoadmapIssue } from "./plan";
 import { runSync } from "./sync";
 
-function setup(issues: RoadmapIssue[] = buildRoadmap()) {
+/** The real plan with every feature not started, so ticking criteria never changes these tests. */
+function notStartedRoadmap(): RoadmapIssue[] {
+  return buildRoadmap().map((issue) =>
+    issue.status === null ? issue : { ...issue, status: "Todo" },
+  );
+}
+
+function setup(issues: RoadmapIssue[] = notStartedRoadmap()) {
   const folder = mkdtempSync(join(tmpdir(), "roadmap-sync-test-"));
   const fake = new FakeGh();
   const sync = (dryRun = false, list = issues) =>

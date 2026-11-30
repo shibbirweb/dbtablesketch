@@ -733,4 +733,6 @@ rendering details, D12 memory panel details.
   canvas foundation and tables through the core, `/d/online-shop` kept as
   the design preview. 40 criteria ticked (97 / 264); CV-16.2, TB-06.2 and
   TB-07.2 wait for tests that name them first, CV-11.1 for Add note and
-  Add group. Worktree removed; columns are next.
+  Add group. Worktree removed; columns are next. The roadmap sync tests
+  now start from a plan with every feature not started, so ticking
+  criteria no longer breaks them (they assumed CV-01 was Todo).
