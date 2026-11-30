@@ -51,8 +51,10 @@ diagram is named after the file and brings in:
 - table and column comments, MySQL `ENUM` and `SET` values, PostgreSQL
   enum types and arrays, and PostgreSQL schemas
 
-Views, triggers, functions, procedures and data (`INSERT`, `COPY`) are
-left out. Files over 10 MB are not opened. The SQL file itself is never
+Views (materialized views too, with their indexes), triggers, functions,
+procedures and data (`INSERT`, `COPY`) are left out. The partitions of a
+partitioned PostgreSQL table come in as tables of their own. Files over
+10 MB are not opened. The SQL file itself is never
 changed: **Save to file** asks where to save the new `.dbts.json` diagram.
 
 An opened file is not in the list yet: press **Save** to keep it in this

@@ -8,23 +8,41 @@ import {
   type ColumnContext,
 } from "./column-definition";
 import type { WrittenIndex, WrittenIndexPart } from "./sql-schema-builder";
-import type { Token } from "./sql-statements";
+import type { SqlFlavor, Token } from "./sql-statements";
 import { splitAtCommas, type TokenReader } from "./token-reader";
 
-/** Words that start a table-level key or index rather than a column. */
-export const tableConstraintWords = [
-  "CONSTRAINT",
-  "PRIMARY",
-  "UNIQUE",
-  "KEY",
-  "INDEX",
-  "FULLTEXT",
-  "SPATIAL",
-  "FOREIGN",
-  "CHECK",
-  "EXCLUDE",
-  "LIKE",
-];
+/**
+ * Words that start a table-level key, index or check rather than a column, in each dialect. MySQL
+ * reserves all of its words; PostgreSQL has no `KEY`, `INDEX`, `FULLTEXT` or `SPATIAL` keys, so
+ * there they are plain column names that pg_dump writes unquoted (`fulltext tsvector`).
+ */
+const tableConstraintWords: Record<SqlFlavor, readonly string[]> = {
+  mysql: [
+    "CONSTRAINT",
+    "PRIMARY",
+    "UNIQUE",
+    "KEY",
+    "INDEX",
+    "FULLTEXT",
+    "SPATIAL",
+    "FOREIGN",
+    "CHECK",
+    "LIKE",
+  ],
+  postgresql: ["CONSTRAINT", "PRIMARY", "UNIQUE", "FOREIGN", "CHECK", "EXCLUDE", "LIKE"],
+};
+
+/** Whether the next tokens start a table-level key, index or check rather than a column. */
+export function startsTableConstraint(reader: TokenReader): boolean {
+  if (!reader.isAnyWord(tableConstraintWords[reader.flavor])) {
+    return false;
+  }
+  // PostgreSQL does not reserve EXCLUDE either: `exclude boolean` is a column.
+  if (reader.isWord("EXCLUDE")) {
+    return reader.isWord("EXCLUDE", "USING") || reader.peek(1)?.value === "(";
+  }
+  return true;
+}
 
 /** Reads `USING method` (both dialects write it before or after the parts). */
 function readMethod(reader: TokenReader): string | null {
@@ -82,7 +100,7 @@ function readIndexOptions(reader: TokenReader, index: WrittenIndex): void {
 
 /** Reads one table-level definition; returns false when it is not a key, index or check. */
 export function readTableConstraint(reader: TokenReader, context: ColumnContext): boolean {
-  if (!reader.isAnyWord(tableConstraintWords)) {
+  if (!startsTableConstraint(reader)) {
     return false;
   }
   const { imported, builder } = context;
