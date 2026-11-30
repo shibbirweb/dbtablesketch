@@ -7,8 +7,8 @@
 | **Worktree** | `worktrees/import-fixtures` |
 | **Branch** | `feat/import-fixtures` (from `develop` at `7b2a038`) |
 | **Owned folders** | `apps/web/src/lib/core/ts-core/import/`, the Open an SQL file section of `docs/wiki/editor/saving.md` |
-| **Pull request** | none yet |
-| **Status** | fixtures, tests and importer fixes done; checks next, then push and pull request |
+| **Pull request** | #361 into `develop` |
+| **Status** | in review: #361 open, CI running |
 
 ## Schemas and licenses
 
@@ -73,7 +73,7 @@ Considered and left out:
 
 ## Left
 
-- `bun run check`, `bun run test`, push, pull request, CI.
+- CI on #361 green, then the adviser merges.
 - For the adviser after merge: tick IM-05.5.
 
 ## Decisions
@@ -98,3 +98,4 @@ Considered and left out:
 - 2026-11-30: schemas chosen, MySQL fixtures and tests added.
 - 2026-11-30: PostgreSQL fixtures, three importer fixes with tests, docs.
 - 2026-11-30: committed as `fix:[#125]` (importer) and `test:[#125]` (fixtures); check and test pass locally.
+- 2026-11-30: pushed; pull request #361 opened, CI running.
