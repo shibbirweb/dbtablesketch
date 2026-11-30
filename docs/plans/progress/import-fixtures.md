@@ -97,3 +97,4 @@ Considered and left out:
 
 - 2026-11-30: schemas chosen, MySQL fixtures and tests added.
 - 2026-11-30: PostgreSQL fixtures, three importer fixes with tests, docs.
+- 2026-11-30: committed as `fix:[#125]` (importer) and `test:[#125]` (fixtures); check and test pass locally.
