@@ -42,7 +42,7 @@ Phase 1 (MySQL and PostgreSQL).
 - [x] IM-05.2 Foreign keys (inline, table constraints and `ALTER TABLE`) become relationships with on delete and on update (RL-06, RL-07). (#359)
 - [x] IM-05.3 Table and column comments import (MySQL `COMMENT`, PostgreSQL `COMMENT ON TABLE` and `COMMENT ON COLUMN`). (#359)
 - [x] IM-05.4 MySQL `ENUM` and `SET` values, PostgreSQL `CREATE TYPE ... AS ENUM` and arrays import. (#359)
-- [ ] IM-05.5 Real dumps import without errors: `mysqldump --no-data` and `pg_dump --schema-only` fixtures of at least three open source schemas each, every fixture under an AGPL-compatible license recorded next to it (for example Sakila and Pagila, verify).
+- [x] IM-05.5 Real dumps import without errors: `mysqldump --no-data` and `pg_dump --schema-only` fixtures of at least three open source schemas each, every fixture under an AGPL-compatible license recorded next to it (for example Sakila and Pagila, verify). (#361)
 - [x] IM-05.6 Imported tables are placed by the built-in import layout as one block next to the existing tables, never at the origin. (The Auto layout command, CV-05, and placement for every source, CV-06, come in Phase 2.) (#359)
 
 ## IM-06 Skipped statements and size limit

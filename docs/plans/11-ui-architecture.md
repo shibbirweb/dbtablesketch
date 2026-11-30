@@ -118,8 +118,10 @@ discussions, account) is not rendered in static mode.
     its type, Enter in the last type adds the next column, Ctrl/Cmd+Enter
     adds a column anywhere. Clicking a table on the canvas opens it here
   - Inspector: the selected table's settings (name, color, comment,
-    schema, checks CO-20 in Phase 2); with several items selected, the bulk
-    inspector (SE-06: move to group, recolor, delete, locate)
+    schema, checks CO-20 in Phase 2); a selected group's settings (name,
+    color from the group palette, comment GR-08; GR-05.2); with several
+    items selected, the bulk inspector (SE-06: move to group, recolor,
+    delete, locate)
 - Canvas toolbar: add table, note and group (CV-11), select or pan tool
 - Bottom right: zoom controls, fit to view (CV-17), minimap (CV-04, Phase 2)
 - Right panel, collapsible, one panel at a time. Phase 1 ships the panel

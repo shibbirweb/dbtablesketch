@@ -96,7 +96,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 132 features, 56 / 263 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 132 features, 57 / 264 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -172,7 +172,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [GR-02](01-canvas-editor.md#gr-02-add-and-remove-members) | Add and remove members | Phase 1 | 1 | Not started |
 | [GR-03](01-canvas-editor.md#gr-03-move-and-collapse) | Move and collapse | Phase 1 | 2 | Not started |
 | [GR-04](01-canvas-editor.md#gr-04-membership-rules) | Membership rules | Phase 1 | 1 | Not started |
-| [GR-05](01-canvas-editor.md#gr-05-group-actions) | Group actions | Phase 1 | 1 | Not started |
+| [GR-05](01-canvas-editor.md#gr-05-group-actions) | Group actions | Phase 1 | 2 | Not started |
 | [GR-06](01-canvas-editor.md#gr-06-groups-are-visual-only) | Groups are visual only | Phase 1 | 1 | Not started |
 | [GR-07](01-canvas-editor.md#gr-07-create-group-shortcut) | Create group shortcut | Phase 1 | 1 | Not started |
 | [GR-08](01-canvas-editor.md#gr-08-group-comment-and-collapsed-state) | Group comment and collapsed state | Phase 1 | 1 | Not started |

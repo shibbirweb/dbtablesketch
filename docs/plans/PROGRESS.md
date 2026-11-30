@@ -12,24 +12,18 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) merged; the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); running: `worktrees/import-fixtures` (feature, IM-05.5); the core import and roadmap sync worktrees are closed |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); no worktree is running |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 56 / 263 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 57 / 264 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 286 Todo, 21 In Progress, 4 Done |
 
 **Next up:**
 
-1. IM-05.5 real dump fixtures in `worktrees/import-fixtures` on
-   `feat/import-fixtures` (owner choice): Sakila (MySQL, New BSD) and
-   Pagila (PostgreSQL License) loaded in Docker (`mysql:8.4`,
-   `postgres:18`), `mysqldump --no-data` and `pg_dump --schema-only`
-   output kept as fixtures with their license notices, IM-05.5 tests that
-   import them; three schemas per dialect in the end. Then, from the core
-   handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and PostgreSQL 15
+1. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and PostgreSQL 15
    and 18 in CI), the import dialog (IM-01; then tick IM-02.1, IM-03.1,
    IM-04.1, PG-09.1 and EX-01.2 once image export respects the scope),
    CR-05.1 and CR-05.2, CR-02.4 crash recovery, CR-02.2, and tick CR-02.1.
@@ -68,12 +62,28 @@ rendering details, D12 memory panel details.
   worktree at a time). Storage PR 3 merged (#355, PG-08.3, PG-08.4,
   PG-08.6, DM-04.1 and DB-01.1 ticked), core import and export merged
   (#359, 13 criteria ticked), the roadmap sync merged (#358, DR-07.4
-  added and ticked in #360). Criteria: 56 / 263. Running:
-  `worktrees/import-fixtures` on `feat/import-fixtures` (IM-05.5, Next
-  up 1), no pull request yet; it records progress in
-  `docs/plans/progress/import-fixtures.md`. When its pull request
-  merges, fold that file in here, delete it and remove the worktree. No
-  maintenance worktree is running (one may run alongside, #357).
+  added and ticked in #360), the real dump fixtures merged (#361,
+  IM-05.5 ticked), GR-05.2 added (#362). Criteria: 57 / 264. No worktree
+  is running; the next feature worktree starts from Next up 1 (a
+  maintenance worktree may run alongside, #357).
+- Import fixtures (2026-11-30, #361 merged, worktree closed): six real
+  schema dumps in
+  `apps/web/src/lib/core/ts-core/import/sql/fixtures/real-dumps/`, one
+  folder each with the dump, its license and a README: MySQL Sakila (New
+  BSD), Chinook (MIT), MediaWiki (GPL-2.0-or-later); PostgreSQL Pagila
+  (PostgreSQL License), Chinook (MIT), AdventureWorks for Postgres (MIT).
+  Left out: Northwind ports (Ms-PL or unclear) and MySQL `employees` (CC
+  BY-SA 3.0). Dumped from `mysql:8.4` (`mysqldump --no-data --routines
+  --skip-dump-date`) and `postgres:18` (`pg_dump --schema-only`), kept
+  as the tools wrote them. `real-dumps.test.ts` checks counts against the
+  source catalogs (`information_schema`, `pg_catalog`), the skipped
+  statement kinds and the only expected warnings (Sakila's 15 `ON UPDATE
+  CURRENT_TIMESTAMP`, Pagila's generated column). Importer fixes:
+  constraint words per dialect (PostgreSQL columns named `key`, `index`,
+  `fulltext` or `spatial` stay columns), statements on skipped
+  (materialized) views listed as skipped, `ALTER INDEX ... ATTACH
+  PARTITION` passed over. Partitions stay tables of their own (Pagila:
+  55); folding them into the partitioned table is not done.
 - Roadmap sync (2026-11-30, #358 merged, worktree closed): the 7 issues
   behind their ticked criteria (#50, #111, #247, #248, #281, #283, #284)
   are synced. `sync.ts` now keeps board Status in step with the
@@ -155,7 +165,7 @@ rendering details, D12 memory panel details.
   IM-03.2, IM-03.3, IM-05.1 to IM-05.4, IM-05.6, IM-06.1, IM-06.2,
   IM-07.1, EX-02.1, EX-02.3, EX-06.1. Named tests exist but wait for the
   import dialog: IM-02.1, IM-03.1, IM-04.1, PG-09.1; EX-01.2 waits for
-  image export to respect the scope. Left: IM-05.5 (Next up 1), EX-02.2,
+  image export to respect the scope. IM-05.5 ticked (#361). Left: EX-02.2,
   the import dialog (IM-01) and showing `open` warnings in the app, a
   `CR-05.1 ...` coverage test, then tick CR-05.1 and CR-05.2 (decide
   first whether `layout.auto`, CV-06, is Phase 1); CR-02.4 (restart the
@@ -646,3 +656,14 @@ rendering details, D12 memory panel details.
   `docs/plans/progress/core-import-export.md` into this file, deleted it
   and removed `worktrees/core-import-export`; started
   `worktrees/import-fixtures` for IM-05.5 (owner).
+- 2026-11-30: Owner noticed the editor has no way to rename a group or
+  pick its color (only a hidden header double-click rename in the design
+  preview). Color was planned (GR-05.1); renaming an existing group had no
+  criterion. Added GR-05.2 (rename by header double-click, context menu
+  or inspector; color from the group palette in the context menu or
+  inspector; one undo step each), the group inspector in
+  `11-ui-architecture.md` and the inventory line. 56 / 264.
+- 2026-11-30: Merged #361 (real dump fixtures, #125): six schemas, three
+  per dialect, three importer fixes; ticked IM-05.5 (57 / 264). Folded
+  `docs/plans/progress/import-fixtures.md` into this file, deleted it and
+  removed `worktrees/import-fixtures`.
