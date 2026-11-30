@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables merged (#364), columns next; the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); no worktree is running |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables merged (#364), columns next; the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); the columns worktree is running (`worktrees/canvas-columns`, `feat/canvas-columns`) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -67,8 +67,10 @@ rendering details, D12 memory panel details.
   added and ticked in #360), the real dump fixtures merged (#361,
   IM-05.5 ticked), GR-05.2 added (#362), SPIKE-01 done (#363, issue #305
   closed), the real canvas with tables merged (#364, 40 criteria ticked).
-  Criteria: 97 / 264. Next: the columns worktree from Next up 1 (a
-  maintenance worktree may run alongside, #357).
+  Criteria: 97 / 264. The roadmap sync after #365 moved the 24 started
+  CV and TB features to In Progress. Running: the columns worktree
+  (`worktrees/canvas-columns`, branch `feat/canvas-columns` from f7956df,
+  Next up 1); a maintenance worktree may run alongside (#357).
 - Canvas tables (2026-12-01, #364 merged, worktree closed; issues #1,
   #19, #31): the editor at `/d/<id>` draws the real document on
   `@xyflow/svelte` 2.0.3 (MIT) behind the viewport subscription, and the
@@ -736,3 +738,6 @@ rendering details, D12 memory panel details.
   Add group. Worktree removed; columns are next. The roadmap sync tests
   now start from a plan with every feature not started, so ticking
   criteria no longer breaks them (they assumed CV-01 was Todo).
+- 2026-12-01: Roadmap synced after #365 (24 issues updated, board 261
+  Todo, 45 In Progress, 5 Done); the columns worktree started from Next
+  up 1.
