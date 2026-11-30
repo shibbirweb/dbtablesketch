@@ -1,105 +1,144 @@
 <script lang="ts">
   // The Inspector tab of the left panel (11-ui-architecture.md, Editor layout): the selected
-  // table's settings: name (TB-03), color (TB-04), group and comment (TB-05). Columns and
-  // indexes are edited in place in the Tables list. Each field is saved when it is left.
+  // table's name (TB-03), one of 12 colors (TB-04) and its comment (TB-05), with Duplicate (TB-06)
+  // and Delete (TB-07). Each field is saved when it is left; columns are edited in the Tables
+  // list. The table is read with `object.get`, so it may be off screen.
+  import CopyIcon from "@lucide/svelte/icons/copy";
   import ListIcon from "@lucide/svelte/icons/list";
   import MousePointerClickIcon from "@lucide/svelte/icons/mouse-pointer-click";
+  import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
-  import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
-  import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
-  import { tableColorNames } from "#lib/features/design-preview/sample-schema.ts";
+  import { useTableActions } from "#lib/commands/table-actions.svelte.ts";
+  import {
+    tableColorName,
+    tableColors,
+    tableColorStyle,
+  } from "#lib/features/canvas/table-colors.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { useDiagramIndex } from "#lib/state/diagram-index.svelte.ts";
+  import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
+  import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
+  import { useTableDetails } from "#lib/state/table-details.svelte.ts";
 
-  const editor = useEditorPreviewState();
-  const diagram = usePreviewDiagram();
-  const selectedTable = $derived(
-    editor.selectedTableId ? diagram.table(editor.selectedTableId) : undefined,
+  const actions = useTableActions();
+  const details = useTableDetails();
+  const index = useDiagramIndex();
+  const layout = useLayoutState();
+  const selection = useSelectionState();
+
+  const selectedTableId = $derived(
+    selection.primaryId && index.get(selection.primaryId)?.kind === "table"
+      ? selection.primaryId
+      : null,
   );
+  const table = $derived(selectedTableId ? details.table(selectedTableId) : undefined);
+  const selectedColorName = $derived(table ? tableColorName(table.color) : undefined);
 
   const fieldClass =
-    "h-8 w-full rounded-md border bg-background px-2 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none";
+    "h-8 w-full rounded-md border bg-background px-2 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:opacity-60";
+  const actionButton =
+    "inline-flex h-8 items-center gap-1.5 rounded-md border bg-background px-3 text-sm hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40";
 </script>
 
-{#if selectedTable}
-  {@const table = selectedTable}
+{#if table}
   <div class="flex h-full min-h-0 flex-col overflow-y-auto">
     <section class="space-y-4 p-3" aria-label={messages.tableSettings}>
       <div class="flex items-center gap-2">
         <span
           aria-hidden="true"
           class="size-3 shrink-0 rounded-[3px]"
-          style="background: var(--table-{table.color});"
+          style="background: {tableColorStyle(table.color)};"
         ></span>
         <h2 class="min-w-0 flex-1 truncate font-mono text-sm font-semibold">{table.name}</h2>
       </div>
 
-      {#key table.id}
+      {#key `${table.id}-${table.name}`}
         <label class="block space-y-1">
           <span class="text-xs font-medium text-muted-foreground">{messages.tableName}</span>
           <input
             class="{fieldClass} font-mono"
             value={table.name}
             spellcheck="false"
-            onchange={(event) => diagram.renameTable(table.id, event.currentTarget.value)}
+            disabled={!actions.isEditable}
+            onkeydown={(event) => {
+              if (event.key === "Enter") {
+                event.currentTarget.blur();
+              }
+            }}
+            onchange={async (event) => {
+              const input = event.currentTarget;
+              const isRenamed = await actions.renameTable(table.id, input.value);
+              if (!isRenamed) {
+                input.value = table.name;
+              }
+            }}
           />
         </label>
+      {/key}
 
-        <fieldset class="space-y-1">
-          <legend class="text-xs font-medium text-muted-foreground">{messages.tableColor}</legend>
-          <div class="flex flex-wrap gap-1.5 pt-1">
-            {#each tableColorNames as colorName (colorName)}
-              <label
-                class="relative flex size-7 cursor-pointer items-center justify-center rounded-md border has-checked:border-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/40"
-              >
-                <input
-                  type="radio"
-                  name="table-color"
-                  value={colorName}
-                  checked={table.color === colorName}
-                  class="sr-only"
-                  onchange={() => diagram.setTableColor(table.id, colorName)}
-                />
-                <span class="sr-only">{messages.tableColors[colorName]}</span>
-                <span
-                  aria-hidden="true"
-                  class="size-4 rounded-[3px]"
-                  style="background: var(--table-{colorName});"
-                ></span>
-              </label>
-            {/each}
-          </div>
-        </fieldset>
+      <fieldset class="space-y-1" disabled={!actions.isEditable}>
+        <legend class="text-xs font-medium text-muted-foreground">{messages.tableColor}</legend>
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          {#each tableColors as color (color.name)}
+            <label
+              class="relative flex size-7 cursor-pointer items-center justify-center rounded-md border has-checked:border-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/40"
+            >
+              <input
+                type="radio"
+                name="table-color"
+                value={color.name}
+                checked={selectedColorName === color.name}
+                class="sr-only"
+                onchange={() => void actions.setTableColor(table.id, color.hex)}
+              />
+              <span class="sr-only">{messages.tableColors[color.name]}</span>
+              <span
+                aria-hidden="true"
+                class="size-4 rounded-[3px]"
+                style="background: var(--table-{color.name});"
+              ></span>
+            </label>
+          {/each}
+        </div>
+      </fieldset>
 
-        <label class="block space-y-1">
-          <span class="text-xs font-medium text-muted-foreground">{messages.tableGroup}</span>
-          <select
-            class={fieldClass}
-            value={table.groupId ?? ""}
-            onchange={(event) =>
-              diagram.setTableGroup(table.id, event.currentTarget.value || undefined)}
-          >
-            {#each diagram.groups as group (group.id)}
-              <option value={group.id}>{group.name}</option>
-            {/each}
-            <option value="">{messages.noGroup}</option>
-          </select>
-        </label>
-
+      {#key `${table.id}-${table.comment}`}
         <label class="block space-y-1">
           <span class="text-xs font-medium text-muted-foreground">{messages.tableComment}</span>
           <textarea
             class="{fieldClass} h-auto min-h-16 py-1.5"
             rows="3"
-            value={table.comment ?? ""}
-            onchange={(event) => diagram.setTableComment(table.id, event.currentTarget.value)}
+            value={table.comment}
+            disabled={!actions.isEditable}
+            onchange={(event) => void actions.setTableComment(table.id, event.currentTarget.value)}
           ></textarea>
         </label>
       {/key}
 
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="button"
+          class={actionButton}
+          disabled={!actions.isEditable}
+          title="{messages.tableEditing.duplicate} (Ctrl/Cmd+D)"
+          onclick={() => void actions.duplicateTable(table.id)}
+        >
+          <CopyIcon aria-hidden="true" class="size-3.5" />{messages.tableEditing.duplicate}
+        </button>
+        <button
+          type="button"
+          class="{actionButton} text-destructive"
+          disabled={!actions.isEditable}
+          onclick={() => void actions.deleteTables([table.id])}
+        >
+          <Trash2Icon aria-hidden="true" class="size-3.5" />{messages.tableEditing.delete}
+        </button>
+      </div>
+
       <button
         type="button"
         class="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm text-blueprint hover:bg-blueprint-soft"
-        onclick={() => editor.showLeftPanelTab("tables")}
+        onclick={() => layout.showLeftPanelTab("tables")}
       >
         <ListIcon aria-hidden="true" class="size-3.5" />{messages.editColumnsInList}
       </button>

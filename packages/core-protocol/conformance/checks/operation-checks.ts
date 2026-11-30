@@ -116,6 +116,23 @@ const operationCases: OperationCase[] = [
     },
   },
   {
+    operation: "column.add",
+    start: () => {
+      const diagram = blogDiagram();
+      diagram.settings.default_column_type = { name: "varchar", params: [36], array_dims: 0 };
+      return diagram;
+    },
+    does: "gives a column without a type the diagram's default column type (CO-18.2)",
+    ops: [{ op: "column.add", table_id: "t-posts", column: { id: "c-posts-slug", name: "slug" } }],
+    verify: (_before, after) => {
+      const slug = column(after, "c-posts-slug");
+      expect(
+        sameJson(slug?.type, { name: "varchar", params: [36], array_dims: 0 }),
+        `the new column's type is ${JSON.stringify(slug?.type)}`,
+      );
+    },
+  },
+  {
     operation: "column.update",
     does: "changes a column's fields",
     ops: [{ op: "column.update", id: "c-users-email", set: { nullable: true, comment: "login" } }],

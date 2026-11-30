@@ -157,7 +157,9 @@ atomic (all or nothing) and is one undo step.
 - Defaults for new objects (settled 2026-11-30): columns are not null,
   not keys, no default, no comment; tables have no schema, color, group or
   comment; relationships have no name, both ends required, no actions; a
-  new table without `position` is placed at 0, 0 with the default width
+  new table without `position` is placed at 0, 0 with the default width.
+  A new column without `type` (in `column.add` or `table.add`) takes the
+  diagram's `default_column_type` setting (CO-18.2, added 2026-11-30)
 
 ### Operations
 
@@ -263,7 +265,10 @@ Viewing details (settled 2026-11-30, while building the TypeScript core):
 - Table render data's `h` is always the table's full height (header plus
   one row per column, the header only when collapsed), at every level of
   detail, so a table keeps its place and size when the level changes; the
-  canvas draws its own rows
+  canvas draws its own rows. The heights are the canvas's own geometry
+  (header 34, row 26, at least one row; `11-ui-architecture.md`,
+  Performance rules), so the index boxes match the drawn tables (settled
+  2026-11-30)
 - At `keys`, a key column is a primary key (its flag or a part of a primary
   index) or a foreign key (a `from` column of any relationship)
 - An index without a name is shown as `<table>_<columns>_<index|unique|pkey>`

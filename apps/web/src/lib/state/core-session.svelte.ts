@@ -4,10 +4,13 @@
 // through context; the canvas, panels and storage controller build on it.
 import type {
   Dialect,
+  EventPayload,
   Id,
   IndexEntry,
   Operation,
   IssueList,
+  ObjectDetail,
+  RenderData,
   RequestPayload,
   RequestResult,
 } from "@dbtablesketch/core-protocol";
@@ -54,10 +57,18 @@ export class CoreSession {
   /** The open diagram's name, kept in step with the core after every change (undo included). */
   diagramName = $state("");
   dialect = $state<Dialect | "">("");
+  /** Counts documents opened in this session (open, new, restore), so views reload their data. */
+  openCount = $state(0);
+  readonly #changeListeners = new Set<(change: EventPayload<"changed">) => void>();
 
   constructor(client: CoreClient) {
     this.#client = client;
     this.#stopListening = [
+      client.on("changed", (payload) => {
+        for (const listener of this.#changeListeners) {
+          listener(payload);
+        }
+      }),
       client.on("changed", (payload) => {
         this.revision = payload.revision;
         if (payload.counts) {
@@ -122,9 +133,40 @@ export class CoreSession {
    * Applies a batch of operations as one undo step (09-core-interface.md, Editing: apply).
    * State follows from the core's events; throws a CoreRequestError when the core refuses.
    */
-  async apply(label: string, operations: Operation[]): Promise<void> {
-    await this.#client.request("apply", { label, merge_key: null, ops: operations });
+  async apply(
+    label: string,
+    operations: Operation[],
+    mergeKey: string | null = null,
+  ): Promise<void> {
+    await this.#client.request("apply", { label, merge_key: mergeKey, ops: operations });
     await this.#refreshSummary();
+  }
+
+  /**
+   * Calls `listener` with every `changed` event (the light index, the render cache and panels
+   * patch themselves from it). Returns a function that stops listening.
+   */
+  onChange(listener: (change: EventPayload<"changed">) => void): () => void {
+    this.#changeListeners.add(listener);
+    return () => this.#changeListeners.delete(listener);
+  }
+
+  /** Subscribes to a view rectangle (`viewport.set`) and returns its render data. */
+  async setViewport(payload: RequestPayload<"viewport.set">): Promise<RenderData[]> {
+    const { render } = await this.#client.request("viewport.set", payload);
+    return render;
+  }
+
+  /** One object's full detail (`object.get`), for the panels. */
+  async objectDetail(id: Id): Promise<ObjectDetail> {
+    const { object } = await this.#client.request("object.get", { id });
+    return object;
+  }
+
+  /** Fuzzy matches over table and column names (`search`). */
+  async search(query: string, limit: number): Promise<RequestResult<"search">["matches"]> {
+    const { matches } = await this.#client.request("search", { query, limit });
+    return matches;
   }
 
   // A rename, its undo or redo: the name follows the core, never the UI's guess.
@@ -187,6 +229,7 @@ export class CoreSession {
       relationships: stats.relationships,
     };
     await this.#refreshSummary();
+    this.openCount += 1;
   }
 
   async #refreshSummary(): Promise<void> {

@@ -1,13 +1,12 @@
 <script lang="ts">
-  // The editor (11-ui-architecture.md, Editor layout): top bar with the menus, the left panel
-  // (Tables and Inspector), the canvas, the Issues panel and the status bar. A saved or opened
-  // diagram is loaded into the core (CoreSession) and its storage controller: the title, saved
-  // state, status bar counts, Open, Save and Save to file work on it (PG-08, PG-09). The canvas
-  // and panels still render the design preview's sample until the real canvas replaces them;
-  // the sample diagram itself has no core and is never saved. One tab edits a diagram at a time
-  // (PG-08.6), and leaving with unsaved changes asks first (PG-08.4).
+  // The editor for a real diagram (11-ui-architecture.md, Editor layout): top bar with the menus,
+  // the left panel (Tables and Inspector), the canvas, the Issues panel and the status bar. The
+  // diagram lives in the core (CoreSession); the light index, the render cache, table details
+  // and the selection follow its events, and every edit is a `session.apply` (D14). Its storage
+  // controller opens and saves it (PG-08, PG-09); one tab edits a diagram at a time (PG-08.6),
+  // and leaving with unsaved changes asks first (PG-08.4).
   import type { Dialect } from "@dbtablesketch/core-protocol";
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, onMount, untrack } from "svelte";
 
   import { beforeNavigate, goto } from "$app/navigation";
   import { resolve } from "$app/paths";
@@ -16,23 +15,13 @@
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import { appVersion } from "#lib/app-info.ts";
+  import { CommandRegistry, provideCommandRegistry } from "#lib/commands/command-registry.ts";
+  import { createEditorCommands } from "#lib/commands/editor-commands.ts";
+  import { TableActions, provideTableActions } from "#lib/commands/table-actions.svelte.ts";
   import { startCoreWorker } from "#lib/core";
-  import { currentTimeIso } from "#lib/features/diagrams/saved-time.ts";
-  import PreviewCanvas from "#lib/features/canvas/preview-canvas.svelte";
-  import {
-    addColumnToSelectedTable,
-    addIndexToSelectedTable,
-    addNoteAtViewCenter,
-    addTableAtViewCenter,
-    deleteSelection,
-    groupSelection,
-  } from "#lib/features/design-preview/editor-actions.ts";
-  import { provideEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
-  import { providePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
-  import { diagramIssues } from "#lib/features/design-preview/preview-issues.ts";
-  import { sampleDiagram } from "#lib/features/design-preview/sample-schema.ts";
+  import { CanvasState, provideCanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
+  import DiagramCanvas from "#lib/features/canvas/diagram-canvas.svelte";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
-  import { provideDiagramCommands } from "#lib/features/diagrams/diagram-commands.ts";
   import DiagramSettingsDialog from "#lib/features/diagrams/diagram-settings-dialog.svelte";
   import {
     DiagramStorageController,
@@ -43,79 +32,158 @@
   import LeaveWithoutSavingDialog from "#lib/features/diagrams/leave-without-saving-dialog.svelte";
   import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
-  import { sampleDiagramName } from "#lib/features/diagrams/sample-diagrams.ts";
-  import { describeSavedTime } from "#lib/features/diagrams/saved-time.ts";
-  import ExportDialog from "#lib/features/import-export/export-dialog.svelte";
+  import { currentTimeIso, describeSavedTime } from "#lib/features/diagrams/saved-time.ts";
+  import InspectorPanel from "#lib/features/inspector/inspector-panel.svelte";
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
-  import EditorStatusBar from "#lib/features/shell/editor-status-bar.svelte";
-  import EditorTopBar from "#lib/features/shell/editor-top-bar.svelte";
-  import LeftPanel from "#lib/features/shell/left-panel.svelte";
+  import type { PanelIssue } from "#lib/features/issues/panel-issue.ts";
+  import {
+    ExpandedTables,
+    provideExpandedTables,
+  } from "#lib/features/tables-panel/expanded-tables.svelte.ts";
+  import TablesPanel from "#lib/features/tables-panel/tables-panel.svelte";
   import { messages } from "#lib/i18n/en.ts";
   import { CoreSession, provideCoreSession } from "#lib/state/core-session.svelte.ts";
+  import { DiagramIndex, provideDiagramIndex } from "#lib/state/diagram-index.svelte.ts";
+  import { LayoutState, provideLayoutState } from "#lib/state/layout-state.svelte.ts";
+  import { RenderCache } from "#lib/state/render-cache.svelte.ts";
+  import { SelectionState, provideSelectionState } from "#lib/state/selection-state.svelte.ts";
+  import { TableDetails, provideTableDetails } from "#lib/state/table-details.svelte.ts";
+  import { ViewportState, provideViewportState } from "#lib/state/viewport-state.svelte.ts";
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { useAppStorage } from "#lib/storage/storage-context.ts";
 
+  import EditorStatusBar from "./editor-status-bar.svelte";
+  import EditorTopBar from "./editor-top-bar.svelte";
+  import LeftPanel from "./left-panel.svelte";
+
   // The route re-creates this component for every diagram id ({#key}), so the id is fixed here.
   let { diagramId }: { diagramId: string } = $props();
-  // svelte-ignore state_referenced_locally
-  const sampleName = sampleDiagramName(diagramId);
 
   const storage = useAppStorage();
   const handOff = useOpenedFileHandOff();
-  const session = sampleName === undefined ? new CoreSession(startCoreWorker()) : null;
-  const controller = session
-    ? new DiagramStorageController({
-        session,
-        storage: storage.diagrams,
-        files: storage.files,
-        recoveryDrafts: storage.recoveryDrafts,
-      })
-    : null;
-  // svelte-ignore state_referenced_locally
-  const tabLock = session ? new DiagramTabLock(diagramId) : null;
-  if (session && controller) {
-    provideCoreSession(session);
-    provideDiagramStorageController(controller);
-  }
-  let isSettingsOpen = $state(false);
-  const diagramCommands = provideDiagramCommands(
-    createDiagramCommands({
-      controller,
+  const session = provideCoreSession(new CoreSession(startCoreWorker()));
+  const controller = provideDiagramStorageController(
+    new DiagramStorageController({
       session,
-      startSession: async () => {
-        const copySession = new CoreSession(startCoreWorker());
-        await copySession.start(appVersion);
-        return copySession;
-      },
-      diagrams: storage.diagrams,
+      storage: storage.diagrams,
       files: storage.files,
-      handOff,
-      // svelte-ignore state_referenced_locally
-      diagramId,
-      isReadOnly: () => (session?.isReadOnly ?? false) || !(tabLock?.isEditingHere ?? true),
-      openSettings: () => (isSettingsOpen = true),
-      openDiagram: (copyId) => goto(resolve("/d/[id]", { id: copyId })),
-      now: currentTimeIso,
+      recoveryDrafts: storage.recoveryDrafts,
+    }),
+  );
+  // svelte-ignore state_referenced_locally
+  const tabLock = new DiagramTabLock(diagramId);
+  const isEditable = () => !session.isReadOnly && tabLock.isEditingHere;
+
+  const layout = provideLayoutState(new LayoutState());
+  const index = provideDiagramIndex(new DiagramIndex());
+  const renderCache = new RenderCache();
+  const selection = provideSelectionState(new SelectionState());
+  // svelte-ignore state_referenced_locally
+  const viewport = provideViewportState(new ViewportState(diagramId));
+  const details = provideTableDetails(new TableDetails(session));
+  // svelte-ignore state_referenced_locally
+  provideExpandedTables(new ExpandedTables(diagramId));
+  const actions = provideTableActions(
+    new TableActions({ session, index, selection, layout, isEditable }),
+  );
+  const canvas = provideCanvasState(
+    new CanvasState({
+      renameTable: async (tableId, tableName) => {
+        await actions.renameTable(tableId, tableName);
+      },
+      // The canvas view sets the resize handler, which keeps the gesture's box until the core answers.
+      resizeTable: async () => {},
+      selectColumn: (tableId, columnId) => selection.selectColumn(tableId, columnId),
+    }),
+  );
+
+  let isSettingsOpen = $state(false);
+  const diagramCommands = createDiagramCommands({
+    controller,
+    session,
+    startSession: async () => {
+      const copySession = new CoreSession(startCoreWorker());
+      await copySession.start(appVersion);
+      return copySession;
+    },
+    diagrams: storage.diagrams,
+    files: storage.files,
+    handOff,
+    // svelte-ignore state_referenced_locally
+    diagramId,
+    isReadOnly: () => !isEditable(),
+    openSettings: () => (isSettingsOpen = true),
+    openDiagram: (copyId) => goto(resolve("/d/[id]", { id: copyId })),
+    now: currentTimeIso,
+  });
+
+  const commands = provideCommandRegistry(new CommandRegistry());
+  commands.register(
+    ...createEditorCommands({
+      diagramCommands,
+      actions,
+      canvas,
+      index,
+      layout,
+      selection,
+      viewport,
+      isEditable,
     }),
   );
 
   const diagramName = $derived(
-    sampleName ??
-      (controller?.status === "ready" ? controller.diagramName : messages.editorTitle(diagramId)),
+    controller.status === "ready" ? controller.diagramName : messages.editorTitle(diagramId),
   );
 
-  const editor = provideEditorPreviewState();
-  const diagram = providePreviewDiagram();
-  const issues = $derived(diagramIssues(diagram));
-  const columnCount = $derived(
-    diagram.tables.reduce((total, table) => total + table.columns.length, 0),
-  );
+  /** The core's issues, each pointed at the first table it names (EX-12). */
+  const issues = $derived.by((): PanelIssue[] => {
+    const entries = index.entries;
+    const listed = [
+      ...session.issues.errors.map((issue) => ({ issue, severity: "error" as const })),
+      ...session.issues.warnings.map((issue) => ({ issue, severity: "warning" as const })),
+    ];
+    return listed.map(({ issue, severity }, position) => {
+      const table = issue.object_ids
+        .map((objectId) => entries.get(objectId))
+        .find((entry) => entry?.kind === "table");
+      return {
+        id: `${issue.code}-${position}`,
+        severity,
+        message: issue.message,
+        tableId: table?.id,
+        tableName: table?.name,
+      };
+    });
+  });
+
+  // The core's events keep the light index, the render cache, the panels and the selection current.
+  const stopListening = session.onChange((change) => {
+    index.applyChange(change);
+    renderCache.applyChange(change);
+    details.applyChange(change);
+    selection.forget(change.removed);
+  });
+
+  /** Counts documents whose light index has loaded; the canvas starts a fresh view on each. */
+  let documentVersion = $state(0);
+  $effect(() => {
+    const openCount = session.openCount;
+    if (openCount === 0) {
+      return;
+    }
+    untrack(() => {
+      details.clear();
+      selection.clear();
+      void index.load(session).then(() => (documentVersion = openCount));
+    });
+  });
+
+  $effect(() => {
+    canvas.isEditable = isEditable();
+  });
 
   let now = $state(new Date());
   const savedState = $derived.by(() => {
-    if (!controller) {
-      return messages.savedState(messages.sampleSavedWhen);
-    }
     if (controller.isSaving) {
       return messages.saving.saving;
     }
@@ -129,28 +197,27 @@
 
   onMount(() => {
     const clock = setInterval(() => (now = new Date()), 30_000);
-    if (session && controller) {
-      const file = handOff.take(diagramId);
-      void session
-        .start(appVersion)
-        .then(() => (file ? controller.openFile(file) : controller.openSaved(diagramId)))
-        .then(() => {
-          if (controller.status === "ready") {
-            return tabLock?.start();
-          }
-        });
-    }
+    const file = handOff.take(diagramId);
+    void session
+      .start(appVersion)
+      .then(() => (file ? controller.openFile(file) : controller.openSaved(diagramId)))
+      .then(() => {
+        if (controller.status === "ready") {
+          return tabLock.start();
+        }
+      });
     return () => clearInterval(clock);
   });
 
   onDestroy(() => {
-    tabLock?.close();
-    session?.close();
+    stopListening();
+    tabLock.close();
+    session.close();
   });
 
   // A recovery draft shortly after every change (PG-08.3), while this tab edits the diagram.
   $effect(() => {
-    if (session && controller && session.isDirty && (tabLock?.isEditingHere ?? true)) {
+    if (session.isDirty && tabLock.isEditingHere) {
       // Reading the revision makes every change run this again.
       void session.revision;
       controller.noteChange();
@@ -159,23 +226,20 @@
 
   function flushDraftWhenHidden() {
     if (document.visibilityState === "hidden") {
-      void controller?.flushDraft();
+      void controller.flushDraft();
     }
   }
 
   async function restoreRecoveredChanges() {
-    await controller?.restoreRecoveryDraft();
-    if (controller?.status === "ready") {
+    await controller.restoreRecoveryDraft();
+    if (controller.status === "ready") {
       toast(messages.recovery.restored);
-      await tabLock?.start();
+      await tabLock.start();
     }
   }
 
   /** "Edit here" (PG-08.6): take editing over, then reload what the other tab saved. */
   async function editHere() {
-    if (!tabLock || !controller) {
-      return;
-    }
     await tabLock.takeOver();
     if (controller.savedAt) {
       await controller.openSaved(diagramId);
@@ -189,7 +253,7 @@
   let isLeaveConfirmed = false;
 
   beforeNavigate((navigation) => {
-    if (!controller?.hasUnsavedChanges || isLeaveConfirmed) {
+    if (!controller.hasUnsavedChanges || isLeaveConfirmed) {
       return;
     }
     navigation.cancel();
@@ -210,7 +274,7 @@
 
   async function saveAndLeave() {
     await diagramCommands.save();
-    if (!controller?.hasUnsavedChanges) {
+    if (!controller.hasUnsavedChanges) {
       await leave();
     } else {
       pendingLeaveUrl = null;
@@ -221,173 +285,32 @@
     void openFileInEditor(file, {
       handOff,
       currentDiagramId: diagramId,
-      openHere: controller ? (dropped) => controller.openFile(dropped) : undefined,
+      openHere: (dropped) => controller.openFile(dropped),
     });
   }
 
-  function isTyping(target: EventTarget | null): boolean {
-    return (
-      target instanceof HTMLElement &&
-      (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-    );
+  /** Brings a table into view and selects it (the Issues panel's "Show on canvas"). */
+  function locateTable(tableId: string) {
+    selection.select(tableId);
+    const entry = index.get(tableId);
+    if (entry) {
+      viewport.centerOn(entry);
+    }
   }
 
-  function isInMenuOrDialog(target: EventTarget | null): boolean {
-    return target instanceof HTMLElement && target.closest("[role=menu], [role=dialog]") !== null;
-  }
-
-  // Editor shortcuts (02-feature-inventory.md section 11). Canvas keys do nothing while typing
-  // or in a menu (NV-09); the panel toggle, search, export, add column and add index work everywhere.
+  // Editor shortcuts come from the CommandRegistry (02-feature-inventory.md section 11). Delete
+  // and Backspace on a focused button in a panel do not delete the selected table.
   function handleShortcut(event: KeyboardEvent) {
-    const hasModifier = event.metaKey || event.ctrlKey;
-    const isTypingNow = isTyping(event.target);
-    if (isInMenuOrDialog(event.target)) {
+    const isDeleteKey = event.key === "Delete" || event.key === "Backspace";
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    if (
+      isDeleteKey &&
+      target?.closest("button, [role=button]") &&
+      !target.closest(".svelte-flow")
+    ) {
       return;
     }
-    // Open, Save and Save to file work while typing too.
-    if (hasModifier && !event.altKey && event.key.toLowerCase() === "s") {
-      event.preventDefault();
-      if (diagramCommands.canSave()) {
-        void (event.shiftKey ? diagramCommands.saveToFile() : diagramCommands.save());
-      }
-      return;
-    }
-    if (hasModifier && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "o") {
-      event.preventDefault();
-      void diagramCommands.open();
-      return;
-    }
-    if (hasModifier && !event.shiftKey && !event.altKey && event.key === ",") {
-      event.preventDefault();
-      if (diagramCommands.canSave()) {
-        diagramCommands.openSettings();
-      }
-      return;
-    }
-    if (hasModifier && event.shiftKey && event.code === "Backslash") {
-      event.preventDefault();
-      editor.toggleLeftPanel();
-      return;
-    }
-    if (hasModifier && !event.shiftKey && event.key.toLowerCase() === "f") {
-      event.preventDefault();
-      editor.focusTableSearch();
-      return;
-    }
-    if (hasModifier && !event.shiftKey && event.key.toLowerCase() === "e") {
-      event.preventDefault();
-      editor.openExport();
-      return;
-    }
-    if (hasModifier && event.key === "Enter" && !isTypingNow) {
-      event.preventDefault();
-      addColumnToSelectedTable(editor, diagram);
-      return;
-    }
-    if (hasModifier && event.key === "'") {
-      event.preventDefault();
-      addIndexToSelectedTable(editor, diagram);
-      return;
-    }
-    if (isTypingNow) {
-      return;
-    }
-    if (hasModifier && event.key.toLowerCase() === "z") {
-      event.preventDefault();
-      if (event.shiftKey) {
-        redo();
-      } else {
-        undo();
-      }
-      return;
-    }
-    if (hasModifier && event.key.toLowerCase() === "y") {
-      event.preventDefault();
-      redo();
-      return;
-    }
-    if (hasModifier && event.key.toLowerCase() === "g") {
-      event.preventDefault();
-      groupSelection(editor, diagram);
-      return;
-    }
-    if (hasModifier && event.key === "0") {
-      event.preventDefault();
-      editor.resetZoom();
-      return;
-    }
-    if (event.altKey && event.code === "KeyM") {
-      event.preventDefault();
-      editor.toggleMinimap();
-      return;
-    }
-    if (hasModifier || event.altKey) {
-      return;
-    }
-    runCanvasKey(event);
-  }
-
-  // A real document undoes and redoes in the core; the sample's design preview keeps its own history.
-  function undo() {
-    const history = diagramCommands.history;
-    if (!history) {
-      diagram.undo();
-    } else if (history.canUndo()) {
-      void history.undo();
-    }
-  }
-
-  function redo() {
-    const history = diagramCommands.history;
-    if (!history) {
-      diagram.redo();
-    } else if (history.canRedo()) {
-      void history.redo();
-    }
-  }
-
-  function runCanvasKey(event: KeyboardEvent) {
-    const canvasKeys: Record<string, () => void> = {
-      "=": () => editor.zoomIn(),
-      "+": () => editor.zoomIn(),
-      "-": () => editor.zoomOut(),
-      "!": () => editor.fitToView(),
-      t: () => addTableAtViewCenter(editor, diagram),
-      n: () => addNoteAtViewCenter(editor, diagram),
-      v: () => (editor.tool = "select"),
-      h: () => (editor.tool = "pan"),
-      Delete: () => deleteSelection(editor, diagram),
-      Backspace: () => deleteSelection(editor, diagram),
-      Escape: () => {
-        if (editor.selection?.kind === "relationship") {
-          editor.closeRelationship();
-        } else {
-          editor.select(null);
-        }
-      },
-      F2: () => {
-        if (editor.selectedTableId) {
-          editor.tableToRename = editor.selectedTableId;
-          editor.showLeftPanelTab("tables");
-        }
-      },
-    };
-    const isInsideButton =
-      event.target instanceof HTMLElement && event.target.closest("button, [role=button]") !== null;
-    if (isInsideButton && (event.key === "Delete" || event.key === "Backspace")) {
-      // A focused table or note on the canvas still deletes; other buttons do not.
-      const isCanvasObject = (event.target as HTMLElement).closest(
-        "[data-table-node], [data-note-node]",
-      );
-      if (!isCanvasObject) {
-        return;
-      }
-    }
-    const runKey = canvasKeys[event.key.length === 1 ? event.key.toLowerCase() : event.key];
-    if (runKey) {
-      event.preventDefault();
-      runKey();
-    }
+    commands.runShortcut(event);
   }
 </script>
 
@@ -395,12 +318,12 @@
   <title>{diagramName} | {messages.appName}</title>
 </svelte:head>
 
-<svelte:window onkeydown={handleShortcut} onpagehide={() => void controller?.flushDraft()} />
+<svelte:window onkeydown={handleShortcut} onpagehide={() => void controller.flushDraft()} />
 <svelte:document onvisibilitychange={flushDraftWhenHidden} />
 
 <FileDropTarget onFile={openDroppedFile} />
 
-{#if controller && controller.status !== "ready"}
+{#if controller.status !== "ready"}
   <main class="flex min-h-dvh flex-col items-center justify-center gap-3 p-6 text-center">
     {#if controller.status === "loading"}
       <p class="text-muted-foreground" role="status">{messages.editorStates.loading}</p>
@@ -438,7 +361,7 @@
   <div class="flex h-dvh flex-col overflow-hidden">
     <EditorTopBar {diagramName} {savedState} />
 
-    {#if controller?.recoveryDraft}
+    {#if controller.recoveryDraft}
       <aside
         aria-label={messages.recovery.label}
         class="flex flex-wrap items-center gap-3 border-b bg-warning/10 px-3 py-1.5 text-sm"
@@ -454,7 +377,7 @@
       </aside>
     {/if}
 
-    {#if tabLock && !tabLock.isEditingHere}
+    {#if !tabLock.isEditingHere}
       <aside
         aria-label={messages.tabLock.label}
         class="flex flex-wrap items-center gap-3 border-b bg-warning/10 px-3 py-1.5 text-sm"
@@ -465,71 +388,54 @@
       </aside>
     {/if}
 
-    {#if session}
-      <aside
-        aria-label={messages.editorStates.previewNoticeLabel}
-        class="border-b border-dashed border-blueprint/40 bg-blueprint-soft px-3 py-1 text-xs text-blueprint"
-        data-testid="canvas-shows-sample"
-      >
-        {messages.editorStates.canvasShowsSample}
-      </aside>
-    {/if}
-
     <div class="relative flex min-h-0 flex-1">
-      {#if editor.isLeftPanelOpen}
-        <LeftPanel />
+      {#if layout.isLeftPanelOpen}
+        <LeftPanel>
+          {#snippet tablesTab()}
+            <TablesPanel />
+          {/snippet}
+          {#snippet inspectorTab()}
+            <InspectorPanel />
+          {/snippet}
+        </LeftPanel>
       {/if}
 
       <main class="flex min-w-0 flex-1">
-        <PreviewCanvas />
+        <DiagramCanvas {session} {index} {renderCache} {documentVersion} />
       </main>
 
-      {#if editor.isRightPanelOpen}
+      {#if layout.isRightPanelOpen}
         <aside
           aria-label={messages.issues}
           class="w-72 shrink-0 border-l bg-card max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:w-[min(85vw,300px)] max-lg:shadow-xl"
         >
-          <IssuesPanel {issues} />
+          <IssuesPanel {issues} onLocateTable={locateTable} />
         </aside>
       {/if}
     </div>
 
-    {#if session && controller}
-      <EditorStatusBar
-        dialect={messages.dialectNames[controller.dialect as Dialect] ?? controller.dialect}
-        tableCount={session.counts.tables}
-        columnCount={session.counts.columns}
-        relationshipCount={session.counts.relationships}
-        warningCount={issues.length}
-      />
-    {:else}
-      <EditorStatusBar
-        dialect={sampleDiagram.dialect}
-        tableCount={diagram.tables.length}
-        {columnCount}
-        relationshipCount={diagram.relationships.length}
-        warningCount={issues.length}
-      />
-    {/if}
+    <EditorStatusBar
+      dialect={messages.dialectNames[controller.dialect as Dialect] ?? controller.dialect}
+      tableCount={session.counts.tables}
+      columnCount={session.counts.columns}
+      relationshipCount={session.counts.relationships}
+      warningCount={issues.length}
+    />
 
-    <ExportDialog {diagramName} />
+    <DiagramSettingsDialog
+      {controller}
+      isOpen={isSettingsOpen}
+      onClose={() => (isSettingsOpen = false)}
+    />
+    <LeaveWithoutSavingDialog
+      isOpen={pendingLeaveUrl !== null}
+      {diagramName}
+      canSave={diagramCommands.canSave()}
+      onStay={() => (pendingLeaveUrl = null)}
+      onLeave={leave}
+      onSaveAndLeave={saveAndLeave}
+    />
 
-    {#if controller}
-      <DiagramSettingsDialog
-        {controller}
-        isOpen={isSettingsOpen}
-        onClose={() => (isSettingsOpen = false)}
-      />
-      <LeaveWithoutSavingDialog
-        isOpen={pendingLeaveUrl !== null}
-        {diagramName}
-        canSave={diagramCommands.canSave()}
-        onStay={() => (pendingLeaveUrl = null)}
-        onLeave={leave}
-        onSaveAndLeave={saveAndLeave}
-      />
-    {/if}
-
-    <p class="sr-only" aria-live="polite">{diagram.announcement}</p>
+    <p class="sr-only" aria-live="polite">{actions.announcement}</p>
   </div>
 {/if}

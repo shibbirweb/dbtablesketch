@@ -186,7 +186,7 @@ test.describe("open and save", () => {
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
       await openBlogFromTheList(page);
-      await expect(page.getByTestId("canvas-shows-sample")).toBeVisible();
+      await expect(page.locator(".svelte-flow__node").first()).toBeVisible();
       const editorResults = await new AxeBuilder({ page }).analyze();
       expect(editorResults.violations, JSON.stringify(editorResults.violations, null, 2)).toEqual(
         [],

@@ -1,11 +1,10 @@
 <script lang="ts">
-  // The canvas control bar at the bottom right: select and pan tools, undo and redo, zoom out,
-  // the zoom level (click for 100%), zoom in, fit to view, and a menu for the minimap and snap to
-  // grid. Every button has a tooltip-style title with its shortcut.
+  // The control bar at the bottom right of the canvas: select and pan tools, undo and redo,
+  // zoom out, the zoom level (click for 100%), zoom in and fit to view (CV-17), and a menu for
+  // snap to grid (CV-14). The buttons run the same registry commands as the menus and keys.
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import HandIcon from "@lucide/svelte/icons/hand";
   import MaximizeIcon from "@lucide/svelte/icons/maximize";
-  import MessageSquareTextIcon from "@lucide/svelte/icons/message-square-text";
   import MinusIcon from "@lucide/svelte/icons/minus";
   import MousePointer2Icon from "@lucide/svelte/icons/mouse-pointer-2";
   import PlusIcon from "@lucide/svelte/icons/plus";
@@ -14,20 +13,24 @@
 
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
 
-  import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
-  import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
-  import { formatShortcut } from "#lib/features/shell/shortcut-format.ts";
+  import { useCommandRegistry } from "#lib/commands/command-registry.ts";
+  import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
+  import { useViewportState } from "#lib/state/viewport-state.svelte.ts";
 
-  const editor = useEditorPreviewState();
-  const diagram = usePreviewDiagram();
+  import { useCanvasState } from "./canvas-state.svelte.ts";
+
+  const commands = useCommandRegistry();
+  const canvas = useCanvasState();
+  const layout = useLayoutState();
+  const viewport = useViewportState();
 
   const controlButton =
     "inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40 aria-pressed:bg-blueprint-soft aria-pressed:text-blueprint";
 </script>
 
 <div
-  data-canvas-control
   role="toolbar"
   aria-label={messages.canvasControls}
   class="flex items-center gap-0.5 rounded-lg border bg-card p-1 shadow-sm"
@@ -35,20 +38,20 @@
   <button
     type="button"
     class={controlButton}
-    aria-pressed={editor.tool === "select"}
+    aria-pressed={canvas.tool === "select"}
     aria-label={messages.selectTool}
     title="{messages.selectTool} (V)"
-    onclick={() => (editor.tool = "select")}
+    onclick={() => (canvas.tool = "select")}
   >
     <MousePointer2Icon aria-hidden="true" class="size-4" />
   </button>
   <button
     type="button"
     class={controlButton}
-    aria-pressed={editor.tool === "pan"}
+    aria-pressed={canvas.tool === "pan"}
     aria-label={messages.panTool}
     title="{messages.panTool} (H, {messages.orHoldSpace})"
-    onclick={() => (editor.tool = "pan")}
+    onclick={() => (canvas.tool = "pan")}
   >
     <HandIcon aria-hidden="true" class="size-4" />
   </button>
@@ -58,8 +61,8 @@
     class={controlButton}
     aria-label={messages.menus.undo}
     title="{messages.menus.undo} ({formatShortcut('Mod+Z')})"
-    disabled={!diagram.canUndo}
-    onclick={() => diagram.undo()}
+    disabled={!commands.isAvailable("edit.undo")}
+    onclick={() => commands.run("edit.undo")}
   >
     <Undo2Icon aria-hidden="true" class="size-4" />
   </button>
@@ -68,8 +71,8 @@
     class={controlButton}
     aria-label={messages.menus.redo}
     title="{messages.menus.redo} ({formatShortcut('Mod+Shift+Z')})"
-    disabled={!diagram.canRedo}
-    onclick={() => diagram.redo()}
+    disabled={!commands.isAvailable("edit.redo")}
+    onclick={() => commands.run("edit.redo")}
   >
     <Redo2Icon aria-hidden="true" class="size-4" />
   </button>
@@ -79,7 +82,7 @@
     class={controlButton}
     aria-label={messages.zoomOut}
     title="{messages.zoomOut} (-)"
-    onclick={() => editor.zoomOut()}
+    onclick={() => viewport.zoomOut()}
   >
     <MinusIcon aria-hidden="true" class="size-4" />
   </button>
@@ -87,16 +90,17 @@
     type="button"
     class="h-8 w-12 rounded-md text-center font-mono text-xs hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
     title={messages.resetZoom}
-    onclick={() => editor.resetZoom()}
+    data-testid="zoom-level"
+    onclick={() => viewport.zoomTo(1)}
   >
-    {Math.round(editor.zoom * 100)}%<span class="sr-only">{messages.zoomLevelAction}</span>
+    {Math.round(viewport.zoom * 100)}%<span class="sr-only">{messages.zoomLevelAction}</span>
   </button>
   <button
     type="button"
     class={controlButton}
     aria-label={messages.zoomIn}
     title="{messages.zoomIn} (=)"
-    onclick={() => editor.zoomIn()}
+    onclick={() => viewport.zoomIn()}
   >
     <PlusIcon aria-hidden="true" class="size-4" />
   </button>
@@ -105,38 +109,19 @@
     class={controlButton}
     aria-label={messages.fitToView}
     title="{messages.fitToView} ({formatShortcut('Shift+1')})"
-    onclick={() => editor.fitToView()}
+    onclick={() => commands.run("view.fitToView")}
   >
     <MaximizeIcon aria-hidden="true" class="size-4" />
   </button>
   <span aria-hidden="true" class="mx-0.5 h-5 w-px bg-border"></span>
-  <button
-    type="button"
-    class={controlButton}
-    aria-pressed={editor.areCommentsShown}
-    aria-label={messages.showComments}
-    title={messages.showComments}
-    onclick={() => editor.toggleComments()}
-  >
-    <MessageSquareTextIcon aria-hidden="true" class="size-4" />
-  </button>
   <DropdownMenu.Root>
     <DropdownMenu.Trigger class={controlButton} aria-label={messages.moreCanvasOptions}>
       <EllipsisIcon aria-hidden="true" class="size-4" />
     </DropdownMenu.Trigger>
     <DropdownMenu.Content class="w-52" side="top" align="end">
       <DropdownMenu.CheckboxItem
-        checked={editor.isMinimapOpen}
-        onCheckedChange={() => editor.toggleMinimap()}
-      >
-        {messages.minimap}
-        <DropdownMenu.Shortcut class="font-mono tracking-normal">
-          {formatShortcut("Alt+M")}
-        </DropdownMenu.Shortcut>
-      </DropdownMenu.CheckboxItem>
-      <DropdownMenu.CheckboxItem
-        checked={editor.isSnapToGridOn}
-        onCheckedChange={() => editor.toggleSnapToGrid()}
+        checked={layout.isSnapToGridOn}
+        onCheckedChange={() => layout.toggleSnapToGrid()}
       >
         {messages.menus.snapToGrid}
       </DropdownMenu.CheckboxItem>

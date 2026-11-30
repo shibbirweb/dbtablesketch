@@ -1,0 +1,281 @@
+// The canvas adapter (11-ui-architecture.md, What is rendered, Anchors and Performance rules): the
+// core's render data in, Svelte Flow nodes and edges out.
+// - the node type follows the level of detail (`table`, `table-keys`, `table-compact`) and a
+//   collapsed table's header-only `table-collapsed`; stubs are compact
+// - every node gets width, height and handles from our geometry, so Svelte Flow culls it
+//   without mounting it first (SPIKE-01)
+// - a node or edge object is reused while its render data is unchanged, so Svelte Flow keeps
+//   its measured internals
+// - an edge end goes to its column's handle when the column is drawn, else to the table handle
+// Groups and notes are drawn behind and beside tables, not as parents, until their own slice
+// makes groups parent nodes (`table-group`).
+import type {
+  Detail,
+  GroupRender,
+  NoteRender,
+  RelationshipRender,
+  RenderData,
+  TableRender,
+} from "@dbtablesketch/core-protocol";
+import { Position, type Edge, type Node, type NodeHandle } from "@xyflow/svelte";
+
+import { messages } from "#lib/i18n/en.ts";
+
+import { columnRowMiddle, handleSize, tableHeaderHeight, tableHeight } from "./canvas-geometry.ts";
+
+export type TableNodeType = "table" | "table-keys" | "table-compact" | "table-collapsed";
+export type TableNodeData = { table: TableRender };
+export type GroupNodeData = { group: GroupRender };
+export type NoteNodeData = { note: NoteRender };
+export type RelationshipEdgeData = { relationship: RelationshipRender; showsLabels: boolean };
+
+export type TableNode = Node<TableNodeData, TableNodeType>;
+export type CanvasNode =
+  TableNode | Node<GroupNodeData, "group-region"> | Node<NoteNodeData, "sticky-note">;
+export type RelationshipEdge = Edge<RelationshipEdgeData, "relationship">;
+
+const nodeTypeForDetail: Record<Detail, TableNodeType> = {
+  full: "table",
+  keys: "table-keys",
+  compact: "table-compact",
+};
+
+export function tableNodeType(table: TableRender, detail: Detail): TableNodeType {
+  if (table.stub || detail === "compact") {
+    return "table-compact";
+  }
+  return table.collapsed ? "table-collapsed" : nodeTypeForDetail[detail];
+}
+
+function sideHandles(handleId: string, middle: number, width: number): NodeHandle[] {
+  const top = middle - handleSize / 2;
+  return [
+    {
+      id: `${handleId}-left`,
+      type: "source",
+      position: Position.Left,
+      x: -handleSize / 2,
+      y: top,
+      width: handleSize,
+      height: handleSize,
+    },
+    {
+      id: `${handleId}-right`,
+      type: "source",
+      position: Position.Right,
+      x: width - handleSize / 2,
+      y: top,
+      width: handleSize,
+      height: handleSize,
+    },
+  ];
+}
+
+/** Table handles at the header, and one handle per drawn column row on each side (Anchors). */
+export function tableHandles(table: TableRender, nodeType: TableNodeType): NodeHandle[] {
+  const handles = sideHandles("table", tableHeaderHeight / 2, table.w);
+  if (nodeType === "table" || nodeType === "table-keys") {
+    table.columns.forEach((column, rowPosition) => {
+      handles.push(...sideHandles(column.id, columnRowMiddle(rowPosition), table.w));
+    });
+  }
+  return handles;
+}
+
+type Reused<Element> = Map<string, { data: unknown; element: Element }>;
+
+export type BuildOptions = {
+  detail: Detail;
+  selectedIds: ReadonlySet<string>;
+  /** Whether tables can be dragged (not with the pan tool, not while read-only). */
+  areTablesDraggable: boolean;
+  /**
+   * Positions and widths a drag or resize gave, kept until the core answers, so a rebuild in
+   * between does not jump the table back (Interaction rules).
+   */
+  localBoxes: ReadonlyMap<string, { x: number; y: number; width?: number }>;
+  previousNodes: Reused<CanvasNode>;
+  previousEdges: Reused<RelationshipEdge>;
+};
+
+export type BuiltElements = {
+  nodes: CanvasNode[];
+  edges: RelationshipEdge[];
+  reusableNodes: Reused<CanvasNode>;
+  reusableEdges: Reused<RelationshipEdge>;
+};
+
+/**
+ * Reuses the previous object when it was built from the same render data with the same
+ * settings; render data objects are replaced by the core on every change, so identity is enough.
+ */
+function reuse<Element>(
+  previous: Reused<Element>,
+  next: Reused<Element>,
+  id: string,
+  data: unknown,
+  build: () => Element,
+): Element {
+  const reused = previous.get(id);
+  const element = reused && reused.data === data ? reused.element : build();
+  next.set(id, { data, element });
+  return element;
+}
+
+export function buildFlowElements(
+  render: Iterable<RenderData>,
+  options: BuildOptions,
+): BuiltElements {
+  const groups: GroupRender[] = [];
+  const tables: TableRender[] = [];
+  const notes: NoteRender[] = [];
+  const relationships: RelationshipRender[] = [];
+  for (const data of render) {
+    if (data.kind === "group") {
+      groups.push(data);
+    } else if (data.kind === "table") {
+      tables.push(data);
+    } else if (data.kind === "note") {
+      notes.push(data);
+    } else {
+      relationships.push(data);
+    }
+  }
+
+  const nodes: CanvasNode[] = [];
+  const reusableNodes: Reused<CanvasNode> = new Map();
+  const settingsKey = `${options.detail}|${options.areTablesDraggable}`;
+
+  for (const group of groups) {
+    nodes.push(
+      reuse(options.previousNodes, reusableNodes, group.id, group, () => ({
+        id: group.id,
+        type: "group-region",
+        position: { x: group.x, y: group.y },
+        width: group.w,
+        height: group.h,
+        measured: { width: group.w, height: group.h },
+        handles: [],
+        data: { group },
+        draggable: false,
+        selectable: false,
+        zIndex: -1,
+      })),
+    );
+  }
+
+  const drawnColumnIds = new Map<string, ReadonlySet<string>>();
+  const tableCenters = new Map<string, number>();
+  for (const table of tables) {
+    const nodeType = tableNodeType(table, options.detail);
+    const isSelected = options.selectedIds.has(table.id);
+    tableCenters.set(table.id, table.x + table.w / 2);
+    drawnColumnIds.set(
+      table.id,
+      new Set(
+        nodeType === "table" || nodeType === "table-keys"
+          ? table.columns.map((column) => column.id)
+          : [],
+      ),
+    );
+    // The selection and the settings are part of what the node is built from.
+    const reuseKey = { table, isSelected, settingsKey };
+    const previous = options.previousNodes.get(table.id);
+    const previousKey = previous?.data as typeof reuseKey | undefined;
+    const localBox = options.localBoxes.get(table.id);
+    const isSame =
+      localBox === undefined &&
+      previousKey !== undefined &&
+      previousKey.table === table &&
+      previousKey.isSelected === isSelected &&
+      previousKey.settingsKey === settingsKey;
+    const width = localBox?.width ?? table.w;
+    const height = tableHeight(table);
+    const node: CanvasNode = isSame
+      ? previous!.element
+      : {
+          id: table.id,
+          type: nodeType,
+          position: localBox ? { x: localBox.x, y: localBox.y } : { x: table.x, y: table.y },
+          width,
+          height,
+          // Our own sizes stand for Svelte Flow's measurement (it never measures these nodes),
+          // so its resizer starts from the real size.
+          measured: { width, height },
+          handles: tableHandles(table, nodeType),
+          data: { table },
+          selected: isSelected,
+          draggable: options.areTablesDraggable && !table.stub,
+          selectable: !table.stub,
+          deletable: false,
+          ariaLabel: messages.tableNodeLabel(
+            table.name,
+            table.column_count,
+            table.relationship_count,
+          ),
+        };
+    nodes.push(node);
+    // A node built from a local box is never reused: the next build takes the core's box.
+    reusableNodes.set(table.id, { data: localBox ? {} : reuseKey, element: node });
+  }
+
+  for (const note of notes) {
+    nodes.push(
+      reuse(options.previousNodes, reusableNodes, note.id, note, () => ({
+        id: note.id,
+        type: "sticky-note",
+        position: { x: note.x, y: note.y },
+        width: note.w,
+        height: note.h,
+        measured: { width: note.w, height: note.h },
+        handles: [],
+        data: { note },
+        draggable: false,
+        selectable: false,
+      })),
+    );
+  }
+
+  const edges: RelationshipEdge[] = [];
+  const reusableEdges: Reused<RelationshipEdge> = new Map();
+  const showsLabels = options.detail !== "compact";
+  for (const relationship of relationships) {
+    const fromCenter = tableCenters.get(relationship.from.table_id);
+    const toCenter = tableCenters.get(relationship.to.table_id);
+    if (fromCenter === undefined || toCenter === undefined) {
+      continue;
+    }
+    const isLeftToRight = fromCenter <= toCenter;
+    const fromAnchor = drawnColumnIds
+      .get(relationship.from.table_id)
+      ?.has(relationship.from.column_id)
+      ? relationship.from.column_id
+      : "table";
+    const toAnchor = drawnColumnIds.get(relationship.to.table_id)?.has(relationship.to.column_id)
+      ? relationship.to.column_id
+      : "table";
+    const sourceHandle = `${fromAnchor}-${isLeftToRight ? "right" : "left"}`;
+    const targetHandle = `${toAnchor}-${isLeftToRight ? "left" : "right"}`;
+    const edgeKey = `${sourceHandle}|${targetHandle}|${showsLabels}`;
+    const previous = options.previousEdges.get(relationship.id);
+    const previousKey = previous?.data as
+      { relationship: RelationshipRender; edgeKey: string } | undefined;
+    const edge: RelationshipEdge =
+      previousKey && previousKey.relationship === relationship && previousKey.edgeKey === edgeKey
+        ? previous!.element
+        : {
+            id: relationship.id,
+            type: "relationship",
+            source: relationship.from.table_id,
+            target: relationship.to.table_id,
+            sourceHandle,
+            targetHandle,
+            data: { relationship, showsLabels },
+            selectable: false,
+            focusable: false,
+          };
+    edges.push(edge);
+    reusableEdges.set(relationship.id, { data: { relationship, edgeKey }, element: edge });
+  }
+  return { nodes, edges, reusableNodes, reusableEdges };
+}

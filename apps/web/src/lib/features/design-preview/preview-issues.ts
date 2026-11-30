@@ -5,7 +5,7 @@ import type { ColumnEnd, PreviewDiagram } from "./preview-diagram.svelte.ts";
 import { knownColumnType } from "./postgresql-types.ts";
 import type { SampleColumn, SampleTable } from "./sample-schema.ts";
 
-export type IssueFix = { label: string; apply: () => void };
+import type { IssueFix } from "#lib/features/issues/panel-issue.ts";
 
 export type PreviewIssue = {
   id: string;

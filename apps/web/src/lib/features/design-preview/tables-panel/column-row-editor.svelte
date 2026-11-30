@@ -31,8 +31,8 @@
     SampleColumn,
     SampleTable,
   } from "#lib/features/design-preview/sample-schema.ts";
-  import { formatShortcut } from "#lib/features/shell/shortcut-format.ts";
-  import ColumnTypePicker from "#lib/features/tables-panel/column-type-picker.svelte";
+  import { formatShortcut } from "#lib/commands/shortcut-format.ts";
+  import ColumnTypePicker from "./column-type-picker.svelte";
   import { messages } from "#lib/i18n/en.ts";
 
   type Props = {

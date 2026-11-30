@@ -47,6 +47,8 @@ export type TableRender = {
   column_count: number;
   relationship_count: number;
   has_comment: boolean;
+  /** The table's group, or null; the canvas makes the table a child of its group's node. */
+  group_id: Id | null;
   /** All columns at `full`, key columns at `keys`, none at `compact`. */
   columns: ColumnRender[];
   /** Composite and non-key index names at `full`. */

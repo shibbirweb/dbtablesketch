@@ -213,6 +213,32 @@ export const viewingChecks: ConformanceCheck[] = [
     },
   },
   {
+    name: "table render data names the table's group at every level of detail, stubs included",
+    requires: [...opening, "viewport.set", "render.get"],
+    covers: { requests: ["viewport.set", "render.get"] },
+    async run(session) {
+      await open(session, true);
+      for (const detail of ["full", "keys", "compact"] as const) {
+        const { render } = await session.call("render.get", { scope: "all", detail });
+        expect(
+          tableIn(render, "t-posts")?.group_id === "g-content",
+          `posts has no group_id at ${detail}`,
+        );
+        expect(tableIn(render, "t-users")?.group_id === null, `users has a group_id at ${detail}`);
+      }
+      const { render } = await session.call("viewport.set", {
+        rect: usersOnly,
+        zoom: 1,
+        detail: "full",
+      });
+      const stub = tableIn(render, "t-posts");
+      expect(
+        stub?.stub === true && stub.group_id === "g-content",
+        "a stub must name its group too",
+      );
+    },
+  },
+  {
     name: "search finds tables and columns, best matches first, within the limit",
     requires: [...opening, "search"],
     covers: { requests: ["search"] },

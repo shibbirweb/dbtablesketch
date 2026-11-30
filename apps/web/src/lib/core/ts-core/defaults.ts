@@ -83,17 +83,20 @@ function requireObject(value: unknown, where: string): Record<string, unknown> {
   return value;
 }
 
-/** A full column from a new column's fields; `name`, `id` and `type` are required. */
-export function buildColumn(fields: unknown, where: string): Column {
+/**
+ * A full column from a new column's fields; `id` and `name` are required. Without `type` it takes
+ * the diagram's default column type (CO-18.2).
+ */
+export function buildColumn(fields: unknown, where: string, defaultType: ColumnType): Column {
   const given = requireObject(fields, where);
   checkFields(given, withId(columnFieldChecks), where);
-  if (!isNonEmptyText(given.id) || typeof given.name !== "string" || given.type === undefined) {
-    throw new CoreFailure("invalid_op", `${where}: a new column needs id, name and type`);
+  if (!isNonEmptyText(given.id) || typeof given.name !== "string") {
+    throw new CoreFailure("invalid_op", `${where}: a new column needs id and name`);
   }
   return {
     id: given.id as Id,
     name: given.name,
-    type: structuredClone(given.type) as ColumnType,
+    type: structuredClone(given.type ?? defaultType) as ColumnType,
     nullable: false,
     primary_key: false,
     unique: false,
@@ -117,14 +120,14 @@ const newTableFieldChecks: FieldChecks = {
 };
 
 /** A full table from a new table's fields; its columns get their defaults too. */
-export function buildTable(fields: unknown, where: string): Table {
+export function buildTable(fields: unknown, where: string, defaultType: ColumnType): Table {
   const given = requireObject(fields, where);
   checkFields(given, newTableFieldChecks, where);
   if (!isNonEmptyText(given.id) || typeof given.name !== "string") {
     throw new CoreFailure("invalid_op", `${where}: a new table needs id and name`);
   }
   const columns = ((given.columns as unknown[] | undefined) ?? []).map((column, position) =>
-    buildColumn(column, `${where}, column ${position}`),
+    buildColumn(column, `${where}, column ${position}`, defaultType),
   );
   return {
     id: given.id as Id,

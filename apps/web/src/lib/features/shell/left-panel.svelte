@@ -1,18 +1,20 @@
 <script lang="ts">
   // The left panel (NV-01): Tables and Inspector tabs, resizable by dragging its edge or with the
   // arrow keys on the edge, toggled with Ctrl/Cmd+Shift+\. Width, open state and tab are
-  // remembered by the editor state.
+  // remembered by LayoutState. The editor passes what each tab shows.
+  import type { Snippet } from "svelte";
+
+  import { messages } from "#lib/i18n/en.ts";
   import {
     leftPanelMaximumWidth,
     leftPanelMinimumWidth,
-    useEditorPreviewState,
-  } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
-  import type { LeftPanelTab } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
-  import InspectorPanel from "#lib/features/inspector/inspector-panel.svelte";
-  import TablesPanel from "#lib/features/tables-panel/tables-panel.svelte";
-  import { messages } from "#lib/i18n/en.ts";
+    useLayoutState,
+    type LeftPanelTab,
+  } from "#lib/state/layout-state.svelte.ts";
 
-  const editor = useEditorPreviewState();
+  let { tablesTab, inspectorTab }: { tablesTab: Snippet; inspectorTab: Snippet } = $props();
+
+  const editor = useLayoutState();
   const tabs: LeftPanelTab[] = ["tables", "inspector"];
   const tabLabels: Record<LeftPanelTab, string> = {
     tables: messages.tablesTab,
@@ -91,9 +93,9 @@
       class="min-h-0 flex-1"
     >
       {#if tab === "tables"}
-        <TablesPanel />
+        {@render tablesTab()}
       {:else}
-        <InspectorPanel />
+        {@render inspectorTab()}
       {/if}
     </div>
   {/each}

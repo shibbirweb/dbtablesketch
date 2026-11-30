@@ -1,0 +1,134 @@
+<script lang="ts">
+  // A table at the full (`table`) and keys (`table-keys`) levels of detail (11-ui-architecture.md,
+  // Nodes and edges): the colored header, then one row per drawn column with its key icon, name,
+  // type and `?` when nullable (CO-02.2). At the keys level only key columns are drawn and the
+  // rest is counted. Table handles sit at the header, one handle per row on each side (Anchors).
+  // A selected table at the full level gets left and right edges that change its width (TB-11).
+  import FingerprintIcon from "@lucide/svelte/icons/fingerprint";
+  import KeyRoundIcon from "@lucide/svelte/icons/key-round";
+  import LinkIcon from "@lucide/svelte/icons/link";
+  import MessageSquareIcon from "@lucide/svelte/icons/message-square";
+  import {
+    Handle,
+    NodeResizeControl,
+    Position,
+    ResizeControlVariant,
+    type NodeProps,
+  } from "@xyflow/svelte";
+
+  import { messages } from "#lib/i18n/en.ts";
+  import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
+
+  import { columnRowHeight, minimumTableWidth, tableHeight } from "../canvas-geometry.ts";
+  import { useCanvasState } from "../canvas-state.svelte.ts";
+  import type { TableNode } from "../flow-elements.ts";
+  import { tableColorStyle } from "../table-colors.ts";
+  import TableHeader from "./table-header.svelte";
+
+  let { data, selected, type, width }: NodeProps<TableNode> = $props();
+
+  const canvas = useCanvasState();
+  const selection = useSelectionState();
+  const table = $derived(data.table);
+  const hiddenColumnCount = $derived(table.column_count - table.columns.length);
+  const canResize = $derived(selected && type === "table" && canvas.isEditable);
+  const minimumWidth = $derived(minimumTableWidth(table));
+
+  function finishResize(_event: unknown, params: { x: number; width: number }) {
+    void canvas.callbacks.resizeTable(table.id, params.x, params.width);
+  }
+</script>
+
+<div
+  class="table-node group/table rounded-lg border bg-card text-left font-mono text-[12px] shadow-sm {selected
+    ? 'border-blueprint ring-2 ring-blueprint/25'
+    : ''}"
+  style="width: {width ?? table.w}px; height: {tableHeight(
+    table,
+  )}px; --table-color: {tableColorStyle(table.color)};"
+  data-table-node={table.id}
+>
+  <TableHeader {table} />
+  <Handle
+    type="source"
+    position={Position.Left}
+    id="table-left"
+    class="table-handle"
+    style="top: 17px;"
+  />
+  <Handle
+    type="source"
+    position={Position.Right}
+    id="table-right"
+    class="table-handle"
+    style="top: 17px;"
+  />
+  {#each table.columns as column, rowPosition (column.id)}
+    <!-- Rows are hidden from assistive tech: the node's label names the table, and the Tables
+         list is the accessible way to read and edit columns. -->
+    <div
+      aria-hidden="true"
+      data-column-row={column.id}
+      class="relative flex items-center gap-2 px-3 {rowPosition % 2 === 1
+        ? 'bg-row-alternate'
+        : ''} {rowPosition === table.columns.length - 1 && hiddenColumnCount === 0
+        ? 'rounded-b-lg'
+        : ''} {selection.selectedColumnId === column.id
+        ? 'bg-blueprint-soft outline-1 -outline-offset-1 outline-blueprint/60'
+        : ''}"
+      style="height: {columnRowHeight}px;"
+      onclick={() => canvas.callbacks.selectColumn(table.id, column.id)}
+    >
+      <span class="flex w-3.5 shrink-0 justify-center">
+        {#if column.primary_key}
+          <KeyRoundIcon class="size-3 text-key" />
+        {:else if column.foreign_key}
+          <LinkIcon class="size-3 text-blueprint" />
+        {:else if column.unique}
+          <FingerprintIcon class="size-3 text-muted-foreground" />
+        {/if}
+      </span>
+      <span class="truncate text-foreground {column.primary_key ? 'font-semibold' : ''}">
+        {column.name}
+      </span>
+      {#if column.has_comment}
+        <span class="flex shrink-0">
+          <MessageSquareIcon class="size-3 text-muted-foreground" />
+        </span>
+      {/if}
+      <span class="ml-auto shrink-0 text-muted-foreground" data-testid="column-type">
+        {column.type}{#if column.nullable}<span class="text-warning">?</span>{/if}
+      </span>
+      <Handle type="source" position={Position.Left} id="{column.id}-left" class="table-handle" />
+      <Handle type="source" position={Position.Right} id="{column.id}-right" class="table-handle" />
+    </div>
+  {/each}
+  {#if table.column_count === 0}
+    <div
+      class="px-3 font-sans text-[11px] text-muted-foreground italic"
+      style="line-height: {columnRowHeight}px;"
+    >
+      {messages.canvas.noColumns}
+    </div>
+  {:else if hiddenColumnCount > 0}
+    <div
+      class="px-3 font-sans text-[11px] text-muted-foreground italic"
+      style="line-height: {columnRowHeight}px;"
+    >
+      {messages.canvas.moreColumns(hiddenColumnCount)}
+    </div>
+  {/if}
+  {#if canResize}
+    {#each ["left", "right"] as const as side (side)}
+      <NodeResizeControl
+        position={side}
+        variant={ResizeControlVariant.Line}
+        resizeDirection="horizontal"
+        minWidth={minimumWidth}
+        class="table-resize-edge"
+        aria-label={messages.canvas.resizeTable(table.name)}
+        onResizeEnd={finishResize}
+      />
+    {/each}
+  {/if}
+</div>

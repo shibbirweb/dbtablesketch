@@ -120,6 +120,7 @@ export function tableRender(
     column_count: table.columns.length,
     relationship_count: context.relationshipCounts.get(table.id) ?? 0,
     has_comment: table.comment.length > 0,
+    group_id: table.group_id,
     columns: shownColumns,
     indexes:
       detail === "full"

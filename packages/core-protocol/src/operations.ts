@@ -26,7 +26,8 @@ type NewTable = WithDefaults<Omit<Table, "columns" | "indexes" | "checks">, "id"
   indexes?: Index[];
   checks?: Check[];
 };
-type NewColumn = WithDefaults<Column, "id" | "name" | "type">;
+/** `type` defaults to the diagram's `default_column_type` setting (CO-18.2). */
+type NewColumn = WithDefaults<Column, "id" | "name">;
 type Position = { x: number; y: number };
 
 export type OperationMap = {

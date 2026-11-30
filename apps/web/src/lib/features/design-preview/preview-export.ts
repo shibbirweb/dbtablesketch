@@ -6,7 +6,7 @@ import {
   groupPadding,
   groupHeaderHeight,
   tableHeight,
-} from "#lib/features/canvas/table-geometry.ts";
+} from "#lib/features/design-preview/canvas/table-geometry.ts";
 import type {
   SampleGroup,
   SampleNote,

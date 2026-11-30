@@ -2,8 +2,8 @@
   // The status bar (11-ui-architecture.md, Editor layout): dialect, object counts and issues.
   import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
 
-  import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
 
   type Props = {
     dialect: string;
@@ -11,10 +11,19 @@
     columnCount: number;
     relationshipCount: number;
     warningCount: number;
+    /** The sample diagram's design preview says so. */
+    isDesignPreview?: boolean;
   };
 
-  let { dialect, tableCount, columnCount, relationshipCount, warningCount }: Props = $props();
-  const editor = useEditorPreviewState();
+  let {
+    dialect,
+    tableCount,
+    columnCount,
+    relationshipCount,
+    warningCount,
+    isDesignPreview = false,
+  }: Props = $props();
+  const editor = useLayoutState();
 </script>
 
 <footer
@@ -25,9 +34,11 @@
   <span>{messages.statusTables(tableCount)}</span>
   <span class="hidden sm:inline">{messages.statusColumns(columnCount)}</span>
   <span class="hidden sm:inline">{messages.statusRelationships(relationshipCount)}</span>
-  <span class="hidden rounded bg-blueprint-soft px-1.5 text-blueprint md:inline">
-    {messages.designPreviewBadge}
-  </span>
+  {#if isDesignPreview}
+    <span class="hidden rounded bg-blueprint-soft px-1.5 text-blueprint md:inline">
+      {messages.designPreviewBadge}
+    </span>
+  {/if}
   <button
     type="button"
     class="ml-auto flex items-center gap-1 text-warning hover:underline"

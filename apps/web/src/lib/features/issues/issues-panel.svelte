@@ -8,13 +8,17 @@
   import WandSparklesIcon from "@lucide/svelte/icons/wand-sparkles";
   import XIcon from "@lucide/svelte/icons/x";
 
-  import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
-  import type { PreviewIssue } from "#lib/features/design-preview/preview-issues.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
 
-  let { issues }: { issues: PreviewIssue[] } = $props();
+  import type { PanelIssue } from "./panel-issue.ts";
 
-  const editor = useEditorPreviewState();
+  let {
+    issues,
+    onLocateTable,
+  }: { issues: PanelIssue[]; onLocateTable: (tableId: string) => void } = $props();
+
+  const editor = useLayoutState();
 </script>
 
 <div class="flex h-full min-h-0 flex-col">
@@ -68,14 +72,17 @@
                 <WandSparklesIcon aria-hidden="true" class="size-3" />{issue.fix.label}
               </button>
             {/if}
-            <button
-              type="button"
-              class="rounded px-1 font-mono text-xs text-blueprint hover:bg-blueprint-soft"
-              aria-label={messages.showTableOnCanvas(issue.tableName)}
-              onclick={() => editor.locateTable(issue.tableId)}
-            >
-              {messages.showOnCanvas}
-            </button>
+            {#if issue.tableId}
+              {@const tableId = issue.tableId}
+              <button
+                type="button"
+                class="rounded px-1 font-mono text-xs text-blueprint hover:bg-blueprint-soft"
+                aria-label={messages.showTableOnCanvas(issue.tableName ?? "")}
+                onclick={() => onLocateTable(tableId)}
+              >
+                {messages.showOnCanvas}
+              </button>
+            {/if}
           </div>
         </li>
       {/each}

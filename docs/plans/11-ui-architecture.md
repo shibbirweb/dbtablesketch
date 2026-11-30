@@ -42,12 +42,14 @@ plugins.
 
 Svelte Flow features we turn off, because they change the canvas without
 going through the core:
-- `deleteKey={null}`: its default (Backspace) deletes nodes from Svelte
-  Flow's own state. Delete and Backspace are our registry commands
+- `deleteKey={[]}`: its default (Backspace) deletes nodes from Svelte
+  Flow's own state. Delete and Backspace are our registry commands. An
+  empty list, not `null`: 2.0.3 turns `null` into an empty key trigger that
+  logs a warning on every key press (found 2026-11-30)
 - `disableKeyboardA11y`: its arrow keys move selected nodes straight in its
   store (`moveSelectedNodes` in 2.0.3). Keyboard moves and focus are ours
   (see Accessibility)
-- Its selection box (`selectionOnDrag={false}`, `selectionKey={null}`): the
+- Its selection box (`selectionOnDrag={false}`, `selectionKey={[]}`): the
   lasso is ours, so selection has one source (`SelectionState`)
 - `MiniMap`: it only knows the nodes Svelte Flow holds, which are only the
   visible ones; the minimap is ours (Phase 2)
@@ -244,7 +246,15 @@ storage.
 - Right-click opens the context menu for the target (SE-05)
 - Selected table comes to the front (`elevateNodesOnSelect`, CV-18) and its
   relationships are highlighted (CV-09)
-- Hold Space to pan (`panActivationKey`, CV-17)
+- Hold Space to pan (`panActivationKey`, its default `' '`, CV-17)
+- The wheel is ours (`zoomOnScroll` and `panOnScroll` off, a capture
+  listener on the canvas): pinch and Ctrl/Cmd + wheel zoom around the
+  pointer, a mouse wheel notch zooms, a trackpad scroll pans (CV-01).
+  Opening a diagram fits at once; zoom steps and fit glide, and a step
+  pressed during a glide continues from its target
+- Until the groups slice, groups and notes are drawn behind and beside the
+  tables as plain nodes (`group-region`, `sticky-note`), not as parents; the
+  `table-group` parent node comes with GR-01
 
 ## State
 
@@ -444,7 +454,10 @@ images are not taken from it (EX-07, EX-08):
   - every node gets `width`, `height` and `handles` from our own
     geometry (header 34 px, row 26 px). Without them Svelte Flow mounts
     every new node once to measure it before it can cull it: 58 fps falls
-    to 17 at 2,000 tables zoomed out, and to 8 with a 665 ms task at 5,000
+    to 17 at 2,000 tables zoomed out, and to 8 with a 665 ms task at 5,000.
+    Each node also gets `measured` with the same size: Svelte Flow never
+    measures these nodes, and its `NodeResizer` starts from `measured`
+    (found 2026-11-30)
   - `onlyRenderVisibleElements` stays on; culling only by our margin
     rectangle is worse (32 fps with 258 ms tasks on the 5,000-table zoom
     sweep)

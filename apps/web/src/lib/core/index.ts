@@ -2,3 +2,4 @@
 // (`#lib/core`), never from `ts-core/` (CR-02.3, enforced by eslint.config.js).
 export { CoreClient, CoreRequestError } from "./core-client";
 export { startCoreWorker } from "./start-core-worker";
+export { newObjectId } from "./object-ids";

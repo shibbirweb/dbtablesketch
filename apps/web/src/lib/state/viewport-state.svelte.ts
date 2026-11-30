@@ -1,0 +1,205 @@
+// ViewportState (11-ui-architecture.md, State): where the canvas looks (x, y, zoom) and how big
+// it is, saved per diagram in browser storage. The canvas owns the real viewport (Svelte Flow);
+// it reports every move here and attaches a driver, so commands (zoom keys, fit to view, locate)
+// can move the view without knowing Svelte Flow.
+import type { Rect } from "@dbtablesketch/core-protocol";
+import { getContext, setContext } from "svelte";
+
+export type Viewport = { x: number; y: number; zoom: number };
+
+export type ViewportDriver = {
+  /** Moves the view, gliding over `duration` milliseconds (0 moves at once). */
+  setViewport(viewport: Viewport, duration: number): void;
+};
+
+/** Pinch and wheel zoom anywhere between these (CV-01.2). */
+export const minimumZoom = 0.1;
+export const maximumZoom = 2;
+/** Zoom steps for the buttons and the `=` and `-` keys (CV-17.2). */
+export const zoomSteps = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2];
+/** Space left around the diagram by fit to view, in screen pixels (CV-17.1). */
+const fitMargin = 48;
+const glideMilliseconds = 180;
+const contextKey = Symbol("viewport-state");
+
+function storageKey(diagramId: string): string {
+  return `dbtablesketch.viewport.${diagramId}`;
+}
+
+export function clampZoom(zoom: number): number {
+  return Math.min(maximumZoom, Math.max(minimumZoom, zoom));
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+export class ViewportState {
+  x = $state(0);
+  y = $state(0);
+  zoom = $state(1);
+  /** The canvas size in screen pixels. */
+  width = $state(0);
+  height = $state(0);
+  readonly #diagramId: string;
+  #driver: ViewportDriver | null = null;
+  #saveTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Where a glide is heading, so a key pressed during it steps on from there. */
+  #glideTarget: Viewport | null = null;
+  #glideTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(diagramId: string) {
+    this.#diagramId = diagramId;
+  }
+
+  attach(driver: ViewportDriver | null): void {
+    this.#driver = driver;
+  }
+
+  /** The viewport saved for this diagram, or null the first time it is opened. */
+  restore(): Viewport | null {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(storageKey(this.#diagramId)) ?? "null",
+      ) as Viewport | null;
+      if (saved && [saved.x, saved.y, saved.zoom].every(Number.isFinite)) {
+        return { x: saved.x, y: saved.y, zoom: clampZoom(saved.zoom) };
+      }
+    } catch {
+      // Blocked or broken storage: start with fit to view.
+    }
+    return null;
+  }
+
+  /** The canvas reports where it looks; the viewport is saved shortly after it stops moving. */
+  update(viewport: Viewport): void {
+    this.x = viewport.x;
+    this.y = viewport.y;
+    this.zoom = viewport.zoom;
+    if (this.#saveTimer) {
+      clearTimeout(this.#saveTimer);
+    }
+    this.#saveTimer = setTimeout(() => this.#save(), 300);
+  }
+
+  resize(width: number, height: number): void {
+    this.width = width;
+    this.height = height;
+  }
+
+  /** The diagram rectangle on screen, or the one a running glide ends on. */
+  viewRect(): Rect {
+    const { x, y, zoom } = this.#glideTarget ?? this;
+    return { x: -x / zoom, y: -y / zoom, w: this.width / zoom, h: this.height / zoom };
+  }
+
+  /** The zoom on screen, or the one a running glide ends on. */
+  #currentZoom(): number {
+    return this.#glideTarget?.zoom ?? this.zoom;
+  }
+
+  /** The diagram point in the middle of the view, where keyboard adds go. */
+  viewCenter(): { x: number; y: number } {
+    const rect = this.viewRect();
+    return { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
+  }
+
+  zoomIn(): void {
+    const next = zoomSteps.find((step) => step > this.#currentZoom() + 0.001);
+    if (next !== undefined) {
+      this.zoomTo(next);
+    }
+  }
+
+  zoomOut(): void {
+    const next = [...zoomSteps].reverse().find((step) => step < this.#currentZoom() - 0.001);
+    if (next !== undefined) {
+      this.zoomTo(next);
+    }
+  }
+
+  /** Zooms around the middle of the view. */
+  zoomTo(zoom: number): void {
+    const center = this.viewCenter();
+    const nextZoom = clampZoom(zoom);
+    this.#move({
+      x: this.width / 2 - center.x * nextZoom,
+      y: this.height / 2 - center.y * nextZoom,
+      zoom: nextZoom,
+    });
+  }
+
+  /**
+   * Shows the whole box with a margin, at 100% at most (CV-17.1). Opening a diagram fits at once
+   * (`isInstant`), so a glide never runs into the first pan or zoom.
+   */
+  fitTo(bounds: Rect | null, isInstant = false): void {
+    const move = (viewport: Viewport) => (isInstant ? this.#jump(viewport) : this.#move(viewport));
+    if (!bounds || this.width === 0 || this.height === 0) {
+      move({ x: this.width / 2, y: this.height / 2, zoom: 1 });
+      return;
+    }
+    const zoom = clampZoom(
+      Math.min(
+        1,
+        (this.width - fitMargin * 2) / Math.max(bounds.w, 1),
+        (this.height - fitMargin * 2) / Math.max(bounds.h, 1),
+      ),
+    );
+    move({
+      x: this.width / 2 - (bounds.x + bounds.w / 2) * zoom,
+      y: this.height / 2 - (bounds.y + bounds.h / 2) * zoom,
+      zoom,
+    });
+  }
+
+  /** Puts a box in the middle of the view at the current zoom. */
+  centerOn(box: Rect): void {
+    const zoom = this.#currentZoom();
+    this.#move({
+      x: this.width / 2 - (box.x + box.w / 2) * zoom,
+      y: this.height / 2 - (box.y + box.h / 2) * zoom,
+      zoom,
+    });
+  }
+
+  #move(viewport: Viewport): void {
+    const duration = prefersReducedMotion() ? 0 : glideMilliseconds;
+    if (duration === 0) {
+      this.#jump(viewport);
+      return;
+    }
+    this.#glideTarget = viewport;
+    if (this.#glideTimer) {
+      clearTimeout(this.#glideTimer);
+    }
+    this.#glideTimer = setTimeout(() => (this.#glideTarget = null), duration + 50);
+    this.#driver?.setViewport(viewport, duration);
+  }
+
+  #jump(viewport: Viewport): void {
+    this.#glideTarget = null;
+    this.#driver?.setViewport(viewport, 0);
+  }
+
+  #save(): void {
+    try {
+      localStorage.setItem(
+        storageKey(this.#diagramId),
+        JSON.stringify({ x: this.x, y: this.y, zoom: this.zoom }),
+      );
+    } catch {
+      // Storage can be blocked; the view then starts with fit to view next time.
+    }
+  }
+}
+
+export function provideViewportState(viewport: ViewportState): ViewportState {
+  return setContext(contextKey, viewport);
+}
+
+export function useViewportState(): ViewportState {
+  return getContext<ViewportState>(contextKey);
+}

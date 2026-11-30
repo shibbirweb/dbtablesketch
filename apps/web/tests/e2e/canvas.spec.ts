@@ -1,0 +1,560 @@
+// The real canvas on Svelte Flow (01-canvas-editor.md, CV): pan and zoom, the grid, viewport
+// culling, hover, selection, placing tables, collapsing, renaming in place, snapping,
+// fullscreen, batched drawing, fit and zoom keys, and the selected table on top.
+import { readFileSync } from "node:fs";
+
+import { expect, test, type Page } from "@playwright/test";
+
+import {
+  canvasViewport,
+  chooseMenuItem,
+  generateDiagram,
+  nodePosition,
+  nodeWidth,
+  openDiagramFile,
+  tableNode,
+  waitForCanvas,
+} from "./canvas-diagrams";
+import { openBlogFromTheList, withoutFileSystemAccess } from "./diagram-files";
+
+const canvasPane = (page: Page) => page.locator(".svelte-flow__pane");
+
+async function canvasCenter(page: Page) {
+  const box = (await page.getByTestId("diagram-canvas").boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2, box };
+}
+
+/** An empty spot on the canvas, away from the tables, the toolbar and the controls. */
+async function emptySpot(page: Page) {
+  const { box } = await canvasCenter(page);
+  return { x: box.x + 60, y: box.y + box.height - 120 };
+}
+
+async function openBlog(page: Page) {
+  await withoutFileSystemAccess(page);
+  await openBlogFromTheList(page);
+  await waitForCanvas(page);
+}
+
+test.describe("canvas", () => {
+  test("CV-01.1 dragging empty canvas with the pan tool, or while holding Space, moves the view", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    await page.getByRole("button", { name: "Pan", exact: true }).click();
+    const start = await canvasViewport(page);
+    const spot = await emptySpot(page);
+    await page.mouse.move(spot.x, spot.y);
+    await page.mouse.down();
+    await page.mouse.move(spot.x + 150, spot.y - 90, { steps: 6 });
+    await page.mouse.up();
+    const afterPanTool = await canvasViewport(page);
+    expect(afterPanTool.x - start.x).toBeCloseTo(150, 0);
+    expect(afterPanTool.y - start.y).toBeCloseTo(-90, 0);
+
+    await page.getByRole("button", { name: "Select", exact: true }).click();
+    await page.keyboard.down(" ");
+    await page.mouse.move(spot.x, spot.y);
+    await page.mouse.down();
+    await page.mouse.move(spot.x - 200, spot.y + 40, { steps: 6 });
+    await page.mouse.up();
+    await page.keyboard.up(" ");
+    const afterSpace = await canvasViewport(page);
+    expect(afterSpace.x - afterPanTool.x).toBeCloseTo(-200, 0);
+    // There is no edge: the view pans far past every table.
+    await page.getByRole("button", { name: "Pan", exact: true }).click();
+    for (let stroke = 0; stroke < 4; stroke++) {
+      await page.mouse.move(spot.x + 300, spot.y);
+      await page.mouse.down();
+      await page.mouse.move(spot.x - 300, spot.y, { steps: 4 });
+      await page.mouse.up();
+    }
+    expect((await canvasViewport(page)).x).toBeLessThan(afterSpace.x - 2000);
+  });
+
+  test("CV-01.2 pinch and Ctrl/Cmd + wheel zoom around the pointer, between 10% and 200%", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    const users = tableNode(page, "users");
+    const header = (await users.locator(".table-header").boundingBox())!;
+    const pointer = { x: header.x + 20, y: header.y + 10 };
+    const start = await canvasViewport(page);
+    await page.mouse.move(pointer.x, pointer.y);
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -20);
+    await page.keyboard.up("Control");
+    const zoomedIn = await canvasViewport(page);
+    expect(zoomedIn.zoom).toBeGreaterThan(start.zoom);
+    // The point under the pointer stays under it.
+    const headerAfter = (await users.locator(".table-header").boundingBox())!;
+    expect(headerAfter.x).toBeCloseTo(pointer.x - (20 * zoomedIn.zoom) / start.zoom, 0);
+
+    await page.keyboard.down("Control");
+    for (let notch = 0; notch < 12; notch++) {
+      await page.mouse.wheel(0, -400);
+    }
+    expect((await canvasViewport(page)).zoom).toBeCloseTo(2, 5);
+    for (let notch = 0; notch < 20; notch++) {
+      await page.mouse.wheel(0, 400);
+    }
+    await page.keyboard.up("Control");
+    expect((await canvasViewport(page)).zoom).toBeCloseTo(0.1, 5);
+  });
+
+  test("CV-01.3 a two-finger trackpad scroll pans the view instead of zooming", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    const spot = await emptySpot(page);
+    await page.mouse.move(spot.x, spot.y);
+    const start = await canvasViewport(page);
+    await page.mouse.wheel(30, 45);
+    const after = await canvasViewport(page);
+    expect(after.zoom).toBe(start.zoom);
+    expect(after.x - start.x).toBeCloseTo(-30, 0);
+    expect(after.y - start.y).toBeCloseTo(-45, 0);
+  });
+
+  test("CV-02.1 the canvas shows a dot grid that scales with zoom and follows the theme colors", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    const pattern = page.locator(".svelte-flow__background pattern");
+    await expect(page.locator(".svelte-flow__background circle")).toHaveCount(1);
+    const widthAtFull = Number(await pattern.getAttribute("width"));
+    await page.keyboard.press("-");
+    await page.keyboard.press("-");
+    await page.waitForTimeout(400);
+    expect(Number(await pattern.getAttribute("width"))).toBeLessThan(widthAtFull);
+    const dotColor = () =>
+      page.locator(".svelte-flow__background circle").evaluate((dot) => getComputedStyle(dot).fill);
+    const lightColor = await dotColor();
+    await page.evaluate(() => document.documentElement.classList.add("dark"));
+    expect(await dotColor()).not.toBe(lightColor);
+  });
+
+  test("CV-03.1 with 500 tables, only tables meeting the view and its margin are in the DOM", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openDiagramFile(page, generateDiagram(500));
+    await page.getByTestId("zoom-level").click();
+    await page.waitForTimeout(500);
+    const renderedCount = await page.locator(".svelte-flow__node").count();
+    expect(renderedCount).toBeGreaterThan(0);
+    expect(renderedCount).toBeLessThan(60);
+    const canvasBox = (await page.getByTestId("diagram-canvas").boundingBox())!;
+    for (const box of await page
+      .locator(".svelte-flow__node")
+      .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()))) {
+      expect(box.right).toBeGreaterThan(canvasBox.x - canvasBox.width / 2);
+      expect(box.left).toBeLessThan(canvasBox.x + canvasBox.width * 1.5);
+      expect(box.bottom).toBeGreaterThan(canvasBox.y - canvasBox.height / 2);
+      expect(box.top).toBeLessThan(canvasBox.y + canvasBox.height * 1.5);
+    }
+  });
+
+  test("CV-03.2 panning at a normal speed brings tables in without visible pop-in", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openDiagramFile(page, generateDiagram(500));
+    await page.getByTestId("zoom-level").click();
+    await page.waitForTimeout(500);
+    await page.getByRole("button", { name: "Pan", exact: true }).click();
+    const { x, y } = await canvasCenter(page);
+    for (let stroke = 0; stroke < 3; stroke++) {
+      await page.mouse.move(x + 150, y);
+      await page.mouse.down();
+      // About 300 px in a quarter of a second, a normal pan.
+      await page.mouse.move(x - 150, y, { steps: 15 });
+      await page.mouse.up();
+      // In the very next frame, every grid cell on screen already shows its table.
+      const emptyCells = await page.evaluate(() => {
+        const canvas = document.querySelector("[data-testid=diagram-canvas]")!;
+        const viewport = document.querySelector<HTMLElement>(".svelte-flow__viewport")!;
+        const match = /translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)/.exec(
+          viewport.style.transform,
+        )!;
+        const [viewX, viewY, zoom] = [Number(match[1]), Number(match[2]), Number(match[3])];
+        const bounds = canvas.getBoundingClientRect();
+        let empty = 0;
+        for (let column = 0; column < 25; column++) {
+          for (let row = 0; row < 20; row++) {
+            // The middle of a table's header, in screen pixels.
+            const screenX = bounds.left + viewX + (column * 360 + 120) * zoom;
+            const screenY = bounds.top + viewY + (row * 220 + 17) * zoom;
+            const isOnScreen =
+              screenX > bounds.left + 10 &&
+              screenX < bounds.right - 10 &&
+              screenY > bounds.top + 60 &&
+              screenY < bounds.bottom - 60;
+            if (
+              isOnScreen &&
+              !document.elementFromPoint(screenX, screenY)?.closest(".table-node")
+            ) {
+              empty++;
+            }
+          }
+        }
+        return empty;
+      });
+      expect(emptyCells).toBe(0);
+    }
+  });
+
+  test("CV-03.3 a line from a table in view to a table outside it stays drawn at every level of detail", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openDiagramFile(page, generateDiagram(60, { farLinks: [24] }));
+    const farLine = page.locator(
+      '.svelte-flow__edge[data-id="00000000-0000-7000-8006-000000000000"]',
+    );
+    for (const zoomPercent of ["100%", "33%", "10%"]) {
+      // Bring the first table to the middle of the view, then zoom out around it.
+      await page.getByRole("button", { name: /^table_0001/ }).click();
+      await page.waitForTimeout(300);
+      await page.getByTestId("zoom-level").click();
+      await page.waitForTimeout(300);
+      const zoomOutPresses = { "100%": 0, "33%": 5, "10%": 7 }[zoomPercent]!;
+      for (let press = 0; press < zoomOutPresses; press++) {
+        await page.keyboard.press("-");
+      }
+      await page.waitForTimeout(500);
+      await expect(page.getByTestId("zoom-level")).toContainText(zoomPercent);
+      await expect(tableNode(page, "table_0025")).toBeHidden();
+      await expect(farLine).toHaveCount(1);
+    }
+    expect(await page.getByTestId("diagram-canvas").getAttribute("data-detail")).toBe("compact");
+  });
+
+  test("CV-07.1 hovering a table shows an outline; moving away removes it", async ({ page }) => {
+    await openBlog(page);
+    const users = tableNode(page, "users").locator(".table-node");
+    const outline = () => users.evaluate((element) => getComputedStyle(element).outlineStyle);
+    expect(await outline()).toBe("none");
+    await users.hover();
+    expect(await outline()).toBe("solid");
+    const spot = await emptySpot(page);
+    await page.mouse.move(spot.x, spot.y);
+    expect(await outline()).toBe("none");
+  });
+
+  test("CV-10.1 panning or zooming never clears the selection", async ({ page }) => {
+    await openBlog(page);
+    await tableNode(page, "users").click();
+    await expect(tableNode(page, "users")).toHaveClass(/selected/);
+    await page.getByRole("button", { name: "Pan", exact: true }).click();
+    const spot = await emptySpot(page);
+    await page.mouse.move(spot.x, spot.y);
+    await page.mouse.down();
+    await page.mouse.move(spot.x + 120, spot.y - 60, { steps: 5 });
+    await page.mouse.up();
+    await page.keyboard.press("-");
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -100);
+    await page.keyboard.up("Control");
+    await page.mouse.wheel(20, 20);
+    await expect(tableNode(page, "users")).toHaveClass(/selected/);
+  });
+
+  test("CV-11.1 Add table shows a placement preview under the pointer and a click places the table there", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    await page
+      .getByRole("toolbar", { name: "Canvas tools" })
+      .getByRole("button", { name: "Add table" })
+      .click();
+    const spot = await emptySpot(page);
+    await page.mouse.move(spot.x + 200, spot.y - 40);
+    const preview = page.getByTestId("table-placement").locator("div").first();
+    await expect(preview).toBeVisible();
+    const previewBox = (await preview.boundingBox())!;
+    expect(Math.abs(previewBox.x - (spot.x + 200))).toBeLessThan(13);
+    await page.mouse.click(spot.x + 200, spot.y - 40);
+    const added = tableNode(page, "table_1");
+    await expect(added).toBeVisible();
+    const addedBox = (await added.boundingBox())!;
+    expect(Math.abs(addedBox.x - previewBox.x)).toBeLessThan(2);
+    expect(Math.abs(addedBox.y - previewBox.y)).toBeLessThan(2);
+  });
+
+  test("CV-11.2 Escape cancels placing without creating anything", async ({ page }) => {
+    await openBlog(page);
+    await page.keyboard.press("t");
+    await expect(page.getByTestId("table-placement")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("table-placement")).toHaveCount(0);
+    const spot = await emptySpot(page);
+    await page.mouse.click(spot.x, spot.y);
+    await expect(page.getByTestId("status-bar")).toContainText("2 tables");
+    await expect(tableNode(page, "table_1")).toHaveCount(0);
+  });
+
+  test("CV-12.1 Collapse all tables collapses every table to its header as one undo step; Expand all reverses it", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    await chooseMenuItem(page, "View", "Collapse all tables");
+    await expect(page.locator('.table-node[data-collapsed="true"]')).toHaveCount(2);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(page.locator('.table-node[data-collapsed="true"]')).toHaveCount(0);
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await expect(page.locator('.table-node[data-collapsed="true"]')).toHaveCount(2);
+    // Saved in the diagram's layout.
+    const downloading = page.waitForEvent("download");
+    await chooseMenuItem(page, "File", "Save to file");
+    const saved = JSON.parse(readFileSync(await (await downloading).path(), "utf8")) as {
+      layout: { tables: Record<string, { collapsed: boolean }> };
+    };
+    expect(Object.values(saved.layout.tables).every((table) => table.collapsed)).toBe(true);
+    await chooseMenuItem(page, "View", "Expand all tables");
+    await expect(page.locator('.table-node[data-collapsed="true"]')).toHaveCount(0);
+  });
+
+  test("CV-12.2 a collapsed table's relationships attach to its header and stay drawn", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    const line = page.locator(".svelte-flow__edge path.relationship-line");
+    const lineEnds = async () => {
+      const path = (await line.getAttribute("d")) ?? "";
+      const numbers = [...path.matchAll(/-?[\d.]+/g)].map((match) => Number(match[0]));
+      return { startY: numbers[1]!, endY: numbers.at(-1)! };
+    };
+    const usersTop = (await nodePosition(tableNode(page, "users"))).y;
+    const expanded = await lineEnds();
+    // Expanded: the line meets users at its id row, below the header.
+    expect(expanded.endY - usersTop).toBeGreaterThan(34);
+    await chooseMenuItem(page, "View", "Collapse all tables");
+    await expect(line).toHaveCount(1);
+    await expect.poll(async () => (await lineEnds()).endY - usersTop).toBeLessThan(34);
+    await chooseMenuItem(page, "View", "Expand all tables");
+    await expect.poll(async () => (await lineEnds()).endY - usersTop).toBeGreaterThan(34);
+  });
+
+  test("CV-13.1 double-clicking a table header opens its name for editing with the text selected", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    await tableNode(page, "users").locator(".table-header").dblclick();
+    const nameField = page.getByRole("textbox", { name: "Rename table users" });
+    await expect(nameField).toBeFocused();
+    expect(
+      await nameField.evaluate((input: HTMLInputElement) => [
+        input.selectionStart,
+        input.selectionEnd,
+      ]),
+    ).toEqual([0, 5]);
+  });
+
+  test("CV-13.2 Enter or leaving the name field saves the name as one undo step; Escape cancels", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    await tableNode(page, "users").locator(".table-header").dblclick();
+    await page.keyboard.type("accounts");
+    await page.keyboard.press("Enter");
+    await expect(tableNode(page, "accounts")).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(tableNode(page, "users")).toBeVisible();
+
+    await tableNode(page, "users").locator(".table-header").dblclick();
+    await page.keyboard.type("members");
+    await page.keyboard.press("Escape");
+    await expect(tableNode(page, "users")).toBeVisible();
+
+    await tableNode(page, "posts").locator(".table-header").dblclick();
+    await page.keyboard.type("articles");
+    const spot = await emptySpot(page);
+    await page.mouse.click(spot.x, spot.y);
+    await expect(tableNode(page, "articles")).toBeVisible();
+    await expect(page.getByRole("menuitem")).toHaveCount(0);
+  });
+
+  test("CV-14.1 moving and resizing snap to the grid", async ({ page }) => {
+    await openBlog(page);
+    const users = tableNode(page, "users");
+    const header = (await users.locator(".table-header").boundingBox())!;
+    await page.mouse.move(header.x + 30, header.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(header.x + 30 + 53, header.y + 10 + 29, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(async () => (await nodePosition(users)).x).not.toBe(0);
+    const moved = await nodePosition(users);
+    expect(moved.x % 12).toBe(0);
+    expect(moved.y % 12).toBe(0);
+
+    await users.click();
+    const box = (await users.boundingBox())!;
+    await page.mouse.move(box.x + box.width - 1, box.y + box.height - 10);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width + 47, box.y + box.height - 10, { steps: 6 });
+    await page.mouse.up();
+    await expect
+      .poll(async () => {
+        const width = await nodeWidth(users);
+        return width > 240 && width % 12 === 0;
+      })
+      .toBe(true);
+  });
+
+  test("CV-14.2 snapping can be turned off in View and the choice is remembered", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    await chooseMenuItem(page, "View", "Turn off snap to grid");
+    const users = tableNode(page, "users");
+    const header = (await users.locator(".table-header").boundingBox())!;
+    await page.mouse.move(header.x + 30, header.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(header.x + 30 + 53, header.y + 10 + 29, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(async () => (await nodePosition(users)).x).toBeGreaterThan(40);
+    const unsnapped = await nodePosition(users);
+    expect(unsnapped.x % 12 !== 0 || unsnapped.y % 12 !== 0).toBe(true);
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect(page.getByTestId("saved-state")).toHaveText("saved now");
+    await page.reload();
+    await page
+      .getByRole("navigation", { name: "Menu" })
+      .getByRole("button", { name: "View" })
+      .click();
+    await expect(page.getByRole("menuitem", { name: "Turn on snap to grid" })).toBeVisible();
+  });
+
+  test("CV-15.1 View > Fullscreen puts the editor in fullscreen and back", async ({ page }) => {
+    await openBlog(page);
+    await chooseMenuItem(page, "View", "Fullscreen");
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
+    await chooseMenuItem(page, "View", "Fullscreen");
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+  });
+
+  test("CV-15.2 without the Fullscreen API the action is hidden and nothing throws", async ({
+    page,
+  }) => {
+    const pageErrors: Error[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error));
+    await page.addInitScript(() => {
+      Object.defineProperty(Document.prototype, "fullscreenEnabled", { get: () => false });
+    });
+    await openBlog(page);
+    await page
+      .getByRole("navigation", { name: "Menu" })
+      .getByRole("button", { name: "View" })
+      .click();
+    await expect(page.getByRole("menuitem", { name: "Collapse all tables" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Fullscreen" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("F11");
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("CV-16.1 CV-16.2 a 1,000-table diagram is drawn in batches with a progress note, and the page responds meanwhile", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const seen = { progress: false };
+      (window as unknown as { drawing: typeof seen }).drawing = seen;
+      new MutationObserver(() => {
+        if (document.querySelector("[data-testid=drawing-progress]")) {
+          seen.progress = true;
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await openDiagramFile(page, generateDiagram(1000));
+    // The left panel still answers while the canvas fills in.
+    await page.getByRole("tab", { name: "Inspector" }).click();
+    await expect(page.getByRole("tab", { name: "Inspector" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { drawing: { progress: boolean } }).drawing.progress,
+      ),
+    ).toBe(true);
+    await expect(page.getByTestId("drawing-progress")).toHaveCount(0);
+    expect(await page.locator(".svelte-flow__node").count()).toBeGreaterThan(150);
+  });
+
+  test("CV-17.1 Fit to view shows every table with a margin", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openDiagramFile(page, generateDiagram(12));
+    await page.getByTestId("zoom-level").click();
+    await page.keyboard.press("Shift+1");
+    await page.waitForTimeout(500);
+    const canvasBox = (await page.getByTestId("diagram-canvas").boundingBox())!;
+    const boxes = await page
+      .locator(".svelte-flow__node")
+      .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()));
+    expect(boxes).toHaveLength(12);
+    for (const box of boxes) {
+      expect(box.left).toBeGreaterThanOrEqual(canvasBox.x + 20);
+      expect(box.right).toBeLessThanOrEqual(canvasBox.x + canvasBox.width - 20);
+      expect(box.top).toBeGreaterThanOrEqual(canvasBox.y + 20);
+      expect(box.bottom).toBeLessThanOrEqual(canvasBox.y + canvasBox.height - 20);
+    }
+  });
+
+  test("CV-17.2 = zooms in and - zooms out by fixed steps, the same as the zoom buttons", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    await page.getByTestId("zoom-level").click();
+    await expect(page.getByTestId("zoom-level")).toContainText("100%");
+    await page.keyboard.press("=");
+    await expect(page.getByTestId("zoom-level")).toContainText("110%");
+    await page.keyboard.press("=");
+    await expect(page.getByTestId("zoom-level")).toContainText("125%");
+    await page.getByRole("button", { name: "Zoom out" }).click();
+    await expect(page.getByTestId("zoom-level")).toContainText("110%");
+    await page.keyboard.press("-");
+    await page.keyboard.press("-");
+    await expect(page.getByTestId("zoom-level")).toContainText("90%");
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect(page.getByTestId("zoom-level")).toContainText("100%");
+  });
+
+  test("CV-17.3 holding Space shows a hand and dragging pans; releasing keeps the tool", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    await page.keyboard.down(" ");
+    await expect(canvasPane(page)).toHaveCSS("cursor", "grab");
+    const start = await canvasViewport(page);
+    const users = (await tableNode(page, "users").boundingBox())!;
+    // Dragging over a table pans too while Space is held.
+    await page.mouse.move(users.x + 40, users.y + 50);
+    await page.mouse.down();
+    await page.mouse.move(users.x + 140, users.y + 50, { steps: 5 });
+    await page.mouse.up();
+    await page.keyboard.up(" ");
+    expect((await canvasViewport(page)).x - start.x).toBeCloseTo(100, 0);
+    expect(await nodePosition(tableNode(page, "users"))).toEqual({ x: 0, y: 0 });
+    await expect(canvasPane(page)).not.toHaveCSS("cursor", "grab");
+    await expect(page.getByRole("button", { name: "Select", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  test("CV-18.1 a selected table is drawn above the tables it overlaps", async ({ page }) => {
+    await openBlog(page);
+    await tableNode(page, "users").click();
+    await page.keyboard.press("ControlOrMeta+d");
+    await expect(tableNode(page, "users_copy")).toBeVisible();
+    const zIndex = (name: string) =>
+      tableNode(page, name).evaluate((element) => Number(getComputedStyle(element).zIndex));
+    expect(await zIndex("users_copy")).toBeGreaterThan(await zIndex("users"));
+    // Click the original where the copy does not cover it.
+    const users = (await tableNode(page, "users").boundingBox())!;
+    await page.mouse.click(users.x + 10, users.y + 10);
+    await expect.poll(() => zIndex("users")).toBeGreaterThan(0);
+    expect(await zIndex("users")).toBeGreaterThan(await zIndex("users_copy"));
+  });
+});

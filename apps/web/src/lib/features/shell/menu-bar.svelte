@@ -1,39 +1,30 @@
 <script lang="ts">
-  // The menu bar (NV-05): File, Edit, View and Help. Every item shows its shortcut and is disabled
-  // when it is not available (NV-05.2); View > Theme picks System, Light or Dark (TH-01.1). In the
-  // design preview, items the editor does not run yet say so in a toast; in Phase 1 the items
-  // come from the CommandRegistry (11-ui-architecture.md, Commands, menus and shortcuts).
+  // The menu bar (NV-05): File, Edit, View and Help, built from the CommandRegistry
+  // (11-ui-architecture.md, Commands, menus and shortcuts). Every item shows its shortcut and is
+  // disabled when it is not available (NV-05.2); an editor that does not register a command
+  // leaves its item out. View > Theme picks System, Light or Dark (TH-01.1). An item registered
+  // without a `run` says it is not built yet (the design preview).
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
   import { resetMode, setMode, userPrefersMode } from "@dbtablesketch/ui/theme.js";
   import { MediaQuery } from "svelte/reactivity";
 
-  import { docsUrl } from "#lib/app-info.ts";
-  import { useDiagramCommands } from "#lib/features/diagrams/diagram-commands.ts";
-  import {
-    addColumnToSelectedTable,
-    addIndexToSelectedTable,
-    addNoteAtViewCenter,
-    addTableAtViewCenter,
-    deleteSelection,
-    groupSelection,
-  } from "#lib/features/design-preview/editor-actions.ts";
-  import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
-  import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
+  import { useCommandRegistry, type CommandId } from "#lib/commands/command-registry.ts";
+  import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import {
     exportFormatCategories,
     exportFormatsIn,
     isExportFormatId,
   } from "#lib/features/import-export/export-formats.ts";
   import { messages } from "#lib/i18n/en.ts";
-
-  import { formatShortcut } from "./shortcut-format.ts";
+  import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
 
   type MenuItem =
     | {
+        id: CommandId;
         label: string;
         shortcut?: string;
-        isAvailable?: boolean;
+        isAvailable: boolean;
         run?: () => void;
       }
     | "separator"
@@ -41,153 +32,100 @@
 
   type ThemeChoice = "system" | "light" | "dark";
 
-  const editor = useEditorPreviewState();
-  const diagram = usePreviewDiagram();
-  const diagramCommands = useDiagramCommands();
-  // A real document's undo and redo run in the core; the sample keeps the preview's history.
-  const documentHistory = diagramCommands?.history ?? null;
-  const hasSelection = $derived(editor.selection !== null);
-  const hasTableSelected = $derived(editor.selectedTableId !== null);
+  const commands = useCommandRegistry();
+  const layout = useLayoutState();
   const menuLabels = messages.menus;
+
+  const menuCommandIds: Record<"file" | "edit" | "view" | "help", (CommandId | "|")[]> = {
+    file: [
+      "file.new",
+      "file.open",
+      "|",
+      "file.import",
+      "file.export",
+      "|",
+      "file.save",
+      "file.saveToFile",
+      "file.makeCopy",
+      "|",
+      "file.settings",
+    ],
+    edit: [
+      "edit.undo",
+      "edit.redo",
+      "|",
+      "edit.addTable",
+      "edit.addColumn",
+      "edit.addIndex",
+      "edit.addNote",
+      "edit.group",
+      "|",
+      "edit.cut",
+      "edit.copy",
+      "edit.paste",
+      "edit.duplicate",
+      "|",
+      "edit.search",
+      "|",
+      "edit.delete",
+    ],
+    view: [
+      "view.zoomIn",
+      "view.zoomOut",
+      "view.resetZoom",
+      "view.fitToView",
+      "|",
+      "view.snapToGrid",
+      "view.comments",
+      "view.collapseAllTables",
+      "view.expandAllTables",
+      "view.minimap",
+      "view.fullscreen",
+      "|",
+      "view.leftPanel",
+      "view.rightPanel",
+    ],
+    help: ["help.keyboardShortcuts", "help.docs", "help.about"],
+  };
 
   function showNotBuiltYet() {
     toast(messages.notBuiltYet);
   }
 
-  const fileMenu = $derived<MenuItem[]>([
-    { label: menuLabels.newDiagram, shortcut: "Mod+Alt+N" },
-    {
-      label: menuLabels.open,
-      shortcut: "Mod+O",
-      run: diagramCommands && (() => void diagramCommands.open()),
-    },
-    "separator",
-    { label: menuLabels.import, shortcut: "Mod+I" },
-    "exportSubmenu",
-    "separator",
-    {
-      label: menuLabels.save,
-      shortcut: "Mod+S",
-      isAvailable: diagramCommands?.canSave(),
-      run: diagramCommands && (() => void diagramCommands.save()),
-    },
-    {
-      label: menuLabels.saveToFile,
-      shortcut: "Mod+Shift+S",
-      isAvailable: diagramCommands?.canSave(),
-      run: diagramCommands && (() => void diagramCommands.saveToFile()),
-    },
-    {
-      label: menuLabels.makeCopy,
-      isAvailable: diagramCommands ? diagramCommands.canMakeCopy() : undefined,
-      run: diagramCommands && (() => void diagramCommands.makeCopy()),
-    },
-    "separator",
-    {
-      label: menuLabels.diagramSettings,
-      shortcut: "Mod+,",
-      isAvailable: diagramCommands?.canSave(),
-      run: diagramCommands && (() => diagramCommands.openSettings()),
-    },
-  ]);
-
-  const editMenu = $derived<MenuItem[]>([
-    {
-      label: menuLabels.undo,
-      shortcut: "Mod+Z",
-      isAvailable: documentHistory ? documentHistory.canUndo() : diagram.canUndo,
-      run: () => (documentHistory ? void documentHistory.undo() : diagram.undo()),
-    },
-    {
-      label: menuLabels.redo,
-      shortcut: "Mod+Shift+Z",
-      isAvailable: documentHistory ? documentHistory.canRedo() : diagram.canRedo,
-      run: () => (documentHistory ? void documentHistory.redo() : diagram.redo()),
-    },
-    "separator",
-    { label: menuLabels.addTable, shortcut: "T", run: () => addTableAtViewCenter(editor, diagram) },
-    {
-      label: menuLabels.addColumn,
-      shortcut: "Mod+Enter",
-      isAvailable: hasTableSelected,
-      run: () => addColumnToSelectedTable(editor, diagram),
-    },
-    {
-      label: menuLabels.addIndex,
-      shortcut: "Mod+'",
-      isAvailable: hasTableSelected,
-      run: () => addIndexToSelectedTable(editor, diagram),
-    },
-    { label: menuLabels.addNote, shortcut: "N", run: () => addNoteAtViewCenter(editor, diagram) },
-    {
-      label: menuLabels.group,
-      shortcut: "Mod+G",
-      isAvailable: hasTableSelected,
-      run: () => groupSelection(editor, diagram),
-    },
-    "separator",
-    { label: menuLabels.cut, shortcut: "Mod+X", isAvailable: false },
-    { label: menuLabels.copy, shortcut: "Mod+C", isAvailable: false },
-    { label: menuLabels.paste, shortcut: "Mod+V", isAvailable: false },
-    { label: menuLabels.duplicate, shortcut: "Mod+D", isAvailable: false },
-    "separator",
-    { label: menuLabels.search, shortcut: "Mod+F", run: () => editor.focusTableSearch() },
-    "separator",
-    {
-      label: menuLabels.delete,
-      shortcut: "Delete",
-      isAvailable: hasSelection,
-      run: () => deleteSelection(editor, diagram),
-    },
-  ]);
-
-  const viewMenu = $derived<MenuItem[]>([
-    { label: messages.zoomIn, shortcut: "=", run: () => editor.zoomIn() },
-    { label: messages.zoomOut, shortcut: "-", run: () => editor.zoomOut() },
-    { label: messages.resetZoom, shortcut: "Mod+0", run: () => editor.resetZoom() },
-    { label: messages.fitToView, shortcut: "Shift+1", run: () => editor.fitToView() },
-    "separator",
-    {
-      label: editor.isSnapToGridOn ? menuLabels.turnSnapOff : menuLabels.turnSnapOn,
-      run: () => editor.toggleSnapToGrid(),
-    },
-    {
-      label: editor.areCommentsShown ? menuLabels.hideComments : menuLabels.showComments,
-      run: () => editor.toggleComments(),
-    },
-    {
-      label: editor.isMinimapOpen ? menuLabels.hideMinimap : menuLabels.showMinimap,
-      shortcut: "Alt+M",
-      run: () => editor.toggleMinimap(),
-    },
-    {
-      label: menuLabels.fullscreen,
-      shortcut: "F11",
-      run: () => void document.documentElement.requestFullscreen?.(),
-    },
-    "separator",
-    {
-      label: messages.toggleLeftPanel,
-      shortcut: "Mod+Shift+\\",
-      run: () => editor.toggleLeftPanel(),
-    },
-    {
-      label: messages.toggleRightPanel,
-      run: () => editor.setRightPanelOpen(!editor.isRightPanelOpen),
-    },
-  ]);
-
-  const helpMenu: MenuItem[] = [
-    { label: menuLabels.keyboardShortcuts, shortcut: "Mod+/" },
-    { label: menuLabels.docs, run: () => window.open(docsUrl, "_blank", "noopener") },
-    { label: menuLabels.about },
-  ];
+  /** The registered commands of a menu, with separators only between groups that have items. */
+  function menuItems(commandIds: (CommandId | "|")[]): MenuItem[] {
+    const items: MenuItem[] = [];
+    for (const commandId of commandIds) {
+      if (commandId === "|") {
+        if (items.length > 0 && items.at(-1) !== "separator") {
+          items.push("separator");
+        }
+        continue;
+      }
+      const command = commands.find(commandId);
+      if (!command) {
+        continue;
+      }
+      if (commandId === "file.export") {
+        items.push("exportSubmenu");
+        continue;
+      }
+      items.push({
+        id: command.id,
+        label: command.label,
+        shortcut: command.shortcut,
+        isAvailable: command.isAvailable?.() ?? true,
+        run: command.run,
+      });
+    }
+    return items.at(-1) === "separator" ? items.slice(0, -1) : items;
+  }
 
   const menus = $derived([
-    { label: menuLabels.file, items: fileMenu },
-    { label: menuLabels.edit, items: editMenu },
-    { label: menuLabels.view, items: viewMenu, hasThemeChoice: true },
-    { label: menuLabels.help, items: helpMenu },
+    { label: menuLabels.file, items: menuItems(menuCommandIds.file) },
+    { label: menuLabels.edit, items: menuItems(menuCommandIds.edit) },
+    { label: menuLabels.view, items: menuItems(menuCommandIds.view), hasThemeChoice: true },
+    { label: menuLabels.help, items: menuItems(menuCommandIds.help) },
   ]);
 
   const themeChoices: ThemeChoice[] = ["system", "light", "dark"];
@@ -197,7 +135,7 @@
   const isNarrowScreen = new MediaQuery("max-width: 639px");
 
   function openExport(formatId?: string) {
-    editor.openExport(isExportFormatId(formatId) ? formatId : undefined);
+    layout.openExport(isExportFormatId(formatId) ? formatId : undefined);
   }
 
   function chooseTheme(choice: string) {
@@ -218,7 +156,7 @@
         {menu.label}
       </DropdownMenu.Trigger>
       <DropdownMenu.Content class="w-64">
-        {#each menu.items as item, index (typeof item === "string" ? `${item}-${index}` : item.label)}
+        {#each menu.items as item, index (typeof item === "string" ? `${item}-${index}` : item.id)}
           {#if item === "separator"}
             <DropdownMenu.Separator />
           {:else if item === "exportSubmenu"}

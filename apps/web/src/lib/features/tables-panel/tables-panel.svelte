@@ -1,60 +1,53 @@
 <script lang="ts">
-  // The Tables tab of the left panel (11-ui-architecture.md, Editor layout): every table, in
-  // folders by group, with a search over table and column names. The selected table opens in
-  // place for editing (table-list-item.svelte). The real list is virtualized and built from the
-  // light index in Phase 1.
-  import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
-  import FolderIcon from "@lucide/svelte/icons/folder";
+  // The Tables tab of the left panel (11-ui-architecture.md, Editor layout): every table from the
+  // light index, so tables outside the view are listed too, with a search over table and column
+  // names through the core's `search`. A table opens in place to show and edit its columns, and
+  // stays open per diagram (TB-10.1); the selected one is highlighted.
   import SearchIcon from "@lucide/svelte/icons/search";
-  import { SvelteSet } from "svelte/reactivity";
+  import type { Id } from "@dbtablesketch/core-protocol";
 
-  import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
-  import type { SampleTable } from "#lib/features/design-preview/sample-schema.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { useCoreSession } from "#lib/state/core-session.svelte.ts";
+  import { useDiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 
   import TableListItem from "./table-list-item.svelte";
 
-  const diagram = usePreviewDiagram();
+  const session = useCoreSession();
+  const index = useDiagramIndex();
   let searchText = $state("");
-  const closedGroupIds = new SvelteSet<string>();
+  /** Table ids matching the search (a table or one of its columns), best first; null: no search. */
+  let matchingTableIds = $state.raw<Id[] | null>(null);
+  let searchTimer: ReturnType<typeof setTimeout> | null = null;
+  let searchSequence = 0;
 
-  function matchesSearch(table: SampleTable, search: string): boolean {
-    return (
-      search === "" ||
-      table.name.toLowerCase().includes(search) ||
-      table.columns.some((column) => column.name.toLowerCase().includes(search))
-    );
-  }
-
-  const folders = $derived.by(() => {
-    const search = searchText.trim().toLowerCase();
-    const matchingTables = diagram.tables.filter((table) => matchesSearch(table, search));
-    const groupFolders = diagram.groups.map((group) => ({
-      id: group.id,
-      name: group.name,
-      color: group.color,
-      tables: matchingTables.filter((table) => table.groupId === group.id),
-    }));
-    const ungroupedTables = matchingTables.filter(
-      (table) => !diagram.groups.some((group) => group.id === table.groupId),
-    );
-    return {
-      groupFolders: groupFolders.filter((folder) => folder.tables.length > 0),
-      ungroupedTables,
-    };
+  $effect(() => {
+    const query = searchText.trim();
+    // The index changing (a rename) runs the search again.
+    void index.entries;
+    if (searchTimer) {
+      clearTimeout(searchTimer);
+    }
+    if (query === "") {
+      matchingTableIds = null;
+      return;
+    }
+    const sequence = ++searchSequence;
+    searchTimer = setTimeout(async () => {
+      const matches = await session.search(query, 200).catch(() => []);
+      if (sequence === searchSequence) {
+        matchingTableIds = [...new Set(matches.map((match) => match.table_id))];
+      }
+    }, 120);
   });
 
-  const hasNoMatch = $derived(
-    folders.groupFolders.length === 0 && folders.ungroupedTables.length === 0,
-  );
-
-  function toggleFolder(groupId: string) {
-    if (closedGroupIds.has(groupId)) {
-      closedGroupIds.delete(groupId);
-    } else {
-      closedGroupIds.add(groupId);
+  const listedTables = $derived.by(() => {
+    if (matchingTableIds === null) {
+      return index.tables;
     }
-  }
+    return matchingTableIds
+      .map((tableId) => index.get(tableId))
+      .filter((entry) => entry !== undefined);
+  });
 </script>
 
 <div class="flex h-full min-h-0 flex-col">
@@ -76,51 +69,18 @@
   </div>
 
   <div class="min-h-0 flex-1 overflow-y-auto pb-6">
-    {#each folders.groupFolders as folder (folder.id)}
-      {@const isFolderOpen = searchText.trim() !== "" || !closedGroupIds.has(folder.id)}
-      <section aria-label={messages.groupLabel(folder.name, folder.tables.length)}>
-        <button
-          type="button"
-          aria-expanded={isFolderOpen}
-          class="sticky top-0 z-10 flex w-full items-center gap-1.5 border-b bg-card/95 px-2 py-1.5 text-left backdrop-blur hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
-          onclick={() => toggleFolder(folder.id)}
-        >
-          <ChevronRightIcon
-            aria-hidden="true"
-            class="size-3.5 text-muted-foreground transition-transform {isFolderOpen
-              ? 'rotate-90'
-              : ''}"
-          />
-          <FolderIcon
-            aria-hidden="true"
-            class="size-3.5"
-            style="color: var(--table-{folder.color});"
-          />
-          <span class="flex-1 truncate text-xs font-semibold tracking-wide uppercase">
-            {folder.name}
-          </span>
-          <span class="font-mono text-[11px] text-muted-foreground">{folder.tables.length}</span>
-        </button>
-        {#if isFolderOpen}
-          <ul class="divide-y divide-border/60">
-            {#each folder.tables as table (table.id)}
-              <TableListItem {table} />
-            {/each}
-          </ul>
-        {/if}
-      </section>
-    {/each}
-
-    {#if folders.ungroupedTables.length > 0}
-      <ul class="divide-y divide-border/60" aria-label={messages.ungroupedTables}>
-        {#each folders.ungroupedTables as table (table.id)}
-          <TableListItem {table} />
+    {#if listedTables.length > 0}
+      <ul class="divide-y divide-border/60" aria-label={messages.tablesTab}>
+        {#each listedTables as entry (entry.id)}
+          <TableListItem tableId={entry.id} tableName={entry.name} />
         {/each}
       </ul>
-    {/if}
-
-    {#if hasNoMatch}
+    {:else if matchingTableIds !== null}
       <p class="px-2 py-6 text-center text-sm text-muted-foreground">{messages.noTablesMatch}</p>
+    {:else}
+      <p class="px-3 py-6 text-center text-sm text-muted-foreground">
+        {messages.tablesPanel.noTables}
+      </p>
     {/if}
   </div>
 </div>

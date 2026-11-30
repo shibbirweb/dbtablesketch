@@ -9,14 +9,13 @@
   import { ThemeToggle } from "@dbtablesketch/ui/components/theme/index.js";
 
   import AppLogo from "#lib/components/app-logo.svelte";
-  import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
-  import type { EditorView } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { useLayoutState, type EditorView } from "#lib/state/layout-state.svelte.ts";
 
   import MenuBar from "./menu-bar.svelte";
 
   let { diagramName, savedState }: { diagramName: string; savedState: string } = $props();
-  const editor = useEditorPreviewState();
+  const editor = useLayoutState();
   const views: EditorView[] = ["canvas", "code", "split"];
 
   const iconButton =

@@ -1,5 +1,5 @@
 {
   "title": "Using the editor",
   "defaultOpen": true,
-  "pages": ["saving"]
+  "pages": ["canvas", "tables", "saving"]
 }
