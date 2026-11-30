@@ -12,26 +12,28 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 merged (#355); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); running: `worktrees/core-import-export` (feature) and `worktrees/roadmap-issue-sync` (maintenance) |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) merged; the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); running: `worktrees/import-fixtures` (feature, IM-05.5); the core import and roadmap sync worktrees are closed |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 42 / 262 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 56 / 263 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts` |
+| **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 286 Todo, 21 In Progress, 4 Done |
 
 **Next up:**
 
-1. Core import and export (handoff below), in `worktrees/core-import-export`
-   on the pushed branch `feat/core-import-export` (work in progress:
-   importer registry with the JSON importer, `import.parse`,
-   `import.apply` through `objects.paste` with Keep both or Override,
-   placed beside the existing objects, `import.discard`, parsed imports
-   kept on `CoreState`; not yet wired into the request registry, no
-   exporters, no tests; no pull request yet). Then CR-05.1 and CR-05.2,
-   CR-02.4 crash recovery, CR-02.2, and tick CR-02.1. Import also unlocks
-   PG-09.1 (open `.sql`) and DM-04.2.
+1. IM-05.5 real dump fixtures in `worktrees/import-fixtures` on
+   `feat/import-fixtures` (owner choice): Sakila (MySQL, New BSD) and
+   Pagila (PostgreSQL License) loaded in Docker (`mysql:8.4`,
+   `postgres:18`), `mysqldump --no-data` and `pg_dump --schema-only`
+   output kept as fixtures with their license notices, IM-05.5 tests that
+   import them; three schemas per dialect in the end. Then, from the core
+   handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and PostgreSQL 15
+   and 18 in CI), the import dialog (IM-01; then tick IM-02.1, IM-03.1,
+   IM-04.1, PG-09.1 and EX-01.2 once image export respects the scope),
+   CR-05.1 and CR-05.2, CR-02.4 crash recovery, CR-02.2, and tick CR-02.1.
+   DM-04.2 is unblocked.
 2. PG-10 static mode on Pages and PG-09.4 end to end.
 3. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
    exist.
@@ -64,17 +66,31 @@ rendering details, D12 memory panel details.
 - Resume (2026-11-30, adviser): the main folder is the adviser again,
   with one worktree at a time per task (owner; AGENTS.md, Adviser and one
   worktree at a time). Storage PR 3 merged (#355, PG-08.3, PG-08.4,
-  PG-08.6, DM-04.1 and DB-01.1 ticked; 42 / 262). Running:
-  `worktrees/core-import-export` on `feat/core-import-export` (core
-  import and export, Next up 1), no pull request yet; it records progress
-  in `docs/plans/progress/core-import-export.md`. When its pull request
-  merges, fold that file in here, delete it and remove the worktree.
-  Maintenance worktree (owner allowed one alongside the feature one,
-  #356 follow-up): `worktrees/roadmap-issue-sync` on
-  `chore/roadmap-issue-sync` (#278: check and sync the roadmap issues
-  and board Status; 7 issues behind their ticked criteria, board Status
-  not following the acceptance status), no pull request yet; progress in
-  `docs/plans/progress/roadmap-issue-sync.md`.
+  PG-08.6, DM-04.1 and DB-01.1 ticked), core import and export merged
+  (#359, 13 criteria ticked), the roadmap sync merged (#358, DR-07.4
+  added and ticked in #360). Criteria: 56 / 263. Running:
+  `worktrees/import-fixtures` on `feat/import-fixtures` (IM-05.5, Next
+  up 1), no pull request yet; it records progress in
+  `docs/plans/progress/import-fixtures.md`. When its pull request
+  merges, fold that file in here, delete it and remove the worktree. No
+  maintenance worktree is running (one may run alongside, #357).
+- Roadmap sync (2026-11-30, #358 merged, worktree closed): the 7 issues
+  behind their ticked criteria (#50, #111, #247, #248, #281, #283, #284)
+  are synced. `sync.ts` now keeps board Status in step with the
+  acceptance status table (`boardStatusForAcceptance` in `config.ts`:
+  Not started to Todo, In progress to In Progress, Accepted to Done,
+  Dropped left as is; task issues keep their Status), reads the board once
+  per run and sets only the Area, Phase, Target and Status values that
+  differ (the per-item `fieldsHash` is gone), adds missing field options
+  keeping existing ids, and reports closed issues the plan does not mark
+  Done (it never reopens them). Owner approved: #1 (CV-01, closed by a
+  stray keyword in #316), #255 (CR-06) and #279 (WS-01) reopened; Phase
+  4b added to the board, NV-10 (#345) given it. Board: 292 Todo, 15 In
+  Progress, 4 Done (PLAN-01 to PLAN-04); a dry run changes nothing. Tests
+  name DR-07.1 to DR-07.3. Open question for the owner: add a DR-07.4
+  criterion "board Status follows the acceptance status". Watch: a merged
+  pull request with a closing keyword still closes its issue, and the
+  next sync only reports it; reopen by hand.
 - Earlier (2026-11-30): work was in the single folder for a while (#352)
   and every worktree from the first adviser setup was closed, its
   progress file folded in below. Merged on 2026-11-30, #329 to #353: the
@@ -108,27 +124,45 @@ rendering details, D12 memory panel details.
   `app-info.ts`), PG-09.4 end to end, and PG-09.1 once import exists. The
   branch's `docs/plans/progress/storage.md` holds the full handoff; delete
   that file when merging develop into the branch.
-- Core handoff (2026-11-30): the temporary TypeScript core is in
+- Core handoff (2026-11-30, import and export merged in #359, worktree
+  closed): the temporary TypeScript core is in
   `apps/web/src/lib/core/ts-core/`, in a Web Worker behind `CoreClient`
   (`#lib/core`; the CR-02.3 lint rule and `import-boundary.test.ts` keep
   the UI out). Requests and operations are registries; changes go through
   `ChangeRecorder`, batches through `run-operations.ts`, undo and redo
   through `history.ts`. Every Phase 1 operation exists except
-  `dialect.change` (DB-14, refused). Not built: `import.parse`,
-  `import.apply`, `import.discard`, `export`, `layout.auto`. The
-  conformance suite (`packages/core-protocol/conformance/`, 82 checks)
-  runs in process and in a real worker. Left, in order: an importer
-  registry (our JSON, SQL DDL) with `import.apply` through
-  `runOperations`, progress and cancel, and `open` accepting SQL; an
-  exporter registry (sql per dialect, json, dbml from `write-dbml.ts`,
-  markdown_ai, laravel, laravel_blueprint, adonis, as Phase 1 allows);
-  import and export conformance checks and the read-only refusal of
-  `import.apply`; a `CR-05.1 ...` coverage test, then tick CR-05.1 and
-  CR-05.2 (decide first whether `layout.auto`, CV-06, is Phase 1);
-  CR-02.4 (restart the worker on failure, reopen the recovery draft, fail
-  pending requests, show a toast); CR-02.2 (no main-thread block over
-  50 ms while importing 1 MB of SQL, in Playwright); then tick CR-02.1.
-  Protocol details are in `09-core-interface.md`.
+  `dialect.change` (DB-14, refused). Import: `import.parse` (returns the
+  dialect it read), `import.apply` (through `objects.paste`, Keep both or
+  Override, one undo step, refused while read-only), `import.discard`;
+  long requests run as jobs (`core-job.ts`) with `progress` events
+  carrying a `job_id` and `cancel` (also `new`, `open` or `close`)
+  failing them with `cancelled`; inputs over 10 MB refused before
+  parsing. The SQL DDL importer (`import/sql/`, MySQL, MariaDB,
+  PostgreSQL) has a statement splitter and a statement kinds registry;
+  session setup statements are passed over silently, everything else not
+  read is listed as skipped with its line. `open` reads SQL into a new
+  diagram named by the new `name` field; the app never keeps an SQL
+  file's handle, so Save to file cannot write JSON over it. Exporters
+  (`export/`): `sql` (dialect registry, `include_records`, foreign keys
+  last as `ALTER TABLE`), `json` (refused for a read-only newer file),
+  `dbml`; the scope is cut like a copy. Laravel, Blueprint, Adonis and
+  Markdown for AI are Phase 2. Decisions: a one-column unique key becomes
+  the column's unique flag; MySQL quoted numeric defaults on number
+  columns import as numbers; `nextval(...)` and identity columns become
+  `auto_increment`. The conformance suite
+  (`packages/core-protocol/conformance/`, now with 10 checks for import
+  and export) runs in process and in a real worker. Ticked (#359):
+  IM-03.2, IM-03.3, IM-05.1 to IM-05.4, IM-05.6, IM-06.1, IM-06.2,
+  IM-07.1, EX-02.1, EX-02.3, EX-06.1. Named tests exist but wait for the
+  import dialog: IM-02.1, IM-03.1, IM-04.1, PG-09.1; EX-01.2 waits for
+  image export to respect the scope. Left: IM-05.5 (Next up 1), EX-02.2,
+  the import dialog (IM-01) and showing `open` warnings in the app, a
+  `CR-05.1 ...` coverage test, then tick CR-05.1 and CR-05.2 (decide
+  first whether `layout.auto`, CV-06, is Phase 1); CR-02.4 (restart the
+  worker on failure, reopen the recovery draft, fail pending requests,
+  show a toast); CR-02.2 (no main-thread block over 50 ms while importing
+  1 MB of SQL, in Playwright); then tick CR-02.1. Protocol details are in
+  `09-core-interface.md`.
 - Website handoff (2026-11-30): WS-03.1 to WS-03.3, WS-05.1, WS-05.2 and
   WS-06.1 ticked. Left: WS-10.1 (rename the link crawler in
   `website/tests/e2e/site.spec.ts` to `WS-10.1 ...` and extend it to
@@ -598,3 +632,17 @@ rendering details, D12 memory panel details.
   Adviser and one worktree at a time). Started
   `worktrees/roadmap-issue-sync` (#278) to check and sync the roadmap
   issues and board Status.
+- 2026-11-30: Merged #358 (roadmap issue sync, #278): 7 issues synced,
+  board Status follows the acceptance status from now on, #1, #255 and
+  #279 reopened, Phase 4b added. Folded
+  `docs/plans/progress/roadmap-issue-sync.md` into this file, deleted it
+  and removed `worktrees/roadmap-issue-sync`.
+- 2026-11-30: Merged #359 (core import and export, #251). Ticked IM-03.2,
+  IM-03.3, IM-05.1 to IM-05.4, IM-05.6, IM-06.1, IM-06.2, IM-07.1,
+  EX-02.1, EX-02.3 and EX-06.1 (#359); IM-02.1, IM-03.1, IM-04.1, PG-09.1
+  and EX-01.2 wait for the import dialog and image export. Added and
+  ticked DR-07.4 (board Status follows the acceptance status; its tests
+  renamed from DR-07.2 and DR-07.3). 56 / 263. Folded
+  `docs/plans/progress/core-import-export.md` into this file, deleted it
+  and removed `worktrees/core-import-export`; started
+  `worktrees/import-fixtures` for IM-05.5 (owner).

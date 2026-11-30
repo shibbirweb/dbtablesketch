@@ -72,7 +72,7 @@ describe("sync against a fake gh", () => {
     expect(fake.changes).toEqual(["issue edit #5"]);
   });
 
-  test("DR-07.3 board Status follows the acceptance status, and the next run changes nothing", () => {
+  test("DR-07.4 board Status follows the acceptance status, and the next run changes nothing", () => {
     const { fake, sync, issues } = setup();
     sync();
     expect(fake.fieldOf(1, "Status")).toBe(issues[0]?.status ?? "");
@@ -89,7 +89,7 @@ describe("sync against a fake gh", () => {
     expect(fake.changes).toEqual([]);
   });
 
-  test("DR-07.3 a feature's Status set by hand is put back, a task keeps its own", () => {
+  test("DR-07.4 a feature's Status set by hand is put back, a task keeps its own", () => {
     const { fake, sync, issues } = setup();
     sync();
     const taskNumber = issues.findIndex((issue) => issue.status === null) + 1;
