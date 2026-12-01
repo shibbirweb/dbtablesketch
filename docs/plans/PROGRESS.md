@@ -12,62 +12,71 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close merged (#382); the design preview features worktree running (`worktrees/design-preview`); every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30) |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close merged (#382); the design preview grew by 35 features (#386), all in Phase 1 for the real canvas, pixel perfect (owner); no worktree is running; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 134 features accepted, 156 / 276 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 151 features accepted, 156 / 336 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 312 issues (302 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 227 Todo, 79 In Progress, 5 Done |
+| **Roadmap** | 326 issues (316 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 227 Todo, 79 In Progress, 5 Done |
 
 **Next up:**
 
-1. Design preview features (owner, 2026-12-02): the owner adds a few
-   features to the design preview first, as the design for the real
-   canvas, in `worktrees/design-preview` (branch `feat/design-preview`,
-   the second worktree slot; only `features/design-preview/` and its
-   tests). When it merges, each new feature gets criteria for the real
-   canvas and a CV-19 comparison, from the proposals in its progress
-   file.
-2. The canvas matches the design preview, with grid style and minimap
-   (owner, 2026-12-02): CV-19 and TB-04.3 first. The owner found the real
-   table node differs from the preview's: square Svelte Flow handles that
-   scale with zoom (`canvas-view.svelte`, `.table-handle`) where the
-   preview has round 10px dots with a card ring, visible header handles,
-   new tables grey because the `auto` default table color (DM-05) was
-   never built, and a hover outline drawn on top of the selection ring
-   with no corner marks. The node markup itself is the preview's. Fix
-   those, then add the Playwright comparison (CV-19.3, CV-19.4: the
-   online-shop diagram as a fixture in the real editor, element
-   screenshots of both compared in the same run, light and dark), so the
-   look can never drift again (`11-ui-architecture.md`, Design preview
-   parity). Then CV-02.3, a per-user
-   choice between the dot grid and the design preview's grid lines (View
-   > Grid and the canvas `...` menu), and CV-04, the minimap, moved into
-   Phase 1 (our own small canvas from the light index,
-   `11-ui-architecture.md`; the preview's `canvas-minimap.svelte` shows
-   the look), each compared with the preview the same way. The canvas
-   feature worktree, before the groups slice; it can run alongside the
-   design preview worktree.
-3. The last canvas slice: groups, notes and selection (GR with GR-05.2,
-   SN, SE, TB-08, CV-11.1 with Add note and Add group, CO-12.3 group
-   regions), from the Canvas handoffs below. The design preview stays
-   (owner, 2026-12-01): see the Design preview bullet under Resume here.
-4. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and PostgreSQL 15
-   and 18 in CI), the import dialog (IM-01; then tick IM-02.1, IM-03.1,
-   IM-04.1, PG-09.1 and EX-01.2 once image export respects the scope),
-   CR-05.1 and CR-05.2, CR-02.4 crash recovery, CR-02.2, and tick CR-02.1.
-   DM-04.2 is unblocked.
-5. PG-10 static mode on Pages and PG-09.4 end to end.
-6. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
-   exist.
-7. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
-   `12-phase-0.md`.
-8. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
-   the D11 open point (drawing below about 12% zoom, before PF-01.4 covers
-   a zoom sweep). PF-01.4 has no CI test yet; the Canvas relationships
-   handoff has its latest numbers and the next cheap steps. D3, D6 (Phase 1b) and D8 (Phase 4) can wait.
+The owner (2026-12-02): the real canvas must match the design preview pixel
+for pixel, every preview feature must work, and the canvas must stay
+stable and fast. Every preview feature is in Phase 1, so the first beta
+waits for all of them. The canvas worktrees run one after another (they
+all change `features/canvas/`); see the Design preview bullet under Resume
+here for what #386 built and where.
+
+1. Canvas parity and speed: CV-19 (round 10px connection dots, header
+   handles hidden, the selection frame with corner marks and no second
+   hover outline, then the pixel comparison of both samples, the 17-table
+   online shop and the Blog, as fixtures in the real editor, light and
+   dark, only anti-aliased edge pixels may differ), TB-04.3 (the `auto`
+   default table color), the neutral dark theme from #386 checked in the
+   real editor, and PF-01.4 plus PF-01.5 as a CI check with the cheap
+   steps from the Canvas relationships handoff (no hit path at the compact
+   level, skip lines with both ends off screen). The measuring tools for
+   every slice after it.
+2. Selection and editing: SE-01 to SE-11 (Shift-click, the lasso, plain
+   drag pans, moving several, Select all, clipboard, undo messages,
+   context menus, the several-tables inspector, zoom to selection, Arrange,
+   arrow-key nudge), CV-14.3 snap guides, NV-11 the shortcuts sheet.
+3. Groups and notes: GR-01 to GR-10 (with the group toolbar, settings,
+   next color and group order), SN-01 to SN-05, TB-08, CV-11.1 Add note
+   and Add group, CO-12.3 group regions, TB-10.2 collapse and expand all,
+   NV-02.2 locate a group.
+4. Tables and view: TB-11.3 and TB-11.4 corner resize, TB-13 collapse a
+   table, TB-14 locked tables, CV-21 focus mode, CV-22 column display,
+   CV-23 issue badges, NV-02.3 reveal in the Tables list, NV-07.2 search
+   dimming, CV-02.3 grid style, CV-04 minimap, CV-17.4 zoom menu, CV-24
+   first-run tips.
+5. Lines and layout: RL-12 lines shaped by hand (with Tidy line), RL-04.2
+   flow direction, RL-04.3 hover, RL-10.3 labels, CV-05 Reset all
+   positions (auto layout, within the PF-03.1 budget).
+6. Columns and dialects: CO-09.3 to CO-09.6 enums (MySQL values, named
+   PostgreSQL enums), CO-04.2 and CO-04.3 the attributes toggle and canvas
+   badges, CO-21 column templates, DB-14 dialect change (the core's
+   `dialect.change`, `09-core-interface.md`).
+7. Presentation and the command palette: CV-20 presentation mode (the
+   `afterViewSwitch` top bar slot), NV-03 (Ctrl/Cmd+K).
+8. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and
+   PostgreSQL 15 and 18 in CI), the import dialog (IM-01; then tick
+   IM-02.1, IM-03.1, IM-04.1, PG-09.1 and EX-01.2 once image export
+   respects the scope), CR-05.1 and CR-05.2, CR-02.4 crash recovery,
+   CR-02.2, and tick CR-02.1. DM-04.2 is unblocked. A good maintenance or
+   second worktree while the canvas slices run, since it stays in `core/`
+   and the import and export features.
+9. PG-10 static mode on Pages and PG-09.4 end to end.
+10. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
+    exist.
+11. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
+    `12-phase-0.md`.
+12. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+    the D11 open point (drawing below about 12% zoom). D3, D6 (Phase 1b)
+    and D8 (Phase 4) can wait.
 
 ## Decisions so far
 
@@ -98,9 +107,10 @@ rendering details, D12 memory panel details.
   Progress. The design preview flag merged (#378). Relationships and
   indexes merged (#380, 24 criteria ticked, with CO-13.3 and TH-01.3):
   155 / 271. CV-19 and TB-04.3 added (#383, 155 / 276). Close merged
-  (#382, PG-08.7 ticked, 156 / 276). The design preview features worktree
-  runs (Next up 1); the canvas parity task (Next up 2) is the next feature
-  worktree.
+  (#382, PG-08.7 ticked, 156 / 276). The design preview grew by 35
+  features (#386); folded into 60 new Phase 1 criteria and 17 more
+  features (156 / 336, 151 features). No worktree is running; the next one
+  is canvas parity and speed (Next up 1).
 - Close a diagram (2026-12-02, #382 merged, worktree closed; issue
   #247): File > Close (`file.close` in the registry, last in the File
   menu, no shortcut since Ctrl/Cmd+W closes the tab) and the top bar logo
@@ -176,6 +186,34 @@ rendering details, D12 memory panel details.
   wiki keeps the sample while Pages has it; the website's deep link tests
   create their own diagram, so they still pass after 1.0. `en.ts` still
   holds the preview's messages (unused text in a build without it).
+  The preview grew in #386 (2026-12-02, worktree closed; issue #384), 35
+  features the owner designed there for the real canvas, each now a
+  Phase 1 criterion (Next up 1 to 7): group toolbar and settings (GR-09),
+  multi-select and lasso (SE-01), line handles and Tidy line
+  (`canvas/manual-route.ts`, RL-12), enums and the dialect switch
+  (`preview-dialects.ts`, `mysql-types.ts`, CO-09, DB-14), presentation
+  mode (`presentation/`, CV-20), Reset all positions (`canvas/auto-layout.ts`,
+  CV-05), flow reversal (RL-04.2), corner resize (TB-11.3), group order and
+  locate (GR-10, NV-02.2), collapse and expand all (TB-10.2), the MySQL
+  Blog sample (`sample-blog.ts`, `/d/blog`) and column attributes
+  (CO-04.2, CO-04.3), reveal in the list (NV-02.3), clipboard (SE-03),
+  context menus (`canvas/canvas-context-menu.svelte`, SE-05), Arrange and
+  snap guides (`arrange-tables.ts`, SE-10, CV-14.3), nudge (SE-11), the
+  shortcuts sheet (NV-11, Ctrl/Cmd+/), undo messages (SE-04.4), zoom to
+  selection (SE-08.2, Shift+2), hover a line (RL-04.3), collapse a table
+  (TB-13), the command palette (NV-03, now Ctrl/Cmd+K), focus mode
+  (CV-21), column display (CV-22), issue badges (CV-23), column templates
+  (CO-21), locked tables (TB-14), line labels (RL-10.3), search dimming
+  (NV-07.2), the zoom menu (CV-17.4) and first-run tips (CV-24). The
+  online shop grew to 17 tables, 14 lines, 6 groups, 3 enums and 3 notes
+  covering every case, as the CV-19 fixture. Shared changes the owner
+  approved: the neutral dark theme (`packages/ui/src/theme.css`, the
+  website's `global.css`), optional shell slots `dialectControl`
+  (status bar) and `afterViewSwitch` (top bar), and the start page's two
+  sample cards. The preview has its own Playwright spec
+  (`editor-design-preview.spec.ts`, 54 tests) and unit tests for routes and
+  layout. Where the preview and an older criterion differed, the preview
+  won (SE-03.1 paste offset, NV-03 shortcut).
 - Playwright ports (#378, owner approved the AGENTS.md line): both
   Playwright configs read `E2E_PORT` (app 4173, site 4174 by default) and
   never reuse a server already on the port, so parallel worktrees each pass
@@ -944,3 +982,10 @@ rendering details, D12 memory panel details.
   removed. The roadmap sync after #383 created issue #384 (CV-19). The
   design preview features worktree started (Next up 1) at the owner's
   request; the canvas parity task is Next up 2.
+- 2026-12-02: The design preview grew by 35 features (#386, worktree
+  removed). The owner put every one in Phase 1, pixel perfect, working and
+  fast: 60 new criteria and 17 more features (CV-05 and NV-03 moved from
+  Phase 2, DB-14 too; CV-20 to CV-24, TB-13, TB-14, CO-21, RL-12, GR-09,
+  GR-10, SE-10, SE-11, NV-11 new), CV-19.3 tightened to pixel perfect for
+  both samples, PF-01.5 added (156 / 336). Next up is now seven canvas
+  slices, parity and speed first.

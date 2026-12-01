@@ -21,7 +21,9 @@ Legend
 - CV-04 Minimap, docked above the bottom-right toolbar, toggle with Alt+M
   (Option+M on Mac) or from the canvas toolbar menu
 - CV-05 Auto layout (Ctrl/Cmd+Shift+L): tight spacing, fewer crossing lines,
-  respects groups and nested tables
+  respects groups and nested tables; in Phase 1 as Reset all positions (canvas
+  `...` menu and View menu, after a confirmation), designed in the design
+  preview (owner, 2026-12-02)
 - CV-06 New tables from AI, suggestions or imports land as one block beside
   the tables they link to, not at the origin
 - CV-07 Hover outline on tables, groups and sticky notes
@@ -40,6 +42,12 @@ Legend
 - CV-18 Selected table is brought to the front
 - CV-19 The real canvas looks and behaves like the design preview for every
   feature both have, checked by comparing them in CI (owner, 2026-12-02)
+- CV-20 Presentation mode: the canvas alone, read-only, with pen, highlighter,
+  laser pointer, arrow, box, text and eraser; drawings are never saved
+- CV-21 Focus mode (F): dims tables not linked to the selected ones
+- CV-22 Column display: every column, key columns only or table names only
+- CV-23 Issue badges on tables, opening the Issues panel
+- CV-24 First-run tips on an empty diagram
 
 ## 2. Tables
 
@@ -55,6 +63,8 @@ Legend
 - TB-10 Expand and collapse a table in the left panel
 - TB-11 Resize a table on the canvas
 - TB-12 Empty table name falls back to a default name
+- TB-13 Collapse one table on the canvas (header chevron, inspector, menu)
+- TB-14 Lock a table in place
 
 ## 3. Columns
 
@@ -88,6 +98,7 @@ Legend
   include params such as `CHAR(36)` (see DM-05)
 - CO-19 Cut, copy and paste work inside text fields without triggering canvas
   shortcuts
+- CO-21 Column templates: id primary key, timestamps, soft delete
 
 ## 4. Databases and data types
 
@@ -134,8 +145,10 @@ Legend
   default, no action), and a choice of line notation (labels such as `1` and
   `0..*`, or crow's foot)
 - RL-08 Line routing handles several relationships on one column
-- RL-09 Lines are auto-routed at right angles with rounded corners; no
-  manual bend points, so relationships have no saved route
+- RL-09 Lines are auto-routed at right angles with rounded corners, with an
+  optional bend point (RL-09.2)
+- RL-12 Shape a line by hand: handles on every segment and corner, Tidy line
+  and Reset line
 
 ## 7. Table groups
 
@@ -152,6 +165,9 @@ Legend
 - GR-07 Create group from selected tables or notes with Ctrl/Cmd+G
 - GR-08 Group has an optional comment and a collapsed state (from the API
   schema)
+- GR-09 Group toolbar and inspector settings: name and the 12 colors; new
+  groups take the next color
+- GR-10 Reorder groups in the Tables list
 
 ## 8. Sticky notes
 
@@ -178,13 +194,15 @@ Legend
 - SE-07 Bulk color change for selected tables or a group
 - SE-08 "Locate nodes" button scrolls the canvas to the selection
 - SE-09 Esc deselects or exits multi-select; Delete or Backspace deletes
+- SE-10 Arrange: align and space several selected tables
+- SE-11 Arrow keys nudge the selection by grid steps
 
 ## 10. Panels and navigation
 
 - NV-01 Left panel: table list sidebar, table editor, inspector; toggle with
   Ctrl/Cmd+Shift+\
 - NV-02 Locate / jump to a table from the left panel
-- NV-03 Command palette (Ctrl/Cmd+/): suggested actions, search any action,
+- NV-03 Command palette (Ctrl/Cmd+K, owner 2026-12-02): suggested actions, search any action,
   jump to any table or column, fuzzy matching
 - NV-04 Right panel: version history, discussions, proposals, AI chat
 - NV-05 Menu bar: File (Import, Export, Version history, Make a copy,
@@ -199,6 +217,7 @@ Legend
   Help; it walks through the main editor areas on a sample diagram and
   never changes the user's own diagrams (owner request 2026-11-30, built
   last so it shows the finished UI)
+- NV-11 Keyboard shortcuts sheet (Help menu, Ctrl/Cmd+/)
 
 ## 11. Keyboard shortcuts
 
@@ -212,7 +231,12 @@ Default keyboard shortcuts.
 | Add index (selected or latest table) | Ctrl/Cmd+' |
 | Toggle left panel | Ctrl/Cmd+Shift+\ (confirmed in code) |
 | Open AI | Ctrl/Cmd+. |
-| Command palette | Ctrl/Cmd+/ |
+| Command palette | Ctrl/Cmd+K (owner, 2026-12-02) |
+| Keyboard shortcuts sheet | Ctrl/Cmd+/ |
+| Zoom to selection | Shift+2 |
+| Focus mode | F |
+| Nudge the selection | Arrow keys (Shift: four grid steps) |
+| Rename the selected table or group | F2 |
 | Search tables and columns | Ctrl/Cmd+F (confirmed in code; docs page typo) |
 | Save | Ctrl/Cmd+S |
 | Undo / redo | Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z |
@@ -232,7 +256,7 @@ Default keyboard shortcuts.
 | Hide or show discussion badges | Ctrl/Cmd+Alt/Option+; |
 | Take to your AI | Alt/Option+K |
 | Step through proposal changes | Left / Right arrows |
-| Search in Docs | Ctrl/Cmd+K |
+| Search in Docs (on the docs site) | Ctrl/Cmd+K |
 
 Search gets its own shortcut (Ctrl/Cmd+F), separate from the command
 palette.
