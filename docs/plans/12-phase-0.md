@@ -436,9 +436,7 @@ the first SvelteKit version):
 - `scripts/ci/repo-settings.test.ts` reads the repository through the
   GitHub API and checks the default branch, `main` existing, both rulesets
   and the merge settings (DR-01.1, DR-01.3, DR-01.4). It runs in CI with
-  the workflow token if that can read rulesets (verify); otherwise in a
-  scheduled workflow with a read-only fine-grained token secret
-  (Administration: read)
+  the read-only workflow token (details below)
 - `main` receives no pull requests until the first stable release
 
 Website rebuilt with Next.js and Fumadocs (2026-11-30, D16, after W9):
@@ -486,10 +484,20 @@ Details settled in W10:
   finds conditional tests (`test.if(condition)("DR-01.3 ...")`)
 - Verified on #324: the workflow token reads the ruleset (DR-01.1 and
   DR-01.3 pass in CI, including the ruleset's merge commits only rule) but
-  not the repository's merge settings. The `acceptance` job uses the
-  `REPOSITORY_SETTINGS_TOKEN` secret when it exists (owner step: a
-  fine-grained token for this repository with Administration: read); until
-  then the DR-01.4 live test is skipped and DR-01.4 stays unticked
+  not the repository's merge settings through REST: `GET /repos/{owner}/{repo}`
+  returns `allow_merge_commit`, `allow_squash_merge`, `allow_rebase_merge`
+  and `merge_commit_title` only to a token that can write to the
+  repository's contents. A fine-grained token with Administration: read
+  did not return them either (develop's CI, 2026-12-01)
+- CI gets no write token (owner, 2026-12-01): a secret in a step that runs
+  `bun install` and our scripts must not be able to push. The merge
+  settings are read through GraphQL instead (`repository { mergeCommitAllowed
+  squashMergeAllowed rebaseMergeAllowed mergeCommitTitle }`), whose schema
+  gives these fields no access note, with the workflow token
+  (`contents: read`). Verified on #367: the acceptance job logged "Merge
+  settings read through the GraphQL API: all four fields came back" and
+  DR-01.4 passed. The live test logs that line on every run. `--apply`
+  still writes the settings through REST with the owner's login
 
 ## Criteria
 
