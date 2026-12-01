@@ -96,7 +96,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 133 features, 155 / 271 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 134 features, 155 / 276 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -118,10 +118,11 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [CV-16](01-canvas-editor.md#cv-16-batched-loading) | Batched loading | Phase 1 | 2 | In progress |
 | [CV-17](01-canvas-editor.md#cv-17-fit-zoom-keys-and-space-to-pan) | Fit, zoom keys and Space to pan | Phase 1 | 3 | In progress |
 | [CV-18](01-canvas-editor.md#cv-18-selected-table-to-the-front) | Selected table to the front | Phase 1 | 1 | In progress |
+| [CV-19](01-canvas-editor.md#cv-19-matches-the-design-preview) | Matches the design preview | Phase 1 | 4 | Not started |
 | [TB-01](01-canvas-editor.md#tb-01-add-a-table) | Add a table | Phase 1 | 2 | In progress |
 | [TB-02](01-canvas-editor.md#tb-02-new-table-defaults) | New table defaults | Phase 1 | 2 | In progress |
 | [TB-03](01-canvas-editor.md#tb-03-rename-a-table) | Rename a table | Phase 1 | 2 | In progress |
-| [TB-04](01-canvas-editor.md#tb-04-table-colors) | Table colors | Phase 1 | 2 | In progress |
+| [TB-04](01-canvas-editor.md#tb-04-table-colors) | Table colors | Phase 1 | 3 | In progress |
 | [TB-05](01-canvas-editor.md#tb-05-table-comment) | Table comment | Phase 1 | 2 | In progress |
 | [TB-06](01-canvas-editor.md#tb-06-duplicate-a-table) | Duplicate a table | Phase 1 | 2 | In progress |
 | [TB-07](01-canvas-editor.md#tb-07-delete-a-table) | Delete a table | Phase 1 | 2 | In progress |

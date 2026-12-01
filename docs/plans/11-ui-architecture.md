@@ -196,6 +196,28 @@ storage.
 - Fit to view, the lasso, Select all (SE-02) and keyboard navigation use the
   light index, so they see every object, not just the rendered ones
 
+### Design preview parity (CV-19, owner 2026-12-02)
+
+- The design preview (`features/design-preview/`, `/d/online-shop`) is the
+  reference look and behavior. Every canvas feature the real editor builds
+  matches the preview's version of it; Svelte Flow parts (handles,
+  `NodeResizeControl`, selection) are restyled to the preview's look, never
+  left at their defaults
+- Matching means: the preview's node markup and Tailwind classes (copy
+  them), round 10px connection dots that keep their size at every zoom,
+  table handles beside the header never shown, the selected table's border,
+  ring and corner marks, and new tables colored by the default table color
+  (TB-04.3), never grey
+- A Playwright comparison (CV-19.3, CV-19.4) opens the preview's diagram in
+  the real editor from a fixture and compares element screenshots of both
+  in the same run (no stored baselines, so Linux and macOS both pass); a
+  canvas pull request that changes the look keeps it green
+- The owner may add features to the preview first, as the design for the
+  real canvas; each one gets criteria and a comparison when the real canvas
+  builds it
+- Accepted differences: none. Add one only with the owner's approval, and
+  leave it out of the comparison
+
 ### Interaction rules
 
 - Dragging and resizing update Svelte Flow locally; one `layout.move` or
