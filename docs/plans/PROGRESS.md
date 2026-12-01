@@ -12,24 +12,24 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close running in `worktrees/close-diagram`; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30) |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close merged (#382); the design preview features worktree running (`worktrees/design-preview`); every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 134 features accepted, 155 / 276 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 134 features accepted, 156 / 276 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 227 Todo, 79 In Progress, 5 Done |
+| **Roadmap** | 312 issues (302 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 227 Todo, 79 In Progress, 5 Done |
 
 **Next up:**
 
-1. Close a diagram (PG-08.7, owner request 2026-12-01): the real editor
-   has no way back to the diagram list. Add File > Close (a registry
-   command, so the menu shows it) and make the top bar logo a link to `/`;
-   with unsaved changes ask Save, Don't save or Cancel (reuse the PG-08.4
-   leave-page guard and the core's `close`). A small task, running in
-   `worktrees/close-diagram` (branch `feat/close-diagram`, no pull request
-   yet).
+1. Design preview features (owner, 2026-12-02): the owner adds a few
+   features to the design preview first, as the design for the real
+   canvas, in `worktrees/design-preview` (branch `feat/design-preview`,
+   the second worktree slot; only `features/design-preview/` and its
+   tests). When it merges, each new feature gets criteria for the real
+   canvas and a CV-19 comparison, from the proposals in its progress
+   file.
 2. The canvas matches the design preview, with grid style and minimap
    (owner, 2026-12-02): CV-19 and TB-04.3 first. The owner found the real
    table node differs from the preview's: square Svelte Flow handles that
@@ -48,7 +48,8 @@ Format copied from our SendMock project.
    Phase 1 (our own small canvas from the light index,
    `11-ui-architecture.md`; the preview's `canvas-minimap.svelte` shows
    the look), each compared with the preview the same way. The canvas
-   worktree after Close, before the groups slice.
+   feature worktree, before the groups slice; it can run alongside the
+   design preview worktree.
 3. The last canvas slice: groups, notes and selection (GR with GR-05.2,
    SN, SE, TB-08, CV-11.1 with Add note and Add group, CO-12.3 group
    regions), from the Canvas handoffs below. The design preview stays
@@ -96,7 +97,22 @@ rendering details, D12 memory panel details.
   131 / 264. The roadmap sync after #370 moved the 17 CO features to In
   Progress. The design preview flag merged (#378). Relationships and
   indexes merged (#380, 24 criteria ticked, with CO-13.3 and TH-01.3):
-  155 / 271. No worktree is running; the next one is Close (Next up 1).
+  155 / 271. CV-19 and TB-04.3 added (#383, 155 / 276). Close merged
+  (#382, PG-08.7 ticked, 156 / 276). The design preview features worktree
+  runs (Next up 1); the canvas parity task (Next up 2) is the next feature
+  worktree.
+- Close a diagram (2026-12-02, #382 merged, worktree closed; issue
+  #247): File > Close (`file.close` in the registry, last in the File
+  menu, no shortcut since Ctrl/Cmd+W closes the tab) and the top bar logo
+  both `goto("/")`, so one `beforeNavigate` leave guard and one dialog
+  serve PG-08.4 and PG-08.7, now worded "Save changes before leaving?"
+  with Cancel, Don't save and Save. The logo has a tooltip (the shared
+  `Tooltip` from `@dbtablesketch/ui`, its first use in the app, rendered
+  in the header since a body portal fails axe's `region` rule), reusing
+  `messages.backToDiagrams`. Leaving closes the core session and tab lock
+  through the editor's `onDestroy`. Also fixed: a recovery draft race
+  (`discardRecoveryDraft` now removes the draft before hiding the offer)
+  and a PG-08.6 axe flake (waits for the File menu to close).
 - Canvas relationships (2026-12-01, #380 merged, worktree closed; issues
   #63, #58): relationships through `RelationshipActions`
   (`commands/relationship-actions.svelte.ts`): draw from a column row's
@@ -924,3 +940,7 @@ rendering details, D12 memory panel details.
   276); the rule is in AGENTS.md and `11-ui-architecture.md`. It leads
   Next up 2, with grid style and minimap. Close is running in
   `worktrees/close-diagram`.
+- 2026-12-02: Close merged (#382), PG-08.7 ticked (156 / 276), worktree
+  removed. The roadmap sync after #383 created issue #384 (CV-19). The
+  design preview features worktree started (Next up 1) at the owner's
+  request; the canvas parity task is Next up 2.
