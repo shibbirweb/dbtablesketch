@@ -12,12 +12,12 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables merged (#364), columns next; the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); the columns worktree is running (`worktrees/canvas-columns`, `feat/canvas-columns`) |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables merged (#364), columns next; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); the columns worktree is running (`worktrees/canvas-columns`, `feat/canvas-columns`) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 97 / 264 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 98 / 264 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 261 Todo, 45 In Progress, 5 Done |
 
@@ -38,11 +38,9 @@ Format copied from our SendMock project.
 3. PG-10 static mode on Pages and PG-09.4 end to end.
 4. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
    exist.
-5. DR-01.4: the owner adds the `REPOSITORY_SETTINGS_TOKEN` secret
-   (fine-grained, this repository, Administration: read); then tick
-   DR-01.4 once the CI acceptance job passes it.
-6. Phase 0 is then done: review it against `12-phase-0.md`.
-7. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+5. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
+   `12-phase-0.md`.
+6. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
    the D11 open point (drawing below about 12% zoom, before PF-01.4 covers
    a zoom sweep). D3, D6 (Phase 1b) and D8 (Phase 4) can wait.
 
@@ -70,7 +68,19 @@ rendering details, D12 memory panel details.
   Criteria: 97 / 264. The roadmap sync after #365 moved the 24 started
   CV and TB features to In Progress. Running: the columns worktree
   (`worktrees/canvas-columns`, branch `feat/canvas-columns` from f7956df,
-  Next up 1); a maintenance worktree may run alongside (#357).
+  Next up 1). The merge settings maintenance worktree merged (#367,
+  DR-01.4 ticked, 98 / 264); no maintenance worktree is running.
+- Merge settings (2026-12-01, #367 merged, maintenance worktree closed;
+  #272, DR-01): REST returns a repository's merge settings only to a token
+  that can write contents, and the owner decided (2026-12-01) CI gets no
+  write token. `readRepositorySettings` (`scripts/ci/repo-settings.ts`)
+  now reads them through GraphQL (`mergeCommitAllowed`,
+  `squashMergeAllowed`, `rebaseMergeAllowed`, `mergeCommitTitle`), which
+  the read-only workflow token can read; the acceptance job logs the source
+  and the live DR-01.4 test always runs (it fails, not skips, when the
+  settings are unreadable). `--apply` still writes through REST. The
+  `REPOSITORY_SETTINGS_TOKEN` fallback is gone from `ci.yml` and
+  `12-phase-0.md`; the owner can delete that secret and revoke its token.
 - Canvas tables (2026-12-01, #364 merged, worktree closed; issues #1,
   #19, #31): the editor at `/d/<id>` draws the real document on
   `@xyflow/svelte` 2.0.3 (MIT) behind the viewport subscription, and the
@@ -741,3 +751,7 @@ rendering details, D12 memory panel details.
 - 2026-12-01: Roadmap synced after #365 (24 issues updated, board 261
   Todo, 45 In Progress, 5 Done); the columns worktree started from Next
   up 1.
+- 2026-12-01: Merge settings read through GraphQL with the workflow token
+  (#367): DR-01.4 passes in CI and is ticked, so all 25 Phase 0 criteria
+  are ticked (98 / 264). The `REPOSITORY_SETTINGS_TOKEN` secret is no
+  longer used. Maintenance worktree removed.
