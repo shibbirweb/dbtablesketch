@@ -99,13 +99,15 @@ rendering details, D12 memory panel details.
   only when it matches the preview's look and behavior for its features
   (or the plan records the difference). Worktree prompts keep the preview
   out of scope; changes to it are only for design trials the owner asks
-  for, inside its own folder. It is for development only (owner,
-  2026-12-01): a build flag (`PUBLIC_DESIGN_PREVIEW`) turns it on for
-  `bun run dev` and the Playwright test build, and the Pages and release
-  builds leave it out, so the deployed app has no sample diagram and no
-  preview code. Done in a maintenance worktree (`chore/design-preview-dev-only`):
-  the route and start page check the flag, the wiki stops mentioning the
-  sample, and the website's deep link tests use another diagram id.
+  for, inside its own folder. It stays deployed on GitHub Pages
+  until the first stable release, then lives in the dev server only
+  (owner, 2026-12-01, replacing that day's "development only" decision).
+  A build flag (`PUBLIC_DESIGN_PREVIEW`, on by default) gates it with a
+  dynamic import; a `stable` channel build always leaves it out, and the
+  "Before 1.0" step in `08-releases.md` turns it off for every Pages
+  build. Done in a maintenance worktree (`chore/design-preview-dev-only`);
+  the wiki keeps the sample while Pages has it, and the website's deep link
+  tests move to another diagram id so they still pass after 1.0.
 - Canvas columns (2026-12-01, #369 merged, worktree closed; issues #31,
   #19): columns are edited through `ColumnActions`
   (`commands/column-actions.svelte.ts`, one `session.apply` each, sharing
@@ -844,3 +846,8 @@ rendering details, D12 memory panel details.
 - 2026-12-01: Owner decision: the design preview is for development only
   (`bun run dev` and the test build); the deployed app leaves it out.
   Started as a maintenance worktree.
+- 2026-12-01: Owner decision, replacing the earlier one: the design preview
+  stays on GitHub Pages until the first stable release, then lives in the
+  dev server only (flag on by default, off for `stable` builds, and a
+  first-stable step in `08-releases.md` turns it off for every Pages
+  build). The running maintenance worktree was told.
