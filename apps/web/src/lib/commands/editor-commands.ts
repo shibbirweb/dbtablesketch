@@ -12,12 +12,14 @@ import type { ViewportState } from "#lib/state/viewport-state.svelte.ts";
 
 import type { ColumnActions } from "./column-actions.svelte.ts";
 import type { EditorCommand } from "./command-registry.ts";
+import type { RelationshipActions } from "./relationship-actions.svelte.ts";
 import type { TableActions } from "./table-actions.svelte.ts";
 
 type Dependencies = {
   diagramCommands: DiagramCommands;
   actions: TableActions;
   columnActions: ColumnActions;
+  relationshipActions: RelationshipActions;
   /** Shows or hides comments on the canvas, resizing the tables (CO-12.3). */
   setCommentsShown: (isShown: boolean) => void;
   canvas: CanvasState;
@@ -46,6 +48,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     diagramCommands,
     actions,
     columnActions,
+    relationshipActions,
     setCommentsShown,
     canvas,
     index,
@@ -148,8 +151,17 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       label: labels.delete,
       shortcut: "Delete",
       extraShortcuts: ["Backspace"],
-      isAvailable: () => isEditable() && selectedTableIds().length > 0,
-      run: () => void actions.deleteTables(selectedTableIds()),
+      isAvailable: () =>
+        isEditable() &&
+        (selectedTableIds().length > 0 || selection.selectedRelationshipId !== null),
+      run: () => {
+        const relationshipId = selection.selectedRelationshipId;
+        if (relationshipId) {
+          void relationshipActions.deleteRelationship(relationshipId);
+        } else {
+          void actions.deleteTables(selectedTableIds());
+        }
+      },
     },
     {
       id: "edit.rename",

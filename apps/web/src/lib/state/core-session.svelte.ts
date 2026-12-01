@@ -10,6 +10,7 @@ import type {
   Operation,
   IssueList,
   ObjectDetail,
+  RelationshipStyle,
   RenderData,
   RequestPayload,
   RequestResult,
@@ -58,6 +59,8 @@ export class CoreSession {
   /** The open diagram's name, kept in step with the core after every change (undo included). */
   diagramName = $state("");
   dialect = $state<Dialect | "">("");
+  /** The diagram's line notation (RL-10), kept in step like the name. */
+  relationshipStyle = $state<RelationshipStyle>("labels");
   /** Counts documents opened in this session (open, new, restore), so views reload their data. */
   openCount = $state(0);
   readonly #changeListeners = new Set<(change: EventPayload<"changed">) => void>();
@@ -254,6 +257,7 @@ export class CoreSession {
       const summary = await this.#client.request("diagram.summary", {});
       this.diagramName = summary.name;
       this.dialect = summary.dialect;
+      this.relationshipStyle = summary.relationship_style;
     } catch {
       // Closed or replaced meanwhile: the next open or change refreshes it.
     }

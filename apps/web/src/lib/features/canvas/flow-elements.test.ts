@@ -4,7 +4,7 @@
 import type { RelationshipRender, TableRender } from "@dbtablesketch/core-protocol";
 import { describe, expect, test } from "vitest";
 
-import { buildFlowElements, type BuildOptions } from "./flow-elements.ts";
+import { buildFlowElements, fannedOutEnds, type BuildOptions } from "./flow-elements.ts";
 
 function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRender {
   return {
@@ -30,6 +30,7 @@ function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRe
         primary_key: true,
         foreign_key: false,
         unique: false,
+        indexed: false,
         nullable: false,
         has_comment: false,
         comment: "",
@@ -41,6 +42,7 @@ function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRe
         primary_key: false,
         foreign_key: true,
         unique: false,
+        indexed: false,
         nullable: true,
         has_comment: false,
         comment: "",
@@ -61,6 +63,7 @@ const line: RelationshipRender = {
   from_optional: true,
   to_optional: false,
   color: null,
+  bend: null,
 };
 
 function options(extra: Partial<BuildOptions> = {}): BuildOptions {
@@ -183,5 +186,74 @@ describe("buildFlowElements", () => {
       options({ areCommentsShown: true, detail: "keys" }),
     ).nodes;
     expect(middleOf(keys, "users-id-left")).toBe(47);
+  });
+
+  test("CV-09.1 selecting a table highlights every line attached to it and leaves the others as they are", () => {
+    const other: RelationshipRender = {
+      ...line,
+      id: "other",
+      from: { table_id: "tags", column_id: "tags-ref" },
+      to: { table_id: "users", column_id: "users-id" },
+    };
+    const render = [table("users", 0), table("posts", 400), table("tags", 800), line, other];
+    const plain = buildFlowElements(render, options());
+    expect(plain.edges.map((edge) => edge.data?.isHighlighted)).toEqual([false, false]);
+    const postsSelected = buildFlowElements(render, options({ selectedIds: new Set(["posts"]) }));
+    expect(postsSelected.edges.map((edge) => [edge.id, edge.data?.isHighlighted])).toEqual([
+      ["line", true],
+      ["other", false],
+    ]);
+    // Dimming none: an unhighlighted line keeps exactly how it was drawn.
+    expect(postsSelected.edges[1]!.data).toEqual(plain.edges[1]!.data);
+    const usersSelected = buildFlowElements(render, options({ selectedIds: new Set(["users"]) }));
+    expect(usersSelected.edges.every((edge) => edge.data?.isHighlighted)).toBe(true);
+  });
+
+  test("RL-04.1 the selected line is marked selected and highlighted, and drawn above the others", () => {
+    const { edges } = buildFlowElements(
+      [table("users", 0), table("posts", 400), line],
+      options({ selectedRelationshipId: "line" }),
+    );
+    expect(edges[0]!.data).toMatchObject({ isSelected: true, isHighlighted: true });
+    expect(edges[0]!.zIndex).toBe(1);
+  });
+
+  test("RL-08.1 lines sharing a row attach at separate heights within the row", () => {
+    const second: RelationshipRender = {
+      ...line,
+      id: "second",
+      from: { table_id: "posts", column_id: "posts-id" },
+    };
+    const third: RelationshipRender = {
+      ...line,
+      id: "third",
+      from: { table_id: "tags", column_id: "tags-ref" },
+    };
+    const render = [
+      table("users", 0),
+      table("posts", 400),
+      table("tags", 800),
+      line,
+      second,
+      third,
+    ];
+    const { edges } = buildFlowElements(render, options());
+    const toOffsets = edges.map((edge) => edge.data!.toOffset);
+    // Three lines end on users.id: spread around the row's middle, a few pixels apart.
+    expect(new Set(toOffsets).size).toBe(3);
+    expect(Math.max(...toOffsets) - Math.min(...toOffsets)).toBeLessThanOrEqual(20);
+    expect(toOffsets.reduce((total, offset) => total + offset, 0)).toBeCloseTo(0);
+    // A row with one line keeps it in the middle.
+    expect(edges.map((edge) => edge.data!.fromOffset)).toEqual([0, 0, 0]);
+    const offsets = fannedOutEnds([line, second], (end) => end.column_id);
+    expect(offsets.get("line|to")).not.toBe(offsets.get("second|to"));
+  });
+
+  test("RL-10.1 the diagram's line notation reaches every line", () => {
+    const { edges } = buildFlowElements(
+      [table("users", 0), table("posts", 400), line],
+      options({ relationshipStyle: "crows_foot" }),
+    );
+    expect(edges[0]!.data?.style).toBe("crows_foot");
   });
 });

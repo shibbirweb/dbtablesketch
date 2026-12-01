@@ -101,6 +101,8 @@ export type OperationMap = {
   "layout.move": { moves: { id: Id; x: number; y: number }[] };
   "layout.resize": { id: Id; width: number; height?: number };
   "layout.collapse": { ids: Id[]; collapsed: boolean };
+  /** Sets a relationship line's bend point (RL-09.2), or removes it with null (automatic route). */
+  "layout.bend": { id: Id; bend: { dx: number; dy: number } | null };
 
   "objects.delete": { ids: Id[] };
   "objects.recolor": { ids: Id[]; color: string | null };
@@ -155,6 +157,7 @@ export const operationTypes = [
   "layout.move",
   "layout.resize",
   "layout.collapse",
+  "layout.bend",
   "objects.delete",
   "objects.recolor",
   "objects.paste",

@@ -17,6 +17,7 @@ function typeParams(params: (number | string)[]): string {
 }
 
 export const mysqlDialect: SqlDialect = {
+  maximumNameLength: 64,
   dialects: ["mysql", "mariadb"],
   quoteName: (name) => `\`${name.replaceAll("`", "``")}\``,
   quoteText,

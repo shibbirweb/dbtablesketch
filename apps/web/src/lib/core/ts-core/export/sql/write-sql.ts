@@ -13,6 +13,7 @@ import type {
   Table,
 } from "@dbtablesketch/core-protocol";
 
+import { generatedIndexName, shortenedName } from "../../index-names";
 import type { SqlDialect } from "./sql-dialect";
 
 const referentialActionWords = {
@@ -129,10 +130,16 @@ class SqlWriter {
         continue;
       }
       const parts = this.indexParts(table, index);
+      // An index without a name gets the generated one, cut to the dialect's limit (IX-05).
+      const named = {
+        ...index,
+        name:
+          index.name ?? shortenedName(generatedIndexName(table, index), this.sql.maximumNameLength),
+      };
       if (this.sql.inlineIndex) {
-        lines.push(this.sql.inlineIndex(index, parts));
+        lines.push(this.sql.inlineIndex(named, parts));
       } else {
-        separateIndexes.push(this.sql.createIndex(index, tableName, parts));
+        separateIndexes.push(this.sql.createIndex(named, tableName, parts));
       }
     }
     const statements = [

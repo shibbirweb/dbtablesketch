@@ -175,6 +175,84 @@ export const viewingChecks: ConformanceCheck[] = [
     },
   },
   {
+    name: "relationship render data carries the bend point, columns carry indexed, and diagram.summary the line notation",
+    requires: [
+      ...opening,
+      "viewport.set",
+      "diagram.summary",
+      "apply",
+      "op:layout.bend",
+      "op:index.add",
+      "op:settings.update",
+    ],
+    covers: {
+      requests: ["viewport.set", "diagram.summary", "apply"],
+      operations: ["layout.bend", "index.add", "settings.update"],
+    },
+    async run(session) {
+      await open(session);
+      const lineIn = (render: RenderData[]) =>
+        render.find((data) => data.kind === "relationship" && data.id === "r-user-posts");
+      const plain = await session.call("viewport.set", {
+        rect: usersOnly,
+        zoom: 1,
+        detail: "full",
+      });
+      const plainLine = lineIn(plain.render);
+      expect(
+        plainLine?.kind === "relationship" && plainLine.bend === null,
+        "a new line has a bend",
+      );
+      expect(
+        tableIn(plain.render, "t-users")?.columns.every((column) => column.indexed === false) ===
+          true,
+        "users has no plain index yet",
+      );
+      expect(
+        (await session.call("diagram.summary", {})).relationship_style === "labels",
+        "the summary misses relationship_style",
+      );
+      session.clearMessages();
+      await session.call("apply", {
+        label: "Bend and index",
+        merge_key: null,
+        ops: [
+          { op: "layout.bend", id: "r-user-posts", bend: { dx: 12, dy: 36 } },
+          {
+            op: "index.add",
+            table_id: "t-users",
+            index: {
+              id: "i-users-email",
+              name: null,
+              kind: "index",
+              method: null,
+              parts: [{ column_id: "c-users-email", order: "asc" }],
+              comment: "",
+            },
+          },
+          { op: "settings.update", set: { relationship_style: "crows_foot" } },
+        ],
+      });
+      const change = session.events("changed")[0]!;
+      const upsertedLine = lineIn(change.upserted);
+      expect(
+        upsertedLine?.kind === "relationship" &&
+          upsertedLine.bend?.dx === 12 &&
+          upsertedLine.bend.dy === 36,
+        "changed.upserted does not carry the new bend",
+      );
+      expect(
+        tableIn(change.upserted, "t-users")?.columns.find((column) => column.id === "c-users-email")
+          ?.indexed === true,
+        "a one-column plain index does not mark its column indexed",
+      );
+      expect(
+        (await session.call("diagram.summary", {})).relationship_style === "crows_foot",
+        "the summary does not follow settings.update",
+      );
+    },
+  },
+  {
     name: "after viewport.set, changed carries render data for changed objects on screen only",
     requires: [...opening, "viewport.set", "apply", "op:table.update"],
     covers: { requests: ["viewport.set", "apply"] },

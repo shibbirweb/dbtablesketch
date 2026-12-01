@@ -1,10 +1,12 @@
 // Where the open diagram comes from and where it is saved (PG-08, PG-09), on top of CoreSession:
 // open from browser storage or a file, Save (serialize, then BrowserStorage), Save to file
 // (serialize, then FileStorage), and recovery drafts shortly after every change (PG-08.3). CoreSession only knows the core; this controller knows storage.
+import type { Operation, RelationshipStyle } from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
 
 import { currentTimeIso } from "./saved-time.ts";
 
+import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import type { FileStorage, OpenedFile, SavedFile } from "#lib/storage/file-storage.ts";
 import {
@@ -85,6 +87,11 @@ export class DiagramStorageController {
   }
 
   /** The open diagram's name, from the core (it follows renames, undo and redo). */
+  /** The diagram's line notation (RL-10), a diagram setting. */
+  get relationshipStyle(): RelationshipStyle {
+    return this.#session.relationshipStyle;
+  }
+
   get diagramName(): string {
     return this.#session.diagramName;
   }
@@ -230,6 +237,24 @@ export class DiagramStorageController {
     await this.#session.apply("Rename diagram", [
       { op: "diagram.update", set: { name: trimmedName } },
     ]);
+  }
+
+  /**
+   * Applies the Diagram settings dialog: the name and the line notation, as one undo step. Does
+   * nothing when neither changed.
+   */
+  async updateSettings(diagramName: string, relationshipStyle: RelationshipStyle): Promise<void> {
+    const trimmedName = diagramName.trim();
+    const operations: Operation[] = [];
+    if (trimmedName !== "" && trimmedName !== this.diagramName) {
+      operations.push({ op: "diagram.update", set: { name: trimmedName } });
+    }
+    if (relationshipStyle !== this.relationshipStyle) {
+      operations.push({ op: "settings.update", set: { relationship_style: relationshipStyle } });
+    }
+    if (operations.length > 0) {
+      await this.#session.apply(messages.diagramSettings.settingsLabel, operations);
+    }
   }
 
   async #open(load: () => Promise<void>): Promise<void> {

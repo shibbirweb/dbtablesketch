@@ -1,6 +1,8 @@
 // What the canvas and its nodes share while editing (11-ui-architecture.md, Interaction rules):
 // the tool, placing a new table (CV-11), the table renamed in place (CV-13), drawing progress
-// (CV-16), and the callbacks nodes call. Created by the canvas and provided to its nodes.
+// (CV-16), drawing a relationship (RL-01), the selected line's route for its popup (RL-03) and
+// the columns it highlights (RL-04), and the callbacks nodes and edges call. Created by the
+// canvas and provided to its nodes and edges.
 import type { Id } from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
 
@@ -11,6 +13,21 @@ export type CanvasCallbacks = {
   /** A resize gesture ended: the new left edge and width (TB-11). */
   resizeTable: (tableId: Id, x: number, width: number) => Promise<void>;
   selectColumn: (tableId: Id, columnId: Id) => void;
+  selectRelationship: (relationshipId: Id) => void;
+  /** A line was dragged (RL-09.2): its new bend point, or null to reset it. */
+  bendRelationship: (
+    relationshipId: Id,
+    bend: { dx: number; dy: number } | null,
+  ) => Promise<boolean>;
+  /** A line was right-clicked (RL-05): open its context menu at the pointer. */
+  openRelationshipMenu: (relationshipId: Id, clientX: number, clientY: number) => void;
+};
+
+/** The selected line as its edge drew it, in canvas coordinates, for placing the popup. */
+export type SelectedRoute = {
+  relationshipId: Id;
+  middle: { x: number; y: number };
+  points: { x: number; y: number }[];
 };
 
 const contextKey = Symbol("canvas-state");
@@ -23,6 +40,16 @@ export class CanvasState {
   renamingTableId = $state<Id | null>(null);
   /** Tables drawn so far and in all while a large view fills in (CV-16). */
   drawingProgress = $state<{ drawn: number; total: number } | null>(null);
+  /** Set while a relationship is drawn from a column's connection point (RL-01). */
+  isConnecting = $state(false);
+  /** The selected line's route, published by its edge (RL-03.2). */
+  selectedRoute = $state.raw<SelectedRoute | null>(null);
+  /** A line's bend point while it is dragged, until the core has the new one (RL-09.2). */
+  liveBend = $state.raw<{ relationshipId: Id; bend: { dx: number; dy: number } } | null>(null);
+  /** Source and target columns of the selected line, highlighted on their rows (RL-04). */
+  // Replaced, never changed in place, so a plain set in raw state is enough.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  highlightedColumnIds = $state.raw<ReadonlySet<Id>>(new Set());
   /** Whether the document can be edited here (not read-only, not edited in another tab). */
   isEditable = $state(true);
   readonly callbacks: CanvasCallbacks;

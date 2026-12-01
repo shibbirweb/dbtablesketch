@@ -242,6 +242,15 @@ const operationCases: OperationCase[] = [
     verify: (_before, after) => expect(after.layout.tables["t-users"]?.width === 320, "width"),
   },
   {
+    operation: "layout.bend",
+    does: "sets a relationship line's bend point (RL-09.2)",
+    ops: [{ op: "layout.bend", id: "r-user-posts", bend: { dx: 24, dy: -48 } }],
+    verify: (_before, after) => {
+      const bend = after.layout.relationships["r-user-posts"]?.bend;
+      expect(bend?.dx === 24 && bend.dy === -48, "bend");
+    },
+  },
+  {
     operation: "layout.collapse",
     does: "collapses tables",
     ops: [{ op: "layout.collapse", ids: ["t-users", "t-posts"], collapsed: true }],

@@ -90,6 +90,54 @@ export const editingChecks: ConformanceCheck[] = [
     },
   },
   {
+    name: "IX-02.2 a second primary key definition in a table fails with conflict and changes nothing",
+    requires: [...editing, "stats", "op:index.add", "op:index.update", "op:column.update"],
+    covers: { errors: ["conflict"], operations: ["index.add", "index.update", "column.update"] },
+    async run(session) {
+      await openBlog(session);
+      const primaryIndex = {
+        id: "i-users-pk",
+        name: null,
+        kind: "primary" as const,
+        method: null,
+        parts: [
+          { column_id: "c-users-id", order: "asc" as const },
+          { column_id: "c-users-email", order: "asc" as const },
+        ],
+        comment: "",
+      };
+      // users.id is flagged as the primary key already.
+      await refuseAndKeep(
+        session,
+        [{ op: "index.add", table_id: "t-users", index: primaryIndex }],
+        "conflict",
+      );
+      // Taking the flag off first in the same batch makes room for the index.
+      const moved = await apply(session, [
+        { op: "column.update", id: "c-users-id", set: { primary_key: false } },
+        { op: "index.add", table_id: "t-users", index: primaryIndex },
+      ]);
+      expect(moved.ok, `moving the key to an index failed: ${JSON.stringify(moved)}`);
+      await refuseAndKeep(
+        session,
+        [{ op: "column.update", id: "c-users-email", set: { primary_key: true } }],
+        "conflict",
+      );
+      await refuseAndKeep(
+        session,
+        [
+          {
+            op: "index.add",
+            table_id: "t-users",
+            index: { ...primaryIndex, id: "i-users-unique", kind: "unique" },
+          },
+          { op: "index.update", id: "i-users-unique", set: { kind: "primary" } },
+        ],
+        "conflict",
+      );
+    },
+  },
+  {
     name: "an unknown operation or an invalid field fails with invalid_op and changes nothing",
     requires: [...editing, "stats", "op:table.update"],
     covers: { errors: ["invalid_op"] },

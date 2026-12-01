@@ -42,6 +42,35 @@ function requireOwnColumns(table: Table, index: Index, where: string): void {
   }
 }
 
+/**
+ * Refuses a second primary key definition in a table (IX-02.2): a primary index when a column
+ * flag or another primary index is there, or a flag when a primary index is (06-data-model.md,
+ * Validation). Files opened with two keep them, and validation reports it.
+ */
+export function requireNoOtherPrimaryKey(
+  table: Table,
+  except: { indexId?: string; columnId?: string },
+): void {
+  const flagged = table.columns.find(
+    (column) => column.primary_key && column.id !== except.columnId,
+  );
+  const primaryIndex = table.indexes.find(
+    (index) => index.kind === "primary" && index.id !== except.indexId,
+  );
+  const existing = flagged
+    ? `its column ${flagged.name}`
+    : primaryIndex
+      ? `a primary key index on ${primaryIndex.parts.length} columns`
+      : null;
+  if (existing) {
+    throw new CoreFailure(
+      "conflict",
+      `Table ${table.name} already has a primary key (${existing}); a table can have only one`,
+      { id: table.id, ...(flagged ? { column_id: flagged.id } : {}) },
+    );
+  }
+}
+
 function findCheck(
   document: Diagram,
   checkId: string,
@@ -69,12 +98,18 @@ export const indexOperations: OperationHandlers = {
     const index = structuredClone(operation.index);
     requireUnusedIds(document, [index.id]);
     requireOwnColumns(table, index, "index.add");
+    if (index.kind === "primary") {
+      requireNoOtherPrimaryKey(table, {});
+    }
     recorder.insertAt(table.indexes, table.indexes.length, index);
     change.touch(index.id, table.id);
     change.markSchemaChanged();
   },
   "index.update": (operation, { document, recorder, change }) => {
     const { table, index } = findIndex(document, operation.id);
+    if (operation.set?.kind === "primary" && index.kind !== "primary") {
+      requireNoOtherPrimaryKey(table, { indexId: index.id });
+    }
     applyFieldChanges(index, operation.set, indexFieldChecks, recorder, "index.update");
     requireOwnColumns(table, index, "index.update");
     change.touch(index.id, table.id);

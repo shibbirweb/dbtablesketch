@@ -1,0 +1,153 @@
+// Relationship actions for the editor (RL-01 to RL-10): each one is a `session.apply` with core
+// operations, so it is one undo step and the UI never edits the document (D14). The canvas (a
+// drawn line, its popup, its context menu, a dragged bend) and a column's Link to call these.
+import type { Id, ReferentialAction, Relationship } from "@dbtablesketch/core-protocol";
+import { getContext, setContext } from "svelte";
+
+import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
+
+import { newObjectId } from "#lib/core";
+import {
+  cardinalityOperations,
+  newRelationshipOperation,
+  type Cardinality,
+  type LeftEnd,
+  type LinkEnd,
+} from "#lib/features/canvas/relationship-kinds.ts";
+import { messages } from "#lib/i18n/en.ts";
+import type { CoreSession } from "#lib/state/core-session.svelte.ts";
+import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
+
+import { applyEdit } from "./apply-edit.ts";
+
+const labels = messages.relationshipEditing.labels;
+const contextKey = Symbol("relationship-actions");
+
+type Dependencies = {
+  session: CoreSession;
+  selection: SelectionState;
+  isEditable: () => boolean;
+};
+
+export class RelationshipActions {
+  /** An announcement for screen readers after an action ("Relationship added ..."). */
+  announcement = $state("");
+  readonly #dependencies: Dependencies;
+
+  constructor(dependencies: Dependencies) {
+    this.#dependencies = dependencies;
+  }
+
+  get isEditable(): boolean {
+    return this.#dependencies.isEditable();
+  }
+
+  #apply(label: string, operations: Parameters<typeof applyEdit>[2]): Promise<boolean> {
+    return applyEdit(this.#dependencies, label, operations);
+  }
+
+  /** One relationship's full detail (`object.get`), or null when it is gone. */
+  async relationship(relationshipId: Id): Promise<Relationship | null> {
+    const detail = await this.#dependencies.session.objectDetail(relationshipId).catch(() => null);
+    return detail?.kind === "relationship" ? detail.relationship : null;
+  }
+
+  /**
+   * Links two columns (RL-01.1): the end that is not a primary key holds the foreign key when the
+   * other is one, otherwise the source does. The same column, or columns linked already, make
+   * nothing (RL-01.2). The new line is selected, so its popup opens. Returns its id.
+   */
+  async link(
+    source: LinkEnd,
+    target: LinkEnd,
+    names: { source: string; target: string },
+    isAlreadyLinked: boolean,
+  ): Promise<Id | null> {
+    if (isAlreadyLinked) {
+      toast(messages.alreadyLinked);
+      return null;
+    }
+    const relationshipId = newObjectId();
+    const operation = newRelationshipOperation(source, target, relationshipId);
+    if (!operation) {
+      return null;
+    }
+    const isAdded = await this.#apply(labels.add, [operation]);
+    if (!isAdded) {
+      return null;
+    }
+    this.#dependencies.selection.selectRelationship(relationshipId);
+    this.announcement = messages.relationshipEditing.added(names.source, names.target);
+    return relationshipId;
+  }
+
+  /** The kind as the popup shows it, from its left and right ends (RL-02.1). */
+  async setCardinality(
+    relationship: Relationship,
+    choice: Cardinality,
+    leftEnd: LeftEnd,
+  ): Promise<void> {
+    const operations = cardinalityOperations(relationship, choice, leftEnd);
+    if (operations.length > 0) {
+      await this.#apply(labels.kind, operations);
+    }
+  }
+
+  /** Whether one side may have no match on the other (RL-03.1, RL-10.2). */
+  async setOptional(
+    relationship: Relationship,
+    side: "from" | "to",
+    isOptional: boolean,
+  ): Promise<void> {
+    const field = side === "from" ? "from_optional" : "to_optional";
+    await this.#apply(labels.optional, [
+      { op: "relationship.update", id: relationship.id, set: { [field]: isOptional } },
+    ]);
+  }
+
+  /** On delete or on update (RL-07.1); null is the database's default. */
+  async setAction(
+    relationship: Relationship,
+    which: "on_delete" | "on_update",
+    action: ReferentialAction | null,
+  ): Promise<void> {
+    if (relationship[which] === action) {
+      return;
+    }
+    await this.#apply(which === "on_delete" ? labels.onDelete : labels.onUpdate, [
+      { op: "relationship.update", id: relationship.id, set: { [which]: action } },
+    ]);
+  }
+
+  /** Moves the foreign key to the other end (RL-03.1, one-to-one). */
+  async swapEnds(relationshipId: Id): Promise<void> {
+    await this.#apply(labels.swap, [{ op: "relationship.swap", id: relationshipId }]);
+  }
+
+  /** Deletes a relationship as one undo step (RL-03.1, RL-05.1). */
+  async deleteRelationship(relationshipId: Id): Promise<boolean> {
+    const isDeleted = await this.#apply(labels.delete, [
+      { op: "relationship.delete", id: relationshipId },
+    ]);
+    if (isDeleted) {
+      this.#dependencies.selection.forget([relationshipId]);
+      this.announcement = messages.relationshipEditing.deleted;
+    }
+    return isDeleted;
+  }
+
+  /** Moves the line's bend point, or resets the line with null (RL-09.2). */
+  async setBend(relationshipId: Id, bend: { dx: number; dy: number } | null): Promise<boolean> {
+    return this.#apply(bend ? labels.bend : labels.resetBend, [
+      { op: "layout.bend", id: relationshipId, bend },
+    ]);
+  }
+}
+
+export function provideRelationshipActions(actions: RelationshipActions): RelationshipActions {
+  return setContext(contextKey, actions);
+}
+
+export function useRelationshipActions(): RelationshipActions {
+  return getContext<RelationshipActions>(contextKey);
+}
