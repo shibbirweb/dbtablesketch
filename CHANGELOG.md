@@ -6,8 +6,13 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ## [Unreleased]
 
+### Changed
+
+- Dark mode in the app and on the website is now a calm neutral near-black with grey table cards and clearly visible borders, so tables stand out from the canvas.
+
 ### Fixed
 
+- In the design preview, double-clicking a group's header renames it and double-clicking a note opens it for writing, instead of adding a new table.
 - Discarding recovered changes and reloading the page at once no longer offers the same changes again.
 - Dragging a column in the Tables list keeps it inside its table's list, and the other columns move aside to show where it will land, with no gap left behind.
 - The canvas follows the app's light or dark theme also when it differs from your system's theme.
@@ -28,6 +33,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 - The docs sidebar now ends with a link to the changelog, and the header links it already shows (Docs, Changelog) no longer appear twice in it.
 - Docs for AI agents: `/llms.txt` says what DBTableSketch is and links every docs page with its description, and `/llms-full.txt` holds the full text of the docs.
 - New diagram on the list of your diagrams: give it a name and pick MySQL or PostgreSQL, and it is saved in this browser and opens in the editor.
+- The design preview has two sample diagrams: the online shop (PostgreSQL), now with many more tables, groups and notes showing every kind of table, column and relationship, and a new Blog sample for MySQL. In both: select several tables with Shift-click, Shift-drag on empty canvas or Ctrl/Cmd + A, then move, group (also Ctrl/Cmd + G) or delete them together; set a group's name and color from its toolbar or the Inspector, and reorder groups or find one on the canvas from the Tables list; collapse or expand every group and every table's columns at once; drag a table's corner to change its width; shape a relationship line by the handles on its segments and corners, tidy it with Tidy line, and reverse the way its line flows with the arrow in its popup; give enum columns their values and switch the sample between PostgreSQL and MySQL from the status bar; set a column's default, auto increment and unsigned from the toggle on its row; reset every table to a tidy layout; and present the diagram with a pen, highlighter, laser pointer, arrows, boxes, text, an eraser and full screen. Also in the preview: copy, cut, paste and duplicate (Ctrl/Cmd + C, X, V, D), right-click menus on tables, groups, notes, lines and the canvas, align and spread selected tables with snap guides while dragging, arrow keys to nudge the selection, undo and redo that say what they changed, Shift + 2 to zoom to the selection, a label when hovering a line, tables that collapse to their header, and Help > Keyboard shortcuts (Ctrl/Cmd + /). And: a command palette (Ctrl/Cmd + K) to find any table, column or action; focus mode (F) to dim tables not linked to the selection; showing every column, keys only or table names only; issue badges on tables; column templates (id, timestamps, soft delete); locking tables in place; labels on lines; search results highlighted on the canvas; a zoom menu on the zoom level; and tips on an empty canvas.
 - File > Make a copy saves a copy of the open diagram as "Copy of ..." in this browser and opens it, with unsaved changes included.
 - File > Close and the logo at the top left of the editor (now with a "Back to your diagrams" tooltip) take you back to the list of your diagrams. With unsaved changes the editor first asks: Save, Don't save or Cancel. The same question, with the same buttons, appears when you leave a diagram with unsaved changes for any other page of the app.
 - Unsaved changes are kept for you: if the tab closes before you save, opening the diagram again offers Restore changes or Discard. Leaving a diagram with unsaved changes asks first (Stay, Leave without saving, Save and leave), and a diagram open in a second tab is read-only there, with Edit here to move editing to that tab.

@@ -1,7 +1,7 @@
 /* DBTableSketch website styles (docs/plans/07-site.md). The look comes from the app's own
-   subject: database tables on a canvas grid. A blueprint palette (blue lines on paper or navy),
-   amber for primary keys, a monospace face for table and type labels, and Fumadocs' layout
-   colours mapped onto the same palette. */
+   subject: database tables on a canvas grid. A blueprint palette (blue lines on paper, or a
+   neutral near-black at night), amber for primary keys, a monospace face for table and type
+   labels, and Fumadocs' layout colours mapped onto the same palette. */
 @import "tailwindcss";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
@@ -47,31 +47,32 @@
   --grid-line-strong: rgb(29 78 216 / 0.12);
 }
 
-/* A navy drafting board in dark mode. */
+/* Dark mode: the app's neutral near-black, with grey cards and visible borders
+   (packages/ui/src/theme.css, owner 2026-12-02). */
 .dark {
-  --color-fd-background: #070c17;
-  --color-fd-foreground: #e4ebf7;
-  --color-fd-muted: #111a2c;
-  --color-fd-muted-foreground: #9aa8c0;
-  --color-fd-popover: #0d1526;
-  --color-fd-popover-foreground: #e4ebf7;
-  --color-fd-card: #0c1424;
-  --color-fd-card-foreground: #e4ebf7;
-  --color-fd-border: #1c2840;
+  --color-fd-background: #141518;
+  --color-fd-foreground: #e8e8eb;
+  --color-fd-muted: #2b2c30;
+  --color-fd-muted-foreground: #a2a3aa;
+  --color-fd-popover: #26272b;
+  --color-fd-popover-foreground: #e8e8eb;
+  --color-fd-card: #242528;
+  --color-fd-card-foreground: #e8e8eb;
+  --color-fd-border: #3d3e44;
   --color-fd-primary: #6ea8ff;
-  --color-fd-primary-foreground: #07101f;
-  --color-fd-secondary: #111a2c;
-  --color-fd-secondary-foreground: #e4ebf7;
-  --color-fd-accent: #15213a;
-  --color-fd-accent-foreground: #e4ebf7;
+  --color-fd-primary-foreground: #0e1420;
+  --color-fd-secondary: #2b2c30;
+  --color-fd-secondary-foreground: #e8e8eb;
+  --color-fd-accent: #303136;
+  --color-fd-accent-foreground: #e8e8eb;
   --color-fd-ring: #6ea8ff;
 
   --blueprint: #6ea8ff;
-  --blueprint-soft: #13233f;
+  --blueprint-soft: #22314b;
   --key: #fbbf24;
-  --row-alternate: #0e1729;
-  --grid-line: rgb(110 168 255 / 0.05);
-  --grid-line-strong: rgb(110 168 255 / 0.1);
+  --row-alternate: #28292d;
+  --grid-line: rgb(205 207 215 / 0.045);
+  --grid-line-strong: rgb(205 207 215 / 0.09);
 }
 
 @layer base {
@@ -130,7 +131,7 @@
 .wordmark {
   /* Solid, so strokes that cross do not darken where they overlap. */
   --pencil: color-mix(in oklab, var(--color-fd-foreground) 75%, var(--color-fd-background));
-  /* DB in the site's own ink: near black on paper, white on the navy board. */
+  /* DB in the site's own ink: near black on paper, white on the dark board. */
   --database-ink: var(--color-fd-foreground);
 }
 

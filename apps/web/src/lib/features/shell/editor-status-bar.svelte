@@ -1,6 +1,7 @@
 <script lang="ts">
   // The status bar (11-ui-architecture.md, Editor layout): dialect, object counts and issues.
   import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
+  import type { Snippet } from "svelte";
 
   import { messages } from "#lib/i18n/en.ts";
   import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
@@ -13,6 +14,8 @@
     warningCount: number;
     /** The sample diagram's design preview says so. */
     isDesignPreview?: boolean;
+    /** Replaces the dialect badge (the design preview's dialect switch). */
+    dialectControl?: Snippet;
   };
 
   let {
@@ -22,6 +25,7 @@
     relationshipCount,
     warningCount,
     isDesignPreview = false,
+    dialectControl,
   }: Props = $props();
   const editor = useLayoutState();
 </script>
@@ -30,7 +34,11 @@
   data-testid="status-bar"
   class="flex h-7 shrink-0 items-center gap-4 border-t bg-card px-3 font-mono text-[11px] text-muted-foreground"
 >
-  <span class="rounded border px-1.5 text-foreground">{dialect}</span>
+  {#if dialectControl}
+    {@render dialectControl()}
+  {:else}
+    <span class="rounded border px-1.5 text-foreground">{dialect}</span>
+  {/if}
   <span>{messages.statusTables(tableCount)}</span>
   <span class="hidden sm:inline">{messages.statusColumns(columnCount)}</span>
   <span class="hidden sm:inline">{messages.statusRelationships(relationshipCount)}</span>

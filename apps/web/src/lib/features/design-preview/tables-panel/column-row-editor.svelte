@@ -17,6 +17,7 @@
   import ListTreeIcon from "@lucide/svelte/icons/list-tree";
   import MessageSquareIcon from "@lucide/svelte/icons/message-square";
   import Settings2Icon from "@lucide/svelte/icons/settings-2";
+  import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import UnlinkIcon from "@lucide/svelte/icons/unlink";
   import { tick } from "svelte";
@@ -24,7 +25,10 @@
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
 
   import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
-  import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
+  import {
+    PreviewDiagram,
+    usePreviewDiagram,
+  } from "#lib/features/design-preview/preview-diagram.svelte.ts";
   import { suggestedLinkTarget } from "#lib/features/design-preview/preview-issues.ts";
   import type {
     ColumnKeyType,
@@ -33,6 +37,10 @@
   } from "#lib/features/design-preview/sample-schema.ts";
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import ColumnTypePicker from "./column-type-picker.svelte";
+  import ColumnAttributesRow from "./column-attributes-row.svelte";
+  import EnumValuesRow from "./enum-values-row.svelte";
+  import type { ColumnTypeDefinition } from "#lib/features/design-preview/postgresql-types.ts";
+  import { dialectTypes } from "#lib/features/design-preview/preview-dialects.ts";
   import { messages } from "#lib/i18n/en.ts";
 
   type Props = {
@@ -58,11 +66,36 @@
 
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
+  /** The dialect's types, and on PostgreSQL the diagram's named enums (feature 4). */
+  const pickerTypes = $derived<ColumnTypeDefinition[]>([
+    ...dialectTypes(diagram.dialect),
+    ...(diagram.dialect === "postgresql"
+      ? diagram.enums.map((namedEnum) => ({
+          name: namedEnum.name,
+          group: "enums" as const,
+          aliases: [],
+          description: namedEnum.values.join(", ") || messages.enumNoValues,
+        }))
+      : []),
+  ]);
+  const isEnumColumn = $derived(PreviewDiagram.isEnumColumn(column));
 
   let rowElement = $state<HTMLLIElement | null>(null);
   let nameField = $state<HTMLInputElement | null>(null);
   let commentField = $state<HTMLInputElement | null>(null);
   let isEditingComment = $state(false);
+  /** The attributes row (feature 13), opened by its toggle on the row or from the ... menu. */
+  let areAttributesOpen = $state(false);
+  const attributeSummary = $derived(
+    [
+      column.defaultValue ? `default ${column.defaultValue}` : "",
+      column.isAutoIncrement ? "auto increment" : "",
+      column.isUnsigned && diagram.dialect === "mysql" ? "unsigned" : "",
+    ]
+      .filter((part) => part !== "")
+      .join(", "),
+  );
+  const hasAttributes = $derived(attributeSummary !== "");
   let isCommentEditCancelled = false;
 
   /**
@@ -180,6 +213,15 @@
   function moveOnFromType(withModifier: boolean) {
     if (withModifier) {
       void addColumnAfterThis();
+      return;
+    }
+    if (isEnumColumn) {
+      // An enum's values come next.
+      void tick().then(() =>
+        document
+          .querySelector<HTMLInputElement>(`[data-enum-value-input="${CSS.escape(column.id)}"]`)
+          ?.focus(),
+      );
       return;
     }
     const nextColumn = table.columns[columnIndex + 1];
@@ -302,10 +344,11 @@
     </div>
     <ColumnTypePicker
       value={column.type}
+      types={pickerTypes}
       columnId={column.id}
       ariaLabel={messages.columnTypeOf(column.name)}
       onFocus={() => onFocusColumn(column.id)}
-      onCommit={(typeText) => diagram.updateColumn(table.id, column.id, { type: typeText })}
+      onCommit={(typeText) => diagram.setColumnType(table.id, column.id, typeText)}
       onEnter={(withModifier) => moveOnFromType(withModifier)}
     />
     <button
@@ -345,6 +388,20 @@
         </DropdownMenu.RadioGroup>
       </DropdownMenu.Content>
     </DropdownMenu.Root>
+    <!-- Attributes (feature 13): one click opens the row; lit while the column has any. -->
+    <button
+      type="button"
+      class="{iconButton} {hasAttributes ? 'text-blueprint!' : ''}"
+      aria-pressed={areAttributesOpen}
+      aria-label={messages.columnAttributes.toggleOf(column.name)}
+      title={hasAttributes
+        ? messages.columnAttributes.summary(attributeSummary)
+        : messages.columnAttributes.open}
+      data-column-attributes-toggle={column.id}
+      onclick={() => (areAttributesOpen = !areAttributesOpen)}
+    >
+      <SlidersHorizontalIcon aria-hidden="true" class="size-3.5" />
+    </button>
     <DropdownMenu.Root>
       <DropdownMenu.Trigger class={iconButton} aria-label={messages.columnMoreOf(column.name)}>
         <EllipsisIcon aria-hidden="true" class="size-4" />
@@ -384,6 +441,9 @@
             ? messages.editComment
             : messages.addComment}
         </DropdownMenu.Item>
+        <DropdownMenu.Item onSelect={() => (areAttributesOpen = true)}>
+          <SlidersHorizontalIcon aria-hidden="true" />{messages.columnAttributes.open}
+        </DropdownMenu.Item>
         <DropdownMenu.Separator />
         <DropdownMenu.Item
           disabled={columnIndex === 0}
@@ -419,6 +479,12 @@
       </DropdownMenu.Content>
     </DropdownMenu.Root>
   </div>
+  {#if isEnumColumn}
+    <EnumValuesRow {table} {column} />
+  {/if}
+  {#if areAttributesOpen}
+    <ColumnAttributesRow {table} {column} onClose={() => (areAttributesOpen = false)} />
+  {/if}
   {#if isEditingComment || editor.areCommentFieldsShown}
     <div class="mt-1 mb-1 flex items-center gap-1.5 pl-1">
       <MessageSquareIcon aria-hidden="true" class="size-3.5 shrink-0 text-muted-foreground" />

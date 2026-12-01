@@ -3,8 +3,12 @@
   // never saved and with no core. It keeps the preview's canvas, panels and history until
   // relationships, groups and notes have their real slices (owner, 2026-11-30); real diagrams
   // open in DiagramEditor (features/shell/diagram-editor.svelte).
+  import { untrack } from "svelte";
+
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
+
+  import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import { appVersion, docsUrl } from "#lib/app-info.ts";
   import {
@@ -28,6 +32,8 @@
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { useAppStorage } from "#lib/storage/storage-context.ts";
 
+  import PresentationIcon from "@lucide/svelte/icons/presentation";
+
   import PreviewCanvas from "./canvas/preview-canvas.svelte";
   import {
     addColumnToSelectedTable,
@@ -35,14 +41,24 @@
     addNoteAtViewCenter,
     addTableAtViewCenter,
     deleteSelection,
+    copySelection,
+    cutSelection,
+    duplicateSelection,
     groupSelection,
+    nudgeSelection,
+    pasteClipboard,
+    selectAllTables,
   } from "./editor-actions.ts";
-  import { provideEditorPreviewState } from "./editor-preview-state.svelte.ts";
+  import { provideEditorPreviewState, snapStep } from "./editor-preview-state.svelte.ts";
   import ExportDialog from "./export-dialog.svelte";
+  import ResetPositionsDialog from "./reset-positions-dialog.svelte";
+  import CommandPalette from "./command-palette.svelte";
+  import ShortcutsDialog from "./shortcuts-dialog.svelte";
   import InspectorPanel from "./inspector/inspector-panel.svelte";
   import { providePreviewDiagram } from "./preview-diagram.svelte.ts";
+  import { dialectNames } from "./preview-dialects.ts";
   import { diagramIssues } from "./preview-issues.ts";
-  import { sampleDiagram } from "./sample-schema.ts";
+  import DialectSwitch from "./dialect-switch.svelte";
   import TablesPanel from "./tables-panel/tables-panel.svelte";
 
   let { diagramId, diagramName }: { diagramId: string; diagramName: string } = $props();
@@ -69,12 +85,43 @@
   });
 
   const editor = provideEditorPreviewState();
-  const diagram = providePreviewDiagram();
+  // svelte-ignore state_referenced_locally
+  const diagram = providePreviewDiagram(diagramId);
   const issues = $derived(diagramIssues(diagram));
+
+  // Undo feedback (feature 21): a toast says what undo or redo changed, with the opposite action.
+  $effect(() => {
+    const event = diagram.historyEvent;
+    if (!event) {
+      return;
+    }
+    untrack(() => {
+      const isUndo = event.kind === "undo";
+      toast(
+        isUndo
+          ? messages.undoFeedback.undone(event.label)
+          : messages.undoFeedback.redone(event.label),
+        {
+          id: "history",
+          duration: 4000,
+          action: {
+            label: isUndo ? messages.undoFeedback.redo : messages.undoFeedback.undo,
+            onClick: () => (isUndo ? diagram.redo() : diagram.undo()),
+          },
+        },
+      );
+    });
+  });
   const columnCount = $derived(
     diagram.tables.reduce((total, table) => total + table.columns.length, 0),
   );
-  const hasSelection = $derived(editor.selection !== null);
+  const hasSelection = $derived(editor.hasAnySelection);
+  /** Tables, a group or a note can be copied (feature 16). */
+  const canCopy = $derived(
+    editor.selectedTableIds.length > 0 ||
+      editor.selection?.kind === "group" ||
+      editor.selection?.kind === "note",
+  );
   const hasTableSelected = $derived(editor.selectedTableId !== null);
   const labels = messages.menus;
 
@@ -158,13 +205,37 @@
       id: "edit.group",
       label: labels.group,
       shortcut: "Mod+G",
-      isAvailable: () => hasTableSelected,
+      isAvailable: () => editor.selectedTableIds.length > 0,
       run: () => groupSelection(editor, diagram),
     },
-    { id: "edit.cut", label: labels.cut, shortcut: "Mod+X", isAvailable: () => false },
-    { id: "edit.copy", label: labels.copy, shortcut: "Mod+C", isAvailable: () => false },
-    { id: "edit.paste", label: labels.paste, shortcut: "Mod+V", isAvailable: () => false },
-    { id: "edit.duplicate", label: labels.duplicate, shortcut: "Mod+D", isAvailable: () => false },
+    {
+      id: "edit.cut",
+      label: labels.cut,
+      shortcut: "Mod+X",
+      isAvailable: () => canCopy,
+      run: () => cutSelection(editor, diagram),
+    },
+    {
+      id: "edit.copy",
+      label: labels.copy,
+      shortcut: "Mod+C",
+      isAvailable: () => canCopy,
+      run: () => void copySelection(editor, diagram),
+    },
+    {
+      id: "edit.paste",
+      label: labels.paste,
+      shortcut: "Mod+V",
+      isAvailable: () => editor.clipboard !== null,
+      run: () => pasteClipboard(editor, diagram),
+    },
+    {
+      id: "edit.duplicate",
+      label: labels.duplicate,
+      shortcut: "Mod+D",
+      isAvailable: () => canCopy,
+      run: () => duplicateSelection(editor, diagram),
+    },
     {
       id: "edit.search",
       label: labels.search,
@@ -231,7 +302,12 @@
       label: messages.toggleRightPanel,
       run: () => editor.setRightPanelOpen(!editor.isRightPanelOpen),
     },
-    { id: "help.keyboardShortcuts", label: labels.keyboardShortcuts, shortcut: "Mod+/" },
+    {
+      id: "help.keyboardShortcuts",
+      label: labels.keyboardShortcuts,
+      shortcut: "Mod+/",
+      run: () => (editor.isShortcutsDialogOpen = true),
+    },
     {
       id: "help.docs",
       label: labels.docs,
@@ -247,7 +323,39 @@
 
   // Editor shortcuts (02-feature-inventory.md section 11). Canvas keys do nothing while typing
   // or in a menu (NV-09); the panel toggle, search, export, add column and add index work everywhere.
+  /**
+   * While presenting the diagram is read-only: Escape stops, Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z undo
+   * and redo drawings, and the zoom keys still zoom.
+   */
+  function handlePresentationShortcut(event: KeyboardEvent) {
+    const hasModifier = event.metaKey || event.ctrlKey;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      editor.stopPresenting();
+    } else if (hasModifier && event.key.toLowerCase() === "z") {
+      event.preventDefault();
+      if (event.shiftKey) {
+        editor.presentation.redo();
+      } else {
+        editor.presentation.undo();
+      }
+    } else if (!hasModifier && (event.key === "=" || event.key === "+")) {
+      editor.zoomIn();
+    } else if (!hasModifier && event.key === "-") {
+      editor.zoomOut();
+    } else if (!hasModifier && event.key === "!") {
+      editor.fitToView();
+    } else if (hasModifier && !["c", "f"].includes(event.key.toLowerCase())) {
+      // Other editor shortcuts (save, open, add column, ...) do nothing while presenting.
+      event.preventDefault();
+    }
+  }
+
   function handleShortcut(event: KeyboardEvent) {
+    if (editor.isPresenting) {
+      handlePresentationShortcut(event);
+      return;
+    }
     const hasModifier = event.metaKey || event.ctrlKey;
     const isTypingNow = isTyping(event.target);
     if (isInMenuOrDialog(event.target)) {
@@ -272,6 +380,16 @@
     if (hasModifier && event.shiftKey && event.code === "Backslash") {
       event.preventDefault();
       editor.toggleLeftPanel();
+      return;
+    }
+    if (hasModifier && !event.shiftKey && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      editor.isCommandPaletteOpen = true;
+      return;
+    }
+    if (hasModifier && event.key === "/") {
+      event.preventDefault();
+      editor.isShortcutsDialogOpen = true;
       return;
     }
     if (hasModifier && !event.shiftKey && event.key.toLowerCase() === "f") {
@@ -311,6 +429,25 @@
       diagram.redo();
       return;
     }
+    if (hasModifier && !event.shiftKey && !event.altKey) {
+      const clipboardKeys: Record<string, () => void> = {
+        c: () => void copySelection(editor, diagram),
+        x: () => cutSelection(editor, diagram),
+        v: () => pasteClipboard(editor, diagram),
+        d: () => duplicateSelection(editor, diagram),
+      };
+      const runClipboardKey = clipboardKeys[event.key.toLowerCase()];
+      if (runClipboardKey) {
+        event.preventDefault();
+        runClipboardKey();
+        return;
+      }
+    }
+    if (hasModifier && !event.shiftKey && event.key.toLowerCase() === "a") {
+      event.preventDefault();
+      selectAllTables(editor, diagram);
+      return;
+    }
     if (hasModifier && event.key.toLowerCase() === "g") {
       event.preventDefault();
       groupSelection(editor, diagram);
@@ -329,6 +466,25 @@
     if (hasModifier || event.altKey) {
       return;
     }
+    const arrowSteps: Record<string, [number, number]> = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+    };
+    if (event.shiftKey && event.code === "Digit2") {
+      event.preventDefault();
+      editor.zoomToSelection();
+      return;
+    }
+    const arrowStep = arrowSteps[event.key];
+    if (arrowStep) {
+      const distance = snapStep * (event.shiftKey ? 4 : 1);
+      if (nudgeSelection(editor, diagram, arrowStep[0] * distance, arrowStep[1] * distance)) {
+        event.preventDefault();
+      }
+      return;
+    }
     runCanvasKey(event);
   }
 
@@ -342,6 +498,7 @@
       n: () => addNoteAtViewCenter(editor, diagram),
       v: () => (editor.tool = "select"),
       h: () => (editor.tool = "pan"),
+      f: () => (editor.isFocusModeOn = !editor.isFocusModeOn),
       Delete: () => deleteSelection(editor, diagram),
       Backspace: () => deleteSelection(editor, diagram),
       Escape: () => {
@@ -352,6 +509,10 @@
         }
       },
       F2: () => {
+        if (editor.selection?.kind === "group") {
+          editor.groupToRename = editor.selection.id;
+          return;
+        }
         if (editor.selectedTableId) {
           editor.tableToRename = editor.selectedTableId;
           editor.showLeftPanelTab("tables");
@@ -386,10 +547,23 @@
 <FileDropTarget onFile={openDroppedFile} />
 
 <div class="flex h-dvh flex-col overflow-hidden">
-  <EditorTopBar {diagramName} savedState={messages.savedState(messages.sampleSavedWhen)} />
+  {#if !editor.isPresenting}
+    <EditorTopBar {diagramName} savedState={messages.savedState(messages.sampleSavedWhen)}>
+      {#snippet afterViewSwitch()}
+        <button
+          type="button"
+          class="mr-1 hidden items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none md:flex"
+          title={messages.presentation.presentHint}
+          onclick={() => editor.startPresenting()}
+        >
+          <PresentationIcon aria-hidden="true" class="size-3.5" />{messages.presentation.present}
+        </button>
+      {/snippet}
+    </EditorTopBar>
+  {/if}
 
   <div class="relative flex min-h-0 flex-1">
-    {#if editor.isLeftPanelOpen}
+    {#if editor.isLeftPanelOpen && !editor.isPresenting}
       <LeftPanel>
         {#snippet tablesTab()}
           <TablesPanel />
@@ -404,7 +578,7 @@
       <PreviewCanvas />
     </main>
 
-    {#if editor.isRightPanelOpen}
+    {#if editor.isRightPanelOpen && !editor.isPresenting}
       <aside
         aria-label={messages.issues}
         class="w-72 shrink-0 border-l bg-card max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:w-[min(85vw,300px)] max-lg:shadow-xl"
@@ -414,16 +588,25 @@
     {/if}
   </div>
 
-  <EditorStatusBar
-    dialect={sampleDiagram.dialect}
-    tableCount={diagram.tables.length}
-    {columnCount}
-    relationshipCount={diagram.relationships.length}
-    warningCount={issues.length}
-    isDesignPreview
-  />
+  {#if !editor.isPresenting}
+    <EditorStatusBar
+      dialect={dialectNames[diagram.dialect]}
+      tableCount={diagram.tables.length}
+      {columnCount}
+      relationshipCount={diagram.relationships.length}
+      warningCount={issues.length}
+      isDesignPreview
+    >
+      {#snippet dialectControl()}
+        <DialectSwitch />
+      {/snippet}
+    </EditorStatusBar>
+  {/if}
 
   <ExportDialog {diagramName} />
+  <ResetPositionsDialog />
+  <ShortcutsDialog />
+  <CommandPalette commands={previewCommands} />
 
   <p class="sr-only" aria-live="polite">{diagram.announcement}</p>
 </div>

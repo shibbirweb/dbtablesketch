@@ -5,16 +5,53 @@
 export const tableColorNames = ["blue", "teal", "amber", "rose", "violet", "green"] as const;
 export type TableColorName = (typeof tableColorNames)[number];
 
+/**
+ * The 12 group colors (GR-05.2): every table color token, in the palette's order, so a group can
+ * match its tables. A new group takes the next one in turn.
+ */
+export const groupColorNames = [
+  "blue",
+  "sky",
+  "cyan",
+  "teal",
+  "green",
+  "lime",
+  "amber",
+  "orange",
+  "rose",
+  "pink",
+  "violet",
+  "slate",
+] as const;
+export type GroupColorName = (typeof groupColorNames)[number];
+
 /** A column's key type (CO-02): foreign keys are not a key type, they come from relationships. */
 export type ColumnKeyType = "primary" | "unique" | "index" | "none";
 
 export type SampleColumn = {
   id: string;
   name: string;
+  /** The type text; for a PostgreSQL enum column, the enum's name. */
   type: string;
   keyType: ColumnKeyType;
   isNullable: boolean;
   comment?: string;
+  /** MySQL `enum` or `set` (feature 4): the values belong to the column. */
+  enumValues?: string[];
+  /** PostgreSQL: the named enum type (a `SampleEnum`) the column uses. */
+  enumId?: string;
+  /** Column attributes (feature 13): MySQL `UNSIGNED` (numbers only), auto increment
+   * (`AUTO_INCREMENT`, or an identity column on PostgreSQL) and a default value as written. */
+  isUnsigned?: boolean;
+  isAutoIncrement?: boolean;
+  defaultValue?: string;
+};
+
+/** A PostgreSQL named enum type (`CREATE TYPE ... AS ENUM`), shared by the columns using it. */
+export type SampleEnum = {
+  id: string;
+  name: string;
+  values: string[];
 };
 
 export type SampleIndex = {
@@ -33,6 +70,10 @@ export type SampleTable = {
   x: number;
   y: number;
   width: number;
+  /** Collapsed on the canvas: only the header shows, lines meet it (feature 24). */
+  isCollapsed?: boolean;
+  /** Locked (feature 31): drags, arrow keys, arrange and Reset all positions leave it in place. */
+  isLocked?: boolean;
   columns: SampleColumn[];
   indexes: SampleIndex[];
 };
@@ -40,7 +81,7 @@ export type SampleTable = {
 export type SampleGroup = {
   id: string;
   name: string;
-  color: TableColorName;
+  color: GroupColorName;
 };
 
 /** The 8 note colors (SN-02); yellow is the default. */
@@ -99,12 +140,51 @@ export type SampleRelationship = {
   toColumnId: string;
   /** The point the line is routed through, from the automatic route's middle (RL-09.2). */
   bend?: { x: number; y: number };
+  /** A route shaped by its segment and corner handles; replaces `bend` when set. */
+  route?: ManualRoute;
+  /**
+   * The selected line's dashes flow from the foreign key to the referenced column; reversed,
+   * they flow the other way. Toggled by the arrow in the relationship popup.
+   */
+  isFlowReversed?: boolean;
 };
 
-export const sampleDiagram = {
-  name: "Online shop",
-  dialect: "PostgreSQL",
+/**
+ * A right-angle route the user shaped: the sides it leaves and enters by, the x of each vertical
+ * run and the y of each horizontal run between them (one fewer). The first and last runs stay
+ * on the column rows, so the line follows its tables when they move.
+ */
+export type ManualRoute = {
+  fromSide: "left" | "right";
+  toSide: "left" | "right";
+  verticalXs: number[];
+  horizontalYs: number[];
 };
+
+/**
+ * Everything a sample diagram holds (feature 13): the online shop (PostgreSQL, this file) and the
+ * blog (MySQL, `sample-blog.ts`) open in the same preview editor, so a design change shows in
+ * both.
+ */
+export type SampleDiagramData = {
+  dialect: "postgresql" | "mysql";
+  tables: SampleTable[];
+  relationships: SampleRelationship[];
+  groups: SampleGroup[];
+  notes: SampleNote[];
+  enums: SampleEnum[];
+};
+
+export function onlineShopSample(): SampleDiagramData {
+  return {
+    dialect: "postgresql",
+    tables: sampleTables(),
+    relationships: sampleRelationships(),
+    groups: sampleGroups(),
+    notes: sampleNotes(),
+    enums: sampleEnums(),
+  };
+}
 
 type ColumnShorthand = [
   name: string,
@@ -112,17 +192,25 @@ type ColumnShorthand = [
   keyType?: ColumnKeyType,
   isNullable?: boolean,
   comment?: string,
+  /** A PostgreSQL named enum's id (`type` is then the enum's name). */
+  enumId?: string,
+  /** Column attributes (feature 13). */
+  attributes?: Pick<SampleColumn, "isAutoIncrement" | "defaultValue">,
 ];
 
 function columns(tableId: string, shorthands: ColumnShorthand[]): SampleColumn[] {
-  return shorthands.map(([name, type, keyType = "none", isNullable = false, comment]) => ({
-    id: `${tableId}.${name}`,
-    name,
-    type,
-    keyType,
-    isNullable,
-    ...(comment ? { comment } : {}),
-  }));
+  return shorthands.map(
+    ([name, type, keyType = "none", isNullable = false, comment, enumId, attributes]) => ({
+      id: `${tableId}.${name}`,
+      name,
+      type,
+      keyType,
+      isNullable,
+      ...(comment ? { comment } : {}),
+      ...(enumId ? { enumId } : {}),
+      ...attributes,
+    }),
+  );
 }
 
 export function sampleTables(): SampleTable[] {
@@ -234,6 +322,217 @@ export function sampleTables(): SampleTable[] {
         },
       ],
     },
+    // Every other case the real canvas is compared against (feature 10): a one-to-one, a line
+    // with both ends optional, a many-to-many through a junction with a composite primary key,
+    // two lines between the same tables, a hand-shaped line, a bent line, a reversed flow, named
+    // enums (one shared, one without values), a table with many columns, a wide table, a name
+    // too long for its table, a table with no columns, groups of one and of several tables, and
+    // tables in no group.
+    {
+      id: "user_profiles",
+      name: "user_profiles",
+      color: "blue",
+      comment: "One profile per user",
+      x: -300,
+      y: 70,
+      width: 240,
+      columns: columns("user_profiles", [
+        ["user_id", "uuid", "primary"],
+        ["display_name", "varchar(80)"],
+        ["avatar_url", "text", "none", true],
+        ["birthday", "date", "none", true],
+      ]),
+      indexes: [],
+    },
+    {
+      id: "payments",
+      name: "payments",
+      color: "teal",
+      x: 670,
+      y: -260,
+      width: 240,
+      columns: columns("payments", [
+        ["id", "uuid", "primary"],
+        ["order_id", "uuid", "index"],
+        ["coupon_id", "uuid", "none", true, "A coupon is optional, and may be unused"],
+        ["method", "payment_method", "none", false, undefined, "payment_method"],
+        ["amount_cents", "integer"],
+        ["paid_at", "timestamptz", "none", true],
+      ]),
+      indexes: [],
+    },
+    {
+      id: "coupons",
+      name: "coupons",
+      color: "violet",
+      groupId: "marketing",
+      x: 1000,
+      y: -260,
+      width: 230,
+      columns: columns("coupons", [
+        ["id", "uuid", "primary"],
+        ["code", "varchar(32)", "unique"],
+        ["kind", "coupon_kind", "none", false, "Values still to be decided", "coupon_kind"],
+        ["percent_off", "smallint", "none", false, undefined, undefined, { defaultValue: "10" }],
+        ["expires_at", "timestamptz", "none", true],
+      ]),
+      indexes: [],
+    },
+    {
+      id: "shipment_events",
+      name: "shipment_events",
+      color: "green",
+      groupId: "fulfillment",
+      x: 40,
+      y: 700,
+      width: 240,
+      columns: columns("shipment_events", [
+        ["id", "uuid", "primary"],
+        ["shipment_id", "uuid", "index"],
+        ["status", "fulfillment_status", "none", false, undefined, "fulfillment_status"],
+        [
+          "happened_at",
+          "timestamptz",
+          "none",
+          false,
+          undefined,
+          undefined,
+          { defaultValue: "now()" },
+        ],
+      ]),
+      indexes: [],
+    },
+    {
+      id: "shipments",
+      name: "shipments",
+      color: "green",
+      groupId: "fulfillment",
+      x: 360,
+      y: 700,
+      width: 250,
+      columns: columns("shipments", [
+        ["id", "uuid", "primary"],
+        ["order_id", "uuid", "index"],
+        ["from_warehouse_id", "uuid", "index"],
+        ["to_warehouse_id", "uuid", "index", true, "Empty until the parcel is routed"],
+        [
+          "status",
+          "fulfillment_status",
+          "none",
+          false,
+          undefined,
+          "fulfillment_status",
+          { defaultValue: "'pending'" },
+        ],
+        ["shipped_at", "timestamptz", "none", true],
+      ]),
+      indexes: [],
+    },
+    {
+      id: "warehouses",
+      name: "warehouses",
+      color: "green",
+      groupId: "fulfillment",
+      x: 690,
+      y: 700,
+      width: 220,
+      columns: columns("warehouses", [
+        ["id", "uuid", "primary"],
+        ["code", "varchar(16)", "unique"],
+        ["city", "varchar(120)"],
+      ]),
+      indexes: [],
+    },
+    {
+      id: "supplier_warehouses",
+      name: "supplier_warehouses",
+      color: "amber",
+      groupId: "supply",
+      comment: "Which suppliers deliver to which warehouses",
+      x: 1000,
+      y: 700,
+      width: 250,
+      columns: columns("supplier_warehouses", [
+        ["warehouse_id", "uuid", "primary"],
+        ["supplier_id", "uuid", "primary"],
+        ["lead_time_days", "smallint"],
+      ]),
+      indexes: [],
+    },
+    {
+      id: "suppliers",
+      name: "suppliers",
+      color: "amber",
+      groupId: "supply",
+      x: 1330,
+      y: 700,
+      width: 220,
+      columns: columns("suppliers", [
+        ["id", "uuid", "primary"],
+        ["name", "varchar(120)"],
+        ["country", "char(2)"],
+      ]),
+      indexes: [],
+    },
+    {
+      id: "audit_events",
+      name: "audit_events",
+      color: "rose",
+      comment: "Everything that changed, for support",
+      x: -380,
+      y: 300,
+      width: 340,
+      columns: columns("audit_events", [
+        ["id", "bigint", "primary", false, undefined, undefined, { isAutoIncrement: true }],
+        [
+          "occurred_at",
+          "timestamptz",
+          "index",
+          false,
+          undefined,
+          undefined,
+          { defaultValue: "now()" },
+        ],
+        ["actor_id", "uuid", "none", true],
+        ["actor_kind", "varchar(16)"],
+        ["entity_table", "varchar(64)"],
+        ["entity_id", "uuid"],
+        ["action", "varchar(16)"],
+        ["before_values", "jsonb", "none", true],
+        ["after_values", "jsonb", "none", true],
+        ["ip_address", "inet", "none", true],
+        ["user_agent", "text", "none", true],
+        ["request_id", "uuid", "unique"],
+        ["note", "text", "none", true],
+      ]),
+      indexes: [],
+    },
+    {
+      id: "customer_loyalty_program_memberships",
+      name: "customer_loyalty_program_memberships",
+      color: "violet",
+      x: -300,
+      y: 760,
+      width: 220,
+      columns: columns("customer_loyalty_program_memberships", [
+        ["id", "uuid", "primary"],
+        ["user_id", "uuid"],
+        ["tier", "varchar(16)"],
+        ["last_tier_change_notification_sent_at", "timestamptz", "none", true],
+      ]),
+      indexes: [],
+    },
+    {
+      id: "archived_orders",
+      name: "archived_orders",
+      color: "teal",
+      comment: "Columns still to come",
+      x: 1330,
+      y: 400,
+      width: 220,
+      columns: [],
+      indexes: [],
+    },
   ];
 }
 
@@ -241,7 +540,17 @@ function relationship(
   from: string,
   to: string,
   details: Partial<
-    Pick<SampleRelationship, "kind" | "fromOptional" | "toOptional" | "onDelete">
+    Pick<
+      SampleRelationship,
+      | "kind"
+      | "fromOptional"
+      | "toOptional"
+      | "onDelete"
+      | "onUpdate"
+      | "bend"
+      | "route"
+      | "isFlowReversed"
+    >
   > = {},
 ): SampleRelationship {
   const [fromTableId = "", fromColumnName = ""] = from.split(".");
@@ -252,11 +561,14 @@ function relationship(
     fromOptional: details.fromOptional ?? false,
     toOptional: details.toOptional ?? true,
     onDelete: details.onDelete ?? null,
-    onUpdate: null,
+    onUpdate: details.onUpdate ?? null,
     fromTableId,
     fromColumnId: `${fromTableId}.${fromColumnName}`,
     toTableId,
     toColumnId: `${toTableId}.${toColumnName}`,
+    ...(details.bend ? { bend: details.bend } : {}),
+    ...(details.route ? { route: details.route } : {}),
+    ...(details.isFlowReversed ? { isFlowReversed: true } : {}),
   };
 }
 
@@ -270,6 +582,51 @@ export function sampleRelationships(): SampleRelationship[] {
       onDelete: "set_null",
     }),
     relationship("reviews.product_id", "products.id"),
+    // Feature 10's cases, after the first five so their order stays.
+    relationship("user_profiles.user_id", "users.id", {
+      kind: "one_to_one",
+      toOptional: false,
+      onDelete: "cascade",
+    }),
+    relationship("payments.order_id", "orders.id", { onDelete: "restrict" }),
+    relationship("payments.coupon_id", "coupons.id", {
+      fromOptional: true,
+      toOptional: true,
+      onDelete: "set_null",
+    }),
+    // A hand-shaped line, round the products table through the gaps between the groups.
+    relationship("shipments.order_id", "orders.id", {
+      onDelete: "cascade",
+      onUpdate: "cascade",
+      route: { fromSide: "left", toSide: "right", verticalXs: [300, 640], horizontalYs: [330] },
+    }),
+    // Two lines between the same two tables; the second is bent so they run apart.
+    relationship("shipments.from_warehouse_id", "warehouses.id", { onDelete: "restrict" }),
+    relationship("shipments.to_warehouse_id", "warehouses.id", {
+      fromOptional: true,
+      onDelete: "set_null",
+      bend: { x: 18, y: 0 },
+    }),
+    relationship("shipment_events.shipment_id", "shipments.id", { onDelete: "cascade" }),
+    // A many-to-many through a junction, one of its lines flowing the other way.
+    relationship("supplier_warehouses.warehouse_id", "warehouses.id", { onDelete: "cascade" }),
+    relationship("supplier_warehouses.supplier_id", "suppliers.id", {
+      onDelete: "cascade",
+      isFlowReversed: true,
+    }),
+  ];
+}
+
+/** PostgreSQL named enums: one shared by two columns, one with no values yet. */
+export function sampleEnums(): SampleEnum[] {
+  return [
+    {
+      id: "fulfillment_status",
+      name: "fulfillment_status",
+      values: ["pending", "packed", "shipped", "delivered", "returned"],
+    },
+    { id: "payment_method", name: "payment_method", values: ["card", "bank_transfer", "wallet"] },
+    { id: "coupon_kind", name: "coupon_kind", values: [] },
   ];
 }
 
@@ -278,6 +635,9 @@ export function sampleGroups(): SampleGroup[] {
     { id: "accounts", name: "Accounts", color: "blue" },
     { id: "sales", name: "Sales", color: "teal" },
     { id: "catalog", name: "Catalog", color: "amber" },
+    { id: "marketing", name: "Marketing", color: "pink" },
+    { id: "fulfillment", name: "Fulfillment", color: "lime" },
+    { id: "supply", name: "Supply", color: "cyan" },
   ];
 }
 
@@ -292,6 +652,26 @@ export function sampleNotes(): SampleNote[] {
       y: 400,
       width: 260,
       height: 150,
+    },
+    {
+      id: "note-two-lines",
+      text: "Two lines from shipments to warehouses: where a parcel leaves from and where it goes.",
+      color: "blue",
+      fontSize: "medium",
+      x: 640,
+      y: 940,
+      width: 300,
+      height: 120,
+    },
+    {
+      id: "note-ungrouped",
+      text: "Tables in no group sit on their own.",
+      color: "green",
+      fontSize: "large",
+      x: -300,
+      y: -120,
+      width: 240,
+      height: 130,
     },
   ];
 }

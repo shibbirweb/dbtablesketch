@@ -6,7 +6,10 @@
   import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
   import CrosshairIcon from "@lucide/svelte/icons/crosshair";
   import EllipsisVerticalIcon from "@lucide/svelte/icons/ellipsis-vertical";
+  import CopyIcon from "@lucide/svelte/icons/copy";
   import FolderInputIcon from "@lucide/svelte/icons/folder-input";
+  import LayoutTemplateIcon from "@lucide/svelte/icons/layout-template";
+  import KeyRoundIcon from "@lucide/svelte/icons/key-round";
   import LinkIcon from "@lucide/svelte/icons/link";
   import MessageSquareTextIcon from "@lucide/svelte/icons/message-square-text";
   import ListTreeIcon from "@lucide/svelte/icons/list-tree";
@@ -18,6 +21,7 @@
   import { tick } from "svelte";
 
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
+  import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
   import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
@@ -25,10 +29,18 @@
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import { messages } from "#lib/i18n/en.ts";
 
-  import { ColumnDrag } from "./column-drag.svelte.ts";
+  import { duplicateSelection } from "../editor-actions.ts";
+  import { RowReorderDrag } from "./row-reorder-drag.svelte.ts";
   import ColumnRowEditor from "./column-row-editor.svelte";
 
-  let { table }: { table: SampleTable } = $props();
+  let {
+    table,
+    showsColumns = false,
+  }: {
+    table: SampleTable;
+    /** Expand all tables (feature 11): a closed table lists its columns, read-only. */
+    showsColumns?: boolean;
+  } = $props();
 
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
@@ -48,8 +60,9 @@
   let activeColumnId = $state<string | null>(null);
   let columnList = $state<HTMLUListElement | null>(null);
   /** Dragging a column's grip reorders the columns (CO-13.1); the drop is one undo step. */
-  const columnDrag = new ColumnDrag((columnId, toIndex) =>
-    diagram.placeColumn(table.id, columnId, toIndex),
+  const columnDrag = new RowReorderDrag(
+    (columnId, toIndex) => diagram.placeColumn(table.id, columnId, toIndex),
+    ":scope > [data-column-editor]",
   );
 
   // The table opened from the canvas scrolls into view in the list.
@@ -117,6 +130,29 @@
       />
       <span class="sr-only">, {messages.openTableHint}</span>
     </button>
+    {#if showsColumns && table.columns.length > 0}
+      <ul
+        class="pr-3 pb-2 pl-4 font-mono text-[11.5px]"
+        aria-label={messages.columnsOfTable(table.name)}
+        data-read-only-columns={table.id}
+      >
+        {#each table.columns as column (column.id)}
+          <li class="flex items-center gap-1.5 py-0.5">
+            <span class="flex w-3 shrink-0 justify-center text-muted-foreground">
+              {#if column.keyType === "primary"}
+                <KeyRoundIcon aria-label={messages.primaryKeyColumn} class="size-3 text-key" />
+              {:else if diagram.relationships.some((relationship) => relationship.fromColumnId === column.id)}
+                <LinkIcon aria-label={messages.foreignKeyColumn} class="size-3 text-blueprint" />
+              {/if}
+            </span>
+            <span class="min-w-0 flex-1 truncate text-foreground">{column.name}</span>
+            <span class="max-w-1/2 truncate text-muted-foreground">
+              {column.type}{column.isNullable ? "?" : ""}
+            </span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
   {:else}
     <section class="bg-blueprint-soft/40 pb-3" aria-label={messages.editTable(table.name)}>
       <div class="flex items-center gap-1 py-1.5 pr-2 pl-4">
@@ -211,13 +247,28 @@
                   value={table.groupId ?? ""}
                   onValueChange={(groupId) => diagram.setTableGroup(table.id, groupId || undefined)}
                 >
+                  <!-- No group first, then the groups (owner, 2026-12-02). -->
+                  <DropdownMenu.RadioItem value="">{messages.noGroup}</DropdownMenu.RadioItem>
+                  {#if diagram.groups.length > 0}
+                    <DropdownMenu.Separator />
+                  {/if}
                   {#each diagram.groups as group (group.id)}
                     <DropdownMenu.RadioItem value={group.id}>{group.name}</DropdownMenu.RadioItem>
                   {/each}
-                  <DropdownMenu.RadioItem value="">{messages.noGroup}</DropdownMenu.RadioItem>
                 </DropdownMenu.RadioGroup>
               </DropdownMenu.SubContent>
             </DropdownMenu.Sub>
+            <DropdownMenu.Item
+              onSelect={() => {
+                editor.selectTable(table.id);
+                duplicateSelection(editor, diagram);
+              }}
+            >
+              <CopyIcon aria-hidden="true" />{messages.duplicateTable}
+              <DropdownMenu.Shortcut class="font-mono tracking-normal">
+                {formatShortcut("Mod+D")}
+              </DropdownMenu.Shortcut>
+            </DropdownMenu.Item>
             <DropdownMenu.Separator />
             <DropdownMenu.Item variant="destructive" onSelect={() => diagram.deleteTable(table.id)}>
               <Trash2Icon aria-hidden="true" />{messages.deleteTable}
@@ -237,7 +288,7 @@
             {column}
             {columnIndex}
             onFocusColumn={(columnId) => (activeColumnId = columnId)}
-            isDragged={columnDrag.columnId === column.id}
+            isDragged={columnDrag.rowId === column.id}
             dragOffsetY={columnDrag.offsetY}
             onGripPointerDown={(event) => {
               if (columnList) {
@@ -246,7 +297,7 @@
             }}
           />
         {/each}
-        {#if columnDrag.columnId}
+        {#if columnDrag.rowId}
           <li
             role="presentation"
             aria-hidden="true"
@@ -335,7 +386,35 @@
         </div>
       {/if}
 
-      <div class="mt-3 flex items-center justify-end gap-2 pr-2 pl-4">
+      <div class="mt-3 flex flex-wrap items-center justify-end gap-2 pr-2 pl-4">
+        <!-- Column templates (feature 30): common sets in this dialect's types. -->
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger
+            class="inline-flex h-8 items-center gap-1.5 rounded-md border bg-background px-3 text-sm hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+            aria-label={messages.columnTemplates.menuOf(table.name)}
+          >
+            <LayoutTemplateIcon aria-hidden="true" class="size-3.5" />{messages.columnTemplates
+              .title}
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Content class="w-64" align="end">
+            {#each ["id", "timestamps", "softDelete"] as const as template (template)}
+              <DropdownMenu.Item
+                onSelect={() => {
+                  if (diagram.addColumnsFromTemplate(table.id, template) === 0) {
+                    toast(messages.columnTemplates.alreadyThere);
+                  }
+                }}
+              >
+                <span class="flex flex-col">
+                  <span>{messages.columnTemplates.names[template]}</span>
+                  <span class="font-mono text-[11px] text-muted-foreground">
+                    {messages.columnTemplates.details[template]}
+                  </span>
+                </span>
+              </DropdownMenu.Item>
+            {/each}
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
         <button
           type="button"
           class="inline-flex h-8 items-center gap-1.5 rounded-md border bg-background px-3 text-sm hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"

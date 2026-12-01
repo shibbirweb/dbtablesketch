@@ -5,6 +5,13 @@ import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
 import { messages } from "#lib/i18n/en.ts";
 
+import {
+  type Alignment,
+  alignedPositions,
+  type DistributeAxis,
+  distributedPositions,
+} from "./arrange-tables.ts";
+import { tableHeight } from "./canvas/table-geometry.ts";
 import type { EditorPreviewState } from "./editor-preview-state.svelte.ts";
 import type { PreviewDiagram } from "./preview-diagram.svelte.ts";
 
@@ -25,6 +32,18 @@ export function addTableAtViewCenter(editor: EditorPreviewState, diagram: Previe
   addTableAt(editor, diagram, editor.viewCenter.x - 120, editor.viewCenter.y - 60);
 }
 
+/** Adds a note at a diagram point and opens it for writing (the canvas right-click menu). */
+export function addNoteAt(
+  editor: EditorPreviewState,
+  diagram: PreviewDiagram,
+  x: number,
+  y: number,
+) {
+  const noteId = diagram.addNote(editor.snap(x), editor.snap(y));
+  editor.select({ kind: "note", id: noteId });
+  editor.noteToEdit = noteId;
+}
+
 export function addNoteAtViewCenter(editor: EditorPreviewState, diagram: PreviewDiagram) {
   const noteId = diagram.addNote(
     editor.snap(editor.viewCenter.x - 100),
@@ -34,18 +53,28 @@ export function addNoteAtViewCenter(editor: EditorPreviewState, diagram: Preview
   editor.noteToEdit = noteId;
 }
 
-/** Puts the selected table in a new group (GR-07). */
+/** Puts the selected tables in a new group (GR-01.2, GR-07), moving them out of other groups. */
 export function groupSelection(editor: EditorPreviewState, diagram: PreviewDiagram) {
-  const tableId = editor.selectedTableId;
-  if (!tableId) {
+  const tableIds = editor.selectedTableIds;
+  if (tableIds.length === 0) {
     toast(messages.selectTableToGroup);
     return;
   }
-  const groupId = diagram.addGroup([tableId]);
+  const groupId = diagram.addGroup(tableIds);
   editor.select({ kind: "group", id: groupId });
 }
 
+/** Ctrl/Cmd+A: selects every table on the canvas. */
+export function selectAllTables(editor: EditorPreviewState, diagram: PreviewDiagram) {
+  editor.selectTables(diagram.tables.map((table) => table.id));
+}
+
 export function deleteSelection(editor: EditorPreviewState, diagram: PreviewDiagram) {
+  if (editor.hasMultipleTablesSelected) {
+    diagram.deleteTables(editor.selectedTableIds);
+    editor.select(null);
+    return;
+  }
   const selection = editor.selection;
   if (!selection) {
     return;
@@ -88,4 +117,152 @@ export function addIndexToSelectedTable(editor: EditorPreviewState, diagram: Pre
     table.columns.find((column) => column.keyType !== "primary") ?? table.columns[0];
   diagram.addIndex(table.id, firstColumn ? [firstColumn.id] : []);
   editor.showLeftPanelTab("tables");
+}
+
+/**
+ * Arrow keys (feature 19): the selected tables, note or group move one grid step, or four with
+ * Shift. Returns whether something moved, so the key does not also scroll the canvas.
+ */
+export function nudgeSelection(
+  editor: EditorPreviewState,
+  diagram: PreviewDiagram,
+  deltaX: number,
+  deltaY: number,
+): boolean {
+  const selection = editor.selection;
+  if (editor.selectedTableIds.length > 0) {
+    diagram.nudgeTables(editor.selectedTableIds, deltaX, deltaY);
+    return true;
+  }
+  if (selection?.kind === "note") {
+    diagram.nudgeNote(selection.id, deltaX, deltaY);
+    return true;
+  }
+  if (selection?.kind === "group") {
+    const groupTableIds = diagram.tables
+      .filter((table) => table.groupId === selection.id)
+      .map((table) => table.id);
+    diagram.nudgeTables(groupTableIds, deltaX, deltaY);
+    return groupTableIds.length > 0;
+  }
+  return false;
+}
+
+/** What a copy takes: the selected tables (a group's tables), the lines between them, a note. */
+function selectedCopies(editor: EditorPreviewState, diagram: PreviewDiagram) {
+  const selection = editor.selection;
+  const tableIds =
+    selection?.kind === "group"
+      ? diagram.tables.filter((table) => table.groupId === selection.id).map((table) => table.id)
+      : editor.selectedTableIds;
+  const tables = diagram.tables.filter((table) => tableIds.includes(table.id));
+  const relationships = diagram.relationships.filter(
+    (relationship) =>
+      tableIds.includes(relationship.fromTableId) && tableIds.includes(relationship.toTableId),
+  );
+  const notes =
+    selection?.kind === "note" ? diagram.notes.filter((note) => note.id === selection.id) : [];
+  if (tables.length === 0 && notes.length === 0) {
+    return null;
+  }
+  // A plain copy, so later edits to the diagram do not change what was copied.
+  return JSON.parse(JSON.stringify({ tables, relationships, notes })) as {
+    tables: typeof tables;
+    relationships: typeof relationships;
+    notes: typeof notes;
+  };
+}
+
+function selectPasted(
+  editor: EditorPreviewState,
+  pasted: { tableIds: string[]; noteIds: string[] },
+) {
+  const [noteId] = pasted.noteIds;
+  if (pasted.tableIds.length > 0) {
+    editor.selectTables(pasted.tableIds);
+  } else if (noteId) {
+    editor.select({ kind: "note", id: noteId });
+  }
+}
+
+/** Ctrl/Cmd+C (feature 16). */
+export function copySelection(editor: EditorPreviewState, diagram: PreviewDiagram): boolean {
+  const copies = selectedCopies(editor, diagram);
+  if (!copies) {
+    return false;
+  }
+  editor.clipboard = copies;
+  editor.pasteCount = 0;
+  toast(messages.clipboard.copied(copies.tables.length + copies.notes.length));
+  return true;
+}
+
+/** Ctrl/Cmd+X: copies, then deletes what was copied. */
+export function cutSelection(editor: EditorPreviewState, diagram: PreviewDiagram) {
+  if (copySelection(editor, diagram)) {
+    deleteSelection(editor, diagram);
+  }
+}
+
+/** Ctrl/Cmd+V: the copies, a little further each time, selected. */
+export function pasteClipboard(editor: EditorPreviewState, diagram: PreviewDiagram) {
+  const copies = editor.clipboard;
+  if (!copies) {
+    toast(messages.clipboard.empty);
+    return;
+  }
+  editor.pasteCount += 1;
+  const pasted = diagram.pasteCopies(
+    copies,
+    24 * editor.pasteCount,
+    messages.clipboard.pasted(copies.tables.length + copies.notes.length),
+  );
+  selectPasted(editor, pasted);
+}
+
+/** Ctrl/Cmd+D: copies of the selection next to it, without touching what was copied. */
+export function duplicateSelection(editor: EditorPreviewState, diagram: PreviewDiagram) {
+  const copies = selectedCopies(editor, diagram);
+  if (!copies) {
+    toast(messages.selectTableFirst);
+    return;
+  }
+  const pasted = diagram.pasteCopies(
+    copies,
+    24,
+    messages.clipboard.duplicated(copies.tables.length + copies.notes.length),
+  );
+  selectPasted(editor, pasted);
+}
+
+/** Align the selected tables (feature 18), one undo step. */
+export function alignSelection(
+  editor: EditorPreviewState,
+  diagram: PreviewDiagram,
+  alignment: Alignment,
+) {
+  const tables = diagram.tables.filter((table) => editor.isTableSelected(table.id));
+  if (tables.length < 2) {
+    return;
+  }
+  diagram.placeTablesAt(
+    alignedPositions(tables, alignment, (table) => tableHeight(table, editor.areCommentsShown)),
+    messages.arrange.alignedLabel(tables.length),
+  );
+}
+
+/** Equal gaps between three or more selected tables (feature 18), one undo step. */
+export function distributeSelection(
+  editor: EditorPreviewState,
+  diagram: PreviewDiagram,
+  axis: DistributeAxis,
+) {
+  const tables = diagram.tables.filter((table) => editor.isTableSelected(table.id));
+  if (tables.length < 3) {
+    return;
+  }
+  diagram.placeTablesAt(
+    distributedPositions(tables, axis, (table) => tableHeight(table, editor.areCommentsShown)),
+    messages.arrange.distributedLabel(tables.length),
+  );
 }

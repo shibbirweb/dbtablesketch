@@ -25,6 +25,41 @@ export function groupRegion(tables: SampleTable[], showsComments = false): Recta
 }
 
 export const tableHeaderHeight = 34;
+
+/** The width of one character of the canvas's 12px monospace text. */
+const characterWidth = 7.25;
+/** The narrowest a table can be made, whatever its name. */
+export const tableMinimumWidth = 120;
+
+/** The narrowest width that still shows the table's whole name in its header. */
+export function tableMinimumWidthFor(table: SampleTable): number {
+  const headerPadding = 24;
+  const commentIconWidth = table.comment ? 20 : 0;
+  return Math.max(
+    tableMinimumWidth,
+    Math.ceil(headerPadding + table.name.length * characterWidth + commentIconWidth),
+  );
+}
+
+/** The width that fits the name and every column's name and type on one line. */
+export function tableContentWidth(table: SampleTable): number {
+  const rowPadding = 24;
+  const keyIconAndGap = 22;
+  const gapBeforeType = 16;
+  const widestRow = Math.max(
+    0,
+    ...table.columns.map(
+      (column) =>
+        rowPadding +
+        keyIconAndGap +
+        column.name.length * characterWidth +
+        (column.comment ? 20 : 0) +
+        gapBeforeType +
+        (column.type.length + (column.isNullable ? 1 : 0)) * characterWidth,
+    ),
+  );
+  return Math.ceil(Math.max(tableMinimumWidthFor(table), widestRow) / 4) * 4;
+}
 export const columnRowHeight = 26;
 
 /** One line of comment text under a header or a row when comments are shown (CO-12.3). */
@@ -44,6 +79,10 @@ export function columnBlockHeight(
 }
 
 export function tableHeight(table: SampleTable, showsComments = false): number {
+  if (table.isCollapsed) {
+    // A collapsed table is its header alone (feature 24).
+    return tableHeaderHeight;
+  }
   return (
     tableHeaderBlockHeight(table, showsComments) +
     table.columns.reduce((total, column) => total + columnBlockHeight(column, showsComments), 0)
@@ -56,6 +95,10 @@ export function columnRowMiddle(
   columnId: string,
   showsComments = false,
 ): number {
+  if (table.isCollapsed) {
+    // Lines to a collapsed table meet its header.
+    return table.y + tableHeaderHeight / 2;
+  }
   let top = table.y + tableHeaderBlockHeight(table, showsComments);
   for (const column of table.columns) {
     if (column.id === columnId) {
@@ -66,8 +109,8 @@ export function columnRowMiddle(
   return table.y + tableHeaderBlockHeight(table, showsComments) + columnRowHeight / 2;
 }
 
-type Point = { x: number; y: number };
-type Side = "left" | "right";
+export type Point = { x: number; y: number };
+export type Side = "left" | "right";
 export type LineEnd = Point & { side: Side };
 /** A bend point as an offset from the automatic route's middle (RL-09.2). */
 export type BendOffset = { x: number; y: number };
@@ -84,19 +127,19 @@ export type RelationshipPath = {
 };
 
 /** How far a line runs straight out of a table before it may turn. */
-const lineStub = 20;
+export const lineStub = 20;
 const cornerRadius = 10;
 
-function tableEdgeX(table: SampleTable, side: Side): number {
+export function tableEdgeX(table: SampleTable, side: Side): number {
   return side === "right" ? table.x + table.width : table.x;
 }
 
-function outwardDirection(side: Side): 1 | -1 {
+export function outwardDirection(side: Side): 1 | -1 {
   return side === "right" ? 1 : -1;
 }
 
 /** Drops repeated points and points in the middle of a straight run (or of a back-and-forth). */
-function simplifiedPoints(points: Point[]): Point[] {
+export function simplifiedPoints(points: Point[]): Point[] {
   const withoutRepeats = points.filter(
     (point, index) =>
       index === 0 ||
@@ -121,7 +164,7 @@ function simplifiedPoints(points: Point[]): Point[] {
 }
 
 /** An SVG path through right-angle points, each corner rounded to fit its two segments. */
-function roundedPolyline(points: Point[]): string {
+export function roundedPolyline(points: Point[]): string {
   const [first, ...rest] = points;
   if (!first) {
     return "";
@@ -154,7 +197,7 @@ function roundedPolyline(points: Point[]): string {
 }
 
 /** Whether an axis-aligned segment passes through a rectangle's inside (touching an edge is fine). */
-function segmentCrossesRectangle(start: Point, end: Point, rectangle: Rectangle): boolean {
+export function segmentCrossesRectangle(start: Point, end: Point, rectangle: Rectangle): boolean {
   const inset = 2;
   const left = rectangle.x + inset;
   const right = rectangle.x + rectangle.width - inset;

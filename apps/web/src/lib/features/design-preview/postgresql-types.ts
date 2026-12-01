@@ -1,7 +1,7 @@
 // The PostgreSQL column types the design preview's type picker offers (CO-03). In Phase 1 the
 // core's dialect registry supplies the list per dialect; this is the shape the picker is built
 // for: a name, the aliases it is also known by, default parameters and a short description.
-export type ColumnTypeGroup = "numbers" | "text" | "dateAndTime" | "other";
+export type ColumnTypeGroup = "numbers" | "text" | "dateAndTime" | "other" | "enums";
 
 export type ColumnTypeDefinition = {
   name: string;
@@ -13,7 +13,13 @@ export type ColumnTypeDefinition = {
   description: string;
 };
 
-export const columnTypeGroups: ColumnTypeGroup[] = ["numbers", "text", "dateAndTime", "other"];
+export const columnTypeGroups: ColumnTypeGroup[] = [
+  "numbers",
+  "text",
+  "dateAndTime",
+  "other",
+  "enums",
+];
 
 export const postgresqlTypes: ColumnTypeDefinition[] = [
   { name: "smallint", group: "numbers", aliases: ["int2"], description: "2-byte integer" },
@@ -78,6 +84,12 @@ export const postgresqlTypes: ColumnTypeDefinition[] = [
   { name: "macaddr", group: "other", aliases: [], description: "MAC address" },
   { name: "xml", group: "other", aliases: [], description: "XML document" },
   { name: "tsvector", group: "other", aliases: [], description: "full-text search document" },
+  {
+    name: "enum",
+    group: "other",
+    aliases: [],
+    description: "a new named list of values, shared by the columns that pick it",
+  },
 ];
 
 /** The type name without parameters or an array suffix: `varchar(255)[]` gives `varchar`. */
@@ -91,9 +103,12 @@ export function baseTypeName(typeText: string): string {
 }
 
 /** The type the text names (by name or alias), if it is a known type. */
-export function knownColumnType(typeText: string): ColumnTypeDefinition | undefined {
+export function knownColumnType(
+  typeText: string,
+  types: ColumnTypeDefinition[] = postgresqlTypes,
+): ColumnTypeDefinition | undefined {
   const baseName = baseTypeName(typeText);
-  return postgresqlTypes.find(
+  return types.find(
     (columnType) => columnType.name === baseName || columnType.aliases.includes(baseName),
   );
 }
@@ -104,12 +119,13 @@ export function knownColumnType(typeText: string): ColumnTypeDefinition | undefi
  */
 export function matchingColumnTypes(
   typeText: string,
+  types: ColumnTypeDefinition[] = postgresqlTypes,
 ): { columnType: ColumnTypeDefinition; matchedAlias?: string }[] {
   const search = baseTypeName(typeText);
   if (search === "") {
-    return postgresqlTypes.map((columnType) => ({ columnType }));
+    return types.map((columnType) => ({ columnType }));
   }
-  const ranked = postgresqlTypes.flatMap((columnType) => {
+  const ranked = types.flatMap((columnType) => {
     const names = [columnType.name, ...columnType.aliases];
     const exact = names.find((name) => name === search);
     const prefix = names.find((name) => name.startsWith(search));
