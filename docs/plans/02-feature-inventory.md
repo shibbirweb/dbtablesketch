@@ -185,7 +185,7 @@ Legend
   jump to any table or column, fuzzy matching
 - NV-04 Right panel: version history, discussions, proposals, AI chat
 - NV-05 Menu bar: File (Import, Export, Version history, Make a copy,
-  Diagram settings), Edit (undo, redo, clipboard, selection, grouping,
+  Diagram settings, Close), Edit (undo, redo, clipboard, selection, grouping,
   search, delete, Take to your AI), Share
 - NV-06 Tooltips open on click
 - NV-07 Search tables and columns

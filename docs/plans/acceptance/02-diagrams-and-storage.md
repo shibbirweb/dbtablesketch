@@ -22,6 +22,7 @@ Phase 1.
 - [x] PG-08.4 Leaving the page with unsaved changes asks for confirmation. (#355)
 - [x] PG-08.5 When browser storage is full or blocked, saving shows a clear message and offers Save to file instead. (#350)
 - [x] PG-08.6 Opening a diagram that is already open in another tab opens it read-only with a banner; "Edit here" takes over editing, and the first tab turns read-only. (#355)
+- [ ] PG-08.7 File > Close and the logo in the top bar take the user back to the diagram list; with unsaved changes the editor first asks to Save, Don't save or Cancel, and Cancel stays in the editor (owner request 2026-12-01).
 
 ## PG-09 Open, upload and save to file
 
