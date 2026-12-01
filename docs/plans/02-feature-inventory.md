@@ -15,7 +15,8 @@ Legend
 
 - CV-01 Infinite canvas with pan and zoom; trackpad pan and pinch zoom,
   mouse wheel zoom with smart zoom steps
-- CV-02 Grid background (hidden in print export)
+- CV-02 Grid background, dots or lines by user choice (hidden in print
+  export)
 - CV-03 Viewport culling: only tables in view are rendered, for large diagrams
 - CV-04 Minimap, docked above the bottom-right toolbar, toggle with Alt+M
   (Option+M on Mac) or from the canvas toolbar menu
