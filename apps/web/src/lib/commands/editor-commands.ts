@@ -22,6 +22,11 @@ type Dependencies = {
   columnActions: ColumnActions;
   relationshipActions: RelationshipActions;
   indexActions: IndexActions;
+  /**
+   * Goes back to the diagram list the way the top bar logo does, so the leave guard asks first
+   * when there are unsaved changes (PG-08.7).
+   */
+  closeDiagram: () => void;
   /** Shows or hides comments on the canvas, resizing the tables (CO-12.3). */
   setCommentsShown: (isShown: boolean) => void;
   canvas: CanvasState;
@@ -53,6 +58,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     relationshipActions,
     indexActions,
     setCommentsShown,
+    closeDiagram,
     canvas,
     index,
     layout,
@@ -102,6 +108,12 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       worksWhileTyping: true,
       isAvailable: () => diagramCommands.canSave(),
       run: () => diagramCommands.openSettings(),
+    },
+    {
+      // No shortcut: Ctrl/Cmd+W closes the browser tab.
+      id: "file.close",
+      label: labels.close,
+      run: closeDiagram,
     },
     {
       id: "edit.undo",

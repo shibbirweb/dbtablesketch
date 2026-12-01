@@ -49,6 +49,7 @@
       "file.makeCopy",
       "|",
       "file.settings",
+      "file.close",
     ],
     edit: [
       "edit.undo",

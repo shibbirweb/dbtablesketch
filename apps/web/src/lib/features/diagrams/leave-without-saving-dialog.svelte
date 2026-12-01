@@ -1,6 +1,8 @@
 <script lang="ts">
-  // Asks before leaving a diagram with unsaved changes for another page of the app (PG-08.4).
-  // Closing or reloading the tab gets the browser's own question instead.
+  // Asks before leaving a diagram with unsaved changes for another page of the app (PG-08.4),
+  // such as the diagram list through File > Close or the top bar logo (PG-08.7): Save saves and
+  // leaves, Don't save leaves without saving, and Cancel stays in the editor. Closing or reloading
+  // the tab gets the browser's own question instead.
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
   import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
 
@@ -35,10 +37,10 @@
       </Dialog.Description>
     </Dialog.Header>
     <Dialog.Footer>
-      <Button variant="outline" onclick={onStay}>{labels.stay}</Button>
-      <Button variant="destructive" onclick={onLeave}>{labels.leave}</Button>
+      <Button variant="outline" onclick={onStay}>{labels.cancel}</Button>
+      <Button variant="destructive" onclick={onLeave}>{labels.dontSave}</Button>
       {#if canSave}
-        <Button onclick={onSaveAndLeave}>{labels.saveAndLeave}</Button>
+        <Button onclick={onSaveAndLeave}>{labels.save}</Button>
       {/if}
     </Dialog.Footer>
   </Dialog.Content>

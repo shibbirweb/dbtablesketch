@@ -4,7 +4,7 @@
   // diagram lives in the core (CoreSession); the light index, the render cache, table details
   // and the selection follow its events, and every edit is a `session.apply` (D14). Its storage
   // controller opens and saves it (PG-08, PG-09); one tab edits a diagram at a time (PG-08.6),
-  // and leaving with unsaved changes asks first (PG-08.4).
+  // and leaving with unsaved changes asks first (PG-08.4, PG-08.7).
   import type { Dialect } from "@dbtablesketch/core-protocol";
   import { onDestroy, onMount, untrack } from "svelte";
 
@@ -147,6 +147,7 @@
       relationshipActions,
       indexActions,
       setCommentsShown: (isShown) => void setCommentsShown(isShown),
+      closeDiagram: () => void goto(resolve("/")),
       canvas,
       index,
       layout,
@@ -289,7 +290,8 @@
   }
 
   // Leaving with unsaved changes (PG-08.4): the browser asks when the tab closes or reloads;
-  // moving to another page of the app opens our own dialog.
+  // moving to another page of the app, such as the list through File > Close or the logo
+  // (PG-08.7), opens our own dialog. Leaving destroys this component, which closes the session.
   let pendingLeaveUrl = $state<URL | null>(null);
   let isLeaveConfirmed = false;
 

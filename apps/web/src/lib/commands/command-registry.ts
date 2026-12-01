@@ -15,6 +15,7 @@ export type CommandId =
   | "file.saveToFile"
   | "file.makeCopy"
   | "file.settings"
+  | "file.close"
   | "edit.undo"
   | "edit.redo"
   | "edit.addTable"

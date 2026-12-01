@@ -47,24 +47,24 @@ test.describe("unsaved changes", () => {
     await renameDiagram(page, "Company blog");
 
     const backToList = page.getByRole("link", { name: "Back to your diagrams" });
-    const question = page.getByRole("dialog", { name: "Leave without saving?" });
+    const question = page.getByRole("dialog", { name: "Save changes before leaving?" });
     await backToList.click();
     await expect(question).toContainText('Your changes to "Company blog" are not saved');
     const axeResults = await new AxeBuilder({ page }).analyze();
     expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
-    await question.getByRole("button", { name: "Stay" }).click();
+    await question.getByRole("button", { name: "Cancel" }).click();
     await expect(question).toBeHidden();
     await expect(page.getByTestId("editor-title")).toHaveText("Company blog");
 
     await backToList.click();
-    await question.getByRole("button", { name: "Save and leave" }).click();
+    await question.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Your diagrams" })).toBeVisible();
     await expect(page.getByRole("list", { name: "Your diagrams" }).getByRole("heading")).toHaveText(
       ["Company blog"],
     );
   });
 
-  test("PG-08.4 Leave without saving drops the changes", async ({ page }) => {
+  test("PG-08.4 Don't save drops the changes", async ({ page }) => {
     await withoutFileSystemAccess(page);
     await openBlogFromTheList(page);
     await saveInBrowser(page);
@@ -72,8 +72,8 @@ test.describe("unsaved changes", () => {
 
     await page.getByRole("link", { name: "Back to your diagrams" }).click();
     await page
-      .getByRole("dialog", { name: "Leave without saving?" })
-      .getByRole("button", { name: "Leave without saving" })
+      .getByRole("dialog", { name: "Save changes before leaving?" })
+      .getByRole("button", { name: "Don't save" })
       .click();
     await expect(page.getByRole("list", { name: "Your diagrams" }).getByRole("heading")).toHaveText(
       ["Blog"],
@@ -101,6 +101,120 @@ test.describe("unsaved changes", () => {
     await saveInBrowser(page);
     await page.getByRole("link", { name: "Back to your diagrams" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Your diagrams" })).toBeVisible();
+  });
+});
+
+/** The two ways back to the diagram list (PG-08.7): File > Close and the top bar logo. */
+const waysBackToTheList = [
+  {
+    wayName: "File > Close",
+    goBack: (page: Page) => chooseFileMenuItem(page, "Close"),
+  },
+  {
+    wayName: "the top bar logo",
+    goBack: (page: Page) => page.getByRole("link", { name: "Back to your diagrams" }).click(),
+  },
+];
+
+async function expectTheDiagramList(page: Page, diagramNames: string[]) {
+  await expect(page).toHaveURL(new RegExp(`${basePath}/$`));
+  await expect(page.getByRole("heading", { level: 1, name: "Your diagrams" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Your diagrams" }).getByRole("heading")).toHaveText(
+    diagramNames,
+  );
+}
+
+test.describe("close a diagram", () => {
+  for (const { wayName, goBack } of waysBackToTheList) {
+    test(`PG-08.7 ${wayName} with unsaved changes asks first: Cancel stays with the changes kept, Save saves and goes back to the list`, async ({
+      page,
+    }) => {
+      await withoutFileSystemAccess(page);
+      await openBlogFromTheList(page);
+      await renameDiagram(page, "Company blog");
+
+      const question = page.getByRole("dialog", { name: "Save changes before leaving?" });
+      await goBack(page);
+      await expect(question).toContainText('Your changes to "Company blog" are not saved');
+      for (const buttonName of ["Cancel", "Don't save", "Save"]) {
+        await expect(question.getByRole("button", { name: buttonName, exact: true })).toBeVisible();
+      }
+      await question.getByRole("button", { name: "Cancel" }).click();
+      await expect(question).toBeHidden();
+      await expect(page).toHaveURL(new RegExp(`${basePath}/d/${blogId}$`));
+      await expect(page.getByTestId("editor-title")).toHaveText("Company blog");
+      await expect(page.getByTestId("saved-state")).toContainText("unsaved changes");
+
+      await goBack(page);
+      await question.getByRole("button", { name: "Save", exact: true }).click();
+      await expectTheDiagramList(page, ["Company blog"]);
+    });
+
+    test(`PG-08.7 ${wayName} with Don't save goes back to the list without saving`, async ({
+      page,
+    }) => {
+      await withoutFileSystemAccess(page);
+      await openBlogFromTheList(page);
+      await saveInBrowser(page);
+      await renameDiagram(page, "Renamed but not saved");
+
+      await goBack(page);
+      await page
+        .getByRole("dialog", { name: "Save changes before leaving?" })
+        .getByRole("button", { name: "Don't save" })
+        .click();
+      await expectTheDiagramList(page, ["Blog"]);
+    });
+
+    test(`PG-08.7 ${wayName} with every change saved goes back to the list at once and closes the diagram`, async ({
+      page,
+    }) => {
+      await withoutFileSystemAccess(page);
+      await openBlogFromTheList(page);
+      await renameDiagram(page, "Company blog");
+      await saveInBrowser(page);
+
+      await goBack(page);
+      await expectTheDiagramList(page, ["Company blog"]);
+      await expect(page.getByRole("dialog")).toBeHidden();
+
+      // The closed diagram let go of its editing lock, so opening it again edits it here.
+      await page.getByRole("link", { name: /Company blog/ }).click();
+      await expect(page.getByTestId("editor-title")).toHaveText("Company blog");
+      await expect(page.getByTestId("saved-state")).toHaveText(/^saved/);
+      await expect(page.getByTestId("read-only-banner")).toBeHidden();
+    });
+  }
+
+  test("PG-08.7 the top bar logo shows a Back to your diagrams tooltip on hover and on keyboard focus", async ({
+    page,
+  }) => {
+    await withoutFileSystemAccess(page);
+    await openBlogFromTheList(page);
+
+    const logo = page.getByRole("link", { name: "Back to your diagrams" });
+    const tooltip = page.locator("[data-slot=tooltip-content]");
+    await logo.hover();
+    await expect(tooltip).toHaveText("Back to your diagrams");
+    await page.mouse.move(600, 400);
+    await expect(tooltip).toBeHidden();
+
+    await logo.focus();
+    await expect(tooltip).toHaveText("Back to your diagrams");
+    const axeResults = await new AxeBuilder({ page }).analyze();
+    expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
+  });
+
+  test("PG-08.7 File > Close is the last item of the File menu and has no shortcut", async ({
+    page,
+  }) => {
+    await withoutFileSystemAccess(page);
+    await openBlogFromTheList(page);
+    await page
+      .getByRole("navigation", { name: "Menu" })
+      .getByRole("button", { name: "File" })
+      .click();
+    await expect(page.getByRole("menuitem").last()).toHaveText("Close");
   });
 });
 
@@ -191,6 +305,8 @@ test.describe("one editing tab", () => {
       );
     }
     await secondTab.keyboard.press("Escape");
+    // Axe would otherwise find the menu while it is still closing.
+    await expect(secondTab.getByRole("menu")).toBeHidden();
     const axeResults = await new AxeBuilder({ page: secondTab }).analyze();
     expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
 

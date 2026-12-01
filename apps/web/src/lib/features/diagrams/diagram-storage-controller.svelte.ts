@@ -157,13 +157,16 @@ export class DiagramStorageController {
     this.recoveryDraft = null;
   }
 
-  /** Throws the recovered changes away. */
+  /**
+   * Throws the recovered changes away. The offer hides once the draft is removed, so a reload
+   * right after Discard does not offer it again.
+   */
   async discardRecoveryDraft(): Promise<void> {
     const draft = this.recoveryDraft;
-    this.recoveryDraft = null;
     if (draft) {
       await this.#recoveryDrafts.remove(draft.diagramId).catch(() => undefined);
     }
+    this.recoveryDraft = null;
   }
 
   /** Save (PG-08.1): writes the diagram to browser storage. */
