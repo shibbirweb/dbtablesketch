@@ -12,12 +12,12 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close merged (#382); the design preview grew by 35 features (#386), all in Phase 1 for the real canvas, pixel perfect (owner); no worktree is running; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30) |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close merged (#382); the design preview grew by 35 features (#386), all in Phase 1 for the real canvas, pixel perfect (owner); canvas parity and speed merged (#402: the pixel comparison against the preview and the speed check in CI); no worktree is running; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 151 features accepted, 156 / 336 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 151 features accepted, 160 / 336 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 326 issues (316 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 227 Todo, 79 In Progress, 5 Done |
 
@@ -28,53 +28,46 @@ for pixel, every preview feature must work, and the canvas must stay
 stable and fast. Every preview feature is in Phase 1, so the first beta
 waits for all of them. The canvas worktrees run one after another (they
 all change `features/canvas/`); see the Design preview bullet under Resume
-here for what #386 built and where.
+here for what #386 built and where. Canvas parity and speed merged
+(#402): every slice adds its new states to the CV-19.4 comparison
+(`tests/e2e/design-parity.spec.ts`) and its features to the PF-01.5 speed
+scenarios (`tests/performance/canvas-speed.spec.ts`), and keeps both green.
 
-1. Canvas parity and speed: CV-19 (round 10px connection dots, header
-   handles hidden, the selection frame with corner marks and no second
-   hover outline, then the pixel comparison of both samples, the 17-table
-   online shop and the Blog, as fixtures in the real editor, light and
-   dark, only anti-aliased edge pixels may differ), TB-04.3 (the `auto`
-   default table color), the neutral dark theme from #386 checked in the
-   real editor, and PF-01.4 plus PF-01.5 as a CI check with the cheap
-   steps from the Canvas relationships handoff (no hit path at the compact
-   level, skip lines with both ends off screen). The measuring tools for
-   every slice after it.
-2. Selection and editing: SE-01 to SE-11 (Shift-click, the lasso, plain
+1. Selection and editing: SE-01 to SE-11 (Shift-click, the lasso, plain
    drag pans, moving several, Select all, clipboard, undo messages,
    context menus, the several-tables inspector, zoom to selection, Arrange,
    arrow-key nudge), CV-14.3 snap guides, NV-11 the shortcuts sheet.
-3. Groups and notes: GR-01 to GR-10 (with the group toolbar, settings,
+2. Groups and notes: GR-01 to GR-10 (with the group toolbar, settings,
    next color and group order), SN-01 to SN-05, TB-08, CV-11.1 Add note
    and Add group, CO-12.3 group regions, TB-10.2 collapse and expand all,
    NV-02.2 locate a group.
-4. Tables and view: TB-11.3 and TB-11.4 corner resize, TB-13 collapse a
+3. Tables and view: TB-11.3 and TB-11.4 corner resize, TB-13 collapse a
    table, TB-14 locked tables, CV-21 focus mode, CV-22 column display,
    CV-23 issue badges, NV-02.3 reveal in the Tables list, NV-07.2 search
    dimming, CV-02.3 grid style, CV-04 minimap, CV-17.4 zoom menu, CV-24
    first-run tips.
-5. Lines and layout: RL-12 lines shaped by hand (with Tidy line), RL-04.2
+4. Lines and layout: RL-12 lines shaped by hand (with Tidy line), RL-04.2
    flow direction, RL-04.3 hover, RL-10.3 labels, CV-05 Reset all
    positions (auto layout, within the PF-03.1 budget).
-6. Columns and dialects: CO-09.3 to CO-09.6 enums (MySQL values, named
+5. Columns and dialects: CO-09.3 to CO-09.6 enums (MySQL values, named
    PostgreSQL enums), CO-04.2 and CO-04.3 the attributes toggle and canvas
    badges, CO-21 column templates, DB-14 dialect change (the core's
    `dialect.change`, `09-core-interface.md`).
-7. Presentation and the command palette: CV-20 presentation mode (the
+6. Presentation and the command palette: CV-20 presentation mode (the
    `afterViewSwitch` top bar slot), NV-03 (Ctrl/Cmd+K).
-8. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and
+7. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and
    PostgreSQL 15 and 18 in CI), the import dialog (IM-01; then tick
    IM-02.1, IM-03.1, IM-04.1, PG-09.1 and EX-01.2 once image export
    respects the scope), CR-05.1 and CR-05.2, CR-02.4 crash recovery,
    CR-02.2, and tick CR-02.1. DM-04.2 is unblocked. A good maintenance or
    second worktree while the canvas slices run, since it stays in `core/`
    and the import and export features.
-9. PG-10 static mode on Pages and PG-09.4 end to end.
-10. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
+8. PG-10 static mode on Pages and PG-09.4 end to end.
+9. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
     exist.
-11. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
+10. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
     `12-phase-0.md`.
-12. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+11. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
     the D11 open point (drawing below about 12% zoom). D3, D6 (Phase 1b)
     and D8 (Phase 4) can wait.
 
@@ -109,8 +102,47 @@ rendering details, D12 memory panel details.
   155 / 271. CV-19 and TB-04.3 added (#383, 155 / 276). Close merged
   (#382, PG-08.7 ticked, 156 / 276). The design preview grew by 35
   features (#386); folded into 60 new Phase 1 criteria and 17 more
-  features (156 / 336, 151 features). No worktree is running; the next one
-  is canvas parity and speed (Next up 1).
+  features (156 / 336, 151 features). Canvas parity and speed merged (#402;
+  CV-07.1 and RL-08.1 reworded to the preview and ticked again, with
+  CV-19.1, CV-19.2, TB-04.3 and PF-01.4: 160 / 336). No worktree is
+  running; the next one is selection and editing (Next up 1).
+- Canvas parity and speed (2026-12-02, #402 merged, worktree closed;
+  issue #384): fixtures of both preview samples
+  (`apps/web/tests/design-parity/preview-fixtures.ts`, rebuilt by
+  `build-preview-fixtures.ts`, a Vitest check fails when a sample changes
+  without a rebuild) and the pixel comparison
+  (`tests/e2e/design-parity.spec.ts`, `design-parity-pages.ts`): both
+  canvases in one run, each table and line screenshot from both and
+  compared with pixelmatch (ISC; pngjs MIT), at 100%, 50% and 25%, a
+  hovered and a selected table, a selected line with its popup, light and
+  dark. Tolerance: a color threshold of 0.02, anti-aliased pixels left
+  out, and at most 4 other pixels per object next to an anti-aliased one
+  (shadows and blends differ by 1 to 3 of 255 levels between Svelte
+  Flow's layer and the preview's). Left out until their slices: groups,
+  notes, the grid, hand-shaped lines. 17 differences fixed (node height,
+  hover is the preview's shadow and dots with no outline, 10px round
+  connection dots at every zoom, header handles hidden, corner marks,
+  comment icons, highlighted rows, tables without columns, collapsed
+  headers, line color and width, the crow's foot middle stroke, line ends
+  from our row geometry, shared row ends meet at the row's middle, routes
+  avoid every table in view, enum types, the drop target outline).
+  TB-04.3: `auto` gives the next of the 12 colors (`nextTableColor`,
+  `tableColorPalette` in the protocol package, a conformance check).
+  Speed: `performance-budgets.json` (PF-03.2, no task over 50 ms, at most
+  10% dropped frames at 500 tables and 20% at 2,000), the `performance`
+  CI job (`playwright.performance.config.ts`, tracing off, one worker,
+  `bun run test:performance`), now a required check. The first CI run
+  missed 50 ms at 2,000 tables and 15% (78 ms); fixed without touching the
+  budgets: Bun patches to `@xyflow/svelte` (visible nodes kept in store
+  order) and `@xyflow/system` (a node with no handle elements keeps its
+  handles) in `patches/`, a stable node order, no layout read per pan
+  step, fewer `viewport.set` requests, and keys, compact and collapsed
+  nodes without handles. Then CI ran with no long task at 2,000 tables.
+  Left: CV-19.3 (groups and notes in the comparison), CV-19.4's other
+  states and PF-01.5's preview features come with their slices; the
+  Blog's Media group region is not drawn on the real canvas. Preview
+  note for the owner: the preview gives every new table blue, so it does
+  not show TB-04.3.
 - Close a diagram (2026-12-02, #382 merged, worktree closed; issue
   #247): File > Close (`file.close` in the registry, last in the File
   menu, no shortcut since Ctrl/Cmd+W closes the tab) and the top bar logo
@@ -188,7 +220,7 @@ rendering details, D12 memory panel details.
   holds the preview's messages (unused text in a build without it).
   The preview grew in #386 (2026-12-02, worktree closed; issue #384), 35
   features the owner designed there for the real canvas, each now a
-  Phase 1 criterion (Next up 1 to 7): group toolbar and settings (GR-09),
+  Phase 1 criterion (Next up 1 to 6, the first slice merged as #402): group toolbar and settings (GR-09),
   multi-select and lasso (SE-01), line handles and Tidy line
   (`canvas/manual-route.ts`, RL-12), enums and the dialect switch
   (`preview-dialects.ts`, `mysql-types.ts`, CO-09, DB-14), presentation
@@ -989,3 +1021,9 @@ rendering details, D12 memory panel details.
   GR-10, SE-10, SE-11, NV-11 new), CV-19.3 tightened to pixel perfect for
   both samples, PF-01.5 added (156 / 336). Next up is now seven canvas
   slices, parity and speed first.
+- 2026-12-02: Canvas parity and speed merged (#402): the pixel comparison
+  of both preview samples and the speed check in CI (a required check);
+  CV-07.1, CV-19.1, CV-19.2, TB-04.3, RL-08.1 and PF-01.4 ticked
+  (160 / 336); the parity progress file folded and deleted; the roadmap
+  issue numbers from the sync after #387 committed. Next up is selection
+  and editing.
