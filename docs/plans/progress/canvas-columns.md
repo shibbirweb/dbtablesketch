@@ -139,3 +139,4 @@ as `feat:[#31]`, then the test splits as `test:[#19]`.
   tests; then the UI, the e2e tests, the test splits and the docs. All
   local checks and the Playwright suite pass.
 - 2026-12-01: owner approved commit and push; committed the columns.
+- 2026-12-01: committed the test splits; pushing the branch.

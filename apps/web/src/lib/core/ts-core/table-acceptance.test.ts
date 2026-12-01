@@ -57,8 +57,8 @@ describe("tables in the core", () => {
     }
   });
 
-  test("TB-06.1 TB-06.2 a duplicate has every column, index, check and attribute with new ids, a unique name, and no relationships", async () => {
-    const client = await openedCore();
+  /** Duplicates posts with copy ids; returns the document before and after. */
+  async function duplicatePosts(client: CoreClient) {
     const before = await documentOf(client);
     const posts = before.schema.tables[1]!;
     const idMap = Object.fromEntries(
@@ -72,7 +72,11 @@ describe("tables in the core", () => {
     await apply(client, [
       { op: "table.duplicate", id: posts.id, new_id: "posts-copy", id_map: idMap },
     ]);
-    const after = await documentOf(client);
+    return { before, posts, after: await documentOf(client) };
+  }
+
+  test("TB-06.1 a duplicate has every column, index, check and attribute with new ids and a unique name", async () => {
+    const { before, posts, after } = await duplicatePosts(await openedCore());
     const copy = after.schema.tables.find((table) => table.id === "posts-copy")!;
     expect(copy.name).toBe("posts_copy");
     expect(copy.columns.map((column) => column.name)).toEqual(
@@ -84,10 +88,20 @@ describe("tables in the core", () => {
     expect(copy.indexes).toHaveLength(posts.indexes.length);
     expect(copy.columns.every((column) => column.id.startsWith("copy-"))).toBe(true);
     expect(after.layout.tables["posts-copy"]!.x).toBeGreaterThan(before.layout.tables[posts.id]!.x);
-    expect(after.schema.relationships).toHaveLength(before.schema.relationships.length);
   });
 
-  test("TB-07.1 TB-07.2 deleting a table takes its columns, indexes, checks, records and relationships in one undo step; undo restores them exactly", async () => {
+  test("TB-06.2 duplicating a single table copies none of its relationships", async () => {
+    const { before, after } = await duplicatePosts(await openedCore());
+    expect(after.schema.relationships).toEqual(before.schema.relationships);
+    expect(
+      after.schema.relationships.some(
+        (relationship) =>
+          relationship.from.table_id === "posts-copy" || relationship.to.table_id === "posts-copy",
+      ),
+    ).toBe(false);
+  });
+
+  test("TB-07.1 deleting a table takes its columns, indexes, checks, records and relationships in one undo step", async () => {
     const client = await openedCore();
     const before = await documentOf(client);
     const users = before.schema.tables[0]!;
@@ -101,6 +115,15 @@ describe("tables in the core", () => {
           relationship.from.table_id === users.id || relationship.to.table_id === users.id,
       ),
     ).toBe(false);
+    const history = await client.request("undo", {});
+    expect(history.revision).toBeGreaterThan(0);
+    expect((await documentOf(client)).schema.tables).toHaveLength(before.schema.tables.length);
+  });
+
+  test("TB-07.2 undo after deleting a table restores the table, its indexes, checks, records and relationships exactly", async () => {
+    const client = await openedCore();
+    const before = await documentOf(client);
+    await apply(client, [{ op: "table.delete", id: before.schema.tables[0]!.id }]);
     await client.request("undo", {});
     expect(sameJson(withoutMeta(await documentOf(client)), withoutMeta(before))).toBe(true);
   });

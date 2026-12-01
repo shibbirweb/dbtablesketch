@@ -183,7 +183,7 @@ test.describe("tables", () => {
     await expect(header.getByTitle("Has a comment")).toHaveCount(0);
   });
 
-  test("TB-06.1 TB-06.2 Duplicate copies a table beside the original with a unique name, but not its relationships", async ({
+  test("TB-06.1 Duplicate copies a table beside the original with a unique name", async ({
     page,
   }) => {
     await openBlog(page);
@@ -198,10 +198,19 @@ test.describe("tables", () => {
     expect(copied.x).toBeGreaterThan(original.x);
     expect(copied.y).toBeGreaterThan(original.y);
     await expect(statusBar(page)).toContainText("3 tables");
-    await expect(statusBar(page)).toContainText("1 relationships");
   });
 
-  test("TB-07.1 TB-07.2 deleting a table removes it with its relationships as one undo step; undo restores them", async ({
+  test("TB-06.2 duplicating a single table copies none of its relationships", async ({ page }) => {
+    await openBlog(page);
+    await tableNode(page, "posts").locator(".table-header").click();
+    await page.keyboard.press("ControlOrMeta+d");
+    await expect(tableNode(page, "posts_copy")).toBeVisible();
+    await expect(statusBar(page)).toContainText("1 relationships");
+    await expect(page.locator(".svelte-flow__edge")).toHaveCount(1);
+    expect((await savedDiagram(page)).schema.relationships).toHaveLength(1);
+  });
+
+  test("TB-07.1 deleting a table removes it with its relationships as one undo step", async ({
     page,
   }) => {
     await openBlog(page);
@@ -212,9 +221,21 @@ test.describe("tables", () => {
     await expect(statusBar(page)).toContainText("2 columns");
     await expect(statusBar(page)).toContainText("0 relationships");
     await expect(page.locator(".svelte-flow__edge")).toHaveCount(0);
+    // One undo step takes the whole delete back.
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(statusBar(page)).toContainText("2 tables");
+  });
+
+  test("TB-07.2 undo restores the deleted table with its columns and relationships", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    await tableNode(page, "users").locator(".table-header").click();
+    await page.keyboard.press("Delete");
+    await expect(tableNode(page, "users")).toHaveCount(0);
     await page.keyboard.press("ControlOrMeta+z");
     await expect(tableNode(page, "users")).toBeVisible();
-    await expect(statusBar(page)).toContainText("2 tables");
+    await expect(tableNode(page, "users").locator("[data-column-row]")).toHaveText([/id/, /email/]);
     await expect(statusBar(page)).toContainText("4 columns");
     await expect(statusBar(page)).toContainText("1 relationships");
     await expect(page.locator(".svelte-flow__edge")).toHaveCount(1);

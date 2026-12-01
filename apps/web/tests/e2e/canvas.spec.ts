@@ -454,7 +454,21 @@ test.describe("canvas", () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test("CV-16.1 CV-16.2 a 1,000-table diagram is drawn in batches with a progress note, and the page responds meanwhile", async ({
+  test("CV-16.1 a 1,000-table diagram is drawn in batches, and the page responds meanwhile", async ({
+    page,
+  }) => {
+    await openDiagramFile(page, generateDiagram(1000));
+    // The left panel still answers while the canvas fills in.
+    await page.getByRole("tab", { name: "Inspector" }).click();
+    await expect(page.getByRole("tab", { name: "Inspector" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(page.getByTestId("drawing-progress")).toHaveCount(0);
+    expect(await page.locator(".svelte-flow__node").count()).toBeGreaterThan(150);
+  });
+
+  test("CV-16.2 a progress note shows while tables are drawn and goes once every visible table is drawn", async ({
     page,
   }) => {
     await page.addInitScript(() => {
@@ -467,12 +481,6 @@ test.describe("canvas", () => {
       }).observe(document, { childList: true, subtree: true });
     });
     await openDiagramFile(page, generateDiagram(1000));
-    // The left panel still answers while the canvas fills in.
-    await page.getByRole("tab", { name: "Inspector" }).click();
-    await expect(page.getByRole("tab", { name: "Inspector" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
     expect(
       await page.evaluate(
         () => (window as unknown as { drawing: { progress: boolean } }).drawing.progress,
