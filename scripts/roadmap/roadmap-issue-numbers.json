@@ -106,7 +106,7 @@
   },
   "TB-04": {
     "number": 22,
-    "hash": "5ebbecdc01bc8f17",
+    "hash": "980272b4840b264c",
     "itemId": "PVTI_lAHOAiP0Xc4Bto72zhMr8yw"
   },
   "TB-05": {
@@ -1553,5 +1553,10 @@
     "number": 345,
     "hash": "3115234aada64033",
     "itemId": "PVTI_lAHOAiP0Xc4Bto72zhM5LY0"
+  },
+  "CV-19": {
+    "number": 384,
+    "hash": "447aa5597e8f9271",
+    "itemId": "PVTI_lAHOAiP0Xc4Bto72zhNgdoE"
   }
 }
