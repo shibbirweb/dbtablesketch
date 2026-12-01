@@ -34,7 +34,8 @@ Format copied from our SendMock project.
    pass the app's theme to `<SvelteFlow colorMode>` and draw the
    background with our tokens. Then the last canvas slice: groups, notes and selection (GR with
    GR-05.2, SN, SE, TB-08, CV-11.1 with Add note and Add group, CO-12.3
-   group regions), which also deletes the design preview route.
+   group regions). The design preview stays (owner, 2026-12-01): see
+   the Design preview bullet under Resume here.
 2. Close a diagram (PG-08.7, owner request 2026-12-01): the real editor
    has no way back to the diagram list. Add File > Close (a registry
    command, so the menu shows it) and make the top bar logo a link to `/`;
@@ -91,6 +92,22 @@ rendering details, D12 memory panel details.
   Progress. Running: the relationships and indexes worktree
   (`worktrees/canvas-relationships`, branch `feat/canvas-relationships`
   from 023a1d8, Next up 1); a maintenance worktree may run alongside.
+- Design preview (owner, 2026-12-01): `/d/online-shop` and
+  `features/design-preview/` stay until the owner confirms they can be
+  deleted. The owner uses the preview as the reference for what the real
+  canvas still lacks, so no task deletes it, and a canvas slice is done
+  only when it matches the preview's look and behavior for its features
+  (or the plan records the difference). Worktree prompts keep the preview
+  out of scope; changes to it are only for design trials the owner asks
+  for, inside its own folder. It stays deployed on GitHub Pages
+  until the first stable release, then lives in the dev server only
+  (owner, 2026-12-01, replacing that day's "development only" decision).
+  A build flag (`PUBLIC_DESIGN_PREVIEW`, on by default) gates it with a
+  dynamic import; a `stable` channel build always leaves it out, and the
+  "Before 1.0" step in `08-releases.md` turns it off for every Pages
+  build. Done in a maintenance worktree (`chore/design-preview-dev-only`);
+  the wiki keeps the sample while Pages has it, and the website's deep link
+  tests move to another diagram id so they still pass after 1.0.
 - Canvas columns (2026-12-01, #369 merged, worktree closed; issues #31,
   #19): columns are edited through `ColumnActions`
   (`commands/column-actions.svelte.ts`, one `session.apply` each, sharing
@@ -143,7 +160,7 @@ rendering details, D12 memory panel details.
   tables panel and inspector edit it through `TableActions`
   (`commands/table-actions.svelte.ts`, one `session.apply` per action).
   `/d/online-shop` keeps the design preview unchanged (owner,
-  2026-11-30); its code moved into `features/design-preview/`, so
+  2026-11-30; kept until the owner confirms its deletion, 2026-12-01); its code moved into `features/design-preview/`, so
   `canvas/`, `tables-panel/` and `inspector/` hold only core-backed code.
   Built: `LayoutState` (shared by both editors), a `CommandRegistry`
   (menus, canvas controls and shortcuts show only built actions),
@@ -823,3 +840,14 @@ rendering details, D12 memory panel details.
   dots or the preview's lines (CV-02.3), and the minimap (CV-04) moves
   from Phase 2 into Phase 1 with three criteria. Next up 3, after Close
   (133 features, 131 / 271).
+- 2026-12-01: Owner decision: the design preview stays until the owner
+  confirms its deletion; it is the reference for what the real canvas
+  still lacks. Next up 1 no longer deletes it.
+- 2026-12-01: Owner decision: the design preview is for development only
+  (`bun run dev` and the test build); the deployed app leaves it out.
+  Started as a maintenance worktree.
+- 2026-12-01: Owner decision, replacing the earlier one: the design preview
+  stays on GitHub Pages until the first stable release, then lives in the
+  dev server only (flag on by default, off for `stable` builds, and a
+  first-stable step in `08-releases.md` turns it off for every Pages
+  build). The running maintenance worktree was told.

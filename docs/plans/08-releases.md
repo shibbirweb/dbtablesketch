@@ -160,3 +160,7 @@ plans are plain bullet lists. Full rules are in `AGENTS.md`.
 - Phases 2 to 4: a beta per phase or more often
 - Before 1.0: decide extra install channels; first stable `1.0.0` promoted
   to `main`, which then becomes the default branch
+- With the first stable release, the design preview leaves GitHub Pages
+  (owner, 2026-12-01): set `PUBLIC_DESIGN_PREVIEW=false` for every Pages
+  build in `website.yml` (stable builds already leave it out), and remove
+  the sample diagram from the wiki pages; it stays in `bun run dev`
