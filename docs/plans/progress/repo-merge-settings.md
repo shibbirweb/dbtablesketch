@@ -23,7 +23,12 @@ write token.
   (`MergeCommitTitle!`, the same values as REST: `PR_TITLE`,
   `MERGE_MESSAGE`) carry no access note, while restricted fields on the
   same type do (for example "Requires repository administration access").
-  That the workflow token gets them: (verify) on this pull request's CI run.
+  Verified on #367 (run 46569494958, acceptance job): with `GH_TOKEN` set
+  to the workflow token (`contents: read`) the log shows "Merge settings
+  read through the GraphQL API: all four fields came back" and "(pass) the
+  real repository > DR-01.4 pull requests merge only with a merge commit
+  titled after them"; the acceptance check reports "DR-01: 4 / 4 criteria
+  have tests, 4 passed in this run".
 - Locally with the owner's admin login the GraphQL query returns all four
   (proves the query, not the token's access).
 - `scripts/ci/repo-settings.ts`: `readRepositorySettings` takes the default
@@ -45,24 +50,22 @@ write token.
 
 ## Left
 
-- CI on the pull request: the acceptance job log must show "Merge settings
-  read through the GraphQL API: all four fields came back" and DR-01.4
-  passed. Then drop the "(verify ...)" in `12-phase-0.md` and here.
-- If GraphQL does not return them: put DR-01.4's live test back behind the
-  readable check, keep it skipped, and report to the adviser what each
-  source returned.
-- For the adviser: tick DR-01.4 once the acceptance job shows it passed;
-  in `PROGRESS.md` replace Next up 5 (the secret) with "DR-01.4 is read
-  through GraphQL with the workflow token; tick it" (or drop it once
-  ticked). The owner can delete the `REPOSITORY_SETTINGS_TOKEN` secret and
-  its token, nothing reads them now.
+- Nothing on this branch. For the adviser: tick DR-01.4 (the acceptance
+  job on #367 shows it passed). In `PROGRESS.md` drop Next up 5 (the
+  `REPOSITORY_SETTINGS_TOKEN` secret) once ticked, or until then say
+  "DR-01.4: read through GraphQL with the workflow token (#367); tick it
+  once #367 merges". The owner can delete the `REPOSITORY_SETTINGS_TOKEN`
+  secret and revoke its token: nothing reads them now.
 
 ## State
 
-- Branch `ci/repo-merge-settings`, pushed with this commit; the pull
-  request into `develop` is opened right after it. CI: not run yet.
+- Branch `ci/repo-merge-settings`, pushed. Pull request #367 into
+  `develop`. CI: the first run's acceptance job passed with DR-01.4
+  passing; this commit records that.
 
 ## Update log
 
 - 2026-12-01: GraphQL source for the merge settings, live DR-01.4 test runs
   in CI, secret fallback removed.
+- 2026-12-01: #367 opened; its acceptance job read the merge settings
+  through GraphQL with the workflow token and DR-01.4 passed.

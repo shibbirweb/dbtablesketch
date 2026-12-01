@@ -494,9 +494,10 @@ Details settled in W10:
   settings are read through GraphQL instead (`repository { mergeCommitAllowed
   squashMergeAllowed rebaseMergeAllowed mergeCommitTitle }`), whose schema
   gives these fields no access note, with the workflow token
-  (`contents: read`; verify on this change's first CI run). The live test logs which source it read and whether
-  the four fields came back. `--apply` still writes them through REST with
-  the owner's login
+  (`contents: read`). Verified on #367: the acceptance job logged "Merge
+  settings read through the GraphQL API: all four fields came back" and
+  DR-01.4 passed. The live test logs that line on every run. `--apply`
+  still writes the settings through REST with the owner's login
 
 ## Criteria
 
