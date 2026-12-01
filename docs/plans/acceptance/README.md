@@ -96,15 +96,16 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 132 features, 131 / 264 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 133 features, 131 / 271 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
 | Feature | Name | Phase | Criteria | Status |
 | --- | --- | --- | --- | --- |
 | [CV-01](01-canvas-editor.md#cv-01-infinite-canvas-with-pan-and-zoom) | Infinite canvas with pan and zoom | Phase 1 | 3 | In progress |
-| [CV-02](01-canvas-editor.md#cv-02-grid-background) | Grid background | Phase 1 | 2 | In progress |
+| [CV-02](01-canvas-editor.md#cv-02-grid-background) | Grid background | Phase 1 | 3 | In progress |
 | [CV-03](01-canvas-editor.md#cv-03-viewport-culling) | Viewport culling | Phase 1 | 3 | In progress |
+| [CV-04](01-canvas-editor.md#cv-04-minimap) | Minimap | Phase 1 | 3 | Not started |
 | [CV-07](01-canvas-editor.md#cv-07-hover-outline) | Hover outline | Phase 1 | 1 | In progress |
 | [CV-08](01-canvas-editor.md#cv-08-locate-highlight) | Locate highlight | Phase 1 | 2 | Not started |
 | [CV-09](01-canvas-editor.md#cv-09-highlight-attached-relationships) | Highlight attached relationships | Phase 1 | 1 | Not started |
@@ -140,7 +141,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [CO-10](01-canvas-editor.md#co-10-set-values) | Set values | Phase 1 | 1 | In progress |
 | [CO-11](01-canvas-editor.md#co-11-array-types) | Array types | Phase 1 | 1 | In progress |
 | [CO-12](01-canvas-editor.md#co-12-column-comment) | Column comment | Phase 1 | 3 | In progress |
-| [CO-13](01-canvas-editor.md#co-13-reorder-columns) | Reorder columns | Phase 1 | 2 | In progress |
+| [CO-13](01-canvas-editor.md#co-13-reorder-columns) | Reorder columns | Phase 1 | 3 | In progress |
 | [CO-14](01-canvas-editor.md#co-14-delete-a-column) | Delete a column | Phase 1 | 2 | In progress |
 | [CO-15](01-canvas-editor.md#co-15-type-change-clears-attributes) | Type change clears attributes | Phase 1 | 1 | In progress |
 | [CO-17](01-canvas-editor.md#co-17-selected-column-highlight) | Selected column highlight | Phase 1 | 1 | In progress |
@@ -197,7 +198,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [NV-07](01-canvas-editor.md#nv-07-search) | Search | Phase 1 | 1 | Not started |
 | [NV-09](01-canvas-editor.md#nv-09-shortcut-scopes) | Shortcut scopes | Phase 1 | 2 | Not started |
 | [DM-04](02-diagrams-and-storage.md#dm-04-make-a-copy) | Make a copy | Phase 1 | 2 | In progress |
-| [PG-08](02-diagrams-and-storage.md#pg-08-save-to-browser-storage) | Save to browser storage | Phase 1 | 6 | In progress |
+| [PG-08](02-diagrams-and-storage.md#pg-08-save-to-browser-storage) | Save to browser storage | Phase 1 | 7 | In progress |
 | [PG-09](02-diagrams-and-storage.md#pg-09-open-upload-and-save-to-file) | Open, upload and save to file | Phase 1 | 4 | In progress |
 | [PG-10](02-diagrams-and-storage.md#pg-10-static-mode-on-github-pages) | Static mode on GitHub Pages | Phase 1 | 3 | Not started |
 | [IM-01](03-import-export.md#im-01-import-entry-and-sources) | Import entry and sources | Phase 1 | 2 | Not started |
@@ -220,7 +221,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [PF-01](07-platform.md#pf-01-large-diagram-rendering) | Large diagram rendering | Phase 1 | 4 | Not started |
 | [PF-02](07-platform.md#pf-02-memory-and-performance-panel) | Memory and performance panel | Phase 1 | 3 | Not started |
 | [PF-03](07-platform.md#pf-03-performance-budgets-in-ci) | Performance budgets in CI | Phase 1 | 2 | Not started |
-| [TH-01](07-platform.md#th-01-light-and-dark-theme) | Light and dark theme | Phase 1 | 2 | Not started |
+| [TH-01](07-platform.md#th-01-light-and-dark-theme) | Light and dark theme | Phase 1 | 3 | Not started |
 | [TH-04](07-platform.md#th-04-keyboard-and-screen-reader-support) | Keyboard and screen reader support | Phase 1 | 5 | Not started |
 | [DR-01](08-distribution-website.md#dr-01-repository-setup) | Repository setup | Phase 0 | 4 | In progress |
 | [DR-02](08-distribution-website.md#dr-02-ci-with-gate-jobs) | CI with gate jobs | Phase 0 | 6 | In progress |

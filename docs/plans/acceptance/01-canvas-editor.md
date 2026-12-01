@@ -28,6 +28,7 @@ Phase 1.
 
 - [x] CV-02.1 The canvas shows a dot grid that scales with zoom and follows the theme colors. (#364)
 - [ ] CV-02.2 Image export in the print style has no grid (with EX-07).
+- [ ] CV-02.3 The grid style is a per-user choice between dots and lines (the blueprint grid of the design preview), from View > Grid and the canvas `...` menu; the choice is remembered, and both styles scale with zoom and follow the theme (owner request 2026-12-01).
 
 ## CV-03 Viewport culling
 
@@ -36,6 +37,14 @@ Phase 1.
 - [x] CV-03.1 With 500 tables loaded, only tables intersecting the view (plus a margin) exist in the DOM. (#364)
 - [x] CV-03.2 Panning brings tables into view without visible pop-in at normal pan speed. (#364)
 - [x] CV-03.3 A relationship between a table in view and a table outside it stays drawn, at every level of detail. (#364)
+
+## CV-04 Minimap
+
+Phase 1 (moved from Phase 2, owner 2026-12-01).
+
+- [ ] CV-04.1 A minimap docked above the bottom-right canvas controls shows the whole diagram (every table, group and note in its color, from the light index) and the current view as a rectangle; Alt/Option+M or the canvas `...` menu shows or hides it, and the choice is remembered.
+- [ ] CV-04.2 Clicking or dragging in the minimap moves the view there; with 2,000 tables it stays within the PF-01.4 budgets.
+- [ ] CV-04.3 The minimap follows the app's theme and has an accessible name; it is hidden in image export.
 
 ## CV-07 Hover outline
 
@@ -285,6 +294,7 @@ Phase 1.
 
 - [x] CO-13.1 Dragging a column's handle (shown on hover) in the inspector reorders it; the order is saved and used by exports. Canvas rows are not reorder targets, since their drag draws relationships. (#369)
 - [x] CO-13.2 Columns can also be moved with the keyboard (move up and move down actions). (#369)
+- [ ] CO-13.3 While a column is dragged by its grip, it stays inside its own table's column list and the other rows move aside to show where it will land, with no empty gap left behind; the drop is one undo step and Escape puts every row back (owner request 2026-12-01).
 
 ## CO-14 Delete a column
 

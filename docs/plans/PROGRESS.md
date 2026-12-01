@@ -12,12 +12,12 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) and columns (#369) merged, relationships and indexes next; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); no worktree is running |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) and columns (#369) merged, relationships and indexes next; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); the relationships and indexes worktree is running (`worktrees/canvas-relationships`, `feat/canvas-relationships`) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 131 / 264 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 133 features accepted, 131 / 271 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 244 Todo, 62 In Progress, 5 Done |
 
@@ -25,20 +25,41 @@ Format copied from our SendMock project.
 
 1. Relationships and indexes on the real canvas, the third canvas slice
    (RL, IX, CV-09), from the Canvas tables and Canvas columns handoffs
-   below. Then the last canvas slice: groups, notes and selection (GR with
+   below, plus the column drag bug the owner found (Canvas columns, Known
+   issue, CO-13.3), fixed together with IX-03's index drag, and the canvas
+   theme bug (TH-01.3): with the app in light theme on a dark system the
+   canvas stays dark, because Svelte Flow 2.0.3 sets `color-scheme: light
+   dark` and its `light-dark()` defaults follow the system; its
+   `.svelte-flow__background` paints `#141414` over our `--canvas`. Fix:
+   pass the app's theme to `<SvelteFlow colorMode>` and draw the
+   background with our tokens. Then the last canvas slice: groups, notes and selection (GR with
    GR-05.2, SN, SE, TB-08, CV-11.1 with Add note and Add group, CO-12.3
-   group regions), which also deletes the design preview route.
-2. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and PostgreSQL 15
+   group regions). The design preview stays (owner, 2026-12-01): see
+   the Design preview bullet under Resume here.
+2. Close a diagram (PG-08.7, owner request 2026-12-01): the real editor
+   has no way back to the diagram list. Add File > Close (a registry
+   command, so the menu shows it) and make the top bar logo a link to `/`;
+   with unsaved changes ask Save, Don't save or Cancel (reuse the PG-08.4
+   leave-page guard and the core's `close`). A small task: run it as the
+   next feature worktree after relationships and indexes, before the
+   groups slice.
+3. Grid style and minimap (owner, 2026-12-01): CV-02.3, a per-user
+   choice between the dot grid and the design preview's grid lines (View
+   > Grid and the canvas `...` menu), and CV-04, the minimap, moved into
+   Phase 1 (our own small canvas from the light index,
+   `11-ui-architecture.md`; the preview's `canvas-minimap.svelte` shows
+   the look). The canvas worktree after Close, before the groups slice.
+4. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and PostgreSQL 15
    and 18 in CI), the import dialog (IM-01; then tick IM-02.1, IM-03.1,
    IM-04.1, PG-09.1 and EX-01.2 once image export respects the scope),
    CR-05.1 and CR-05.2, CR-02.4 crash recovery, CR-02.2, and tick CR-02.1.
    DM-04.2 is unblocked.
-3. PG-10 static mode on Pages and PG-09.4 end to end.
-4. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
+5. PG-10 static mode on Pages and PG-09.4 end to end.
+6. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
    exist.
-5. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
+7. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
    `12-phase-0.md`.
-6. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+8. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
    the D11 open point (drawing below about 12% zoom, before PF-01.4 covers
    a zoom sweep). D3, D6 (Phase 1b) and D8 (Phase 4) can wait.
 
@@ -67,7 +88,39 @@ rendering details, D12 memory panel details.
   CV and TB features to In Progress. The merge settings maintenance
   worktree merged (#367, DR-01.4 ticked, 98 / 264). Columns merged
   (#369, 33 criteria ticked: 30 CO plus CV-16.2, TB-06.2 and TB-07.2):
-  131 / 264. No worktree is running; the next one starts from Next up 1.
+  131 / 264. The roadmap sync after #370 moved the 17 CO features to In
+  Progress. Running: the relationships and indexes worktree
+  (`worktrees/canvas-relationships`, branch `feat/canvas-relationships`
+  from 023a1d8, Next up 1). The design preview flag merged (#378); no
+  maintenance worktree is running.
+- Design preview (owner, 2026-12-01): `/d/online-shop` and
+  `features/design-preview/` stay until the owner confirms they can be
+  deleted. The owner uses the preview as the reference for what the real
+  canvas still lacks, so no task deletes it, and a canvas slice is done
+  only when it matches the preview's look and behavior for its features
+  (or the plan records the difference). Worktree prompts keep the preview
+  out of scope; changes to it are only for design trials the owner asks
+  for, inside its own folder. It stays deployed on GitHub Pages
+  until the first stable release, then lives in the dev server only
+  (owner, 2026-12-01, replacing that day's "development only" decision).
+  A build flag (`PUBLIC_DESIGN_PREVIEW`, on by default) gates it with a
+  dynamic import; a `stable` channel build always leaves it out, and the
+  "Before 1.0" step in `08-releases.md` turns it off for every Pages
+  build. Done in #378 (maintenance worktree closed): `hasDesignPreview()`
+  in `apps/web/vite.config.ts` defines `__HAS_DESIGN_PREVIEW__`;
+  `features/diagrams/sample-diagrams.ts` offers the sample and
+  `loadPreviewEditor` (a dynamic import) only with it, so a build without
+  the preview has none of its code (checked by
+  `scripts/design-preview-flag.ts`, whose test builds the app four ways in
+  the `js` and `acceptance` jobs, about 40 s). The start page shows the
+  preview note and the Sample diagram section only with the preview. The
+  wiki keeps the sample while Pages has it; the website's deep link tests
+  create their own diagram, so they still pass after 1.0. `en.ts` still
+  holds the preview's messages (unused text in a build without it).
+- Playwright ports (#378, owner approved the AGENTS.md line): both
+  Playwright configs read `E2E_PORT` (app 4173, site 4174 by default) and
+  never reuse a server already on the port, so parallel worktrees each pass
+  their own port and a run can no longer test another worktree's build.
 - Canvas columns (2026-12-01, #369 merged, worktree closed; issues #31,
   #19): columns are edited through `ColumnActions`
   (`commands/column-actions.svelte.ts`, one `session.apply` each, sharing
@@ -94,7 +147,15 @@ rendering details, D12 memory panel details.
   (group regions do not grow with shown comments until groups are parent
   nodes, groups slice); a column of a named PostgreSQL enum shows `enum`
   in the type field, since `object.get` does not carry enum names; the
-  `...` menu has no Link to yet (relationships slice).
+  `...` menu has no Link to yet (relationships slice). Known issue (owner,
+  2026-12-01): dragging a column by its grip in the Tables list lets the
+  dragged row float outside its table's list, over the previous table, and
+  leaves an empty gap where it was, so the drop place is unclear
+  (`features/tables-panel/column-drag.svelte.ts` moves only the dragged
+  row with a transform and does not keep it inside the list). Fix: keep
+  the row inside its list and move the other rows aside live; added as
+  criterion CO-13.3 (owner, 2026-12-01), so its test runs in every CI run;
+  given to the relationships and indexes worktree.
 - Merge settings (2026-12-01, #367 merged, maintenance worktree closed;
   #272, DR-01): REST returns a repository's merge settings only to a token
   that can write contents, and the owner decided (2026-12-01) CI gets no
@@ -112,7 +173,7 @@ rendering details, D12 memory panel details.
   tables panel and inspector edit it through `TableActions`
   (`commands/table-actions.svelte.ts`, one `session.apply` per action).
   `/d/online-shop` keeps the design preview unchanged (owner,
-  2026-11-30); its code moved into `features/design-preview/`, so
+  2026-11-30; kept until the owner confirms its deletion, 2026-12-01); its code moved into `features/design-preview/`, so
   `canvas/`, `tables-panel/` and `inspector/` hold only core-backed code.
   Built: `LayoutState` (shared by both editors), a `CommandRegistry`
   (menus, canvas controls and shortcuts show only built actions),
@@ -772,3 +833,39 @@ rendering details, D12 memory panel details.
   `catalog.get`, `unknown_type`, Show comments and the column editing UI,
   all through the core. 33 criteria ticked (131 / 264); CO-12.3 waits for
   group regions. Worktree removed; relationships and indexes are next.
+- 2026-12-01: Roadmap synced after #370 (17 issues updated, board 244
+  Todo, 62 In Progress, 5 Done); the relationships and indexes worktree
+  started from Next up 1.
+- 2026-12-01: The owner found a column drag-to-reorder bug (the dragged
+  row leaves its table's list and an empty gap stays behind); recorded
+  under Canvas columns and added to the running relationships and indexes
+  worktree, to fix with IX-03's index drag. Added CO-13.3 for it, so a
+  test naming it must exist and runs in CI (131 / 265).
+- 2026-12-01: Added PG-08.7 (owner request): File > Close and the logo go
+  back to the diagram list, asking first about unsaved changes; the real
+  editor had no way back. Next up 2, after relationships and indexes
+  (131 / 266). Roadmap issue hashes recorded after the CO-13.3 sync.
+- 2026-12-01: The owner found the canvas dark in the light theme (Svelte
+  Flow follows the system theme, not the app's). Added TH-01.3 so its test
+  always runs (131 / 267) and gave the fix to the running relationships
+  and indexes worktree, which is editing `canvas-view.svelte`.
+- 2026-12-01: Owner decisions: the grid style becomes a per-user choice,
+  dots or the preview's lines (CV-02.3), and the minimap (CV-04) moves
+  from Phase 2 into Phase 1 with three criteria. Next up 3, after Close
+  (133 features, 131 / 271).
+- 2026-12-01: Owner decision: the design preview stays until the owner
+  confirms its deletion; it is the reference for what the real canvas
+  still lacks. Next up 1 no longer deletes it.
+- 2026-12-01: Owner decision: the design preview is for development only
+  (`bun run dev` and the test build); the deployed app leaves it out.
+  Started as a maintenance worktree.
+- 2026-12-01: Owner decision, replacing the earlier one: the design preview
+  stays on GitHub Pages until the first stable release, then lives in the
+  dev server only (flag on by default, off for `stable` builds, and a
+  first-stable step in `08-releases.md` turns it off for every Pages
+  build). The running maintenance worktree was told.
+- 2026-12-01: Design preview behind a build flag merged (#378): on in every
+  build until the first stable release, off for `stable` builds or with
+  `PUBLIC_DESIGN_PREVIEW=false`, checked by a build test in CI; Playwright
+  takes its port from `E2E_PORT` and never reuses another server.
+  Maintenance worktree removed.
