@@ -63,7 +63,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] CV-09.1 Selecting a table highlights all relationships attached to it and dims none of the others.
+- [x] CV-09.1 Selecting a table highlights all relationships attached to it and dims none of the others. (#380)
 
 ## CV-10 Selection survives panning
 
@@ -294,7 +294,7 @@ Phase 1.
 
 - [x] CO-13.1 Dragging a column's handle (shown on hover) in the inspector reorders it; the order is saved and used by exports. Canvas rows are not reorder targets, since their drag draws relationships. (#369)
 - [x] CO-13.2 Columns can also be moved with the keyboard (move up and move down actions). (#369)
-- [ ] CO-13.3 While a column is dragged by its grip, it stays inside its own table's column list and the other rows move aside to show where it will land, with no empty gap left behind; the drop is one undo step and Escape puts every row back (owner request 2026-12-01).
+- [x] CO-13.3 While a column is dragged by its grip, it stays inside its own table's column list and the other rows move aside to show where it will land, with no empty gap left behind; the drop is one undo step and Escape puts every row back (owner request 2026-12-01). (#380)
 
 ## CO-14 Delete a column
 
@@ -380,32 +380,32 @@ Phase 1.
 
 Phase 1.
 
-- [ ] IX-01.1 Setting a column's key type to Primary, Unique or Index shows a key, unique or index icon on the row and updates the document as in CO-02.3.
+- [x] IX-01.1 Setting a column's key type to Primary, Unique or Index shows a key, unique or index icon on the row and updates the document as in CO-02.3. (#380)
 
 ## IX-02 Composite index
 
 Phase 1.
 
-- [ ] IX-02.1 Add index (Ctrl/Cmd+') opens an index row where 2 or more columns and a type (Primary, Unique, Index) can be picked.
-- [ ] IX-02.2 A second primary key definition in the same table is refused with a clear message.
+- [x] IX-02.1 Add index (Ctrl/Cmd+') opens an index row where 2 or more columns and a type (Primary, Unique, Index) can be picked. (#380)
+- [x] IX-02.2 A second primary key definition in the same table is refused with a clear message. (#380)
 
 ## IX-03 Index section
 
 Phase 1.
 
-- [ ] IX-03.1 Composite indexes show in their own section under the columns, hidden when there are none, and can be reordered by drag.
+- [x] IX-03.1 Composite indexes show in their own section under the columns, hidden when there are none, and can be reordered by drag. (#380)
 
 ## IX-04 Add index to the right table
 
 Phase 1.
 
-- [ ] IX-04.1 Ctrl/Cmd+' adds an index to the selected table, or to the most recently edited table when none is selected.
+- [x] IX-04.1 Ctrl/Cmd+' adds an index to the selected table, or to the most recently edited table when none is selected. (#380)
 
 ## IX-05 Long index names
 
 Phase 1.
 
-- [ ] IX-05.1 Generated index names longer than the dialect allows (64 in MySQL, 63 in PostgreSQL) are shortened with a stable hash suffix on export.
+- [x] IX-05.1 Generated index names longer than the dialect allows (64 in MySQL, 63 in PostgreSQL) are shortened with a stable hash suffix on export. (#380)
 
 ## Relationships
 
@@ -413,66 +413,66 @@ Phase 1.
 
 Phase 1.
 
-- [ ] RL-01.1 Dragging from a column's connection point to a column of another table, or another column of the same table (a self-reference such as `parent_id`), creates a relationship between exactly those columns.
-- [ ] RL-01.2 Dropping on empty canvas or on the same column creates nothing.
+- [x] RL-01.1 Dragging from a column's connection point to a column of another table, or another column of the same table (a self-reference such as `parent_id`), creates a relationship between exactly those columns. (#380)
+- [x] RL-01.2 Dropping on empty canvas or on the same column creates nothing. (#380)
 
 ## RL-02 Relationship kinds
 
 Phase 1.
 
-- [ ] RL-02.1 A relationship can be one-to-one, one-to-many or many-to-one; one-to-many is stored as many-to-one with the ends swapped (data model canonical direction).
+- [x] RL-02.1 A relationship can be one-to-one, one-to-many or many-to-one; one-to-many is stored as many-to-one with the ends swapped (data model canonical direction). (#380)
 
 ## RL-03 Relationship popup
 
 Phase 1.
 
-- [ ] RL-03.1 Clicking a relationship opens a popup to change its kind, optional sides, on delete and on update, swap ends and delete it.
-- [ ] RL-03.2 The popup is placed so it does not cover the two tables when there is room.
+- [x] RL-03.1 Clicking a relationship opens a popup to change its kind, optional sides, on delete and on update, swap ends and delete it. (#380)
+- [x] RL-03.2 The popup is placed so it does not cover the two tables when there is room. (#380)
 
 ## RL-04 Selected relationship
 
 Phase 1.
 
-- [ ] RL-04.1 A selected relationship shows its direction (animated, or static with reduced motion) and highlights its source and target columns.
+- [x] RL-04.1 A selected relationship shows its direction (animated, or static with reduced motion) and highlights its source and target columns. (#380)
 
 ## RL-05 Delete from the context menu
 
 Phase 1.
 
-- [ ] RL-05.1 Right-clicking a relationship offers Delete, which removes it as one undo step.
+- [x] RL-05.1 Right-clicking a relationship offers Delete, which removes it as one undo step. (#380)
 
 ## RL-06 Foreign keys import as relationships
 
 Phase 1.
 
-- [ ] RL-06.1 Imported foreign keys become relationships; the kind is many-to-one, or one-to-one when the foreign key columns are unique or the primary key.
+- [x] RL-06.1 Imported foreign keys become relationships; the kind is many-to-one, or one-to-one when the foreign key columns are unique or the primary key. (#380)
 
 ## RL-07 On delete and on update
 
 Phase 1.
 
-- [ ] RL-07.1 On delete and on update can be set to cascade, restrict, set null, set default or no action, and are saved.
-- [ ] RL-07.2 SQL export writes `ON DELETE` and `ON UPDATE`, and import reads them.
+- [x] RL-07.1 On delete and on update can be set to cascade, restrict, set null, set default or no action, and are saved. (#380)
+- [x] RL-07.2 SQL export writes `ON DELETE` and `ON UPDATE`, and import reads them. (#380)
 
 ## RL-08 Several relationships on one column
 
 Phase 1.
 
-- [ ] RL-08.1 Several relationships on one column attach at separate points or fan out so each line stays clickable.
+- [x] RL-08.1 Several relationships on one column attach at separate points or fan out so each line stays clickable. (#380)
 
 ## RL-09 Automatic routing
 
 Phase 1.
 
-- [ ] RL-09.1 Lines route at right angles with rounded corners and update live while tables move; no route points are stored, only the optional bend point of RL-09.2.
-- [ ] RL-09.2 Dragging a line (or its grip) moves its bend point in any direction (snapped to the grid, one undo step): the line reroutes at right angles through the point, leaving each table from the side facing it, and the point is saved as `layout.relationships[id].bend`; double-clicking the line resets it to the automatic route.
+- [x] RL-09.1 Lines route at right angles with rounded corners and update live while tables move; no route points are stored, only the optional bend point of RL-09.2. (#380)
+- [x] RL-09.2 Dragging a line (or its grip) moves its bend point in any direction (snapped to the grid, one undo step): the line reroutes at right angles through the point, leaving each table from the side facing it, and the point is saved as `layout.relationships[id].bend`; double-clicking the line resets it to the automatic route. (#380)
 
 ## RL-10 Line notation
 
 Phase 1.
 
-- [ ] RL-10.1 A diagram setting switches relationship ends between labels (`1`, `0..1`, `0..*`, `1..*`) and crow's foot markers.
-- [ ] RL-10.2 Optional sides (`from_optional`, `to_optional`) show as `0..` labels or the matching crow's foot circle.
+- [x] RL-10.1 A diagram setting switches relationship ends between labels (`1`, `0..1`, `0..*`, `1..*`) and crow's foot markers. (#380)
+- [x] RL-10.2 Optional sides (`from_optional`, `to_optional`) show as `0..` labels or the matching crow's foot circle. (#380)
 
 ## Groups
 

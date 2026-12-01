@@ -96,7 +96,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 133 features, 131 / 271 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 133 features, 155 / 271 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -108,7 +108,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [CV-04](01-canvas-editor.md#cv-04-minimap) | Minimap | Phase 1 | 3 | Not started |
 | [CV-07](01-canvas-editor.md#cv-07-hover-outline) | Hover outline | Phase 1 | 1 | In progress |
 | [CV-08](01-canvas-editor.md#cv-08-locate-highlight) | Locate highlight | Phase 1 | 2 | Not started |
-| [CV-09](01-canvas-editor.md#cv-09-highlight-attached-relationships) | Highlight attached relationships | Phase 1 | 1 | Not started |
+| [CV-09](01-canvas-editor.md#cv-09-highlight-attached-relationships) | Highlight attached relationships | Phase 1 | 1 | In progress |
 | [CV-10](01-canvas-editor.md#cv-10-selection-survives-panning) | Selection survives panning | Phase 1 | 1 | In progress |
 | [CV-11](01-canvas-editor.md#cv-11-add-new-toolbar) | Add new toolbar | Phase 1 | 2 | In progress |
 | [CV-12](01-canvas-editor.md#cv-12-collapse-all-tables) | Collapse all tables | Phase 1 | 2 | In progress |
@@ -154,21 +154,21 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [DB-06](01-canvas-editor.md#db-06-type-catalog) | Type catalog | Phase 1 | 2 | Not started |
 | [DB-07](01-canvas-editor.md#db-07-explicit-types) | Explicit types | Phase 1 | 1 | Not started |
 | [DB-08](01-canvas-editor.md#db-08-dialect-detection-hints) | Dialect detection hints | Phase 1 | 1 | Not started |
-| [IX-01](01-canvas-editor.md#ix-01-single-column-index-from-the-key-type) | Single-column index from the key type | Phase 1 | 1 | Not started |
-| [IX-02](01-canvas-editor.md#ix-02-composite-index) | Composite index | Phase 1 | 2 | Not started |
-| [IX-03](01-canvas-editor.md#ix-03-index-section) | Index section | Phase 1 | 1 | Not started |
-| [IX-04](01-canvas-editor.md#ix-04-add-index-to-the-right-table) | Add index to the right table | Phase 1 | 1 | Not started |
-| [IX-05](01-canvas-editor.md#ix-05-long-index-names) | Long index names | Phase 1 | 1 | Not started |
-| [RL-01](01-canvas-editor.md#rl-01-draw-a-relationship) | Draw a relationship | Phase 1 | 2 | Not started |
-| [RL-02](01-canvas-editor.md#rl-02-relationship-kinds) | Relationship kinds | Phase 1 | 1 | Not started |
-| [RL-03](01-canvas-editor.md#rl-03-relationship-popup) | Relationship popup | Phase 1 | 2 | Not started |
-| [RL-04](01-canvas-editor.md#rl-04-selected-relationship) | Selected relationship | Phase 1 | 1 | Not started |
-| [RL-05](01-canvas-editor.md#rl-05-delete-from-the-context-menu) | Delete from the context menu | Phase 1 | 1 | Not started |
-| [RL-06](01-canvas-editor.md#rl-06-foreign-keys-import-as-relationships) | Foreign keys import as relationships | Phase 1 | 1 | Not started |
-| [RL-07](01-canvas-editor.md#rl-07-on-delete-and-on-update) | On delete and on update | Phase 1 | 2 | Not started |
-| [RL-08](01-canvas-editor.md#rl-08-several-relationships-on-one-column) | Several relationships on one column | Phase 1 | 1 | Not started |
-| [RL-09](01-canvas-editor.md#rl-09-automatic-routing) | Automatic routing | Phase 1 | 2 | Not started |
-| [RL-10](01-canvas-editor.md#rl-10-line-notation) | Line notation | Phase 1 | 2 | Not started |
+| [IX-01](01-canvas-editor.md#ix-01-single-column-index-from-the-key-type) | Single-column index from the key type | Phase 1 | 1 | In progress |
+| [IX-02](01-canvas-editor.md#ix-02-composite-index) | Composite index | Phase 1 | 2 | In progress |
+| [IX-03](01-canvas-editor.md#ix-03-index-section) | Index section | Phase 1 | 1 | In progress |
+| [IX-04](01-canvas-editor.md#ix-04-add-index-to-the-right-table) | Add index to the right table | Phase 1 | 1 | In progress |
+| [IX-05](01-canvas-editor.md#ix-05-long-index-names) | Long index names | Phase 1 | 1 | In progress |
+| [RL-01](01-canvas-editor.md#rl-01-draw-a-relationship) | Draw a relationship | Phase 1 | 2 | In progress |
+| [RL-02](01-canvas-editor.md#rl-02-relationship-kinds) | Relationship kinds | Phase 1 | 1 | In progress |
+| [RL-03](01-canvas-editor.md#rl-03-relationship-popup) | Relationship popup | Phase 1 | 2 | In progress |
+| [RL-04](01-canvas-editor.md#rl-04-selected-relationship) | Selected relationship | Phase 1 | 1 | In progress |
+| [RL-05](01-canvas-editor.md#rl-05-delete-from-the-context-menu) | Delete from the context menu | Phase 1 | 1 | In progress |
+| [RL-06](01-canvas-editor.md#rl-06-foreign-keys-import-as-relationships) | Foreign keys import as relationships | Phase 1 | 1 | In progress |
+| [RL-07](01-canvas-editor.md#rl-07-on-delete-and-on-update) | On delete and on update | Phase 1 | 2 | In progress |
+| [RL-08](01-canvas-editor.md#rl-08-several-relationships-on-one-column) | Several relationships on one column | Phase 1 | 1 | In progress |
+| [RL-09](01-canvas-editor.md#rl-09-automatic-routing) | Automatic routing | Phase 1 | 2 | In progress |
+| [RL-10](01-canvas-editor.md#rl-10-line-notation) | Line notation | Phase 1 | 2 | In progress |
 | [GR-01](01-canvas-editor.md#gr-01-create-a-group) | Create a group | Phase 1 | 2 | Not started |
 | [GR-02](01-canvas-editor.md#gr-02-add-and-remove-members) | Add and remove members | Phase 1 | 1 | Not started |
 | [GR-03](01-canvas-editor.md#gr-03-move-and-collapse) | Move and collapse | Phase 1 | 2 | Not started |
@@ -221,7 +221,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [PF-01](07-platform.md#pf-01-large-diagram-rendering) | Large diagram rendering | Phase 1 | 4 | Not started |
 | [PF-02](07-platform.md#pf-02-memory-and-performance-panel) | Memory and performance panel | Phase 1 | 3 | Not started |
 | [PF-03](07-platform.md#pf-03-performance-budgets-in-ci) | Performance budgets in CI | Phase 1 | 2 | Not started |
-| [TH-01](07-platform.md#th-01-light-and-dark-theme) | Light and dark theme | Phase 1 | 3 | Not started |
+| [TH-01](07-platform.md#th-01-light-and-dark-theme) | Light and dark theme | Phase 1 | 3 | In progress |
 | [TH-04](07-platform.md#th-04-keyboard-and-screen-reader-support) | Keyboard and screen reader support | Phase 1 | 5 | Not started |
 | [DR-01](08-distribution-website.md#dr-01-repository-setup) | Repository setup | Phase 0 | 4 | In progress |
 | [DR-02](08-distribution-website.md#dr-02-ci-with-gate-jobs) | CI with gate jobs | Phase 0 | 6 | In progress |

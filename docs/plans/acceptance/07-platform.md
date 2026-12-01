@@ -67,7 +67,7 @@ Phase 1.
 
 - [ ] TH-01.1 The app follows the system theme by default; View > Theme switches between System, Light and Dark, and the choice is remembered.
 - [ ] TH-01.2 Every screen, the canvas, table colors, note colors and dialogs pass contrast checks in both themes.
-- [ ] TH-01.3 The canvas background, grid, lines and every canvas control follow the app's theme, also when it differs from the system theme (a light app on a dark system and the other way round) (owner report 2026-12-01).
+- [x] TH-01.3 The canvas background, grid, lines and every canvas control follow the app's theme, also when it differs from the system theme (a light app on a dark system and the other way round) (owner report 2026-12-01). (#380)
 
 ## TH-04 Keyboard and screen reader support
 
