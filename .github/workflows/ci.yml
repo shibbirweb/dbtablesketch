@@ -159,14 +159,14 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Script tests with a JUnit report
         # Bun does not create the report folder itself. The repository settings tests (DR-01)
-        # read the real repository through the GitHub API with the workflow token.
+        # read the real repository through the GitHub API with the read-only workflow token:
+        # the ruleset through REST, the merge settings (DR-01.4) through GraphQL.
         run: |
           mkdir -p test-reports
           bun test --pass-with-no-tests ./scripts --reporter=junit --reporter-outfile=test-reports/scripts.xml
         env:
           CHECK_REPOSITORY_SETTINGS: "true"
-          # The workflow token reads the ruleset; the merge settings (DR-01.4) need this secret.
-          GH_TOKEN: ${{ secrets.REPOSITORY_SETTINGS_TOKEN || github.token }}
+          GH_TOKEN: ${{ github.token }}
       - name: Package and app tests (Vitest) with JUnit reports
         # A SvelteKit app needs its generated tsconfig before Vite can load its tests.
         run: |
