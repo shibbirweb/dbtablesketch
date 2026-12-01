@@ -1,9 +1,8 @@
 // How a relationship's ends are drawn (RL-10): the diagram's `relationship_style` picks labels
-// (`1`, `0..1`, `0..*`, `1..*`) or crow's foot markers. Each end tells how many rows of its own
-// table go with one row at the other end, so an optional side shows at the far end: a nullable
-// foreign key (`from_optional`) makes the referenced end `0..1` (a circle and a bar), and a
-// parent that may have no children (`to_optional`) makes the foreign key end `0..*` (a circle
-// and a crow's foot).
+// (`1`, `0..1`, `0..*`, `1..*`) or crow's foot markers. Each side's optional flag shows at its
+// own end, as the design preview draws it (owner decision 2026-12-01): a nullable foreign key
+// (`from_optional`) makes the foreign key end `0..*` with the crow's foot circle there, and
+// `to_optional` makes the referenced end `0..1` with its circle there.
 import type { RelationshipKind } from "@dbtablesketch/core-protocol";
 
 import type { LineEnd } from "./relationship-route.ts";
@@ -18,8 +17,8 @@ export function relationshipEnds(
   isToOptional: boolean,
 ): RelationshipEnds {
   return {
-    from: { isMany: kind !== "one_to_one", isOptional: isToOptional },
-    to: { isMany: kind === "many_to_many", isOptional: isFromOptional },
+    from: { isMany: kind !== "one_to_one", isOptional: isFromOptional },
+    to: { isMany: kind === "many_to_many", isOptional: isToOptional },
   };
 }
 

@@ -62,10 +62,11 @@ Relationships (RL-01 to RL-10, CV-09), all through `RelationshipActions`
   `layout.bend` when it ends; double-click resets.
 - Notation (RL-10): `relationship-notation.ts`; File > Diagram settings has Line notation
   (labels or crow's foot), applied with the name as one undo step
-  (`DiagramStorageController.updateSettings`). Ends are "look across": a nullable foreign key
-  shows `0..1` (and the crow's foot circle) at the referenced end; `to_optional` shows `0..*` at
-  the foreign key end. The design preview drew the circle on the foreign key end; this follows
-  standard ER notation instead (decision, flag for the owner).
+  (`DiagramStorageController.updateSettings`). Each side's optional flag shows at its own end,
+  as the design preview draws it (owner decision 2026-12-01): a nullable foreign key
+  (`from_optional`) gives the foreign key end `0..*` and the crow's foot circle, and
+  `to_optional` gives the referenced end `0..1` and its circle. (First built the other way, the
+  standard ER "look across" reading; changed on the owner's decision.)
 - CV-09.1: a line touching a selected table gets `is-highlighted` (stronger, drawn above), the
   others are left exactly as they were.
 - RL-06.1 and RL-07.2: the SQL importer and exporter already did it; tests added.
@@ -150,6 +151,8 @@ adapter reuses nodes and lines while panning instead of rebuilding all of them o
 - 2,000 tables at 15% still has an occasional 56 ms task (one attempt of two); within PF-01.4
   with its retry, but close. The next cheap steps if CI shows it: no hit path at the compact
   level, and skipping lines with both ends off screen.
+- PF-01.4 cheap steps for the PF-01.4 work (adviser carries them into its handoff): no hit
+  path at the compact level, and skip lines with both ends off screen.
 - The Link to dialog does not check for columns linked already (the canvas does).
 - The index section is not drawn on the canvas node.
 
@@ -164,3 +167,6 @@ adapter reuses nodes and lines while panning instead of rebuilding all of them o
 - 2026-12-01: merged develop; RL-07.2 and IX-05.1 tests written as loops so the acceptance check
   counts them; the RL-09.2 test compares line paths within 2 pixels (Svelte Flow's first
   measured handle positions differ from ours by a pixel until it settles).
+- 2026-12-01: owner decision on line ends: each optional side shows at its own end, as the
+  design preview draws it; notation, RL-10.2 tests (Vitest and Playwright) and the wiki changed.
+  Pull request #380 open.

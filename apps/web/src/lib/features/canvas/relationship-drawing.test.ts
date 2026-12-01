@@ -131,15 +131,17 @@ describe("line notation", () => {
     expect(labels("many_to_many", false, false)).toEqual(["1..*", "1..*"]);
   });
 
-  test("RL-10.2 optional sides show as 0.. on the far end, the end a crow's foot circle sits on", () => {
-    // A nullable foreign key: a post may have no user, so the users end reads 0..1.
+  test("RL-10.2 each optional side shows 0.. and the crow's foot circle at its own end", () => {
+    // A nullable foreign key (a post may have no user): the posts end reads 0..* with the circle.
     const nullableForeignKey = relationshipEnds("many_to_one", true, false);
-    expect(endLabel(nullableForeignKey.to)).toBe("0..1");
-    expect(nullableForeignKey.to).toEqual({ isMany: false, isOptional: true });
-    // A user may have no posts: the posts end reads 0..*.
-    const childless = relationshipEnds("many_to_one", false, true);
-    expect(endLabel(childless.from)).toBe("0..*");
-    expect(childless.from).toEqual({ isMany: true, isOptional: true });
+    expect(endLabel(nullableForeignKey.from)).toBe("0..*");
+    expect(nullableForeignKey.from).toEqual({ isMany: true, isOptional: true });
+    expect(endLabel(nullableForeignKey.to)).toBe("1");
+    // An optional referenced side: the users end reads 0..1 with the circle.
+    const optionalParent = relationshipEnds("many_to_one", false, true);
+    expect(endLabel(optionalParent.to)).toBe("0..1");
+    expect(optionalParent.to).toEqual({ isMany: false, isOptional: true });
+    expect(endLabel(optionalParent.from)).toBe("1..*");
   });
 });
 

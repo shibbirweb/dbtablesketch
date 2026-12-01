@@ -77,10 +77,10 @@ everyone who opens the diagram:
 - **Crow's foot**: a crow's foot at the many end, a bar at the one end, and
   a small circle when that end may have no rows.
 
-Each end tells how many rows of its own table go with one row at the other
-end. So an optional foreign key (a post may have no author) shows `0..1` at
-the referenced table, and a parent that may have no children (an author
-with no posts) shows `0..*` at the foreign key end.
+An optional side shows at its own end. When the foreign key may be empty
+(a post may have no author), the foreign key's end reads `0..*`, or has the
+small circle with crow's foot. When the referenced side is optional, its
+end reads `0..1`, or has the circle next to its bar.
 
 ## Opening SQL
 

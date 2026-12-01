@@ -444,22 +444,32 @@ test.describe("relationships on the canvas", () => {
     expect((await savedDiagram(page)).settings.relationship_style).toBe("crows_foot");
   });
 
-  test("RL-10.2 optional sides show as 0.. labels or the crow's foot circle", async ({ page }) => {
+  test("RL-10.2 each optional side shows 0.. or the crow's foot circle at its own end", async ({
+    page,
+  }) => {
     await openBlog(page);
     // The blog's line has both sides optional.
     await expect(edge(page, userPosts).locator('[data-relationship-end="from"]')).toHaveText(
       "0..*",
     );
     await expect(edge(page, userPosts).locator('[data-relationship-end="to"]')).toHaveText("0..1");
+    // posts.user_id required: the posts end (the foreign key's) loses its 0.
     await clickLine(page, userPosts);
     await popup(page).getByRole("button", { name: "Options" }).click();
     await popup(page).getByRole("button", { name: "optional: posts.user_id" }).click();
-    await expect(edge(page, userPosts).locator('[data-relationship-end="to"]')).toHaveText("1");
+    await expect(edge(page, userPosts).locator('[data-relationship-end="from"]')).toHaveText(
+      "1..*",
+    );
+    await expect(edge(page, userPosts).locator('[data-relationship-end="to"]')).toHaveText("0..1");
     await chooseMenuItem(page, "File", "Diagram settings");
     await page.getByRole("radio", { name: "Crow's foot" }).check();
     await page.getByRole("button", { name: "Apply" }).click();
+    await expect(edge(page, userPosts).locator('[data-optional-mark="from"]')).toHaveCount(0);
+    await expect(edge(page, userPosts).locator('[data-optional-mark="to"]')).toHaveCount(1);
+    // Optional again: the circle comes back at the posts end.
+    await clickLine(page, userPosts);
+    await popup(page).getByRole("button", { name: "required: posts.user_id" }).click();
     await expect(edge(page, userPosts).locator('[data-optional-mark="from"]')).toHaveCount(1);
-    await expect(edge(page, userPosts).locator('[data-optional-mark="to"]')).toHaveCount(0);
   });
 
   test("CV-09.1 selecting a table highlights all its relationships and dims none of the others", async ({
