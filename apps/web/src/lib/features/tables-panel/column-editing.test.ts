@@ -1,0 +1,223 @@
+// The pure parts of column editing: reading typed types against the catalog (CO-03, CO-11,
+// CO-18.1), default values and their kinds (CO-05) and the key type rule (CO-02.3). The catalog
+// comes from the core in its worker, through `catalog.get`.
+import type { Column, Table, TypeCatalog } from "@dbtablesketch/core-protocol";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+
+import { startCoreWorker, type CoreClient } from "#lib/core";
+
+import { columnKeyType, keyTypeOperations } from "./column-keys.ts";
+import {
+  matchingTypes,
+  parseTypeText,
+  parseValuesText,
+  typeText,
+  typeTextForPick,
+} from "./column-type-text.ts";
+import { defaultBadge, defaultText, inferDefault } from "./default-values.ts";
+
+let client: CoreClient;
+let postgresql: TypeCatalog;
+let mysql: TypeCatalog;
+
+beforeAll(async () => {
+  client = startCoreWorker();
+  postgresql = await client.request("catalog.get", { dialect: "postgresql" });
+  mysql = await client.request("catalog.get", { dialect: "mysql" });
+});
+
+afterAll(() => client.close());
+
+function column(id: string, extra: Partial<Column> = {}): Column {
+  return {
+    id,
+    name: id,
+    type: { name: "bigint", params: [], array_dims: 0 },
+    nullable: false,
+    primary_key: false,
+    unique: false,
+    auto_increment: false,
+    identity: null,
+    unsigned: false,
+    default: null,
+    checks: [],
+    comment: "",
+    ...extra,
+  };
+}
+
+function table(columns: Column[], indexes: Table["indexes"] = []): Table {
+  return {
+    id: "t",
+    schema_id: null,
+    name: "t",
+    alias: null,
+    comment: "",
+    color: null,
+    group_id: null,
+    columns,
+    indexes,
+    checks: [],
+    records: null,
+  };
+}
+
+describe("type text", () => {
+  test("CO-03.1 matching finds a type by an alias and ranks exact names first", () => {
+    const [first] = matchingTypes(postgresql, "int8");
+    expect(first?.catalogType.name).toBe("bigint");
+    expect(first?.matchedAlias).toBe("int8");
+    expect(matchingTypes(mysql, "jsonb")).toEqual([]);
+    expect(matchingTypes(mysql, "").length).toBe(mysql.types.length);
+  });
+
+  test("CO-03.2 params typed with the type become numbers in params", () => {
+    expect(parseTypeText("decimal(8,2)", postgresql)).toEqual({
+      name: "decimal",
+      params: [8, 2],
+      array_dims: 0,
+    });
+    expect(parseTypeText("numeric( 12 , 4 )", postgresql)).toEqual({
+      name: "decimal",
+      params: [12, 4],
+      array_dims: 0,
+    });
+  });
+
+  test("CO-03.3 an unknown name is kept as typed, as a custom type", () => {
+    expect(parseTypeText("citext", postgresql)).toEqual({
+      name: "citext",
+      params: [],
+      array_dims: 0,
+    });
+    expect(parseTypeText("  ", postgresql)).toBeNull();
+  });
+
+  test("CO-09.1 enum and set params are their values, and the values field reads a comma list", () => {
+    expect(parseTypeText("enum('a', 'b,c')", mysql)).toEqual({
+      name: "enum",
+      params: [],
+      array_dims: 0,
+      values: ["a", "b,c"],
+    });
+    expect(parseValuesText("draft, published,  archived ,")).toEqual([
+      "draft",
+      "published",
+      "archived",
+    ]);
+    expect(typeText({ name: "set", params: [], array_dims: 0, values: ["x"] })).toBe("set");
+  });
+
+  test("CO-11.1 brackets are array dimensions", () => {
+    expect(parseTypeText("int[][]", postgresql)).toEqual({
+      name: "integer",
+      params: [],
+      array_dims: 2,
+    });
+    expect(typeText({ name: "text", params: [], array_dims: 1 })).toBe("text[]");
+  });
+
+  test("CO-18.1 varchar and char without a length take 255 and 1; a given length is kept", () => {
+    expect(parseTypeText("varchar", mysql)).toEqual({
+      name: "varchar",
+      params: [255],
+      array_dims: 0,
+    });
+    expect(parseTypeText("character", postgresql)).toEqual({
+      name: "char",
+      params: [1],
+      array_dims: 0,
+    });
+    expect(parseTypeText("char(36)", mysql)).toEqual({
+      name: "char",
+      params: [36],
+      array_dims: 0,
+    });
+    const varchar = postgresql.types.find((type) => type.name === "varchar")!;
+    expect(typeTextForPick(varchar, "")).toBe("varchar(255)");
+    expect(typeTextForPick(varchar, "varchar(80)[]")).toBe("varchar(80)[]");
+  });
+});
+
+describe("default values", () => {
+  test("CO-05.1 a function the dialect knows is an expression, with or without parentheses", () => {
+    expect(inferDefault("now()", "date_time", postgresql)).toEqual({
+      kind: "expression",
+      value: "now()",
+    });
+    expect(inferDefault("CURRENT_TIMESTAMP", "date_time", mysql)?.kind).toBe("expression");
+    expect(inferDefault("uuid_generate_v4()", "uuid", postgresql)?.kind).toBe("expression");
+    expect(inferDefault("uuid_generate_v4()", "string", mysql)?.kind).toBe("string");
+    expect(defaultBadge({ kind: "expression", value: "now()" })).toBe("function");
+  });
+
+  test("CO-05.2 a number on a numeric column is a number; text or a number elsewhere is a string", () => {
+    expect(inferDefault("-1.5", "decimal", postgresql)).toEqual({ kind: "number", value: -1.5 });
+    expect(inferDefault("42", "string", postgresql)).toEqual({ kind: "string", value: "42" });
+    expect(inferDefault("pending", "string", postgresql)).toEqual({
+      kind: "string",
+      value: "pending",
+    });
+    expect(inferDefault("TRUE", "boolean", postgresql)).toEqual({ kind: "boolean", value: true });
+    expect(inferDefault("null", "integer", postgresql)).toEqual({ kind: "null" });
+    expect(inferDefault("", "integer", postgresql)).toBeNull();
+  });
+
+  test("CO-05.3 single quotes force a string, and such a string is shown in quotes again", () => {
+    const quoted = inferDefault("'now()'", "date_time", postgresql);
+    expect(quoted).toEqual({ kind: "string", value: "now()" });
+    expect(defaultText(quoted, "date_time", postgresql)).toBe("'now()'");
+    expect(defaultText({ kind: "string", value: "pending" }, "string", postgresql)).toBe("pending");
+    expect(defaultText({ kind: "string", value: "it's" }, "string", postgresql)).toBe("it's");
+    expect(defaultText({ kind: "string", value: "7" }, "integer", postgresql)).toBe("'7'");
+  });
+});
+
+describe("key types", () => {
+  test("CO-02.3 Primary key and Unique are flags, Index is a one-column index, None clears both", () => {
+    const id = column("id", { primary_key: true });
+    const email = column("email", { nullable: true });
+    const users = table([id, email]);
+    expect(columnKeyType(users, id)).toBe("primary");
+    expect(columnKeyType(users, email)).toBe("none");
+
+    expect(keyTypeOperations(users, email, "index", () => "i-new")).toEqual([
+      {
+        op: "index.add",
+        table_id: "t",
+        index: {
+          id: "i-new",
+          name: null,
+          kind: "index",
+          method: null,
+          parts: [{ column_id: "email", order: "asc" }],
+          comment: "",
+        },
+      },
+    ]);
+    const indexed = table(
+      [id, email],
+      [
+        {
+          id: "i-email",
+          name: null,
+          kind: "index",
+          method: null,
+          parts: [{ column_id: "email", order: "asc" }],
+          comment: "",
+        },
+      ],
+    );
+    expect(columnKeyType(indexed, email)).toBe("index");
+    expect(keyTypeOperations(indexed, email, "unique", () => "unused")).toEqual([
+      { op: "column.update", id: "email", set: { unique: true } },
+      { op: "index.delete", id: "i-email" },
+    ]);
+    // The primary key moves to the chosen column, which stops being nullable.
+    expect(keyTypeOperations(users, email, "primary", () => "unused")).toEqual([
+      { op: "column.update", id: "id", set: { primary_key: false } },
+      { op: "column.update", id: "email", set: { primary_key: true, nullable: false } },
+    ]);
+    expect(keyTypeOperations(users, id, "primary", () => "unused")).toEqual([]);
+  });
+});

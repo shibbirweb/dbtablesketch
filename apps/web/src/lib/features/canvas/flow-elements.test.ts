@@ -20,6 +20,7 @@ function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRe
     column_count: 2,
     relationship_count: 1,
     has_comment: false,
+    comment: "",
     group_id: null,
     columns: [
       {
@@ -31,6 +32,7 @@ function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRe
         unique: false,
         nullable: false,
         has_comment: false,
+        comment: "",
       },
       {
         id: `${id}-ref`,
@@ -41,6 +43,7 @@ function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRe
         unique: false,
         nullable: true,
         has_comment: false,
+        comment: "",
       },
     ],
     indexes: [],
@@ -152,5 +155,33 @@ describe("buildFlowElements", () => {
       options({ localBoxes: new Map([["users", { x: 48, y: 24, width: 300 }]]) }),
     );
     expect(nodes[0]).toMatchObject({ position: { x: 48, y: 24 }, width: 300 });
+  });
+
+  test("CO-12.3 shown comments move the row handles down under the comment lines, at the full level only", () => {
+    const commented = table("users", 0, {
+      h: 34 + 2 * 26 + 2 * 18,
+      comment: "People",
+    });
+    commented.columns = [
+      { ...commented.columns[0]!, comment: "Counts up", has_comment: true },
+      commented.columns[1]!,
+    ];
+    const middleOf = (nodes: ReturnType<typeof buildFlowElements>["nodes"], handleId: string) => {
+      const handle = nodes[0]!.handles!.find((candidate) => candidate.id === handleId)!;
+      return handle.y + (handle.height ?? 0) / 2;
+    };
+    const plain = buildFlowElements([commented], options()).nodes;
+    expect([middleOf(plain, "users-id-left"), middleOf(plain, "users-ref-left")]).toEqual([47, 73]);
+    const shown = buildFlowElements([commented], options({ areCommentsShown: true })).nodes;
+    // Header 34, table comment 18, then id (26) with its comment (18), then ref.
+    expect([middleOf(shown, "users-id-left"), middleOf(shown, "users-ref-left")]).toEqual([
+      65, 109,
+    ]);
+    expect(shown[0]!.height).toBe(122);
+    const keys = buildFlowElements(
+      [commented],
+      options({ areCommentsShown: true, detail: "keys" }),
+    ).nodes;
+    expect(middleOf(keys, "users-id-left")).toBe(47);
   });
 });

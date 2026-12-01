@@ -43,9 +43,10 @@ export const postgresqlDialect: SqlDialect = {
     if ("enum_id" in type) {
       return `${context.enumTypeName ?? "text"}${arrays}`;
     }
-    // An inline enum has no PostgreSQL type; it is text with a check (written by the table).
+    // An inline enum gets a type of its own, made before the table (CO-09.2); other inline
+    // values (a MySQL set) are text with a check, written by the table.
     if (type.values) {
-      return `text${arrays}`;
+      return `${context.enumTypeName ?? "text"}${arrays}`;
     }
     return `${type.name}${typeParams(type.params)}${arrays}`;
   },

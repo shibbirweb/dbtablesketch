@@ -183,12 +183,14 @@
     const level = renderCache.detail;
     const selectedIds = selection.selectedIdSet;
     const isDraggable = areTablesDraggable;
+    const areCommentsShown = layout.areCommentsShown;
     void localBoxesVersion;
     untrack(() => {
       const built = buildFlowElements(objects.values(), {
         detail: level,
         selectedIds,
         areTablesDraggable: isDraggable,
+        areCommentsShown,
         localBoxes,
         previousNodes: reusableNodes,
         previousEdges: reusableEdges,

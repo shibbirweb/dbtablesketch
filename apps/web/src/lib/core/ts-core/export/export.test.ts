@@ -84,7 +84,7 @@ describe("SQL export", () => {
     expect(text).toContain(
       [
         "CREATE TABLE `customers` (",
-        "  `id` int unsigned NOT NULL AUTO_INCREMENT,",
+        "  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,",
         "  `email` varchar(255) NOT NULL UNIQUE COMMENT 'Sign-in address',",
         "  `name` varchar(100) DEFAULT NULL,",
         "  `status` enum('active', 'suspended', 'closed') NOT NULL DEFAULT 'active',",

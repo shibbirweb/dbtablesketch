@@ -1,4 +1,5 @@
 // Every request the UI sends and the result the core answers with (09-core-interface.md).
+import type { TypeCatalog } from "./catalog";
 import type { Exact } from "./exact";
 import type { IssueList } from "./events";
 import type { Diagram, Dialect, Id, Settings } from "./model";
@@ -85,6 +86,12 @@ export type RequestMap = {
   };
   "object.get": { payload: { id: Id }; result: { object: ObjectDetail } };
   "render.get": { payload: { scope: Scope; detail: Detail }; result: { render: RenderData[] } };
+  /**
+   * View options that change what the canvas draws and so the sizes in the light index:
+   * `show_comments` draws every comment under its row and header (CO-12.3). Kept for the
+   * session, across `new` and `open`; the UI asks for the index and the view again after it.
+   */
+  "view.set": { payload: { show_comments: boolean }; result: Empty };
   search: {
     payload: { query: string; limit: number };
     result: {
@@ -126,6 +133,10 @@ export type RequestMap = {
     payload: { format: ExportFormat; scope: Scope; options: Record<string, unknown> };
     result: { filename: string; mime: string; bytes: ArrayBuffer };
   };
+
+  // Catalog
+  /** The column types and default value functions of a dialect (06-data-model.md, Type catalog). */
+  "catalog.get": { payload: { dialect: Dialect }; result: TypeCatalog };
 
   // Tools
   "layout.auto": { payload: { scope: Scope }; result: { revision: number } };
@@ -174,11 +185,13 @@ export const requestTypes = [
   "viewport.set",
   "object.get",
   "render.get",
+  "view.set",
   "search",
   "import.parse",
   "import.apply",
   "import.discard",
   "export",
+  "catalog.get",
   "layout.auto",
   "validate",
   "clipboard.copy",

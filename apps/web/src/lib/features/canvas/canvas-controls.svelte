@@ -1,7 +1,8 @@
 <script lang="ts">
   // The control bar at the bottom right of the canvas: select and pan tools, undo and redo,
   // zoom out, the zoom level (click for 100%), zoom in and fit to view (CV-17), and a menu for
-  // snap to grid (CV-14). The buttons run the same registry commands as the menus and keys.
+  // snap to grid (CV-14) and Show comments (CO-12.3). The buttons run the same registry commands
+  // as the menus and keys.
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import HandIcon from "@lucide/svelte/icons/hand";
   import MaximizeIcon from "@lucide/svelte/icons/maximize";
@@ -124,6 +125,12 @@
         onCheckedChange={() => layout.toggleSnapToGrid()}
       >
         {messages.menus.snapToGrid}
+      </DropdownMenu.CheckboxItem>
+      <DropdownMenu.CheckboxItem
+        checked={layout.areCommentsShown}
+        onCheckedChange={() => commands.run("view.comments")}
+      >
+        {messages.menus.showComments}
       </DropdownMenu.CheckboxItem>
     </DropdownMenu.Content>
   </DropdownMenu.Root>

@@ -15,7 +15,7 @@ import type {
 import { CoreFailure } from "./core-failure";
 import type { CoreJob } from "./core-job";
 import { collectObjectIds } from "./document-lookup";
-import { indexEntryFor } from "./geometry";
+import { defaultViewOptions, indexEntryFor, type ViewOptions } from "./geometry";
 import { History } from "./history";
 import { newUuidV7 } from "./ids";
 import type { ParsedImport } from "./import/importer";
@@ -45,6 +45,8 @@ export class CoreState {
   revision = 0;
   savedRevision = 0;
   viewport: Viewport | null = null;
+  /** View options from `view.set`, kept across `new` and `open` (CO-12.3). */
+  view: ViewOptions = defaultViewOptions;
   issues: IssueList = noIssues;
   readonly history = new History();
   /** Parsed imports waiting for `import.apply` or `import.discard`, by import id. */
@@ -131,7 +133,7 @@ export class CoreState {
     if (!this.viewport) {
       return [];
     }
-    const visible = objectsInRect(document, this.viewport.rect);
+    const visible = objectsInRect(document, this.viewport.rect, this.view);
     const touchedVisible = new Set(ids.filter((id) => visible.has(id)));
     // A relationship on screen is drawn from its tables, so a touched one brings them along.
     for (const relationship of document.schema.relationships) {
@@ -143,7 +145,12 @@ export class CoreState {
         }
       }
     }
-    return renderObjects(new RenderContext(document), touchedVisible, this.viewport.detail, true);
+    return renderObjects(
+      new RenderContext(document, this.view),
+      touchedVisible,
+      this.viewport.detail,
+      true,
+    );
   }
 
   announceProgress(progress: EventPayload<"progress">): void {
@@ -160,7 +167,7 @@ export class CoreState {
     const existing = collectObjectIds(document);
     const index: IndexEntry[] = [];
     for (const id of ids) {
-      const entry = existing.has(id) ? indexEntryFor(document, id) : null;
+      const entry = existing.has(id) ? indexEntryFor(document, id, this.view) : null;
       if (entry) {
         index.push(entry);
       }

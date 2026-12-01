@@ -15,6 +15,7 @@
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import { appVersion } from "#lib/app-info.ts";
+  import { ColumnActions, provideColumnActions } from "#lib/commands/column-actions.svelte.ts";
   import { CommandRegistry, provideCommandRegistry } from "#lib/commands/command-registry.ts";
   import { createEditorCommands } from "#lib/commands/editor-commands.ts";
   import { TableActions, provideTableActions } from "#lib/commands/table-actions.svelte.ts";
@@ -48,6 +49,7 @@
   import { RenderCache } from "#lib/state/render-cache.svelte.ts";
   import { SelectionState, provideSelectionState } from "#lib/state/selection-state.svelte.ts";
   import { TableDetails, provideTableDetails } from "#lib/state/table-details.svelte.ts";
+  import { TypeCatalogState, provideTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
   import { ViewportState, provideViewportState } from "#lib/state/viewport-state.svelte.ts";
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { useAppStorage } from "#lib/storage/storage-context.ts";
@@ -86,6 +88,10 @@
   const actions = provideTableActions(
     new TableActions({ session, index, selection, layout, isEditable }),
   );
+  const catalog = provideTypeCatalog(new TypeCatalogState());
+  const columnActions = provideColumnActions(
+    new ColumnActions({ session, index, selection, catalog, isEditable }),
+  );
   const canvas = provideCanvasState(
     new CanvasState({
       renameTable: async (tableId, tableName) => {
@@ -122,6 +128,8 @@
     ...createEditorCommands({
       diagramCommands,
       actions,
+      columnActions,
+      setCommentsShown: (isShown) => void setCommentsShown(isShown),
       canvas,
       index,
       layout,
@@ -174,9 +182,25 @@
     untrack(() => {
       details.clear();
       selection.clear();
-      void index.load(session).then(() => (documentVersion = openCount));
+      if (session.dialect) {
+        void catalog.load(session, session.dialect);
+      }
+      // The core sizes tables with comments shown or not (CO-12.3) before the index loads.
+      void session
+        .setCommentsShown(layout.areCommentsShown)
+        .catch(() => {})
+        .then(() => index.load(session))
+        .then(() => (documentVersion = openCount));
     });
   });
+
+  /** Shows or hides comments on the canvas (CO-12.3): the core resizes tables, then they redraw. */
+  async function setCommentsShown(isShown: boolean): Promise<void> {
+    layout.setCommentsShown(isShown);
+    await session.setCommentsShown(isShown).catch(() => {});
+    await index.load(session);
+    renderCache.requestRefresh();
+  }
 
   $effect(() => {
     canvas.isEditable = isEditable();
@@ -437,5 +461,6 @@
     />
 
     <p class="sr-only" aria-live="polite">{actions.announcement}</p>
+    <p class="sr-only" aria-live="polite">{columnActions.announcement}</p>
   </div>
 {/if}

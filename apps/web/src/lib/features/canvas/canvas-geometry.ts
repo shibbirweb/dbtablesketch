@@ -23,20 +23,29 @@ export function detailForZoom(zoom: number): Detail {
 }
 
 /**
- * The drawn height: the header only when collapsed, otherwise the header and one row per column
- * (at least one, as the core counts it), whatever the level of detail, so a table keeps its size
- * when the level changes.
+ * The drawn height: the core's `h`, which is the header only when collapsed, otherwise the header
+ * and one row per column (at least one), plus a line per comment while comments are shown
+ * (CO-12.3), whatever the level of detail, so a table keeps its size when the level changes.
  */
-export function tableHeight(table: Pick<TableRender, "collapsed" | "column_count">): number {
-  if (table.collapsed) {
-    return tableHeaderHeight;
-  }
-  return tableHeaderHeight + Math.max(table.column_count, 1) * columnRowHeight;
+export function tableHeight(table: Pick<TableRender, "h">): number {
+  return table.h;
 }
 
-/** The middle of a column's row, from the table's top, at the full and keys levels. */
-export function columnRowMiddle(rowPosition: number): number {
-  return tableHeaderHeight + rowPosition * columnRowHeight + columnRowHeight / 2;
+/**
+ * The middle of each drawn row, from the table's top, in row order. Shown comments (at the full
+ * level) add a line under the header and under each row that has one, so the handles, and the
+ * lines that end on them, follow the rows down (CO-12.3).
+ */
+export function columnRowMiddles(
+  table: Pick<TableRender, "columns" | "comment">,
+  areCommentsDrawn: boolean,
+): number[] {
+  let top = tableHeaderHeight + (areCommentsDrawn && table.comment ? commentLineHeight : 0);
+  return table.columns.map((column) => {
+    const middle = top + columnRowHeight / 2;
+    top += columnRowHeight + (areCommentsDrawn && column.comment ? commentLineHeight : 0);
+    return middle;
+  });
 }
 
 /** Width of one character of the canvas's 12 px monospace text. */

@@ -31,6 +31,8 @@ export type ColumnRender = {
   unique: boolean;
   nullable: boolean;
   has_comment: boolean;
+  /** The comment text, for its tooltip and for Show comments (CO-12.1, CO-12.3); empty for none. */
+  comment: string;
 };
 
 /** Table render data at any level; `columns` and `indexes` depend on the level. */
@@ -47,6 +49,8 @@ export type TableRender = {
   column_count: number;
   relationship_count: number;
   has_comment: boolean;
+  /** The table comment, drawn under the header with Show comments (CO-12.3); empty for none. */
+  comment: string;
   /** The table's group, or null; the canvas makes the table a child of its group's node. */
   group_id: Id | null;
   /** All columns at `full`, key columns at `keys`, none at `compact`. */

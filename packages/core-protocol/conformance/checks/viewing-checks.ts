@@ -20,6 +20,74 @@ const usersOnly = { x: -50, y: -50, w: 300, h: 200 };
 
 export const viewingChecks: ConformanceCheck[] = [
   {
+    name: "render data carries comment text; view.set with show_comments adds a comment line to the height of tables with comments",
+    requires: [
+      ...opening,
+      "index.get",
+      "viewport.set",
+      "view.set",
+      "apply",
+      "op:column.update",
+      "op:table.update",
+    ],
+    covers: { requests: ["view.set", "index.get", "viewport.set"], operations: ["column.update"] },
+    async run(session) {
+      await open(session);
+      await session.call("apply", {
+        label: "Comment",
+        merge_key: null,
+        ops: [
+          { op: "column.update", id: "c-users-email", set: { comment: "Where we write" } },
+          { op: "table.update", id: "t-users", set: { comment: "People who sign in" } },
+        ],
+      });
+      const heightOf = async (tableId: string) =>
+        (await session.call("index.get", {})).entries.find((entry) => entry.id === tableId)!.h;
+      const plain = await session.call("viewport.set", {
+        rect: usersOnly,
+        zoom: 1,
+        detail: "full",
+      });
+      const users = tableIn(plain.render, "t-users")!;
+      expect(
+        users.comment === "People who sign in" &&
+          users.columns[1]?.comment === "Where we write" &&
+          users.columns[1]?.has_comment === true &&
+          users.columns[0]?.comment === "",
+        `comment text is missing: ${JSON.stringify(users)}`,
+      );
+      // Header 34 and two rows of 26; each comment adds a line of 18 (09-core-interface.md).
+      expect((await heightOf("t-users")) === 86 && users.h === 86, "users is not 86 high");
+
+      await session.call("view.set", { show_comments: true });
+      expect((await heightOf("t-users")) === 86 + 2 * 18, "comments do not add their lines");
+      expect((await heightOf("t-posts")) === 86, "a table without comments grew");
+      const shown = await session.call("viewport.set", {
+        rect: usersOnly,
+        zoom: 1,
+        detail: "full",
+      });
+      expect(
+        tableIn(shown.render, "t-users")?.h === 122,
+        "render data height differs from the index",
+      );
+      session.clearMessages();
+      await session.call("apply", {
+        label: "Comment",
+        merge_key: null,
+        ops: [{ op: "column.update", id: "c-users-id", set: { comment: "Counts up" } }],
+      });
+      const change = session.events("changed")[0]!;
+      expect(
+        change.index.find((entry) => entry.id === "t-users")?.h === 140,
+        "changed.index does not follow the shown comments",
+      );
+
+      await session.call("view.set", { show_comments: false });
+      expect((await heightOf("t-users")) === 86, "hiding comments does not shrink the table");
+    },
+  },
+  {
     name: "index.get lists every table, group and note with its name, position and size",
     requires: [...opening, "index.get"],
     covers: { requests: ["index.get"] },

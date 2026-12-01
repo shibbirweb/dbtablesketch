@@ -173,6 +173,12 @@ export class LayoutState {
     this.rememberLayout();
   }
 
+  /** Shows or hides every comment on the canvas (CO-12.3); remembered per user. */
+  setCommentsShown(isShown: boolean) {
+    this.areCommentsShown = isShown;
+    this.rememberLayout();
+  }
+
   toggleSnapToGrid() {
     this.isSnapToGridOn = !this.isSnapToGridOn;
     this.rememberLayout();

@@ -43,7 +43,7 @@ export const viewingRequests: RequestHandlers = {
       ...document.schema.tables,
       ...document.schema.notes,
     ]) {
-      const entry = indexEntryFor(document, object.id);
+      const entry = indexEntryFor(document, object.id, state.view);
       if (entry) {
         entries.push(entry);
       }
@@ -60,12 +60,19 @@ export const viewingRequests: RequestHandlers = {
     state.viewport = { rect, zoom: payload.zoom, detail };
     return {
       render: renderObjects(
-        new RenderContext(document),
-        objectsInRect(document, rect),
+        new RenderContext(document, state.view),
+        objectsInRect(document, rect, state.view),
         detail,
         true,
       ),
     };
+  },
+  "view.set": (payload, state) => {
+    if (!isRecord(payload) || typeof payload.show_comments !== "boolean") {
+      throw new CoreFailure("invalid_request", "view.set needs show_comments, true or false");
+    }
+    state.view = { showComments: payload.show_comments };
+    return {};
   },
   "object.get": (payload, state) => {
     const { document } = state.requireDocument();
@@ -128,7 +135,9 @@ export const viewingRequests: RequestHandlers = {
         throw new CoreFailure("not_found", `Object ${id} does not exist`, { id });
       }
     }
-    return { render: renderObjects(new RenderContext(document), ids, detail, false) };
+    return {
+      render: renderObjects(new RenderContext(document, state.view), ids, detail, false),
+    };
   },
   search: (payload, state) => {
     const { document } = state.requireDocument();

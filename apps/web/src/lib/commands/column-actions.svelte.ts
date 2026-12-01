@@ -1,0 +1,308 @@
+// Column actions for the editor (CO-01 to CO-19): each one is a `session.apply` with core
+// operations, so it is one undo step and the UI never edits the document (D14). The Tables
+// list, the canvas and the shortcuts call these. Actions take the table as the panels read it
+// with `object.get`, so they know its columns, indexes and the column's current fields.
+import type {
+  Column,
+  ColumnType,
+  Default,
+  Id,
+  Operation,
+  Table,
+  TypeAttribute,
+} from "@dbtablesketch/core-protocol";
+import { getContext, setContext } from "svelte";
+
+import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
+
+import { newObjectId } from "#lib/core";
+import { keyTypeOperations, type ColumnKeyType } from "#lib/features/tables-panel/column-keys.ts";
+import {
+  catalogTypeOf,
+  parseTypeText,
+  parseValuesText,
+  typeSupports,
+} from "#lib/features/tables-panel/column-type-text.ts";
+import { inferDefault } from "#lib/features/tables-panel/default-values.ts";
+import { messages } from "#lib/i18n/en.ts";
+import type { CoreSession } from "#lib/state/core-session.svelte.ts";
+import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
+import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
+import type { TypeCatalogState } from "#lib/state/type-catalog.svelte.ts";
+
+import { applyEdit } from "./apply-edit.ts";
+
+const labels = messages.columnEditing.labels;
+const contextKey = Symbol("column-actions");
+
+type Dependencies = {
+  session: CoreSession;
+  index: DiagramIndex;
+  selection: SelectionState;
+  catalog: TypeCatalogState;
+  isEditable: () => boolean;
+};
+
+/** Attributes a type change clears when the new type does not take them (CO-15.1). */
+const typeAttributes: { attribute: TypeAttribute; field: "auto_increment" | "unsigned" }[] = [
+  { attribute: "auto_increment", field: "auto_increment" },
+  { attribute: "unsigned", field: "unsigned" },
+];
+
+function sameType(first: ColumnType, second: ColumnType): boolean {
+  return JSON.stringify(first) === JSON.stringify(second);
+}
+
+function nameKey(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+export class ColumnActions {
+  /** A column whose name field in the Tables list should take focus with its text selected. */
+  columnNameToFocus = $state<Id | null>(null);
+  /** An announcement for screen readers after an action ("Column email added"). */
+  announcement = $state("");
+  readonly #dependencies: Dependencies;
+
+  constructor(dependencies: Dependencies) {
+    this.#dependencies = dependencies;
+  }
+
+  get isEditable(): boolean {
+    return this.#dependencies.isEditable();
+  }
+
+  #apply(label: string, operations: Operation[], tableId: Id): Promise<boolean> {
+    return applyEdit(this.#dependencies, label, operations, tableId);
+  }
+
+  async #table(tableId: Id): Promise<Table | null> {
+    const detail = await this.#dependencies.session.objectDetail(tableId).catch(() => null);
+    return detail?.kind === "table" ? detail.table : null;
+  }
+
+  /** The table Ctrl/Cmd+Enter adds to: the selected table, else the one edited last (CO-01). */
+  targetTableId(): Id | null {
+    const { index, selection } = this.#dependencies;
+    const selected = selection.primaryId;
+    if (selected && index.get(selected)?.kind === "table") {
+      return selected;
+    }
+    const lastEdited = selection.lastEditedTableId;
+    return lastEdited && index.get(lastEdited)?.kind === "table" ? lastEdited : null;
+  }
+
+  /**
+   * Adds a column with a unique `column_N` name and the diagram's default type (CO-18.2), at
+   * the bottom or at `position`, highlights it and focuses its name (CO-01.1).
+   */
+  async addColumn(tableId: Id, position?: number): Promise<Id | null> {
+    const table = await this.#table(tableId);
+    if (!table) {
+      return null;
+    }
+    const taken = table.columns.map((column) => nameKey(column.name));
+    let number = table.columns.length + 1;
+    while (taken.includes(`column_${number}`)) {
+      number += 1;
+    }
+    const columnName = `column_${number}`;
+    const columnId = newObjectId();
+    const isAdded = await this.#apply(
+      labels.add,
+      [
+        {
+          op: "column.add",
+          table_id: tableId,
+          ...(position === undefined ? {} : { index: position }),
+          column: { id: columnId, name: columnName },
+        },
+      ],
+      tableId,
+    );
+    if (!isAdded) {
+      return null;
+    }
+    this.#dependencies.selection.selectColumn(tableId, columnId);
+    this.columnNameToFocus = columnId;
+    this.announcement = messages.columnEditing.added(columnName, table.name);
+    return columnId;
+  }
+
+  /** Ctrl/Cmd+Enter anywhere: a column at the bottom of the selected or last edited table. */
+  async addColumnToTargetTable(): Promise<Id | null> {
+    const tableId = this.targetTableId();
+    return tableId ? this.addColumn(tableId) : null;
+  }
+
+  /**
+   * Renames a column. An empty name keeps the old one; a name another column of the table has is
+   * refused with a message. Returns whether the name changed.
+   */
+  async renameColumn(table: Table, column: Column, columnName: string): Promise<boolean> {
+    const wanted = columnName.trim();
+    if (wanted === "" || wanted === column.name) {
+      return false;
+    }
+    const isTaken = table.columns.some(
+      (other) => other.id !== column.id && nameKey(other.name) === nameKey(wanted),
+    );
+    if (isTaken) {
+      toast.error(messages.columnEditing.nameTaken(wanted, table.name));
+      return false;
+    }
+    return this.#apply(
+      labels.rename,
+      [{ op: "column.update", id: column.id, set: { name: wanted } }],
+      table.id,
+    );
+  }
+
+  /**
+   * Changes the type from typed text (CO-03): aliases become the catalog name, params are kept or
+   * defaulted (CO-18.1), and attributes the new type does not take are cleared in the same step
+   * (CO-15.1). Enum and set values stay when the new type takes values too.
+   */
+  async setColumnType(table: Table, column: Column, typeText: string): Promise<boolean> {
+    const catalog = this.#dependencies.catalog.catalog;
+    const parsed = parseTypeText(typeText, catalog);
+    if (!parsed) {
+      return false;
+    }
+    let type = parsed;
+    const oldValues = "name" in column.type ? column.type.values : undefined;
+    if ("name" in type && type.values?.length === 0 && oldValues) {
+      type = { ...type, values: oldValues };
+    }
+    if (sameType(type, column.type)) {
+      return false;
+    }
+    const set: Partial<Column> = { type };
+    for (const { attribute, field } of typeAttributes) {
+      if (column[field] && !typeSupports(catalog, type, attribute)) {
+        set[field] = false;
+      }
+    }
+    return this.#apply(labels.type, [{ op: "column.update", id: column.id, set }], table.id);
+  }
+
+  async setNullable(table: Table, column: Column, isNullable: boolean): Promise<void> {
+    await this.#apply(
+      labels.nullable,
+      [{ op: "column.update", id: column.id, set: { nullable: isNullable } }],
+      table.id,
+    );
+  }
+
+  /** Primary key, Unique, Index or None, by the canonical key rule (CO-02.3). */
+  async setKeyType(table: Table, column: Column, keyType: ColumnKeyType): Promise<void> {
+    const operations = keyTypeOperations(table, column, keyType, newObjectId);
+    if (operations.length > 0) {
+      await this.#apply(labels.key, operations, table.id);
+    }
+  }
+
+  /** The default value with its kind read from the text (CO-05); empty removes it. */
+  async setDefault(table: Table, column: Column, defaultText: string): Promise<void> {
+    const catalog = this.#dependencies.catalog.catalog;
+    const family = catalogTypeOf(catalog, column.type)?.family;
+    const value: Default | null = inferDefault(defaultText, family, catalog);
+    if (JSON.stringify(value) === JSON.stringify(column.default)) {
+      return;
+    }
+    await this.#apply(
+      labels.default,
+      [{ op: "column.update", id: column.id, set: { default: value } }],
+      table.id,
+    );
+  }
+
+  async setAutoIncrement(table: Table, column: Column, isOn: boolean): Promise<void> {
+    await this.#apply(
+      labels.autoIncrement,
+      [{ op: "column.update", id: column.id, set: { auto_increment: isOn } }],
+      table.id,
+    );
+  }
+
+  async setUnsigned(table: Table, column: Column, isOn: boolean): Promise<void> {
+    await this.#apply(
+      labels.unsigned,
+      [{ op: "column.update", id: column.id, set: { unsigned: isOn } }],
+      table.id,
+    );
+  }
+
+  /** Enum or set values from a comma-separated list (CO-09.1, CO-10.1). */
+  async setValues(table: Table, column: Column, valuesText: string): Promise<void> {
+    if (!("name" in column.type)) {
+      return;
+    }
+    const values = parseValuesText(valuesText);
+    if (JSON.stringify(values) === JSON.stringify(column.type.values ?? [])) {
+      return;
+    }
+    await this.#apply(
+      labels.values,
+      [{ op: "column.update", id: column.id, set: { type: { ...column.type, values } } }],
+      table.id,
+    );
+  }
+
+  /** Adds, changes or (when empty) removes the comment (CO-12). */
+  async setComment(table: Table, column: Column, comment: string): Promise<void> {
+    const wanted = comment.trim();
+    if (wanted === column.comment) {
+      return;
+    }
+    await this.#apply(
+      labels.comment,
+      [{ op: "column.update", id: column.id, set: { comment: wanted } }],
+      table.id,
+    );
+  }
+
+  /** Moves a column to a new place as one undo step and announces it (CO-13). */
+  async moveColumn(table: Table, column: Column, toPosition: number): Promise<boolean> {
+    const fromPosition = table.columns.findIndex((candidate) => candidate.id === column.id);
+    const target = Math.max(0, Math.min(table.columns.length - 1, toPosition));
+    if (fromPosition === -1 || target === fromPosition) {
+      return false;
+    }
+    const isMoved = await this.#apply(
+      labels.move,
+      [{ op: "column.move", id: column.id, index: target }],
+      table.id,
+    );
+    if (isMoved) {
+      this.announcement = messages.columnMovedTo(
+        column.name,
+        table.name,
+        target + 1,
+        table.columns.length,
+      );
+    }
+    return isMoved;
+  }
+
+  /** Deletes a column with its relationships and index parts, as one undo step (CO-14.1). */
+  async deleteColumn(table: Table, column: Column): Promise<void> {
+    const isDeleted = await this.#apply(
+      labels.delete,
+      [{ op: "column.delete", id: column.id }],
+      table.id,
+    );
+    if (isDeleted) {
+      this.#dependencies.selection.forget([column.id]);
+      this.announcement = messages.columnEditing.deleted(column.name, table.name);
+    }
+  }
+}
+
+export function provideColumnActions(actions: ColumnActions): ColumnActions {
+  return setContext(contextKey, actions);
+}
+
+export function useColumnActions(): ColumnActions {
+  return getContext<ColumnActions>(contextKey);
+}

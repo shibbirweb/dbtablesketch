@@ -35,7 +35,7 @@ export const mysqlDialect: SqlDialect = {
     if (type.array_dims > 0) {
       written = "json";
     }
-    return column.unsigned ? `${written} unsigned` : written;
+    return column.unsigned ? `${written} UNSIGNED` : written;
   },
   autoIncrement: () => "AUTO_INCREMENT",
   defaultValue(value: Default) {

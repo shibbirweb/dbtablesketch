@@ -18,7 +18,7 @@ import type {
   TableRender,
 } from "@dbtablesketch/core-protocol";
 
-import { indexEntryFor } from "./geometry";
+import { defaultViewOptions, indexEntryFor, type ViewOptions } from "./geometry";
 
 /** What every render call needs once per document state: key columns and relationship counts. */
 export class RenderContext {
@@ -27,7 +27,10 @@ export class RenderContext {
   readonly relationshipCounts = new Map<Id, number>();
   private readonly enumNames = new Map<Id, string>();
 
-  constructor(readonly document: Diagram) {
+  constructor(
+    readonly document: Diagram,
+    readonly view: ViewOptions = defaultViewOptions,
+  ) {
     for (const relationship of document.schema.relationships) {
       for (const columnId of relationship.from.column_ids) {
         this.foreignKeyColumns.add(columnId);
@@ -89,7 +92,7 @@ export function tableRender(
   detail: Detail,
   isStub = false,
 ): TableRender {
-  const entry = indexEntryFor(context.document, table.id)!;
+  const entry = indexEntryFor(context.document, table.id, context.view)!;
   const collapsed = context.document.layout.tables[table.id]?.collapsed ?? false;
   const columns: ColumnRender[] = table.columns.map((column) => ({
     id: column.id,
@@ -100,6 +103,7 @@ export function tableRender(
     unique: column.unique,
     nullable: column.nullable,
     has_comment: column.comment.length > 0,
+    comment: column.comment,
   }));
   const shownColumns =
     detail === "full"
@@ -120,6 +124,7 @@ export function tableRender(
     column_count: table.columns.length,
     relationship_count: context.relationshipCounts.get(table.id) ?? 0,
     has_comment: table.comment.length > 0,
+    comment: table.comment,
     group_id: table.group_id,
     columns: shownColumns,
     indexes:
@@ -262,7 +267,11 @@ export function renderObjects(
 }
 
 /** Tables, groups and notes whose box meets the rectangle, and the groups of those members. */
-export function objectsInRect(document: Diagram, rect: Rect): Set<Id> {
+export function objectsInRect(
+  document: Diagram,
+  rect: Rect,
+  view: ViewOptions = defaultViewOptions,
+): Set<Id> {
   const inside = new Set<Id>();
   const objects = [
     ...document.schema.tables.map((table) => ({ id: table.id, group: table.group_id })),
@@ -270,7 +279,7 @@ export function objectsInRect(document: Diagram, rect: Rect): Set<Id> {
     ...document.schema.groups.map((group) => ({ id: group.id, group: null })),
   ];
   for (const object of objects) {
-    const entry = indexEntryFor(document, object.id);
+    const entry = indexEntryFor(document, object.id, view);
     if (entry && intersects(entry, rect)) {
       inside.add(object.id);
       if (object.group) {
