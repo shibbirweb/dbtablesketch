@@ -75,6 +75,10 @@ https://github.com/shibbirweb/dbtablesketch (naming details in decision D9).
   End-to-end tests: `cd apps/web && nvm use && bun run test:e2e` (the first
   time also `bunx playwright install chromium`), and for the whole Pages
   site (website plus app) `cd website && nvm use && bun run test:e2e`.
+- Parallel worktrees run Playwright with their own `E2E_PORT` (for example
+  `E2E_PORT=4175`; the defaults are 4173 for the app and 4174 for the site),
+  since a busy port fails the run instead of reusing another worktree's
+  server.
 - App code imports its own modules as `#lib/...` (SvelteKit 3 subpath
   imports), and shared components from `@dbtablesketch/ui/...`.
 - Rust is pinned in `rust-toolchain.toml`; rustup installs it on first use.

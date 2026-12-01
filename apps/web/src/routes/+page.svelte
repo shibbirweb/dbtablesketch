@@ -1,8 +1,8 @@
 <script lang="ts">
   // The diagram list in static mode (11-ui-architecture.md, Routes; PG-08, PG-09): the diagrams
   // saved in this browser, the most recently saved first, with rename and delete (PG-08.2), Open
-  // file and dropping a file (PG-09.1), New diagram with its dialect (DB-01.1), and the sample
-  // diagram.
+  // file and dropping a file (PG-09.1), New diagram with its dialect (DB-01.1), and in a build with
+  // the design preview (vite.config.ts) its note and the sample diagram.
   import FileUpIcon from "@lucide/svelte/icons/file-up";
   import PlusIcon from "@lucide/svelte/icons/plus";
   import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
@@ -143,12 +143,14 @@
     ></div>
 
     <div class="relative mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-      <p
-        class="mb-6 inline-flex items-center gap-2 rounded-md border border-dashed border-blueprint/50 bg-card px-2.5 py-1 font-mono text-xs text-blueprint"
-        data-testid="editor-coming-soon"
-      >
-        {messages.designPreviewNote}
-      </p>
+      {#if sampleDiagrams.length > 0}
+        <p
+          class="mb-6 inline-flex items-center gap-2 rounded-md border border-dashed border-blueprint/50 bg-card px-2.5 py-1 font-mono text-xs text-blueprint"
+          data-testid="editor-coming-soon"
+        >
+          {messages.designPreviewNote}
+        </p>
+      {/if}
 
       <div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -207,20 +209,22 @@
         {/if}
       </section>
 
-      <section class="mt-12" aria-labelledby="sample-diagram-heading">
-        <h2 id="sample-diagram-heading" class="text-lg font-semibold tracking-tight">
-          {messages.sampleDiagram}
-        </h2>
-        <p class="mt-1 text-sm text-muted-foreground">{messages.sampleDiagramHint}</p>
-        <ul
-          class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-          aria-label={messages.sampleDiagram}
-        >
-          {#each sampleDiagrams as diagram (diagram.id)}
-            <li><SampleDiagramCard {diagram} /></li>
-          {/each}
-        </ul>
-      </section>
+      {#if sampleDiagrams.length > 0}
+        <section class="mt-12" aria-labelledby="sample-diagram-heading">
+          <h2 id="sample-diagram-heading" class="text-lg font-semibold tracking-tight">
+            {messages.sampleDiagram}
+          </h2>
+          <p class="mt-1 text-sm text-muted-foreground">{messages.sampleDiagramHint}</p>
+          <ul
+            class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            aria-label={messages.sampleDiagram}
+          >
+            {#each sampleDiagrams as diagram (diagram.id)}
+              <li><SampleDiagramCard {diagram} /></li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
     </div>
   </main>
 

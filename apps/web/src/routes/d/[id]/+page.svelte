@@ -1,11 +1,11 @@
 <script lang="ts">
   // The editor route. Each diagram id gets a fresh editor (and core), also when File > Open
   // moves from one diagram to another without leaving the page. The sample diagram opens the
-  // design preview, which has no core and is never saved.
+  // design preview, which has no core and is never saved. A build without the preview
+  // (vite.config.ts) has no sample, so there its id is like any unknown diagram id.
   import { page } from "$app/state";
 
-  import PreviewEditor from "#lib/features/design-preview/preview-editor.svelte";
-  import { sampleDiagramName } from "#lib/features/diagrams/sample-diagrams.ts";
+  import { loadPreviewEditor, sampleDiagramName } from "#lib/features/diagrams/sample-diagrams.ts";
   import DiagramEditor from "#lib/features/shell/diagram-editor.svelte";
 
   const diagramId = $derived(page.params.id ?? "");
@@ -13,8 +13,10 @@
 </script>
 
 {#key diagramId}
-  {#if sampleName !== undefined}
-    <PreviewEditor {diagramId} diagramName={sampleName} />
+  {#if sampleName !== undefined && loadPreviewEditor !== undefined}
+    {#await loadPreviewEditor() then previewEditorModule}
+      <previewEditorModule.default {diagramId} diagramName={sampleName} />
+    {/await}
   {:else}
     <DiagramEditor {diagramId} />
   {/if}
