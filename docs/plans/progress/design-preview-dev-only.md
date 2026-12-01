@@ -93,9 +93,11 @@ worktree `worktrees/design-preview-dev-only`, branch
 ## Branch, pull request and CI
 
 - Branch `chore/design-preview-dev-only`, pushed with the owner's approval
-  (2026-12-01). Pull request into `develop`:
-  `chore:[#1] gate the design preview with a build flag` (number in the
-  adviser's message; CI running).
+  (2026-12-01). Pull request #378 into `develop`:
+  `chore:[#1] gate the design preview with a build flag`. The adviser
+  reviewed it and asked for one comment fix in
+  `apps/web/playwright.config.ts` (the earlier "development only" wording);
+  CI runs on the new head.
 
 ## Update log
 
@@ -108,3 +110,5 @@ worktree `worktrees/design-preview-dev-only`, branch
   pass.
 - 2026-12-01: AGENTS.md Tooling line on `E2E_PORT`; committed and pushed,
   pull request opened.
+- 2026-12-01: #378 opened; reworded the Playwright config's design preview
+  comment for the "every build but stable, until 1.0" rule (adviser review).
