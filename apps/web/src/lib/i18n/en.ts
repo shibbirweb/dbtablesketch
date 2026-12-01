@@ -774,13 +774,10 @@ export const messages = {
   canvas: {
     label: "Diagram canvas",
     help: "Drag empty space or hold Space to pan, pinch or wheel to zoom. Press Escape, then Tab, to leave the canvas.",
-    moreColumns: (count: number) => `${count} more ${count === 1 ? "column" : "columns"}`,
-    noColumns: "No columns",
     nullable: "nullable",
     primaryKey: "Primary key",
     foreignKey: "Foreign key",
     unique: "Unique",
-    hasComment: "Has a comment",
     renameTable: (tableName: string) => `Rename table ${tableName}`,
     resizeTable: (tableName: string) => `Resize table ${tableName}`,
     toolbar: "Canvas tools",

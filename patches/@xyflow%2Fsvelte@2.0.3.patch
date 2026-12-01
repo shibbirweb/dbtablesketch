@@ -1,0 +1,22 @@
+diff --git a/dist/store/initial-store.svelte.js b/dist/store/initial-store.svelte.js
+index 09ef666d3522feebdf8d54ab3dfd6f4aee8ef576..d8b57517f5aa76dc6e38302041211ec798934672 100644
+--- a/dist/store/initial-store.svelte.js
++++ b/dist/store/initial-store.svelte.js
+@@ -215,6 +215,17 @@ export function getInitialStore(signals) {
+                     width,
+                     height
+                 });
++                // DBTableSketch patch (PF-01.4): the ends of visible edges were appended to the
++                // visible nodes, so a node that panned into view changed its place in the list
++                // and the keyed each block moved hundreds of mounted nodes in one frame. The
++                // visible nodes are kept in the store's order instead.
++                const visibleInStoreOrder = new Map();
++                for (const [id, node] of nodeLookup) {
++                    if (visibleNodes.has(id)) {
++                        visibleInStoreOrder.set(id, node);
++                    }
++                }
++                visibleNodes = visibleInStoreOrder;
+             }
+             else {
+                 visibleNodes = this.nodeLookup;

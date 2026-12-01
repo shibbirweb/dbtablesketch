@@ -44,9 +44,9 @@ type Dependencies = {
 };
 
 /** Attributes a type change clears when the new type does not take them (CO-15.1). */
-const typeAttributes: { attribute: TypeAttribute; field: "auto_increment" | "unsigned" }[] = [
-  { attribute: "auto_increment", field: "auto_increment" },
-  { attribute: "unsigned", field: "unsigned" },
+const typeAttributes: { attribute: TypeAttribute & ("auto_increment" | "unsigned") }[] = [
+  { attribute: "auto_increment" },
+  { attribute: "unsigned" },
 ];
 
 function sameType(first: ColumnType, second: ColumnType): boolean {
@@ -178,9 +178,11 @@ export class ColumnActions {
       return false;
     }
     const set: Partial<Column> = { type };
-    for (const { attribute, field } of typeAttributes) {
-      if (column[field] && !typeSupports(catalog, type, attribute)) {
-        set[field] = false;
+    // Cleared whatever the column shows now: an attribute just switched on may not have reached
+    // this column object yet (CO-15.1).
+    for (const { attribute } of typeAttributes) {
+      if (!typeSupports(catalog, type, attribute)) {
+        set[attribute] = false;
       }
     }
     return this.#apply(labels.type, [{ op: "column.update", id: column.id, set }], table.id);

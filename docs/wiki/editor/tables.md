@@ -12,13 +12,18 @@ Escape to cancel.
 
 A new table is named `table_1`, `table_2` and so on, and starts with an
 `id` column as its primary key, of the diagram's default column type
-(`bigint` unless you changed it). It is selected, and its name is ready to
-type over in the Tables list.
+(`bigint` unless you changed it). It gets the next of the 12 table colors
+in turn (blue, sky, cyan, teal and so on, after the color of the table added
+last), so new tables are easy to tell apart. It is selected, and its name is
+ready to type over in the Tables list.
 
 ## Select, move and resize
 
-- Click a table to select it; Shift-click adds tables to the selection or
-  takes them out. Click empty space to clear it, or press Escape.
+- Point at a table to lift it with a stronger shadow and show the connection
+  points on its rows. Click a table to select it: it gets a blue border with
+  a small square mark at each corner. Shift-click adds tables to the
+  selection or takes them out. Click empty space to clear it, or press
+  Escape.
 - Drag a table by any part of it to move it. A selected table is drawn above
   the tables it overlaps.
 - Drag the left or right edge of a selected table to change its width. It
@@ -44,7 +49,8 @@ Select a table and open the **Inspector** tab on the left:
 - **Color** offers 12 colors for the table's header. Each one stays
   readable in the light and dark themes.
 - **Comment** describes the table. A table with a comment shows a small
-  comment icon on its header, and SQL export writes the comment.
+  comment icon on its header (point at it to read the comment), and SQL
+  export writes the comment.
 
 ## Duplicate and delete
 
@@ -58,9 +64,9 @@ Select a table and open the **Inspector** tab on the left:
 
 ## Collapse and expand all tables
 
-**View > Collapse all tables** shows every table as its header only, and
-**View > Expand all tables** shows the columns again. Lines to a collapsed
-table meet its header. The choice is saved in the diagram.
+**View > Collapse all tables** shows every table as its header only, with
+its number of columns, and **View > Expand all tables** shows the columns
+again. Lines to a collapsed table meet its header. The choice is saved in the diagram.
 
 ## The Tables list
 

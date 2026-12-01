@@ -46,7 +46,7 @@ export class CanvasState {
   selectedRoute = $state.raw<SelectedRoute | null>(null);
   /** A line's bend point while it is dragged, until the core has the new one (RL-09.2). */
   liveBend = $state.raw<{ relationshipId: Id; bend: { dx: number; dy: number } } | null>(null);
-  /** Source and target columns of the selected line, highlighted on their rows (RL-04). */
+  /** Both end columns of every highlighted line (RL-04, CV-09), highlighted on their rows. */
   // Replaced, never changed in place, so a plain set in raw state is enough.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   highlightedColumnIds = $state.raw<ReadonlySet<Id>>(new Set());

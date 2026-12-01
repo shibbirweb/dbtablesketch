@@ -1,20 +1,20 @@
 <script lang="ts">
   // A relationship line (11-ui-architecture.md, Nodes and edges; RL-04, RL-09, RL-10). The route
   // is ours (relationship-route.ts): right angles with rounded corners from where the two tables
-  // are now, so it follows a table live while it is dragged, through the bend point when the
-  // line was dragged. The ends show the diagram's notation above the compact level: labels or
+  // are now (their nodes' positions and our row geometry, as the design preview computes it, not
+  // the handles Svelte Flow measures), so it follows a table live while it is dragged, through
+  // the bend point when the line was dragged. The ends show the diagram's notation above the compact level: labels or
   // crow's foot markers. A highlighted line (its table is selected, CV-09) is drawn stronger; a
-  // selected one also shows its direction (dashes running from the foreign key to the referenced
-  // column, still with reduced motion, and an arrow halfway) and a grip at its bend point.
+  // selected one is dashed, the dashes running from the foreign key to the referenced column
+  // (still with reduced motion), with a grip at its bend point, as the design preview draws it.
   // Pointer: click selects, dragging the line or the grip moves the bend point (one undo step,
   // snapped to the grid), double-click resets it, right-click opens the context menu (RL-05).
-  import { useSvelteFlow, type EdgeProps } from "@xyflow/svelte";
+  import { useInternalNode, useSvelteFlow, ViewportPortal, type EdgeProps } from "@xyflow/svelte";
   import { onDestroy } from "svelte";
 
   import { messages } from "#lib/i18n/en.ts";
   import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
 
-  import { handleSize } from "../canvas-geometry.ts";
   import { useCanvasState } from "../canvas-state.svelte.ts";
   import type { RelationshipEdge } from "../flow-elements.ts";
   import {
@@ -25,27 +25,15 @@
     optionalMarkCenter,
     relationshipEnds,
   } from "../relationship-notation.ts";
-  import {
-    relationshipRoute,
-    routeHalfway,
-    type BendOffset,
-    type Box,
-  } from "../relationship-route.ts";
+  import { relationshipRoute, type BendOffset, type Box } from "../relationship-route.ts";
 
-  let {
-    id,
-    sourceX,
-    sourceY,
-    targetX,
-    targetY,
-    sourcePosition,
-    targetPosition,
-    data,
-  }: EdgeProps<RelationshipEdge> = $props();
+  let { id, source, target, data }: EdgeProps<RelationshipEdge> = $props();
 
   const canvas = useCanvasState();
   const layout = useLayoutState();
   const flow = useSvelteFlow();
+  const sourceNode = useInternalNode(() => ({ id: source }));
+  const targetNode = useInternalNode(() => ({ id: target }));
 
   // While the line is dragged, its bend lives in the canvas state, so the gesture survives Svelte
   // Flow drawing the edge again when it becomes selected.
@@ -55,47 +43,35 @@
       : (data?.relationship.bend ?? null),
   );
 
-  /** A table's box from the handle Svelte Flow placed on its left or right side. */
-  function boxFrom(
-    handleX: number,
-    handleY: number,
-    position: string,
-    width: number,
-    rowMiddle: number,
-    height: number,
-  ): Box {
-    const left = position === "right" ? handleX - handleSize / 2 - width : handleX + handleSize / 2;
-    const top = handleY - rowMiddle;
-    return { left, right: left + width, top, bottom: top + height };
+  /**
+   * A table's box from where its node is now (live while it is dragged or resized) and the
+   * width and height the line was built with.
+   */
+  function boxOf(node: typeof sourceNode.current, width: number, height: number): Box | null {
+    if (!node) {
+      return null;
+    }
+    const { x, y } = node.internals.positionAbsolute;
+    const liveWidth = node.width ?? width;
+    return { left: x, right: x + liveWidth, top: y, bottom: y + height };
   }
 
   const route = $derived.by(() => {
     if (!data) {
       return null;
     }
-    const fromBox = boxFrom(
-      sourceX,
-      sourceY,
-      sourcePosition,
-      data.fromWidth,
-      data.fromRowMiddle,
-      data.fromHeight,
-    );
-    const toBox = boxFrom(
-      targetX,
-      targetY,
-      targetPosition,
-      data.toWidth,
-      data.toRowMiddle,
-      data.toHeight,
-    );
+    const fromBox = boxOf(sourceNode.current, data.fromWidth, data.fromHeight);
+    const toBox = boxOf(targetNode.current, data.toWidth, data.toHeight);
+    if (!fromBox || !toBox) {
+      return null;
+    }
     const relationship = data.relationship;
     return relationshipRoute(
-      { box: fromBox, rowY: sourceY + data.fromOffset },
-      { box: toBox, rowY: targetY + data.toOffset },
+      { box: fromBox, rowY: fromBox.top + data.fromRowMiddle },
+      { box: toBox, rowY: toBox.top + data.toRowMiddle },
       relationship.from.table_id === relationship.to.table_id,
       bend,
-      data.middleOffset,
+      data.obstacles,
     );
   });
   const ends = $derived(
@@ -107,7 +83,6 @@
         )
       : null,
   );
-  const halfway = $derived(route && data?.isSelected ? routeHalfway(route.points) : null);
 
   // The selected line tells the canvas where it is, so the popup can keep off it (RL-03.2).
   $effect(() => {
@@ -227,21 +202,27 @@
     data-relationship-edge={id}
   >
     <!-- The wide, invisible path takes the pointer; the canvas has its own keyboard route to
-         relationships (a column's Link to and the Tables list). -->
+         relationships (a column's Link to and the Tables list). Below 25% zoom (the compact
+         level) lines are not picked, so it is left out there: one path less per line where
+         the most lines are drawn (PF-01.4). -->
+    {#if data.showsEnds}
+      <path
+        d={route.path}
+        class="relationship-hit-area nopan"
+        fill="none"
+        role="presentation"
+        data-relationship-hit-area={id}
+        onpointerdown={(event) => startGesture(event, false)}
+        ondblclick={resetBend}
+        oncontextmenu={openMenu}
+      />
+    {/if}
     <path
       d={route.path}
-      class="relationship-hit-area nopan"
+      class="relationship-line {data.isSelected ? 'relationship-line-selected' : ''}"
       fill="none"
-      role="presentation"
-      data-relationship-hit-area={id}
-      onpointerdown={(event) => startGesture(event, false)}
-      ondblclick={resetBend}
-      oncontextmenu={openMenu}
+      data-relationship-direction={data.isSelected ? "" : undefined}
     />
-    <path d={route.path} class="relationship-line" fill="none" />
-    {#if data.isSelected}
-      <path d={route.path} class="relationship-flow" fill="none" data-relationship-direction />
-    {/if}
     {#if data.showsEnds}
       {#if data.style === "labels"}
         {#each [{ end: route.fromEnd, multiplicity: ends.from, name: "from" }, { end: route.toEnd, multiplicity: ends.to, name: "to" }] as lineEnd (lineEnd.name)}
@@ -278,33 +259,22 @@
         {/each}
       {/if}
     {/if}
-    {#if halfway}
-      {@const arrowX = halfway.point.x}
-      {@const arrowY = halfway.point.y}
-      {@const forwardX = halfway.direction.x * 5}
-      {@const forwardY = halfway.direction.y * 5}
-      <path
-        d="M{arrowX - forwardX - forwardY} {arrowY - forwardY + forwardX} L{arrowX +
-          forwardX} {arrowY + forwardY} L{arrowX - forwardX + forwardY} {arrowY -
-          forwardY -
-          forwardX}"
-        class="relationship-arrow"
-        fill="none"
-      />
-    {/if}
     {#if data.isSelected}
-      <g
-        class="relationship-grip nopan"
-        role="presentation"
+      <!-- The grip moves the bend point (RL-09.2); pointer only, like the line itself. It is
+           drawn above the tables, as in the design preview. -->
+      <ViewportPortal
+        target="front"
+        class="relationship-grip nopan pointer-events-auto absolute z-20 flex size-4 -translate-x-1/2 -translate-y-1/2 cursor-move items-center justify-center rounded-full border-2 border-blueprint bg-card shadow-md ring-4 ring-blueprint/15 hover:scale-125"
+        style="left: {route.middle.x}px; top: {route.middle.y}px;"
+        title={messages.moveRelationshipLine}
+        aria-hidden="true"
         data-relationship-grip={id}
-        onpointerdown={(event) => startGesture(event, true)}
+        onpointerdown={(event: PointerEvent) => startGesture(event, true)}
         ondblclick={resetBend}
         oncontextmenu={openMenu}
       >
-        <title>{messages.moveRelationshipLine}</title>
-        <circle cx={route.middle.x} cy={route.middle.y} r="7" class="relationship-grip-ring" />
-        <circle cx={route.middle.x} cy={route.middle.y} r="2.5" class="relationship-grip-dot" />
-      </g>
+        <span class="size-1.5 rounded-full bg-blueprint"></span>
+      </ViewportPortal>
     {/if}
   </g>
 {/if}

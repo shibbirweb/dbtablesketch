@@ -1,0 +1,257 @@
+// The real canvas matches the design preview pixel for pixel (CV-19.3, CV-19.4): both preview
+// samples, opened in the preview and in the real editor in the same run, light and dark, compared
+// object by object. Only anti-aliased edge pixels may differ; no baseline image is stored, so the
+// comparison passes on any operating system as long as both sides look the same. What the real
+// canvas cannot draw yet is listed in design-parity-pages.ts and hidden in both.
+import { expect, test, type Browser, type TestInfo } from "@playwright/test";
+
+import {
+  comparisonLevels,
+  compareElements,
+  compareRect,
+  type CanvasSide,
+  type ComparisonLevel,
+  type Comparison,
+  diagramRectOf,
+  openPreview,
+  openRealEditor,
+  previewTableRect,
+  readFixture,
+  type SampleId,
+  screenPoint,
+} from "./design-parity-pages";
+
+const samples: { id: SampleId; name: string }[] = [
+  { id: "online-shop", name: "online shop" },
+  { id: "blog", name: "Blog" },
+];
+const themes = ["light", "dark"] as const;
+type Theme = (typeof themes)[number];
+
+// A window large enough for either sample at 100%, at one device pixel per CSS pixel, so both
+// canvases rasterize the same way on every machine.
+test.use({ viewport: { width: 3000, height: 1800 }, deviceScaleFactor: 1 });
+test.describe.configure({ mode: "parallel" });
+
+async function openBoth(
+  browser: Browser,
+  sampleId: SampleId,
+  theme: Theme,
+  level: ComparisonLevel,
+): Promise<{ preview: CanvasSide; real: CanvasSide; close: () => Promise<void> }> {
+  const contextOptions = {
+    viewport: { width: 3000, height: 1800 },
+    deviceScaleFactor: 1,
+    colorScheme: theme,
+    reducedMotion: "reduce" as const,
+  };
+  const previewContext = await browser.newContext(contextOptions);
+  const realContext = await browser.newContext(contextOptions);
+  const preview = await openPreview(await previewContext.newPage(), sampleId, level);
+  const real = await openRealEditor(await realContext.newPage(), sampleId, level, preview);
+  return {
+    preview,
+    real,
+    close: async () => {
+      await previewContext.close();
+      await realContext.close();
+    },
+  };
+}
+
+function expectNoDifferences(comparisons: Comparison[]): void {
+  const different = comparisons.filter((comparison) => comparison.differentPixels > 0);
+  expect(
+    different.map(
+      (comparison) =>
+        `${comparison.label}: ${comparison.differentPixels} of ${comparison.width * comparison.height} pixels`,
+    ),
+    "objects that differ from the design preview (images attached to the test)",
+  ).toEqual([]);
+}
+
+/** Each table and each line at a level. */
+async function compareEveryObject(
+  testInfo: TestInfo,
+  preview: CanvasSide,
+  real: CanvasSide,
+  sampleId: SampleId,
+): Promise<Comparison[]> {
+  const { diagram } = readFixture(sampleId);
+  const comparisons: Comparison[] = [];
+  for (const table of diagram.schema.tables) {
+    const rect = await previewTableRect(preview, table.id);
+    comparisons.push(await compareRect(testInfo, preview, real, `table ${table.id}`, rect));
+  }
+  for (const relationship of diagram.schema.relationships) {
+    const hitPath = `[data-relationship-hit="${relationship.id}"]`;
+    // Hand-shaped lines are hidden (design-parity-pages.ts); a straight line has no height, so
+    // it is checked by its group, not by being visible.
+    const isHidden = await preview.page
+      .locator(hitPath)
+      .evaluate((element) => getComputedStyle(element.parentElement!).display === "none");
+    if (isHidden) {
+      continue;
+    }
+    const rect = await diagramRectOf(preview, hitPath);
+    comparisons.push(
+      await compareRect(testInfo, preview, real, `line ${relationship.id}`, rect, 4),
+    );
+  }
+  return comparisons;
+}
+
+for (const sample of samples) {
+  for (const theme of themes) {
+    test(`CV-19.3 every table and line of the ${sample.name} matches the design preview at 100% in the ${theme} theme`, async ({
+      browser,
+    }, testInfo) => {
+      test.setTimeout(120_000);
+      const { preview, real, close } = await openBoth(
+        browser,
+        sample.id,
+        theme,
+        comparisonLevels[0]!,
+      );
+      expectNoDifferences(await compareEveryObject(testInfo, preview, real, sample.id));
+      await close();
+    });
+
+    for (const level of comparisonLevels.slice(1)) {
+      test(`CV-19.4 the ${sample.name} at the ${level.name} level of detail matches the design preview in the ${theme} theme`, async ({
+        browser,
+      }, testInfo) => {
+        test.setTimeout(120_000);
+        const { preview, real, close } = await openBoth(browser, sample.id, theme, level);
+        expectNoDifferences(await compareEveryObject(testInfo, preview, real, sample.id));
+        await close();
+      });
+    }
+  }
+}
+
+/** A table whose header both canvases can be pointed at: the first one of the sample. */
+async function headerPoint(side: CanvasSide, tableId: string) {
+  const rect = await diagramRectOf(
+    side,
+    side.name === "preview"
+      ? `[data-table-node="${tableId}"]`
+      : `.svelte-flow__node[data-id="${tableId}"] [data-table-node]`,
+  );
+  return screenPoint(side, { x: rect.x + rect.width / 2, y: rect.y + 17 });
+}
+
+for (const theme of themes) {
+  test(`CV-19.4 a hovered and a selected table match the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    const comparisons: Comparison[] = [];
+    for (const [state, tableId] of [
+      ["hovered", "orders"],
+      ["selected", "products"],
+    ] as const) {
+      for (const side of [preview, real]) {
+        const point = await headerPoint(side, tableId);
+        await side.page.mouse.move(point.x, point.y);
+        if (state === "selected") {
+          await side.page.mouse.click(point.x, point.y);
+          // Away from the table, so only the selection shows.
+          await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+        }
+        await side.page.waitForTimeout(150);
+      }
+      if (state === "selected") {
+        await expect(preview.page.locator(`[data-table-node="${tableId}"]`)).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+        await expect(real.page.locator(`.svelte-flow__node[data-id="${tableId}"]`)).toHaveClass(
+          /selected/,
+        );
+      }
+      const rect = await previewTableRect(preview, tableId);
+      comparisons.push(
+        await compareRect(testInfo, preview, real, `${state} table ${tableId}`, rect),
+      );
+    }
+    expectNoDifferences(comparisons);
+    await close();
+  });
+}
+
+/** A point on a line, as a share of its length, in diagram units (from the preview's path). */
+async function pointOnLine(preview: CanvasSide, relationshipId: string, share: number) {
+  return preview.page
+    .locator(`[data-relationship-hit="${relationshipId}"]`)
+    .evaluate((element, wantedShare) => {
+      const path = element as SVGPathElement;
+      const point = path.getPointAtLength(path.getTotalLength() * wantedShare);
+      return { x: point.x, y: point.y };
+    }, share);
+}
+
+for (const theme of themes) {
+  test(`CV-19.4 a selected line with its popup matches the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    const relationshipId = "payments.order_id->orders.id";
+    const point = await pointOnLine(preview, relationshipId, 0.3);
+    for (const side of [preview, real]) {
+      const screen = screenPoint(side, point);
+      await side.page.mouse.click(screen.x, screen.y);
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(150);
+    }
+    // Both really show the line selected: dashed, with its grip.
+    await expect(
+      preview.page.locator(
+        `g:has(> [data-relationship-hit="${relationshipId}"]) .relationship-line-selected`,
+      ),
+    ).toHaveCount(1);
+    await expect(real.page.locator(`[data-relationship-edge="${relationshipId}"]`)).toHaveClass(
+      /is-selected/,
+    );
+    await expect(real.page.locator(`[data-relationship-grip="${relationshipId}"]`)).toBeVisible();
+    const previewPopup = '[role="dialog"][aria-label^="Relationship"]';
+    const realPopup = '[data-testid="relationship-popup"]';
+    const comparisons: Comparison[] = [
+      await compareElements(testInfo, preview, real, "popup", previewPopup, realPopup),
+    ];
+    // The popup sits at the same place beside the line on both.
+    const previewPopupBox = (await preview.page.locator(previewPopup).boundingBox())!;
+    const realPopupBox = (await real.page.locator(realPopup).boundingBox())!;
+    expect(Math.round(realPopupBox.x - real.origin.x), "the popup's place, across the canvas").toBe(
+      Math.round(previewPopupBox.x - preview.origin.x),
+    );
+    expect(Math.round(realPopupBox.y - real.origin.y), "the popup's place, down the canvas").toBe(
+      Math.round(previewPopupBox.y - preview.origin.y),
+    );
+    // The line with its grip, the popup moved out of the way on both.
+    for (const [side, selector] of [
+      [preview, previewPopup],
+      [real, realPopup],
+    ] as const) {
+      await side.page.addStyleTag({ content: `${selector} { visibility: hidden !important; }` });
+    }
+    const rect = await diagramRectOf(preview, `[data-relationship-hit="${relationshipId}"]`);
+    comparisons.push(
+      await compareRect(testInfo, preview, real, `selected line ${relationshipId}`, rect, 16),
+    );
+    expectNoDifferences(comparisons);
+    await close();
+  });
+}

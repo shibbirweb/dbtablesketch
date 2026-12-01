@@ -19,9 +19,21 @@ function meets(box: { x: number; y: number; w: number; h: number }, rect: Rect):
   );
 }
 
+/** Each cached object's JSON, made once: a pan compares the same cached objects many times. */
+const cachedJson = new WeakMap<RenderData, string>();
+
+function jsonOf(data: RenderData): string {
+  let json = cachedJson.get(data);
+  if (json === undefined) {
+    json = JSON.stringify(data);
+    cachedJson.set(data, json);
+  }
+  return json;
+}
+
 /** Whether two render data objects say the same; they are small, flat JSON from the core. */
 function isSameRenderData(first: RenderData, second: RenderData): boolean {
-  return first.kind === second.kind && JSON.stringify(first) === JSON.stringify(second);
+  return first.kind === second.kind && jsonOf(first) === JSON.stringify(second);
 }
 
 export class RenderCache {

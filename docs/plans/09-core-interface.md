@@ -156,9 +156,15 @@ atomic (all or nothing) and is one undo step.
   rolls the whole batch back and its error carries `details.op_index`
   (settled 2026-11-30)
 - Defaults for new objects (settled 2026-11-30): columns are not null,
-  not keys, no default, no comment; tables have no schema, color, group or
+  not keys, no default, no comment; tables have no schema, group or
   comment; relationships have no name, both ends required, no actions; a
   new table without `position` is placed at 0, 0 with the default width.
+  A new table without `color` takes the diagram's `default_table_color`
+  (DM-05): with `auto`, the palette color after the last table's in the 12
+  table colors (tables without one, or with a color outside the palette,
+  are passed over; blue with none), so new tables are never grey; with a
+  hex color, that color (TB-04.3, added 2026-12-02; `nextTableColor` and
+  `tableColorPalette` in the protocol package).
   A new column without `type` (in `column.add` or `table.add`) takes the
   diagram's `default_column_type` setting (CO-18.2, added 2026-11-30)
 
@@ -280,7 +286,8 @@ Viewing details (settled 2026-11-30, while building the TypeScript core):
   one row per column, the header only when collapsed), at every level of
   detail, so a table keeps its place and size when the level changes; the
   canvas draws its own rows. The heights are the canvas's own geometry
-  (header 34, row 26, at least one row; `11-ui-architecture.md`,
+  (header 34, row 26, no row for a table without columns, as the design
+  preview draws it (CV-19, 2026-12-02); `11-ui-architecture.md`,
   Performance rules), so the index boxes match the drawn tables (settled
   2026-11-30). With `show_comments` (`view.set`), a table with a comment
   adds one comment line (18) under the header and every column with a
@@ -290,7 +297,10 @@ Viewing details (settled 2026-11-30, while building the TypeScript core):
 - At `keys`, a key column is a primary key (its flag or a part of a primary
   index) or a foreign key (a `from` column of any relationship)
 - Column render data carries `indexed`: the column alone makes a plain index, the Index key
-  type, so the canvas shows its icon (added 2026-12-01, IX-01.1). Relationship render data
+  type, so the canvas shows its icon (added 2026-12-01, IX-01.1). It also carries
+  `enum_values`: an enum or set column's values (its own on MySQL, its named enum's on
+  PostgreSQL), null for any other type, and its `type` writes inline values without spaces
+  (`enum('draft','paid')`, `enum()` with no values yet), as the design preview draws them (added 2026-12-02, CV-19). Relationship render data
   carries `bend` (`{ dx, dy }` or null), the bend point from `layout.relationships`, so the
   canvas routes the line through it (added 2026-12-01, RL-09.2)
 - An index without a name is shown as `<table>_<columns>_<index|unique|pkey>`

@@ -64,7 +64,8 @@ const operationCases: OperationCase[] = [
     ],
     verify: (_before, after) => {
       const added = table(after, "t-tags");
-      expect(added?.name === "tags" && added.comment === "" && added.color === null, "table");
+      // Blog's tables have no color, so `auto` starts the palette with blue (TB-04.3).
+      expect(added?.name === "tags" && added.comment === "" && added.color === "#2563eb", "table");
       expect(
         added?.columns[0]?.nullable === false && added.columns[0].primary_key === false,
         "column defaults",

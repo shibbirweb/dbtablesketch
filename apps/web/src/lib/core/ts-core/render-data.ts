@@ -29,6 +29,7 @@ export class RenderContext {
   readonly indexedColumns = new Set<Id>();
   readonly relationshipCounts = new Map<Id, number>();
   private readonly enumNames = new Map<Id, string>();
+  private readonly enumValues = new Map<Id, string[]>();
 
   constructor(
     readonly document: Diagram,
@@ -70,6 +71,10 @@ export class RenderContext {
     }
     for (const namedEnum of document.schema.enums) {
       this.enumNames.set(namedEnum.id, namedEnum.name);
+      this.enumValues.set(
+        namedEnum.id,
+        namedEnum.values.map((value) => value.name),
+      );
     }
   }
 
@@ -82,6 +87,26 @@ export class RenderContext {
     const values = type.values?.map((value) => `'${value.replaceAll("'", "''")}'`);
     const params = values ?? type.params.map(String);
     return `${type.name}${params.length > 0 ? `(${params.join(", ")})` : ""}${arraySuffix}`;
+  }
+
+  /**
+   * The type as the canvas shows it, as the design preview writes it: inline enum values without
+   * spaces, and `enum()` for an enum without values yet.
+   */
+  canvasType(type: ColumnType): string {
+    if ("enum_id" in type || !type.values) {
+      return this.formatType(type);
+    }
+    const values = type.values.map((value) => `'${value.replaceAll("'", "''")}'`);
+    return `${type.name}(${values.join(",")})${"[]".repeat(type.array_dims)}`;
+  }
+
+  /** An enum or set column's values, its own or its named enum's; null for other types. */
+  enumValuesOf(type: ColumnType): string[] | null {
+    if ("enum_id" in type) {
+      return this.enumValues.get(type.enum_id) ?? [];
+    }
+    return type.values ? [...type.values] : null;
   }
 }
 
@@ -96,7 +121,7 @@ export function tableRender(
   const columns: ColumnRender[] = table.columns.map((column) => ({
     id: column.id,
     name: column.name,
-    type: context.formatType(column.type),
+    type: context.canvasType(column.type),
     primary_key: context.primaryKeyColumns.has(column.id),
     foreign_key: context.foreignKeyColumns.has(column.id),
     unique: column.unique,
@@ -104,6 +129,7 @@ export function tableRender(
     nullable: column.nullable,
     has_comment: column.comment.length > 0,
     comment: column.comment,
+    enum_values: context.enumValuesOf(column.type),
   }));
   const shownColumns =
     detail === "full"

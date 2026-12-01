@@ -4,7 +4,7 @@
 import type { RelationshipRender, TableRender } from "@dbtablesketch/core-protocol";
 import { describe, expect, test } from "vitest";
 
-import { buildFlowElements, fannedOutEnds, type BuildOptions } from "./flow-elements.ts";
+import { buildFlowElements, type BuildOptions } from "./flow-elements.ts";
 
 function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRender {
   return {
@@ -34,6 +34,7 @@ function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRe
         nullable: false,
         has_comment: false,
         comment: "",
+        enum_values: null,
       },
       {
         id: `${id}-ref`,
@@ -46,6 +47,7 @@ function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRe
         nullable: true,
         has_comment: false,
         comment: "",
+        enum_values: null,
       },
     ],
     indexes: [],
@@ -82,8 +84,9 @@ describe("buildFlowElements", () => {
   test("every node gets its size, measured size and handles from our geometry", () => {
     const { nodes } = buildFlowElements([table("users", 0)], options());
     const [users] = nodes;
-    expect(users).toMatchObject({ type: "table", width: 240, height: 34 + 2 * 26 });
-    expect(users!.measured).toEqual({ width: 240, height: 86 });
+    // The page height: the header and rows inside a 1px border (nodeBorderHeight).
+    expect(users).toMatchObject({ type: "table", width: 240, height: 34 + 2 * 26 + 2 });
+    expect(users!.measured).toEqual({ width: 240, height: 88 });
     expect(users!.handles!.map((handle) => handle.id)).toEqual([
       "table-left",
       "table-right",
@@ -106,7 +109,7 @@ describe("buildFlowElements", () => {
     expect(stub).toMatchObject({ type: "table-compact", draggable: false, selectable: false });
     const collapsed = buildFlowElements([table("users", 0, { collapsed: true, h: 34 })], options())
       .nodes[0]!;
-    expect(collapsed).toMatchObject({ type: "table-collapsed", height: 34 });
+    expect(collapsed).toMatchObject({ type: "table-collapsed", height: 34 + 2 });
     expect(collapsed.handles).toHaveLength(2);
   });
 
@@ -180,7 +183,7 @@ describe("buildFlowElements", () => {
     expect([middleOf(shown, "users-id-left"), middleOf(shown, "users-ref-left")]).toEqual([
       65, 109,
     ]);
-    expect(shown[0]!.height).toBe(122);
+    expect(shown[0]!.height).toBe(122 + 2);
     const keys = buildFlowElements(
       [commented],
       options({ areCommentsShown: true, detail: "keys" }),
@@ -209,16 +212,16 @@ describe("buildFlowElements", () => {
     expect(usersSelected.edges.every((edge) => edge.data?.isHighlighted)).toBe(true);
   });
 
-  test("RL-04.1 the selected line is marked selected and highlighted, and drawn above the others", () => {
+  test("RL-04.1 the selected line is marked selected and highlighted, and stays under the tables", () => {
     const { edges } = buildFlowElements(
       [table("users", 0), table("posts", 400), line],
       options({ selectedRelationshipId: "line" }),
     );
     expect(edges[0]!.data).toMatchObject({ isSelected: true, isHighlighted: true });
-    expect(edges[0]!.zIndex).toBe(1);
+    expect(edges[0]!.zIndex).toBe(0);
   });
 
-  test("RL-08.1 lines sharing a row attach at separate heights within the row", () => {
+  test("RL-08.1 lines sharing a row all end on its one handle, at the row's middle", () => {
     const second: RelationshipRender = {
       ...line,
       id: "second",
@@ -238,15 +241,9 @@ describe("buildFlowElements", () => {
       third,
     ];
     const { edges } = buildFlowElements(render, options());
-    const toOffsets = edges.map((edge) => edge.data!.toOffset);
-    // Three lines end on users.id: spread around the row's middle, a few pixels apart.
-    expect(new Set(toOffsets).size).toBe(3);
-    expect(Math.max(...toOffsets) - Math.min(...toOffsets)).toBeLessThanOrEqual(20);
-    expect(toOffsets.reduce((total, offset) => total + offset, 0)).toBeCloseTo(0);
-    // A row with one line keeps it in the middle.
-    expect(edges.map((edge) => edge.data!.fromOffset)).toEqual([0, 0, 0]);
-    const offsets = fannedOutEnds([line, second], (end) => end.column_id);
-    expect(offsets.get("line|to")).not.toBe(offsets.get("second|to"));
+    // Three lines end on users.id: all on its handle, so all at the row's middle.
+    expect(new Set(edges.map((edge) => edge.targetHandle))).toEqual(new Set(["users-id-right"]));
+    expect(new Set(edges.map((edge) => edge.data!.toRowMiddle)).size).toBe(1);
   });
 
   test("RL-10.1 the diagram's line notation reaches every line", () => {

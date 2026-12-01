@@ -144,7 +144,7 @@ storage.
 | Svelte Flow type | Renders | Notes |
 | --- | --- | --- |
 | `table` | header (name, color, comment icon), column rows (name, type, key icon, `?` for nullable, comment icon); the indexes section is in the Tables list only for now (relationships slice, 2026-12-01: the core's table heights have no index rows) | full level of detail; column handles plus table handles (see Anchors); `NodeResizer` for width (TB-11) |
-| `table-keys` | name, color and key columns only (primary and foreign keys) | middle level of detail (PF-01) |
+| `table-keys` | name, color and key columns only (primary and foreign keys); the node shrinks to those rows, like the design preview's Keys only display (owner, 2026-12-02) | middle level of detail (PF-01) |
 | `table-compact` | name and color only | lowest level of detail (PF-01); also used for off-screen relationship ends (stubs) |
 | `table-collapsed` | header only | a collapsed table (`layout.tables.collapsed`, CV-12) at the full and keys levels |
 | `table-group` | titled region, color | parent node of its tables and notes (GR-01 to GR-08); collapsed groups render as a header only; not named `group`, which is Svelte Flow's built-in type with its own styles (SPIKE-01) |
@@ -154,8 +154,16 @@ storage.
 ### Anchors
 
 - Every table node has table handles on its left and right sides, at the
-  header. `table` nodes also have one handle per column on each side, and
-  `table-keys` nodes per key column
+  header; they only anchor lines and are never shown (CV-19.1). `table`
+  nodes also have one handle per column on each side, and `table-keys`
+  nodes per key column, drawn as the design preview's connection dots:
+  round, a ring in the card color, 10 px on screen at every zoom (the
+  canvas sets `--canvas-zoom`), shown on hover, on the selected table and
+  while a line is drawn
+- A line's ends come from the node's position and our row geometry (header
+  34, row 26 from the table's top, as the preview computes them), not from
+  the handles Svelte Flow measures in the DOM, which sit a pixel lower
+  (CV-19, 2026-12-02)
 - A relationship end attaches to its column's handle when that column is
   drawn, otherwise to the table handle: non-key columns at the keys level,
   every end at the compact level, on collapsed tables and on stubs
@@ -172,7 +180,10 @@ storage.
 - The UI sends `viewport.set` with the view rectangle plus a margin of half
   a screen on each side, so panning does not show empty space (CV-03.2).
   During pan and zoom it is sent at most every 100 ms, plus once when the
-  gesture ends
+  gesture ends, and only once the view (with a quarter screen to spare)
+  leaves the rectangle last asked for or the level of detail changes, so a
+  pan asks again about every quarter screen (PF-01.4, 2026-12-02). The
+  canvas size comes from a resize observer: a pan never reads the layout
 - The core answers with render data for objects in that rectangle, every
   relationship touching them, and, for a relationship whose other table is
   outside, that table as a stub (compact render data). Svelte Flow only
@@ -231,6 +242,25 @@ storage.
 - The owner may add features to the preview first, as the design for the
   real canvas; each one gets criteria and a comparison when the real canvas
   builds it
+- The comparison (built 2026-12-02, `tests/e2e/design-parity.spec.ts`,
+  fixtures in `tests/design-parity/`): two browser contexts at 3000 by 1800
+  and one device pixel per CSS pixel; the real editor's saved view puts the
+  diagram at the same place on screen as the preview's scroll, at 100%,
+  50% and 25% (the real keys level against the preview's Keys only
+  display, owner 2026-12-02); each table and line is clipped from both and
+  compared with pixelmatch (color threshold 0.02, anti-aliased pixels left
+  out, at most 4 more pixels per object when each touches a detected
+  anti-aliased one). Each table, and at 100% each line SVG, gets its own
+  layer in both pages, since the same paths round differently in Svelte
+  Flow's transformed layer than in the preview's scaled one. States: a
+  hovered and a selected table, a selected line with its grip, and its
+  popup (compared as an element, and its place beside the line)
+- Left out until their slice (hidden in both pages, listed in
+  `design-parity-pages.ts`): groups and notes, the grid style (CV-02.3),
+  issue badges, locked tables, the collapse chevron, attribute badges and
+  MySQL `unsigned`, line labels, hand-shaped lines and a selected line's
+  segment and corner handles (RL-12), and the canvas toolbar, controls and
+  minimap
 - Accepted differences: none. Add one only with the owner's approval, and
   leave it out of the comparison
 
@@ -267,16 +297,19 @@ storage.
   dialog that searches every column with the core's `search`, so it works
   for any table, by keyboard
 - Relationship lines (RL-09.1, RL-08, built 2026-12-01): the edge draws its
-  own route (`features/canvas/relationship-route.ts`) from where Svelte
-  Flow placed its two handles, so it follows a dragged table live; each end
-  leaves from the side facing the other table (a self-reference both on
-  the right). Ends sharing a row are spread over its height, and lines
-  between the same two tables turn at different places, 16 px apart, so
-  every line has a part of its own to click. A line touching a selected
-  table is highlighted (CV-09) and nothing is dimmed; a selected line also
-  shows dashes running from the foreign key to the referenced column (still
-  with reduced motion) and an arrow halfway, and its two rows are
-  highlighted (RL-04)
+  own route (`features/canvas/relationship-route.ts`) from where its two
+  tables are now (`useInternalNode`), so it follows a dragged table live;
+  each end leaves from the side facing the other table (a self-reference
+  both on the right). Ends sharing a row meet at its middle, as the design
+  preview draws them (owner, 2026-12-02, CV-19; until then they were
+  spread over the row and parallel lines turned 16 px apart); a bent line
+  keeps clear of every table in view, as the preview routes it. Lines are
+  muted grey at 70% and stay under the tables. A line touching a selected
+  table is highlighted in blue (CV-09) and nothing is dimmed; the rows at
+  both ends of every highlighted line are tinted. A selected line is
+  dashed, the dashes running from the foreign key to the referenced column
+  (still with reduced motion), with the preview's round grip above the
+  tables (Svelte Flow's front layer) and no arrow (RL-04, 2026-12-02)
 - Moving a line (RL-09.2): a selected relationship shows a grip at its
   bend point; dragging the grip or the line moves the point in any
   direction, and the route goes through it at right angles (out of the
@@ -537,7 +570,23 @@ it differs from the system.
 ## Performance rules
 
 - No message to the core per frame: drags and resizes commit once,
-  `viewport.set` is throttled to every 100 ms while panning or zooming
+  `viewport.set` is throttled to every 100 ms while panning or zooming,
+  and skipped while the last answer still covers the view
+- Svelte Flow gets nodes and lines in a stable order (those shown keep
+  their order, new ones last) and no new arrays when an answer changed
+  nothing; render data is compared with each cached object's JSON made
+  once (PF-01.4, 2026-12-02)
+- Two patches to Svelte Flow (`patches/`, applied by Bun's
+  `patchedDependencies`, PF-01.4, 2026-12-02): `@xyflow/svelte` keeps its
+  visible nodes in the store's order (it appended the off-screen ends of
+  visible lines, so a node panning into view changed place and the keyed
+  list moved hundreds of mounted nodes in one frame), and `@xyflow/system`
+  lets a node measured with no handle elements keep the handles it was
+  given. So only `table` nodes (the full level, where lines are drawn from)
+  have handle components; keys, compact and collapsed nodes have none and
+  mount faster, and every node is given its height in the page (the 1px
+  border included), so Svelte Flow does not measure it again on mount.
+  Drop a patch when Svelte Flow fixes the same thing upstream
 - Large lists are virtualized (tables list, search results, issue list)
 - Large collections in `$state.raw`
 - The core batches `changed` events per frame of work
@@ -546,7 +595,17 @@ it differs from the system.
 - Code that loads on demand (dialogs, the export renderer) is prefetched
   when the browser is idle after start, so static mode keeps working with
   the network gone once the app has loaded (PG-10.2)
-- Performance budgets checked in CI (PF-03, PF-01.4). From SPIKE-01:
+- Performance budgets checked in CI (PF-03, PF-01.4), all in
+  `performance-budgets.json` (PF-03.2). The check
+  (`apps/web/tests/performance/canvas-speed.spec.ts`, `bun run
+  test:performance`, Playwright tracing off) runs in the `performance` CI
+  job on every pull request that changes the canvas (the `canvas` area in
+  `scripts/ci/changes.ts`). Svelte Flow's `onlyRenderVisibleElements`
+  already leaves out every line whose two ends' box is off screen
+  (`isEdgeVisible`, per frame), and below 25% lines have no hit path
+  (2026-12-02). `CANVAS_CPU_SLOWDOWN=4` slows the page's CPU locally to
+  stand in for a CI runner (a GitHub runner measured about twice as slow
+  as an Apple M3 on this check). From SPIKE-01:
   scripted pans at 100%, 35% and 15% with 500 and 2,000 tables in
   headless Chromium, no main-thread task over 50 ms (one retry allowed),
   a dropped-frame share of at most 10% at 500 tables and 20% at 2,000

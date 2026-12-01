@@ -9,9 +9,13 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 ### Changed
 
 - Dark mode in the app and on the website is now a calm neutral near-black with grey table cards and clearly visible borders, so tables stand out from the canvas.
+- New tables get the next of the 12 table colors in turn instead of grey.
+- The canvas now looks exactly like the design preview: round connection points that keep their size at every zoom, a lifted shadow when you point at a table, a blue border with corner marks on the selected table, grey lines that turn blue and dashed when selected with a round grip at the bend, lines that meet at the middle of a shared row, and long enum types cut short with their values in a tooltip. A table with no columns shows its header only, and key columns only (below 50% zoom) shrink a table to its key rows.
 
 ### Fixed
 
+- A long MySQL enum or set type no longer pushes the column name out of its row on the canvas.
+- Changing a column's type right after switching on Unsigned or Auto increment clears the attribute when the new type does not take it.
 - In the design preview, double-clicking a group's header renames it and double-clicking a note opens it for writing, instead of adding a new table.
 - Discarding recovered changes and reloading the page at once no longer offers the same changes again.
 - Dragging a column in the Tables list keeps it inside its table's list, and the other columns move aside to show where it will land, with no gap left behind.

@@ -15,6 +15,7 @@
     "preview": "bunx --bun vite preview",
     "typecheck": "bunx --bun svelte-kit sync && bunx --bun svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test:e2e": "bun ../../scripts/run-exclusive.ts bunx playwright test",
+    "test:performance": "bun ../../scripts/run-exclusive.ts bunx playwright test -c playwright.performance.config.ts",
     "test": "bunx --bun svelte-kit sync && bunx --bun vitest run"
   },
   "dependencies": {
@@ -31,7 +32,10 @@
     "@sveltejs/kit": "3.2.0",
     "@sveltejs/vite-plugin-svelte": "7.3.1",
     "@tailwindcss/vite": "4.3.5",
+    "@types/pngjs": "6.0.5",
     "fake-indexeddb": "6.2.8",
+    "pixelmatch": "8.0.0",
+    "pngjs": "7.0.0",
     "svelte": "5.57.3",
     "svelte-check": "4.7.8",
     "tailwindcss": "4.3.5",

@@ -85,6 +85,7 @@ describe("ci.yml", () => {
       ["rust", "rust"],
       ["js", "js"],
       ["e2e", "js"],
+      ["performance", "canvas"],
     ] as const) {
       const steps = ciWorkflow.jobs[job]?.steps ?? [];
       const noOps = steps.filter((step) => step.if === `needs.changes.outputs.${area} != 'true'`);
@@ -103,24 +104,59 @@ describe("ci.yml", () => {
       rust: false,
       js: false,
       website: false,
+      canvas: false,
     });
     expect(areasFor(["crates/dbtablesketch-core/src/lib.rs"])).toEqual({
       rust: true,
       js: false,
       website: false,
+      canvas: false,
     });
-    expect(areasFor(["scripts/ci/gate.ts"])).toEqual({ rust: false, js: true, website: false });
+    expect(areasFor(["scripts/ci/gate.ts"])).toEqual({
+      rust: false,
+      js: true,
+      website: false,
+      canvas: false,
+    });
     expect(areasFor([".github/dependabot.yml"])).toEqual({
       rust: false,
       js: true,
       website: false,
+      canvas: false,
     });
-    expect(areasFor(["Cargo.lock", "bun.lock"])).toEqual({ rust: true, js: true, website: true });
+    expect(areasFor(["Cargo.lock", "bun.lock"])).toEqual({
+      rust: true,
+      js: true,
+      website: true,
+      canvas: true,
+    });
     expect(areasFor([".github/workflows/ci.yml"])).toEqual({
       rust: true,
       js: true,
       website: true,
+      canvas: true,
     });
+  });
+
+  test("DR-02.1 the canvas speed check runs on every change to the canvas and what it draws through", () => {
+    for (const file of [
+      "apps/web/src/lib/features/canvas/canvas-view.svelte",
+      "apps/web/src/lib/state/render-cache.svelte.ts",
+      "apps/web/src/lib/core/ts-core/render-data.ts",
+      "packages/core-protocol/src/render.ts",
+      "packages/ui/src/theme.css",
+      "performance-budgets.json",
+      "apps/web/tests/performance/canvas-speed.spec.ts",
+    ]) {
+      expect(areasFor([file]).canvas, file).toBe(true);
+    }
+    for (const file of [
+      "apps/web/src/lib/features/inspector/inspector-panel.svelte",
+      "docs/wiki/editor/tables.md",
+      "scripts/ci/gate.ts",
+    ]) {
+      expect(areasFor([file]).canvas, file).toBe(false);
+    }
   });
 
   test("WS-01.2 changes to the site's sources run the website workflow", () => {

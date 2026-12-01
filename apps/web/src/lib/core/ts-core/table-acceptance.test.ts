@@ -1,7 +1,7 @@
 // Table criteria the core carries (01-canvas-editor.md, TB): what duplicating, deleting and
 // renaming do to the document and to SQL export, through messages only. The editor's side of
 // the same criteria is in apps/web/tests/e2e/tables.spec.ts.
-import type { Diagram, Operation } from "@dbtablesketch/core-protocol";
+import { tableColorPalette, type Diagram, type Operation } from "@dbtablesketch/core-protocol";
 import {
   blogDiagram,
   blogDiagramWithEverything,
@@ -39,6 +39,29 @@ function apply(client: CoreClient, ops: Operation[]) {
 }
 
 describe("tables in the core", () => {
+  test("TB-04.3 a new table takes the next of the 12 colors with auto, and the chosen color otherwise", async () => {
+    const client = await openedCore(blogDiagram());
+    const added: string[] = [];
+    for (let number = 1; number <= 13; number++) {
+      const tableId = `t-new-${number}`;
+      added.push(tableId);
+      await apply(client, [{ op: "table.add", table: { id: tableId, name: `new_${number}` } }]);
+    }
+    const colors = (await documentOf(client)).schema.tables
+      .filter((table) => added.includes(table.id))
+      .map((table) => table.color);
+    // Never grey: the 12 colors in turn, then round again.
+    expect(colors).toEqual([...tableColorPalette.map((color) => color.hex), "#2563eb"]);
+    await apply(client, [
+      { op: "settings.update", set: { default_table_color: "#7c3aed" } },
+      { op: "table.add", table: { id: "t-violet", name: "violet_one" } },
+    ]);
+    const violet = (await documentOf(client)).schema.tables.find(
+      (table) => table.id === "t-violet",
+    );
+    expect(violet?.color).toBe("#7c3aed");
+  });
+
   test("TB-05.2 SQL export writes the table comment for MySQL and PostgreSQL", async () => {
     for (const dialect of ["mysql", "postgresql"] as const) {
       const diagram = blogDiagram();

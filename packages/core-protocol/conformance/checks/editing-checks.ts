@@ -38,6 +38,39 @@ async function refuseAndKeep(
 
 export const editingChecks: ConformanceCheck[] = [
   {
+    name: "a new table without a color takes the default table color: auto gives the next palette color in turn",
+    requires: [...editing, "op:table.add", "op:table.update", "op:settings.update"],
+    covers: { requests: ["apply"], operations: ["table.add", "table.update", "settings.update"] },
+    async run(session) {
+      await openBlog(session);
+      const colorOf = async (tableId: string) =>
+        (await session.document()).schema.tables.find((table) => table.id === tableId)?.color;
+      await apply(session, [
+        { op: "table.update", id: "t-posts", set: { color: "#0d9488" } },
+        { op: "table.add", table: { id: "t-first", name: "first" } },
+      ]);
+      expect(
+        (await colorOf("t-first")) === "#16a34a",
+        `after a teal table, auto gives green (got ${await colorOf("t-first")})`,
+      );
+      await apply(session, [{ op: "table.add", table: { id: "t-second", name: "second" } }]);
+      expect(
+        (await colorOf("t-second")) === "#65a30d",
+        `the next one gives lime (got ${await colorOf("t-second")})`,
+      );
+      await apply(session, [
+        { op: "table.add", table: { id: "t-grey", name: "grey", color: null } },
+        { op: "settings.update", set: { default_table_color: "#ea580c" } },
+        { op: "table.add", table: { id: "t-chosen", name: "chosen" } },
+      ]);
+      expect((await colorOf("t-grey")) === null, "a color given with the table is kept");
+      expect(
+        (await colorOf("t-chosen")) === "#ea580c",
+        "a chosen default color is given to every new table",
+      );
+    },
+  },
+  {
     name: "an operation on an id that does not exist fails with not_found and changes nothing",
     requires: [...editing, "stats", "op:table.update", "op:column.update"],
     covers: { errors: ["not_found"] },

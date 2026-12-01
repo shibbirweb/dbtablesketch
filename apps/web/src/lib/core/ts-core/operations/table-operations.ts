@@ -1,6 +1,6 @@
 // Table operations. Deleting a table removes its relationships and layout entries
 // (09-core-interface.md, Operations).
-import type { Diagram, Id, Table } from "@dbtablesketch/core-protocol";
+import { nextTableColor, type Diagram, type Id, type Table } from "@dbtablesketch/core-protocol";
 
 import { CoreFailure } from "../core-failure";
 import { buildTable, defaultTableWidth } from "../defaults";
@@ -94,6 +94,14 @@ function requireTableReferences(document: Diagram, table: Table, where: string):
 export const tableOperations: OperationHandlers = {
   "table.add": (operation, { document, recorder, change }) => {
     const table = buildTable(operation.table, "table.add", document.settings.default_column_type);
+    // A new table without a color takes the diagram's default table color (TB-04.3, DM-05).
+    if (!("color" in (operation.table as object))) {
+      const defaultColor = document.settings.default_table_color;
+      table.color =
+        defaultColor === "auto"
+          ? nextTableColor(document.schema.tables.map((existing) => existing.color))
+          : defaultColor;
+    }
     const position = requirePosition(operation.position, "table.add") ?? { x: 0, y: 0 };
     requireUnusedIds(document, idsInTable(table));
     requireTableReferences(document, table, "table.add");

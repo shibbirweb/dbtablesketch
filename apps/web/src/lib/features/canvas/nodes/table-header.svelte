@@ -1,7 +1,9 @@
 <script lang="ts">
-  // A table's colored header: its name and a comment icon. Double-clicking it opens the name
-  // for editing with the text selected (CV-13.1); Enter or leaving the field saves it as one
-  // undo step and Escape cancels (CV-13.2). Shared by every table node.
+  // A table's colored header, as the design preview draws it (CV-19): its name, and a comment
+  // icon with the comment as its tooltip unless the comment shows under the header, or the
+  // column count when the table is collapsed. Double-clicking it opens the name for editing with
+  // the text selected (CV-13.1); Enter or leaving the field saves it as one undo step and Escape
+  // cancels (CV-13.2). Shared by the full, keys and collapsed table nodes.
   import MessageSquareIcon from "@lucide/svelte/icons/message-square";
   import type { TableRender } from "@dbtablesketch/core-protocol";
 
@@ -10,7 +12,15 @@
   import { tableHeaderHeight } from "../canvas-geometry.ts";
   import { useCanvasState } from "../canvas-state.svelte.ts";
 
-  let { table, isRounded = false }: { table: TableRender; isRounded?: boolean } = $props();
+  type Props = {
+    table: TableRender;
+    /** A collapsed table is its header alone: rounded all round, with the column count. */
+    isCollapsed?: boolean;
+    /** The table comment is drawn under the header (Show comments), so no icon here. */
+    isCommentShownBelow?: boolean;
+  };
+
+  let { table, isCollapsed = false, isCommentShownBelow = false }: Props = $props();
 
   const canvas = useCanvasState();
   const isRenaming = $derived(canvas.renamingTableId === table.id);
@@ -55,7 +65,7 @@
 <!-- Double-click is the pointer shortcut; the inspector and the Tables list rename by keyboard. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-  class="table-header flex items-center gap-2 border-t-[3px] border-t-(--table-color) bg-[color-mix(in_oklab,var(--table-color)_12%,var(--card))] px-3 {isRounded
+  class="table-header flex items-center gap-2 border-t-[3px] border-t-(--table-color) bg-[color-mix(in_oklab,var(--table-color)_12%,var(--card))] px-3 {isCollapsed
     ? 'rounded-lg'
     : 'rounded-t-lg border-b'}"
   style="height: {tableHeaderHeight}px;"
@@ -74,9 +84,14 @@
   {:else}
     <span class="truncate font-semibold text-foreground" data-testid="table-name">{table.name}</span
     >
-    {#if table.has_comment}
-      <span class="ml-auto flex shrink-0" title={messages.canvas.hasComment}>
+    {#if table.has_comment && !isCommentShownBelow && !isCollapsed}
+      <span class="ml-auto flex shrink-0" title={table.comment}>
         <MessageSquareIcon aria-hidden="true" class="size-3 text-muted-foreground" />
+      </span>
+    {/if}
+    {#if isCollapsed}
+      <span class="ml-auto shrink-0 text-[11px] text-muted-foreground" data-collapsed-count>
+        {messages.columnCount(table.column_count)}
       </span>
     {/if}
   {/if}

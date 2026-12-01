@@ -1,0 +1,495 @@
+// The two canvases of the pixel comparison (CV-19.3, CV-19.4; 11-ui-architecture.md, Design
+// preview parity): the design preview on its own sample (`/d/online-shop`, `/d/blog`) and the
+// real editor on the same sample's fixture (`tests/design-parity/fixtures/`). Both are set to the
+// same zoom with the diagram at the same sub-pixel offset, so a diagram rectangle maps to the
+// same pixels in both and can be screenshot from each and compared. Only anti-aliased edge
+// pixels may differ (pixelmatch's anti-aliasing detection); no image is stored.
+import { readFileSync, writeFileSync } from "node:fs";
+
+import { expect, type Page, type TestInfo } from "@playwright/test";
+import pixelmatch from "pixelmatch";
+import { PNG } from "pngjs";
+
+import { basePath } from "../../playwright.config";
+import { handShapedLineIds } from "../design-parity/hand-shaped-lines";
+import { withoutFileSystemAccess } from "./diagram-files";
+
+export type SampleId = "online-shop" | "blog";
+export type Point = { x: number; y: number };
+export type DiagramRect = { x: number; y: number; width: number; height: number };
+
+type FixtureTable = {
+  id: string;
+  columns: { id: string; unsigned: boolean; type: { name?: string; values?: string[] } }[];
+};
+type FixtureDiagram = {
+  id: string;
+  dialect: string;
+  schema: {
+    tables: FixtureTable[];
+    relationships: { id: string; from: { table_id: string }; to: { table_id: string } }[];
+  };
+  layout: { tables: Record<string, { x: number; y: number; width: number; collapsed: boolean }> };
+};
+
+/** The fixture file's text and its diagram. */
+export function readFixture(sampleId: SampleId): { text: string; diagram: FixtureDiagram } {
+  const text = readFileSync(
+    new URL(`../design-parity/fixtures/${sampleId}.dbts.json`, import.meta.url),
+    "utf8",
+  );
+  return { text, diagram: JSON.parse(text) as FixtureDiagram };
+}
+
+/** A zoom the comparison runs at, and how the preview shows columns there. */
+export type ComparisonLevel = {
+  name: string;
+  zoom: number;
+  /** The preview's presses of `-` after Ctrl+0 (its zoom steps: 0.9, 0.75, 0.67, 0.5, 0.33, 0.25). */
+  zoomOutPresses: number;
+  /** The real keys level (below 50%) is compared with the preview's Keys only display (CV-22). */
+  isKeysLevel: boolean;
+};
+
+export const comparisonLevels: ComparisonLevel[] = [
+  { name: "100%", zoom: 1, zoomOutPresses: 0, isKeysLevel: false },
+  { name: "50%", zoom: 0.5, zoomOutPresses: 4, isKeysLevel: false },
+  { name: "25%", zoom: 0.25, zoomOutPresses: 6, isKeysLevel: true },
+];
+
+/**
+ * What the real canvas cannot draw yet is hidden in both, each until its slice
+ * (PROGRESS.md Next up): groups and notes (GR, SN), the grid style (CV-02.3), issue badges
+ * (CV-23), locked tables (TB-14), the collapse chevron (TB-13), a selected line's segment and
+ * corner handles (RL-12), attribute badges and the type
+ * of MySQL `unsigned` columns (CO-04.3), line labels (RL-10.3), hand-shaped lines (RL-12),
+ * and the canvas overlays (toolbar, controls, minimap), which are not compared here.
+ * Animations and transitions are off in both, and the text caret is hidden. Each table (and at
+ * 100% each line's SVG) gets its own layer in both, so both rasterize it alike: the same paths
+ * and rounded corners otherwise round differently in Svelte Flow's transformed layer than in
+ * the preview's scaled one. Zoomed out, a line's own layer rasterizes at the wrong scale, so
+ * lines stay in their canvas's layer there. At the keys level the real canvas has no connection
+ * dots (lines are drawn at the full level only), so the preview's, invisible until hovered, are
+ * left out too: they widen a table's layer, and on Linux the shadow's last row then rounds
+ * differently.
+ */
+function hiddenStyles(
+  sampleId: SampleId,
+  diagram: FixtureDiagram,
+  side: "preview" | "real",
+  zoom: number,
+  isKeysLevel = false,
+) {
+  const unsignedColumns = diagram.schema.tables.flatMap((table) =>
+    table.columns.filter((column) => column.unsigned).map((column) => column.id),
+  );
+  const lineIds = handShapedLineIds[sampleId];
+  const common = `
+    *, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }
+    [data-table-node] { will-change: transform; }
+    ${zoom === 1 ? "svg:has(path) { will-change: transform; }" : ""}
+  `;
+  if (side === "preview") {
+    return `${common}
+      .blueprint-grid { background-image: none !important; }
+      [data-group-region], [data-note-node], [data-line-label] { display: none !important; }
+      [data-issue-badge], [data-lock-badge], [data-collapse-toggle] { display: none !important; }
+      [data-auto-increment], [data-default-value] { display: none !important; }
+      section [role="toolbar"], section .absolute.right-3.bottom-3 { visibility: hidden !important; }
+      [data-line-segment], [data-line-corner] { display: none !important; }
+      ${isKeysLevel ? "[data-connection-handle] { display: none !important; }" : ""}
+      ${unsignedColumns.map((id) => `[data-column-row="${id}"] > .ml-auto`).join(", ") || "x-none"} { display: none !important; }
+      ${lineIds.map((id) => `g:has(> [data-relationship-hit="${id}"])`).join(", ") || "x-none"} { display: none !important; }
+    `;
+  }
+  return `${common}
+    .svelte-flow__background { visibility: hidden !important; }
+    .svelte-flow__node-group-region, .svelte-flow__node-sticky-note { display: none !important; }
+    [data-testid="diagram-canvas"] ~ [role="toolbar"], section [role="toolbar"] { visibility: hidden !important; }
+    ${unsignedColumns.map((id) => `[data-column-row="${id}"] [data-testid="column-type"]`).join(", ") || "x-none"} { display: none !important; }
+    ${lineIds.map((id) => `[data-relationship-edge="${id}"]`).join(", ") || "x-none"} { display: none !important; }
+  `;
+}
+
+/** One canvas, with where the diagram's origin is on screen and its zoom. */
+export type CanvasSide = {
+  page: Page;
+  name: "preview" | "real";
+  zoom: number;
+  origin: Point;
+  /** The canvas area on screen, to check a clip lies inside it. */
+  canvasBox: DiagramRect;
+};
+
+/** The screen point of diagram point 0, 0, measured from a table's drawn position. */
+async function measureOrigin(
+  page: Page,
+  tableSelector: string,
+  tablePosition: Point,
+  zoom: number,
+): Promise<Point> {
+  const box = await page
+    .locator(tableSelector)
+    .first()
+    .evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return { x: rect.left, y: rect.top };
+    });
+  return { x: box.x - tablePosition.x * zoom, y: box.y - tablePosition.y * zoom };
+}
+
+function fraction(value: number): number {
+  return value - Math.floor(value);
+}
+
+/** The diagram's top left corner sits this far inside the canvas, in screen pixels. */
+const diagramInset: Point = { x: 48, y: 72 };
+
+function diagramTopLeft(diagram: FixtureDiagram): Point {
+  const positions = Object.values(diagram.layout.tables);
+  return {
+    x: Math.min(...positions.map((position) => position.x)),
+    y: Math.min(...positions.map((position) => position.y)),
+  };
+}
+
+async function waitForFonts(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+}
+
+/** Two animation frames, so styles and the canvas have caught up. */
+async function nextFrames(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+}
+
+/** Opens the design preview on its sample at a level, the diagram's top left at the inset. */
+export async function openPreview(
+  page: Page,
+  sampleId: SampleId,
+  level: ComparisonLevel,
+): Promise<CanvasSide> {
+  const { diagram } = readFixture(sampleId);
+  await page.goto(`${basePath}/d/${sampleId}`);
+  await expect(page.locator("[data-table-node]")).toHaveCount(diagram.schema.tables.length);
+  if (level.isKeysLevel) {
+    await page.getByRole("button", { name: "More canvas options" }).click();
+    await page.getByRole("menuitemradio", { name: "Keys only" }).click();
+    await page.keyboard.press("Escape");
+  }
+  await page.locator("body").click({ position: { x: 1, y: 1 } });
+  await page.keyboard.press("ControlOrMeta+0");
+  for (let press = 0; press < level.zoomOutPresses; press++) {
+    await page.keyboard.press("-");
+  }
+  await page.waitForTimeout(600);
+  const scroller = page.locator(".blueprint-grid");
+  const canvasBox = (await scroller.boundingBox())!;
+  const firstTable = diagram.schema.tables[0]!;
+  const firstPosition = diagram.layout.tables[firstTable.id]!;
+  const selector = `[data-table-node="${firstTable.id}"]`;
+  const origin = await measureOrigin(page, selector, firstPosition, level.zoom);
+  const topLeft = diagramTopLeft(diagram);
+  const wanted = {
+    x: canvasBox.x + diagramInset.x - topLeft.x * level.zoom,
+    y: canvasBox.y + diagramInset.y - topLeft.y * level.zoom,
+  };
+  await scroller.evaluate(
+    (element, shift) => {
+      element.scrollLeft += shift.x;
+      element.scrollTop += shift.y;
+    },
+    { x: Math.round(origin.x - wanted.x), y: Math.round(origin.y - wanted.y) },
+  );
+  await waitForFonts(page);
+  await nextFrames(page);
+  await page.addStyleTag({
+    content: hiddenStyles(sampleId, diagram, "preview", level.zoom, level.isKeysLevel),
+  });
+  await page.mouse.move(0, 0);
+  await nextFrames(page);
+  return {
+    page,
+    name: "preview",
+    zoom: level.zoom,
+    origin: await measureOrigin(page, selector, firstPosition, level.zoom),
+    canvasBox: { x: canvasBox.x, y: canvasBox.y, width: canvasBox.width, height: canvasBox.height },
+  };
+}
+
+async function openFixtureFile(page: Page, sampleId: SampleId): Promise<void> {
+  const { text, diagram } = readFixture(sampleId);
+  await page.goto(`${basePath}/`);
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Open file" }).click();
+  await (
+    await chooser
+  ).setFiles({
+    name: `${sampleId}.dbts.json`,
+    mimeType: "application/json",
+    buffer: Buffer.from(text),
+  });
+  await expect(page).toHaveURL(new RegExp(`${basePath}/d/${diagram.id}$`));
+  await expect(page.locator(".svelte-flow__node[data-id]").first()).toBeVisible();
+  await expect(page.getByTestId("drawing-progress")).toHaveCount(0);
+}
+
+/**
+ * Opens the real editor on the sample's fixture with the view the preview has: the same zoom,
+ * and the diagram's origin at the same fraction of a pixel, so every rectangle maps to the
+ * same pixels. The view is the one saved for the diagram, so the file is opened twice: once to
+ * measure where the canvas is, once with the view set.
+ */
+export async function openRealEditor(
+  page: Page,
+  sampleId: SampleId,
+  level: ComparisonLevel,
+  preview: CanvasSide,
+): Promise<CanvasSide> {
+  const { diagram } = readFixture(sampleId);
+  await withoutFileSystemAccess(page);
+  await openFixtureFile(page, sampleId);
+  const canvasBox = (await page.getByTestId("diagram-canvas").boundingBox())!;
+  // The diagram at the same place on screen as in the preview, so both rasterize alike.
+  const wantedOrigin = preview.origin;
+  const savedView = {
+    x: wantedOrigin.x - canvasBox.x,
+    y: wantedOrigin.y - canvasBox.y,
+    zoom: level.zoom,
+  };
+  await page.waitForTimeout(400);
+  await page.evaluate(
+    ({ diagramId, view }) =>
+      localStorage.setItem(`dbtablesketch.viewport.${diagramId}`, JSON.stringify(view)),
+    { diagramId: diagram.id, view: savedView },
+  );
+  await openFixtureFile(page, sampleId);
+  await page.waitForTimeout(400);
+  await waitForFonts(page);
+  await page.addStyleTag({ content: hiddenStyles(sampleId, diagram, "real", level.zoom) });
+  await page.mouse.move(0, 0);
+  await nextFrames(page);
+  const firstTable = diagram.schema.tables[0]!;
+  const origin = await measureOrigin(
+    page,
+    `.svelte-flow__node[data-id="${firstTable.id}"] [data-table-node]`,
+    diagram.layout.tables[firstTable.id]!,
+    level.zoom,
+  );
+  return { page, name: "real", zoom: level.zoom, origin, canvasBox };
+}
+
+/**
+ * Screenshots an element on each side (the relationship popup, which each canvas places by its
+ * own rules) and counts the pixels that differ, as `compareRect` does; elements of different
+ * sizes differ in every pixel.
+ */
+export async function compareElements(
+  testInfo: TestInfo,
+  preview: CanvasSide,
+  real: CanvasSide,
+  label: string,
+  previewSelector: string,
+  realSelector: string,
+): Promise<Comparison> {
+  const [previewBox, realBox] = await Promise.all([
+    preview.page.locator(previewSelector).boundingBox(),
+    real.page.locator(realSelector).boundingBox(),
+  ]);
+  expect(previewBox, `${label} is on the preview`).not.toBeNull();
+  expect(realBox, `${label} is on the real canvas`).not.toBeNull();
+  if (
+    Math.round(previewBox!.width) !== Math.round(realBox!.width) ||
+    Math.round(previewBox!.height) !== Math.round(realBox!.height)
+  ) {
+    return {
+      label: `${label} (preview ${previewBox!.width} by ${previewBox!.height}, real ${realBox!.width} by ${realBox!.height})`,
+      differentPixels: Math.round(previewBox!.width * previewBox!.height),
+      width: Math.round(previewBox!.width),
+      height: Math.round(previewBox!.height),
+    };
+  }
+  const toClip = (box: { x: number; y: number }) => ({
+    x: box.x,
+    y: box.y,
+    width: Math.round(previewBox!.width),
+    height: Math.round(previewBox!.height),
+  });
+  const [previewImage, realImage] = await Promise.all([
+    preview.page.screenshot({ clip: toClip(previewBox!), animations: "disabled", caret: "hide" }),
+    real.page.screenshot({ clip: toClip(realBox!), animations: "disabled", caret: "hide" }),
+  ]);
+  return compareImages(testInfo, label, previewImage, realImage);
+}
+
+/** The clip on one side for a diagram rectangle, grown by `margin` screen pixels. */
+function clipFor(side: CanvasSide, rect: DiagramRect, margin: number, size?: DiagramRect) {
+  const left = Math.floor(side.origin.x + rect.x * side.zoom - margin);
+  const top = Math.floor(side.origin.y + rect.y * side.zoom - margin);
+  return {
+    x: left,
+    y: top,
+    width: size?.width ?? Math.ceil(rect.width * side.zoom + margin * 2) + 1,
+    height: size?.height ?? Math.ceil(rect.height * side.zoom + margin * 2) + 1,
+  };
+}
+
+/** The table's rectangle in diagram units, as the preview draws it. */
+export async function previewTableRect(preview: CanvasSide, tableId: string): Promise<DiagramRect> {
+  return diagramRectOf(preview, `[data-table-node="${tableId}"]`);
+}
+
+/** The rectangle of an element on a side, in diagram units. */
+export async function diagramRectOf(side: CanvasSide, selector: string): Promise<DiagramRect> {
+  // The element's own rectangle, also for a straight line, which has no height.
+  const box = await side.page
+    .locator(selector)
+    .first()
+    .evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+    });
+  return {
+    x: (box.x - side.origin.x) / side.zoom,
+    y: (box.y - side.origin.y) / side.zoom,
+    width: box.width / side.zoom,
+    height: box.height / side.zoom,
+  };
+}
+
+/** A diagram point on a side's screen. */
+export function screenPoint(side: CanvasSide, point: Point): Point {
+  return { x: side.origin.x + point.x * side.zoom, y: side.origin.y + point.y * side.zoom };
+}
+
+/**
+ * pixelmatch's color threshold: two pixels within about 5 of 255 levels of brightness count as
+ * the same. Shadows and blends round differently by 1 to 3 levels inside Svelte Flow's
+ * transformed layer than in the preview's scaled layer; nothing a person can see. Every other
+ * pixel that differs must be an anti-aliased edge (`includeAA: false`).
+ */
+const colorTolerance = 0.02;
+
+/** The colors pixelmatch paints anti-aliased and different pixels with in the difference. */
+const antiAliasedMark: [number, number, number] = [255, 255, 0];
+const differentMark: [number, number, number] = [255, 0, 0];
+/** At most this many different pixels per object may be curve edges the detector missed. */
+const missedCurveEdgeLimit = 4;
+
+function isMarked(image: PNG, x: number, y: number, mark: [number, number, number]): boolean {
+  if (x < 0 || y < 0 || x >= image.width || y >= image.height) {
+    return false;
+  }
+  const index = (y * image.width + x) * 4;
+  return mark.every((channel, offset) => image.data[index + offset] === channel);
+}
+
+/**
+ * pixelmatch's detector misses a few anti-aliased pixels on curves (a rounded corner of a line
+ * or a header). A handful of different pixels, each right next to a detected anti-aliased one,
+ * is such an edge; a shifted line or a wrong color differs in hundreds of pixels.
+ */
+function isOnlyCurveEdges(difference: PNG, differentPixels: number): boolean {
+  if (differentPixels === 0 || differentPixels > missedCurveEdgeLimit) {
+    return differentPixels === 0;
+  }
+  for (let y = 0; y < difference.height; y++) {
+    for (let x = 0; x < difference.width; x++) {
+      if (!isMarked(difference, x, y, differentMark)) {
+        continue;
+      }
+      let isNextToEdge = false;
+      for (let offsetY = -1; offsetY <= 1; offsetY++) {
+        for (let offsetX = -1; offsetX <= 1; offsetX++) {
+          isNextToEdge ||= isMarked(difference, x + offsetX, y + offsetY, antiAliasedMark);
+        }
+      }
+      if (!isNextToEdge) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+export type Comparison = { label: string; differentPixels: number; width: number; height: number };
+
+/**
+ * Screenshots the same diagram rectangle on both sides and counts the pixels that differ and are
+ * not anti-aliased edges. Both images and the difference are attached to the test when any do.
+ */
+export async function compareRect(
+  testInfo: TestInfo,
+  preview: CanvasSide,
+  real: CanvasSide,
+  label: string,
+  rect: DiagramRect,
+  margin = 12,
+): Promise<Comparison> {
+  expect(
+    Math.abs(fraction(preview.origin.x) - fraction(real.origin.x)) < 0.02 &&
+      Math.abs(fraction(preview.origin.y) - fraction(real.origin.y)) < 0.02,
+    `both canvases put the diagram at the same fraction of a pixel (preview ${JSON.stringify(preview.origin)}, real ${JSON.stringify(real.origin)})`,
+  ).toBe(true);
+  const previewClip = clipFor(preview, rect, margin);
+  const realClip = clipFor(real, rect, margin, previewClip);
+  const [previewImage, realImage] = await Promise.all([
+    preview.page.screenshot({ clip: previewClip, animations: "disabled", caret: "hide" }),
+    real.page.screenshot({ clip: realClip, animations: "disabled", caret: "hide" }),
+  ]);
+  return compareImages(testInfo, label, previewImage, realImage);
+}
+
+/** Counts the pixels of two same-size images that differ and are not anti-aliased edges. */
+async function compareImages(
+  testInfo: TestInfo,
+  label: string,
+  previewImage: Buffer,
+  realImage: Buffer,
+): Promise<Comparison> {
+  const previewPng = PNG.sync.read(previewImage);
+  const realPng = PNG.sync.read(realImage);
+  const { width, height } = previewPng;
+  const difference = new PNG({ width, height });
+  const differentPixels = pixelmatch(
+    previewPng.data,
+    realPng.data,
+    difference.data,
+    width,
+    height,
+    {
+      threshold: colorTolerance,
+      includeAA: false,
+      aaColor: antiAliasedMark,
+      diffColor: differentMark,
+    },
+  );
+  if (
+    process.env.DESIGN_PARITY_SAVE_ALL === "1" ||
+    (differentPixels > 0 && !isOnlyCurveEdges(difference, differentPixels))
+  ) {
+    const name = label.replaceAll(/[^a-z0-9]+/gi, "-");
+    const images = {
+      preview: previewImage,
+      real: realImage,
+      difference: PNG.sync.write(difference),
+    };
+    for (const [kind, image] of Object.entries(images)) {
+      const path = testInfo.outputPath(`${name}-${kind}.png`);
+      writeFileSync(path, image);
+      await testInfo.attach(`${name}-${kind}.png`, { path, contentType: "image/png" });
+    }
+  }
+  return {
+    label,
+    differentPixels: isOnlyCurveEdges(difference, differentPixels) ? 0 : differentPixels,
+    width,
+    height,
+  };
+}

@@ -1,0 +1,2499 @@
+{
+  "format": "dbtablesketch",
+  "format_version": 1,
+  "id": "design-parity-online-shop",
+  "name": "Online shop",
+  "description": "The design preview's sample, for the pixel comparison (CV-19.3).",
+  "dialect": "postgresql",
+  "settings": {
+    "default_table_color": "auto",
+    "default_column_type": {
+      "name": "bigint",
+      "params": [],
+      "array_dims": 0
+    },
+    "comments_collapsed": false,
+    "autosave_seconds": null,
+    "relationship_style": "crows_foot"
+  },
+  "schema": {
+    "schemas": [],
+    "enums": [
+      {
+        "id": "fulfillment_status",
+        "schema_id": null,
+        "name": "fulfillment_status",
+        "values": [
+          {
+            "name": "pending",
+            "comment": ""
+          },
+          {
+            "name": "packed",
+            "comment": ""
+          },
+          {
+            "name": "shipped",
+            "comment": ""
+          },
+          {
+            "name": "delivered",
+            "comment": ""
+          },
+          {
+            "name": "returned",
+            "comment": ""
+          }
+        ],
+        "comment": ""
+      },
+      {
+        "id": "payment_method",
+        "schema_id": null,
+        "name": "payment_method",
+        "values": [
+          {
+            "name": "card",
+            "comment": ""
+          },
+          {
+            "name": "bank_transfer",
+            "comment": ""
+          },
+          {
+            "name": "wallet",
+            "comment": ""
+          }
+        ],
+        "comment": ""
+      },
+      {
+        "id": "coupon_kind",
+        "schema_id": null,
+        "name": "coupon_kind",
+        "values": [],
+        "comment": ""
+      }
+    ],
+    "tables": [
+      {
+        "id": "users",
+        "schema_id": null,
+        "name": "users",
+        "alias": null,
+        "comment": "People who can sign in and order",
+        "color": "#2563eb",
+        "group_id": "accounts",
+        "columns": [
+          {
+            "id": "users.id",
+            "name": "id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "users.email",
+            "name": "email",
+            "type": {
+              "name": "varchar",
+              "params": [
+                255
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "Used to sign in; stored lowercase"
+          },
+          {
+            "id": "users.name",
+            "name": "name",
+            "type": {
+              "name": "varchar",
+              "params": [
+                120
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "users.phone",
+            "name": "phone",
+            "type": {
+              "name": "varchar",
+              "params": [
+                32
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "users.created_at",
+            "name": "created_at",
+            "type": {
+              "name": "timestamptz",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "orders",
+        "schema_id": null,
+        "name": "orders",
+        "alias": null,
+        "comment": "",
+        "color": "#0d9488",
+        "group_id": "sales",
+        "columns": [
+          {
+            "id": "orders.id",
+            "name": "id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "orders.user_id",
+            "name": "user_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "orders.status",
+            "name": "status",
+            "type": {
+              "name": "varchar",
+              "params": [
+                32
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "pending, paid, shipped or cancelled"
+          },
+          {
+            "id": "orders.total_cents",
+            "name": "total_cents",
+            "type": {
+              "name": "integer",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "Sum of the order items, in cents"
+          },
+          {
+            "id": "orders.note",
+            "name": "note",
+            "type": {
+              "name": "text",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "orders.placed_at",
+            "name": "placed_at",
+            "type": {
+              "name": "timestamptz",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "orders.user_id.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "orders.user_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "order_items",
+        "schema_id": null,
+        "name": "order_items",
+        "alias": null,
+        "comment": "",
+        "color": "#0d9488",
+        "group_id": "sales",
+        "columns": [
+          {
+            "id": "order_items.id",
+            "name": "id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "order_items.order_id",
+            "name": "order_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "order_items.product_id",
+            "name": "product_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "order_items.quantity",
+            "name": "quantity",
+            "type": {
+              "name": "integer",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "order_items.price_cents",
+            "name": "price_cents",
+            "type": {
+              "name": "integer",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "products",
+        "schema_id": null,
+        "name": "products",
+        "alias": null,
+        "comment": "",
+        "color": "#d97706",
+        "group_id": "catalog",
+        "columns": [
+          {
+            "id": "products.id",
+            "name": "id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "products.category_id",
+            "name": "category_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "products.name",
+            "name": "name",
+            "type": {
+              "name": "varchar",
+              "params": [
+                200
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "products.price_cents",
+            "name": "price_cents",
+            "type": {
+              "name": "integer",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "products.stock",
+            "name": "stock",
+            "type": {
+              "name": "integer",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "Units on hand; never below zero"
+          }
+        ],
+        "indexes": [
+          {
+            "id": "products.category_id.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "products.category_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "categories",
+        "schema_id": null,
+        "name": "categories",
+        "alias": null,
+        "comment": "",
+        "color": "#7c3aed",
+        "group_id": "catalog",
+        "columns": [
+          {
+            "id": "categories.id",
+            "name": "id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "categories.name",
+            "name": "name",
+            "type": {
+              "name": "varchar",
+              "params": [
+                120
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "categories.slug",
+            "name": "slug",
+            "type": {
+              "name": "varchar",
+              "params": [
+                120
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "reviews",
+        "schema_id": null,
+        "name": "reviews",
+        "alias": null,
+        "comment": "",
+        "color": "#e11d48",
+        "group_id": "catalog",
+        "columns": [
+          {
+            "id": "reviews.product_id",
+            "name": "product_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "reviews.user_id",
+            "name": "user_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "reviews.rating",
+            "name": "rating",
+            "type": {
+              "name": "smallint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "reviews.body",
+            "name": "body",
+            "type": {
+              "name": "text",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "reviews_product_id_user_id_unique",
+            "name": null,
+            "kind": "unique",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "reviews.product_id",
+                "order": "asc"
+              },
+              {
+                "column_id": "reviews.user_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "user_profiles",
+        "schema_id": null,
+        "name": "user_profiles",
+        "alias": null,
+        "comment": "One profile per user",
+        "color": "#2563eb",
+        "group_id": null,
+        "columns": [
+          {
+            "id": "user_profiles.user_id",
+            "name": "user_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "user_profiles.display_name",
+            "name": "display_name",
+            "type": {
+              "name": "varchar",
+              "params": [
+                80
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "user_profiles.avatar_url",
+            "name": "avatar_url",
+            "type": {
+              "name": "text",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "user_profiles.birthday",
+            "name": "birthday",
+            "type": {
+              "name": "date",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "payments",
+        "schema_id": null,
+        "name": "payments",
+        "alias": null,
+        "comment": "",
+        "color": "#0d9488",
+        "group_id": null,
+        "columns": [
+          {
+            "id": "payments.id",
+            "name": "id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "payments.order_id",
+            "name": "order_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "payments.coupon_id",
+            "name": "coupon_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "A coupon is optional, and may be unused"
+          },
+          {
+            "id": "payments.method",
+            "name": "method",
+            "type": {
+              "enum_id": "payment_method",
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "payments.amount_cents",
+            "name": "amount_cents",
+            "type": {
+              "name": "integer",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "payments.paid_at",
+            "name": "paid_at",
+            "type": {
+              "name": "timestamptz",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "payments.order_id.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "payments.order_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "coupons",
+        "schema_id": null,
+        "name": "coupons",
+        "alias": null,
+        "comment": "",
+        "color": "#7c3aed",
+        "group_id": "marketing",
+        "columns": [
+          {
+            "id": "coupons.id",
+            "name": "id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "coupons.code",
+            "name": "code",
+            "type": {
+              "name": "varchar",
+              "params": [
+                32
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "coupons.kind",
+            "name": "kind",
+            "type": {
+              "enum_id": "coupon_kind",
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "Values still to be decided"
+          },
+          {
+            "id": "coupons.percent_off",
+            "name": "percent_off",
+            "type": {
+              "name": "smallint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "number",
+              "value": 10
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "coupons.expires_at",
+            "name": "expires_at",
+            "type": {
+              "name": "timestamptz",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "shipment_events",
+        "schema_id": null,
+        "name": "shipment_events",
+        "alias": null,
+        "comment": "",
+        "color": "#16a34a",
+        "group_id": "fulfillment",
+        "columns": [
+          {
+            "id": "shipment_events.id",
+            "name": "id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "shipment_events.shipment_id",
+            "name": "shipment_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "shipment_events.status",
+            "name": "status",
+            "type": {
+              "enum_id": "fulfillment_status",
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "shipment_events.happened_at",
+            "name": "happened_at",
+            "type": {
+              "name": "timestamptz",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "expression",
+              "value": "now()"
+            },
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "shipment_events.shipment_id.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "shipment_events.shipment_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "shipments",
+        "schema_id": null,
+        "name": "shipments",
+        "alias": null,
+        "comment": "",
+        "color": "#16a34a",
+        "group_id": "fulfillment",
+        "columns": [
+          {
+            "id": "shipments.id",
+            "name": "id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "shipments.order_id",
+            "name": "order_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "shipments.from_warehouse_id",
+            "name": "from_warehouse_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "shipments.to_warehouse_id",
+            "name": "to_warehouse_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "Empty until the parcel is routed"
+          },
+          {
+            "id": "shipments.status",
+            "name": "status",
+            "type": {
+              "enum_id": "fulfillment_status",
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "string",
+              "value": "pending"
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "shipments.shipped_at",
+            "name": "shipped_at",
+            "type": {
+              "name": "timestamptz",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "shipments.order_id.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "shipments.order_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "shipments.from_warehouse_id.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "shipments.from_warehouse_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "shipments.to_warehouse_id.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "shipments.to_warehouse_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "warehouses",
+        "schema_id": null,
+        "name": "warehouses",
+        "alias": null,
+        "comment": "",
+        "color": "#16a34a",
+        "group_id": "fulfillment",
+        "columns": [
+          {
+            "id": "warehouses.id",
+            "name": "id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "warehouses.code",
+            "name": "code",
+            "type": {
+              "name": "varchar",
+              "params": [
+                16
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "warehouses.city",
+            "name": "city",
+            "type": {
+              "name": "varchar",
+              "params": [
+                120
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "supplier_warehouses",
+        "schema_id": null,
+        "name": "supplier_warehouses",
+        "alias": null,
+        "comment": "Which suppliers deliver to which warehouses",
+        "color": "#d97706",
+        "group_id": "supply",
+        "columns": [
+          {
+            "id": "supplier_warehouses.warehouse_id",
+            "name": "warehouse_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "supplier_warehouses.supplier_id",
+            "name": "supplier_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "supplier_warehouses.lead_time_days",
+            "name": "lead_time_days",
+            "type": {
+              "name": "smallint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "supplier_warehouses.primary",
+            "name": null,
+            "kind": "primary",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "supplier_warehouses.warehouse_id",
+                "order": "asc"
+              },
+              {
+                "column_id": "supplier_warehouses.supplier_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "suppliers",
+        "schema_id": null,
+        "name": "suppliers",
+        "alias": null,
+        "comment": "",
+        "color": "#d97706",
+        "group_id": "supply",
+        "columns": [
+          {
+            "id": "suppliers.id",
+            "name": "id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "suppliers.name",
+            "name": "name",
+            "type": {
+              "name": "varchar",
+              "params": [
+                120
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "suppliers.country",
+            "name": "country",
+            "type": {
+              "name": "char",
+              "params": [
+                2
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "audit_events",
+        "schema_id": null,
+        "name": "audit_events",
+        "alias": null,
+        "comment": "Everything that changed, for support",
+        "color": "#e11d48",
+        "group_id": null,
+        "columns": [
+          {
+            "id": "audit_events.id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "audit_events.occurred_at",
+            "name": "occurred_at",
+            "type": {
+              "name": "timestamptz",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "expression",
+              "value": "now()"
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "audit_events.actor_id",
+            "name": "actor_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "audit_events.actor_kind",
+            "name": "actor_kind",
+            "type": {
+              "name": "varchar",
+              "params": [
+                16
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "audit_events.entity_table",
+            "name": "entity_table",
+            "type": {
+              "name": "varchar",
+              "params": [
+                64
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "audit_events.entity_id",
+            "name": "entity_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "audit_events.action",
+            "name": "action",
+            "type": {
+              "name": "varchar",
+              "params": [
+                16
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "audit_events.before_values",
+            "name": "before_values",
+            "type": {
+              "name": "jsonb",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "audit_events.after_values",
+            "name": "after_values",
+            "type": {
+              "name": "jsonb",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "audit_events.ip_address",
+            "name": "ip_address",
+            "type": {
+              "name": "inet",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "audit_events.user_agent",
+            "name": "user_agent",
+            "type": {
+              "name": "text",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "audit_events.request_id",
+            "name": "request_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "audit_events.note",
+            "name": "note",
+            "type": {
+              "name": "text",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "audit_events.occurred_at.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "audit_events.occurred_at",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "customer_loyalty_program_memberships",
+        "schema_id": null,
+        "name": "customer_loyalty_program_memberships",
+        "alias": null,
+        "comment": "",
+        "color": "#7c3aed",
+        "group_id": null,
+        "columns": [
+          {
+            "id": "customer_loyalty_program_memberships.id",
+            "name": "id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "customer_loyalty_program_memberships.user_id",
+            "name": "user_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "customer_loyalty_program_memberships.tier",
+            "name": "tier",
+            "type": {
+              "name": "varchar",
+              "params": [
+                16
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "customer_loyalty_program_memberships.last_tier_change_notification_sent_at",
+            "name": "last_tier_change_notification_sent_at",
+            "type": {
+              "name": "timestamptz",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "archived_orders",
+        "schema_id": null,
+        "name": "archived_orders",
+        "alias": null,
+        "comment": "Columns still to come",
+        "color": "#0d9488",
+        "group_id": null,
+        "columns": [],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      }
+    ],
+    "relationships": [
+      {
+        "id": "orders.user_id->users.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "orders",
+          "column_ids": [
+            "orders.user_id"
+          ]
+        },
+        "to": {
+          "table_id": "users",
+          "column_ids": [
+            "users.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "restrict",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "order_items.order_id->orders.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "order_items",
+          "column_ids": [
+            "order_items.order_id"
+          ]
+        },
+        "to": {
+          "table_id": "orders",
+          "column_ids": [
+            "orders.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "order_items.product_id->products.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "order_items",
+          "column_ids": [
+            "order_items.product_id"
+          ]
+        },
+        "to": {
+          "table_id": "products",
+          "column_ids": [
+            "products.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "restrict",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "products.category_id->categories.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "products",
+          "column_ids": [
+            "products.category_id"
+          ]
+        },
+        "to": {
+          "table_id": "categories",
+          "column_ids": [
+            "categories.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "set_null",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "reviews.product_id->products.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "reviews",
+          "column_ids": [
+            "reviews.product_id"
+          ]
+        },
+        "to": {
+          "table_id": "products",
+          "column_ids": [
+            "products.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "user_profiles.user_id->users.id",
+        "name": null,
+        "kind": "one_to_one",
+        "from": {
+          "table_id": "user_profiles",
+          "column_ids": [
+            "user_profiles.user_id"
+          ]
+        },
+        "to": {
+          "table_id": "users",
+          "column_ids": [
+            "users.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": false,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "payments.order_id->orders.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "payments",
+          "column_ids": [
+            "payments.order_id"
+          ]
+        },
+        "to": {
+          "table_id": "orders",
+          "column_ids": [
+            "orders.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "restrict",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "payments.coupon_id->coupons.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "payments",
+          "column_ids": [
+            "payments.coupon_id"
+          ]
+        },
+        "to": {
+          "table_id": "coupons",
+          "column_ids": [
+            "coupons.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "set_null",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "shipments.order_id->orders.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "shipments",
+          "column_ids": [
+            "shipments.order_id"
+          ]
+        },
+        "to": {
+          "table_id": "orders",
+          "column_ids": [
+            "orders.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": "cascade",
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "shipments.from_warehouse_id->warehouses.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "shipments",
+          "column_ids": [
+            "shipments.from_warehouse_id"
+          ]
+        },
+        "to": {
+          "table_id": "warehouses",
+          "column_ids": [
+            "warehouses.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "restrict",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "shipments.to_warehouse_id->warehouses.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "shipments",
+          "column_ids": [
+            "shipments.to_warehouse_id"
+          ]
+        },
+        "to": {
+          "table_id": "warehouses",
+          "column_ids": [
+            "warehouses.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "set_null",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "shipment_events.shipment_id->shipments.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "shipment_events",
+          "column_ids": [
+            "shipment_events.shipment_id"
+          ]
+        },
+        "to": {
+          "table_id": "shipments",
+          "column_ids": [
+            "shipments.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "supplier_warehouses.warehouse_id->warehouses.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "supplier_warehouses",
+          "column_ids": [
+            "supplier_warehouses.warehouse_id"
+          ]
+        },
+        "to": {
+          "table_id": "warehouses",
+          "column_ids": [
+            "warehouses.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "supplier_warehouses.supplier_id->suppliers.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "supplier_warehouses",
+          "column_ids": [
+            "supplier_warehouses.supplier_id"
+          ]
+        },
+        "to": {
+          "table_id": "suppliers",
+          "column_ids": [
+            "suppliers.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      }
+    ],
+    "groups": [
+      {
+        "id": "accounts",
+        "name": "Accounts",
+        "color": "#2563eb",
+        "comment": ""
+      },
+      {
+        "id": "sales",
+        "name": "Sales",
+        "color": "#0d9488",
+        "comment": ""
+      },
+      {
+        "id": "catalog",
+        "name": "Catalog",
+        "color": "#d97706",
+        "comment": ""
+      },
+      {
+        "id": "marketing",
+        "name": "Marketing",
+        "color": "#db2777",
+        "comment": ""
+      },
+      {
+        "id": "fulfillment",
+        "name": "Fulfillment",
+        "color": "#65a30d",
+        "comment": ""
+      },
+      {
+        "id": "supply",
+        "name": "Supply",
+        "color": "#0891b2",
+        "comment": ""
+      }
+    ],
+    "notes": [
+      {
+        "id": "note-review-key",
+        "name": null,
+        "content": "reviews: one review per user and product, so the unique index on (product_id, user_id) can become the primary key.",
+        "color": "yellow",
+        "font_size": "s",
+        "group_id": null
+      },
+      {
+        "id": "note-two-lines",
+        "name": null,
+        "content": "Two lines from shipments to warehouses: where a parcel leaves from and where it goes.",
+        "color": "blue",
+        "font_size": "m",
+        "group_id": null
+      },
+      {
+        "id": "note-ungrouped",
+        "name": null,
+        "content": "Tables in no group sit on their own.",
+        "color": "green",
+        "font_size": "l",
+        "group_id": null
+      }
+    ]
+  },
+  "layout": {
+    "tables": {
+      "archived_orders": {
+        "x": 1330,
+        "y": 400,
+        "width": 220,
+        "collapsed": false
+      },
+      "audit_events": {
+        "x": -380,
+        "y": 300,
+        "width": 340,
+        "collapsed": false
+      },
+      "categories": {
+        "x": 40,
+        "y": 400,
+        "width": 230,
+        "collapsed": false
+      },
+      "coupons": {
+        "x": 1000,
+        "y": -260,
+        "width": 230,
+        "collapsed": false
+      },
+      "customer_loyalty_program_memberships": {
+        "x": -300,
+        "y": 760,
+        "width": 220,
+        "collapsed": false
+      },
+      "order_items": {
+        "x": 670,
+        "y": 70,
+        "width": 250,
+        "collapsed": false
+      },
+      "orders": {
+        "x": 360,
+        "y": 70,
+        "width": 250,
+        "collapsed": false
+      },
+      "payments": {
+        "x": 670,
+        "y": -260,
+        "width": 240,
+        "collapsed": false
+      },
+      "products": {
+        "x": 360,
+        "y": 400,
+        "width": 250,
+        "collapsed": false
+      },
+      "reviews": {
+        "x": 670,
+        "y": 400,
+        "width": 240,
+        "collapsed": false
+      },
+      "shipment_events": {
+        "x": 40,
+        "y": 700,
+        "width": 240,
+        "collapsed": false
+      },
+      "shipments": {
+        "x": 360,
+        "y": 700,
+        "width": 250,
+        "collapsed": false
+      },
+      "supplier_warehouses": {
+        "x": 1000,
+        "y": 700,
+        "width": 250,
+        "collapsed": false
+      },
+      "suppliers": {
+        "x": 1330,
+        "y": 700,
+        "width": 220,
+        "collapsed": false
+      },
+      "user_profiles": {
+        "x": -300,
+        "y": 70,
+        "width": 240,
+        "collapsed": false
+      },
+      "users": {
+        "x": 40,
+        "y": 70,
+        "width": 240,
+        "collapsed": false
+      },
+      "warehouses": {
+        "x": 690,
+        "y": 700,
+        "width": 220,
+        "collapsed": false
+      }
+    },
+    "groups": {
+      "accounts": {
+        "x": 20,
+        "y": 20,
+        "width": 280,
+        "height": 234,
+        "collapsed": false
+      },
+      "catalog": {
+        "x": 20,
+        "y": 350,
+        "width": 910,
+        "height": 234,
+        "collapsed": false
+      },
+      "fulfillment": {
+        "x": 20,
+        "y": 650,
+        "width": 910,
+        "height": 260,
+        "collapsed": false
+      },
+      "marketing": {
+        "x": 980,
+        "y": -310,
+        "width": 270,
+        "height": 234,
+        "collapsed": false
+      },
+      "sales": {
+        "x": 340,
+        "y": 20,
+        "width": 600,
+        "height": 260,
+        "collapsed": false
+      },
+      "supply": {
+        "x": 980,
+        "y": 650,
+        "width": 590,
+        "height": 182,
+        "collapsed": false
+      }
+    },
+    "notes": {
+      "note-review-key": {
+        "x": 990,
+        "y": 400,
+        "width": 260,
+        "height": 150
+      },
+      "note-two-lines": {
+        "x": 640,
+        "y": 940,
+        "width": 300,
+        "height": 120
+      },
+      "note-ungrouped": {
+        "x": -300,
+        "y": -120,
+        "width": 240,
+        "height": 130
+      }
+    },
+    "relationships": {
+      "shipments.to_warehouse_id->warehouses.id": {
+        "bend": {
+          "dx": 18,
+          "dy": 0
+        }
+      }
+    }
+  },
+  "meta": {
+    "created_at": "2026-12-02T00:00:00Z",
+    "updated_at": "2026-12-02T00:00:00Z",
+    "app_version": "0.1.0"
+  }
+}

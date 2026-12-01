@@ -9,8 +9,9 @@ rows, drawn at right angles with rounded corners.
 
 ## Draw a relationship
 
-- Zoom in until tables show all their columns (above 50%). Point at a
-  column: a small connection point shows at each end of its row. Drag from
+- Zoom in until tables show all their columns (50% and above). Point at a
+  table: a round connection point shows at each end of every row, the same
+  size at any zoom. Drag from
   one to a column of another table, or to another column of the same table
   for a self-reference such as `parent_id`. The row under the pointer is
   highlighted, and a dashed line follows the pointer.
@@ -27,8 +28,10 @@ right away. Every change to a relationship is one step for undo.
 
 ## The relationship popup
 
-Click a line to select it. It is drawn stronger, shows which way it points
-(from the foreign key to the column it refers to), its two columns are
+Click a line to select it. It is drawn dashed and stronger, its dashes run
+the way it points (from the foreign key to the column it refers to; they
+stand still when your system asks for less motion), a round grip shows at
+its bend point, its two columns are
 highlighted on their tables, and a small popup opens beside it, placed so
 it does not cover the two tables when there is room.
 
@@ -49,14 +52,14 @@ it does not cover the two tables when there is room.
 Right-click a line for its menu, which has **Delete**. The Delete key
 deletes a selected line too.
 
-Selecting a table highlights every line attached to it; the other lines
-stay as they are.
+Selecting a table highlights every line attached to it and the columns at
+both ends of those lines; the other lines stay as they are.
 
 ## Several lines on one column
 
-When several lines end on the same row, their ends are spread over the
-row's height, and lines between the same two tables turn at different
-places, so each line can still be clicked.
+When several lines end on the same row, they meet at the middle of the row.
+Each line still has a part of its own you can click; bend one (below) to
+run two lines between the same tables apart.
 
 ## Bend a line
 

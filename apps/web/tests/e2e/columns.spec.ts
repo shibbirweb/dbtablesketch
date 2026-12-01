@@ -405,7 +405,7 @@ test.describe("columns", () => {
       values: ["draft", "published", "archived"],
     });
     await expect(canvasRow(page, "users", "email").getByTestId("column-type")).toHaveText(
-      "enum('draft', 'published', 'archived')",
+      "enum('draft','published','archived')",
     );
   });
 
@@ -709,11 +709,13 @@ test.describe("columns", () => {
     await openBlog(page);
     await openTable(page, "users");
     await page.getByRole("textbox", { name: "Name of column email" }).focus();
-    await expect(canvasRow(page, "users", "email")).toHaveClass(/bg-blueprint-soft/);
-    await expect(canvasRow(page, "users", "id")).not.toHaveClass(/bg-blueprint-soft/);
+    // The selected column's row has the blue outline (a selected table's line ends are only
+    // tinted, as in the design preview).
+    await expect(canvasRow(page, "users", "email")).toHaveClass(/outline-blueprint/);
+    await expect(canvasRow(page, "users", "id")).not.toHaveClass(/outline-blueprint/);
     await canvasRow(page, "posts", "user_id").click();
     await expect(columnRow(page, "posts", "user_id")).toHaveAttribute("data-selected", "");
-    await expect(canvasRow(page, "users", "email")).not.toHaveClass(/bg-blueprint-soft/);
+    await expect(canvasRow(page, "users", "email")).not.toHaveClass(/outline-blueprint/);
   });
 
   test("CO-18.1 varchar and char typed without a length get 255 and 1", async ({ page }) => {

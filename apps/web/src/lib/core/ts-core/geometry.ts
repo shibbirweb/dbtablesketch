@@ -26,7 +26,8 @@ export function tableHeight(
   if (collapsed) {
     return tableHeaderHeight;
   }
-  const rows = Math.max(table.columns.length, 1) * columnRowHeight;
+  // A table without columns is its header alone, as the design preview draws it (CV-19).
+  const rows = table.columns.length * columnRowHeight;
   if (!view.showComments) {
     return tableHeaderHeight + rows;
   }

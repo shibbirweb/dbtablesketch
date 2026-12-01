@@ -35,6 +35,12 @@ export type ColumnRender = {
   has_comment: boolean;
   /** The comment text, for its tooltip and for Show comments (CO-12.1, CO-12.3); empty for none. */
   comment: string;
+  /**
+   * An enum or set column's values: its own (MySQL `enum('a','b')`) or its named enum's
+   * (PostgreSQL); null for any other type. The canvas cuts such a type short and lists the
+   * values in its tooltip, as the design preview does (CV-19).
+   */
+  enum_values: string[] | null;
 };
 
 /** Table render data at any level; `columns` and `indexes` depend on the level. */

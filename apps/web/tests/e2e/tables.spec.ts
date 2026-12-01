@@ -162,17 +162,44 @@ test.describe("tables", () => {
     expect(saved.schema.tables.find((table) => table.name === "users")?.color).toBe("#7c3aed");
   });
 
+  test("TB-04.3 new tables take the next of the 12 colors in turn, never grey", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    const spot = await emptySpot(page);
+    await addTableAt(page, spot);
+    await page.keyboard.press("Escape");
+    await addTableAt(page, { x: spot.x + 300, y: spot.y });
+    // The blog's tables have no color: the first new one is blue, the next sky.
+    await expect(tableNode(page, "table_1").locator(".table-header")).toHaveCSS(
+      "border-top-color",
+      "rgb(37, 99, 235)",
+    );
+    await expect(tableNode(page, "table_2").locator(".table-header")).toHaveCSS(
+      "border-top-color",
+      "rgb(2, 132, 199)",
+    );
+    const saved = await savedDiagram(page);
+    expect(
+      ["table_1", "table_2"].map(
+        (tableName) => saved.schema.tables.find((table) => table.name === tableName)?.color,
+      ),
+    ).toEqual(["#2563eb", "#0284c7"]);
+  });
+
   test("TB-05.1 a comment is added, edited and removed in the inspector, with a comment icon on the header", async ({
     page,
   }) => {
     await openBlog(page);
     await openInspector(page, "users");
     const header = tableNode(page, "users").locator(".table-header");
-    await expect(header.getByTitle("Has a comment")).toHaveCount(0);
+    const commentIcon = header.locator("svg.lucide-message-square");
+    await expect(commentIcon).toHaveCount(0);
     const comment = inspector(page).getByRole("textbox", { name: "Comment" });
     await comment.fill("People who sign in");
     await comment.blur();
-    await expect(header.getByTitle("Has a comment")).toHaveCount(1);
+    // The icon's tooltip is the comment, as in the design preview.
+    await expect(header.getByTitle("People who sign in")).toHaveCount(1);
     await comment.fill("People who can sign in");
     await comment.blur();
     expect(
@@ -180,7 +207,7 @@ test.describe("tables", () => {
     ).toBe("People who can sign in");
     await comment.fill("");
     await comment.blur();
-    await expect(header.getByTitle("Has a comment")).toHaveCount(0);
+    await expect(commentIcon).toHaveCount(0);
   });
 
   test("TB-06.1 Duplicate copies a table beside the original with a unique name", async ({
