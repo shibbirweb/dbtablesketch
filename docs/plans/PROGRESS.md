@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 131 / 267 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 133 features accepted, 131 / 271 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 244 Todo, 62 In Progress, 5 Done |
 
@@ -42,17 +42,23 @@ Format copied from our SendMock project.
    leave-page guard and the core's `close`). A small task: run it as the
    next feature worktree after relationships and indexes, before the
    groups slice.
-3. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and PostgreSQL 15
+3. Grid style and minimap (owner, 2026-12-01): CV-02.3, a per-user
+   choice between the dot grid and the design preview's grid lines (View
+   > Grid and the canvas `...` menu), and CV-04, the minimap, moved into
+   Phase 1 (our own small canvas from the light index,
+   `11-ui-architecture.md`; the preview's `canvas-minimap.svelte` shows
+   the look). The canvas worktree after Close, before the groups slice.
+4. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and PostgreSQL 15
    and 18 in CI), the import dialog (IM-01; then tick IM-02.1, IM-03.1,
    IM-04.1, PG-09.1 and EX-01.2 once image export respects the scope),
    CR-05.1 and CR-05.2, CR-02.4 crash recovery, CR-02.2, and tick CR-02.1.
    DM-04.2 is unblocked.
-4. PG-10 static mode on Pages and PG-09.4 end to end.
-5. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
+5. PG-10 static mode on Pages and PG-09.4 end to end.
+6. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
    exist.
-6. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
+7. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
    `12-phase-0.md`.
-7. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+8. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
    the D11 open point (drawing below about 12% zoom, before PF-01.4 covers
    a zoom sweep). D3, D6 (Phase 1b) and D8 (Phase 4) can wait.
 
@@ -813,3 +819,7 @@ rendering details, D12 memory panel details.
   Flow follows the system theme, not the app's). Added TH-01.3 so its test
   always runs (131 / 267) and gave the fix to the running relationships
   and indexes worktree, which is editing `canvas-view.svelte`.
+- 2026-12-01: Owner decisions: the grid style becomes a per-user choice,
+  dots or the preview's lines (CV-02.3), and the minimap (CV-04) moves
+  from Phase 2 into Phase 1 with three criteria. Next up 3, after Close
+  (133 features, 131 / 271).

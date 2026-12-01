@@ -52,7 +52,7 @@ going through the core:
 - Its selection box (`selectionOnDrag={false}`, `selectionKey={[]}`): the
   lasso is ours, so selection has one source (`SelectionState`)
 - `MiniMap`: it only knows the nodes Svelte Flow holds, which are only the
-  visible ones; the minimap is ours (Phase 2)
+  visible ones; the minimap is ours (Phase 1, CV-04)
 
 ### Deep links on GitHub Pages
 
@@ -127,7 +127,7 @@ discussions, account) is not rendered in static mode.
     items selected, the bulk inspector (SE-06: move to group, recolor,
     delete, locate)
 - Canvas toolbar: add table, note and group (CV-11), select or pan tool
-- Bottom right: zoom controls, fit to view (CV-17), minimap (CV-04, Phase 2)
+- Bottom right: zoom controls, fit to view (CV-17), minimap (CV-04)
 - Right panel, collapsible, one panel at a time. Phase 1 ships the panel
   with Issues only (EX-12); NV-04 adds History in Phase 2, Discussions in
   Phase 3, Proposals and AI in Phase 4
@@ -188,8 +188,11 @@ storage.
   Flow wants a member's position relative to its parent group and parents
   before children in the node array, so the canvas adapter converts both
   ways. A group is included whenever one of its members is in the rectangle
-- The minimap (Phase 2) is our own small canvas drawn from the light index;
-  it shows the whole diagram and the current view
+- The minimap (CV-04, Phase 1 since 2026-12-01) is our own small canvas
+  drawn from the light index; it shows the whole diagram and the current
+  view
+- The grid is dots or lines (CV-02.3), a per-user view choice kept in
+  `LayoutState` like Snap to grid and Show comments
 - Fit to view, the lasso, Select all (SE-02) and keyboard navigation use the
   light index, so they see every object, not just the rendered ones
 

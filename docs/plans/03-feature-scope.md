@@ -57,7 +57,8 @@ Before the UI work (`08-releases.md`, Roadmap placement):
 Goal: one person can open or upload a file, design a schema, save it locally,
 import SQL and export SQL and images, on GitHub Pages.
 
-- Canvas: CV-01, CV-02, CV-07 to CV-18 (snap to grid, fullscreen,
+- Canvas: CV-01, CV-02, CV-04 (minimap, moved from Phase 2 by the owner on
+  2026-12-01), CV-07 to CV-18 (snap to grid, fullscreen,
   batched loading, fit to view, zoom keys)
 - Tables: TB-01 to TB-12 (incl. resizing)
 - Columns: CO-01 to CO-06, CO-08 to CO-15, CO-17 to CO-19 (SQL Server
@@ -115,7 +116,7 @@ Goal: the same editor, self-hosted, with accounts and server storage.
   IM-12 quick tools pages, IM-13, IM-14
 - Export: EX-03 Laravel, EX-04 Blueprint, EX-05 Adonis, EX-10 Markdown for
   AI, EX-11 full export list, DBML (CM-10)
-- Canvas: CV-04 minimap, CV-05 auto layout, CV-06
+- Canvas: CV-05 auto layout, CV-06
 - Navigation: NV-03 command palette, NV-08 diagram switching
 - Docs site: DC-01 to DC-07, EX-09, CO-16
 - Playground: PG-01, PG-03, PG-04, PG-06, PG-07 (caps optional, PG-02 and PG-05 as
