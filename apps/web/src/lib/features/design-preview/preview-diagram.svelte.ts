@@ -6,21 +6,31 @@ import { getContext, setContext } from "svelte";
 
 import { messages } from "#lib/i18n/en.ts";
 
+import { baseTypeName } from "./postgresql-types.ts";
+import { previewSampleFor } from "./preview-samples.ts";
+import {
+  defaultInDialect,
+  dialectNames,
+  type PreviewDialect,
+  typeInDialect,
+} from "./preview-dialects.ts";
+
 import {
   type ColumnKeyType,
+  type GroupColorName,
+  type ManualRoute,
   type NoteColorName,
   type NoteFontSize,
   type SampleColumn,
+  type SampleEnum,
   type SampleGroup,
   type SampleNote,
   type RelationshipKind,
   type SampleRelationship,
   type SampleTable,
   type TableColorName,
-  sampleGroups,
-  sampleNotes,
-  sampleRelationships,
-  sampleTables,
+  groupColorNames,
+  type SampleDiagramData,
 } from "./sample-schema.ts";
 
 type DiagramSnapshot = {
@@ -28,6 +38,8 @@ type DiagramSnapshot = {
   relationships: SampleRelationship[];
   groups: SampleGroup[];
   notes: SampleNote[];
+  enums: SampleEnum[];
+  dialect: PreviewDialect;
 };
 
 export type ColumnEnd = { tableId: string; columnId: string };
@@ -58,10 +70,23 @@ function foreignKeyColumnIdsOf(relationships: SampleRelationship[]): ReadonlySet
 }
 
 export class PreviewDiagram {
-  tables = $state<SampleTable[]>(sampleTables());
-  relationships = $state<SampleRelationship[]>(sampleRelationships());
-  groups = $state<SampleGroup[]>(sampleGroups());
-  notes = $state<SampleNote[]>(sampleNotes());
+  tables = $state<SampleTable[]>([]);
+  relationships = $state<SampleRelationship[]>([]);
+  groups = $state<SampleGroup[]>([]);
+  notes = $state<SampleNote[]>([]);
+  /** PostgreSQL named enum types (feature 4); MySQL keeps values on each column instead. */
+  enums = $state<SampleEnum[]>([]);
+  dialect = $state<PreviewDialect>("postgresql");
+
+  /** Opens a sample diagram (feature 13): the online shop or the blog. */
+  constructor(sample: SampleDiagramData) {
+    this.tables = sample.tables;
+    this.relationships = sample.relationships;
+    this.groups = sample.groups;
+    this.notes = sample.notes;
+    this.enums = sample.enums;
+    this.dialect = sample.dialect;
+  }
   /** The last change, for the screen reader live region (TH-04.3). */
   announcement = $state("");
 
@@ -123,6 +148,8 @@ export class PreviewDiagram {
       relationships: $state.snapshot(this.relationships),
       groups: $state.snapshot(this.groups),
       notes: $state.snapshot(this.notes),
+      enums: $state.snapshot(this.enums),
+      dialect: this.dialect,
     };
   }
 
@@ -131,6 +158,8 @@ export class PreviewDiagram {
     this.relationships = snapshot.relationships;
     this.groups = snapshot.groups;
     this.notes = snapshot.notes;
+    this.enums = snapshot.enums;
+    this.dialect = snapshot.dialect;
   }
 
   // Tables
@@ -199,6 +228,56 @@ export class PreviewDiagram {
     }
   }
 
+  /**
+   * Reset all positions: every table and note moves to its place in the tidy layout and every
+   * line goes back to its automatic route, as one undo step.
+   */
+  resetAllPositions(
+    tablePositions: ReadonlyMap<string, { x: number; y: number }>,
+    notePositions: ReadonlyMap<string, { x: number; y: number }>,
+  ) {
+    this.change("All positions reset", () => {
+      for (const table of this.tables) {
+        const position = tablePositions.get(table.id);
+        if (position) {
+          table.x = Math.round(position.x);
+          table.y = Math.round(position.y);
+        }
+      }
+      for (const note of this.notes) {
+        const position = notePositions.get(note.id);
+        if (position) {
+          note.x = Math.round(position.x);
+          note.y = Math.round(position.y);
+        }
+      }
+      for (const relationship of this.relationships) {
+        relationship.bend = undefined;
+        relationship.route = undefined;
+      }
+    });
+  }
+
+  /** Resizes a table during a drag (the drag records the undo step); its height follows its columns. */
+  sizeTable(tableId: string, x: number, width: number) {
+    const table = this.table(tableId);
+    if (table) {
+      table.x = Math.round(x);
+      table.width = Math.round(width);
+    }
+  }
+
+  /** Double-click a table's corner: the width that fits its name, columns and types. */
+  fitTableWidth(tableId: string, width: number) {
+    const table = this.table(tableId);
+    if (!table || table.width === width) {
+      return;
+    }
+    this.change(`Table ${table.name} width fitted`, () => {
+      table.width = width;
+    });
+  }
+
   deleteTable(tableId: string) {
     const table = this.table(tableId);
     if (!table) {
@@ -209,6 +288,24 @@ export class PreviewDiagram {
       this.relationships = this.relationships.filter(
         (relationship) =>
           relationship.fromTableId !== tableId && relationship.toTableId !== tableId,
+      );
+    });
+  }
+
+  /** Deletes several tables and their relationships as one undo step. */
+  deleteTables(tableIds: string[]) {
+    const deletedTableIds = this.tables
+      .filter((table) => tableIds.includes(table.id))
+      .map((table) => table.id);
+    if (deletedTableIds.length === 0) {
+      return;
+    }
+    this.change(`${deletedTableIds.length} tables deleted`, () => {
+      this.tables = this.tables.filter((table) => !deletedTableIds.includes(table.id));
+      this.relationships = this.relationships.filter(
+        (relationship) =>
+          !deletedTableIds.includes(relationship.fromTableId) &&
+          !deletedTableIds.includes(relationship.toTableId),
       );
     });
   }
@@ -245,8 +342,9 @@ export class PreviewDiagram {
       number += 1;
     }
     const name = `Group ${number}`;
+    const color = this.nextGroupColor();
     this.change(`${name} added`, () => {
-      this.groups.push({ id: groupId, name, color: "violet" });
+      this.groups.push({ id: groupId, name, color });
       for (const table of this.tables) {
         if (tableIds.includes(table.id)) {
           table.groupId = groupId;
@@ -264,6 +362,50 @@ export class PreviewDiagram {
     }
     this.change(`Group ${group.name} renamed to ${trimmedName}`, () => {
       group.name = trimmedName;
+    });
+  }
+
+  setGroupColor(groupId: string, color: GroupColorName) {
+    const group = this.groups.find((candidate) => candidate.id === groupId);
+    if (!group || group.color === color) {
+      return;
+    }
+    this.change(`Group ${group.name} color changed to ${color}`, () => {
+      group.color = color;
+    });
+  }
+
+  /**
+   * The color after the last group's, in the palette's order, skipping colors other groups use
+   * while any is free, so two new groups never look the same.
+   */
+  private nextGroupColor(): GroupColorName {
+    const lastColor = this.groups.at(-1)?.color;
+    const startIndex = lastColor ? groupColorNames.indexOf(lastColor) + 1 : 0;
+    const colorsInTurn = [
+      ...groupColorNames.slice(startIndex),
+      ...groupColorNames.slice(0, startIndex),
+    ];
+    const usedColors = this.groups.map((group) => group.color);
+    return colorsInTurn.find((color) => !usedColors.includes(color)) ?? colorsInTurn[0] ?? "blue";
+  }
+
+  /** Moves several tables into a group, or out of any group, as one undo step. */
+  setTablesGroup(tableIds: string[], groupId: string | undefined) {
+    const movingTables = this.tables.filter(
+      (table) => tableIds.includes(table.id) && table.groupId !== groupId,
+    );
+    if (movingTables.length === 0) {
+      return;
+    }
+    const group = this.groups.find((candidate) => candidate.id === groupId);
+    const label = group
+      ? `${movingTables.length} tables moved to group ${group.name}`
+      : `${movingTables.length} tables taken out of their groups`;
+    this.change(label, () => {
+      for (const table of movingTables) {
+        table.groupId = groupId;
+      }
     });
   }
 
@@ -290,6 +432,24 @@ export class PreviewDiagram {
         }
       }
     });
+  }
+
+  /** Moves a group to a place in the list of groups (the Tables list's folder order). */
+  placeGroup(groupId: string, toIndex: number) {
+    const fromIndex = this.groups.findIndex((group) => group.id === groupId);
+    const group = this.groups[fromIndex];
+    const boundedIndex = Math.max(0, Math.min(this.groups.length - 1, toIndex));
+    if (!group || fromIndex === boundedIndex) {
+      return;
+    }
+    this.change(
+      `Group ${group.name} moved to place ${boundedIndex + 1} of ${this.groups.length}`,
+      () => {
+        const reordered = this.groups.filter((candidate) => candidate.id !== groupId);
+        reordered.splice(boundedIndex, 0, group);
+        this.groups = reordered;
+      },
+    );
   }
 
   /** Moves every table of a group during a drag (the drag records the undo step). */
@@ -456,6 +616,228 @@ export class PreviewDiagram {
       column.isNullable = false;
     }
     column.keyType = keyType;
+  }
+
+  // Enums and the dialect (feature 4). MySQL keeps an `enum` or `set` column's values on the
+  // column; PostgreSQL has named enum types that columns pick by name.
+
+  /** Whether a column is an enum (or a MySQL set), with values to edit. */
+  static isEnumColumn(column: SampleColumn): boolean {
+    return column.enumId !== undefined || column.enumValues !== undefined;
+  }
+
+  enumOf(column: SampleColumn): SampleEnum | undefined {
+    return column.enumId
+      ? this.enums.find((candidate) => candidate.id === column.enumId)
+      : undefined;
+  }
+
+  /** A column's values: its own (MySQL) or its enum type's (PostgreSQL). */
+  enumValuesOf(column: SampleColumn): string[] | undefined {
+    return this.enumOf(column)?.values ?? column.enumValues;
+  }
+
+  /** `<table>_<column>`, with a number added while another enum has the name. */
+  private uniqueEnumName(baseName: string): string {
+    const isTaken = (name: string) =>
+      this.enums.some((candidate) => candidate.name.toLowerCase() === name.toLowerCase());
+    let name = baseName;
+    let number = 2;
+    while (isTaken(name)) {
+      name = `${baseName}_${number}`;
+      number += 1;
+    }
+    return name;
+  }
+
+  /**
+   * Sets a column's type, as one undo step. On PostgreSQL, `enum` makes a new named enum
+   * (`<table>_<column>`) and an enum's name links the column to it; on MySQL, `enum` and `set`
+   * give the column a list of values. Any other type drops the enum. Returns whether the column
+   * is now an enum, so the values row can open.
+   */
+  setColumnType(tableId: string, columnId: string, typeText: string): boolean {
+    const table = this.table(tableId);
+    const column = this.column(tableId, columnId);
+    const trimmedType = typeText.trim();
+    if (!table || !column || trimmedType === "") {
+      return false;
+    }
+    const baseName = baseTypeName(trimmedType);
+    const label = `Column ${table.name}.${column.name} type changed to ${trimmedType}`;
+    if (this.dialect === "postgresql") {
+      const namedEnum = this.enums.find(
+        (candidate) => candidate.name.toLowerCase() === trimmedType.toLowerCase(),
+      );
+      if (namedEnum) {
+        if (column.enumId !== namedEnum.id) {
+          this.change(label, () => {
+            column.type = namedEnum.name;
+            column.enumId = namedEnum.id;
+            column.enumValues = undefined;
+          });
+        }
+        return true;
+      }
+      if (baseName === "enum") {
+        const enumId = newId("enum");
+        const name = this.uniqueEnumName(`${table.name}_${column.name}`);
+        this.change(`Enum ${name} added for ${table.name}.${column.name}`, () => {
+          this.enums.push({ id: enumId, name, values: [...(column.enumValues ?? [])] });
+          column.type = name;
+          column.enumId = enumId;
+          column.enumValues = undefined;
+        });
+        return true;
+      }
+    } else if (baseName === "enum" || baseName === "set") {
+      if (column.type !== baseName || column.enumValues === undefined) {
+        this.change(label, () => {
+          column.type = baseName;
+          column.enumValues = [...(column.enumValues ?? [])];
+          column.enumId = undefined;
+        });
+      }
+      return true;
+    }
+    if (trimmedType !== column.type || PreviewDiagram.isEnumColumn(column)) {
+      this.change(label, () => {
+        column.type = trimmedType;
+        column.enumId = undefined;
+        column.enumValues = undefined;
+      });
+    }
+    return false;
+  }
+
+  /** Trimmed, without empty or repeated values, in order. */
+  private static cleanValues(values: string[]): string[] {
+    const trimmedValues = values.map((value) => value.trim()).filter((value) => value !== "");
+    return trimmedValues.filter((value, index) => trimmedValues.indexOf(value) === index);
+  }
+
+  /** A MySQL `enum` or `set` column's values, as one undo step. */
+  setColumnEnumValues(tableId: string, columnId: string, values: string[]) {
+    const table = this.table(tableId);
+    const column = this.column(tableId, columnId);
+    const cleanValues = PreviewDiagram.cleanValues(values);
+    if (!table || !column || JSON.stringify(cleanValues) === JSON.stringify(column.enumValues)) {
+      return;
+    }
+    this.change(`Values of ${table.name}.${column.name} changed`, () => {
+      column.enumValues = cleanValues;
+    });
+  }
+
+  /** A PostgreSQL enum type's values, for every column using it, as one undo step. */
+  setEnumValues(enumId: string, values: string[]) {
+    const namedEnum = this.enums.find((candidate) => candidate.id === enumId);
+    const cleanValues = PreviewDiagram.cleanValues(values);
+    if (!namedEnum || JSON.stringify(cleanValues) === JSON.stringify(namedEnum.values)) {
+      return;
+    }
+    this.change(`Values of enum ${namedEnum.name} changed`, () => {
+      namedEnum.values = cleanValues;
+    });
+  }
+
+  /** Renames a PostgreSQL enum type and every column's type text; false if the name is taken. */
+  renameEnum(enumId: string, name: string): boolean {
+    const namedEnum = this.enums.find((candidate) => candidate.id === enumId);
+    const trimmedName = name.trim();
+    if (!namedEnum || trimmedName === "" || trimmedName === namedEnum.name) {
+      return true;
+    }
+    const isTaken = this.enums.some(
+      (candidate) =>
+        candidate.id !== enumId && candidate.name.toLowerCase() === trimmedName.toLowerCase(),
+    );
+    if (isTaken) {
+      return false;
+    }
+    this.change(`Enum ${namedEnum.name} renamed to ${trimmedName}`, () => {
+      namedEnum.name = trimmedName;
+      for (const table of this.tables) {
+        for (const column of table.columns) {
+          if (column.enumId === enumId) {
+            column.type = trimmedName;
+          }
+        }
+      }
+    });
+    return true;
+  }
+
+  /**
+   * Switches the dialect, as one undo step. Types map to the other dialect's nearest ones. To
+   * MySQL, each enum column takes a copy of its enum type's values (the types go); to PostgreSQL,
+   * each column's values become a named enum type of its own.
+   */
+  setDialect(dialect: PreviewDialect) {
+    if (dialect === this.dialect) {
+      return;
+    }
+    this.change(`Dialect changed to ${dialectNames[dialect]}`, () => {
+      for (const table of this.tables) {
+        for (const column of table.columns) {
+          if (dialect === "mysql" && column.enumId) {
+            column.enumValues = [...(this.enumOf(column)?.values ?? [])];
+            column.type = "enum";
+            column.enumId = undefined;
+          } else if (dialect === "postgresql" && column.enumValues !== undefined) {
+            const enumId = newId("enum");
+            const name = this.uniqueEnumName(`${table.name}_${column.name}`);
+            this.enums.push({ id: enumId, name, values: [...column.enumValues] });
+            column.type = name;
+            column.enumId = enumId;
+            column.enumValues = undefined;
+          } else {
+            column.type = typeInDialect(column.type, dialect);
+          }
+          if (column.defaultValue) {
+            column.defaultValue = defaultInDialect(column.defaultValue, dialect);
+          }
+        }
+      }
+      if (dialect === "mysql") {
+        this.enums = [];
+      }
+      this.dialect = dialect;
+    });
+  }
+
+  /**
+   * A column's attributes (feature 13): default value (empty removes it), auto increment and
+   * unsigned, as one undo step.
+   */
+  setColumnAttributes(
+    tableId: string,
+    columnId: string,
+    attributes: { defaultValue?: string; isAutoIncrement?: boolean; isUnsigned?: boolean },
+  ) {
+    const table = this.table(tableId);
+    const column = this.column(tableId, columnId);
+    if (!table || !column) {
+      return;
+    }
+    const defaultValue =
+      attributes.defaultValue === undefined
+        ? column.defaultValue
+        : attributes.defaultValue.trim() || undefined;
+    const isAutoIncrement = attributes.isAutoIncrement ?? column.isAutoIncrement ?? false;
+    const isUnsigned = attributes.isUnsigned ?? column.isUnsigned ?? false;
+    if (
+      defaultValue === column.defaultValue &&
+      isAutoIncrement === Boolean(column.isAutoIncrement) &&
+      isUnsigned === Boolean(column.isUnsigned)
+    ) {
+      return;
+    }
+    this.change(`Attributes of ${table.name}.${column.name} changed`, () => {
+      column.defaultValue = defaultValue;
+      column.isAutoIncrement = isAutoIncrement || undefined;
+      column.isUnsigned = isUnsigned || undefined;
+    });
   }
 
   /** Sets or clears a column's comment (CO-12); an empty comment removes it. */
@@ -687,11 +1069,47 @@ export class PreviewDiagram {
   /** Puts a line back on its automatic route. */
   resetRelationshipBend(relationshipId: string) {
     const relationship = this.relationships.find((candidate) => candidate.id === relationshipId);
-    if (!relationship?.bend) {
+    if (!relationship || (!relationship.bend && !relationship.route)) {
       return;
     }
     this.change("Relationship line reset", () => {
       relationship.bend = undefined;
+      relationship.route = undefined;
+    });
+  }
+
+  /** Turns the way the selected line's dashes flow around. */
+  reverseRelationshipFlow(relationshipId: string) {
+    const relationship = this.relationships.find((candidate) => candidate.id === relationshipId);
+    if (!relationship) {
+      return;
+    }
+    this.change("Relationship line flow reversed", () => {
+      relationship.isFlowReversed = !relationship.isFlowReversed;
+    });
+  }
+
+  /** Shapes a line by its handles during a drag (the drag records the undo step). */
+  placeRelationshipRoute(relationshipId: string, route: ManualRoute) {
+    const relationship = this.relationships.find((candidate) => candidate.id === relationshipId);
+    if (relationship) {
+      relationship.bend = undefined;
+      relationship.route = {
+        ...route,
+        verticalXs: route.verticalXs.map(Math.round),
+        horizontalYs: route.horizontalYs.map(Math.round),
+      };
+    }
+  }
+
+  /** Tidy line: the route with the fewest corners that avoids tables, as one undo step. */
+  tidyRelationshipLine(relationshipId: string, route: ManualRoute) {
+    const relationship = this.relationships.find((candidate) => candidate.id === relationshipId);
+    if (!relationship) {
+      return;
+    }
+    this.change("Relationship line tidied", () => {
+      this.placeRelationshipRoute(relationshipId, route);
     });
   }
 
@@ -704,8 +1122,9 @@ export class PreviewDiagram {
   }
 }
 
-export function providePreviewDiagram(): PreviewDiagram {
-  return setContext(contextKey, new PreviewDiagram());
+/** The preview's diagram for a sample's id; an unknown id opens the online shop. */
+export function providePreviewDiagram(diagramId: string): PreviewDiagram {
+  return setContext(contextKey, new PreviewDiagram(previewSampleFor(diagramId)));
 }
 
 export function usePreviewDiagram(): PreviewDiagram {

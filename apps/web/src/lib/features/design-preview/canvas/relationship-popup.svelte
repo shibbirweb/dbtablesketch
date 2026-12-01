@@ -4,9 +4,11 @@
   // on delete and on update (RL-07), and Swap ends (one-to-one), Reset line and Delete. The ends
   // keep the order they had when the popup opened, so picking a kind never flips the header.
   import ArrowLeftRightIcon from "@lucide/svelte/icons/arrow-left-right";
+  import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
   import ArrowRightIcon from "@lucide/svelte/icons/arrow-right";
   import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
   import RouteIcon from "@lucide/svelte/icons/route";
+  import SparklesIcon from "@lucide/svelte/icons/sparkles";
   import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import XIcon from "@lucide/svelte/icons/x";
@@ -34,9 +36,22 @@
     bottom?: number;
     /** Above the line the options open upward, so the kind bar stays where it was. */
     growsUpward: boolean;
+    /** A hand-shaped line with more than two corners offers Tidy line. */
+    canTidyLine: boolean;
+    onTidyLine: () => void;
   };
 
-  let { relationship, leftEnd, rightEnd, left, top, bottom, growsUpward }: Props = $props();
+  let {
+    relationship,
+    leftEnd,
+    rightEnd,
+    left,
+    top,
+    bottom,
+    growsUpward,
+    canTidyLine,
+    onTidyLine,
+  }: Props = $props();
 
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
@@ -68,6 +83,24 @@
 
   const leftLabel = $derived(endLabel(leftEnd));
   const rightLabel = $derived(endLabel(rightEnd));
+  /**
+   * The arrow shows which way the line's dashes flow: from the foreign key to the referenced
+   * column, or the other way once reversed. Clicking it reverses the flow.
+   */
+  const isFlowingRight = $derived(
+    (leftEnd.columnId === relationship.fromColumnId) !== Boolean(relationship.isFlowReversed),
+  );
+  const flowLabel = $derived(
+    isFlowingRight
+      ? messages.reverseRelationshipFlow(
+          `${leftLabel.tableName}.${leftLabel.columnName}`,
+          `${rightLabel.tableName}.${rightLabel.columnName}`,
+        )
+      : messages.reverseRelationshipFlow(
+          `${rightLabel.tableName}.${rightLabel.columnName}`,
+          `${leftLabel.tableName}.${leftLabel.columnName}`,
+        ),
+  );
 
   function chooseCardinality(choice: Cardinality) {
     const manyColumnId =
@@ -211,9 +244,20 @@
     <div id="relationship-popup-details" class={growsUpward ? "border-b" : ""}>
       <div class="flex items-stretch gap-2 p-2.5 {growsUpward ? '' : 'border-t'}">
         {@render endChip(leftLabel, leftEnd)}
-        <span class="flex items-center text-muted-foreground" aria-hidden="true">
-          <ArrowRightIcon class="size-4" />
-        </span>
+        <button
+          type="button"
+          class="flex w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          aria-label={flowLabel}
+          title={flowLabel}
+          data-flow-direction={isFlowingRight ? "right" : "left"}
+          onclick={() => diagram.reverseRelationshipFlow(relationship.id)}
+        >
+          {#if isFlowingRight}
+            <ArrowRightIcon aria-hidden="true" class="size-4" />
+          {:else}
+            <ArrowLeftIcon aria-hidden="true" class="size-4" />
+          {/if}
+        </button>
         {@render endChip(rightLabel, rightEnd)}
       </div>
 
@@ -275,7 +319,17 @@
             <ArrowLeftRightIcon aria-hidden="true" class="size-3.5" />{messages.swapEnds}
           </button>
         {/if}
-        {#if relationship.bend}
+        {#if canTidyLine}
+          <button
+            type="button"
+            class="{footerButton} text-muted-foreground hover:text-foreground"
+            title={messages.tidyRelationshipLineHint}
+            onclick={onTidyLine}
+          >
+            <SparklesIcon aria-hidden="true" class="size-3.5" />{messages.tidyRelationshipLine}
+          </button>
+        {/if}
+        {#if relationship.bend || relationship.route}
           <button
             type="button"
             class="{footerButton} text-muted-foreground hover:text-foreground"

@@ -7,6 +7,7 @@
   import CrosshairIcon from "@lucide/svelte/icons/crosshair";
   import EllipsisVerticalIcon from "@lucide/svelte/icons/ellipsis-vertical";
   import FolderInputIcon from "@lucide/svelte/icons/folder-input";
+  import KeyRoundIcon from "@lucide/svelte/icons/key-round";
   import LinkIcon from "@lucide/svelte/icons/link";
   import MessageSquareTextIcon from "@lucide/svelte/icons/message-square-text";
   import ListTreeIcon from "@lucide/svelte/icons/list-tree";
@@ -25,10 +26,17 @@
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import { messages } from "#lib/i18n/en.ts";
 
-  import { ColumnDrag } from "./column-drag.svelte.ts";
+  import { RowReorderDrag } from "./row-reorder-drag.svelte.ts";
   import ColumnRowEditor from "./column-row-editor.svelte";
 
-  let { table }: { table: SampleTable } = $props();
+  let {
+    table,
+    showsColumns = false,
+  }: {
+    table: SampleTable;
+    /** Expand all tables (feature 11): a closed table lists its columns, read-only. */
+    showsColumns?: boolean;
+  } = $props();
 
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
@@ -48,8 +56,9 @@
   let activeColumnId = $state<string | null>(null);
   let columnList = $state<HTMLUListElement | null>(null);
   /** Dragging a column's grip reorders the columns (CO-13.1); the drop is one undo step. */
-  const columnDrag = new ColumnDrag((columnId, toIndex) =>
-    diagram.placeColumn(table.id, columnId, toIndex),
+  const columnDrag = new RowReorderDrag(
+    (columnId, toIndex) => diagram.placeColumn(table.id, columnId, toIndex),
+    ":scope > [data-column-editor]",
   );
 
   // The table opened from the canvas scrolls into view in the list.
@@ -117,6 +126,29 @@
       />
       <span class="sr-only">, {messages.openTableHint}</span>
     </button>
+    {#if showsColumns && table.columns.length > 0}
+      <ul
+        class="pr-3 pb-2 pl-4 font-mono text-[11.5px]"
+        aria-label={messages.columnsOfTable(table.name)}
+        data-read-only-columns={table.id}
+      >
+        {#each table.columns as column (column.id)}
+          <li class="flex items-center gap-1.5 py-0.5">
+            <span class="flex w-3 shrink-0 justify-center text-muted-foreground">
+              {#if column.keyType === "primary"}
+                <KeyRoundIcon aria-label={messages.primaryKeyColumn} class="size-3 text-key" />
+              {:else if diagram.relationships.some((relationship) => relationship.fromColumnId === column.id)}
+                <LinkIcon aria-label={messages.foreignKeyColumn} class="size-3 text-blueprint" />
+              {/if}
+            </span>
+            <span class="min-w-0 flex-1 truncate text-foreground">{column.name}</span>
+            <span class="max-w-1/2 truncate text-muted-foreground">
+              {column.type}{column.isNullable ? "?" : ""}
+            </span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
   {:else}
     <section class="bg-blueprint-soft/40 pb-3" aria-label={messages.editTable(table.name)}>
       <div class="flex items-center gap-1 py-1.5 pr-2 pl-4">
@@ -237,7 +269,7 @@
             {column}
             {columnIndex}
             onFocusColumn={(columnId) => (activeColumnId = columnId)}
-            isDragged={columnDrag.columnId === column.id}
+            isDragged={columnDrag.rowId === column.id}
             dragOffsetY={columnDrag.offsetY}
             onGripPointerDown={(event) => {
               if (columnList) {
@@ -246,7 +278,7 @@
             }}
           />
         {/each}
-        {#if columnDrag.columnId}
+        {#if columnDrag.rowId}
           <li
             role="presentation"
             aria-hidden="true"

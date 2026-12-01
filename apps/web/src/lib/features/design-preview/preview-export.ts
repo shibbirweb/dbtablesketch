@@ -8,6 +8,7 @@ import {
   tableHeight,
 } from "#lib/features/design-preview/canvas/table-geometry.ts";
 import type {
+  SampleEnum,
   SampleGroup,
   SampleNote,
   SampleRelationship,
@@ -102,11 +103,13 @@ export function previewJson(
   diagramName: string,
   dialect: string,
   contents: DiagramContents,
+  enums: SampleEnum[] = [],
 ): string {
   const snapshot = {
     preview_export: true,
     name: diagramName,
     dialect,
+    ...(enums.length > 0 ? { enums } : {}),
     tables: contents.tables,
     relationships: contents.relationships,
     groups: contents.groups,

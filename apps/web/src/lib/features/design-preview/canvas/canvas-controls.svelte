@@ -140,6 +140,10 @@
       >
         {messages.menus.snapToGrid}
       </DropdownMenu.CheckboxItem>
+      <DropdownMenu.Separator />
+      <DropdownMenu.Item onSelect={() => (editor.isResetPositionsDialogOpen = true)}>
+        {messages.resetAllPositions}…
+      </DropdownMenu.Item>
     </DropdownMenu.Content>
   </DropdownMenu.Root>
 </div>

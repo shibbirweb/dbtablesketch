@@ -34,18 +34,28 @@ export function addNoteAtViewCenter(editor: EditorPreviewState, diagram: Preview
   editor.noteToEdit = noteId;
 }
 
-/** Puts the selected table in a new group (GR-07). */
+/** Puts the selected tables in a new group (GR-01.2, GR-07), moving them out of other groups. */
 export function groupSelection(editor: EditorPreviewState, diagram: PreviewDiagram) {
-  const tableId = editor.selectedTableId;
-  if (!tableId) {
+  const tableIds = editor.selectedTableIds;
+  if (tableIds.length === 0) {
     toast(messages.selectTableToGroup);
     return;
   }
-  const groupId = diagram.addGroup([tableId]);
+  const groupId = diagram.addGroup(tableIds);
   editor.select({ kind: "group", id: groupId });
 }
 
+/** Ctrl/Cmd+A: selects every table on the canvas. */
+export function selectAllTables(editor: EditorPreviewState, diagram: PreviewDiagram) {
+  editor.selectTables(diagram.tables.map((table) => table.id));
+}
+
 export function deleteSelection(editor: EditorPreviewState, diagram: PreviewDiagram) {
+  if (editor.hasMultipleTablesSelected) {
+    diagram.deleteTables(editor.selectedTableIds);
+    editor.select(null);
+    return;
+  }
   const selection = editor.selection;
   if (!selection) {
     return;

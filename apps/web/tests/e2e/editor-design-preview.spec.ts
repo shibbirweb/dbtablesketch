@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Locator, test } from "@playwright/test";
 
 import { basePath } from "../../playwright.config";
 
@@ -9,9 +10,9 @@ test.describe("editor design preview", () => {
     await page.goto(`${basePath}/`);
     await page.getByRole("link", { name: /Online shop/ }).click();
     await expect(page.getByTestId("editor-title")).toHaveText("Online shop");
-    await expect(page.locator("[data-table-node]")).toHaveCount(6);
+    await expect(page.locator("[data-table-node]")).toHaveCount(17);
     await expect(
-      page.getByRole("button", { name: "Table users, 5 columns, 1 relationship" }),
+      page.getByRole("button", { name: "Table users, 5 columns, 2 relationships" }),
     ).toBeVisible();
   });
 
@@ -83,9 +84,11 @@ test.describe("editor design preview", () => {
     await page.mouse.move(targetBox.x + 30, targetBox.y + 6, { steps: 10 });
     await page.mouse.up();
     await expect(page.locator('[data-table-node="users"]')).toHaveAccessibleName(
-      /Table users, 5 columns, 2 relationships/,
+      /Table users, 5 columns, 3 relationships/,
     );
-    await expect(page.getByRole("button", { name: /Link to users.id/ })).toHaveCount(0);
+    await expect(
+      page.getByText("reviews.user_id looks like a foreign key but has no relationship"),
+    ).toHaveCount(0);
   });
 
   test("a selected relationship's line bends in any direction and resets", async ({ page }) => {
@@ -165,9 +168,7 @@ test.describe("editor design preview", () => {
 
     await popup.getByRole("button", { name: "Delete" }).click();
     await expect(popup).toHaveCount(0);
-    await expect(page.locator('[data-table-node="users"]')).toHaveAccessibleName(
-      /0 relationships$/,
-    );
+    await expect(page.locator('[data-table-node="users"]')).toHaveAccessibleName(/1 relationship$/);
   });
 
   test("a linked column shows its relationship and opens it in the popup", async ({ page }) => {
@@ -341,8 +342,10 @@ test.describe("editor design preview", () => {
   test("a note resizes from its corner and its toolbar sets the color and text size", async ({
     page,
   }) => {
+    // A window big enough that the note is not by the canvas edge, where a drag scrolls.
+    await page.setViewportSize({ width: 1600, height: 1000 });
     await page.goto(`${basePath}/d/online-shop`);
-    const note = page.locator("[data-note-node]");
+    const note = page.locator('[data-note-node="note-review-key"]');
     await note.scrollIntoViewIfNeeded();
     await note.click({ position: { x: 20, y: 20 } });
     const before = await note.boundingBox();
@@ -512,7 +515,11 @@ test.describe("editor design preview", () => {
     await page.goto(`${basePath}/d/online-shop`);
     const issues = page.getByRole("complementary", { name: "Issues" });
     await expect(issues.getByText("reviews has no primary key")).toBeVisible();
-    await issues.getByRole("button", { name: "Add an id primary key" }).click();
+    await issues
+      .getByRole("listitem")
+      .filter({ hasText: "reviews has no primary key" })
+      .getByRole("button", { name: "Add an id primary key" })
+      .click();
     await expect(issues.getByText("reviews has no primary key")).toHaveCount(0);
     await expect(page.locator('[data-table-node="reviews"]')).toContainText("id");
   });
@@ -553,6 +560,837 @@ test.describe("editor design preview", () => {
     await expect(html).toHaveClass(/dark/);
     await page.reload();
     await expect(html).toHaveClass(/dark/);
+  });
+
+  test("double-clicking a group header renames it, and a note opens for writing, with no new table", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    await page
+      .getByRole("button", { name: /^Group Accounts/ })
+      .dblclick({ position: { x: 40, y: 10 } });
+    const nameField = page
+      .locator('[data-group-region="accounts"]')
+      .getByRole("textbox", { name: "Group name" });
+    await expect(nameField).toBeFocused();
+    await nameField.fill("Customers");
+    await nameField.press("Enter");
+    await expect(page.getByRole("button", { name: /^Group Customers/ })).toBeVisible();
+
+    const note = page.locator('[data-note-node="note-review-key"]');
+    await note.scrollIntoViewIfNeeded();
+    await note.dblclick({ position: { x: 30, y: 30 } });
+    await expect(page.getByRole("textbox", { name: "Note text" })).toBeFocused();
+    await expect(page.locator("[data-table-node]")).toHaveCount(17);
+  });
+
+  test("a selected group's toolbar changes its color, renames and deletes it; undo restores", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const header = page.getByRole("button", { name: /^Group Sales/ });
+    const region = page.locator('[data-group-region="sales"]');
+    const toolbar = page.getByRole("toolbar", { name: "Group" });
+    const toggle = page.getByRole("button", { name: "Group color, rename and delete" });
+    await expect(toggle).toHaveCount(0);
+    await header.click({ position: { x: 40, y: 10 } });
+    await expect(toolbar).toHaveCount(0);
+    await toggle.click();
+    await expect(toolbar.getByRole("radio")).toHaveCount(12);
+    await expect(toolbar.getByRole("radio", { name: "Teal" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+
+    await toolbar.getByRole("radio", { name: "Rose" }).click();
+    await expect(toolbar.getByRole("radio", { name: "Rose" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await expect(region).toHaveAttribute("style", /--group-color: var\(--table-rose\)/);
+    const axeResults = await new AxeBuilder({ page }).analyze();
+    expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
+
+    await toolbar.getByRole("button", { name: "Rename group" }).click();
+    const nameField = region.getByRole("textbox", { name: "Group name" });
+    await expect(nameField).toBeFocused();
+    await nameField.fill("Orders");
+    await nameField.press("Enter");
+    await expect(page.getByRole("button", { name: /^Group Orders/ })).toBeVisible();
+
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(page.getByRole("button", { name: /^Group Sales/ })).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(region).toHaveAttribute("style", /--group-color: var\(--table-teal\)/);
+
+    await page.getByRole("button", { name: /^Group Sales/ }).click({ position: { x: 40, y: 10 } });
+    await toolbar.getByRole("button", { name: "Delete group" }).click();
+    await expect(region).toHaveCount(0);
+    await expect(page.locator("[data-table-node]")).toHaveCount(17);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(region).toHaveCount(1);
+  });
+
+  test("the Inspector shows a selected group's name, color and tables, and edits them", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    await page
+      .getByRole("button", { name: /^Group Catalog/ })
+      .click({ position: { x: 40, y: 10 } });
+    await expect(page.getByRole("tab", { name: "Inspector" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    const settings = page.getByRole("region", { name: "Group settings" });
+    const tables = settings.getByRole("region", { name: "Tables (3)" });
+    await expect(tables.getByRole("button")).toHaveCount(3);
+    const axeResults = await new AxeBuilder({ page }).analyze();
+    expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
+
+    const nameField = settings.getByRole("textbox", { name: "Group name" });
+    await expect(nameField).toHaveValue("Catalog");
+    await nameField.fill("Products");
+    await nameField.press("Tab");
+    await expect(page.getByRole("button", { name: /^Group Products/ })).toBeVisible();
+
+    await settings.locator("label").filter({ hasText: "Lime" }).click();
+    await expect(settings.getByRole("radio", { name: "Lime" })).toBeChecked();
+    await expect(page.locator('[data-group-region="catalog"]')).toHaveAttribute(
+      "style",
+      /--group-color: var\(--table-lime\)/,
+    );
+
+    await tables.getByRole("button").first().click();
+    await expect(page.getByRole("region", { name: "Table settings" })).toBeVisible();
+  });
+
+  test("a new group takes the next color in turn", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    await page.locator('[data-table-node="users"]').click({ position: { x: 60, y: 12 } });
+    await page.getByRole("button", { name: "Group", exact: true }).click();
+    const newGroup = page.getByRole("button", { name: /^Group Group 7/ });
+    await expect(newGroup).toBeVisible();
+    // The sample's groups are blue, teal, amber, pink, lime and cyan; after cyan the next free
+    // color in the palette's order is green.
+    const settings = page.getByRole("region", { name: "Group settings" });
+    await page.getByRole("tab", { name: "Inspector" }).click();
+    await expect(settings.getByRole("radio", { name: "Green" })).toBeChecked();
+  });
+
+  test("Shift-click selects several tables and the Group button puts them in a new group", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const users = page.locator('[data-table-node="users"]');
+    const orders = page.locator('[data-table-node="orders"]');
+    await users.click({ position: { x: 60, y: 12 } });
+    await orders.click({ position: { x: 60, y: 12 }, modifiers: ["Shift"] });
+    const settings = page.getByRole("region", { name: "Selected tables" });
+    await expect(settings.getByRole("heading", { name: "2 tables selected" })).toBeVisible();
+    await expect(settings.getByRole("combobox", { name: "Group" })).toHaveValue("");
+    const axeResults = await new AxeBuilder({ page }).analyze();
+    expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
+
+    // Shift-click again takes a table out; the other stays selected on its own.
+    await orders.click({ position: { x: 60, y: 12 }, modifiers: ["Shift"] });
+    await expect(settings).toHaveCount(0);
+    await orders.click({ position: { x: 60, y: 12 }, modifiers: ["Shift"] });
+
+    await page.getByRole("button", { name: "Group", exact: true }).click();
+    const newGroup = page.getByRole("button", { name: "Group Group 7, 2 tables" });
+    await expect(newGroup).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(newGroup).toHaveCount(0);
+  });
+
+  test("Shift-drag on empty canvas draws a lasso that selects the tables it touches", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const users = await page.locator('[data-table-node="users"]').boundingBox();
+    const orders = await page.locator('[data-table-node="orders"]').boundingBox();
+    if (!users || !orders) {
+      throw new Error("The users or orders table is not on screen");
+    }
+    // Start above users, away from the view's edge (where a drag scrolls the canvas).
+    await page.keyboard.down("Shift");
+    await page.mouse.move(users.x + 60, users.y - 70);
+    await page.mouse.down();
+    await page.mouse.move(orders.x + 20, orders.y + 20, { steps: 8 });
+    await expect(page.locator("[data-lasso]")).toBeVisible();
+    await page.mouse.up();
+    await page.keyboard.up("Shift");
+    await expect(page.locator("[data-lasso]")).toHaveCount(0);
+    const settings = page.getByRole("region", { name: "Selected tables" });
+    await expect(settings.getByRole("heading", { name: "2 tables selected" })).toBeVisible();
+    await expect(settings.getByRole("button", { name: /^Locate / })).toHaveText([
+      "users",
+      "orders",
+    ]);
+  });
+
+  test("Ctrl/Cmd+A selects every table; dragging one moves them all and Delete removes them, one undo step each", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const users = page.locator('[data-table-node="users"]');
+    const reviews = page.locator('[data-table-node="reviews"]');
+    await users.click({ position: { x: 60, y: 12 } });
+    await page.keyboard.press("ControlOrMeta+a");
+    const settings = page.getByRole("region", { name: "Selected tables" });
+    await expect(settings.getByRole("heading", { name: "17 tables selected" })).toBeVisible();
+
+    const usersBefore = await users.boundingBox();
+    const reviewsBefore = await reviews.boundingBox();
+    if (!usersBefore || !reviewsBefore) {
+      throw new Error("The users or reviews table is not on screen");
+    }
+    await page.mouse.move(usersBefore.x + 60, usersBefore.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(usersBefore.x + 60, usersBefore.y + 92, { steps: 8 });
+    await page.mouse.up();
+    const reviewsAfter = await reviews.boundingBox();
+    expect(Math.abs((reviewsAfter?.y ?? 0) - reviewsBefore.y - 80)).toBeLessThan(12);
+    await expect(settings.getByRole("heading", { name: "17 tables selected" })).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect
+      .poll(async () => Math.abs(((await reviews.boundingBox())?.y ?? 0) - reviewsBefore.y))
+      .toBeLessThan(2);
+
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Delete");
+    await expect(page.locator("[data-table-node]")).toHaveCount(0);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(page.locator("[data-table-node]")).toHaveCount(17);
+  });
+
+  test("the Inspector moves several selected tables into an existing group", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    await page.locator('[data-table-node="users"]').click({ position: { x: 60, y: 12 } });
+    await page
+      .locator('[data-table-node="products"]')
+      .click({ position: { x: 60, y: 12 }, modifiers: ["Shift"] });
+    const settings = page.getByRole("region", { name: "Selected tables" });
+    await settings.getByRole("combobox", { name: "Group" }).selectOption({ label: "Sales" });
+    await expect(page.getByRole("button", { name: "Group Sales, 4 tables" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Group Accounts/ })).toHaveCount(0);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(page.getByRole("button", { name: "Group Sales, 2 tables" })).toBeVisible();
+  });
+
+  test("a selected line has handles on its corners and segments; Tidy line straightens it", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const hitPath = page.locator("svg path.pointer-events-auto").nth(2);
+    const lineBox = await hitPath.boundingBox();
+    if (!lineBox) {
+      throw new Error("The relationship line is not on screen");
+    }
+    await hitPath.dispatchEvent("pointerdown", {
+      pointerId: 1,
+      button: 0,
+      clientX: lineBox.x + lineBox.width / 2,
+      clientY: lineBox.y + lineBox.height / 2,
+    });
+    await page.mouse.up();
+    const corners = page.locator("[data-line-corner]");
+    await expect(corners.first()).toBeVisible();
+    const automaticPath = await hitPath.getAttribute("d");
+
+    async function dragHandle(handle: Locator, deltaX: number, deltaY: number) {
+      const box = await handle.boundingBox();
+      if (!box) {
+        throw new Error("The handle is not on screen");
+      }
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 + deltaX, box.y + box.height / 2 + deltaY, {
+        steps: 8,
+      });
+      await page.mouse.up();
+    }
+
+    // A corner by a table adds a step there; the free grip goes once the line is shaped by hand.
+    await dragHandle(corners.first(), 40, 60);
+    await expect(corners).toHaveCount(4);
+    await expect(page.locator("span.cursor-move.ring-4")).toHaveCount(0);
+    const shapedPath = await hitPath.getAttribute("d");
+    expect(shapedPath).not.toBe(automaticPath);
+
+    // A segment slides sideways and keeps the corners it has.
+    const horizontalSegment = page.locator('[data-line-segment="horizontal"]').first();
+    await dragHandle(horizontalSegment, 0, 30);
+    await expect(corners).toHaveCount(4);
+    await expect(hitPath).not.toHaveAttribute("d", shapedPath ?? "");
+
+    await page.getByRole("button", { name: "Options", exact: true }).click();
+    await page.getByRole("button", { name: "Tidy line" }).click();
+    await expect(corners).toHaveCount(2);
+    await expect(page.getByRole("button", { name: "Tidy line" })).toHaveCount(0);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(corners).toHaveCount(4);
+
+    await page.getByRole("button", { name: "Reset line" }).click();
+    await expect(hitPath).toHaveAttribute("d", automaticPath ?? "");
+  });
+
+  test("the arrow between a relationship's ends shows and reverses which way its line flows", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const hitPath = page.locator("svg path.pointer-events-auto").first();
+    const lineBox = await hitPath.boundingBox();
+    if (!lineBox) {
+      throw new Error("The relationship line is not on screen");
+    }
+    await hitPath.dispatchEvent("pointerdown", {
+      pointerId: 1,
+      button: 0,
+      clientX: lineBox.x + lineBox.width / 2,
+      clientY: lineBox.y + lineBox.height / 2,
+    });
+    await page.mouse.up();
+    await page.getByRole("button", { name: "Options", exact: true }).click();
+    const arrow = page.getByRole("button", { name: /^The line flows from / });
+    const drawnLine = page.locator("path.relationship-line-selected");
+    const directionBefore = await arrow.getAttribute("data-flow-direction");
+    await expect(drawnLine).not.toHaveClass(/relationship-flow-reversed/);
+    await arrow.click();
+    await expect(arrow).not.toHaveAttribute("data-flow-direction", directionBefore ?? "");
+    await expect(drawnLine).toHaveClass(/relationship-flow-reversed/);
+    const axeResults = await new AxeBuilder({ page }).analyze();
+    expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
+    await arrow.click();
+    await expect(arrow).toHaveAttribute("data-flow-direction", directionBefore ?? "");
+    await expect(drawnLine).not.toHaveClass(/relationship-flow-reversed/);
+  });
+
+  test("a selected table's corners resize its width, never below its name; double-click fits it", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const users = page.locator('[data-table-node="users"]');
+    await expect(page.locator("[data-table-resize-corner]")).toHaveCount(0);
+    await users.click({ position: { x: 60, y: 12 } });
+    const before = await users.boundingBox();
+    const rightCorner = page.locator('[data-table-resize-corner="right"]').last();
+    const cornerBox = await rightCorner.boundingBox();
+    if (!before || !cornerBox) {
+      throw new Error("The users table or its corner is not on screen");
+    }
+    await page.mouse.move(cornerBox.x + cornerBox.width / 2, cornerBox.y + cornerBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(cornerBox.x + 80, cornerBox.y + 40, { steps: 8 });
+    await page.mouse.up();
+    const wider = await users.boundingBox();
+    expect((wider?.width ?? 0) - before.width).toBeGreaterThan(60);
+    expect(Math.abs((wider?.height ?? 0) - before.height)).toBeLessThan(1);
+
+    // Dragging the left corner far right stops where the name still fits.
+    const leftCorner = await page
+      .locator('[data-table-resize-corner="left"]')
+      .first()
+      .boundingBox();
+    if (!leftCorner) {
+      throw new Error("The left corner is not on screen");
+    }
+    await page.mouse.move(
+      leftCorner.x + leftCorner.width / 2,
+      leftCorner.y + leftCorner.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(leftCorner.x + 600, leftCorner.y, { steps: 10 });
+    await page.mouse.up();
+    const narrowest = await users.boundingBox();
+    expect(narrowest?.width ?? 0).toBeGreaterThan(30);
+    expect(narrowest?.width ?? 0).toBeLessThan(before.width);
+    await expect(users.getByText("users", { exact: true })).toBeVisible();
+
+    await page.locator('[data-table-resize-corner="right"]').last().dblclick();
+    const fitted = await users.boundingBox();
+    expect(fitted?.width ?? 0).toBeGreaterThan(narrowest?.width ?? 0);
+    await page.keyboard.press("ControlOrMeta+z");
+    await page.keyboard.press("ControlOrMeta+z");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect
+      .poll(async () => Math.round((await users.boundingBox())?.width ?? 0))
+      .toBe(Math.round(before.width));
+  });
+
+  test("groups in the Tables list reorder by drag or Alt+arrows, and their target locates them", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const panel = page.getByRole("tabpanel", { name: "Tables" });
+    const folderNames = panel.locator("[data-group-folder]");
+    const order = async () =>
+      folderNames.evaluateAll((folders) =>
+        folders.map((folder) => folder.getAttribute("data-group-folder")),
+      );
+    const laterGroups = ["marketing", "fulfillment", "supply"];
+    await expect.poll(order).toEqual(["accounts", "sales", "catalog", ...laterGroups]);
+
+    // Drag Catalog's grip above Accounts; the grip sits level with the header's middle.
+    const catalogHeader = panel.getByRole("button", { name: /^Catalog/ });
+    await catalogHeader.hover();
+    const gripIcon = await panel.locator('[data-group-grip="catalog"] svg').boundingBox();
+    const headerBox = await catalogHeader.boundingBox();
+    expect(
+      Math.abs(
+        (gripIcon?.y ?? 0) +
+          (gripIcon?.height ?? 0) / 2 -
+          ((headerBox?.y ?? 0) + (headerBox?.height ?? 0) / 2),
+      ),
+    ).toBeLessThan(1);
+    const grip = await panel.locator('[data-group-grip="catalog"]').boundingBox();
+    const accounts = await panel.locator('[data-group-folder="accounts"]').boundingBox();
+    if (!grip || !accounts) {
+      throw new Error("The Catalog grip or the Accounts folder is not on screen");
+    }
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + grip.width / 2, accounts.y + 4, { steps: 10 });
+    await page.mouse.up();
+    await expect.poll(order).toEqual(["catalog", "accounts", "sales", ...laterGroups]);
+
+    await panel.getByRole("button", { name: /^Sales/ }).focus();
+    await page.keyboard.press("Alt+ArrowUp");
+    await expect.poll(order).toEqual(["catalog", "sales", "accounts", ...laterGroups]);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(order).toEqual(["catalog", "accounts", "sales", ...laterGroups]);
+
+    await panel.getByRole("button", { name: "Locate group Sales on the canvas" }).click();
+    await expect(page.getByRole("button", { name: /^Group Sales/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByRole("button", { name: /^Group Sales/ })).toBeInViewport();
+    const axeResults = await new AxeBuilder({ page }).analyze();
+    expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
+  });
+
+  test("Reset all positions asks first, then lays out every table by relationships; undo restores", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const orders = page.locator('[data-table-node="orders"]');
+    const users = page.locator('[data-table-node="users"]');
+    const ordersBefore = await orders.boundingBox();
+    if (!ordersBefore) {
+      throw new Error("The orders table is not on screen");
+    }
+    const openDialog = async () => {
+      await page.getByRole("button", { name: "More canvas options" }).click();
+      await page.getByRole("menuitem", { name: /^Reset all positions/ }).click();
+    };
+
+    await openDialog();
+    const dialog = page.getByRole("dialog", {
+      name: "Are you sure you want to reset all positions?",
+    });
+    await expect(dialog).toBeVisible();
+    const axeResults = await new AxeBuilder({ page }).analyze();
+    expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(await orders.boundingBox()).toEqual(ordersBefore);
+
+    await openDialog();
+    await dialog.getByRole("button", { name: "Reset all positions" }).click();
+    await expect(dialog).toHaveCount(0);
+    // orders points at users, so it sits to the right of users.
+    await expect
+      .poll(async () => {
+        const ordersBox = await orders.boundingBox();
+        const usersBox = await users.boundingBox();
+        return (ordersBox?.x ?? 0) > (usersBox?.x ?? 0) + (usersBox?.width ?? 0);
+      })
+      .toBe(true);
+    const ordersAfter = await orders.boundingBox();
+    expect(ordersAfter).not.toEqual(ordersBefore);
+
+    await page.keyboard.press("ControlOrMeta+z");
+    await page.getByRole("button", { name: "Fit to view" }).click();
+    await expect
+      .poll(async () => JSON.stringify(await orders.boundingBox()))
+      .toBe(JSON.stringify(ordersBefore));
+  });
+
+  test("on PostgreSQL, enum makes a named type with values that other columns can share", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const panel = page.getByRole("tabpanel", { name: "Tables" });
+    await panel.getByRole("button", { name: /^orders/ }).click();
+    const statusType = panel.getByRole("combobox", { name: "Type of column status" });
+    await statusType.fill("enum");
+    await statusType.press("Enter");
+    const valueField = panel.getByRole("textbox", { name: "Add a value to status" });
+    await expect(valueField).toBeFocused();
+    await valueField.fill("draft");
+    await valueField.press("Enter");
+    await valueField.fill("paid, shipped");
+    await valueField.press("Enter");
+    const values = panel.getByRole("list", { name: "Values of status" });
+    await expect(values.locator("[data-enum-chip]")).toHaveText(["draft", "paid", "shipped"]);
+    await expect(panel.getByRole("textbox", { name: "Enum type name of status" })).toHaveValue(
+      "orders_status",
+    );
+
+    // Alt+Right moves a value, x removes one, Backspace in the empty field the last one.
+    await values.locator("[data-enum-chip]").first().focus();
+    await page.keyboard.press("Alt+ArrowRight");
+    await expect(values.locator("[data-enum-chip]")).toHaveText(["paid", "draft", "shipped"]);
+    await values.getByRole("button", { name: "Remove value paid" }).click();
+    await valueField.focus();
+    await valueField.press("Backspace");
+    await expect(values.locator("[data-enum-chip]")).toHaveText(["draft"]);
+    // Escape leaves the field (the table stays open), so Ctrl/Cmd+Z undoes the diagram change.
+    await valueField.press("Escape");
+    await expect(values).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(values.locator("[data-enum-chip]")).toHaveText(["draft", "shipped"]);
+
+    // The type picker lists the enum by name; a second column picking it shares its values.
+    const noteType = panel.getByRole("combobox", { name: "Type of column note" });
+    await noteType.fill("orders_st");
+    await expect(page.getByRole("option", { name: /orders_status/ })).toBeVisible();
+    await noteType.press("Enter");
+    await expect(panel.getByText("shared by 2 columns").first()).toBeVisible();
+
+    const canvasType = page.locator('[data-column-row="orders.status"] [title^="orders_status"]');
+    await expect(canvasType).toHaveText("orders_status");
+    await expect(canvasType).toHaveAttribute("title", "orders_status: draft, shipped");
+    const axeResults = await new AxeBuilder({ page }).analyze();
+    expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
+  });
+
+  test("the dialect switch maps types; MySQL enum values belong to the column and show in its type", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const dialectButton = page.getByRole("button", { name: /^Dialect: / });
+    await expect(dialectButton).toHaveText("PostgreSQL");
+    await dialectButton.click();
+    await page.getByRole("menuitemradio", { name: "MySQL" }).click();
+    await expect(dialectButton).toHaveText("MySQL");
+    const idType = page.locator('[data-column-row="users.id"]');
+    await expect(idType).toContainText("char(36)");
+
+    const panel = page.getByRole("tabpanel", { name: "Tables" });
+    await panel.getByRole("button", { name: /^orders/ }).click();
+    const statusType = panel.getByRole("combobox", { name: "Type of column status" });
+    await statusType.fill("set");
+    await statusType.press("Enter");
+    const valueField = panel.getByRole("textbox", { name: "Add a value to status" });
+    await valueField.fill("gift, express");
+    await valueField.press("Enter");
+    await expect(page.locator('[data-column-row="orders.status"]')).toContainText(
+      "set('gift','express')",
+    );
+    await expect(panel.getByRole("textbox", { name: "Enum type name of status" })).toHaveCount(0);
+
+    // Back on PostgreSQL the values become a named enum of their own; undo returns to MySQL.
+    await dialectButton.click();
+    await page.getByRole("menuitemradio", { name: "PostgreSQL" }).click();
+    await expect(idType).toContainText("uuid");
+    await expect(panel.getByRole("textbox", { name: "Enum type name of status" })).toHaveValue(
+      "orders_status",
+    );
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(dialectButton).toHaveText("MySQL");
+  });
+
+  test("presentation mode shows the canvas alone with drawing tools; drawings go when it stops", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    await page.getByRole("button", { name: "Present" }).click();
+    const bar = page.getByRole("toolbar", { name: "Presentation tools" });
+    await expect(bar).toBeVisible();
+    await expect(page.getByTestId("editor-title")).toHaveCount(0);
+    await expect(page.getByTestId("status-bar")).toHaveCount(0);
+    await expect(page.getByRole("tablist", { name: "Left panel" })).toHaveCount(0);
+    await expect(page.getByRole("toolbar", { name: "Canvas tools" })).toHaveCount(0);
+    const axeResults = await new AxeBuilder({ page }).analyze();
+    expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
+
+    const users = page.locator('[data-table-node="users"]');
+    await expect
+      .poll(async () => JSON.stringify(await users.boundingBox()), { intervals: [300] })
+      .toBe(JSON.stringify(await users.boundingBox()));
+    const usersBox = await users.boundingBox();
+    if (!usersBox) {
+      throw new Error("The users table is not on screen");
+    }
+    const drawLine = async (fromX: number, fromY: number, toX: number, toY: number) => {
+      await page.mouse.move(fromX, fromY);
+      await page.mouse.down();
+      await page.mouse.move(toX, toY, { steps: 6 });
+      await page.mouse.up();
+    };
+
+    // The laser pointer is the tool presenting starts with; every tool names itself on hover.
+    await expect(bar.getByRole("radio", { name: "Laser pointer" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    // The bar offers full screen (the browser's; headless runs only show the button).
+    await expect(bar.getByRole("button", { name: "Full screen" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await bar.getByRole("radio", { name: "Highlighter" }).hover();
+    await expect(page.locator("[data-slot=tooltip-content]")).toHaveText("Highlighter");
+
+    // The pen draws over a table without moving or selecting it.
+    await bar.getByRole("radio", { name: "Pen" }).click();
+    await drawLine(usersBox.x + 10, usersBox.y + 10, usersBox.x + 90, usersBox.y + 40);
+    await expect(page.locator('[data-drawing="pen"]')).toHaveCount(1);
+    expect(await users.boundingBox()).toEqual(usersBox);
+    await expect(users).toHaveAttribute("aria-pressed", "false");
+
+    await bar.getByRole("radio", { name: "Highlighter" }).click();
+    await drawLine(usersBox.x, usersBox.y + 60, usersBox.x + 100, usersBox.y + 60);
+    await bar.getByRole("radio", { name: "Arrow" }).click();
+    await bar.getByRole("radio", { name: "Blue" }).click();
+    await drawLine(usersBox.x + 200, usersBox.y + 200, usersBox.x + 120, usersBox.y + 90);
+    await bar.getByRole("radio", { name: "Box" }).click();
+    await drawLine(usersBox.x + 240, usersBox.y + 160, usersBox.x + 320, usersBox.y + 220);
+    await expect(page.locator("[data-drawing]")).toHaveCount(4);
+
+    // The laser leaves no drawing.
+    await bar.getByRole("radio", { name: "Laser pointer" }).click();
+    await page.mouse.move(usersBox.x + 300, usersBox.y + 300);
+    await page.mouse.move(usersBox.x + 340, usersBox.y + 320, { steps: 4 });
+    const laserDot = page.locator("[data-laser-dot]");
+    await expect(laserDot).toBeVisible();
+    // The laser follows the chosen color (blue, picked for the arrow) and size.
+    await expect(laserDot).toHaveAttribute("data-laser-color", "blue");
+    const mediumRadius = Number(await laserDot.getAttribute("r"));
+    await bar.getByRole("radio", { name: "Thick" }).click();
+    await page.mouse.move(usersBox.x + 350, usersBox.y + 330, { steps: 2 });
+    await expect
+      .poll(async () => Number(await laserDot.getAttribute("r")))
+      .toBeGreaterThan(mediumRadius);
+    await bar.getByRole("radio", { name: "Medium" }).click();
+    await expect(page.locator("[data-drawing]")).toHaveCount(4);
+
+    // The eraser removes the whole stroke it touches; undo brings it back; Clear all clears.
+    await bar.getByRole("radio", { name: "Eraser" }).click();
+    await drawLine(usersBox.x + 50, usersBox.y + 5, usersBox.x + 50, usersBox.y + 45);
+    await expect(page.locator('[data-drawing="pen"]')).toHaveCount(0);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(page.locator('[data-drawing="pen"]')).toHaveCount(1);
+    await bar.getByRole("button", { name: "Clear all drawings" }).click();
+    await expect(page.locator("[data-drawing]")).toHaveCount(0);
+    await bar.getByRole("button", { name: "Undo drawing" }).click();
+    await expect(page.locator("[data-drawing]")).toHaveCount(4);
+
+    await page.keyboard.press("Escape");
+    await expect(bar).toHaveCount(0);
+    await expect(page.getByTestId("editor-title")).toBeVisible();
+    await expect(page.locator("[data-drawing]")).toHaveCount(0);
+    await page.getByRole("button", { name: "Present" }).click();
+    await expect(page.locator("[data-drawing]")).toHaveCount(0);
+    await expect(bar.getByRole("radio", { name: "Laser pointer" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
+
+  test("the presentation Text tool writes on the canvas; a text can be edited and erased", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    await page.getByRole("button", { name: "Present" }).click();
+    const bar = page.getByRole("toolbar", { name: "Presentation tools" });
+    const users = page.locator('[data-table-node="users"]');
+    await expect
+      .poll(async () => JSON.stringify(await users.boundingBox()), { intervals: [300] })
+      .toBe(JSON.stringify(await users.boundingBox()));
+    const usersBox = await users.boundingBox();
+    if (!usersBox) {
+      throw new Error("The users table is not on screen");
+    }
+    await bar.getByRole("radio", { name: "Text" }).click();
+    await expect(bar.getByRole("radio", { name: "Large text" })).toBeVisible();
+    await bar.getByRole("radio", { name: "Green" }).click();
+    await page.mouse.click(usersBox.x + 20, usersBox.y + usersBox.height + 40);
+    const field = page.getByRole("textbox", { name: /^Text to show on the canvas/ });
+    await expect(field).toBeFocused();
+    await field.pressSequentially("Start here");
+    await field.press("Shift+Enter");
+    await field.pressSequentially("then orders");
+    await field.press("Enter");
+    const writtenText = page.locator('[data-drawing="text"]');
+    await expect(writtenText).toHaveCount(1);
+    await expect(writtenText).toContainText("Start here");
+    await expect(writtenText.locator("tspan")).toHaveCount(2);
+
+    // Double-click edits it (with any tool); Escape in the field cancels without leaving. The
+    // drawing lets presses through to the canvas, so the mouse goes to where it is drawn.
+    const doubleClickText = async () => {
+      const box = await writtenText.boundingBox();
+      if (!box) {
+        throw new Error("The text is not on screen");
+      }
+      await page.mouse.dblclick(box.x + box.width / 4, box.y + box.height / 2);
+    };
+    await bar.getByRole("radio", { name: "Laser pointer" }).click();
+    await doubleClickText();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("Start here\nthen orders");
+    await field.fill("Look here");
+    await field.press("Enter");
+    await expect(writtenText).toHaveText("Look here");
+    await doubleClickText();
+    await field.press("Escape");
+    await expect(bar).toBeVisible();
+    await expect(writtenText).toHaveText("Look here");
+
+    // The eraser removes it; drawing undo brings it back.
+    await bar.getByRole("radio", { name: "Eraser" }).click();
+    const textBox = await writtenText.boundingBox();
+    if (!textBox) {
+      throw new Error("The text is not on screen");
+    }
+    await page.mouse.click(textBox.x + textBox.width / 2, textBox.y + textBox.height / 2);
+    await expect(writtenText).toHaveCount(0);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(writtenText).toHaveCount(1);
+  });
+
+  test("the Tables list collapses and expands every group, and every table's columns", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const panel = page.getByRole("tabpanel", { name: "Tables" });
+    const groupHeaders = panel.locator("[data-group-folder] > div > button[aria-expanded]");
+    await expect(groupHeaders).toHaveCount(6);
+    await expect(groupHeaders.first()).toHaveAttribute("aria-expanded", "true");
+
+    await panel.getByRole("button", { name: "Collapse all groups" }).click();
+    for (const header of await groupHeaders.all()) {
+      await expect(header).toHaveAttribute("aria-expanded", "false");
+    }
+    await expect(panel.getByRole("button", { name: /^orders/ })).toHaveCount(0);
+    await panel.getByRole("button", { name: "Expand all groups" }).click();
+    for (const header of await groupHeaders.all()) {
+      await expect(header).toHaveAttribute("aria-expanded", "true");
+    }
+
+    await panel.getByRole("button", { name: "Expand all tables, showing their columns" }).click();
+    const usersColumns = panel.getByRole("list", { name: "Columns of users" });
+    await expect(usersColumns.getByRole("listitem")).toHaveCount(5);
+    await expect(usersColumns).toContainText("varchar(255)");
+    // A table with no columns lists none.
+    await expect(panel.getByRole("list", { name: "Columns of archived_orders" })).toHaveCount(0);
+    const axeResults = await new AxeBuilder({ page }).analyze();
+    expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
+
+    // Clicking a table still opens it for editing; Collapse all tables closes it too.
+    await panel.getByRole("button", { name: /^orders/ }).click();
+    await expect(panel.getByRole("region", { name: "Edit table orders" })).toBeVisible();
+    await panel.getByRole("button", { name: "Collapse all tables" }).click();
+    await expect(panel.getByRole("region", { name: "Edit table orders" })).toHaveCount(0);
+    await expect(usersColumns).toHaveCount(0);
+  });
+
+  test("the MySQL blog sample opens from the start page in the same editor, on MySQL", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/`);
+    await page.getByRole("link", { name: /Blog/ }).click();
+    await expect(page.getByTestId("editor-title")).toHaveText("Blog");
+    await expect(page.locator("[data-table-node]")).toHaveCount(14);
+    await expect(page.getByRole("button", { name: /^Dialect: / })).toHaveText("MySQL");
+    const usersId = page.locator('[data-column-row="users.id"]');
+    await expect(usersId).toContainText("int unsigned");
+    await expect(usersId.locator("[data-auto-increment]")).toHaveText("AI");
+    await expect(page.locator('[data-column-row="users.role"]')).toContainText("enum('reader'");
+    await expect(
+      page.locator('[data-column-row="users.role"] [data-default-value]'),
+    ).toHaveAttribute("title", "Default 'reader'");
+    await expect(page.locator('[data-column-row="posts.flags"]')).toContainText("set('featured'");
+    // The same editor: groups, the Tables list, the dialect switch and presentation mode.
+    await expect(page.getByRole("button", { name: /^Group People/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Present" })).toBeVisible();
+    const axeResults = await new AxeBuilder({ page }).analyze();
+    expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
+  });
+
+  test("a column's attributes set its default, auto increment and, on MySQL, unsigned", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const panel = page.getByRole("tabpanel", { name: "Tables" });
+    await panel.getByRole("button", { name: /^orders/ }).click();
+    const placedAt = panel.locator('[data-column-editor="orders.placed_at"]');
+    await placedAt.hover();
+    await placedAt.getByRole("button", { name: "More actions for column placed_at" }).click();
+    await page.getByRole("menuitem", { name: "Attributes" }).click();
+    const attributes = panel.getByRole("group", { name: "Attributes of placed_at" });
+    await attributes.getByRole("textbox", { name: "Default" }).fill("now()");
+    await attributes.getByRole("textbox", { name: "Default" }).press("Enter");
+    await expect(
+      page.locator('[data-column-row="orders.placed_at"] [data-default-value]'),
+    ).toHaveAttribute("title", "Default now()");
+    // PostgreSQL has no unsigned; auto increment is an identity column there.
+    await expect(attributes.getByRole("checkbox", { name: "Unsigned" })).toHaveCount(0);
+
+    // The toggle on the row opens the attributes in one click, and is lit while it has some.
+    const totalCents = panel.locator('[data-column-editor="orders.total_cents"]');
+    const attributesToggle = totalCents.getByRole("button", {
+      name: "Attributes of column total_cents",
+    });
+    await attributesToggle.click();
+    await expect(attributesToggle).toHaveAttribute("aria-pressed", "true");
+    const totalAttributes = panel.getByRole("group", { name: "Attributes of total_cents" });
+    await totalAttributes.getByRole("checkbox", { name: "Identity (auto increment)" }).check();
+    await expect(
+      page.locator('[data-column-row="orders.total_cents"] [data-auto-increment]'),
+    ).toBeVisible();
+    // Lit: its color differs from a column without attributes (note).
+    const unlitToggle = panel.getByRole("button", { name: "Attributes of column note" });
+    const colorOf = (toggle: Locator) =>
+      toggle.evaluate((element) => getComputedStyle(element).color);
+    await expect
+      .poll(async () => (await colorOf(attributesToggle)) !== (await colorOf(unlitToggle)))
+      .toBe(true);
+
+    await page.getByRole("button", { name: /^Dialect: / }).click();
+    await page.getByRole("menuitemradio", { name: "MySQL" }).click();
+    await expect(
+      page.locator('[data-column-row="orders.placed_at"] [data-default-value]'),
+    ).toHaveAttribute("title", "Default CURRENT_TIMESTAMP");
+    await totalAttributes.getByRole("checkbox", { name: "Unsigned" }).check();
+    await expect(page.locator('[data-column-row="orders.total_cents"]')).toContainText(
+      "int unsigned",
+    );
+    const axeResults = await new AxeBuilder({ page }).analyze();
+    expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
+  });
+
+  test("double-clicking a table on the canvas opens its collapsed group and the table in the list", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const panel = page.getByRole("tabpanel", { name: "Tables" });
+    await panel.getByRole("button", { name: "Collapse all groups" }).click();
+    const salesHeader = panel.locator('[data-group-folder="sales"] > div > button[aria-expanded]');
+    await expect(salesHeader).toHaveAttribute("aria-expanded", "false");
+    await page.locator('[data-table-node="orders"]').dblclick({ position: { x: 60, y: 12 } });
+    await expect(salesHeader).toHaveAttribute("aria-expanded", "true");
+    const ordersEditor = panel.getByRole("region", { name: "Edit table orders" });
+    await expect(ordersEditor).toBeInViewport();
+    // Other groups stay collapsed.
+    await expect(
+      panel.locator('[data-group-folder="catalog"] > div > button[aria-expanded]'),
+    ).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("[data-table-node]")).toHaveCount(17);
   });
 
   test("on a phone the canvas fills the screen and the panels open over it", async ({ page }) => {

@@ -21,6 +21,7 @@
     groupSelection,
   } from "#lib/features/design-preview/editor-actions.ts";
   import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
+  import type { ManualRoute } from "#lib/features/design-preview/sample-schema.ts";
   import {
     type ColumnEnd,
     PreviewDiagram,
@@ -31,7 +32,33 @@
   import CanvasControls from "./canvas-controls.svelte";
   import CanvasMinimap from "./canvas-minimap.svelte";
   import GroupRegion from "./group-region.svelte";
+  import {
+    type CornerHandle,
+    cornerCount,
+    manualRouteFromPoints,
+    manualRoutePath,
+    normalizedRoute,
+    type RouteSegment,
+    routeHandles,
+    routeWithCornerMoved,
+    routeWithSegmentMoved,
+    tidiedRoute,
+  } from "./manual-route.ts";
   import NoteNode, { type NoteResizeHandle } from "./note-node.svelte";
+  import PresentationBar from "../presentation/presentation-bar.svelte";
+  import PresentationLayer from "../presentation/presentation-layer.svelte";
+  import type {
+    DrawingColorName,
+    DrawingStroke,
+  } from "../presentation/presentation-drawing.svelte.ts";
+
+  const drawingColorTokens: Record<DrawingColorName, string> = {
+    red: "var(--table-rose)",
+    blue: "var(--table-blue)",
+    green: "var(--table-green)",
+    amber: "var(--table-amber)",
+    ink: "var(--foreground)",
+  };
   import {
     crowsFootPath,
     groupRegion,
@@ -39,7 +66,9 @@
     optionalMarkCenter,
     type Rectangle,
     relationshipPath,
+    tableContentWidth,
     tableHeight,
+    tableMinimumWidthFor,
   } from "./table-geometry.ts";
   import RelationshipPopup from "./relationship-popup.svelte";
   import TableNode from "./table-node.svelte";
@@ -56,11 +85,50 @@
         hasMoved: boolean;
       }
     | {
-        kind: "move-group";
+        /** A group's tables, or several selected tables (`id` is the table pressed). */
+        kind: "move-group" | "move-tables";
         id: string;
         pointer: Point;
         diagramStart: Point;
         starts: Map<string, Point>;
+        hasMoved: boolean;
+      }
+    | { kind: "lasso"; pointer: Point; diagramStart: Point; end: Point; hasMoved: boolean }
+    | {
+        /** Presentation mode: a pen, highlighter, arrow or box stroke being drawn. */
+        kind: "draw";
+        pointer: Point;
+        diagramStart: Point;
+        hasMoved: boolean;
+      }
+    | {
+        /** Presentation mode: the eraser; `hasErased` makes the drag one drawing undo step. */
+        kind: "erase";
+        pointer: Point;
+        diagramStart: Point;
+        hasMoved: boolean;
+        hasErased: boolean;
+      }
+    | {
+        /** Dragging a selected table's corner or header edge: its width from that side. */
+        kind: "resize-table";
+        id: string;
+        edge: "left" | "right";
+        pointer: Point;
+        diagramStart: Point;
+        start: { x: number; width: number };
+        hasMoved: boolean;
+      }
+    | {
+        /** Dragging a segment or corner handle of a selected line. */
+        kind: "reroute";
+        id: string;
+        handle: { segment: RouteSegment } | { corner: CornerHandle };
+        pointer: Point;
+        diagramStart: Point;
+        /** Where the handle was when the drag started. */
+        handleStart: Point;
+        startRoute: ManualRoute;
         hasMoved: boolean;
       }
     | {
@@ -204,21 +272,45 @@
       if (!fromTable || !toTable) {
         return [];
       }
-      const line = relationshipPath(
-        fromTable,
-        relationship.fromColumnId,
-        toTable,
-        relationship.toColumnId,
-        relationship.bend,
-        tableRectangles,
-        editor.areCommentsShown,
-      );
+      const line = relationship.route
+        ? manualRoutePath(
+            fromTable,
+            relationship.fromColumnId,
+            toTable,
+            relationship.toColumnId,
+            relationship.route,
+            editor.areCommentsShown,
+          )
+        : relationshipPath(
+            fromTable,
+            relationship.fromColumnId,
+            toTable,
+            relationship.toColumnId,
+            relationship.bend,
+            tableRectangles,
+            editor.areCommentsShown,
+          );
       const isSelected = editor.isSelected("relationship", relationship.id);
       const isHighlighted =
-        isSelected ||
-        editor.selectedTableId === fromTable.id ||
-        editor.selectedTableId === toTable.id;
-      return [{ relationship, isSelected, isHighlighted, ...line }];
+        isSelected || editor.isTableSelected(fromTable.id) || editor.isTableSelected(toTable.id);
+      const ends = { fromEnd: line.manyEnd, toEnd: line.oneEnd };
+      // An automatic line reads as a route too, so its handles start from what is drawn.
+      const route =
+        relationship.route ??
+        manualRouteFromPoints(line.points, line.manyEnd.side, line.oneEnd.side);
+      return [
+        {
+          relationship,
+          isSelected,
+          isHighlighted,
+          ends,
+          route,
+          isManual: relationship.route !== undefined,
+          fromTable,
+          toTable,
+          ...line,
+        },
+      ];
     }),
   );
 
@@ -238,6 +330,75 @@
   }
 
   const selectedRelationshipLine = $derived(relationshipLines.find((line) => line.isSelected));
+  /**
+   * The selected line's handles: a pill on each segment long enough to grab and a dot on each
+   * corner. While the line is automatic its free grip stays, so the dot under it is left out.
+   */
+  const selectedLineHandles = $derived.by(() => {
+    const line = selectedRelationshipLine;
+    if (!line) {
+      return null;
+    }
+    const handles = routeHandles(line.route, line.ends);
+    // The grip is 16px with a ring: a handle closer than that on screen would sit under it.
+    const isUnderGrip = (point: Point) =>
+      !line.isManual &&
+      Math.hypot(point.x - line.middle.x, point.y - line.middle.y) * renderZoom < 16;
+    return {
+      segments: handles.segments.filter(
+        (handle) => handle.length * renderZoom >= 36 && !isUnderGrip(handle.center),
+      ),
+      corners: handles.corners.filter((corner) => !isUnderGrip(corner.point)),
+    };
+  });
+  const canTidySelectedLine = $derived(
+    selectedRelationshipLine !== undefined &&
+      selectedRelationshipLine.isManual &&
+      cornerCount(selectedRelationshipLine.route, selectedRelationshipLine.ends) > 2,
+  );
+
+  function tidySelectedLine() {
+    const line = selectedRelationshipLine;
+    if (!line) {
+      return;
+    }
+    const route = tidiedRoute(
+      line.route,
+      line.fromTable,
+      line.ends.fromEnd.y,
+      line.toTable,
+      line.ends.toEnd.y,
+      tableRectangles,
+      {
+        from: tableHeight(line.fromTable, editor.areCommentsShown),
+        to: tableHeight(line.toTable, editor.areCommentsShown),
+      },
+    );
+    diagram.tidyRelationshipLine(line.relationship.id, route);
+  }
+
+  function startReroute(
+    event: PointerEvent,
+    handle: { segment: RouteSegment } | { corner: CornerHandle },
+    handleStart: Point,
+  ) {
+    event.stopPropagation();
+    const line = selectedRelationshipLine;
+    if (!line || !viewport) {
+      return;
+    }
+    gesture = {
+      kind: "reroute",
+      id: line.relationship.id,
+      handle,
+      pointer: { x: event.clientX, y: event.clientY },
+      diagramStart: diagramPoint(event.clientX, event.clientY),
+      handleStart,
+      startRoute: $state.snapshot(line.route) as ManualRoute,
+      hasMoved: false,
+    };
+    viewport.setPointerCapture(event.pointerId);
+  }
 
   // The popup's ends keep the order they had when the line was selected: the table further
   // left on the canvas first, so the header reads like the diagram.
@@ -721,6 +882,18 @@
     );
   });
 
+  // Locate a group from the Tables list: its region in the middle of the view.
+  $effect(() => {
+    const request = editor.locateGroupRequest;
+    const region = request
+      ? groupRegions.find((groupRegionItem) => groupRegionItem.id === request.groupId)?.region
+      : undefined;
+    if (!region) {
+      return;
+    }
+    untrack(() => centerOn(region.x + region.width / 2, region.y + region.height / 2, true));
+  });
+
   // Fit to view (CV-17): the zoom that shows everything with a margin, then the diagram in the
   // middle. Runs when the editor opens and on every request.
   $effect(() => {
@@ -777,11 +950,157 @@
     viewport.setPointerCapture(event.pointerId);
   }
 
+  // Presentation mode (feature 5): the canvas is read-only. Every press is taken before it reaches
+  // a table, note or line: the pan and laser tools pan, the drawing tools draw, the eraser erases.
+  let laserClock = $state(0);
+  let laserFrame = 0;
+  /**
+   * The text being typed with the Text tool: a new one at a point, or an existing one
+   * (`strokeId`) being edited. Its field is drawn in the diagram layer, so it zooms too.
+   */
+  let textDraft = $state<{
+    strokeId?: string;
+    point: Point;
+    text: string;
+    size: number;
+    color: DrawingColorName;
+  } | null>(null);
+  let textDraftField = $state<HTMLTextAreaElement | null>(null);
+
+  async function openTextDraft(draft: NonNullable<typeof textDraft>) {
+    textDraft = draft;
+    await tick();
+    textDraftField?.focus();
+    textDraftField?.select();
+  }
+
+  /** Enter, a click elsewhere or leaving the field saves the text (one drawing undo step). */
+  function saveTextDraft() {
+    const draft = textDraft;
+    textDraft = null;
+    if (draft) {
+      editor.presentation.saveText(draft);
+    }
+  }
+
+  /** Opens an existing text for editing with the Text tool. */
+  function editTextStroke(stroke: DrawingStroke) {
+    const [anchor] = stroke.points;
+    editor.presentation.tool = "text";
+    void openTextDraft({
+      strokeId: stroke.id,
+      point: anchor ?? { x: 0, y: 0 },
+      text: stroke.text ?? "",
+      size: stroke.width,
+      color: stroke.color,
+    });
+  }
+
+  $effect(() => {
+    if (!editor.isPresenting) {
+      textDraft = null;
+    }
+  });
+
+  function handlePresentationPointerDown(event: PointerEvent) {
+    if (!editor.isPresenting || !viewport) {
+      return;
+    }
+    if ((event.target as HTMLElement).closest("[data-text-draft]")) {
+      // Clicks in the text being typed place the caret as usual.
+      return;
+    }
+    event.stopPropagation();
+    event.preventDefault();
+    const drawing = editor.presentation;
+    const tool = drawing.tool;
+    if (textDraft) {
+      saveTextDraft();
+      if (tool === "text") {
+        return;
+      }
+    }
+    if (tool === "text" && event.button === 0) {
+      const point = diagramPoint(event.clientX, event.clientY);
+      const existingText = drawing.textAt(point);
+      if (existingText) {
+        editTextStroke(existingText);
+      } else {
+        void openTextDraft({
+          point,
+          text: "",
+          size: drawing.textSize(renderZoom),
+          color: drawing.color,
+        });
+      }
+      return;
+    }
+    if (tool === "pan" || tool === "laser" || event.button !== 0) {
+      startPan(event);
+      return;
+    }
+    const point = diagramPoint(event.clientX, event.clientY);
+    const pointer = { x: event.clientX, y: event.clientY };
+    if (tool === "eraser") {
+      const hasErased = drawing.eraseAt(point, 8 / renderZoom, true);
+      gesture = { kind: "erase", pointer, diagramStart: point, hasMoved: false, hasErased };
+    } else if (tool !== "text") {
+      drawing.startStroke(tool, point, renderZoom);
+      gesture = { kind: "draw", pointer, diagramStart: point, hasMoved: false };
+    }
+    viewport.setPointerCapture(event.pointerId);
+  }
+
+  /** While presenting, every part of the canvas shows the tool's cursor. */
+  const presentationCursor = $derived.by(() => {
+    if (!editor.isPresenting) {
+      return "";
+    }
+    const tool = editor.presentation.tool;
+    if (tool === "pan") {
+      return "**:cursor-grab! cursor-grab!";
+    }
+    if (tool === "text") {
+      return "**:cursor-text! cursor-text!";
+    }
+    return tool === "laser"
+      ? "**:cursor-none! cursor-none!"
+      : "**:cursor-crosshair! cursor-crosshair!";
+  });
+
+  /** Keeps the laser's trail fading while it has points. */
+  function fadeLaserTrail() {
+    cancelAnimationFrame(laserFrame);
+    const step = () => {
+      laserClock = performance.now();
+      editor.presentation.fadeLaser(laserClock);
+      laserFrame = editor.presentation.laserTrail.length > 0 ? requestAnimationFrame(step) : 0;
+    };
+    laserFrame = requestAnimationFrame(step);
+  }
+
   function handleBackgroundPointerDown(event: PointerEvent) {
     if ((event.target as HTMLElement).closest("[data-canvas-control]")) {
       return;
     }
+    if (event.shiftKey && event.button === 0 && !isPanGesture(event)) {
+      startLasso(event);
+      return;
+    }
     startPan(event);
+  }
+
+  /** Shift-drag on empty canvas draws a box; the tables it touches are selected on release. */
+  function startLasso(event: PointerEvent) {
+    const start = diagramPoint(event.clientX, event.clientY);
+    gesture = {
+      kind: "lasso",
+      pointer: { x: event.clientX, y: event.clientY },
+      diagramStart: start,
+      end: start,
+      hasMoved: false,
+    };
+    pointerToCaptureOnDrag = event.pointerId;
   }
 
   function handleTablePointerDown(event: PointerEvent, tableId: string) {
@@ -797,10 +1116,28 @@
     if (!table || !viewport) {
       return;
     }
-    editor.selectTable(tableId);
-    if (editor.isLeftPanelOpen) {
-      editor.setLeftPanelTab("tables");
+    if (event.shiftKey) {
+      editor.toggleTableSelection(tableId);
+      return;
     }
+    if (editor.hasMultipleTablesSelected && editor.isTableSelected(tableId)) {
+      // Dragging one of several selected tables moves them all; a click selects only it.
+      gesture = {
+        kind: "move-tables",
+        id: tableId,
+        pointer: { x: event.clientX, y: event.clientY },
+        diagramStart: diagramPoint(event.clientX, event.clientY),
+        starts: new Map(
+          diagram.tables
+            .filter((candidate) => editor.isTableSelected(candidate.id))
+            .map((candidate) => [candidate.id, { x: candidate.x, y: candidate.y }]),
+        ),
+        hasMoved: false,
+      };
+      pointerToCaptureOnDrag = event.pointerId;
+      return;
+    }
+    selectTableForEditing(tableId);
     gesture = {
       kind: "move-table",
       id: tableId,
@@ -809,7 +1146,40 @@
       start: { x: table.x, y: table.y },
       hasMoved: false,
     };
-    viewport.setPointerCapture(event.pointerId);
+    pointerToCaptureOnDrag = event.pointerId;
+  }
+
+  function handleTableResizeStart(event: PointerEvent, tableId: string, edge: "left" | "right") {
+    event.stopPropagation();
+    const table = diagram.table(tableId);
+    if (!table || event.button !== 0) {
+      return;
+    }
+    gesture = {
+      kind: "resize-table",
+      id: tableId,
+      edge,
+      pointer: { x: event.clientX, y: event.clientY },
+      diagramStart: diagramPoint(event.clientX, event.clientY),
+      start: { x: table.x, width: table.width },
+      hasMoved: false,
+    };
+    // Captured once the drag starts, so a double-click still reaches the corner.
+    pointerToCaptureOnDrag = event.pointerId;
+  }
+
+  function fitTableWidth(tableId: string) {
+    const table = diagram.table(tableId);
+    if (table) {
+      diagram.fitTableWidth(tableId, tableContentWidth(table));
+    }
+  }
+
+  function selectTableForEditing(tableId: string) {
+    editor.selectTable(tableId);
+    if (editor.isLeftPanelOpen) {
+      editor.setLeftPanelTab("tables");
+    }
   }
 
   function handleNotePointerDown(event: PointerEvent, noteId: string) {
@@ -831,7 +1201,7 @@
       start: { x: note.x, y: note.y },
       hasMoved: false,
     };
-    viewport.setPointerCapture(event.pointerId);
+    pointerToCaptureOnDrag = event.pointerId;
   }
 
   function handleGroupPointerDown(event: PointerEvent, groupId: string) {
@@ -844,6 +1214,9 @@
       return;
     }
     editor.select({ kind: "group", id: groupId });
+    if (editor.isLeftPanelOpen) {
+      editor.setLeftPanelTab("inspector");
+    }
     const starts = new Map(
       diagram.tables
         .filter((table) => table.groupId === groupId)
@@ -857,7 +1230,7 @@
       starts,
       hasMoved: false,
     };
-    viewport.setPointerCapture(event.pointerId);
+    pointerToCaptureOnDrag = event.pointerId;
   }
 
   /** Selects a line and starts dragging its middle segment; a click without moving only selects. */
@@ -873,6 +1246,10 @@
     }
     editor.select({ kind: "relationship", id: relationshipId });
     const relationship = diagram.relationships.find((candidate) => candidate.id === relationshipId);
+    if (relationship?.route) {
+      // A hand-shaped line moves by its handles; pressing the line only selects it.
+      return;
+    }
     const line = relationshipLines.find(
       (candidate) => candidate.relationship.id === relationshipId,
     );
@@ -964,11 +1341,57 @@
   }
 
   let lastPointer: { clientX: number; clientY: number } | null = null;
+  /** The lasso's box in diagram coordinates while it is drawn. */
+  const lassoRectangle = $derived.by((): Rectangle | null => {
+    if (gesture?.kind !== "lasso" || !gesture.hasMoved) {
+      return null;
+    }
+    return {
+      x: Math.min(gesture.diagramStart.x, gesture.end.x),
+      y: Math.min(gesture.diagramStart.y, gesture.end.y),
+      width: Math.abs(gesture.end.x - gesture.diagramStart.x),
+      height: Math.abs(gesture.end.y - gesture.diagramStart.y),
+    };
+  });
+  /** The tables the lasso touches, highlighted as selected while it is drawn. */
+  const lassoTableIds = $derived.by((): ReadonlySet<string> => {
+    const box = lassoRectangle;
+    if (!box) {
+      return new Set();
+    }
+    return new Set(
+      diagram.tables
+        .filter(
+          (table) =>
+            table.x < box.x + box.width &&
+            table.x + table.width > box.x &&
+            table.y < box.y + box.height &&
+            table.y + tableHeight(table, editor.areCommentsShown) > box.y,
+        )
+        .map((table) => table.id),
+    );
+  });
+  /**
+   * Moving a table, note or group captures the pointer only once the drag starts: a capture at
+   * pointer down sends the click and double-click to the canvas, so the object never gets them
+   * (double-click a group header to rename it, a note to write in it).
+   */
+  let pointerToCaptureOnDrag: number | null = null;
   let edgeScrollFrame = 0;
   const edgeScrollZone = 40;
   const edgeScrollSpeed = 14;
 
   function handlePointerMove(event: PointerEvent) {
+    if (editor.isPresenting && editor.presentation.tool === "laser") {
+      editor.presentation.moveLaser(diagramPoint(event.clientX, event.clientY), performance.now());
+      fadeLaserTrail();
+    }
+    if (gesture && event.pointerType === "mouse" && event.buttons === 0) {
+      // The button was released where the canvas did not hear it (outside the window, or
+      // before a drag captured the pointer): end the gesture instead of dragging on.
+      handlePointerUp();
+      return;
+    }
     lastPointer = { clientX: event.clientX, clientY: event.clientY };
     updateGesture(event.clientX, event.clientY);
     startEdgeScroll();
@@ -994,6 +1417,10 @@
     if (!gesture.hasMoved && Math.hypot(screenDeltaX, screenDeltaY) < dragThreshold) {
       return;
     }
+    if (pointerToCaptureOnDrag !== null) {
+      viewport.setPointerCapture(pointerToCaptureOnDrag);
+      pointerToCaptureOnDrag = null;
+    }
     if (gesture.kind === "pan") {
       gesture.hasMoved = true;
       viewport.scrollLeft = gesture.scrollLeft - screenDeltaX;
@@ -1003,6 +1430,73 @@
     const pointerNow = diagramPoint(clientX, clientY);
     const diagramDeltaX = pointerNow.x - gesture.diagramStart.x;
     const diagramDeltaY = pointerNow.y - gesture.diagramStart.y;
+    if (gesture.kind === "lasso") {
+      gesture.hasMoved = true;
+      gesture.end = pointerNow;
+      return;
+    }
+    if (gesture.kind === "draw") {
+      gesture.hasMoved = true;
+      editor.presentation.extendStroke(pointerNow);
+      return;
+    }
+    if (gesture.kind === "erase") {
+      gesture.hasMoved = true;
+      if (editor.presentation.eraseAt(pointerNow, 8 / renderZoom, !gesture.hasErased)) {
+        gesture.hasErased = true;
+      }
+      return;
+    }
+    if (gesture.kind === "resize-table") {
+      const table = diagram.table(gesture.id);
+      if (!table) {
+        return;
+      }
+      if (!gesture.hasMoved) {
+        gesture.hasMoved = true;
+        diagram.recordStep("Table resized");
+      }
+      const minimumWidth = tableMinimumWidthFor(table);
+      const startRight = gesture.start.x + gesture.start.width;
+      if (gesture.edge === "right") {
+        const right = editor.snap(startRight + diagramDeltaX);
+        diagram.sizeTable(
+          table.id,
+          gesture.start.x,
+          Math.max(minimumWidth, right - gesture.start.x),
+        );
+      } else {
+        const left = Math.min(
+          editor.snap(gesture.start.x + diagramDeltaX),
+          startRight - minimumWidth,
+        );
+        diagram.sizeTable(table.id, left, startRight - left);
+      }
+      return;
+    }
+    if (gesture.kind === "reroute") {
+      const relationshipId = gesture.id;
+      const line = relationshipLines.find(
+        (candidate) => candidate.relationship.id === relationshipId,
+      );
+      if (!line) {
+        return;
+      }
+      if (!gesture.hasMoved) {
+        gesture.hasMoved = true;
+        diagram.recordStep("Relationship line moved");
+      }
+      const target = {
+        x: editor.snap(gesture.handleStart.x + diagramDeltaX),
+        y: editor.snap(gesture.handleStart.y + diagramDeltaY),
+      };
+      const route =
+        "segment" in gesture.handle
+          ? routeWithSegmentMoved(gesture.startRoute, gesture.handle.segment, target, line.ends)
+          : routeWithCornerMoved(gesture.startRoute, gesture.handle.corner, target, line.ends);
+      diagram.placeRelationshipRoute(gesture.id, route);
+      return;
+    }
     if (gesture.kind === "bend") {
       if (!gesture.hasMoved) {
         gesture.hasMoved = true;
@@ -1030,9 +1524,11 @@
       diagram.recordStep(
         gesture.kind === "move-group"
           ? "Group moved"
-          : gesture.kind === "move-note"
-            ? "Note moved"
-            : "Table moved",
+          : gesture.kind === "move-tables"
+            ? `${gesture.starts.size} tables moved`
+            : gesture.kind === "move-note"
+              ? "Note moved"
+              : "Table moved",
       );
     }
     if (gesture.kind === "move-table") {
@@ -1047,7 +1543,7 @@
         editor.snap(gesture.start.x + diagramDeltaX),
         editor.snap(gesture.start.y + diagramDeltaY),
       );
-    } else if (gesture.kind === "move-group") {
+    } else if (gesture.kind === "move-group" || gesture.kind === "move-tables") {
       for (const [tableId, start] of gesture.starts) {
         diagram.placeTable(
           tableId,
@@ -1098,7 +1594,10 @@
 
   function handlePointerUp() {
     const finishedGesture = gesture;
+    // Read before the gesture ends, since the lasso's tables follow the gesture.
+    const lassoSelection = [...lassoTableIds];
     gesture = null;
+    pointerToCaptureOnDrag = null;
     lastPointer = null;
     cancelAnimationFrame(edgeScrollFrame);
     edgeScrollFrame = 0;
@@ -1116,8 +1615,24 @@
       }
       return;
     }
-    if (finishedGesture.kind === "pan" && !finishedGesture.hasMoved) {
+    if (finishedGesture.kind === "draw") {
+      editor.presentation.finishStroke();
+    } else if (finishedGesture.kind === "pan" && !finishedGesture.hasMoved) {
       editor.select(null);
+    } else if (finishedGesture.kind === "move-tables" && !finishedGesture.hasMoved) {
+      selectTableForEditing(finishedGesture.id);
+    } else if (finishedGesture.kind === "lasso" && finishedGesture.hasMoved) {
+      editor.selectTables(lassoSelection);
+    } else if (finishedGesture.kind === "reroute" && finishedGesture.hasMoved) {
+      const line = relationshipLines.find(
+        (candidate) => candidate.relationship.id === finishedGesture.id,
+      );
+      if (line) {
+        diagram.placeRelationshipRoute(
+          line.relationship.id,
+          normalizedRoute(line.route, line.ends),
+        );
+      }
     }
   }
 
@@ -1168,7 +1683,23 @@
       ? 'cursor-grab'
       : 'cursor-default'} {gesture?.kind === 'pan' && gesture.hasMoved
       ? 'cursor-grabbing!'
-      : ''} {gesture?.kind === 'connect' ? 'cursor-crosshair!' : ''}"
+      : ''} {gesture?.kind === 'connect' ? 'cursor-crosshair!' : ''} {presentationCursor}"
+    onpointerdowncapture={handlePresentationPointerDown}
+    ondblclickcapture={(event) => {
+      if (!editor.isPresenting) {
+        return;
+      }
+      event.stopPropagation();
+      if ((event.target as HTMLElement).closest("[data-text-draft]")) {
+        return;
+      }
+      // Double-clicking a text opens it for editing, whatever the tool.
+      const existingText = editor.presentation.textAt(diagramPoint(event.clientX, event.clientY));
+      if (existingText && textDraft?.strokeId !== existingText.id) {
+        textDraft = null;
+        editTextStroke(existingText);
+      }
+    }}
     onpointerdown={handleBackgroundPointerDown}
     onpointermove={handlePointerMove}
     onpointerup={handlePointerUp}
@@ -1196,8 +1727,18 @@
               region={groupRegionItem.region}
               tableCount={groupRegionItem.tableCount}
               isSelected={editor.isSelected("group", groupRegionItem.id)}
+              zoom={renderZoom}
+              startRenaming={editor.groupToRename === groupRegionItem.id}
+              isToolbarShown={editor.isGroupToolbarShown}
               onHeaderPointerDown={handleGroupPointerDown}
               onRename={(groupId, name) => diagram.renameGroup(groupId, name)}
+              onRenamingStarted={() => (editor.groupToRename = null)}
+              onToggleToolbar={() => editor.toggleGroupToolbar()}
+              onColorChange={(groupId, color) => diagram.setGroupColor(groupId, color)}
+              onDelete={(groupId) => {
+                diagram.deleteGroup(groupId);
+                editor.select(null);
+              }}
             />
           {/each}
 
@@ -1220,7 +1761,9 @@
                   d={line.path}
                   stroke="currentColor"
                   stroke-width={line.isHighlighted ? 2 : 1.5}
-                  class="pointer-events-none {line.isSelected ? 'relationship-line-selected' : ''}"
+                  class="pointer-events-none {line.isSelected
+                    ? 'relationship-line-selected'
+                    : ''} {line.relationship.isFlowReversed ? 'relationship-flow-reversed' : ''}"
                 />
                 <path
                   d={line.relationship.kind === "one_to_one"
@@ -1272,7 +1815,7 @@
               {table}
               foreignKeyColumnIds={diagram.foreignKeyColumnIds}
               relationshipCount={relationshipCountOf(table.id)}
-              isSelected={editor.selectedTableId === table.id}
+              isSelected={editor.isTableSelected(table.id) || lassoTableIds.has(table.id)}
               isConnecting={gesture?.kind === "connect"}
               connectionTargetColumnId={gesture?.kind === "connect"
                 ? (gesture.target?.columnId ?? null)
@@ -1283,6 +1826,11 @@
               onNodePointerDown={handleTablePointerDown}
               onConnectionStart={handleConnectionStart}
               onColumnDoubleClick={(tableId, columnId) => editor.editColumn(tableId, columnId)}
+              onTableDoubleClick={(tableId) => editor.revealTableInList(tableId)}
+              onResizeStart={handleTableResizeStart}
+              enumValuesOf={(column) => diagram.enumValuesOf(column)}
+              isMysql={diagram.dialect === "mysql"}
+              onFitWidth={fitTableWidth}
               onSelectWithKeyboard={(tableId) => {
                 editor.selectTable(tableId);
                 editor.showLeftPanelTab("tables");
@@ -1311,7 +1859,98 @@
             />
           {/each}
 
-          {#if selectedRelationshipLine}
+          {#if editor.isPresenting}
+            <PresentationLayer
+              strokes={editor.presentation.strokes}
+              draftStroke={editor.presentation.draftStroke}
+              laserTrail={editor.presentation.laserTrail}
+              zoom={renderZoom}
+              now={laserClock}
+              editingStrokeId={textDraft?.strokeId ?? null}
+              laserColor={editor.presentation.color}
+              laserSize={editor.presentation.size}
+            />
+            {#if textDraft}
+              <textarea
+                bind:this={textDraftField}
+                data-text-draft
+                aria-label={messages.presentation.textField}
+                rows={Math.max(1, textDraft.text.split("\n").length)}
+                class="absolute z-50 resize-none overflow-hidden rounded-[2px] border-dashed border-blueprint bg-transparent p-0 font-sans leading-[1.25] font-semibold outline-none [field-sizing:content]"
+                style="left: {textDraft.point.x}px; top: {textDraft.point
+                  .y}px; font-size: {textDraft.size}px; min-width: {textDraft.size *
+                  4}px; border-width: {1 / renderZoom}px; color: {drawingColorTokens[
+                  textDraft.color
+                ]};"
+                value={textDraft.text}
+                oninput={(event) => {
+                  if (textDraft) {
+                    textDraft.text = event.currentTarget.value;
+                  }
+                }}
+                onkeydown={(event) => {
+                  // Typing never reaches the presentation shortcuts.
+                  event.stopPropagation();
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    saveTextDraft();
+                  } else if (event.key === "Escape") {
+                    event.preventDefault();
+                    textDraft = null;
+                  }
+                }}
+                onblur={() => saveTextDraft()}></textarea>
+            {/if}
+          {/if}
+
+          {#if lassoRectangle}
+            <div
+              data-lasso
+              aria-hidden="true"
+              class="pointer-events-none absolute z-40 rounded-[2px] border-blueprint bg-blueprint/10"
+              style="left: {lassoRectangle.x}px; top: {lassoRectangle.y}px; width: {lassoRectangle.width}px; height: {lassoRectangle.height}px; border-width: {1 /
+                renderZoom}px; border-style: dashed;"
+            ></div>
+          {/if}
+
+          {#if selectedRelationshipLine && selectedLineHandles}
+            <!-- Handles on every segment and corner of the selected line (pointer only). A
+                 segment slides sideways; a corner moves both of its segments. -->
+            {#each selectedLineHandles.segments as handle (JSON.stringify(handle.segment))}
+              <span
+                aria-hidden="true"
+                data-canvas-control
+                data-line-segment={handle.orientation}
+                title={messages.moveRelationshipSegment}
+                class="absolute z-20 rounded-full border border-blueprint bg-card shadow-sm hover:bg-blueprint-soft"
+                style="left: {handle.center.x}px; top: {handle.center
+                  .y}px; width: {(handle.orientation === 'horizontal' ? 16 : 6) /
+                  renderZoom}px; height: {(handle.orientation === 'horizontal' ? 6 : 16) /
+                  renderZoom}px; transform: translate(-50%, -50%); cursor: {handle.orientation ===
+                'horizontal'
+                  ? 'ns-resize'
+                  : 'ew-resize'};"
+                onpointerdown={(event) =>
+                  startReroute(event, { segment: handle.segment }, handle.center)}
+              ></span>
+            {/each}
+            {#each selectedLineHandles.corners as corner, cornerIndex (cornerIndex)}
+              <span
+                aria-hidden="true"
+                data-canvas-control
+                data-line-corner
+                title={messages.moveRelationshipCorner}
+                class="absolute z-20 rounded-full border-blueprint bg-card shadow-sm hover:scale-125"
+                style="cursor: move; left: {corner.point.x}px; top: {corner.point.y}px; width: {8 /
+                  renderZoom}px; height: {8 /
+                  renderZoom}px; transform: translate(-50%, -50%); border-width: {1.5 /
+                  renderZoom}px;"
+                onpointerdown={(event) => startReroute(event, { corner }, corner.point)}
+              ></span>
+            {/each}
+          {/if}
+
+          {#if selectedRelationshipLine && !selectedRelationshipLine.isManual}
             {@const middle = selectedRelationshipLine.middle}
             <!-- The grip moves the line's bend point in any direction (RL-09.2); pointer only,
                  like the line itself. The relationship popup sits beside it. -->
@@ -1334,56 +1973,60 @@
     </div>
   </div>
 
-  <div
-    data-canvas-control
-    role="toolbar"
-    aria-label={messages.canvasTools}
-    class="absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border bg-card p-1 shadow-sm"
-  >
-    <button
-      type="button"
-      class={toolbarButton}
-      title="{messages.addTable} (T)"
-      onclick={() => addTableAtViewCenter(editor, diagram)}
+  {#if editor.isPresenting}
+    <PresentationBar />
+  {:else}
+    <div
+      data-canvas-control
+      role="toolbar"
+      aria-label={messages.canvasTools}
+      class="absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border bg-card p-1 shadow-sm"
     >
-      <Table2Icon aria-hidden="true" class="size-3.5" />{messages.addTable}
-    </button>
-    <button
-      type="button"
-      class={toolbarButton}
-      title="{messages.addNote} (N)"
-      onclick={() => addNoteAtViewCenter(editor, diagram)}
-    >
-      <StickyNoteIcon aria-hidden="true" class="size-3.5" />{messages.addNote}
-    </button>
-    <button
-      type="button"
-      class={toolbarButton}
-      title={messages.groupHint}
-      onclick={() => groupSelection(editor, diagram)}
-    >
-      <FolderPlusIcon aria-hidden="true" class="size-3.5" />{messages.addGroup}
-    </button>
-  </div>
-
-  <div class="pointer-events-none absolute right-3 bottom-3 flex flex-col items-end gap-2">
-    {#if editor.isMinimapOpen}
-      <div class="pointer-events-auto max-lg:hidden">
-        <CanvasMinimap
-          bounds={minimapBounds}
-          tables={diagram.tables}
-          showsComments={editor.areCommentsShown}
-          {groupRegions}
-          notes={diagram.notes}
-          viewRectangle={minimapViewFrame}
-          onNavigate={(diagramX, diagramY) => centerOn(diagramX, diagramY, false)}
-        />
-      </div>
-    {/if}
-    <div class="pointer-events-auto">
-      <CanvasControls />
+      <button
+        type="button"
+        class={toolbarButton}
+        title="{messages.addTable} (T)"
+        onclick={() => addTableAtViewCenter(editor, diagram)}
+      >
+        <Table2Icon aria-hidden="true" class="size-3.5" />{messages.addTable}
+      </button>
+      <button
+        type="button"
+        class={toolbarButton}
+        title="{messages.addNote} (N)"
+        onclick={() => addNoteAtViewCenter(editor, diagram)}
+      >
+        <StickyNoteIcon aria-hidden="true" class="size-3.5" />{messages.addNote}
+      </button>
+      <button
+        type="button"
+        class={toolbarButton}
+        title={messages.groupSelectedTablesHint}
+        onclick={() => groupSelection(editor, diagram)}
+      >
+        <FolderPlusIcon aria-hidden="true" class="size-3.5" />{messages.addGroup}
+      </button>
     </div>
-  </div>
+
+    <div class="pointer-events-none absolute right-3 bottom-3 flex flex-col items-end gap-2">
+      {#if editor.isMinimapOpen}
+        <div class="pointer-events-auto max-lg:hidden">
+          <CanvasMinimap
+            bounds={minimapBounds}
+            tables={diagram.tables}
+            showsComments={editor.areCommentsShown}
+            {groupRegions}
+            notes={diagram.notes}
+            viewRectangle={minimapViewFrame}
+            onNavigate={(diagramX, diagramY) => centerOn(diagramX, diagramY, false)}
+          />
+        </div>
+      {/if}
+      <div class="pointer-events-auto">
+        <CanvasControls />
+      </div>
+    </div>
+  {/if}
 
   {#if selectedRelationshipLine && popupEnds && popupPosition}
     <RelationshipPopup
@@ -1394,6 +2037,15 @@
       top={popupPosition.top}
       bottom={popupPosition.bottom}
       growsUpward={popupPosition.growsUpward}
+      canTidyLine={canTidySelectedLine}
+      onTidyLine={tidySelectedLine}
     />
   {/if}
 </section>
+
+<style>
+  /* The arrow in the relationship popup turns the selected line's flowing dashes around. */
+  .relationship-flow-reversed {
+    animation-direction: reverse;
+  }
+</style>

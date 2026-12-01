@@ -5,6 +5,8 @@
   import PanelLeftIcon from "@lucide/svelte/icons/panel-left";
   import PanelRightIcon from "@lucide/svelte/icons/panel-right";
 
+  import type { Snippet } from "svelte";
+
   import { resolve } from "$app/paths";
 
   import { ThemeToggle } from "@dbtablesketch/ui/components/theme/index.js";
@@ -16,7 +18,16 @@
 
   import MenuBar from "./menu-bar.svelte";
 
-  let { diagramName, savedState }: { diagramName: string; savedState: string } = $props();
+  let {
+    diagramName,
+    savedState,
+    afterViewSwitch,
+  }: {
+    diagramName: string;
+    savedState: string;
+    /** Rendered beside the Canvas / Code / Split switch (the design preview's Present toggle). */
+    afterViewSwitch?: Snippet;
+  } = $props();
   const editor = useLayoutState();
   const views: EditorView[] = ["canvas", "code", "split"];
 
@@ -79,6 +90,7 @@
         </button>
       {/each}
     </div>
+    {@render afterViewSwitch?.()}
     <button
       type="button"
       class={iconButton}

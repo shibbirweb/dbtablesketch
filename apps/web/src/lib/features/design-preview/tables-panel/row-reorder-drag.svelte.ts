@@ -1,55 +1,56 @@
-// Dragging a column by its grip to a new place in the Tables list (CO-13.1). The dragged row
-// follows the pointer, lifted over the others, and a line shows where it will land; the rows
-// themselves do not move until the drop, which saves one undo step. Escape or a cancelled
-// pointer puts everything back. Canvas rows are not reorder targets: dragging there draws
-// relationships.
+// Dragging a row by its grip to a new place in the Tables list: a column in its table (CO-13.1)
+// or a group among the groups. The dragged row follows the pointer, lifted over the others, and
+// a line shows where it will land; the rows themselves do not move until the drop, which saves
+// one undo step. Escape or a cancelled pointer puts everything back. Canvas rows are not reorder
+// targets: dragging there draws relationships.
 
 type RowBounds = { top: number; bottom: number };
 
 type ActiveDrag = {
-  columnId: string;
+  rowId: string;
   fromIndex: number;
   startY: number;
   /** Where each row was when the drag started, relative to the list, in list order. */
   rows: RowBounds[];
 };
 
-export class ColumnDrag {
-  /** The column being dragged, or null. */
-  columnId = $state<string | null>(null);
+export class RowReorderDrag {
+  /** The row being dragged (a column or group id), or null. */
+  rowId = $state<string | null>(null);
   /** How far the dragged row has moved from its place, in pixels. */
   offsetY = $state(0);
-  /** The index the column will have after the drop. */
+  /** The index the row will have after the drop. */
   targetIndex = $state(0);
   /** The drop line's position from the top of the list, in pixels. */
   indicatorTop = $state(0);
 
   private activeDrag: ActiveDrag | null = null;
   private listElement: HTMLElement | null = null;
-  private onDrop: (columnId: string, toIndex: number) => void;
+  private onDrop: (rowId: string, toIndex: number) => void;
+  private rowSelector: string;
   private stopListening: (() => void) | null = null;
 
-  constructor(onDrop: (columnId: string, toIndex: number) => void) {
+  /** `rowSelector` finds the rows inside the list element, in list order. */
+  constructor(onDrop: (rowId: string, toIndex: number) => void, rowSelector: string) {
     this.onDrop = onDrop;
+    this.rowSelector = rowSelector;
   }
 
-  /** Starts a drag from a column's grip; `listElement` holds the rows (`[data-column-editor]`). */
-  start(event: PointerEvent, listElement: HTMLElement, columnId: string, fromIndex: number) {
+  /** Starts a drag from a row's grip; `listElement` holds the rows. */
+  start(event: PointerEvent, listElement: HTMLElement, rowId: string, fromIndex: number) {
     if (event.button !== 0) {
       return;
     }
     event.preventDefault();
     event.stopPropagation();
     const listTop = listElement.getBoundingClientRect().top;
-    const rows = [
-      ...listElement.querySelectorAll<HTMLElement>(":scope > [data-column-editor]"),
-    ].map((row) => {
+    const rows = [...listElement.querySelectorAll<HTMLElement>(this.rowSelector)].map((row) => {
       const bounds = row.getBoundingClientRect();
       return { top: bounds.top - listTop, bottom: bounds.bottom - listTop };
     });
     this.listElement = listElement;
-    this.activeDrag = { columnId, fromIndex, startY: event.clientY, rows };
-    this.columnId = columnId;
+    this.activeDrag = { rowId, fromIndex, startY: event.clientY, rows };
+    this.rowId = rowId;
     this.offsetY = 0;
     this.targetIndex = fromIndex;
     this.indicatorTop = this.indicatorTopFor(fromIndex);
@@ -94,7 +95,7 @@ export class ColumnDrag {
     this.indicatorTop = this.indicatorTopFor(this.targetIndex);
   }
 
-  /** The middle of the gap the column would drop into. */
+  /** The middle of the gap the row would drop into. */
   private indicatorTopFor(targetIndex: number): number {
     const drag = this.activeDrag;
     if (!drag) {
@@ -118,10 +119,10 @@ export class ColumnDrag {
     this.stopListening = null;
     this.activeDrag = null;
     this.listElement = null;
-    this.columnId = null;
+    this.rowId = null;
     this.offsetY = 0;
     if (shouldDrop && drag && this.targetIndex !== drag.fromIndex) {
-      this.onDrop(drag.columnId, this.targetIndex);
+      this.onDrop(drag.rowId, this.targetIndex);
     }
   }
 }

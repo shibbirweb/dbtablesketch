@@ -1,19 +1,42 @@
 <script lang="ts">
   // The Inspector tab of the left panel (11-ui-architecture.md, Editor layout): the selected
   // table's settings: name (TB-03), color (TB-04), group and comment (TB-05). Columns and
-  // indexes are edited in place in the Tables list. Each field is saved when it is left.
+  // indexes are edited in place in the Tables list. Each field is saved when it is left. A
+  // selected group shows its settings instead: name, color (GR-05.2), its tables and Delete;
+  // several selected tables (SE-01) show their list, a Group field that moves them all and
+  // Delete.
   import ListIcon from "@lucide/svelte/icons/list";
   import MousePointerClickIcon from "@lucide/svelte/icons/mouse-pointer-click";
+  import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
   import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
   import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
-  import { tableColorNames } from "#lib/features/design-preview/sample-schema.ts";
+  import { groupColorNames, tableColorNames } from "#lib/features/design-preview/sample-schema.ts";
   import { messages } from "#lib/i18n/en.ts";
 
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
   const selectedTable = $derived(
     editor.selectedTableId ? diagram.table(editor.selectedTableId) : undefined,
+  );
+  const selectedGroup = $derived(
+    editor.selection?.kind === "group"
+      ? diagram.groups.find((group) => group.id === editor.selection?.id)
+      : undefined,
+  );
+  const multipleTables = $derived(
+    editor.hasMultipleTablesSelected
+      ? diagram.tables.filter((table) => editor.isTableSelected(table.id))
+      : [],
+  );
+  /** The group all selected tables share: an id, "none", or "" when they are in several. */
+  const multipleTablesGroup = $derived.by(() => {
+    const groupIds = new Set(multipleTables.map((table) => table.groupId ?? "none"));
+    const [onlyGroupId] = groupIds;
+    return groupIds.size === 1 && onlyGroupId ? onlyGroupId : "";
+  });
+  const selectedGroupTables = $derived(
+    selectedGroup ? diagram.tables.filter((table) => table.groupId === selectedGroup.id) : [],
   );
 
   const fieldClass =
@@ -102,6 +125,163 @@
         onclick={() => editor.showLeftPanelTab("tables")}
       >
         <ListIcon aria-hidden="true" class="size-3.5" />{messages.editColumnsInList}
+      </button>
+    </section>
+  </div>
+{:else if multipleTables.length > 1}
+  <div class="flex h-full min-h-0 flex-col overflow-y-auto">
+    <section class="space-y-4 p-3" aria-label={messages.selectedTablesSettings}>
+      <h2 class="text-sm font-semibold">{messages.tablesSelected(multipleTables.length)}</h2>
+
+      <label class="block space-y-1">
+        <span class="text-xs font-medium text-muted-foreground">{messages.tableGroup}</span>
+        <select
+          class={fieldClass}
+          value={multipleTablesGroup}
+          onchange={(event) => {
+            const choice = event.currentTarget.value;
+            diagram.setTablesGroup(
+              multipleTables.map((table) => table.id),
+              choice === "none" ? undefined : choice,
+            );
+          }}
+        >
+          {#if multipleTablesGroup === ""}
+            <option value="" disabled>{messages.severalGroups}</option>
+          {/if}
+          {#each diagram.groups as group (group.id)}
+            <option value={group.id}>{group.name}</option>
+          {/each}
+          <option value="none">{messages.noGroup}</option>
+        </select>
+      </label>
+
+      <ul class="space-y-0.5">
+        {#each multipleTables as table (table.id)}
+          <li>
+            <button
+              type="button"
+              class="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left font-mono text-sm hover:bg-accent"
+              aria-label={messages.locateTable(table.name)}
+              onclick={() => editor.locateTable(table.id)}
+            >
+              <span
+                aria-hidden="true"
+                class="size-2.5 shrink-0 rounded-[2px]"
+                style="background: var(--table-{table.color});"
+              ></span>
+              <span class="truncate">{table.name}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+
+      <button
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm text-destructive hover:bg-destructive/10"
+        onclick={() => {
+          diagram.deleteTables(multipleTables.map((table) => table.id));
+          editor.select(null);
+        }}
+      >
+        <Trash2Icon aria-hidden="true" class="size-3.5" />{messages.deleteTables(
+          multipleTables.length,
+        )}
+      </button>
+    </section>
+  </div>
+{:else if selectedGroup}
+  {@const group = selectedGroup}
+  <div class="flex h-full min-h-0 flex-col overflow-y-auto">
+    <section class="space-y-4 p-3" aria-label={messages.groupSettings}>
+      <div class="flex items-center gap-2">
+        <span
+          aria-hidden="true"
+          class="size-3 shrink-0 rounded-[3px]"
+          style="background: var(--table-{group.color});"
+        ></span>
+        <h2 class="min-w-0 flex-1 truncate font-mono text-sm font-semibold">{group.name}</h2>
+      </div>
+
+      {#key group.id}
+        <label class="block space-y-1">
+          <span class="text-xs font-medium text-muted-foreground">{messages.groupName}</span>
+          <input
+            class="{fieldClass} font-mono"
+            value={group.name}
+            spellcheck="false"
+            onchange={(event) => {
+              diagram.renameGroup(group.id, event.currentTarget.value);
+              event.currentTarget.value = group.name;
+            }}
+          />
+        </label>
+
+        <fieldset class="space-y-1">
+          <legend class="text-xs font-medium text-muted-foreground">{messages.groupColor}</legend>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            {#each groupColorNames as colorName (colorName)}
+              <label
+                class="relative flex size-7 cursor-pointer items-center justify-center rounded-md border has-checked:border-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/40"
+              >
+                <input
+                  type="radio"
+                  name="group-color"
+                  value={colorName}
+                  checked={group.color === colorName}
+                  class="sr-only"
+                  onchange={() => diagram.setGroupColor(group.id, colorName)}
+                />
+                <span class="sr-only">{messages.tableColors[colorName]}</span>
+                <span
+                  aria-hidden="true"
+                  class="size-4 rounded-[3px]"
+                  style="background: var(--table-{colorName});"
+                ></span>
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+      {/key}
+
+      <section class="space-y-1" aria-label={messages.groupTables(selectedGroupTables.length)}>
+        <h3 class="text-xs font-medium text-muted-foreground">
+          {messages.groupTables(selectedGroupTables.length)}
+        </h3>
+        {#if selectedGroupTables.length === 0}
+          <p class="text-sm text-muted-foreground">{messages.noGroupTables}</p>
+        {:else}
+          <ul class="space-y-0.5">
+            {#each selectedGroupTables as table (table.id)}
+              <li>
+                <button
+                  type="button"
+                  class="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left font-mono text-sm hover:bg-accent"
+                  aria-label={messages.locateTable(table.name)}
+                  onclick={() => editor.locateTable(table.id)}
+                >
+                  <span
+                    aria-hidden="true"
+                    class="size-2.5 shrink-0 rounded-[2px]"
+                    style="background: var(--table-{table.color});"
+                  ></span>
+                  <span class="truncate">{table.name}</span>
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </section>
+
+      <button
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm text-destructive hover:bg-destructive/10"
+        onclick={() => {
+          diagram.deleteGroup(group.id);
+          editor.select(null);
+        }}
+      >
+        <Trash2Icon aria-hidden="true" class="size-3.5" />{messages.deleteGroup}
       </button>
     </section>
   </div>

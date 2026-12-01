@@ -17,6 +17,8 @@
 
   type Props = {
     value: string;
+    /** The dialect's types, with PostgreSQL's named enums in the `enums` group (feature 4). */
+    types: ColumnTypeDefinition[];
     columnId: string;
     ariaLabel: string;
     onCommit: (typeText: string) => void;
@@ -25,7 +27,7 @@
     onFocus: () => void;
   };
 
-  let { value, columnId, ariaLabel, onCommit, onEnter, onFocus }: Props = $props();
+  let { value, types, columnId, ariaLabel, onCommit, onEnter, onFocus }: Props = $props();
 
   let field = $state<HTMLInputElement | null>(null);
   let draftText = $state("");
@@ -48,7 +50,7 @@
     | { kind: "heading"; label: string }
     | { kind: "option"; columnType: ColumnTypeDefinition; matchedAlias?: string; index: number };
 
-  const options = $derived(matchingColumnTypes(hasTyped ? draftText : ""));
+  const options = $derived(matchingColumnTypes(hasTyped ? draftText : "", types));
   const entries = $derived.by((): ListEntry[] => {
     if (hasTyped && draftText.trim() !== "") {
       return options.map((option, index) => ({ kind: "option" as const, ...option, index }));
@@ -56,8 +58,14 @@
     let index = 0;
     return columnTypeGroups.flatMap((group) => {
       const groupOptions = options.filter((option) => option.columnType.group === group);
+      if (groupOptions.length === 0) {
+        return [];
+      }
       return [
-        { kind: "heading" as const, label: messages.columnTypeGroups[group] },
+        {
+          kind: "heading" as const,
+          label: group === "enums" ? messages.enumTypeGroup : messages.columnTypeGroups[group],
+        },
         ...groupOptions.map((option) => ({ kind: "option" as const, ...option, index: index++ })),
       ];
     });

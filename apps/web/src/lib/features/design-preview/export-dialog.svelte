@@ -10,7 +10,7 @@
 
   import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
   import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
-  import { sampleDiagram } from "#lib/features/design-preview/sample-schema.ts";
+  import { dialectNames } from "#lib/features/design-preview/preview-dialects.ts";
   import { messages } from "#lib/i18n/en.ts";
 
   import {
@@ -57,7 +57,7 @@
     findExportFormat(editor.exportFormat) ?? exportFormatsIn("sql")[0]!,
   );
   const formatLabel = $derived(labels.formats[editor.exportFormat]);
-  const selectedTableIds = $derived(editor.selectedTableId ? [editor.selectedTableId] : []);
+  const selectedTableIds = $derived(editor.selectedTableIds);
   const contents = $derived(
     contentsInScope(
       {
@@ -136,7 +136,7 @@
     if (format.id === "json") {
       downloadTextFile(
         fileName,
-        previewJson(diagramName, sampleDiagram.dialect, contents),
+        previewJson(diagramName, dialectNames[diagram.dialect], contents, diagram.enums),
         "application/json",
       );
     }
