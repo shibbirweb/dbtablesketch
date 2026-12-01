@@ -38,6 +38,8 @@ Legend
 - CV-17 Fit content within view; zoom in `=`, zoom out `-`, zoom buttons with
   smart steps; hold Space to pan
 - CV-18 Selected table is brought to the front
+- CV-19 The real canvas looks and behaves like the design preview for every
+  feature both have, checked by comparing them in CI (owner, 2026-12-02)
 
 ## 2. Tables
 

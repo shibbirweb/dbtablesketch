@@ -191,6 +191,9 @@ Adviser and one worktree at a time (owner, 2026-11-30)
   and Rust (`cargo test`, then `cargo clean`). Leave the full matrix to CI.
 - Never use `git stash` (the stash is shared by every worktree); commit
   work in progress instead.
+- The design preview (`/d/online-shop`) is the owner's reference: the real
+  canvas always matches its look and behavior (CV-19, `11-ui-architecture.md`,
+  Design preview parity), and nobody deletes it until the owner confirms.
 
 Acceptance
 - Every feature has an ID and numbered acceptance criteria in

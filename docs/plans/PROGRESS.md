@@ -5,19 +5,19 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-02
 
 ## Current position
 
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close next; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); no worktree is running |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close running in `worktrees/close-diagram`; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 133 features accepted, 155 / 271 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 134 features accepted, 155 / 276 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 227 Todo, 79 In Progress, 5 Done |
 
@@ -27,14 +27,28 @@ Format copied from our SendMock project.
    has no way back to the diagram list. Add File > Close (a registry
    command, so the menu shows it) and make the top bar logo a link to `/`;
    with unsaved changes ask Save, Don't save or Cancel (reuse the PG-08.4
-   leave-page guard and the core's `close`). A small task: the next
-   feature worktree.
-2. Grid style and minimap (owner, 2026-12-01): CV-02.3, a per-user
+   leave-page guard and the core's `close`). A small task, running in
+   `worktrees/close-diagram` (branch `feat/close-diagram`, no pull request
+   yet).
+2. The canvas matches the design preview, with grid style and minimap
+   (owner, 2026-12-02): CV-19 and TB-04.3 first. The owner found the real
+   table node differs from the preview's: square Svelte Flow handles that
+   scale with zoom (`canvas-view.svelte`, `.table-handle`) where the
+   preview has round 10px dots with a card ring, visible header handles,
+   new tables grey because the `auto` default table color (DM-05) was
+   never built, and a hover outline drawn on top of the selection ring
+   with no corner marks. The node markup itself is the preview's. Fix
+   those, then add the Playwright comparison (CV-19.3, CV-19.4: the
+   online-shop diagram as a fixture in the real editor, element
+   screenshots of both compared in the same run, light and dark), so the
+   look can never drift again (`11-ui-architecture.md`, Design preview
+   parity). Then CV-02.3, a per-user
    choice between the dot grid and the design preview's grid lines (View
    > Grid and the canvas `...` menu), and CV-04, the minimap, moved into
    Phase 1 (our own small canvas from the light index,
    `11-ui-architecture.md`; the preview's `canvas-minimap.svelte` shows
-   the look). The canvas worktree after Close, before the groups slice.
+   the look), each compared with the preview the same way. The canvas
+   worktree after Close, before the groups slice.
 3. The last canvas slice: groups, notes and selection (GR with GR-05.2,
    SN, SE, TB-08, CV-11.1 with Add note and Add group, CO-12.3 group
    regions), from the Canvas handoffs below. The design preview stays
@@ -123,7 +137,11 @@ rendering details, D12 memory panel details.
   deleted. The owner uses the preview as the reference for what the real
   canvas still lacks, so no task deletes it, and a canvas slice is done
   only when it matches the preview's look and behavior for its features
-  (or the plan records the difference). Worktree prompts keep the preview
+  (or the plan records the difference). Since 2026-12-02 (owner) this is
+  a rule for every canvas change, checked in CI by CV-19 once built
+  (AGENTS.md, `11-ui-architecture.md` Design preview parity). The owner
+  may add features to the preview first as the design for the real
+  canvas; each one then gets criteria and a comparison. Worktree prompts keep the preview
   out of scope; changes to it are only for design trials the owner asks
   for, inside its own folder. It stays deployed on GitHub Pages
   until the first stable release, then lives in the dev server only
@@ -899,3 +917,10 @@ rendering details, D12 memory panel details.
   design preview (owner decision). 24 criteria ticked (155 / 271). PF-01.4
   close to its budget at 2,000 tables and 15% zoom (local numbers in the
   Canvas relationships handoff). Worktree removed; Close is next.
+- 2026-12-02: Owner found the real table node does not match the design
+  preview (handles, grey new tables, selection frame). Added CV-19 (the
+  canvas matches the preview, with a same-run screenshot comparison in
+  CI) and TB-04.3 (the `auto` default table color), 5 criteria (155 /
+  276); the rule is in AGENTS.md and `11-ui-architecture.md`. It leads
+  Next up 2, with grid style and minimap. Close is running in
+  `worktrees/close-diagram`.

@@ -127,6 +127,15 @@ Phase 1.
 
 - [x] CV-18.1 Selecting a table draws it above overlapping tables until another table is selected. (#364)
 
+## CV-19 Matches the design preview
+
+Phase 1 (owner, 2026-12-02). The design preview (`/d/online-shop`) is the reference for how the canvas looks and behaves; every feature both have must match it. A difference the owner accepts is recorded in `11-ui-architecture.md` (Design preview parity) and left out of the comparison there, never silently.
+
+- [ ] CV-19.1 Column connection points look like the preview's: round dots with a ring in the card color, 10px on screen at every zoom, shown on hover, on the selected table and while drawing a relationship; the table handles beside the header are never shown.
+- [ ] CV-19.2 A selected table looks like the preview's: the blue border and soft ring with a small square mark at each corner, and no second hover outline on top; the hover outline (CV-07) shows on tables that are not selected.
+- [ ] CV-19.3 The preview's online-shop diagram opened in the real editor (same tables, columns, colors, positions and relationships, from a test fixture) matches the preview: each table node and each relationship line, screenshotted in the same test run, differs from the preview's by at most a small pixel tolerance, in the light and dark themes. It runs in CI on every pull request, with no stored baseline images.
+- [ ] CV-19.4 The same comparison covers a selected table, a hovered table, a selected relationship with its popup, and the 50% and 25% levels of detail where the preview has them; every feature added to the preview later gets a comparison here when the real canvas builds it.
+
 ## Tables
 
 ## TB-01 Add a table
@@ -156,6 +165,7 @@ Phase 1.
 
 - [x] TB-04.1 The inspector offers 12 colors; the chosen color shows on the table header and is saved. (#364)
 - [x] TB-04.2 Every color keeps readable header text in both light and dark themes (contrast at least 4.5:1). (#364)
+- [ ] TB-04.3 A new table takes the diagram's default table color (DM-05): with `auto` (the default) each new table gets the next of the 12 colors in turn, so new tables are never grey; with a chosen color every new table gets that color (owner, 2026-12-02).
 
 ## TB-05 Table comment
 

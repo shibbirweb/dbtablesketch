@@ -58,7 +58,7 @@ Goal: one person can open or upload a file, design a schema, save it locally,
 import SQL and export SQL and images, on GitHub Pages.
 
 - Canvas: CV-01, CV-02, CV-04 (minimap, moved from Phase 2 by the owner on
-  2026-12-01), CV-07 to CV-18 (snap to grid, fullscreen,
+  2026-12-01), CV-07 to CV-19 (snap to grid, fullscreen,
   batched loading, fit to view, zoom keys)
 - Tables: TB-01 to TB-12 (incl. resizing)
 - Columns: CO-01 to CO-06, CO-08 to CO-15, CO-17 to CO-19 (SQL Server
