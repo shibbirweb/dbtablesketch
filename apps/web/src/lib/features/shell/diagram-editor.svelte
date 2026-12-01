@@ -18,6 +18,11 @@
   import { ColumnActions, provideColumnActions } from "#lib/commands/column-actions.svelte.ts";
   import { CommandRegistry, provideCommandRegistry } from "#lib/commands/command-registry.ts";
   import { createEditorCommands } from "#lib/commands/editor-commands.ts";
+  import { IndexActions, provideIndexActions } from "#lib/commands/index-actions.svelte.ts";
+  import {
+    RelationshipActions,
+    provideRelationshipActions,
+  } from "#lib/commands/relationship-actions.svelte.ts";
   import { TableActions, provideTableActions } from "#lib/commands/table-actions.svelte.ts";
   import { startCoreWorker } from "#lib/core";
   import { CanvasState, provideCanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
@@ -92,6 +97,12 @@
   const columnActions = provideColumnActions(
     new ColumnActions({ session, index, selection, catalog, isEditable }),
   );
+  const indexActions = provideIndexActions(
+    new IndexActions({ session, index, selection, isEditable }),
+  );
+  const relationshipActions = provideRelationshipActions(
+    new RelationshipActions({ session, selection, isEditable }),
+  );
   const canvas = provideCanvasState(
     new CanvasState({
       renameTable: async (tableId, tableName) => {
@@ -100,6 +111,10 @@
       // The canvas view sets the resize handler, which keeps the gesture's box until the core answers.
       resizeTable: async () => {},
       selectColumn: (tableId, columnId) => selection.selectColumn(tableId, columnId),
+      selectRelationship: (relationshipId) => selection.selectRelationship(relationshipId),
+      bendRelationship: (relationshipId, bend) => relationshipActions.setBend(relationshipId, bend),
+      // The canvas view sets the menu handler, which places the menu at the pointer.
+      openRelationshipMenu: () => {},
     }),
   );
 
@@ -129,6 +144,8 @@
       diagramCommands,
       actions,
       columnActions,
+      relationshipActions,
+      indexActions,
       setCommentsShown: (isShown) => void setCommentsShown(isShown),
       canvas,
       index,
@@ -462,5 +479,7 @@
 
     <p class="sr-only" aria-live="polite">{actions.announcement}</p>
     <p class="sr-only" aria-live="polite">{columnActions.announcement}</p>
+    <p class="sr-only" aria-live="polite">{relationshipActions.announcement}</p>
+    <p class="sr-only" aria-live="polite">{indexActions.announcement}</p>
   </div>
 {/if}

@@ -33,6 +33,7 @@ function typeParams(params: (number | string)[]): string {
 }
 
 export const postgresqlDialect: SqlDialect = {
+  maximumNameLength: 63,
   dialects: ["postgresql"],
   quoteName: (name) =>
     plainName.test(name) && !reservedWords.has(name) ? name : `"${name.replaceAll('"', '""')}"`,

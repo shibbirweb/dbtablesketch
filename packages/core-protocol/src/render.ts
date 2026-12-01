@@ -29,6 +29,8 @@ export type ColumnRender = {
   primary_key: boolean;
   foreign_key: boolean;
   unique: boolean;
+  /** The column alone is a plain index (the Index key type, IX-01). */
+  indexed: boolean;
   nullable: boolean;
   has_comment: boolean;
   /** The comment text, for its tooltip and for Show comments (CO-12.1, CO-12.3); empty for none. */
@@ -72,6 +74,8 @@ export type RelationshipRender = {
   from_optional: boolean;
   to_optional: boolean;
   color: Color | null;
+  /** The bend point the line is routed through, from the automatic route's middle (RL-09.2). */
+  bend: { dx: number; dy: number } | null;
 };
 
 export type GroupRender = {

@@ -9,9 +9,9 @@ import type {
   Diagram,
   GroupRender,
   Id,
-  Index,
   NoteRender,
   Rect,
+  Relationship,
   RelationshipRender,
   RenderData,
   Table,
@@ -19,11 +19,14 @@ import type {
 } from "@dbtablesketch/core-protocol";
 
 import { defaultViewOptions, indexEntryFor, type ViewOptions } from "./geometry";
+import { indexDisplayName } from "./index-names";
 
 /** What every render call needs once per document state: key columns and relationship counts. */
 export class RenderContext {
   readonly foreignKeyColumns = new Set<Id>();
   readonly primaryKeyColumns = new Set<Id>();
+  /** Columns that alone make a plain index: the Index key type (IX-01). */
+  readonly indexedColumns = new Set<Id>();
   readonly relationshipCounts = new Map<Id, number>();
   private readonly enumNames = new Map<Id, string>();
 
@@ -47,6 +50,15 @@ export class RenderContext {
         }
       }
       for (const index of table.indexes) {
+        const [onlyPart] = index.parts;
+        if (
+          index.kind === "index" &&
+          index.parts.length === 1 &&
+          onlyPart &&
+          "column_id" in onlyPart
+        ) {
+          this.indexedColumns.add(onlyPart.column_id);
+        }
         if (index.kind === "primary") {
           for (const part of index.parts) {
             if ("column_id" in part) {
@@ -73,19 +85,6 @@ export class RenderContext {
   }
 }
 
-function indexDisplayName(table: Table, index: Index): string {
-  if (index.name) {
-    return index.name;
-  }
-  const columnNames = index.parts.map((part) =>
-    "column_id" in part
-      ? (table.columns.find((column) => column.id === part.column_id)?.name ?? "column")
-      : "expression",
-  );
-  const suffix = { index: "index", unique: "unique", primary: "pkey" }[index.kind];
-  return [table.name, ...columnNames, suffix].join("_");
-}
-
 export function tableRender(
   context: RenderContext,
   table: Table,
@@ -101,6 +100,7 @@ export function tableRender(
     primary_key: context.primaryKeyColumns.has(column.id),
     foreign_key: context.foreignKeyColumns.has(column.id),
     unique: column.unique,
+    indexed: context.indexedColumns.has(column.id),
     nullable: column.nullable,
     has_comment: column.comment.length > 0,
     comment: column.comment,
@@ -141,14 +141,8 @@ export function tableRender(
 
 export function relationshipRender(
   context: RenderContext,
-  relationshipId: Id,
-): RelationshipRender | null {
-  const relationship = context.document.schema.relationships.find(
-    (candidate) => candidate.id === relationshipId,
-  );
-  if (!relationship) {
-    return null;
-  }
+  relationship: Relationship,
+): RelationshipRender {
   return {
     kind: "relationship",
     id: relationship.id,
@@ -159,6 +153,7 @@ export function relationshipRender(
     from_optional: relationship.from_optional,
     to_optional: relationship.to_optional,
     color: relationship.color,
+    bend: structuredClone(context.document.layout.relationships[relationship.id]?.bend ?? null),
   };
 }
 
@@ -261,7 +256,8 @@ export function renderObjects(
         }
       }
     }
-    render.push(relationshipRender(context, relationship.id)!);
+    // The relationship itself, not its id: a lookup per line grows with the square of their count.
+    render.push(relationshipRender(context, relationship));
   }
   return render;
 }

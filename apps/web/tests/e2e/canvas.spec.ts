@@ -565,4 +565,63 @@ test.describe("canvas", () => {
     await expect.poll(() => zIndex("users")).toBeGreaterThan(0);
     expect(await zIndex("users")).toBeGreaterThan(await zIndex("users_copy"));
   });
+
+  for (const [appTheme, systemTheme] of [
+    ["light", "dark"],
+    ["dark", "light"],
+  ] as const) {
+    test(`TH-01.3 with the app ${appTheme} on a ${systemTheme} system, the canvas, its grid and its lines follow the app`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: systemTheme });
+      await page.addInitScript((mode) => localStorage.setItem("mode-watcher-mode", mode), appTheme);
+      await openDiagramFile(page, generateDiagram(4));
+      await expect(page.locator("html")).toHaveClass(appTheme === "dark" ? /dark/ : /^(?!.*dark)/);
+      const colors = await page.evaluate(() => {
+        /** A token as the browser paints it, through a probe element. */
+        const resolve = (token: string, property: "backgroundColor" | "color") => {
+          const probe = document.createElement("div");
+          probe.style[property] = `var(${token})`;
+          document.querySelector(".diagram-canvas")!.append(probe);
+          const value = getComputedStyle(probe)[property];
+          probe.remove();
+          return value;
+        };
+        const flow = document.querySelector(".svelte-flow")!;
+        const background = document.querySelector(".svelte-flow__background")!;
+        const dot = document.querySelector(
+          ".svelte-flow__background circle, .svelte-flow__background path",
+        );
+        const line = document.querySelector(".relationship-edge");
+        return {
+          canvas: resolve("--canvas", "backgroundColor"),
+          gridDot: resolve("--grid-dot", "color"),
+          backgroundLayer: getComputedStyle(background).backgroundColor,
+          flowColorScheme: getComputedStyle(flow).colorScheme,
+          dotFill: dot ? getComputedStyle(dot).fill : null,
+          lineColor: line ? getComputedStyle(line).color : null,
+        };
+      });
+      expect(colors.backgroundLayer).toBe(colors.canvas);
+      expect(colors.flowColorScheme).toBe(appTheme);
+      expect(colors.dotFill).toBe(colors.gridDot);
+      expect(colors.lineColor).not.toBeNull();
+      // The canvas controls follow the app too.
+      const controlsBackground = await page
+        .getByRole("button", { name: "Zoom in" })
+        .evaluate(
+          (element) =>
+            getComputedStyle(element.closest("[class*='bg-card']") ?? element).backgroundColor,
+        );
+      const cardColor = await page.evaluate(() => {
+        const probe = document.createElement("div");
+        probe.style.backgroundColor = "var(--card)";
+        document.body.append(probe);
+        const value = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return value;
+      });
+      expect(controlsBackground).toBe(cardColor);
+    });
+  }
 });

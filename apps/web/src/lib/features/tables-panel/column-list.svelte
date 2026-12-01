@@ -1,28 +1,31 @@
 <script lang="ts">
-  // The columns of a table open in the Tables list (CO-02): one editable row per column, a line
-  // where a dragged column will land (CO-13.1), and Add column (CO-01.1) below them. Dropping a
-  // column is one `column.move`, so one undo step.
+  // The columns of a table open in the Tables list (CO-02): one editable row per column and Add
+  // column (CO-01.1) below them. While a column is dragged by its grip, the other rows move aside
+  // to open the slot where it will land (CO-13.1, CO-13.3); dropping it is one `column.move`, so
+  // one undo step.
   import PlusIcon from "@lucide/svelte/icons/plus";
   import type { Dialect, Table } from "@dbtablesketch/core-protocol";
 
   import { useColumnActions } from "#lib/commands/column-actions.svelte.ts";
+  import { useIndexActions } from "#lib/commands/index-actions.svelte.ts";
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { useTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
 
-  import { ColumnDrag } from "./column-drag.svelte.ts";
   import ColumnRow from "./column-row.svelte";
+  import { RowReorderDrag } from "./row-reorder-drag.svelte.ts";
 
   let { table }: { table: Table } = $props();
 
   const actions = useColumnActions();
+  const indexActions = useIndexActions();
   const catalog = useTypeCatalog();
   const dialectName = $derived(
     catalog.catalog ? messages.dialectNames[catalog.catalog.dialect as Dialect] : "",
   );
 
   let columnList = $state<HTMLUListElement | null>(null);
-  const columnDrag = new ColumnDrag((columnId, toIndex) => {
+  const columnDrag = new RowReorderDrag(":scope > [data-column-editor]", (columnId, toIndex) => {
     const column = table.columns.find((candidate) => candidate.id === columnId);
     if (column) {
       void actions.moveColumn(table, column, toIndex);
@@ -41,8 +44,9 @@
       {column}
       {columnPosition}
       {dialectName}
-      isDragged={columnDrag.columnId === column.id}
-      dragOffsetY={columnDrag.offsetY}
+      isDragged={columnDrag.rowId === column.id}
+      isDragging={columnDrag.rowId !== null}
+      shiftY={columnDrag.shiftOf(columnPosition, column.id)}
       onGripPointerDown={(event) => {
         if (columnList && actions.isEditable) {
           columnDrag.start(event, columnList, column.id, columnPosition);
@@ -50,18 +54,28 @@
       }}
     />
   {/each}
-  {#if columnDrag.columnId}
+  {#if columnDrag.rowId}
+    <!-- The open slot where the column will land. -->
     <li
       role="presentation"
       aria-hidden="true"
       data-column-drop-indicator
-      class="pointer-events-none absolute right-2 left-0.5 z-20 h-0.5 -translate-y-1/2 rounded-full bg-blueprint"
-      style="top: {columnDrag.indicatorTop}px;"
+      class="pointer-events-none absolute right-2 left-0.5 rounded-md border border-dashed border-blueprint/60 bg-blueprint-soft/40"
+      style="top: {columnDrag.slot.top}px; height: {columnDrag.slot.height}px;"
     ></li>
   {/if}
 </ul>
 
 <div class="mt-2 flex items-center justify-end gap-2 pr-2 pl-4">
+  <button
+    type="button"
+    class="inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-sm font-medium hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
+    title="{messages.indexEditing.addIndexTo(table.name)} ({formatShortcut("Mod+'")})"
+    disabled={!indexActions.isEditable || table.columns.length < 2}
+    onclick={() => indexActions.openDraft(table.id)}
+  >
+    <PlusIcon aria-hidden="true" class="size-3.5" />{messages.addIndex}
+  </button>
   <button
     type="button"
     class="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"

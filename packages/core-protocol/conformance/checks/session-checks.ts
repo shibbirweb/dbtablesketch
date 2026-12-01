@@ -188,6 +188,7 @@ export const sessionChecks: ConformanceCheck[] = [
           document_id: "d-blog",
           name: "Blog",
           dialect: "postgresql",
+          relationship_style: "labels",
           read_only: false,
           tables: 2,
           columns: 4,

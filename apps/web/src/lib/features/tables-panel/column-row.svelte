@@ -1,8 +1,8 @@
 <script lang="ts">
   // One column of the table open in the Tables list (CO-02.1): name and type fields, the
   // nullable toggle (`?`, as on the canvas), the key type and a `...` menu with the attributes
-  // panel (CO-04), the comment (CO-12), moving (CO-13.2), adding a column below and deleting
-  // (CO-14). Keyboard: Enter in the name moves to the type; Enter in the type moves to the next
+  // panel (CO-04), the comment (CO-12), Link to (a relationship drawn by keyboard, RL-01), moving
+  // (CO-13.2), adding a column below and deleting (CO-14). Keyboard: Enter in the name moves to the type; Enter in the type moves to the next
   // column, or adds one after the last; Ctrl/Cmd+Enter adds a column below. A change is saved
   // (one undo step) when the field is left, not on every keystroke. The grip at the row's left
   // edge drags the column to a new place (CO-13.1); Alt+ArrowUp and Alt+ArrowDown anywhere in
@@ -15,6 +15,7 @@
   import FingerprintIcon from "@lucide/svelte/icons/fingerprint";
   import GripVerticalIcon from "@lucide/svelte/icons/grip-vertical";
   import KeyRoundIcon from "@lucide/svelte/icons/key-round";
+  import LinkIcon from "@lucide/svelte/icons/link";
   import ListTreeIcon from "@lucide/svelte/icons/list-tree";
   import MessageSquareIcon from "@lucide/svelte/icons/message-square";
   import PlusIcon from "@lucide/svelte/icons/plus";
@@ -34,6 +35,7 @@
   import ColumnAttributes from "./column-attributes.svelte";
   import { columnKeyType, columnKeyTypes, type ColumnKeyType } from "./column-keys.ts";
   import ColumnTypePicker from "./column-type-picker.svelte";
+  import LinkColumnDialog from "./link-column-dialog.svelte";
   import { typeText } from "./column-type-text.ts";
 
   type Props = {
@@ -41,9 +43,11 @@
     column: Column;
     columnPosition: number;
     dialectName: string;
-    /** Whether this row is being dragged, and how far it has moved from its place. */
+    /** Whether this row is being dragged, whether any row of the list is, and how far this row
+     * has moved from its place (following the pointer, or moved aside, CO-13.3). */
     isDragged: boolean;
-    dragOffsetY: number;
+    isDragging: boolean;
+    shiftY: number;
     onGripPointerDown: (event: PointerEvent) => void;
   };
 
@@ -53,7 +57,8 @@
     columnPosition,
     dialectName,
     isDragged,
-    dragOffsetY,
+    isDragging,
+    shiftY,
     onGripPointerDown,
   }: Props = $props();
 
@@ -64,6 +69,7 @@
   let rowElement = $state<HTMLLIElement | null>(null);
   let nameField = $state<HTMLInputElement | null>(null);
   let attributesFocus = $state<"default" | "comment" | null>(null);
+  let isLinkDialogOpen = $state(false);
 
   const keyType = $derived(columnKeyType(table, column));
   const isSelected = $derived(selection.selectedColumnId === column.id);
@@ -200,8 +206,10 @@
 <li
   class="group/column rounded-md {isDragged
     ? 'relative z-10 bg-card shadow-lg ring-1 ring-blueprint/50 select-none'
-    : ''} {isSelected && !isDragged ? 'bg-blueprint-soft/60' : ''}"
-  style={isDragged ? `transform: translateY(${dragOffsetY}px);` : undefined}
+    : isDragging
+      ? 'motion-safe:transition-transform motion-safe:duration-150'
+      : ''} {isSelected && !isDragged ? 'bg-blueprint-soft/60' : ''}"
+  style={isDragging ? `transform: translateY(${shiftY}px);` : undefined}
   data-column-editor={column.id}
   data-selected={isSelected ? "" : undefined}
   bind:this={rowElement}
@@ -311,6 +319,12 @@
             ? messages.editComment
             : messages.addComment}
         </DropdownMenu.Item>
+        <DropdownMenu.Item
+          disabled={!actions.isEditable}
+          onSelect={() => (isLinkDialogOpen = true)}
+        >
+          <LinkIcon aria-hidden="true" />{messages.linkTo}…
+        </DropdownMenu.Item>
         <DropdownMenu.Separator />
         <DropdownMenu.Item
           disabled={!actions.isEditable || columnPosition === 0}
@@ -344,6 +358,9 @@
       </DropdownMenu.Content>
     </DropdownMenu.Root>
   </div>
+  {#if isLinkDialogOpen}
+    <LinkColumnDialog {table} {column} onClose={() => (isLinkDialogOpen = false)} />
+  {/if}
   {#if attributesFocus}
     <ColumnAttributes
       {table}

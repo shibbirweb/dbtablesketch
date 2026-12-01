@@ -1,6 +1,8 @@
 <script lang="ts">
-  // Diagram settings (11-ui-architecture.md, Dialogs and flows), Phase 1 start: the diagram's
-  // name, changed through the core as one undo step. Line notation and defaults join later.
+  // Diagram settings (11-ui-architecture.md, Dialogs and flows): the diagram's name and its line
+  // notation (RL-10.1, labels or crow's foot, a diagram setting so everyone sees the same ends),
+  // changed through the core as one undo step. Defaults join later.
+  import type { RelationshipStyle } from "@dbtablesketch/core-protocol";
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
   import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
@@ -20,9 +22,16 @@
 
   // Starts from the current name each time the dialog opens; typing changes it.
   let diagramName = $derived(isOpen ? controller.diagramName : "");
+  let relationshipStyle = $derived<RelationshipStyle>(
+    isOpen ? controller.relationshipStyle : "labels",
+  );
   let isApplying = $state(false);
+  const notations: RelationshipStyle[] = ["labels", "crows_foot"];
   const canApply = $derived(
-    diagramName.trim() !== "" && diagramName.trim() !== controller.diagramName && !isApplying,
+    diagramName.trim() !== "" &&
+      (diagramName.trim() !== controller.diagramName ||
+        relationshipStyle !== controller.relationshipStyle) &&
+      !isApplying,
   );
 
   async function apply(event: SubmitEvent) {
@@ -32,10 +41,10 @@
     }
     isApplying = true;
     try {
-      await controller.rename(diagramName);
+      await controller.updateSettings(diagramName, relationshipStyle);
       onClose();
     } catch (error) {
-      toast.error(labels.renameFailed, { description: (error as Error).message });
+      toast.error(labels.settingsFailed, { description: (error as Error).message });
     } finally {
       isApplying = false;
     }
@@ -71,6 +80,28 @@
           class="h-9 w-full rounded-md border bg-background px-3 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
         />
       </label>
+      <fieldset class="grid gap-1.5">
+        <legend class="mb-1.5 text-sm font-medium">
+          {messages.relationshipEditing.lineNotation}
+        </legend>
+        <p class="-mt-1 mb-1 text-xs text-muted-foreground">
+          {messages.relationshipEditing.lineNotationHint}
+        </p>
+        <div class="flex gap-4">
+          {#each notations as notation (notation)}
+            <label class="flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="relationship-style"
+                value={notation}
+                bind:group={relationshipStyle}
+                class="accent-(--blueprint)"
+              />
+              {messages.relationshipEditing.notations[notation]}
+            </label>
+          {/each}
+        </div>
+      </fieldset>
       <Dialog.Footer>
         <Dialog.Close>
           {#snippet child({ props })}

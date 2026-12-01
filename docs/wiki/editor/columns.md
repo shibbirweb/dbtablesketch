@@ -47,7 +47,9 @@ Use the arrow keys and Enter, or click a type.
 - The key button picks **Primary key**, **Unique**, **Index** or **No
   key**. Primary key and Unique belong to the column itself; Index adds an
   index on this column alone. Choosing Primary key moves it from the column
-  that had it, and makes the column not nullable.
+  that had it, and makes the column not nullable. The canvas shows the key
+  as an icon on the row. Keys and indexes on several columns are in
+  [Indexes](./indexes.md).
 
 ## Attributes
 
@@ -84,13 +86,20 @@ follow. The choice is remembered.
 ## Reorder
 
 - Drag the grip at the left of a row (it shows when you point at the row,
-  and always on touch screens). A line shows where the column will land;
-  Escape cancels.
+  and always on touch screens). The row stays inside its table's list, and
+  the other rows move aside to show where it will land; Escape puts every
+  row back.
 - Or press Alt + Up or Alt + Down in a row, or the arrow keys on the grip,
   or use **Move up** and **Move down** in the `...` menu.
 
 The new order is saved with the diagram. Columns on the canvas cannot be
 dragged to reorder them.
+
+## Link to another column
+
+**Link to...** in the `...` menu draws a relationship from the keyboard:
+type a table or column name and pick the column it refers to. See
+[Relationships](./relationships.md).
 
 ## Delete
 

@@ -24,12 +24,16 @@
   import { useTableDetails } from "#lib/state/table-details.svelte.ts";
   import { useViewportState } from "#lib/state/viewport-state.svelte.ts";
 
+  import { useIndexActions } from "#lib/commands/index-actions.svelte.ts";
+
   import ColumnList from "./column-list.svelte";
+  import IndexList from "./index-list.svelte";
   import { useExpandedTables } from "./expanded-tables.svelte.ts";
 
   let { tableId, tableName }: { tableId: Id; tableName: string } = $props();
 
   const actions = useTableActions();
+  const indexActions = useIndexActions();
   const details = useTableDetails();
   const expandedTables = useExpandedTables();
   const index = useDiagramIndex();
@@ -50,6 +54,13 @@
     if (selection.primaryId === tableId) {
       expandedTables.expand(tableId);
       itemElement?.scrollIntoView({ block: "nearest" });
+    }
+  });
+
+  // Add index (Ctrl/Cmd+') opens the new index row here (IX-04.1).
+  $effect(() => {
+    if (indexActions.draftTableId === tableId) {
+      expandedTables.expand(tableId);
     }
   });
 
@@ -195,6 +206,7 @@
 
       {#if table}
         <ColumnList {table} />
+        <IndexList {table} />
       {/if}
     </section>
   {/if}

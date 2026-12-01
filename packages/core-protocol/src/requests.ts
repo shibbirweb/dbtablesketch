@@ -2,7 +2,7 @@
 import type { TypeCatalog } from "./catalog";
 import type { Exact } from "./exact";
 import type { IssueList } from "./events";
-import type { Diagram, Dialect, Id, Settings } from "./model";
+import type { Diagram, Dialect, Id, RelationshipStyle, Settings } from "./model";
 import type { Operation } from "./operations";
 import type { Detail, IndexEntry, Rect, RenderData, Scope } from "./render";
 
@@ -60,6 +60,8 @@ export type RequestMap = {
       document_id: Id;
       name: string;
       dialect: Dialect;
+      /** The diagram's line notation (RL-10), so the canvas draws the ends the same for all. */
+      relationship_style: RelationshipStyle;
       read_only: boolean;
       tables: number;
       columns: number;

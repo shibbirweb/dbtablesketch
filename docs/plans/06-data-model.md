@@ -189,7 +189,7 @@ expression, a number is a number, anything in single quotes is a string.
 | Field | Type | Notes |
 | --- | --- | --- |
 | `id` | id | |
-| `name` | string or null | null means generated on export, shortened if too long (IX-05) |
+| `name` | string or null | null means generated on export (`<table>_<columns>_<index\|unique>`), shortened with a stable hash when longer than the dialect allows (IX-05, `09-core-interface.md`, Export) |
 | `kind` | enum | `index`, `unique`, `primary` (composite primary key) |
 | `method` | string or null | `btree`, `hash`, `gin`, `gist` (dialect dependent) |
 | `parts` | array of IndexPart | At least one |
@@ -303,7 +303,7 @@ table can never be in two groups.
   RL-09.2): `bend` is the point the line is routed through, as `dx`, `dy`
   in canvas units from the automatic route's middle. Being relative, the
   line keeps its shape when its tables move; resetting the line removes the
-  entry
+  entry (set and removed with `layout.bend`, `09-core-interface.md`)
 
 ## Meta and things outside the document
 

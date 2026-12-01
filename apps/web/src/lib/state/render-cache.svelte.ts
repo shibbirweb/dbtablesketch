@@ -19,6 +19,11 @@ function meets(box: { x: number; y: number; w: number; h: number }, rect: Rect):
   );
 }
 
+/** Whether two render data objects say the same; they are small, flat JSON from the core. */
+function isSameRenderData(first: RenderData, second: RenderData): boolean {
+  return first.kind === second.kind && JSON.stringify(first) === JSON.stringify(second);
+}
+
 export class RenderCache {
   objects = $state.raw<ReadonlyMap<Id, RenderData>>(new Map());
   detail = $state<Detail>("full");
@@ -27,10 +32,21 @@ export class RenderCache {
   /** Counts requests to ask the core for the rectangle again; the canvas watches it. */
   refreshRequests = $state(0);
 
+  /**
+   * Takes a `viewport.set` answer. Every answer holds new objects, so an object equal to the one
+   * already cached is kept: the canvas reuses nodes and lines by identity, and a pan then
+   * rebuilds only what came into view (PF-01.4).
+   */
   replace(render: RenderData[], rect: Rect, detail: Detail): void {
     this.rect = rect;
     this.detail = detail;
-    this.objects = new Map(render.map((data) => [data.id, data]));
+    const previous = this.objects;
+    this.objects = new Map(
+      render.map((data) => {
+        const cached = previous.get(data.id);
+        return [data.id, cached && isSameRenderData(cached, data) ? cached : data];
+      }),
+    );
   }
 
   /** Asks the canvas to send the rectangle again (sizes changed, CO-12.3). */

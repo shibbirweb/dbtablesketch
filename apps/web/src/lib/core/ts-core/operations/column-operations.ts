@@ -11,6 +11,7 @@ import {
 import { applyFieldChanges, columnFieldChecks, isWholeNumber } from "../field-checks";
 import type { OperationHandlers } from "./operation-context";
 import { deleteColumn } from "./delete-objects";
+import { requireNoOtherPrimaryKey } from "./index-operations";
 
 function requireListPosition(value: unknown, largest: number, where: string): number {
   if (!isWholeNumber(value) || (value as number) > largest) {
@@ -45,6 +46,9 @@ export const columnOperations: OperationHandlers = {
   },
   "column.update": (operation, { document, recorder, change }) => {
     const { table, column } = requireColumn(document, operation.id);
+    if (operation.set?.primary_key === true && !column.primary_key) {
+      requireNoOtherPrimaryKey(table, { columnId: column.id });
+    }
     applyFieldChanges(column, operation.set, columnFieldChecks, recorder, "column.update");
     requireEnumReference(document, column);
     change.touch(column.id, table.id);

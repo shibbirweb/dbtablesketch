@@ -543,6 +543,103 @@ test.describe("columns", () => {
     ).toEqual(["email", "id"]);
   });
 
+  /** The blog with posts' columns as title, id, user_id; users stays above posts in the list. */
+  async function openBlogWithTitleFirst(page: Page) {
+    const blog = JSON.parse(blogFileText);
+    const posts = blog.schema.tables.find((table: { name: string }) => table.name === "posts");
+    posts.columns.unshift({
+      ...posts.columns[0],
+      id: "01a2291d-7571-7139-b877-57b368dd6299",
+      name: "title",
+      primary_key: false,
+      type: { name: "text", params: [], array_dims: 0 },
+    });
+    await openDiagramFile(page, { id: blog.id, text: JSON.stringify(blog) }, "blog");
+    await openTable(page, "users");
+    await openTable(page, "posts");
+    await expect(columnList(page, "users")).toBeVisible();
+  }
+
+  const overlaps = (
+    first: { x: number; y: number; width: number; height: number },
+    second: { x: number; y: number; width: number; height: number },
+  ) =>
+    first.x < second.x + second.width &&
+    second.x < first.x + first.width &&
+    first.y < second.y + second.height &&
+    second.y < first.y + first.height;
+
+  test("CO-13.3 a dragged column stays inside its list while the other rows move aside with no gap; the drop is one undo step", async ({
+    page,
+  }) => {
+    await openBlogWithTitleFirst(page);
+    const titleRow = columnRow(page, "posts", "title");
+    const idRow = columnRow(page, "posts", "id");
+    const userIdRow = columnRow(page, "posts", "user_id");
+    const titleBefore = (await titleRow.boundingBox())!;
+    const idBefore = (await idRow.boundingBox())!;
+    const userIdBefore = (await userIdRow.boundingBox())!;
+    const listBox = (await columnList(page, "posts").boundingBox())!;
+    await idRow.hover();
+    const grip = (await idRow.getByRole("button", { name: /^Reorder id/ }).boundingBox())!;
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    // Far above the list, over the users table's rows and its Add column button.
+    await page.mouse.move(grip.x + grip.width / 2, grip.y - 260, { steps: 12 });
+    await page.waitForTimeout(250);
+    const dragged = (await idRow.boundingBox())!;
+    expect(dragged.y).toBeGreaterThanOrEqual(listBox.y - 1);
+    expect(dragged.y + dragged.height).toBeLessThanOrEqual(listBox.y + listBox.height + 1);
+    const neighbours = [
+      columnList(page, "users"),
+      page.getByRole("button", { name: "Add column" }).first(),
+    ];
+    for (const neighbour of neighbours) {
+      expect(overlaps(dragged, (await neighbour.boundingBox())!)).toBe(false);
+    }
+    // title moved down into id's place; the open slot is at the top, where id will land.
+    const titleNow = (await titleRow.boundingBox())!;
+    expect(titleNow.y).toBeCloseTo(idBefore.y, 0);
+    const slot = (await page.locator("[data-column-drop-indicator]").boundingBox())!;
+    expect(slot.y).toBeCloseTo(titleBefore.y, 0);
+    // No gap is left where id was: title fills it, and user_id has not moved.
+    expect(titleNow.y + titleNow.height).toBeCloseTo(idBefore.y + idBefore.height, 0);
+    expect((await userIdRow.boundingBox())!.y).toBeCloseTo(userIdBefore.y, 0);
+    await page.mouse.up();
+    const canvasRows = tableNode(page, "posts").locator("[data-column-row]");
+    await expect(canvasRows).toHaveText([/id/, /title/, /user_id/]);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(canvasRows).toHaveText([/title/, /id/, /user_id/]);
+    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+  });
+
+  test("CO-13.3 Escape during a drag puts every row back and changes nothing", async ({ page }) => {
+    await openBlogWithTitleFirst(page);
+    const rows = ["title", "id", "user_id"].map((columnName) =>
+      columnRow(page, "posts", columnName),
+    );
+    const before = await Promise.all(rows.map(async (row) => (await row.boundingBox())!.y));
+    await rows[0]!.hover();
+    const grip = (await rows[0]!.getByRole("button", { name: /^Reorder title/ }).boundingBox())!;
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + 300, { steps: 12 });
+    await page.waitForTimeout(250);
+    expect((await rows[1]!.boundingBox())!.y).toBeLessThan(before[1]! - 10);
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+    const after = await Promise.all(rows.map(async (row) => (await row.boundingBox())!.y));
+    after.forEach((top, position) => expect(top).toBeCloseTo(before[position]!, 0));
+    await expect(page.locator("[data-column-drop-indicator]")).toHaveCount(0);
+    await expect(tableNode(page, "posts").locator("[data-column-row]")).toHaveText([
+      /title/,
+      /id/,
+      /user_id/,
+    ]);
+    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+  });
+
   test("CO-13.2 Alt+arrow keys and Move up and Move down move a column one place", async ({
     page,
   }) => {

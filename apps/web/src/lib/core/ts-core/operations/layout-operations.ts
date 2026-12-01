@@ -4,7 +4,7 @@ import type { Diagram, Id } from "@dbtablesketch/core-protocol";
 
 import { CoreFailure } from "../core-failure";
 import { defaultTableWidth } from "../defaults";
-import { collectObjectIds } from "../document-lookup";
+import { collectObjectIds, requireRelationship } from "../document-lookup";
 import { isBoolean, isFiniteNumber, isRecord } from "../field-checks";
 import { defaultGroupSize, defaultNoteSize } from "../geometry";
 import type { OperationHandlers } from "./operation-context";
@@ -102,5 +102,22 @@ export const layoutOperations: OperationHandlers = {
       recorder.setField(entry, "collapsed", operation.collapsed);
       change.touch(id);
     }
+  },
+  "layout.bend": (operation, { document, recorder, change }) => {
+    const { relationship } = requireRelationship(document, operation.id);
+    const bend = operation.bend;
+    if (bend === null) {
+      recorder.deleteEntry(document.layout.relationships, relationship.id);
+    } else if (isRecord(bend) && isFiniteNumber(bend.dx) && isFiniteNumber(bend.dy)) {
+      recorder.setField(document.layout.relationships, relationship.id, {
+        bend: { dx: bend.dx, dy: bend.dy },
+      });
+    } else {
+      throw new CoreFailure("invalid_op", "layout.bend: bend must be null or finite dx and dy", {
+        id: relationship.id,
+      });
+    }
+    // The line is drawn from its tables, so touching them brings it into `changed.upserted`.
+    change.touch(relationship.id, relationship.from.table_id, relationship.to.table_id);
   },
 };

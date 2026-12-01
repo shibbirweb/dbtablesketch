@@ -12,12 +12,16 @@ import type { ViewportState } from "#lib/state/viewport-state.svelte.ts";
 
 import type { ColumnActions } from "./column-actions.svelte.ts";
 import type { EditorCommand } from "./command-registry.ts";
+import type { IndexActions } from "./index-actions.svelte.ts";
+import type { RelationshipActions } from "./relationship-actions.svelte.ts";
 import type { TableActions } from "./table-actions.svelte.ts";
 
 type Dependencies = {
   diagramCommands: DiagramCommands;
   actions: TableActions;
   columnActions: ColumnActions;
+  relationshipActions: RelationshipActions;
+  indexActions: IndexActions;
   /** Shows or hides comments on the canvas, resizing the tables (CO-12.3). */
   setCommentsShown: (isShown: boolean) => void;
   canvas: CanvasState;
@@ -46,6 +50,8 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     diagramCommands,
     actions,
     columnActions,
+    relationshipActions,
+    indexActions,
     setCommentsShown,
     canvas,
     index,
@@ -130,6 +136,19 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       run: () => void columnActions.addColumnToTargetTable(),
     },
     {
+      // Opens the Add index row in the selected table, or the one edited last (IX-04.1); works
+      // while typing, like Add column.
+      id: "edit.addIndex",
+      label: labels.addIndex,
+      shortcut: "Mod+'",
+      worksWhileTyping: true,
+      isAvailable: () => isEditable() && indexActions.targetTableId() !== null,
+      run: () => {
+        layout.showLeftPanelTab("tables");
+        indexActions.openDraftInTargetTable();
+      },
+    },
+    {
       id: "edit.duplicate",
       label: labels.duplicate,
       shortcut: "Mod+D",
@@ -148,8 +167,17 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       label: labels.delete,
       shortcut: "Delete",
       extraShortcuts: ["Backspace"],
-      isAvailable: () => isEditable() && selectedTableIds().length > 0,
-      run: () => void actions.deleteTables(selectedTableIds()),
+      isAvailable: () =>
+        isEditable() &&
+        (selectedTableIds().length > 0 || selection.selectedRelationshipId !== null),
+      run: () => {
+        const relationshipId = selection.selectedRelationshipId;
+        if (relationshipId) {
+          void relationshipActions.deleteRelationship(relationshipId);
+        } else {
+          void actions.deleteTables(selectedTableIds());
+        }
+      },
     },
     {
       id: "edit.rename",

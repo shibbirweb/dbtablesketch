@@ -12,6 +12,8 @@ export type SqlColumnContext = {
 
 export type SqlDialect = {
   dialects: readonly Dialect[];
+  /** The longest name the dialect takes; longer generated index names are shortened (IX-05). */
+  maximumNameLength: number;
   /** A name as an identifier, quoted where the dialect needs it. */
   quoteName: (name: string) => string;
   /** A string literal. */

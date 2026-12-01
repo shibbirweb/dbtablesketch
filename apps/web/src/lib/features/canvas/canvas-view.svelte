@@ -4,24 +4,39 @@
   // at most every 100 ms while it moves and once when it stops (CV-03); the answer and every
   // `changed` patch fill the RenderCache, and the adapter turns that into nodes and edges at the
   // level of detail for the zoom. Large answers are drawn in batches with a progress note
-  // (CV-16). The Svelte Flow features that would change the diagram without the core are off:
+  // (CV-16). Relationships are drawn by dragging from a column's connection point to another
+  // column at the full level (RL-01); Svelte Flow draws the dashed line while dragging and never
+  // connects anything itself: the row under the pointer at the drop is the target. A selected
+  // line gets its popup beside its bend point (RL-03) and a right-click its context menu (RL-05).
+  // The Svelte Flow features that would change the diagram without the core are off:
   // its delete key, keyboard moves, selection box and minimap (no keys rather than `null`, which
   // Svelte Flow 2.0.3 turns into empty key triggers that warn on every key press). Holding Space
   // pans with its default activation key.
   import "@xyflow/svelte/dist/base.css";
 
-  import type { Detail, Id, Rect } from "@dbtablesketch/core-protocol";
+  import type {
+    Detail,
+    Id,
+    Rect,
+    RelationshipRender,
+    TableRender,
+  } from "@dbtablesketch/core-protocol";
   import {
     Background,
     BackgroundVariant,
+    ConnectionLineType,
     ConnectionMode,
     SvelteFlow,
     useSvelteFlow,
     type NodeTargetEventWithPointer,
+    type OnConnectStartParams,
     type Viewport,
   } from "@xyflow/svelte";
   import { onDestroy, onMount, untrack } from "svelte";
 
+  import { mode } from "@dbtablesketch/ui/theme.js";
+
+  import { useRelationshipActions } from "#lib/commands/relationship-actions.svelte.ts";
   import { isTyping } from "#lib/commands/shortcuts.ts";
   import { useTableActions } from "#lib/commands/table-actions.svelte.ts";
   import { messages } from "#lib/i18n/en.ts";
@@ -51,6 +66,16 @@
   import TableCollapsedNode from "./nodes/table-collapsed-node.svelte";
   import TableCompactNode from "./nodes/table-compact-node.svelte";
   import TableNodeView from "./nodes/table-node.svelte";
+  import RelationshipContextMenu from "./relationship-context-menu.svelte";
+  import { areLinked, type LinkEnd } from "./relationship-kinds.ts";
+  import RelationshipPopup from "./relationship-popup.svelte";
+  import {
+    choosePopupPlacement,
+    fitsExpanded,
+    popupPosition,
+    type PopupPlacement,
+    type ScreenRect,
+  } from "./relationship-popup-placement.ts";
   import TablePlacement from "./table-placement.svelte";
 
   type Props = {
@@ -82,6 +107,7 @@
   const selection = useSelectionState();
   const viewport = useViewportState();
   const actions = useTableActions();
+  const relationshipActions = useRelationshipActions();
 
   let container = $state<HTMLDivElement | null>(null);
   let nodes = $state.raw<CanvasNode[]>([]);
@@ -102,6 +128,9 @@
   const areTablesDraggable = $derived(
     canvas.isEditable && canvas.tool === "select" && !isSpaceHeld,
   );
+  /** Drawing needs every column's connection point, so the full level only (Anchors). */
+  const canDrawRelationships = $derived(areTablesDraggable && detail === "full");
+  let viewSize = $state({ width: 0, height: 0 });
 
   // --- Viewport subscription (What is rendered) ---
 
@@ -182,6 +211,8 @@
     const objects = renderCache.objects;
     const level = renderCache.detail;
     const selectedIds = selection.selectedIdSet;
+    const selectedRelationshipId = selection.selectedRelationshipId;
+    const relationshipStyle = session.relationshipStyle;
     const isDraggable = areTablesDraggable;
     const areCommentsShown = layout.areCommentsShown;
     void localBoxesVersion;
@@ -189,6 +220,8 @@
       const built = buildFlowElements(objects.values(), {
         detail: level,
         selectedIds,
+        selectedRelationshipId,
+        relationshipStyle,
         areTablesDraggable: isDraggable,
         areCommentsShown,
         localBoxes,
@@ -316,6 +349,197 @@
 
   canvas.callbacks.resizeTable = resizeTable;
 
+  // --- Relationships: drawing (RL-01), the selected line (RL-03, RL-04), the menu (RL-05) ---
+
+  function tableRenderOf(tableId: Id): TableRender | undefined {
+    const data = renderCache.objects.get(tableId);
+    return data?.kind === "table" ? data : undefined;
+  }
+
+  function linkEndOf(tableId: Id, columnId: Id): (LinkEnd & { label: string }) | null {
+    const table = tableRenderOf(tableId);
+    const column = table?.columns.find((candidate) => candidate.id === columnId);
+    if (!table || !column) {
+      return null;
+    }
+    return {
+      tableId,
+      columnId,
+      isPrimaryKey: column.primary_key,
+      isNullable: column.nullable,
+      label: `${table.name}.${column.name}`,
+    };
+  }
+
+  let connectionSource: { tableId: Id; columnId: Id } | null = null;
+
+  function handleConnectStart(_event: MouseEvent | TouchEvent, params: OnConnectStartParams) {
+    const columnId = params.handleId?.replace(/-(left|right)$/, "");
+    connectionSource =
+      params.nodeId && columnId && columnId !== "table"
+        ? { tableId: params.nodeId, columnId }
+        : null;
+    canvas.isConnecting = connectionSource !== null;
+  }
+
+  /** The drop: the column row under the pointer is the target; anywhere else makes nothing. */
+  function handleConnectEnd(event: MouseEvent | TouchEvent) {
+    canvas.isConnecting = false;
+    const source = connectionSource;
+    connectionSource = null;
+    const point = "changedTouches" in event ? event.changedTouches[0] : event;
+    if (!source || !point) {
+      return;
+    }
+    const row = document
+      .elementFromPoint(point.clientX, point.clientY)
+      ?.closest<HTMLElement>("[data-column-row]");
+    const targetTableId = row?.closest<HTMLElement>("[data-table-node]")?.dataset.tableNode;
+    const targetColumnId = row?.dataset.columnRow;
+    if (!targetTableId || !targetColumnId || targetColumnId === source.columnId) {
+      return;
+    }
+    const sourceEnd = linkEndOf(source.tableId, source.columnId);
+    const targetEnd = linkEndOf(targetTableId, targetColumnId);
+    if (!sourceEnd || !targetEnd) {
+      return;
+    }
+    const relationships = [...renderCache.objects.values()].filter(
+      (data): data is RelationshipRender => data.kind === "relationship",
+    );
+    void relationshipActions.link(
+      sourceEnd,
+      targetEnd,
+      { source: sourceEnd.label, target: targetEnd.label },
+      areLinked(relationships, source.columnId, targetColumnId),
+    );
+  }
+
+  const selectedRelationship = $derived.by(() => {
+    const relationshipId = selection.selectedRelationshipId;
+    const data = relationshipId ? renderCache.objects.get(relationshipId) : undefined;
+    return data?.kind === "relationship" ? data : null;
+  });
+
+  // The selected line's two columns are highlighted on their rows (RL-04).
+  $effect(() => {
+    const relationship = selectedRelationship;
+    const columnIds = relationship ? [relationship.from.column_id, relationship.to.column_id] : [];
+    untrack(() => {
+      const current = canvas.highlightedColumnIds;
+      if (current.size !== new Set(columnIds).size || columnIds.some((id) => !current.has(id))) {
+        canvas.highlightedColumnIds = new Set(columnIds);
+      }
+    });
+  });
+
+  $effect(() => {
+    if (!selection.selectedRelationshipId) {
+      untrack(() => (canvas.selectedRoute = null));
+    }
+  });
+
+  let relationshipMenu = $state<{ relationshipId: Id; x: number; y: number } | null>(null);
+
+  canvas.callbacks.openRelationshipMenu = (relationshipId, clientX, clientY) => {
+    const bounds = container!.getBoundingClientRect();
+    relationshipMenu = { relationshipId, x: clientX - bounds.left, y: clientY - bounds.top };
+  };
+
+  /** A canvas point on screen, in pixels inside the canvas. */
+  function toScreen(point: { x: number; y: number }): { x: number; y: number } {
+    return {
+      x: point.x * flowViewport.zoom + flowViewport.x,
+      y: point.y * flowViewport.zoom + flowViewport.y,
+    };
+  }
+
+  function screenRect(entry: { x: number; y: number; w: number; h: number }): ScreenRect {
+    const topLeft = toScreen(entry);
+    return {
+      x: topLeft.x,
+      y: topLeft.y,
+      width: entry.w * flowViewport.zoom,
+      height: entry.h * flowViewport.zoom,
+    };
+  }
+
+  const selectedRoute = $derived(
+    canvas.selectedRoute?.relationshipId === selection.selectedRelationshipId
+      ? canvas.selectedRoute
+      : null,
+  );
+
+  /**
+   * Where the popup goes (RL-03.2): chosen when a line is selected, after its bend moves and on
+   * zoom, not while panning; expanding keeps it unless all the options would not fit there.
+   */
+  let popupPlacement = $state.raw<PopupPlacement | null>(null);
+
+  function placePopup() {
+    const route = selectedRoute;
+    const relationship = selectedRelationship;
+    if (!route || !relationship) {
+      popupPlacement = null;
+      return;
+    }
+    const endTableIds = new Set([relationship.from.table_id, relationship.to.table_id]);
+    const zoom = flowViewport.zoom;
+    const viewLeft = -flowViewport.x / zoom;
+    const viewTop = -flowViewport.y / zoom;
+    const tablesInView = index.tables.filter(
+      (entry) =>
+        entry.x <= viewLeft + viewSize.width / zoom &&
+        entry.x + entry.w >= viewLeft &&
+        entry.y <= viewTop + viewSize.height / zoom &&
+        entry.y + entry.h >= viewTop,
+    );
+    popupPlacement = choosePopupPlacement({
+      point: toScreen(route.middle),
+      endTables: tablesInView.filter((entry) => endTableIds.has(entry.id)).map(screenRect),
+      otherTables: tablesInView.filter((entry) => !endTableIds.has(entry.id)).map(screenRect),
+      linePoints: route.points.map(toScreen),
+      view: viewSize,
+      isExpanded: layout.isRelationshipPopupExpanded,
+    });
+  }
+
+  $effect(() => {
+    void selectedRoute?.relationshipId;
+    void selectedRoute?.middle.x;
+    void selectedRoute?.middle.y;
+    void selectedRelationship?.id;
+    void flowViewport.zoom;
+    void viewSize;
+    untrack(placePopup);
+  });
+
+  $effect(() => {
+    const isExpanded = layout.isRelationshipPopupExpanded;
+    untrack(() => {
+      const route = selectedRoute;
+      if (
+        isExpanded &&
+        route &&
+        popupPlacement &&
+        !fitsExpanded(toScreen(route.middle), popupPlacement, viewSize)
+      ) {
+        placePopup();
+      }
+    });
+  });
+
+  const popupLayout = $derived(
+    selectedRoute && popupPlacement
+      ? popupPosition(
+          toScreen(selectedRoute.middle),
+          popupPlacement,
+          layout.isRelationshipPopupExpanded,
+          viewSize,
+        )
+      : null,
+  );
+
   // --- Zoom with the wheel and pinch, pan with two fingers (CV-01) ---
 
   /**
@@ -385,10 +609,12 @@
     element.addEventListener("wheel", handleWheel, { passive: false, capture: true });
     const resizeObserver = new ResizeObserver(() => {
       viewport.resize(element.clientWidth, element.clientHeight);
+      viewSize = { width: element.clientWidth, height: element.clientHeight };
       requestViewportThrottled();
     });
     resizeObserver.observe(element);
     viewport.resize(element.clientWidth, element.clientHeight);
+    viewSize = { width: element.clientWidth, height: element.clientHeight };
     viewport.attach({
       setViewport: (next, duration) =>
         void flow.setViewport(next, duration > 0 ? { duration } : undefined),
@@ -446,7 +672,9 @@
 
 <div
   bind:this={container}
-  class="diagram-canvas relative h-full w-full bg-canvas {cursorClass}"
+  class="diagram-canvas relative h-full w-full bg-canvas {cursorClass} {canvas.isConnecting
+    ? 'is-connecting'
+    : ''}"
   data-detail={detail}
   data-testid="diagram-canvas"
 >
@@ -456,6 +684,7 @@
     bind:viewport={flowViewport}
     {nodeTypes}
     {edgeTypes}
+    forceColorMode={mode.current}
     connectionMode={ConnectionMode.Loose}
     onlyRenderVisibleElements
     minZoom={minimumZoom}
@@ -466,7 +695,11 @@
     selectionKey={[]}
     multiSelectionKey="Shift"
     elevateNodesOnSelect
-    nodesConnectable={false}
+    nodesConnectable={canDrawRelationships}
+    isValidConnection={() => false}
+    connectionLineType={ConnectionLineType.Straight}
+    onconnectstart={handleConnectStart}
+    onconnectend={handleConnectEnd}
     zoomOnScroll={false}
     zoomOnDoubleClick={false}
     panOnScroll={false}
@@ -494,6 +727,30 @@
     <TablePlacement {container} />
   {/if}
 
+  {#if selection.selectedRelationshipId && popupLayout}
+    <RelationshipPopup
+      {session}
+      {index}
+      relationshipId={selection.selectedRelationshipId}
+      left={popupLayout.left}
+      top={popupLayout.top}
+      bottom={popupLayout.bottom}
+      growsUpward={popupLayout.growsUpward}
+      hasBend={selectedRelationship?.bend !== null}
+    />
+  {/if}
+
+  {#if relationshipMenu}
+    {#key relationshipMenu}
+      <RelationshipContextMenu
+        relationshipId={relationshipMenu.relationshipId}
+        x={relationshipMenu.x}
+        y={relationshipMenu.y}
+        onClose={() => (relationshipMenu = null)}
+      />
+    {/key}
+  {/if}
+
   {#if canvas.drawingProgress}
     <p
       role="status"
@@ -514,8 +771,16 @@
 </div>
 
 <style>
+  /* Svelte Flow's own colors follow the app's theme, not the system's (TH-01.3): its
+     defaults use light-dark() with the color scheme it is given, and its background layer
+     paints over ours, so both take our tokens. */
   .diagram-canvas :global(.svelte-flow) {
     background: transparent;
+    --xy-background-color: var(--canvas);
+    --xy-background-pattern-color: var(--grid-dot);
+  }
+  .diagram-canvas :global(.svelte-flow__background) {
+    background-color: var(--canvas);
   }
   .diagram-canvas :global(.svelte-flow__node:hover .table-node) {
     outline: 2px solid color-mix(in oklab, var(--blueprint) 45%, transparent);
@@ -534,15 +799,97 @@
   .diagram-canvas :global(.svelte-flow__node.selected .table-handle) {
     opacity: 1;
   }
-  .diagram-canvas :global(.relationship-line) {
+  .diagram-canvas.is-connecting :global(.table-handle) {
+    opacity: 1;
+  }
+  .diagram-canvas.is-connecting :global([data-column-row]:hover) {
+    background: var(--blueprint-soft);
+    outline: 1px solid color-mix(in oklab, var(--blueprint) 60%, transparent);
+    outline-offset: -1px;
+  }
+  .diagram-canvas :global(.svelte-flow__connection-path) {
     stroke: var(--blueprint);
+    stroke-width: 2;
+    stroke-dasharray: 6 5;
+  }
+  .diagram-canvas :global(.relationship-edge) {
+    color: color-mix(in oklab, var(--blueprint) 70%, var(--muted-foreground));
+  }
+  .diagram-canvas :global(.relationship-edge.is-highlighted) {
+    color: var(--blueprint);
+  }
+  .diagram-canvas :global(.relationship-hit-area) {
+    stroke: transparent;
+    stroke-width: 14;
+    pointer-events: stroke;
+    cursor: pointer;
+  }
+  .diagram-canvas :global(.relationship-edge.is-selected .relationship-hit-area) {
+    cursor: move;
+  }
+  .diagram-canvas :global(.relationship-line) {
+    stroke: currentColor;
     stroke-width: 1.5;
+    pointer-events: none;
+  }
+  .diagram-canvas :global(.relationship-edge.is-highlighted .relationship-line) {
+    stroke-width: 2.25;
+  }
+  .diagram-canvas :global(.relationship-flow) {
+    stroke: var(--card);
+    stroke-width: 1.25;
+    stroke-dasharray: 4 8;
+    pointer-events: none;
+    animation: relationship-flow 0.9s linear infinite;
+  }
+  .diagram-canvas :global(.relationship-arrow) {
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
   }
   .diagram-canvas :global(.relationship-label) {
-    fill: var(--blueprint);
+    fill: currentColor;
+    pointer-events: none;
     font:
       600 11px ui-monospace,
       monospace;
+  }
+  .diagram-canvas :global(.relationship-marker) {
+    stroke: currentColor;
+    stroke-width: 1.5;
+    pointer-events: none;
+  }
+  .diagram-canvas :global(.relationship-optional-mark) {
+    stroke: currentColor;
+    stroke-width: 1.5;
+    fill: var(--canvas);
+    pointer-events: none;
+  }
+  .diagram-canvas :global(.relationship-grip) {
+    cursor: move;
+  }
+  .diagram-canvas :global(.relationship-grip-ring) {
+    fill: var(--card);
+    stroke: var(--blueprint);
+    stroke-width: 2;
+  }
+  .diagram-canvas :global(.relationship-grip-dot) {
+    fill: var(--blueprint);
+  }
+  .diagram-canvas :global([data-column-row].is-relationship-end) {
+    background: var(--blueprint-soft);
+  }
+  @keyframes -global-relationship-flow {
+    to {
+      stroke-dashoffset: -12;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .diagram-canvas :global(.relationship-flow) {
+      animation: none;
+    }
   }
   .diagram-canvas :global(.table-resize-edge) {
     border-color: transparent;

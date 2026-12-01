@@ -143,7 +143,7 @@ storage.
 
 | Svelte Flow type | Renders | Notes |
 | --- | --- | --- |
-| `table` | header (name, color, comment icon), column rows (name, type, key icon, `?` for nullable, comment icon), indexes section | full level of detail; column handles plus table handles (see Anchors); `NodeResizer` for width (TB-11) |
+| `table` | header (name, color, comment icon), column rows (name, type, key icon, `?` for nullable, comment icon); the indexes section is in the Tables list only for now (relationships slice, 2026-12-01: the core's table heights have no index rows) | full level of detail; column handles plus table handles (see Anchors); `NodeResizer` for width (TB-11) |
 | `table-keys` | name, color and key columns only (primary and foreign keys) | middle level of detail (PF-01) |
 | `table-compact` | name and color only | lowest level of detail (PF-01); also used for off-screen relationship ends (stubs) |
 | `table-collapsed` | header only | a collapsed table (`layout.tables.collapsed`, CV-12) at the full and keys levels |
@@ -219,13 +219,35 @@ storage.
   under the pointer is highlighted. When one end is a primary key, the
   other end is the foreign key (many side); otherwise the column dragged
   from is. The keyboard alternative is the column's `...` menu, Link to,
-  which lists the other tables' key columns
+  which lists the other tables' key columns. Built 2026-12-01: Svelte Flow
+  draws the dashed line (`nodesConnectable` at the full level only) but
+  never connects (`isValidConnection` is always false); at the drop, the
+  column row under the pointer is the target, so the whole row takes the
+  drop and empty canvas or the same column makes nothing. Header handles do
+  not start a line. A new line is many-to-one (`from_optional` from the
+  foreign key's nullable, `to_optional` true) and is selected. Link to is a
+  dialog that searches every column with the core's `search`, so it works
+  for any table, by keyboard
+- Relationship lines (RL-09.1, RL-08, built 2026-12-01): the edge draws its
+  own route (`features/canvas/relationship-route.ts`) from where Svelte
+  Flow placed its two handles, so it follows a dragged table live; each end
+  leaves from the side facing the other table (a self-reference both on
+  the right). Ends sharing a row are spread over its height, and lines
+  between the same two tables turn at different places, 16 px apart, so
+  every line has a part of its own to click. A line touching a selected
+  table is highlighted (CV-09) and nothing is dimmed; a selected line also
+  shows dashes running from the foreign key to the referenced column (still
+  with reduced motion) and an arrow halfway, and its two rows are
+  highlighted (RL-04)
 - Moving a line (RL-09.2): a selected relationship shows a grip at its
   bend point; dragging the grip or the line moves the point in any
   direction, and the route goes through it at right angles (out of the
   table side facing the point, round the tables when the point is above or
   below both), recomputed live. One `layout` change with the new `bend` is
-  sent when the drag ends. Double-click the line to reset it
+  sent when the drag ends. Double-click the line to reset it. Built
+  2026-12-01: the point snaps to the grid when snapping is on, the drag
+  follows the pointer on the window (the edge is drawn again when it
+  becomes selected), and the bend is sent as `layout.bend`
 - Relationship popup (RL-03): opens as a small bar with the kind only; its
   Options button shows the rest, and the choice is remembered. It is placed
   beside the bend point, as near as it can be, where it stays in view and
@@ -234,7 +256,11 @@ storage.
   kept while it stays open (re-chosen only for another line or after a
   bend), and expanding keeps the bar in place when the whole popup fits
   there, otherwise the popup moves to where it fits (owner request
-  2026-11-30)
+  2026-11-30). Built 2026-12-01 (`relationship-popup.svelte`,
+  `relationship-popup-placement.ts`): the ends are shown as they lie on the
+  canvas, the table further left first, and stay put while the popup is
+  open, so picking 1:N or N:1 (which may swap the stored ends) never flips
+  them. Right-click on a line opens its context menu with Delete (RL-05)
 - Column rows (CO-02, built 2026-12-01): the type field is a combobox over
   the core's catalog (`catalog.get`, loaded once per dialect into a
   `TypeCatalogState`); typed text is read against it (aliases become the
@@ -255,13 +281,24 @@ storage.
 - Reordering columns (CO-13): in the Tables list, each column row has a grip
   at its left edge, shown on hover and focus, and always on coarse pointers.
   Only the grip starts a drag, so the name and type fields keep working.
-  While dragging, the row is lifted and follows the pointer, and a line
-  shows where it will land; Escape cancels. The drop is one `column.move`
+  While dragging, the row is lifted and follows the pointer, kept inside
+  its own list, and the other rows move aside to open the slot where it
+  will land, with no gap left behind (CO-13.3, owner 2026-12-01; the drag
+  math is `tables-panel/row-reorder-drag.svelte.ts`, shared with the index
+  section); Escape puts every row back. The drop is one `column.move`
   change, so it is one undo step. Alt+ArrowUp and Alt+ArrowDown in the row
   (or the arrow keys on the grip) and Move up and Move down in the row's
   `...` menu move it one place, and the new position is announced. Canvas
   rows are not reorder targets, because dragging there draws relationships
   (owner request 2026-11-30)
+- Index section (IX-02, IX-03, built 2026-12-01): under a table's columns in
+  the Tables list, every index except a column's own plain index (shown as
+  its Index key type), hidden when there are none: type, columns (a
+  checkbox menu, in order), name (empty means the generated name) and
+  Delete, reordered by drag or Alt+arrows (`index.move`). Add index and
+  Ctrl/Cmd+' (the selected table, else the one edited last, IX-04) open a
+  draft row that takes two or more columns and a type before one
+  `index.add`; a second primary key is refused by the core with a message
 - Double-click a header or note to rename (CV-13); Enter or blur commits,
   Escape cancels. A name edit is one `apply` when it commits, not one per
   keystroke
@@ -430,6 +467,13 @@ images are not taken from it (EX-07, EX-08):
   tuned to read well in both themes
 - Image export renders with the chosen theme or the clean print style
   (EX-07)
+
+Theme (TH-01.3, 2026-12-01): Svelte Flow's own colors use `light-dark()`
+with the color scheme it is given, which follows the system unless told
+otherwise, so the canvas passes the app's resolved theme as
+`forceColorMode` and its background layer takes our `--canvas` and
+`--grid-dot` tokens. The canvas follows the app's theme toggle, also when
+it differs from the system.
 
 ## Accessibility (TH-04)
 

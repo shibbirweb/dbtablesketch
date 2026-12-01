@@ -167,6 +167,7 @@ export const sessionRequests: RequestHandlers = {
       document_id: document.id,
       name: document.name,
       dialect: document.dialect,
+      relationship_style: document.settings.relationship_style,
       read_only: readOnly,
       tables: schema.tables.length,
       columns: schema.tables.reduce((sum, table) => sum + table.columns.length, 0),

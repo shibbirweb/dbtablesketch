@@ -82,7 +82,7 @@ Error codes: `invalid_request`, `invalid_op`, `not_found`, `conflict`,
 | `close` | | |
 | `serialize` | `{ format: "dbtablesketch", mark_saved? }` | `{ bytes }` (pretty JSON, stable key order); `mark_saved` defaults to true, false is for recovery drafts (added 2026-11-30) |
 | `stats` | | `{ wasm_memory_bytes, tables, columns, relationships, revision }` (for the memory panel, D12) |
-| `diagram.summary` | | `{ document_id, name, dialect, read_only, tables, columns, relationships, groups, notes }` (for the diagram list and the title bar; added 2026-11-30) |
+| `diagram.summary` | | `{ document_id, name, dialect, relationship_style, read_only, tables, columns, relationships, groups, notes }` (for the diagram list and the title bar; added 2026-11-30; `relationship_style`, the line notation the canvas draws, added 2026-12-01, RL-10) |
 | `cancel` | `{ job_id }` | |
 
 A document opened with `read_only: true` can be viewed, searched and
@@ -175,7 +175,7 @@ atomic (all or nothing) and is one undo step.
 | Groups | `group.add` (with member ids), `group.update`, `group.delete` (`keep_members` or `delete_members`), `group.set_members` |
 | Notes | `note.add`, `note.update`, `note.delete` |
 | Records | `records.set` (whole table), `records.update_cells` |
-| Layout | `layout.move` (many ids with x, y), `layout.resize`, `layout.collapse` |
+| Layout | `layout.move` (many ids with x, y), `layout.resize`, `layout.collapse`, `layout.bend` (a relationship line's bend point, or null to reset it; added 2026-12-01, RL-09.2) |
 | Bulk | `objects.delete` (mixed ids), `objects.recolor`, `objects.paste` (clipboard payload at a position) |
 
 Update operations carry only the fields that change:
@@ -207,6 +207,15 @@ Operation rules (settled 2026-11-30, while building the TypeScript core):
   the same operation removed are skipped. `objects.recolor` takes a hex
   color or null for tables, groups and relationships, and a note color name
   for notes
+- `layout.bend { id, bend: { dx, dy } | null }` sets `layout.relationships[id].bend`, or with
+  null removes the entry (the automatic route). It changes only the layout, so it never marks
+  the schema as changed, and touches the relationship and both its tables, so the line comes
+  back in `changed.upserted` (added 2026-12-01, RL-09.2)
+- One primary key per table (added 2026-12-01, IX-02.2): `index.add` of a `primary` index,
+  `index.update` to `kind: "primary"` and `column.update` with `primary_key: true` fail with
+  `conflict` when the table already has a primary key (a flagged column or a primary index),
+  with a message naming the table and the key it has. A batch that takes the old key off first
+  passes. Files opened with two keep them, and validation reports `multiple_primary_keys`
 - `dialect.change` comes with DB-14 (Phase 2); until then cores report no
   `op:dialect.change` capability and refuse it with `unsupported`
 
@@ -279,6 +288,10 @@ Viewing details (settled 2026-11-30, while building the TypeScript core):
   (added 2026-12-01)
 - At `keys`, a key column is a primary key (its flag or a part of a primary
   index) or a foreign key (a `from` column of any relationship)
+- Column render data carries `indexed`: the column alone makes a plain index, the Index key
+  type, so the canvas shows its icon (added 2026-12-01, IX-01.1). Relationship render data
+  carries `bend` (`{ dx, dy }` or null), the bend point from `layout.relationships`, so the
+  canvas routes the line through it (added 2026-12-01, RL-09.2)
 - An index without a name is shown as `<table>_<columns>_<index|unique|pkey>`
 - `render.get` includes relationships only between tables in the scope,
   and no stubs. Unknown ids fail with `not_found`
@@ -371,6 +384,12 @@ Export details (settled 2026-11-30, while building the TypeScript core):
   indexes (PostgreSQL indexes and `COMMENT ON` right after the table), then
   `INSERT`s when `options.include_records` is true, then foreign keys as
   `ALTER TABLE`. File `<diagram>.sql`, `application/sql`
+- An index without a name gets the generated name in SQL,
+  `<table>_<columns>_<index|unique>` as the canvas shows it; one longer than the dialect allows
+  (64 characters in MySQL and MariaDB, 63 in PostgreSQL) keeps its start and ends in `_` and
+  the 8 hex digits of the FNV-1a hash of the whole name, so it is the same on every export and
+  two long names that start alike still differ (added 2026-12-01, IX-05.1). Names the user gave
+  are written as they are
 - `json` writes the `.dbts.json` file of the scope, as `serialize` does;
   a read-only diagram (newer `format_version`) refuses it with
   `unsupported`, since its unknown fields would be lost. Other formats
