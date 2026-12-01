@@ -96,7 +96,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 132 features, 98 / 264 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 132 features, 131 / 264 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -129,23 +129,23 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [TB-10](01-canvas-editor.md#tb-10-expand-and-collapse-in-the-panel) | Expand and collapse in the panel | Phase 1 | 1 | In progress |
 | [TB-11](01-canvas-editor.md#tb-11-resize-a-table) | Resize a table | Phase 1 | 2 | In progress |
 | [TB-12](01-canvas-editor.md#tb-12-default-name-for-an-empty-name) | Default name for an empty name | Phase 1 | 1 | In progress |
-| [CO-01](01-canvas-editor.md#co-01-add-a-column) | Add a column | Phase 1 | 2 | Not started |
-| [CO-02](01-canvas-editor.md#co-02-inline-column-controls) | Inline column controls | Phase 1 | 3 | Not started |
-| [CO-03](01-canvas-editor.md#co-03-data-type-picker) | Data type picker | Phase 1 | 3 | Not started |
-| [CO-04](01-canvas-editor.md#co-04-attributes-panel) | Attributes panel | Phase 1 | 1 | Not started |
-| [CO-05](01-canvas-editor.md#co-05-default-value-with-inferred-kind) | Default value with inferred kind | Phase 1 | 3 | Not started |
-| [CO-06](01-canvas-editor.md#co-06-auto-increment) | Auto increment | Phase 1 | 2 | Not started |
-| [CO-08](01-canvas-editor.md#co-08-unsigned) | Unsigned | Phase 1 | 1 | Not started |
-| [CO-09](01-canvas-editor.md#co-09-enum-values) | Enum values | Phase 1 | 2 | Not started |
-| [CO-10](01-canvas-editor.md#co-10-set-values) | Set values | Phase 1 | 1 | Not started |
-| [CO-11](01-canvas-editor.md#co-11-array-types) | Array types | Phase 1 | 1 | Not started |
-| [CO-12](01-canvas-editor.md#co-12-column-comment) | Column comment | Phase 1 | 3 | Not started |
-| [CO-13](01-canvas-editor.md#co-13-reorder-columns) | Reorder columns | Phase 1 | 2 | Not started |
-| [CO-14](01-canvas-editor.md#co-14-delete-a-column) | Delete a column | Phase 1 | 2 | Not started |
-| [CO-15](01-canvas-editor.md#co-15-type-change-clears-attributes) | Type change clears attributes | Phase 1 | 1 | Not started |
-| [CO-17](01-canvas-editor.md#co-17-selected-column-highlight) | Selected column highlight | Phase 1 | 1 | Not started |
-| [CO-18](01-canvas-editor.md#co-18-default-lengths-and-default-column-type) | Default lengths and default column type | Phase 1 | 2 | Not started |
-| [CO-19](01-canvas-editor.md#co-19-clipboard-in-text-fields) | Clipboard in text fields | Phase 1 | 1 | Not started |
+| [CO-01](01-canvas-editor.md#co-01-add-a-column) | Add a column | Phase 1 | 2 | In progress |
+| [CO-02](01-canvas-editor.md#co-02-inline-column-controls) | Inline column controls | Phase 1 | 3 | In progress |
+| [CO-03](01-canvas-editor.md#co-03-data-type-picker) | Data type picker | Phase 1 | 3 | In progress |
+| [CO-04](01-canvas-editor.md#co-04-attributes-panel) | Attributes panel | Phase 1 | 1 | In progress |
+| [CO-05](01-canvas-editor.md#co-05-default-value-with-inferred-kind) | Default value with inferred kind | Phase 1 | 3 | In progress |
+| [CO-06](01-canvas-editor.md#co-06-auto-increment) | Auto increment | Phase 1 | 2 | In progress |
+| [CO-08](01-canvas-editor.md#co-08-unsigned) | Unsigned | Phase 1 | 1 | In progress |
+| [CO-09](01-canvas-editor.md#co-09-enum-values) | Enum values | Phase 1 | 2 | In progress |
+| [CO-10](01-canvas-editor.md#co-10-set-values) | Set values | Phase 1 | 1 | In progress |
+| [CO-11](01-canvas-editor.md#co-11-array-types) | Array types | Phase 1 | 1 | In progress |
+| [CO-12](01-canvas-editor.md#co-12-column-comment) | Column comment | Phase 1 | 3 | In progress |
+| [CO-13](01-canvas-editor.md#co-13-reorder-columns) | Reorder columns | Phase 1 | 2 | In progress |
+| [CO-14](01-canvas-editor.md#co-14-delete-a-column) | Delete a column | Phase 1 | 2 | In progress |
+| [CO-15](01-canvas-editor.md#co-15-type-change-clears-attributes) | Type change clears attributes | Phase 1 | 1 | In progress |
+| [CO-17](01-canvas-editor.md#co-17-selected-column-highlight) | Selected column highlight | Phase 1 | 1 | In progress |
+| [CO-18](01-canvas-editor.md#co-18-default-lengths-and-default-column-type) | Default lengths and default column type | Phase 1 | 2 | In progress |
+| [CO-19](01-canvas-editor.md#co-19-clipboard-in-text-fields) | Clipboard in text fields | Phase 1 | 1 | In progress |
 | [DB-01](01-canvas-editor.md#db-01-diagram-dialect) | Diagram dialect | Phase 1 | 1 | In progress |
 | [DB-03](01-canvas-editor.md#db-03-hosted-database-variants) | Hosted database variants | Phase 1 | 1 | Not started |
 | [DB-04](01-canvas-editor.md#db-04-dialect-drives-types-and-parsing) | Dialect drives types and parsing | Phase 1 | 1 | Not started |
