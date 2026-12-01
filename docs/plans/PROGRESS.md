@@ -91,7 +91,8 @@ rendering details, D12 memory panel details.
   131 / 264. The roadmap sync after #370 moved the 17 CO features to In
   Progress. Running: the relationships and indexes worktree
   (`worktrees/canvas-relationships`, branch `feat/canvas-relationships`
-  from 023a1d8, Next up 1); a maintenance worktree may run alongside.
+  from 023a1d8, Next up 1). The design preview flag merged (#378); no
+  maintenance worktree is running.
 - Design preview (owner, 2026-12-01): `/d/online-shop` and
   `features/design-preview/` stay until the owner confirms they can be
   deleted. The owner uses the preview as the reference for what the real
@@ -105,9 +106,21 @@ rendering details, D12 memory panel details.
   A build flag (`PUBLIC_DESIGN_PREVIEW`, on by default) gates it with a
   dynamic import; a `stable` channel build always leaves it out, and the
   "Before 1.0" step in `08-releases.md` turns it off for every Pages
-  build. Done in a maintenance worktree (`chore/design-preview-dev-only`);
-  the wiki keeps the sample while Pages has it, and the website's deep link
-  tests move to another diagram id so they still pass after 1.0.
+  build. Done in #378 (maintenance worktree closed): `hasDesignPreview()`
+  in `apps/web/vite.config.ts` defines `__HAS_DESIGN_PREVIEW__`;
+  `features/diagrams/sample-diagrams.ts` offers the sample and
+  `loadPreviewEditor` (a dynamic import) only with it, so a build without
+  the preview has none of its code (checked by
+  `scripts/design-preview-flag.ts`, whose test builds the app four ways in
+  the `js` and `acceptance` jobs, about 40 s). The start page shows the
+  preview note and the Sample diagram section only with the preview. The
+  wiki keeps the sample while Pages has it; the website's deep link tests
+  create their own diagram, so they still pass after 1.0. `en.ts` still
+  holds the preview's messages (unused text in a build without it).
+- Playwright ports (#378, owner approved the AGENTS.md line): both
+  Playwright configs read `E2E_PORT` (app 4173, site 4174 by default) and
+  never reuse a server already on the port, so parallel worktrees each pass
+  their own port and a run can no longer test another worktree's build.
 - Canvas columns (2026-12-01, #369 merged, worktree closed; issues #31,
   #19): columns are edited through `ColumnActions`
   (`commands/column-actions.svelte.ts`, one `session.apply` each, sharing
@@ -851,3 +864,8 @@ rendering details, D12 memory panel details.
   dev server only (flag on by default, off for `stable` builds, and a
   first-stable step in `08-releases.md` turns it off for every Pages
   build). The running maintenance worktree was told.
+- 2026-12-01: Design preview behind a build flag merged (#378): on in every
+  build until the first stable release, off for `stable` builds or with
+  `PUBLIC_DESIGN_PREVIEW=false`, checked by a build test in CI; Playwright
+  takes its port from `E2E_PORT` and never reuses another server.
+  Maintenance worktree removed.
