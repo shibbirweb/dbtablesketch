@@ -4,7 +4,8 @@
 // site instead (the deploy job sets it after each deploy). Playwright runs on Node (.nvmrc).
 import { defineConfig, devices } from "@playwright/test";
 
-const port = 4174;
+// Parallel worktrees each pass their own E2E_PORT, so no run tests another worktree's build.
+const port = Number(process.env.E2E_PORT ?? 4174);
 const liveSiteUrl = process.env.SITE_URL;
 const siteUrl = new URL(liveSiteUrl ?? `http://127.0.0.1:${port}/dbtablesketch/`);
 
@@ -31,7 +32,8 @@ export default defineConfig({
         command: `bun ../scripts/build-pages-site.ts && bun scripts/serve-pages-site.ts out ${port} ${basePath}`,
         url: `${siteUrl.origin}${basePath}/`,
         env: { PAGES_BASE_PATH: basePath },
-        reuseExistingServer: !process.env.CI,
+        // Never reuse a server already on the port: it may be another worktree's build.
+        reuseExistingServer: false,
         timeout: 300_000,
       },
 });

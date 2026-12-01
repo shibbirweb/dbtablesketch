@@ -16,6 +16,18 @@ const uiFolder = fileURLToPath(new URL("../../packages/ui/src", import.meta.url)
 const uiLibrary = `${uiFolder}/lib`;
 const basePath = process.env.PUBLIC_BASE_PATH ?? "";
 
+/**
+ * The design preview (`features/design-preview/`, the sample diagram) is in every build until the
+ * first stable release: off for the stable channel whatever the flag says, and off when
+ * PUBLIC_DESIGN_PREVIEW is "false". A build without it has none of its code in the bundle.
+ */
+function hasDesignPreview(): boolean {
+  if (process.env.PUBLIC_APP_CHANNEL === "stable") {
+    return false;
+  }
+  return process.env.PUBLIC_DESIGN_PREVIEW !== "false";
+}
+
 export default defineConfig({
   plugins: [
     tailwindcss(),
@@ -28,6 +40,7 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(appPackage.version),
     __APP_CHANNEL__: JSON.stringify(process.env.PUBLIC_APP_CHANNEL ?? "dev"),
+    __HAS_DESIGN_PREVIEW__: JSON.stringify(hasDesignPreview()),
   },
   resolve: {
     // The UI package is used as source: its `.js` imports point at `.ts` files, also when it

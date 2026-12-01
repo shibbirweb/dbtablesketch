@@ -25,11 +25,25 @@ async function expectPathname(page: Page, pathname: string) {
   await expect(page).toHaveURL((url) => url.pathname === pathname);
 }
 
-/** The app's sample diagram: it opens in the editor without anything saved in the browser. */
-const sampleDiagram = { id: "online-shop", title: "Online shop" };
+/** The deep link tests open a diagram the test first creates in the app, saved in this browser. */
+const deepLinkDiagramName = "Deep link diagram";
 
-async function expectAppAtSampleDiagram(page: Page) {
-  await expect(page.getByTestId("editor-title")).toHaveText(sampleDiagram.title);
+/** Creates a diagram with New diagram and returns its id, the last part of its editor path. */
+async function createDiagramInApp(page: Page): Promise<string> {
+  await page.goto(`${basePath}/app/`);
+  await page.getByRole("button", { name: "New diagram" }).click();
+  const dialog = page.getByRole("dialog", { name: "New diagram" });
+  await dialog.getByRole("textbox", { name: "Name" }).fill(deepLinkDiagramName);
+  await dialog.getByRole("button", { name: "Create" }).click();
+  await expectAppAtDeepLinkDiagram(page);
+  const editorPathPrefix = `${basePath}/app/d/`;
+  const pathname = new URL(page.url()).pathname;
+  expect(pathname.startsWith(editorPathPrefix)).toBe(true);
+  return pathname.slice(editorPathPrefix.length);
+}
+
+async function expectAppAtDeepLinkDiagram(page: Page) {
+  await expect(page.getByTestId("editor-title")).toHaveText(deepLinkDiagramName);
 }
 
 test.describe("Pages site", () => {
@@ -52,26 +66,28 @@ test.describe("Pages site", () => {
     // The hero's button opens the app in the same tab; the header's link opens a new one.
     await page.locator("section").first().getByRole("link", { name: "Open the app" }).click();
     await expectPathname(page, `${basePath}/app/`);
-    await expect(page.getByTestId("editor-coming-soon")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Your diagrams" })).toBeVisible();
   });
 
   test("WS-01.3 reloading a deep app link opens the app at that route", async ({ page }) => {
-    const response = await page.goto(`${basePath}/app/d/${sampleDiagram.id}`);
+    const diagramId = await createDiagramInApp(page);
+    const response = await page.goto(`${basePath}/app/d/${diagramId}`);
     // GitHub Pages answers with the website's 404.html, which sends the path to the app.
     expect(response?.status()).toBe(404);
-    await expectAppAtSampleDiagram(page);
-    expect(new URL(page.url()).pathname).toBe(`${basePath}/app/d/${sampleDiagram.id}`);
+    await expectAppAtDeepLinkDiagram(page);
+    expect(new URL(page.url()).pathname).toBe(`${basePath}/app/d/${diagramId}`);
 
     await page.reload();
-    await expectAppAtSampleDiagram(page);
-    expect(new URL(page.url()).pathname).toBe(`${basePath}/app/d/${sampleDiagram.id}`);
+    await expectAppAtDeepLinkDiagram(page);
+    expect(new URL(page.url()).pathname).toBe(`${basePath}/app/d/${diagramId}`);
   });
 
   test("WS-01.3 a deep app link keeps its query and its # part", async ({ page }) => {
-    await page.goto(`${basePath}/app/d/${sampleDiagram.id}?view=code#table-users`);
-    await expectAppAtSampleDiagram(page);
+    const diagramId = await createDiagramInApp(page);
+    await page.goto(`${basePath}/app/d/${diagramId}?view=code#table-users`);
+    await expectAppAtDeepLinkDiagram(page);
     const url = new URL(page.url());
-    expect(url.pathname).toBe(`${basePath}/app/d/${sampleDiagram.id}`);
+    expect(url.pathname).toBe(`${basePath}/app/d/${diagramId}`);
     expect(url.search).toBe("?view=code");
     expect(url.hash).toBe("#table-users");
   });

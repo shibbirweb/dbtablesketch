@@ -3,7 +3,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 export const basePath = "/dbtablesketch/app";
-const port = 4173;
+// Parallel worktrees each pass their own E2E_PORT, so no run tests another worktree's build.
+const port = Number(process.env.E2E_PORT ?? 4173);
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -22,8 +23,12 @@ export default defineConfig({
   webServer: {
     command: `bun run build && bun run preview -- --port ${port} --strictPort`,
     url: `http://localhost:${port}${basePath}/`,
-    env: { PUBLIC_BASE_PATH: basePath, PUBLIC_APP_CHANNEL: "dev" },
-    reuseExistingServer: !process.env.CI,
+    // The design preview's tests need a build that has it; the flag is set so they never depend
+    // on the channel's default.
+    env: { PUBLIC_BASE_PATH: basePath, PUBLIC_APP_CHANNEL: "dev", PUBLIC_DESIGN_PREVIEW: "true" },
+    // Never reuse a server already on the port: it may be another worktree's build. A busy port
+    // fails the run (--strictPort) instead.
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });
