@@ -12,24 +12,22 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables merged (#364), columns next; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); the columns worktree is running (`worktrees/canvas-columns`, `feat/canvas-columns`) |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) and columns (#369) merged, relationships and indexes next; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); no worktree is running |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 98 / 264 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 131 / 264 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 261 Todo, 45 In Progress, 5 Done |
+| **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 244 Todo, 62 In Progress, 5 Done |
 
 **Next up:**
 
-1. Columns on the real canvas (CO-01 to CO-06, CO-08 to CO-15, CO-17
-   to CO-19), from the Canvas tables handoff below; also rename the three
-   tests that name two criteria so CV-16.2, TB-06.2 and TB-07.2 can be
-   ticked (the acceptance check reads only the first ID). Later canvas
-   slices: relationships and indexes; groups, notes and selection (with
-   GR-05.2, TB-08 and Add note and Add group for CV-11.1); the design
-   preview route is deleted in the last one.
+1. Relationships and indexes on the real canvas, the third canvas slice
+   (RL, IX, CV-09), from the Canvas tables and Canvas columns handoffs
+   below. Then the last canvas slice: groups, notes and selection (GR with
+   GR-05.2, SN, SE, TB-08, CV-11.1 with Add note and Add group, CO-12.3
+   group regions), which also deletes the design preview route.
 2. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and PostgreSQL 15
    and 18 in CI), the import dialog (IM-01; then tick IM-02.1, IM-03.1,
    IM-04.1, PG-09.1 and EX-01.2 once image export respects the scope),
@@ -66,10 +64,37 @@ rendering details, D12 memory panel details.
   IM-05.5 ticked), GR-05.2 added (#362), SPIKE-01 done (#363, issue #305
   closed), the real canvas with tables merged (#364, 40 criteria ticked).
   Criteria: 97 / 264. The roadmap sync after #365 moved the 24 started
-  CV and TB features to In Progress. Running: the columns worktree
-  (`worktrees/canvas-columns`, branch `feat/canvas-columns` from f7956df,
-  Next up 1). The merge settings maintenance worktree merged (#367,
-  DR-01.4 ticked, 98 / 264); no maintenance worktree is running.
+  CV and TB features to In Progress. The merge settings maintenance
+  worktree merged (#367, DR-01.4 ticked, 98 / 264). Columns merged
+  (#369, 33 criteria ticked: 30 CO plus CV-16.2, TB-06.2 and TB-07.2):
+  131 / 264. No worktree is running; the next one starts from Next up 1.
+- Canvas columns (2026-12-01, #369 merged, worktree closed; issues #31,
+  #19): columns are edited through `ColumnActions`
+  (`commands/column-actions.svelte.ts`, one `session.apply` each, sharing
+  `commands/apply-edit.ts` with `TableActions`): add (Mod+Enter,
+  `edit.addColumn`), rename, type, nullable, key type (Primary key moves
+  the flag and makes the column not nullable), default, auto increment,
+  unsigned, values, comment, move (drag grip and Alt+arrows), delete. The
+  Tables list has column rows (`features/tables-panel/column-row.svelte`,
+  `column-list.svelte`, `column-attributes.svelte`,
+  `column-type-picker.svelte`); the `...` menu opens Attributes, the
+  comment, move and delete. Core: type catalogs for MySQL (also MariaDB)
+  and PostgreSQL in `core/ts-core/type-catalog/`, served by `catalog.get`
+  (`TypeCatalogState` loads one per dialect); warning rule `unknown_type`;
+  `view.set { show_comments }` (a per-user choice in `LayoutState`; with
+  it, index and render heights add 18 per comment line); comment text in
+  `ColumnRender` and `TableRender`; a PostgreSQL inline enum exports as
+  `CREATE TYPE <table>_<column> AS ENUM`. All written into
+  `09-core-interface.md`, `06-data-model.md` (Type catalog) and
+  `11-ui-architecture.md`, with conformance checks. Tests:
+  `core/ts-core/column-acceptance.test.ts`,
+  `features/tables-panel/column-editing.test.ts`, `tests/e2e/columns.spec.ts`.
+  Wiki `docs/wiki/editor/columns.md`; it and the changelog leave out SQL
+  export, since the real editor has no export command yet. Left: CO-12.3
+  (group regions do not grow with shown comments until groups are parent
+  nodes, groups slice); a column of a named PostgreSQL enum shows `enum`
+  in the type field, since `object.get` does not carry enum names; the
+  `...` menu has no Link to yet (relationships slice).
 - Merge settings (2026-12-01, #367 merged, maintenance worktree closed;
   #272, DR-01): REST returns a repository's merge settings only to a token
   that can write contents, and the owner decided (2026-12-01) CI gets no
@@ -103,20 +128,8 @@ rendering details, D12 memory panel details.
   the rename check compares names across schemas. Tests:
   `tests/e2e/canvas.spec.ts` (with `canvas-diagrams.ts`, any size),
   `tests/e2e/tables.spec.ts`, Vitest for the adapter, colors, index,
-  shortcuts and `core/ts-core/table-acceptance.test.ts`. Left for columns
-  (none of CO is in the UI; the Tables list shows columns read-only):
-  CO-01 add (Ctrl/Cmd+Enter uses `SelectionState.lastEditedTableId`),
-  CO-02 rows in the list (CO-02.3 Index adds a one-column index), CO-03
-  type picker per dialect (needs MySQL and PostgreSQL type catalogs; the
-  preview's `design-preview/postgresql-types.ts` is a start; CO-03.3
-  needs an `unknown_type` warning rule in the core), CO-04, CO-05, CO-06,
-  CO-08 to CO-11 and CO-15 (check the SQL exporter for each export part),
-  CO-12 comments (CO-12.1 needs comment text in `ColumnRender`, a core
-  interface change; CO-12.3 changes table heights, so the index heights and
-  canvas geometry must agree), CO-13 reorder (`column.move`; the preview's
-  `column-drag.svelte.ts` is a start), CO-14 delete, CO-17 (highlight
-  works, needs a test), CO-18.1, CO-18.2 (core done, needs the UI test),
-  CO-19 (needs a test). Not in this slice: CV-02.2 (EX-07), CV-11.1 (Add
+  shortcuts and `core/ts-core/table-acceptance.test.ts`. Columns were done in #369 (Canvas columns above).
+  Not in this slice: CV-02.2 (EX-07), CV-11.1 (Add
   note and Add group), TB-08 (groups). The Tables list is not virtualized
   yet (NV-02).
 - Canvas spike (2026-11-30, SPIKE-01, #305, worktree closed): branch
@@ -755,3 +768,7 @@ rendering details, D12 memory panel details.
   (#367): DR-01.4 passes in CI and is ticked, so all 25 Phase 0 criteria
   are ticked (98 / 264). The `REPOSITORY_SETTINGS_TOKEN` secret is no
   longer used. Maintenance worktree removed.
+- 2026-12-01: Columns on the real canvas merged (#369): type catalogs,
+  `catalog.get`, `unknown_type`, Show comments and the column editing UI,
+  all through the core. 33 criteria ticked (131 / 264); CO-12.3 waits for
+  group regions. Worktree removed; relationships and indexes are next.
