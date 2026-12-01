@@ -7,11 +7,14 @@ real canvas then builds each one and the CV-19 comparison covers it. Each
 feature below has a proposed feature entry and criteria for the real canvas
 (ID left blank) for the adviser to add to the plan when folding.
 
-- **Branch:** `feat/design-preview` (from `develop` at `32abb2e`); three
-  local commits (owner approved each, 2026-12-02), not pushed yet
-- **Pull request:** not opened yet
-- **CI:** not run yet; locally `bun run check`, app vitest and the preview
-  Playwright spec pass
+- **Branch:** `feat/design-preview` (from `develop` at `32abb2e`; develop
+  merged in at `15971bb`); pushed (owner approved, 2026-12-02)
+- **Pull request:** being opened into `develop`; the adviser merges
+- **CI:** not run yet. Locally before the push: `bun run check`, `bun run
+  test` (scripts 119, website 19, core-protocol 8, file-format 34, web 188),
+  `bun scripts/acceptance.ts`, `bun scripts/ci/links.ts`, the app's
+  Playwright suite (193 passed, `E2E_PORT=4186`, 2 workers) and the
+  website's (14 passed) all pass
 
 ## The owner's feature list
 
@@ -906,3 +909,6 @@ Proposed for the real canvas (areas NV, CV, TB, CO, RL):
 - 2026-12-02: features 26 to 35 (second UI/UX batch) built; `bun run
   check` passes; app vitest 188 / 188, preview spec 54 / 54.
 - 2026-12-02: third commit (second UI/UX batch; owner approved), not pushed.
+- 2026-12-02: develop merged in; every pre-push check passes; pushing and
+  opening the pull request (owner approved through the adviser). No more
+  features on this branch.
