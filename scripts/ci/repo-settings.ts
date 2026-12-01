@@ -3,7 +3,8 @@
 // request, every check and CodeQL results, and blocks force pushes and deletion; pull requests
 // merge only with a merge commit titled after the pull request.
 //
-//     bun scripts/ci/repo-settings.ts           # read the settings through gh and report problems
+//     bun scripts/ci/repo-settings.ts           # read the settings through gh (the merge settings
+//                                               # through GraphQL) and report problems
 //     bun scripts/ci/repo-settings.ts --apply   # write the merge settings and the ruleset's base
 //                                               # rules (a repository admin's gh login); required
 //                                               # checks come from sync-required-checks.ts
@@ -30,10 +31,17 @@ export type RepositoryInfo = {
   allow_rebase_merge?: boolean;
   merge_commit_title?: string;
 };
+/** Where the merge settings came from, which of them came back, and any errors on the way. */
+export type MergeSettingsReading = {
+  source: string;
+  missingFields: string[];
+  errors: string[];
+};
 export type RepositorySettings = {
   repository: RepositoryInfo;
   branchNames: string[];
   rulesets: Ruleset[];
+  mergeSettingsReading?: MergeSettingsReading;
 };
 
 /** The merge settings DR-01.4 asks for. */
@@ -111,8 +119,11 @@ export function rulesetProblems(settings: RepositorySettings): string[] {
 export function mergeProblems(settings: RepositorySettings): string[] {
   const problems: string[] = [];
   const info = settings.repository;
-  if (info.allow_merge_commit === undefined) {
-    return ["the merge settings are not readable with this token"];
+  const missingFields = missingMergeSettingFields(info);
+  if (missingFields.length > 0) {
+    return [
+      `the merge settings are not readable with this token (missing ${missingFields.join(", ")})`,
+    ];
   }
   if (!info.allow_merge_commit) {
     problems.push("merge commits are off");
@@ -171,9 +182,123 @@ export function runGitHubApi(apiArguments: string[], requestBody?: string): stri
   return result.stdout;
 }
 
+/** The merge settings DR-01.4 reads, under their REST names. */
+export const mergeSettingFieldNames = [
+  "allow_merge_commit",
+  "allow_squash_merge",
+  "allow_rebase_merge",
+  "merge_commit_title",
+] as const;
+
+export function missingMergeSettingFields(info: RepositoryInfo): string[] {
+  return mergeSettingFieldNames.filter((fieldName) => info[fieldName] === undefined);
+}
+
+/**
+ * The merge settings through GraphQL. REST returns them only to a token that can write to the
+ * repository's contents; GraphQL's Repository fields carry no such note, so the read-only
+ * workflow token can read them.
+ */
+export const mergeSettingsQuery = `query ($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    mergeCommitAllowed
+    squashMergeAllowed
+    rebaseMergeAllowed
+    mergeCommitTitle
+  }
+}`;
+
+export type GraphQlMergeSettings = {
+  mergeCommitAllowed?: boolean | null;
+  squashMergeAllowed?: boolean | null;
+  rebaseMergeAllowed?: boolean | null;
+  mergeCommitTitle?: string | null;
+};
+
+/** GraphQL's merge settings under their REST names; a field GraphQL left out stays unset. */
+export function mergeSettingsFromGraphQl(
+  repositoryNode: GraphQlMergeSettings | null | undefined,
+): Partial<RepositoryInfo> {
+  const mergeSettingsFields: Partial<RepositoryInfo> = {};
+  if (typeof repositoryNode?.mergeCommitAllowed === "boolean") {
+    mergeSettingsFields.allow_merge_commit = repositoryNode.mergeCommitAllowed;
+  }
+  if (typeof repositoryNode?.squashMergeAllowed === "boolean") {
+    mergeSettingsFields.allow_squash_merge = repositoryNode.squashMergeAllowed;
+  }
+  if (typeof repositoryNode?.rebaseMergeAllowed === "boolean") {
+    mergeSettingsFields.allow_rebase_merge = repositoryNode.rebaseMergeAllowed;
+  }
+  if (typeof repositoryNode?.mergeCommitTitle === "string") {
+    mergeSettingsFields.merge_commit_title = repositoryNode.mergeCommitTitle;
+  }
+  return mergeSettingsFields;
+}
+
+/** Reads the merge settings through GraphQL; errors are reported, not thrown. */
+export function readMergeSettings(): {
+  mergeSettingsFields: Partial<RepositoryInfo>;
+  errors: string[];
+} {
+  const [owner, name] = repository.split("/");
+  const result = spawnSync(
+    "gh",
+    [
+      "api",
+      "graphql",
+      "-f",
+      `query=${mergeSettingsQuery}`,
+      "-f",
+      `owner=${owner}`,
+      "-f",
+      `name=${name}`,
+    ],
+    { encoding: "utf8" },
+  );
+  const errors: string[] = [];
+  let response: { data?: { repository?: GraphQlMergeSettings | null }; errors?: unknown[] } = {};
+  try {
+    response = JSON.parse(result.stdout || "{}");
+  } catch {
+    errors.push(`not JSON: ${result.stdout.trim()}`);
+  }
+  for (const graphQlError of response.errors ?? []) {
+    errors.push(JSON.stringify(graphQlError));
+  }
+  if (result.status !== 0 && result.stderr.trim() !== "") {
+    errors.push(result.stderr.trim());
+  }
+  return { mergeSettingsFields: mergeSettingsFromGraphQl(response.data?.repository), errors };
+}
+
+/** One log line saying where the merge settings came from and whether they came back. */
+export function describeMergeSettingsReading(reading: MergeSettingsReading | undefined): string {
+  if (!reading) {
+    return "Merge settings: not read";
+  }
+  const outcome =
+    reading.missingFields.length === 0
+      ? "all four fields came back"
+      : `missing ${reading.missingFields.join(", ")}`;
+  const errors = reading.errors.length > 0 ? `; errors: ${reading.errors.join(" | ")}` : "";
+  return `Merge settings read through ${reading.source}: ${outcome}${errors}`;
+}
+
 /** Everything the checks need, read through gh (GH_TOKEN in CI). */
 export function readRepositorySettings(): RepositorySettings {
-  const repositoryInfo = JSON.parse(runGitHubApi([`repos/${repository}`])) as RepositoryInfo;
+  // REST gives the default branch; the merge settings come only from GraphQL, so the check
+  // reads the same source with every token.
+  const restRepository = JSON.parse(runGitHubApi([`repos/${repository}`])) as RepositoryInfo;
+  const { mergeSettingsFields, errors } = readMergeSettings();
+  const repositoryInfo: RepositoryInfo = {
+    default_branch: restRepository.default_branch,
+    ...mergeSettingsFields,
+  };
+  const mergeSettingsReading: MergeSettingsReading = {
+    source: "the GraphQL API",
+    missingFields: missingMergeSettingFields(repositoryInfo),
+    errors,
+  };
   const branchNames = runGitHubApi([
     "--paginate",
     `repos/${repository}/branches?per_page=100`,
@@ -189,7 +314,7 @@ export function readRepositorySettings(): RepositorySettings {
     (summary) =>
       JSON.parse(runGitHubApi([`repos/${repository}/rulesets/${summary.id}`])) as Ruleset,
   );
-  return { repository: repositoryInfo, branchNames, rulesets };
+  return { repository: repositoryInfo, branchNames, rulesets, mergeSettingsReading };
 }
 
 if (import.meta.main) {
@@ -218,7 +343,9 @@ if (import.meta.main) {
     }
     console.log("Applied the merge settings and the ruleset's base rules.");
   }
-  const problems = repositorySettingsProblems(readRepositorySettings());
+  const settings = readRepositorySettings();
+  console.log(describeMergeSettingsReading(settings.mergeSettingsReading));
+  const problems = repositorySettingsProblems(settings);
   if (problems.length > 0) {
     console.error(
       `Repository settings problems:\n${problems.map((problem) => `  ${problem}`).join("\n")}`,

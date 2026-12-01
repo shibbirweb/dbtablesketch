@@ -128,7 +128,9 @@ as `feat:[#31]`, then the test splits as `test:[#19]`.
 
 ## Branch, pull request and CI
 
-- Branch `feat/canvas-columns`, not pushed yet; no pull request yet
+- Branch `feat/canvas-columns`, pushed; pull request #369 into `develop`
+  (title `feat:[#31] columns on the real canvas`), `develop` merged in at
+  5efe7ab. CI: running
 
 ## Update log
 
@@ -140,3 +142,5 @@ as `feat:[#31]`, then the test splits as `test:[#19]`.
   local checks and the Playwright suite pass.
 - 2026-12-01: owner approved commit and push; committed the columns.
 - 2026-12-01: committed the test splits; pushing the branch.
+- 2026-12-01: pushed, opened pull request #369; merged `develop` (CI and
+  roadmap changes only).
