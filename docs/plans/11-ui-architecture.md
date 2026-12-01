@@ -104,7 +104,9 @@ discussions, account) is not rendered in static mode.
 +--------------------------------------------------------------------------------+
 ```
 
-- Top bar: menu bar (NV-05), diagram name (click to rename), save state
+- Top bar: the logo and File > Close go back to the diagram list, asking
+  first when there are unsaved changes (PG-08.7); menu bar (NV-05), diagram
+  name (click to rename), save state
   (`dirty` event), view switch Canvas / Code / Split (Phase 2), Share and
   account (server mode)
 - Left panel (NV-01, toggle Ctrl/Cmd+Shift+\), resizable, two tabs:
