@@ -180,7 +180,10 @@ storage.
 - The UI sends `viewport.set` with the view rectangle plus a margin of half
   a screen on each side, so panning does not show empty space (CV-03.2).
   During pan and zoom it is sent at most every 100 ms, plus once when the
-  gesture ends
+  gesture ends, and only once the view (with a quarter screen to spare)
+  leaves the rectangle last asked for or the level of detail changes, so a
+  pan asks again about every quarter screen (PF-01.4, 2026-12-02). The
+  canvas size comes from a resize observer: a pan never reads the layout
 - The core answers with render data for objects in that rectangle, every
   relationship touching them, and, for a relationship whose other table is
   outside, that table as a stub (compact render data). Svelte Flow only
@@ -567,7 +570,23 @@ it differs from the system.
 ## Performance rules
 
 - No message to the core per frame: drags and resizes commit once,
-  `viewport.set` is throttled to every 100 ms while panning or zooming
+  `viewport.set` is throttled to every 100 ms while panning or zooming,
+  and skipped while the last answer still covers the view
+- Svelte Flow gets nodes and lines in a stable order (those shown keep
+  their order, new ones last) and no new arrays when an answer changed
+  nothing; render data is compared with each cached object's JSON made
+  once (PF-01.4, 2026-12-02)
+- Two patches to Svelte Flow (`patches/`, applied by Bun's
+  `patchedDependencies`, PF-01.4, 2026-12-02): `@xyflow/svelte` keeps its
+  visible nodes in the store's order (it appended the off-screen ends of
+  visible lines, so a node panning into view changed place and the keyed
+  list moved hundreds of mounted nodes in one frame), and `@xyflow/system`
+  lets a node measured with no handle elements keep the handles it was
+  given. So only `table` nodes (the full level, where lines are drawn from)
+  have handle components; keys, compact and collapsed nodes have none and
+  mount faster, and every node is given its height in the page (the 1px
+  border included), so Svelte Flow does not measure it again on mount.
+  Drop a patch when Svelte Flow fixes the same thing upstream
 - Large lists are virtualized (tables list, search results, issue list)
 - Large collections in `$state.raw`
 - The core batches `changed` events per frame of work
@@ -584,7 +603,9 @@ it differs from the system.
   `scripts/ci/changes.ts`). Svelte Flow's `onlyRenderVisibleElements`
   already leaves out every line whose two ends' box is off screen
   (`isEdgeVisible`, per frame), and below 25% lines have no hit path
-  (2026-12-02). From SPIKE-01:
+  (2026-12-02). `CANVAS_CPU_SLOWDOWN=4` slows the page's CPU locally to
+  stand in for a CI runner (a GitHub runner measured about twice as slow
+  as an Apple M3 on this check). From SPIKE-01:
   scripted pans at 100%, 35% and 15% with 500 and 2,000 tables in
   headless Chromium, no main-thread task over 50 ms (one retry allowed),
   a dropped-frame share of at most 10% at 500 tables and 20% at 2,000

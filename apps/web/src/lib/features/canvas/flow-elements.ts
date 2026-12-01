@@ -116,6 +116,16 @@ export function drawnTableHeight(table: TableRender, nodeType: TableNodeType): n
   return tableHeight(table);
 }
 
+/**
+ * The table nodes with a 1px border round rows that fill the table's height (the full, keys and
+ * collapsed nodes, as the design preview draws them) are 2px taller in the page. Svelte Flow is
+ * given that height, so it never measures a node again as it mounts, which reads the layout of
+ * every handle in it (PF-01.4); the compact node is drawn at exactly the table's height.
+ */
+function nodeBorderHeight(nodeType: TableNodeType): number {
+  return nodeType === "table-compact" ? 0 : 2;
+}
+
 /** Whether a node draws comment lines: shown comments, at the full level only (CO-12.3). */
 export function drawsComments(nodeType: TableNodeType, areCommentsShown: boolean): boolean {
   return areCommentsShown && nodeType === "table";
@@ -265,6 +275,7 @@ export function buildFlowElements(
       previousKey.isSelected === isSelected &&
       previousKey.settingsKey === settingsKey;
     const width = localBox?.width ?? table.w;
+    const nodeHeight = height + nodeBorderHeight(nodeType);
     const node: CanvasNode = isSame
       ? previous!.element
       : {
@@ -272,10 +283,10 @@ export function buildFlowElements(
           type: nodeType,
           position: localBox ? { x: localBox.x, y: localBox.y } : { x: table.x, y: table.y },
           width,
-          height,
+          height: nodeHeight,
           // Our own sizes stand for Svelte Flow's measurement (it never measures these nodes),
           // so its resizer starts from the real size.
-          measured: { width, height },
+          measured: { width, height: nodeHeight },
           handles: tableHandles(table, nodeType, areCommentsShown),
           data: { table },
           selected: isSelected,

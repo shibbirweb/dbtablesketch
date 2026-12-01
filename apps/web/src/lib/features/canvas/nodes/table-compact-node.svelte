@@ -1,10 +1,12 @@
 <script lang="ts">
   // A table at the lowest level of detail (`table-compact`, below 25% zoom): its name and color
   // only, at its full size so it keeps its place (11-ui-architecture.md, What is rendered). Also
-  // the far end of a line to a table outside the view (a stub). Only the two table handles.
-  import { Handle, Position, type NodeProps } from "@xyflow/svelte";
+  // the far end of a line to a table outside the view (a stub). It has no handle components:
+  // lines take their ends from the handles the node is given (flow-elements.ts; Svelte Flow keeps
+  // them when it finds none in the page, patches/@xyflow%2Fsystem), so it mounts fast (PF-01.4).
+  import type { NodeProps } from "@xyflow/svelte";
 
-  import { tableHeaderHeight, tableHeight } from "../canvas-geometry.ts";
+  import { tableHeight } from "../canvas-geometry.ts";
   import type { TableNode } from "../flow-elements.ts";
   import { tableColorStyle } from "../table-colors.ts";
 
@@ -25,18 +27,4 @@
   <div class="truncate px-3 pt-2 font-mono text-[28px] font-semibold text-foreground">
     {table.name}
   </div>
-  <Handle
-    type="source"
-    position={Position.Left}
-    id="table-left"
-    class="table-anchor"
-    style="top: {tableHeaderHeight / 2}px;"
-  />
-  <Handle
-    type="source"
-    position={Position.Right}
-    id="table-right"
-    class="table-anchor"
-    style="top: {tableHeaderHeight / 2}px;"
-  />
 </div>

@@ -4,7 +4,8 @@
 // a person dragging the view; a recorder in the page counts the frames and the main-thread
 // tasks. No task may take over 50 ms, and the share of dropped frames stays under the budget for
 // the table count. Each scenario may be measured once more when it misses (SPIKE-01, D11).
-// The numbers of every attempt are attached to the test and printed.
+// The numbers of every attempt are attached to the test and printed. CANVAS_CPU_SLOWDOWN=4
+// slows the page's CPU (Chrome's throttling) to stand in for a CI runner on a fast laptop.
 import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
@@ -123,6 +124,8 @@ async function measureRefresh(page: Page): Promise<void> {
   );
 }
 
+const cpuSlowdown = Number(process.env.CANVAS_CPU_SLOWDOWN ?? 1);
+
 const gridColumns = 25;
 const cellWidth = 360;
 const cellHeight = 220;
@@ -191,6 +194,10 @@ async function measurePan(page: Page, tableCount: number, zoom: number): Promise
   await openDiagramFile(page, diagram);
   await page.getByRole("button", { name: "Pan", exact: true }).click();
   await page.waitForTimeout(800);
+  if (cpuSlowdown > 1) {
+    const session = await page.context().newCDPSession(page);
+    await session.send("Emulation.setCPUThrottlingRate", { rate: cpuSlowdown });
+  }
   await measureRefresh(page);
   return panInASquare(page);
 }

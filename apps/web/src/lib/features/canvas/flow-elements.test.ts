@@ -84,8 +84,9 @@ describe("buildFlowElements", () => {
   test("every node gets its size, measured size and handles from our geometry", () => {
     const { nodes } = buildFlowElements([table("users", 0)], options());
     const [users] = nodes;
-    expect(users).toMatchObject({ type: "table", width: 240, height: 34 + 2 * 26 });
-    expect(users!.measured).toEqual({ width: 240, height: 86 });
+    // The page height: the header and rows inside a 1px border (nodeBorderHeight).
+    expect(users).toMatchObject({ type: "table", width: 240, height: 34 + 2 * 26 + 2 });
+    expect(users!.measured).toEqual({ width: 240, height: 88 });
     expect(users!.handles!.map((handle) => handle.id)).toEqual([
       "table-left",
       "table-right",
@@ -108,7 +109,7 @@ describe("buildFlowElements", () => {
     expect(stub).toMatchObject({ type: "table-compact", draggable: false, selectable: false });
     const collapsed = buildFlowElements([table("users", 0, { collapsed: true, h: 34 })], options())
       .nodes[0]!;
-    expect(collapsed).toMatchObject({ type: "table-collapsed", height: 34 });
+    expect(collapsed).toMatchObject({ type: "table-collapsed", height: 34 + 2 });
     expect(collapsed.handles).toHaveLength(2);
   });
 
@@ -182,7 +183,7 @@ describe("buildFlowElements", () => {
     expect([middleOf(shown, "users-id-left"), middleOf(shown, "users-ref-left")]).toEqual([
       65, 109,
     ]);
-    expect(shown[0]!.height).toBe(122);
+    expect(shown[0]!.height).toBe(122 + 2);
     const keys = buildFlowElements(
       [commented],
       options({ areCommentsShown: true, detail: "keys" }),

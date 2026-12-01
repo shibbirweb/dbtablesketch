@@ -8,7 +8,10 @@ PF-01.4, PF-01.5 (the part without the preview's later features), PF-03.2.
 
 ## State
 
-- Branch: `feat/canvas-parity`, not pushed; no pull request yet; CI not run.
+- Branch: `feat/canvas-parity`, pull request #402 into develop. First CI run (46764609991): every
+  check green except `performance`, which failed at 2,000 tables and 15% on long tasks only
+  (78 ms, then 51 ms on the retry; dropped frames within budget). Fixed in the second commit
+  (below); its CI run is next.
 - Local runs: `bun run check`, `bun run test` (web 192, protocol 8, file format 34, scripts
   120), `bun scripts/acceptance.ts`, `bun scripts/ci/links.ts`, the app's Playwright suite
   with `E2E_PORT=4187` (212 tests; two flaky ones fixed, below), the comparison (16 tests) and
@@ -100,6 +103,45 @@ tables at 35% now that tables shrink to their key rows. CI runner numbers come w
 run; if a runner cannot hold the budgets, they are recorded here and the adviser decides
 before anything is loosened.
 
+## Speed fix after the first CI run (adviser, 2026-12-02)
+
+A profile of the 15% pan at 2,000 tables with the CPU slowed four times (Chrome's throttling,
+now `CANVAS_CPU_SLOWDOWN=4` in the speed spec) found, in order of cost:
+
+1. Svelte Flow's visible-node list: the nodes in the view in store order, then the off-screen
+   ends of visible lines appended. A node panning into view changed place in the list, and the
+   keyed each block moved hundreds of mounted nodes in one frame (`reconcile`, `move`,
+   `before`). Fixed by a patch to `@xyflow/svelte` (`patches/`, Bun `patchedDependencies`) that
+   keeps the visible nodes in store order, and the canvas now hands Svelte Flow nodes and lines
+   in a stable order (shown ones keep their place, new ones last).
+2. `subscriptionRect` read `clientWidth` and `clientHeight` on every pan step, a forced layout:
+   the size now comes from the resize observer.
+3. A `viewport.set` every 100 ms while panning; at 15% the half-screen margin covers the whole
+   diagram, so each answer was 2,000 tables. Now it asks again only when the view, with a
+   quarter screen to spare, leaves the rectangle last asked for, or the level changes.
+4. `RenderCache.replace` stringified both objects of every comparison; each cached object's
+   JSON is now made once. An answer that changes nothing leaves Svelte Flow's arrays alone.
+5. Mounting: keys, compact and collapsed nodes no longer have handle components (each
+   subscribes to Svelte Flow's store); a second patch to `@xyflow/system` lets a node measured
+   with no handle elements keep the handles it was given (otherwise a level change measured
+   the node and its lines lost their ends). Every node is given its page height (the 1px
+   border included), so Svelte Flow does not measure it again on mount. Plain hidden anchor
+   elements were tried first and cost twice the dropped frames of none.
+
+Not changed: the budgets (`performance-budgets.json`).
+
+| 2,000 tables at 15% | longest task | dropped frames |
+| --- | --- | --- |
+| CI, first run (before) | 78 ms, retry 51 ms | 8.4%, 10.4% |
+| M3 at 4x slowdown, before | 157 ms, 138 ms (12 and 10 long tasks) | 30.5%, 27.8% |
+| M3 at 4x slowdown, after | 53 ms, 51 to 58 ms, 53 ms (1 to 5 long tasks) | 11% to 13% |
+| M3 at 2x slowdown, before and after | none | 1.3% before, 1.4% after the first step |
+| M3 at full speed, after | none | 0% |
+
+At 4x the other scenarios are now clean (2,000 at 35%: none, 4% to 7%, before 66 and 67 ms
+with 14%; 500 at 15%: none). CI measured about twice as slow as the M3 before the fix (its 78
+and 51 ms against 157 and 138 ms at 4x), so the remaining 4x task should be near 25 ms there.
+
 ## Left
 
 - PF-01.5: the check runs on every pull request that changes the canvas; "with the design
@@ -173,3 +215,6 @@ detector misses). A shifted line or a wrong color differs in hundreds of pixels 
   (lines under the tables, both end rows of highlighted lines tinted, the preview's dashed
   selected line and grip); TB-04.3, CV-19.1 and CV-19.2 tests; the speed check in CI with
   budgets in one file; docs; two flaky tests fixed; all local checks pass.
+- 2026-12-02: the first CI run failed `performance` at 2,000 tables and 15% (78 ms); fixed with
+  the steps above (two Svelte Flow patches, stable order, no layout read, fewer requests,
+  lighter nodes); budgets unchanged.

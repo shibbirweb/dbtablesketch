@@ -7,10 +7,10 @@
   // keys level only key columns are drawn, like the preview's Keys only display (owner,
   // 2026-12-02). With Show comments, the full level draws the table comment under the header and
   // each column comment under its row, one line each, cut with an ellipsis (CO-12.3).
-  // Every row has a connection dot on each side (Svelte Flow handles restyled as the preview's
-  // round dots, 10px on screen at any zoom, CV-19.1), shown on hover, on the selected table and
-  // while a relationship is drawn; dragging from one draws a relationship (RL-01). The table
-  // handles at the header only anchor lines and are never shown. The key icon follows the key
+  // At the full level every row has a connection dot on each side (Svelte Flow handles restyled
+  // as the preview's round dots, 10px on screen at any zoom, CV-19.1), shown on hover, on the
+  // selected table and while a relationship is drawn; dragging from one draws a relationship
+  // (RL-01). The table handles at the header only anchor lines and are never shown. The key icon follows the key
   // type: primary, a foreign key's link, unique or index (IX-01). The rows a selected line joins
   // are highlighted (RL-04). A selected table gets the blue border, the soft ring and a square
   // mark at each corner (CV-19.2); at the full level its left and right edges change its width
@@ -47,6 +47,13 @@
   const areCommentsDrawn = $derived(drawsComments(type, layout.areCommentsShown));
   const table = $derived(data.table);
   const canResize = $derived(selected && type === "table" && canvas.isEditable);
+  /**
+   * Handle components only at the full level, where lines are drawn from them (RL-01). At the
+   * keys level lines take their ends from the handles the node is given (Svelte Flow keeps them
+   * when it finds none in the page, patches/@xyflow%2Fsystem), so a node mounts faster
+   * while a pan brings many into view (PF-01.4).
+   */
+  const hasHandleComponents = $derived(type === "table");
   const minimumWidth = $derived(minimumTableWidth(table));
   const handleSides = [
     { side: "left", position: Position.Left },
@@ -77,16 +84,18 @@
       {table.comment}
     </div>
   {/if}
-  {#each handleSides as handleSide (handleSide.side)}
-    <Handle
-      type="source"
-      position={handleSide.position}
-      id="table-{handleSide.side}"
-      class="table-anchor"
-      isConnectable={false}
-      style="top: 17px;"
-    />
-  {/each}
+  {#if hasHandleComponents}
+    {#each handleSides as handleSide (handleSide.side)}
+      <Handle
+        type="source"
+        position={handleSide.position}
+        id="table-{handleSide.side}"
+        class="table-anchor"
+        isConnectable={false}
+        style="top: 17px;"
+      />
+    {/each}
+  {/if}
   {#each table.columns as column, rowPosition (column.id)}
     {@const isLastRow = rowPosition === table.columns.length - 1}
     {@const hasCommentLine = areCommentsDrawn && column.comment !== ""}
@@ -142,7 +151,7 @@
           {column.type}{#if column.nullable}<span class="text-warning">?</span>{/if}
         </span>
       {/if}
-      {#each handleSides as handleSide (handleSide.side)}
+      {#each hasHandleComponents ? handleSides : [] as handleSide (handleSide.side)}
         <Handle
           type="source"
           position={handleSide.position}

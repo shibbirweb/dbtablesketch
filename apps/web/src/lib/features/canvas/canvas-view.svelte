@@ -139,16 +139,46 @@
   let lastRequestAt = 0;
   let throttleTimer: ReturnType<typeof setTimeout> | null = null;
 
-  /** The view rectangle with half a screen of margin on each side (CV-03.2). */
-  function subscriptionRect(view: Viewport): Rect {
-    const width = (container?.clientWidth ?? 1280) / view.zoom;
-    const height = (container?.clientHeight ?? 720) / view.zoom;
+  /**
+   * The view rectangle grown by `marginShare` of a screen on each side: half a screen for the
+   * subscription (CV-03.2). The size comes from the resize observer, so a pan never reads the
+   * layout (PF-01.4).
+   */
+  function viewRectWithMargin(view: Viewport, marginShare: number): Rect {
+    const width = (viewSize.width || 1280) / view.zoom;
+    const height = (viewSize.height || 720) / view.zoom;
     return {
-      x: -view.x / view.zoom - width / 2,
-      y: -view.y / view.zoom - height / 2,
-      w: width * 2,
-      h: height * 2,
+      x: -view.x / view.zoom - width * marginShare,
+      y: -view.y / view.zoom - height * marginShare,
+      w: width * (1 + marginShare * 2),
+      h: height * (1 + marginShare * 2),
     };
+  }
+
+  function subscriptionRect(view: Viewport): Rect {
+    return viewRectWithMargin(view, 0.5);
+  }
+
+  /** The rectangle and level last asked for; a pan inside it needs no new answer. */
+  let lastRequest: { rect: Rect; detail: Detail } | null = null;
+
+  /**
+   * Whether the core's last answer still covers the view with a quarter screen to spare at the
+   * same level of detail, so a pan does not ask again on every step (PF-01.4): with half a
+   * screen of margin, a new answer is needed only after about a quarter screen of panning.
+   */
+  function isViewCovered(view: Viewport): boolean {
+    if (!lastRequest || lastRequest.detail !== detailForZoom(view.zoom)) {
+      return false;
+    }
+    const needed = viewRectWithMargin(view, 0.25);
+    const covered = lastRequest.rect;
+    return (
+      needed.x >= covered.x &&
+      needed.y >= covered.y &&
+      needed.x + needed.w <= covered.x + covered.w &&
+      needed.y + needed.h <= covered.y + covered.h
+    );
   }
 
   /** One request in flight; the newest view wins. */
@@ -165,6 +195,7 @@
     const view = flow.getViewport();
     const rect = subscriptionRect(view);
     const level = detailForZoom(view.zoom);
+    lastRequest = { rect, detail: level };
     try {
       const render = await session.setViewport({ rect, zoom: view.zoom, detail: level });
       renderCache.replace(render, rect, level);
@@ -179,8 +210,14 @@
     }
   }
 
-  /** At most every 100 ms during a gesture, and once after it stops (leading and trailing). */
+  /**
+   * At most every 100 ms during a gesture, and once after it stops (leading and trailing), and
+   * only once the view nears the edge of what the core last sent.
+   */
   function requestViewportThrottled(): void {
+    if (isViewCovered(flow.getViewport())) {
+      return;
+    }
     const sinceLast = performance.now() - lastRequestAt;
     if (throttleTimer) {
       clearTimeout(throttleTimer);
@@ -234,18 +271,52 @@
     });
   });
 
+  /** Whether two lists hold the same objects in the same order. */
+  function isSameList<Element>(first: readonly Element[], second: readonly Element[]): boolean {
+    return (
+      first.length === second.length &&
+      first.every((element, position) => element === second[position])
+    );
+  }
+
+  /**
+   * The elements in the order they were shown, new ones last. Each core answer lists objects in
+   * its own order; handing Svelte Flow a new order makes it move every mounted node and line in
+   * the page, the longest task of a pan at 15% (PF-01.4, 2026-12-02).
+   */
+  function inStableOrder<Element extends { id: string }>(
+    built: Element[],
+    shown: readonly Element[],
+  ): Element[] {
+    const shownPositions = new Map(shown.map((element, position) => [element.id, position]));
+    const kept = built
+      .filter((element) => shownPositions.has(element.id))
+      .sort((first, second) => shownPositions.get(first.id)! - shownPositions.get(second.id)!);
+    return [...kept, ...built.filter((element) => !shownPositions.has(element.id))];
+  }
+
   /**
    * Hands the nodes to Svelte Flow. When many are new (opening a big diagram, zooming far out),
    * they are added a batch per frame so the page keeps responding, with a progress note (CV-16).
    */
-  function showInBatches(allNodes: CanvasNode[], allEdges: RelationshipEdge[]): void {
+  function showInBatches(builtNodes: CanvasNode[], builtEdges: RelationshipEdge[]): void {
     const generation = ++drawGeneration;
-    const shownIds = new Set(nodes.map((node) => node.id));
-    const kept = allNodes.filter((node) => shownIds.has(node.id));
-    const added = allNodes.filter((node) => !shownIds.has(node.id));
+    const allEdges = inStableOrder(builtEdges, edges);
+    const shownPositions = new Map(nodes.map((node, position) => [node.id, position]));
+    const kept = builtNodes
+      .filter((node) => shownPositions.has(node.id))
+      .sort((first, second) => shownPositions.get(first.id)! - shownPositions.get(second.id)!);
+    const added = builtNodes.filter((node) => !shownPositions.has(node.id));
+    const allNodes = [...kept, ...added];
     if (added.length <= nodesPerBatch) {
-      nodes = allNodes;
-      edges = allEdges;
+      // An answer that changed nothing on the canvas (a pan inside what is drawn already) leaves
+      // Svelte Flow alone, so it does not walk every node and line again (PF-01.4).
+      if (!isSameList(allNodes, nodes)) {
+        nodes = allNodes;
+      }
+      if (!isSameList(allEdges, edges)) {
+        edges = allEdges;
+      }
       canvas.drawingProgress = null;
       return;
     }
@@ -650,6 +721,7 @@
         return;
       }
       renderCache.clear();
+      lastRequest = null;
       reusableNodes = new Map();
       reusableEdges = new Map();
       isReady = true;

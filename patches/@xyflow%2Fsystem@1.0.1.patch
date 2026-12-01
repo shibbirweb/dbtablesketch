@@ -1,0 +1,19 @@
+diff --git a/dist/index.js b/dist/index.js
+index c64923ca4bf68b5522c833da7baf8fdcda3dcb74..88c8ee6f0081053c7f4abf6e2eadbbca157966b1 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1891,8 +1891,12 @@ function updateNodeInternals(updates, nodeLookup, parentLookup, domNode, nodeOri
+ 					...node.internals,
+ 					positionAbsolute: node.parentId ? node.internals.positionAbsolute : getPositionAbsolute(measuredNode, nodeOrigin, nodeExtent),
+ 					handleBounds: {
+-						source: getHandleBounds("source", update.nodeElement, nodeBounds, zoom, node.id),
+-						target: getHandleBounds("target", update.nodeElement, nodeBounds, zoom, node.id)
++						// DBTableSketch patch (PF-01.4): a node with no handle elements in the page
++						// keeps the handles it was given, so its edges keep their ends when the node
++						// is measured again (a new type, a new size). Nodes then need no handle
++						// components where edges are not drawn from, and mount faster.
++						source: getHandleBounds("source", update.nodeElement, nodeBounds, zoom, node.id) ?? node.internals.handleBounds?.source ?? null,
++						target: getHandleBounds("target", update.nodeElement, nodeBounds, zoom, node.id) ?? node.internals.handleBounds?.target ?? null
+ 					}
+ 				}
+ 			});

@@ -32,5 +32,9 @@
     "svelte": "5.57.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.2"
+  },
+  "patchedDependencies": {
+    "@xyflow/svelte@2.0.3": "patches/@xyflow%2Fsvelte@2.0.3.patch",
+    "@xyflow/system@1.0.1": "patches/@xyflow%2Fsystem@1.0.1.patch"
   }
 }

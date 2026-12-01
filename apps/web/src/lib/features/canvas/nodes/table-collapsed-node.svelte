@@ -1,8 +1,9 @@
 <script lang="ts">
   // A collapsed table (`table-collapsed`, CV-12) at the full and keys levels: the header only,
   // rounded all round, with its column count, as the design preview draws it (CV-19). Every
-  // relationship end attaches to the two table handles (CV-12.2), which are never shown.
-  import { Handle, Position, type NodeProps } from "@xyflow/svelte";
+  // relationship end attaches to the two table handles it is given (CV-12.2); it has no handle
+  // components, like the compact node.
+  import type { NodeProps } from "@xyflow/svelte";
 
   import type { TableNode } from "../flow-elements.ts";
   import { tableColorStyle } from "../table-colors.ts";
@@ -23,8 +24,6 @@
   data-collapsed="true"
 >
   <TableHeader {table} isCollapsed />
-  <Handle type="source" position={Position.Left} id="table-left" class="table-anchor" />
-  <Handle type="source" position={Position.Right} id="table-right" class="table-anchor" />
   {#if selected}
     <TableCornerMarks />
   {/if}
