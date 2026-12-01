@@ -1,12 +1,14 @@
 <script lang="ts">
-  // The editor's top bar (11-ui-architecture.md, Editor layout): the menu bar, the diagram name
-  // and its save state, the Canvas / Code / Split switch, panel toggles and the theme toggle.
+  // The editor's top bar (11-ui-architecture.md, Editor layout): the logo, which goes back to the
+  // diagram list with a tooltip saying so (PG-08.7), the menu bar, the diagram name and its save
+  // state, the Canvas / Code / Split switch, panel toggles and the theme toggle.
   import PanelLeftIcon from "@lucide/svelte/icons/panel-left";
   import PanelRightIcon from "@lucide/svelte/icons/panel-right";
 
   import { resolve } from "$app/paths";
 
   import { ThemeToggle } from "@dbtablesketch/ui/components/theme/index.js";
+  import * as Tooltip from "@dbtablesketch/ui/components/ui/tooltip/index.js";
 
   import AppLogo from "#lib/components/app-logo.svelte";
   import { messages } from "#lib/i18n/en.ts";
@@ -23,13 +25,26 @@
 </script>
 
 <header class="flex h-11 shrink-0 items-center gap-1 border-b bg-card px-1.5 sm:gap-2 sm:px-2">
-  <a
-    href={resolve("/")}
-    class="flex shrink-0 items-center rounded-md p-1 hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
-    aria-label={messages.backToDiagrams}
-  >
-    <AppLogo class="size-6" />
-  </a>
+  <Tooltip.Provider>
+    <Tooltip.Root>
+      <Tooltip.Trigger>
+        {#snippet child({ props })}
+          <a
+            {...props}
+            href={resolve("/")}
+            class="flex shrink-0 items-center rounded-md p-1 hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+            aria-label={messages.backToDiagrams}
+          >
+            <AppLogo class="size-6" />
+          </a>
+        {/snippet}
+      </Tooltip.Trigger>
+      <!-- Rendered in the header, not portaled to the body, so it stays inside a landmark. -->
+      <Tooltip.Content side="bottom" sideOffset={4} portalProps={{ disabled: true }}>
+        {messages.backToDiagrams}
+      </Tooltip.Content>
+    </Tooltip.Root>
+  </Tooltip.Provider>
 
   <MenuBar />
 

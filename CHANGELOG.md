@@ -8,6 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Fixed
 
+- Discarding recovered changes and reloading the page at once no longer offers the same changes again.
 - Dragging a column in the Tables list keeps it inside its table's list, and the other columns move aside to show where it will land, with no gap left behind.
 - The canvas follows the app's light or dark theme also when it differs from your system's theme.
 
@@ -28,6 +29,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 - Docs for AI agents: `/llms.txt` says what DBTableSketch is and links every docs page with its description, and `/llms-full.txt` holds the full text of the docs.
 - New diagram on the list of your diagrams: give it a name and pick MySQL or PostgreSQL, and it is saved in this browser and opens in the editor.
 - File > Make a copy saves a copy of the open diagram as "Copy of ..." in this browser and opens it, with unsaved changes included.
+- File > Close and the logo at the top left of the editor (now with a "Back to your diagrams" tooltip) take you back to the list of your diagrams. With unsaved changes the editor first asks: Save, Don't save or Cancel. The same question, with the same buttons, appears when you leave a diagram with unsaved changes for any other page of the app.
 - Unsaved changes are kept for you: if the tab closes before you save, opening the diagram again offers Restore changes or Discard. Leaving a diagram with unsaved changes asks first (Stay, Leave without saving, Save and leave), and a diagram open in a second tab is read-only there, with Edit here to move editing to that tab.
 - File > Diagram settings renames the open diagram, and Edit > Undo and Redo (Ctrl/Cmd + Z, Ctrl/Cmd + Shift + Z) undo and redo it.
 - A guide to publishing your own copy of the app and docs on GitHub Pages from a fork, and an Install with AI prompt on the getting started page that walks an AI coding agent through it with only the guide's commands.

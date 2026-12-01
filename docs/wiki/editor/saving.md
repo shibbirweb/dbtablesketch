@@ -1,6 +1,6 @@
 ---
 title: Your diagrams and saving
-description: Where DBTableSketch keeps your diagrams in the browser, how to open diagram and SQL files, how to save, copy and recover diagrams, and how to rename and delete them.
+description: Where DBTableSketch keeps your diagrams in the browser, how to open diagram and SQL files, how to save, copy, close and recover diagrams, and how to rename and delete them.
 ---
 
 ## Diagrams stay in your browser
@@ -102,8 +102,16 @@ and **Discard**. Restored changes are still unsaved: press **Save** to
 keep them.
 
 Leaving a diagram with unsaved changes asks first. Going back to the list
-offers **Stay**, **Leave without saving** and **Save and leave**; closing
-or reloading the tab gets the browser's own question.
+offers **Save** (save in this browser, then leave), **Don't save** (leave
+and drop the changes) and **Cancel** (stay in the editor with your changes
+kept); closing or reloading the tab gets the browser's own question.
+
+## Go back to the list of your diagrams
+
+Choose **File > Close**, or click the DBTableSketch logo at the top left of
+the editor (it shows "Back to your diagrams" when you point at it). With
+every change saved, the list opens at once; with unsaved changes, the app
+first asks as described above.
 
 ## The same diagram in two tabs
 
