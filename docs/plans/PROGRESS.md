@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 131 / 266 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 131 / 267 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 244 Todo, 62 In Progress, 5 Done |
 
@@ -26,7 +26,13 @@ Format copied from our SendMock project.
 1. Relationships and indexes on the real canvas, the third canvas slice
    (RL, IX, CV-09), from the Canvas tables and Canvas columns handoffs
    below, plus the column drag bug the owner found (Canvas columns, Known
-   issue), fixed together with IX-03's index drag. Then the last canvas slice: groups, notes and selection (GR with
+   issue, CO-13.3), fixed together with IX-03's index drag, and the canvas
+   theme bug (TH-01.3): with the app in light theme on a dark system the
+   canvas stays dark, because Svelte Flow 2.0.3 sets `color-scheme: light
+   dark` and its `light-dark()` defaults follow the system; its
+   `.svelte-flow__background` paints `#141414` over our `--canvas`. Fix:
+   pass the app's theme to `<SvelteFlow colorMode>` and draw the
+   background with our tokens. Then the last canvas slice: groups, notes and selection (GR with
    GR-05.2, SN, SE, TB-08, CV-11.1 with Add note and Add group, CO-12.3
    group regions), which also deletes the design preview route.
 2. Close a diagram (PG-08.7, owner request 2026-12-01): the real editor
@@ -803,3 +809,7 @@ rendering details, D12 memory panel details.
   back to the diagram list, asking first about unsaved changes; the real
   editor had no way back. Next up 2, after relationships and indexes
   (131 / 266). Roadmap issue hashes recorded after the CO-13.3 sync.
+- 2026-12-01: The owner found the canvas dark in the light theme (Svelte
+  Flow follows the system theme, not the app's). Added TH-01.3 so its test
+  always runs (131 / 267) and gave the fix to the running relationships
+  and indexes worktree, which is editing `canvas-view.svelte`.
