@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) and columns (#369) merged, relationships and indexes next; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); no worktree is running |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) and columns (#369) merged, relationships and indexes next; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30); the relationships and indexes worktree is running (`worktrees/canvas-relationships`, `feat/canvas-relationships`) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -67,7 +67,10 @@ rendering details, D12 memory panel details.
   CV and TB features to In Progress. The merge settings maintenance
   worktree merged (#367, DR-01.4 ticked, 98 / 264). Columns merged
   (#369, 33 criteria ticked: 30 CO plus CV-16.2, TB-06.2 and TB-07.2):
-  131 / 264. No worktree is running; the next one starts from Next up 1.
+  131 / 264. The roadmap sync after #370 moved the 17 CO features to In
+  Progress. Running: the relationships and indexes worktree
+  (`worktrees/canvas-relationships`, branch `feat/canvas-relationships`
+  from 023a1d8, Next up 1); a maintenance worktree may run alongside.
 - Canvas columns (2026-12-01, #369 merged, worktree closed; issues #31,
   #19): columns are edited through `ColumnActions`
   (`commands/column-actions.svelte.ts`, one `session.apply` each, sharing
@@ -772,3 +775,6 @@ rendering details, D12 memory panel details.
   `catalog.get`, `unknown_type`, Show comments and the column editing UI,
   all through the core. 33 criteria ticked (131 / 264); CO-12.3 waits for
   group regions. Worktree removed; relationships and indexes are next.
+- 2026-12-01: Roadmap synced after #370 (17 issues updated, board 244
+  Todo, 62 In Progress, 5 Done); the relationships and indexes worktree
+  started from Next up 1.
