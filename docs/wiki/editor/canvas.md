@@ -53,4 +53,5 @@ working meanwhile.
 
 The Tables and Inspector panels are on the left (Ctrl/Cmd + Shift + `\`
 shows or hides them), and the Issues panel is on the right. See
-[Tables](./tables.md) for what you can do with tables.
+[Tables](./tables.md) and [Columns](./columns.md) for what you can do with
+tables and their columns.

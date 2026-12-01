@@ -13,7 +13,7 @@ export class TableDetails {
   #tables = $state.raw<ReadonlyMap<Id, Table>>(new Map());
   readonly #session: CoreSession;
   /** Tables being fetched; not reactive, so asking from a template never writes state. */
-  readonly #pending = new Set<Id>();
+  readonly #pending = new Map<Id, Promise<void>>();
 
   constructor(session: CoreSession) {
     this.#session = session;
@@ -45,26 +45,41 @@ export class TableDetails {
     }
   }
 
+  /**
+   * Resolves once the table's detail fetched after the last change has arrived, so a panel can
+   * put focus back on a row the change moved (CO-13.2).
+   */
+  async whenFetched(tableId: Id): Promise<void> {
+    await this.#pending.get(tableId);
+  }
+
   /** Forgets every table, when another document opens. */
   clear(): void {
     this.#tables = new Map();
   }
 
-  async #fetch(tableId: Id, isRefresh = false): Promise<void> {
-    if (this.#pending.has(tableId) && !isRefresh) {
-      return;
+  #fetch(tableId: Id, isRefresh = false): Promise<void> {
+    const pending = this.#pending.get(tableId);
+    if (pending && !isRefresh) {
+      return pending;
     }
-    this.#pending.add(tableId);
-    try {
-      const detail = await this.#session.objectDetail(tableId);
-      if (detail.kind === "table") {
-        this.#tables = new Map(this.#tables).set(tableId, detail.table);
-      }
-    } catch {
-      // Deleted meanwhile: the next change removes it.
-    } finally {
-      this.#pending.delete(tableId);
-    }
+    const fetching = this.#session
+      .objectDetail(tableId)
+      .then((detail) => {
+        if (detail.kind === "table") {
+          this.#tables = new Map(this.#tables).set(tableId, detail.table);
+        }
+      })
+      .catch(() => {
+        // Deleted meanwhile: the next change removes it.
+      })
+      .finally(() => {
+        if (this.#pending.get(tableId) === fetching) {
+          this.#pending.delete(tableId);
+        }
+      });
+    this.#pending.set(tableId, fetching);
+    return fetching;
   }
 }
 

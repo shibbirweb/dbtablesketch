@@ -10,12 +10,16 @@ import type { LayoutState } from "#lib/state/layout-state.svelte.ts";
 import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
 import type { ViewportState } from "#lib/state/viewport-state.svelte.ts";
 
+import type { ColumnActions } from "./column-actions.svelte.ts";
 import type { EditorCommand } from "./command-registry.ts";
 import type { TableActions } from "./table-actions.svelte.ts";
 
 type Dependencies = {
   diagramCommands: DiagramCommands;
   actions: TableActions;
+  columnActions: ColumnActions;
+  /** Shows or hides comments on the canvas, resizing the tables (CO-12.3). */
+  setCommentsShown: (isShown: boolean) => void;
   canvas: CanvasState;
   index: DiagramIndex;
   layout: LayoutState;
@@ -38,8 +42,18 @@ function toggleFullscreen(): void {
 }
 
 export function createEditorCommands(dependencies: Dependencies): EditorCommand[] {
-  const { diagramCommands, actions, canvas, index, layout, selection, viewport, isEditable } =
-    dependencies;
+  const {
+    diagramCommands,
+    actions,
+    columnActions,
+    setCommentsShown,
+    canvas,
+    index,
+    layout,
+    selection,
+    viewport,
+    isEditable,
+  } = dependencies;
   const labels = messages.menus;
   const selectedTableIds = () =>
     selection.selectedIds.filter((id) => index.get(id)?.kind === "table");
@@ -106,6 +120,16 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       run: () => (canvas.isPlacingTable = true),
     },
     {
+      // Works while typing, so a column is added from any field (CO-01); a column row adds
+      // its own below itself and stops the key there.
+      id: "edit.addColumn",
+      label: labels.addColumn,
+      shortcut: "Mod+Enter",
+      worksWhileTyping: true,
+      isAvailable: () => isEditable() && columnActions.targetTableId() !== null,
+      run: () => void columnActions.addColumnToTargetTable(),
+    },
+    {
       id: "edit.duplicate",
       label: labels.duplicate,
       shortcut: "Mod+D",
@@ -160,6 +184,13 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
         return layout.isSnapToGridOn ? labels.turnSnapOff : labels.turnSnapOn;
       },
       run: () => layout.toggleSnapToGrid(),
+    },
+    {
+      id: "view.comments",
+      get label() {
+        return layout.areCommentsShown ? labels.hideComments : labels.showComments;
+      },
+      run: () => setCommentsShown(!layout.areCommentsShown),
     },
     {
       id: "view.collapseAllTables",

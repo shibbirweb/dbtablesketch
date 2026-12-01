@@ -110,7 +110,8 @@ Session details (settled 2026-11-30, while building the TypeScript core):
   that way shortly after every change (PG-08.3), so the leave-page prompt
   and the save state stay right. A read-only document refuses both forms
 - Requests that need a document (everything except `hello`, `new`, `open`,
-  `close` and `cancel`) fail with `no_document` when none is open
+  `close`, `cancel`, `view.set` and `catalog.get`) fail with `no_document`
+  when none is open
 - `open` refuses bytes that are not JSON or a diagram file that breaks the
   file format with `parse_error`, and a format it cannot open (not ours, or
   a newer version it cannot read) with `unsupported`; `details.problems`
@@ -232,6 +233,7 @@ The core sends only what the canvas needs.
 | `viewport.set` | `{ rect, zoom, detail }` | Render data at `detail` for objects in `rect`, every relationship touching them, and stubs for off-screen relationship ends (see below); the core then keeps pushing updates for objects in `rect` |
 | `object.get` | `{ id }` | Full detail of one object (side panel, inspector) |
 | `render.get` | `{ scope: "all" or { ids }, detail }` | Render data for the scope with no subscription and no culling (image and SVG export, docs PDF); reports `progress` for large scopes |
+| `view.set` | `{ show_comments }` | `{}`; view options that change the drawn sizes, kept for the session (across `new` and `open`). `show_comments` draws every comment under its row and the table comment under its header (CO-12.3, added 2026-12-01), so table heights in the index and render data grow; the UI asks for `index.get` and `viewport.set` again after it |
 | `search` | `{ query, limit }` | Fuzzy matches over tables and columns with ids (command palette, search) |
 
 `rect` is chosen by the UI and already includes its margin around the
@@ -239,15 +241,17 @@ view. `detail` is chosen by the UI too (`11-ui-architecture.md` owns the
 zoom cut-offs), so both cores render exactly the level they are asked for.
 
 Render data depends on the level of detail (D11), three levels:
-- `full` (above about 50% zoom): columns with name, type, key, nullable and
-  comment flags, indexes and relationship anchor points
+- `full` (above about 50% zoom): columns with name, type, key, nullable,
+  comment flag and comment text (CO-12.1, added 2026-12-01), indexes and
+  relationship anchor points
 - `keys` (about 25% to 50%): name, color and only the primary and foreign
   key columns, with their anchors
 - `compact` (below about 25%): `{ id, name, color, w, h, column_count,
   relationship_count }`
 
 At every level, table render data includes `collapsed`, `column_count`,
-`relationship_count` (for accessible names) and `group_id` (or null; the
+`relationship_count` (for accessible names), `comment` (the table comment,
+for Show comments; added 2026-12-01) and `group_id` (or null; the
 canvas makes a table a child of its group's node, SPIKE-01), and each
 relationship end says
 which column it uses. The UI attaches an end to that column's handle when
@@ -268,7 +272,11 @@ Viewing details (settled 2026-11-30, while building the TypeScript core):
   canvas draws its own rows. The heights are the canvas's own geometry
   (header 34, row 26, at least one row; `11-ui-architecture.md`,
   Performance rules), so the index boxes match the drawn tables (settled
-  2026-11-30)
+  2026-11-30). With `show_comments` (`view.set`), a table with a comment
+  adds one comment line (18) under the header and every column with a
+  comment adds one under its row; the canvas draws each comment on one
+  line, cut with an ellipsis, so the height never depends on text width
+  (added 2026-12-01)
 - At `keys`, a key column is a primary key (its flag or a part of a primary
   index) or a foreign key (a `from` column of any relationship)
 - An index without a name is shown as `<table>_<columns>_<index|unique|pkey>`
@@ -380,6 +388,7 @@ from the canvas, which only holds what is on screen
 
 | Request | Payload | Result |
 | --- | --- | --- |
+| `catalog.get` | `{ dialect }` | `{ dialect, types, functions }`: the dialect's type catalog (`06-data-model.md`, Type catalog), each type `{ name, aliases, params: [{ name, required, default }], family, supports, description }`, and the functions a default value may call (lowercase, without parentheses). Needs no document; a dialect without a catalog yet gives empty lists (added 2026-12-01, CO-03) |
 | `layout.auto` | `{ scope: "all" or { ids } }` | applied as one undoable change |
 | `validate` | | current issues (also pushed as `issues`) |
 | `clipboard.copy` | `{ ids }` | `{ json, dbml }`: the UI writes both to the system clipboard (our JSON as a web custom format for exact pasting where the browser supports it, DBML as plain text for text editors and chats; fallback in `11-ui-architecture.md`, Clipboard) |
@@ -392,8 +401,10 @@ flags plus primary indexes above one), `relationship_column_count`;
 warnings `table_without_primary_key`, `foreign_key_type_mismatch` (type
 names differ), `relationship_target_not_unique`, `optional_mismatch`,
 `index_name_too_long` (MySQL and MariaDB 64, PostgreSQL 63, SQL Server
-128). The type catalog rules (unknown type, attribute the dialect does not
-support) join with the catalog. The `apply` result's `issues_changed` says
+128), `unknown_type` (a column type that is neither in the dialect's
+catalog, by name or alias, nor a named enum; dialects without a catalog are
+not checked; added 2026-12-01, CO-03.3). The other catalog rule (attribute
+the dialect does not support) joins later. The `apply` result's `issues_changed` says
 whether this change altered them.
 
 Clipboard payload (settled 2026-11-30): `clipboard.copy` takes table,

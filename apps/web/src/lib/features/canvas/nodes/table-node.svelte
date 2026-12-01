@@ -1,9 +1,12 @@
 <script lang="ts">
   // A table at the full (`table`) and keys (`table-keys`) levels of detail (11-ui-architecture.md,
   // Nodes and edges): the colored header, then one row per drawn column with its key icon, name,
-  // type and `?` when nullable (CO-02.2). At the keys level only key columns are drawn and the
-  // rest is counted. Table handles sit at the header, one handle per row on each side (Anchors).
-  // A selected table at the full level gets left and right edges that change its width (TB-11).
+  // a comment icon whose text shows on hover (CO-12.1), the type and `?` when nullable
+  // (CO-02.2). At the keys level only key columns are drawn and the rest is counted. With Show
+  // comments, the full level draws the table comment under the header and each column comment
+  // under its row, one line each, cut with an ellipsis (CO-12.3). Table handles sit at the
+  // header, one handle per row on each side (Anchors). A selected table at the full level gets
+  // left and right edges that change its width (TB-11).
   import FingerprintIcon from "@lucide/svelte/icons/fingerprint";
   import KeyRoundIcon from "@lucide/svelte/icons/key-round";
   import LinkIcon from "@lucide/svelte/icons/link";
@@ -17,18 +20,26 @@
   } from "@xyflow/svelte";
 
   import { messages } from "#lib/i18n/en.ts";
+  import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
   import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
 
-  import { columnRowHeight, minimumTableWidth, tableHeight } from "../canvas-geometry.ts";
+  import {
+    columnRowHeight,
+    commentLineHeight,
+    minimumTableWidth,
+    tableHeight,
+  } from "../canvas-geometry.ts";
   import { useCanvasState } from "../canvas-state.svelte.ts";
-  import type { TableNode } from "../flow-elements.ts";
+  import { drawsComments, type TableNode } from "../flow-elements.ts";
   import { tableColorStyle } from "../table-colors.ts";
   import TableHeader from "./table-header.svelte";
 
   let { data, selected, type, width }: NodeProps<TableNode> = $props();
 
   const canvas = useCanvasState();
+  const layout = useLayoutState();
   const selection = useSelectionState();
+  const areCommentsDrawn = $derived(drawsComments(type, layout.areCommentsShown));
   const table = $derived(data.table);
   const hiddenColumnCount = $derived(table.column_count - table.columns.length);
   const canResize = $derived(selected && type === "table" && canvas.isEditable);
@@ -49,6 +60,16 @@
   data-table-node={table.id}
 >
   <TableHeader {table} />
+  {#if areCommentsDrawn && table.comment}
+    <div
+      aria-hidden="true"
+      class="truncate border-b px-3 font-sans text-[11px] text-muted-foreground italic"
+      style="height: {commentLineHeight}px; line-height: {commentLineHeight}px;"
+      data-table-comment
+    >
+      {table.comment}
+    </div>
+  {/if}
   <Handle
     type="source"
     position={Position.Left}
@@ -64,43 +85,58 @@
     style="top: 17px;"
   />
   {#each table.columns as column, rowPosition (column.id)}
+    {@const isLastRow = rowPosition === table.columns.length - 1 && hiddenColumnCount === 0}
+    {@const hasCommentLine = areCommentsDrawn && column.comment !== ""}
     <!-- Rows are hidden from assistive tech: the node's label names the table, and the Tables
          list is the accessible way to read and edit columns. -->
     <div
       aria-hidden="true"
       data-column-row={column.id}
-      class="relative flex items-center gap-2 px-3 {rowPosition % 2 === 1
-        ? 'bg-row-alternate'
-        : ''} {rowPosition === table.columns.length - 1 && hiddenColumnCount === 0
+      class="relative {rowPosition % 2 === 1 ? 'bg-row-alternate' : ''} {isLastRow
         ? 'rounded-b-lg'
         : ''} {selection.selectedColumnId === column.id
         ? 'bg-blueprint-soft outline-1 -outline-offset-1 outline-blueprint/60'
         : ''}"
-      style="height: {columnRowHeight}px;"
       onclick={() => canvas.callbacks.selectColumn(table.id, column.id)}
     >
-      <span class="flex w-3.5 shrink-0 justify-center">
-        {#if column.primary_key}
-          <KeyRoundIcon class="size-3 text-key" />
-        {:else if column.foreign_key}
-          <LinkIcon class="size-3 text-blueprint" />
-        {:else if column.unique}
-          <FingerprintIcon class="size-3 text-muted-foreground" />
-        {/if}
-      </span>
-      <span class="truncate text-foreground {column.primary_key ? 'font-semibold' : ''}">
-        {column.name}
-      </span>
-      {#if column.has_comment}
-        <span class="flex shrink-0">
-          <MessageSquareIcon class="size-3 text-muted-foreground" />
+      <div class="relative flex items-center gap-2 px-3" style="height: {columnRowHeight}px;">
+        <span class="flex w-3.5 shrink-0 justify-center">
+          {#if column.primary_key}
+            <KeyRoundIcon class="size-3 text-key" />
+          {:else if column.foreign_key}
+            <LinkIcon class="size-3 text-blueprint" />
+          {:else if column.unique}
+            <FingerprintIcon class="size-3 text-muted-foreground" />
+          {/if}
         </span>
+        <span class="truncate text-foreground {column.primary_key ? 'font-semibold' : ''}">
+          {column.name}
+        </span>
+        {#if column.has_comment}
+          <span class="flex shrink-0" title={column.comment} data-column-comment-icon>
+            <MessageSquareIcon class="size-3 text-muted-foreground" />
+          </span>
+        {/if}
+        <span class="ml-auto shrink-0 text-muted-foreground" data-testid="column-type">
+          {column.type}{#if column.nullable}<span class="text-warning">?</span>{/if}
+        </span>
+        <Handle type="source" position={Position.Left} id="{column.id}-left" class="table-handle" />
+        <Handle
+          type="source"
+          position={Position.Right}
+          id="{column.id}-right"
+          class="table-handle"
+        />
+      </div>
+      {#if hasCommentLine}
+        <div
+          class="truncate pr-3 pl-8.5 font-sans text-[11px] text-muted-foreground italic"
+          style="height: {commentLineHeight}px; line-height: {commentLineHeight - 4}px;"
+          data-column-comment-line
+        >
+          {column.comment}
+        </div>
       {/if}
-      <span class="ml-auto shrink-0 text-muted-foreground" data-testid="column-type">
-        {column.type}{#if column.nullable}<span class="text-warning">?</span>{/if}
-      </span>
-      <Handle type="source" position={Position.Left} id="{column.id}-left" class="table-handle" />
-      <Handle type="source" position={Position.Right} id="{column.id}-right" class="table-handle" />
     </div>
   {/each}
   {#if table.column_count === 0}

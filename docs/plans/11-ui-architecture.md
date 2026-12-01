@@ -230,6 +230,23 @@ storage.
   bend), and expanding keeps the bar in place when the whole popup fits
   there, otherwise the popup moves to where it fits (owner request
   2026-11-30)
+- Column rows (CO-02, built 2026-12-01): the type field is a combobox over
+  the core's catalog (`catalog.get`, loaded once per dialect into a
+  `TypeCatalogState`); typed text is read against it (aliases become the
+  catalog name, missing params take their defaults, brackets are
+  `array_dims`). The `...` menu's Attributes opens a panel under the row
+  with the default value (its kind badge inferred as typed), enum and set
+  values, auto increment, unsigned and the comment, showing only what the
+  type takes; a type change clears what the new type does not take in the
+  same `column.update` (CO-15). The key type follows the canonical rule
+  (CO-02.3); choosing Primary key moves it from the column that had it.
+  Every column action is one `apply` through `ColumnActions`
+- Show comments (CO-12.3, built 2026-12-01): a per-user view choice in
+  `LayoutState` (browser storage), sent to the core with `view.set` before
+  the index loads and on every toggle, so the core's table heights include
+  one 18 px line per comment. The canvas draws each comment on one line
+  with an ellipsis at the full level only, takes node heights from the
+  render data's `h`, and moves row handles down under the comment lines
 - Reordering columns (CO-13): in the Tables list, each column row has a grip
   at its left edge, shown on hover and focus, and always on coarse pointers.
   Only the grip starts a drag, so the name and type fields keep working.

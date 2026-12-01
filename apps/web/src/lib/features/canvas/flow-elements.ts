@@ -21,7 +21,7 @@ import { Position, type Edge, type Node, type NodeHandle } from "@xyflow/svelte"
 
 import { messages } from "#lib/i18n/en.ts";
 
-import { columnRowMiddle, handleSize, tableHeaderHeight, tableHeight } from "./canvas-geometry.ts";
+import { columnRowMiddles, handleSize, tableHeaderHeight, tableHeight } from "./canvas-geometry.ts";
 
 export type TableNodeType = "table" | "table-keys" | "table-compact" | "table-collapsed";
 export type TableNodeData = { table: TableRender };
@@ -71,12 +71,22 @@ function sideHandles(handleId: string, middle: number, width: number): NodeHandl
   ];
 }
 
+/** Whether a node draws comment lines: shown comments, at the full level only (CO-12.3). */
+export function drawsComments(nodeType: TableNodeType, areCommentsShown: boolean): boolean {
+  return areCommentsShown && nodeType === "table";
+}
+
 /** Table handles at the header, and one handle per drawn column row on each side (Anchors). */
-export function tableHandles(table: TableRender, nodeType: TableNodeType): NodeHandle[] {
+export function tableHandles(
+  table: TableRender,
+  nodeType: TableNodeType,
+  areCommentsShown = false,
+): NodeHandle[] {
   const handles = sideHandles("table", tableHeaderHeight / 2, table.w);
   if (nodeType === "table" || nodeType === "table-keys") {
+    const middles = columnRowMiddles(table, drawsComments(nodeType, areCommentsShown));
     table.columns.forEach((column, rowPosition) => {
-      handles.push(...sideHandles(column.id, columnRowMiddle(rowPosition), table.w));
+      handles.push(...sideHandles(column.id, middles[rowPosition]!, table.w));
     });
   }
   return handles;
@@ -89,6 +99,8 @@ export type BuildOptions = {
   selectedIds: ReadonlySet<string>;
   /** Whether tables can be dragged (not with the pan tool, not while read-only). */
   areTablesDraggable: boolean;
+  /** Whether comments are drawn under headers and rows (CO-12.3); moves the row handles. */
+  areCommentsShown?: boolean;
   /**
    * Positions and widths a drag or resize gave, kept until the core answers, so a rebuild in
    * between does not jump the table back (Interaction rules).
@@ -144,7 +156,8 @@ export function buildFlowElements(
 
   const nodes: CanvasNode[] = [];
   const reusableNodes: Reused<CanvasNode> = new Map();
-  const settingsKey = `${options.detail}|${options.areTablesDraggable}`;
+  const areCommentsShown = options.areCommentsShown ?? false;
+  const settingsKey = `${options.detail}|${options.areTablesDraggable}|${areCommentsShown}`;
 
   for (const group of groups) {
     nodes.push(
@@ -202,7 +215,7 @@ export function buildFlowElements(
           // Our own sizes stand for Svelte Flow's measurement (it never measures these nodes),
           // so its resizer starts from the real size.
           measured: { width, height },
-          handles: tableHandles(table, nodeType),
+          handles: tableHandles(table, nodeType, areCommentsShown),
           data: { table },
           selected: isSelected,
           draggable: options.areTablesDraggable && !table.stub,

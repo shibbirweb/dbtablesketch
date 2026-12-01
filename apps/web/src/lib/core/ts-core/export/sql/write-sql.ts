@@ -69,6 +69,17 @@ class SqlWriter {
         const values = namedEnum.values.map((value) => this.sql.quoteText(value.name)).join(", ");
         blocks.push(`CREATE TYPE ${this.enumTypeName(namedEnum)} AS ENUM (${values});`);
       }
+      // An enum column with its own values gets a type of its own, named after it (CO-09.2).
+      for (const table of this.document.schema.tables) {
+        for (const column of table.columns) {
+          if (isInlineEnum(column)) {
+            const values = column.type.values.map((value) => this.sql.quoteText(value)).join(", ");
+            blocks.push(
+              `CREATE TYPE ${this.inlineEnumTypeName(table, column)} AS ENUM (${values});`,
+            );
+          }
+        }
+      }
     }
     for (const table of this.document.schema.tables) {
       blocks.push(this.tableStatements(table));
@@ -94,9 +105,13 @@ class SqlWriter {
     return this.qualifiedName(namedEnum.schema_id, namedEnum.name);
   }
 
+  private inlineEnumTypeName(table: Table, column: Column): string {
+    return this.qualifiedName(table.schema_id, `${table.name}_${column.name}`);
+  }
+
   private tableStatements(table: Table): string {
     const tableName = this.qualifiedName(table.schema_id, table.name);
-    const lines = table.columns.map((column) => this.columnDefinition(column));
+    const lines = table.columns.map((column) => this.columnDefinition(table, column));
     const primaryKey = this.primaryKeyColumns(table);
     if (primaryKey.length > 0) {
       const keyName = table.indexes.find((index) => index.kind === "primary")?.name;
@@ -161,14 +176,17 @@ class SqlWriter {
       .join(", ");
   }
 
-  private columnDefinition(column: Column): string {
+  private columnDefinition(table: Table, column: Column): string {
     const namedEnum = "enum_id" in column.type ? this.enums.get(column.type.enum_id) : undefined;
+    const hasOwnEnumType = this.sql.hasEnumTypes && isInlineEnum(column);
+    const enumTypeName = namedEnum
+      ? this.enumTypeName(namedEnum)
+      : hasOwnEnumType
+        ? this.inlineEnumTypeName(table, column)
+        : undefined;
     const words = [
       this.sql.quoteName(column.name),
-      this.sql.columnType(column, {
-        namedEnum,
-        enumTypeName: namedEnum ? this.enumTypeName(namedEnum) : undefined,
-      }),
+      this.sql.columnType(column, { namedEnum, enumTypeName }),
     ];
     const counter = column.auto_increment ? this.sql.autoIncrement(column) : null;
     if (!column.nullable) {
@@ -188,7 +206,7 @@ class SqlWriter {
       words.push(`${name}CHECK (${check.expression})`);
     }
     // A dialect without inline enums gets a check that keeps the values.
-    if ("name" in column.type && column.type.values && this.sql.hasEnumTypes) {
+    if ("name" in column.type && column.type.values && this.sql.hasEnumTypes && !hasOwnEnumType) {
       const values = column.type.values.map((value) => this.sql.quoteText(value)).join(", ");
       words.push(`CHECK (${this.sql.quoteName(column.name)} IN (${values}))`);
     }
@@ -248,6 +266,17 @@ class SqlWriter {
       `${onDelete}${onUpdate};`
     );
   }
+}
+
+/** An `enum` column that keeps its values on the column (MySQL style, CO-09.1). */
+function isInlineEnum(
+  column: Column,
+): column is Column & { type: { name: string; values: string[]; array_dims: number } } {
+  return (
+    "name" in column.type &&
+    column.type.name.toLowerCase() === "enum" &&
+    column.type.values !== undefined
+  );
 }
 
 export function writeSql(document: Diagram, sql: SqlDialect, includeRecords: boolean): string {

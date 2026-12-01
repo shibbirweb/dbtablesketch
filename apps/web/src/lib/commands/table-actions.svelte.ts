@@ -14,6 +14,8 @@ import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 import type { LayoutState } from "#lib/state/layout-state.svelte.ts";
 import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
 
+import { applyEdit } from "./apply-edit.ts";
+
 const labels = messages.tableEditing.labels;
 const contextKey = Symbol("table-actions");
 
@@ -202,20 +204,8 @@ export class TableActions {
     ]);
   }
 
-  async #apply(label: string, operations: Operation[], editedTableId?: Id): Promise<boolean> {
-    if (!this.isEditable) {
-      return false;
-    }
-    try {
-      await this.#dependencies.session.apply(label, operations);
-      if (editedTableId) {
-        this.#dependencies.selection.lastEditedTableId = editedTableId;
-      }
-      return true;
-    } catch (error) {
-      toast.error(messages.tableEditing.notChanged, { description: (error as Error).message });
-      return false;
-    }
+  #apply(label: string, operations: Operation[], editedTableId?: Id): Promise<boolean> {
+    return applyEdit(this.#dependencies, label, operations, editedTableId);
   }
 }
 

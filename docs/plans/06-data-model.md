@@ -329,7 +329,17 @@ export and autocomplete in code mode.
 | `aliases` | `character varying` |
 | `params` | `[{ "name": "length", "required": false, "default": 255 }]` |
 | `family` | `string` (used to convert types when the dialect changes) |
-| `supports` | `unsigned`, `auto_increment`, `identity`, `array` flags |
+| `supports` | `unsigned`, `auto_increment`, `identity`, `array` flags, and `values` for inline enum and set values |
+| `description` | `variable length, with a limit` (shown in the picker) |
+
+The UI reads it with `catalog.get` (`09-core-interface.md`, Tools), which
+also lists the functions a default value may call per dialect, so the UI
+can infer the default's kind (CO-05). Phase 1 has MySQL (also used for
+MariaDB) and PostgreSQL; a column type in neither the catalog (by name or
+alias) nor the named enums raises the `unknown_type` warning (CO-03.3,
+settled 2026-12-01). In PostgreSQL an `enum` column with inline values is
+exported as a `CREATE TYPE <table>_<column> AS ENUM` the column uses
+(CO-09.2).
 
 Changing a diagram's dialect converts every column type through its family
 (for example PostgreSQL `jsonb` to MySQL `json`, `varchar` to SQL Server

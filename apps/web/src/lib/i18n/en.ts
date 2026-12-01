@@ -527,4 +527,48 @@ export const messages = {
       expandAll: "Expand all tables",
     },
   },
+  columnEditing: {
+    added: (columnName: string, tableName: string) => `Column ${columnName} added to ${tableName}`,
+    deleted: (columnName: string, tableName: string) =>
+      `Column ${columnName} deleted from ${tableName}`,
+    nameTaken: (columnName: string, tableName: string) =>
+      `${tableName} already has a column named ${columnName}. The old name is kept.`,
+    addColumnTo: (tableName: string) => `Add a column to ${tableName}`,
+    attributes: "Attributes",
+    attributesOf: (columnName: string) => `Attributes of ${columnName}`,
+    closeAttributes: "Close the attributes",
+    defaultValue: "Default",
+    defaultValueHint:
+      "A known function such as now() is kept as a function, a number on a number column as a number; anything else, or text in single quotes, is a string.",
+    defaultBadges: {
+      function: "Function",
+      number: "Number",
+      boolean: "Boolean",
+      null: "Null",
+      string: "String",
+    },
+    autoIncrement: "Auto increment",
+    unsigned: "Unsigned",
+    values: "Values",
+    valuesHint: "Comma-separated, for example draft, published",
+    comment: "Comment",
+    noAttributes: "This type takes no other attributes.",
+    customType: (typeText: string, dialectName: string) =>
+      `No ${dialectName} type matches. Enter keeps ${typeText || "it"} as a custom type.`,
+    commentOnCanvas: (comment: string) => `Comment: ${comment}`,
+    labels: {
+      add: "Add column",
+      rename: "Rename column",
+      type: "Change column type",
+      nullable: "Change nullable",
+      key: "Change key type",
+      default: "Change default value",
+      autoIncrement: "Change auto increment",
+      unsigned: "Change unsigned",
+      values: "Change values",
+      comment: "Change column comment",
+      move: "Move column",
+      delete: "Delete column",
+    },
+  },
 };

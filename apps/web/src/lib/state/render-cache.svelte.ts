@@ -33,6 +33,11 @@ export class RenderCache {
     this.objects = new Map(render.map((data) => [data.id, data]));
   }
 
+  /** Asks the canvas to send the rectangle again (sizes changed, CO-12.3). */
+  requestRefresh(): void {
+    this.refreshRequests += 1;
+  }
+
   clear(): void {
     this.rect = null;
     this.objects = new Map();

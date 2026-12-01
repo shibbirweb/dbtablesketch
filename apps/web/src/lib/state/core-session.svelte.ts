@@ -13,6 +13,7 @@ import type {
   RenderData,
   RequestPayload,
   RequestResult,
+  TypeCatalog,
 } from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
 
@@ -155,6 +156,19 @@ export class CoreSession {
   async setViewport(payload: RequestPayload<"viewport.set">): Promise<RenderData[]> {
     const { render } = await this.#client.request("viewport.set", payload);
     return render;
+  }
+
+  /**
+   * Shows or hides comments on the canvas (`view.set`, CO-12.3). Table heights change with it,
+   * so the caller loads the light index and the view again afterwards.
+   */
+  async setCommentsShown(isShown: boolean): Promise<void> {
+    await this.#client.request("view.set", { show_comments: isShown });
+  }
+
+  /** The dialect's column types and default value functions (`catalog.get`, CO-03). */
+  async typeCatalog(dialect: Dialect): Promise<TypeCatalog> {
+    return this.#client.request("catalog.get", { dialect });
   }
 
   /** One object's full detail (`object.get`), for the panels. */

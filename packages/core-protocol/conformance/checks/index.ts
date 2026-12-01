@@ -1,5 +1,6 @@
 // Every conformance check, by area (09-core-interface.md, Conformance tests). A new area is a new
 // file here; the harness runs them all.
+import { catalogChecks } from "./catalog-checks";
 import { clipboardChecks } from "./clipboard-checks";
 import type { ConformanceCheck } from "./conformance-check";
 import { editingChecks } from "./editing-checks";
@@ -18,6 +19,7 @@ export const conformanceChecks: ConformanceCheck[] = [
   ...operationChecks,
   ...viewingChecks,
   ...validationChecks,
+  ...catalogChecks,
   ...clipboardChecks,
   ...importExportChecks,
   ...readOnlyChecks,

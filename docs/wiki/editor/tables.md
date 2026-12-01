@@ -69,5 +69,6 @@ outside the view. Type in the search box to find tables by their name or by
 a column's name.
 
 Click a table to select it, bring it into view and open it in the list,
-where its columns are shown. Open tables stay open the next time you open
-the diagram; click a table's name to close it again.
+where you edit its columns (see [Columns](./columns.md)). Open tables stay
+open the next time you open the diagram; click a table's name to close it
+again.

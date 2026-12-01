@@ -24,7 +24,7 @@ async function addTableAt(page: Page, spot: { x: number; y: number }) {
   await page.keyboard.press("t");
   await page.mouse.move(spot.x, spot.y);
   await page.mouse.click(spot.x, spot.y);
-  await expect(page.getByRole("textbox", { name: "Name" })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "Name", exact: true })).toBeFocused();
 }
 
 async function savedDiagram(page: Page) {
@@ -94,7 +94,7 @@ test.describe("tables", () => {
   test("TB-02.2 focus moves to the new table's name with the name selected", async ({ page }) => {
     await openBlog(page);
     await addTableAt(page, await emptySpot(page));
-    const nameField = page.getByRole("textbox", { name: "Name" });
+    const nameField = page.getByRole("textbox", { name: "Name", exact: true });
     await expect(nameField).toBeFocused();
     await expect(nameField).toHaveValue("table_1");
     expect(
@@ -226,7 +226,11 @@ test.describe("tables", () => {
     await openBlog(page);
     const posts = tablesList(page).locator("[data-table-item]", { hasText: "posts" });
     await posts.getByRole("button", { name: /^posts/ }).click();
-    await expect(posts.getByRole("list", { name: "Columns of posts" })).toContainText("user_id");
+    await expect(
+      posts
+        .getByRole("list", { name: "Columns of posts" })
+        .getByRole("textbox", { name: "Name of column user_id" }),
+    ).toBeVisible();
     await page.keyboard.press("ControlOrMeta+s");
     await expect(page.getByTestId("saved-state")).toHaveText("saved now");
     await page.reload();

@@ -18,6 +18,7 @@ function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRe
     column_count: 1,
     relationship_count: 0,
     has_comment: false,
+    comment: "",
     group_id: null,
     columns: [],
     indexes: [],

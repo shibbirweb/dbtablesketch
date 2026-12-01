@@ -1,0 +1,355 @@
+<script lang="ts">
+  // One column of the table open in the Tables list (CO-02.1): name and type fields, the
+  // nullable toggle (`?`, as on the canvas), the key type and a `...` menu with the attributes
+  // panel (CO-04), the comment (CO-12), moving (CO-13.2), adding a column below and deleting
+  // (CO-14). Keyboard: Enter in the name moves to the type; Enter in the type moves to the next
+  // column, or adds one after the last; Ctrl/Cmd+Enter adds a column below. A change is saved
+  // (one undo step) when the field is left, not on every keystroke. The grip at the row's left
+  // edge drags the column to a new place (CO-13.1); Alt+ArrowUp and Alt+ArrowDown anywhere in
+  // the row, or the arrow keys on the grip, move it one place (CO-13.2). Focusing the row
+  // highlights the column here and on the canvas (CO-17).
+  import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
+  import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
+  import CircleDashedIcon from "@lucide/svelte/icons/circle-dashed";
+  import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
+  import FingerprintIcon from "@lucide/svelte/icons/fingerprint";
+  import GripVerticalIcon from "@lucide/svelte/icons/grip-vertical";
+  import KeyRoundIcon from "@lucide/svelte/icons/key-round";
+  import ListTreeIcon from "@lucide/svelte/icons/list-tree";
+  import MessageSquareIcon from "@lucide/svelte/icons/message-square";
+  import PlusIcon from "@lucide/svelte/icons/plus";
+  import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
+  import Trash2Icon from "@lucide/svelte/icons/trash-2";
+  import type { Column, Table } from "@dbtablesketch/core-protocol";
+  import { tick } from "svelte";
+
+  import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
+
+  import { useColumnActions } from "#lib/commands/column-actions.svelte.ts";
+  import { formatShortcut } from "#lib/commands/shortcut-format.ts";
+  import { messages } from "#lib/i18n/en.ts";
+  import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
+  import { useTableDetails } from "#lib/state/table-details.svelte.ts";
+
+  import ColumnAttributes from "./column-attributes.svelte";
+  import { columnKeyType, columnKeyTypes, type ColumnKeyType } from "./column-keys.ts";
+  import ColumnTypePicker from "./column-type-picker.svelte";
+  import { typeText } from "./column-type-text.ts";
+
+  type Props = {
+    table: Table;
+    column: Column;
+    columnPosition: number;
+    dialectName: string;
+    /** Whether this row is being dragged, and how far it has moved from its place. */
+    isDragged: boolean;
+    dragOffsetY: number;
+    onGripPointerDown: (event: PointerEvent) => void;
+  };
+
+  let {
+    table,
+    column,
+    columnPosition,
+    dialectName,
+    isDragged,
+    dragOffsetY,
+    onGripPointerDown,
+  }: Props = $props();
+
+  const actions = useColumnActions();
+  const details = useTableDetails();
+  const selection = useSelectionState();
+
+  let rowElement = $state<HTMLLIElement | null>(null);
+  let nameField = $state<HTMLInputElement | null>(null);
+  let attributesFocus = $state<"default" | "comment" | null>(null);
+
+  const keyType = $derived(columnKeyType(table, column));
+  const isSelected = $derived(selection.selectedColumnId === column.id);
+  const isLast = $derived(columnPosition === table.columns.length - 1);
+
+  // A new column's name takes focus with its text selected (CO-01.1).
+  $effect(() => {
+    if (actions.columnNameToFocus === column.id && nameField) {
+      actions.columnNameToFocus = null;
+      nameField.focus();
+      nameField.select();
+    }
+  });
+
+  function selectThisColumn() {
+    if (selection.selectedColumnId !== column.id) {
+      selection.selectColumn(table.id, column.id);
+    }
+  }
+
+  function focusField(columnId: string, field: "name" | "type") {
+    const input = document.querySelector<HTMLInputElement>(
+      `[data-column-${field}="${CSS.escape(columnId)}"]`,
+    );
+    input?.focus();
+    input?.select();
+  }
+
+  function addColumnBelow() {
+    void actions.addColumn(table.id, columnPosition + 1);
+  }
+
+  async function saveName(input: HTMLInputElement) {
+    const isRenamed = await actions.renameColumn(table, column, input.value);
+    if (!isRenamed) {
+      input.value = column.name;
+    }
+  }
+
+  function handleNameKeyDown(event: KeyboardEvent) {
+    const input = event.currentTarget as HTMLInputElement;
+    if (event.key === "Escape") {
+      input.value = column.name;
+      return;
+    }
+    if (event.key !== "Enter") {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (input.value !== column.name) {
+      void saveName(input);
+    }
+    if (event.metaKey || event.ctrlKey) {
+      addColumnBelow();
+    } else {
+      focusField(column.id, "type");
+    }
+  }
+
+  /** After Enter in the type picker: the next column's name, or a new column after the last. */
+  function moveOnFromType(withModifier: boolean) {
+    const nextColumn = table.columns[columnPosition + 1];
+    if (withModifier || !nextColumn) {
+      addColumnBelow();
+    } else {
+      focusField(nextColumn.id, "name");
+    }
+  }
+
+  /**
+   * Moves the column one place and keeps focus where it was, since the row's elements move in
+   * the page once the table's detail comes back.
+   */
+  async function moveBy(offset: number) {
+    const focused = document.activeElement as HTMLElement | null;
+    const selector = focused?.dataset.columnName
+      ? `[data-column-name="${CSS.escape(column.id)}"]`
+      : focused?.dataset.columnType
+        ? `[data-column-type="${CSS.escape(column.id)}"]`
+        : `[data-column-grip="${CSS.escape(column.id)}"]`;
+    if (focused === nameField && nameField && nameField.value !== column.name) {
+      await saveName(nameField);
+    }
+    const isMoved = await actions.moveColumn(table, column, columnPosition + offset);
+    if (isMoved) {
+      await details.whenFetched(table.id);
+      await tick();
+      document.querySelector<HTMLElement>(selector)?.focus();
+    }
+  }
+
+  // The row listens for the move keys from any of its controls (they bubble up to it).
+  $effect(() => {
+    const row = rowElement;
+    if (!row) {
+      return;
+    }
+    const handleMoveKey = (event: KeyboardEvent) => {
+      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") {
+        return;
+      }
+      const isGrip = (event.target as HTMLElement).closest("[data-column-grip]") !== null;
+      if (!event.altKey && !isGrip) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      void moveBy(event.key === "ArrowUp" ? -1 : 1);
+    };
+    row.addEventListener("keydown", handleMoveKey);
+    return () => row.removeEventListener("keydown", handleMoveKey);
+  });
+
+  const keyIconClass = "size-3.5";
+  const fieldClass =
+    "h-8 min-w-0 rounded-md border bg-background px-2 font-mono text-[12.5px] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none disabled:opacity-60";
+  const iconButton =
+    "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40";
+</script>
+
+{#snippet keyIcon(shownKeyType: ColumnKeyType)}
+  {#if shownKeyType === "primary"}
+    <KeyRoundIcon aria-hidden="true" class="{keyIconClass} text-key" />
+  {:else if shownKeyType === "unique"}
+    <FingerprintIcon aria-hidden="true" class="{keyIconClass} text-blueprint" />
+  {:else if shownKeyType === "index"}
+    <ListTreeIcon aria-hidden="true" class="{keyIconClass} text-blueprint" />
+  {:else}
+    <CircleDashedIcon aria-hidden="true" class="{keyIconClass} opacity-60" />
+  {/if}
+{/snippet}
+
+<li
+  class="group/column rounded-md {isDragged
+    ? 'relative z-10 bg-card shadow-lg ring-1 ring-blueprint/50 select-none'
+    : ''} {isSelected && !isDragged ? 'bg-blueprint-soft/60' : ''}"
+  style={isDragged ? `transform: translateY(${dragOffsetY}px);` : undefined}
+  data-column-editor={column.id}
+  data-selected={isSelected ? "" : undefined}
+  bind:this={rowElement}
+  onfocusin={selectThisColumn}
+>
+  <div class="flex items-center gap-1">
+    <!-- Only the grip starts a drag, so the fields keep working. Shown on hover and focus, and
+         always on touch screens, which have no hover. -->
+    <button
+      type="button"
+      data-column-grip={column.id}
+      class="-mr-0.5 flex h-8 w-3.5 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted-foreground opacity-0 group-focus-within/column:opacity-100 group-hover/column:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none active:cursor-grabbing disabled:hidden pointer-coarse:opacity-100 {isDragged
+        ? 'cursor-grabbing text-blueprint opacity-100'
+        : ''}"
+      aria-label={messages.columnGripOf(column.name)}
+      title={messages.columnGripOf(column.name)}
+      disabled={!actions.isEditable}
+      onpointerdown={onGripPointerDown}
+    >
+      <GripVerticalIcon aria-hidden="true" class="size-3.5" />
+    </button>
+    <div class="relative min-w-0 flex-[11]">
+      <input
+        bind:this={nameField}
+        data-column-name={column.id}
+        class="{fieldClass} w-full {column.comment ? 'pr-7' : ''} {keyType === 'primary'
+          ? 'font-semibold'
+          : ''}"
+        value={column.name}
+        spellcheck="false"
+        autocomplete="off"
+        aria-label={messages.columnNameOf(column.name)}
+        disabled={!actions.isEditable}
+        onchange={(event) => void saveName(event.currentTarget)}
+        onkeydown={handleNameKeyDown}
+      />
+      {#if column.comment}
+        <button
+          type="button"
+          class="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+          aria-label={messages.editCommentOf(column.name)}
+          title={column.comment}
+          onclick={() => (attributesFocus = "comment")}
+        >
+          <MessageSquareIcon aria-hidden="true" class="size-3.5" />
+        </button>
+      {/if}
+    </div>
+    <ColumnTypePicker
+      value={typeText(column.type)}
+      columnId={column.id}
+      ariaLabel={messages.columnTypeOf(column.name)}
+      {dialectName}
+      isDisabled={!actions.isEditable}
+      onFocus={selectThisColumn}
+      onCommit={(typeTextValue) => void actions.setColumnType(table, column, typeTextValue)}
+      onEnter={moveOnFromType}
+    />
+    <button
+      type="button"
+      class="{iconButton} font-mono text-sm font-semibold aria-pressed:bg-warning/15 aria-pressed:text-warning"
+      aria-pressed={column.nullable}
+      aria-label={messages.columnNullableOf(column.name)}
+      title={messages.nullableToggleHint}
+      disabled={!actions.isEditable || keyType === "primary"}
+      onclick={() => void actions.setNullable(table, column, !column.nullable)}
+    >
+      ?
+    </button>
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger
+        class={iconButton}
+        aria-label={messages.columnKeyTypeOf(column.name, messages.keyTypes[keyType])}
+        title={messages.keyTypes[keyType]}
+        disabled={!actions.isEditable}
+      >
+        {@render keyIcon(keyType)}
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content class="w-44" align="end">
+        <DropdownMenu.Label class="text-xs text-muted-foreground">
+          {messages.keyType}
+        </DropdownMenu.Label>
+        <DropdownMenu.RadioGroup
+          value={keyType}
+          onValueChange={(chosen) =>
+            void actions.setKeyType(table, column, chosen as ColumnKeyType)}
+        >
+          {#each columnKeyTypes as choice (choice)}
+            <DropdownMenu.RadioItem value={choice} closeOnSelect>
+              {@render keyIcon(choice)}
+              {messages.keyTypes[choice]}
+            </DropdownMenu.RadioItem>
+          {/each}
+        </DropdownMenu.RadioGroup>
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger class={iconButton} aria-label={messages.columnMoreOf(column.name)}>
+        <EllipsisIcon aria-hidden="true" class="size-4" />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content class="w-60" align="end">
+        <DropdownMenu.Item onSelect={() => (attributesFocus = "default")}>
+          <SlidersHorizontalIcon aria-hidden="true" />{messages.columnEditing.attributes}
+        </DropdownMenu.Item>
+        <DropdownMenu.Item onSelect={() => (attributesFocus = "comment")}>
+          <MessageSquareIcon aria-hidden="true" />{column.comment
+            ? messages.editComment
+            : messages.addComment}
+        </DropdownMenu.Item>
+        <DropdownMenu.Separator />
+        <DropdownMenu.Item
+          disabled={!actions.isEditable || columnPosition === 0}
+          onSelect={() => void moveBy(-1)}
+        >
+          <ArrowUpIcon aria-hidden="true" />{messages.moveColumnUp}
+          <DropdownMenu.Shortcut class="font-mono tracking-normal">
+            {formatShortcut("Alt+↑")}
+          </DropdownMenu.Shortcut>
+        </DropdownMenu.Item>
+        <DropdownMenu.Item disabled={!actions.isEditable || isLast} onSelect={() => void moveBy(1)}>
+          <ArrowDownIcon aria-hidden="true" />{messages.moveColumnDown}
+          <DropdownMenu.Shortcut class="font-mono tracking-normal">
+            {formatShortcut("Alt+↓")}
+          </DropdownMenu.Shortcut>
+        </DropdownMenu.Item>
+        <DropdownMenu.Item disabled={!actions.isEditable} onSelect={addColumnBelow}>
+          <PlusIcon aria-hidden="true" />{messages.addColumnBelow}
+          <DropdownMenu.Shortcut class="font-mono tracking-normal">
+            {formatShortcut("Mod+Enter")}
+          </DropdownMenu.Shortcut>
+        </DropdownMenu.Item>
+        <DropdownMenu.Separator />
+        <DropdownMenu.Item
+          variant="destructive"
+          disabled={!actions.isEditable}
+          onSelect={() => void actions.deleteColumn(table, column)}
+        >
+          <Trash2Icon aria-hidden="true" />{messages.deleteColumn}
+        </DropdownMenu.Item>
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
+  </div>
+  {#if attributesFocus}
+    <ColumnAttributes
+      {table}
+      {column}
+      focusField={attributesFocus}
+      onClose={() => (attributesFocus = null)}
+    />
+  {/if}
+</li>

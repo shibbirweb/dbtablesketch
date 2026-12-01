@@ -1,5 +1,5 @@
-// Warnings: valid, but probably a mistake (06-data-model.md, Validation). Type catalog rules
-// (unknown types, attributes a dialect does not support) join with the type catalog.
+// Warnings: valid, but probably a mistake (06-data-model.md, Validation). `unknown_type` reads
+// the type catalog (CO-03.3); attributes a dialect does not support join later.
 import type {
   Column,
   ColumnType,
@@ -9,6 +9,7 @@ import type {
   Table,
 } from "@dbtablesketch/core-protocol";
 
+import { hasTypeCatalog, isKnownType } from "../type-catalog";
 import type { ValidationRule } from "./validation-rule";
 
 /** The longest identifier each dialect accepts; SQLite has no limit. */
@@ -134,10 +135,35 @@ function indexNameTooLong(document: Diagram): Issue[] {
   );
 }
 
+const dialectNames: Record<Dialect, string> = {
+  mysql: "MySQL",
+  mariadb: "MariaDB",
+  postgresql: "PostgreSQL",
+  sqlserver: "SQL Server",
+  sqlite: "SQLite",
+};
+
+/** A column type the dialect's catalog does not know is kept as a custom type and flagged. */
+function unknownType(document: Diagram): Issue[] {
+  if (!hasTypeCatalog(document.dialect)) {
+    return [];
+  }
+  return document.schema.tables.flatMap((table) =>
+    table.columns
+      .filter((column) => !isKnownType(document.dialect, column.type))
+      .map((column) => ({
+        code: "unknown_type",
+        message: `${table.name}.${column.name} has the type ${"name" in column.type ? column.type.name : ""}, which ${dialectNames[document.dialect]} does not list; it is kept as a custom type`,
+        object_ids: [table.id, column.id],
+      })),
+  );
+}
+
 export const warningRules: ValidationRule[] = [
   { code: "table_without_primary_key", severity: "warning", check: tableWithoutPrimaryKey },
   { code: "foreign_key_type_mismatch", severity: "warning", check: foreignKeyTypeMismatch },
   { code: "relationship_target_not_unique", severity: "warning", check: targetNotUnique },
   { code: "optional_mismatch", severity: "warning", check: optionalMismatch },
   { code: "index_name_too_long", severity: "warning", check: indexNameTooLong },
+  { code: "unknown_type", severity: "warning", check: unknownType },
 ];
