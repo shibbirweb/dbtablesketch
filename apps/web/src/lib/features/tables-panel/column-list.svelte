@@ -7,6 +7,7 @@
   import type { Dialect, Table } from "@dbtablesketch/core-protocol";
 
   import { useColumnActions } from "#lib/commands/column-actions.svelte.ts";
+  import { useIndexActions } from "#lib/commands/index-actions.svelte.ts";
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { useTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
@@ -17,6 +18,7 @@
   let { table }: { table: Table } = $props();
 
   const actions = useColumnActions();
+  const indexActions = useIndexActions();
   const catalog = useTypeCatalog();
   const dialectName = $derived(
     catalog.catalog ? messages.dialectNames[catalog.catalog.dialect as Dialect] : "",
@@ -65,6 +67,15 @@
 </ul>
 
 <div class="mt-2 flex items-center justify-end gap-2 pr-2 pl-4">
+  <button
+    type="button"
+    class="inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-sm font-medium hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
+    title="{messages.indexEditing.addIndexTo(table.name)} ({formatShortcut("Mod+'")})"
+    disabled={!indexActions.isEditable || table.columns.length < 2}
+    onclick={() => indexActions.openDraft(table.id)}
+  >
+    <PlusIcon aria-hidden="true" class="size-3.5" />{messages.addIndex}
+  </button>
   <button
     type="button"
     class="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"

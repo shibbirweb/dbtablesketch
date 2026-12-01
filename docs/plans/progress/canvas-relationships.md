@@ -155,3 +155,4 @@ adapter reuses nodes and lines while panning instead of rebuilding all of them o
   and the pull request.
 - 2026-12-01: commit 1, `feat:[#63]`: relationships, the core changes, the column drag and
   canvas theme fixes, docs.
+- 2026-12-01: commit 2, `feat:[#58]`: the index section, Add index and their tests and wiki page.

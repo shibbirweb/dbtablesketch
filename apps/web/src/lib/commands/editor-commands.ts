@@ -12,6 +12,7 @@ import type { ViewportState } from "#lib/state/viewport-state.svelte.ts";
 
 import type { ColumnActions } from "./column-actions.svelte.ts";
 import type { EditorCommand } from "./command-registry.ts";
+import type { IndexActions } from "./index-actions.svelte.ts";
 import type { RelationshipActions } from "./relationship-actions.svelte.ts";
 import type { TableActions } from "./table-actions.svelte.ts";
 
@@ -20,6 +21,7 @@ type Dependencies = {
   actions: TableActions;
   columnActions: ColumnActions;
   relationshipActions: RelationshipActions;
+  indexActions: IndexActions;
   /** Shows or hides comments on the canvas, resizing the tables (CO-12.3). */
   setCommentsShown: (isShown: boolean) => void;
   canvas: CanvasState;
@@ -49,6 +51,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     actions,
     columnActions,
     relationshipActions,
+    indexActions,
     setCommentsShown,
     canvas,
     index,
@@ -131,6 +134,19 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       worksWhileTyping: true,
       isAvailable: () => isEditable() && columnActions.targetTableId() !== null,
       run: () => void columnActions.addColumnToTargetTable(),
+    },
+    {
+      // Opens the Add index row in the selected table, or the one edited last (IX-04.1); works
+      // while typing, like Add column.
+      id: "edit.addIndex",
+      label: labels.addIndex,
+      shortcut: "Mod+'",
+      worksWhileTyping: true,
+      isAvailable: () => isEditable() && indexActions.targetTableId() !== null,
+      run: () => {
+        layout.showLeftPanelTab("tables");
+        indexActions.openDraftInTargetTable();
+      },
     },
     {
       id: "edit.duplicate",

@@ -48,7 +48,8 @@ Use the arrow keys and Enter, or click a type.
   key**. Primary key and Unique belong to the column itself; Index adds an
   index on this column alone. Choosing Primary key moves it from the column
   that had it, and makes the column not nullable. The canvas shows the key
-  as an icon on the row.
+  as an icon on the row. Keys and indexes on several columns are in
+  [Indexes](./indexes.md).
 
 ## Attributes
 

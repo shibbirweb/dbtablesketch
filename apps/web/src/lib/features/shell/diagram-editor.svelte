@@ -18,6 +18,7 @@
   import { ColumnActions, provideColumnActions } from "#lib/commands/column-actions.svelte.ts";
   import { CommandRegistry, provideCommandRegistry } from "#lib/commands/command-registry.ts";
   import { createEditorCommands } from "#lib/commands/editor-commands.ts";
+  import { IndexActions, provideIndexActions } from "#lib/commands/index-actions.svelte.ts";
   import {
     RelationshipActions,
     provideRelationshipActions,
@@ -96,6 +97,9 @@
   const columnActions = provideColumnActions(
     new ColumnActions({ session, index, selection, catalog, isEditable }),
   );
+  const indexActions = provideIndexActions(
+    new IndexActions({ session, index, selection, isEditable }),
+  );
   const relationshipActions = provideRelationshipActions(
     new RelationshipActions({ session, selection, isEditable }),
   );
@@ -141,6 +145,7 @@
       actions,
       columnActions,
       relationshipActions,
+      indexActions,
       setCommentsShown: (isShown) => void setCommentsShown(isShown),
       canvas,
       index,
@@ -475,5 +480,6 @@
     <p class="sr-only" aria-live="polite">{actions.announcement}</p>
     <p class="sr-only" aria-live="polite">{columnActions.announcement}</p>
     <p class="sr-only" aria-live="polite">{relationshipActions.announcement}</p>
+    <p class="sr-only" aria-live="polite">{indexActions.announcement}</p>
   </div>
 {/if}
