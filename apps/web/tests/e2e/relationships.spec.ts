@@ -100,12 +100,23 @@ async function clickablePoint(page: Page, relationshipId: string) {
     }, relationshipId);
 }
 
-/** A line's path with whole numbers, since handle positions settle to fractions of a pixel. */
-async function roundedPathOf(page: Page, relationshipId: string): Promise<string> {
+/** A line's path as its numbers, in order. */
+async function pathNumbers(page: Page, relationshipId: string): Promise<number[]> {
   const path = await page
     .locator(`[data-relationship-edge="${relationshipId}"] .relationship-line`)
     .getAttribute("d");
-  return (path ?? "").replace(/-?\d+(\.\d+)?/g, (number) => String(Math.round(Number(number))));
+  return (path ?? "").match(/-?\d+(\.\d+)?/g)?.map(Number) ?? [];
+}
+
+/**
+ * Whether two paths are the same route, within 2 pixels: handle positions settle by a pixel
+ * once Svelte Flow has measured the nodes.
+ */
+function isSameRoute(first: number[], second: number[]): boolean {
+  return (
+    first.length === second.length &&
+    first.every((value, position) => Math.abs(value - second[position]!) <= 2)
+  );
 }
 
 async function clickLine(page: Page, relationshipId: string, share = 0.5) {
@@ -392,15 +403,15 @@ test.describe("relationships on the canvas", () => {
     page,
   }) => {
     await openBlog(page);
-    const automatic = await roundedPathOf(page, userPosts);
-    const pathNow = () => roundedPathOf(page, userPosts);
+    const automatic = await pathNumbers(page, userPosts);
+    const isAutomatic = async () => isSameRoute(await pathNumbers(page, userPosts), automatic);
     const start = await linePoint(page, userPosts);
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
     await page.mouse.move(start.x + 10, start.y + 180, { steps: 10 });
     await page.mouse.up();
     await expect(edge(page, userPosts).locator("[data-relationship-grip]")).toBeVisible();
-    await expect.poll(pathNow).not.toBe(automatic);
+    await expect.poll(isAutomatic).toBe(false);
     const bend = (await savedDiagram(page)).layout.relationships[userPosts]?.bend;
     expect(bend).toBeDefined();
     // Snapped to the grid (12) and moved down.
@@ -408,13 +419,13 @@ test.describe("relationships on the canvas", () => {
     expect(bend!.dy).toBeGreaterThan(0);
     // One undo step takes the bend back, and redo brings it again.
     await page.getByRole("button", { name: "Undo" }).click();
-    await expect.poll(pathNow).toBe(automatic);
+    await expect.poll(isAutomatic).toBe(true);
     await page.getByRole("button", { name: "Redo" }).click();
-    await expect.poll(pathNow).not.toBe(automatic);
+    await expect.poll(isAutomatic).toBe(false);
     await clickLine(page, userPosts);
     const grip = await centerOf(edge(page, userPosts).locator("[data-relationship-grip]"));
     await page.mouse.dblclick(grip.x, grip.y);
-    await expect.poll(pathNow).toBe(automatic);
+    await expect.poll(isAutomatic).toBe(true);
     expect((await savedDiagram(page)).layout.relationships).toEqual({});
   });
 

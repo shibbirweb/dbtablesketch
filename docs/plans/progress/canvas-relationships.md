@@ -9,7 +9,12 @@ the canvas theme fix (TH-01.3).
 
 ## State
 
-- Branch: `feat/canvas-relationships`, not pushed yet; no pull request yet; CI not run.
+- Branch: `feat/canvas-relationships`, develop merged in (with CO-13.3, TH-01.3 and `E2E_PORT`);
+  being pushed, pull request into develop next; CI not run yet.
+- Local runs on the merged branch: `bun run check`, `bun run test` (web 178), `bun
+  scripts/acceptance.ts` (RL, IX, CV-09, CO-13 and TH-01.3 named), `bun scripts/ci/links.ts`,
+  and the app's Playwright suite with `E2E_PORT=4183` (153 tests; the relationships spec
+  also 3 times in a row, 45 / 45).
 - Every criterion of the slice has named tests (below); nothing is ticked (the adviser ticks
   after merging).
 
@@ -156,3 +161,6 @@ adapter reuses nodes and lines while panning instead of rebuilding all of them o
 - 2026-12-01: commit 1, `feat:[#63]`: relationships, the core changes, the column drag and
   canvas theme fixes, docs.
 - 2026-12-01: commit 2, `feat:[#58]`: the index section, Add index and their tests and wiki page.
+- 2026-12-01: merged develop; RL-07.2 and IX-05.1 tests written as loops so the acceptance check
+  counts them; the RL-09.2 test compares line paths within 2 pixels (Svelte Flow's first
+  measured handle positions differ from ours by a pixel until it settles).
