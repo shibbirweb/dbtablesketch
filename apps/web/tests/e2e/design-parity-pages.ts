@@ -68,13 +68,17 @@ export const comparisonLevels: ComparisonLevel[] = [
  * 100% each line's SVG) gets its own layer in both, so both rasterize it alike: the same paths
  * and rounded corners otherwise round differently in Svelte Flow's transformed layer than in
  * the preview's scaled one. Zoomed out, a line's own layer rasterizes at the wrong scale, so
- * lines stay in their canvas's layer there.
+ * lines stay in their canvas's layer there. At the keys level the real canvas has no connection
+ * dots (lines are drawn at the full level only), so the preview's, invisible until hovered, are
+ * left out too: they widen a table's layer, and on Linux the shadow's last row then rounds
+ * differently.
  */
 function hiddenStyles(
   sampleId: SampleId,
   diagram: FixtureDiagram,
   side: "preview" | "real",
   zoom: number,
+  isKeysLevel = false,
 ) {
   const unsignedColumns = diagram.schema.tables.flatMap((table) =>
     table.columns.filter((column) => column.unsigned).map((column) => column.id),
@@ -93,6 +97,7 @@ function hiddenStyles(
       [data-auto-increment], [data-default-value] { display: none !important; }
       section [role="toolbar"], section .absolute.right-3.bottom-3 { visibility: hidden !important; }
       [data-line-segment], [data-line-corner] { display: none !important; }
+      ${isKeysLevel ? "[data-connection-handle] { display: none !important; }" : ""}
       ${unsignedColumns.map((id) => `[data-column-row="${id}"] > .ml-auto`).join(", ") || "x-none"} { display: none !important; }
       ${lineIds.map((id) => `g:has(> [data-relationship-hit="${id}"])`).join(", ") || "x-none"} { display: none !important; }
     `;
@@ -204,7 +209,9 @@ export async function openPreview(
   );
   await waitForFonts(page);
   await nextFrames(page);
-  await page.addStyleTag({ content: hiddenStyles(sampleId, diagram, "preview", level.zoom) });
+  await page.addStyleTag({
+    content: hiddenStyles(sampleId, diagram, "preview", level.zoom, level.isKeysLevel),
+  });
   await page.mouse.move(0, 0);
   await nextFrames(page);
   return {

@@ -11,7 +11,9 @@ PF-01.4, PF-01.5 (the part without the preview's later features), PF-03.2.
 - Branch: `feat/canvas-parity`, pull request #402 into develop. First CI run (46764609991): every
   check green except `performance`, which failed at 2,000 tables and 15% on long tasks only
   (78 ms, then 51 ms on the retry; dropped frames within budget). Fixed in the second commit
-  (below); its CI run is next.
+  (below); its CI run (46771123497) passed `performance` (2,000 tables at 15%: no long task, 0%
+  dropped) but failed `e2e`: the 25% comparison in the light theme, one row of each table's
+  shadow. Fixed in the third commit (below).
 - Local runs: `bun run check`, `bun run test` (web 192, protocol 8, file format 34, scripts
   120), `bun scripts/acceptance.ts`, `bun scripts/ci/links.ts`, the app's Playwright suite
   with `E2E_PORT=4187` (212 tests; two flaky ones fixed, below), the comparison (16 tests) and
@@ -142,6 +144,17 @@ At 4x the other scenarios are now clean (2,000 at 35%: none, 4% to 7%, before 66
 with 14%; 500 at 15%: none). CI measured about twice as slow as the M3 before the fix (its 78
 and 51 ms against 157 and 138 ms at 4x), so the remaining 4x task should be near 25 ms there.
 
+## The 25% comparison on Linux (third commit)
+
+With no connection dots at the keys level the real tables' layers became narrower than the
+preview's, whose dots (invisible until hovered) reach past the card; on Linux the last row of
+the shadow then rounds differently, so light failed and dark passed. Reproduced in Docker with
+Playwright's Linux image (`mcr.microsoft.com/playwright:v1.65.1-noble`) against the built app:
+the same tables and pixel counts as CI. The comparison now leaves the preview's dots out at the
+keys level too (the real canvas has none there, since lines are drawn at the full level only).
+On Linux: the four 25% tests pass, and the app suite 211 of 212 (PG-08.6 needs a secure origin,
+which the Docker host name is not; CI runs it on localhost). On macOS: the 16 comparisons pass.
+
 ## Left
 
 - PF-01.5: the check runs on every pull request that changes the canvas; "with the design
@@ -218,3 +231,6 @@ detector misses). A shifted line or a wrong color differs in hundreds of pixels 
 - 2026-12-02: the first CI run failed `performance` at 2,000 tables and 15% (78 ms); fixed with
   the steps above (two Svelte Flow patches, stable order, no layout read, fewer requests,
   lighter nodes); budgets unchanged.
+- 2026-12-02: the second CI run passed `performance` and failed the 25% light comparison on
+  Linux (the preview's invisible dots widened its tables' layers); the comparison leaves them
+  out at the keys level; checked on Linux in Docker and on macOS.
