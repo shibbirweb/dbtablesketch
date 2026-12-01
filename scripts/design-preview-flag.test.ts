@@ -49,12 +49,14 @@ describe("design preview flag", () => {
       },
       [`${designPreviewFolder}preview-editor.svelte`],
     );
-    expect(designPreviewTraces(build.buildFolder, build.clientManifestPath)).toEqual([
-      '_app/immutable/chunks/a.js: has "online-shop"',
-      '_app/immutable/chunks/a.js: has "Online shop"',
-      "_app/immutable/chunks/preview-editor.b.js: a design preview file",
-      `client manifest: ${designPreviewFolder}preview-editor.svelte`,
-    ]);
+    expect(designPreviewTraces(build.buildFolder, build.clientManifestPath)).toEqual(
+      [
+        '_app/immutable/chunks/a.js: has "online-shop"',
+        '_app/immutable/chunks/a.js: has "Online shop"',
+        "_app/immutable/chunks/preview-editor.b.js: a design preview file",
+        `client manifest: ${designPreviewFolder}preview-editor.svelte`,
+      ].sort(),
+    );
   });
 
   test("every marker is in the preview's or the sample list's source, so the check can find it", () => {

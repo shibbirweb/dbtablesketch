@@ -96,8 +96,11 @@ worktree `worktrees/design-preview-dev-only`, branch
   (2026-12-01). Pull request #378 into `develop`:
   `chore:[#1] gate the design preview with a build flag`. The adviser
   reviewed it and asked for one comment fix in
-  `apps/web/playwright.config.ts` (the earlier "development only" wording);
-  CI runs on the new head.
+  `apps/web/playwright.config.ts` (the earlier "development only" wording).
+  CI on `3ee5c47` failed `js` and `acceptance` in one fixture test: Linux
+  lists the build's files in another order than macOS, so
+  `designPreviewTraces` now returns its list sorted (the four real build
+  tests passed). CI runs on the new head.
 
 ## Update log
 
@@ -112,3 +115,5 @@ worktree `worktrees/design-preview-dev-only`, branch
   pull request opened.
 - 2026-12-01: #378 opened; reworded the Playwright config's design preview
   comment for the "every build but stable, until 1.0" rule (adviser review).
+- 2026-12-01: `designPreviewTraces` returns a sorted list, so the fixture
+  test passes whatever order the file system lists files in.

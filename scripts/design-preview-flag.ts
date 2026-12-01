@@ -48,7 +48,10 @@ function filesIn(folder: string): string[] {
     .map((entry) => join(entry.parentPath, entry.name));
 }
 
-/** What a built app has of the design preview; empty when the preview was left out. */
+/**
+ * What a built app has of the design preview, sorted so the list never depends on the order the
+ * file system lists files in; empty when the preview was left out.
+ */
 export function designPreviewTraces(buildFolder: string, clientManifestPath: string): string[] {
   const traces: string[] = [];
   for (const file of filesIn(buildFolder)) {
@@ -73,7 +76,7 @@ export function designPreviewTraces(buildFolder: string, clientManifestPath: str
       traces.push(`client manifest: ${source}`);
     }
   }
-  return traces;
+  return traces.sort();
 }
 
 /**
