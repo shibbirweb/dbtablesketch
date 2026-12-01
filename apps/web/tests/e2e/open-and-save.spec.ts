@@ -27,8 +27,11 @@ async function dropFile(page: Page, file: { name: string; text: string }) {
     transfer.items.add(new File([text], name, { type: "application/json" }));
     return transfer;
   }, file);
-  await page.dispatchEvent("body", "dragenter", { dataTransfer });
-  await expect(page.getByTestId("file-drop-target")).toBeVisible();
+  // Until the page has started, nothing listens for the drag yet: enter again until it shows.
+  await expect(async () => {
+    await page.dispatchEvent("body", "dragenter", { dataTransfer });
+    await expect(page.getByTestId("file-drop-target")).toBeVisible({ timeout: 500 });
+  }).toPass();
   await page.dispatchEvent("body", "dragover", { dataTransfer });
   await page.dispatchEvent("body", "drop", { dataTransfer });
 }

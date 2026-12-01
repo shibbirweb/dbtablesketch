@@ -29,14 +29,14 @@
     type="source"
     position={Position.Left}
     id="table-left"
-    class="table-handle"
+    class="table-anchor"
     style="top: {tableHeaderHeight / 2}px;"
   />
   <Handle
     type="source"
     position={Position.Right}
     id="table-right"
-    class="table-handle"
+    class="table-anchor"
     style="top: {tableHeaderHeight / 2}px;"
   />
 </div>

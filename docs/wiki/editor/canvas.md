@@ -28,8 +28,8 @@ you like in any direction.
   diagram with some space around it.
 
 As you zoom out, tables are drawn with less detail so large diagrams stay
-smooth: below 50% only their key columns are shown, and below 25% only
-their names. The lines between tables stay drawn at every zoom, also to
+smooth: below 50% only their key columns are shown (the table shrinks to
+them), and below 25% only their names. The lines between tables stay drawn at every zoom, also to
 tables outside the view.
 
 ## Large diagrams

@@ -29,6 +29,7 @@ jobs:
     outputs:
       rust: ${{ steps.areas.outputs.rust }}
       js: ${{ steps.areas.outputs.js }}
+      canvas: ${{ steps.areas.outputs.canvas }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -229,9 +230,44 @@ jobs:
           path: apps/web/test-results/
           retention-days: 7
 
+  # PF-01.4, PF-01.5: scripted pans on 500 and 2,000 tables against the budgets in
+  # performance-budgets.json, on every change to the canvas; Playwright tracing off.
+  performance:
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - if: needs.changes.outputs.canvas != 'true'
+        run: echo "No canvas changes, nothing to measure."
+      - if: needs.changes.outputs.canvas == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.canvas == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - if: needs.changes.outputs.canvas == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - if: needs.changes.outputs.canvas == 'true'
+        run: bun install --frozen-lockfile
+      - if: needs.changes.outputs.canvas == 'true'
+        name: Install Chromium for Playwright
+        working-directory: apps/web
+        run: bunx playwright install --with-deps chromium
+      - if: needs.changes.outputs.canvas == 'true'
+        name: Canvas speed within the budgets
+        working-directory: apps/web
+        run: bun run test:performance
+      - if: always() && needs.changes.outputs.canvas == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: performance-results
+          path: apps/web/test-results/
+          retention-days: 7
+
   passed:
     if: always()
-    needs: [changes, rust, js, docs, pr, version, acceptance, roadmap, e2e]
+    needs: [changes, rust, js, docs, pr, version, acceptance, roadmap, e2e, performance]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

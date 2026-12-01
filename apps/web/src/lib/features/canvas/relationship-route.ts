@@ -159,7 +159,7 @@ function routeThrough(
   return { points, fromEnd, toEnd, middle: { x: fromRunX, y: bendPoint.y } };
 }
 
-/** Lower is better: crossing one of the two tables costs more than any length or turn. */
+/** Lower is better: crossing a table costs more than any length or turn. */
 function routeCost(candidate: Candidate, obstacles: Box[]): number {
   let crossings = 0;
   let length = 0;
@@ -186,8 +186,8 @@ export function relationshipRoute(
   to: RouteEnd,
   isSelfReference: boolean,
   bend: BendOffset | null,
-  /** Moves the automatic turn sideways, to keep apart lines between the same tables (RL-08). */
-  middleOffset = 0,
+  /** The tables a bent route keeps clear of; by default the line's own two tables. */
+  obstacles: Box[] = [],
 ): RelationshipRoute {
   const fromCenter = (from.box.left + from.box.right) / 2;
   const isTargetToTheRight = to.box.left > fromCenter;
@@ -196,10 +196,7 @@ export function relationshipRoute(
   const automaticFromX = edgeX(from.box, automaticFromSide);
   const automaticToX = edgeX(to.box, automaticToSide);
   const automaticMiddle = {
-    x:
-      (isSelfReference
-        ? automaticFromX + selfReferenceReach
-        : (automaticFromX + automaticToX) / 2) + middleOffset,
+    x: isSelfReference ? automaticFromX + selfReferenceReach : (automaticFromX + automaticToX) / 2,
     y: (from.rowY + to.rowY) / 2,
   };
 
@@ -218,9 +215,10 @@ export function relationshipRoute(
       });
     const throughPoint = candidates.filter(passesThroughPoint);
     const pool = throughPoint.length > 0 ? throughPoint : candidates;
-    const obstacles = isSelfReference ? [from.box] : [from.box, to.box];
+    const clearOf =
+      obstacles.length > 0 ? obstacles : isSelfReference ? [from.box] : [from.box, to.box];
     route = pool.reduce((best, candidate) =>
-      routeCost(candidate, obstacles) < routeCost(best, obstacles) ? candidate : best,
+      routeCost(candidate, clearOf) < routeCost(best, clearOf) ? candidate : best,
     );
     route = { ...route, middle: bendPoint };
   }
@@ -232,30 +230,4 @@ export function relationshipRoute(
     middle: route.middle,
     automaticMiddle,
   };
-}
-
-/** The point halfway along the route, and the direction the line runs there (RL-04). */
-export function routeHalfway(points: Point[]): { point: Point; direction: Point } {
-  const segments = points.slice(1).map((end, position) => {
-    const start = points[position]!;
-    return { start, end, length: Math.abs(end.x - start.x) + Math.abs(end.y - start.y) };
-  });
-  let remaining = segments.reduce((total, segment) => total + segment.length, 0) / 2;
-  for (const segment of segments) {
-    if (remaining <= segment.length && segment.length > 0) {
-      const share = remaining / segment.length;
-      return {
-        point: {
-          x: segment.start.x + (segment.end.x - segment.start.x) * share,
-          y: segment.start.y + (segment.end.y - segment.start.y) * share,
-        },
-        direction: {
-          x: Math.sign(segment.end.x - segment.start.x),
-          y: Math.sign(segment.end.y - segment.start.y),
-        },
-      };
-    }
-    remaining -= segment.length;
-  }
-  return { point: points[0] ?? { x: 0, y: 0 }, direction: { x: 1, y: 0 } };
 }

@@ -5,9 +5,9 @@
 import { spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 
-export type Areas = { rust: boolean; js: boolean; website: boolean };
+export type Areas = { rust: boolean; js: boolean; website: boolean; canvas: boolean };
 
-const allAreas: Areas = { rust: true, js: true, website: true };
+const allAreas: Areas = { rust: true, js: true, website: true, canvas: true };
 
 const rustPatterns = [
   /^crates\//,
@@ -35,6 +35,22 @@ const websitePatterns = [
   /^\.nvmrc$/,
 ];
 
+// What the canvas speed check measures (PF-01.4, PF-01.5): the canvas and everything it draws
+// through (state, the core, the protocol, the shared UI and theme), the dependencies, the build,
+// the budgets and the check itself.
+const canvasPatterns = [
+  /^apps\/web\/src\/lib\/features\/canvas\//,
+  /^apps\/web\/src\/lib\/state\//,
+  /^apps\/web\/src\/lib\/core\//,
+  /^apps\/web\/src\/app\.css$/,
+  /^apps\/web\/(package\.json|vite\.config\.ts|playwright\.performance\.config\.ts)$/,
+  /^apps\/web\/tests\/performance\//,
+  /^apps\/web\/tests\/e2e\/canvas-diagrams\.ts$/,
+  /^packages\/(core-protocol|ui)\//,
+  /^performance-budgets\.json$/,
+  /^bun\.lock$/,
+];
+
 /** Areas touched by a list of changed paths. A change to CI itself runs everything. */
 export function areasFor(files: string[]): Areas {
   if (files.some((file) => file.startsWith(".github/workflows/"))) {
@@ -46,6 +62,7 @@ export function areasFor(files: string[]): Areas {
     rust: files.some(isRust),
     js: files.some((file) => !isRust(file) && !isNotJs(file)),
     website: files.some((file) => websitePatterns.some((pattern) => pattern.test(file))),
+    canvas: files.some((file) => canvasPatterns.some((pattern) => pattern.test(file))),
   };
 }
 

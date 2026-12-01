@@ -230,16 +230,31 @@ test.describe("canvas", () => {
     expect(await page.getByTestId("diagram-canvas").getAttribute("data-detail")).toBe("compact");
   });
 
-  test("CV-07.1 hovering a table shows an outline; moving away removes it", async ({ page }) => {
+  test("CV-07.1 hovering a table shows it as the design preview does: a stronger shadow and its dots, no outline", async ({
+    page,
+  }) => {
     await openBlog(page);
     const users = tableNode(page, "users").locator(".table-node");
-    const outline = () => users.evaluate((element) => getComputedStyle(element).outlineStyle);
-    expect(await outline()).toBe("none");
+    const look = () =>
+      users.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const dot = element.querySelector(".column-dot");
+        return {
+          shadow: style.boxShadow,
+          outline: style.outlineStyle,
+          dotOpacity: dot ? getComputedStyle(dot).opacity : "",
+        };
+      });
+    const resting = await look();
+    expect(resting.outline).toBe("none");
+    expect(resting.dotOpacity).toBe("0");
     await users.hover();
-    expect(await outline()).toBe("solid");
+    await expect.poll(async () => (await look()).dotOpacity).toBe("1");
+    await expect.poll(async () => (await look()).shadow).not.toBe(resting.shadow);
+    expect((await look()).outline).toBe("none");
     const spot = await emptySpot(page);
     await page.mouse.move(spot.x, spot.y);
-    expect(await outline()).toBe("none");
+    await expect.poll(async () => (await look()).dotOpacity).toBe("0");
   });
 
   test("CV-10.1 panning or zooming never clears the selection", async ({ page }) => {
@@ -624,4 +639,124 @@ test.describe("canvas", () => {
       expect(controlsBackground).toBe(cardColor);
     });
   }
+  test("CV-19.1 connection points are round 10px dots with a ring in the card color at every zoom, shown on hover, selection and drawing; header handles never", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    const users = tableNode(page, "users");
+    const dot = users.locator("[data-column-row] .column-dot").first();
+    const headerHandles = users.locator(".table-anchor");
+    const dotLook = () =>
+      dot.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const card = getComputedStyle(document.documentElement).getPropertyValue("--card");
+        return {
+          opacity: style.opacity,
+          radius: style.borderTopLeftRadius,
+          size: element.getBoundingClientRect().width,
+          ringColor: style.borderTopColor,
+          card: card.trim(),
+        };
+      });
+    expect((await dotLook()).opacity).toBe("0");
+    await users.locator(".table-header").hover();
+    await expect.poll(async () => (await dotLook()).opacity).toBe("1");
+    const atHundred = await dotLook();
+    expect(atHundred.radius).toBe("9999px");
+    expect(atHundred.size).toBeCloseTo(10, 1);
+    // The ring is the card color, so the dot stands apart from the row and the line.
+    const ringIsCard = await dot.evaluate((element) => {
+      const probe = document.createElement("div");
+      probe.style.color = "var(--card)";
+      element.parentElement!.append(probe);
+      const card = getComputedStyle(probe).color;
+      probe.remove();
+      return getComputedStyle(element).borderTopColor === card;
+    });
+    expect(ringIsCard).toBe(true);
+    for (const handle of await headerHandles.all()) {
+      expect(await handle.evaluate((element) => getComputedStyle(element).visibility)).toBe(
+        "hidden",
+      );
+    }
+    // 10px on screen at another zoom too.
+    const firstZoom = (await canvasViewport(page)).zoom;
+    await page.mouse.move(5, 5);
+    for (let press = 0; press < 3; press++) {
+      await page.keyboard.press("=");
+    }
+    await expect
+      .poll(async () => (await canvasViewport(page)).zoom)
+      .toBeGreaterThan(firstZoom + 0.2);
+    await users.locator(".table-header").click();
+    await expect.poll(async () => (await dotLook()).opacity).toBe("1");
+    await page.mouse.move(5, 5);
+    // Shown on the selected table without hovering, still 10px; the header handles still hidden.
+    expect((await dotLook()).opacity).toBe("1");
+    expect((await dotLook()).size).toBeCloseTo(10, 1);
+    for (const handle of await headerHandles.all()) {
+      expect(await handle.evaluate((element) => getComputedStyle(element).visibility)).toBe(
+        "hidden",
+      );
+    }
+    // While a relationship is drawn, every table shows its dots.
+    const posts = tableNode(page, "posts");
+    const postsDot = posts.locator("[data-column-row] .column-dot").first();
+    await page.keyboard.press("Escape");
+    await users.locator(".table-header").hover();
+    const rightDot = users
+      .locator("[data-column-row]")
+      .first()
+      .locator(".svelte-flow__handle-right");
+    const start = (await rightDot.boundingBox())!;
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 80, start.y + 60, { steps: 8 });
+    await expect
+      .poll(() => postsDot.evaluate((element) => getComputedStyle(element).opacity))
+      .toBe("1");
+    await page.mouse.up();
+  });
+
+  test("CV-19.2 a selected table has the blue border, the soft ring and four corner marks, and no hover outline", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    const users = tableNode(page, "users");
+    await expect(users.locator("[data-table-corner-mark]")).toHaveCount(0);
+    await users.locator(".table-header").click();
+    await expect(users.locator("[data-table-corner-mark]")).toHaveCount(4);
+    const node = users.locator(".table-node");
+    await node.hover();
+    const look = await node.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { border: style.borderTopColor, outline: style.outlineStyle, shadow: style.boxShadow };
+    });
+    expect(look.outline).toBe("none");
+    // The ring is a box shadow next to the shadow; the border is the blueprint blue.
+    expect(look.shadow.split("rgb").length).toBeGreaterThan(2);
+    expect(look.border).toBe(
+      await node.evaluate(() => {
+        const probe = document.createElement("div");
+        probe.style.color = "var(--blueprint)";
+        document.body.append(probe);
+        const blueprint = getComputedStyle(probe).color;
+        probe.remove();
+        return blueprint;
+      }),
+    );
+    // Each mark sits on a corner of the table.
+    const box = (await node.boundingBox())!;
+    for (const mark of await users.locator("[data-table-corner-mark]").all()) {
+      const markBox = (await mark.boundingBox())!;
+      const centerX = markBox.x + markBox.width / 2;
+      const centerY = markBox.y + markBox.height / 2;
+      expect(
+        Math.min(Math.abs(centerX - box.x), Math.abs(centerX - box.x - box.width)),
+      ).toBeLessThan(2);
+      expect(
+        Math.min(Math.abs(centerY - box.y), Math.abs(centerY - box.y - box.height)),
+      ).toBeLessThan(2);
+    }
+  });
 });

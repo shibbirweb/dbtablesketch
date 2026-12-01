@@ -1,0 +1,241 @@
+// The canvas stays fast with large diagrams (PF-01.4; budgets in performance-budgets.json,
+// PF-03.2). A generated diagram of 500 or 2,000 tables (each linked to the one before, plus far
+// links) is opened at 100%, 35% and 15% zoom and panned with the pan tool in four strokes, like
+// a person dragging the view; a recorder in the page counts the frames and the main-thread
+// tasks. No task may take over 50 ms, and the share of dropped frames stays under the budget for
+// the table count. Each scenario may be measured once more when it misses (SPIKE-01, D11).
+// The numbers of every attempt are attached to the test and printed.
+import { readFileSync } from "node:fs";
+
+import { expect, test, type Page } from "@playwright/test";
+
+import { canvasViewport, generateDiagram, openDiagramFile } from "../e2e/canvas-diagrams";
+
+type CanvasBudgets = {
+  longestTaskMilliseconds: number;
+  droppedFrameShareByTableCount: Record<string, number>;
+  panZooms: number[];
+  attemptsPerScenario: number;
+};
+
+const budgets = (
+  JSON.parse(
+    readFileSync(new URL("../../../../performance-budgets.json", import.meta.url), "utf8"),
+  ) as { canvas: CanvasBudgets }
+).canvas;
+
+type FrameReport = {
+  /** Tables and lines drawn when the pan started, and how far the first stroke moved the view. */
+  drawnTables?: number;
+  drawnLines?: number;
+  firstStrokeMoved?: number;
+  frameCount: number;
+  framesPerSecond: number;
+  droppedFrameShare: number;
+  longTaskCount: number;
+  longestTaskMilliseconds: number;
+};
+
+/**
+ * Records every animation frame and every long task (over 50 ms) between start and stop, in the
+ * page. A frame interval over 1.5 refreshes counts the refreshes it missed as dropped.
+ */
+function installFrameRecorder() {
+  type Recorder = { start: () => void; stop: () => FrameReport; refresh: number };
+  const recorder = {
+    refresh: 1000 / 60,
+    frameTimes: [] as number[],
+    longTasks: [] as number[],
+    isRecording: false,
+    startedAt: 0,
+    observer: null as PerformanceObserver | null,
+    start() {
+      this.frameTimes = [];
+      this.longTasks = [];
+      this.isRecording = true;
+      this.startedAt = performance.now();
+      this.observer = new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          this.longTasks.push(entry.duration);
+        }
+      });
+      this.observer.observe({ type: "longtask", buffered: false });
+      const step = (time: number) => {
+        if (this.isRecording) {
+          this.frameTimes.push(time);
+          requestAnimationFrame(step);
+        }
+      };
+      requestAnimationFrame(step);
+    },
+    stop(): FrameReport {
+      this.isRecording = false;
+      for (const entry of this.observer?.takeRecords() ?? []) {
+        this.longTasks.push(entry.duration);
+      }
+      this.observer?.disconnect();
+      const duration = performance.now() - this.startedAt;
+      const intervals = this.frameTimes
+        .slice(1)
+        .map((time, position) => time - this.frameTimes[position]!);
+      const missed = intervals.reduce(
+        (total, interval) =>
+          total + (interval > this.refresh * 1.5 ? Math.round(interval / this.refresh) - 1 : 0),
+        0,
+      );
+      const expected = intervals.length + missed;
+      return {
+        frameCount: intervals.length,
+        framesPerSecond: intervals.length / (duration / 1000),
+        droppedFrameShare: expected === 0 ? 0 : missed / expected,
+        longTaskCount: this.longTasks.length,
+        longestTaskMilliseconds: Math.max(0, ...this.longTasks),
+      };
+    },
+  };
+  (window as unknown as { canvasFrameRecorder: Recorder }).canvasFrameRecorder =
+    recorder as unknown as Recorder;
+}
+
+/** The display's refresh interval, measured while idle (16.7 ms at 60 Hz). */
+async function measureRefresh(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const stamps: number[] = [];
+        const step = (time: number) => {
+          stamps.push(time);
+          if (stamps.length < 61) {
+            requestAnimationFrame(step);
+            return;
+          }
+          const intervals = stamps
+            .slice(1)
+            .map((stamp, position) => stamp - stamps[position]!)
+            .sort((first, second) => first - second);
+          (
+            window as unknown as { canvasFrameRecorder: { refresh: number } }
+          ).canvasFrameRecorder.refresh = intervals[Math.floor(intervals.length / 2)]!;
+          resolve();
+        };
+        requestAnimationFrame(step);
+      }),
+  );
+}
+
+const gridColumns = 25;
+const cellWidth = 360;
+const cellHeight = 220;
+
+/** The view saved for the diagram before it opens: its middle at the zoom. */
+async function saveViewAt(page: Page, diagramId: string, tableCount: number, zoom: number) {
+  const rows = Math.ceil(tableCount / gridColumns);
+  const middle = { x: (gridColumns * cellWidth) / 2, y: (rows * cellHeight) / 2 };
+  await page.addInitScript(({ key, view }) => localStorage.setItem(key, JSON.stringify(view)), {
+    key: `dbtablesketch.viewport.${diagramId}`,
+    view: { x: 800 - middle.x * zoom, y: 500 - middle.y * zoom, zoom },
+  });
+}
+
+/** Moves the pointer along a straight line at about 60 moves a second, like a real hand. */
+async function strokeAlong(
+  page: Page,
+  from: { x: number; y: number },
+  by: { x: number; y: number },
+  durationMilliseconds: number,
+) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  const started = Date.now();
+  for (;;) {
+    const progress = Math.min(1, (Date.now() - started) / durationMilliseconds);
+    await page.mouse.move(from.x + by.x * progress, from.y + by.y * progress);
+    if (progress >= 1) {
+      break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 16));
+  }
+  await page.mouse.up();
+}
+
+/** Four strokes in a square (left, up, right, down) with the pan tool, 800 ms each. */
+async function panInASquare(page: Page): Promise<FrameReport> {
+  const canvas = (await page.getByTestId("diagram-canvas").boundingBox())!;
+  const middle = { x: canvas.x + canvas.width / 2, y: canvas.y + canvas.height / 2 };
+  await page.evaluate(() =>
+    (
+      window as unknown as { canvasFrameRecorder: { start: () => void } }
+    ).canvasFrameRecorder.start(),
+  );
+  const before = await canvasViewport(page);
+  const drawnTables = await page.locator(".svelte-flow__node").count();
+  const drawnLines = await page.locator(".svelte-flow__edge").count();
+  await strokeAlong(page, { x: middle.x + 300, y: middle.y }, { x: -600, y: 0 }, 800);
+  const firstStrokeMoved = before.x - (await canvasViewport(page)).x;
+  await strokeAlong(page, { x: middle.x, y: middle.y + 200 }, { x: 0, y: -400 }, 800);
+  await strokeAlong(page, { x: middle.x - 300, y: middle.y }, { x: 600, y: 0 }, 800);
+  await strokeAlong(page, { x: middle.x, y: middle.y - 200 }, { x: 0, y: 400 }, 800);
+  await page.waitForTimeout(200);
+  const report = await page.evaluate(() =>
+    (
+      window as unknown as { canvasFrameRecorder: { stop: () => FrameReport } }
+    ).canvasFrameRecorder.stop(),
+  );
+  return { ...report, drawnTables, drawnLines, firstStrokeMoved };
+}
+
+async function measurePan(page: Page, tableCount: number, zoom: number): Promise<FrameReport> {
+  const diagram = generateDiagram(tableCount, { farLinks: [tableCount - 1, tableCount / 2] });
+  await page.addInitScript(installFrameRecorder);
+  await saveViewAt(page, diagram.id, tableCount, zoom);
+  await openDiagramFile(page, diagram);
+  await page.getByRole("button", { name: "Pan", exact: true }).click();
+  await page.waitForTimeout(800);
+  await measureRefresh(page);
+  return panInASquare(page);
+}
+
+for (const tableCount of [500, 2000]) {
+  test(`PF-01.4 panning ${tableCount.toLocaleString("en")} tables at ${budgets.panZooms.map((zoom) => `${Math.round(zoom * 100)}%`).join(", ")} stays within the frame and long-task budgets`, async ({
+    browser,
+  }, testInfo) => {
+    const droppedBudget = budgets.droppedFrameShareByTableCount[String(tableCount)]!;
+    const failures: string[] = [];
+    for (const zoom of budgets.panZooms) {
+      const attempts: FrameReport[] = [];
+      let isWithin = false;
+      for (let attempt = 0; attempt < budgets.attemptsPerScenario && !isWithin; attempt++) {
+        const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+        const page = await context.newPage();
+        const report = await measurePan(page, tableCount, zoom);
+        await context.close();
+        attempts.push(report);
+        // The measurement is real: the view moved with the pointer and the tables were drawn.
+        expect(report.firstStrokeMoved ?? 0).toBeGreaterThan(500);
+        expect(report.drawnTables ?? 0).toBeGreaterThan(10);
+        isWithin =
+          report.longestTaskMilliseconds <= budgets.longestTaskMilliseconds &&
+          report.droppedFrameShare <= droppedBudget;
+      }
+      const summary = attempts
+        .map(
+          (report) =>
+            `${report.drawnTables} tables and ${report.drawnLines} lines drawn, moved ${report.firstStrokeMoved?.toFixed(0)} px, ${(report.droppedFrameShare * 100).toFixed(1)}% dropped, ${report.framesPerSecond.toFixed(0)} fps, ${report.longTaskCount} long tasks, longest ${report.longestTaskMilliseconds.toFixed(0)} ms`,
+        )
+        .join("; ");
+      const line = `${tableCount} tables at ${Math.round(zoom * 100)}%: ${summary}`;
+      console.log(line);
+      await testInfo.attach(`${tableCount}-tables-${Math.round(zoom * 100)}`, {
+        body: JSON.stringify(attempts, null, 2),
+        contentType: "application/json",
+      });
+      if (!isWithin) {
+        failures.push(line);
+      }
+    }
+    expect(
+      failures,
+      `budgets: no task over ${budgets.longestTaskMilliseconds} ms, at most ${droppedBudget * 100}% dropped frames`,
+    ).toEqual([]);
+  });
+}

@@ -1,0 +1,2299 @@
+{
+  "format": "dbtablesketch",
+  "format_version": 1,
+  "id": "design-parity-blog",
+  "name": "Blog",
+  "description": "The design preview's sample, for the pixel comparison (CV-19.3).",
+  "dialect": "mysql",
+  "settings": {
+    "default_table_color": "auto",
+    "default_column_type": {
+      "name": "int",
+      "params": [],
+      "array_dims": 0
+    },
+    "comments_collapsed": false,
+    "autosave_seconds": null,
+    "relationship_style": "crows_foot"
+  },
+  "schema": {
+    "schemas": [],
+    "enums": [],
+    "tables": [
+      {
+        "id": "users",
+        "schema_id": null,
+        "name": "users",
+        "alias": null,
+        "comment": "Readers, authors and editors",
+        "color": "#2563eb",
+        "group_id": "people",
+        "columns": [
+          {
+            "id": "users.id",
+            "name": "id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "users.email",
+            "name": "email",
+            "type": {
+              "name": "varchar",
+              "params": [
+                255
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "users.display_name",
+            "name": "display_name",
+            "type": {
+              "name": "varchar",
+              "params": [
+                80
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "users.role",
+            "name": "role",
+            "type": {
+              "name": "enum",
+              "params": [],
+              "array_dims": 0,
+              "values": [
+                "reader",
+                "author",
+                "editor",
+                "admin"
+              ]
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "string",
+              "value": "reader"
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "users.is_active",
+            "name": "is_active",
+            "type": {
+              "name": "tinyint",
+              "params": [
+                1
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "number",
+              "value": 1
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "users.created_at",
+            "name": "created_at",
+            "type": {
+              "name": "datetime",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "expression",
+              "value": "CURRENT_TIMESTAMP"
+            },
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "author_profiles",
+        "schema_id": null,
+        "name": "author_profiles",
+        "alias": null,
+        "comment": "",
+        "color": "#2563eb",
+        "group_id": "people",
+        "columns": [
+          {
+            "id": "author_profiles.user_id",
+            "name": "user_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "author_profiles.bio",
+            "name": "bio",
+            "type": {
+              "name": "text",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "author_profiles.website",
+            "name": "website",
+            "type": {
+              "name": "varchar",
+              "params": [
+                255
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "author_profiles.social_links",
+            "name": "social_links",
+            "type": {
+              "name": "json",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "posts",
+        "schema_id": null,
+        "name": "posts",
+        "alias": null,
+        "comment": "",
+        "color": "#0d9488",
+        "group_id": "content",
+        "columns": [
+          {
+            "id": "posts.id",
+            "name": "id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "posts.author_id",
+            "name": "author_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "posts.editor_id",
+            "name": "editor_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "posts.category_id",
+            "name": "category_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "posts.title",
+            "name": "title",
+            "type": {
+              "name": "varchar",
+              "params": [
+                200
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "posts.slug",
+            "name": "slug",
+            "type": {
+              "name": "varchar",
+              "params": [
+                220
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "posts.status",
+            "name": "status",
+            "type": {
+              "name": "enum",
+              "params": [],
+              "array_dims": 0,
+              "values": [
+                "draft",
+                "review",
+                "published",
+                "archived"
+              ]
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "string",
+              "value": "draft"
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "posts.flags",
+            "name": "flags",
+            "type": {
+              "name": "set",
+              "params": [],
+              "array_dims": 0,
+              "values": [
+                "featured",
+                "pinned",
+                "sponsored"
+              ]
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "posts.body",
+            "name": "body",
+            "type": {
+              "name": "longtext",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "posts.published_at",
+            "name": "published_at",
+            "type": {
+              "name": "datetime",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "posts.view_count",
+            "name": "view_count",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": {
+              "kind": "number",
+              "value": 0
+            },
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "posts.author_id.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "posts.author_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "posts.editor_id.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "posts.editor_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "posts.category_id.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "posts.category_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "post_revisions",
+        "schema_id": null,
+        "name": "post_revisions",
+        "alias": null,
+        "comment": "",
+        "color": "#0d9488",
+        "group_id": "content",
+        "columns": [
+          {
+            "id": "post_revisions.id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "post_revisions.post_id",
+            "name": "post_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "post_revisions.body",
+            "name": "body",
+            "type": {
+              "name": "longtext",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "post_revisions.created_at",
+            "name": "created_at",
+            "type": {
+              "name": "datetime",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "expression",
+              "value": "CURRENT_TIMESTAMP"
+            },
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "categories",
+        "schema_id": null,
+        "name": "categories",
+        "alias": null,
+        "comment": "",
+        "color": "#7c3aed",
+        "group_id": "content",
+        "columns": [
+          {
+            "id": "categories.id",
+            "name": "id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "categories.parent_id",
+            "name": "parent_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "categories.name",
+            "name": "name",
+            "type": {
+              "name": "varchar",
+              "params": [
+                80
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "categories.sort_order",
+            "name": "sort_order",
+            "type": {
+              "name": "smallint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": {
+              "kind": "number",
+              "value": 0
+            },
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "categories.parent_id.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "categories.parent_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "tags",
+        "schema_id": null,
+        "name": "tags",
+        "alias": null,
+        "comment": "",
+        "color": "#d97706",
+        "group_id": "tagging",
+        "columns": [
+          {
+            "id": "tags.id",
+            "name": "id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "tags.name",
+            "name": "name",
+            "type": {
+              "name": "varchar",
+              "params": [
+                50
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "post_tags",
+        "schema_id": null,
+        "name": "post_tags",
+        "alias": null,
+        "comment": "",
+        "color": "#d97706",
+        "group_id": "tagging",
+        "columns": [
+          {
+            "id": "post_tags.post_id",
+            "name": "post_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "post_tags.tag_id",
+            "name": "tag_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "post_tags.primary",
+            "name": null,
+            "kind": "primary",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "post_tags.post_id",
+                "order": "asc"
+              },
+              {
+                "column_id": "post_tags.tag_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "comments",
+        "schema_id": null,
+        "name": "comments",
+        "alias": null,
+        "comment": "",
+        "color": "#e11d48",
+        "group_id": "discussion",
+        "columns": [
+          {
+            "id": "comments.id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "comments.post_id",
+            "name": "post_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "comments.parent_id",
+            "name": "parent_id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "comments.author_id",
+            "name": "author_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": "Empty for guests"
+          },
+          {
+            "id": "comments.body",
+            "name": "body",
+            "type": {
+              "name": "text",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "comments.status",
+            "name": "status",
+            "type": {
+              "name": "enum",
+              "params": [],
+              "array_dims": 0,
+              "values": [
+                "pending",
+                "approved",
+                "spam"
+              ]
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "string",
+              "value": "pending"
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "comments.created_at",
+            "name": "created_at",
+            "type": {
+              "name": "datetime",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "expression",
+              "value": "CURRENT_TIMESTAMP"
+            },
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "comments.post_id.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "comments.post_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "comments.parent_id.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "comments.parent_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "comments.author_id.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "comments.author_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "media",
+        "schema_id": null,
+        "name": "media",
+        "alias": null,
+        "comment": "",
+        "color": "#16a34a",
+        "group_id": "media",
+        "columns": [
+          {
+            "id": "media.id",
+            "name": "id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "media.uploader_id",
+            "name": "uploader_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "media.file_name",
+            "name": "file_name",
+            "type": {
+              "name": "varchar",
+              "params": [
+                255
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "media.mime_type",
+            "name": "mime_type",
+            "type": {
+              "name": "varchar",
+              "params": [
+                100
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "media.size_bytes",
+            "name": "size_bytes",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "media.width",
+            "name": "width",
+            "type": {
+              "name": "smallint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "media.height",
+            "name": "height",
+            "type": {
+              "name": "smallint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "media.uploaded_at",
+            "name": "uploaded_at",
+            "type": {
+              "name": "datetime",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "expression",
+              "value": "CURRENT_TIMESTAMP"
+            },
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "media.uploader_id.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "media.uploader_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "post_media",
+        "schema_id": null,
+        "name": "post_media",
+        "alias": null,
+        "comment": "",
+        "color": "#16a34a",
+        "group_id": "media",
+        "columns": [
+          {
+            "id": "post_media.post_id",
+            "name": "post_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "post_media.media_id",
+            "name": "media_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "post_media.position",
+            "name": "position",
+            "type": {
+              "name": "tinyint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": {
+              "kind": "number",
+              "value": 0
+            },
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "post_media.primary",
+            "name": null,
+            "kind": "primary",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "post_media.post_id",
+                "order": "asc"
+              },
+              {
+                "column_id": "post_media.media_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "page_views",
+        "schema_id": null,
+        "name": "page_views",
+        "alias": null,
+        "comment": "One row per view, for the stats page",
+        "color": "#e11d48",
+        "group_id": null,
+        "columns": [
+          {
+            "id": "page_views.id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "page_views.post_id",
+            "name": "post_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "page_views.visitor_hash",
+            "name": "visitor_hash",
+            "type": {
+              "name": "char",
+              "params": [
+                64
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "page_views.referrer",
+            "name": "referrer",
+            "type": {
+              "name": "varchar",
+              "params": [
+                255
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "page_views.utm_source",
+            "name": "utm_source",
+            "type": {
+              "name": "varchar",
+              "params": [
+                64
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "page_views.utm_medium",
+            "name": "utm_medium",
+            "type": {
+              "name": "varchar",
+              "params": [
+                64
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "page_views.utm_campaign",
+            "name": "utm_campaign",
+            "type": {
+              "name": "varchar",
+              "params": [
+                64
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "page_views.country",
+            "name": "country",
+            "type": {
+              "name": "char",
+              "params": [
+                2
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "page_views.device",
+            "name": "device",
+            "type": {
+              "name": "enum",
+              "params": [],
+              "array_dims": 0,
+              "values": [
+                "desktop",
+                "tablet",
+                "phone",
+                "bot"
+              ]
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "page_views.browser",
+            "name": "browser",
+            "type": {
+              "name": "varchar",
+              "params": [
+                40
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "page_views.viewed_at",
+            "name": "viewed_at",
+            "type": {
+              "name": "datetime",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "expression",
+              "value": "CURRENT_TIMESTAMP"
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "page_views.duration_ms",
+            "name": "duration_ms",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "page_views.post_id.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "page_views.post_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "page_views.viewed_at.index",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "page_views.viewed_at",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "site_settings",
+        "schema_id": null,
+        "name": "site_settings",
+        "alias": null,
+        "comment": "",
+        "color": "#7c3aed",
+        "group_id": null,
+        "columns": [
+          {
+            "id": "site_settings.setting_key",
+            "name": "setting_key",
+            "type": {
+              "name": "varchar",
+              "params": [
+                64
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "site_settings.value",
+            "name": "value",
+            "type": {
+              "name": "json",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "site_settings.theme",
+            "name": "theme",
+            "type": {
+              "name": "enum",
+              "params": [],
+              "array_dims": 0,
+              "values": []
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "Themes still to be decided"
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "newsletter_subscriptions_with_double_opt_in",
+        "schema_id": null,
+        "name": "newsletter_subscriptions_with_double_opt_in",
+        "alias": null,
+        "comment": "",
+        "color": "#2563eb",
+        "group_id": null,
+        "columns": [
+          {
+            "id": "newsletter_subscriptions_with_double_opt_in.id",
+            "name": "id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "newsletter_subscriptions_with_double_opt_in.email",
+            "name": "email",
+            "type": {
+              "name": "varchar",
+              "params": [
+                255
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "newsletter_subscriptions_with_double_opt_in.confirmation_email_last_sent_at",
+            "name": "confirmation_email_last_sent_at",
+            "type": {
+              "name": "datetime",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "newsletter_subscriptions_with_double_opt_in.is_confirmed",
+            "name": "is_confirmed",
+            "type": {
+              "name": "tinyint",
+              "params": [
+                1
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "number",
+              "value": 0
+            },
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "legacy_imports",
+        "schema_id": null,
+        "name": "legacy_imports",
+        "alias": null,
+        "comment": "Columns still to come",
+        "color": "#d97706",
+        "group_id": null,
+        "columns": [],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      }
+    ],
+    "relationships": [
+      {
+        "id": "author_profiles.user_id->users.id",
+        "name": null,
+        "kind": "one_to_one",
+        "from": {
+          "table_id": "author_profiles",
+          "column_ids": [
+            "author_profiles.user_id"
+          ]
+        },
+        "to": {
+          "table_id": "users",
+          "column_ids": [
+            "users.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": false,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "posts.author_id->users.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "posts",
+          "column_ids": [
+            "posts.author_id"
+          ]
+        },
+        "to": {
+          "table_id": "users",
+          "column_ids": [
+            "users.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "restrict",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "posts.editor_id->users.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "posts",
+          "column_ids": [
+            "posts.editor_id"
+          ]
+        },
+        "to": {
+          "table_id": "users",
+          "column_ids": [
+            "users.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "set_null",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "posts.category_id->categories.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "posts",
+          "column_ids": [
+            "posts.category_id"
+          ]
+        },
+        "to": {
+          "table_id": "categories",
+          "column_ids": [
+            "categories.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "set_null",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "categories.parent_id->categories.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "categories",
+          "column_ids": [
+            "categories.parent_id"
+          ]
+        },
+        "to": {
+          "table_id": "categories",
+          "column_ids": [
+            "categories.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "post_revisions.post_id->posts.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "post_revisions",
+          "column_ids": [
+            "post_revisions.post_id"
+          ]
+        },
+        "to": {
+          "table_id": "posts",
+          "column_ids": [
+            "posts.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "post_tags.post_id->posts.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "post_tags",
+          "column_ids": [
+            "post_tags.post_id"
+          ]
+        },
+        "to": {
+          "table_id": "posts",
+          "column_ids": [
+            "posts.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "post_tags.tag_id->tags.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "post_tags",
+          "column_ids": [
+            "post_tags.tag_id"
+          ]
+        },
+        "to": {
+          "table_id": "tags",
+          "column_ids": [
+            "tags.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "comments.post_id->posts.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "comments",
+          "column_ids": [
+            "comments.post_id"
+          ]
+        },
+        "to": {
+          "table_id": "posts",
+          "column_ids": [
+            "posts.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "comments.parent_id->comments.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "comments",
+          "column_ids": [
+            "comments.parent_id"
+          ]
+        },
+        "to": {
+          "table_id": "comments",
+          "column_ids": [
+            "comments.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "comments.author_id->users.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "comments",
+          "column_ids": [
+            "comments.author_id"
+          ]
+        },
+        "to": {
+          "table_id": "users",
+          "column_ids": [
+            "users.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "set_null",
+        "on_update": "cascade",
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "media.uploader_id->users.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "media",
+          "column_ids": [
+            "media.uploader_id"
+          ]
+        },
+        "to": {
+          "table_id": "users",
+          "column_ids": [
+            "users.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "restrict",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "post_media.post_id->posts.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "post_media",
+          "column_ids": [
+            "post_media.post_id"
+          ]
+        },
+        "to": {
+          "table_id": "posts",
+          "column_ids": [
+            "posts.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "post_media.media_id->media.id",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "post_media",
+          "column_ids": [
+            "post_media.media_id"
+          ]
+        },
+        "to": {
+          "table_id": "media",
+          "column_ids": [
+            "media.id"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      }
+    ],
+    "groups": [
+      {
+        "id": "people",
+        "name": "People",
+        "color": "#2563eb",
+        "comment": ""
+      },
+      {
+        "id": "content",
+        "name": "Content",
+        "color": "#0d9488",
+        "comment": ""
+      },
+      {
+        "id": "tagging",
+        "name": "Tagging",
+        "color": "#ea580c",
+        "comment": ""
+      },
+      {
+        "id": "discussion",
+        "name": "Discussion",
+        "color": "#e11d48",
+        "comment": ""
+      },
+      {
+        "id": "media",
+        "name": "Media",
+        "color": "#16a34a",
+        "comment": ""
+      }
+    ],
+    "notes": [
+      {
+        "id": "note-two-authors",
+        "name": null,
+        "content": "Two lines from posts to users: who wrote it and who edited it.",
+        "color": "yellow",
+        "font_size": "s",
+        "group_id": null
+      },
+      {
+        "id": "note-junctions",
+        "name": null,
+        "content": "post_tags and post_media are junctions: their two key columns are the primary key.",
+        "color": "purple",
+        "font_size": "m",
+        "group_id": null
+      },
+      {
+        "id": "note-ungrouped",
+        "name": null,
+        "content": "Tables in no group sit on their own.",
+        "color": "teal",
+        "font_size": "l",
+        "group_id": null
+      }
+    ]
+  },
+  "layout": {
+    "tables": {
+      "author_profiles": {
+        "x": 340,
+        "y": 80,
+        "width": 240,
+        "collapsed": false
+      },
+      "categories": {
+        "x": 720,
+        "y": 490,
+        "width": 240,
+        "collapsed": false
+      },
+      "comments": {
+        "x": 1740,
+        "y": 370,
+        "width": 250,
+        "collapsed": false
+      },
+      "legacy_imports": {
+        "x": 0,
+        "y": 1050,
+        "width": 220,
+        "collapsed": false
+      },
+      "media": {
+        "x": 1740,
+        "y": 700,
+        "width": 240,
+        "collapsed": false
+      },
+      "newsletter_subscriptions_with_double_opt_in": {
+        "x": 0,
+        "y": 860,
+        "width": 220,
+        "collapsed": false
+      },
+      "page_views": {
+        "x": 0,
+        "y": 310,
+        "width": 340,
+        "collapsed": false
+      },
+      "post_media": {
+        "x": 2050,
+        "y": 770,
+        "width": 230,
+        "collapsed": false
+      },
+      "post_revisions": {
+        "x": 1360,
+        "y": 490,
+        "width": 240,
+        "collapsed": false
+      },
+      "post_tags": {
+        "x": 2030,
+        "y": 170,
+        "width": 220,
+        "collapsed": false
+      },
+      "posts": {
+        "x": 1030,
+        "y": 400,
+        "width": 260,
+        "collapsed": false
+      },
+      "site_settings": {
+        "x": 0,
+        "y": 700,
+        "width": 240,
+        "collapsed": false
+      },
+      "tags": {
+        "x": 1740,
+        "y": 170,
+        "width": 220,
+        "collapsed": false
+      },
+      "users": {
+        "x": 20,
+        "y": 50,
+        "width": 250,
+        "collapsed": false
+      }
+    },
+    "groups": {
+      "content": {
+        "x": 700,
+        "y": 350,
+        "width": 920,
+        "height": 390,
+        "collapsed": false
+      },
+      "discussion": {
+        "x": 1720,
+        "y": 320,
+        "width": 290,
+        "height": 286,
+        "collapsed": false
+      },
+      "media": {
+        "x": 1720,
+        "y": 650,
+        "width": 580,
+        "height": 312,
+        "collapsed": false
+      },
+      "people": {
+        "x": 0,
+        "y": 0,
+        "width": 600,
+        "height": 260,
+        "collapsed": false
+      },
+      "tagging": {
+        "x": 1720,
+        "y": 120,
+        "width": 550,
+        "height": 156,
+        "collapsed": false
+      }
+    },
+    "notes": {
+      "note-junctions": {
+        "x": 2300,
+        "y": 170,
+        "width": 280,
+        "height": 140
+      },
+      "note-two-authors": {
+        "x": 640,
+        "y": 60,
+        "width": 260,
+        "height": 120
+      },
+      "note-ungrouped": {
+        "x": 380,
+        "y": 860,
+        "width": 240,
+        "height": 130
+      }
+    },
+    "relationships": {
+      "posts.editor_id->users.id": {
+        "bend": {
+          "dx": 18,
+          "dy": 0
+        }
+      }
+    }
+  },
+  "meta": {
+    "created_at": "2026-12-02T00:00:00Z",
+    "updated_at": "2026-12-02T00:00:00Z",
+    "app_version": "0.1.0"
+  }
+}

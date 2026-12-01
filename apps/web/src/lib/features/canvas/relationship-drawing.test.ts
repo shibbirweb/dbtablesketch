@@ -19,7 +19,7 @@ import {
   popupRectangle,
   type ScreenRect,
 } from "./relationship-popup-placement.ts";
-import { relationshipRoute, routeHalfway, type Box } from "./relationship-route.ts";
+import { relationshipRoute, type Box } from "./relationship-route.ts";
 
 const postsUserId: LinkEnd = {
   tableId: "posts",
@@ -213,14 +213,6 @@ describe("routing", () => {
     expect(route.fromEnd.side).toBe("right");
     expect(route.toEnd.side).toBe("right");
     expect(Math.max(...route.points.map((point) => point.x))).toBeGreaterThan(users.right);
-  });
-
-  test("RL-04.1 the direction cue sits halfway along the line, pointing from the foreign key", () => {
-    const halfway = routeHalfway([
-      { x: 0, y: 0 },
-      { x: 100, y: 0 },
-    ]);
-    expect(halfway).toEqual({ point: { x: 50, y: 0 }, direction: { x: 1, y: 0 } });
   });
 });
 

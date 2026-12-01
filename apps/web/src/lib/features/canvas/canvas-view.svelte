@@ -421,14 +421,30 @@
     return data?.kind === "relationship" ? data : null;
   });
 
-  // The selected line's two columns are highlighted on their rows (RL-04).
+  // The rows at both ends of every highlighted line are highlighted, as in the design preview:
+  // the selected line's (RL-04) and every line of a selected table (CV-09).
   $effect(() => {
-    const relationship = selectedRelationship;
-    const columnIds = relationship ? [relationship.from.column_id, relationship.to.column_id] : [];
+    const relationshipId = selection.selectedRelationshipId;
+    const selectedIds = selection.selectedIdSet;
+    const objects = renderCache.objects;
     untrack(() => {
+      // A plain set built once and handed over whole; the state holds it raw.
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity
+      const columnIds = new Set<Id>();
+      for (const data of objects.values()) {
+        if (
+          data.kind === "relationship" &&
+          (data.id === relationshipId ||
+            selectedIds.has(data.from.table_id) ||
+            selectedIds.has(data.to.table_id))
+        ) {
+          columnIds.add(data.from.column_id);
+          columnIds.add(data.to.column_id);
+        }
+      }
       const current = canvas.highlightedColumnIds;
-      if (current.size !== new Set(columnIds).size || columnIds.some((id) => !current.has(id))) {
-        canvas.highlightedColumnIds = new Set(columnIds);
+      if (current.size !== columnIds.size || [...columnIds].some((id) => !current.has(id))) {
+        canvas.highlightedColumnIds = columnIds;
       }
     });
   });
@@ -675,6 +691,7 @@
   class="diagram-canvas relative h-full w-full bg-canvas {cursorClass} {canvas.isConnecting
     ? 'is-connecting'
     : ''}"
+  style="--canvas-zoom: {flowViewport.zoom};"
   data-detail={detail}
   data-testid="diagram-canvas"
 >
@@ -782,38 +799,45 @@
   .diagram-canvas :global(.svelte-flow__background) {
     background-color: var(--canvas);
   }
-  .diagram-canvas :global(.svelte-flow__node:hover .table-node) {
-    outline: 2px solid color-mix(in oklab, var(--blueprint) 45%, transparent);
-    outline-offset: 2px;
-  }
-  .diagram-canvas :global(.table-handle) {
-    width: 8px;
-    height: 8px;
+  /* Connection dots (CV-19.1): Svelte Flow's handles drawn as the design preview's round dots
+     with a ring in the card color, 10px on screen at every zoom (the canvas sets --canvas-zoom),
+     with a wider invisible area to grab. Shown by the table node's classes. */
+  .diagram-canvas :global(.svelte-flow__handle.column-dot) {
+    width: calc(10px / var(--canvas-zoom, 1));
+    height: calc(10px / var(--canvas-zoom, 1));
     min-width: 0;
     min-height: 0;
-    border: 0;
+    border: calc(2px / var(--canvas-zoom, 1)) solid var(--card);
+    border-radius: 9999px;
     background: var(--blueprint);
-    opacity: 0;
+    cursor: crosshair;
   }
-  .diagram-canvas :global(.svelte-flow__node:hover .table-handle),
-  .diagram-canvas :global(.svelte-flow__node.selected .table-handle) {
-    opacity: 1;
+  .diagram-canvas :global(.svelte-flow__handle.column-dot::before) {
+    position: absolute;
+    inset: -60%;
+    content: "";
   }
-  .diagram-canvas.is-connecting :global(.table-handle) {
-    opacity: 1;
+  .diagram-canvas :global(.svelte-flow__handle.column-dot:hover) {
+    scale: 1.25;
   }
+  /* The table handles beside the header only anchor lines; they are never shown (CV-19.1). */
+  .diagram-canvas :global(.svelte-flow__handle.table-anchor) {
+    visibility: hidden;
+  }
+  /* The row under the pointer while drawing is the drop target, as in the design preview. */
   .diagram-canvas.is-connecting :global([data-column-row]:hover) {
     background: var(--blueprint-soft);
-    outline: 1px solid color-mix(in oklab, var(--blueprint) 60%, transparent);
-    outline-offset: -1px;
+    outline: 2px solid var(--blueprint);
+    outline-offset: -2px;
   }
   .diagram-canvas :global(.svelte-flow__connection-path) {
     stroke: var(--blueprint);
     stroke-width: 2;
     stroke-dasharray: 6 5;
   }
+  /* Lines take the design preview's colors (CV-19): muted at 70%, blue when highlighted. */
   .diagram-canvas :global(.relationship-edge) {
-    color: color-mix(in oklab, var(--blueprint) 70%, var(--muted-foreground));
+    color: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
   }
   .diagram-canvas :global(.relationship-edge.is-highlighted) {
     color: var(--blueprint);
@@ -833,21 +857,7 @@
     pointer-events: none;
   }
   .diagram-canvas :global(.relationship-edge.is-highlighted .relationship-line) {
-    stroke-width: 2.25;
-  }
-  .diagram-canvas :global(.relationship-flow) {
-    stroke: var(--card);
-    stroke-width: 1.25;
-    stroke-dasharray: 4 8;
-    pointer-events: none;
-    animation: relationship-flow 0.9s linear infinite;
-  }
-  .diagram-canvas :global(.relationship-arrow) {
-    stroke: currentColor;
     stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    pointer-events: none;
   }
   .diagram-canvas :global(.relationship-label) {
     fill: currentColor;
@@ -866,30 +876,6 @@
     stroke-width: 1.5;
     fill: var(--canvas);
     pointer-events: none;
-  }
-  .diagram-canvas :global(.relationship-grip) {
-    cursor: move;
-  }
-  .diagram-canvas :global(.relationship-grip-ring) {
-    fill: var(--card);
-    stroke: var(--blueprint);
-    stroke-width: 2;
-  }
-  .diagram-canvas :global(.relationship-grip-dot) {
-    fill: var(--blueprint);
-  }
-  .diagram-canvas :global([data-column-row].is-relationship-end) {
-    background: var(--blueprint-soft);
-  }
-  @keyframes -global-relationship-flow {
-    to {
-      stroke-dashoffset: -12;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .diagram-canvas :global(.relationship-flow) {
-      animation: none;
-    }
   }
   .diagram-canvas :global(.table-resize-edge) {
     border-color: transparent;

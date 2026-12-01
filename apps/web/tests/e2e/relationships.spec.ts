@@ -285,7 +285,6 @@ test.describe("relationships on the canvas", () => {
     expect(await direction.evaluate((element) => getComputedStyle(element).animationName)).toBe(
       "relationship-flow",
     );
-    await expect(edge(page, userPosts).locator(".relationship-arrow")).toBeAttached();
     await expect(columnRowOnCanvas(page, posts, postsUserId)).toHaveClass(/is-relationship-end/);
     await expect(columnRowOnCanvas(page, users, usersId)).toHaveClass(/is-relationship-end/);
     await expect(columnRowOnCanvas(page, users, usersEmail)).not.toHaveClass(/is-relationship-end/);
@@ -294,7 +293,9 @@ test.describe("relationships on the canvas", () => {
     expect(await direction.evaluate((element) => getComputedStyle(element).animationName)).toBe(
       "none",
     );
-    await expect(edge(page, userPosts).locator(".relationship-arrow")).toBeAttached();
+    expect(await direction.evaluate((element) => getComputedStyle(element).strokeDasharray)).toBe(
+      "7px, 4px",
+    );
   });
 
   test("RL-05.1 right-clicking a line offers Delete, which removes it as one undo step", async ({
@@ -331,7 +332,7 @@ test.describe("relationships on the canvas", () => {
     }
   });
 
-  test("RL-08.1 several lines on one column attach at separate points and each can be clicked", async ({
+  test("RL-08.1 several lines on one column meet at the row's middle and each can be clicked", async ({
     page,
   }) => {
     await openBlog(page);
@@ -361,9 +362,16 @@ test.describe("relationships on the canvas", () => {
       const end = await linePoint(page, lineId, 1);
       usersIdLines.push({ lineId, end });
     }
-    // The lines ending on the same row end at different heights.
-    const heights = new Set(usersIdLines.map(({ end }) => Math.round(end.y)));
-    expect(heights.size).toBeGreaterThan(1);
+    // The two lines ending on users.id meet at the row's middle, as the design preview draws
+    // them: grouped by the table side they end on, each side has one end height.
+    const endsBySide = new Map<number, number[]>();
+    for (const { end } of usersIdLines) {
+      const side = Math.round(end.x);
+      endsBySide.set(side, [...(endsBySide.get(side) ?? []), Math.round(end.y)]);
+    }
+    const sharedRowEnds = [...endsBySide.values()].find((heights) => heights.length === 2);
+    expect(sharedRowEnds).toBeDefined();
+    expect(new Set(sharedRowEnds).size).toBe(1);
     // Each line has a part of its own that a click selects.
     for (const lineId of lineIds) {
       const point = await clickablePoint(page, lineId);
@@ -410,7 +418,7 @@ test.describe("relationships on the canvas", () => {
     await page.mouse.down();
     await page.mouse.move(start.x + 10, start.y + 180, { steps: 10 });
     await page.mouse.up();
-    await expect(edge(page, userPosts).locator("[data-relationship-grip]")).toBeVisible();
+    await expect(page.locator(`[data-relationship-grip="${userPosts}"]`)).toBeVisible();
     await expect.poll(isAutomatic).toBe(false);
     const bend = (await savedDiagram(page)).layout.relationships[userPosts]?.bend;
     expect(bend).toBeDefined();
@@ -423,7 +431,7 @@ test.describe("relationships on the canvas", () => {
     await page.getByRole("button", { name: "Redo" }).click();
     await expect.poll(isAutomatic).toBe(false);
     await clickLine(page, userPosts);
-    const grip = await centerOf(edge(page, userPosts).locator("[data-relationship-grip]"));
+    const grip = await centerOf(page.locator(`[data-relationship-grip="${userPosts}"]`));
     await page.mouse.dblclick(grip.x, grip.y);
     await expect.poll(isAutomatic).toBe(true);
     expect((await savedDiagram(page)).layout.relationships).toEqual({});

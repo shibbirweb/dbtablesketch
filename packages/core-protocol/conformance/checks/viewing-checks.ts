@@ -2,7 +2,12 @@
 // detail and render data without culling (09-core-interface.md, Viewing).
 import type { RenderData, TableRender } from "../../src/index";
 import { type ConformanceSession, expect } from "../conformance-session";
-import { blogDiagram, blogDiagramWithGroupAndNote, encodeDocument } from "../documents";
+import {
+  blogDiagram,
+  blogDiagramWithEverything,
+  blogDiagramWithGroupAndNote,
+  encodeDocument,
+} from "../documents";
 import type { ConformanceCheck } from "./conformance-check";
 
 const opening = ["open", "open:dbtablesketch"];
@@ -328,6 +333,49 @@ export const viewingChecks: ConformanceCheck[] = [
       expect(note.object.kind === "note" && note.object.note.color === "yellow", "note detail");
       await session.refuse("object.get", { id: "t-missing" }, "not_found");
       await session.refuse("object.get", { id: "c-users-id" }, "not_found");
+    },
+  },
+  {
+    name: "column render data carries enum values: a named enum's, an inline enum's own, null for other types",
+    requires: [...opening, "render.get", "apply", "op:column.add"],
+    covers: { requests: ["render.get", "apply"], operations: ["column.add"] },
+    async run(session) {
+      await session.call("open", { bytes: encodeDocument(blogDiagramWithEverything()) });
+      await session.call("apply", {
+        label: "Add a size",
+        merge_key: null,
+        ops: [
+          {
+            op: "column.add",
+            table_id: "t-posts",
+            index: 0,
+            column: {
+              id: "c-posts-size",
+              name: "size",
+              type: { name: "enum", params: [], array_dims: 0, values: ["small", "large"] },
+            },
+          },
+        ],
+      });
+      const { render } = await session.call("render.get", {
+        scope: { ids: ["t-posts"] },
+        detail: "full",
+      });
+      const columns = tableIn(render, "t-posts")?.columns ?? [];
+      const column = (columnId: string) => columns.find((candidate) => candidate.id === columnId);
+      expect(
+        JSON.stringify(column("c-posts-status")?.enum_values) === '["draft","published"]',
+        `a named enum column has its enum's values (got ${JSON.stringify(column("c-posts-status")?.enum_values)})`,
+      );
+      expect(
+        JSON.stringify(column("c-posts-size")?.enum_values) === '["small","large"]' &&
+          column("c-posts-size")?.type === "enum('small','large')",
+        `an inline enum has its own values and writes them without spaces (got ${column("c-posts-size")?.type})`,
+      );
+      expect(
+        column("c-posts-id")?.enum_values === null,
+        "a column of another type has no enum values",
+      );
     },
   },
   {

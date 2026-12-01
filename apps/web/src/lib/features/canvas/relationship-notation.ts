@@ -34,11 +34,11 @@ export function endLabel(end: EndMultiplicity): string {
 /** How far out of the table an end's marks reach, so labels and markers clear the line's turn. */
 const markReach = 12;
 
-/** Crow's foot ("many") at a table edge, opening into the table. */
+/** Crow's foot ("many") at a table edge, opening into the table, as the design preview draws it. */
 export function crowsFootPath(end: LineEnd): string {
   const direction = end.side === "right" ? 1 : -1;
   const tipX = end.x + markReach * direction;
-  return `M${tipX} ${end.y} L${end.x} ${end.y - 6} M${tipX} ${end.y} L${end.x} ${end.y + 6}`;
+  return `M${tipX} ${end.y} L${end.x} ${end.y - 6} M${tipX} ${end.y} L${end.x} ${end.y + 6} M${tipX} ${end.y} L${end.x} ${end.y}`;
 }
 
 /** A single bar ("one") just outside a table edge. */

@@ -1,0 +1,12 @@
+{
+  "$comment": "Performance budgets checked in CI, all in one file (PF-03.2, 11-ui-architecture.md, Performance rules). canvas: PF-01.4 and PF-01.5, scripted pans on generated diagrams in headless Chromium with Playwright tracing off; each scenario may be measured once more when it misses a budget. Import, auto layout and bundle size budgets (PF-03.1) and WASM sizes (Phase 1b) are added here when they are checked.",
+  "canvas": {
+    "longestTaskMilliseconds": 50,
+    "droppedFrameShareByTableCount": {
+      "500": 0.1,
+      "2000": 0.2
+    },
+    "panZooms": [1, 0.35, 0.15],
+    "attemptsPerScenario": 2
+  }
+}

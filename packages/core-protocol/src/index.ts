@@ -6,6 +6,7 @@ export * from "./envelope";
 export * from "./events";
 export * from "./model";
 export * from "./operations";
+export * from "./palette";
 export * from "./render";
 export * from "./requests";
 export type { Exact } from "./exact";
