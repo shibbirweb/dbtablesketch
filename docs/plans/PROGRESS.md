@@ -99,7 +99,13 @@ rendering details, D12 memory panel details.
   only when it matches the preview's look and behavior for its features
   (or the plan records the difference). Worktree prompts keep the preview
   out of scope; changes to it are only for design trials the owner asks
-  for, inside its own folder.
+  for, inside its own folder. It is for development only (owner,
+  2026-12-01): a build flag (`PUBLIC_DESIGN_PREVIEW`) turns it on for
+  `bun run dev` and the Playwright test build, and the Pages and release
+  builds leave it out, so the deployed app has no sample diagram and no
+  preview code. Done in a maintenance worktree (`chore/design-preview-dev-only`):
+  the route and start page check the flag, the wiki stops mentioning the
+  sample, and the website's deep link tests use another diagram id.
 - Canvas columns (2026-12-01, #369 merged, worktree closed; issues #31,
   #19): columns are edited through `ColumnActions`
   (`commands/column-actions.svelte.ts`, one `session.apply` each, sharing
@@ -835,3 +841,6 @@ rendering details, D12 memory panel details.
 - 2026-12-01: Owner decision: the design preview stays until the owner
   confirms its deletion; it is the reference for what the real canvas
   still lacks. Next up 1 no longer deletes it.
+- 2026-12-01: Owner decision: the design preview is for development only
+  (`bun run dev` and the test build); the deployed app leaves it out.
+  Started as a maintenance worktree.
