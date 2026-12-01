@@ -41,7 +41,6 @@
     const fromIndex = diagram.groups.findIndex((group) => group.id === groupId);
     diagram.placeGroup(groupId, fromIndex + (event.key === "ArrowUp" ? -1 : 1));
   }
-  let searchText = $state("");
   const closedGroupIds = new SvelteSet<string>();
 
   function matchesSearch(table: SampleTable, search: string): boolean {
@@ -53,7 +52,7 @@
   }
 
   const folders = $derived.by(() => {
-    const search = searchText.trim().toLowerCase();
+    const search = editor.tableSearchText.trim().toLowerCase();
     const matchingTables = diagram.tables.filter((table) => matchesSearch(table, search));
     const groupFolders = diagram.groups.map((group) => ({
       id: group.id,
@@ -126,7 +125,7 @@
       <input
         id="tables-search"
         type="search"
-        bind:value={searchText}
+        bind:value={editor.tableSearchText}
         placeholder={messages.searchTables}
         class="h-8 w-full rounded-md border bg-background pr-2 pl-8 text-sm placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
       />
@@ -163,7 +162,7 @@
 
   <div class="relative min-h-0 flex-1 overflow-y-auto pb-6" bind:this={folderList}>
     {#each folders.groupFolders as folder, folderIndex (folder.id)}
-      {@const isFolderOpen = searchText.trim() !== "" || !closedGroupIds.has(folder.id)}
+      {@const isFolderOpen = editor.tableSearchText.trim() !== "" || !closedGroupIds.has(folder.id)}
       {@const isDragged = groupDrag.rowId === folder.id}
       <section
         data-group-folder={folder.id}
@@ -181,7 +180,7 @@
             title={messages.reorderGroupHint}
             class="flex cursor-grab items-center self-stretch pl-1 text-muted-foreground opacity-0 group-hover/folder:opacity-100 active:cursor-grabbing"
             onpointerdown={(event) => {
-              if (folderList && searchText.trim() === "") {
+              if (folderList && editor.tableSearchText.trim() === "") {
                 groupDrag.start(event, folderList, folder.id, folderIndex);
               }
             }}

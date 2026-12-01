@@ -61,6 +61,16 @@ export class EditorPreviewState extends LayoutState {
     notes: SampleNote[];
   } | null>(null);
   pasteCount = $state(0);
+  /** The command palette, Ctrl/Cmd+K (feature 26). */
+  isCommandPaletteOpen = $state(false);
+  /** Focus mode (feature 27, F): tables not linked to the selected ones are dimmed. */
+  isFocusModeOn = $state(false);
+  /** Which columns tables show on the canvas (feature 28). */
+  columnDisplay = $state<"all" | "keys" | "names">("all");
+  /** What relationship lines are labelled with (feature 32). */
+  lineLabels = $state<"none" | "kind" | "name">("none");
+  /** The Tables list search, also highlighting matches on the canvas (feature 33). */
+  tableSearchText = $state("");
   /** Whether the keyboard shortcuts sheet is open (feature 20). */
   isShortcutsDialogOpen = $state(false);
   /** Whether the Reset all positions confirmation is open. */

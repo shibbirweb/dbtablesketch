@@ -72,6 +72,8 @@ export type SampleTable = {
   width: number;
   /** Collapsed on the canvas: only the header shows, lines meet it (feature 24). */
   isCollapsed?: boolean;
+  /** Locked (feature 31): drags, arrow keys, arrange and Reset all positions leave it in place. */
+  isLocked?: boolean;
   columns: SampleColumn[];
   indexes: SampleIndex[];
 };

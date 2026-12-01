@@ -83,14 +83,41 @@
   >
     <MinusIcon aria-hidden="true" class="size-4" />
   </button>
-  <button
-    type="button"
-    class="h-8 w-12 rounded-md text-center font-mono text-xs hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
-    title={messages.resetZoom}
-    onclick={() => editor.resetZoom()}
-  >
-    {Math.round(editor.zoom * 100)}%<span class="sr-only">{messages.zoomLevelAction}</span>
-  </button>
+  <!-- The zoom level opens a zoom menu (feature 34): steps, fit to view, zoom to selection. -->
+  <DropdownMenu.Root>
+    <DropdownMenu.Trigger
+      class="h-8 w-12 rounded-md text-center font-mono text-xs hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+      title={messages.zoomMenu.title}
+      data-zoom-level
+    >
+      {Math.round(editor.zoom * 100)}%<span class="sr-only">{messages.zoomMenu.title}</span>
+    </DropdownMenu.Trigger>
+    <DropdownMenu.Content class="w-48" side="top" align="center">
+      {#each [0.5, 0.75, 1, 1.5, 2] as zoomStep (zoomStep)}
+        <DropdownMenu.Item onSelect={() => editor.setZoom(zoomStep)}>
+          {Math.round(zoomStep * 100)}%
+          {#if zoomStep === 1}
+            <DropdownMenu.Shortcut class="font-mono tracking-normal">
+              {formatShortcut("Mod+0")}
+            </DropdownMenu.Shortcut>
+          {/if}
+        </DropdownMenu.Item>
+      {/each}
+      <DropdownMenu.Separator />
+      <DropdownMenu.Item onSelect={() => editor.fitToView()}>
+        {messages.fitToView}
+        <DropdownMenu.Shortcut class="font-mono tracking-normal">
+          {formatShortcut("Shift+1")}
+        </DropdownMenu.Shortcut>
+      </DropdownMenu.Item>
+      <DropdownMenu.Item onSelect={() => editor.zoomToSelection()}>
+        {messages.zoomToSelection}
+        <DropdownMenu.Shortcut class="font-mono tracking-normal">
+          {formatShortcut("Shift+2")}
+        </DropdownMenu.Shortcut>
+      </DropdownMenu.Item>
+    </DropdownMenu.Content>
+  </DropdownMenu.Root>
   <button
     type="button"
     class={controlButton}
@@ -140,6 +167,57 @@
       >
         {messages.menus.snapToGrid}
       </DropdownMenu.CheckboxItem>
+      <DropdownMenu.CheckboxItem
+        checked={editor.isFocusModeOn}
+        onCheckedChange={() => (editor.isFocusModeOn = !editor.isFocusModeOn)}
+      >
+        {messages.focusMode}
+        <DropdownMenu.Shortcut class="font-mono tracking-normal">F</DropdownMenu.Shortcut>
+      </DropdownMenu.CheckboxItem>
+      <DropdownMenu.Separator />
+      <DropdownMenu.Label class="text-xs text-muted-foreground">
+        {messages.columnDisplay.title}
+      </DropdownMenu.Label>
+      <DropdownMenu.RadioGroup
+        value={editor.columnDisplay}
+        onValueChange={(value) => {
+          if (value === "all" || value === "keys" || value === "names") {
+            editor.columnDisplay = value;
+          }
+        }}
+      >
+        <DropdownMenu.RadioItem value="all" closeOnSelect
+          >{messages.columnDisplay.all}</DropdownMenu.RadioItem
+        >
+        <DropdownMenu.RadioItem value="keys" closeOnSelect
+          >{messages.columnDisplay.keys}</DropdownMenu.RadioItem
+        >
+        <DropdownMenu.RadioItem value="names" closeOnSelect
+          >{messages.columnDisplay.names}</DropdownMenu.RadioItem
+        >
+      </DropdownMenu.RadioGroup>
+      <DropdownMenu.Label class="text-xs text-muted-foreground">
+        {messages.lineLabels.title}
+      </DropdownMenu.Label>
+      <DropdownMenu.RadioGroup
+        value={editor.lineLabels}
+        onValueChange={(value) => {
+          if (value === "none" || value === "kind" || value === "name") {
+            editor.lineLabels = value;
+          }
+        }}
+      >
+        <DropdownMenu.RadioItem value="none" closeOnSelect
+          >{messages.lineLabels.none}</DropdownMenu.RadioItem
+        >
+        <DropdownMenu.RadioItem value="kind" closeOnSelect
+          >{messages.lineLabels.kind}</DropdownMenu.RadioItem
+        >
+        <DropdownMenu.RadioItem value="name" closeOnSelect
+          >{messages.lineLabels.name}</DropdownMenu.RadioItem
+        >
+      </DropdownMenu.RadioGroup>
+      <DropdownMenu.Separator />
       <DropdownMenu.Item
         onSelect={() =>
           diagram.setTablesCollapsed(

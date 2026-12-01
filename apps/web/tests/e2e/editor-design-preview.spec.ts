@@ -204,7 +204,7 @@ test.describe("editor design preview", () => {
     page,
   }) => {
     await page.goto(`${basePath}/d/online-shop`);
-    const zoomLevel = page.getByRole("button", { name: /zoom, reset to 100%/ });
+    const zoomLevel = page.locator("[data-zoom-level]");
     const products = page.locator('[data-table-node="products"]');
     const before = await products.boundingBox();
     if (!before) {
@@ -325,7 +325,7 @@ test.describe("editor design preview", () => {
       await page.mouse.wheel(0, 40);
     }
     await page.keyboard.up("Control");
-    await expect(page.getByRole("button", { name: /zoom, reset to 100%/ })).toContainText("10%");
+    await expect(page.locator("[data-zoom-level]")).toContainText("10%");
 
     const users = page.locator('[data-table-node="users"]');
     const before = await users.boundingBox();
@@ -1595,6 +1595,143 @@ test.describe("editor design preview", () => {
     expect((await users.boundingBox())?.height ?? 0).toBeLessThan(heightBefore / 2);
     await page.keyboard.press("ControlOrMeta+z");
     await expect(users.locator("[data-collapsed-count]")).toHaveCount(0);
+  });
+
+  test("the command palette finds tables, columns and actions and runs them", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    await expect(page.locator("[data-table-node]").first()).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+k");
+    const palette = page.getByRole("dialog", { name: "Command palette" });
+    const search = palette.getByRole("combobox", { name: "Search actions, tables and columns" });
+    await expect(search).toBeFocused();
+    const axeResults = await new AxeBuilder({ page }).analyze();
+    expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
+    await search.fill("order_items");
+    await expect(palette.getByRole("option", { name: /^order_items/ }).first()).toBeVisible();
+    await search.press("Enter");
+    await expect(palette).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("tabpanel", { name: "Tables" })
+        .getByRole("region", { name: "Edit table order_items" }),
+    ).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+k");
+    await search.fill("key columns");
+    await search.press("Enter");
+    await expect(page.locator('[data-table-node="users"] [data-column-row]')).toHaveCount(1);
+  });
+
+  test("focus mode and a Tables list search dim the tables they leave out", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const users = page.locator('[data-table-node="users"]');
+    const orders = page.locator('[data-table-node="orders"]');
+    const products = page.locator('[data-table-node="products"]');
+    await users.click({ position: { x: 60, y: 12 } });
+    await page.keyboard.press("f");
+    await expect(products).toHaveAttribute("data-dimmed", "");
+    await expect(orders).not.toHaveAttribute("data-dimmed", "");
+    await expect(users).not.toHaveAttribute("data-dimmed", "");
+    await page.keyboard.press("f");
+    await expect(products).not.toHaveAttribute("data-dimmed", "");
+
+    await page.getByRole("searchbox", { name: "Search tables" }).fill("stock");
+    await expect(products).not.toHaveAttribute("data-dimmed", "");
+    await expect(users).toHaveAttribute("data-dimmed", "");
+  });
+
+  test("the canvas shows every column, keys only or names only, and labels lines", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const usersRows = page.locator('[data-table-node="users"] [data-column-row]');
+    const ordersRows = page.locator('[data-table-node="orders"] [data-column-row]');
+    await expect(usersRows).toHaveCount(5);
+    const openCanvasMenu = () => page.getByRole("button", { name: "More canvas options" }).click();
+    await openCanvasMenu();
+    await page.getByRole("menuitemradio", { name: "Keys only" }).click();
+    await expect(usersRows).toHaveCount(1);
+    await expect(ordersRows).toHaveCount(2);
+    await openCanvasMenu();
+    await page.getByRole("menuitemradio", { name: "Table names only" }).click();
+    await expect(usersRows).toHaveCount(0);
+    await openCanvasMenu();
+    await page.getByRole("menuitemradio", { name: "Every column" }).click();
+    await expect(usersRows).toHaveCount(5);
+
+    await openCanvasMenu();
+    await page.getByRole("menuitemradio", { name: "Kind (1:1, N:1)" }).click();
+    await expect(page.locator('[data-line-label="orders.user_id->users.id"]')).toHaveText("N:1");
+    await openCanvasMenu();
+    await page.getByRole("menuitemradio", { name: "Constraint name" }).click();
+    await expect(page.locator('[data-line-label="orders.user_id->users.id"]')).toHaveText(
+      "orders_user_id_fkey",
+    );
+  });
+
+  test("issue badges open the Issues panel; templates add common columns; locked tables stay put", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    await page.getByRole("button", { name: "Toggle the issues panel" }).click();
+    const issuesPanel = page.getByRole("complementary", { name: "Issues" });
+    await expect(issuesPanel).toHaveCount(0);
+    await page.locator('[data-issue-badge="reviews"]').click();
+    await expect(issuesPanel).toBeVisible();
+
+    const panel = page.getByRole("tabpanel", { name: "Tables" });
+    await panel.getByRole("button", { name: /^categories/ }).click();
+    await panel.getByRole("button", { name: "Templates for categories" }).click();
+    await page.getByRole("menuitem", { name: /^Timestamps/ }).click();
+    await expect(
+      page.locator('[data-table-node="categories"] [data-column-row="categories.created_at"]'),
+    ).toBeVisible();
+    await expect(
+      page.locator('[data-table-node="categories"] [data-column-row="categories.updated_at"]'),
+    ).toBeVisible();
+
+    const users = page.locator('[data-table-node="users"]');
+    await users.click({ position: { x: 60, y: 30 }, button: "right" });
+    await page
+      .locator("[data-canvas-context-menu]")
+      .getByRole("menuitem", { name: "Lock in place" })
+      .click();
+    await expect(users.locator("[data-lock-badge]")).toBeVisible();
+    const before = await users.boundingBox();
+    if (!before) {
+      throw new Error("The users table is not on screen");
+    }
+    await page.mouse.move(before.x + 60, before.y + 30);
+    await page.mouse.down();
+    await page.mouse.move(before.x + 160, before.y + 90, { steps: 6 });
+    await page.mouse.up();
+    expect(await users.boundingBox()).toEqual(before);
+    await page.keyboard.press("ArrowRight");
+    expect(await users.boundingBox()).toEqual(before);
+    await users.locator("[data-lock-badge]").click();
+    await expect(users.locator("[data-lock-badge]")).toHaveCount(0);
+  });
+
+  test("the zoom level opens a zoom menu; an empty canvas shows first-run tips", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    await page.locator("[data-zoom-level]").click();
+    await page.getByRole("menuitem", { name: "200%" }).click();
+    await expect(page.locator("[data-zoom-level]")).toContainText("200%");
+
+    const tips = page.getByRole("region", { name: "Start your diagram" });
+    await expect(tips).toHaveCount(0);
+    await page.locator('[data-table-node="users"]').click({ position: { x: 60, y: 12 } });
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Delete");
+    await expect(tips).toBeVisible();
+    const axeResults = await new AxeBuilder({ page }).analyze();
+    expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
+    await tips.getByRole("button", { name: "Table", exact: true }).click();
+    await expect(page.locator("[data-table-node]")).toHaveCount(1);
+    await expect(tips).toHaveCount(0);
   });
 
   test("on a phone the canvas fills the screen and the panels open over it", async ({ page }) => {

@@ -10,6 +10,7 @@
   import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
   import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
   import Table2Icon from "@lucide/svelte/icons/table-2";
+  import XIcon from "@lucide/svelte/icons/x";
   import { flushSync, tick, untrack } from "svelte";
 
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
@@ -31,6 +32,7 @@
 
   import CanvasContextMenu, { type ContextMenuTarget } from "./canvas-context-menu.svelte";
   import CanvasControls from "./canvas-controls.svelte";
+  import { diagramIssues } from "../preview-issues.ts";
   import CanvasMinimap from "./canvas-minimap.svelte";
   import GroupRegion from "./group-region.svelte";
   import {
@@ -175,9 +177,102 @@
   let isSpaceHeld = $state(false);
   let viewRectangle = $state<Rectangle>({ x: 0, y: 0, width: 800, height: 600 });
 
+  /**
+   * The tables as the canvas shows them (feature 28): every column, only key columns (primary
+   * and foreign keys), or names only (each table collapsed to its header). Editing always goes
+   * through the diagram by id; these copies are only for drawing and geometry.
+   */
+  const displayedTables = $derived(
+    diagram.tables.map((table) => {
+      if (editor.columnDisplay === "names") {
+        return { ...table, isCollapsed: true };
+      }
+      if (editor.columnDisplay === "keys") {
+        return {
+          ...table,
+          columns: table.columns.filter(
+            (column) => column.keyType === "primary" || diagram.foreignKeyColumnIds.has(column.id),
+          ),
+        };
+      }
+      return table;
+    }),
+  );
+
+  /**
+   * Dimmed tables: focus mode (feature 27) keeps the selected tables and the tables linked to
+   * them; a search in the Tables list (feature 33) keeps the tables whose name or a column
+   * matches. Matching columns are highlighted.
+   */
+  const searchTerm = $derived(editor.tableSearchText.trim().toLowerCase());
+  const searchMatchColumnIds = $derived(
+    new Set(
+      searchTerm === ""
+        ? []
+        : diagram.tables.flatMap((table) =>
+            table.columns
+              .filter((column) => column.name.toLowerCase().includes(searchTerm))
+              .map((column) => column.id),
+          ),
+    ),
+  );
+  const dimmedTableIds = $derived.by((): ReadonlySet<string> => {
+    const dimmed: string[] = [];
+    if (editor.isFocusModeOn && editor.selectedTableIds.length > 0) {
+      const keptTableIds = [...editor.selectedTableIds];
+      for (const relationship of diagram.relationships) {
+        if (editor.selectedTableIds.includes(relationship.fromTableId)) {
+          keptTableIds.push(relationship.toTableId);
+        }
+        if (editor.selectedTableIds.includes(relationship.toTableId)) {
+          keptTableIds.push(relationship.fromTableId);
+        }
+      }
+      dimmed.push(
+        ...diagram.tables
+          .filter((table) => !keptTableIds.includes(table.id))
+          .map((table) => table.id),
+      );
+    }
+    if (searchTerm !== "") {
+      dimmed.push(
+        ...diagram.tables
+          .filter(
+            (table) =>
+              !table.name.toLowerCase().includes(searchTerm) &&
+              !table.columns.some((column) => searchMatchColumnIds.has(column.id)),
+          )
+          .map((table) => table.id),
+      );
+    }
+    return new Set(dimmed);
+  });
+
+  /** Issues per table (feature 29), shown as a badge on its header. */
+  const issueCountByTable = $derived.by(() => {
+    const counts: Record<string, number> = {};
+    for (const issue of diagramIssues(diagram)) {
+      counts[issue.tableId] = (counts[issue.tableId] ?? 0) + 1;
+    }
+    return counts;
+  });
+
+  /** A line's label (feature 32): its kind, or its foreign key's constraint name. */
+  function lineLabelOf(relationship: { kind: string; fromTableId: string; fromColumnId: string }) {
+    if (editor.lineLabels === "kind") {
+      return relationship.kind === "one_to_one" ? "1:1" : "N:1";
+    }
+    const tableName = diagram.table(relationship.fromTableId)?.name ?? "";
+    const columnName =
+      diagram.column(relationship.fromTableId, relationship.fromColumnId)?.name ?? "";
+    return diagram.dialect === "mysql"
+      ? `fk_${tableName}_${columnName}`
+      : `${tableName}_${columnName}_fkey`;
+  }
+
   const groupRegions = $derived(
     diagram.groups.flatMap((group) => {
-      const memberTables = diagram.tables.filter((table) => table.groupId === group.id);
+      const memberTables = displayedTables.filter((table) => table.groupId === group.id);
       const region = groupRegion(memberTables, editor.areCommentsShown);
       return region
         ? [{ id: group.id, color: group.color, group, region, tableCount: memberTables.length }]
@@ -188,7 +283,7 @@
   /** Everything drawn, in diagram coordinates. */
   const contentBounds = $derived.by((): Rectangle => {
     const rectangles: Rectangle[] = [
-      ...diagram.tables.map((table) => ({
+      ...displayedTables.map((table) => ({
         x: table.x,
         y: table.y,
         width: table.width,
@@ -257,14 +352,14 @@
     });
   });
   const tableRectangles = $derived(
-    diagram.tables.map((table) => ({
+    displayedTables.map((table) => ({
       x: table.x,
       y: table.y,
       width: table.width,
       height: tableHeight(table, editor.areCommentsShown),
     })),
   );
-  const tablesById = $derived(new Map(diagram.tables.map((table) => [table.id, table])));
+  const tablesById = $derived(new Map(displayedTables.map((table) => [table.id, table])));
 
   /**
    * The line under the pointer (feature 23): it and its two columns are highlighted, and a
@@ -343,11 +438,12 @@
   );
 
   const highlightedColumnIds = $derived(
-    new Set(
-      relationshipLines
+    new Set([
+      ...relationshipLines
         .filter((line) => line.isHighlighted)
         .flatMap((line) => [line.relationship.fromColumnId, line.relationship.toColumnId]),
-    ),
+      ...searchMatchColumnIds,
+    ]),
   );
 
   /** How many relationships touch each table (a self-reference counts once). */
@@ -1150,6 +1246,27 @@
     laserFrame = requestAnimationFrame(step);
   }
 
+  /** First-run hints (feature 35): dismissed for this browser, remembered when storage works. */
+  const tipsStorageKey = "dbtablesketch-preview-tips-dismissed";
+  let areTipsDismissed = $state(readTipsDismissed());
+
+  function readTipsDismissed(): boolean {
+    try {
+      return localStorage.getItem(tipsStorageKey) === "true";
+    } catch {
+      return false;
+    }
+  }
+
+  function dismissTips() {
+    areTipsDismissed = true;
+    try {
+      localStorage.setItem(tipsStorageKey, "true");
+    } catch {
+      // Storage blocked: the tips stay hidden for this visit only.
+    }
+  }
+
   /** The right-click menu (feature 17): what was right-clicked, or null when it is closed. */
   let contextMenuTarget = $state<ContextMenuTarget | null>(null);
 
@@ -1239,6 +1356,11 @@
     }
     if (event.shiftKey) {
       editor.toggleTableSelection(tableId);
+      return;
+    }
+    if (table.isLocked) {
+      // A locked table is selected but never dragged (feature 31).
+      selectTableForEditing(tableId);
       return;
     }
     if (editor.hasMultipleTablesSelected && editor.isTableSelected(tableId)) {
@@ -1496,12 +1618,12 @@
   /** Lines a dragged table up with a near edge or center; otherwise it snaps to the grid. */
   function guidedPosition(table: SampleTable, x: number, y: number): Point {
     const threshold = 6 / renderZoom;
-    const height = tableHeight(table, editor.areCommentsShown);
+    const height = tableHeight(tablesById.get(table.id) ?? table, editor.areCommentsShown);
     const movingXs = [x, x + table.width / 2, x + table.width];
     const movingYs = [y, y + height / 2, y + height];
     let bestX: { delta: number; position: number; other: SampleTable } | null = null;
     let bestY: { delta: number; position: number; other: SampleTable } | null = null;
-    for (const other of diagram.tables) {
+    for (const other of displayedTables) {
       if (other.id === table.id) {
         continue;
       }
@@ -1554,7 +1676,7 @@
       return new Set();
     }
     return new Set(
-      diagram.tables
+      displayedTables
         .filter(
           (table) =>
             table.x < box.x + box.width &&
@@ -1944,7 +2066,15 @@
 
           <svg class="absolute top-0 left-0 overflow-visible" width="1" height="1" fill="none">
             {#each relationshipLines as line (line.relationship.id)}
-              <g class={line.isHighlighted ? "text-blueprint" : "text-muted-foreground/70"}>
+              <g
+                class="{line.isHighlighted
+                  ? 'text-blueprint'
+                  : 'text-muted-foreground/70'} transition-opacity {dimmedTableIds.has(
+                  line.relationship.fromTableId,
+                ) || dimmedTableIds.has(line.relationship.toTableId)
+                  ? 'opacity-20'
+                  : ''}"
+              >
                 <path
                   d={line.path}
                   stroke="transparent"
@@ -2021,9 +2151,34 @@
             {/if}
           </svg>
 
-          {#each diagram.tables as table (table.id)}
+          {#if editor.lineLabels !== "none"}
+            <!-- Line labels (feature 32): the kind or the constraint name, by the line's middle. -->
+            {#each relationshipLines as line (line.relationship.id)}
+              <span
+                data-line-label={line.relationship.id}
+                class="pointer-events-none absolute z-10 rounded border bg-card px-1 font-mono text-[10px] leading-4 whitespace-nowrap text-muted-foreground {dimmedTableIds.has(
+                  line.relationship.fromTableId,
+                ) || dimmedTableIds.has(line.relationship.toTableId)
+                  ? 'opacity-20'
+                  : ''}"
+                style="left: {line.middle.x}px; top: {line.middle
+                  .y}px; transform: translate(-50%, -50%);"
+              >
+                {lineLabelOf(line.relationship)}
+              </span>
+            {/each}
+          {/if}
+
+          {#each displayedTables as table (table.id)}
             <TableNode
               {table}
+              isDimmed={dimmedTableIds.has(table.id)}
+              issueCount={issueCountByTable[table.id] ?? 0}
+              onIssueClick={() => editor.setRightPanelOpen(true)}
+              onToggleLocked={(tableId) => {
+                const lockedTable = diagram.table(tableId);
+                diagram.setTablesLocked([tableId], !lockedTable?.isLocked);
+              }}
               foreignKeyColumnIds={diagram.foreignKeyColumnIds}
               relationshipCount={relationshipCountOf(table.id)}
               isSelected={editor.isTableSelected(table.id) || lassoTableIds.has(table.id)}
@@ -2198,6 +2353,50 @@
       </div>
     </div>
   </div>
+
+  {#if diagram.tables.length === 0 && !editor.isPresenting && !areTipsDismissed}
+    <!-- First-run hints (feature 35): an empty canvas says how to start. -->
+    <div
+      data-canvas-control
+      data-empty-canvas-tips
+      role="region"
+      aria-label={messages.canvasTips.title}
+      class="absolute top-1/2 left-1/2 z-20 w-[min(92%,24rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-popover p-4 text-sm text-popover-foreground shadow-lg"
+    >
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <h2 class="text-base font-semibold">{messages.canvasTips.title}</h2>
+        <button
+          type="button"
+          class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+          aria-label={messages.canvasTips.dismiss}
+          onclick={dismissTips}
+        >
+          <XIcon aria-hidden="true" class="size-4" />
+        </button>
+      </div>
+      <ul class="space-y-1.5 text-muted-foreground">
+        {#each messages.canvasTips.tips as tip (tip)}
+          <li class="flex gap-2"><span aria-hidden="true" class="text-blueprint">•</span>{tip}</li>
+        {/each}
+      </ul>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          class="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          onclick={() => addTableAtViewCenter(editor, diagram)}
+        >
+          <Table2Icon aria-hidden="true" class="size-3.5" />{messages.addTable}
+        </button>
+        <button
+          type="button"
+          class="inline-flex h-8 items-center rounded-md border px-3 text-sm hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+          onclick={() => (editor.isShortcutsDialogOpen = true)}
+        >
+          {messages.canvasTips.shortcuts}
+        </button>
+      </div>
+    </div>
+  {/if}
 
   <CanvasContextMenu
     target={contextMenuTarget}

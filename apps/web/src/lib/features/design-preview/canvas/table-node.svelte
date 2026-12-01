@@ -4,6 +4,8 @@
   // nullable. Every row has a connection dot on each side; dragging from one to another column
   // draws a relationship (RL-01). The canvas owns the gestures; this component reports them.
   import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
+  import LockIcon from "@lucide/svelte/icons/lock";
+  import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
   import FingerprintIcon from "@lucide/svelte/icons/fingerprint";
   import KeyRoundIcon from "@lucide/svelte/icons/key-round";
   import LinkIcon from "@lucide/svelte/icons/link";
@@ -45,6 +47,12 @@
     /** MySQL shows `unsigned` after a number type (feature 13). */
     isMysql: boolean;
     onToggleCollapsed: (tableId: string) => void;
+    /** Focus mode or a search dims tables they leave out (features 27, 33). */
+    isDimmed: boolean;
+    /** Issues about this table (feature 29): a badge in the header opens the Issues panel. */
+    issueCount: number;
+    onIssueClick: () => void;
+    onToggleLocked: (tableId: string) => void;
   };
 
   let {
@@ -67,6 +75,10 @@
     enumValuesOf,
     isMysql,
     onToggleCollapsed,
+    isDimmed,
+    issueCount,
+    onIssueClick,
+    onToggleLocked,
   }: Props = $props();
 
   /** MySQL shows the values in the type, `enum('draft','paid')`; PostgreSQL the enum's name. */
@@ -101,7 +113,11 @@
       onSelectWithKeyboard(table.id);
     }
   }}
-  class="group/table absolute rounded-lg border bg-card text-left font-mono text-[12px] shadow-sm transition-shadow select-none hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:z-10 aria-pressed:border-blueprint aria-pressed:ring-2 aria-pressed:ring-blueprint/25"
+  data-dimmed={isDimmed ? "" : undefined}
+  data-locked={table.isLocked ? "" : undefined}
+  class="group/table absolute rounded-lg border bg-card text-left font-mono text-[12px] shadow-sm transition-[box-shadow,opacity] select-none {isDimmed
+    ? 'opacity-25'
+    : ''} hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:z-10 aria-pressed:border-blueprint aria-pressed:ring-2 aria-pressed:ring-blueprint/25"
   style="left: {table.x}px; top: {table.y}px; width: {table.width}px; --table-color: var(--table-{table.color});"
 >
   <span class="sr-only">
@@ -125,6 +141,46 @@
         {messages.columnCount(table.columns.length)}
       </span>
     {/if}
+    <!-- Pointer only, like the chevron: the Issues panel and the Inspector are the keyboard
+         ways. -->
+    {#if issueCount > 0}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <span
+        data-issue-badge={table.id}
+        title={messages.tableIssueBadge(issueCount)}
+        class="flex shrink-0 cursor-pointer items-center gap-0.5 rounded px-0.5 text-[10px] text-warning hover:bg-accent {table.comment &&
+        !showsComments &&
+        !table.isCollapsed
+          ? ''
+          : 'ml-auto'}"
+        onpointerdown={(event) => event.stopPropagation()}
+        onclick={(event) => {
+          event.stopPropagation();
+          onIssueClick();
+        }}
+      >
+        <TriangleAlertIcon class="size-3" />{issueCount}
+      </span>
+    {/if}
+    {#if table.isLocked}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <span
+        data-lock-badge={table.id}
+        title={messages.lockedTableHint}
+        class="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground {issueCount >
+          0 ||
+        (table.comment && !showsComments && !table.isCollapsed)
+          ? ''
+          : 'ml-auto'}"
+        onpointerdown={(event) => event.stopPropagation()}
+        onclick={(event) => {
+          event.stopPropagation();
+          onToggleLocked(table.id);
+        }}
+      >
+        <LockIcon class="size-3" />
+      </span>
+    {/if}
     <!-- Pointer only: the chevron collapses or expands the table (feature 24); the Inspector and
          the right-click menu are the other ways. -->
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -134,13 +190,14 @@
       class="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground {table.isCollapsed ||
       isSelected
         ? ''
-        : 'opacity-0 group-hover/table:opacity-100'} {table.comment &&
-      !showsComments &&
-      !table.isCollapsed
+        : 'opacity-0 group-hover/table:opacity-100'} {(table.comment &&
+        !showsComments &&
+        !table.isCollapsed) ||
+      table.isCollapsed ||
+      issueCount > 0 ||
+      table.isLocked
         ? ''
-        : table.isCollapsed
-          ? ''
-          : 'ml-auto'}"
+        : 'ml-auto'}"
       onpointerdown={(event) => event.stopPropagation()}
       ondblclick={(event) => event.stopPropagation()}
       onclick={(event) => {
@@ -268,7 +325,7 @@
       </div>
     {/if}
   {/each}
-  {#if isSelected}
+  {#if isSelected && !table.isLocked}
     {#each handleSides as edge (edge)}
       <!-- Pointer-only: the header's side edges resize the width (the rows' edges hold the
            connection dots). -->

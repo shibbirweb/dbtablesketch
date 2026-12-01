@@ -8,6 +8,7 @@
   import EllipsisVerticalIcon from "@lucide/svelte/icons/ellipsis-vertical";
   import CopyIcon from "@lucide/svelte/icons/copy";
   import FolderInputIcon from "@lucide/svelte/icons/folder-input";
+  import LayoutTemplateIcon from "@lucide/svelte/icons/layout-template";
   import KeyRoundIcon from "@lucide/svelte/icons/key-round";
   import LinkIcon from "@lucide/svelte/icons/link";
   import MessageSquareTextIcon from "@lucide/svelte/icons/message-square-text";
@@ -20,6 +21,7 @@
   import { tick } from "svelte";
 
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
+  import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
   import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
@@ -384,7 +386,35 @@
         </div>
       {/if}
 
-      <div class="mt-3 flex items-center justify-end gap-2 pr-2 pl-4">
+      <div class="mt-3 flex flex-wrap items-center justify-end gap-2 pr-2 pl-4">
+        <!-- Column templates (feature 30): common sets in this dialect's types. -->
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger
+            class="inline-flex h-8 items-center gap-1.5 rounded-md border bg-background px-3 text-sm hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+            aria-label={messages.columnTemplates.menuOf(table.name)}
+          >
+            <LayoutTemplateIcon aria-hidden="true" class="size-3.5" />{messages.columnTemplates
+              .title}
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Content class="w-64" align="end">
+            {#each ["id", "timestamps", "softDelete"] as const as template (template)}
+              <DropdownMenu.Item
+                onSelect={() => {
+                  if (diagram.addColumnsFromTemplate(table.id, template) === 0) {
+                    toast(messages.columnTemplates.alreadyThere);
+                  }
+                }}
+              >
+                <span class="flex flex-col">
+                  <span>{messages.columnTemplates.names[template]}</span>
+                  <span class="font-mono text-[11px] text-muted-foreground">
+                    {messages.columnTemplates.details[template]}
+                  </span>
+                </span>
+              </DropdownMenu.Item>
+            {/each}
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
         <button
           type="button"
           class="inline-flex h-8 items-center gap-1.5 rounded-md border bg-background px-3 text-sm hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"

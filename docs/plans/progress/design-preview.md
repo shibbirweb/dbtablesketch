@@ -7,7 +7,7 @@ real canvas then builds each one and the CV-19 comparison covers it. Each
 feature below has a proposed feature entry and criteria for the real canvas
 (ID left blank) for the adviser to add to the plan when folding.
 
-- **Branch:** `feat/design-preview` (from `develop` at `32abb2e`); two
+- **Branch:** `feat/design-preview` (from `develop` at `32abb2e`); three
   local commits (owner approved each, 2026-12-02), not pushed yet
 - **Pull request:** not opened yet
 - **CI:** not run yet; locally `bun run check`, app vitest and the preview
@@ -49,6 +49,11 @@ feature below has a proposed feature entry and criteria for the real canvas
     canvas (24) (all done, 2026-12-02)
 25. An eye-soothing dark theme: tables and the background are hard to tell
     apart (done, 2026-12-02)
+26. to 35. The second UI/UX batch ("add all", 2026-12-02): command palette
+    (26), focus mode (27), column display modes (28), issue badges (29),
+    column templates (30), locked tables (31), line labels (32), search
+    highlight on the canvas (33), a zoom menu (34), first-run tips (35)
+    (all done, 2026-12-02)
 
 ### 1. Group name and color
 
@@ -762,6 +767,74 @@ Proposed for the plan (area TH): the dark theme's tokens are the values
 above; TB-04.2 (header text contrast at least 4.5:1 in both themes) keeps
 covering the table colors on the new card color.
 
+### 26 to 35. Second UI/UX batch
+
+Built as proposed (the owner said "add all"):
+
+- 26 Command palette, Ctrl/Cmd+K (`command-palette.svelte`): one search
+  over actions (the menus' available commands and the preview's own:
+  present, focus, column display, line labels, zoom to selection, reset
+  positions, collapse or expand every table), tables and columns (columns
+  only while searching). Up and Down, Enter runs or goes there (a table
+  opens in the Tables list and the canvas scrolls to it; a column also
+  takes the cursor), Escape closes.
+- 27 Focus mode: F, the canvas ... menu and the table right-click menu.
+  With tables selected, every table not linked to them is dimmed, and so
+  are lines to dimmed tables.
+- 28 Column display in the canvas ... menu: every column, keys only
+  (primary keys and foreign keys) or table names only. Only the drawing
+  changes; lines to a hidden column meet the table's header.
+- 29 Issue badges: a warning badge with a count in a table's header when
+  Issues lists it; clicking it opens the Issues panel.
+- 30 Column templates: a Templates menu next to Add column in the Tables
+  list: Id primary key (`uuid` with gen_random_uuid() on PostgreSQL, `int`
+  unsigned auto increment on MySQL; it becomes the primary key), Timestamps
+  (created_at and updated_at with now() or CURRENT_TIMESTAMP), Soft delete
+  (deleted_at, nullable). Columns the table has already are skipped (a
+  toast says so); one undo step.
+- 31 Locked tables: right-click menus (a table, several tables, a group's
+  tables) and the Inspector's "Locked in place". A locked table shows a
+  lock icon (click to unlock), has no resize handles, and drags, arrow
+  keys, arrange and Reset all positions leave it where it is. Copies are
+  not locked.
+- 32 Line labels in the canvas ... menu: none, the kind (1:1, N:1) or the
+  constraint name (`orders_user_id_fkey` on PostgreSQL,
+  `fk_orders_user_id` on MySQL; the preview has no constraint names of its
+  own, so these follow each dialect's default naming).
+- 33 The Tables list search also highlights on the canvas: tables whose
+  name or a column matches stay, the rest are dimmed, matching columns are
+  highlighted (`tableSearchText` moved to the editor state).
+- 34 The zoom level in the canvas controls opens a zoom menu: 50, 75, 100,
+  150 and 200%, fit to view, zoom to selection (it used to reset to 100%
+  on a click; Ctrl/Cmd+0 still does). Two older preview tests now find it
+  by `data-zoom-level`.
+- 35 First-run tips: an empty canvas shows a "Start your diagram" card
+  (add a table, link columns, select several, Ctrl/Cmd+K) with Table and
+  Keyboard shortcuts buttons; it can be hidden (remembered in this
+  browser when storage works).
+
+Proposed for the real canvas (areas NV, CV, TB, CO, RL):
+
+- [ ] NV-?.5 Ctrl/Cmd+K opens a command palette that finds actions, tables
+  and columns and runs or goes to the chosen one by keyboard.
+- [ ] CV-?.14 Focus mode (F) dims every table not linked to the selected
+  ones.
+- [ ] CV-?.15 The canvas can show every column, key columns only or table
+  names only; lines to hidden columns meet the header.
+- [ ] CV-?.16 A table with issues shows a badge with their count; clicking
+  it opens the Issues panel.
+- [ ] CO-?.7 Column templates add an id primary key, timestamps or a
+  soft-delete column in the dialect's types, skipping columns that exist;
+  one undo step.
+- [ ] TB-?.5 A locked table cannot be moved or resized by drags, arrow
+  keys, arrange or reset positions, and shows a lock icon.
+- [ ] RL-?.3 Lines can be labelled with their kind or constraint name.
+- [ ] NV-?.6 The Tables list search dims tables on the canvas that do not
+  match and highlights matching columns.
+- [ ] CV-?.17 The zoom level opens a menu of zoom steps, fit to view and
+  zoom to selection.
+- [ ] CV-?.18 An empty diagram shows first-run tips that can be hidden.
+
 ## Decisions
 
 - Group colors are the 12 table color tokens (`groupColorNames` in
@@ -830,3 +903,6 @@ covering the table colors on the new card color.
   The Inspector's Group fields keep their order (an existing feature).
 - 2026-12-02: second commit (UI/UX batch, neutral dark theme, menu tweaks;
   owner approved), not pushed.
+- 2026-12-02: features 26 to 35 (second UI/UX batch) built; `bun run
+  check` passes; app vitest 188 / 188, preview spec 54 / 54.
+- 2026-12-02: third commit (second UI/UX batch; owner approved), not pushed.

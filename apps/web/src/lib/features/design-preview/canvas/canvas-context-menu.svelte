@@ -71,6 +71,14 @@
   const areAllSelectedCollapsed = $derived(
     selectedTables.every((candidate) => candidate.isCollapsed),
   );
+  const areAllSelectedLocked = $derived(selectedTables.every((candidate) => candidate.isLocked));
+  /** A group's tables, for locking the group (feature 31). */
+  const groupTables = $derived(
+    group ? diagram.tables.filter((candidate) => candidate.groupId === group.id) : [],
+  );
+  const isGroupLocked = $derived(
+    groupTables.length > 0 && groupTables.every((candidate) => candidate.isLocked),
+  );
 </script>
 
 {#snippet shortcut(keys: string)}
@@ -149,6 +157,12 @@
       >
         {table.isCollapsed ? labels.expand : labels.collapse}
       </DropdownMenu.Item>
+      <DropdownMenu.Item onSelect={() => diagram.setTablesLocked([table.id], !table.isLocked)}>
+        {table.isLocked ? labels.unlock : labels.lock}
+      </DropdownMenu.Item>
+      <DropdownMenu.Item onSelect={() => (editor.isFocusModeOn = !editor.isFocusModeOn)}>
+        {editor.isFocusModeOn ? labels.stopFocus : labels.focus}{@render shortcut("F")}
+      </DropdownMenu.Item>
       <DropdownMenu.Separator />
       <DropdownMenu.Item onSelect={() => editor.revealTableInList(table.id)}>
         {labels.showInList}
@@ -202,6 +216,15 @@
       >
         {areAllSelectedCollapsed ? labels.expand : labels.collapse}
       </DropdownMenu.Item>
+      <DropdownMenu.Item
+        onSelect={() =>
+          diagram.setTablesLocked(
+            selectedTables.map((candidate) => candidate.id),
+            !areAllSelectedLocked,
+          )}
+      >
+        {areAllSelectedLocked ? labels.unlock : labels.lock}
+      </DropdownMenu.Item>
       <DropdownMenu.Item onSelect={() => editor.zoomToSelection()}>
         {labels.zoomTo}{@render shortcut("Shift+2")}
       </DropdownMenu.Item>
@@ -236,6 +259,15 @@
       </DropdownMenu.Item>
       <DropdownMenu.Item onSelect={() => void copySelection(editor, diagram)}>
         {labels.copyTables}{@render shortcut("Mod+C")}
+      </DropdownMenu.Item>
+      <DropdownMenu.Item
+        onSelect={() =>
+          diagram.setTablesLocked(
+            groupTables.map((candidate) => candidate.id),
+            !isGroupLocked,
+          )}
+      >
+        {isGroupLocked ? labels.unlockGroup : labels.lockGroup}
       </DropdownMenu.Item>
       <DropdownMenu.Separator />
       <DropdownMenu.Item variant="destructive" onSelect={() => deleteSelection(editor, diagram)}>

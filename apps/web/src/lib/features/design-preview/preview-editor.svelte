@@ -52,6 +52,7 @@
   import { provideEditorPreviewState, snapStep } from "./editor-preview-state.svelte.ts";
   import ExportDialog from "./export-dialog.svelte";
   import ResetPositionsDialog from "./reset-positions-dialog.svelte";
+  import CommandPalette from "./command-palette.svelte";
   import ShortcutsDialog from "./shortcuts-dialog.svelte";
   import InspectorPanel from "./inspector/inspector-panel.svelte";
   import { providePreviewDiagram } from "./preview-diagram.svelte.ts";
@@ -381,6 +382,11 @@
       editor.toggleLeftPanel();
       return;
     }
+    if (hasModifier && !event.shiftKey && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      editor.isCommandPaletteOpen = true;
+      return;
+    }
     if (hasModifier && event.key === "/") {
       event.preventDefault();
       editor.isShortcutsDialogOpen = true;
@@ -492,6 +498,7 @@
       n: () => addNoteAtViewCenter(editor, diagram),
       v: () => (editor.tool = "select"),
       h: () => (editor.tool = "pan"),
+      f: () => (editor.isFocusModeOn = !editor.isFocusModeOn),
       Delete: () => deleteSelection(editor, diagram),
       Backspace: () => deleteSelection(editor, diagram),
       Escape: () => {
@@ -599,6 +606,7 @@
   <ExportDialog {diagramName} />
   <ResetPositionsDialog />
   <ShortcutsDialog />
+  <CommandPalette commands={previewCommands} />
 
   <p class="sr-only" aria-live="polite">{diagram.announcement}</p>
 </div>

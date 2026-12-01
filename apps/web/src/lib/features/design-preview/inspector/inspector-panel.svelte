@@ -145,6 +145,16 @@
           {messages.collapsedOnCanvas}
         </label>
 
+        <label class="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            class="size-3.5 accent-(--blueprint)"
+            checked={Boolean(table.isLocked)}
+            onchange={(event) => diagram.setTablesLocked([table.id], event.currentTarget.checked)}
+          />
+          {messages.lockedInPlace}
+        </label>
+
         <label class="block space-y-1">
           <span class="text-xs font-medium text-muted-foreground">{messages.tableComment}</span>
           <textarea

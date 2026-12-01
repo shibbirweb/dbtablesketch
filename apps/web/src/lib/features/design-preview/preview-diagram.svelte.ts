@@ -141,7 +141,9 @@ export class PreviewDiagram {
   private lastNudge: { target: string; time: number } | null = null;
 
   nudgeTables(tableIds: string[], deltaX: number, deltaY: number) {
-    const movingTables = this.tables.filter((table) => tableIds.includes(table.id));
+    const movingTables = this.tables.filter(
+      (table) => tableIds.includes(table.id) && !table.isLocked,
+    );
     if (movingTables.length === 0) {
       return;
     }
@@ -278,7 +280,7 @@ export class PreviewDiagram {
   /** Moves a table during a drag, without an undo step (the drag records one at its start). */
   placeTable(tableId: string, x: number, y: number) {
     const table = this.table(tableId);
-    if (table) {
+    if (table && !table.isLocked) {
       table.x = Math.round(x);
       table.y = Math.round(y);
     }
@@ -295,7 +297,7 @@ export class PreviewDiagram {
     this.change("All positions reset", () => {
       for (const table of this.tables) {
         const position = tablePositions.get(table.id);
-        if (position) {
+        if (position && !table.isLocked) {
           table.x = Math.round(position.x);
           table.y = Math.round(position.y);
         }
@@ -317,7 +319,7 @@ export class PreviewDiagram {
   /** Resizes a table during a drag (the drag records the undo step); its height follows its columns. */
   sizeTable(tableId: string, x: number, width: number) {
     const table = this.table(tableId);
-    if (table) {
+    if (table && !table.isLocked) {
       table.x = Math.round(x);
       table.width = Math.round(width);
     }
@@ -378,6 +380,7 @@ export class PreviewDiagram {
         name,
         x: table.x + offset,
         y: table.y + offset,
+        isLocked: undefined,
         groupId: this.groups.some((group) => group.id === table.groupId)
           ? table.groupId
           : undefined,
@@ -438,7 +441,11 @@ export class PreviewDiagram {
   placeTablesAt(positions: Record<string, { x: number; y: number }>, label: string) {
     const movingTables = this.tables.filter((table) => {
       const position = positions[table.id];
-      return position !== undefined && (position.x !== table.x || position.y !== table.y);
+      return (
+        !table.isLocked &&
+        position !== undefined &&
+        (position.x !== table.x || position.y !== table.y)
+      );
     });
     if (movingTables.length === 0) {
       return;
@@ -452,6 +459,103 @@ export class PreviewDiagram {
         }
       }
     });
+  }
+
+  /** Locks or unlocks tables (feature 31), as one undo step. */
+  setTablesLocked(tableIds: string[], isLocked: boolean) {
+    const changingTables = this.tables.filter(
+      (table) => tableIds.includes(table.id) && Boolean(table.isLocked) !== isLocked,
+    );
+    if (changingTables.length === 0) {
+      return;
+    }
+    const label =
+      changingTables.length === 1
+        ? `Table ${changingTables[0]?.name ?? ""} ${isLocked ? "locked" : "unlocked"}`
+        : `${changingTables.length} tables ${isLocked ? "locked" : "unlocked"}`;
+    this.change(label, () => {
+      for (const table of changingTables) {
+        table.isLocked = isLocked || undefined;
+      }
+    });
+  }
+
+  /**
+   * Column templates (feature 30): an id primary key, created_at and updated_at, or deleted_at,
+   * in this dialect's types, as one undo step. Columns the table already has are skipped.
+   */
+  addColumnsFromTemplate(tableId: string, template: "id" | "timestamps" | "softDelete"): number {
+    const table = this.table(tableId);
+    if (!table) {
+      return 0;
+    }
+    const isMysql = this.dialect === "mysql";
+    const timestampType = isMysql ? "datetime" : "timestamptz";
+    const now = isMysql ? "CURRENT_TIMESTAMP" : "now()";
+    const templateColumns: Omit<SampleColumn, "id">[] =
+      template === "id"
+        ? [
+            isMysql
+              ? {
+                  name: "id",
+                  type: "int",
+                  keyType: "primary",
+                  isNullable: false,
+                  isUnsigned: true,
+                  isAutoIncrement: true,
+                }
+              : {
+                  name: "id",
+                  type: "uuid",
+                  keyType: "primary",
+                  isNullable: false,
+                  defaultValue: "gen_random_uuid()",
+                },
+          ]
+        : template === "timestamps"
+          ? [
+              {
+                name: "created_at",
+                type: timestampType,
+                keyType: "none",
+                isNullable: false,
+                defaultValue: now,
+              },
+              {
+                name: "updated_at",
+                type: timestampType,
+                keyType: "none",
+                isNullable: false,
+                defaultValue: now,
+              },
+            ]
+          : [{ name: "deleted_at", type: timestampType, keyType: "none", isNullable: true }];
+    const newColumns = templateColumns.filter(
+      (column) => !table.columns.some((existing) => existing.name === column.name),
+    );
+    if (newColumns.length === 0) {
+      return 0;
+    }
+    this.change(
+      `${newColumns.map((column) => column.name).join(", ")} added to ${table.name}`,
+      () => {
+        const columns = newColumns.map((column) => ({
+          ...column,
+          id: `${table.id}.${column.name}`,
+        }));
+        if (template === "id") {
+          for (const existing of table.columns) {
+            if (existing.keyType === "primary") {
+              existing.keyType = "none";
+            }
+          }
+          table.columns = [...columns, ...table.columns];
+        } else {
+          table.columns = [...table.columns, ...columns];
+        }
+      },
+    );
+    return newColumns.length;
   }
 
   /** Collapses or expands tables on the canvas (feature 24), as one undo step. */
