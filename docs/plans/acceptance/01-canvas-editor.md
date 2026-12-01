@@ -46,6 +46,14 @@ Phase 1 (moved from Phase 2, owner 2026-12-01).
 - [ ] CV-04.2 Clicking or dragging in the minimap moves the view there; with 2,000 tables it stays within the PF-01.4 budgets.
 - [ ] CV-04.3 The minimap follows the app's theme and has an accessible name; it is hidden in image export.
 
+## CV-05 Auto layout and Reset all positions
+
+Phase 1 (moved from Phase 2, owner, 2026-12-02, from the design preview; the preview's Reset all positions).
+
+- [ ] CV-05.1 Reset all positions (the canvas `...` menu, View > Reset all positions and Ctrl/Cmd+Shift+L) asks "Are you sure you want to reset all positions?"; Cancel changes nothing.
+- [ ] CV-05.2 Confirming lays every table out by relationships: a referenced table left of the tables that point at it, no two tables overlapping, each group's tables together in their region with no other table inside it, notes under the tables they were nearest to without overlapping them, every position on the grid, locked tables (TB-14) left where they are; every line goes back to its automatic route and the view fits the diagram.
+- [ ] CV-05.3 The whole reset is one undo step, and laying out 200 tables stays within the PF-03.1 auto layout budget.
+
 ## CV-07 Hover outline
 
 Phase 1.
@@ -98,6 +106,7 @@ Phase 1.
 
 - [x] CV-14.1 Moving or resizing objects snaps their position and size to the grid. (#364)
 - [x] CV-14.2 Snapping can be turned off in View, and the choice is remembered. (#364)
+- [ ] CV-14.3 Dragging a table shows a dashed guide and lines it up when one of its edges or its center comes within 6 px on screen of another table's (before the grid snap).
 
 ## CV-15 Fullscreen toggle
 
@@ -120,6 +129,7 @@ Phase 1.
 - [x] CV-17.1 Fit to view shows every object with a margin. (#364)
 - [x] CV-17.2 `=` zooms in and `-` zooms out by fixed steps (for example 25%, 50%, 75%, 100%, 150%, 200%); the zoom buttons use the same steps. (#364)
 - [x] CV-17.3 Holding Space turns the pointer into a hand and dragging pans; releasing returns to the previous tool. (#364)
+- [ ] CV-17.4 The zoom level in the canvas controls opens a menu of zoom steps (50, 75, 100, 150 and 200%), Fit to view and Zoom to selection; Ctrl/Cmd+0 sets 100%.
 
 ## CV-18 Selected table to the front
 
@@ -133,8 +143,46 @@ Phase 1 (owner, 2026-12-02). The design preview (`/d/online-shop`) is the refere
 
 - [ ] CV-19.1 Column connection points look like the preview's: round dots with a ring in the card color, 10px on screen at every zoom, shown on hover, on the selected table and while drawing a relationship; the table handles beside the header are never shown.
 - [ ] CV-19.2 A selected table looks like the preview's: the blue border and soft ring with a small square mark at each corner, and no second hover outline on top; the hover outline (CV-07) shows on tables that are not selected.
-- [ ] CV-19.3 The preview's online-shop diagram opened in the real editor (same tables, columns, colors, positions and relationships, from a test fixture) matches the preview: each table node and each relationship line, screenshotted in the same test run, differs from the preview's by at most a small pixel tolerance, in the light and dark themes. It runs in CI on every pull request, with no stored baseline images.
-- [ ] CV-19.4 The same comparison covers a selected table, a hovered table, a selected relationship with its popup, and the 50% and 25% levels of detail where the preview has them; every feature added to the preview later gets a comparison here when the real canvas builds it.
+- [ ] CV-19.3 Pixel perfect (owner, 2026-12-02): both design preview samples, the grown 17-table online shop (PostgreSQL) and the Blog (MySQL), each opened in the real editor from a fixture with the same tables, columns, colors, positions, groups, notes and lines, look the same as the preview: element screenshots of each table, group, note and line, taken from both in the same test run in the light and dark themes, differ in no pixel apart from anti-aliased edge pixels. It runs in CI on every pull request, with no stored baseline images.
+- [ ] CV-19.4 The same comparison covers the states the preview has: a hovered and a selected table, several selected tables and the lasso while drawn, a selected group with its toolbar, a selected and a hovered line with its handles and popup, a hand-shaped line, enum columns and attribute badges on both dialects, a collapsed and a locked table, issue badges, the context menus, the 50% and 25% levels of detail, and presentation mode with drawings; each preview feature added later gets its comparison when the real canvas builds it.
+
+## CV-20 Presentation mode
+
+Phase 1 (owner, 2026-12-02, from the design preview).
+
+- [ ] CV-20.1 Present (beside Canvas, Code and Split) shows the canvas alone: no top bar, panels, status bar or canvas toolbars, the selection cleared and the diagram fitted to the view; Escape or Stop presenting returns to the editor as it was.
+- [ ] CV-20.2 While presenting the diagram cannot be changed: presses pan or draw, never select or move objects; pan and zoom work, and editor shortcuts other than zoom and drawing undo do nothing.
+- [ ] CV-20.3 Pen and highlighter draw freehand strokes, Arrow and Box draw shapes, in five colors and three sizes; drawings move and zoom with the diagram.
+- [ ] CV-20.4 The laser pointer is the tool presenting starts with; it shows a dot with a short fading trail in the chosen color and size and leaves nothing behind.
+- [ ] CV-20.5 The Text tool writes text in the chosen color and size where the canvas is clicked (Enter saves, Shift+Enter adds a line, Escape cancels); double-clicking a text edits it.
+- [ ] CV-20.6 The eraser removes each whole stroke or text it touches; Clear all removes every drawing; Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z undo and redo drawing steps, separate from the diagram's undo.
+- [ ] CV-20.7 Drawings are never saved and are gone when presenting stops.
+- [ ] CV-20.8 Every presentation bar button shows its name in a tooltip on hover and keyboard focus.
+- [ ] CV-20.9 The presentation bar has a full screen toggle; stopping presenting leaves full screen.
+
+## CV-21 Focus mode
+
+Phase 1 (owner, 2026-12-02, from the design preview).
+
+- [ ] CV-21.1 Focus mode (F, the canvas `...` menu and a table's context menu) dims every table not linked to the selected ones, and the lines to dimmed tables; turning it off restores them.
+
+## CV-22 Column display
+
+Phase 1 (owner, 2026-12-02, from the design preview).
+
+- [ ] CV-22.1 The canvas `...` menu shows every column, key columns only (primary and foreign keys) or table names only; only the drawing changes, and lines to a hidden column meet the table's header.
+
+## CV-23 Issue badges on tables
+
+Phase 1 (owner, 2026-12-02, from the design preview).
+
+- [ ] CV-23.1 A table that the Issues panel lists shows a warning badge with the count in its header; clicking it opens the Issues panel at that table.
+
+## CV-24 First-run tips
+
+Phase 1 (owner, 2026-12-02, from the design preview).
+
+- [ ] CV-24.1 An empty diagram shows a "Start your diagram" card (add a table, link columns, select several, Ctrl/Cmd+K) with Table and Keyboard shortcuts buttons; it can be hidden, and stays hidden in that browser.
 
 ## Tables
 
@@ -205,6 +253,7 @@ Phase 1.
 Phase 1.
 
 - [x] TB-10.1 Each table in the tables panel expands to show its columns and collapses again; the state is remembered per diagram. (#364)
+- [ ] TB-10.2 Buttons beside the Tables list search collapse or expand every group at once, and show or hide every table's columns (read-only) at once; collapsing all tables also closes the open one.
 
 ## TB-11 Resize a table
 
@@ -212,12 +261,26 @@ Phase 1.
 
 - [x] TB-11.1 Dragging a table's left or right edge changes its width; the width is saved in `layout.tables[id].width` and restored on reload. (#364)
 - [x] TB-11.2 Width never goes below the space the longest column name and type need. (#364)
+- [ ] TB-11.3 A selected table's corner marks and the side edges of its header resize its width from that side (the column rows' edges keep the connection dots), snapped to the grid, as one undo step; the height always follows the columns.
+- [ ] TB-11.4 A table cannot be made narrower than its name needs (at least 120); double-clicking a corner fits the width to the widest column row.
 
 ## TB-12 Default name for an empty name
 
 Phase 1.
 
 - [x] TB-12.1 Saving an empty table name restores a generated unique name instead of leaving it blank. (#364)
+
+## TB-13 Collapse a table on the canvas
+
+Phase 1 (owner, 2026-12-02, from the design preview).
+
+- [ ] TB-13.1 A chevron in a table's header (on hover and when selected), the inspector's "Collapsed on the canvas" and the table's context menu collapse that table to its header with its column count, as one undo step; its lines meet the header and the state is saved in the layout.
+
+## TB-14 Locked tables
+
+Phase 1 (owner, 2026-12-02, from the design preview).
+
+- [ ] TB-14.1 A table locked from its context menu or the inspector ("Locked in place") shows a lock icon (clicking it unlocks), has no resize handles, and drags, arrow keys, Arrange and Reset all positions leave it where it is; copies are not locked; the state is saved.
 
 ## Columns
 
@@ -249,6 +312,8 @@ Phase 1.
 Phase 1.
 
 - [x] CO-04.1 The `...` button opens the attributes panel for the column, showing only attributes the type and dialect support. (#369)
+- [ ] CO-04.2 A toggle on each column row in the Tables list opens its attributes row (default value, auto increment, called identity on PostgreSQL, and unsigned for MySQL number types); the toggle is highlighted while the column has any, and its tooltip lists them; each change is one undo step.
+- [ ] CO-04.3 The canvas marks an auto-increment column with an "AI" badge and a column with a default with an "=" badge whose tooltip shows the value, and writes `unsigned` after a MySQL number type; the column name keeps its room.
 
 ## CO-05 Default value with inferred kind
 
@@ -277,6 +342,10 @@ Phase 1.
 
 - [x] CO-09.1 An enum column accepts a comma-separated list of values, shown in the attributes panel. (#369)
 - [x] CO-09.2 SQL export writes MySQL `ENUM(...)` inline and a PostgreSQL `CREATE TYPE ... AS ENUM` used by the column. (#369)
+- [ ] CO-09.3 Picking enum (or set on MySQL) opens a values row under the column in the Tables list: Enter or a comma adds a value (pasting "a, b" adds both), x removes one, Backspace in the empty field removes the last, dragging or Alt+Left/Right reorders; a repeated value is refused with a message; each change is one undo step.
+- [ ] CO-09.4 On MySQL the values belong to the column and the canvas shows `enum('a','b')`, cut short at half the row, with every value in a tooltip.
+- [ ] CO-09.5 On PostgreSQL picking enum makes a named enum type (`<table>_<column>` by default, renamable, names unique); the type picker lists the diagram's enums in an Enums group; every column using one shares its values; the canvas shows the name with the values in a tooltip.
+- [ ] CO-09.6 An enum with no values is listed in the Issues panel.
 
 ## CO-10 Set values
 
@@ -338,6 +407,12 @@ Phase 1.
 
 - [x] CO-19.1 Cut, copy, paste, undo and select all inside a text field act on the text only, never on canvas objects. (#369)
 
+## CO-21 Column templates
+
+Phase 1 (owner, 2026-12-02, from the design preview).
+
+- [ ] CO-21.1 A Templates menu beside Add column adds an id primary key (`uuid` with `gen_random_uuid()` on PostgreSQL, unsigned auto-increment `int` on MySQL), timestamps (`created_at` and `updated_at` defaulting to now) or a nullable `deleted_at`, in the dialect's types; columns the table has already are skipped with a message; one undo step.
+
 ## Databases and types
 
 ## DB-01 Diagram dialect
@@ -383,6 +458,13 @@ Phase 1.
 Phase 1.
 
 - [ ] DB-08.1 SQL using `SERIAL`, `JSONB` or `::` casts is detected as PostgreSQL; backtick-quoted names, `AUTO_INCREMENT` or `ENGINE=` as MySQL.
+
+## DB-14 Change the diagram's dialect
+
+Phase 1 (moved from Phase 2, owner, 2026-12-02, from the design preview).
+
+- [ ] DB-14.1 The dialect badge in the status bar is a menu (PostgreSQL, MySQL); switching the diagram's dialect maps every column type to the other dialect's nearest type (unknown types kept) and known default functions (`now()`, `CURRENT_TIMESTAMP`); MySQL to PostgreSQL turns each column's enum values into a named enum of its own, PostgreSQL to MySQL copies a named enum's values into each column using it; one undo step.
+- [ ] DB-14.2 After a switch, every column whose type had no exact match in the other dialect is listed in the Issues panel with its old and new type, and the core's `dialect.change` does the conversion (with a conformance check).
 
 ## Indexes
 
@@ -444,6 +526,8 @@ Phase 1.
 Phase 1.
 
 - [x] RL-04.1 A selected relationship shows its direction (animated, or static with reduced motion) and highlights its source and target columns. (#380)
+- [ ] RL-04.2 The arrow between the two ends in the relationship popup points the way the selected line's dashes flow (foreign key to referenced column by default); clicking it reverses the flow and the arrow as one undo step, saved with the diagram.
+- [ ] RL-04.3 Hovering a line highlights it and its two columns and shows a tooltip by the pointer naming both ends and the kind (`orders.user_id → users.id (N:1)`).
 
 ## RL-05 Delete from the context menu
 
@@ -483,6 +567,18 @@ Phase 1.
 
 - [x] RL-10.1 A diagram setting switches relationship ends between labels (`1`, `0..1`, `0..*`, `1..*`) and crow's foot markers. (#380)
 - [x] RL-10.2 Optional sides (`from_optional`, `to_optional`) show as `0..` labels or the matching crow's foot circle. (#380)
+- [ ] RL-10.3 The canvas `...` menu labels lines with nothing, their kind (`1:1`, `N:1`) or their constraint name (the dialect's default naming when the relationship has none).
+
+## RL-12 Shape a line by hand
+
+Phase 1 (owner, 2026-12-02, from the design preview).
+
+- [ ] RL-12.1 A selected line shows a handle on each segment and each corner, the same size on screen at every zoom; segments shorter than about 36 px on screen have none.
+- [ ] RL-12.2 Dragging a segment's handle slides that segment sideways and dragging a corner moves both of its segments, keeping right angles; runs that line up merge when the drag ends; one undo step per drag.
+- [ ] RL-12.3 Dragging the segment that leaves a column row, or its corner, adds a step just past the table instead of moving the line off the row.
+- [ ] RL-12.4 A hand-shaped line follows its tables when they move: the segments on the column rows move with the rows, the others stay; the shape is saved with the layout.
+- [ ] RL-12.5 A hand-shaped line with more than 2 corners offers Tidy line (popup and context menu), which redraws it with the fewest corners that cross no table, near where it was, as one undo step.
+- [ ] RL-12.6 Reset line (popup, context menu or double-clicking the line) puts a hand-shaped line back on its automatic route.
 
 ## Groups
 
@@ -537,6 +633,21 @@ Phase 1.
 
 - [ ] GR-08.1 A group comment can be edited and is saved; the collapsed state is saved in the layout.
 
+## GR-09 Group toolbar and settings
+
+Phase 1 (owner, 2026-12-02, from the design preview).
+
+- [ ] GR-09.1 Selecting a group shows a palette toggle above the right end of its header, the same size on screen at every zoom; it opens a toolbar beside it with the 12 table colors (the current one marked), Rename and Delete, and closes it again.
+- [ ] GR-09.2 Choosing a color in the toolbar or the inspector recolors the group's border, tint, header and icon at once, as one undo step; Rename in the toolbar, double-clicking the header or F2 opens the header's name field with the name selected (Enter saves, Escape cancels, an empty name keeps the old one).
+- [ ] GR-09.3 Selecting a group with the left panel open shows its settings in the inspector: name, the 12 colors, its tables (clicking one selects and locates it) and Delete group, which keeps the tables.
+- [ ] GR-09.4 A new group takes the next of the 12 colors after the last group's, skipping colors other groups use while one is free, so two new groups never look the same.
+
+## GR-10 Group order in the Tables list
+
+Phase 1 (owner, 2026-12-02, from the design preview).
+
+- [ ] GR-10.1 Dragging a group's grip in the Tables list, or Alt+Up/Down on its header, reorders the groups as one undo step; a line shows where it lands and Escape cancels; search turns dragging off.
+
 ## Sticky notes
 
 ## SN-01 Add a note
@@ -577,6 +688,8 @@ Phase 1.
 
 - [ ] SE-01.1 Shift-click adds or removes an object from the selection.
 - [ ] SE-01.2 Shift-drag on empty canvas draws a lasso; objects it will select are highlighted while dragging.
+- [ ] SE-01.3 A plain drag on empty canvas pans; only Shift+drag draws the lasso; a right-click starts neither.
+- [ ] SE-01.4 Dragging one of several selected tables moves them all as one undo step; clicking one without moving selects only it.
 
 ## SE-02 Select all
 
@@ -588,7 +701,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] SE-03.1 Ctrl/Cmd+C copies the selection; Ctrl/Cmd+V pastes it near the pointer with new ids and unique names; Ctrl/Cmd+X cuts.
+- [ ] SE-03.1 Ctrl/Cmd+C copies the selection; Ctrl/Cmd+V pastes it with new ids and unique names (`users_copy`, `users_copy_2`), 24 units further with each paste, into its group if that still exists, and selects the copies; Ctrl/Cmd+X cuts.
 - [ ] SE-03.2 Relationships between copied tables are copied; relationships to tables outside the selection are not.
 - [ ] SE-03.3 The clipboard holds DBML text, so pasting into a text editor gives DBML; pasting our own copy back into the app restores it exactly in every supported browser (through our custom clipboard format, or the stored-copy fallback where custom formats are missing).
 - [ ] SE-03.4 Ctrl/Cmd+D duplicates the selection in place, offset slightly.
@@ -600,6 +713,7 @@ Phase 1.
 - [ ] SE-04.1 Every change (move, edit, add, delete, import, paste) can be undone with Ctrl/Cmd+Z and redone with Ctrl/Cmd+Shift+Z.
 - [ ] SE-04.2 An edit in a text field is one undo step when it commits (Enter or leaving the field); a drag is one undo step; a run of arrow-key nudges is one undo step.
 - [ ] SE-04.3 The Edit menu shows the next undo and redo by name ("Undo Add column").
+- [ ] SE-04.4 Undo and redo show a message naming what changed ("Undone: Table users moved") with the opposite action as its button.
 
 ## SE-05 Context menus
 
@@ -608,12 +722,14 @@ Phase 1.
 - [ ] SE-05.1 Right-clicking a table offers Copy, Cut, Duplicate, Delete, Add column and Add index; a group or note offers Copy, Cut, Duplicate and Delete.
 - [ ] SE-05.2 Right-clicking empty canvas offers Paste, Select all, Deselect all and Create group (when objects are selected).
 - [ ] SE-05.3 Every context menu item runs the same command as its shortcut and menu item.
+- [ ] SE-05.4 Context menus also open on several selected tables (group them, Arrange, collapse, zoom, copy, duplicate, delete) and on a line (Tidy line, Reset line, reverse the flow, zoom, delete), and a table's menu adds color, move to group, collapse, lock, Show in the Tables list and zoom; each item shows its shortcut, the menu works by keyboard, and a right-click on one of several selected tables keeps them selected.
 
 ## SE-06 Bulk inspector
 
 Phase 1.
 
 - [ ] SE-06.1 With several objects selected, the inspector shows the count and bulk actions: move to group, recolor, delete, locate.
+- [ ] SE-06.2 With several tables selected, the inspector shows "N tables selected", their list (each locates its table), a Group field that moves them all into a group or out of any group (one undo step), Arrange (SE-10) and Delete N tables.
 
 ## SE-07 Bulk color
 
@@ -626,12 +742,25 @@ Phase 1.
 Phase 1.
 
 - [ ] SE-08.1 Locate in the bulk inspector scrolls and zooms the canvas to fit the selection.
+- [ ] SE-08.2 Shift+2, the canvas `...` menu and the context menus zoom to the selected tables, group, note or line, like Fit to view.
 
 ## SE-09 Escape and delete keys
 
 Phase 1.
 
 - [ ] SE-09.1 Escape clears the selection; Delete and Backspace delete it (outside text fields).
+
+## SE-10 Arrange
+
+Phase 1 (owner, 2026-12-02, from the design preview).
+
+- [ ] SE-10.1 With several tables selected, Arrange (inspector and context menu) aligns their left edges, centers, right edges, tops, middles or bottoms, or spaces three or more evenly across or down, as one undo step; locked tables stay.
+
+## SE-11 Nudge with arrow keys
+
+Phase 1 (owner, 2026-12-02, from the design preview).
+
+- [ ] SE-11.1 Arrow keys move the selected tables, note or group one grid step (Shift: four); presses less than 0.8 s apart on the same objects are one undo step.
 
 ## Panels and navigation
 
@@ -646,6 +775,14 @@ Phase 1.
 Phase 1.
 
 - [ ] NV-02.1 Clicking a table in the tables panel selects and locates it on the canvas (CV-08).
+- [ ] NV-02.2 A group's target button in the Tables list (on hover and focus) selects the group and centers its region on the canvas.
+- [ ] NV-02.3 Double-clicking a table on the canvas opens it in the Tables list, expanding its group if it is collapsed and scrolling to it; other groups keep their state.
+
+## NV-03 Command palette
+
+Phase 1 (moved from Phase 2, owner, 2026-12-02, from the design preview).
+
+- [ ] NV-03.1 Ctrl/Cmd+K opens a command palette with one search over actions (every available menu command and the canvas actions), tables and columns (columns while searching); Up, Down and Enter run the action or go to the table or column (opened in the Tables list and located on the canvas), Escape closes.
 
 ## NV-05 Menu bar
 
@@ -665,6 +802,7 @@ Phase 1.
 Phase 1.
 
 - [ ] NV-07.1 Ctrl/Cmd+F opens search over tables and columns with fuzzy matching; choosing a result locates it.
+- [ ] NV-07.2 Typing in the Tables list search also dims the tables on the canvas that do not match by name or column, and highlights the matching columns; clearing it restores them.
 
 ## NV-09 Shortcut scopes
 
@@ -672,3 +810,9 @@ Phase 1.
 
 - [ ] NV-09.1 Canvas shortcuts (`T`, `N`, Delete, Ctrl/Cmd+A and others) do nothing while focus is in a text input, the inspector fields or a dialog.
 - [ ] NV-09.2 Every shortcut works on the US, UK, German and French keyboard layouts, including Alt/Option shortcuts on macOS and character shortcuts such as `/`, `\`, `=` and `-`.
+
+## NV-11 Keyboard shortcuts sheet
+
+Phase 1 (owner, 2026-12-02, from the design preview).
+
+- [ ] NV-11.1 Help > Keyboard shortcuts and Ctrl/Cmd+/ open a sheet listing every shortcut by area, matching the shortcuts the editor has.

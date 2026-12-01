@@ -208,10 +208,26 @@ storage.
   table handles beside the header never shown, the selected table's border,
   ring and corner marks, and new tables colored by the default table color
   (TB-04.3), never grey
-- A Playwright comparison (CV-19.3, CV-19.4) opens the preview's diagram in
-  the real editor from a fixture and compares element screenshots of both
-  in the same run (no stored baselines, so Linux and macOS both pass); a
-  canvas pull request that changes the look keeps it green
+- Pixel perfect (owner, 2026-12-02): a Playwright comparison (CV-19.3,
+  CV-19.4) opens both preview samples, the 17-table online shop
+  (PostgreSQL) and the Blog (MySQL), in the real editor from fixtures built
+  from `design-preview/sample-schema.ts` and `sample-blog.ts`, and compares
+  element screenshots of both in the same run, light and dark (no stored
+  baselines, so Linux and macOS both pass). Only anti-aliased edge pixels
+  may differ. A canvas pull request that changes the look keeps it green
+- Every feature works: each preview feature (35 added in #386, listed in
+  `PROGRESS.md` under Design preview) has criteria with tests; the
+  preview's behavior, shortcuts and wording are the spec
+- Stable and fast: the preview draws every object at once, which only works
+  for its 17 tables. The real canvas rebuilds each feature inside the
+  viewport path (culling, levels of detail, the light index for the
+  minimap, snap guides, Select all, focus mode and search dimming), and
+  PF-01.4 and PF-01.5 hold at 500 and 2,000 tables in CI
+- Shared pieces the preview changed (owner approved, #386): the neutral
+  dark theme in `packages/ui/src/theme.css` (and the website's copy), and
+  two optional shell slots, `dialectControl` on `editor-status-bar.svelte`
+  and `afterViewSwitch` on `editor-top-bar.svelte`; the real editor uses
+  them for DB-14 and Present (CV-20)
 - The owner may add features to the preview first, as the design for the
   real canvas; each one gets criteria and a comparison when the real canvas
   builds it
@@ -386,7 +402,7 @@ core, except the live position of a node during and right after a gesture
 - A `CommandRegistry` holds every user action once: id, label, icon,
   shortcut, `when` (is it available now, for example "a table is
   selected") and `run`
-- The menu bar, toolbar, context menus, command palette (NV-03, Phase 2)
+- The menu bar, toolbar, context menus, command palette (NV-03, Phase 1)
   and keyboard shortcuts all read from the registry, so a new action appears
   everywhere at once
 - A `ShortcutManager` binds registry shortcuts with scopes: canvas, panel
@@ -404,11 +420,12 @@ core, except the live position of a node during and right after a gesture
     per layout in tests: US, UK, German, French)
 - Ctrl/Cmd+F focuses the search box of the Tables panel, which searches
   tables and columns through the core's `search` (fuzzy) and locates the
-  chosen result (NV-07); from Phase 2 the command palette also jumps to any
+  chosen result (NV-07); the command palette (Ctrl/Cmd+K) also jumps to any
   table or column
-- Help > Keyboard shortcuts lists them from the registry (always in sync)
-- The command palette (Phase 2) searches commands and, through the core's
-  `search`, tables and columns (fuzzy)
+- Help > Keyboard shortcuts and Ctrl/Cmd+/ list them from the registry
+  (always in sync, NV-11)
+- The command palette (Ctrl/Cmd+K, Phase 1 since 2026-12-02) searches
+  commands and, through the core's `search`, tables and columns (fuzzy)
 
 ## Dialogs and flows
 
@@ -416,7 +433,7 @@ core, except the live position of a node during and right after a gesture
 | --- | --- |
 | Import (IM-01) | Phase 1: paste or upload (or a file dropped on the editor) -> `import.parse` preview with stats, warnings and name conflicts -> keep both or override -> `import.apply`. Phase 2 (IM-14): multi-step dialog with the GitHub source and an import log |
 | Export (EX-01) | File > Export is a submenu: Export... (Mod+E) opens the dialog on the last format used, then every format (EX-11) grouped as SQL, Image, Code and Docs opens it with that format picked. The dialog runs scope first (all, selection, group) -> format -> options (SQL: comments, drop statements, a transaction where the dialect allows it; images: quality for WebP and JPG, scale, style, and a transparent background for PNG and SVG with the size checked against EX-07.3; AdonisJS version) -> download. The formats are a registry (`features/import-export/export-formats.ts`); the last one used is remembered |
-| Diagram settings | Phase 1: name, line notation (RL-10), defaults; the dialect is shown but fixed. Phase 1b (DM-05): description and autosave. Phase 2: dialect change with the conversion report (DB-14) |
+| Diagram settings | Phase 1: name, line notation (RL-10), defaults; the dialect changes from the status bar badge (DB-14, Phase 1 since 2026-12-02). Phase 1b (DM-05): description and autosave |
 | New diagram | name, dialect, start empty or from a template |
 | Keyboard shortcuts, About | from the registry; version and channel, source link (SV-09) |
 

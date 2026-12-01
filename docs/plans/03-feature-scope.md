@@ -58,18 +58,23 @@ Goal: one person can open or upload a file, design a schema, save it locally,
 import SQL and export SQL and images, on GitHub Pages.
 
 - Canvas: CV-01, CV-02, CV-04 (minimap, moved from Phase 2 by the owner on
-  2026-12-01), CV-07 to CV-19 (snap to grid, fullscreen,
-  batched loading, fit to view, zoom keys)
-- Tables: TB-01 to TB-12 (incl. resizing)
-- Columns: CO-01 to CO-06, CO-08 to CO-15, CO-17 to CO-19 (SQL Server
-  identity arrives with SQL Server in Phase 2)
-- Databases: DB-01 (MySQL, PostgreSQL), DB-03 to DB-08 (our own type lists)
+  2026-12-01), CV-05 (as Reset all positions) and CV-07 to CV-24 (snap to
+  grid, fullscreen, batched loading, fit to view, zoom keys, design preview
+  parity, presentation mode, focus mode, column display, issue badges,
+  first-run tips). Every feature the design preview has is in Phase 1
+  (owner, 2026-12-02)
+- Tables: TB-01 to TB-14 (incl. resizing, collapse and lock)
+- Columns: CO-01 to CO-06, CO-08 to CO-15, CO-17 to CO-19, CO-21 column
+  templates (SQL Server identity arrives with SQL Server in Phase 2)
+- Databases: DB-01 (MySQL, PostgreSQL), DB-03 to DB-08 (our own type lists),
+  DB-14 dialect change between MySQL and PostgreSQL (owner, 2026-12-02)
 - Indexes: IX-01 to IX-05
 - Relationships: RL-01 to RL-09 (RL-07 on delete / on update), RL-10
-  notation choice
-- Groups and notes: GR-01 to GR-08, SN-01 to SN-05
-- Selection and history: SE-01 to SE-09
-- Panels: NV-01, NV-02, NV-05, NV-06, NV-07, NV-09
+  notation choice, RL-12 lines shaped by hand
+- Groups and notes: GR-01 to GR-10, SN-01 to SN-05
+- Selection and history: SE-01 to SE-11
+- Panels: NV-01, NV-02, NV-03 command palette, NV-05, NV-06, NV-07, NV-09,
+  NV-11 keyboard shortcuts sheet
 - Theme: TH-01 light and dark mode, TH-04 keyboard and screen reader
   support
 - Shortcuts: everything in section 11 that maps to a Phase 1 feature
@@ -77,8 +82,8 @@ import SQL and export SQL and images, on GitHub Pages.
   save to file, DM-04 make a copy
 - Import: IM-01 (paste and upload), IM-02 to IM-07 for MySQL and PostgreSQL,
   with a simple built-in layout that places imported tables as one block
-  beside the existing ones (the Auto layout command and placement for
-  every source stay in Phase 2)
+  beside the existing ones (placement for every source, CV-06, stays in
+  Phase 2; the Auto layout command is in Phase 1 as Reset all positions)
 - Export: EX-01, EX-02, EX-06, EX-07, EX-08 (no watermark)
 - Core: CR-02 temporary TypeScript core in a worker, CR-05 conformance
   tests, CR-06 file format; schema checks EX-12
@@ -108,7 +113,7 @@ Goal: the same editor, self-hosted, with accounts and server storage.
 ## Phase 2: sharing, history, formats
 
 - Databases: SQL Server (DB-01, CO-07), MariaDB (DB-02, DB-11), SQLite
-  (DB-10), schemas (DB-09), dialect change (DB-14), CHECK constraints (CO-20)
+  (DB-10), schemas (DB-09), CHECK constraints (CO-20)
 - Sharing: SH-01, SH-02, SH-03 (embeds), SH-04, DM-09 visibility badge
 - Version history: VH-01 to VH-06, VH-08 version compare; NV-04 right
   panel
@@ -116,8 +121,8 @@ Goal: the same editor, self-hosted, with accounts and server storage.
   IM-12 quick tools pages, IM-13, IM-14
 - Export: EX-03 Laravel, EX-04 Blueprint, EX-05 Adonis, EX-10 Markdown for
   AI, EX-11 full export list, DBML (CM-10)
-- Canvas: CV-05 auto layout, CV-06
-- Navigation: NV-03 command palette, NV-08 diagram switching
+- Canvas: CV-06
+- Navigation: NV-08 diagram switching
 - Docs site: DC-01 to DC-07, EX-09, CO-16
 - Playground: PG-01, PG-03, PG-04, PG-06, PG-07 (caps optional, PG-02 and PG-05 as
   instance settings)

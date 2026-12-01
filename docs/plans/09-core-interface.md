@@ -216,8 +216,9 @@ Operation rules (settled 2026-11-30, while building the TypeScript core):
   `conflict` when the table already has a primary key (a flagged column or a primary index),
   with a message naming the table and the key it has. A batch that takes the old key off first
   passes. Files opened with two keep them, and validation reports `multiple_primary_keys`
-- `dialect.change` comes with DB-14 (Phase 2); until then cores report no
-  `op:dialect.change` capability and refuse it with `unsupported`
+- `dialect.change` comes with DB-14 (Phase 1 since 2026-12-02); until it is
+  built cores report no `op:dialect.change` capability and refuse it with
+  `unsupported`
 
 Canvas drags are local to Svelte Flow while dragging; one `layout.move` is
 sent when the drag ends, so a drag is one undo step and costs one message.
