@@ -71,35 +71,38 @@
   --table-slate: #475569;
 }
 
+/* Dark: a neutral near-black canvas with no blue cast, dark grey cards with clearly visible
+   borders and row lines, soft white text (owner, 2026-12-02: easier to tell tables from the
+   background). */
 .dark {
-  --background: #070c17;
-  --foreground: #e4ebf7;
-  --card: #0c1424;
-  --card-foreground: #e4ebf7;
-  --popover: #0d1526;
-  --popover-foreground: #e4ebf7;
+  --background: #141518;
+  --foreground: #e8e8eb;
+  --card: #242528;
+  --card-foreground: #e8e8eb;
+  --popover: #26272b;
+  --popover-foreground: #e8e8eb;
   --primary: #6ea8ff;
-  --primary-foreground: #07101f;
-  --secondary: #111a2c;
-  --secondary-foreground: #e4ebf7;
-  --muted: #111a2c;
-  --muted-foreground: #9aa8c0;
-  --accent: #15213a;
-  --accent-foreground: #e4ebf7;
+  --primary-foreground: #0e1420;
+  --secondary: #2b2c30;
+  --secondary-foreground: #e8e8eb;
+  --muted: #2b2c30;
+  --muted-foreground: #a2a3aa;
+  --accent: #303136;
+  --accent-foreground: #e8e8eb;
   --destructive: #f87171;
-  --border: #1c2840;
-  --input: #1c2840;
+  --border: #3d3e44;
+  --input: #3d3e44;
   --ring: #6ea8ff;
 
   --blueprint: #6ea8ff;
-  --blueprint-soft: #13233f;
+  --blueprint-soft: #22314b;
   --key: #fbbf24;
   --warning: #fbbf24;
-  --row-alternate: #0e1729;
-  --grid-line: rgb(110 168 255 / 0.05);
-  --grid-line-strong: rgb(110 168 255 / 0.1);
-  --grid-dot: rgb(110 168 255 / 0.18);
-  --canvas: #060a14;
+  --row-alternate: #28292d;
+  --grid-line: rgb(205 207 215 / 0.045);
+  --grid-line-strong: rgb(205 207 215 / 0.09);
+  --grid-dot: rgb(205 207 215 / 0.22);
+  --canvas: #16171a;
   --note-yellow: #2b2610;
   --note-orange: #33230f;
   --note-pink: #361b26;

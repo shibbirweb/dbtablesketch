@@ -7,8 +7,8 @@ real canvas then builds each one and the CV-19 comparison covers it. Each
 feature below has a proposed feature entry and criteria for the real canvas
 (ID left blank) for the adviser to add to the plan when folding.
 
-- **Branch:** `feat/design-preview` (from `develop` at `32abb2e`); first
-  commit made locally (owner, 2026-12-02), not pushed yet
+- **Branch:** `feat/design-preview` (from `develop` at `32abb2e`); two
+  local commits (owner approved each, 2026-12-02), not pushed yet
 - **Pull request:** not opened yet
 - **CI:** not run yet; locally `bun run check`, app vitest and the preview
   Playwright spec pass
@@ -41,6 +41,14 @@ feature below has a proposed feature entry and criteria for the real canvas
 14. A full screen button in the presentation bar (done, 2026-12-02)
 15. Double-clicking a table on the canvas opens its collapsed group and the
     table in the Tables list (done, 2026-12-02)
+16. to 24. The UI/UX batch the owner asked for after asking what was
+    missing ("add all", 2026-12-02): copy, cut, paste and duplicate (16);
+    right-click menus (17); align, distribute and snap guides (18); arrow
+    keys nudge (19); a keyboard shortcuts sheet (20); undo feedback (21);
+    zoom to selection (22); hover a line (23); collapse a table on the
+    canvas (24) (all done, 2026-12-02)
+25. An eye-soothing dark theme: tables and the background are hard to tell
+    apart (done, 2026-12-02)
 
 ### 1. Group name and color
 
@@ -655,6 +663,105 @@ click is unchanged.
   list, expanding its group if collapsed and scrolling to it; other groups
   keep their state.
 
+### 16 to 24. UI/UX batch
+
+Built as I proposed them to the owner (the owner said "add all"):
+
+- 16 Copy, cut, paste, duplicate: Ctrl/Cmd+C, X, V, D and the Edit menu
+  (now enabled). Copies take the selected tables (or a group's tables) with
+  the lines between them, or a note; they are kept in the page. Paste adds
+  copies 24 units further each time, named `users_copy`, `users_copy_2`,
+  in their group if it still exists, and selects them; a hand-shaped route
+  or bend is not copied. One undo step each (`pasteCopies`).
+  The table's ... menu in the Tables list has Duplicate table too (owner,
+  2026-12-02).
+- 17 Right-click menus (`canvas/canvas-context-menu.svelte`, the shared
+  dropdown opened at the pointer, rendered in the canvas so it stays in a
+  landmark): a table (rename, color, move to group, collapse, show in the
+  Tables list, zoom to it, copy, duplicate, delete), several tables (group
+  them, arrange, collapse, zoom, copy, duplicate, delete), a group (rename,
+  color, zoom, copy its tables, delete), a note (color, write in it,
+  duplicate, delete), a line (Tidy line, Reset line, reverse the flow,
+  zoom, delete) and empty canvas (add a table or note there, paste, select
+  every table, fit to view). A right-click on one of several selected
+  tables keeps them selected; right-clicks start no drag or pan.
+- 18 Arrange in the Inspector's several-tables view and the right-click
+  menu: align left edges, centers, right edges, tops, middles, bottoms, and
+  equal gaps across or down (three or more); one undo step
+  (`arrange-tables.ts`, `placeTablesAt`). Snap guides: dragging one table,
+  an edge or center within 6 px on screen of another table's lines up with
+  it (before the grid snap) and a dashed guide shows.
+- 19 Arrow keys move the selected tables, note or group one grid step (12),
+  Shift four; presses on the same objects less than 0.8 s apart are one
+  undo step.
+- 20 Help > Keyboard shortcuts and Ctrl/Cmd+/ open a sheet of every
+  shortcut by area (`shortcuts-dialog.svelte`). F2 now also renames a
+  selected group.
+- 21 Undo and redo show a toast ("Undone: Table users moved") with the
+  opposite action as its button (`historyEvent` on the diagram).
+- 22 Zoom to selection: Shift+2, the canvas ... menu and the right-click
+  menus fit the selected tables, group, note or line in view, like fit to
+  view (`fitBounds`).
+- 23 Hovering a line highlights it and its two columns and shows a tooltip
+  by the pointer: `orders.user_id → users.id (N:1)`.
+- 24 Collapse a table on the canvas: a chevron in the header (on hover and
+  when selected), the Inspector's "Collapsed on the canvas" checkbox (the
+  keyboard way), the right-click menu, and Collapse every table / Expand
+  every table in the canvas ... menu. A collapsed table shows its header
+  and column count; its lines meet the header (`isCollapsed`,
+  `setTablesCollapsed`).
+
+Proposed for the real canvas (areas SE, CV, TB, RL):
+
+- [ ] SE-?.7 Ctrl/Cmd+C, X, V, D copy, cut, paste and duplicate the selected
+  tables with the lines between them (and notes); copies get free names,
+  paste a little further each time and are selected; one undo step.
+- [ ] CV-?.10 Right-clicking a table, several tables, a group, a note, a
+  line or empty canvas opens a menu of its actions with their shortcuts,
+  usable by keyboard.
+- [ ] SE-?.8 With several tables selected, Arrange aligns their edges,
+  centers, tops, middles or bottoms, or spreads three or more evenly; one
+  undo step.
+- [ ] CV-?.11 Dragging a table shows a guide and lines it up when an edge
+  or center comes near another table's.
+- [ ] SE-?.9 Arrow keys move the selection one grid step (Shift: four); a
+  quick burst is one undo step.
+- [ ] NV-?.4 Help > Keyboard shortcuts and Ctrl/Cmd+/ list every shortcut.
+- [ ] CV-?.12 Undo and redo show what they changed, with the opposite action.
+- [ ] CV-?.13 Shift+2 zooms to the selection.
+- [ ] RL-?.2 Hovering a line highlights it and its columns and names both
+  ends and its kind.
+- [ ] TB-?.4 A table collapses to its header on the canvas (chevron,
+  inspector, menu, collapse every table); lines meet the header; saved
+  with the layout.
+
+### 25. A neutral dark theme
+
+Owner (2026-12-02): in dark mode the tables and the background were hard to
+tell apart. The owner chose to change the shared theme (so the real editor
+and the website follow), looked at ten palettes rendered on the preview
+(local screenshots, no published pages), then asked for the feel of a
+reference screenshot: a neutral near-black canvas, dark grey cards with
+clearly visible borders and row lines, soft white text, grey lines.
+
+Built (only colors; no other product's UI copied):
+
+- `packages/ui/src/theme.css` `.dark`: background `#141518`, canvas
+  `#16171a`, card `#242528`, popover `#26272b`, muted and secondary
+  `#2b2c30`, accent `#303136`, border and input `#3d3e44`, row stripe
+  `#28292d`, text `#e8e8eb`, muted text `#a2a3aa`, blueprint soft
+  `#22314b`, grid lines and dots a neutral grey. The blue (`#6ea8ff`), the
+  key amber, the table colors and the note colors stay.
+- `website/app/global.css` `.dark`: the same values for the docs
+  framework's colors, so the site matches the app (its own copy of the
+  palette; comments updated from "navy").
+- Outside the preview folder (owner approved the shared theme); it changes
+  the real editor's dark look too, which CV-19 compares in dark mode.
+
+Proposed for the plan (area TH): the dark theme's tokens are the values
+above; TB-04.2 (header text contrast at least 4.5:1 in both themes) keeps
+covering the table colors on the new card color.
+
 ## Decisions
 
 - Group colors are the 12 table color tokens (`groupColorNames` in
@@ -713,3 +820,13 @@ click is unchanged.
   arrays for local lookups); app vitest 188 / 188, preview spec 43 / 43.
 - 2026-12-02: CHANGELOG lines added; first commit on the branch (owner
   approved), not pushed.
+- 2026-12-02: features 16 to 24 (UI/UX batch) built; `bun run check`
+  passes; app vitest 188 / 188, preview spec 49 / 49. Feature 25 queued.
+- 2026-12-02: feature 25 (neutral dark theme in the shared theme and the
+  website) built.
+- 2026-12-02: Duplicate table in the Tables list's table menu (owner).
+- 2026-12-02: "No group" first (then a separator and the groups) in Move to
+  group, in the Tables list's table menu and the right-click menu (owner).
+  The Inspector's Group fields keep their order (an existing feature).
+- 2026-12-02: second commit (UI/UX batch, neutral dark theme, menu tweaks;
+  owner approved), not pushed.

@@ -6,6 +6,7 @@ import { getContext, setContext, tick } from "svelte";
 import { LayoutState, provideLayoutState } from "#lib/state/layout-state.svelte.ts";
 
 import { PresentationDrawing } from "./presentation/presentation-drawing.svelte.ts";
+import type { SampleNote, SampleRelationship, SampleTable } from "./sample-schema.ts";
 
 export {
   leftPanelMaximumWidth,
@@ -32,6 +33,8 @@ export class EditorPreviewState extends LayoutState {
   revealRequest = $state<{ tableId: string; sequence: number } | null>(null);
   /** The group the canvas should scroll into view; `sequence` repeats a request. */
   locateGroupRequest = $state<{ groupId: string; sequence: number } | null>(null);
+  /** Counts zoom to selection requests (feature 22, Shift+2). */
+  zoomToSelectionRequest = $state(0);
   /** Counts fit to view requests; the canvas fits the diagram whenever it changes (CV-17). */
   fitToViewRequest = $state(1);
   /** A column whose name field should take focus once it is rendered. */
@@ -48,6 +51,18 @@ export class EditorPreviewState extends LayoutState {
    */
   isPresenting = $state(false);
   presentation = new PresentationDrawing();
+  /**
+   * Copied tables (with the lines between them) and notes (feature 16), kept in the page;
+   * `pasteCount` moves each paste a little further.
+   */
+  clipboard = $state<{
+    tables: SampleTable[];
+    relationships: SampleRelationship[];
+    notes: SampleNote[];
+  } | null>(null);
+  pasteCount = $state(0);
+  /** Whether the keyboard shortcuts sheet is open (feature 20). */
+  isShortcutsDialogOpen = $state(false);
   /** Whether the Reset all positions confirmation is open. */
   isResetPositionsDialogOpen = $state(false);
   /** Whether a selected group's toolbar (color, Rename, Delete) is open, like the note's. */
@@ -199,6 +214,10 @@ export class EditorPreviewState extends LayoutState {
 
   setZoom(zoom: number) {
     this.zoom = Math.min(zoomLevels.at(-1) ?? 1, Math.max(zoomLevels[0] ?? 1, zoom));
+  }
+
+  zoomToSelection() {
+    this.zoomToSelectionRequest += 1;
   }
 
   fitToView() {

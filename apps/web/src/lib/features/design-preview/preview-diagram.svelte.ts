@@ -77,6 +77,8 @@ export class PreviewDiagram {
   /** PostgreSQL named enum types (feature 4); MySQL keeps values on each column instead. */
   enums = $state<SampleEnum[]>([]);
   dialect = $state<PreviewDialect>("postgresql");
+  /** The last undo or redo, so the editor can say what it changed (feature 21). */
+  historyEvent = $state<{ kind: "undo" | "redo"; label: string; sequence: number } | null>(null);
 
   /** Opens a sample diagram (feature 13): the online shop or the blog. */
   constructor(sample: SampleDiagramData) {
@@ -117,6 +119,7 @@ export class PreviewDiagram {
     this.redoStack = [...this.redoStack, { label: step.label, snapshot: this.snapshot() }];
     this.restore(step.snapshot);
     this.announcement = `Undone: ${step.label}`;
+    this.historyEvent = { kind: "undo", label: step.label, sequence: this.nextHistorySequence() };
   }
 
   redo() {
@@ -128,6 +131,59 @@ export class PreviewDiagram {
     this.undoStack = [...this.undoStack, { label: step.label, snapshot: this.snapshot() }];
     this.restore(step.snapshot);
     this.announcement = `Redone: ${step.label}`;
+    this.historyEvent = { kind: "redo", label: step.label, sequence: this.nextHistorySequence() };
+  }
+
+  /**
+   * Arrow keys move the selection (feature 19). Presses on the same objects less than a moment
+   * apart are one undo step, so holding an arrow key is undone at once.
+   */
+  private lastNudge: { target: string; time: number } | null = null;
+
+  nudgeTables(tableIds: string[], deltaX: number, deltaY: number) {
+    const movingTables = this.tables.filter((table) => tableIds.includes(table.id));
+    if (movingTables.length === 0) {
+      return;
+    }
+    const label =
+      movingTables.length === 1
+        ? `Table ${movingTables[0]?.name ?? ""} moved`
+        : `${movingTables.length} tables moved`;
+    this.nudge(`tables:${tableIds.join(",")}`, label, () => {
+      for (const table of movingTables) {
+        table.x += deltaX;
+        table.y += deltaY;
+      }
+    });
+  }
+
+  nudgeNote(noteId: string, deltaX: number, deltaY: number) {
+    const note = this.notes.find((candidate) => candidate.id === noteId);
+    if (!note) {
+      return;
+    }
+    this.nudge(`note:${noteId}`, "Note moved", () => {
+      note.x += deltaX;
+      note.y += deltaY;
+    });
+  }
+
+  private nudge(target: string, label: string, applyMove: () => void) {
+    const now = Date.now();
+    const isSameBurst =
+      this.lastNudge !== null &&
+      this.lastNudge.target === target &&
+      now - this.lastNudge.time < 800;
+    if (!isSameBurst) {
+      this.recordStep(label);
+    }
+    this.lastNudge = { target, time: now };
+    applyMove();
+    this.announcement = label;
+  }
+
+  private nextHistorySequence(): number {
+    return (this.historyEvent?.sequence ?? 0) + 1;
   }
 
   /** Records an undo step; a gesture such as a drag calls it once at its start. */
@@ -289,6 +345,131 @@ export class PreviewDiagram {
         (relationship) =>
           relationship.fromTableId !== tableId && relationship.toTableId !== tableId,
       );
+    });
+  }
+
+  /**
+   * Pastes copies of tables, the relationships between them and notes (feature 16), moved by an
+   * offset, as one undo step. Copies get new ids and names not yet taken (`users_copy`,
+   * `users_copy_2`); they stay in their group if it still exists. Returns the new ids.
+   */
+  pasteCopies(
+    copied: { tables: SampleTable[]; relationships: SampleRelationship[]; notes: SampleNote[] },
+    offset: number,
+    label: string,
+  ): { tableIds: string[]; noteIds: string[] } {
+    const tableIdMap: Record<string, string> = {};
+    const takenNames = this.tables.map((table) => table.name);
+    const newTables = copied.tables.map((table) => {
+      const newTableId = newId("table");
+      tableIdMap[table.id] = newTableId;
+      let name = `${table.name}_copy`;
+      let number = 2;
+      while (takenNames.includes(name)) {
+        name = `${table.name}_copy_${number}`;
+        number += 1;
+      }
+      takenNames.push(name);
+      const columnIdOf = (columnId: string) =>
+        `${newTableId}.${columnId.slice(table.id.length + 1)}`;
+      return {
+        ...($state.snapshot(table) as SampleTable),
+        id: newTableId,
+        name,
+        x: table.x + offset,
+        y: table.y + offset,
+        groupId: this.groups.some((group) => group.id === table.groupId)
+          ? table.groupId
+          : undefined,
+        columns: table.columns.map((column) => ({
+          ...($state.snapshot(column) as SampleColumn),
+          id: columnIdOf(column.id),
+        })),
+        indexes: table.indexes.map((index) => ({
+          ...index,
+          id: newId("index"),
+          columnIds: index.columnIds.map(columnIdOf),
+        })),
+      };
+    });
+    const columnIdIn = (columnId: string, oldTableId: string, newTableId: string) =>
+      `${newTableId}.${columnId.slice(oldTableId.length + 1)}`;
+    const newRelationships = copied.relationships.flatMap((relationship) => {
+      const fromTableId = tableIdMap[relationship.fromTableId];
+      const toTableId = tableIdMap[relationship.toTableId];
+      if (!fromTableId || !toTableId) {
+        return [];
+      }
+      return [
+        {
+          ...($state.snapshot(relationship) as SampleRelationship),
+          id: newId("relationship"),
+          fromTableId,
+          toTableId,
+          fromColumnId: columnIdIn(
+            relationship.fromColumnId,
+            relationship.fromTableId,
+            fromTableId,
+          ),
+          toColumnId: columnIdIn(relationship.toColumnId, relationship.toTableId, toTableId),
+          route: undefined,
+          bend: undefined,
+        },
+      ];
+    });
+    const newNotes = copied.notes.map((note) => ({
+      ...($state.snapshot(note) as SampleNote),
+      id: newId("note"),
+      x: note.x + offset,
+      y: note.y + offset,
+    }));
+    this.change(label, () => {
+      this.tables = [...this.tables, ...newTables];
+      this.relationships = [...this.relationships, ...newRelationships];
+      this.notes = [...this.notes, ...newNotes];
+    });
+    return {
+      tableIds: newTables.map((table) => table.id),
+      noteIds: newNotes.map((note) => note.id),
+    };
+  }
+
+  /** Moves tables to new positions as one undo step (align and distribute, feature 18). */
+  placeTablesAt(positions: Record<string, { x: number; y: number }>, label: string) {
+    const movingTables = this.tables.filter((table) => {
+      const position = positions[table.id];
+      return position !== undefined && (position.x !== table.x || position.y !== table.y);
+    });
+    if (movingTables.length === 0) {
+      return;
+    }
+    this.change(label, () => {
+      for (const table of movingTables) {
+        const position = positions[table.id];
+        if (position) {
+          table.x = Math.round(position.x);
+          table.y = Math.round(position.y);
+        }
+      }
+    });
+  }
+
+  /** Collapses or expands tables on the canvas (feature 24), as one undo step. */
+  setTablesCollapsed(tableIds: string[], isCollapsed: boolean) {
+    const changingTables = this.tables.filter(
+      (table) => tableIds.includes(table.id) && Boolean(table.isCollapsed) !== isCollapsed,
+    );
+    if (changingTables.length === 0) {
+      return;
+    }
+    const label =
+      changingTables.length === 1
+        ? `Table ${changingTables[0]?.name ?? ""} ${isCollapsed ? "collapsed" : "expanded"}`
+        : `${changingTables.length} tables ${isCollapsed ? "collapsed" : "expanded"}`;
+    this.change(label, () => {
+      for (const table of changingTables) {
+        table.isCollapsed = isCollapsed || undefined;
+      }
     });
   }
 

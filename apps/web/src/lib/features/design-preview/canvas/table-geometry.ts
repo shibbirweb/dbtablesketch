@@ -79,6 +79,10 @@ export function columnBlockHeight(
 }
 
 export function tableHeight(table: SampleTable, showsComments = false): number {
+  if (table.isCollapsed) {
+    // A collapsed table is its header alone (feature 24).
+    return tableHeaderHeight;
+  }
   return (
     tableHeaderBlockHeight(table, showsComments) +
     table.columns.reduce((total, column) => total + columnBlockHeight(column, showsComments), 0)
@@ -91,6 +95,10 @@ export function columnRowMiddle(
   columnId: string,
   showsComments = false,
 ): number {
+  if (table.isCollapsed) {
+    // Lines to a collapsed table meet its header.
+    return table.y + tableHeaderHeight / 2;
+  }
   let top = table.y + tableHeaderBlockHeight(table, showsComments);
   for (const column of table.columns) {
     if (column.id === columnId) {

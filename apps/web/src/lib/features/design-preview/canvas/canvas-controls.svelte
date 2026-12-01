@@ -140,6 +140,30 @@
       >
         {messages.menus.snapToGrid}
       </DropdownMenu.CheckboxItem>
+      <DropdownMenu.Item
+        onSelect={() =>
+          diagram.setTablesCollapsed(
+            diagram.tables.map((table) => table.id),
+            true,
+          )}
+      >
+        {messages.collapseAllCanvasTables}
+      </DropdownMenu.Item>
+      <DropdownMenu.Item
+        onSelect={() =>
+          diagram.setTablesCollapsed(
+            diagram.tables.map((table) => table.id),
+            false,
+          )}
+      >
+        {messages.expandAllCanvasTables}
+      </DropdownMenu.Item>
+      <DropdownMenu.Item onSelect={() => editor.zoomToSelection()}>
+        {messages.zoomToSelection}
+        <DropdownMenu.Shortcut class="font-mono tracking-normal">
+          {formatShortcut("Shift+2")}
+        </DropdownMenu.Shortcut>
+      </DropdownMenu.Item>
       <DropdownMenu.Separator />
       <DropdownMenu.Item onSelect={() => (editor.isResetPositionsDialogOpen = true)}>
         {messages.resetAllPositions}…

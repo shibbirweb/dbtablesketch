@@ -6,6 +6,7 @@
   import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
   import CrosshairIcon from "@lucide/svelte/icons/crosshair";
   import EllipsisVerticalIcon from "@lucide/svelte/icons/ellipsis-vertical";
+  import CopyIcon from "@lucide/svelte/icons/copy";
   import FolderInputIcon from "@lucide/svelte/icons/folder-input";
   import KeyRoundIcon from "@lucide/svelte/icons/key-round";
   import LinkIcon from "@lucide/svelte/icons/link";
@@ -26,6 +27,7 @@
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import { messages } from "#lib/i18n/en.ts";
 
+  import { duplicateSelection } from "../editor-actions.ts";
   import { RowReorderDrag } from "./row-reorder-drag.svelte.ts";
   import ColumnRowEditor from "./column-row-editor.svelte";
 
@@ -243,13 +245,28 @@
                   value={table.groupId ?? ""}
                   onValueChange={(groupId) => diagram.setTableGroup(table.id, groupId || undefined)}
                 >
+                  <!-- No group first, then the groups (owner, 2026-12-02). -->
+                  <DropdownMenu.RadioItem value="">{messages.noGroup}</DropdownMenu.RadioItem>
+                  {#if diagram.groups.length > 0}
+                    <DropdownMenu.Separator />
+                  {/if}
                   {#each diagram.groups as group (group.id)}
                     <DropdownMenu.RadioItem value={group.id}>{group.name}</DropdownMenu.RadioItem>
                   {/each}
-                  <DropdownMenu.RadioItem value="">{messages.noGroup}</DropdownMenu.RadioItem>
                 </DropdownMenu.RadioGroup>
               </DropdownMenu.SubContent>
             </DropdownMenu.Sub>
+            <DropdownMenu.Item
+              onSelect={() => {
+                editor.selectTable(table.id);
+                duplicateSelection(editor, diagram);
+              }}
+            >
+              <CopyIcon aria-hidden="true" />{messages.duplicateTable}
+              <DropdownMenu.Shortcut class="font-mono tracking-normal">
+                {formatShortcut("Mod+D")}
+              </DropdownMenu.Shortcut>
+            </DropdownMenu.Item>
             <DropdownMenu.Separator />
             <DropdownMenu.Item variant="destructive" onSelect={() => diagram.deleteTable(table.id)}>
               <Trash2Icon aria-hidden="true" />{messages.deleteTable}

@@ -70,6 +70,8 @@ export type SampleTable = {
   x: number;
   y: number;
   width: number;
+  /** Collapsed on the canvas: only the header shows, lines meet it (feature 24). */
+  isCollapsed?: boolean;
   columns: SampleColumn[];
   indexes: SampleIndex[];
 };

@@ -3,8 +3,12 @@
   // never saved and with no core. It keeps the preview's canvas, panels and history until
   // relationships, groups and notes have their real slices (owner, 2026-11-30); real diagrams
   // open in DiagramEditor (features/shell/diagram-editor.svelte).
+  import { untrack } from "svelte";
+
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
+
+  import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import { appVersion, docsUrl } from "#lib/app-info.ts";
   import {
@@ -37,12 +41,18 @@
     addNoteAtViewCenter,
     addTableAtViewCenter,
     deleteSelection,
+    copySelection,
+    cutSelection,
+    duplicateSelection,
     groupSelection,
+    nudgeSelection,
+    pasteClipboard,
     selectAllTables,
   } from "./editor-actions.ts";
-  import { provideEditorPreviewState } from "./editor-preview-state.svelte.ts";
+  import { provideEditorPreviewState, snapStep } from "./editor-preview-state.svelte.ts";
   import ExportDialog from "./export-dialog.svelte";
   import ResetPositionsDialog from "./reset-positions-dialog.svelte";
+  import ShortcutsDialog from "./shortcuts-dialog.svelte";
   import InspectorPanel from "./inspector/inspector-panel.svelte";
   import { providePreviewDiagram } from "./preview-diagram.svelte.ts";
   import { dialectNames } from "./preview-dialects.ts";
@@ -77,10 +87,40 @@
   // svelte-ignore state_referenced_locally
   const diagram = providePreviewDiagram(diagramId);
   const issues = $derived(diagramIssues(diagram));
+
+  // Undo feedback (feature 21): a toast says what undo or redo changed, with the opposite action.
+  $effect(() => {
+    const event = diagram.historyEvent;
+    if (!event) {
+      return;
+    }
+    untrack(() => {
+      const isUndo = event.kind === "undo";
+      toast(
+        isUndo
+          ? messages.undoFeedback.undone(event.label)
+          : messages.undoFeedback.redone(event.label),
+        {
+          id: "history",
+          duration: 4000,
+          action: {
+            label: isUndo ? messages.undoFeedback.redo : messages.undoFeedback.undo,
+            onClick: () => (isUndo ? diagram.redo() : diagram.undo()),
+          },
+        },
+      );
+    });
+  });
   const columnCount = $derived(
     diagram.tables.reduce((total, table) => total + table.columns.length, 0),
   );
   const hasSelection = $derived(editor.hasAnySelection);
+  /** Tables, a group or a note can be copied (feature 16). */
+  const canCopy = $derived(
+    editor.selectedTableIds.length > 0 ||
+      editor.selection?.kind === "group" ||
+      editor.selection?.kind === "note",
+  );
   const hasTableSelected = $derived(editor.selectedTableId !== null);
   const labels = messages.menus;
 
@@ -167,10 +207,34 @@
       isAvailable: () => editor.selectedTableIds.length > 0,
       run: () => groupSelection(editor, diagram),
     },
-    { id: "edit.cut", label: labels.cut, shortcut: "Mod+X", isAvailable: () => false },
-    { id: "edit.copy", label: labels.copy, shortcut: "Mod+C", isAvailable: () => false },
-    { id: "edit.paste", label: labels.paste, shortcut: "Mod+V", isAvailable: () => false },
-    { id: "edit.duplicate", label: labels.duplicate, shortcut: "Mod+D", isAvailable: () => false },
+    {
+      id: "edit.cut",
+      label: labels.cut,
+      shortcut: "Mod+X",
+      isAvailable: () => canCopy,
+      run: () => cutSelection(editor, diagram),
+    },
+    {
+      id: "edit.copy",
+      label: labels.copy,
+      shortcut: "Mod+C",
+      isAvailable: () => canCopy,
+      run: () => void copySelection(editor, diagram),
+    },
+    {
+      id: "edit.paste",
+      label: labels.paste,
+      shortcut: "Mod+V",
+      isAvailable: () => editor.clipboard !== null,
+      run: () => pasteClipboard(editor, diagram),
+    },
+    {
+      id: "edit.duplicate",
+      label: labels.duplicate,
+      shortcut: "Mod+D",
+      isAvailable: () => canCopy,
+      run: () => duplicateSelection(editor, diagram),
+    },
     {
       id: "edit.search",
       label: labels.search,
@@ -237,7 +301,12 @@
       label: messages.toggleRightPanel,
       run: () => editor.setRightPanelOpen(!editor.isRightPanelOpen),
     },
-    { id: "help.keyboardShortcuts", label: labels.keyboardShortcuts, shortcut: "Mod+/" },
+    {
+      id: "help.keyboardShortcuts",
+      label: labels.keyboardShortcuts,
+      shortcut: "Mod+/",
+      run: () => (editor.isShortcutsDialogOpen = true),
+    },
     {
       id: "help.docs",
       label: labels.docs,
@@ -312,6 +381,11 @@
       editor.toggleLeftPanel();
       return;
     }
+    if (hasModifier && event.key === "/") {
+      event.preventDefault();
+      editor.isShortcutsDialogOpen = true;
+      return;
+    }
     if (hasModifier && !event.shiftKey && event.key.toLowerCase() === "f") {
       event.preventDefault();
       editor.focusTableSearch();
@@ -349,6 +423,20 @@
       diagram.redo();
       return;
     }
+    if (hasModifier && !event.shiftKey && !event.altKey) {
+      const clipboardKeys: Record<string, () => void> = {
+        c: () => void copySelection(editor, diagram),
+        x: () => cutSelection(editor, diagram),
+        v: () => pasteClipboard(editor, diagram),
+        d: () => duplicateSelection(editor, diagram),
+      };
+      const runClipboardKey = clipboardKeys[event.key.toLowerCase()];
+      if (runClipboardKey) {
+        event.preventDefault();
+        runClipboardKey();
+        return;
+      }
+    }
     if (hasModifier && !event.shiftKey && event.key.toLowerCase() === "a") {
       event.preventDefault();
       selectAllTables(editor, diagram);
@@ -370,6 +458,25 @@
       return;
     }
     if (hasModifier || event.altKey) {
+      return;
+    }
+    const arrowSteps: Record<string, [number, number]> = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+    };
+    if (event.shiftKey && event.code === "Digit2") {
+      event.preventDefault();
+      editor.zoomToSelection();
+      return;
+    }
+    const arrowStep = arrowSteps[event.key];
+    if (arrowStep) {
+      const distance = snapStep * (event.shiftKey ? 4 : 1);
+      if (nudgeSelection(editor, diagram, arrowStep[0] * distance, arrowStep[1] * distance)) {
+        event.preventDefault();
+      }
       return;
     }
     runCanvasKey(event);
@@ -395,6 +502,10 @@
         }
       },
       F2: () => {
+        if (editor.selection?.kind === "group") {
+          editor.groupToRename = editor.selection.id;
+          return;
+        }
         if (editor.selectedTableId) {
           editor.tableToRename = editor.selectedTableId;
           editor.showLeftPanelTab("tables");
@@ -487,6 +598,7 @@
 
   <ExportDialog {diagramName} />
   <ResetPositionsDialog />
+  <ShortcutsDialog />
 
   <p class="sr-only" aria-live="polite">{diagram.announcement}</p>
 </div>

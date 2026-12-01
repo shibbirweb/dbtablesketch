@@ -1393,6 +1393,210 @@ test.describe("editor design preview", () => {
     await expect(page.locator("[data-table-node]")).toHaveCount(17);
   });
 
+  test("copy, paste, duplicate and cut tables with the lines between them, and notes", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const tables = page.locator("[data-table-node]");
+    await page.locator('[data-table-node="users"]').click({ position: { x: 60, y: 12 } });
+    await page
+      .locator('[data-table-node="orders"]')
+      .click({ position: { x: 60, y: 12 }, modifiers: ["Shift"] });
+    const linesBefore = await page.locator("[data-relationship-hit]").count();
+    await page.keyboard.press("ControlOrMeta+c");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(tables).toHaveCount(19);
+    await expect(page.getByRole("button", { name: /^Table users_copy,/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Table orders_copy,/ })).toBeVisible();
+    // The line from orders to users came along between the copies.
+    await expect(page.locator("[data-relationship-hit]")).toHaveCount(linesBefore + 1);
+    await expect(
+      page.getByRole("region", { name: "Selected tables" }).getByRole("heading"),
+    ).toHaveText("2 tables selected");
+
+    await page.locator('[data-table-node="reviews"]').click({ position: { x: 60, y: 12 } });
+    await page.keyboard.press("ControlOrMeta+d");
+    await expect(page.getByRole("button", { name: /^Table reviews_copy,/ })).toBeVisible();
+
+    // The table's ... menu in the Tables list duplicates it too.
+    const panel = page.getByRole("tabpanel", { name: "Tables" });
+    await panel.getByRole("button", { name: /^categories/ }).click();
+    await panel.getByRole("button", { name: "More actions for categories" }).click();
+    // Move to group lists No group first.
+    await page.getByRole("menuitem", { name: "Move to group" }).hover();
+    await expect(page.getByRole("menuitemradio").first()).toHaveText("No group");
+    await page.keyboard.press("ArrowLeft");
+    await page.getByRole("menuitem", { name: /^Duplicate table/ }).click();
+    await expect(page.getByRole("button", { name: /^Table categories_copy,/ })).toBeVisible();
+
+    const note = page.locator('[data-note-node="note-review-key"]');
+    await note.click({ position: { x: 20, y: 20 } });
+    await page.keyboard.press("ControlOrMeta+x");
+    await expect(note).toHaveCount(0);
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(page.locator("[data-note-node]")).toHaveCount(3);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(page.locator("[data-note-node]")).toHaveCount(2);
+  });
+
+  test("right-click menus offer the actions for a table, several tables, a line and the canvas", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const menu = page.locator("[data-canvas-context-menu]");
+    const users = page.locator('[data-table-node="users"]');
+    await users.click({ position: { x: 60, y: 30 }, button: "right" });
+    await expect(menu.getByRole("menuitem", { name: /^Rename/ })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Collapse" })).toBeVisible();
+    const axeResults = await new AxeBuilder({ page }).analyze();
+    expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
+    await menu.getByRole("menuitem", { name: "Collapse" }).click();
+    await expect(users.locator("[data-collapsed-count]")).toHaveText("5 cols");
+
+    // Several selected tables: the menu groups them.
+    await page.locator('[data-table-node="orders"]').click({ position: { x: 60, y: 12 } });
+    await page
+      .locator('[data-table-node="order_items"]')
+      .click({ position: { x: 60, y: 12 }, modifiers: ["Shift"] });
+    await page
+      .locator('[data-table-node="order_items"]')
+      .click({ position: { x: 60, y: 40 }, button: "right" });
+    await expect(menu.getByText("2 tables selected")).toBeVisible();
+    await menu.getByRole("menuitem", { name: /^Group them/ }).click();
+    await expect(page.getByRole("button", { name: /^Group Group 7, 2 tables/ })).toBeVisible();
+    await expect(menu).toHaveCount(0);
+
+    // Empty canvas: add a table where it was right-clicked.
+    const canvas = page.getByRole("region", { name: "Diagram canvas" });
+    const canvasBox = await canvas.boundingBox();
+    if (!canvasBox) {
+      throw new Error("The canvas is not on screen");
+    }
+    // The fit-to-view margin keeps the canvas's top-left corner empty.
+    await page.mouse.click(canvasBox.x + 12, canvasBox.y + 60, { button: "right" });
+    await menu.getByRole("menuitem", { name: /^Add a table here/ }).click();
+    await expect(page.locator("[data-table-node]")).toHaveCount(18);
+  });
+
+  test("Arrange aligns and spreads selected tables; dragging a table shows snap guides", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const users = page.locator('[data-table-node="users"]');
+    const products = page.locator('[data-table-node="products"]');
+    const reviews = page.locator('[data-table-node="reviews"]');
+    await users.click({ position: { x: 60, y: 12 } });
+    await products.click({ position: { x: 60, y: 12 }, modifiers: ["Shift"] });
+    await reviews.click({ position: { x: 60, y: 12 }, modifiers: ["Shift"] });
+    const arrange = page.getByRole("group", { name: "Arrange" });
+    await arrange.getByRole("button", { name: "Align tops" }).click();
+    const tops = async () =>
+      Promise.all([users, products, reviews].map(async (table) => (await table.boundingBox())?.y));
+    await expect.poll(async () => new Set(await tops()).size).toBe(1);
+    await arrange.getByRole("button", { name: "Equal gaps across" }).click();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+z");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(async () => new Set(await tops()).size).toBe(2);
+
+    // Drag orders close to order_items' top: a guide shows while dragging, and it lines up.
+    const orders = page.locator('[data-table-node="orders"]');
+    const ordersBox = await orders.boundingBox();
+    if (!ordersBox) {
+      throw new Error("The orders table is not on screen");
+    }
+    await page.mouse.move(ordersBox.x + 60, ordersBox.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(ordersBox.x + 60, ordersBox.y + 16, { steps: 4 });
+    await expect(page.locator('[data-alignment-guide="horizontal"]')).toBeVisible();
+    await page.mouse.up();
+    await expect(page.locator("[data-alignment-guide]")).toHaveCount(0);
+  });
+
+  test("arrow keys nudge the selection, undone at once, and the undo toast offers Redo", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const users = page.locator('[data-table-node="users"]');
+    await users.click({ position: { x: 60, y: 12 } });
+    const before = await users.boundingBox();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Shift+ArrowDown");
+    const after = await users.boundingBox();
+    expect((after?.x ?? 0) - (before?.x ?? 0)).toBeGreaterThan(5);
+    expect((after?.y ?? 0) - (before?.y ?? 0)).toBeGreaterThan(10);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect
+      .poll(async () => JSON.stringify(await users.boundingBox()))
+      .toBe(JSON.stringify(before));
+    const toastMessage = page
+      .getByRole("region", { name: /^Notifications/ })
+      .getByText("Undone: Table users moved");
+    await expect(toastMessage).toBeVisible();
+    await page
+      .getByRole("region", { name: /^Notifications/ })
+      .getByRole("button", { name: "Redo" })
+      .click();
+    await expect
+      .poll(async () => JSON.stringify(await users.boundingBox()))
+      .toBe(JSON.stringify(after));
+  });
+
+  test("the keyboard shortcuts sheet opens from Help and Ctrl/Cmd+/", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    await expect(page.locator("[data-table-node]").first()).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+/");
+    const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("region", { name: "Selection" })).toContainText(
+      "Select every table",
+    );
+    const axeResults = await new AxeBuilder({ page }).analyze();
+    expect(axeResults.violations, JSON.stringify(axeResults.violations, null, 2)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await page.getByRole("button", { name: "Help", exact: true }).click();
+    await page.getByRole("menuitem", { name: /^Keyboard shortcuts/ }).click();
+    await expect(sheet).toBeVisible();
+  });
+
+  test("Shift+2 zooms to the selection; hovering a line names it; a table collapses to its header", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/d/online-shop`);
+    const zoomLabel = page.getByRole("button", { name: /Zoom level|%/ }).filter({ hasText: "%" });
+    const users = page.locator('[data-table-node="users"]');
+    await users.click({ position: { x: 60, y: 12 } });
+    await page.keyboard.press("Shift+Digit2");
+    await expect(zoomLabel).toContainText("100%");
+    await expect(users).toBeInViewport();
+
+    // Hovering a line highlights it and names its two columns.
+    await page.keyboard.press("Shift+Digit1");
+    const hitPath = page.locator('[data-relationship-hit="orders.user_id->users.id"]');
+    const box = await hitPath.boundingBox();
+    if (!box) {
+      throw new Error("The line is not on screen");
+    }
+    await hitPath.dispatchEvent("pointermove", {
+      clientX: box.x + box.width / 2,
+      clientY: box.y + box.height / 2,
+    });
+    await expect(page.locator("[data-line-hover-label]")).toHaveText(
+      "orders.user_id → users.id (N:1)",
+    );
+
+    // The chevron collapses a table; lines then meet its header.
+    const heightBefore = (await users.boundingBox())?.height ?? 0;
+    await users.hover();
+    await users.locator("[data-collapse-toggle]").click();
+    await expect(users.locator("[data-collapsed-count]")).toHaveText("5 cols");
+    expect((await users.boundingBox())?.height ?? 0).toBeLessThan(heightBefore / 2);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(users.locator("[data-collapsed-count]")).toHaveCount(0);
+  });
+
   test("on a phone the canvas fills the screen and the panels open over it", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 760 });
     await page.goto(`${basePath}/d/online-shop`);

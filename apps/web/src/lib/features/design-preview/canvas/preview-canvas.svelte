@@ -21,7 +21,7 @@
     groupSelection,
   } from "#lib/features/design-preview/editor-actions.ts";
   import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
-  import type { ManualRoute } from "#lib/features/design-preview/sample-schema.ts";
+  import type { ManualRoute, SampleTable } from "#lib/features/design-preview/sample-schema.ts";
   import {
     type ColumnEnd,
     PreviewDiagram,
@@ -29,6 +29,7 @@
   } from "#lib/features/design-preview/preview-diagram.svelte.ts";
   import { messages } from "#lib/i18n/en.ts";
 
+  import CanvasContextMenu, { type ContextMenuTarget } from "./canvas-context-menu.svelte";
   import CanvasControls from "./canvas-controls.svelte";
   import CanvasMinimap from "./canvas-minimap.svelte";
   import GroupRegion from "./group-region.svelte";
@@ -265,6 +266,30 @@
   );
   const tablesById = $derived(new Map(diagram.tables.map((table) => [table.id, table])));
 
+  /**
+   * The line under the pointer (feature 23): it and its two columns are highlighted, and a
+   * tooltip by the pointer names the link.
+   */
+  let hoveredLine = $state<{ relationshipId: string; clientX: number; clientY: number } | null>(
+    null,
+  );
+  let canvasSection = $state<HTMLElement | null>(null);
+  const hoveredLineLabel = $derived.by(() => {
+    const relationship = hoveredLine
+      ? diagram.relationships.find((candidate) => candidate.id === hoveredLine?.relationshipId)
+      : undefined;
+    if (!relationship) {
+      return null;
+    }
+    const endLabel = (tableId: string, columnId: string) =>
+      `${diagram.table(tableId)?.name ?? ""}.${diagram.column(tableId, columnId)?.name ?? ""}`;
+    return messages.lineHoverLabel(
+      endLabel(relationship.fromTableId, relationship.fromColumnId),
+      endLabel(relationship.toTableId, relationship.toColumnId),
+      relationship.kind === "one_to_one" ? "1:1" : "N:1",
+    );
+  });
+
   const relationshipLines = $derived(
     diagram.relationships.flatMap((relationship) => {
       const fromTable = tablesById.get(relationship.fromTableId);
@@ -292,7 +317,10 @@
           );
       const isSelected = editor.isSelected("relationship", relationship.id);
       const isHighlighted =
-        isSelected || editor.isTableSelected(fromTable.id) || editor.isTableSelected(toTable.id);
+        isSelected ||
+        hoveredLine?.relationshipId === relationship.id ||
+        editor.isTableSelected(fromTable.id) ||
+        editor.isTableSelected(toTable.id);
       const ends = { fromEnd: line.manyEnd, toEnd: line.oneEnd };
       // An automatic line reads as a route too, so its handles start from what is drawn.
       const route =
@@ -900,35 +928,78 @@
     if (editor.fitToViewRequest === 0 || !viewport) {
       return;
     }
-    untrack(async () => {
-      if (!viewport) {
-        return;
+    untrack(() => void fitBounds(contentBounds));
+  });
+
+  // Zoom to selection (feature 22, Shift+2): the selected tables, group, note or line fill the
+  // view the way fit to view fills it with the whole diagram.
+  $effect(() => {
+    if (editor.zoomToSelectionRequest === 0 || !viewport) {
+      return;
+    }
+    untrack(() => {
+      const bounds = selectionBounds();
+      if (bounds) {
+        void fitBounds(bounds);
+      } else {
+        toast(messages.selectSomethingToZoom);
       }
-      const margin = 80;
-      // Never below 45%, so names stay readable on small screens; the rest is a pan away.
-      cancelAnimationFrame(zoomAnimationFrame);
-      editor.setZoom(
-        Math.min(
-          1,
-          Math.max(
-            0.45,
-            Math.min(
-              (viewport.clientWidth - margin) / contentBounds.width,
-              (viewport.clientHeight - margin * 1.6) / contentBounds.height,
-            ),
-          ),
-        ),
-      );
-      renderZoom = editor.zoom;
-      await tick();
-      centerOn(
-        contentBounds.x + contentBounds.width / 2,
-        contentBounds.y + contentBounds.height / 2 + 24,
-        false,
-      );
-      updateViewRectangle();
     });
   });
+
+  /** The box around what is selected, in diagram units. */
+  function selectionBounds(): Rectangle | undefined {
+    const selection = editor.selection;
+    let tableIds = editor.selectedTableIds;
+    if (selection?.kind === "relationship") {
+      const relationship = diagram.relationships.find((candidate) => candidate.id === selection.id);
+      tableIds = relationship ? [relationship.fromTableId, relationship.toTableId] : [];
+    }
+    if (selection?.kind === "group") {
+      return groupRegions.find((groupRegionItem) => groupRegionItem.id === selection.id)?.region;
+    }
+    if (selection?.kind === "note") {
+      const note = diagram.notes.find((candidate) => candidate.id === selection.id);
+      return note ? { x: note.x, y: note.y, width: note.width, height: note.height } : undefined;
+    }
+    const rectangles = tableRectangles.filter((_rectangle, index) =>
+      tableIds.includes(diagram.tables[index]?.id ?? ""),
+    );
+    if (rectangles.length === 0) {
+      return undefined;
+    }
+    const left = Math.min(...rectangles.map((rectangle) => rectangle.x));
+    const top = Math.min(...rectangles.map((rectangle) => rectangle.y));
+    const right = Math.max(...rectangles.map((rectangle) => rectangle.x + rectangle.width));
+    const bottom = Math.max(...rectangles.map((rectangle) => rectangle.y + rectangle.height));
+    return { x: left, y: top, width: right - left, height: bottom - top };
+  }
+
+  /** The zoom that shows the box with a margin (never below 45%, never above 100%), centered. */
+  async function fitBounds(bounds: Rectangle) {
+    if (!viewport) {
+      return;
+    }
+    const margin = 80;
+    // Never below 45%, so names stay readable on small screens; the rest is a pan away.
+    cancelAnimationFrame(zoomAnimationFrame);
+    editor.setZoom(
+      Math.min(
+        1,
+        Math.max(
+          0.45,
+          Math.min(
+            (viewport.clientWidth - margin) / bounds.width,
+            (viewport.clientHeight - margin * 1.6) / bounds.height,
+          ),
+        ),
+      ),
+    );
+    renderZoom = editor.zoom;
+    await tick();
+    centerOn(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2 + 24, false);
+    updateViewRectangle();
+  }
 
   // Gestures
 
@@ -1079,8 +1150,58 @@
     laserFrame = requestAnimationFrame(step);
   }
 
+  /** The right-click menu (feature 17): what was right-clicked, or null when it is closed. */
+  let contextMenuTarget = $state<ContextMenuTarget | null>(null);
+
+  function handleContextMenu(event: MouseEvent) {
+    const element = event.target as Element;
+    if (editor.isPresenting) {
+      event.preventDefault();
+      return;
+    }
+    if (element.closest("[data-canvas-control], input, textarea, [data-text-draft]")) {
+      return;
+    }
+    event.preventDefault();
+    const point = diagramPoint(event.clientX, event.clientY);
+    const where = {
+      clientX: event.clientX,
+      clientY: event.clientY,
+      diagramX: point.x,
+      diagramY: point.y,
+    };
+    const tableId = element.closest("[data-table-node]")?.getAttribute("data-table-node");
+    const groupId = element
+      .closest("[data-group-region] [role=button]")
+      ?.closest("[data-group-region]")
+      ?.getAttribute("data-group-region");
+    const noteId = element.closest("[data-note-node]")?.getAttribute("data-note-node");
+    const relationshipId = element
+      .closest("[data-relationship-hit]")
+      ?.getAttribute("data-relationship-hit");
+    if (tableId) {
+      if (editor.hasMultipleTablesSelected && editor.isTableSelected(tableId)) {
+        contextMenuTarget = { kind: "tables", ...where };
+      } else {
+        editor.selectTable(tableId);
+        contextMenuTarget = { kind: "table", id: tableId, ...where };
+      }
+    } else if (groupId) {
+      editor.select({ kind: "group", id: groupId });
+      contextMenuTarget = { kind: "group", id: groupId, ...where };
+    } else if (noteId) {
+      editor.select({ kind: "note", id: noteId });
+      contextMenuTarget = { kind: "note", id: noteId, ...where };
+    } else if (relationshipId) {
+      editor.select({ kind: "relationship", id: relationshipId });
+      contextMenuTarget = { kind: "relationship", id: relationshipId, ...where };
+    } else {
+      contextMenuTarget = { kind: "canvas", ...where };
+    }
+  }
+
   function handleBackgroundPointerDown(event: PointerEvent) {
-    if ((event.target as HTMLElement).closest("[data-canvas-control]")) {
+    if ((event.target as HTMLElement).closest("[data-canvas-control]") || event.button === 2) {
       return;
     }
     if (event.shiftKey && event.button === 0 && !isPanGesture(event)) {
@@ -1184,6 +1305,9 @@
 
   function handleNotePointerDown(event: PointerEvent, noteId: string) {
     event.stopPropagation();
+    if (event.button === 2) {
+      return;
+    }
     if (isPanGesture(event)) {
       startPan(event);
       return;
@@ -1206,6 +1330,10 @@
 
   function handleGroupPointerDown(event: PointerEvent, groupId: string) {
     event.stopPropagation();
+    if (event.button === 2) {
+      // A right-click opens the context menu (feature 17) and starts no drag.
+      return;
+    }
     if (isPanGesture(event)) {
       startPan(event);
       return;
@@ -1241,7 +1369,7 @@
    */
   function startBend(event: PointerEvent, relationshipId: string, isFromGrip: boolean) {
     event.stopPropagation();
-    if (!viewport) {
+    if (!viewport || event.button === 2) {
       return;
     }
     editor.select({ kind: "relationship", id: relationshipId });
@@ -1353,6 +1481,72 @@
       height: Math.abs(gesture.end.y - gesture.diagramStart.y),
     };
   });
+  /**
+   * Snap guides (feature 18): while a table is dragged, an edge or center that comes within a
+   * few pixels of another table's lines up with it, and a dashed guide shows where.
+   */
+  type AlignmentGuide = {
+    orientation: "vertical" | "horizontal";
+    position: number;
+    start: number;
+    end: number;
+  };
+  let alignmentGuides = $state<AlignmentGuide[]>([]);
+
+  /** Lines a dragged table up with a near edge or center; otherwise it snaps to the grid. */
+  function guidedPosition(table: SampleTable, x: number, y: number): Point {
+    const threshold = 6 / renderZoom;
+    const height = tableHeight(table, editor.areCommentsShown);
+    const movingXs = [x, x + table.width / 2, x + table.width];
+    const movingYs = [y, y + height / 2, y + height];
+    let bestX: { delta: number; position: number; other: SampleTable } | null = null;
+    let bestY: { delta: number; position: number; other: SampleTable } | null = null;
+    for (const other of diagram.tables) {
+      if (other.id === table.id) {
+        continue;
+      }
+      const otherHeight = tableHeight(other, editor.areCommentsShown);
+      for (const otherX of [other.x, other.x + other.width / 2, other.x + other.width]) {
+        for (const movingX of movingXs) {
+          const delta = otherX - movingX;
+          if (Math.abs(delta) < threshold && (!bestX || Math.abs(delta) < Math.abs(bestX.delta))) {
+            bestX = { delta, position: otherX, other };
+          }
+        }
+      }
+      for (const otherY of [other.y, other.y + otherHeight / 2, other.y + otherHeight]) {
+        for (const movingY of movingYs) {
+          const delta = otherY - movingY;
+          if (Math.abs(delta) < threshold && (!bestY || Math.abs(delta) < Math.abs(bestY.delta))) {
+            bestY = { delta, position: otherY, other };
+          }
+        }
+      }
+    }
+    const guidedX = bestX ? x + bestX.delta : editor.snap(x);
+    const guidedY = bestY ? y + bestY.delta : editor.snap(y);
+    const guides: AlignmentGuide[] = [];
+    if (bestX) {
+      const otherHeight = tableHeight(bestX.other, editor.areCommentsShown);
+      guides.push({
+        orientation: "vertical",
+        position: bestX.position,
+        start: Math.min(guidedY, bestX.other.y) - 12,
+        end: Math.max(guidedY + height, bestX.other.y + otherHeight) + 12,
+      });
+    }
+    if (bestY) {
+      guides.push({
+        orientation: "horizontal",
+        position: bestY.position,
+        start: Math.min(guidedX, bestY.other.x) - 12,
+        end: Math.max(guidedX + table.width, bestY.other.x + bestY.other.width) + 12,
+      });
+    }
+    alignmentGuides = guides;
+    return { x: guidedX, y: guidedY };
+  }
+
   /** The tables the lasso touches, highlighted as selected while it is drawn. */
   const lassoTableIds = $derived.by((): ReadonlySet<string> => {
     const box = lassoRectangle;
@@ -1532,11 +1726,11 @@
       );
     }
     if (gesture.kind === "move-table") {
-      diagram.placeTable(
-        gesture.id,
-        editor.snap(gesture.start.x + diagramDeltaX),
-        editor.snap(gesture.start.y + diagramDeltaY),
-      );
+      const table = diagram.table(gesture.id);
+      const guided = table
+        ? guidedPosition(table, gesture.start.x + diagramDeltaX, gesture.start.y + diagramDeltaY)
+        : { x: gesture.start.x, y: gesture.start.y };
+      diagram.placeTable(gesture.id, guided.x, guided.y);
     } else if (gesture.kind === "move-note") {
       diagram.placeNote(
         gesture.id,
@@ -1594,6 +1788,7 @@
 
   function handlePointerUp() {
     const finishedGesture = gesture;
+    alignmentGuides = [];
     // Read before the gesture ends, since the lasso's tables follow the gesture.
     const lassoSelection = [...lassoTableIds];
     gesture = null;
@@ -1676,7 +1871,11 @@
   onkeyup={(event) => trackSpaceKey(event, false)}
 />
 
-<section aria-label={messages.canvasLabel} class="relative min-h-0 min-w-0 flex-1 bg-canvas">
+<section
+  bind:this={canvasSection}
+  aria-label={messages.canvasLabel}
+  class="relative min-h-0 min-w-0 flex-1 bg-canvas"
+>
   <div
     bind:this={viewport}
     class="blueprint-grid h-full w-full overflow-auto bg-local {editor.tool === 'pan' || isSpaceHeld
@@ -1701,6 +1900,7 @@
       }
     }}
     onpointerdown={handleBackgroundPointerDown}
+    oncontextmenu={handleContextMenu}
     onpointermove={handlePointerMove}
     onpointerup={handlePointerUp}
     onpointercancel={handlePointerUp}
@@ -1751,7 +1951,18 @@
                   stroke-width="12"
                   class="pointer-events-auto {line.isSelected ? 'cursor-move' : 'cursor-pointer'}"
                   role="presentation"
+                  data-relationship-hit={line.relationship.id}
                   onpointerdown={(event) => startBend(event, line.relationship.id, false)}
+                  onpointermove={(event) => {
+                    if (!gesture && !editor.isPresenting) {
+                      hoveredLine = {
+                        relationshipId: line.relationship.id,
+                        clientX: event.clientX,
+                        clientY: event.clientY,
+                      };
+                    }
+                  }}
+                  onpointerleave={() => (hoveredLine = null)}
                   ondblclick={(event) => {
                     event.stopPropagation();
                     diagram.resetRelationshipBend(line.relationship.id);
@@ -1830,6 +2041,10 @@
               onResizeStart={handleTableResizeStart}
               enumValuesOf={(column) => diagram.enumValuesOf(column)}
               isMysql={diagram.dialect === "mysql"}
+              onToggleCollapsed={(tableId) => {
+                const table = diagram.table(tableId);
+                diagram.setTablesCollapsed([tableId], !table?.isCollapsed);
+              }}
               onFitWidth={fitTableWidth}
               onSelectWithKeyboard={(tableId) => {
                 editor.selectTable(tableId);
@@ -1903,6 +2118,17 @@
             {/if}
           {/if}
 
+          {#each alignmentGuides as guide (guide.orientation)}
+            <div
+              data-alignment-guide={guide.orientation}
+              aria-hidden="true"
+              class="pointer-events-none absolute z-40 border-dashed border-(--table-rose)"
+              style={guide.orientation === "vertical"
+                ? `left: ${guide.position}px; top: ${guide.start}px; height: ${guide.end - guide.start}px; border-left-width: ${1 / renderZoom}px;`
+                : `top: ${guide.position}px; left: ${guide.start}px; width: ${guide.end - guide.start}px; border-top-width: ${1 / renderZoom}px;`}
+            ></div>
+          {/each}
+
           {#if lassoRectangle}
             <div
               data-lasso
@@ -1972,6 +2198,29 @@
       </div>
     </div>
   </div>
+
+  <CanvasContextMenu
+    target={contextMenuTarget}
+    onClose={() => (contextMenuTarget = null)}
+    onTidyLine={(relationshipId) => {
+      editor.select({ kind: "relationship", id: relationshipId });
+      tidySelectedLine();
+    }}
+  />
+
+  {#if hoveredLine && hoveredLineLabel && canvasSection && !gesture}
+    {@const sectionBox = canvasSection.getBoundingClientRect()}
+    <div
+      role="tooltip"
+      data-line-hover-label
+      class="pointer-events-none absolute z-40 rounded-md border bg-popover px-2 py-1 font-mono text-[11.5px] whitespace-nowrap text-popover-foreground shadow-md"
+      style="left: {hoveredLine.clientX - sectionBox.left + 14}px; top: {hoveredLine.clientY -
+        sectionBox.top +
+        14}px;"
+    >
+      {hoveredLineLabel}
+    </div>
+  {/if}
 
   {#if editor.isPresenting}
     <PresentationBar />

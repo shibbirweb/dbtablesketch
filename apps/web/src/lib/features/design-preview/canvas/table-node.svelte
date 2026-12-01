@@ -3,6 +3,7 @@
   // a colored header with the name, then one row per column with its key, name, type and `?` for
   // nullable. Every row has a connection dot on each side; dragging from one to another column
   // draws a relationship (RL-01). The canvas owns the gestures; this component reports them.
+  import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
   import FingerprintIcon from "@lucide/svelte/icons/fingerprint";
   import KeyRoundIcon from "@lucide/svelte/icons/key-round";
   import LinkIcon from "@lucide/svelte/icons/link";
@@ -43,6 +44,7 @@
     enumValuesOf: (column: SampleColumn) => string[] | undefined;
     /** MySQL shows `unsigned` after a number type (feature 13). */
     isMysql: boolean;
+    onToggleCollapsed: (tableId: string) => void;
   };
 
   let {
@@ -64,6 +66,7 @@
     onFitWidth,
     enumValuesOf,
     isMysql,
+    onToggleCollapsed,
   }: Props = $props();
 
   /** MySQL shows the values in the type, `enum('draft','paid')`; PostgreSQL the enum's name. */
@@ -106,15 +109,49 @@
   </span>
   <div
     aria-hidden="true"
-    class="flex cursor-grab items-center gap-2 rounded-t-lg border-b border-t-[3px] border-t-(--table-color) bg-[color-mix(in_oklab,var(--table-color)_12%,var(--card))] px-3 active:cursor-grabbing"
+    class="flex cursor-grab items-center gap-2 border-t-[3px] border-t-(--table-color) bg-[color-mix(in_oklab,var(--table-color)_12%,var(--card))] px-3 active:cursor-grabbing {table.isCollapsed
+      ? 'rounded-lg'
+      : 'rounded-t-lg border-b'}"
     style="height: {tableHeaderHeight}px;"
   >
     <span class="truncate font-semibold text-foreground">{table.name}</span>
-    {#if table.comment && !showsComments}
+    {#if table.comment && !showsComments && !table.isCollapsed}
       <span class="ml-auto flex shrink-0" title={table.comment}>
         <MessageSquareIcon class="size-3 text-muted-foreground" />
       </span>
     {/if}
+    {#if table.isCollapsed}
+      <span class="ml-auto shrink-0 text-[11px] text-muted-foreground" data-collapsed-count>
+        {messages.columnCount(table.columns.length)}
+      </span>
+    {/if}
+    <!-- Pointer only: the chevron collapses or expands the table (feature 24); the Inspector and
+         the right-click menu are the other ways. -->
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <span
+      data-collapse-toggle={table.id}
+      title={table.isCollapsed ? messages.expandTable : messages.collapseTable}
+      class="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground {table.isCollapsed ||
+      isSelected
+        ? ''
+        : 'opacity-0 group-hover/table:opacity-100'} {table.comment &&
+      !showsComments &&
+      !table.isCollapsed
+        ? ''
+        : table.isCollapsed
+          ? ''
+          : 'ml-auto'}"
+      onpointerdown={(event) => event.stopPropagation()}
+      ondblclick={(event) => event.stopPropagation()}
+      onclick={(event) => {
+        event.stopPropagation();
+        onToggleCollapsed(table.id);
+      }}
+    >
+      <ChevronDownIcon
+        class="size-3.5 transition-transform {table.isCollapsed ? '-rotate-90' : ''}"
+      />
+    </span>
   </div>
   {#if showsComments && table.comment}
     <div
@@ -126,7 +163,7 @@
       {table.comment}
     </div>
   {/if}
-  {#each table.columns as column, index (column.id)}
+  {#each table.isCollapsed ? [] : table.columns as column, index (column.id)}
     {@const isForeignKey = foreignKeyColumnIds.has(column.id)}
     <!-- Rows are hidden from assistive tech (the node's label names the table); the column
          editor in the Tables panel is the accessible way to edit and link columns. -->

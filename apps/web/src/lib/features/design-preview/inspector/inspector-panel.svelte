@@ -7,12 +7,38 @@
   // Delete.
   import ListIcon from "@lucide/svelte/icons/list";
   import MousePointerClickIcon from "@lucide/svelte/icons/mouse-pointer-click";
+  import AlignCenterHorizontalIcon from "@lucide/svelte/icons/align-center-horizontal";
+  import AlignCenterVerticalIcon from "@lucide/svelte/icons/align-center-vertical";
+  import AlignEndHorizontalIcon from "@lucide/svelte/icons/align-end-horizontal";
+  import AlignEndVerticalIcon from "@lucide/svelte/icons/align-end-vertical";
+  import AlignHorizontalDistributeCenterIcon from "@lucide/svelte/icons/align-horizontal-distribute-center";
+  import AlignStartHorizontalIcon from "@lucide/svelte/icons/align-start-horizontal";
+  import AlignStartVerticalIcon from "@lucide/svelte/icons/align-start-vertical";
+  import AlignVerticalDistributeCenterIcon from "@lucide/svelte/icons/align-vertical-distribute-center";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
   import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
   import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
   import { groupColorNames, tableColorNames } from "#lib/features/design-preview/sample-schema.ts";
   import { messages } from "#lib/i18n/en.ts";
+
+  import type { Alignment, DistributeAxis } from "../arrange-tables.ts";
+  import { alignSelection, distributeSelection } from "../editor-actions.ts";
+
+  const alignButtons: { alignment: Alignment; icon: typeof Trash2Icon }[] = [
+    { alignment: "left", icon: AlignStartVerticalIcon },
+    { alignment: "center", icon: AlignCenterVerticalIcon },
+    { alignment: "right", icon: AlignEndVerticalIcon },
+    { alignment: "top", icon: AlignStartHorizontalIcon },
+    { alignment: "middle", icon: AlignCenterHorizontalIcon },
+    { alignment: "bottom", icon: AlignEndHorizontalIcon },
+  ];
+  const distributeButtons: { axis: DistributeAxis; icon: typeof Trash2Icon }[] = [
+    { axis: "horizontal", icon: AlignHorizontalDistributeCenterIcon },
+    { axis: "vertical", icon: AlignVerticalDistributeCenterIcon },
+  ];
+  const arrangeButton =
+    "flex size-8 items-center justify-center rounded-md border text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40";
 
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
@@ -108,6 +134,17 @@
           </select>
         </label>
 
+        <label class="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            class="size-3.5 accent-(--blueprint)"
+            checked={Boolean(table.isCollapsed)}
+            onchange={(event) =>
+              diagram.setTablesCollapsed([table.id], event.currentTarget.checked)}
+          />
+          {messages.collapsedOnCanvas}
+        </label>
+
         <label class="block space-y-1">
           <span class="text-xs font-medium text-muted-foreground">{messages.tableComment}</span>
           <textarea
@@ -132,6 +169,38 @@
   <div class="flex h-full min-h-0 flex-col overflow-y-auto">
     <section class="space-y-4 p-3" aria-label={messages.selectedTablesSettings}>
       <h2 class="text-sm font-semibold">{messages.tablesSelected(multipleTables.length)}</h2>
+
+      <div class="space-y-1" role="group" aria-label={messages.arrange.title}>
+        <span class="text-xs font-medium text-muted-foreground">{messages.arrange.title}</span>
+        <div class="flex flex-wrap gap-1 pt-0.5">
+          {#each alignButtons as { alignment, icon: AlignIcon } (alignment)}
+            <button
+              type="button"
+              class={arrangeButton}
+              aria-label={messages.arrange.align[alignment]}
+              title={messages.arrange.align[alignment]}
+              onclick={() => alignSelection(editor, diagram, alignment)}
+            >
+              <AlignIcon aria-hidden="true" class="size-4" />
+            </button>
+          {/each}
+          <span aria-hidden="true" class="mx-0.5 w-px self-stretch bg-border"></span>
+          {#each distributeButtons as { axis, icon: DistributeIcon } (axis)}
+            <button
+              type="button"
+              class={arrangeButton}
+              aria-label={messages.arrange.distribute[axis]}
+              title={multipleTables.length < 3
+                ? messages.arrange.distributeNeedsThree
+                : messages.arrange.distribute[axis]}
+              disabled={multipleTables.length < 3}
+              onclick={() => distributeSelection(editor, diagram, axis)}
+            >
+              <DistributeIcon aria-hidden="true" class="size-4" />
+            </button>
+          {/each}
+        </div>
+      </div>
 
       <label class="block space-y-1">
         <span class="text-xs font-medium text-muted-foreground">{messages.tableGroup}</span>
