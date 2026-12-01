@@ -96,7 +96,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 132 features, 131 / 264 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 132 features, 131 / 265 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -140,7 +140,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [CO-10](01-canvas-editor.md#co-10-set-values) | Set values | Phase 1 | 1 | In progress |
 | [CO-11](01-canvas-editor.md#co-11-array-types) | Array types | Phase 1 | 1 | In progress |
 | [CO-12](01-canvas-editor.md#co-12-column-comment) | Column comment | Phase 1 | 3 | In progress |
-| [CO-13](01-canvas-editor.md#co-13-reorder-columns) | Reorder columns | Phase 1 | 2 | In progress |
+| [CO-13](01-canvas-editor.md#co-13-reorder-columns) | Reorder columns | Phase 1 | 3 | In progress |
 | [CO-14](01-canvas-editor.md#co-14-delete-a-column) | Delete a column | Phase 1 | 2 | In progress |
 | [CO-15](01-canvas-editor.md#co-15-type-change-clears-attributes) | Type change clears attributes | Phase 1 | 1 | In progress |
 | [CO-17](01-canvas-editor.md#co-17-selected-column-highlight) | Selected column highlight | Phase 1 | 1 | In progress |

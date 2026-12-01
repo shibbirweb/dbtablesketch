@@ -285,6 +285,7 @@ Phase 1.
 
 - [x] CO-13.1 Dragging a column's handle (shown on hover) in the inspector reorders it; the order is saved and used by exports. Canvas rows are not reorder targets, since their drag draws relationships. (#369)
 - [x] CO-13.2 Columns can also be moved with the keyboard (move up and move down actions). (#369)
+- [ ] CO-13.3 While a column is dragged by its grip, it stays inside its own table's column list and the other rows move aside to show where it will land, with no empty gap left behind; the drop is one undo step and Escape puts every row back (owner request 2026-12-01).
 
 ## CO-14 Delete a column
 

@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 131 / 264 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 131 / 265 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 244 Todo, 62 In Progress, 5 Done |
 
@@ -104,8 +104,9 @@ rendering details, D12 memory panel details.
   leaves an empty gap where it was, so the drop place is unclear
   (`features/tables-panel/column-drag.svelte.ts` moves only the dragged
   row with a transform and does not keep it inside the list). Fix: keep
-  the row inside its list and move the other rows aside live; given to
-  the relationships and indexes worktree.
+  the row inside its list and move the other rows aside live; added as
+  criterion CO-13.3 (owner, 2026-12-01), so its test runs in every CI run;
+  given to the relationships and indexes worktree.
 - Merge settings (2026-12-01, #367 merged, maintenance worktree closed;
   #272, DR-01): REST returns a repository's merge settings only to a token
   that can write contents, and the owner decided (2026-12-01) CI gets no
@@ -789,4 +790,5 @@ rendering details, D12 memory panel details.
 - 2026-12-01: The owner found a column drag-to-reorder bug (the dragged
   row leaves its table's list and an empty gap stays behind); recorded
   under Canvas columns and added to the running relationships and indexes
-  worktree, to fix with IX-03's index drag.
+  worktree, to fix with IX-03's index drag. Added CO-13.3 for it, so a
+  test naming it must exist and runs in CI (131 / 265).
