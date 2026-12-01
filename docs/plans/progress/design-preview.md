@@ -9,8 +9,9 @@ feature below has a proposed feature entry and criteria for the real canvas
 
 - **Branch:** `feat/design-preview` (from `develop` at `32abb2e`; develop
   merged in at `15971bb`); pushed (owner approved, 2026-12-02)
-- **Pull request:** being opened into `develop`; the adviser merges
-- **CI:** not run yet. Locally before the push: `bun run check`, `bun run
+- **Pull request:** #386 into `develop`
+  (https://github.com/shibbirweb/dbtablesketch/pull/386); the adviser merges
+- **CI:** running on #386. Locally before the push: `bun run check`, `bun run
   test` (scripts 119, website 19, core-protocol 8, file-format 34, web 188),
   `bun scripts/acceptance.ts`, `bun scripts/ci/links.ts`, the app's
   Playwright suite (193 passed, `E2E_PORT=4186`, 2 workers) and the
@@ -912,3 +913,5 @@ Proposed for the real canvas (areas NV, CV, TB, CO, RL):
 - 2026-12-02: develop merged in; every pre-push check passes; pushing and
   opening the pull request (owner approved through the adviser). No more
   features on this branch.
+- 2026-12-02: pushed; pull request #386 opened into develop; the adviser
+  was told.
