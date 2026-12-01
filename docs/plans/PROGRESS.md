@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 132 features accepted, 131 / 264 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 132 features accepted, 131 / 265 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 311 issues (301 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 244 Todo, 62 In Progress, 5 Done |
 
@@ -25,7 +25,8 @@ Format copied from our SendMock project.
 
 1. Relationships and indexes on the real canvas, the third canvas slice
    (RL, IX, CV-09), from the Canvas tables and Canvas columns handoffs
-   below. Then the last canvas slice: groups, notes and selection (GR with
+   below, plus the column drag bug the owner found (Canvas columns, Known
+   issue), fixed together with IX-03's index drag. Then the last canvas slice: groups, notes and selection (GR with
    GR-05.2, SN, SE, TB-08, CV-11.1 with Add note and Add group, CO-12.3
    group regions), which also deletes the design preview route.
 2. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and PostgreSQL 15
@@ -97,7 +98,15 @@ rendering details, D12 memory panel details.
   (group regions do not grow with shown comments until groups are parent
   nodes, groups slice); a column of a named PostgreSQL enum shows `enum`
   in the type field, since `object.get` does not carry enum names; the
-  `...` menu has no Link to yet (relationships slice).
+  `...` menu has no Link to yet (relationships slice). Known issue (owner,
+  2026-12-01): dragging a column by its grip in the Tables list lets the
+  dragged row float outside its table's list, over the previous table, and
+  leaves an empty gap where it was, so the drop place is unclear
+  (`features/tables-panel/column-drag.svelte.ts` moves only the dragged
+  row with a transform and does not keep it inside the list). Fix: keep
+  the row inside its list and move the other rows aside live; added as
+  criterion CO-13.3 (owner, 2026-12-01), so its test runs in every CI run;
+  given to the relationships and indexes worktree.
 - Merge settings (2026-12-01, #367 merged, maintenance worktree closed;
   #272, DR-01): REST returns a repository's merge settings only to a token
   that can write contents, and the owner decided (2026-12-01) CI gets no
@@ -778,3 +787,8 @@ rendering details, D12 memory panel details.
 - 2026-12-01: Roadmap synced after #370 (17 issues updated, board 244
   Todo, 62 In Progress, 5 Done); the relationships and indexes worktree
   started from Next up 1.
+- 2026-12-01: The owner found a column drag-to-reorder bug (the dragged
+  row leaves its table's list and an empty gap stays behind); recorded
+  under Canvas columns and added to the running relationships and indexes
+  worktree, to fix with IX-03's index drag. Added CO-13.3 for it, so a
+  test naming it must exist and runs in CI (131 / 265).
