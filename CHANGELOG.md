@@ -22,6 +22,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 - A long MySQL enum or set type no longer pushes the column name out of its row on the canvas.
 - Changing a column's type right after switching on Unsigned or Auto increment clears the attribute when the new type does not take it.
 - In the design preview, double-clicking a group's header renames it and double-clicking a note opens it for writing, instead of adding a new table.
+- In the design preview, double-clicking a line or its grip puts the line back on its automatic route, instead of adding a table under it.
 - Discarding recovered changes and reloading the page at once no longer offers the same changes again.
 - Dragging a column in the Tables list keeps it inside its table's list, and the other columns move aside to show where it will land, with no gap left behind.
 - The canvas follows the app's light or dark theme also when it differs from your system's theme.

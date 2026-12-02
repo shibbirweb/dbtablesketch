@@ -385,10 +385,6 @@ for (const side of sides) {
     test(`RL-09.2 double-clicking a bent line, or its grip, puts it back on its automatic route (${side})`, async ({
       page,
     }) => {
-      // On the preview, pressing a line captures the pointer on its scroller, so the double-click
-      // reaches the canvas instead of the line: it adds a table there and the line stays bent,
-      // though its code resets the line (reported to the owner, 2026-12-02).
-      test.skip(side === "preview", "the preview's line double-click adds a table (reported)");
       await openSample(page, side);
       const relationshipId = "orders.user_id->users.id";
       const route = async () =>

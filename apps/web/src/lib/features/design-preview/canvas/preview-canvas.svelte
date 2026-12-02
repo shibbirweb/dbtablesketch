@@ -1526,7 +1526,9 @@
       startBend,
       hasMoved: false,
     };
-    viewport.setPointerCapture(event.pointerId);
+    // Captured once the drag starts, like the other gestures: capturing on the press sent a
+    // double-click to the canvas, which added a table under the line instead of resetting it.
+    pointerToCaptureOnDrag = event.pointerId;
   }
 
   /**

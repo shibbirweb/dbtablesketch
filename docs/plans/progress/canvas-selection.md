@@ -147,9 +147,7 @@ unticked:
   12 colors stay, pastes are always named as copies
 - Double-click left for later: a group header renames the group and a note
   opens for writing (groups and notes slices, GR-05.2, CV-13.1);
-  presentation-mode text (no presentation mode yet, CV-20.5); the
-  preview's line and grip double-click adds a table instead of resetting
-  (owner to decide)
+  presentation-mode text (no presentation mode yet, CV-20.5)
 
 ## Criteria
 
@@ -243,12 +241,12 @@ CV-14. Partial, left unticked:
     column only. Fixed (NV-02.4, added)
   - Table, collapsed table, corner marks, header edges: matched (NV-02.3,
     TB-11.4); TB-03.1 reworded (the header double-click opens the list)
-  - Line and its grip: the real canvas resets the bend (RL-09.2). The
-    preview's code means the same, but pressing a line or grip captures the
-    pointer on its scroller, so the double-click goes to the canvas: it adds
-    a table under the line and the line stays bent. Reported to the
-    adviser; the real canvas keeps the reset, the behavior test skips the
-    preview side until the owner decides
+  - Line and its grip: both canvases reset the bend (RL-09.2). The preview
+    captured the pointer on its scroller as soon as a line or grip was
+    pressed, so the double-click reached the canvas and added a table
+    under the line; fixed in the preview (owner, 2026-12-02: "fix the
+    preview's line double-click bug"): it now captures once the drag
+    starts, like its other gestures. The behavior test runs on both pages
   - Group header (rename in place) and note (open for writing): the real
     canvas cannot edit them yet; a double-click there does nothing (no
     table is added). With the groups and notes slices
@@ -364,3 +362,5 @@ adviser merges once every check is green, then ticks the criteria.
 - 2026-12-02: Linux parity fixed (21 of 22 in the Linux image, the last a
   toast timeout under load that passes on CI); PF-01.5 work proportional to
   the selection; check, unit, acceptance and 284 app tests pass locally
+- 2026-12-02: the preview's line and grip double-click resets the line
+  instead of adding a table (owner); RL-09.2 behavior test on both pages
