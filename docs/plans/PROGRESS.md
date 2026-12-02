@@ -12,12 +12,12 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close merged (#382); the design preview grew by 35 features (#386), all in Phase 1 for the real canvas, pixel perfect (owner); canvas parity and speed merged (#402: the pixel comparison against the preview and the speed check in CI); selection and editing merged (#404: the real canvas built from the preview's own components in `features/canvas-ui/`, file format version 2); the lasso speed fix merged (#406: a lasso over 2,000 tables within the long-task budget again); no worktree is running; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30) |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close merged (#382); the design preview grew by 35 features (#386), all in Phase 1 for the real canvas, pixel perfect (owner); canvas parity and speed merged (#402: the pixel comparison against the preview and the speed check in CI); selection and editing merged (#404: the real canvas built from the preview's own components in `features/canvas-ui/`, file format version 2); the lasso speed fix merged (#406: a lasso over 2,000 tables within the long-task budget again); the groups and notes worktree is running (Next up 1); linked files planned (Next up 7, owner 2026-12-02); every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 151 features accepted, 178 / 334 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 151 features accepted, 178 / 339 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 326 issues (316 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 227 Todo, 94 In Progress, 5 Done |
 
@@ -73,12 +73,19 @@ input), and adds behavior tests that run the same steps on both pages
    CR-02.2, and tick CR-02.1. DM-04.2 is unblocked. A good maintenance or
    second worktree while the canvas slices run, since it stays in `core/`
    and the import and export features.
-7. PG-10 static mode on Pages and PG-09.4 end to end.
-8. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
+7. Linked files (owner, 2026-12-02): PG-08.8 ask the browser to keep the
+   app's storage, PG-09.5 to PG-09.8 a diagram opened from or saved to a
+   file stays linked to it and Save writes that file too (Chrome, Edge),
+   with a check for changes made on disk and File > Unlink file. The new
+   menu items and file name go into the design preview first, with the
+   owner's approval. It stays in `lib/storage/` and `features/diagrams/`,
+   so it can run as the second worktree beside a canvas slice.
+8. PG-10 static mode on Pages and PG-09.4 end to end.
+9. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
    exist.
-9. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
-   `12-phase-0.md`.
-10. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+10. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
+    `12-phase-0.md`.
+11. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
     the D11 open point (drawing below about 12% zoom). D3, D6 (Phase 1b)
     and D8 (Phase 4) can wait.
 
@@ -120,7 +127,12 @@ rendering details, D12 memory panel details.
   TB-01.3 and NV-02.4 added, 25 criteria ticked: 178 / 334). No worktree
   is running; the next one is groups and notes (Next up 1). The lasso
   speed fix merged (#406, nothing ticked: PF-01.5 still needs the later
-  slices' features, PF-03.2 the WASM budgets of Phase 1b).
+  slices' features, PF-03.2 the WASM budgets of Phase 1b). The groups and
+  notes worktree is running (`feat/canvas-groups-notes`, Next up 1).
+  Linked files planned (owner, 2026-12-02; Next up 7): PG-08.8 and PG-09.5
+  to PG-09.8 added (178 / 339). An app update never clears browser
+  storage; clearing site data, the browser freeing disk space and
+  Safari's 7-day rule can, so Save also writes the linked file.
 - Lasso speed (2026-12-02, #406 merged, worktree closed; issue #256):
   after #404, PF-01.5 (a lasso, then a pan of 2,000 tables at 15%) failed
   on `develop` in four of five runs (one task of 53 to 69 ms; budget 50).
@@ -1133,3 +1145,8 @@ rendering details, D12 memory panel details.
   within the long-task budget again (`develop` had failed it in four of
   five runs after #404); nothing ticked; the lasso speed progress file
   folded and deleted. Next up is groups and notes.
+- 2026-12-02: Linked files planned (owner): PG-08.8 (ask the browser to
+  keep the app's storage) and PG-09.5 to PG-09.8 (a diagram opened from or
+  saved to a file stays linked, and Save writes that file too, in Chrome
+  and Edge) added to the acceptance criteria and the plan docs (04, 09,
+  11, 02); Next up 7. Criteria 178 / 339.

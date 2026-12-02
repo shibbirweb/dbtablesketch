@@ -506,11 +506,20 @@ interface StorageAdapter {
 | Implementation | Mode | Notes |
 | --- | --- | --- |
 | `BrowserStorage` | static | IndexedDB; Save writes here |
-| `FileStorage` | static | Save to file: File System Access API where supported, download elsewhere |
+| `FileStorage` | static | Save to file: File System Access API where supported, download elsewhere; writes a linked diagram's file on Save (PG-09.5 to PG-09.8) |
 | `ServerStorage` | server | REST API, autosave every `autosave_seconds` while `dirty` |
 
 Save flow: UI calls `serialize`, passes the bytes to the adapter, then marks
 the revision saved (`dirty` clears).
+
+Linked files (PG-09.5 to PG-09.8, Chrome and Edge): browser storage keeps
+each linked diagram's `FileSystemFileHandle` (handles can be stored in
+IndexedDB) and the file's `lastModified` from the last read or write. Save
+writes browser storage first, then the linked file; a refused permission
+or a missing file leaves the browser copy saved and reports that the file
+was not written. A `lastModified` newer than the stored one means the file
+changed on disk, and the editor asks before writing (PG-09.7). The link is
+not part of the `.dbts.json` file or the core's document.
 
 ## Temporary TypeScript core
 

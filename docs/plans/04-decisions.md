@@ -179,6 +179,13 @@ Static mode
   next visit. "Save to file" writes back to the opened file where the
   browser supports the File System Access API (Chrome, Edge), and downloads a
   file elsewhere (Firefox, Safari)
+- Linked files (owner, 2026-12-02): in Chrome and Edge a diagram opened
+  from or saved to a file stays linked to it (the file handle is kept in
+  browser storage), and Save writes the linked file as well as browser
+  storage, so the work is on disk and survives cleared browser data. The app
+  asks the browser to keep its storage (`navigator.storage.persist()`).
+  Firefox and Safari cannot write files from a web page; they keep Save to
+  browser storage and Save to file as a download
 - Doubles as the public demo and the no-account playground
 
 Server mode

@@ -579,9 +579,11 @@ Editor and schema
 - TL-02 VS Code extension (later)
 
 Static mode
-- PG-08 Save to browser storage (IndexedDB) with a local diagram list
+- PG-08 Save to browser storage (IndexedDB) with a local diagram list; the
+  app asks the browser to keep its storage so saved diagrams are not cleared
 - PG-09 Open and upload files; Save to file (File System Access API where
-  supported, download elsewhere)
+  supported, download elsewhere); a diagram opened from or saved to a file
+  stays linked to it, and Save writes that file too (Chrome, Edge)
 - PG-10 Static mode deployed on GitHub Pages under `/app/`
 
 Core

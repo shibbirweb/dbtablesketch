@@ -23,6 +23,7 @@ Phase 1.
 - [x] PG-08.5 When browser storage is full or blocked, saving shows a clear message and offers Save to file instead. (#350)
 - [x] PG-08.6 Opening a diagram that is already open in another tab opens it read-only with a banner; "Edit here" takes over editing, and the first tab turns read-only. (#355)
 - [x] PG-08.7 File > Close and the logo in the top bar take the user back to the diagram list; with unsaved changes the editor first asks to Save, Don't save or Cancel, and Cancel stays in the editor (owner request 2026-12-01). (#382)
+- [ ] PG-08.8 The first Save asks the browser to keep the app's storage (`navigator.storage.persist()`), so the browser does not clear saved diagrams to free disk space; if the browser says no, the diagram list shows a short note that the browser may clear saved diagrams and suggests Save to file (owner request 2026-12-02).
 
 ## PG-09 Open, upload and save to file
 
@@ -32,6 +33,10 @@ Phase 1.
 - [x] PG-09.2 Save to file writes `.dbts.json` back to the opened file where the File System Access API exists (Chrome, Edge), and downloads a file elsewhere (Firefox, Safari). (#350)
 - [x] PG-09.3 The saved file is pretty-printed with stable key order, so saving an unchanged diagram twice produces identical files. (#350)
 - [ ] PG-09.4 A file with a newer `format_version` than the app knows opens read-only with a warning (with CR-06).
+- [ ] PG-09.5 Where the File System Access API exists (Chrome, Edge), a diagram opened from a `.dbts.json` file or saved with Save to file is linked to that file: the file handle is kept in browser storage with the diagram, so the link survives a reload, a closed tab and an app update (owner request 2026-12-02).
+- [ ] PG-09.6 Save (Ctrl/Cmd+S) on a linked diagram writes the linked file as well as browser storage, in the PG-09.3 format. The first Save after a reload asks the browser's write permission; if it is refused or the file is gone (moved or deleted), browser storage is still saved and a message says the file was not written and offers Save to file.
+- [ ] PG-09.7 Before writing a linked file, Save checks whether the file changed on disk since the app last read or wrote it; if it did, the editor asks to Overwrite, Open the file's version or Cancel, and never overwrites it silently.
+- [ ] PG-09.8 A linked diagram shows its file name in the diagram list and the editor's File menu; File > Unlink file stops writing to the file (the file stays on disk), and Save to file to another file moves the link there. The new menu items and the file name are added to the design preview first and shown to the owner. Firefox and Safari have no linked files: Save writes browser storage and Save to file downloads, as in PG-09.2.
 
 ## PG-10 Static mode on GitHub Pages
 

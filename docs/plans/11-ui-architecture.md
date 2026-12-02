@@ -543,6 +543,14 @@ images are not taken from it (EX-07, EX-08):
 
 - Static mode: Save writes to browser storage (PG-08); Save to file writes
   the `.dbts.json` file (PG-09)
+- Linked files (PG-09.5 to PG-09.8, Chrome and Edge): a diagram opened from
+  or saved to a file stays linked to it, and Save writes that file too.
+  After a reload, the first Save asks the browser's write permission (it
+  needs a user gesture, so it never happens on open). The diagram list and
+  the File menu show the linked file's name; File > Unlink file ends the
+  link. These are added to the design preview first, with the owner's
+  approval. The first Save also asks the browser to keep the app's storage
+  (`navigator.storage.persist()`, PG-08.8)
 - A recovery draft is written to browser storage shortly after every change
   (debounced), separate from the saved version, so a crash or a closed tab
   never loses work; reopening offers to restore it
