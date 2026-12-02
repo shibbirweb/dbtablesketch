@@ -128,17 +128,14 @@ unticked:
 
 ## Left
 
-- Open (owner asked to keep digging, 2026-12-02): at the 50% level of
-  detail, the bottom-left corner pixel of some dashed group borders differs
-  (1 pixel per group; table and line clips that include that corner show the
-  same pixel). Cause: the preview paints its board in its scroller's own
-  layer, scaled when rasterized; Svelte Flow paints the viewport into the
-  page's layer, scaled while painting, and Chrome rounds that corner
-  differently. Tried and rejected (each fixes the corner but shifts other
-  objects by more): layering groups, notes or the whole viewport
-  (will-change, backface-visibility, a 3D translate), placing groups by
-  left/top, a board offset, a whole-pixel layer origin. Nothing is hidden and
-  the tolerance is not loosened
+- Accepted difference (owner, 2026-12-02): at the 50% level, each corner of
+  a group's dashed border may differ by up to 2 pixels (preview: board
+  rasterized in its scroller's layer; real: Svelte Flow's viewport painted
+  scaled into the page's layer). Recorded in `11-ui-architecture.md`, applied
+  only there by `acceptedGroupCornerPixels` in `design-parity-pages.ts`
+- Open, asked the owner: the online shop at 50% (light) still differs by 1
+  pixel on the Fulfillment group's folder icon (3 levels, same cause), which
+  the corner rule does not cover; 21 of 22 parity tests pass
 - Touch and small-screen checks; CV-19.4 additions (several selected, lasso,
   menus, inspector, guides, sheet, undo message); PF-01.5 scenarios
   (several selected, lasso drag); docs and changelog
@@ -258,3 +255,5 @@ work-in-progress commits, 2026-12-02), not pushed. No pull request yet.
   overlays in Svelte Flow's front layer, keyboard focus ring); 220 of 223
   feature, behavior and parity tests pass; the 3 left are the 50% group
   corner pixels, still open
+- 2026-12-02: group corner difference accepted and recorded (owner); one
+  folder icon pixel left, asked the owner

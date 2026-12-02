@@ -255,16 +255,25 @@ storage.
   Flow's transformed layer than in the preview's scaled one. States: a
   hovered and a selected table, a selected line with its grip, and its
   popup (compared as an element, and its place beside the line)
-- Left out until their slice (hidden in both pages, listed in
-  `design-parity-pages.ts`): groups and notes, the grid style (CV-02.3),
-  issue badges, locked tables, the collapse chevron, attribute badges and
-  MySQL `unsigned`, line labels, hand-shaped lines and a selected line's
-  segment and corner handles (RL-12), and the canvas toolbar, controls and
-  minimap
+- Left out of the per-object comparison (hidden in both pages, listed in
+  `design-parity-pages.ts`): the grid (compared by the whole-canvas audit),
+  issue badges (each page counts issues by its own rules, CV-23.1), locked
+  tables (TB-14), line labels (RL-10.3), hand-shaped lines and a selected
+  line's segment and corner handles (RL-12), and the canvas toolbar,
+  controls and minimap. Groups, notes, the collapse chevron, attribute
+  badges and MySQL `unsigned` are compared
 - Accepted differences (owner approved): the real canvas keeps 12 table
   colors (TB-04) where the preview's menus offer 6 (2026-12-02); the color
-  menus differ by those items and are compared on what both have. Add more
-  only with the owner's approval, and leave them out of the comparison
+  menus differ by those items and are compared on what both have. At the
+  50% level of detail, each corner of a group's dashed border may differ by
+  up to 2 pixels (2026-12-02): the preview rasterizes its board in
+  its scroller's own layer, scaled when rasterized, while Svelte Flow paints
+  its viewport scaled into the page's layer, and Chrome rounds that corner
+  differently. Every way of layering the real canvas like the preview fixed
+  the corner but moved other objects by more. The comparison accepts only
+  those corner pixels (`acceptedGroupCornerPixels` in
+  `design-parity-pages.ts`), everywhere else at 50% and at every other level
+  the objects must match. Add more only with the owner's approval
 - Shared components (owner, 2026-12-02): the real canvas is built from the
   preview's own code. `features/canvas-ui/` holds what both canvases draw,
   with plain props and callbacks: the table card (`table-card/`, with the

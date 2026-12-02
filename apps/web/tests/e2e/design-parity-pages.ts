@@ -51,13 +51,49 @@ export type ComparisonLevel = {
   zoomOutPresses: number;
   /** The real keys level (below 50%) is compared with the preview's Keys only display (CV-22). */
   isKeysLevel: boolean;
+  /** Whether the accepted group corner difference applies (see `acceptedGroupCornerPixels`). */
+  acceptsGroupCorners: boolean;
 };
 
 export const comparisonLevels: ComparisonLevel[] = [
-  { name: "100%", zoom: 1, zoomOutPresses: 0, isKeysLevel: false },
-  { name: "50%", zoom: 0.5, zoomOutPresses: 4, isKeysLevel: false },
-  { name: "25%", zoom: 0.25, zoomOutPresses: 6, isKeysLevel: true },
+  { name: "100%", zoom: 1, zoomOutPresses: 0, isKeysLevel: false, acceptsGroupCorners: false },
+  { name: "50%", zoom: 0.5, zoomOutPresses: 4, isKeysLevel: false, acceptsGroupCorners: true },
+  { name: "25%", zoom: 0.25, zoomOutPresses: 6, isKeysLevel: true, acceptsGroupCorners: false },
 ];
+
+/**
+ * The accepted difference at the 50% level (owner approved, 2026-12-02; 11-ui-architecture.md,
+ * Design preview parity): each corner of a group's dashed border may differ by this many
+ * pixels. The preview rasterizes its board in its scroller's own layer, scaled when
+ * rasterized; Svelte Flow paints its viewport scaled into the page's layer, and Chrome rounds
+ * that corner differently. Only pixels inside a corner's square count as accepted; every other
+ * pixel must match.
+ */
+export const acceptedGroupCornerPixels = 2;
+/** The corner's square, in diagram units: the border's 12 px radius and its 2 px width. */
+const groupCornerSize = 14;
+
+/** The four corner squares of every group region the preview draws, in diagram units. */
+export async function groupCornerAreas(preview: CanvasSide): Promise<DiagramRect[]> {
+  const regions = await preview.page.locator("[data-group-region]").evaluateAll((elements) =>
+    elements.map((element) => {
+      const rect = element.getBoundingClientRect();
+      return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+    }),
+  );
+  return regions.flatMap((region) => {
+    const left = (region.x - preview.origin.x) / preview.zoom;
+    const top = (region.y - preview.origin.y) / preview.zoom;
+    const right = left + region.width / preview.zoom - groupCornerSize;
+    const bottom = top + region.height / preview.zoom - groupCornerSize;
+    return [
+      { x: left, y: top },
+      { x: right, y: top },
+      { x: left, y: bottom },
+      { x: right, y: bottom },
+    ].map((corner) => ({ ...corner, width: groupCornerSize, height: groupCornerSize }));
+  });
+}
 
 /**
  * What the real canvas cannot draw yet is hidden in both, each until its slice
@@ -390,6 +426,8 @@ const colorTolerance = 0.02;
 /** The colors pixelmatch paints anti-aliased and different pixels with in the difference. */
 const antiAliasedMark: [number, number, number] = [255, 255, 0];
 const differentMark: [number, number, number] = [255, 0, 0];
+/** Different pixels taken out as an accepted difference are repainted with this color. */
+const acceptedMark: [number, number, number] = [0, 0, 255];
 /** At most this many different pixels per object may be curve edges the detector missed. */
 const missedCurveEdgeLimit = 4;
 
@@ -442,6 +480,7 @@ export async function compareRect(
   label: string,
   rect: DiagramRect,
   margin = 12,
+  acceptedAreas: DiagramRect[] = [],
 ): Promise<Comparison> {
   expect(
     Math.abs(fraction(preview.origin.x) - fraction(real.origin.x)) < 0.02 &&
@@ -454,7 +493,42 @@ export async function compareRect(
     preview.page.screenshot({ clip: previewClip, animations: "disabled", caret: "hide" }),
     real.page.screenshot({ clip: realClip, animations: "disabled", caret: "hide" }),
   ]);
-  return compareImages(testInfo, label, previewImage, realImage);
+  // The accepted areas in the clip's pixels.
+  const acceptedPixelAreas = acceptedAreas.map((area) => ({
+    left: Math.floor(preview.origin.x + area.x * preview.zoom) - previewClip.x,
+    top: Math.floor(preview.origin.y + area.y * preview.zoom) - previewClip.y,
+    right: Math.ceil(preview.origin.x + (area.x + area.width) * preview.zoom) - previewClip.x,
+    bottom: Math.ceil(preview.origin.y + (area.y + area.height) * preview.zoom) - previewClip.y,
+  }));
+  return compareImages(testInfo, label, previewImage, realImage, acceptedPixelAreas);
+}
+
+type PixelArea = { left: number; top: number; right: number; bottom: number };
+
+/**
+ * Takes the different pixels inside the accepted areas out of the difference, at most
+ * `acceptedGroupCornerPixels` per area (more there still fails), and returns how many it took.
+ */
+function acceptPixels(difference: PNG, areas: PixelArea[]): number {
+  let accepted = 0;
+  for (const area of areas) {
+    const inArea: number[] = [];
+    for (let y = Math.max(0, area.top); y < Math.min(difference.height, area.bottom); y++) {
+      for (let x = Math.max(0, area.left); x < Math.min(difference.width, area.right); x++) {
+        if (isMarked(difference, x, y, differentMark)) {
+          inArea.push((y * difference.width + x) * 4);
+        }
+      }
+    }
+    if (inArea.length === 0 || inArea.length > acceptedGroupCornerPixels) {
+      continue;
+    }
+    for (const index of inArea) {
+      difference.data.set(acceptedMark, index);
+    }
+    accepted += inArea.length;
+  }
+  return accepted;
 }
 
 /** Counts the pixels of two same-size images that differ and are not anti-aliased edges. */
@@ -463,24 +537,19 @@ async function compareImages(
   label: string,
   previewImage: Buffer,
   realImage: Buffer,
+  acceptedAreas: PixelArea[] = [],
 ): Promise<Comparison> {
   const previewPng = PNG.sync.read(previewImage);
   const realPng = PNG.sync.read(realImage);
   const { width, height } = previewPng;
   const difference = new PNG({ width, height });
-  const differentPixels = pixelmatch(
-    previewPng.data,
-    realPng.data,
-    difference.data,
-    width,
-    height,
-    {
+  const differentPixels =
+    pixelmatch(previewPng.data, realPng.data, difference.data, width, height, {
       threshold: colorTolerance,
       includeAA: false,
       aaColor: antiAliasedMark,
       diffColor: differentMark,
-    },
-  );
+    }) - acceptPixels(difference, acceptedAreas);
   if (
     process.env.DESIGN_PARITY_SAVE_ALL === "1" ||
     (differentPixels > 0 && !isOnlyCurveEdges(difference, differentPixels))

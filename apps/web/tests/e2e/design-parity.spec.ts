@@ -13,6 +13,7 @@ import {
   type ComparisonLevel,
   type Comparison,
   diagramRectOf,
+  groupCornerAreas,
   openPreview,
   openRealEditor,
   previewTableRect,
@@ -71,29 +72,41 @@ function expectNoDifferences(comparisons: Comparison[]): void {
   ).toEqual([]);
 }
 
-/** Each table and each line at a level. */
+/**
+ * Each group, note, table and line at a level. At the 50% level the group corners' accepted
+ * difference applies (design-parity-pages.ts, `acceptedGroupCornerPixels`), in every object
+ * whose picture takes in a corner.
+ */
 async function compareEveryObject(
   testInfo: TestInfo,
   preview: CanvasSide,
   real: CanvasSide,
   sampleId: SampleId,
+  level: ComparisonLevel,
 ): Promise<Comparison[]> {
   const { diagram } = readFixture(sampleId);
   const comparisons: Comparison[] = [];
+  const acceptedAreas = level.acceptsGroupCorners ? await groupCornerAreas(preview) : [];
   // Every group region and note (CV-19.3), as the shared components draw them.
   for (const group of diagram.schema.groups) {
     // The preview's own id: the fixture renames a group that shares a table's id.
     const previewGroupId = group.id.replace(/-group$/, "");
     const rect = await diagramRectOf(preview, `[data-group-region="${previewGroupId}"]`);
-    comparisons.push(await compareRect(testInfo, preview, real, `group ${group.id}`, rect));
+    comparisons.push(
+      await compareRect(testInfo, preview, real, `group ${group.id}`, rect, 12, acceptedAreas),
+    );
   }
   for (const note of diagram.schema.notes) {
     const rect = await diagramRectOf(preview, `[data-note-node="${note.id}"]`);
-    comparisons.push(await compareRect(testInfo, preview, real, `note ${note.id}`, rect));
+    comparisons.push(
+      await compareRect(testInfo, preview, real, `note ${note.id}`, rect, 12, acceptedAreas),
+    );
   }
   for (const table of diagram.schema.tables) {
     const rect = await previewTableRect(preview, table.id);
-    comparisons.push(await compareRect(testInfo, preview, real, `table ${table.id}`, rect));
+    comparisons.push(
+      await compareRect(testInfo, preview, real, `table ${table.id}`, rect, 12, acceptedAreas),
+    );
   }
   for (const relationship of diagram.schema.relationships) {
     const hitPath = `[data-relationship-hit="${relationship.id}"]`;
@@ -107,7 +120,7 @@ async function compareEveryObject(
     }
     const rect = await diagramRectOf(preview, hitPath);
     comparisons.push(
-      await compareRect(testInfo, preview, real, `line ${relationship.id}`, rect, 4),
+      await compareRect(testInfo, preview, real, `line ${relationship.id}`, rect, 4, acceptedAreas),
     );
   }
   return comparisons;
@@ -125,7 +138,9 @@ for (const sample of samples) {
         theme,
         comparisonLevels[0]!,
       );
-      expectNoDifferences(await compareEveryObject(testInfo, preview, real, sample.id));
+      expectNoDifferences(
+        await compareEveryObject(testInfo, preview, real, sample.id, comparisonLevels[0]!),
+      );
       await close();
     });
 
@@ -135,7 +150,7 @@ for (const sample of samples) {
       }, testInfo) => {
         test.setTimeout(120_000);
         const { preview, real, close } = await openBoth(browser, sample.id, theme, level);
-        expectNoDifferences(await compareEveryObject(testInfo, preview, real, sample.id));
+        expectNoDifferences(await compareEveryObject(testInfo, preview, real, sample.id, level));
         await close();
       });
     }
