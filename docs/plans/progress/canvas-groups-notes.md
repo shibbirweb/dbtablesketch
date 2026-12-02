@@ -143,7 +143,9 @@ Owner decision 2026-12-02 (see Decisions). In `acceptance/01-canvas-editor.md`:
 
 ## Left
 
-- Docs, CHANGELOG, criterion rewordings, Linux parity check, full suites. SE-04.1's import part waits for the import dialog
+- Full suites before pushing.
+- User docs: none (owner, 2026-12-03, through the adviser: no docs/wiki changes
+  until the first stable release; the wiki edits made here were reverted). SE-04.1's import part waits for the import dialog
   (IM-01): the real editor has no import yet.
 
 ## Questions for the owner (preview behaviors that look like bugs)
@@ -174,15 +176,15 @@ Complete (a test names it and covers every part of its wording):
   through `layout.resize`, undo tested), CV-13.1, CV-13.2.
 - TB-10.2, NV-02.1, NV-02.2, NV-02.3, CO-12.3.
 - SE-01.1, SE-03.1, SE-04.2 (text field, drag, nudges), SE-06.2, SE-08.2
-  (tables, group, note, line), SE-09.1, SE-11.1.
+  (Shift+2, the zoom menu and the group menu; tables, group, note, line),
+  SE-09.1, SE-11.1. GR-09.4 also has a unit test
+  (`note-and-group-actions.test.ts`); SN-04.1 covers a corner and an edge.
 
 Partial (left, and which slice brings it):
 - GR-04.1: a table in at most one group and no nesting follow from the core
   and the UI (no test of a second group or nesting; the core's `group.add`
   moves members out of other groups, covered by GR-01.2's Accounts losing
   users). Ask the adviser whether that is enough.
-- GR-05.2: the context menu's Color item for a group is shown but not
-  clicked in a test; add one if the adviser wants it.
 - SN-05.1: SQL part tested; image and SVG export do not exist yet (EX-07).
 - SE-04.1: move, edit, add, paste, delete tested; import waits for the import
   dialog (IM-01).
@@ -239,3 +241,5 @@ Branch `feat/canvas-groups-notes`, not pushed, no pull request yet.
 - 2026-12-03: parity green in Playwright's Linux image (v1.65.1-noble, 24
   tests); wiki page Groups and notes, Tables list and editing pages,
   CHANGELOG; criteria reworded and two dropped; CV-13.2 test.
+- 2026-12-03: wiki edits reverted (owner decision through the adviser); tests
+  for GR-05.2's menu, SE-08.2's menus and a line, SN-04.1's edge, GR-09.4.

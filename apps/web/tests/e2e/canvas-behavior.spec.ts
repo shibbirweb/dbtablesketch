@@ -3,7 +3,7 @@
 // preview (`/d/online-shop`) and on the real editor with the same sample (the CV-19.3 fixture,
 // with the preview's ids), so a behavior difference fails CI. Both draw the shared canvas
 // components (`features/canvas-ui/`), so the same selectors work on both.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
   boxOf,
@@ -1005,7 +1005,7 @@ for (const side of sides) {
       }
     });
 
-    test(`SN-04.1 a selected note resizes from its corner handle, as one undo step (${side})`, async ({
+    test(`SN-04.1 a selected note resizes from its corner and edge handles, each as one undo step (${side})`, async ({
       page,
     }) => {
       await openSample(page, side);
@@ -1020,6 +1020,17 @@ for (const side of sides) {
       expect(after.width).toBeGreaterThan(before.width + 30);
       expect(after.height).toBeGreaterThan(before.height + 20);
       expect(Math.round(after.x)).toBe(Math.round(before.x));
+      // An edge moves only its side: the left edge, to the left.
+      const edge = await boxOf(page.locator('[data-note-resize="w"]'));
+      await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(edge.x - 40, edge.y + 30, { steps: 6 });
+      await page.mouse.up();
+      const widened = await boxOf(note(page, "note-ungrouped"));
+      expect(widened.x).toBeLessThan(after.x - 15);
+      expect(Math.round(widened.y)).toBe(Math.round(after.y));
+      expect(Math.round(widened.height)).toBe(Math.round(after.height));
+      await page.keyboard.press("ControlOrMeta+z");
       await page.keyboard.press("ControlOrMeta+z");
       await expect(notifications(page).getByText("Undone: Note resized")).toBeVisible();
       await expect
@@ -1041,6 +1052,71 @@ for (const side of sides) {
       await expect
         .poll(async () => JSON.stringify(await boxOf(note(page, "note-ungrouped"))))
         .toBe(JSON.stringify(before));
+    });
+
+    test(`GR-05.2 a group's right-click menu renames it in its header and recolors it, one undo step each (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const menu = page.locator("[data-canvas-context-menu]");
+      const point = await groupHeaderPoint(page, "sales");
+      await page.mouse.click(point.x, point.y, { button: "right" });
+      await menu.getByRole("menuitem", { name: "Color" }).click();
+      await page.getByRole("menuitem", { name: "Violet" }).click();
+      await expect(groupRegion(page, "sales")).toHaveAttribute("style", /--table-violet/);
+      await page.locator("body").press("ControlOrMeta+z");
+      await expect(groupRegion(page, "sales")).toHaveAttribute("style", /--table-teal/);
+      await page.mouse.click(point.x, point.y, { button: "right" });
+      await menu.getByRole("menuitem", { name: "Rename" }).click();
+      const nameField = groupRegion(page, "sales").getByRole("textbox", { name: "Group name" });
+      await expect(nameField).toBeFocused();
+      await page.keyboard.type("Orders");
+      await page.keyboard.press("Enter");
+      await expect(groupHeader(page, "sales")).toContainText("Orders");
+    });
+
+    test(`SE-08.2 a group's menu, the zoom menu and Shift+2 zoom to a group, a note and a line (${side})`, async ({
+      page,
+    }) => {
+      /** Whether a box lies in the middle of the canvas, as a zoom to it leaves it. */
+      const expectCentered = async (boxes: Locator[]) => {
+        const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+        for (const target of boxes) {
+          await waitUntilStill(target);
+        }
+        const found = await Promise.all(boxes.map((target) => boxOf(target)));
+        const left = Math.min(...found.map((box) => box.x));
+        const right = Math.max(...found.map((box) => box.x + box.width));
+        const top = Math.min(...found.map((box) => box.y));
+        const bottom = Math.max(...found.map((box) => box.y + box.height));
+        expect(Math.abs((left + right) / 2 - (canvasBox.x + canvasBox.width / 2))).toBeLessThan(
+          canvasBox.width / 8,
+        );
+        expect(Math.abs((top + bottom) / 2 - (canvasBox.y + canvasBox.height / 2))).toBeLessThan(
+          canvasBox.height / 8,
+        );
+      };
+
+      await openSample(page, side);
+      const point = await groupHeaderPoint(page, "sales");
+      await page.mouse.click(point.x, point.y, { button: "right" });
+      await page
+        .locator("[data-canvas-context-menu]")
+        .getByRole("menuitem", { name: /^Zoom to it/ })
+        .click();
+      await expectCentered([groupRegion(page, "sales")]);
+
+      await openSample(page, side);
+      await note(page, "note-ungrouped").click();
+      await page.getByRole("button", { name: /Zoom level/ }).click();
+      await page.getByRole("menuitem", { name: /^Zoom to selection/ }).click();
+      await expectCentered([note(page, "note-ungrouped")]);
+
+      await openSample(page, side);
+      const line = await exposedLinePoint(page, "orders.user_id->users.id");
+      await page.mouse.click(line.x, line.y);
+      await page.keyboard.press("Shift+Digit2");
+      await expectCentered([card(page, "orders"), card(page, "users")]);
     });
 
     test(`SE-11.1 arrow keys nudge a selected note and a selected group's tables (${side})`, async ({
