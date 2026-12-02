@@ -74,12 +74,23 @@ unticked:
   redo show the shared undo message with the opposite action
 - `_copy_2` naming in the core (SE-03.1); TableActions gained nudge,
   Arrange, fit width and merge keys (not wired to the canvas yet)
+- Shared, step 2: the relationship popup (`relationship-popup-view.svelte`)
+  in both canvases, and the shortcuts sheet (`shortcuts-sheet.svelte`; the
+  real editor has Help > Keyboard shortcuts and Ctrl/Cmd+/, not tested yet)
+- RL-04.2: the popup's flow arrow reverses the line's flow, one undo step,
+  saved. File format version 2 (`layout.relationships[id].flow_reversed`,
+  `bend` optional, upgrade step 1 to 2, fixtures moved: newer ones are now
+  version 3, `upgrade/blog-version-1`), the core's `layout.flow` with
+  conformance checks, `flow_reversed` in relationship render data, the parity
+  fixtures carry the preview's reversed lines, and the expanded popup is in
+  the CV-19.4 comparison. Docs: `06-data-model.md`, `09-core-interface.md`.
+  PROGRESS.md still says format_version 1 (adviser's file)
+- NV-11.1 reworded to the preview's exact list
 
 ## Left
 
-- Shared: relationship popup (and the RL-04.2 flow arrow with the file
-  format change), context menus, several-tables inspector, shortcuts sheet,
-  lasso, snap guides
+- Shared: context menus (view written, `canvas-context-menu-view.svelte`,
+  not wired), several-tables inspector, lasso, snap guides
 - Selection features SE-01 to SE-11, CV-14.3, NV-11 on the shared pieces
 - Behavior tests on both pages; touch and small-screen checks; CV-19.4 and
   PF-01.5 additions; docs and changelog
@@ -112,7 +123,8 @@ None yet.
 ## Shared and own parts
 
 - Shared (`features/canvas-ui/`): table card, width rules, card geometry,
-  relationship line and ends, undo message, Arrange math
+  relationship line and ends, relationship popup, shortcuts sheet, undo
+  message, Arrange math
 - The preview's own: its sample data, scroll-based viewport and gestures,
   popup, menus, inspector, sheet, lasso and guides (until moved)
 - The real canvas's own: render data mapping, Svelte Flow viewport, node
@@ -131,3 +143,6 @@ work-in-progress commits, 2026-12-02), not pushed. No pull request yet.
   in the real canvas, preview undo labels and message; unit tests (192) and
   the parity, preview, tables, canvas, relationships and columns specs (163)
   pass locally
+- 2026-12-02: shared popup and shortcuts sheet, RL-04.2 with file format
+  version 2; unit tests and the parity, preview, relationships, open and
+  save, and tables specs (113) pass locally; dev server shown to the owner

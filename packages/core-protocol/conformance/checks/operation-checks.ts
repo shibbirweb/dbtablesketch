@@ -252,6 +252,28 @@ const operationCases: OperationCase[] = [
     },
   },
   {
+    operation: "layout.flow",
+    does: "reverses a relationship line's flow and keeps its bend (RL-04.2)",
+    ops: [
+      { op: "layout.bend", id: "r-user-posts", bend: { dx: 24, dy: -48 } },
+      { op: "layout.flow", id: "r-user-posts", reversed: true },
+    ],
+    verify: (_before, after) => {
+      const entry = after.layout.relationships["r-user-posts"];
+      expect(entry?.flow_reversed === true && entry.bend?.dx === 24, "flow_reversed and bend");
+    },
+  },
+  {
+    operation: "layout.flow",
+    does: "puts the flow back; an entry left with nothing is removed (RL-04.2)",
+    ops: [
+      { op: "layout.flow", id: "r-user-posts", reversed: true },
+      { op: "layout.flow", id: "r-user-posts", reversed: false },
+    ],
+    verify: (_before, after) =>
+      expect(after.layout.relationships["r-user-posts"] === undefined, "no entry"),
+  },
+  {
     operation: "layout.collapse",
     does: "collapses tables",
     ops: [{ op: "layout.collapse", ids: ["t-users", "t-posts"], collapsed: true }],

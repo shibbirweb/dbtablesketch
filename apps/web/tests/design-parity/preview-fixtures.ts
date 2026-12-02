@@ -2,8 +2,8 @@
 // `sample-blog.ts`) as diagram files for the real editor (CV-19.3, 11-ui-architecture.md, Design
 // preview parity): the same tables, columns, colors, positions, widths, groups, notes and lines,
 // with the preview's own ids, so both canvases can be compared object by object. What the file
-// format cannot hold yet stays out: a line's hand-shaped route (RL-12), its reversed flow
-// (RL-04.2) and a locked table (TB-14) come with their slices.
+// format cannot hold yet stays out: a line's hand-shaped route (RL-12) and a locked table (TB-14)
+// come with their slices. A reversed flow (RL-04.2) is kept.
 // `build-preview-fixtures.ts` writes the files; `preview-fixtures.test.ts` fails when a sample
 // changed and the files were not rebuilt.
 import type {
@@ -235,15 +235,18 @@ export function buildPreviewFixture(sampleId: PreviewSampleId): Diagram {
     layout.notes[note.id] = { x: note.x, y: note.y, width: note.width, height: note.height };
   }
   for (const relationship of sample.relationships) {
-    if (relationship.bend && !relationship.route) {
-      layout.relationships[relationship.id] = {
-        bend: { dx: relationship.bend.x, dy: relationship.bend.y },
-      };
+    const bend =
+      relationship.bend && !relationship.route
+        ? { bend: { dx: relationship.bend.x, dy: relationship.bend.y } }
+        : {};
+    const flow = relationship.isFlowReversed ? { flow_reversed: true as const } : {};
+    if ("bend" in bend || "flow_reversed" in flow) {
+      layout.relationships[relationship.id] = { ...bend, ...flow };
     }
   }
   return {
     format: "dbtablesketch",
-    format_version: 1,
+    format_version: 2,
     id: fixture.diagramId,
     name: fixture.diagramName,
     description: "The design preview's sample, for the pixel comparison (CV-19.3).",

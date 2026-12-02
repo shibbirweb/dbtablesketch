@@ -848,6 +848,7 @@
       bottom={popupLayout.bottom}
       growsUpward={popupLayout.growsUpward}
       hasBend={selectedRelationship?.bend !== null}
+      isFlowReversed={selectedRelationship?.flow_reversed === true}
     />
   {/if}
 

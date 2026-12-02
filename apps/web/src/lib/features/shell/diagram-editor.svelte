@@ -27,6 +27,7 @@
   import { startCoreWorker } from "#lib/core";
   import { CanvasState, provideCanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
   import DiagramCanvas from "#lib/features/canvas/diagram-canvas.svelte";
+  import ShortcutsSheet from "#lib/features/canvas-ui/shortcuts-sheet.svelte";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import DiagramSettingsDialog from "#lib/features/diagrams/diagram-settings-dialog.svelte";
   import {
@@ -122,6 +123,7 @@
   );
 
   let isSettingsOpen = $state(false);
+  let isShortcutsSheetOpen = $state(false);
   const diagramCommands = createDiagramCommands({
     controller,
     session,
@@ -150,6 +152,7 @@
       relationshipActions,
       indexActions,
       setCommentsShown: (isShown) => void setCommentsShown(isShown),
+      openShortcutsSheet: () => (isShortcutsSheetOpen = true),
       closeDiagram: () => void goto(resolve("/")),
       canvas,
       index,
@@ -472,6 +475,10 @@
       {controller}
       isOpen={isSettingsOpen}
       onClose={() => (isSettingsOpen = false)}
+    />
+    <ShortcutsSheet
+      isOpen={isShortcutsSheetOpen}
+      onOpenChange={(isOpen) => (isShortcutsSheetOpen = isOpen)}
     />
     <LeaveWithoutSavingDialog
       isOpen={pendingLeaveUrl !== null}

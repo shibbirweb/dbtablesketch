@@ -198,7 +198,7 @@ async function pointOnLine(preview: CanvasSide, relationshipId: string, share: n
 }
 
 for (const theme of themes) {
-  test(`CV-19.4 a selected line with its popup matches the design preview in the ${theme} theme`, async ({
+  test(`CV-19.4 a selected line with its popup, collapsed and expanded, matches the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);
@@ -239,6 +239,18 @@ for (const theme of themes) {
     );
     expect(Math.round(realPopupBox.y - real.origin.y), "the popup's place, down the canvas").toBe(
       Math.round(previewPopupBox.y - preview.origin.y),
+    );
+    // Expanded, with the two ends and the flow arrow between them (RL-04.2).
+    for (const [side, selector] of [
+      [preview, previewPopup],
+      [real, realPopup],
+    ] as const) {
+      await side.page.locator(selector).getByRole("button", { name: "Options" }).click();
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(150);
+    }
+    comparisons.push(
+      await compareElements(testInfo, preview, real, "expanded popup", previewPopup, realPopup),
     );
     // The line with its grip, the popup moved out of the way on both.
     for (const [side, selector] of [

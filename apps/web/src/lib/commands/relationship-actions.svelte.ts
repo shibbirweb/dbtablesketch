@@ -145,6 +145,13 @@ export class RelationshipActions {
     return isDeleted;
   }
 
+  /** Reverses which way the selected line's dashes flow, or puts them back (RL-04.2). */
+  async setFlowReversed(relationshipId: Id, isReversed: boolean): Promise<boolean> {
+    return this.#apply(labels.reverseFlow, [
+      { op: "layout.flow", id: relationshipId, reversed: isReversed },
+    ]);
+  }
+
   /** Moves the line's bend point, or resets the line with null (RL-09.2). */
   async setBend(relationshipId: Id, bend: { dx: number; dy: number } | null): Promise<boolean> {
     return this.#apply(bend ? labels.bend : labels.resetBend, [

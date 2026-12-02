@@ -82,6 +82,8 @@ export type RelationshipRender = {
   color: Color | null;
   /** The bend point the line is routed through, from the automatic route's middle (RL-09.2). */
   bend: { dx: number; dy: number } | null;
+  /** The selected line's dashes flow from the referenced column to the foreign key (RL-04.2). */
+  flow_reversed: boolean;
 };
 
 export type GroupRender = {

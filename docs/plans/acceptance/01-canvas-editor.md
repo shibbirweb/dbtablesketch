@@ -815,4 +815,4 @@ Phase 1.
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] NV-11.1 Help > Keyboard shortcuts and Ctrl/Cmd+/ open a sheet listing every shortcut by area, the design preview's list exactly (owner, 2026-12-02), and every shortcut the editor's commands have is on it.
+- [ ] NV-11.1 Help > Keyboard shortcuts and Ctrl/Cmd+/ open a sheet listing every shortcut by area, the design preview's list exactly (owner, 2026-12-02: it said the list matches the shortcuts the editor has; the preview's list leaves out a few, such as Ctrl/Cmd+O and F11).

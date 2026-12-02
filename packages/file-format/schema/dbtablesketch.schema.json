@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/shibbirweb/dbtablesketch/develop/packages/file-format/schema/dbtablesketch.schema.json",
   "title": "DBTableSketch diagram file (.dbts.json)",
-  "description": "One database diagram, format_version 1 (docs/plans/06-data-model.md). Property order is the key order of saved files.",
+  "description": "One database diagram, format_version 2 (docs/plans/06-data-model.md). Property order is the key order of saved files.",
   "type": "object",
   "properties": {
     "format": {
       "const": "dbtablesketch"
     },
     "format_version": {
-      "const": 1
+      "const": 2
     },
     "id": {
       "$ref": "#/$defs/id"
@@ -882,9 +882,13 @@
                 },
                 "required": ["dx", "dy"],
                 "additionalProperties": false
+              },
+              "flow_reversed": {
+                "description": "The selected line's dashes flow from the referenced column to the foreign key, the other way from the default (RL-04.2, format version 2).",
+                "const": true
               }
             },
-            "required": ["bend"],
+            "minProperties": 1,
             "additionalProperties": false
           }
         }

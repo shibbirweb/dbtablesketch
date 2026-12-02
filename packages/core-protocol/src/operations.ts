@@ -103,6 +103,8 @@ export type OperationMap = {
   "layout.collapse": { ids: Id[]; collapsed: boolean };
   /** Sets a relationship line's bend point (RL-09.2), or removes it with null (automatic route). */
   "layout.bend": { id: Id; bend: { dx: number; dy: number } | null };
+  /** Reverses the way a selected line's dashes flow (RL-04.2), or puts them back with false. */
+  "layout.flow": { id: Id; reversed: boolean };
 
   "objects.delete": { ids: Id[] };
   "objects.recolor": { ids: Id[]; color: string | null };
@@ -158,6 +160,7 @@ export const operationTypes = [
   "layout.resize",
   "layout.collapse",
   "layout.bend",
+  "layout.flow",
   "objects.delete",
   "objects.recolor",
   "objects.paste",

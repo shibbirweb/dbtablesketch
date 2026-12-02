@@ -156,8 +156,11 @@ export type Layout = {
   tables: Record<Id, { x: number; y: number; width: number; collapsed: boolean }>;
   groups: Record<Id, { x: number; y: number; width: number; height: number; collapsed: boolean }>;
   notes: Record<Id, { x: number; y: number; width: number; height: number }>;
-  /** Only relationships whose line was dragged (RL-09.2): the bend point from the route's middle. */
-  relationships: Record<Id, { bend: { dx: number; dy: number } }>;
+  /**
+   * Only relationships whose line was dragged (RL-09.2: the bend point from the route's middle)
+   * or whose flow was reversed (RL-04.2, format version 2). An entry holds at least one of them.
+   */
+  relationships: Record<Id, { bend?: { dx: number; dy: number }; flow_reversed?: true }>;
 };
 
 /** Makes every field optional except the listed ones: new objects omit fields that have defaults. */

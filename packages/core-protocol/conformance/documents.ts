@@ -25,7 +25,7 @@ export function blogDiagram(): Diagram {
   });
   return {
     format: "dbtablesketch",
-    format_version: 1,
+    format_version: 2,
     id: "d-blog",
     name: "Blog",
     description: "",
@@ -211,7 +211,7 @@ export function blogDiagramWithEverything(): Diagram {
 
 /** The same diagram as if saved by a future app: a newer format_version and a field we do not know. */
 export function blogDiagramFromNewerVersion(): Record<string, unknown> {
-  return { ...blogDiagram(), format_version: 2, future_field: { kept: true } };
+  return { ...blogDiagram(), format_version: 3, future_field: { kept: true } };
 }
 
 export function encodeDocument(document: unknown): ArrayBuffer {

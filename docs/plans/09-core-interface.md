@@ -181,7 +181,7 @@ atomic (all or nothing) and is one undo step.
 | Groups | `group.add` (with member ids), `group.update`, `group.delete` (`keep_members` or `delete_members`), `group.set_members` |
 | Notes | `note.add`, `note.update`, `note.delete` |
 | Records | `records.set` (whole table), `records.update_cells` |
-| Layout | `layout.move` (many ids with x, y), `layout.resize`, `layout.collapse`, `layout.bend` (a relationship line's bend point, or null to reset it; added 2026-12-01, RL-09.2) |
+| Layout | `layout.move` (many ids with x, y), `layout.resize`, `layout.collapse`, `layout.bend` (a relationship line's bend point, or null to reset it; added 2026-12-01, RL-09.2), `layout.flow` (reverses which way a selected line's dashes flow; added 2026-12-02, RL-04.2) |
 | Bulk | `objects.delete` (mixed ids), `objects.recolor`, `objects.paste` (clipboard payload at a position) |
 
 Update operations carry only the fields that change:
@@ -217,6 +217,11 @@ Operation rules (settled 2026-11-30, while building the TypeScript core):
   null removes the entry (the automatic route). It changes only the layout, so it never marks
   the schema as changed, and touches the relationship and both its tables, so the line comes
   back in `changed.upserted` (added 2026-12-01, RL-09.2)
+- `layout.flow { id, reversed }` sets `layout.relationships[id].flow_reversed` to true, or with
+  false removes it; an entry left with neither `bend` nor `flow_reversed` is removed, and
+  `layout.bend` with null keeps a reversed flow. Like `layout.bend` it changes only the layout
+  and brings the line back in `changed.upserted`, whose render data carries `flow_reversed`
+  (added 2026-12-02, RL-04.2, file format version 2)
 - One primary key per table (added 2026-12-01, IX-02.2): `index.add` of a `primary` index,
   `index.update` to `kind: "primary"` and `column.update` with `primary_key: true` fail with
   `conflict` when the table already has a primary key (a flagged column or a primary index),

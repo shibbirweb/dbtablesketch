@@ -27,6 +27,8 @@ type Dependencies = {
    * when there are unsaved changes (PG-08.7).
    */
   closeDiagram: () => void;
+  /** Opens the keyboard shortcuts sheet (NV-11.1). */
+  openShortcutsSheet: () => void;
   /** Shows or hides comments on the canvas, resizing the tables (CO-12.3). */
   setCommentsShown: (isShown: boolean) => void;
   canvas: CanvasState;
@@ -58,6 +60,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     relationshipActions,
     indexActions,
     setCommentsShown,
+    openShortcutsSheet,
     closeDiagram,
     canvas,
     index,
@@ -262,6 +265,13 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       id: "view.rightPanel",
       label: messages.toggleRightPanel,
       run: () => layout.setRightPanelOpen(!layout.isRightPanelOpen),
+    },
+    {
+      id: "help.keyboardShortcuts",
+      label: labels.keyboardShortcuts,
+      shortcut: "Mod+/",
+      worksWhileTyping: true,
+      run: openShortcutsSheet,
     },
     {
       id: "help.docs",

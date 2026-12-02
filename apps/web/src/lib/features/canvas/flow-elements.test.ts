@@ -66,6 +66,7 @@ const line: RelationshipRender = {
   to_optional: false,
   color: null,
   bend: null,
+  flow_reversed: false,
 };
 
 function options(extra: Partial<BuildOptions> = {}): BuildOptions {

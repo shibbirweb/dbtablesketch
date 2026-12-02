@@ -198,6 +198,7 @@
     showsEnds={data.showsEnds}
     isSelected={data.isSelected}
     isHighlighted={data.isHighlighted}
+    isFlowReversed={data.relationship.flow_reversed}
     class="relationship-edge {data.isHighlighted ? 'is-highlighted' : ''} {data.isSelected
       ? 'is-selected'
       : ''}"

@@ -1,6 +1,6 @@
 {
   "format": "dbtablesketch",
-  "format_version": 1,
+  "format_version": 2,
   "id": "design-parity-blog",
   "name": "Blog",
   "description": "The design preview's sample, for the pixel comparison (CV-19.3).",
@@ -2283,6 +2283,9 @@
       }
     },
     "relationships": {
+      "post_tags.tag_id->tags.id": {
+        "flow_reversed": true
+      },
       "posts.editor_id->users.id": {
         "bend": {
           "dx": 18,

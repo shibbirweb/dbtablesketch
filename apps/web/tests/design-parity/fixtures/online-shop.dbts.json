@@ -1,6 +1,6 @@
 {
   "format": "dbtablesketch",
-  "format_version": 1,
+  "format_version": 2,
   "id": "design-parity-online-shop",
   "name": "Online shop",
   "description": "The design preview's sample, for the pixel comparison (CV-19.3).",
@@ -2488,6 +2488,9 @@
           "dx": 18,
           "dy": 0
         }
+      },
+      "supplier_warehouses.supplier_id->suppliers.id": {
+        "flow_reversed": true
       }
     }
   },
