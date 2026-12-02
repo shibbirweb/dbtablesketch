@@ -206,7 +206,12 @@ Complete: none yet. Partial: none yet.
 
 ## Speed numbers
 
-None yet.
+`bun run test:performance`, local (Apple silicon), 2026-12-02, all within
+budget. PF-01.5 (a lasso selecting several tables, then panning with them
+selected): 500 tables 60 / 60 / 59 fps at 100% / 35% / 15%, at most 0.5%
+frames dropped; 2,000 tables 60 / 60 / 59 fps, at most 1.5% dropped; no long
+tasks. PF-01.4 (panning, for comparison): 500 tables 60 / 60 / 59 fps, 2,000
+tables 60 / 60 / 59 fps, at most 0.9% dropped, no long tasks.
 
 ## Shared and own parts
 
@@ -260,3 +265,6 @@ work-in-progress commits, 2026-12-02), not pushed. No pull request yet.
   folder icon pixel left, asked the owner
 - 2026-12-02: the group folder icon pixel accepted too (owner); all 22
   parity tests and 201 feature and behavior tests pass, checks pass
+- 2026-12-02: pre-push checks pass: check, unit tests, acceptance (202 /
+  332), links, the whole app Playwright suite, the speed tests (PF-01.4,
+  PF-01.5); waiting for the owner's side-by-side check before the first push
