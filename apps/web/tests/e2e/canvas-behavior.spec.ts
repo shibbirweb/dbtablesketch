@@ -758,6 +758,71 @@ for (const side of sides) {
       await expect(groupRegion(page, "accounts")).toBeVisible();
     });
 
+    test(`GR-09.3 selecting a group shows its settings in the Inspector: name, 12 colors, its tables and Delete group, which keeps them (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await selectGroup(page, "sales");
+      await expect(page.getByRole("tab", { name: "Inspector" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      const settings = page.getByRole("region", { name: "Group settings" });
+      await expect(settings.getByRole("textbox", { name: "Group name" })).toHaveValue("Sales");
+      await expect(settings.getByRole("radio")).toHaveCount(12);
+      await expect(settings.getByRole("radio", { checked: true })).toHaveAccessibleName("Teal");
+      await settings.getByRole("textbox", { name: "Group name" }).fill("Orders");
+      await settings.getByRole("textbox", { name: "Group name" }).press("Tab");
+      await expect(groupHeader(page, "sales")).toContainText("Orders");
+      await settings.getByRole("radio", { name: "Violet" }).check({ force: true });
+      await expect(groupRegion(page, "sales")).toHaveAttribute("style", /--table-violet/);
+      await expect(
+        settings.getByRole("button", { name: /^Locate / }).allInnerTexts(),
+      ).resolves.toEqual(["orders", "order_items"]);
+      await settings.getByRole("button", { name: "Locate orders" }).click();
+      await expect(card(page, "orders")).toHaveClass(/ring-2/);
+      await selectGroup(page, "sales");
+      await page
+        .getByRole("region", { name: "Group settings" })
+        .getByRole("button", { name: "Delete group" })
+        .click();
+      await expect(groupRegion(page, "sales")).toHaveCount(0);
+      await expect(card(page, "orders")).toBeVisible();
+    });
+
+    test(`SE-06.2 the several-tables Group field moves them all into a group, or out of any, as one undo step (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await clickHeader(page, "users");
+      await clickHeader(page, "orders", ["Shift"]);
+      const groupField = selectedTables(page).getByRole("combobox");
+      await groupField.selectOption({ label: "Catalog" });
+      await expect(groupHeader(page, "catalog")).toContainText("5");
+      await expect(groupRegion(page, "accounts")).toHaveCount(0);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(groupHeader(page, "catalog")).toContainText("3");
+      await expect(groupRegion(page, "accounts")).toBeVisible();
+      await clickHeader(page, "users");
+      await clickHeader(page, "products", ["Shift"]);
+      await selectedTables(page).getByRole("combobox").selectOption({ label: "No group" });
+      await expect(groupRegion(page, "accounts")).toHaveCount(0);
+      await expect(groupHeader(page, "catalog")).toContainText("2");
+    });
+
+    test(`GR-02.1 a table's Group field in the Inspector moves it into another group (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await clickHeader(page, "users");
+      await page.getByRole("tab", { name: "Inspector" }).click();
+      const settings = page.getByRole("region", { name: "Table settings" });
+      await expect(settings.getByRole("combobox", { name: "Group" })).toHaveValue("accounts");
+      await settings.getByRole("combobox", { name: "Group" }).selectOption({ label: "Sales" });
+      await expect(groupHeader(page, "sales")).toContainText("3");
+      await expect(groupRegion(page, "accounts")).toHaveCount(0);
+    });
+
     test(`SN-01.1 N adds a note in the middle of the view, open for writing; leaving it saves the text as one undo step (${side})`, async ({
       page,
     }) => {

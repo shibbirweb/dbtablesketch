@@ -83,11 +83,16 @@ adviser ticks after the merge.
   GR-01.1, GR-05.1, GR-01.2, GR-07.1, GR-02.1, SN-01.1, CV-13.1, SN-02.1,
   SN-03.1, SN-04.1, SE-04.2 (note drag), SE-11.1 (note and group), SE-08.2
   (group and note); SE-05.1 menus now cover the group and note menus.
+- Inspector: `canvas-ui/group-settings.svelte` (moved from the preview, both
+  render it): name, 12 colors, its tables (locate), Delete group; the table's
+  Group field; the several-tables Group field. Tests GR-09.3, SE-06.2, GR-02.1
+  (Inspector field) on both pages.
+- Test note: the real canvas culls what lies under the right panel (Svelte
+  Flow's pane ends there); the preview keeps every element in its DOM, so tests
+  check objects in view on both pages.
 
 ## Left
 
-- Inspector: group settings (GR-09.3), the table's Group field, the several
-  tables Group field (SE-06.2).
 - Tables list: group folders, collapse and expand all (TB-10.2), group order
   (GR-10.1), locate a group (NV-02.2), NV-02.1, NV-02.3, virtualized (PF-01.3).
 - Parity states (CV-19.4), speed scenarios (PF-01.5), docs, CHANGELOG,
@@ -120,3 +125,4 @@ Branch `feat/canvas-groups-notes`, not pushed, no pull request yet.
   real canvas, menus, commands, `group.move`; 32 group and note behavior tests
   green on both pages; first commit (owner approved local WIP commits; ask before
   the first push).
+- 2026-12-02: Inspector group settings and Group fields; tests green.

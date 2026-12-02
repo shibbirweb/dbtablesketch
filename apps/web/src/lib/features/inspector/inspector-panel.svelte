@@ -8,7 +8,10 @@
   import MousePointerClickIcon from "@lucide/svelte/icons/mouse-pointer-click";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
+  import { useNoteAndGroupActions } from "#lib/commands/note-and-group-actions.ts";
   import { useTableActions } from "#lib/commands/table-actions.svelte.ts";
+  import { groupColorChoices } from "#lib/features/canvas-ui/group-colors.ts";
+  import GroupSettings from "#lib/features/canvas-ui/group-settings.svelte";
   import SeveralTablesInspector from "#lib/features/canvas-ui/several-tables-inspector.svelte";
   import {
     tableColorName,
@@ -23,6 +26,7 @@
   import { useViewportState } from "#lib/state/viewport-state.svelte.ts";
 
   const actions = useTableActions();
+  const notesAndGroups = useNoteAndGroupActions();
   const details = useTableDetails();
   const index = useDiagramIndex();
   const layout = useLayoutState();
@@ -46,6 +50,20 @@
     }
   }
 
+  /** The group all selected tables share: an id, "none", or "" when they are in several. */
+  const selectedTablesGroup = $derived.by(() => {
+    const groupIds = new Set(selectedTables.map((entry) => entry.group_id ?? "none"));
+    const [onlyGroupId] = groupIds;
+    return groupIds.size === 1 && onlyGroupId ? onlyGroupId : "";
+  });
+
+  /** A selected group shows its settings (GR-09.3, the design preview's). */
+  const selectedGroup = $derived.by(() => {
+    const [onlyId] = selection.selectedIds;
+    const entry = onlyId && selection.selectedIds.length === 1 ? index.get(onlyId) : undefined;
+    return entry?.kind === "group" ? entry : undefined;
+  });
+
   const selectedTableId = $derived(
     selection.primaryId && index.get(selection.primaryId)?.kind === "table"
       ? selection.primaryId
@@ -65,8 +83,8 @@
 </script>
 
 {#if selectedTables.length > 1}
-  <!-- The Group field joins with the groups slice (GR-02). Its list is built when the tab is
-       shown, not in the task that selected the tables (PF-01.5). -->
+  <!-- Its list is built when the tab is shown, not in the task that selected the tables
+       (PF-01.5). -->
   {#if layout.leftPanelTab === "inspector"}
     <SeveralTablesInspector
       tables={selectedTables.map((entry) => ({
@@ -77,10 +95,41 @@
       isEditable={actions.isEditable}
       onAlign={(alignment) => void actions.alignTables(selection.selectedIds, alignment)}
       onDistribute={(axis) => void actions.distributeTables(selection.selectedIds, axis)}
+      groupField={{
+        groups: index.groups,
+        value: selectedTablesGroup,
+        onChange: (groupId) =>
+          void notesAndGroups.setTablesGroup(
+            selectedTables.map((entry) => entry.id),
+            groupId ?? null,
+          ),
+      }}
       onLocate={locateTable}
       onDelete={() => void actions.deleteTables(selection.selectedIds)}
     />
   {/if}
+{:else if selectedGroup}
+  {@const group = selectedGroup}
+  <GroupSettings
+    id={group.id}
+    name={group.name}
+    color={tableColorStyle(group.color)}
+    colorName={tableColorName(group.color)}
+    colors={groupColorChoices}
+    tables={index.tablesOf(group.id).map((entry) => ({
+      id: entry.id,
+      name: entry.name,
+      color: tableColorStyle(entry.color),
+    }))}
+    isEditable={notesAndGroups.isEditable}
+    onRename={(name) => void notesAndGroups.renameGroup(group.id, name)}
+    onColorChange={(colorName) => void notesAndGroups.setGroupColor(group.id, colorName)}
+    onLocate={locateTable}
+    onDelete={() => {
+      void notesAndGroups.deleteGroup(group.id);
+      selection.clear();
+    }}
+  />
 {:else if table}
   <div class="flex h-full min-h-0 flex-col overflow-y-auto">
     <section class="space-y-4 p-3" aria-label={messages.tableSettings}>
@@ -142,6 +191,23 @@
           {/each}
         </div>
       </fieldset>
+
+      <!-- The table's group (GR-02.1), as in the design preview. -->
+      <label class="block space-y-1">
+        <span class="text-xs font-medium text-muted-foreground">{messages.tableGroup}</span>
+        <select
+          class={fieldClass}
+          value={index.get(table.id)?.group_id ?? ""}
+          disabled={!actions.isEditable}
+          onchange={(event) =>
+            void notesAndGroups.setTablesGroup([table.id], event.currentTarget.value || null)}
+        >
+          {#each index.groups as group (group.id)}
+            <option value={group.id}>{group.name}</option>
+          {/each}
+          <option value="">{messages.noGroup}</option>
+        </select>
+      </label>
 
       <label class="flex items-center gap-2 text-sm">
         <input

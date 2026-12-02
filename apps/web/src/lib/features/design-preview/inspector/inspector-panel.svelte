@@ -7,12 +7,16 @@
   // Delete.
   import ListIcon from "@lucide/svelte/icons/list";
   import MousePointerClickIcon from "@lucide/svelte/icons/mouse-pointer-click";
-  import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
   import SeveralTablesInspector from "#lib/features/canvas-ui/several-tables-inspector.svelte";
   import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
   import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
-  import { groupColorNames, tableColorNames } from "#lib/features/design-preview/sample-schema.ts";
+  import { groupColorChoices } from "#lib/features/canvas-ui/group-colors.ts";
+  import GroupSettings from "#lib/features/canvas-ui/group-settings.svelte";
+  import {
+    tableColorNames,
+    type GroupColorName,
+  } from "#lib/features/design-preview/sample-schema.ts";
   import { messages } from "#lib/i18n/en.ts";
 
   import { alignSelection, distributeSelection } from "../editor-actions.ts";
@@ -178,99 +182,25 @@
   />
 {:else if selectedGroup}
   {@const group = selectedGroup}
-  <div class="flex h-full min-h-0 flex-col overflow-y-auto">
-    <section class="space-y-4 p-3" aria-label={messages.groupSettings}>
-      <div class="flex items-center gap-2">
-        <span
-          aria-hidden="true"
-          class="size-3 shrink-0 rounded-[3px]"
-          style="background: var(--table-{group.color});"
-        ></span>
-        <h2 class="min-w-0 flex-1 truncate font-mono text-sm font-semibold">{group.name}</h2>
-      </div>
-
-      {#key group.id}
-        <label class="block space-y-1">
-          <span class="text-xs font-medium text-muted-foreground">{messages.groupName}</span>
-          <input
-            class="{fieldClass} font-mono"
-            value={group.name}
-            spellcheck="false"
-            onchange={(event) => {
-              diagram.renameGroup(group.id, event.currentTarget.value);
-              event.currentTarget.value = group.name;
-            }}
-          />
-        </label>
-
-        <fieldset class="space-y-1">
-          <legend class="text-xs font-medium text-muted-foreground">{messages.groupColor}</legend>
-          <div class="flex flex-wrap gap-1.5 pt-1">
-            {#each groupColorNames as colorName (colorName)}
-              <label
-                class="relative flex size-7 cursor-pointer items-center justify-center rounded-md border has-checked:border-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/40"
-              >
-                <input
-                  type="radio"
-                  name="group-color"
-                  value={colorName}
-                  checked={group.color === colorName}
-                  class="sr-only"
-                  onchange={() => diagram.setGroupColor(group.id, colorName)}
-                />
-                <span class="sr-only">{messages.tableColors[colorName]}</span>
-                <span
-                  aria-hidden="true"
-                  class="size-4 rounded-[3px]"
-                  style="background: var(--table-{colorName});"
-                ></span>
-              </label>
-            {/each}
-          </div>
-        </fieldset>
-      {/key}
-
-      <section class="space-y-1" aria-label={messages.groupTables(selectedGroupTables.length)}>
-        <h3 class="text-xs font-medium text-muted-foreground">
-          {messages.groupTables(selectedGroupTables.length)}
-        </h3>
-        {#if selectedGroupTables.length === 0}
-          <p class="text-sm text-muted-foreground">{messages.noGroupTables}</p>
-        {:else}
-          <ul class="space-y-0.5">
-            {#each selectedGroupTables as table (table.id)}
-              <li>
-                <button
-                  type="button"
-                  class="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left font-mono text-sm hover:bg-accent"
-                  aria-label={messages.locateTable(table.name)}
-                  onclick={() => editor.locateTable(table.id)}
-                >
-                  <span
-                    aria-hidden="true"
-                    class="size-2.5 shrink-0 rounded-[2px]"
-                    style="background: var(--table-{table.color});"
-                  ></span>
-                  <span class="truncate">{table.name}</span>
-                </button>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      </section>
-
-      <button
-        type="button"
-        class="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm text-destructive hover:bg-destructive/10"
-        onclick={() => {
-          diagram.deleteGroup(group.id);
-          editor.select(null);
-        }}
-      >
-        <Trash2Icon aria-hidden="true" class="size-3.5" />{messages.deleteGroup}
-      </button>
-    </section>
-  </div>
+  <GroupSettings
+    id={group.id}
+    name={group.name}
+    color="var(--table-{group.color})"
+    colorName={group.color}
+    colors={groupColorChoices}
+    tables={selectedGroupTables.map((table) => ({
+      id: table.id,
+      name: table.name,
+      color: `var(--table-${table.color})`,
+    }))}
+    onRename={(name) => diagram.renameGroup(group.id, name)}
+    onColorChange={(colorName) => diagram.setGroupColor(group.id, colorName as GroupColorName)}
+    onLocate={(tableId) => editor.locateTable(tableId)}
+    onDelete={() => {
+      diagram.deleteGroup(group.id);
+      editor.select(null);
+    }}
+  />
 {:else}
   <div class="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
     <span
