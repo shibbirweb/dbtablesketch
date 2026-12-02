@@ -148,15 +148,18 @@ unticked:
 
 ## Criteria
 
-Ticked in #404 (34): SE-01.1 to SE-01.4, SE-02.1, SE-03.1 to SE-03.4,
-SE-04.1 to SE-04.4, SE-05.1 to SE-05.4, SE-06.1, SE-06.2, SE-08.2, SE-09.1,
-SE-10.1, SE-11.1, CV-02.1, CV-11.1, CV-14.3, CV-17.4, NV-09.1, NV-11.1,
-RL-04.2, TB-01.1, TB-11.1, TB-11.3, TB-11.4. README: 187 / 332 ticked;
-SE-01 to SE-06, SE-08 to SE-11, NV-09 and NV-11 set to In progress (Accepted
-needs a beta release, Definition of Done 9).
+Nothing is ticked in the pull request: the adviser ticks after the merge
+(adviser, 2026-12-02). README stays at develop's counts less the reworded
+and dropped criteria: 153 / 332 ticked.
 
-Complete (every criterion ticked): SE-01, SE-02, SE-03, SE-04, SE-05, SE-06,
-SE-08, SE-09, SE-10, SE-11, NV-11, TB-11, CV-14. Partial, left unticked:
+Complete, for the adviser to tick (34): SE-01.1 to SE-01.4, SE-02.1,
+SE-03.1 to SE-03.4, SE-04.1 to SE-04.4, SE-05.1 to SE-05.4, SE-06.1,
+SE-06.2, SE-08.2, SE-09.1, SE-10.1, SE-11.1, CV-02.1, CV-11.1, CV-14.3,
+CV-17.4, NV-09.1, NV-11.1, RL-04.2, TB-01.1, TB-11.1, TB-11.3, TB-11.4.
+
+Features complete with that list (with what develop already ticks): SE-01,
+SE-02, SE-03, SE-04, SE-05, SE-06, SE-08, SE-09, SE-10, SE-11, NV-11, TB-11,
+CV-14. Partial, left unticked:
 - TB-13.1: chevron, menu and Inspector tested; saving the state in the
   layout is not
 - CV-02.3: switching and remembering tested; dots scaling with zoom is not
@@ -248,8 +251,8 @@ tables 60 / 60 / 59 fps, at most 0.9% dropped, no long tasks.
 
 Branch `feat/canvas-selection`, pushed (owner approved, 2026-12-02).
 Pull request #404 into `develop`: "feat:[#85] selection and editing on the
-real canvas, matching the design preview". CI: running on the push that
-ticks the criteria; the adviser merges once every check is green.
+real canvas, matching the design preview". CI runs on every push; the
+adviser merges once every check is green, then ticks the criteria.
 
 ## Update log
 
@@ -291,3 +294,6 @@ ticks the criteria; the adviser merges once every check is green.
   PF-01.5); waiting for the owner's side-by-side check before the first push
 - 2026-12-02: pushed, pull request #404 opened; 34 criteria ticked with
   (#404), statuses set; CV-14.3 test now checks the table lines up
+- 2026-12-02: ticks taken back out at the adviser's request (a worktree's
+  pull request ticks nothing); the 34 complete criteria are listed for the
+  adviser; the CV-14.3 test change stays
