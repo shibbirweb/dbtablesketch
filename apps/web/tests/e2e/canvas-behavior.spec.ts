@@ -1,0 +1,565 @@
+// The real canvas behaves like the design preview (CV-19, owner 2026-12-02: "it should match
+// exactly like the preview each and every feature"): every test runs the same steps on the
+// preview (`/d/online-shop`) and on the real editor with the same sample (the CV-19.3 fixture,
+// with the preview's ids), so a behavior difference fails CI. Both draw the shared canvas
+// components (`features/canvas-ui/`), so the same selectors work on both.
+import { expect, test } from "@playwright/test";
+
+import {
+  boxOf,
+  card,
+  clickHeader,
+  emptyCanvasPoint,
+  exposedLinePoint,
+  lineHitPath,
+  linePoint,
+  lines,
+  openSample,
+  selectedTables,
+  sides,
+  tableCount,
+  tableNames,
+  type Side,
+} from "./canvas-behavior-pages";
+
+test.use({ viewport: { width: 1600, height: 1000 } });
+
+for (const side of sides) {
+  test.describe(`canvas behavior on the ${side} canvas`, () => {
+    test(`SE-01.1 Shift-click adds a table to the selection and takes it out (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await clickHeader(page, "users");
+      await clickHeader(page, "orders", ["Shift"]);
+      await expect(selectedTables(page).getByRole("heading")).toHaveText("2 tables selected");
+      await expect(card(page, "users")).toHaveClass(/ring-2/);
+      await expect(card(page, "orders")).toHaveClass(/ring-2/);
+      await clickHeader(page, "orders", ["Shift"]);
+      await expect(selectedTables(page)).toHaveCount(0);
+      await expect(card(page, "orders")).not.toHaveClass(/ring-2/);
+      await expect(card(page, "users")).toHaveClass(/ring-2/);
+    });
+
+    test(`SE-01.2 Shift-drag on empty canvas draws a lasso, highlighting the tables it touches (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const users = await boxOf(card(page, "users"));
+      const orders = await boxOf(card(page, "orders"));
+      await page.keyboard.down("Shift");
+      await page.mouse.move(users.x + 40, users.y - 70);
+      await page.mouse.down();
+      await page.mouse.move(orders.x + 20, orders.y + 20, { steps: 8 });
+      await expect(page.locator("[data-lasso]")).toBeVisible();
+      // The tables it will select are drawn selected while it is drawn.
+      await expect(card(page, "users")).toHaveClass(/ring-2/);
+      await expect(card(page, "orders")).toHaveClass(/ring-2/);
+      await page.mouse.up();
+      await page.keyboard.up("Shift");
+      await expect(page.locator("[data-lasso]")).toHaveCount(0);
+      await expect(selectedTables(page).getByRole("heading")).toHaveText("2 tables selected");
+      await expect(selectedTables(page).getByRole("button", { name: /^Locate / })).toHaveText([
+        "users",
+        "orders",
+      ]);
+    });
+
+    test(`SE-01.2 a press on empty canvas, a lasso or a pan, takes the focus off a clicked table, so no focus ring shows (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const focusIsInTable = () =>
+        page.evaluate(
+          () => document.activeElement?.closest("[data-table-node], .svelte-flow__node") !== null,
+        );
+      for (const withShift of [true, false]) {
+        await clickHeader(page, "orders");
+        expect(await focusIsInTable()).toBe(true);
+        const users = await boxOf(card(page, "users"));
+        if (withShift) {
+          await page.keyboard.down("Shift");
+        }
+        await page.mouse.move(users.x + 40, users.y - 70);
+        await page.mouse.down();
+        await page.mouse.move(users.x + 60, users.y - 40, { steps: 4 });
+        await page.mouse.up();
+        if (withShift) {
+          await page.keyboard.up("Shift");
+        }
+        await page.keyboard.press("Escape");
+        expect(await focusIsInTable()).toBe(false);
+      }
+    });
+
+    test(`SE-01.3 a plain drag on empty canvas pans, and a right-click starts no lasso (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const users = await boxOf(card(page, "users"));
+      await page.mouse.move(users.x + 40, users.y - 70);
+      await page.mouse.down();
+      await page.mouse.move(users.x + 140, users.y - 10, { steps: 6 });
+      await expect(page.locator("[data-lasso]")).toHaveCount(0);
+      await page.mouse.up();
+      const moved = await boxOf(card(page, "users"));
+      expect(Math.abs(moved.x - users.x - 100)).toBeLessThanOrEqual(2);
+      await page.keyboard.down("Shift");
+      await page.mouse.move(moved.x + 40, moved.y - 70);
+      await page.mouse.down({ button: "right" });
+      await page.mouse.move(moved.x + 140, moved.y - 10, { steps: 4 });
+      await expect(page.locator("[data-lasso]")).toHaveCount(0);
+      await page.mouse.up({ button: "right" });
+      await page.keyboard.up("Shift");
+      await page.keyboard.press("Escape");
+    });
+
+    test(`SE-01.4 dragging one of several selected tables moves them all as one undo step; a click selects only it (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await clickHeader(page, "users");
+      await page.keyboard.press("ControlOrMeta+a");
+      await expect(selectedTables(page).getByRole("heading")).toHaveText("17 tables selected");
+      const users = await boxOf(card(page, "users"));
+      const reviewsBefore = await boxOf(card(page, "reviews"));
+      await page.mouse.move(users.x + 40, users.y + 12);
+      await page.mouse.down();
+      await page.mouse.move(users.x + 40, users.y + 92, { steps: 8 });
+      await page.mouse.up();
+      await expect
+        .poll(async () => Math.abs((await boxOf(card(page, "reviews"))).y - reviewsBefore.y - 80))
+        .toBeLessThan(12);
+      await expect(selectedTables(page).getByRole("heading")).toHaveText("17 tables selected");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect
+        .poll(async () => Math.abs((await boxOf(card(page, "reviews"))).y - reviewsBefore.y))
+        .toBeLessThan(2);
+      // A click without moving selects only that table.
+      await clickHeader(page, "users");
+      await expect(selectedTables(page)).toHaveCount(0);
+      await expect(card(page, "reviews")).not.toHaveClass(/ring-2/);
+    });
+
+    test(`SE-02.1 Ctrl/Cmd+A selects every table, and Delete removes them as one undo step (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await clickHeader(page, "users");
+      await page.keyboard.press("ControlOrMeta+a");
+      await expect(selectedTables(page).getByRole("heading")).toHaveText("17 tables selected");
+      await page.keyboard.press("Delete");
+      await expect(tableCount(page)).toContainText(/(^|\D)0 tables/);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(tableCount(page)).toContainText(/(^|\D)17 tables/);
+    });
+
+    test(`SE-03.1 copy and paste give the copies new names, 24 units further each time, selected (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await clickHeader(page, "users");
+      await clickHeader(page, "orders", ["Shift"]);
+      const linesBefore = await lines(page).count();
+      await page.keyboard.press("ControlOrMeta+c");
+      await page.keyboard.press("ControlOrMeta+v");
+      await expect(tableCount(page)).toContainText(/(^|\D)19 tables/);
+      await expect(tableNames(page).getByText("users_copy", { exact: true })).toBeVisible();
+      await expect(tableNames(page).getByText("orders_copy", { exact: true })).toBeVisible();
+      // SE-03.2: the line between the copied tables came along, no other.
+      await expect(lines(page)).toHaveCount(linesBefore + 1);
+      await expect(selectedTables(page).getByRole("heading")).toHaveText("2 tables selected");
+      await page.keyboard.press("ControlOrMeta+v");
+      await expect(tableNames(page).getByText("users_copy_2", { exact: true })).toBeVisible();
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(tableCount(page)).toContainText(/(^|\D)19 tables/);
+    });
+
+    test(`SE-03.4 Ctrl/Cmd+D duplicates the selection beside it (${side})`, async ({ page }) => {
+      await openSample(page, side);
+      await clickHeader(page, "orders");
+      await page.keyboard.press("ControlOrMeta+d");
+      await expect(tableNames(page).getByText("orders_copy", { exact: true })).toBeVisible();
+      await expect(tableCount(page)).toContainText(/(^|\D)18 tables/);
+    });
+
+    test(`SE-09.1 Escape clears the selection and Delete removes the selected table (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await clickHeader(page, "reviews");
+      await expect(card(page, "reviews")).toHaveClass(/ring-2/);
+      await page.keyboard.press("Escape");
+      await expect(card(page, "reviews")).not.toHaveClass(/ring-2/);
+      await clickHeader(page, "reviews");
+      await page.keyboard.press("Delete");
+      await expect(card(page, "reviews")).toHaveCount(0);
+    });
+
+    test(`SE-10.1 Arrange aligns and spreads the selected tables, one undo step each (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await clickHeader(page, "users");
+      await clickHeader(page, "products", ["Shift"]);
+      await clickHeader(page, "reviews", ["Shift"]);
+      const arrange = page.getByRole("group", { name: "Arrange" });
+      const tops = async () =>
+        Promise.all(
+          ["users", "products", "reviews"].map(async (tableId) =>
+            Math.round((await boxOf(card(page, tableId))).y),
+          ),
+        );
+      await arrange.getByRole("button", { name: "Align tops" }).click();
+      await expect.poll(async () => new Set(await tops()).size).toBe(1);
+      await arrange.getByRole("button", { name: "Equal gaps across" }).click();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("ControlOrMeta+z");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect.poll(async () => new Set(await tops()).size).toBe(2);
+    });
+
+    test(`CV-14.3 dragging a table near another's edge shows a dashed guide and lines it up (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const users = await boxOf(card(page, "users"));
+      const orders = await boxOf(card(page, "orders"));
+      await page.mouse.move(orders.x + 40, orders.y + 12);
+      await page.mouse.down();
+      await page.mouse.move(orders.x + 40, orders.y + 16, { steps: 4 });
+      await expect(page.locator('[data-alignment-guide="horizontal"]')).toBeVisible();
+      await page.mouse.up();
+      await expect(page.locator("[data-alignment-guide]")).toHaveCount(0);
+      // Within 6 px of the users table's top edge, so it is lined up with it.
+      await expect
+        .poll(async () => Math.round((await boxOf(card(page, "orders"))).y))
+        .toBe(Math.round(users.y));
+    });
+
+    test(`SE-11.1 arrow keys nudge the selection; a quick run is one undo step whose message offers Redo (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await clickHeader(page, "users");
+      const before = await boxOf(card(page, "users"));
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("Shift+ArrowDown");
+      await expect
+        .poll(async () => (await boxOf(card(page, "users"))).x - before.x)
+        .toBeGreaterThan(5);
+      const after = await boxOf(card(page, "users"));
+      expect(after.y - before.y).toBeGreaterThan(10);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect
+        .poll(async () => JSON.stringify(await boxOf(card(page, "users"))))
+        .toBe(JSON.stringify(before));
+      const notifications = page.getByRole("region", { name: /^Notifications/ });
+      await expect(notifications.getByText("Undone: Table users moved")).toBeVisible();
+      await notifications.getByRole("button", { name: "Redo" }).click();
+      await expect
+        .poll(async () => JSON.stringify(await boxOf(card(page, "users"))))
+        .toBe(JSON.stringify(after));
+    });
+
+    test(`SE-08.2 Shift+2 zooms to the selected table (${side})`, async ({ page }) => {
+      await openSample(page, side);
+      await clickHeader(page, "users");
+      await page.keyboard.press("Shift+Digit2");
+      await expect(card(page, "users")).toBeInViewport();
+      await expect(page.getByText("100%").first()).toBeVisible();
+    });
+
+    test(`NV-11.1 Help > Keyboard shortcuts and Ctrl/Cmd+/ open the shortcuts sheet (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await page.keyboard.press("ControlOrMeta+/");
+      const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+      await expect(sheet).toBeVisible();
+      await expect(sheet.getByRole("region", { name: "Selection" })).toContainText(
+        "Select every table",
+      );
+      await page.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+      await page.getByRole("button", { name: "Help", exact: true }).click();
+      await page.getByRole("menuitem", { name: /^Keyboard shortcuts/ }).click();
+      await expect(sheet).toBeVisible();
+    });
+
+    test(`CV-11.1 the toolbar's Table and Note add in the middle of the view, and Group groups the selected tables (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const toolbar = page.getByRole("toolbar", { name: "Canvas tools" });
+      const notesBefore = await page.locator("[data-note-node]").count();
+      await toolbar.getByRole("button", { name: "Note" }).click();
+      await expect(page.locator("[data-note-node]")).toHaveCount(notesBefore + 1);
+      // The preview opens a new note for writing; Escape leaves the text field first.
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(page.locator("[data-note-node]")).toHaveCount(notesBefore);
+
+      await clickHeader(page, "users");
+      await clickHeader(page, "orders", ["Shift"]);
+      await toolbar.getByRole("button", { name: "Group" }).click();
+      await expect(page.locator("[data-group-region]").filter({ hasText: "Group 7" })).toHaveCount(
+        1,
+      );
+
+      await page.keyboard.press("Escape");
+      await toolbar.getByRole("button", { name: "Table", exact: true }).click();
+      await expect(tableCount(page)).toContainText(/(^|\D)18 tables/);
+    });
+
+    test(`TB-01.3 double-clicking empty canvas adds a table there, ready to name; a group header does not (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const spot = await emptyCanvasPoint(page);
+      // A table that stays put, to follow the view if opening the Tables list moves it.
+      const usersBefore = await boxOf(card(page, "users"));
+      const canvasCards = page
+        .getByRole("region", { name: "Diagram canvas" })
+        .locator("[data-table-node]");
+      const cardIds = () =>
+        canvasCards.evaluateAll((cards) =>
+          cards.map((card) => card.getAttribute("data-table-node")),
+        );
+      const idsBefore = await cardIds();
+      await page.mouse.dblclick(spot.x, spot.y);
+      await expect(tableCount(page)).toContainText(/(^|\D)18 tables/);
+      // Selected, with its name ready to type in the Tables list.
+      const addedId = (await cardIds()).find((tableId) => !idsBefore.includes(tableId))!;
+      const added = canvasCards.and(page.locator(`[data-table-node="${addedId}"]`));
+      await expect(added).toHaveClass(/ring-2/);
+      await expect(page.getByRole("tab", { name: "Tables" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      await expect(page.locator("input:focus")).toHaveCount(1);
+      // Its top left corner 120 left of and 20 above the pointer in diagram units, snapped to
+      // the grid (24): the preview opens fitted to the view, the real canvas at 100% (users is
+      // 240 wide).
+      const zoom = usersBefore.width / 240;
+      const box = await boxOf(added);
+      const usersAfter = await boxOf(card(page, "users"));
+      const viewShift = { x: usersAfter.x - usersBefore.x, y: usersAfter.y - usersBefore.y };
+      expect(Math.abs(box.x - viewShift.x - (spot.x - 120 * zoom))).toBeLessThanOrEqual(
+        12 * zoom + 1,
+      );
+      expect(Math.abs(box.y - viewShift.y - (spot.y - 20 * zoom))).toBeLessThanOrEqual(
+        12 * zoom + 1,
+      );
+      // A group's header keeps its own double-click (renaming, with the groups slice).
+      await page.keyboard.press("Escape");
+      const groupHeader = await boxOf(page.locator('[data-group-header="accounts"]'));
+      await page.mouse.dblclick(groupHeader.x + groupHeader.width - 20, groupHeader.y + 10);
+      await page.keyboard.press("Escape");
+      await expect(tableCount(page)).toContainText(/(^|\D)18 tables/);
+    });
+
+    test(`NV-02.4 double-clicking a column opens it in the Tables list with its name ready to edit (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await card(page, "users").locator('[data-column-row="users.email"]').dblclick();
+      await expect(page.getByRole("tab", { name: "Tables" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      const nameField = page.locator('[data-column-name="users.email"]');
+      await expect(nameField).toBeFocused();
+      await expect(nameField).toHaveValue("email");
+      expect(
+        await nameField.evaluate((field) => {
+          const input = field as HTMLInputElement;
+          return [input.selectionStart, input.selectionEnd];
+        }),
+      ).toEqual([0, "email".length]);
+      // Double-clicking a table elsewhere opens the table only (NV-02.3).
+      await expect(tableCount(page)).toContainText(/(^|\D)17 tables/);
+    });
+
+    test(`RL-09.2 double-clicking a bent line, or its grip, puts it back on its automatic route (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const relationshipId = "orders.user_id->users.id";
+      const route = async () =>
+        ((await lineHitPath(page, relationshipId).getAttribute("d")) ?? "")
+          .match(/-?\d+(\.\d+)?/g)
+          ?.map(Number) ?? [];
+      const automatic = await route();
+      const isAutomatic = async () => {
+        const now = await route();
+        return (
+          now.length === automatic.length &&
+          now.every((value, position) => Math.abs(value - automatic[position]!) <= 2)
+        );
+      };
+      const bend = async () => {
+        const start = await linePoint(page, relationshipId);
+        await page.mouse.move(start.x, start.y);
+        await page.mouse.down();
+        await page.mouse.move(start.x, start.y + 96, { steps: 8 });
+        await page.mouse.up();
+        await expect.poll(isAutomatic).toBe(false);
+      };
+      // The line: a point its handles do not cover once the double-click's first click selects
+      // it (a selected line's segment handles come with hand-shaped lines, RL-12).
+      await bend();
+      const selectSpot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(selectSpot.x, selectSpot.y);
+      const onLine = await exposedLinePoint(page, relationshipId);
+      await page.keyboard.press("Escape");
+      await page.mouse.dblclick(onLine.x, onLine.y);
+      await expect.poll(isAutomatic).toBe(true);
+      // Its grip, shown while the line is selected.
+      await bend();
+      const gripSpot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(gripSpot.x, gripSpot.y);
+      const grip = page.getByTitle("Drag to bend the line any way, double-click to reset it");
+      await expect(grip).toBeVisible();
+      const gripBox = await boxOf(grip);
+      await page.mouse.dblclick(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2);
+      await expect.poll(isAutomatic).toBe(true);
+      await expect(tableCount(page)).toContainText(/(^|\D)17 tables/);
+    });
+
+    test(`TB-13.1 the header's chevron, the right-click menu and the Inspector collapse a table to its header, one undo step each (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const users = card(page, "users");
+      await users.hover();
+      await users.locator("[data-collapse-toggle]").click();
+      await expect(users.locator("[data-collapsed-count]")).toHaveText("5 cols");
+      await expect(users.locator("[data-column-row]")).toHaveCount(0);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(users.locator("[data-collapsed-count]")).toHaveCount(0);
+
+      await users.locator("[data-column-row]").first().click({ button: "right" });
+      await page
+        .locator("[data-canvas-context-menu]")
+        .getByRole("menuitem", { name: "Collapse" })
+        .click();
+      await expect(users.locator("[data-collapsed-count]")).toHaveText("5 cols");
+
+      await clickHeader(page, "users");
+      await page.getByRole("tab", { name: "Inspector" }).click();
+      await page.getByRole("checkbox", { name: "Collapsed on the canvas" }).uncheck();
+      await expect(users.locator("[data-column-row]")).toHaveCount(5);
+    });
+
+    test(`TB-11.3 a selected table resizes from its corner, not from a row's edge (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await clickHeader(page, "users");
+      const before = await boxOf(card(page, "users"));
+      const lastRow = await boxOf(card(page, "users").locator("[data-column-row]").last());
+      await page.mouse.move(before.x + before.width, lastRow.y + lastRow.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(before.x + before.width + 60, lastRow.y + lastRow.height / 2, {
+        steps: 4,
+      });
+      await page.mouse.up();
+      expect(Math.round((await boxOf(card(page, "users"))).width)).toBe(Math.round(before.width));
+      const corner = await boxOf(
+        card(page, "users").locator('[data-table-resize-corner="right"]').last(),
+      );
+      await page.mouse.move(corner.x + 4, corner.y + 4);
+      await page.mouse.down();
+      await page.mouse.move(corner.x + 64, corner.y + 4, { steps: 4 });
+      await page.mouse.up();
+      await expect
+        .poll(async () => (await boxOf(card(page, "users"))).width)
+        .toBeGreaterThan(before.width + 20);
+    });
+  });
+}
+
+test("SE-05.1 the right-click menus offer the design preview's items, leaving out later slices' features", async ({
+  browser,
+}) => {
+  // Items whose feature is a later slice: groups (GR), lock (TB-14), focus
+  // (CV-21), Show in the Tables list (NV-02.3), Tidy line (RL-12).
+  const laterSlices = new Set([
+    "Move to group",
+    "Lock in place",
+    "Focus on it",
+    "Show in the Tables list",
+    "Tidy line",
+  ]);
+  const menuItems: Record<Side, Record<string, string[]>> = { preview: {}, real: {} };
+  for (const side of sides) {
+    const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+    const page = await context.newPage();
+    await openSample(page, side);
+    const menu = page.locator("[data-canvas-context-menu]");
+    const readItems = async (name: string) => {
+      await expect(menu).toBeVisible();
+      menuItems[side][name] = (await menu.getByRole("menuitem").allInnerTexts()).map((text) =>
+        text.split("\n")[0]!.trim(),
+      );
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+    };
+    await card(page, "users").locator("[data-column-row]").first().click({ button: "right" });
+    await readItems("table");
+    await clickHeader(page, "orders");
+    await clickHeader(page, "order_items", ["Shift"]);
+    await card(page, "order_items").locator("[data-column-row]").first().click({ button: "right" });
+    await readItems("tables");
+    // The several tables stay selected (SE-05.4).
+    await expect(selectedTables(page).getByRole("heading")).toHaveText("2 tables selected");
+    // The fit-to-view margin keeps the canvas's top-left corner empty.
+    const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+    await page.mouse.click(canvasBox.x + 12, canvasBox.y + 60, { button: "right" });
+    await readItems("canvas");
+    await context.close();
+  }
+  for (const [name, items] of Object.entries(menuItems.preview)) {
+    expect(menuItems.real[name], `the ${name} menu`).toEqual(
+      items.filter((item) => !laterSlices.has(item)),
+    );
+  }
+});
+
+// On a phone (touch, small screen) the same gestures work on both canvases: a tap selects a
+// table and shows its corner marks, a tap on empty canvas clears it, and the right-click menu
+// opens from a long press's context menu event.
+for (const side of sides) {
+  test.describe(`on a phone, the ${side} canvas`, () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+    test(`SE-09.1 a tap selects a table with its corner marks, and a tap on empty canvas clears it (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await card(page, "audit_events")
+        .locator(".table-header")
+        .tap({ position: { x: 30, y: 12 } });
+      await expect(card(page, "audit_events")).toHaveClass(/ring-2/);
+      await expect(card(page, "audit_events").locator("[data-table-resize-corner]")).toHaveCount(4);
+      const empty = await emptyCanvasPoint(page);
+      await page.touchscreen.tap(empty.x, empty.y);
+      await expect(card(page, "audit_events")).not.toHaveClass(/ring-2/);
+    });
+
+    test(`SE-05.1 a long press's context menu opens the table's menu (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await card(page, "audit_events")
+        .locator("[data-column-row]")
+        .first()
+        .dispatchEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 });
+      await expect(
+        page.locator("[data-canvas-context-menu]").getByRole("menuitem", { name: /^Copy/ }),
+      ).toBeVisible();
+    });
+  });
+}

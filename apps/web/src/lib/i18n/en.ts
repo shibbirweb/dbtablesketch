@@ -174,6 +174,11 @@ export const messages = {
     search: "Search tables and columns",
     delete: "Delete",
     snapToGrid: "Snap to grid",
+    useDotGrid: "Use a dot grid",
+    useLineGrid: "Use a line grid",
+    grid: "Grid",
+    gridLines: "Lines",
+    gridDots: "Dots",
     turnSnapOn: "Turn on snap to grid",
     turnSnapOff: "Turn off snap to grid",
     showMinimap: "Show the minimap",
@@ -250,7 +255,6 @@ export const messages = {
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
   resetZoom: "Reset zoom to 100%",
-  zoomLevelAction: " zoom, reset to 100%",
   fitToView: "Fit to view",
   canvasLabel: "Diagram canvas",
   tableNodeLabel: (tableName: string, columnCount: number, relationshipCount: number) =>
@@ -363,6 +367,9 @@ export const messages = {
   resetRelationshipLine: "Reset line",
   alreadyLinked: "Those columns are already linked.",
   selectTableToGroup: "Select a table first, then make a group from it.",
+  /** Undo labels in the design preview's words. */
+  noteAddedLabel: "Note added",
+  groupAddedLabel: (groupName: string) => `${groupName} added`,
   selectTableFirst: "Select a table first.",
   groupHint: "Make a group from the selected table",
   groupLabel: (groupName: string, tableCount: number) =>
@@ -779,7 +786,6 @@ export const messages = {
     foreignKey: "Foreign key",
     unique: "Unique",
     renameTable: (tableName: string) => `Rename table ${tableName}`,
-    resizeTable: (tableName: string) => `Resize table ${tableName}`,
     toolbar: "Canvas tools",
     selectTool: "Select",
     panTool: "Pan",
@@ -788,12 +794,14 @@ export const messages = {
       "Click the canvas to place the table, or press Enter for the middle of the view. Escape cancels.",
     zoomControls: "Zoom",
     drawingTables: (drawn: number, total: number) => `Drawing tables ${drawn} of ${total}`,
-    emptyDiagram: "This diagram has no tables yet. Press T or Add table, then click the canvas.",
+    emptyDiagram: "This diagram has no tables yet. Press T or Table to add one.",
     readOnly: "This diagram is read-only here.",
     clearSelection: "Clear the selection",
+    nudgeSelection: (arrowKey: string, isFar: boolean) =>
+      `Move the selection ${arrowKey.replace("Arrow", "").toLowerCase()}${isFar ? " four steps" : ""}`,
   },
   tablesPanel: {
-    noTables: "No tables yet. Press T or Add table, then click the canvas.",
+    noTables: "No tables yet. Press T or Table to add one.",
   },
   tableEditing: {
     added: (tableName: string) => `Table ${tableName} added`,
@@ -801,22 +809,35 @@ export const messages = {
       `A table named ${tableName} already exists. The old name is kept.`,
     notChanged: "The change was not made",
     duplicate: "Duplicate",
+    rename: "Rename table",
     delete: "Delete table",
     deleted: (tableName: string) => `Table ${tableName} deleted`,
     moveFailed: "The table could not be moved; it is back where it was.",
     collapseAll: "Collapse all tables",
     expandAll: "Expand all tables",
+    // Undo labels in the design preview's wording (SE-04.3, SE-04.4, owner 2026-12-02).
     labels: {
-      add: "Add table",
-      rename: "Rename table",
-      color: "Change table color",
-      comment: "Change table comment",
-      duplicate: "Duplicate table",
-      delete: "Delete table",
-      move: "Move",
-      resize: "Resize table",
-      collapseAll: "Collapse all tables",
-      expandAll: "Expand all tables",
+      add: (tableName: string) => `Table ${tableName} added`,
+      rename: (tableName: string, newName: string) => `Table ${tableName} renamed to ${newName}`,
+      color: (tableName: string) => `Table ${tableName} color changed`,
+      comment: (tableName: string) => `Table ${tableName} comment changed`,
+      delete: (tableNames: string[]) =>
+        tableNames.length === 1
+          ? `Table ${tableNames[0]} deleted`
+          : `${tableNames.length} tables deleted`,
+      move: (tableNames: string[]) =>
+        tableNames.length === 1
+          ? `Table ${tableNames[0]} moved`
+          : `${tableNames.length} tables moved`,
+      /** A drag, in the design preview's words: one table, or several. */
+      dragged: (tableCount: number) =>
+        tableCount === 1 ? "Table moved" : `${tableCount} tables moved`,
+      resize: "Table resized",
+      widthFitted: (tableName: string) => `Table ${tableName} width fitted`,
+      collapse: (tableNames: string[], isCollapsed: boolean) =>
+        tableNames.length === 1
+          ? `Table ${tableNames[0]} ${isCollapsed ? "collapsed" : "expanded"}`
+          : `${tableNames.length} tables ${isCollapsed ? "collapsed" : "expanded"}`,
     },
   },
   indexEditing: {
@@ -839,20 +860,20 @@ export const messages = {
     cancel: "Cancel",
     movedTo: (indexName: string, position: number, indexCount: number) =>
       `Index ${indexName} moved to position ${position} of ${indexCount}`,
+    // Undo labels in the design preview's wording (SE-04.3, SE-04.4, owner 2026-12-02).
     labels: {
-      add: "Add index",
-      kind: "Change index type",
-      columns: "Change index columns",
-      rename: "Rename index",
-      move: "Move index",
-      delete: "Delete index",
+      add: (tableName: string) => `Index added to ${tableName}`,
+      kind: (tableName: string, kindName: string) => `Index in ${tableName} made ${kindName}`,
+      columns: (tableName: string) => `Index columns changed in ${tableName}`,
+      rename: (tableName: string) => `Index renamed in ${tableName}`,
+      move: (tableName: string) => `Index moved in ${tableName}`,
+      delete: (tableName: string) => `Index deleted from ${tableName}`,
     },
   },
   relationshipEditing: {
     added: (sourceColumn: string, targetColumn: string) =>
       `Relationship added between ${sourceColumn} and ${targetColumn}`,
     deleted: "Relationship deleted",
-    menu: "Relationship actions",
     lineNotation: "Line notation",
     lineNotationHint: "How the ends of relationship lines are drawn, for everyone who opens it.",
     notations: { labels: "Labels (1, 0..*)", crows_foot: "Crow's foot" },
@@ -864,16 +885,18 @@ export const messages = {
     linkSearchPlaceholder: "users.id",
     linkSearchHint: "Type a table or column name.",
     noLinkMatches: "No columns match.",
+    // Undo labels in the design preview's wording (SE-04.3, SE-04.4, owner 2026-12-02).
     labels: {
-      add: "Add relationship",
-      kind: "Change relationship kind",
-      optional: "Change optional side",
-      onDelete: "Change on delete",
-      onUpdate: "Change on update",
-      swap: "Swap relationship ends",
-      delete: "Delete relationship",
-      bend: "Move relationship line",
-      resetBend: "Reset relationship line",
+      add: (manyColumn: string, oneColumn: string) =>
+        `Relationship added from ${manyColumn} to ${oneColumn}`,
+      kind: (isOneToOne: boolean) =>
+        `Relationship made ${isOneToOne ? "one-to-one" : "many-to-one"}`,
+      change: "Relationship changed",
+      swap: "Relationship ends swapped",
+      delete: "Relationship deleted",
+      bend: "Relationship line moved",
+      resetBend: "Relationship line reset",
+      reverseFlow: "Relationship line flow reversed",
     },
   },
   columnEditing: {
@@ -905,19 +928,19 @@ export const messages = {
     customType: (typeText: string, dialectName: string) =>
       `No ${dialectName} type matches. Enter keeps ${typeText || "it"} as a custom type.`,
     commentOnCanvas: (comment: string) => `Comment: ${comment}`,
+    // Undo labels in the design preview's wording (SE-04.3, SE-04.4, owner 2026-12-02).
     labels: {
-      add: "Add column",
-      rename: "Rename column",
-      type: "Change column type",
-      nullable: "Change nullable",
-      key: "Change key type",
-      default: "Change default value",
-      autoIncrement: "Change auto increment",
-      unsigned: "Change unsigned",
-      values: "Change values",
-      comment: "Change column comment",
-      move: "Move column",
-      delete: "Delete column",
+      add: (columnName: string, tableName: string) => `Column ${columnName} added to ${tableName}`,
+      change: (tableName: string, columnName: string) =>
+        `Column ${tableName}.${columnName} changed`,
+      attributes: (tableName: string, columnName: string) =>
+        `Attributes of ${tableName}.${columnName} changed`,
+      values: (tableName: string, columnName: string) =>
+        `Values of ${tableName}.${columnName} changed`,
+      comment: (action: "added to" | "changed on" | "removed from", columnPath: string) =>
+        `Comment ${action} ${columnPath}`,
+      delete: (tableName: string, columnName: string) =>
+        `Column ${tableName}.${columnName} deleted`,
     },
   },
 };

@@ -32,7 +32,7 @@ schemas, check constraints).
 ```json
 {
   "format": "dbtablesketch",
-  "format_version": 1,
+  "format_version": 2,
   "id": "0193b2c4-...",
   "name": "Blog",
   "description": "",
@@ -72,7 +72,7 @@ schemas, check constraints).
 | `default_column_type` | ColumnType | `bigint` (dialect equivalent) | CO-18 |
 | `comments_collapsed` | boolean | false | DM-05 |
 | `autosave_seconds` | integer or null | 300 (server mode) | DM-03 |
-| `relationship_style` | enum | `labels` | RL-10: `labels` (`1`, `0..*`) or `crows_foot`. A diagram setting, not a user preference, so exports and shared views look the same for everyone |
+| `relationship_style` | enum | `crows_foot` | RL-10: `labels` (`1`, `0..*`) or `crows_foot`. A diagram setting, not a user preference, so exports and shared views look the same for everyone. New diagrams start with crow's foot, as the design preview draws every line (owner, 2026-12-02; it was `labels`) |
 
 ## Schema section
 
@@ -283,7 +283,7 @@ table can never be in two groups.
   "tables": { "<table-id>": { "x": 120, "y": 80, "width": 260, "collapsed": false } },
   "groups": { "<group-id>": { "x": 80, "y": 40, "width": 900, "height": 600, "collapsed": false } },
   "notes":  { "<note-id>":  { "x": 400, "y": 700, "width": 220, "height": 140 } },
-  "relationships": { "<relationship-id>": { "bend": { "dx": 40, "dy": -60 } } }
+  "relationships": { "<relationship-id>": { "bend": { "dx": 40, "dy": -60 }, "flow_reversed": true } }
 }
 ```
 
@@ -303,7 +303,12 @@ table can never be in two groups.
   RL-09.2): `bend` is the point the line is routed through, as `dx`, `dy`
   in canvas units from the automatic route's middle. Being relative, the
   line keeps its shape when its tables move; resetting the line removes the
-  entry (set and removed with `layout.bend`, `09-core-interface.md`)
+  bend (set and removed with `layout.bend`, `09-core-interface.md`)
+- `flow_reversed: true` (format version 2, 2026-12-02, RL-04.2): the
+  selected line's dashes flow from the referenced column to the foreign key,
+  the other way from the default, as the design preview's popup arrow sets
+  it (`layout.flow`). An entry holds at least one of `bend` and
+  `flow_reversed`; one left with neither is removed
 
 ## Meta and things outside the document
 
@@ -451,7 +456,7 @@ compresses about 10x for saving and transfer.
 ```json
 {
   "format": "dbtablesketch",
-  "format_version": 1,
+  "format_version": 2,
   "id": "d1",
   "name": "Blog",
   "description": "",

@@ -17,14 +17,8 @@
 
   import { useCanvasState } from "../canvas-state.svelte.ts";
   import type { RelationshipEdge } from "../flow-elements.ts";
-  import {
-    crowsFootPath,
-    endLabel,
-    labelPosition,
-    oneMarkPath,
-    optionalMarkCenter,
-    relationshipEnds,
-  } from "../relationship-notation.ts";
+  import { relationshipEnds } from "#lib/features/canvas-ui/relationship-ends.ts";
+  import RelationshipLine from "#lib/features/canvas-ui/relationship-line.svelte";
   import { relationshipRoute, type BendOffset, type Box } from "../relationship-route.ts";
 
   let { id, source, target, data }: EdgeProps<RelationshipEdge> = $props();
@@ -195,70 +189,39 @@
 </script>
 
 {#if route && data && ends}
-  <g
+  <RelationshipLine
+    path={route.path}
+    fromEnd={route.fromEnd}
+    toEnd={route.toEnd}
+    {ends}
+    notation={data.style}
+    showsEnds={data.showsEnds}
+    isSelected={data.isSelected}
+    isHighlighted={data.isHighlighted}
+    isFlowReversed={data.relationship.flow_reversed}
     class="relationship-edge {data.isHighlighted ? 'is-highlighted' : ''} {data.isSelected
       ? 'is-selected'
       : ''}"
-    data-relationship-edge={id}
+    attributes={{ "data-relationship-edge": id }}
   >
-    <!-- The wide, invisible path takes the pointer; the canvas has its own keyboard route to
-         relationships (a column's Link to and the Tables list). Below 25% zoom (the compact
-         level) lines are not picked, so it is left out there: one path less per line where
-         the most lines are drawn (PF-01.4). -->
-    {#if data.showsEnds}
-      <path
-        d={route.path}
-        class="relationship-hit-area nopan"
-        fill="none"
-        role="presentation"
-        data-relationship-hit-area={id}
-        onpointerdown={(event) => startGesture(event, false)}
-        ondblclick={resetBend}
-        oncontextmenu={openMenu}
-      />
-    {/if}
-    <path
-      d={route.path}
-      class="relationship-line {data.isSelected ? 'relationship-line-selected' : ''}"
-      fill="none"
-      data-relationship-direction={data.isSelected ? "" : undefined}
-    />
-    {#if data.showsEnds}
-      {#if data.style === "labels"}
-        {#each [{ end: route.fromEnd, multiplicity: ends.from, name: "from" }, { end: route.toEnd, multiplicity: ends.to, name: "to" }] as lineEnd (lineEnd.name)}
-          {@const position = labelPosition(lineEnd.end)}
-          <text
-            x={position.x}
-            y={position.y}
-            text-anchor={position.anchor}
-            class="relationship-label"
-            data-relationship-end={lineEnd.name}
-          >
-            {endLabel(lineEnd.multiplicity)}
-          </text>
-        {/each}
-      {:else}
-        {#each [{ end: route.fromEnd, multiplicity: ends.from, name: "from" }, { end: route.toEnd, multiplicity: ends.to, name: "to" }] as lineEnd (lineEnd.name)}
-          <path
-            d={lineEnd.multiplicity.isMany ? crowsFootPath(lineEnd.end) : oneMarkPath(lineEnd.end)}
-            class="relationship-marker"
-            fill="none"
-            data-relationship-end={lineEnd.name}
-            data-marker={lineEnd.multiplicity.isMany ? "many" : "one"}
-          />
-          {#if lineEnd.multiplicity.isOptional}
-            {@const center = optionalMarkCenter(lineEnd.end)}
-            <circle
-              cx={center.x}
-              cy={center.y}
-              r="3.5"
-              class="relationship-optional-mark"
-              data-optional-mark={lineEnd.name}
-            />
-          {/if}
-        {/each}
+    {#snippet hitArea()}
+      <!-- The wide, invisible path takes the pointer; the canvas has its own keyboard route to
+           relationships (a column's Link to and the Tables list). Below 25% zoom (the compact
+           level) lines are not picked, so it is left out there: one path less per line where
+           the most lines are drawn (PF-01.4). -->
+      {#if data.showsEnds}
+        <path
+          d={route.path}
+          class="relationship-hit-area nopan"
+          fill="none"
+          role="presentation"
+          data-relationship-hit-area={id}
+          onpointerdown={(event) => startGesture(event, false)}
+          ondblclick={resetBend}
+          oncontextmenu={openMenu}
+        />
       {/if}
-    {/if}
+    {/snippet}
     {#if data.isSelected}
       <!-- The grip moves the bend point (RL-09.2); pointer only, like the line itself. It is
            drawn above the tables, as in the design preview. -->
@@ -276,5 +239,5 @@
         <span class="size-1.5 rounded-full bg-blueprint"></span>
       </ViewportPortal>
     {/if}
-  </g>
+  </RelationshipLine>
 {/if}

@@ -1,6 +1,6 @@
 {
   "format": "dbtablesketch",
-  "format_version": 1,
+  "format_version": 2,
   "id": "design-parity-blog",
   "name": "Blog",
   "description": "The design preview's sample, for the pixel comparison (CV-19.3).",
@@ -1036,7 +1036,7 @@
         "alias": null,
         "comment": "",
         "color": "#16a34a",
-        "group_id": "media",
+        "group_id": "media-group",
         "columns": [
           {
             "id": "media.id",
@@ -1215,7 +1215,7 @@
         "alias": null,
         "comment": "",
         "color": "#16a34a",
-        "group_id": "media",
+        "group_id": "media-group",
         "columns": [
           {
             "id": "post_media.post_id",
@@ -2105,7 +2105,7 @@
         "comment": ""
       },
       {
-        "id": "media",
+        "id": "media-group",
         "name": "Media",
         "color": "#16a34a",
         "comment": ""
@@ -2240,7 +2240,7 @@
         "height": 286,
         "collapsed": false
       },
-      "media": {
+      "media-group": {
         "x": 1720,
         "y": 650,
         "width": 580,
@@ -2283,6 +2283,9 @@
       }
     },
     "relationships": {
+      "post_tags.tag_id->tags.id": {
+        "flow_reversed": true
+      },
       "posts.editor_id->users.id": {
         "bend": {
           "dx": 18,

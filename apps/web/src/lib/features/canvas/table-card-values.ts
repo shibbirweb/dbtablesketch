@@ -1,0 +1,83 @@
+// The core's table render data as the shared table card's values (11-ui-architecture.md, Design
+// preview parity), so the real canvas draws the same card as the design preview.
+import type { ColumnRender, Default, TableRender } from "@dbtablesketch/core-protocol";
+
+import type {
+  KeyIcon,
+  TableCardColumn,
+  TableCardTable,
+} from "#lib/features/canvas-ui/table-card/table-card-model.ts";
+import type { WidthTable } from "#lib/features/canvas-ui/table-card/table-width.ts";
+
+import { tableColorStyle } from "./table-colors.ts";
+
+function keyIconOf(column: ColumnRender): KeyIcon {
+  if (column.primary_key) {
+    return "primary";
+  }
+  if (column.foreign_key) {
+    return "foreign";
+  }
+  if (column.unique) {
+    return "unique";
+  }
+  return column.indexed ? "index" : null;
+}
+
+export function cardTableOf(table: TableRender, width: number): TableCardTable {
+  return {
+    id: table.id,
+    name: table.name,
+    color: tableColorStyle(table.color),
+    comment: table.comment,
+    hasComment: table.has_comment,
+    width,
+    columnCount: table.column_count,
+    isCollapsed: table.collapsed,
+    isLocked: false,
+  };
+}
+
+/** A default as the `=` badge's tooltip writes it: the value, or the expression. */
+function defaultShownText(value: Default): string {
+  switch (value.kind) {
+    case "null":
+      return "NULL";
+    case "string":
+      return `'${value.value}'`;
+    default:
+      return String(value.value);
+  }
+}
+
+export function cardColumnOf(column: ColumnRender): TableCardColumn {
+  return {
+    id: column.id,
+    name: column.name,
+    typeText: column.type,
+    isNullable: column.nullable,
+    keyIcon: keyIconOf(column),
+    comment: column.comment,
+    hasComment: column.has_comment,
+    ...(column.enum_values
+      ? { enumValues: column.enum_values, enumTypeName: column.type.replace(/\(.*\)$/, "") }
+      : {}),
+    // The AI and `=` badges (CO-04.3), as the design preview shows them.
+    isAutoIncrement: column.auto_increment,
+    ...(column.default ? { defaultValue: defaultShownText(column.default) } : {}),
+  };
+}
+
+/** The table as the shared width rules read it (TB-11.3, TB-11.4). */
+export function widthTableOf(table: TableRender): WidthTable {
+  return {
+    name: table.name,
+    comment: table.comment,
+    columns: table.columns.map((column) => ({
+      name: column.name,
+      type: column.type,
+      isNullable: column.nullable,
+      comment: column.comment,
+    })),
+  };
+}

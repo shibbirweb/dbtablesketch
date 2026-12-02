@@ -103,10 +103,17 @@ export type OperationMap = {
   "layout.collapse": { ids: Id[]; collapsed: boolean };
   /** Sets a relationship line's bend point (RL-09.2), or removes it with null (automatic route). */
   "layout.bend": { id: Id; bend: { dx: number; dy: number } | null };
+  /** Reverses the way a selected line's dashes flow (RL-04.2), or puts them back with false. */
+  "layout.flow": { id: Id; reversed: boolean };
 
   "objects.delete": { ids: Id[] };
   "objects.recolor": { ids: Id[]; color: string | null };
-  "objects.paste": { json: string; position: Position };
+  /**
+   * Recreates a clipboard payload at a position. With `name_copies`, every pasted table is named
+   * as a copy (`users_copy`, `users_copy_2`) even when its own name is free, as the design
+   * preview's paste does (SE-03.1, owner 2026-12-02); without it a free name is kept (imports).
+   */
+  "objects.paste": { json: string; position: Position; name_copies?: boolean };
 };
 
 export type OperationType = keyof OperationMap;
@@ -158,6 +165,7 @@ export const operationTypes = [
   "layout.resize",
   "layout.collapse",
   "layout.bend",
+  "layout.flow",
   "objects.delete",
   "objects.recolor",
   "objects.paste",

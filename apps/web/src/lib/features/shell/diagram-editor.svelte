@@ -15,9 +15,15 @@
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import { appVersion } from "#lib/app-info.ts";
+  import {
+    ClipboardActions,
+    provideClipboardActions,
+  } from "#lib/commands/clipboard-actions.svelte.ts";
   import { ColumnActions, provideColumnActions } from "#lib/commands/column-actions.svelte.ts";
+  import { NoteAndGroupActions } from "#lib/commands/note-and-group-actions.ts";
   import { CommandRegistry, provideCommandRegistry } from "#lib/commands/command-registry.ts";
   import { createEditorCommands } from "#lib/commands/editor-commands.ts";
+  import { isInMenuOrDialog, isTyping } from "#lib/commands/shortcuts.ts";
   import { IndexActions, provideIndexActions } from "#lib/commands/index-actions.svelte.ts";
   import {
     RelationshipActions,
@@ -27,6 +33,7 @@
   import { startCoreWorker } from "#lib/core";
   import { CanvasState, provideCanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
   import DiagramCanvas from "#lib/features/canvas/diagram-canvas.svelte";
+  import ShortcutsSheet from "#lib/features/canvas-ui/shortcuts-sheet.svelte";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import DiagramSettingsDialog from "#lib/features/diagrams/diagram-settings-dialog.svelte";
   import {
@@ -103,13 +110,35 @@
   const relationshipActions = provideRelationshipActions(
     new RelationshipActions({ session, selection, isEditable }),
   );
+  const notesAndGroups = new NoteAndGroupActions({ session, index, selection, isEditable });
+  const clipboard = provideClipboardActions(
+    new ClipboardActions({ session, index, selection, tables: actions, isEditable }),
+  );
   const canvas = provideCanvasState(
     new CanvasState({
-      renameTable: async (tableId, tableName) => {
-        await actions.renameTable(tableId, tableName);
+      openIssues: () => layout.setRightPanelOpen(true),
+      addNoteAt: (position) => void notesAndGroups.addNoteAt(position),
+      toggleTableCollapsed: (tableId) => {
+        const table = renderCache.objects.get(tableId);
+        if (table?.kind === "table") {
+          void actions.setTablesCollapsed([tableId], !table.collapsed);
+        }
       },
-      // The canvas view sets the resize handler, which keeps the gesture's box until the core answers.
+      revealTableInList: (tableId) => {
+        selection.select(tableId);
+        layout.showLeftPanelTab("tables");
+      },
+      // The canvas view sets the resize handlers, which keep the gesture's box until the core
+      // answers.
+      showTableBox: () => {},
       resizeTable: async () => {},
+      fitTableWidth: () => {},
+      editColumn: (tableId, columnId) => {
+        selection.select(tableId);
+        layout.showLeftPanelTab("tables");
+        selection.selectColumn(tableId, columnId);
+        columnActions.columnNameToFocus = columnId;
+      },
       selectColumn: (tableId, columnId) => selection.selectColumn(tableId, columnId),
       selectRelationship: (relationshipId) => selection.selectRelationship(relationshipId),
       bendRelationship: (relationshipId, bend) => relationshipActions.setBend(relationshipId, bend),
@@ -119,6 +148,7 @@
   );
 
   let isSettingsOpen = $state(false);
+  let isShortcutsSheetOpen = $state(false);
   const diagramCommands = createDiagramCommands({
     controller,
     session,
@@ -146,7 +176,14 @@
       columnActions,
       relationshipActions,
       indexActions,
+      clipboard,
+      notesAndGroups,
+      lineTableIds: (relationshipId) => {
+        const line = renderCache.objects.get(relationshipId);
+        return line?.kind === "relationship" ? [line.from.table_id, line.to.table_id] : [];
+      },
       setCommentsShown: (isShown) => void setCommentsShown(isShown),
+      openShortcutsSheet: () => (isShortcutsSheetOpen = true),
       closeDiagram: () => void goto(resolve("/")),
       canvas,
       index,
@@ -222,6 +259,29 @@
 
   $effect(() => {
     canvas.isEditable = isEditable();
+  });
+
+  // Each table's issue count for the badge in its header, as the design preview shows (CV-23.1).
+  $effect(() => {
+    const counts: Record<string, number> = {};
+    for (const issue of issues) {
+      if (issue.tableId) {
+        counts[issue.tableId] = (counts[issue.tableId] ?? 0) + 1;
+      }
+    }
+    canvas.issueCountByTable = counts;
+  });
+
+  // Several selected tables show the Inspector, which lists them, as the design preview does
+  // (SE-06.2), when the left panel is open.
+  $effect(() => {
+    const selectedIds = selection.selectedIds;
+    untrack(() => {
+      const tableCount = selectedIds.filter((id) => index.get(id)?.kind === "table").length;
+      if (tableCount > 1 && layout.isLeftPanelOpen) {
+        layout.setLeftPanelTab("inspector");
+      }
+    });
   });
 
   let now = $state(new Date());
@@ -355,13 +415,27 @@
     }
     commands.runShortcut(event);
   }
+
+  // Ctrl/Cmd+V on the canvas (SE-03.3): the browser's paste event carries the clipboard's text
+  // without asking for permission. Our own copy pastes exactly; fields keep their own paste.
+  function handlePaste(event: ClipboardEvent) {
+    if (isTyping(event.target) || isInMenuOrDialog(event.target) || !isEditable()) {
+      return;
+    }
+    event.preventDefault();
+    void clipboard.pasteText(event.clipboardData?.getData("text/plain") ?? "");
+  }
 </script>
 
 <svelte:head>
   <title>{diagramName} | {messages.appName}</title>
 </svelte:head>
 
-<svelte:window onkeydown={handleShortcut} onpagehide={() => void controller.flushDraft()} />
+<svelte:window
+  onkeydown={handleShortcut}
+  onpaste={handlePaste}
+  onpagehide={() => void controller.flushDraft()}
+/>
 <svelte:document onvisibilitychange={flushDraftWhenHidden} />
 
 <FileDropTarget onFile={openDroppedFile} />
@@ -469,6 +543,10 @@
       {controller}
       isOpen={isSettingsOpen}
       onClose={() => (isSettingsOpen = false)}
+    />
+    <ShortcutsSheet
+      isOpen={isShortcutsSheetOpen}
+      onOpenChange={(isOpen) => (isShortcutsSheetOpen = isOpen)}
     />
     <LeaveWithoutSavingDialog
       isOpen={pendingLeaveUrl !== null}

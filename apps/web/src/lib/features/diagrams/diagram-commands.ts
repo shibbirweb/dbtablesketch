@@ -24,6 +24,11 @@ export type DiagramCommands = {
 export type DocumentHistory = {
   undo: () => Promise<void>;
   redo: () => Promise<void>;
+  /** Whether an edit is still on its way to the core (undo then waits for it). */
+  hasPendingEdits: () => boolean;
+  /** What the next undo and redo change, for the Edit menu (SE-04.3). */
+  undoLabel: () => string | null;
+  redoLabel: () => string | null;
   canUndo: () => boolean;
   canRedo: () => boolean;
 };

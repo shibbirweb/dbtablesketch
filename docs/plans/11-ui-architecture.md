@@ -143,7 +143,7 @@ storage.
 
 | Svelte Flow type | Renders | Notes |
 | --- | --- | --- |
-| `table` | header (name, color, comment icon), column rows (name, type, key icon, `?` for nullable, comment icon); the indexes section is in the Tables list only for now (relationships slice, 2026-12-01: the core's table heights have no index rows) | full level of detail; column handles plus table handles (see Anchors); `NodeResizer` for width (TB-11) |
+| `table` | header (name, color, comment icon), column rows (name, type, key icon, `?` for nullable, comment icon); the indexes section is in the Tables list only for now (relationships slice, 2026-12-01: the core's table heights have no index rows) | full level of detail; column handles plus table handles (see Anchors); width from the selected table's corner marks and header edges (TB-11.3, the design preview's, not `NodeResizer`) |
 | `table-keys` | name, color and key columns only (primary and foreign keys); the node shrinks to those rows, like the design preview's Keys only display (owner, 2026-12-02) | middle level of detail (PF-01) |
 | `table-compact` | name and color only | lowest level of detail (PF-01); also used for off-screen relationship ends (stubs) |
 | `table-collapsed` | header only | a collapsed table (`layout.tables.collapsed`, CV-12) at the full and keys levels |
@@ -255,14 +255,40 @@ storage.
   Flow's transformed layer than in the preview's scaled one. States: a
   hovered and a selected table, a selected line with its grip, and its
   popup (compared as an element, and its place beside the line)
-- Left out until their slice (hidden in both pages, listed in
-  `design-parity-pages.ts`): groups and notes, the grid style (CV-02.3),
-  issue badges, locked tables, the collapse chevron, attribute badges and
-  MySQL `unsigned`, line labels, hand-shaped lines and a selected line's
-  segment and corner handles (RL-12), and the canvas toolbar, controls and
-  minimap
-- Accepted differences: none. Add one only with the owner's approval, and
-  leave it out of the comparison
+- Left out of the per-object comparison (hidden in both pages, listed in
+  `design-parity-pages.ts`): the grid (compared by the whole-canvas audit),
+  issue badges (each page counts issues by its own rules, CV-23.1), locked
+  tables (TB-14), line labels (RL-10.3), hand-shaped lines and a selected
+  line's segment and corner handles (RL-12), and the canvas toolbar,
+  controls and minimap. Groups, notes, the collapse chevron, attribute
+  badges and MySQL `unsigned` are compared
+- Accepted differences (owner approved): the real canvas keeps 12 table
+  colors (TB-04) where the preview's menus offer 6 (2026-12-02); the color
+  menus differ by those items and are compared on what both have. At the
+  50% level of detail, each corner of a group's dashed border and the folder
+  icon in its header may differ by up to 2 pixels each (2026-12-02): the
+  preview rasterizes its board in its scroller's own layer, scaled when
+  rasterized, while Svelte Flow paints its viewport scaled into the page's
+  layer, and Chrome rounds those curves differently. Every way of layering
+  the real canvas, its groups or their icons like the preview fixed them but
+  moved other objects by more. The comparison accepts only those pixels
+  (`acceptedGroupPixels` in `design-parity-pages.ts`); everywhere else at 50%
+  and at every other level the objects must match. Add more only with the
+  owner's approval
+- Shared components (owner, 2026-12-02): the real canvas is built from the
+  preview's own code. `features/canvas-ui/` holds what both canvases draw,
+  with plain props and callbacks: the table card (`table-card/`, with the
+  width rules), the relationship line and its ends, the relationship popup,
+  the right-click menu (an item shows only when a canvas passes its action,
+  so later slices' items stay out), the several-tables Inspector, the
+  shortcuts sheet, the undo message, and the snap guides and lasso (pure
+  math in `alignment-guides.ts` and `lasso.ts`, drawn by
+  `selection-overlays.svelte`, in a Svelte Flow viewport portal on the real
+  canvas). Svelte Flow keeps the viewport and device input (pan, pinch,
+  wheel, touch, node drag, culling); each canvas keeps its own data and
+  gesture wiring. `tests/e2e/canvas-behavior.spec.ts` runs the same steps on
+  both pages, so a behavior difference fails CI, beside the pixel
+  comparison
 
 ### Interaction rules
 
@@ -277,9 +303,23 @@ storage.
   flags are derived from it, clicks update it through `onnodeclick` and
   `onpaneclick`, and `multiSelectionKey="Shift"` makes Shift-click add or
   remove
-- Lasso (SE-01): our own overlay. Shift-drag on empty canvas (or a plain
-  drag with the Select tool) draws it, hit-tests the light index and
-  highlights what it will select while dragging; release sets the selection
+- Lasso (SE-01): our own overlay. Shift-drag on empty canvas draws it (a
+  plain drag pans, as in the design preview; a right-click starts neither),
+  hit-tests the light index and highlights what it will select while
+  dragging; release sets the selection. Group regions let the pointer
+  through until the groups slice, as the preview's do. Several selected
+  tables switch the left panel to the Inspector, which lists them
+- Snap guides (CV-14.3): while one table is dragged, an edge or center
+  within 6 px on screen of another table's (from the light index) lines up
+  with it and a dashed guide shows; an axis with no guide snaps to the grid.
+  Several dragged tables snap to the grid only, as in the preview
+- Clipboard (SE-03): Ctrl/Cmd+C asks the core for `clipboard.copy` and
+  writes the DBML (and our JSON as a web custom format where the browser has
+  one); Ctrl/Cmd+V reaches the editor as the browser's paste event, which
+  needs no permission: text matching the stored copy's DBML pastes it
+  exactly, and a paste right after a copy waits for it. Edit > Paste and the
+  canvas menu paste the last copy. A paste is one `objects.paste` 24 units
+  further each time, and the new tables are selected
 - Drawing a relationship: drag from a column handle to a column handle; the
   app sends an `apply` with a `relationship.add` op and the client-made id.
   Column handles show on hover and on the selected table; while dragging, a
@@ -370,9 +410,10 @@ storage.
   Ctrl/Cmd+' (the selected table, else the one edited last, IX-04) open a
   draft row that takes two or more columns and a type before one
   `index.add`; a second primary key is refused by the core with a message
-- Double-click a header or note to rename (CV-13); Enter or blur commits,
-  Escape cancels. A name edit is one `apply` when it commits, not one per
-  keystroke
+- Double-click a group header or note to rename it (CV-13); double-click a
+  table to open it in the Tables list, scrolled to it (NV-02.3, the design
+  preview's, owner 2026-12-02). Enter or blur commits, Escape cancels. A
+  name edit is one `apply` when it commits, not one per keystroke
 - Right-click opens the context menu for the target (SE-05)
 - Selected table comes to the front (`elevateNodesOnSelect`, CV-18) and its
   relationships are highlighted (CV-09)

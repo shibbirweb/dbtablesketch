@@ -49,9 +49,11 @@
   let isRenaming = $state(false);
   let isRenameCancelled = false;
 
-  // A table selected on the canvas opens here and scrolls into view.
+  // A table selected on the canvas opens here and scrolls into view. With several selected,
+  // none opens, as in the design preview (the Inspector lists them), so a lasso over thousands
+  // of tables lays out no list.
   $effect(() => {
-    if (selection.primaryId === tableId) {
+    if (selection.primaryId === tableId && selection.selectedIds.length === 1) {
       expandedTables.expand(tableId);
       itemElement?.scrollIntoView({ block: "nearest" });
     }

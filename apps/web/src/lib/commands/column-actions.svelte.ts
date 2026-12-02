@@ -109,7 +109,7 @@ export class ColumnActions {
     const columnName = `column_${number}`;
     const columnId = newObjectId();
     const isAdded = await this.#apply(
-      labels.add,
+      labels.add(columnName, table.name),
       [
         {
           op: "column.add",
@@ -152,7 +152,7 @@ export class ColumnActions {
       return false;
     }
     return this.#apply(
-      labels.rename,
+      labels.change(table.name, column.name),
       [{ op: "column.update", id: column.id, set: { name: wanted } }],
       table.id,
     );
@@ -185,12 +185,16 @@ export class ColumnActions {
         set[attribute] = false;
       }
     }
-    return this.#apply(labels.type, [{ op: "column.update", id: column.id, set }], table.id);
+    return this.#apply(
+      labels.change(table.name, column.name),
+      [{ op: "column.update", id: column.id, set }],
+      table.id,
+    );
   }
 
   async setNullable(table: Table, column: Column, isNullable: boolean): Promise<void> {
     await this.#apply(
-      labels.nullable,
+      labels.change(table.name, column.name),
       [{ op: "column.update", id: column.id, set: { nullable: isNullable } }],
       table.id,
     );
@@ -200,7 +204,7 @@ export class ColumnActions {
   async setKeyType(table: Table, column: Column, keyType: ColumnKeyType): Promise<void> {
     const operations = keyTypeOperations(table, column, keyType, newObjectId);
     if (operations.length > 0) {
-      await this.#apply(labels.key, operations, table.id);
+      await this.#apply(labels.change(table.name, column.name), operations, table.id);
     }
   }
 
@@ -213,7 +217,7 @@ export class ColumnActions {
       return;
     }
     await this.#apply(
-      labels.default,
+      labels.attributes(table.name, column.name),
       [{ op: "column.update", id: column.id, set: { default: value } }],
       table.id,
     );
@@ -221,7 +225,7 @@ export class ColumnActions {
 
   async setAutoIncrement(table: Table, column: Column, isOn: boolean): Promise<void> {
     await this.#apply(
-      labels.autoIncrement,
+      labels.attributes(table.name, column.name),
       [{ op: "column.update", id: column.id, set: { auto_increment: isOn } }],
       table.id,
     );
@@ -229,7 +233,7 @@ export class ColumnActions {
 
   async setUnsigned(table: Table, column: Column, isOn: boolean): Promise<void> {
     await this.#apply(
-      labels.unsigned,
+      labels.attributes(table.name, column.name),
       [{ op: "column.update", id: column.id, set: { unsigned: isOn } }],
       table.id,
     );
@@ -245,7 +249,7 @@ export class ColumnActions {
       return;
     }
     await this.#apply(
-      labels.values,
+      labels.values(table.name, column.name),
       [{ op: "column.update", id: column.id, set: { type: { ...column.type, values } } }],
       table.id,
     );
@@ -257,8 +261,9 @@ export class ColumnActions {
     if (wanted === column.comment) {
       return;
     }
+    const action = wanted === "" ? "removed from" : column.comment ? "changed on" : "added to";
     await this.#apply(
-      labels.comment,
+      labels.comment(action, `${table.name}.${column.name}`),
       [{ op: "column.update", id: column.id, set: { comment: wanted } }],
       table.id,
     );
@@ -272,7 +277,7 @@ export class ColumnActions {
       return false;
     }
     const isMoved = await this.#apply(
-      labels.move,
+      messages.columnMovedTo(column.name, table.name, target + 1, table.columns.length),
       [{ op: "column.move", id: column.id, index: target }],
       table.id,
     );
@@ -290,7 +295,7 @@ export class ColumnActions {
   /** Deletes a column with its relationships and index parts, as one undo step (CO-14.1). */
   async deleteColumn(table: Table, column: Column): Promise<void> {
     const isDeleted = await this.#apply(
-      labels.delete,
+      labels.delete(table.name, column.name),
       [{ op: "column.delete", id: column.id }],
       table.id,
     );

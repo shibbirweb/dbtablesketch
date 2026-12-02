@@ -1,0 +1,141 @@
+// The two canvases the behavior tests drive with the same steps (canvas-behavior.spec.ts,
+// selection.spec.ts): the design preview on its online shop sample, and the real editor on the
+// same sample's fixture at 100%, with the diagram near the canvas's top left as in the preview.
+import { expect, type Locator, type Page } from "@playwright/test";
+
+import { basePath } from "../../playwright.config";
+import { openFixtureFile, readFixture } from "./design-parity-pages";
+import { withoutFileSystemAccess } from "./diagram-files";
+
+export type Side = "preview" | "real";
+export const sides: Side[] = ["preview", "real"];
+
+/** The table count in the status bar both editors share: the real canvas draws only what is in view. */
+export const tableCount = (page: Page) => page.getByTestId("status-bar");
+export const card = (page: Page, tableId: string) => page.locator(`[data-table-node="${tableId}"]`);
+
+export async function openSample(page: Page, side: Side): Promise<void> {
+  if (side === "preview") {
+    await page.goto(`${basePath}/d/online-shop`);
+  } else {
+    // At 100%, like the preview, with the diagram's top left near the canvas's.
+    const { diagram } = readFixture("online-shop");
+    const positions = Object.values(diagram.layout.tables);
+    const view = {
+      x: 48 - Math.min(...positions.map((position) => position.x)),
+      y: 72 - Math.min(...positions.map((position) => position.y)),
+      zoom: 1,
+    };
+    await page.addInitScript(
+      ({ key, savedView }) => localStorage.setItem(key, JSON.stringify(savedView)),
+      { key: `dbtablesketch.viewport.${diagram.id}`, savedView: view },
+    );
+    await withoutFileSystemAccess(page);
+    await openFixtureFile(page, "online-shop");
+  }
+  await expect(tableCount(page)).toContainText(/(^|\D)17 tables/);
+  await expect(card(page, "audit_events")).toBeVisible();
+}
+
+export const header = (page: Page, tableId: string) => card(page, tableId).locator(".table-header");
+export const selectedTables = (page: Page) => page.getByRole("region", { name: "Selected tables" });
+export const lines = (page: Page) =>
+  page.locator("[data-relationship-hit], [data-relationship-hit-area]");
+export const tableNames = (page: Page) =>
+  page.locator("[data-table-node] [data-testid=table-name]");
+
+export async function clickHeader(
+  page: Page,
+  tableId: string,
+  modifiers: ("Shift" | "ControlOrMeta")[] = [],
+) {
+  await header(page, tableId).click({ position: { x: 40, y: 12 }, modifiers });
+}
+
+export async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) {
+    throw new Error("The element is not on screen");
+  }
+  return box;
+}
+
+/**
+ * A spot on empty canvas, on screen: no table, group header, note, line or control under it
+ * (a group's tinted area counts as empty canvas, as on both pages it lets the pointer through).
+ */
+export async function emptyCanvasPoint(page: Page): Promise<{ x: number; y: number }> {
+  const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+  const point = await page.evaluate((box) => {
+    const headers = [...document.querySelectorAll("[data-group-header]")].map((header) =>
+      header.getBoundingClientRect(),
+    );
+    for (let y = box.y + 80; y < box.y + box.height - 80; y += 9) {
+      for (let x = box.x + 20; x < box.x + box.width - 20; x += 9) {
+        const element = document.elementFromPoint(x, y);
+        const isOnHeader = headers.some(
+          (header) =>
+            x >= header.left && x <= header.right && y >= header.top && y <= header.bottom,
+        );
+        if (
+          element &&
+          !isOnHeader &&
+          !element.closest(
+            "[data-table-node], [data-group-region], [data-note-node], .svelte-flow__node, svg, [role=toolbar], button, aside",
+          )
+        ) {
+          return { x, y };
+        }
+      }
+    }
+    return null;
+  }, canvasBox);
+  if (!point) {
+    throw new Error("No empty spot on the canvas");
+  }
+  return point;
+}
+
+/** A line's hit path on either page. */
+export const lineHitPath = (page: Page, relationshipId: string) =>
+  page.locator(
+    `[data-relationship-hit="${relationshipId}"], [data-relationship-hit-area="${relationshipId}"]`,
+  );
+
+/** A point on a line, `share` of the way along it, in page pixels. */
+export async function linePoint(
+  page: Page,
+  relationshipId: string,
+  share = 0.5,
+): Promise<{ x: number; y: number }> {
+  return lineHitPath(page, relationshipId).evaluate((element, wantedShare) => {
+    const path = element as SVGPathElement;
+    const point = path.getPointAtLength(path.getTotalLength() * wantedShare);
+    const matrix = path.getScreenCTM()!;
+    return {
+      x: point.x * matrix.a + point.y * matrix.c + matrix.e,
+      y: point.x * matrix.b + point.y * matrix.d + matrix.f,
+    };
+  }, share);
+}
+
+/**
+ * A point on a line where the line itself is on top (not one of a selected line's handles, the
+ * popup or a table), in page pixels.
+ */
+export async function exposedLinePoint(
+  page: Page,
+  relationshipId: string,
+): Promise<{ x: number; y: number }> {
+  for (let share = 0.1; share < 0.95; share += 0.05) {
+    const point = await linePoint(page, relationshipId, share);
+    const isOnTop = await lineHitPath(page, relationshipId).evaluate(
+      (element, { x, y }) => document.elementFromPoint(x, y) === element,
+      point,
+    );
+    if (isOnTop) {
+      return point;
+    }
+  }
+  throw new Error(`No point on ${relationshipId} is on top`);
+}

@@ -102,6 +102,35 @@ export const clipboardChecks: ConformanceCheck[] = [
     },
   },
   {
+    name: "objects.paste with name_copies names every copy users_copy, then users_copy_2, also when the name is free (SE-03.1)",
+    requires: ["open", "open:dbtablesketch", "clipboard.copy", "apply", "op:objects.paste"],
+    covers: { operations: ["objects.paste"] },
+    async run(session) {
+      await session.call("open", { bytes: encodeDocument(blogDiagram()) });
+      const { json } = await session.call("clipboard.copy", { ids: ["t-users"] });
+      await session.call("apply", {
+        label: "Cut",
+        merge_key: null,
+        ops: [{ op: "table.delete", id: "t-users" }],
+      });
+      for (const position of [
+        { x: 0, y: 0 },
+        { x: 24, y: 24 },
+      ]) {
+        await session.call("apply", {
+          label: "Paste",
+          merge_key: null,
+          ops: [{ op: "objects.paste", json, position, name_copies: true }],
+        });
+      }
+      const names = (await session.document()).schema.tables
+        .map((table) => table.name)
+        .sort()
+        .join(",");
+      expect(names === "posts,users_copy,users_copy_2", `tables are ${names}`);
+    },
+  },
+  {
     name: "objects.paste refuses JSON that is not a clipboard payload with invalid_op",
     requires: ["open", "open:dbtablesketch", "apply", "op:objects.paste"],
     covers: { errors: ["invalid_op"] },

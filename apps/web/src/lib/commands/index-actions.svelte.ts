@@ -18,6 +18,12 @@ import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
 import { applyEdit } from "./apply-edit.ts";
 
 const labels = messages.indexEditing.labels;
+/** How an index's type reads in its undo label, in the design preview's words. */
+const indexKindNames: Record<IndexKind, string> = {
+  primary: "a primary key",
+  unique: "unique",
+  index: "not unique",
+};
 const contextKey = Symbol("index-actions");
 
 type Dependencies = {
@@ -81,7 +87,7 @@ export class IndexActions {
       return false;
     }
     const isAdded = await this.#apply(
-      labels.add,
+      labels.add(table.name),
       [
         {
           op: "index.add",
@@ -109,7 +115,7 @@ export class IndexActions {
   async setKind(table: Table, index: Index, kind: IndexKind): Promise<void> {
     if (kind !== index.kind) {
       await this.#apply(
-        labels.kind,
+        labels.kind(table.name, indexKindNames[kind]),
         [{ op: "index.update", id: index.id, set: { kind } }],
         table.id,
       );
@@ -121,7 +127,7 @@ export class IndexActions {
       return;
     }
     await this.#apply(
-      labels.columns,
+      labels.columns(table.name),
       [
         {
           op: "index.update",
@@ -140,7 +146,7 @@ export class IndexActions {
     const wanted = indexName.trim() === "" ? null : indexName.trim();
     if (wanted !== index.name) {
       await this.#apply(
-        labels.rename,
+        labels.rename(table.name),
         [{ op: "index.update", id: index.id, set: { name: wanted } }],
         table.id,
       );
@@ -153,12 +159,16 @@ export class IndexActions {
     if (table.indexes[target]?.id === index.id) {
       return false;
     }
-    return this.#apply(labels.move, [{ op: "index.move", id: index.id, index: target }], table.id);
+    return this.#apply(
+      labels.move(table.name),
+      [{ op: "index.move", id: index.id, index: target }],
+      table.id,
+    );
   }
 
   async deleteIndex(table: Table, index: Index): Promise<void> {
     const isDeleted = await this.#apply(
-      labels.delete,
+      labels.delete(table.name),
       [{ op: "index.delete", id: index.id }],
       table.id,
     );

@@ -181,7 +181,7 @@ atomic (all or nothing) and is one undo step.
 | Groups | `group.add` (with member ids), `group.update`, `group.delete` (`keep_members` or `delete_members`), `group.set_members` |
 | Notes | `note.add`, `note.update`, `note.delete` |
 | Records | `records.set` (whole table), `records.update_cells` |
-| Layout | `layout.move` (many ids with x, y), `layout.resize`, `layout.collapse`, `layout.bend` (a relationship line's bend point, or null to reset it; added 2026-12-01, RL-09.2) |
+| Layout | `layout.move` (many ids with x, y), `layout.resize`, `layout.collapse`, `layout.bend` (a relationship line's bend point, or null to reset it; added 2026-12-01, RL-09.2), `layout.flow` (reverses which way a selected line's dashes flow; added 2026-12-02, RL-04.2) |
 | Bulk | `objects.delete` (mixed ids), `objects.recolor`, `objects.paste` (clipboard payload at a position) |
 
 Update operations carry only the fields that change:
@@ -196,7 +196,7 @@ Operation rules (settled 2026-11-30, while building the TypeScript core):
   still used by a column is refused with `conflict` (`details.column_ids`)
 - `table.duplicate` needs a new id in `id_map` for every column, index and
   check (else `invalid_op`); the copy is named like a paste (`_copy`,
-  `_copy2`), keeps its schema and group, and without `position` lands 40
+  `_copy_2`, SE-03.1), keeps its schema and group, and without `position` lands 40
   right and below its source. Relationships are not copied
 - `group.add` without a layout entry surrounds its members with 40 of
   padding (400 by 300 at 0, 0 when it has none); members leave any group
@@ -217,6 +217,11 @@ Operation rules (settled 2026-11-30, while building the TypeScript core):
   null removes the entry (the automatic route). It changes only the layout, so it never marks
   the schema as changed, and touches the relationship and both its tables, so the line comes
   back in `changed.upserted` (added 2026-12-01, RL-09.2)
+- `layout.flow { id, reversed }` sets `layout.relationships[id].flow_reversed` to true, or with
+  false removes it; an entry left with neither `bend` nor `flow_reversed` is removed, and
+  `layout.bend` with null keeps a reversed flow. Like `layout.bend` it changes only the layout
+  and brings the line back in `changed.upserted`, whose render data carries `flow_reversed`
+  (added 2026-12-02, RL-04.2, file format version 2)
 - One primary key per table (added 2026-12-01, IX-02.2): `index.add` of a `primary` index,
   `index.update` to `kind: "primary"` and `column.update` with `primary_key: true` fail with
   `conflict` when the table already has a primary key (a flagged column or a primary index),
@@ -245,7 +250,7 @@ The core sends only what the canvas needs.
 
 | Request | Payload | Result |
 | --- | --- | --- |
-| `index.get` | | Light index of every object: `{ id, kind, name, x, y, w, h, group_id }` (for culling, minimap, fit to view, lasso, select all, keyboard order, the tables panel and its search). `name` is the table or group name; for notes, the first line of text, cut to 40 characters |
+| `index.get` | | Light index of every object: `{ id, kind, name, x, y, w, h, group_id, color, collapsed }` (for culling, minimap, fit to view, lasso, select all, keyboard order, the tables panel and its search). `name` is the table or group name; for notes, the first line of text, cut to 40 characters. `color` is a table's or group's color (hex or null) or a note's color name, for lists of many objects such as the several-tables Inspector (added 2026-12-02, SE-06.2); `collapsed` says a table or group is drawn as its header only (added 2026-12-02, TB-13.1, for the Inspector) |
 | `viewport.set` | `{ rect, zoom, detail }` | Render data at `detail` for objects in `rect`, every relationship touching them, and stubs for off-screen relationship ends (see below); the core then keeps pushing updates for objects in `rect` |
 | `object.get` | `{ id }` | Full detail of one object (side panel, inspector) |
 | `render.get` | `{ scope: "all" or { ids }, detail }` | Render data for the scope with no subscription and no culling (image and SVG export, docs PDF); reports `progress` for large scopes |
@@ -300,7 +305,7 @@ Viewing details (settled 2026-11-30, while building the TypeScript core):
   type, so the canvas shows its icon (added 2026-12-01, IX-01.1). It also carries
   `enum_values`: an enum or set column's values (its own on MySQL, its named enum's on
   PostgreSQL), null for any other type, and its `type` writes inline values without spaces
-  (`enum('draft','paid')`, `enum()` with no values yet), as the design preview draws them (added 2026-12-02, CV-19). Relationship render data
+  (`enum('draft','paid')`, `enum()` with no values yet), as the design preview draws them (added 2026-12-02, CV-19). It also carries `auto_increment` and `default` for the canvas's AI and `=` badges, and on MySQL and MariaDB `type` ends in `unsigned` for an unsigned column (added 2026-12-02, CO-04.3, the preview's). Relationship render data
   carries `bend` (`{ dx, dy }` or null), the bend point from `layout.relationships`, so the
   canvas routes the line through it (added 2026-12-01, RL-09.2)
 - An index without a name is shown as `<table>_<columns>_<index|unique|pkey>`
@@ -446,8 +451,10 @@ with the `schema` and `layout` sections of `06-data-model.md` holding only
 the copy: its tables, groups, notes, the relationships between copied
 tables and the enums and schemas they use. `objects.paste` recreates it
 with ids the core makes (a redo makes the same ones again), the top left
-of the copy at `position`; a table whose name is taken gets `_copy`, then
-`_copy2` and so on; enums and schemas join the ones with the same name or
+of the copy at `position`; with `name_copies: true` (the editor's paste and duplicate, owner
+2026-12-02, as the design preview names them) every table gets `_copy`, then `_copy_2`, even
+when its own name is free; without it (imports) a table whose name is taken gets `_copy`, then
+`_copy_2` and so on (SE-03.1, the design preview's names, 2026-12-02); enums and schemas join the ones with the same name or
 are added; a pasted table keeps its group when that group exists here.
 Types are pasted as they were copied (dialect conversion comes with
 DB-14).

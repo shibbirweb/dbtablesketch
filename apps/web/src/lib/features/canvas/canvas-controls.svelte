@@ -1,9 +1,11 @@
 <script lang="ts">
   // The control bar at the bottom right of the canvas: select and pan tools, undo and redo,
-  // zoom out, the zoom level (click for 100%), zoom in and fit to view (CV-17), and a menu for
-  // snap to grid (CV-14) and Show comments (CO-12.3). The buttons run the same registry commands
+  // zoom out, the zoom level (its menu: steps, fit and zoom to selection, CV-17.4), zoom in and
+  // fit to view (CV-17), Show comments (CO-12.3) and, as in the design preview, a menu for snap
+  // to grid (CV-14), collapsing or expanding every table (CV-12) and zoom to selection (SE-08.2). The buttons run the same registry commands
   // as the menus and keys.
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
+  import MessageSquareTextIcon from "@lucide/svelte/icons/message-square-text";
   import HandIcon from "@lucide/svelte/icons/hand";
   import MaximizeIcon from "@lucide/svelte/icons/maximize";
   import MinusIcon from "@lucide/svelte/icons/minus";
@@ -87,15 +89,46 @@
   >
     <MinusIcon aria-hidden="true" class="size-4" />
   </button>
-  <button
-    type="button"
-    class="h-8 w-12 rounded-md text-center font-mono text-xs hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
-    title={messages.resetZoom}
-    data-testid="zoom-level"
-    onclick={() => viewport.zoomTo(1)}
-  >
-    {Math.round(viewport.zoom * 100)}%<span class="sr-only">{messages.zoomLevelAction}</span>
-  </button>
+  <!-- The zoom level opens the design preview's zoom menu (CV-17.4): steps, fit to view and
+       zoom to selection (SE-08.2), each the registry command its shortcut runs. -->
+  <DropdownMenu.Root>
+    <DropdownMenu.Trigger
+      class="h-8 w-12 rounded-md text-center font-mono text-xs hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+      title={messages.zoomMenu.title}
+      data-zoom-level
+      data-testid="zoom-level"
+    >
+      {Math.round(viewport.zoom * 100)}%<span class="sr-only">{messages.zoomMenu.title}</span>
+    </DropdownMenu.Trigger>
+    <DropdownMenu.Content class="w-48" side="top" align="center">
+      {#each [0.5, 0.75, 1, 1.5, 2] as zoomStep (zoomStep)}
+        <DropdownMenu.Item
+          onSelect={() =>
+            zoomStep === 1 ? commands.run("view.resetZoom") : viewport.zoomTo(zoomStep)}
+        >
+          {Math.round(zoomStep * 100)}%
+          {#if zoomStep === 1}
+            <DropdownMenu.Shortcut class="font-mono tracking-normal">
+              {formatShortcut("Mod+0")}
+            </DropdownMenu.Shortcut>
+          {/if}
+        </DropdownMenu.Item>
+      {/each}
+      <DropdownMenu.Separator />
+      <DropdownMenu.Item onSelect={() => commands.run("view.fitToView")}>
+        {messages.fitToView}
+        <DropdownMenu.Shortcut class="font-mono tracking-normal">
+          {formatShortcut("Shift+1")}
+        </DropdownMenu.Shortcut>
+      </DropdownMenu.Item>
+      <DropdownMenu.Item onSelect={() => commands.run("view.zoomToSelection")}>
+        {messages.zoomToSelection}
+        <DropdownMenu.Shortcut class="font-mono tracking-normal">
+          {formatShortcut("Shift+2")}
+        </DropdownMenu.Shortcut>
+      </DropdownMenu.Item>
+    </DropdownMenu.Content>
+  </DropdownMenu.Root>
   <button
     type="button"
     class={controlButton}
@@ -115,6 +148,18 @@
     <MaximizeIcon aria-hidden="true" class="size-4" />
   </button>
   <span aria-hidden="true" class="mx-0.5 h-5 w-px bg-border"></span>
+  <button
+    type="button"
+    class={controlButton}
+    aria-pressed={layout.areCommentsShown}
+    aria-label={messages.showComments}
+    title={messages.showComments}
+    onclick={() => commands.run("view.comments")}
+  >
+    <MessageSquareTextIcon aria-hidden="true" class="size-4" />
+  </button>
+  <!-- The design preview's menu, with the items whose feature is built (minimap, focus mode,
+       column display, line labels and Reset all positions come with their slices). -->
   <DropdownMenu.Root>
     <DropdownMenu.Trigger class={controlButton} aria-label={messages.moreCanvasOptions}>
       <EllipsisIcon aria-hidden="true" class="size-4" />
@@ -126,12 +171,43 @@
       >
         {messages.menus.snapToGrid}
       </DropdownMenu.CheckboxItem>
-      <DropdownMenu.CheckboxItem
-        checked={layout.areCommentsShown}
-        onCheckedChange={() => commands.run("view.comments")}
+      <DropdownMenu.Label class="text-xs text-muted-foreground">
+        {messages.menus.grid}
+      </DropdownMenu.Label>
+      <DropdownMenu.RadioGroup
+        value={layout.gridStyle}
+        onValueChange={(value) => {
+          if (value === "lines" || value === "dots") {
+            layout.setGridStyle(value);
+          }
+        }}
       >
-        {messages.menus.showComments}
-      </DropdownMenu.CheckboxItem>
+        <DropdownMenu.RadioItem value="lines" closeOnSelect>
+          {messages.menus.gridLines}
+        </DropdownMenu.RadioItem>
+        <DropdownMenu.RadioItem value="dots" closeOnSelect>
+          {messages.menus.gridDots}
+        </DropdownMenu.RadioItem>
+      </DropdownMenu.RadioGroup>
+      <DropdownMenu.Separator />
+      <DropdownMenu.Item
+        disabled={!commands.isAvailable("view.collapseAllTables")}
+        onSelect={() => commands.run("view.collapseAllTables")}
+      >
+        {messages.collapseAllCanvasTables}
+      </DropdownMenu.Item>
+      <DropdownMenu.Item
+        disabled={!commands.isAvailable("view.expandAllTables")}
+        onSelect={() => commands.run("view.expandAllTables")}
+      >
+        {messages.expandAllCanvasTables}
+      </DropdownMenu.Item>
+      <DropdownMenu.Item onSelect={() => commands.run("view.zoomToSelection")}>
+        {messages.zoomToSelection}
+        <DropdownMenu.Shortcut class="font-mono tracking-normal">
+          {formatShortcut("Shift+2")}
+        </DropdownMenu.Shortcut>
+      </DropdownMenu.Item>
     </DropdownMenu.Content>
   </DropdownMenu.Root>
 </div>

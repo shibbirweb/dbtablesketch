@@ -153,7 +153,7 @@ describe("CR-06.1 saved documents follow the data model and the published schema
       const document = JSON.parse(readFixture("valid", name)) as DocumentJson;
       expect(validate(document), `${name}: ${ajv.errorsText(validate.errors)}`).toBe(true);
       expect(document.format).toBe("dbtablesketch");
-      expect(document.format_version).toBe(1);
+      expect(document.format_version).toBe(currentFormatVersion);
     }
   });
 
@@ -225,8 +225,8 @@ describe("CR-06.1 saved documents follow the data model and the published schema
     const broken = structuredClone(result.diagram);
     (broken.schema.tables[0] as { name: unknown }).name = 42;
     expect(() => writeDiagramFile(broken)).toThrow("/schema/tables/0/name: must be string");
-    expect(() => writeDiagramFile({ ...result.diagram, format_version: 2 })).toThrow(
-      "Only format version 1 can be written",
+    expect(() => writeDiagramFile({ ...result.diagram, format_version: 3 })).toThrow(
+      "Only format version 2 can be written",
     );
   });
 
@@ -271,7 +271,9 @@ describe("CR-06.2 older documents are upgraded on open by ordered steps", () => 
   const version0 = readFixture("upgrade", "blog-version-0.dbts.json");
 
   test("CR-06.2 the synthetic version 0 fixture is upgraded to the current version", () => {
-    const result = readDiagramFile(version0, { upgradeSteps: [syntheticStepFromVersion0] });
+    const result = readDiagramFile(version0, {
+      upgradeSteps: [syntheticStepFromVersion0, ...upgradeSteps],
+    });
     expect(result.ok).toBe(true);
     if (!result.ok) {
       return;
@@ -280,8 +282,20 @@ describe("CR-06.2 older documents are upgraded on open by ordered steps", () => 
     expect(result.upgradedFrom).toBe(0);
     expect(result.diagram.format_version).toBe(currentFormatVersion);
     expect(result.warnings).toEqual([
-      "The diagram was saved in file format version 0; it was upgraded to version 1 and will be saved in that version.",
+      "The diagram was saved in file format version 0; it was upgraded to version 2 and will be saved in that version.",
     ]);
+    expect(writeDiagramFile(result.diagram)).toBe(readFixture("valid", "blog.dbts.json"));
+  });
+
+  test("CR-06.2 a version 1 document is upgraded to version 2 by the shipped step (RL-04.2)", () => {
+    const result = readDiagramFile(readFixture("upgrade", "blog-version-1.dbts.json"));
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    expect(result.readOnly).toBe(false);
+    expect(result.upgradedFrom).toBe(1);
+    expect(result.diagram.format_version).toBe(2);
     expect(writeDiagramFile(result.diagram)).toBe(readFixture("valid", "blog.dbts.json"));
   });
 
@@ -329,7 +343,7 @@ describe("CR-06.2 older documents are upgraded on open by ordered steps", () => 
       summary: "forgets the fields",
       upgrade: (document) => document,
     };
-    const result = readDiagramFile(version0, { upgradeSteps: [careless] });
+    const result = readDiagramFile(version0, { upgradeSteps: [careless, ...upgradeSteps] });
     expect(result.ok ? null : result.problem.code).toBe("invalid_document");
   });
 
@@ -349,8 +363,8 @@ describe("CR-06.2 older documents are upgraded on open by ordered steps", () => 
 });
 
 describe("CR-06.3 newer documents open read-only with a warning", () => {
-  test("CR-06.3 a version 2 document opens read-only and says why", () => {
-    const result = readDiagramFile(readFixture("newer", "blog-version-2.dbts.json"));
+  test("CR-06.3 a version 3 document opens read-only and says why", () => {
+    const result = readDiagramFile(readFixture("newer", "blog-version-3.dbts.json"));
     expect(result.ok).toBe(true);
     if (!result.ok) {
       return;
@@ -359,12 +373,12 @@ describe("CR-06.3 newer documents open read-only with a warning", () => {
     expect(result.upgradedFrom).toBeNull();
     expect(result.diagram.schema.tables.map((table) => table.name)).toEqual(["users", "posts"]);
     expect(result.warnings).toEqual([
-      "The diagram was saved by a newer version of DBTableSketch (file format version 2; this app reads up to version 1). It is open read-only: update DBTableSketch to edit it.",
+      "The diagram was saved by a newer version of DBTableSketch (file format version 3; this app reads up to version 2). It is open read-only: update DBTableSketch to edit it.",
     ]);
   });
 
   test("CR-06.3 a newer document whose known parts changed shape is refused, not misread", () => {
-    const result = readDiagramFile(readFixture("newer", "tables-as-map-version-2.dbts.json"));
+    const result = readDiagramFile(readFixture("newer", "tables-as-map-version-3.dbts.json"));
     expect(result.ok).toBe(false);
     if (result.ok) {
       return;

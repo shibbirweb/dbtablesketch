@@ -11,6 +11,8 @@ import type {
   Table,
 } from "@dbtablesketch/core-protocol";
 
+import { currentFormatVersion } from "@dbtablesketch/file-format";
+
 import { CoreFailure } from "./core-failure";
 import {
   checkFields,
@@ -28,7 +30,8 @@ import {
   type FieldChecks,
 } from "./field-checks";
 
-export const formatVersion = 1;
+/** New documents take the file format version this app writes (06-data-model.md). */
+export const formatVersion = currentFormatVersion;
 export const defaultTableWidth = 240;
 
 /** `bigint` in its dialect's spelling (CO-18). */
@@ -42,7 +45,8 @@ export function defaultSettings(dialect: Dialect): Settings {
     default_column_type: defaultColumnType(dialect),
     comments_collapsed: false,
     autosave_seconds: null,
-    relationship_style: "labels",
+    // Crow's foot, as the design preview draws every line (owner, 2026-12-02).
+    relationship_style: "crows_foot",
   };
 }
 

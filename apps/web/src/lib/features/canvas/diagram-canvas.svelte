@@ -2,16 +2,18 @@
   // The editor's canvas region: the Svelte Flow view, the add toolbar at the top (CV-11; notes
   // and groups join with their slices) and the controls at the bottom right. An error boundary
   // keeps the rest of the editor usable if drawing fails (11-ui-architecture.md, Errors).
+  import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
+  import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
   import Table2Icon from "@lucide/svelte/icons/table-2";
   import { SvelteFlowProvider } from "@xyflow/svelte";
 
+  import { useCommandRegistry } from "#lib/commands/command-registry.ts";
   import { messages } from "#lib/i18n/en.ts";
   import type { CoreSession } from "#lib/state/core-session.svelte.ts";
   import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
   import type { RenderCache } from "#lib/state/render-cache.svelte.ts";
 
   import CanvasControls from "./canvas-controls.svelte";
-  import { useCanvasState } from "./canvas-state.svelte.ts";
   import CanvasView from "./canvas-view.svelte";
 
   type Props = {
@@ -23,7 +25,7 @@
 
   let { session, index, renderCache, documentVersion }: Props = $props();
 
-  const canvas = useCanvasState();
+  const commands = useCommandRegistry();
   const toolbarButton =
     "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40 aria-pressed:bg-blueprint-soft aria-pressed:text-blueprint";
 </script>
@@ -46,12 +48,29 @@
     <button
       type="button"
       class={toolbarButton}
-      title="{messages.canvas.addTable} (T)"
-      aria-pressed={canvas.isPlacingTable}
-      disabled={!canvas.isEditable}
-      onclick={() => (canvas.isPlacingTable = !canvas.isPlacingTable)}
+      title="{messages.addTable} (T)"
+      disabled={!commands.isAvailable("edit.addTable")}
+      onclick={() => commands.run("edit.addTable")}
     >
-      <Table2Icon aria-hidden="true" class="size-3.5" />{messages.canvas.addTable}
+      <Table2Icon aria-hidden="true" class="size-3.5" />{messages.addTable}
+    </button>
+    <button
+      type="button"
+      class={toolbarButton}
+      title="{messages.addNote} (N)"
+      disabled={!commands.isAvailable("edit.addNote")}
+      onclick={() => commands.run("edit.addNote")}
+    >
+      <StickyNoteIcon aria-hidden="true" class="size-3.5" />{messages.addNote}
+    </button>
+    <button
+      type="button"
+      class={toolbarButton}
+      title={messages.groupSelectedTablesHint}
+      disabled={!commands.isAvailable("edit.group")}
+      onclick={() => commands.run("edit.group")}
+    >
+      <FolderPlusIcon aria-hidden="true" class="size-3.5" />{messages.addGroup}
     </button>
   </div>
 

@@ -4,7 +4,6 @@
   // name (or F2) renames it. When selected, a toggle above the header's right end opens a toolbar
   // with the group's color (GR-05.2), Rename and Delete, like a note's. The toggle and toolbar keep
   // their screen size at any zoom and sit above the region, so they never cover its tables.
-  import FolderIcon from "@lucide/svelte/icons/folder";
   import PaletteIcon from "@lucide/svelte/icons/palette";
   import PencilIcon from "@lucide/svelte/icons/pencil";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
@@ -15,9 +14,10 @@
     type GroupColorName,
     type SampleGroup,
   } from "#lib/features/design-preview/sample-schema.ts";
+  import GroupRegionView from "#lib/features/canvas-ui/group-region-view.svelte";
   import { messages } from "#lib/i18n/en.ts";
 
-  import { groupHeaderHeight, type Rectangle } from "./table-geometry.ts";
+  import type { Rectangle } from "./table-geometry.ts";
 
   type Props = {
     group: SampleGroup;
@@ -71,62 +71,54 @@
   });
 </script>
 
-<div
-  data-group-region={group.id}
-  class="pointer-events-none absolute rounded-xl border-2 border-dashed"
-  style="left: {region.x}px; top: {region.y}px; width: {region.width}px; height: {region.height}px; --group-color: var(--table-{group.color}); border-color: color-mix(in oklab, var(--group-color) {isSelected
-    ? 70
-    : 35}%, transparent); background: color-mix(in oklab, var(--group-color) 6%, transparent);"
->
-  <div
-    role="button"
-    tabindex="0"
-    aria-pressed={isSelected}
-    aria-label={messages.groupLabel(group.name, tableCount)}
-    onpointerdown={(event) => {
+{#snippet nameEditor()}
+  <input
+    bind:this={nameField}
+    aria-label={messages.groupName}
+    value={group.name}
+    class="h-6 min-w-0 flex-1 rounded border bg-card px-1.5 font-mono text-[12px] outline-none focus-visible:border-ring"
+    onpointerdown={(event) => event.stopPropagation()}
+    onkeydown={(event) => {
+      event.stopPropagation();
+      if (event.key === "Enter") {
+        event.currentTarget.blur();
+      } else if (event.key === "Escape") {
+        isRenaming = false;
+      }
+    }}
+    onblur={(event) => {
+      if (isRenaming) {
+        onRename(group.id, event.currentTarget.value);
+      }
+      isRenaming = false;
+    }}
+  />
+{/snippet}
+
+<GroupRegionView
+  id={group.id}
+  name={group.name}
+  color="var(--table-{group.color})"
+  {tableCount}
+  {isSelected}
+  class="absolute"
+  style="left: {region.x}px; top: {region.y}px; width: {region.width}px; height: {region.height}px;"
+  headerAttributes={{
+    onpointerdown: (event) => {
       if (!isRenaming) {
         onHeaderPointerDown(event, group.id);
       }
-    }}
-    ondblclick={rename}
-    onkeydown={(event) => {
+    },
+    ondblclick: rename,
+    onkeydown: (event) => {
       if (!isRenaming && event.key === "F2") {
         event.preventDefault();
         void rename();
       }
-    }}
-    class="pointer-events-auto flex cursor-grab items-center gap-1.5 rounded-t-[10px] px-3 font-mono text-[12px] font-semibold text-foreground select-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing"
-    style="height: {groupHeaderHeight}px; background: color-mix(in oklab, var(--group-color) 14%, transparent);"
-  >
-    <FolderIcon aria-hidden="true" class="size-3.5 shrink-0" style="color: var(--group-color);" />
-    {#if isRenaming}
-      <input
-        bind:this={nameField}
-        aria-label={messages.groupName}
-        value={group.name}
-        class="h-6 min-w-0 flex-1 rounded border bg-card px-1.5 font-mono text-[12px] outline-none focus-visible:border-ring"
-        onpointerdown={(event) => event.stopPropagation()}
-        onkeydown={(event) => {
-          event.stopPropagation();
-          if (event.key === "Enter") {
-            event.currentTarget.blur();
-          } else if (event.key === "Escape") {
-            isRenaming = false;
-          }
-        }}
-        onblur={(event) => {
-          if (isRenaming) {
-            onRename(group.id, event.currentTarget.value);
-          }
-          isRenaming = false;
-        }}
-      />
-    {:else}
-      <span class="truncate">{group.name}</span>
-      <span class="font-normal text-muted-foreground">{tableCount}</span>
-    {/if}
-  </div>
-
+    },
+  }}
+  headerContent={isRenaming ? nameEditor : undefined}
+>
   {#if isSelected && !isRenaming}
     <button
       type="button"
@@ -200,4 +192,4 @@
       </div>
     {/if}
   {/if}
-</div>
+</GroupRegionView>

@@ -4,6 +4,7 @@
 // (PG-08.5).
 import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
+import { showUndoMessage } from "#lib/features/canvas-ui/undo-message.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import type { FileStorage } from "#lib/storage/file-storage.ts";
@@ -117,10 +118,30 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
   }
 
   // Undo and redo go to the core for a real document; edits are refused while another tab edits.
+  // Each says what it changed with the opposite action as its button (SE-04.4).
+  const undo = async () => {
+    await session?.whenEditsSettle();
+    const label = session?.history.undoLabel;
+    await session?.undo();
+    if (label) {
+      showUndoMessage("undo", label, () => void redo());
+    }
+  };
+  const redo = async () => {
+    await session?.whenEditsSettle();
+    const label = session?.history.redoLabel;
+    await session?.redo();
+    if (label) {
+      showUndoMessage("redo", label, () => void undo());
+    }
+  };
   const history: DocumentHistory | null = session
     ? {
-        undo: () => session.undo(),
-        redo: () => session.redo(),
+        undo,
+        redo,
+        hasPendingEdits: () => session.hasPendingEdits(),
+        undoLabel: () => session.history.undoLabel,
+        redoLabel: () => session.history.redoLabel,
         canUndo: () => session.history.canUndo && !isReadOnly(),
         canRedo: () => session.history.canRedo && !isReadOnly(),
       }

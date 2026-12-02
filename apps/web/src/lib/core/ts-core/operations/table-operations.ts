@@ -25,7 +25,7 @@ import { deleteTable, idsInTable } from "./delete-objects";
 /** A duplicate without a position lands this far right of and below its source. */
 const duplicateOffset = 40;
 
-/** The name itself when free in its schema, otherwise `<name>_copy`, `<name>_copy2`, ... */
+/** The name itself when free in its schema, otherwise `<name>_copy`, `<name>_copy_2`, ... (SE-03.1) */
 export function uniqueTableName(document: Diagram, schemaId: Id | null, name: string): string {
   const taken = new Set(
     document.schema.tables
@@ -36,7 +36,28 @@ export function uniqueTableName(document: Diagram, schemaId: Id | null, name: st
     return name;
   }
   for (let attempt = 1; ; attempt++) {
-    const candidate = `${name}_copy${attempt === 1 ? "" : attempt}`;
+    const candidate = `${name}_copy${attempt === 1 ? "" : `_${attempt}`}`;
+    if (!taken.has(nameKey(candidate))) {
+      return candidate;
+    }
+  }
+}
+
+/** Always a copy's name: `<name>_copy`, then `<name>_copy_2`, ... (SE-03.1, a paste in the editor). */
+export function copyTableName(document: Diagram, schemaId: Id | null, name: string): string {
+  return uniqueTableName(document, schemaId, `${name}_copy`) === `${name}_copy`
+    ? `${name}_copy`
+    : nextCopyName(document, schemaId, name);
+}
+
+function nextCopyName(document: Diagram, schemaId: Id | null, name: string): string {
+  const taken = new Set(
+    document.schema.tables
+      .filter((table) => table.schema_id === schemaId)
+      .map((table) => nameKey(table.name)),
+  );
+  for (let attempt = 2; ; attempt++) {
+    const candidate = `${name}_copy_${attempt}`;
     if (!taken.has(nameKey(candidate))) {
       return candidate;
     }

@@ -27,7 +27,18 @@ function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRe
 }
 
 function entry(id: string, x: number): IndexEntry {
-  return { id, kind: "table", name: id, x, y: 0, w: 240, h: 60, group_id: null };
+  return {
+    id,
+    kind: "table",
+    name: id,
+    x,
+    y: 0,
+    w: 240,
+    h: 60,
+    group_id: null,
+    color: null,
+    collapsed: false,
+  };
 }
 
 function change(extra: Partial<EventPayload<"changed">>): EventPayload<"changed"> {

@@ -1,5 +1,5 @@
 // What the canvas draws (09-core-interface.md, Viewing: viewport subscription).
-import type { Color, Id, RelationshipKind } from "./model";
+import type { Default, Color, Id, RelationshipKind } from "./model";
 
 export type ObjectKind = "table" | "group" | "note";
 
@@ -13,6 +13,13 @@ export type IndexEntry = {
   w: number;
   h: number;
   group_id: Id | null;
+  /**
+   * A table's or group's color (hex, or null), a note's color name: for lists that show many
+   * objects at once, such as the several-tables Inspector (SE-06.2, added 2026-12-02).
+   */
+  color: string | null;
+  /** A table or group drawn as its header only (CV-12, TB-13); false for notes. */
+  collapsed: boolean;
 };
 
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -41,6 +48,9 @@ export type ColumnRender = {
    * values in its tooltip, as the design preview does (CV-19).
    */
   enum_values: string[] | null;
+  /** The column's attributes the canvas shows as badges, as the design preview does (CO-04.3). */
+  auto_increment: boolean;
+  default: Default | null;
 };
 
 /** Table render data at any level; `columns` and `indexes` depend on the level. */
@@ -82,6 +92,8 @@ export type RelationshipRender = {
   color: Color | null;
   /** The bend point the line is routed through, from the automatic route's middle (RL-09.2). */
   bend: { dx: number; dy: number } | null;
+  /** The selected line's dashes flow from the referenced column to the foreign key (RL-04.2). */
+  flow_reversed: boolean;
 };
 
 export type GroupRender = {

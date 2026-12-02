@@ -27,6 +27,8 @@ type FixtureDiagram = {
   dialect: string;
   schema: {
     tables: FixtureTable[];
+    groups: { id: string }[];
+    notes: { id: string }[];
     relationships: { id: string; from: { table_id: string }; to: { table_id: string } }[];
   };
   layout: { tables: Record<string, { x: number; y: number; width: number; collapsed: boolean }> };
@@ -49,29 +51,93 @@ export type ComparisonLevel = {
   zoomOutPresses: number;
   /** The real keys level (below 50%) is compared with the preview's Keys only display (CV-22). */
   isKeysLevel: boolean;
+  /** Whether the accepted group difference applies (see `acceptedGroupPixels`). */
+  acceptsGroupDifference: boolean;
 };
 
 export const comparisonLevels: ComparisonLevel[] = [
-  { name: "100%", zoom: 1, zoomOutPresses: 0, isKeysLevel: false },
-  { name: "50%", zoom: 0.5, zoomOutPresses: 4, isKeysLevel: false },
-  { name: "25%", zoom: 0.25, zoomOutPresses: 6, isKeysLevel: true },
+  { name: "100%", zoom: 1, zoomOutPresses: 0, isKeysLevel: false, acceptsGroupDifference: false },
+  { name: "50%", zoom: 0.5, zoomOutPresses: 4, isKeysLevel: false, acceptsGroupDifference: true },
+  { name: "25%", zoom: 0.25, zoomOutPresses: 6, isKeysLevel: true, acceptsGroupDifference: false },
 ];
 
 /**
+ * The accepted difference at the 50% level (owner approved, 2026-12-02; 11-ui-architecture.md,
+ * Design preview parity): each corner of a group's dashed border, and the folder icon in its
+ * header, may differ by this many pixels. The preview rasterizes its board in its scroller's
+ * own layer, scaled when rasterized; Svelte Flow paints its viewport scaled into the page's
+ * layer, and Chrome rounds those curves differently. Only pixels inside a corner's square or
+ * the icon's box count as accepted; every other pixel must match.
+ */
+export const acceptedGroupPixels = 2;
+/** The corner's square, in diagram units: the border's 12 px radius and its 2 px width. */
+const groupCornerSize = 14;
+
+/**
+ * The four corner squares and the folder icon's box of every group region the preview draws,
+ * in diagram units.
+ */
+export async function acceptedGroupAreas(preview: CanvasSide): Promise<DiagramRect[]> {
+  const regions = await preview.page.locator("[data-group-region]").evaluateAll((elements) =>
+    elements.map((element) => {
+      const rect = element.getBoundingClientRect();
+      return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+    }),
+  );
+  const corners = regions.flatMap((region) => {
+    const left = (region.x - preview.origin.x) / preview.zoom;
+    const top = (region.y - preview.origin.y) / preview.zoom;
+    const right = left + region.width / preview.zoom - groupCornerSize;
+    const bottom = top + region.height / preview.zoom - groupCornerSize;
+    return [
+      { x: left, y: top },
+      { x: right, y: top },
+      { x: left, y: bottom },
+      { x: right, y: bottom },
+    ].map((corner) => ({ ...corner, width: groupCornerSize, height: groupCornerSize }));
+  });
+  const icons = await preview.page
+    .locator("[data-group-region] svg.lucide-folder")
+    .evaluateAll((elements) =>
+      elements.map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+      }),
+    );
+  return [
+    ...corners,
+    ...icons.map((icon) => ({
+      x: (icon.x - preview.origin.x) / preview.zoom,
+      y: (icon.y - preview.origin.y) / preview.zoom,
+      width: icon.width / preview.zoom,
+      height: icon.height / preview.zoom,
+    })),
+  ];
+}
+
+/**
  * What the real canvas cannot draw yet is hidden in both, each until its slice
- * (PROGRESS.md Next up): groups and notes (GR, SN), the grid style (CV-02.3), issue badges
- * (CV-23), locked tables (TB-14), the collapse chevron (TB-13), a selected line's segment and
- * corner handles (RL-12), attribute badges and the type
- * of MySQL `unsigned` columns (CO-04.3), line labels (RL-10.3), hand-shaped lines (RL-12),
+ * (PROGRESS.md Next up): the grid (compared by the audit, not per object), issue badges
+ * (CV-23.1: the preview's own issue rules count differently from the core's), locked tables (TB-14), a selected line's segment and
+ * corner handles (RL-12), line labels (RL-10.3), hand-shaped lines (RL-12),
  * and the canvas overlays (toolbar, controls, minimap), which are not compared here.
- * Animations and transitions are off in both, and the text caret is hidden. Each table (and at
- * 100% each line's SVG) gets its own layer in both, so both rasterize it alike: the same paths
+ * Animations and transitions are off in both, and the text caret is hidden. Each table and note
+ * (and at 100% each line's SVG) gets its own layer in both, so both rasterize it alike (a note
+ * otherwise lands in a shared layer on one page and not the other, and on Linux its text then
+ * gets LCD antialiasing on one side only): the same paths
  * and rounded corners otherwise round differently in Svelte Flow's transformed layer than in
  * the preview's scaled one. Zoomed out, a line's own layer rasterizes at the wrong scale, so
  * lines stay in their canvas's layer there. At the keys level the real canvas has no connection
  * dots (lines are drawn at the full level only), so the preview's, invisible until hovered, are
  * left out too: they widen a table's layer, and on Linux the shadow's last row then rounds
- * differently.
+ * differently. Zoomed out, a dot that is fully transparent (its table not hovered or selected)
+ * is left out on both pages: on Linux the preview's transparent dots change how the text of a
+ * row with an attribute badge is rasterized (its type is drawn half a pixel softer), though
+ * nothing of them shows. Shown dots, on a hovered or selected table, are always compared.
+ * Zoomed out, a group's header gets a filter that changes no pixel on both pages: on Linux the
+ * preview's zoomed layer draws text without LCD antialiasing while Svelte Flow's viewport draws
+ * it with, and a filter draws the header's text without it on both (tables and notes get the
+ * same by their own layers).
  */
 function hiddenStyles(
   sampleId: SampleId,
@@ -80,33 +146,30 @@ function hiddenStyles(
   zoom: number,
   isKeysLevel = false,
 ) {
-  const unsignedColumns = diagram.schema.tables.flatMap((table) =>
-    table.columns.filter((column) => column.unsigned).map((column) => column.id),
-  );
   const lineIds = handShapedLineIds[sampleId];
   const common = `
     *, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }
-    [data-table-node] { will-change: transform; }
+    [data-table-node], [data-note-node] { will-change: transform; }
     ${zoom === 1 ? "svg:has(path) { will-change: transform; }" : ""}
+    ${zoom < 1 ? "[data-group-header] { filter: opacity(1); }" : ""}
+    ${zoom < 1 ? "[data-table-node]:not(:hover) :is([data-connection-handle], .svelte-flow__handle.column-dot).opacity-0 { display: none !important; }" : ""}
   `;
   if (side === "preview") {
     return `${common}
       .blueprint-grid { background-image: none !important; }
-      [data-group-region], [data-note-node], [data-line-label] { display: none !important; }
-      [data-issue-badge], [data-lock-badge], [data-collapse-toggle] { display: none !important; }
-      [data-auto-increment], [data-default-value] { display: none !important; }
+      [data-line-label] { display: none !important; }
+      [data-issue-badge], [data-lock-badge] { display: none !important; }
       section [role="toolbar"], section .absolute.right-3.bottom-3 { visibility: hidden !important; }
       [data-line-segment], [data-line-corner] { display: none !important; }
       ${isKeysLevel ? "[data-connection-handle] { display: none !important; }" : ""}
-      ${unsignedColumns.map((id) => `[data-column-row="${id}"] > .ml-auto`).join(", ") || "x-none"} { display: none !important; }
       ${lineIds.map((id) => `g:has(> [data-relationship-hit="${id}"])`).join(", ") || "x-none"} { display: none !important; }
     `;
   }
   return `${common}
     .svelte-flow__background { visibility: hidden !important; }
-    .svelte-flow__node-group-region, .svelte-flow__node-sticky-note { display: none !important; }
+    .blueprint-grid { background-image: none !important; }
+    [data-issue-badge] { display: none !important; }
     [data-testid="diagram-canvas"] ~ [role="toolbar"], section [role="toolbar"] { visibility: hidden !important; }
-    ${unsignedColumns.map((id) => `[data-column-row="${id}"] [data-testid="column-type"]`).join(", ") || "x-none"} { display: none !important; }
     ${lineIds.map((id) => `[data-relationship-edge="${id}"]`).join(", ") || "x-none"} { display: none !important; }
   `;
 }
@@ -159,6 +222,35 @@ async function waitForFonts(page: Page): Promise<void> {
   });
 }
 
+/**
+ * Closes the Issues panel, so the canvas reaches the window's right edge and no object of the
+ * sample lies under a panel (each page lists its own issues there).
+ */
+async function closeIssuesPanel(page: Page): Promise<void> {
+  const toggle = page.getByRole("button", { name: "Toggle the issues panel" });
+  if ((await toggle.getAttribute("aria-pressed")) === "true") {
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  }
+}
+
+/**
+ * Repaints every diagram object without changing how it looks, so each is rasterized at the
+ * zoom it is compared at. The preview reaches a level by zooming out from 100%, and the layer
+ * the comparison gives each table keeps the scale it was drawn at, so on Linux its text stayed
+ * hinted for 100% until something repainted it (the real canvas opens at the level). Done on
+ * both pages alike.
+ */
+async function repaintDiagram(page: Page): Promise<void> {
+  // Once the comparison's layers exist, then a repaint, then time for it to be rasterized.
+  await page.waitForTimeout(300);
+  await page.addStyleTag({
+    content:
+      "[data-table-node], [data-table-node] *, [data-group-region], [data-group-region] *, [data-note-node], [data-note-node] * { outline: 0 solid transparent; }",
+  });
+  await page.waitForTimeout(300);
+}
+
 /** Two animation frames, so styles and the canvas have caught up. */
 async function nextFrames(page: Page): Promise<void> {
   await page.evaluate(
@@ -178,6 +270,7 @@ export async function openPreview(
   const { diagram } = readFixture(sampleId);
   await page.goto(`${basePath}/d/${sampleId}`);
   await expect(page.locator("[data-table-node]")).toHaveCount(diagram.schema.tables.length);
+  await closeIssuesPanel(page);
   if (level.isKeysLevel) {
     await page.getByRole("button", { name: "More canvas options" }).click();
     await page.getByRole("menuitemradio", { name: "Keys only" }).click();
@@ -212,6 +305,8 @@ export async function openPreview(
   await page.addStyleTag({
     content: hiddenStyles(sampleId, diagram, "preview", level.zoom, level.isKeysLevel),
   });
+  await nextFrames(page);
+  await repaintDiagram(page);
   await page.mouse.move(0, 0);
   await nextFrames(page);
   return {
@@ -223,7 +318,7 @@ export async function openPreview(
   };
 }
 
-async function openFixtureFile(page: Page, sampleId: SampleId): Promise<void> {
+export async function openFixtureFile(page: Page, sampleId: SampleId): Promise<void> {
   const { text, diagram } = readFixture(sampleId);
   await page.goto(`${basePath}/`);
   const chooser = page.waitForEvent("filechooser");
@@ -255,6 +350,8 @@ export async function openRealEditor(
   const { diagram } = readFixture(sampleId);
   await withoutFileSystemAccess(page);
   await openFixtureFile(page, sampleId);
+  await closeIssuesPanel(page);
+  await page.waitForTimeout(300);
   const canvasBox = (await page.getByTestId("diagram-canvas").boundingBox())!;
   // The diagram at the same place on screen as in the preview, so both rasterize alike.
   const wantedOrigin = preview.origin;
@@ -273,6 +370,8 @@ export async function openRealEditor(
   await page.waitForTimeout(400);
   await waitForFonts(page);
   await page.addStyleTag({ content: hiddenStyles(sampleId, diagram, "real", level.zoom) });
+  await nextFrames(page);
+  await repaintDiagram(page);
   await page.mouse.move(0, 0);
   await nextFrames(page);
   const firstTable = diagram.schema.tables[0]!;
@@ -379,6 +478,8 @@ const colorTolerance = 0.02;
 /** The colors pixelmatch paints anti-aliased and different pixels with in the difference. */
 const antiAliasedMark: [number, number, number] = [255, 255, 0];
 const differentMark: [number, number, number] = [255, 0, 0];
+/** Different pixels taken out as an accepted difference are repainted with this color. */
+const acceptedMark: [number, number, number] = [0, 0, 255];
 /** At most this many different pixels per object may be curve edges the detector missed. */
 const missedCurveEdgeLimit = 4;
 
@@ -431,6 +532,7 @@ export async function compareRect(
   label: string,
   rect: DiagramRect,
   margin = 12,
+  acceptedAreas: DiagramRect[] = [],
 ): Promise<Comparison> {
   expect(
     Math.abs(fraction(preview.origin.x) - fraction(real.origin.x)) < 0.02 &&
@@ -443,7 +545,42 @@ export async function compareRect(
     preview.page.screenshot({ clip: previewClip, animations: "disabled", caret: "hide" }),
     real.page.screenshot({ clip: realClip, animations: "disabled", caret: "hide" }),
   ]);
-  return compareImages(testInfo, label, previewImage, realImage);
+  // The accepted areas in the clip's pixels.
+  const acceptedPixelAreas = acceptedAreas.map((area) => ({
+    left: Math.floor(preview.origin.x + area.x * preview.zoom) - previewClip.x,
+    top: Math.floor(preview.origin.y + area.y * preview.zoom) - previewClip.y,
+    right: Math.ceil(preview.origin.x + (area.x + area.width) * preview.zoom) - previewClip.x,
+    bottom: Math.ceil(preview.origin.y + (area.y + area.height) * preview.zoom) - previewClip.y,
+  }));
+  return compareImages(testInfo, label, previewImage, realImage, acceptedPixelAreas);
+}
+
+type PixelArea = { left: number; top: number; right: number; bottom: number };
+
+/**
+ * Takes the different pixels inside the accepted areas out of the difference, at most
+ * `acceptedGroupPixels` per area (more there still fails), and returns how many it took.
+ */
+function acceptPixels(difference: PNG, areas: PixelArea[]): number {
+  let accepted = 0;
+  for (const area of areas) {
+    const inArea: number[] = [];
+    for (let y = Math.max(0, area.top); y < Math.min(difference.height, area.bottom); y++) {
+      for (let x = Math.max(0, area.left); x < Math.min(difference.width, area.right); x++) {
+        if (isMarked(difference, x, y, differentMark)) {
+          inArea.push((y * difference.width + x) * 4);
+        }
+      }
+    }
+    if (inArea.length === 0 || inArea.length > acceptedGroupPixels) {
+      continue;
+    }
+    for (const index of inArea) {
+      difference.data.set(acceptedMark, index);
+    }
+    accepted += inArea.length;
+  }
+  return accepted;
 }
 
 /** Counts the pixels of two same-size images that differ and are not anti-aliased edges. */
@@ -452,24 +589,19 @@ async function compareImages(
   label: string,
   previewImage: Buffer,
   realImage: Buffer,
+  acceptedAreas: PixelArea[] = [],
 ): Promise<Comparison> {
   const previewPng = PNG.sync.read(previewImage);
   const realPng = PNG.sync.read(realImage);
   const { width, height } = previewPng;
   const difference = new PNG({ width, height });
-  const differentPixels = pixelmatch(
-    previewPng.data,
-    realPng.data,
-    difference.data,
-    width,
-    height,
-    {
+  const differentPixels =
+    pixelmatch(previewPng.data, realPng.data, difference.data, width, height, {
       threshold: colorTolerance,
       includeAA: false,
       aaColor: antiAliasedMark,
       diffColor: differentMark,
-    },
-  );
+    }) - acceptPixels(difference, acceptedAreas);
   if (
     process.env.DESIGN_PARITY_SAVE_ALL === "1" ||
     (differentPixels > 0 && !isOnlyCurveEdges(difference, differentPixels))

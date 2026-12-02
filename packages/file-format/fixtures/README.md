@@ -10,9 +10,9 @@ output, so reading it and writing it again must give the same bytes.
 
 | Folder | What every file must do |
 | --- | --- |
-| `valid/` | Follow `../schema/dbtablesketch.schema.json` (format version 1), read without warnings and write back byte for byte |
+| `valid/` | Follow `../schema/dbtablesketch.schema.json` (format version 2), read without warnings and write back byte for byte |
 | `upgrade/` | Upgrade to the matching `valid/` file (see below) |
-| `newer/` | Come from a newer format version: `blog-version-2` opens read-only with a warning; `tables-as-map-version-2` changed a known part's shape and cannot be opened |
+| `newer/` | Come from a newer format version: `blog-version-3` opens read-only with a warning; `tables-as-map-version-3` changed a known part's shape and cannot be opened |
 | `invalid/` | Be refused; the tests list the problem code expected for each file |
 
 ## Files
@@ -24,6 +24,11 @@ output, so reading it and writing it again must give the same bytes.
   expression index parts, composite keys, checks, records, all three
   relationship kinds, groups, notes, every layout map)
 
+- `upgrade/blog-version-1.dbts.json`: `valid/blog.dbts.json` as format
+  version 1 saved it; the shipped step to version 2 (a relationship layout may
+  carry `flow_reversed`, RL-04.2) must give `valid/blog.dbts.json` byte for
+  byte
+
 ## The synthetic version 0
 
 Format version 1 is the first real version. To prove the upgrade chain
@@ -34,5 +39,5 @@ step from 0 to 1:
 - `settings.relationship_style` did not exist (the step adds `"labels"`)
 - `layout.relationships` did not exist (the step adds an empty map)
 
-`upgrade/blog-version-0.dbts.json` upgraded by that step must equal
-`valid/blog.dbts.json` byte for byte once written.
+`upgrade/blog-version-0.dbts.json` upgraded by that step and the shipped
+ones must equal `valid/blog.dbts.json` byte for byte once written.

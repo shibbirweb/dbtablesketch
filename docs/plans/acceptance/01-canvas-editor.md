@@ -26,9 +26,9 @@ Phase 1.
 
 Phase 1.
 
-- [x] CV-02.1 The canvas shows a dot grid that scales with zoom and follows the theme colors. (#364)
+- [ ] CV-02.1 The canvas shows the design preview's blueprint grid by default: a line every 24 px on screen and a stronger one every 120, moving with the view and keeping its size when zooming, as the preview draws it, in the theme's colors (reworded and unticked, owner 2026-12-02: it was a dot grid that scaled with zoom).
 - [ ] CV-02.2 Image export in the print style has no grid (with EX-07).
-- [ ] CV-02.3 The grid style is a per-user choice between dots and lines (the blueprint grid of the design preview), from View > Grid and the canvas `...` menu; the choice is remembered, and both styles scale with zoom and follow the theme (owner request 2026-12-01).
+- [ ] CV-02.3 The grid style is a per-user choice between the design preview's blueprint lines and dots, from View and the canvas `...` menu; the choice is remembered, dots scale with zoom and both follow the theme (owner request 2026-12-01; the lines keep the preview's size on screen, owner 2026-12-02).
 
 ## CV-03 Viewport culling
 
@@ -83,8 +83,8 @@ Phase 1.
 
 Phase 1.
 
-- [ ] CV-11.1 The toolbar has Add table, Add note and Add group; choosing one shows a placement preview under the pointer, and a click places the object there.
-- [x] CV-11.2 Escape cancels placement without creating anything. (#364)
+- [ ] CV-11.1 The toolbar has Table, Note and Group, as the design preview does: Table adds a table and Note a note in the middle of the view, Group groups the selected tables (reworded, owner 2026-12-02: it placed the object under the pointer with a click).
+- ~~CV-11.2 Escape cancels placement without creating anything. (#364)~~ Dropped (owner, 2026-12-02): objects are added in the middle of the view, as in the design preview, so there is no placement to cancel.
 
 ## CV-12 Collapse all tables
 
@@ -97,8 +97,8 @@ Phase 1.
 
 Phase 1.
 
-- [x] CV-13.1 Double-clicking a table header, group header or note opens an inline name editor with the text selected. (#364)
-- [x] CV-13.2 Enter or leaving the field saves the new name as one undo step; Escape cancels. (#364)
+- [ ] CV-13.1 Double-clicking a group header or note opens an inline name editor with the text selected; double-clicking a table opens it in the Tables list (NV-02.3), as the design preview does (reworded and unticked, owner 2026-12-02: it renamed a table in place on the canvas).
+- [ ] CV-13.2 Enter or leaving a name field (a group header or note on the canvas, a table's name in the Tables list) saves the new name as one undo step; Escape cancels (reworded and unticked with CV-13.1, owner 2026-12-02).
 
 ## CV-14 Snap to grid
 
@@ -190,8 +190,9 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 
 Phase 1.
 
-- [x] TB-01.1 Pressing `T` (or Add table) and clicking the canvas creates a table at the click position. (#364)
+- [ ] TB-01.1 Pressing `T` (or Table in the toolbar) adds a table in the middle of the view, as the design preview does (reworded and unticked, owner 2026-12-02: it was placed with a click); the canvas menu's Add a table here adds it where you right-clicked.
 - [x] TB-01.2 The new table is selected and appears in the tables panel. (#364)
+- [ ] TB-01.3 Double-clicking empty canvas adds a table there, as the design preview does: its top left corner 120 left of and 20 above the pointer, snapped, selected and ready to name in the Tables list; a double-click on a table, a line, a note, a group's header or a canvas control keeps its own meaning (added, owner 2026-12-02: follow the preview for double-click).
 
 ## TB-02 New table defaults
 
@@ -204,7 +205,7 @@ Phase 1.
 
 Phase 1.
 
-- [x] TB-03.1 The table can be renamed from the inspector name field, the pencil icon and a header double-click. (#364)
+- [x] TB-03.1 The table can be renamed from the inspector name field and the pencil icon; a header double-click opens the table in the Tables list instead (NV-02.3), as the design preview does (reworded, owner 2026-12-02: it renamed the table). (#364)
 - [x] TB-03.2 Renaming to a name already used in the same schema shows an error and keeps the old name. (#364)
 
 ## TB-04 Table colors
@@ -259,8 +260,8 @@ Phase 1.
 
 Phase 1.
 
-- [x] TB-11.1 Dragging a table's left or right edge changes its width; the width is saved in `layout.tables[id].width` and restored on reload. (#364)
-- [x] TB-11.2 Width never goes below the space the longest column name and type need. (#364)
+- [ ] TB-11.1 Dragging a selected table's corner marks or its header's side edges changes its width, as in the design preview (reworded and unticked, owner 2026-12-02: it was the whole left or right edge); the width is saved in `layout.tables[id].width` and restored on reload.
+- ~~TB-11.2 Width never goes below the space the longest column name and type need. (#364)~~ Dropped (owner, 2026-12-02): the design preview lets a table narrow to its name (TB-11.4), cutting long rows short, and the canvas follows the preview.
 - [ ] TB-11.3 A selected table's corner marks and the side edges of its header resize its width from that side (the column rows' edges keep the connection dots), snapped to the grid, as one undo step; the height always follows the columns.
 - [ ] TB-11.4 A table cannot be made narrower than its name needs (at least 120); double-clicking a corner fits the width to the widest column row.
 
@@ -695,7 +696,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] SE-02.1 Ctrl/Cmd+A on the canvas selects every table, group and note.
+- [ ] SE-02.1 Ctrl/Cmd+A on the canvas selects every table, as the design preview does (owner, 2026-12-02: it said every table, group and note).
 
 ## SE-03 Cut, copy, paste, duplicate
 
@@ -712,15 +713,15 @@ Phase 1.
 
 - [ ] SE-04.1 Every change (move, edit, add, delete, import, paste) can be undone with Ctrl/Cmd+Z and redone with Ctrl/Cmd+Shift+Z.
 - [ ] SE-04.2 An edit in a text field is one undo step when it commits (Enter or leaving the field); a drag is one undo step; a run of arrow-key nudges is one undo step.
-- [ ] SE-04.3 The Edit menu shows the next undo and redo by name ("Undo Add column").
+- [ ] SE-04.3 The Edit menu shows the next undo and redo by name, in the design preview's wording ("Undo Column email added to users", owner 2026-12-02).
 - [ ] SE-04.4 Undo and redo show a message naming what changed ("Undone: Table users moved") with the opposite action as its button.
 
 ## SE-05 Context menus
 
 Phase 1.
 
-- [ ] SE-05.1 Right-clicking a table offers Copy, Cut, Duplicate, Delete, Add column and Add index; a group or note offers Copy, Cut, Duplicate and Delete.
-- [ ] SE-05.2 Right-clicking empty canvas offers Paste, Select all, Deselect all and Create group (when objects are selected).
+- [ ] SE-05.1 Right-clicking a table, a group or a note offers the design preview's items for it (owner, 2026-12-02: it named Cut, Add column and Add index, which the preview's menus do not have): a table Rename, Color, Move to group, Collapse, Lock, Focus, Show in the Tables list, Zoom to it, Copy, Duplicate and Delete; a group Rename, Color, Zoom to it, Copy its tables, Lock its tables and Delete group; a note Color, Write in it, Duplicate and Delete note.
+- [ ] SE-05.2 Right-clicking empty canvas offers the design preview's items: Add a table here, Add a note here, Paste (disabled until something is copied), Select every table and Fit to view (owner, 2026-12-02: it named Deselect all and Create group).
 - [ ] SE-05.3 Every context menu item runs the same command as its shortcut and menu item.
 - [ ] SE-05.4 Context menus also open on several selected tables (group them, Arrange, collapse, zoom, copy, duplicate, delete) and on a line (Tidy line, Reset line, reverse the flow, zoom, delete), and a table's menu adds color, move to group, collapse, lock, Show in the Tables list and zoom; each item shows its shortcut, the menu works by keyboard, and a right-click on one of several selected tables keeps them selected.
 
@@ -728,20 +729,20 @@ Phase 1.
 
 Phase 1.
 
-- [ ] SE-06.1 With several objects selected, the inspector shows the count and bulk actions: move to group, recolor, delete, locate.
+- [ ] SE-06.1 With several tables selected, the inspector is the design preview's: the count, Arrange, a Group field, the list of the tables and Delete N tables (owner, 2026-12-02: no bulk color or Locate button, which the preview does not have).
 - [ ] SE-06.2 With several tables selected, the inspector shows "N tables selected", their list (each locates its table), a Group field that moves them all into a group or out of any group (one undo step), Arrange (SE-10) and Delete N tables.
 
 ## SE-07 Bulk color
 
 Phase 1.
 
-- [ ] SE-07.1 A color picked in the bulk inspector applies to every selected table as one undo step; a group's own color (GR-05) never recolors its members.
+- ~~SE-07.1 A color picked in the bulk inspector applies to every selected table as one undo step; a group's own color (GR-05) never recolors its members.~~ Dropped (owner, 2026-12-02): the design preview's several-tables inspector has no color, and the canvas follows the preview.
 
 ## SE-08 Locate selection
 
 Phase 1.
 
-- [ ] SE-08.1 Locate in the bulk inspector scrolls and zooms the canvas to fit the selection.
+- ~~SE-08.1 Locate in the bulk inspector scrolls and zooms the canvas to fit the selection.~~ Dropped (owner, 2026-12-02): the design preview's several-tables inspector has no Locate button; each table in its list locates that table (SE-06.2), and Shift+2 zooms to the selection (SE-08.2).
 - [ ] SE-08.2 Shift+2, the canvas `...` menu and the context menus zoom to the selected tables, group, note or line, like Fit to view.
 
 ## SE-09 Escape and delete keys
@@ -777,6 +778,7 @@ Phase 1.
 - [ ] NV-02.1 Clicking a table in the tables panel selects and locates it on the canvas (CV-08).
 - [ ] NV-02.2 A group's target button in the Tables list (on hover and focus) selects the group and centers its region on the canvas.
 - [ ] NV-02.3 Double-clicking a table on the canvas opens it in the Tables list, expanding its group if it is collapsed and scrolling to it; other groups keep their state.
+- [ ] NV-02.4 Double-clicking a column on the canvas opens its table in the Tables list with the column's name field focused and its text selected, as the design preview does (added, owner 2026-12-02: follow the preview for double-click).
 
 ## NV-03 Command palette
 
@@ -815,4 +817,4 @@ Phase 1.
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] NV-11.1 Help > Keyboard shortcuts and Ctrl/Cmd+/ open a sheet listing every shortcut by area, matching the shortcuts the editor has.
+- [ ] NV-11.1 Help > Keyboard shortcuts and Ctrl/Cmd+/ open a sheet listing every shortcut by area, the design preview's list exactly (owner, 2026-12-02: it said the list matches the shortcuts the editor has; the preview's list leaves out a few, such as Ctrl/Cmd+O and F11).

@@ -35,6 +35,8 @@ function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRe
         has_comment: false,
         comment: "",
         enum_values: null,
+        auto_increment: false,
+        default: null,
       },
       {
         id: `${id}-ref`,
@@ -48,6 +50,8 @@ function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRe
         has_comment: false,
         comment: "",
         enum_values: null,
+        auto_increment: false,
+        default: null,
       },
     ],
     indexes: [],
@@ -66,6 +70,7 @@ const line: RelationshipRender = {
   to_optional: false,
   color: null,
   bend: null,
+  flow_reversed: false,
 };
 
 function options(extra: Partial<BuildOptions> = {}): BuildOptions {

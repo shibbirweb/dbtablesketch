@@ -8,7 +8,7 @@
 // slows the page's CPU (Chrome's throttling) to stand in for a CI runner on a fast laptop.
 import { readFileSync } from "node:fs";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
 
 import { canvasViewport, generateDiagram, openDiagramFile } from "../e2e/canvas-diagrams";
 
@@ -187,62 +187,137 @@ async function panInASquare(page: Page): Promise<FrameReport> {
   return { ...report, drawnTables, drawnLines, firstStrokeMoved };
 }
 
-async function measurePan(page: Page, tableCount: number, zoom: number): Promise<FrameReport> {
+/**
+ * PF-01.5: a Shift-drag lasso across the view that selects the tables it touches, measured, then
+ * the pan with those tables selected. The lasso starts on empty canvas (between tables).
+ */
+async function lassoThenPan(page: Page): Promise<FrameReport> {
+  const canvas = (await page.getByTestId("diagram-canvas").boundingBox())!;
+  const start = await page.evaluate(
+    (box) => {
+      for (let y = box.y + 60; y < box.y + box.height / 2; y += 7) {
+        for (let x = box.x + 60; x < box.x + box.width / 2; x += 7) {
+          const element = document.elementFromPoint(x, y);
+          if (element?.classList.contains("svelte-flow__pane")) {
+            return { x, y };
+          }
+        }
+      }
+      return null;
+    },
+    { x: canvas.x, y: canvas.y, width: canvas.width, height: canvas.height },
+  );
+  expect(start, "an empty spot to start the lasso").not.toBeNull();
+  await page.evaluate(() =>
+    (
+      window as unknown as { canvasFrameRecorder: { start: () => void } }
+    ).canvasFrameRecorder.start(),
+  );
+  await page.keyboard.down("Shift");
+  await strokeAlong(page, start!, { x: canvas.width * 0.4, y: canvas.height * 0.35 }, 800);
+  await page.keyboard.up("Shift");
+  await page.waitForTimeout(200);
+  const lassoReport = await page.evaluate(() =>
+    (
+      window as unknown as { canvasFrameRecorder: { stop: () => FrameReport } }
+    ).canvasFrameRecorder.stop(),
+  );
+  const selectedCount = await page.locator(".svelte-flow__node.selected").count();
+  expect(selectedCount, "the lasso selected several tables").toBeGreaterThan(1);
+  await page.getByRole("button", { name: "Pan", exact: true }).click();
+  const panReport = await panInASquare(page);
+  return {
+    ...panReport,
+    droppedFrameShare: Math.max(panReport.droppedFrameShare, lassoReport.droppedFrameShare),
+    longTaskCount: panReport.longTaskCount + lassoReport.longTaskCount,
+    longestTaskMilliseconds: Math.max(
+      panReport.longestTaskMilliseconds,
+      lassoReport.longestTaskMilliseconds,
+    ),
+  };
+}
+
+async function measurePan(
+  page: Page,
+  tableCount: number,
+  zoom: number,
+  withSelection = false,
+): Promise<FrameReport> {
   const diagram = generateDiagram(tableCount, { farLinks: [tableCount - 1, tableCount / 2] });
   await page.addInitScript(installFrameRecorder);
   await saveViewAt(page, diagram.id, tableCount, zoom);
   await openDiagramFile(page, diagram);
-  await page.getByRole("button", { name: "Pan", exact: true }).click();
+  if (!withSelection) {
+    await page.getByRole("button", { name: "Pan", exact: true }).click();
+  }
   await page.waitForTimeout(800);
   if (cpuSlowdown > 1) {
     const session = await page.context().newCDPSession(page);
     await session.send("Emulation.setCPUThrottlingRate", { rate: cpuSlowdown });
   }
   await measureRefresh(page);
-  return panInASquare(page);
+  return withSelection ? lassoThenPan(page) : panInASquare(page);
 }
 
+/** Measures every zoom in the budgets file, each scenario once more when it misses. */
+async function checkBudgets(
+  browser: Browser,
+  testInfo: TestInfo,
+  tableCount: number,
+  withSelection: boolean,
+): Promise<void> {
+  const droppedBudget = budgets.droppedFrameShareByTableCount[String(tableCount)]!;
+  const failures: string[] = [];
+  for (const zoom of budgets.panZooms) {
+    const attempts: FrameReport[] = [];
+    let isWithin = false;
+    for (let attempt = 0; attempt < budgets.attemptsPerScenario && !isWithin; attempt++) {
+      const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+      const page = await context.newPage();
+      const report = await measurePan(page, tableCount, zoom, withSelection);
+      await context.close();
+      attempts.push(report);
+      // The measurement is real: the view moved with the pointer and the tables were drawn.
+      expect(report.firstStrokeMoved ?? 0).toBeGreaterThan(500);
+      expect(report.drawnTables ?? 0).toBeGreaterThan(10);
+      isWithin =
+        report.longestTaskMilliseconds <= budgets.longestTaskMilliseconds &&
+        report.droppedFrameShare <= droppedBudget;
+    }
+    const summary = attempts
+      .map(
+        (report) =>
+          `${report.drawnTables} tables and ${report.drawnLines} lines drawn, moved ${report.firstStrokeMoved?.toFixed(0)} px, ${(report.droppedFrameShare * 100).toFixed(1)}% dropped, ${report.framesPerSecond.toFixed(0)} fps, ${report.longTaskCount} long tasks, longest ${report.longestTaskMilliseconds.toFixed(0)} ms`,
+      )
+      .join("; ");
+    const line = `${tableCount} tables at ${Math.round(zoom * 100)}%: ${summary}`;
+    console.log(line);
+    await testInfo.attach(`${tableCount}-tables-${Math.round(zoom * 100)}`, {
+      body: JSON.stringify(attempts, null, 2),
+      contentType: "application/json",
+    });
+    if (!isWithin) {
+      failures.push(line);
+    }
+  }
+  expect(
+    failures,
+    `budgets: no task over ${budgets.longestTaskMilliseconds} ms, at most ${droppedBudget * 100}% dropped frames`,
+  ).toEqual([]);
+}
+
+const panZoomList = budgets.panZooms.map((zoom) => `${Math.round(zoom * 100)}%`).join(", ");
+
 for (const tableCount of [500, 2000]) {
-  test(`PF-01.4 panning ${tableCount.toLocaleString("en")} tables at ${budgets.panZooms.map((zoom) => `${Math.round(zoom * 100)}%`).join(", ")} stays within the frame and long-task budgets`, async ({
+  test(`PF-01.4 panning ${tableCount.toLocaleString("en")} tables at ${panZoomList} stays within the frame and long-task budgets`, async ({
     browser,
   }, testInfo) => {
-    const droppedBudget = budgets.droppedFrameShareByTableCount[String(tableCount)]!;
-    const failures: string[] = [];
-    for (const zoom of budgets.panZooms) {
-      const attempts: FrameReport[] = [];
-      let isWithin = false;
-      for (let attempt = 0; attempt < budgets.attemptsPerScenario && !isWithin; attempt++) {
-        const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
-        const page = await context.newPage();
-        const report = await measurePan(page, tableCount, zoom);
-        await context.close();
-        attempts.push(report);
-        // The measurement is real: the view moved with the pointer and the tables were drawn.
-        expect(report.firstStrokeMoved ?? 0).toBeGreaterThan(500);
-        expect(report.drawnTables ?? 0).toBeGreaterThan(10);
-        isWithin =
-          report.longestTaskMilliseconds <= budgets.longestTaskMilliseconds &&
-          report.droppedFrameShare <= droppedBudget;
-      }
-      const summary = attempts
-        .map(
-          (report) =>
-            `${report.drawnTables} tables and ${report.drawnLines} lines drawn, moved ${report.firstStrokeMoved?.toFixed(0)} px, ${(report.droppedFrameShare * 100).toFixed(1)}% dropped, ${report.framesPerSecond.toFixed(0)} fps, ${report.longTaskCount} long tasks, longest ${report.longestTaskMilliseconds.toFixed(0)} ms`,
-        )
-        .join("; ");
-      const line = `${tableCount} tables at ${Math.round(zoom * 100)}%: ${summary}`;
-      console.log(line);
-      await testInfo.attach(`${tableCount}-tables-${Math.round(zoom * 100)}`, {
-        body: JSON.stringify(attempts, null, 2),
-        contentType: "application/json",
-      });
-      if (!isWithin) {
-        failures.push(line);
-      }
-    }
-    expect(
-      failures,
-      `budgets: no task over ${budgets.longestTaskMilliseconds} ms, at most ${droppedBudget * 100}% dropped frames`,
-    ).toEqual([]);
+    await checkBudgets(browser, testInfo, tableCount, false);
+  });
+
+  test(`PF-01.5 a lasso selecting several tables, then panning ${tableCount.toLocaleString("en")} tables with them selected at ${panZoomList}, stays within the same budgets`, async ({
+    browser,
+  }, testInfo) => {
+    await checkBudgets(browser, testInfo, tableCount, true);
   });
 }

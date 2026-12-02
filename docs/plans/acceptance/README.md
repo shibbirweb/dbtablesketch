@@ -96,7 +96,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 151 features, 160 / 336 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 151 features, 153 / 334 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -111,7 +111,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [CV-08](01-canvas-editor.md#cv-08-locate-highlight) | Locate highlight | Phase 1 | 2 | Not started |
 | [CV-09](01-canvas-editor.md#cv-09-highlight-attached-relationships) | Highlight attached relationships | Phase 1 | 1 | In progress |
 | [CV-10](01-canvas-editor.md#cv-10-selection-survives-panning) | Selection survives panning | Phase 1 | 1 | In progress |
-| [CV-11](01-canvas-editor.md#cv-11-add-new-toolbar) | Add new toolbar | Phase 1 | 2 | In progress |
+| [CV-11](01-canvas-editor.md#cv-11-add-new-toolbar) | Add new toolbar | Phase 1 | 1 | In progress |
 | [CV-12](01-canvas-editor.md#cv-12-collapse-all-tables) | Collapse all tables | Phase 1 | 2 | In progress |
 | [CV-13](01-canvas-editor.md#cv-13-double-click-to-rename) | Double-click to rename | Phase 1 | 2 | In progress |
 | [CV-14](01-canvas-editor.md#cv-14-snap-to-grid) | Snap to grid | Phase 1 | 3 | In progress |
@@ -125,7 +125,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [CV-22](01-canvas-editor.md#cv-22-column-display) | Column display | Phase 1 | 1 | Not started |
 | [CV-23](01-canvas-editor.md#cv-23-issue-badges-on-tables) | Issue badges on tables | Phase 1 | 1 | Not started |
 | [CV-24](01-canvas-editor.md#cv-24-first-run-tips) | First-run tips | Phase 1 | 1 | Not started |
-| [TB-01](01-canvas-editor.md#tb-01-add-a-table) | Add a table | Phase 1 | 2 | In progress |
+| [TB-01](01-canvas-editor.md#tb-01-add-a-table) | Add a table | Phase 1 | 3 | In progress |
 | [TB-02](01-canvas-editor.md#tb-02-new-table-defaults) | New table defaults | Phase 1 | 2 | In progress |
 | [TB-03](01-canvas-editor.md#tb-03-rename-a-table) | Rename a table | Phase 1 | 2 | In progress |
 | [TB-04](01-canvas-editor.md#tb-04-table-colors) | Table colors | Phase 1 | 3 | In progress |
@@ -135,7 +135,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [TB-08](01-canvas-editor.md#tb-08-drop-onto-a-group) | Drop onto a group | Phase 1 | 1 | Not started |
 | [TB-09](01-canvas-editor.md#tb-09-rename-keeps-relationships) | Rename keeps relationships | Phase 1 | 1 | In progress |
 | [TB-10](01-canvas-editor.md#tb-10-expand-and-collapse-in-the-panel) | Expand and collapse in the panel | Phase 1 | 2 | In progress |
-| [TB-11](01-canvas-editor.md#tb-11-resize-a-table) | Resize a table | Phase 1 | 4 | In progress |
+| [TB-11](01-canvas-editor.md#tb-11-resize-a-table) | Resize a table | Phase 1 | 3 | In progress |
 | [TB-12](01-canvas-editor.md#tb-12-default-name-for-an-empty-name) | Default name for an empty name | Phase 1 | 1 | In progress |
 | [TB-13](01-canvas-editor.md#tb-13-collapse-a-table-on-the-canvas) | Collapse a table on the canvas | Phase 1 | 1 | Not started |
 | [TB-14](01-canvas-editor.md#tb-14-locked-tables) | Locked tables | Phase 1 | 1 | Not started |
@@ -202,13 +202,13 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [SE-04](01-canvas-editor.md#se-04-undo-and-redo) | Undo and redo | Phase 1 | 4 | Not started |
 | [SE-05](01-canvas-editor.md#se-05-context-menus) | Context menus | Phase 1 | 4 | Not started |
 | [SE-06](01-canvas-editor.md#se-06-bulk-inspector) | Bulk inspector | Phase 1 | 2 | Not started |
-| [SE-07](01-canvas-editor.md#se-07-bulk-color) | Bulk color | Phase 1 | 1 | Not started |
-| [SE-08](01-canvas-editor.md#se-08-locate-selection) | Locate selection | Phase 1 | 2 | Not started |
+| [SE-07](01-canvas-editor.md#se-07-bulk-color) | Bulk color | Phase 1 | 0 | Dropped |
+| [SE-08](01-canvas-editor.md#se-08-locate-selection) | Locate selection | Phase 1 | 1 | Not started |
 | [SE-09](01-canvas-editor.md#se-09-escape-and-delete-keys) | Escape and delete keys | Phase 1 | 1 | Not started |
 | [SE-10](01-canvas-editor.md#se-10-arrange) | Arrange | Phase 1 | 1 | Not started |
 | [SE-11](01-canvas-editor.md#se-11-nudge-with-arrow-keys) | Nudge with arrow keys | Phase 1 | 1 | Not started |
 | [NV-01](01-canvas-editor.md#nv-01-left-panel) | Left panel | Phase 1 | 1 | Not started |
-| [NV-02](01-canvas-editor.md#nv-02-locate-from-the-tables-panel) | Locate from the tables panel | Phase 1 | 3 | Not started |
+| [NV-02](01-canvas-editor.md#nv-02-locate-from-the-tables-panel) | Locate from the tables panel | Phase 1 | 4 | Not started |
 | [NV-03](01-canvas-editor.md#nv-03-command-palette) | Command palette | Phase 1 | 1 | Not started |
 | [NV-05](01-canvas-editor.md#nv-05-menu-bar) | Menu bar | Phase 1 | 2 | Not started |
 | [NV-06](01-canvas-editor.md#nv-06-click-tooltips) | Click tooltips | Phase 1 | 1 | Not started |

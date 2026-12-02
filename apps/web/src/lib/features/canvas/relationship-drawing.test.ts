@@ -12,7 +12,7 @@ import {
   newRelationshipOperation,
   type LinkEnd,
 } from "./relationship-kinds.ts";
-import { endLabel, relationshipEnds } from "./relationship-notation.ts";
+import { endLabel, relationshipEnds } from "#lib/features/canvas-ui/relationship-ends.ts";
 import {
   choosePopupPlacement,
   compactPopupSize,

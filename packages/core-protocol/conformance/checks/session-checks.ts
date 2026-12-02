@@ -34,6 +34,19 @@ export const sessionChecks: ConformanceCheck[] = [
     },
   },
   {
+    name: "new without settings draws lines with crow's foot ends, as the design preview does (RL-10)",
+    requires: ["new", "serialize", "serialize:dbtablesketch"],
+    covers: { requests: ["new"] },
+    async run(session) {
+      await session.call("new", { name: "Shop", dialect: "postgresql" });
+      const document = await session.document();
+      expect(
+        document.settings.relationship_style === "crows_foot",
+        `relationship_style is ${document.settings.relationship_style}`,
+      );
+    },
+  },
+  {
     name: "new starts an empty diagram in our file format with the dialect's defaults",
     requires: ["new", "serialize", "serialize:dbtablesketch"],
     covers: { requests: ["new", "serialize"] },
@@ -45,7 +58,7 @@ export const sessionChecks: ConformanceCheck[] = [
       });
       const document = await session.document();
       expect(document.format === "dbtablesketch", `format is ${document.format}`);
-      expect(document.format_version === 1, `format_version is ${document.format_version}`);
+      expect(document.format_version === 2, `format_version is ${document.format_version}`);
       expect(document.id === documentId, "the document id is not the one new returned");
       expect(document.name === "Shop" && document.dialect === "mysql", "name or dialect is wrong");
       expect(

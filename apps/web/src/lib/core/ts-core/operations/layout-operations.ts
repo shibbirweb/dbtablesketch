@@ -106,18 +106,49 @@ export const layoutOperations: OperationHandlers = {
   "layout.bend": (operation, { document, recorder, change }) => {
     const { relationship } = requireRelationship(document, operation.id);
     const bend = operation.bend;
+    const entry = document.layout.relationships[relationship.id];
     if (bend === null) {
-      recorder.deleteEntry(document.layout.relationships, relationship.id);
+      // An entry keeps its reversed flow; one left with nothing is removed.
+      if (entry?.flow_reversed) {
+        recorder.deleteEntry(entry as Record<string, unknown>, "bend");
+      } else {
+        recorder.deleteEntry(document.layout.relationships, relationship.id);
+      }
     } else if (isRecord(bend) && isFiniteNumber(bend.dx) && isFiniteNumber(bend.dy)) {
-      recorder.setField(document.layout.relationships, relationship.id, {
-        bend: { dx: bend.dx, dy: bend.dy },
-      });
+      if (entry) {
+        recorder.setField(entry, "bend", { dx: bend.dx, dy: bend.dy });
+      } else {
+        recorder.setField(document.layout.relationships, relationship.id, {
+          bend: { dx: bend.dx, dy: bend.dy },
+        });
+      }
     } else {
       throw new CoreFailure("invalid_op", "layout.bend: bend must be null or finite dx and dy", {
         id: relationship.id,
       });
     }
     // The line is drawn from its tables, so touching them brings it into `changed.upserted`.
+    change.touch(relationship.id, relationship.from.table_id, relationship.to.table_id);
+  },
+  "layout.flow": (operation, { document, recorder, change }) => {
+    const { relationship } = requireRelationship(document, operation.id);
+    if (typeof operation.reversed !== "boolean") {
+      throw new CoreFailure("invalid_op", "layout.flow: reversed must be true or false", {
+        id: relationship.id,
+      });
+    }
+    const entry = document.layout.relationships[relationship.id];
+    if (operation.reversed) {
+      if (entry) {
+        recorder.setField(entry, "flow_reversed", true);
+      } else {
+        recorder.setField(document.layout.relationships, relationship.id, { flow_reversed: true });
+      }
+    } else if (entry?.bend) {
+      recorder.deleteEntry(entry as Record<string, unknown>, "flow_reversed");
+    } else if (entry) {
+      recorder.deleteEntry(document.layout.relationships, relationship.id);
+    }
     change.touch(relationship.id, relationship.from.table_id, relationship.to.table_id);
   },
 };

@@ -2,8 +2,8 @@
 // `sample-blog.ts`) as diagram files for the real editor (CV-19.3, 11-ui-architecture.md, Design
 // preview parity): the same tables, columns, colors, positions, widths, groups, notes and lines,
 // with the preview's own ids, so both canvases can be compared object by object. What the file
-// format cannot hold yet stays out: a line's hand-shaped route (RL-12), its reversed flow
-// (RL-04.2) and a locked table (TB-14) come with their slices.
+// format cannot hold yet stays out: a line's hand-shaped route (RL-12) and a locked table (TB-14)
+// come with their slices. A reversed flow (RL-04.2) is kept.
 // `build-preview-fixtures.ts` writes the files; `preview-fixtures.test.ts` fails when a sample
 // changed and the files were not rebuilt.
 import type {
@@ -162,7 +162,15 @@ function fixtureIndexes(table: SampleTable): Index[] {
   return [...compositePrimaryKey, ...singleColumnIndexes, ...sampleIndexes];
 }
 
-function fixtureTable(table: SampleTable): Table {
+/**
+ * The fixture id of a preview group: its own, or `<id>-group` when a table has the same id (the
+ * Blog's Media group and media table), since ids are unique across a diagram's objects.
+ */
+export function fixtureGroupId(tables: readonly SampleTable[], groupId: string): string {
+  return tables.some((table) => table.id === groupId) ? `${groupId}-group` : groupId;
+}
+
+function fixtureTable(table: SampleTable, tables: readonly SampleTable[]): Table {
   return {
     id: table.id,
     schema_id: null,
@@ -170,7 +178,7 @@ function fixtureTable(table: SampleTable): Table {
     alias: null,
     comment: table.comment ?? "",
     color: paletteHex(table.color),
-    group_id: table.groupId ?? null,
+    group_id: table.groupId ? fixtureGroupId(tables, table.groupId) : null,
     columns: table.columns.map((column) => fixtureColumn(column, hasCompositePrimaryKey(table))),
     indexes: fixtureIndexes(table),
     checks: [],
@@ -203,7 +211,7 @@ export function buildPreviewFixture(sampleId: PreviewSampleId): Diagram {
     comment: "",
   }));
   const groups: Group[] = sample.groups.map((group) => ({
-    id: group.id,
+    id: fixtureGroupId(sample.tables, group.id),
     name: group.name,
     color: paletteHex(group.color),
     comment: "",
@@ -228,22 +236,25 @@ export function buildPreviewFixture(sampleId: PreviewSampleId): Diagram {
   for (const group of sample.groups) {
     const region = groupRegion(sample.tables.filter((table) => table.groupId === group.id));
     if (region) {
-      layout.groups[group.id] = { ...region, collapsed: false };
+      layout.groups[fixtureGroupId(sample.tables, group.id)] = { ...region, collapsed: false };
     }
   }
   for (const note of sample.notes) {
     layout.notes[note.id] = { x: note.x, y: note.y, width: note.width, height: note.height };
   }
   for (const relationship of sample.relationships) {
-    if (relationship.bend && !relationship.route) {
-      layout.relationships[relationship.id] = {
-        bend: { dx: relationship.bend.x, dy: relationship.bend.y },
-      };
+    const bend =
+      relationship.bend && !relationship.route
+        ? { bend: { dx: relationship.bend.x, dy: relationship.bend.y } }
+        : {};
+    const flow = relationship.isFlowReversed ? { flow_reversed: true as const } : {};
+    if ("bend" in bend || "flow_reversed" in flow) {
+      layout.relationships[relationship.id] = { ...bend, ...flow };
     }
   }
   return {
     format: "dbtablesketch",
-    format_version: 1,
+    format_version: 2,
     id: fixture.diagramId,
     name: fixture.diagramName,
     description: "The design preview's sample, for the pixel comparison (CV-19.3).",
@@ -262,7 +273,7 @@ export function buildPreviewFixture(sampleId: PreviewSampleId): Diagram {
     schema: {
       schemas: [],
       enums,
-      tables: sample.tables.map(fixtureTable),
+      tables: sample.tables.map((table) => fixtureTable(table, sample.tables)),
       relationships,
       groups,
       notes,

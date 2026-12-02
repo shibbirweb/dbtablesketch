@@ -62,11 +62,17 @@
     amber: "var(--table-amber)",
     ink: "var(--foreground)",
   };
+  import { relationshipEnds } from "#lib/features/canvas-ui/relationship-ends.ts";
   import {
-    crowsFootPath,
+    type AlignmentGuide,
+    guidedPosition as sharedGuidedPosition,
+    guideReachPixels,
+  } from "#lib/features/canvas-ui/alignment-guides.ts";
+  import { lassoBox, tablesInLasso } from "#lib/features/canvas-ui/lasso.ts";
+  import RelationshipLine from "#lib/features/canvas-ui/relationship-line.svelte";
+  import SelectionOverlays from "#lib/features/canvas-ui/selection-overlays.svelte";
+  import {
     groupRegion,
-    oneMarkPath,
-    optionalMarkCenter,
     type Rectangle,
     relationshipPath,
     tableContentWidth,
@@ -1520,7 +1526,9 @@
       startBend,
       hasMoved: false,
     };
-    viewport.setPointerCapture(event.pointerId);
+    // Captured once the drag starts, like the other gestures: capturing on the press sent a
+    // double-click to the canvas, which added a table under the line instead of resetting it.
+    pointerToCaptureOnDrag = event.pointerId;
   }
 
   /**
@@ -1596,77 +1604,38 @@
     if (gesture?.kind !== "lasso" || !gesture.hasMoved) {
       return null;
     }
-    return {
-      x: Math.min(gesture.diagramStart.x, gesture.end.x),
-      y: Math.min(gesture.diagramStart.y, gesture.end.y),
-      width: Math.abs(gesture.end.x - gesture.diagramStart.x),
-      height: Math.abs(gesture.end.y - gesture.diagramStart.y),
-    };
+    return lassoBox(gesture.diagramStart, gesture.end);
   });
   /**
    * Snap guides (feature 18): while a table is dragged, an edge or center that comes within a
    * few pixels of another table's lines up with it, and a dashed guide shows where.
    */
-  type AlignmentGuide = {
-    orientation: "vertical" | "horizontal";
-    position: number;
-    start: number;
-    end: number;
-  };
   let alignmentGuides = $state<AlignmentGuide[]>([]);
 
   /** Lines a dragged table up with a near edge or center; otherwise it snaps to the grid. */
   function guidedPosition(table: SampleTable, x: number, y: number): Point {
-    const threshold = 6 / renderZoom;
-    const height = tableHeight(tablesById.get(table.id) ?? table, editor.areCommentsShown);
-    const movingXs = [x, x + table.width / 2, x + table.width];
-    const movingYs = [y, y + height / 2, y + height];
-    let bestX: { delta: number; position: number; other: SampleTable } | null = null;
-    let bestY: { delta: number; position: number; other: SampleTable } | null = null;
-    for (const other of displayedTables) {
-      if (other.id === table.id) {
-        continue;
-      }
-      const otherHeight = tableHeight(other, editor.areCommentsShown);
-      for (const otherX of [other.x, other.x + other.width / 2, other.x + other.width]) {
-        for (const movingX of movingXs) {
-          const delta = otherX - movingX;
-          if (Math.abs(delta) < threshold && (!bestX || Math.abs(delta) < Math.abs(bestX.delta))) {
-            bestX = { delta, position: otherX, other };
-          }
-        }
-      }
-      for (const otherY of [other.y, other.y + otherHeight / 2, other.y + otherHeight]) {
-        for (const movingY of movingYs) {
-          const delta = otherY - movingY;
-          if (Math.abs(delta) < threshold && (!bestY || Math.abs(delta) < Math.abs(bestY.delta))) {
-            bestY = { delta, position: otherY, other };
-          }
-        }
-      }
-    }
-    const guidedX = bestX ? x + bestX.delta : editor.snap(x);
-    const guidedY = bestY ? y + bestY.delta : editor.snap(y);
-    const guides: AlignmentGuide[] = [];
-    if (bestX) {
-      const otherHeight = tableHeight(bestX.other, editor.areCommentsShown);
-      guides.push({
-        orientation: "vertical",
-        position: bestX.position,
-        start: Math.min(guidedY, bestX.other.y) - 12,
-        end: Math.max(guidedY + height, bestX.other.y + otherHeight) + 12,
-      });
-    }
-    if (bestY) {
-      guides.push({
-        orientation: "horizontal",
-        position: bestY.position,
-        start: Math.min(guidedX, bestY.other.x) - 12,
-        end: Math.max(guidedX + table.width, bestY.other.x + bestY.other.width) + 12,
-      });
-    }
-    alignmentGuides = guides;
-    return { x: guidedX, y: guidedY };
+    const guided = sharedGuidedPosition(
+      {
+        id: table.id,
+        x,
+        y,
+        width: table.width,
+        height: tableHeight(tablesById.get(table.id) ?? table, editor.areCommentsShown),
+      },
+      displayedTables.map((other) => ({
+        id: other.id,
+        x: other.x,
+        y: other.y,
+        width: other.width,
+        height: tableHeight(other, editor.areCommentsShown),
+      })),
+      x,
+      y,
+      guideReachPixels / renderZoom,
+      (value) => editor.snap(value),
+    );
+    alignmentGuides = guided.guides;
+    return { x: guided.x, y: guided.y };
   }
 
   /** The tables the lasso touches, highlighted as selected while it is drawn. */
@@ -1675,16 +1644,15 @@
     if (!box) {
       return new Set();
     }
-    return new Set(
-      displayedTables
-        .filter(
-          (table) =>
-            table.x < box.x + box.width &&
-            table.x + table.width > box.x &&
-            table.y < box.y + box.height &&
-            table.y + tableHeight(table, editor.areCommentsShown) > box.y,
-        )
-        .map((table) => table.id),
+    return tablesInLasso(
+      displayedTables.map((table) => ({
+        id: table.id,
+        x: table.x,
+        y: table.y,
+        width: table.width,
+        height: tableHeight(table, editor.areCommentsShown),
+      })),
+      box,
     );
   });
   /**
@@ -2066,74 +2034,48 @@
 
           <svg class="absolute top-0 left-0 overflow-visible" width="1" height="1" fill="none">
             {#each relationshipLines as line (line.relationship.id)}
-              <g
-                class="{line.isHighlighted
-                  ? 'text-blueprint'
-                  : 'text-muted-foreground/70'} transition-opacity {dimmedTableIds.has(
-                  line.relationship.fromTableId,
-                ) || dimmedTableIds.has(line.relationship.toTableId)
-                  ? 'opacity-20'
-                  : ''}"
+              <RelationshipLine
+                path={line.path}
+                fromEnd={line.manyEnd}
+                toEnd={line.oneEnd}
+                ends={relationshipEnds(
+                  line.relationship.kind,
+                  Boolean(line.relationship.fromOptional),
+                  Boolean(line.relationship.toOptional),
+                )}
+                notation="crows_foot"
+                isSelected={line.isSelected}
+                isHighlighted={line.isHighlighted}
+                isDimmed={dimmedTableIds.has(line.relationship.fromTableId) ||
+                  dimmedTableIds.has(line.relationship.toTableId)}
+                isFlowReversed={Boolean(line.relationship.isFlowReversed)}
               >
-                <path
-                  d={line.path}
-                  stroke="transparent"
-                  stroke-width="12"
-                  class="pointer-events-auto {line.isSelected ? 'cursor-move' : 'cursor-pointer'}"
-                  role="presentation"
-                  data-relationship-hit={line.relationship.id}
-                  onpointerdown={(event) => startBend(event, line.relationship.id, false)}
-                  onpointermove={(event) => {
-                    if (!gesture && !editor.isPresenting) {
-                      hoveredLine = {
-                        relationshipId: line.relationship.id,
-                        clientX: event.clientX,
-                        clientY: event.clientY,
-                      };
-                    }
-                  }}
-                  onpointerleave={() => (hoveredLine = null)}
-                  ondblclick={(event) => {
-                    event.stopPropagation();
-                    diagram.resetRelationshipBend(line.relationship.id);
-                  }}
-                />
-                <path
-                  d={line.path}
-                  stroke="currentColor"
-                  stroke-width={line.isHighlighted ? 2 : 1.5}
-                  class="pointer-events-none {line.isSelected
-                    ? 'relationship-line-selected'
-                    : ''} {line.relationship.isFlowReversed ? 'relationship-flow-reversed' : ''}"
-                />
-                <path
-                  d={line.relationship.kind === "one_to_one"
-                    ? oneMarkPath(line.manyEnd)
-                    : crowsFootPath(line.manyEnd)}
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  class="pointer-events-none"
-                />
-                <path
-                  d={oneMarkPath(line.oneEnd)}
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  class="pointer-events-none"
-                />
-                {#each [{ end: line.manyEnd, isOptional: line.relationship.fromOptional }, { end: line.oneEnd, isOptional: line.relationship.toOptional }] as lineEnd, endIndex (endIndex)}
-                  {#if lineEnd.isOptional}
-                    {@const optionalMark = optionalMarkCenter(lineEnd.end)}
-                    <circle
-                      cx={optionalMark.x}
-                      cy={optionalMark.y}
-                      r="3.5"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                      class="pointer-events-none fill-canvas"
-                    />
-                  {/if}
-                {/each}
-              </g>
+                {#snippet hitArea()}
+                  <path
+                    d={line.path}
+                    stroke="transparent"
+                    stroke-width="12"
+                    class="pointer-events-auto {line.isSelected ? 'cursor-move' : 'cursor-pointer'}"
+                    role="presentation"
+                    data-relationship-hit={line.relationship.id}
+                    onpointerdown={(event) => startBend(event, line.relationship.id, false)}
+                    onpointermove={(event) => {
+                      if (!gesture && !editor.isPresenting) {
+                        hoveredLine = {
+                          relationshipId: line.relationship.id,
+                          clientX: event.clientX,
+                          clientY: event.clientY,
+                        };
+                      }
+                    }}
+                    onpointerleave={() => (hoveredLine = null)}
+                    ondblclick={(event) => {
+                      event.stopPropagation();
+                      diagram.resetRelationshipBend(line.relationship.id);
+                    }}
+                  />
+                {/snippet}
+              </RelationshipLine>
             {/each}
             {#if gesture?.kind === "connect"}
               <path
@@ -2273,26 +2215,7 @@
             {/if}
           {/if}
 
-          {#each alignmentGuides as guide (guide.orientation)}
-            <div
-              data-alignment-guide={guide.orientation}
-              aria-hidden="true"
-              class="pointer-events-none absolute z-40 border-dashed border-(--table-rose)"
-              style={guide.orientation === "vertical"
-                ? `left: ${guide.position}px; top: ${guide.start}px; height: ${guide.end - guide.start}px; border-left-width: ${1 / renderZoom}px;`
-                : `top: ${guide.position}px; left: ${guide.start}px; width: ${guide.end - guide.start}px; border-top-width: ${1 / renderZoom}px;`}
-            ></div>
-          {/each}
-
-          {#if lassoRectangle}
-            <div
-              data-lasso
-              aria-hidden="true"
-              class="pointer-events-none absolute z-40 rounded-[2px] border-blueprint bg-blueprint/10"
-              style="left: {lassoRectangle.x}px; top: {lassoRectangle.y}px; width: {lassoRectangle.width}px; height: {lassoRectangle.height}px; border-width: {1 /
-                renderZoom}px; border-style: dashed;"
-            ></div>
-          {/if}
+          <SelectionOverlays guides={alignmentGuides} lasso={lassoRectangle} zoom={renderZoom} />
 
           {#if selectedRelationshipLine && selectedLineHandles}
             <!-- Handles on every segment and corner of the selected line (pointer only). A
@@ -2490,10 +2413,3 @@
     />
   {/if}
 </section>
-
-<style>
-  /* The arrow in the relationship popup turns the selected line's flowing dashes around. */
-  .relationship-flow-reversed {
-    animation-direction: reverse;
-  }
-</style>

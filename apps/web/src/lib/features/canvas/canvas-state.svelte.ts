@@ -1,5 +1,5 @@
 // What the canvas and its nodes share while editing (11-ui-architecture.md, Interaction rules):
-// the tool, placing a new table (CV-11), the table renamed in place (CV-13), drawing progress
+// the tool, drawing progress
 // (CV-16), drawing a relationship (RL-01), the selected line's route for its popup (RL-03) and
 // the columns it highlights (RL-04), and the callbacks nodes and edges call. Created by the
 // canvas and provided to its nodes and edges.
@@ -9,9 +9,28 @@ import { getContext, setContext } from "svelte";
 export type CanvasTool = "select" | "pan";
 
 export type CanvasCallbacks = {
-  renameTable: (tableId: Id, tableName: string) => Promise<void>;
-  /** A resize gesture ended: the new left edge and width (TB-11). */
+  /**
+   * Double-clicking a table opens it in the Tables list, scrolled to it, as the design preview
+   * does (NV-02.3, owner 2026-12-02).
+   */
+  revealTableInList: (tableId: Id) => void;
+  /**
+   * Double-clicking a column opens its table in the Tables list with the column's name field
+   * focused and its text selected, as the design preview does.
+   */
+  editColumn: (tableId: Id, columnId: Id) => void;
+  /** A resize gesture moved: the table's left edge and width to draw until it ends (TB-11.3). */
+  showTableBox: (tableId: Id, x: number, width: number) => void;
+  /** A resize gesture ended: the new left edge and width (TB-11.3). */
   resizeTable: (tableId: Id, x: number, width: number) => Promise<void>;
+  /** Adds a note at a diagram point (the canvas menu's Add a note here, SN-01). */
+  addNoteAt: (position: { x: number; y: number }) => void;
+  /** A table's issue badge opens the Issues panel (CV-23.1). */
+  openIssues: () => void;
+  /** The header's chevron collapses or expands one table (TB-13.1). */
+  toggleTableCollapsed: (tableId: Id) => void;
+  /** A corner or header edge was double-clicked: fit the width to the widest row (TB-11.4). */
+  fitTableWidth: (tableId: Id) => void;
   selectColumn: (tableId: Id, columnId: Id) => void;
   selectRelationship: (relationshipId: Id) => void;
   /** A line was dragged (RL-09.2): its new bend point, or null to reset it. */
@@ -34,10 +53,6 @@ const contextKey = Symbol("canvas-state");
 
 export class CanvasState {
   tool = $state<CanvasTool>("select");
-  /** Set while a new table follows the pointer before a click places it (CV-11). */
-  isPlacingTable = $state(false);
-  /** The table whose header shows the name field (CV-13). */
-  renamingTableId = $state<Id | null>(null);
   /** Tables drawn so far and in all while a large view fills in (CV-16). */
   drawingProgress = $state<{ drawn: number; total: number } | null>(null);
   /** Set while a relationship is drawn from a column's connection point (RL-01). */
@@ -50,6 +65,17 @@ export class CanvasState {
   // Replaced, never changed in place, so a plain set in raw state is enough.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   highlightedColumnIds = $state.raw<ReadonlySet<Id>>(new Set());
+  /**
+   * The tables a lasso touches while it is drawn (SE-01.2), drawn selected by their own nodes, so
+   * a lasso step updates the tables in view, not every node of the diagram.
+   */
+  // Replaced, never changed in place, so a plain set in raw state is enough.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  lassoTableIds = $state.raw<ReadonlySet<Id>>(new Set());
+  /** The canvas zoom, for sizes that stay the same on screen (resize edges, dots). */
+  zoom = $state(1);
+  /** How many issues name each table, for the badge in its header (CV-23.1). */
+  issueCountByTable = $state.raw<Readonly<Record<Id, number>>>({});
   /** Whether the document can be edited here (not read-only, not edited in another tab). */
   isEditable = $state(true);
   readonly callbacks: CanvasCallbacks;

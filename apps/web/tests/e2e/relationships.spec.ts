@@ -24,7 +24,9 @@ type SavedRelationship = {
 type SavedDiagram = {
   settings: { relationship_style: string };
   schema: { relationships: SavedRelationship[] };
-  layout: { relationships: Record<string, { bend: { dx: number; dy: number } }> };
+  layout: {
+    relationships: Record<string, { bend?: { dx: number; dy: number }; flow_reversed?: true }>;
+  };
 };
 
 const users = "01a2291d-7571-7137-9195-a41b879f8eca";
@@ -193,7 +195,9 @@ test.describe("relationships on the canvas", () => {
     );
     await expect(edges(page)).toHaveCount(1);
     await expect(statusBar(page)).toContainText("1 relationships");
-    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await expect(
+      page.getByRole("toolbar", { name: "Canvas controls" }).getByRole("button", { name: "Undo" }),
+    ).toBeDisabled();
   });
 
   test("RL-02.1 one-to-one, one-to-many and many-to-one; one-to-many is stored as many-to-one with the ends swapped", async ({
@@ -298,17 +302,52 @@ test.describe("relationships on the canvas", () => {
     );
   });
 
+  test("RL-04.2 the popup's arrow points the way the dashes flow and reverses them as one undo step, saved", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    await clickLine(page, userPosts);
+    await popup(page).getByRole("button", { name: "Options" }).click();
+    const arrow = popup(page).locator("[data-flow-direction]");
+    const line = edge(page, userPosts).locator("[data-relationship-direction]");
+    // By default the dashes flow from the foreign key (posts.user_id) to users.id.
+    await expect(arrow).toHaveAttribute("title", /flows from posts\.user_id to users\.id/);
+    const startDirection = await arrow.getAttribute("data-flow-direction");
+    await expect(line).not.toHaveClass(/relationship-flow-reversed/);
+
+    await arrow.click();
+    await expect(arrow).toHaveAttribute("title", /flows from users\.id to posts\.user_id/);
+    await expect(arrow).not.toHaveAttribute("data-flow-direction", startDirection!);
+    await expect(line).toHaveClass(/relationship-flow-reversed/);
+    expect(await line.evaluate((element) => getComputedStyle(element).animationDirection)).toBe(
+      "reverse",
+    );
+    expect((await savedDiagram(page)).layout.relationships[userPosts]?.flow_reversed).toBe(true);
+
+    const toolbar = page.getByRole("toolbar", { name: "Canvas controls" });
+    await toolbar.getByRole("button", { name: "Undo" }).click();
+    await expect(line).not.toHaveClass(/relationship-flow-reversed/);
+    await expect(arrow).toHaveAttribute("data-flow-direction", startDirection!);
+    expect((await savedDiagram(page)).layout.relationships[userPosts]).toBeUndefined();
+  });
+
   test("RL-05.1 right-clicking a line offers Delete, which removes it as one undo step", async ({
     page,
   }) => {
     await openBlog(page);
     const point = await linePoint(page, userPosts);
     await page.mouse.click(point.x, point.y, { button: "right" });
-    await page.getByRole("menuitem", { name: "Delete relationship" }).click();
+    // The design preview's line menu names it Delete.
+    await page.getByRole("menuitem", { name: /^Delete/ }).click();
     await expect(edges(page)).toHaveCount(0);
-    await page.getByRole("button", { name: "Undo" }).click();
+    await page
+      .getByRole("toolbar", { name: "Canvas controls" })
+      .getByRole("button", { name: "Undo" })
+      .click();
     await expect(edges(page)).toHaveCount(1);
-    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await expect(
+      page.getByRole("toolbar", { name: "Canvas controls" }).getByRole("button", { name: "Undo" }),
+    ).toBeDisabled();
   });
 
   test("RL-07.1 on delete and on update take cascade, restrict, set null, set default or no action, and are saved", async ({
@@ -426,9 +465,15 @@ test.describe("relationships on the canvas", () => {
     expect(bend!.dy % 12).toBe(0);
     expect(bend!.dy).toBeGreaterThan(0);
     // One undo step takes the bend back, and redo brings it again.
-    await page.getByRole("button", { name: "Undo" }).click();
+    await page
+      .getByRole("toolbar", { name: "Canvas controls" })
+      .getByRole("button", { name: "Undo" })
+      .click();
     await expect.poll(isAutomatic).toBe(true);
-    await page.getByRole("button", { name: "Redo" }).click();
+    await page
+      .getByRole("toolbar", { name: "Canvas controls" })
+      .getByRole("button", { name: "Redo" })
+      .click();
     await expect.poll(isAutomatic).toBe(false);
     await clickLine(page, userPosts);
     const grip = await centerOf(page.locator(`[data-relationship-grip="${userPosts}"]`));

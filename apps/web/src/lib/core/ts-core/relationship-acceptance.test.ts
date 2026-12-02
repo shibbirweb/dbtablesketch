@@ -156,6 +156,36 @@ describe("bend point", () => {
   });
 });
 
+describe("flow direction", () => {
+  test("RL-04.2 layout.flow reverses a line's flow as one undo step, kept with its bend and sent in its render data", async () => {
+    const client = await openedCore(blogDiagram());
+    await apply(client, [{ op: "layout.bend", id: "r-user-posts", bend: { dx: 24, dy: -36 } }]);
+    await apply(client, [{ op: "layout.flow", id: "r-user-posts", reversed: true }]);
+    expect((await documentOf(client)).layout.relationships["r-user-posts"]).toEqual({
+      bend: { dx: 24, dy: -36 },
+      flow_reversed: true,
+    });
+    const { render } = await client.request("render.get", { scope: "all", detail: "full" });
+    const line = render.find((data) => data.id === "r-user-posts");
+    expect(line?.kind === "relationship" && line.flow_reversed).toBe(true);
+    // Resetting the line keeps the reversed flow; one undo step brings the flow back.
+    await apply(client, [{ op: "layout.bend", id: "r-user-posts", bend: null }]);
+    expect((await documentOf(client)).layout.relationships["r-user-posts"]).toEqual({
+      flow_reversed: true,
+    });
+    await client.request("undo", {});
+    await client.request("undo", {});
+    expect((await documentOf(client)).layout.relationships["r-user-posts"]).toEqual({
+      bend: { dx: 24, dy: -36 },
+    });
+    // Saved with the diagram, and an entry left with nothing goes.
+    await apply(client, [{ op: "layout.flow", id: "r-user-posts", reversed: true }]);
+    await apply(client, [{ op: "layout.bend", id: "r-user-posts", bend: null }]);
+    await apply(client, [{ op: "layout.flow", id: "r-user-posts", reversed: false }]);
+    expect((await documentOf(client)).layout.relationships["r-user-posts"]).toBeUndefined();
+  });
+});
+
 describe("one primary key per table", () => {
   test("IX-02.2 a second primary key definition is refused with a message naming the table", async () => {
     const client = await openedCore(blogDiagram());
