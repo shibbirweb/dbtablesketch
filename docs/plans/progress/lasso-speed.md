@@ -157,3 +157,4 @@ ms" means no task of 50 ms or more, the only ones the check can see):
   grouped by owner; profiling scripts deleted (not part of the pull request)
 - 2026-12-02: full local checks pass (one recovery e2e timeout under load,
   passes alone 3 of 3); committed with the owner's approval
+- 2026-12-02: develop (98c8a0c, the selection fold) merged in
