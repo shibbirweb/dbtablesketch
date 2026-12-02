@@ -20,17 +20,8 @@ async function openBlog(page: Page) {
   await waitForCanvas(page);
 }
 
-/** An empty spot on the canvas below the blog's two tables. */
-async function emptySpot(page: Page) {
-  const box = (await page.getByTestId("diagram-canvas").boundingBox())!;
-  return { x: box.x + 80, y: box.y + box.height - 160 };
-}
-
-/**
- * Adds a table with T, in the middle of the view (TB-01.1); its name field in the Tables list
- * then has focus. The spot is not used: it was where a click placed the table.
- */
-async function addTableAt(page: Page, _spot?: { x: number; y: number }) {
+/** Adds a table with T, in the middle of the view (TB-01.1); its name field then has focus. */
+async function addTable(page: Page) {
   await page.locator("body").press("t");
   await expect(page.getByRole("textbox", { name: "Name", exact: true })).toBeFocused();
 }
@@ -61,7 +52,7 @@ test.describe("tables", () => {
     page,
   }) => {
     await openBlog(page);
-    await addTableAt(page);
+    await addTable(page);
     const added = tableNode(page, "table_1");
     await expect(added).toBeVisible();
     const canvas = (await page.getByTestId("diagram-canvas").boundingBox())!;
@@ -85,7 +76,7 @@ test.describe("tables", () => {
 
   test("TB-01.2 the new table is selected and listed in the Tables panel", async ({ page }) => {
     await openBlog(page);
-    await addTableAt(page, await emptySpot(page));
+    await addTable(page);
     await expect(tableNode(page, "table_1")).toHaveClass(/selected/);
     await expect(tablesList(page).locator("[data-table-item]")).toHaveCount(3);
     await expect(tablesList(page).locator('[aria-current="true"]')).toHaveCount(1);
@@ -95,10 +86,9 @@ test.describe("tables", () => {
     page,
   }) => {
     await openBlog(page);
-    const spot = await emptySpot(page);
-    await addTableAt(page, spot);
+    await addTable(page);
     await page.keyboard.press("Escape");
-    await addTableAt(page, { x: spot.x + 300, y: spot.y });
+    await addTable(page);
     await page.keyboard.press("Escape");
     await expect(tableNode(page, "table_1")).toBeVisible();
     const second = tableNode(page, "table_2");
@@ -112,7 +102,7 @@ test.describe("tables", () => {
 
   test("TB-02.2 focus moves to the new table's name with the name selected", async ({ page }) => {
     await openBlog(page);
-    await addTableAt(page, await emptySpot(page));
+    await addTable(page);
     const nameField = page.getByRole("textbox", { name: "Name", exact: true });
     await expect(nameField).toBeFocused();
     await expect(nameField).toHaveValue("table_1");
@@ -180,10 +170,9 @@ test.describe("tables", () => {
     page,
   }) => {
     await openBlog(page);
-    const spot = await emptySpot(page);
-    await addTableAt(page, spot);
+    await addTable(page);
     await page.keyboard.press("Escape");
-    await addTableAt(page, { x: spot.x + 300, y: spot.y });
+    await addTable(page);
     // The blog's tables have no color: the first new one is blue, the next sky.
     await expect(tableNode(page, "table_1").locator(".table-header")).toHaveCSS(
       "border-top-color",

@@ -219,3 +219,9 @@ work-in-progress commits, 2026-12-02), not pushed. No pull request yet.
   yet), zoom menu (CV-17.4) and the preview's control bar, owner decisions
   applied (double-click opens the Tables list, copies always named as
   copies, 12 colors kept), docs and changelog; nudge and undo races fixed
+- 2026-12-02: audit started (whole-canvas screenshots of both, every zoom
+  and theme); crow's foot by default, Table and T add in the middle of the
+  view, the collapse chevron (TB-13.1); hints and docs follow. Note: in the
+  dev server, hot-swapping the editor can leave the tab read-only for a
+  moment (the old copy still holds the tab lock); a reload fixes it, real
+  builds are not affected
