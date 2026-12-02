@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 153 features, 177 / 348 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 153 features, 202 / 348 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -183,21 +183,21 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [RL-09](01-canvas-editor.md#rl-09-automatic-routing) | Automatic routing | Phase 1 | 2 | In progress |
 | [RL-10](01-canvas-editor.md#rl-10-line-notation) | Line notation | Phase 1 | 3 | In progress |
 | [RL-12](01-canvas-editor.md#rl-12-shape-a-line-by-hand) | Shape a line by hand | Phase 1 | 6 | Not started |
-| [GR-01](01-canvas-editor.md#gr-01-create-a-group) | Create a group | Phase 1 | 2 | Not started |
-| [GR-02](01-canvas-editor.md#gr-02-add-and-remove-members) | Add and remove members | Phase 1 | 1 | Not started |
-| [GR-03](01-canvas-editor.md#gr-03-move-and-collapse) | Move and collapse | Phase 1 | 2 | Not started |
-| [GR-04](01-canvas-editor.md#gr-04-membership-rules) | Membership rules | Phase 1 | 1 | Not started |
-| [GR-05](01-canvas-editor.md#gr-05-group-actions) | Group actions | Phase 1 | 2 | Not started |
-| [GR-06](01-canvas-editor.md#gr-06-groups-are-visual-only) | Groups are visual only | Phase 1 | 1 | Not started |
-| [GR-07](01-canvas-editor.md#gr-07-create-group-shortcut) | Create group shortcut | Phase 1 | 1 | Not started |
+| [GR-01](01-canvas-editor.md#gr-01-create-a-group) | Create a group | Phase 1 | 2 | In progress |
+| [GR-02](01-canvas-editor.md#gr-02-add-and-remove-members) | Add and remove members | Phase 1 | 1 | In progress |
+| [GR-03](01-canvas-editor.md#gr-03-move-and-collapse) | Move and collapse | Phase 1 | 2 | In progress |
+| [GR-04](01-canvas-editor.md#gr-04-membership-rules) | Membership rules | Phase 1 | 1 | In progress |
+| [GR-05](01-canvas-editor.md#gr-05-group-actions) | Group actions | Phase 1 | 2 | In progress |
+| [GR-06](01-canvas-editor.md#gr-06-groups-are-visual-only) | Groups are visual only | Phase 1 | 1 | In progress |
+| [GR-07](01-canvas-editor.md#gr-07-create-group-shortcut) | Create group shortcut | Phase 1 | 1 | In progress |
 | [GR-08](01-canvas-editor.md#gr-08-group-comment-and-collapsed-state) | Group comment and collapsed state | Phase 1 | 0 | Dropped |
-| [GR-09](01-canvas-editor.md#gr-09-group-toolbar-and-settings) | Group toolbar and settings | Phase 1 | 4 | Not started |
-| [GR-10](01-canvas-editor.md#gr-10-group-order-in-the-tables-list) | Group order in the Tables list | Phase 1 | 1 | Not started |
-| [SN-01](01-canvas-editor.md#sn-01-add-a-note) | Add a note | Phase 1 | 1 | Not started |
-| [SN-02](01-canvas-editor.md#sn-02-note-colors) | Note colors | Phase 1 | 1 | Not started |
-| [SN-03](01-canvas-editor.md#sn-03-note-font-sizes) | Note font sizes | Phase 1 | 1 | Not started |
-| [SN-04](01-canvas-editor.md#sn-04-resize-notes) | Resize notes | Phase 1 | 1 | Not started |
-| [SN-05](01-canvas-editor.md#sn-05-notes-are-visual-only) | Notes are visual only | Phase 1 | 1 | Not started |
+| [GR-09](01-canvas-editor.md#gr-09-group-toolbar-and-settings) | Group toolbar and settings | Phase 1 | 4 | In progress |
+| [GR-10](01-canvas-editor.md#gr-10-group-order-in-the-tables-list) | Group order in the Tables list | Phase 1 | 1 | In progress |
+| [SN-01](01-canvas-editor.md#sn-01-add-a-note) | Add a note | Phase 1 | 1 | In progress |
+| [SN-02](01-canvas-editor.md#sn-02-note-colors) | Note colors | Phase 1 | 1 | In progress |
+| [SN-03](01-canvas-editor.md#sn-03-note-font-sizes) | Note font sizes | Phase 1 | 1 | In progress |
+| [SN-04](01-canvas-editor.md#sn-04-resize-notes) | Resize notes | Phase 1 | 1 | In progress |
+| [SN-05](01-canvas-editor.md#sn-05-notes-are-visual-only) | Notes are visual only | Phase 1 | 1 | In progress |
 | [SE-01](01-canvas-editor.md#se-01-multi-select) | Multi-select | Phase 1 | 4 | In progress |
 | [SE-02](01-canvas-editor.md#se-02-select-all) | Select all | Phase 1 | 1 | In progress |
 | [SE-03](01-canvas-editor.md#se-03-cut-copy-paste-duplicate) | Cut, copy, paste, duplicate | Phase 1 | 4 | In progress |

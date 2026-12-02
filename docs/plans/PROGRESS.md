@@ -12,14 +12,14 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close merged (#382); the design preview grew by 35 features (#386), all in Phase 1 for the real canvas, pixel perfect (owner); canvas parity and speed merged (#402: the pixel comparison against the preview and the speed check in CI); selection and editing merged (#404: the real canvas built from the preview's own components in `features/canvas-ui/`, file format version 2); the lasso speed fix merged (#406: a lasso over 2,000 tables within the long-task budget again); the groups and notes worktree is running (Next up 1); linked files planned (Next up 7, owner 2026-12-02); every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30) |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close merged (#382); the design preview grew by 35 features (#386), all in Phase 1 for the real canvas, pixel perfect (owner); canvas parity and speed merged (#402: the pixel comparison against the preview and the speed check in CI); selection and editing merged (#404: the real canvas built from the preview's own components in `features/canvas-ui/`, file format version 2); the lasso speed fix merged (#406: a lasso over 2,000 tables within the long-task budget again); groups and notes merged (#421: groups and notes edited on the real canvas from the preview's components, a virtualized Tables list); no worktree is running; saving planned (Next up 6, owner 2026-12-02 and 2026-12-03); every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 153 features accepted, 177 / 348 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 153 features accepted, 202 / 348 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 239 Todo, 94 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
+| **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 225 Todo, 108 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
 **Next up:**
 
@@ -41,39 +41,36 @@ rendered by both canvases (Svelte Flow stays for the viewport and device
 input), and adds behavior tests that run the same steps on both pages
 (`tests/e2e/canvas-behavior.spec.ts`).
 
-1. Groups and notes: GR-01 to GR-10 (with the group toolbar, settings,
-   next color and group order), SN-01 to SN-05, TB-08, CO-12.3 group
-   regions, TB-10.2 collapse and expand all, NV-02.2 locate a group, the
-   preview's double-click on a group header (rename) and a note (write).
-   Also the group and note parts #404 left: SE-01.1 Shift-click, SE-03.1
-   paste into the group, SE-05.1 and SE-05.4 their menus and Move to
-   group, SE-06.2 the Group field, SE-08.2 and SE-11.1 zoom to and nudge
-   them, CV-13.1 and CV-13.2; and the tests #404 left out: SE-04.1 undo of
-   an edit and an import, SE-04.2 a text field edit as one undo step,
-   SE-09.1 Backspace.
-2. Tables and view: TB-13 collapse a table (saving the state, TB-13.1),
+1. Tables and view: TB-13 collapse a table (saving the state, TB-13.1),
    TB-14 locked tables (with SE-05.1, SE-05.4 and SE-10.1's lock parts),
-   CV-21 focus mode, CV-22 column display, CV-23 issue badges, NV-02.3
-   expanding a collapsed group, NV-07.2 search dimming, CV-02.3 dots that
-   scale with zoom, CV-04 minimap, CV-24 first-run tips.
-3. Lines and layout: RL-12 lines shaped by hand (with Tidy line, and the
+   CV-21 focus mode, CV-22 column display, CV-23 issue badges, NV-07.2
+   search dimming, CV-02.3 dots that scale with zoom, CV-04 minimap, CV-24
+   first-run tips, and TB-10.1 the Tables list opening one table at a time
+   (reworded in #421, owner 2026-12-03). Also the tests #421 left out
+   (each part of the criterion untested): GR-02.1 a table menu's New group,
+   GR-03.2 folder state not saved, GR-04.1 a table in at most one group and
+   no nesting, GR-05.1 the group menu's Delete and Copy its tables (menu and
+   Ctrl/Cmd+C), GR-09.1 the palette toggle the same size at every zoom,
+   SN-01.1 the canvas menu's Add a note here, SN-02.1 warm yellow by
+   default, SN-03.1 the text size saved.
+2. Lines and layout: RL-12 lines shaped by hand (with Tidy line, and the
    Tidy line items of SE-05.1 and SE-05.4), RL-04.3 hover, RL-10.3 labels,
    CV-05 Reset all positions (auto layout, within the PF-03.1 budget).
-4. Columns and dialects: CO-09.3 to CO-09.6 enums (MySQL values, named
+3. Columns and dialects: CO-09.3 to CO-09.6 enums (MySQL values, named
    PostgreSQL enums), CO-04.2 and CO-04.3 the attributes toggle and canvas
    badges, CO-21 column templates, DB-14 dialect change (the core's
    `dialect.change`, `09-core-interface.md`).
-5. Presentation and the command palette: CV-20 presentation mode (the
+4. Presentation and the command palette: CV-20 presentation mode (the
    `afterViewSwitch` top bar slot, a text's double-click opens it for
    editing as in the preview), NV-03 (Ctrl/Cmd+K).
-6. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and
+5. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and
    PostgreSQL 15 and 18 in CI), the import dialog (IM-01; then tick
    IM-02.1, IM-03.1, IM-04.1, PG-09.1 and EX-01.2 once image export
    respects the scope), CR-05.1 and CR-05.2, CR-02.4 crash recovery,
    CR-02.2, and tick CR-02.1. DM-04.2 is unblocked. A good maintenance or
    second worktree while the canvas slices run, since it stays in `core/`
    and the import and export features.
-7. Saving (owner, 2026-12-02 and 2026-12-03, D20): PG-08.8 ask the
+6. Saving (owner, 2026-12-02 and 2026-12-03, D20): PG-08.8 ask the
    browser to keep the app's storage, PG-08.9 reopen the last diagram,
    PG-09.5 to PG-09.10 linked files (a diagram opened from or saved to a
    file stays linked and Save writes it too, in Chrome and Edge; a check
@@ -91,14 +88,14 @@ input), and adds behavior tests that run the same steps on both pages
    PG-16 opt-in) comes after the stable release (Phase 5, owner); before
    building it the owner registers the app with each provider and adds a
    privacy policy page, since provider review can take weeks.
-8. PG-10 static mode on Pages and PG-09.4 end to end.
-9. Website tests WS-10 (handoff below). User docs (owner, 2026-12-03):
+7. PG-10 static mode on Pages and PG-09.4 end to end.
+8. Website tests WS-10 (handoff below). User docs (owner, 2026-12-03):
    the pages live today stay as they are; feature worktrees no longer
    change `docs/wiki/` (AGENTS.md, D16), and every feature is written for
    the first stable release (WS-03.4).
-10. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
+9. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
     `12-phase-0.md`.
-11. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+10. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
     the D11 open point (drawing below about 12% zoom). D3, D6 (Phase 1b)
     and D8 (Phase 4) can wait.
 
@@ -140,18 +137,55 @@ rendering details, D12 memory panel details.
   TB-01.3 and NV-02.4 added, 25 criteria ticked: 178 / 334). No worktree
   is running; the next one is groups and notes (Next up 1). The lasso
   speed fix merged (#406, nothing ticked: PF-01.5 still needs the later
-  slices' features, PF-03.2 the WASM budgets of Phase 1b). The groups and
-  notes worktree is running (`feat/canvas-groups-notes`, Next up 1).
-  Linked files planned (owner, 2026-12-02; Next up 7): PG-08.8 and PG-09.5
+  slices' features, PF-03.2 the WASM budgets of Phase 1b). Groups and
+  notes merged (#421, 25 criteria ticked: 202 / 348; TB-08.1 and GR-08.1
+  dropped, TB-10.1 reworded and unticked); no worktree is running; the
+  next one is tables and view (Next up 1).
+  Linked files planned (owner, 2026-12-02; Next up 6): PG-08.8 and PG-09.5
   to PG-09.8 added; cloud storage planned for after the stable release
   (Phase 5, D19, PG-12 to PG-16, owner). Saving before stable (owner,
   2026-12-03, D20): PG-08.9, PG-09.9, PG-09.10, PG-11 and PG-17 in Phase
-  1 (Next up 7); PG-18, PG-19, DM-12, EX-13 and EX-14 in Phase 4b
+  1 (Next up 6); PG-18, PG-19, DM-12, EX-13 and EX-14 in Phase 4b
   (178 / 350). User docs are written for the first stable release; until
   then feature work leaves `docs/wiki/` as it is (the groups and notes
   session was told). An app update never clears browser
   storage; clearing site data, the browser freeing disk space and
   Safari's 7-day rule can, so Save also writes the linked file.
+- Canvas groups and notes (2026-12-03, #421 merged, worktree closed;
+  issues #72 to #84, #397, #398, #26, #28, #42, #95, #13, #256, the SE
+  issues): groups and notes are edited on the real canvas from the
+  preview's own components, now in `features/canvas-ui/`
+  (`group-region.svelte`, `sticky-note.svelte`, `note-styles.ts`,
+  `group-colors.ts`, `group-settings.svelte`); `NoteAndGroupActions`
+  (`useNoteAndGroupActions`) adds, edits, moves and deletes them; the core
+  gained `group.move` (group order) and `column_count` on index entries.
+  The owner (2026-12-02): the canvas follows the preview, so a group's area
+  always hugs its tables (no stored size, a group with no tables is not
+  drawn), membership changes only through Create group, Move to group and
+  the Group fields (never by dragging), groups never collapse on the
+  canvas (only their folders in the Tables list), notes never join a
+  group; criteria reworded to that, TB-08.1 and GR-08.1 dropped (issues
+  #26 and #79 synced), Delete on a focused group header does nothing and
+  Cut on a group copies its tables and deletes the group (owner,
+  2026-12-03). The Tables list was rebuilt as the preview's (folders by
+  group, grip and Alt+arrows to reorder, target button, closed rows) and
+  virtualized (`table-list-rows.ts`: the rows in view plus 8 each side;
+  PF-01.3's search results and issue list are still not virtualized). A
+  hidden Tables list keeps its last heights (it grew without limit while
+  hidden, an 80 to 104 ms task at 2,000 tables). Speed with groups and
+  notes in PF-01.5: no long task at 500 and 2,000 tables, lasso release
+  within one frame; at 4x CPU slowdown, 15%, the lasso frame went from 50
+  to 33 ms and dropped frames from 13.8% to 7.4%. Parity (CV-19.4) gained
+  the group and note states; checked in Playwright's Linux image. Ticked
+  (25): GR-01.1, GR-01.2, GR-03.1, GR-05.2, GR-06.1, GR-07.1, GR-09.2,
+  GR-09.3, GR-09.4, GR-10.1, SN-04.1, CV-13.1, CV-13.2, TB-10.2, NV-02.1
+  to NV-02.3, CO-12.3, SE-01.1, SE-03.1, SE-04.2, SE-06.2, SE-08.2,
+  SE-09.1, SE-11.1. Partial (a part untested, Next up 1): GR-02.1,
+  GR-03.2, GR-04.1, GR-05.1, GR-09.1, SN-01.1, SN-02.1, SN-03.1; later
+  slices: SN-05.1 (image and SVG export), SE-04.1 (import, IM-01),
+  SE-05.1 and SE-05.4 (lock, Tidy line, focus), PF-01.3, PF-01.5, CV-19.4.
+  The real canvas culls what lies under the right panel; the preview keeps
+  everything in its DOM, so behavior tests check objects in view.
 - Lasso speed (2026-12-02, #406 merged, worktree closed; issue #256):
   after #404, PF-01.5 (a lasso, then a pan of 2,000 tables at 15%) failed
   on `develop` in four of five runs (one task of 53 to 69 ms; budget 50).
@@ -1182,3 +1216,8 @@ rendering details, D12 memory panel details.
   cloud-synced folder note moved from PG-09.9 into WS-03.4. User docs are
   written for the first stable release (AGENTS.md, D16, 07-site.md,
   WS-03.4, Definition of Done). Criteria 178 / 350.
+- 2026-12-03: Groups and notes merged (#421): groups and notes edited on
+  the real canvas from the preview's components, the Tables list rebuilt
+  as the preview's and virtualized; 25 criteria ticked (202 / 348),
+  TB-08.1 and GR-08.1 dropped, TB-10.1 reworded and unticked; the groups
+  and notes progress file folded and deleted. Next up is tables and view.
