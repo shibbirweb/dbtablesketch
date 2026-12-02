@@ -447,3 +447,58 @@ Rule that keeps step 4 painless: the core interface is async and
 message-based from day one (requests in, changes out), exactly as it will be
 when the core runs in a Web Worker. UI code never reads or mutates the model
 directly.
+
+## D19. Cloud storage in static mode
+
+Decided 2026-12-02 (owner): static mode can also open and save diagrams in
+the user's own cloud storage, as opt-in features after the first stable
+release (Phase 5, owner 2026-12-02). Until then, Phase 1 covers the same need with linked files (PG-09.5 to
+PG-09.8): a linked file inside a folder synced by a cloud provider's
+desktop app is uploaded by that app on every Save (PG-09.9 documents it).
+
+What
+- A Save as dialog (PG-11) picks where a diagram goes: this device (a
+  linked file), browser storage, a download, or a connected cloud
+  provider. It is our own design, added to the design preview first with
+  the owner's approval
+- Providers, each a `StorageAdapter` in a provider registry, never a
+  growing `match` (D17): Google Drive (PG-12), OneDrive and SharePoint for
+  personal and work accounts (PG-13), Dropbox (PG-14), GitHub (PG-15, a
+  file in a repository, saved as a commit)
+- A diagram opened from or saved to a provider stays linked to that file,
+  like a linked file on disk: Save writes it back, and a file changed
+  elsewhere is never overwritten silently
+- Opt-in and configurable (PG-16): a provider shows only when the build or
+  the instance has its client id, and its scripts load only after the user
+  picks it. Static mode still never calls any other server until the user
+  connects a provider (PG-10.2). Self-hosters register their own client
+  ids; server mode can offer the same providers
+
+How (verify each before building)
+- Everything runs in the browser: the user signs in to the provider in a
+  popup and the diagram goes straight from the browser to the provider;
+  no server of ours sees it or the sign-in token
+- Google Drive: Google Identity Services token sign-in and the Google
+  Picker, with the `drive.file` scope (only files the app created or the
+  user picked); browser tokens last about an hour with no refresh token,
+  so a later Save may ask to sign in again (verify)
+- OneDrive and SharePoint: a Microsoft app registration, MSAL.js sign-in
+  with PKCE and the OneDrive file picker (verify)
+- Dropbox: sign-in with PKCE in the browser and Dropbox's chooser (verify)
+- GitHub: its sign-in exchanges a code for a token with a secret and no
+  CORS, so a static app needs either a small token exchange service or a
+  fine-grained personal access token pasted by the user (verify)
+
+Owner setup before building
+- A Google Cloud project with an OAuth consent screen, a Microsoft Entra
+  app registration (publisher verification), a Dropbox app and a GitHub
+  OAuth app, each allowing the app's address (`shibbir.me`)
+- Provider review: a privacy policy page on the website and proof of the
+  domain; Google and Microsoft may take weeks, so start early (verify)
+
+Sources
+- Google Drive API scopes and Google Picker documentation
+  (developers.google.com/drive), Microsoft identity platform and OneDrive
+  file picker documentation (learn.microsoft.com), Dropbox OAuth guide
+  (developers.dropbox.com), GitHub OAuth apps documentation
+  (docs.github.com); none checked yet (verify)

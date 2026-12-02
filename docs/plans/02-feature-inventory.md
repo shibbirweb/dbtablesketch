@@ -585,6 +585,15 @@ Static mode
   supported, download elsewhere); a diagram opened from or saved to a file
   stays linked to it, and Save writes that file too (Chrome, Edge)
 - PG-10 Static mode deployed on GitHub Pages under `/app/`
+- PG-11 Save as dialog choosing where a diagram goes: this device (a linked
+  file), browser storage, a download or a connected cloud provider (D19)
+- PG-12 Google Drive: open and save diagrams, linked like a file (D19)
+- PG-13 OneDrive and SharePoint, personal and work accounts (D19)
+- PG-14 Dropbox (D19)
+- PG-15 GitHub: open and save a diagram file in a repository, as a commit
+  (D19)
+- PG-16 Cloud providers are opt-in: shown only when configured with a
+  client id, their scripts loaded only once the user picks one (D19)
 
 Core
 - CR-01 Core protocol package (`packages/core-protocol`): message types for

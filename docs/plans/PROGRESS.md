@@ -17,9 +17,9 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 151 features accepted, 178 / 339 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 151 features accepted, 178 / 340 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 326 issues (316 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 227 Todo, 94 In Progress, 5 Done |
+| **Roadmap** | 332 issues (322 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 233 Todo, 94 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02) |
 
 **Next up:**
 
@@ -79,7 +79,13 @@ input), and adds behavior tests that run the same steps on both pages
    with a check for changes made on disk and File > Unlink file. The new
    menu items and file name go into the design preview first, with the
    owner's approval. It stays in `lib/storage/` and `features/diagrams/`,
-   so it can run as the second worktree beside a canvas slice.
+   so it can run as the second worktree beside a canvas slice. With it,
+   PG-09.9: the docs explain keeping a linked file in a cloud-synced
+   folder. Cloud storage itself (D19: PG-11 Save as dialog, PG-12 Google
+   Drive, PG-13 OneDrive and SharePoint, PG-14 Dropbox, PG-15 GitHub,
+   PG-16 opt-in) comes after the stable release (Phase 5, owner); before
+   building it the owner registers the app with each provider and adds a
+   privacy policy page, since provider review can take weeks.
 8. PG-10 static mode on Pages and PG-09.4 end to end.
 9. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
    exist.
@@ -95,7 +101,7 @@ See [04-decisions.md](04-decisions.md). Decided: Rust backend (D2), all
 features free (D2a), AGPL-3.0 (D1), shared Rust core as WASM (D4), Svelte 5 +
 Svelte Flow (D5), name DBTableSketch (D9), static and server modes (D10),
 storage model (D7), memory panel (D12), shadcn-svelte (D13), UI first
-(D14), code mode in Phase 2 (D15), website following SendMock in Svelte
+(D14), cloud storage in static mode (D19), code mode in Phase 2 (D15), website following SendMock in Svelte
 (D16), architecture (D17), Bun (D18), releases following SendMock
 (`08-releases.md`). Open: D3 crates, D6 app database, D8 AI provider, D11
 rendering details, D12 memory panel details.
@@ -130,7 +136,8 @@ rendering details, D12 memory panel details.
   slices' features, PF-03.2 the WASM budgets of Phase 1b). The groups and
   notes worktree is running (`feat/canvas-groups-notes`, Next up 1).
   Linked files planned (owner, 2026-12-02; Next up 7): PG-08.8 and PG-09.5
-  to PG-09.8 added (178 / 339). An app update never clears browser
+  to PG-09.9 added (178 / 340); cloud storage planned for after the
+  stable release (Phase 5, D19, PG-11 to PG-16, owner). An app update never clears browser
   storage; clearing site data, the browser freeing disk space and
   Safari's 7-day rule can, so Save also writes the linked file.
 - Lasso speed (2026-12-02, #406 merged, worktree closed; issue #256):
@@ -1149,4 +1156,8 @@ rendering details, D12 memory panel details.
   keep the app's storage) and PG-09.5 to PG-09.8 (a diagram opened from or
   saved to a file stays linked, and Save writes that file too, in Chrome
   and Edge) added to the acceptance criteria and the plan docs (04, 09,
-  11, 02); Next up 7. Criteria 178 / 339.
+  11, 02); Next up 7. Cloud storage in static mode planned for after
+  the stable release (Phase 5, owner, D19): PG-11 Save as dialog, PG-12 to PG-15 Google Drive,
+  OneDrive and SharePoint, Dropbox and GitHub, PG-16 opt-in providers;
+  PG-09.9 documents cloud-synced folders and PG-10.2 now allows a
+  connected provider. Criteria 178 / 340.

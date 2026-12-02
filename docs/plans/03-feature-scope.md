@@ -177,6 +177,9 @@ feature before 1.0 exists.
 - More dialects: Oracle; more framework exports: Prisma, Django, Rails,
   TypeORM, Drizzle
 - VS Code extension (TL-02)
+- Cloud storage (D19, after the stable release, owner 2026-12-02): PG-11
+  Save as dialog, PG-12 Google Drive, PG-13 OneDrive and SharePoint, PG-14
+  Dropbox, PG-15 GitHub, PG-16 opt-in providers
 - AI chat history synced to the server
 
 ## Not building

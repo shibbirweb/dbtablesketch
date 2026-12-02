@@ -37,11 +37,12 @@ Phase 1.
 - [ ] PG-09.6 Save (Ctrl/Cmd+S) on a linked diagram writes the linked file as well as browser storage, in the PG-09.3 format. The first Save after a reload asks the browser's write permission; if it is refused or the file is gone (moved or deleted), browser storage is still saved and a message says the file was not written and offers Save to file.
 - [ ] PG-09.7 Before writing a linked file, Save checks whether the file changed on disk since the app last read or wrote it; if it did, the editor asks to Overwrite, Open the file's version or Cancel, and never overwrites it silently.
 - [ ] PG-09.8 A linked diagram shows its file name in the diagram list and the editor's File menu; File > Unlink file stops writing to the file (the file stays on disk), and Save to file to another file moves the link there. The new menu items and the file name are added to the design preview first and shown to the owner. Firefox and Safari have no linked files: Save writes browser storage and Save to file downloads, as in PG-09.2.
+- [ ] PG-09.9 The saving docs page explains linked files, including keeping a linked file in a folder synced by a cloud provider's desktop app, which uploads it on every Save (D19).
 
 ## PG-10 Static mode on GitHub Pages
 
 Phase 1.
 
 - [ ] PG-10.1 The static app is deployed under `/dbtablesketch/app/`; deep links such as `/dbtablesketch/app/d/<id>` load the editor.
-- [ ] PG-10.2 Static mode never calls a server other than its own static files. The app prefetches its on-demand code after start, so with the network blocked once the app has loaded, every Phase 1 feature still works.
+- [ ] PG-10.2 Static mode never calls a server other than its own static files, until the user connects a cloud storage provider (PG-12 to PG-15, after the stable release). The app prefetches its on-demand code after start, so with the network blocked once the app has loaded, every Phase 1 feature still works.
 - [ ] PG-10.3 Help > About shows the version and channel and links the source code and docs.
