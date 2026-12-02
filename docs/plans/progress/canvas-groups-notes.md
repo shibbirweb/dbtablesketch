@@ -228,7 +228,8 @@ tasks under 50 ms) and the lasso's own longest frame.
 
 ## Branch, pull request and CI
 
-Branch `feat/canvas-groups-notes`, not pushed, no pull request yet.
+Branch `feat/canvas-groups-notes`, pushed. Pull request #421 into develop
+(https://github.com/shibbirweb/dbtablesketch/pull/421); CI running.
 
 ## Update log
 
@@ -250,3 +251,4 @@ Branch `feat/canvas-groups-notes`, not pushed, no pull request yet.
   for GR-05.2's menu, SE-08.2's menus and a line, SN-04.1's edge, GR-09.4.
 - 2026-12-03: owner answers applied (Delete on a focused group header does
   nothing; TB-10.1 reworded and unticked); pushing.
+- 2026-12-03: pushed, pull request #421 opened.
