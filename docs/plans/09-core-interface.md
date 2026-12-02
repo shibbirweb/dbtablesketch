@@ -506,11 +506,24 @@ interface StorageAdapter {
 | Implementation | Mode | Notes |
 | --- | --- | --- |
 | `BrowserStorage` | static | IndexedDB; Save writes here |
-| `FileStorage` | static | Save to file: File System Access API where supported, download elsewhere |
+| `FileStorage` | static | Save to file: File System Access API where supported, download elsewhere; writes a linked diagram's file on Save (PG-09.5 to PG-09.8) |
 | `ServerStorage` | server | REST API, autosave every `autosave_seconds` while `dirty` |
+| Cloud providers | static, server | Phase 5, after the stable release (D19): one adapter per provider in a registry (PG-12 Google Drive, PG-13 OneDrive and SharePoint, PG-14 Dropbox, PG-15 GitHub), each linked like a file |
 
 Save flow: UI calls `serialize`, passes the bytes to the adapter, then marks
 the revision saved (`dirty` clears).
+
+Linked files (PG-09.5 to PG-09.8, Chrome and Edge): browser storage keeps
+each linked diagram's `FileSystemFileHandle` (handles can be stored in
+IndexedDB) and the file's `lastModified` from the last read or write. Save
+writes browser storage first, then the linked file; a refused permission
+or a missing file leaves the browser copy saved and reports that the file
+was not written. A `lastModified` newer than the stored one means the file
+changed on disk, and the editor asks before writing (PG-09.7). The link is
+not part of the `.dbts.json` file or the core's document. Save requests
+the write permission (`createWritable`) on the click, before `serialize`,
+since the prompt needs the click's user activation (PG-09.9). Autosave
+(PG-17) uses the same path after editing stops and never prompts.
 
 ## Temporary TypeScript core
 

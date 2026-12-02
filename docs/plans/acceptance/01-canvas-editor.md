@@ -97,8 +97,8 @@ Phase 1.
 
 Phase 1.
 
-- [ ] CV-13.1 Double-clicking a group header or note opens an inline name editor with the text selected; double-clicking a table opens it in the Tables list (NV-02.3), as the design preview does (reworded and unticked, owner 2026-12-02: it renamed a table in place on the canvas).
-- [ ] CV-13.2 Enter or leaving a name field (a group header on the canvas, a table's name in the Tables list) saves the new name as one undo step and Escape cancels; a note's text is saved as one undo step when it is left or closed with Escape (Enter adds a line), as the design preview does (reworded and unticked with CV-13.1, owner 2026-12-02; reworded again 2026-12-02 for notes, owner 2026-12-02: the canvas follows the design preview).
+- [x] CV-13.1 Double-clicking a group header or note opens an inline name editor with the text selected; double-clicking a table opens it in the Tables list (NV-02.3), as the design preview does (reworded and unticked, owner 2026-12-02: it renamed a table in place on the canvas). (#421)
+- [x] CV-13.2 Enter or leaving a name field (a group header on the canvas, a table's name in the Tables list) saves the new name as one undo step and Escape cancels; a note's text is saved as one undo step when it is left or closed with Escape (Enter adds a line), as the design preview does (reworded and unticked with CV-13.1, owner 2026-12-02; reworded again 2026-12-02 for notes, owner 2026-12-02: the canvas follows the design preview). (#421)
 
 ## CV-14 Snap to grid
 
@@ -254,7 +254,7 @@ Phase 1.
 Phase 1.
 
 - [ ] TB-10.1 Clicking a table in the Tables list opens it to show its columns and closes the table open before, so one table is open at a time, as the design preview does; clicking its name closes it (reworded and unticked, owner 2026-12-03: several tables stayed open, remembered per diagram).
-- [ ] TB-10.2 Buttons beside the Tables list search collapse or expand every group at once, and show or hide every table's columns (read-only) at once; collapsing all tables also closes the open one.
+- [x] TB-10.2 Buttons beside the Tables list search collapse or expand every group at once, and show or hide every table's columns (read-only) at once; collapsing all tables also closes the open one. (#421)
 
 ## TB-11 Resize a table
 
@@ -366,7 +366,7 @@ Phase 1.
 
 - [x] CO-12.1 A column comment shows a comment icon on the canvas row and its text on hover or focus. (#369)
 - [x] CO-12.2 SQL export writes column comments for MySQL and PostgreSQL. (#369)
-- [ ] CO-12.3 A canvas control and View > Show comments show every column comment under its row and the table comment under its header on the canvas (owner request 2026-11-30); lines and group regions follow the taller tables, and the choice is remembered.
+- [x] CO-12.3 A canvas control and View > Show comments show every column comment under its row and the table comment under its header on the canvas (owner request 2026-11-30); lines and group regions follow the taller tables, and the choice is remembered. (#421)
 
 ## CO-13 Reorder columns
 
@@ -587,8 +587,8 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 
 Phase 1.
 
-- [ ] GR-01.1 A group's area always wraps its tables, as the design preview draws it: its tables' box with padding and a header strip, following a table while it is dragged (also out of the area, which never changes the group); a group with no tables is not drawn (reworded, owner 2026-12-02: the canvas follows the design preview; it drew out an area that took in the tables and notes inside).
-- [ ] GR-01.2 With tables selected, Create group wraps them in a new group sized to fit.
+- [x] GR-01.1 A group's area always wraps its tables, as the design preview draws it: its tables' box with padding and a header strip, following a table while it is dragged (also out of the area, which never changes the group); a group with no tables is not drawn (reworded, owner 2026-12-02: the canvas follows the design preview; it drew out an area that took in the tables and notes inside). (#421)
+- [x] GR-01.2 With tables selected, Create group wraps them in a new group sized to fit. (#421)
 
 ## GR-02 Add and remove members
 
@@ -600,7 +600,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] GR-03.1 Moving a group moves all its members as one undo step.
+- [x] GR-03.1 Moving a group moves all its members as one undo step. (#421)
 - [ ] GR-03.2 A group's folder in the Tables list closes and opens, hiding and showing its tables there (not saved); groups are not collapsed on the canvas (reworded, owner 2026-12-02: the canvas follows the design preview; a collapsed group hid its tables on the canvas).
 
 ## GR-04 Membership rules
@@ -614,19 +614,19 @@ Phase 1.
 Phase 1.
 
 - [ ] GR-05.1 Deleting a group (its toolbar, menu or Inspector; Delete and Backspace on its focused header do nothing, as in the preview, owner 2026-12-03) keeps its tables, ungrouped, as one undo step; Copy its tables (its menu, Ctrl/Cmd+C) copies them; a group color can be set (reworded, owner 2026-12-02: the canvas follows the design preview; it had Delete all and Duplicate).
-- [ ] GR-05.2 A group can be renamed by double-clicking its header, from its context menu (Rename) or in its inspector, and its color can be chosen from the group palette in its context menu (Color) or inspector; each change is one undo step.
+- [x] GR-05.2 A group can be renamed by double-clicking its header, from its context menu (Rename) or in its inspector, and its color can be chosen from the group palette in its context menu (Color) or inspector; each change is one undo step. (#421)
 
 ## GR-06 Groups are visual only
 
 Phase 1.
 
-- [ ] GR-06.1 Groups never appear in SQL export.
+- [x] GR-06.1 Groups never appear in SQL export. (#421)
 
 ## GR-07 Create group shortcut
 
 Phase 1.
 
-- [ ] GR-07.1 Ctrl/Cmd+G creates a group from the selected tables, selected (reworded, owner 2026-12-02: the canvas follows the design preview; it took notes too).
+- [x] GR-07.1 Ctrl/Cmd+G creates a group from the selected tables, selected (reworded, owner 2026-12-02: the canvas follows the design preview; it took notes too). (#421)
 
 ## GR-08 Group comment and collapsed state
 
@@ -639,15 +639,15 @@ Phase 1.
 Phase 1 (owner, 2026-12-02, from the design preview).
 
 - [ ] GR-09.1 Selecting a group shows a palette toggle above the right end of its header, the same size on screen at every zoom; it opens a toolbar beside it with the 12 table colors (the current one marked), Rename and Delete, and closes it again.
-- [ ] GR-09.2 Choosing a color in the toolbar or the inspector recolors the group's border, tint, header and icon at once, as one undo step; Rename in the toolbar, double-clicking the header or F2 opens the header's name field with the name selected (Enter saves, Escape cancels, an empty name keeps the old one).
-- [ ] GR-09.3 Selecting a group with the left panel open shows its settings in the inspector: name, the 12 colors, its tables (clicking one selects and locates it) and Delete group, which keeps the tables.
-- [ ] GR-09.4 A new group takes the next of the 12 colors after the last group's, skipping colors other groups use while one is free, so two new groups never look the same.
+- [x] GR-09.2 Choosing a color in the toolbar or the inspector recolors the group's border, tint, header and icon at once, as one undo step; Rename in the toolbar, double-clicking the header or F2 opens the header's name field with the name selected (Enter saves, Escape cancels, an empty name keeps the old one). (#421)
+- [x] GR-09.3 Selecting a group with the left panel open shows its settings in the inspector: name, the 12 colors, its tables (clicking one selects and locates it) and Delete group, which keeps the tables. (#421)
+- [x] GR-09.4 A new group takes the next of the 12 colors after the last group's, skipping colors other groups use while one is free, so two new groups never look the same. (#421)
 
 ## GR-10 Group order in the Tables list
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] GR-10.1 Dragging a group's grip in the Tables list, or Alt+Up/Down on its header, reorders the groups as one undo step; a line shows where it lands and Escape cancels; search turns dragging off.
+- [x] GR-10.1 Dragging a group's grip in the Tables list, or Alt+Up/Down on its header, reorders the groups as one undo step; a line shows where it lands and Escape cancels; search turns dragging off. (#421)
 
 ## Sticky notes
 
@@ -673,7 +673,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] SN-04.1 Notes resize from their edges and corners; the size is saved.
+- [x] SN-04.1 Notes resize from their edges and corners; the size is saved. (#421)
 
 ## SN-05 Notes are visual only
 
@@ -687,7 +687,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] SE-01.1 Shift-click adds a table to the selection or takes it out; Shift-click on a group's header or a note selects it alone, as the design preview does (reworded, owner 2026-12-02: the canvas follows the design preview; it added any object).
+- [x] SE-01.1 Shift-click adds a table to the selection or takes it out; Shift-click on a group's header or a note selects it alone, as the design preview does (reworded, owner 2026-12-02: the canvas follows the design preview; it added any object). (#421)
 - [x] SE-01.2 Shift-drag on empty canvas draws a lasso; objects it will select are highlighted while dragging. (#404)
 - [x] SE-01.3 A plain drag on empty canvas pans; only Shift+drag draws the lasso; a right-click starts neither. (#404)
 - [x] SE-01.4 Dragging one of several selected tables moves them all as one undo step; clicking one without moving selects only it. (#404)
@@ -702,7 +702,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] SE-03.1 Ctrl/Cmd+C copies the selection; Ctrl/Cmd+V pastes it with new ids and unique names (`users_copy`, `users_copy_2`), 24 units further with each paste, into its group if that still exists, and selects the copies; Ctrl/Cmd+X cuts.
+- [x] SE-03.1 Ctrl/Cmd+C copies the selection; Ctrl/Cmd+V pastes it with new ids and unique names (`users_copy`, `users_copy_2`), 24 units further with each paste, into its group if that still exists, and selects the copies; Ctrl/Cmd+X cuts. (#421)
 - [x] SE-03.2 Relationships between copied tables are copied; relationships to tables outside the selection are not. (#404)
 - [x] SE-03.3 The clipboard holds DBML text, so pasting into a text editor gives DBML; pasting our own copy back into the app restores it exactly in every supported browser (through our custom clipboard format, or the stored-copy fallback where custom formats are missing). (#404)
 - [x] SE-03.4 Ctrl/Cmd+D duplicates the selection in place, offset slightly. (#404)
@@ -712,7 +712,7 @@ Phase 1.
 Phase 1.
 
 - [ ] SE-04.1 Every change (move, edit, add, delete, import, paste) can be undone with Ctrl/Cmd+Z and redone with Ctrl/Cmd+Shift+Z.
-- [ ] SE-04.2 An edit in a text field is one undo step when it commits (Enter or leaving the field); a drag is one undo step; a run of arrow-key nudges is one undo step.
+- [x] SE-04.2 An edit in a text field is one undo step when it commits (Enter or leaving the field); a drag is one undo step; a run of arrow-key nudges is one undo step. (#421)
 - [x] SE-04.3 The Edit menu shows the next undo and redo by name, in the design preview's wording ("Undo Column email added to users", owner 2026-12-02). (#404)
 - [x] SE-04.4 Undo and redo show a message naming what changed ("Undone: Table users moved") with the opposite action as its button. (#404)
 
@@ -730,7 +730,7 @@ Phase 1.
 Phase 1.
 
 - [x] SE-06.1 With several tables selected, the inspector is the design preview's: the count, Arrange, a Group field, the list of the tables and Delete N tables (owner, 2026-12-02: no bulk color or Locate button, which the preview does not have). (#404)
-- [ ] SE-06.2 With several tables selected, the inspector shows "N tables selected", their list (each locates its table), a Group field that moves them all into a group or out of any group (one undo step), Arrange (SE-10) and Delete N tables.
+- [x] SE-06.2 With several tables selected, the inspector shows "N tables selected", their list (each locates its table), a Group field that moves them all into a group or out of any group (one undo step), Arrange (SE-10) and Delete N tables. (#421)
 
 ## SE-07 Bulk color
 
@@ -743,13 +743,13 @@ Phase 1.
 Phase 1.
 
 - ~~SE-08.1 Locate in the bulk inspector scrolls and zooms the canvas to fit the selection.~~ Dropped (owner, 2026-12-02): the design preview's several-tables inspector has no Locate button; each table in its list locates that table (SE-06.2), and Shift+2 zooms to the selection (SE-08.2).
-- [ ] SE-08.2 Shift+2, the canvas `...` menu and the context menus zoom to the selected tables, group, note or line, like Fit to view.
+- [x] SE-08.2 Shift+2, the canvas `...` menu and the context menus zoom to the selected tables, group, note or line, like Fit to view. (#421)
 
 ## SE-09 Escape and delete keys
 
 Phase 1.
 
-- [ ] SE-09.1 Escape clears the selection; Delete and Backspace delete it (outside text fields).
+- [x] SE-09.1 Escape clears the selection; Delete and Backspace delete it (outside text fields). (#421)
 
 ## SE-10 Arrange
 
@@ -761,7 +761,7 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] SE-11.1 Arrow keys move the selected tables, note or group one grid step (Shift: four); presses less than 0.8 s apart on the same objects are one undo step.
+- [x] SE-11.1 Arrow keys move the selected tables, note or group one grid step (Shift: four); presses less than 0.8 s apart on the same objects are one undo step. (#421)
 
 ## Panels and navigation
 
@@ -775,9 +775,9 @@ Phase 1.
 
 Phase 1.
 
-- [ ] NV-02.1 Clicking a table in the tables panel selects and locates it on the canvas (CV-08).
-- [ ] NV-02.2 A group's target button in the Tables list (on hover and focus) selects the group and centers its region on the canvas.
-- [ ] NV-02.3 Double-clicking a table on the canvas opens it in the Tables list, expanding its group if it is collapsed and scrolling to it; other groups keep their state.
+- [x] NV-02.1 Clicking a table in the tables panel selects and locates it on the canvas (CV-08). (#421)
+- [x] NV-02.2 A group's target button in the Tables list (on hover and focus) selects the group and centers its region on the canvas. (#421)
+- [x] NV-02.3 Double-clicking a table on the canvas opens it in the Tables list, expanding its group if it is collapsed and scrolling to it; other groups keep their state. (#421)
 - [x] NV-02.4 Double-clicking a column on the canvas opens its table in the Tables list with the column's name field focused and its text selected, as the design preview does (added, owner 2026-12-02: follow the preview for double-click). (#404)
 
 ## NV-03 Command palette

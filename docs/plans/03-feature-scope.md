@@ -79,7 +79,8 @@ import SQL and export SQL and images, on GitHub Pages.
   support
 - Shortcuts: everything in section 11 that maps to a Phase 1 feature
 - Diagrams: PG-08 browser storage and local list, PG-09 open, upload and
-  save to file, DM-04 make a copy
+  save to file (linked files), PG-11 Save as dialog, PG-17 autosave in
+  static mode (D20), DM-04 make a copy
 - Import: IM-01 (paste and upload), IM-02 to IM-07 for MySQL and PostgreSQL,
   with a simple built-in layout that places imported tables as one block
   beside the existing ones (placement for every source, CV-06, stays in
@@ -160,6 +161,12 @@ feature before 1.0 exists.
 
 - Onboarding: NV-10 optional guided tour for new users (owner request
   2026-11-30)
+- Saving (D20, owner 2026-12-03): PG-18 install the app and use it
+  offline, PG-19 merge changes made elsewhere, DM-12 lock a diagram and a
+  read-only view, EX-13 editable PNG and SVG, EX-14 diagram HTML file
+- User docs: every feature written in `docs/wiki/` for 1.0.0 (WS-03.4,
+  owner 2026-12-03); before it, feature pull requests leave the docs as
+  they are
 
 ## Phase 5: beyond the basics
 
@@ -177,6 +184,9 @@ feature before 1.0 exists.
 - More dialects: Oracle; more framework exports: Prisma, Django, Rails,
   TypeORM, Drizzle
 - VS Code extension (TL-02)
+- Cloud storage (D19, after the stable release, owner 2026-12-02): cloud
+  places in the PG-11 Save as dialog, PG-12 Google Drive, PG-13 OneDrive and SharePoint, PG-14
+  Dropbox, PG-15 GitHub, PG-16 opt-in providers
 - AI chat history synced to the server
 
 ## Not building

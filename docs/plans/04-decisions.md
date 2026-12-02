@@ -179,6 +179,13 @@ Static mode
   next visit. "Save to file" writes back to the opened file where the
   browser supports the File System Access API (Chrome, Edge), and downloads a
   file elsewhere (Firefox, Safari)
+- Linked files (owner, 2026-12-02): in Chrome and Edge a diagram opened
+  from or saved to a file stays linked to it (the file handle is kept in
+  browser storage), and Save writes the linked file as well as browser
+  storage, so the work is on disk and survives cleared browser data. The app
+  asks the browser to keep its storage (`navigator.storage.persist()`).
+  Firefox and Safari cannot write files from a web page; they keep Save to
+  browser storage and Save to file as a download
 - Doubles as the public demo and the no-account playground
 
 Server mode
@@ -397,6 +404,13 @@ section labels, Space Grotesk for headings, Inter for text and JetBrains
 Mono for table and type labels (served from the site through `next/font`,
 no requests to Google). No Magic UI components.
 
+Decided 2026-12-03 (owner): user docs are written for the first stable
+release (1.0.0), covering every feature then, so users can use the app to
+its full potential. The pages live today stay as they are; until 1.0.0,
+feature pull requests do not change `docs/wiki/`, since the app keeps
+changing and rewriting docs each time costs effort for nothing (WS-03.4).
+The changelog is still updated with every user-visible change.
+
 ## D17. Architecture and design patterns
 
 Decided 2026-11-29: layered architecture with ports and adapters, as is
@@ -440,3 +454,109 @@ Rule that keeps step 4 painless: the core interface is async and
 message-based from day one (requests in, changes out), exactly as it will be
 when the core runs in a Web Worker. UI code never reads or mutates the model
 directly.
+
+## D19. Cloud storage in static mode
+
+Decided 2026-12-02 (owner): static mode can also open and save diagrams in
+the user's own cloud storage, as opt-in features after the first stable
+release (Phase 5, owner 2026-12-02). Until then, Phase 1 covers the same need with linked files (PG-09.5 to
+PG-09.8): a linked file inside a folder synced by a cloud provider's
+desktop app is uploaded by that app on every Save (the stable docs explain
+it, WS-03.4).
+
+What
+- The Save as dialog (PG-11, Phase 1, D20) gains the connected cloud
+  providers as more places to save
+- Providers, each a `StorageAdapter` in a provider registry, never a
+  growing `match` (D17): Google Drive (PG-12), OneDrive and SharePoint for
+  personal and work accounts (PG-13), Dropbox (PG-14), GitHub (PG-15, a
+  file in a repository, saved as a commit)
+- A diagram opened from or saved to a provider stays linked to that file,
+  like a linked file on disk: Save writes it back, and a file changed
+  elsewhere is never overwritten silently
+- Opt-in and configurable (PG-16): a provider shows only when the build or
+  the instance has its client id, and its scripts load only after the user
+  picks it. Static mode still never calls any other server until the user
+  connects a provider (PG-10.2). Self-hosters register their own client
+  ids; server mode can offer the same providers
+
+How (verify each before building)
+- Everything runs in the browser: the user signs in to the provider in a
+  popup and the diagram goes straight from the browser to the provider;
+  no server of ours sees it or the sign-in token
+- Google Drive: Google Identity Services token sign-in and the Google
+  Picker, with the `drive.file` scope (only files the app created or the
+  user picked); browser tokens last about an hour with no refresh token,
+  so a later Save may ask to sign in again (verify)
+- OneDrive and SharePoint: a Microsoft app registration, MSAL.js sign-in
+  with PKCE and the OneDrive file picker (verify)
+- Dropbox: sign-in with PKCE in the browser and Dropbox's chooser (verify)
+- GitHub: its sign-in exchanges a code for a token with a secret and no
+  CORS, so a static app needs either a small token exchange service or a
+  fine-grained personal access token pasted by the user (verify)
+
+Owner setup before building
+- A Google Cloud project with an OAuth consent screen, a Microsoft Entra
+  app registration (publisher verification), a Dropbox app and a GitHub
+  OAuth app, each allowing the app's address (`shibbir.me`)
+- Provider review: a privacy policy page on the website and proof of the
+  domain; Google and Microsoft may take weeks, so start early (verify)
+
+Sources
+- Google Drive API scopes and Google Picker documentation
+  (developers.google.com/drive), Microsoft identity platform and OneDrive
+  file picker documentation (learn.microsoft.com), Dropbox OAuth guide
+  (developers.dropbox.com), GitHub OAuth apps documentation
+  (docs.github.com); none checked yet (verify)
+
+## D20. Saving in static mode before the stable release
+
+Decided 2026-12-03 (owner): the stable release offers saving to the
+browser and to files on this device through one Save as dialog, with the
+features below. Cloud places join the same dialog after the stable release
+(D19). Every new window, menu item and status is added to the design
+preview first and shown to the owner.
+
+Phase 1, with linked files (PG-08.8, PG-09.5 to PG-09.8)
+- Save as dialog (PG-11): file name, format and where (This device as a
+  linked file, Browser, or Download where files cannot be written); the
+  place used last is selected next time
+- Save status in the top bar (PG-11.3): unsaved changes or all saved, and
+  where; a click saves, or opens Save as for a diagram never saved
+- First visit (PG-11.4): ask where new diagrams are saved, or Decide later
+  (kept as a recovery draft); remembered, changeable in settings, and the
+  question can be turned off
+- Autosave (PG-17): a diagram saved to the browser or a linked file saves
+  about a second after editing stops and at least every 20 seconds while
+  editing goes on; on by default, switched off in the File menu. It never
+  asks for file permission by itself and never overwrites a file changed
+  on disk
+- Permission on the click (PG-09.9): Save asks for the file's write
+  permission first, before serializing, because the browser only shows the
+  prompt during the click; the recovery draft stays until the file is
+  written
+- Reopen the last diagram on start (PG-08.9); Open offers This device and
+  Browser, asks this window or a new window when there are unsaved
+  changes, and Shift+drop opens a file in a new tab (PG-09.10)
+
+Phase 4b, before 1.0.0
+- Install the app (PG-18): a progressive web app with a service worker
+  that caches the app, so it starts and works with no network; browser
+  storage and linked files keep working offline
+- Merge changes made elsewhere (PG-19): when a linked file changed on disk
+  or another tab saved the same diagram, the core merges both sets of
+  changes object by object and asks only about objects changed on both
+  sides, instead of choosing one whole version (PG-09.7 asks today)
+- Lock a diagram (DM-12): a Locked setting stored in the file makes it
+  read-only for everyone who opens it until unlocked; View > Read-only
+  makes only this tab read-only; a lock icon next to the save status turns
+  either off
+- Editable images (EX-13): PNG export can carry the `.dbts.json` text in a
+  PNG text chunk and SVG export in a metadata element ("Include the
+  diagram", on by default for these formats); opening or dropping such an
+  image opens the diagram, and a plain image is refused with a message
+- Diagram HTML file (EX-14): a small HTML file holding the diagram that
+  opens `/app/` with it when double-clicked, for sharing without an
+  account
+- Version history for static mode stays with VH (Phase 2)
+
