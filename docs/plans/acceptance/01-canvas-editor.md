@@ -98,7 +98,7 @@ Phase 1.
 Phase 1.
 
 - [ ] CV-13.1 Double-clicking a group header or note opens an inline name editor with the text selected; double-clicking a table opens it in the Tables list (NV-02.3), as the design preview does (reworded and unticked, owner 2026-12-02: it renamed a table in place on the canvas).
-- [ ] CV-13.2 Enter or leaving a name field (a group header or note on the canvas, a table's name in the Tables list) saves the new name as one undo step; Escape cancels (reworded and unticked with CV-13.1, owner 2026-12-02).
+- [ ] CV-13.2 Enter or leaving a name field (a group header on the canvas, a table's name in the Tables list) saves the new name as one undo step and Escape cancels; a note's text is saved as one undo step when it is left or closed with Escape (Enter adds a line), as the design preview does (reworded and unticked with CV-13.1, owner 2026-12-02; reworded again 2026-12-02 for notes, owner 2026-12-02: the canvas follows the design preview).
 
 ## CV-14 Snap to grid
 
@@ -241,7 +241,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] TB-08.1 Dropping a table inside a group's area makes it a member of that group; dropping it outside removes it.
+- ~~TB-08.1 Dropping a table inside a group's area makes it a member of that group; dropping it outside removes it.~~ Dropped (owner, 2026-12-02): in the design preview a drop never changes a table's group (the area follows the table); membership changes as in GR-02.1.
 
 ## TB-09 Rename keeps relationships
 
@@ -587,33 +587,33 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 
 Phase 1.
 
-- [ ] GR-01.1 Add group lets the user drag out an area, then name it; tables and notes inside the area become members.
+- [ ] GR-01.1 A group's area always wraps its tables, as the design preview draws it: its tables' box with padding and a header strip, following a table while it is dragged (also out of the area, which never changes the group); a group with no tables is not drawn (reworded, owner 2026-12-02: the canvas follows the design preview; it drew out an area that took in the tables and notes inside).
 - [ ] GR-01.2 With tables selected, Create group wraps them in a new group sized to fit.
 
 ## GR-02 Add and remove members
 
 Phase 1.
 
-- [ ] GR-02.1 Dragging a table into a group adds it; dragging it out or Remove from group removes it.
+- [ ] GR-02.1 A table's menu (Move to group, New group), its Inspector Group field and the several-tables Group field (SE-06.2) move tables into a group or out of any group, each as one undo step; dragging a table never changes its group (reworded, owner 2026-12-02: the canvas follows the design preview; dragging in and out changed membership).
 
 ## GR-03 Move and collapse
 
 Phase 1.
 
 - [ ] GR-03.1 Moving a group moves all its members as one undo step.
-- [ ] GR-03.2 Collapsing a group hides its members and shows only its header; relationships to hidden members attach to the header.
+- [ ] GR-03.2 A group's folder in the Tables list closes and opens, hiding and showing its tables there (not saved); groups are not collapsed on the canvas (reworded, owner 2026-12-02: the canvas follows the design preview; a collapsed group hid its tables on the canvas).
 
 ## GR-04 Membership rules
 
 Phase 1.
 
-- [ ] GR-04.1 Resizing a group never adds or removes members; a table belongs to at most one group; groups cannot be nested.
+- [ ] GR-04.1 A group is never resized by hand (its area wraps its tables, GR-01.1); a table belongs to at most one group; groups cannot be nested; notes never join a group (reworded, owner 2026-12-02: the canvas follows the design preview).
 
 ## GR-05 Group actions
 
 Phase 1.
 
-- [ ] GR-05.1 Delete keeps the members (ungrouped); Delete all removes the group and its members; Duplicate copies the group with its members; a group color can be set.
+- [ ] GR-05.1 Deleting a group (its toolbar, menu, Inspector, Delete or Backspace) keeps its tables, ungrouped, as one undo step; Copy its tables (its menu, Ctrl/Cmd+C) copies them; a group color can be set (reworded, owner 2026-12-02: the canvas follows the design preview; it had Delete all and Duplicate).
 - [ ] GR-05.2 A group can be renamed by double-clicking its header, from its context menu (Rename) or in its inspector, and its color can be chosen from the group palette in its context menu (Color) or inspector; each change is one undo step.
 
 ## GR-06 Groups are visual only
@@ -626,13 +626,13 @@ Phase 1.
 
 Phase 1.
 
-- [ ] GR-07.1 Ctrl/Cmd+G creates a group from the selected tables and notes.
+- [ ] GR-07.1 Ctrl/Cmd+G creates a group from the selected tables, selected (reworded, owner 2026-12-02: the canvas follows the design preview; it took notes too).
 
 ## GR-08 Group comment and collapsed state
 
 Phase 1.
 
-- [ ] GR-08.1 A group comment can be edited and is saved; the collapsed state is saved in the layout.
+- ~~GR-08.1 A group comment can be edited and is saved; the collapsed state is saved in the layout.~~ Dropped (owner, 2026-12-02): the design preview's groups have no comment and are not collapsed on the canvas; the core keeps `comment` and `layout.groups[id].collapsed` for later.
 
 ## GR-09 Group toolbar and settings
 
@@ -655,7 +655,7 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 
 Phase 1.
 
-- [ ] SN-01.1 `N` (or Add note) and a click places a note in edit mode; placed inside a group it becomes a member.
+- [ ] SN-01.1 `N` and Note in the toolbar add a note in the middle of the view, and the canvas menu's Add a note here where it was opened, selected and open for writing, as the design preview does; notes never join a group (reworded, owner 2026-12-02: the canvas follows the design preview; it was placed with a click, inside a group as a member).
 
 ## SN-02 Note colors
 
@@ -687,7 +687,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] SE-01.1 Shift-click adds or removes an object from the selection.
+- [ ] SE-01.1 Shift-click adds a table to the selection or takes it out; Shift-click on a group's header or a note selects it alone, as the design preview does (reworded, owner 2026-12-02: the canvas follows the design preview; it added any object).
 - [x] SE-01.2 Shift-drag on empty canvas draws a lasso; objects it will select are highlighted while dragging. (#404)
 - [x] SE-01.3 A plain drag on empty canvas pans; only Shift+drag draws the lasso; a right-click starts neither. (#404)
 - [x] SE-01.4 Dragging one of several selected tables moves them all as one undo step; clicking one without moving selects only it. (#404)

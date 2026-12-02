@@ -96,7 +96,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 151 features, 178 / 334 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 151 features, 178 / 332 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -132,7 +132,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [TB-05](01-canvas-editor.md#tb-05-table-comment) | Table comment | Phase 1 | 2 | In progress |
 | [TB-06](01-canvas-editor.md#tb-06-duplicate-a-table) | Duplicate a table | Phase 1 | 2 | In progress |
 | [TB-07](01-canvas-editor.md#tb-07-delete-a-table) | Delete a table | Phase 1 | 2 | In progress |
-| [TB-08](01-canvas-editor.md#tb-08-drop-onto-a-group) | Drop onto a group | Phase 1 | 1 | Not started |
+| [TB-08](01-canvas-editor.md#tb-08-drop-onto-a-group) | Drop onto a group | Phase 1 | 0 | Dropped |
 | [TB-09](01-canvas-editor.md#tb-09-rename-keeps-relationships) | Rename keeps relationships | Phase 1 | 1 | In progress |
 | [TB-10](01-canvas-editor.md#tb-10-expand-and-collapse-in-the-panel) | Expand and collapse in the panel | Phase 1 | 2 | In progress |
 | [TB-11](01-canvas-editor.md#tb-11-resize-a-table) | Resize a table | Phase 1 | 3 | In progress |
@@ -188,7 +188,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [GR-05](01-canvas-editor.md#gr-05-group-actions) | Group actions | Phase 1 | 2 | Not started |
 | [GR-06](01-canvas-editor.md#gr-06-groups-are-visual-only) | Groups are visual only | Phase 1 | 1 | Not started |
 | [GR-07](01-canvas-editor.md#gr-07-create-group-shortcut) | Create group shortcut | Phase 1 | 1 | Not started |
-| [GR-08](01-canvas-editor.md#gr-08-group-comment-and-collapsed-state) | Group comment and collapsed state | Phase 1 | 1 | Not started |
+| [GR-08](01-canvas-editor.md#gr-08-group-comment-and-collapsed-state) | Group comment and collapsed state | Phase 1 | 0 | Dropped |
 | [GR-09](01-canvas-editor.md#gr-09-group-toolbar-and-settings) | Group toolbar and settings | Phase 1 | 4 | Not started |
 | [GR-10](01-canvas-editor.md#gr-10-group-order-in-the-tables-list) | Group order in the Tables list | Phase 1 | 1 | Not started |
 | [SN-01](01-canvas-editor.md#sn-01-add-a-note) | Add a note | Phase 1 | 1 | Not started |

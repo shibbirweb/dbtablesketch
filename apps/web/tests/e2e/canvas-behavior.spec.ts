@@ -941,6 +941,29 @@ for (const side of sides) {
       await expect(field).toBeFocused();
     });
 
+    test(`CV-13.2 a group name saves on Enter or leaving it and Escape cancels; a note's text saves when it is left or closed with Escape, one undo step each (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const point = await groupHeaderPoint(page, "sales");
+      await page.mouse.dblclick(point.x, point.y);
+      const nameField = groupRegion(page, "sales").getByRole("textbox", { name: "Group name" });
+      await page.keyboard.type("Orders");
+      await nameField.blur();
+      await expect(groupHeader(page, "sales")).toContainText("Orders");
+      await page.locator("body").press("ControlOrMeta+z");
+      await expect(groupHeader(page, "sales")).toContainText("Sales");
+
+      await note(page, "note-ungrouped").dblclick();
+      await page.keyboard.press("End");
+      await page.keyboard.type(" Soon.");
+      await page.keyboard.press("Escape");
+      await expect(note(page, "note-ungrouped")).toContainText("on their own. Soon.");
+      await page.locator("body").press("ControlOrMeta+z");
+      await expect(notifications(page).getByText("Undone: Note edited")).toBeVisible();
+      await expect(note(page, "note-ungrouped")).not.toContainText("Soon.");
+    });
+
     test(`SN-02.1 the note toolbar offers 8 colors, the current one marked, and recolors the note (${side})`, async ({
       page,
     }) => {

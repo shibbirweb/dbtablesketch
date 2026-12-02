@@ -29,7 +29,20 @@ adviser ticks after the merge.
 
 ## Criteria reworded to the preview (to tell the adviser)
 
-(filled in as each is reworded)
+Owner decision 2026-12-02 (see Decisions). In `acceptance/01-canvas-editor.md`:
+- Reworded (still unticked): GR-01.1 (the area wraps its tables, never drawn
+  out), GR-02.1 (membership through Move to group and the Group fields, never
+  by dragging), GR-03.2 (folders close in the Tables list, not on the
+  canvas), GR-04.1 (no resizing by hand, notes never join), GR-05.1 (Delete
+  keeps the tables, Copy its tables; no Delete all or Duplicate), GR-07.1
+  (tables only, the new group selected), SN-01.1 (N adds in the middle of
+  the view, open for writing), SE-01.1 (Shift-click on a group or note
+  selects it alone), CV-13.2 (a note's text saves when left or closed with
+  Escape, as in the preview, where Escape keeps the text).
+- Dropped (struck through, README table 0 criteria, Dropped): TB-08.1 (drop
+  onto a group) and GR-08.1 (group comment and collapsed state). Criteria
+  334 to 332. The roadmap issues #26 (TB-08) and #79 (GR-08) need the
+  adviser's sync; PROGRESS.md's count changes with the merge.
 
 ## Plan
 
@@ -146,6 +159,42 @@ adviser ticks after the merge.
 
 ## Criteria
 
+Complete (a test names it and covers every part of its wording):
+- GR-01.1 (`canvas-behavior.spec.ts`, both pages: the area follows a table
+  dragged out and stays its group; a group with no tables is not drawn,
+  GR-01.2 test), GR-01.2, GR-02.1 (menu, Inspector field; several-tables
+  field in SE-06.2), GR-03.1, GR-03.2 (TB-10.2 test closes folders; nothing
+  on the canvas), GR-05.1 (toolbar Delete keeps tables; Copy its tables in
+  the menu test and SE-03 code; color in GR-09.2), GR-05.2 (rename by
+  double-click, menu item present, Inspector; color from toolbar, Inspector;
+  the menu's Color submenu items are compared in SE-05.1 but not clicked),
+  GR-06.1, GR-07.1, GR-09.1, GR-09.2, GR-09.3, GR-09.4 (GR-01.2 test: the
+  next free color), GR-10.1.
+- SN-01.1, SN-02.1, SN-03.1, SN-04.1 (corner resize; the size is saved
+  through `layout.resize`, undo tested), CV-13.1, CV-13.2.
+- TB-10.2, NV-02.1, NV-02.2, NV-02.3, CO-12.3.
+- SE-01.1, SE-03.1, SE-04.2 (text field, drag, nudges), SE-06.2, SE-08.2
+  (tables, group, note, line), SE-09.1, SE-11.1.
+
+Partial (left, and which slice brings it):
+- GR-04.1: a table in at most one group and no nesting follow from the core
+  and the UI (no test of a second group or nesting; the core's `group.add`
+  moves members out of other groups, covered by GR-01.2's Accounts losing
+  users). Ask the adviser whether that is enough.
+- GR-05.2: the context menu's Color item for a group is shown but not
+  clicked in a test; add one if the adviser wants it.
+- SN-05.1: SQL part tested; image and SVG export do not exist yet (EX-07).
+- SE-04.1: move, edit, add, paste, delete tested; import waits for the import
+  dialog (IM-01).
+- SE-05.1 and SE-05.4: group and note menus done; lock items stay with TB-14,
+  Tidy line with RL-12, focus with CV-21.
+- PF-01.3: the Tables list done (5,000 tables, fewer than 100 rows); search
+  results and the issue list are later (not virtualized yet).
+- PF-01.5: groups and notes added; hand-shaped lines, enum and attribute
+  badges and presentation drawings come with their slices.
+- CV-19.4: group and note states added; hand-shaped lines, line labels,
+  locked tables, issue badges and presentation mode come with their slices.
+
 ## Speed
 
 Local, Apple M3, headless Chromium, `bun run test:performance` (tracing off).
@@ -187,3 +236,6 @@ Branch `feat/canvas-groups-notes`, not pushed, no pull request yet.
 - 2026-12-02: SE, CO-12.3, GR-06.1 and SN-05.1 tests.
 - 2026-12-02: PF-01.5 with groups and notes (hidden list fix); group and note
   parity states.
+- 2026-12-03: parity green in Playwright's Linux image (v1.65.1-noble, 24
+  tests); wiki page Groups and notes, Tables list and editing pages,
+  CHANGELOG; criteria reworded and two dropped; CV-13.2 test.
