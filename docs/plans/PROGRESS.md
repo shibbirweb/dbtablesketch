@@ -12,14 +12,14 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close merged (#382); the design preview grew by 35 features (#386), all in Phase 1 for the real canvas, pixel perfect (owner); canvas parity and speed merged (#402: the pixel comparison against the preview and the speed check in CI); no worktree is running; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30) |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close merged (#382); the design preview grew by 35 features (#386), all in Phase 1 for the real canvas, pixel perfect (owner); canvas parity and speed merged (#402: the pixel comparison against the preview and the speed check in CI); selection and editing merged (#404: the real canvas built from the preview's own components in `features/canvas-ui/`, file format version 2); no worktree is running; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 151 features accepted, 160 / 336 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 151 features accepted, 178 / 334 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 326 issues (316 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 227 Todo, 79 In Progress, 5 Done |
+| **Roadmap** | 326 issues (316 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 227 Todo, 94 In Progress, 5 Done |
 
 **Next up:**
 
@@ -32,42 +32,53 @@ here for what #386 built and where. Canvas parity and speed merged
 (#402): every slice adds its new states to the CV-19.4 comparison
 (`tests/e2e/design-parity.spec.ts`) and its features to the PF-01.5 speed
 scenarios (`tests/performance/canvas-speed.spec.ts`), and keeps both green.
+Selection and editing merged (#404): the owner wants every feature exactly
+like the preview, look and behavior (drag targets, cursors, hover areas,
+double-click actions, menus, shortcuts), and the preview wins over a
+criterion (reword it and untick it). Each slice builds from the preview's
+own components, moved into `apps/web/src/lib/features/canvas-ui/` and
+rendered by both canvases (Svelte Flow stays for the viewport and device
+input), and adds behavior tests that run the same steps on both pages
+(`tests/e2e/canvas-behavior.spec.ts`).
 
-1. Selection and editing: SE-01 to SE-11 (Shift-click, the lasso, plain
-   drag pans, moving several, Select all, clipboard, undo messages,
-   context menus, the several-tables inspector, zoom to selection, Arrange,
-   arrow-key nudge), CV-14.3 snap guides, NV-11 the shortcuts sheet.
-2. Groups and notes: GR-01 to GR-10 (with the group toolbar, settings,
-   next color and group order), SN-01 to SN-05, TB-08, CV-11.1 Add note
-   and Add group, CO-12.3 group regions, TB-10.2 collapse and expand all,
-   NV-02.2 locate a group.
-3. Tables and view: TB-11.3 and TB-11.4 corner resize, TB-13 collapse a
-   table, TB-14 locked tables, CV-21 focus mode, CV-22 column display,
-   CV-23 issue badges, NV-02.3 reveal in the Tables list, NV-07.2 search
-   dimming, CV-02.3 grid style, CV-04 minimap, CV-17.4 zoom menu, CV-24
-   first-run tips.
-4. Lines and layout: RL-12 lines shaped by hand (with Tidy line), RL-04.2
-   flow direction, RL-04.3 hover, RL-10.3 labels, CV-05 Reset all
-   positions (auto layout, within the PF-03.1 budget).
-5. Columns and dialects: CO-09.3 to CO-09.6 enums (MySQL values, named
+1. Groups and notes: GR-01 to GR-10 (with the group toolbar, settings,
+   next color and group order), SN-01 to SN-05, TB-08, CO-12.3 group
+   regions, TB-10.2 collapse and expand all, NV-02.2 locate a group, the
+   preview's double-click on a group header (rename) and a note (write).
+   Also the group and note parts #404 left: SE-01.1 Shift-click, SE-03.1
+   paste into the group, SE-05.1 and SE-05.4 their menus and Move to
+   group, SE-06.2 the Group field, SE-08.2 and SE-11.1 zoom to and nudge
+   them, CV-13.1 and CV-13.2; and the tests #404 left out: SE-04.1 undo of
+   an edit and an import, SE-04.2 a text field edit as one undo step,
+   SE-09.1 Backspace.
+2. Tables and view: TB-13 collapse a table (saving the state, TB-13.1),
+   TB-14 locked tables (with SE-05.1, SE-05.4 and SE-10.1's lock parts),
+   CV-21 focus mode, CV-22 column display, CV-23 issue badges, NV-02.3
+   expanding a collapsed group, NV-07.2 search dimming, CV-02.3 dots that
+   scale with zoom, CV-04 minimap, CV-24 first-run tips.
+3. Lines and layout: RL-12 lines shaped by hand (with Tidy line, and the
+   Tidy line items of SE-05.1 and SE-05.4), RL-04.3 hover, RL-10.3 labels,
+   CV-05 Reset all positions (auto layout, within the PF-03.1 budget).
+4. Columns and dialects: CO-09.3 to CO-09.6 enums (MySQL values, named
    PostgreSQL enums), CO-04.2 and CO-04.3 the attributes toggle and canvas
    badges, CO-21 column templates, DB-14 dialect change (the core's
    `dialect.change`, `09-core-interface.md`).
-6. Presentation and the command palette: CV-20 presentation mode (the
-   `afterViewSwitch` top bar slot), NV-03 (Ctrl/Cmd+K).
-7. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and
+5. Presentation and the command palette: CV-20 presentation mode (the
+   `afterViewSwitch` top bar slot, a text's double-click opens it for
+   editing as in the preview), NV-03 (Ctrl/Cmd+K).
+6. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and
    PostgreSQL 15 and 18 in CI), the import dialog (IM-01; then tick
    IM-02.1, IM-03.1, IM-04.1, PG-09.1 and EX-01.2 once image export
    respects the scope), CR-05.1 and CR-05.2, CR-02.4 crash recovery,
    CR-02.2, and tick CR-02.1. DM-04.2 is unblocked. A good maintenance or
    second worktree while the canvas slices run, since it stays in `core/`
    and the import and export features.
-8. PG-10 static mode on Pages and PG-09.4 end to end.
-9. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
-    exist.
-10. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
-    `12-phase-0.md`.
-11. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+7. PG-10 static mode on Pages and PG-09.4 end to end.
+8. Website tests WS-10 (handoff below); WS-03.4 once the editor docs pages
+   exist.
+9. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
+   `12-phase-0.md`.
+10. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
     the D11 open point (drawing below about 12% zoom). D3, D6 (Phase 1b)
     and D8 (Phase 4) can wait.
 
@@ -104,8 +115,65 @@ rendering details, D12 memory panel details.
   features (#386); folded into 60 new Phase 1 criteria and 17 more
   features (156 / 336, 151 features). Canvas parity and speed merged (#402;
   CV-07.1 and RL-08.1 reworded to the preview and ticked again, with
-  CV-19.1, CV-19.2, TB-04.3 and PF-01.4: 160 / 336). No worktree is
-  running; the next one is selection and editing (Next up 1).
+  CV-19.1, CV-19.2, TB-04.3 and PF-01.4: 160 / 336). Selection and
+  editing merged (#404; SE-07.1, SE-08.1, TB-11.2 and CV-11.2 dropped,
+  TB-01.3 and NV-02.4 added, 25 criteria ticked: 178 / 334). No worktree
+  is running; the next one is groups and notes (Next up 1).
+- Canvas selection and editing (2026-12-02, #404 merged, worktree closed;
+  issues #85 to #93, #399 to #401, #14, #29, #66): the real canvas is now
+  built from the design preview's own components. Shared in
+  `apps/web/src/lib/features/canvas-ui/`: the table card (`table-card/`,
+  with the width rules `table-width.ts`), card geometry, the relationship
+  line and its ends, the relationship popup, the context menus, the
+  several-tables Inspector, the shortcuts sheet, the undo message, snap
+  guides, lasso math and their overlay, Arrange, group regions and notes.
+  The preview keeps its sample data, its scroll viewport and gestures;
+  the real canvas keeps the render data mapping, Svelte Flow, node drag,
+  handles and resize wiring. Built: Shift-click, the Shift-drag lasso,
+  moving several, Select all, Escape and Delete, arrow-key nudge (0.8 s
+  merge), cut, copy, paste and duplicate through the core (`objects.paste`
+  takes `name_copies`, so pastes are always named as copies), undo and
+  redo with the preview's labels and undo message, the right-click menus
+  through the CommandRegistry, the several-tables Inspector, Arrange, snap
+  guides, zoom to selection and the zoom menu (CV-17.4), the shortcuts
+  sheet (Help and Ctrl/Cmd+/), corner and header-edge resize (TB-11.3,
+  TB-11.4), the popup's flow arrow (RL-04.2), crow's foot by default, T and
+  Table add in the middle of the view, the collapse chevron (TB-13.1), the
+  preview's line grid, toolbar Note and Group, issue badges, and every
+  double-click as in the preview (empty canvas adds a table, TB-01.3; a
+  column opens its name in the Tables list, NV-02.4; a table opens it in
+  the list, TB-03.1 and CV-13.1 reworded). File format version 2:
+  `layout.relationships[id].flow_reversed`, with an upgrade step from 1
+  and the core's `layout.flow` (`06-data-model.md`,
+  `09-core-interface.md`). Tests: `canvas-behavior.spec.ts` runs the same
+  steps on the preview and the real editor; `selection.spec.ts` for the
+  real editor only; the CV-19.4 comparison covers several selected tables,
+  the lasso, menus, the Inspector, snap guides, the sheet, the undo
+  message and the expanded popup, and groups and notes join CV-19.3;
+  PF-01.5 has a lasso then a pan with several selected. Owner decisions
+  (2026-12-02): menus, the several-tables Inspector, the shortcuts list
+  and undo wording are the preview's; 12 table colors stay (the preview
+  has 6); at the 50% level each group border corner and folder icon may
+  differ by up to 2 pixels (`11-ui-architecture.md`); the preview's line
+  double-click bug fixed in the preview (it added a table instead of
+  resetting the bend). Linux parity: the comparison repaints each object
+  at its level, leaves out fully transparent connection dots below 100%,
+  gives notes their own layer and group headers a no-op filter, on both
+  pages alike. Product note for the owner: on Linux below 100% the real
+  canvas draws text with LCD antialiasing and the preview without; the
+  fix (the viewport in its own layer) moves lines by half a pixel, so it
+  was left. Speed: a lasso no longer opens the first table in the hidden
+  Tables list (it opens only for one selected table, as the preview does)
+  and lasso steps no longer rebuild every node; CI at 2,000 tables 60 fps,
+  no long task. Left (Next up 1 to 3): 11 criteria partly tested (SE-01.1,
+  SE-03.1, SE-04.1, SE-04.2, SE-05.1, SE-05.4, SE-06.2, SE-08.2, SE-09.1,
+  SE-10.1, SE-11.1: their group, note, lock and Tidy line parts, plus
+  Backspace, a text field edit and undo of an edit and an import), TB-13.1
+  saving, CV-02.3 dots, NV-02.3 a collapsed group, PF-01.5, CV-19.3 and
+  CV-19.4 (hand-shaped lines, line labels, locked tables, issue badges and
+  a selected group's toolbar still hidden), the 40-pixel lasso ring
+  difference (cause not found), group rename and note writing on a
+  double-click, presentation text.
 - Canvas parity and speed (2026-12-02, #402 merged, worktree closed;
   issue #384): fixtures of both preview samples
   (`apps/web/tests/design-parity/preview-fixtures.ts`, rebuilt by
@@ -220,7 +288,7 @@ rendering details, D12 memory panel details.
   holds the preview's messages (unused text in a build without it).
   The preview grew in #386 (2026-12-02, worktree closed; issue #384), 35
   features the owner designed there for the real canvas, each now a
-  Phase 1 criterion (Next up 1 to 6, the first slice merged as #402): group toolbar and settings (GR-09),
+  Phase 1 criterion (Next up 1 to 5; slices merged as #402 and #404): group toolbar and settings (GR-09),
   multi-select and lasso (SE-01), line handles and Tidy line
   (`canvas/manual-route.ts`, RL-12), enums and the dialect switch
   (`preview-dialects.ts`, `mysql-types.ts`, CO-09, DB-14), presentation
@@ -472,7 +540,8 @@ rendering details, D12 memory panel details.
   Link to); fit to view never goes below 45%. The app suite has 29
   Playwright tests in `apps/web/tests/e2e/`.
 - CR-06 file format (2026-11-30, #333, worktree closed):
-  `packages/file-format` has the published JSON Schema (format_version 1),
+  `packages/file-format` has the published JSON Schema (format_version 1;
+  version 2 since #404 adds `layout.relationships[id].flow_reversed`),
   fixtures (valid, upgrade from a synthetic v0, newer, invalid), the
   reader (`readDiagramFile`), writer (`writeDiagramFile`), upgrade steps
   registry and file names; CR-06.1 to CR-06.3 ticked, CR-06 In progress.
@@ -1027,3 +1096,12 @@ rendering details, D12 memory panel details.
   (160 / 336); the parity progress file folded and deleted; the roadmap
   issue numbers from the sync after #387 committed. Next up is selection
   and editing.
+- 2026-12-02: Selection and editing merged (#404): the real canvas built
+  from the design preview's components (`features/canvas-ui/`), every
+  selection feature, every double-click as in the preview, file format
+  version 2; 25 criteria ticked (178 / 334), 11 partly tested left for
+  the next slices; SE-01 to SE-06, SE-08 to SE-11, NV-02, NV-09 and NV-11
+  In progress; the selection progress file folded and deleted; the roadmap
+  issue numbers from the sync after #403 committed. AGENTS.md: the real
+  canvas matches the preview in every feature, built from shared
+  components. Next up is groups and notes.
