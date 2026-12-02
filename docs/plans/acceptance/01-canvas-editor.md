@@ -253,7 +253,7 @@ Phase 1.
 
 Phase 1.
 
-- [x] TB-10.1 Each table in the tables panel expands to show its columns and collapses again; the state is remembered per diagram. (#364)
+- [ ] TB-10.1 Clicking a table in the Tables list opens it to show its columns and closes the table open before, so one table is open at a time, as the design preview does; clicking its name closes it (reworded and unticked, owner 2026-12-03: several tables stayed open, remembered per diagram).
 - [ ] TB-10.2 Buttons beside the Tables list search collapse or expand every group at once, and show or hide every table's columns (read-only) at once; collapsing all tables also closes the open one.
 
 ## TB-11 Resize a table
@@ -613,7 +613,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] GR-05.1 Deleting a group (its toolbar, menu, Inspector, Delete or Backspace) keeps its tables, ungrouped, as one undo step; Copy its tables (its menu, Ctrl/Cmd+C) copies them; a group color can be set (reworded, owner 2026-12-02: the canvas follows the design preview; it had Delete all and Duplicate).
+- [ ] GR-05.1 Deleting a group (its toolbar, menu or Inspector; Delete and Backspace on its focused header do nothing, as in the preview, owner 2026-12-03) keeps its tables, ungrouped, as one undo step; Copy its tables (its menu, Ctrl/Cmd+C) copies them; a group color can be set (reworded, owner 2026-12-02: the canvas follows the design preview; it had Delete all and Duplicate).
 - [ ] GR-05.2 A group can be renamed by double-clicking its header, from its context menu (Rename) or in its inspector, and its color can be chosen from the group palette in its context menu (Color) or inspector; each change is one undo step.
 
 ## GR-06 Groups are visual only

@@ -704,11 +704,15 @@ for (const side of sides) {
       );
     });
 
-    test(`GR-05.1 Delete in the group toolbar removes the group and keeps its tables (${side})`, async ({
+    test(`GR-05.1 Delete in the group toolbar removes the group and keeps its tables; the Delete key on its focused header does nothing, as in the preview (${side})`, async ({
       page,
     }) => {
       await openSample(page, side);
       await selectGroup(page, "sales");
+      await expect(groupHeader(page, "sales")).toBeFocused();
+      await page.keyboard.press("Delete");
+      await page.keyboard.press("Backspace");
+      await expect(groupRegion(page, "sales")).toBeVisible();
       await page.locator('button[data-group-controls="sales"]').click();
       await page
         .locator('[role="toolbar"][data-group-controls="sales"]')

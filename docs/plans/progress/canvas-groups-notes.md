@@ -118,9 +118,9 @@ Owner decision 2026-12-02 (see Decisions). In `acceptance/01-canvas-editor.md`:
   `diagram-index` GR-10.1, `canvas-behavior.spec.ts` the Tables list on both
   pages (TB-10.2, GR-10.1, NV-02.2, NV-02.3, NV-02.1), `tables-list.spec.ts`
   PF-01.3 with 5,000 tables (real editor).
-- Differences kept from before (to ask the owner): the real list keeps several
-  tables open at once and remembers them per diagram (TB-10.1, ticked), the
-  preview opens one at a time; the read-only columns show the key icon but not
+- Differences kept: the real list keeps several tables open at once (TB-10.1,
+  now reworded to one at a time and unticked, later slice); the read-only
+  columns show the key icon but not
   the foreign key link icon (the list has no relationships per table yet).
 - Tests: SE-01.1 (Shift-click on a group or note selects it alone), SE-03.1
   (paste into the copied table's group), SE-09.1 (Backspace, a note, not in a
@@ -148,14 +148,19 @@ Owner decision 2026-12-02 (see Decisions). In `acceptance/01-canvas-editor.md`:
   until the first stable release; the wiki edits made here were reverted). SE-04.1's import part waits for the import dialog
   (IM-01): the real editor has no import yet.
 
-## Questions for the owner (preview behaviors that look like bugs)
+## Owner answers (2026-12-03)
 
-- In the preview, Delete or Backspace right after clicking a group's header
-  does nothing: the header keeps the focus and is a button, and the preview's
-  key handler only lets tables and notes delete from a focused button. The real
-  canvas deletes the selected group (keeping its tables). To confirm.
-- In the preview, Cut (Ctrl/Cmd+X) with a group selected copies its tables and
-  deletes the group (keeping the tables). The real canvas does the same.
+- Delete or Backspace on a focused group header: match the preview (nothing
+  happens). Done: the shared header stops those keys; GR-05.1 reworded and
+  tested. A selected group is still deleted from its toolbar, menu and
+  Inspector, and by the keys when the focus is elsewhere, as in the preview.
+- The Tables list opens one table at a time, as the preview does: TB-10.1
+  reworded and unticked (177 / 332), the change itself is for a later slice
+  (Next up for the adviser). Today the real list still keeps several open.
+- Push approved; pull request opened (below).
+- Still for the owner: in the preview, Cut (Ctrl/Cmd+X) with a group selected
+  copies its tables and deletes the group (keeping the tables); the real canvas
+  does the same.
 
 ## Preview behaviors checked
 
@@ -243,3 +248,5 @@ Branch `feat/canvas-groups-notes`, not pushed, no pull request yet.
   CHANGELOG; criteria reworded and two dropped; CV-13.2 test.
 - 2026-12-03: wiki edits reverted (owner decision through the adviser); tests
   for GR-05.2's menu, SE-08.2's menus and a line, SN-04.1's edge, GR-09.4.
+- 2026-12-03: owner answers applied (Delete on a focused group header does
+  nothing; TB-10.1 reworded and unticked); pushing.

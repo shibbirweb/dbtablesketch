@@ -218,6 +218,10 @@
       if (!isRenaming && event.key === "F2") {
         event.preventDefault();
         void rename();
+      } else if (event.key === "Delete" || event.key === "Backspace") {
+        // A focused header is a button, and the preview deletes nothing from a button other than
+        // a table or note (owner, 2026-12-03: match the preview).
+        event.stopPropagation();
       }
     },
   }}
