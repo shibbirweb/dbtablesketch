@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close merged (#382); the design preview grew by 35 features (#386), all in Phase 1 for the real canvas, pixel perfect (owner); canvas parity and speed merged (#402: the pixel comparison against the preview and the speed check in CI); selection and editing merged (#404: the real canvas built from the preview's own components in `features/canvas-ui/`, file format version 2); no worktree is running; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30) |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close merged (#382); the design preview grew by 35 features (#386), all in Phase 1 for the real canvas, pixel perfect (owner); canvas parity and speed merged (#402: the pixel comparison against the preview and the speed check in CI); selection and editing merged (#404: the real canvas built from the preview's own components in `features/canvas-ui/`, file format version 2); the lasso speed fix merged (#406: a lasso over 2,000 tables within the long-task budget again); no worktree is running; every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -118,7 +118,31 @@ rendering details, D12 memory panel details.
   CV-19.1, CV-19.2, TB-04.3 and PF-01.4: 160 / 336). Selection and
   editing merged (#404; SE-07.1, SE-08.1, TB-11.2 and CV-11.2 dropped,
   TB-01.3 and NV-02.4 added, 25 criteria ticked: 178 / 334). No worktree
-  is running; the next one is groups and notes (Next up 1).
+  is running; the next one is groups and notes (Next up 1). The lasso
+  speed fix merged (#406, nothing ticked: PF-01.5 still needs the later
+  slices' features, PF-03.2 the WASM budgets of Phase 1b).
+- Lasso speed (2026-12-02, #406 merged, worktree closed; issue #256):
+  after #404, PF-01.5 (a lasso, then a pan of 2,000 tables at 15%) failed
+  on `develop` in four of five runs (one task of 53 to 69 ms; budget 50).
+  The cause was the lasso's release: a full canvas build, all 2,000
+  Tables list items reading the whole selection, every drawn table's lasso
+  highlight, every drawn line reading Svelte Flow's whole node list
+  (`useInternalNode`), and the switch to the Inspector tab in the same
+  task. Fixed with per-id flags (`apps/web/src/lib/state/id-flags.svelte.ts`,
+  `SelectionState.isSelected` and `isOnlySelected`,
+  `CanvasState.isInLasso`), a selection-only canvas update
+  (`updateSelection` in `flow-elements.ts` builds only the tables whose
+  selection changed and their lines; unit test PF-01.5), Svelte Flow's
+  `nodesDraggable` instead of a flag per node, lines reading their end
+  tables with `flow.getInternalNode`, and the Inspector tab switch in a
+  task of its own. Local traces: the release went from 47 to 77 ms to 23
+  to 50 ms (median about 32). CI on #406, three runs: PF-01.5 at 2,000
+  tables clean in all; in one run both PF-01.4 and PF-01.5 had a 54 to 56
+  ms task at 15% and passed on the test's own retry, on a slow runner.
+  Watch: panning 2,000 tables at 15% itself is close to the budget on
+  slow runners (not the lasso); the Tables list is not virtualized yet
+  (a Performance rule in `11-ui-architecture.md`), and hiding its 12,000
+  elements costs 10 to 15 ms when the Inspector opens.
 - Canvas selection and editing (2026-12-02, #404 merged, worktree closed;
   issues #85 to #93, #399 to #401, #14, #29, #66): the real canvas is now
   built from the design preview's own components. Shared in
@@ -1105,3 +1129,7 @@ rendering details, D12 memory panel details.
   issue numbers from the sync after #403 committed. AGENTS.md: the real
   canvas matches the preview in every feature, built from shared
   components. Next up is groups and notes.
+- 2026-12-02: Lasso speed fix merged (#406): PF-01.5 at 2,000 tables
+  within the long-task budget again (`develop` had failed it in four of
+  five runs after #404); nothing ticked; the lasso speed progress file
+  folded and deleted. Next up is groups and notes.
