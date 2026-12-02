@@ -158,9 +158,8 @@ Owner decision 2026-12-02 (see Decisions). In `acceptance/01-canvas-editor.md`:
   reworded and unticked (177 / 332), the change itself is for a later slice
   (Next up for the adviser). Today the real list still keeps several open.
 - Push approved; pull request opened (below).
-- Still for the owner: in the preview, Cut (Ctrl/Cmd+X) with a group selected
-  copies its tables and deletes the group (keeping the tables); the real canvas
-  does the same.
+- Cut (Ctrl/Cmd+X) with a group selected copies its tables and deletes the
+  group, keeping the tables: intended (owner, 2026-12-03); both canvases do it.
 
 ## Preview behaviors checked
 
@@ -252,3 +251,4 @@ Branch `feat/canvas-groups-notes`, pushed. Pull request #421 into develop
 - 2026-12-03: owner answers applied (Delete on a focused group header does
   nothing; TB-10.1 reworded and unticked); pushing.
 - 2026-12-03: pushed, pull request #421 opened.
+- 2026-12-03: owner confirmed the group cut behavior is intended.
