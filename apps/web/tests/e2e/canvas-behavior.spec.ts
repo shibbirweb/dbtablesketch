@@ -61,6 +61,33 @@ for (const side of sides) {
       ]);
     });
 
+    test(`SE-01.2 a press on empty canvas, a lasso or a pan, takes the focus off a clicked table, so no focus ring shows (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const focusIsInTable = () =>
+        page.evaluate(
+          () => document.activeElement?.closest("[data-table-node], .svelte-flow__node") !== null,
+        );
+      for (const withShift of [true, false]) {
+        await clickHeader(page, "orders");
+        expect(await focusIsInTable()).toBe(true);
+        const users = await boxOf(card(page, "users"));
+        if (withShift) {
+          await page.keyboard.down("Shift");
+        }
+        await page.mouse.move(users.x + 40, users.y - 70);
+        await page.mouse.down();
+        await page.mouse.move(users.x + 60, users.y - 40, { steps: 4 });
+        await page.mouse.up();
+        if (withShift) {
+          await page.keyboard.up("Shift");
+        }
+        await page.keyboard.press("Escape");
+        expect(await focusIsInTable()).toBe(false);
+      }
+    });
+
     test(`SE-01.3 a plain drag on empty canvas pans, and a right-click starts no lasso (${side})`, async ({
       page,
     }) => {

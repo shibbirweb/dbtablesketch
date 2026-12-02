@@ -28,6 +28,7 @@
     ConnectionMode,
     SvelteFlow,
     useSvelteFlow,
+    ViewportPortal,
     type NodeTargetEventWithPointer,
     type OnConnectStartParams,
     type Viewport,
@@ -271,10 +272,8 @@
   $effect(() => {
     const objects = renderCache.objects;
     const level = renderCache.detail;
-    const selectedIds =
-      lassoTableIds.size === 0
-        ? selection.selectedIdSet
-        : new Set([...selection.selectedIdSet, ...lassoTableIds]);
+    const selectedIds = selection.selectedIdSet;
+    const lassoTables = lassoTableIds;
     const selectedRelationshipId = selection.selectedRelationshipId;
     const relationshipStyle = session.relationshipStyle;
     const isDraggable = areTablesDraggable;
@@ -284,6 +283,7 @@
       const built = buildFlowElements(objects.values(), {
         detail: level,
         selectedIds,
+        lassoTableIds: lassoTables,
         selectedRelationshipId,
         relationshipStyle,
         areTablesDraggable: isDraggable,
@@ -770,6 +770,16 @@
    */
   function handlePointerDownCapture(event: PointerEvent) {
     const target = event.target as Element;
+    const isOnEmptyCanvas =
+      target.closest(".svelte-flow__pane") !== null &&
+      target.closest(".svelte-flow__node, .svelte-flow__edge") === null;
+    // A press on empty canvas takes the focus off a table, as in the design preview; the lasso
+    // and Svelte Flow's pan cancel the press, which would otherwise leave it there, so the
+    // table would show its focus ring after the next key.
+    const focused = document.activeElement;
+    if (isOnEmptyCanvas && focused instanceof HTMLElement && container?.contains(focused)) {
+      focused.blur();
+    }
     if (
       !event.shiftKey ||
       event.button !== 0 ||
@@ -1221,19 +1231,24 @@
         patternColor="var(--grid-dot)"
       />
     {/if}
-  </SvelteFlow>
 
-  <!-- Snap guides and the lasso, above every table (also the selected ones Svelte Flow lifts),
-       in a layer that follows the view the way the design preview's zoomed layer does. -->
-  {#if alignmentGuides.length > 0 || lassoRectangle}
-    <div
-      aria-hidden="true"
-      class="pointer-events-none absolute top-0 left-0 z-10 origin-top-left"
-      style="transform: translate({flowViewport.x}px, {flowViewport.y}px) scale({flowViewport.zoom});"
-    >
-      <SelectionOverlays guides={alignmentGuides} lasso={lassoRectangle} zoom={flowViewport.zoom} />
-    </div>
-  {/if}
+    <!-- Snap guides and the lasso in the view's own zoomed layer, as the design preview draws
+         them in its scaled one, above every table (also the selected ones Svelte Flow lifts to
+         z-index 1000). -->
+    {#if alignmentGuides.length > 0 || lassoRectangle}
+      <ViewportPortal
+        target="front"
+        aria-hidden="true"
+        class="pointer-events-none absolute top-0 left-0 z-2000"
+      >
+        <SelectionOverlays
+          guides={alignmentGuides}
+          lasso={lassoRectangle}
+          zoom={flowViewport.zoom}
+        />
+      </ViewportPortal>
+    {/if}
+  </SvelteFlow>
 
   {#if selection.selectedRelationshipId && popupLayout}
     <RelationshipPopup
@@ -1347,6 +1362,11 @@
      over it pans, Shift-dragging draws the lasso (SE-01). Its header joins with the groups slice. */
   .diagram-canvas :global(.svelte-flow__node-group-region) {
     pointer-events: none;
+  }
+  /* A table reached with the keyboard shows the design preview's focus ring on its card
+     (table-node.svelte), not the browser's outline around the node. */
+  .diagram-canvas :global(.svelte-flow__node:focus-visible) {
+    outline: none;
   }
   .canvas-pan-cursor :global(.svelte-flow__pane),
   .canvas-pan-cursor :global(.svelte-flow__node) {

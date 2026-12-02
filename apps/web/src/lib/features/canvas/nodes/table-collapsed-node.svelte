@@ -33,7 +33,7 @@
   issueCount={canvas.issueCountByTable[table.id] ?? 0}
   onIssueClick={() => canvas.callbacks.openIssues()}
   canResize={canvas.isEditable}
-  class="table-node relative"
+  class="table-node relative [.svelte-flow\_\_node:focus-visible_&]:ring-3 [.svelte-flow\_\_node:focus-visible_&]:ring-ring/50"
   attributes={{
     "data-collapsed": "true",
     ondblclick: () => canvas.callbacks.revealTableInList(table.id),

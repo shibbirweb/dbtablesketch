@@ -153,6 +153,11 @@ type Reused<Element> = Map<string, { data: unknown; element: Element }>;
 export type BuildOptions = {
   detail: Detail;
   selectedIds: ReadonlySet<string>;
+  /**
+   * The tables the lasso touches while it is drawn (SE-01.2): drawn as selected, but their lines
+   * stay as they are until the lasso is released, as in the design preview.
+   */
+  lassoTableIds?: ReadonlySet<string>;
   /** The selected relationship line (RL-04), or null. */
   selectedRelationshipId?: Id | null;
   /** The diagram's line notation (RL-10). */
@@ -281,7 +286,8 @@ export function buildFlowElements(
   const rowMiddles = new Map<string, number>();
   for (const table of tables) {
     const nodeType = tableNodeType(table, options.detail);
-    const isSelected = options.selectedIds.has(table.id);
+    const isSelected =
+      options.selectedIds.has(table.id) || (options.lassoTableIds?.has(table.id) ?? false);
     const height = drawnTableHeight(table, nodeType);
     tableCenters.set(table.id, table.x + table.w / 2);
     tableWidths.set(table.id, options.localBoxes.get(table.id)?.width ?? table.w);

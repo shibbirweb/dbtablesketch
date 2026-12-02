@@ -352,11 +352,20 @@ for (const theme of themes) {
       ),
     );
 
-    // The lasso while drawn, with the tables it touches highlighted.
-    const usersRect = await previewTableRect(preview, "users");
-    const ordersRect = await previewTableRect(preview, "orders");
+    // Escape clears the selection; the last clicked table keeps the focus, and after a key it
+    // shows its focus ring.
     for (const side of [preview, real]) {
       await side.page.keyboard.press("Escape");
+      await side.page.waitForTimeout(150);
+    }
+    const usersRect = await previewTableRect(preview, "users");
+    const ordersRect = await previewTableRect(preview, "orders");
+    comparisons.push(
+      await compareRect(testInfo, preview, real, "focused table orders", ordersRect),
+    );
+
+    // The lasso while drawn, with the tables it touches highlighted.
+    for (const side of [preview, real]) {
       const start = screenPoint(side, { x: usersRect.x + 40, y: usersRect.y - 70 });
       const end = screenPoint(side, { x: ordersRect.x + 20, y: ordersRect.y + 20 });
       await side.page.keyboard.down("Shift");

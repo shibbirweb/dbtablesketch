@@ -115,15 +115,30 @@ unticked:
   CV-19.3/19.4 comparison. Whole-canvas audit diff went from about 100k
   pixels to about 7k (100%) and 5k (25%); the rest is hand-shaped lines
   (RL-12) and issue badge counts (the preview counts by its own rules)
+- Lasso parity: a press on empty canvas (lasso or pan) takes the focus off a
+  clicked table, as in the preview; the lasso and Svelte Flow's pan cancel
+  the press, so the table kept the focus and showed the browser's focus
+  outline after the next key. A table reached with the keyboard shows the
+  preview's focus ring (`ring-3 ring-ring/50`) instead. Tables the lasso
+  touches are drawn selected but their lines are not highlighted until it is
+  released, as in the preview. Snap guides and the lasso are drawn in Svelte
+  Flow's own front layer (`ViewportPortal`) instead of a mirrored one. Tests:
+  SE-01.2 focus (both pages), the SE-01.2 unit test, a focused table in the
+  CV-19.4 several-tables comparison; the lasso comparison passes
 
 ## Left
 
-- Owner decision needed: at the 50% level of detail, dashed group borders,
-  a few table and line edges differ by 1 to 4 pixels (Svelte Flow's layer
-  rounds a dash differently from the preview's scaled board); the lasso's
-  second ring differs by 40 to 53 pixels. Five CV-19.4 tests fail on these;
-  the tolerance is not loosened and nothing is hidden. Giving groups and
-  notes their own layer made it worse (9 to 52 pixels) and was reverted
+- Open (owner asked to keep digging, 2026-12-02): at the 50% level of
+  detail, the bottom-left corner pixel of some dashed group borders differs
+  (1 pixel per group; table and line clips that include that corner show the
+  same pixel). Cause: the preview paints its board in its scroller's own
+  layer, scaled when rasterized; Svelte Flow paints the viewport into the
+  page's layer, scaled while painting, and Chrome rounds that corner
+  differently. Tried and rejected (each fixes the corner but shifts other
+  objects by more): layering groups, notes or the whole viewport
+  (will-change, backface-visibility, a 3D translate), placing groups by
+  left/top, a board offset, a whole-pixel layer origin. Nothing is hidden and
+  the tolerance is not loosened
 - Touch and small-screen checks; CV-19.4 additions (several selected, lasso,
   menus, inspector, guides, sheet, undo message); PF-01.5 scenarios
   (several selected, lasso drag); docs and changelog
@@ -239,3 +254,7 @@ work-in-progress commits, 2026-12-02), not pushed. No pull request yet.
 - 2026-12-02: audit fixes for groups, notes, grid, badges and toolbar; every
   feature spec (199 tests), check and unit tests pass; CV-19.4 at 50% and
   the lasso differ by a few pixels, waiting on the owner
+- 2026-12-02: lasso matches the preview (focus fix, line highlight rule,
+  overlays in Svelte Flow's front layer, keyboard focus ring); 220 of 223
+  feature, behavior and parity tests pass; the 3 left are the 50% group
+  corner pixels, still open

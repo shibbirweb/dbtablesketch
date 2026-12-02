@@ -217,6 +217,17 @@ describe("buildFlowElements", () => {
     expect(usersSelected.edges.every((edge) => edge.data?.isHighlighted)).toBe(true);
   });
 
+  test("SE-01.2 a table the lasso touches is drawn selected while its lines stay as they are", () => {
+    const render = [table("users", 0), table("posts", 400), line];
+    const { nodes, edges } = buildFlowElements(
+      render,
+      options({ lassoTableIds: new Set(["posts"]) }),
+    );
+    expect(nodes.find((node) => node.id === "posts")!.selected).toBe(true);
+    expect(nodes.find((node) => node.id === "users")!.selected).toBe(false);
+    expect(edges[0]!.data?.isHighlighted).toBe(false);
+  });
+
   test("RL-04.1 the selected line is marked selected and highlighted, and stays under the tables", () => {
     const { edges } = buildFlowElements(
       [table("users", 0), table("posts", 400), line],
