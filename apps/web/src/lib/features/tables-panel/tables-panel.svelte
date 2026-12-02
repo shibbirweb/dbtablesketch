@@ -206,6 +206,11 @@
               continue;
             }
             const height = element.getBoundingClientRect().height;
+            // A hidden list (the Inspector tab shown) measures 0: keep the last real height, or
+            // the window would grow to draw ever more rows nobody sees (PF-01.5).
+            if (height === 0) {
+              continue;
+            }
             if (measuredHeights.get(key) !== height) {
               measuredHeights.set(key, height);
               hasChanged = true;
@@ -231,12 +236,17 @@
     typeof ResizeObserver === "undefined"
       ? null
       : new ResizeObserver(() => {
-          viewHeight = scroller?.clientHeight ?? 0;
+          // Hidden, the list keeps its last view height (see above).
+          if (scroller && scroller.clientHeight > 0) {
+            viewHeight = scroller.clientHeight;
+          }
         });
 
   $effect(() => {
     if (scroller) {
-      viewHeight = scroller.clientHeight;
+      if (scroller.clientHeight > 0) {
+        viewHeight = scroller.clientHeight;
+      }
       viewObserver?.observe(scroller);
       return () => viewObserver?.disconnect();
     }

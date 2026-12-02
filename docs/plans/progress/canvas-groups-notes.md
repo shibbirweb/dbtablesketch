@@ -139,6 +139,28 @@ adviser ticks after the merge.
 
 ## Speed
 
+Local, Apple M3, headless Chromium, `bun run test:performance` (tracing off).
+PF-01.5 now opens its diagrams with every row of 25 tables in a group and a
+note beside every 40th table (groups are never collapsed on the canvas, as in
+the preview). The report gained the longest gap between frames (which shows
+tasks under 50 ms) and the lasso's own longest frame.
+
+- First run with groups: one 80 to 104 ms task at 2,000 tables (50 to 67 ms at
+  500), even at 100%. Cause: the lasso switches the left panel to the
+  Inspector; the hidden Tables list measured its rows as 0 high, so its window
+  grew and mounted ever more rows (with their icons) in the hidden list. Fixed:
+  a hidden list keeps its last heights and view height.
+- After the fix, groups and notes: 500 and 2,000 tables at 100%, 35%, 15%: no
+  long task, 0 to 1.4% dropped, lasso release within one frame (17 ms).
+- Lasso release and pan, before (develop's list, all items in the page) and
+  after (virtualized), no groups, 2,000 tables: at normal speed both within one
+  frame (the measure's resolution). At 4x CPU slowdown (CANVAS_CPU_SLOWDOWN=4),
+  15%: before 13.8% dropped, 4 long tasks up to 68 ms, lasso frame 50 ms;
+  after 7.4% dropped, no long task, lasso frame 33 ms. 35%: before 5.8%
+  dropped, after 1.5%.
+- Left for later in PF-01.3 (recorded): search results and the issue list are
+  not virtualized yet.
+
 ## Branch, pull request and CI
 
 Branch `feat/canvas-groups-notes`, not pushed, no pull request yet.
