@@ -58,7 +58,7 @@ Phase 1 (moved from Phase 2, owner, 2026-12-02, from the design preview; the pre
 
 Phase 1.
 
-- [ ] CV-07.1 Hovering a table, group or note shows it as the design preview does (a table: a stronger shadow and its connection dots, no outline; owner, 2026-12-02, until then an outline); moving away removes it.
+- [x] CV-07.1 Hovering a table, group or note shows it as the design preview does (a table: a stronger shadow and its connection dots, no outline; owner, 2026-12-02, until then an outline); moving away removes it. (#402)
 
 ## CV-08 Locate highlight
 
@@ -141,8 +141,8 @@ Phase 1.
 
 Phase 1 (owner, 2026-12-02). The design preview (`/d/online-shop`) is the reference for how the canvas looks and behaves; every feature both have must match it. A difference the owner accepts is recorded in `11-ui-architecture.md` (Design preview parity) and left out of the comparison there, never silently.
 
-- [ ] CV-19.1 Column connection points look like the preview's: round dots with a ring in the card color, 10px on screen at every zoom, shown on hover, on the selected table and while drawing a relationship; the table handles beside the header are never shown.
-- [ ] CV-19.2 A selected table looks like the preview's: the blue border and soft ring with a small square mark at each corner, and no second hover outline on top; a hovered table shows the preview's hover (CV-07.1: a stronger shadow and its connection dots).
+- [x] CV-19.1 Column connection points look like the preview's: round dots with a ring in the card color, 10px on screen at every zoom, shown on hover, on the selected table and while drawing a relationship; the table handles beside the header are never shown. (#402)
+- [x] CV-19.2 A selected table looks like the preview's: the blue border and soft ring with a small square mark at each corner, and no second hover outline on top; a hovered table shows the preview's hover (CV-07.1: a stronger shadow and its connection dots). (#402)
 - [ ] CV-19.3 Pixel perfect (owner, 2026-12-02): both design preview samples, the grown 17-table online shop (PostgreSQL) and the Blog (MySQL), each opened in the real editor from a fixture with the same tables, columns, colors, positions, groups, notes and lines, look the same as the preview: element screenshots of each table, group, note and line, taken from both in the same test run in the light and dark themes, differ in no pixel apart from anti-aliased edge pixels. It runs in CI on every pull request, with no stored baseline images.
 - [ ] CV-19.4 The same comparison covers the states the preview has: a hovered and a selected table, several selected tables and the lasso while drawn, a selected group with its toolbar, a selected and a hovered line with its handles and popup, a hand-shaped line, enum columns and attribute badges on both dialects, a collapsed and a locked table, issue badges, the context menus, the 50% and 25% levels of detail, and presentation mode with drawings; each preview feature added later gets its comparison when the real canvas builds it.
 
@@ -213,7 +213,7 @@ Phase 1.
 
 - [x] TB-04.1 The inspector offers 12 colors; the chosen color shows on the table header and is saved. (#364)
 - [x] TB-04.2 Every color keeps readable header text in both light and dark themes (contrast at least 4.5:1). (#364)
-- [ ] TB-04.3 A new table takes the diagram's default table color (DM-05): with `auto` (the default) each new table gets the next of the 12 colors in turn, so new tables are never grey; with a chosen color every new table gets that color (owner, 2026-12-02).
+- [x] TB-04.3 A new table takes the diagram's default table color (DM-05): with `auto` (the default) each new table gets the next of the 12 colors in turn, so new tables are never grey; with a chosen color every new table gets that color (owner, 2026-12-02). (#402)
 
 ## TB-05 Table comment
 
@@ -552,7 +552,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] RL-08.1 Several relationships on one column meet at the middle of its row, as the design preview draws them (owner, 2026-12-02; until then their ends fanned out), and each line keeps a part of its own that a click selects.
+- [x] RL-08.1 Several relationships on one column meet at the middle of its row, as the design preview draws them (owner, 2026-12-02; until then their ends fanned out), and each line keeps a part of its own that a click selects. (#402)
 
 ## RL-09 Automatic routing
 
