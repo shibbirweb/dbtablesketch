@@ -178,6 +178,7 @@
   <button
     type="button"
     data-canvas-control
+    data-note-controls={id}
     aria-pressed={isToolbarShown}
     aria-label={messages.noteToolbarToggle}
     title={messages.noteToolbarToggle}
@@ -197,6 +198,7 @@
          toolbar is 6px taller than the toggle, so the two share a center line. -->
     <div
       data-canvas-control
+      data-note-controls={id}
       role="toolbar"
       aria-label={messages.noteTools}
       tabindex="-1"

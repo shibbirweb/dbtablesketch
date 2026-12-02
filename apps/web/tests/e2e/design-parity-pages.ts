@@ -159,7 +159,7 @@ function hiddenStyles(
       .blueprint-grid { background-image: none !important; }
       [data-line-label] { display: none !important; }
       [data-issue-badge], [data-lock-badge] { display: none !important; }
-      section [role="toolbar"], section .absolute.right-3.bottom-3 { visibility: hidden !important; }
+      section [role="toolbar"]:not([data-group-controls]):not([data-note-controls]), section .absolute.right-3.bottom-3 { visibility: hidden !important; }
       [data-line-segment], [data-line-corner] { display: none !important; }
       ${isKeysLevel ? "[data-connection-handle] { display: none !important; }" : ""}
       ${lineIds.map((id) => `g:has(> [data-relationship-hit="${id}"])`).join(", ") || "x-none"} { display: none !important; }
@@ -169,7 +169,7 @@ function hiddenStyles(
     .svelte-flow__background { visibility: hidden !important; }
     .blueprint-grid { background-image: none !important; }
     [data-issue-badge] { display: none !important; }
-    [data-testid="diagram-canvas"] ~ [role="toolbar"], section [role="toolbar"] { visibility: hidden !important; }
+    [data-testid="diagram-canvas"] ~ [role="toolbar"], section [role="toolbar"]:not([data-group-controls]):not([data-note-controls]) { visibility: hidden !important; }
     ${lineIds.map((id) => `[data-relationship-edge="${id}"]`).join(", ") || "x-none"} { display: none !important; }
   `;
 }

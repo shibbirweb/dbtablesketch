@@ -188,3 +188,9 @@ export async function waitUntilStill(locator: Locator): Promise<void> {
     })
     .toBe(true);
 }
+
+/** A selected group's palette toggle and its toolbar (the real canvas draws them in its front layer). */
+export const groupToggle = (page: Page, groupId: string) =>
+  page.locator(`button[data-group-controls="${groupId}"]`);
+export const groupToolbar = (page: Page, groupId: string) =>
+  page.locator(`[role="toolbar"][data-group-controls="${groupId}"]`);

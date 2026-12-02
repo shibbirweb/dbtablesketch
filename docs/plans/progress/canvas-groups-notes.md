@@ -114,14 +114,23 @@ adviser ticks after the merge.
   field), SE-04.2 (a text field edit is one step), CO-12.3 (group areas follow
   comment-taller tables) on both pages; SE-04.1 gained an edit (real);
   GR-06.1 and SN-05.1 SQL export checks in the core.
+- Parity (CV-19.4, `design-parity.spec.ts`, both themes): a selected group
+  with its toolbar, a group being renamed, the group settings, a selected note
+  with its toolbar in four colors and the four text sizes, a note being
+  written, the group and note menus; the several-tables Inspector now with its
+  Group field and the table menu with Move to group and Show in the Tables
+  list. Fixed for it: the real group region's root is positioned (the toolbar
+  was 2 px left) and the real group toggle and toolbar are drawn in Svelte
+  Flow's front layer (lines crossed them; the preview draws them above lines);
+  the parity pages no longer hide the group and note toolbars. Not compared: a
+  collapsed group (the preview has none on the canvas).
 - Test note: the real canvas culls what lies under the right panel (Svelte
   Flow's pane ends there); the preview keeps every element in its DOM, so tests
   check objects in view on both pages.
 
 ## Left
 
-- Parity states (CV-19.4), speed scenarios (PF-01.5), docs, CHANGELOG,
-  criterion rewordings. SE-04.1's import part waits for the import dialog
+- Docs, CHANGELOG, criterion rewordings, Linux parity check, full suites. SE-04.1's import part waits for the import dialog
   (IM-01): the real editor has no import yet.
 
 ## Questions for the owner (preview behaviors that look like bugs)
@@ -176,3 +185,5 @@ Branch `feat/canvas-groups-notes`, not pushed, no pull request yet.
 - 2026-12-02: Tables list folders, group order, locate, virtualized; tests
   green on both pages.
 - 2026-12-02: SE, CO-12.3, GR-06.1 and SN-05.1 tests.
+- 2026-12-02: PF-01.5 with groups and notes (hidden list fix); group and note
+  parity states.

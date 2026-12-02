@@ -585,14 +585,12 @@ for (const side of sides) {
       page,
     }) => {
       await openSample(page, side);
-      const toggle = groupRegion(page, "sales").getByRole("button", {
-        name: "Group color, rename and delete",
-      });
+      const toggle = page.locator('button[data-group-controls="sales"]');
       await expect(toggle).toHaveCount(0);
       await selectGroup(page, "sales");
       await expect(toggle).toBeVisible();
       await toggle.click();
-      const toolbar = groupRegion(page, "sales").getByRole("toolbar");
+      const toolbar = page.locator('[role="toolbar"][data-group-controls="sales"]');
       await expect(toolbar.getByRole("radio")).toHaveCount(12);
       await expect(toolbar.getByRole("radio", { checked: true })).toHaveAccessibleName("Teal");
       await expect(toolbar.getByRole("button", { name: "Rename group" })).toBeVisible();
@@ -606,10 +604,11 @@ for (const side of sides) {
     }) => {
       await openSample(page, side);
       await selectGroup(page, "sales");
-      await groupRegion(page, "sales")
-        .getByRole("button", { name: "Group color, rename and delete" })
+      await page.locator('button[data-group-controls="sales"]').click();
+      await page
+        .locator('[role="toolbar"][data-group-controls="sales"]')
+        .getByRole("radio", { name: "Rose" })
         .click();
-      await groupRegion(page, "sales").getByRole("radio", { name: "Rose" }).click();
       await expect(groupRegion(page, "sales")).toHaveAttribute("style", /--table-rose/);
       await page.keyboard.press("ControlOrMeta+z");
       await expect(groupRegion(page, "sales")).toHaveAttribute("style", /--table-teal/);
@@ -639,10 +638,14 @@ for (const side of sides) {
       await expect(groupHeader(page, "sales")).toContainText("Orders");
       await selectGroup(page, "sales");
       // The toolbar stays open from before, as in the preview.
-      await expect(
-        groupRegion(page, "sales").getByRole("button", { name: "Group color, rename and delete" }),
-      ).toHaveAttribute("aria-pressed", "true");
-      await groupRegion(page, "sales").getByRole("button", { name: "Rename group" }).click();
+      await expect(page.locator('button[data-group-controls="sales"]')).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await page
+        .locator('[role="toolbar"][data-group-controls="sales"]')
+        .getByRole("button", { name: "Rename group" })
+        .click();
       await expect(nameField).toBeFocused();
       await page.keyboard.press("Delete");
       await page.keyboard.press("Enter");
@@ -706,10 +709,11 @@ for (const side of sides) {
     }) => {
       await openSample(page, side);
       await selectGroup(page, "sales");
-      await groupRegion(page, "sales")
-        .getByRole("button", { name: "Group color, rename and delete" })
+      await page.locator('button[data-group-controls="sales"]').click();
+      await page
+        .locator('[role="toolbar"][data-group-controls="sales"]')
+        .getByRole("button", { name: "Delete group" })
         .click();
-      await groupRegion(page, "sales").getByRole("button", { name: "Delete group" }).click();
       await expect(groupRegion(page, "sales")).toHaveCount(0);
       await expect(card(page, "orders")).toBeVisible();
       await expect(tableCount(page)).toContainText(/(^|\D)17 tables/);
