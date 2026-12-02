@@ -38,6 +38,7 @@ function entry(id: string, x: number): IndexEntry {
     group_id: null,
     color: null,
     collapsed: false,
+    column_count: 0,
   };
 }
 

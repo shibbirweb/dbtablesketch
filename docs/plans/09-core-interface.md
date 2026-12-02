@@ -178,7 +178,7 @@ atomic (all or nothing) and is one undo step.
 | Columns | `column.add`, `column.update`, `column.delete` (removes its index parts and relationships), `column.move` (reorder) |
 | Indexes, checks | `index.add`, `index.update`, `index.delete`, `index.move`; `check.add`, `check.update`, `check.delete` |
 | Relationships | `relationship.add`, `relationship.update` (kind, optional sides, on delete / update, name, color), `relationship.swap`, `relationship.delete` |
-| Groups | `group.add` (with member ids), `group.update`, `group.delete` (`keep_members` or `delete_members`), `group.set_members` |
+| Groups | `group.add` (with member ids), `group.update`, `group.delete` (`keep_members` or `delete_members`), `group.set_members`, `group.move` (reorder, added 2026-12-02, GR-10.1) |
 | Notes | `note.add`, `note.update`, `note.delete` |
 | Records | `records.set` (whole table), `records.update_cells` |
 | Layout | `layout.move` (many ids with x, y), `layout.resize`, `layout.collapse`, `layout.bend` (a relationship line's bend point, or null to reset it; added 2026-12-01, RL-09.2), `layout.flow` (reverses which way a selected line's dashes flow; added 2026-12-02, RL-04.2) |
@@ -250,7 +250,7 @@ The core sends only what the canvas needs.
 
 | Request | Payload | Result |
 | --- | --- | --- |
-| `index.get` | | Light index of every object: `{ id, kind, name, x, y, w, h, group_id, color, collapsed }` (for culling, minimap, fit to view, lasso, select all, keyboard order, the tables panel and its search). `name` is the table or group name; for notes, the first line of text, cut to 40 characters. `color` is a table's or group's color (hex or null) or a note's color name, for lists of many objects such as the several-tables Inspector (added 2026-12-02, SE-06.2); `collapsed` says a table or group is drawn as its header only (added 2026-12-02, TB-13.1, for the Inspector) |
+| `index.get` | | Light index of every object: `{ id, kind, name, x, y, w, h, group_id, color, collapsed, column_count }` (for culling, minimap, fit to view, lasso, select all, keyboard order, the tables panel and its search). `name` is the table or group name; for notes, the first line of text, cut to 40 characters. `color` is a table's or group's color (hex or null) or a note's color name, for lists of many objects such as the several-tables Inspector (added 2026-12-02, SE-06.2); `collapsed` says a table or group is drawn as its header only (added 2026-12-02, TB-13.1, for the Inspector); `column_count` is a table's number of columns, 0 for groups and notes (added 2026-12-02, for the Tables list's closed rows, which show it as the design preview does) |
 | `viewport.set` | `{ rect, zoom, detail }` | Render data at `detail` for objects in `rect`, every relationship touching them, and stubs for off-screen relationship ends (see below); the core then keeps pushing updates for objects in `rect` |
 | `object.get` | `{ id }` | Full detail of one object (side panel, inspector) |
 | `render.get` | `{ scope: "all" or { ids }, detail }` | Render data for the scope with no subscription and no culling (image and SVG export, docs PDF); reports `progress` for large scopes |

@@ -29,6 +29,8 @@ type Dependencies = {
   indexActions: IndexActions;
   clipboard: ClipboardActions;
   notesAndGroups: NoteAndGroupActions;
+  /** Adds a note, selects it and opens it for writing (SN-01, the design preview's). */
+  addNoteForWriting: (position: { x: number; y: number }) => void;
   /** The two tables a line joins, for zooming to a selected line (SE-08.2). */
   lineTableIds: (relationshipId: string) => string[];
   /**
@@ -84,6 +86,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     indexActions,
     clipboard,
     notesAndGroups,
+    addNoteForWriting,
     lineTableIds,
     setCommentsShown,
     openShortcutsSheet,
@@ -98,6 +101,19 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
   const labels = messages.menus;
   const selectedTableIds = () =>
     selection.selectedIds.filter((id) => index.get(id)?.kind === "table");
+  /** The one selected group or note, which is always selected alone (the design preview's). */
+  const selectedOnly = (kind: "group" | "note") => {
+    const [onlyId] = selection.selectedIds;
+    const entry = onlyId && selection.selectedIds.length === 1 ? index.get(onlyId) : undefined;
+    return entry?.kind === kind ? entry : undefined;
+  };
+  const hasCopyableSelection = () => clipboard.copiedIds().length > 0;
+  async function groupSelectedTables(): Promise<void> {
+    const groupId = await notesAndGroups.groupTables(selectedTableIds());
+    if (groupId) {
+      selection.select(groupId);
+    }
+  }
   const history = diagramCommands.history;
 
   const commands: EditorCommand[] = [
@@ -189,18 +205,19 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       isAvailable: isEditable,
       run: () => {
         const center = viewport.viewCenter();
-        void notesAndGroups.addNoteAt({
+        addNoteForWriting({
           x: layout.snap(center.x - 100),
           y: layout.snap(center.y - 60),
         });
       },
     },
     {
+      // The new group is selected, as in the design preview (GR-01.2, GR-07.1).
       id: "edit.group",
       label: labels.group,
       shortcut: "Mod+G",
       isAvailable: isEditable,
-      run: () => void notesAndGroups.groupTables(selectedTableIds()),
+      run: () => void groupSelectedTables(),
     },
     {
       // Works while typing, so a column is added from any field (CO-01); a column row adds
@@ -229,14 +246,14 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       id: "edit.cut",
       label: labels.cut,
       shortcut: "Mod+X",
-      isAvailable: () => isEditable() && selectedTableIds().length > 0,
+      isAvailable: () => isEditable() && hasCopyableSelection(),
       run: () => void clipboard.cut(),
     },
     {
       id: "edit.copy",
       label: labels.copy,
       shortcut: "Mod+C",
-      isAvailable: () => selectedTableIds().length > 0,
+      isAvailable: hasCopyableSelection,
       run: () => void clipboard.copy(),
     },
     {
@@ -253,7 +270,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       id: "edit.duplicate",
       label: labels.duplicate,
       shortcut: "Mod+D",
-      isAvailable: () => isEditable() && selectedTableIds().length > 0,
+      isAvailable: () => isEditable() && hasCopyableSelection(),
       run: () => void clipboard.duplicate(),
     },
     {
@@ -277,22 +294,39 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       extraShortcuts: ["Backspace"],
       isAvailable: () =>
         isEditable() &&
-        (selectedTableIds().length > 0 || selection.selectedRelationshipId !== null),
+        (selection.selectedIds.length > 0 || selection.selectedRelationshipId !== null),
+      // A group is deleted keeping its tables, as in the design preview (GR-05.1).
       run: () => {
         const relationshipId = selection.selectedRelationshipId;
+        const group = selectedOnly("group");
+        const note = selectedOnly("note");
         if (relationshipId) {
           void relationshipActions.deleteRelationship(relationshipId);
+        } else if (group) {
+          void notesAndGroups.deleteGroup(group.id);
+        } else if (note) {
+          void notesAndGroups.deleteNotes([note.id]);
         } else {
           void actions.deleteTables(selectedTableIds());
         }
+        selection.clear();
       },
     },
     {
+      // A selected group's name opens on the canvas, a table's in the Tables list (GR-09.2).
       id: "edit.rename",
       label: messages.tableEditing.rename,
       shortcut: "F2",
-      isAvailable: () => isEditable() && selectedTableIds().length === 1,
-      run: () => (actions.tableNameToFocus = selectedTableIds()[0]!),
+      isAvailable: () =>
+        isEditable() && (selectedTableIds().length === 1 || selectedOnly("group") !== undefined),
+      run: () => {
+        const group = selectedOnly("group");
+        if (group) {
+          canvas.groupToRename = group.id;
+        } else {
+          actions.tableNameToFocus = selectedTableIds()[0]!;
+        }
+      },
     },
     {
       id: "view.zoomIn",
@@ -419,8 +453,23 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
         label: messages.canvas.nudgeSelection(key, isFar),
         shortcut: isFar ? `Shift+${key}` : key,
         isCanvasKey: true,
-        isAvailable: () => isEditable() && selectedTableIds().length > 0,
-        run: () => void actions.nudgeTables(selectedTableIds(), stepX * distance, stepY * distance),
+        // The selected tables, note or group (its tables), as in the design preview.
+        isAvailable: () =>
+          isEditable() &&
+          (selectedTableIds().length > 0 ||
+            selectedOnly("note") !== undefined ||
+            (selectedOnly("group") !== undefined &&
+              index.tableCountOf(selectedOnly("group")!.id) > 0)),
+        run: () => {
+          const group = selectedOnly("group");
+          const note = selectedOnly("note");
+          const nudgedIds = group
+            ? index.tablesOf(group.id).map((table) => table.id)
+            : note
+              ? [note.id]
+              : selectedTableIds();
+          void actions.nudgeTables(nudgedIds, stepX * distance, stepY * distance);
+        },
       });
     }
   }

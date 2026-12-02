@@ -40,6 +40,7 @@
   import { useClipboardActions } from "#lib/commands/clipboard-actions.svelte.ts";
   import { useCommandRegistry, type CommandId } from "#lib/commands/command-registry.ts";
   import { useRelationshipActions } from "#lib/commands/relationship-actions.svelte.ts";
+  import { useNoteAndGroupActions } from "#lib/commands/note-and-group-actions.ts";
   import { isTyping } from "#lib/commands/shortcuts.ts";
   import { useTableActions } from "#lib/commands/table-actions.svelte.ts";
   import { messages } from "#lib/i18n/en.ts";
@@ -67,6 +68,13 @@
   } from "#lib/features/canvas-ui/canvas-context-menu-view.svelte";
   import { lassoBox, tablesInLasso } from "#lib/features/canvas-ui/lasso.ts";
   import SelectionOverlays from "#lib/features/canvas-ui/selection-overlays.svelte";
+  import { groupColorChoices } from "#lib/features/canvas-ui/group-colors.ts";
+  import {
+    noteColorNames,
+    resizedNoteBounds,
+    type NoteColorName,
+    type NoteResizeHandle,
+  } from "#lib/features/canvas-ui/note-styles.ts";
   import { tableContentWidth } from "#lib/features/canvas-ui/table-card/table-width.ts";
 
   import { detailForZoom, snapStep } from "./canvas-geometry.ts";
@@ -74,10 +82,14 @@
   import RelationshipEdgeView from "./edges/relationship-edge.svelte";
   import {
     buildFlowElements,
+    drawnBoxOf,
+    groupRegionFor,
     updateSelection,
     type BuildContext,
     type BuiltElements,
     type CanvasNode,
+    type GroupNodeData,
+    type GroupSource,
     type RelationshipEdge,
   } from "./flow-elements.ts";
   import GroupRegionNode from "./nodes/group-region-node.svelte";
@@ -95,7 +107,7 @@
     type ScreenRect,
   } from "./relationship-popup-placement.ts";
   import { widthTableOf } from "./table-card-values.ts";
-  import { tableColors } from "./table-colors.ts";
+  import { tableColors, tableColorStyle } from "./table-colors.ts";
 
   type Props = {
     session: CoreSession;
@@ -128,6 +140,7 @@
   const actions = useTableActions();
   const relationshipActions = useRelationshipActions();
   const clipboard = useClipboardActions();
+  const notesAndGroups = useNoteAndGroupActions();
   const commands = useCommandRegistry();
 
   const tableNodeTypes = new Set(["table", "table-keys", "table-compact", "table-collapsed"]);
@@ -274,6 +287,8 @@
   /** What the nodes and edges shown were last built from, apart from the selection. */
   type BuildSource = {
     objects: RenderCache["objects"];
+    /** The light index, for every group's tables (GR-01). */
+    indexEntries: DiagramIndex["entries"];
     level: Detail;
     relationshipStyle: typeof session.relationshipStyle;
     areCommentsShown: boolean;
@@ -285,6 +300,7 @@
   function isSameSource(first: BuildSource, second: BuildSource): boolean {
     return (
       first.objects === second.objects &&
+      first.indexEntries === second.indexEntries &&
       first.level === second.level &&
       first.relationshipStyle === second.relationshipStyle &&
       first.areCommentsShown === second.areCommentsShown &&
@@ -295,6 +311,7 @@
   $effect(() => {
     const source: BuildSource = {
       objects: renderCache.objects,
+      indexEntries: index.entries,
       level: renderCache.detail,
       relationshipStyle: session.relationshipStyle,
       areCommentsShown: layout.areCommentsShown,
@@ -326,6 +343,8 @@
         selectedRelationshipId,
         relationshipStyle: source.relationshipStyle,
         areCommentsShown: source.areCommentsShown,
+        groups: groupSources(),
+        rect: renderCache.rect,
         localBoxes,
         previousNodes: reusableNodes,
         previousEdges: reusableEdges,
@@ -337,6 +356,52 @@
       showInBatches(built.nodes, built.edges);
     });
   });
+
+  /** Every group with its tables, from the light index (GR-01). */
+  function groupSources(): GroupSource[] {
+    return index.groups.map((group) => ({ group, tables: index.tablesOf(group.id) }));
+  }
+
+  /**
+   * Redraws these groups' regions around their tables as they are now, during a drag (GR-01), so
+   * a region follows its tables as the design preview's does; the core keeps no group box.
+   */
+  function showGroupRegions(groupIds: Iterable<Id>): void {
+    const context = buildContext;
+    if (!context) {
+      return;
+    }
+    for (const groupId of groupIds) {
+      const groupNode = flow.getNode(groupId);
+      const region = groupRegionFor(index.tablesOf(groupId), (tableId) =>
+        drawnBoxOf(context, tableId),
+      );
+      if (!groupNode || groupNode.type !== "group-region" || !region) {
+        continue;
+      }
+      flow.updateNode(groupId, {
+        position: { x: region.x, y: region.y },
+        width: region.w,
+        height: region.h,
+        measured: { width: region.w, height: region.h },
+        data: { ...(groupNode.data as GroupNodeData), width: region.w },
+      });
+    }
+  }
+
+  /** The groups of the tables a drag moves. */
+  function groupsOf(nodeIds: Iterable<Id>): Set<Id> {
+    // A plain set for this one call.
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    const groupIds = new Set<Id>();
+    for (const nodeId of nodeIds) {
+      const groupId = index.get(nodeId)?.group_id;
+      if (groupId) {
+        groupIds.add(groupId);
+      }
+    }
+    return groupIds;
+  }
 
   /** Each shown list's places by id, made once per list. */
   const shownPositions = new WeakMap<readonly { id: string }[], Map<string, number>>();
@@ -548,6 +613,7 @@
     if (targetNode && draggedNodes.length === 1) {
       guideSingleDrag(event, targetNode);
     }
+    showGroupRegions(groupsOf(draggedNodes.map((node) => node.id)));
   };
 
   /** One `layout.move` when the drag ends; if the core refuses, the tables move back. */
@@ -561,7 +627,7 @@
       rememberDraggedBoxes(draggedNodes);
     }
     const moves = draggedNodes
-      .filter((node) => node.type !== "group-region" && node.type !== "sticky-note")
+      .filter((node) => node.type !== "group-region")
       .map((node) => {
         const internal = flow.getInternalNode(node.id);
         const guided = guidedDrag?.id === node.id ? localBoxes.get(node.id) : undefined;
@@ -572,10 +638,11 @@
         const entry = index.get(move.id);
         return !entry || Math.round(move.x) !== entry.x || Math.round(move.y) !== entry.y;
       });
-    const isMoved = await actions.moveTables(
-      moves,
-      messages.tableEditing.labels.dragged(moves.length),
-    );
+    const [noteMove] = moves;
+    const isMoved =
+      noteMove && draggedNodes.every((node) => node.type === "sticky-note")
+        ? await notesAndGroups.moveNote(noteMove.id, noteMove)
+        : await actions.moveTables(moves, messages.tableEditing.labels.dragged(moves.length));
     for (const node of draggedNodes) {
       localBoxes.delete(node.id);
     }
@@ -616,6 +683,228 @@
   canvas.callbacks.showTableBox = showTableBox;
   canvas.callbacks.resizeTable = resizeTable;
   canvas.callbacks.fitTableWidth = fitTableWidth;
+
+  // --- Groups and notes: moving a group, selecting and resizing a note (GR-03.1, SN-04) ---
+
+  /** A drag starts once the pointer moves this far on screen, as in the design preview. */
+  const dragThresholdPixels = 3;
+
+  /** Whether a press pans instead of selecting (the pan tool, Space held), as in the preview. */
+  function isPanPress(): boolean {
+    return isSpaceHeld || canvas.tool === "pan";
+  }
+
+  /**
+   * Follows one pointer until it is released: `onMove` on every move, `onEnd` once at the end
+   * (also when the browser cancels the pointer).
+   */
+  function trackPointer(
+    event: PointerEvent,
+    onMove: (moveEvent: PointerEvent) => void,
+    onEnd: () => void = () => {},
+  ): void {
+    const pointerId = event.pointerId;
+    const move = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId === pointerId) {
+        onMove(moveEvent);
+      }
+    };
+    const finish = (endEvent: PointerEvent) => {
+      if (endEvent.pointerId !== pointerId) {
+        return;
+      }
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
+      if (container?.hasPointerCapture(pointerId)) {
+        container.releasePointerCapture(pointerId);
+      }
+      onEnd();
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", finish);
+  }
+
+  /** Pans the view with the pointer, for a press on a group header with the pan tool. */
+  function panWithPointer(event: PointerEvent): void {
+    const start = { x: event.clientX, y: event.clientY };
+    const view = flow.getViewport();
+    trackPointer(event, (moveEvent) => {
+      void flow.setViewport({
+        x: view.x + moveEvent.clientX - start.x,
+        y: view.y + moveEvent.clientY - start.y,
+        zoom: view.zoom,
+      });
+    });
+  }
+
+  function flowPointOf(event: PointerEvent): { x: number; y: number } {
+    return flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }, { snapToGrid: false });
+  }
+
+  /**
+   * A press on a group's header (GR-03.1), as in the design preview: selects the group (and shows
+   * the Inspector when the left panel is open); once the pointer moves, every table in the group
+   * follows it on the grid, and the release moves them as one undo step. The pointer is captured
+   * only once the drag starts, so a double-click still renames the group.
+   */
+  function startGroupMove(event: PointerEvent, groupId: Id): void {
+    if (event.button === 2) {
+      // A right-click opens the context menu and starts no drag.
+      return;
+    }
+    event.stopPropagation();
+    if (isPanPress()) {
+      panWithPointer(event);
+      return;
+    }
+    if (event.button !== 0) {
+      return;
+    }
+    selection.select(groupId);
+    if (layout.isLeftPanelOpen) {
+      layout.setLeftPanelTab("inspector");
+    }
+    if (!canvas.isEditable) {
+      return;
+    }
+    const starts = new Map(
+      index.tablesOf(groupId).map((table) => [table.id, { x: table.x, y: table.y }]),
+    );
+    const screenStart = { x: event.clientX, y: event.clientY };
+    const pointerStart = flowPointOf(event);
+    const pointerId = event.pointerId;
+    let hasMoved = false;
+    trackPointer(
+      event,
+      (moveEvent) => {
+        if (
+          !hasMoved &&
+          Math.hypot(moveEvent.clientX - screenStart.x, moveEvent.clientY - screenStart.y) <
+            dragThresholdPixels
+        ) {
+          return;
+        }
+        if (!hasMoved) {
+          hasMoved = true;
+          container?.setPointerCapture(pointerId);
+        }
+        const pointerNow = flowPointOf(moveEvent);
+        const deltaX = pointerNow.x - pointerStart.x;
+        const deltaY = pointerNow.y - pointerStart.y;
+        for (const [tableId, start] of starts) {
+          const position = { x: layout.snap(start.x + deltaX), y: layout.snap(start.y + deltaY) };
+          localBoxes.set(tableId, { ...localBoxes.get(tableId), ...position });
+          if (flow.getNode(tableId)) {
+            flow.updateNode(tableId, { position });
+          }
+        }
+        showGroupRegions([groupId]);
+      },
+      () => void finishGroupMove(starts, hasMoved),
+    );
+  }
+
+  async function finishGroupMove(
+    starts: ReadonlyMap<Id, { x: number; y: number }>,
+    hasMoved: boolean,
+  ): Promise<void> {
+    if (!hasMoved) {
+      return;
+    }
+    const moves = [...starts].flatMap(([tableId, start]) => {
+      const box = localBoxes.get(tableId);
+      return box && (box.x !== start.x || box.y !== start.y)
+        ? [{ id: tableId, x: box.x, y: box.y }]
+        : [];
+    });
+    const isMoved = await actions.moveTables(moves, messages.groupAndNoteLabels.groupMoved);
+    for (const tableId of starts.keys()) {
+      localBoxes.delete(tableId);
+    }
+    if (!isMoved) {
+      reusableNodes = new Map();
+    }
+    localBoxesVersion += 1;
+  }
+
+  /** A press on a note selects it, as in the design preview; Svelte Flow drags it. */
+  function selectNote(noteId: Id): void {
+    if (!isPanPress()) {
+      selection.select(noteId);
+    }
+  }
+
+  /**
+   * One of a selected note's handles (SN-04), as in the design preview: the dragged edges follow
+   * the pointer on the grid, down to the smallest note, and the release saves the new box as one
+   * undo step.
+   */
+  function startNoteResize(event: PointerEvent, noteId: Id, handle: NoteResizeHandle): void {
+    event.stopPropagation();
+    const node = flow.getNode(noteId);
+    if (event.button !== 0 || !canvas.isEditable || !node) {
+      return;
+    }
+    const startBounds = {
+      x: node.position.x,
+      y: node.position.y,
+      width: node.width ?? 0,
+      height: node.height ?? 0,
+    };
+    const screenStart = { x: event.clientX, y: event.clientY };
+    const pointerStart = flowPointOf(event);
+    container?.setPointerCapture(event.pointerId);
+    let bounds = startBounds;
+    let hasMoved = false;
+    trackPointer(
+      event,
+      (moveEvent) => {
+        if (
+          !hasMoved &&
+          Math.hypot(moveEvent.clientX - screenStart.x, moveEvent.clientY - screenStart.y) <
+            dragThresholdPixels
+        ) {
+          return;
+        }
+        hasMoved = true;
+        const pointerNow = flowPointOf(moveEvent);
+        bounds = resizedNoteBounds(
+          startBounds,
+          handle,
+          pointerNow.x - pointerStart.x,
+          pointerNow.y - pointerStart.y,
+          (value) => layout.snap(value),
+        );
+        flow.updateNode(noteId, {
+          position: { x: bounds.x, y: bounds.y },
+          width: bounds.width,
+          height: bounds.height,
+          measured: { width: bounds.width, height: bounds.height },
+        });
+      },
+      () => {
+        if (hasMoved) {
+          void finishNoteResize(noteId, bounds);
+        }
+      },
+    );
+  }
+
+  async function finishNoteResize(
+    noteId: Id,
+    bounds: { x: number; y: number; width: number; height: number },
+  ): Promise<void> {
+    if (!(await notesAndGroups.resizeNote(noteId, bounds))) {
+      reusableNodes = new Map();
+      localBoxesVersion += 1;
+    }
+  }
+
+  canvas.callbacks.startGroupMove = startGroupMove;
+  canvas.callbacks.selectNote = selectNote;
+  canvas.callbacks.startNoteResize = startNoteResize;
 
   // --- Relationships: drawing (RL-01), the selected line (RL-03, RL-04), the menu (RL-05) ---
 
@@ -989,6 +1278,21 @@
       ".svelte-flow__node-table, .svelte-flow__node-table-keys, .svelte-flow__node-table-collapsed, .svelte-flow__node-table-compact",
     );
     const tableId = tableNode?.dataset.id;
+    // A group's header or a note offers its own menu and is selected, as in the design preview.
+    const groupId = element
+      .closest("[data-group-header]")
+      ?.closest<HTMLElement>("[data-group-region]")?.dataset.groupRegion;
+    const noteId = element.closest<HTMLElement>("[data-note-node]")?.dataset.noteNode;
+    if (groupId) {
+      selection.select(groupId);
+      openContextMenu("group", event, groupId);
+      return;
+    }
+    if (noteId) {
+      selection.select(noteId);
+      openContextMenu("note", event, noteId);
+      return;
+    }
     if (tableId) {
       const selectedTables = clipboard.selectedTableIds();
       if (selectedTables.length > 1 && selection.isSelected(tableId)) {
@@ -1018,6 +1322,12 @@
     return table?.kind === "table" && table.collapsed;
   }
 
+  const noteMenuColors = noteColorNames.map((colorName) => ({
+    name: colorName,
+    label: messages.noteColors[colorName],
+    swatch: `var(--note-${colorName})`,
+  }));
+
   const menuColors = tableColors.map((color) => ({
     name: color.name,
     label: messages.tableColors[color.name],
@@ -1031,7 +1341,18 @@
         title: index.get(target.targetId)?.name ?? "",
         colors: menuColors,
         isCollapsed: isCollapsedTable(target.targetId),
+        groups: index.groups.map((group) => ({
+          id: group.id,
+          name: group.name,
+          swatch: tableColorStyle(group.color),
+        })),
       };
+    }
+    if (target?.kind === "group" && target.targetId) {
+      return { title: index.get(target.targetId)?.name ?? "", colors: [...groupColorChoices] };
+    }
+    if (target?.kind === "note") {
+      return { colors: noteMenuColors };
     }
     if (target?.kind === "tables") {
       const selectedTables = clipboard.selectedTableIds();
@@ -1057,7 +1378,9 @@
     if (!canvas.isEditable) {
       return target.kind === "canvas"
         ? { selectAll: run("edit.selectAll"), fitToView: run("view.fitToView") }
-        : { zoomTo, ...(target.kind === "relationship" ? {} : { copy: run("edit.copy") }) };
+        : target.kind === "note"
+          ? {}
+          : { zoomTo, ...(target.kind === "relationship" ? {} : { copy: run("edit.copy") }) };
     }
     if (target.kind === "table" && target.targetId) {
       const tableId = target.targetId;
@@ -1069,10 +1392,34 @@
             void actions.setTableColor(tableId, color.hex);
           }
         },
+        moveToGroup: (groupId) => void notesAndGroups.setTablesGroup([tableId], groupId ?? null),
+        newGroup: run("edit.group"),
         toggleCollapsed: () =>
           void actions.setTablesCollapsed([tableId], !isCollapsedTable(tableId)),
+        showInList: () => canvas.callbacks.revealTableInList(tableId),
         zoomTo,
         copy: run("edit.copy"),
+        duplicate: run("edit.duplicate"),
+        delete: run("edit.delete"),
+      };
+    }
+    if (target.kind === "group" && target.targetId) {
+      const groupId = target.targetId;
+      // Lock its tables joins with locked tables (TB-14).
+      return {
+        rename: () => (canvas.groupToRename = groupId),
+        setColor: (colorName) => void notesAndGroups.setGroupColor(groupId, colorName),
+        zoomTo,
+        copy: run("edit.copy"),
+        delete: run("edit.delete"),
+      };
+    }
+    if (target.kind === "note" && target.targetId) {
+      const noteId = target.targetId;
+      return {
+        setColor: (colorName) =>
+          void notesAndGroups.setNoteColor(noteId, colorName as NoteColorName),
+        editNote: () => (canvas.noteToEdit = noteId),
         duplicate: run("edit.duplicate"),
         delete: run("edit.delete"),
       };

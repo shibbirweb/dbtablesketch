@@ -2,6 +2,16 @@
 // diagrams through the core (D14); until then the layout and its editing are designed against
 // this data. Positions are canvas coordinates at 100% zoom. Columns have ids, so renaming one
 // keeps its relationships and indexes.
+// The note colors and text sizes are shared with the real canvas (SN-02, SN-03).
+import type { NoteColorName, NoteFontSize } from "#lib/features/canvas-ui/note-styles.ts";
+
+export {
+  noteColorNames,
+  noteFontSizes,
+  type NoteColorName,
+  type NoteFontSize,
+} from "#lib/features/canvas-ui/note-styles.ts";
+
 export const tableColorNames = ["blue", "teal", "amber", "rose", "violet", "green"] as const;
 export type TableColorName = (typeof tableColorNames)[number];
 
@@ -83,23 +93,6 @@ export type SampleGroup = {
   name: string;
   color: GroupColorName;
 };
-
-/** The 8 note colors (SN-02); yellow is the default. */
-export const noteColorNames = [
-  "yellow",
-  "orange",
-  "pink",
-  "purple",
-  "blue",
-  "teal",
-  "green",
-  "gray",
-] as const;
-export type NoteColorName = (typeof noteColorNames)[number];
-
-/** Note text sizes (SN-03): 16, 18, 20 and 22 px at 100% zoom. */
-export const noteFontSizes = { small: 16, medium: 18, large: 20, extraLarge: 22 } as const;
-export type NoteFontSize = keyof typeof noteFontSizes;
 
 export type SampleNote = {
   id: string;

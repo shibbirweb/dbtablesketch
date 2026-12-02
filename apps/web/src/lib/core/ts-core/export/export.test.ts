@@ -4,6 +4,7 @@ import type { Diagram } from "@dbtablesketch/core-protocol";
 import {
   blogDiagram,
   blogDiagramFromNewerVersion,
+  blogDiagramWithGroupAndNote,
   encodeDocument,
   inProcessTransport,
 } from "@dbtablesketch/core-protocol/conformance";
@@ -204,6 +205,33 @@ describe("JSON and DBML export, scope and refusals", () => {
     expect([filename, mime]).toEqual(["Blog.dbts.json", "application/json"]);
     await client.request("open", { bytes: bytesOf(text) });
     expect(await documentOf(client)).toEqual(saved);
+    client.close();
+  });
+
+  test("GR-06.1 groups never appear in SQL export, for either dialect", async () => {
+    const client = startCore();
+    for (const dialect of ["mysql", "postgresql"] as const) {
+      await client.request("open", {
+        bytes: encodeDocument({ ...blogDiagramWithGroupAndNote(), dialect }),
+      });
+      const { text } = await exportText(client, "sql");
+      expect(text).toMatch(/CREATE TABLE \W?posts/);
+      expect(text).not.toContain("Content");
+      expect(text).not.toContain("g-content");
+    }
+    client.close();
+  });
+
+  test("SN-05.1 notes never appear in SQL export, for either dialect", async () => {
+    const client = startCore();
+    for (const dialect of ["mysql", "postgresql"] as const) {
+      await client.request("open", {
+        bytes: encodeDocument({ ...blogDiagramWithGroupAndNote(), dialect }),
+      });
+      const { text } = await exportText(client, "sql");
+      expect(text).toMatch(/CREATE TABLE \W?users/);
+      expect(text).not.toContain("Remember to add tags");
+    }
     client.close();
   });
 

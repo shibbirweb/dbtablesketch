@@ -130,6 +130,24 @@ export const groupOperations: OperationHandlers = {
     }
     deleteGroup(context, requireGroup(context.document, operation.id), operation.members);
   },
+  "group.move": (operation, { document, recorder, change }) => {
+    const group = requireGroup(document, operation.id);
+    const groups = document.schema.groups;
+    const largest = groups.length - 1;
+    if (!Number.isInteger(operation.index) || operation.index < 0 || operation.index > largest) {
+      throw new CoreFailure(
+        "invalid_op",
+        `group.move: index must be a whole number from 0 to ${largest}`,
+      );
+    }
+    const position = groups.indexOf(group);
+    if (position !== operation.index) {
+      recorder.insertAt(groups, operation.index, recorder.removeAt(groups, position));
+    }
+    // Every group, so the change carries the new order of groups.
+    change.touch(...groups.map((candidate) => candidate.id));
+    change.markSchemaChanged();
+  },
   "group.set_members": (operation, { document, recorder, change }) => {
     const group = requireGroup(document, operation.id);
     setMembers(

@@ -3,6 +3,7 @@ export { ConformanceSession, exchange, expect as expectInCheck } from "./conform
 export {
   blogDiagram,
   blogDiagramFromNewerVersion,
+  blogDiagramWithGroupAndNote,
   blogDiagramWithEverything,
   decodeDocument,
   encodeDocument,

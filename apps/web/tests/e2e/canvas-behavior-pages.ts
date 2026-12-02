@@ -139,3 +139,58 @@ export async function exposedLinePoint(
   }
   throw new Error(`No point on ${relationshipId} is on top`);
 }
+
+export const groupHeader = (page: Page, groupId: string) =>
+  page.locator(`[data-group-header="${groupId}"]`);
+export const groupRegion = (page: Page, groupId: string) =>
+  page.locator(`[data-group-region="${groupId}"]`);
+export const note = (page: Page, noteId: string) => page.locator(`[data-note-node="${noteId}"]`);
+
+/**
+ * A point on a group's header, on screen, where nothing else (a line, a table) lies on top, so a
+ * press there reaches the header on both pages.
+ */
+export async function groupHeaderPoint(
+  page: Page,
+  groupId: string,
+): Promise<{ x: number; y: number }> {
+  await expect(groupHeader(page, groupId)).toBeVisible();
+  const point = await page.evaluate((wantedGroupId) => {
+    const header = document.querySelector(`[data-group-header="${wantedGroupId}"]`);
+    const box = header?.getBoundingClientRect();
+    if (!box) {
+      return null;
+    }
+    for (let x = box.left + 30; x < box.right - 10; x += 7) {
+      const y = box.top + box.height / 2;
+      const element = document.elementFromPoint(x, y);
+      if (element?.closest("[data-group-header]") === header && !element.closest("input")) {
+        return { x, y };
+      }
+    }
+    return null;
+  }, groupId);
+  if (!point) {
+    throw new Error(`No free point on the header of group ${groupId}`);
+  }
+  return point;
+}
+
+/** Waits until an element stops moving (a view that glides to a located object). */
+export async function waitUntilStill(locator: Locator): Promise<void> {
+  let last = "";
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await locator.boundingBox());
+      const isStill = now === last;
+      last = now;
+      return isStill;
+    })
+    .toBe(true);
+}
+
+/** A selected group's palette toggle and its toolbar (the real canvas draws them in its front layer). */
+export const groupToggle = (page: Page, groupId: string) =>
+  page.locator(`button[data-group-controls="${groupId}"]`);
+export const groupToolbar = (page: Page, groupId: string) =>
+  page.locator(`[role="toolbar"][data-group-controls="${groupId}"]`);

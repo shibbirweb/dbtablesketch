@@ -370,6 +370,27 @@ export const messages = {
   /** Undo labels in the design preview's words. */
   noteAddedLabel: "Note added",
   groupAddedLabel: (groupName: string) => `${groupName} added`,
+  /** Group and note undo labels on the real canvas, in the design preview's words (SE-04.3). */
+  groupAndNoteLabels: {
+    groupRenamed: (groupName: string, newName: string) =>
+      `Group ${groupName} renamed to ${newName}`,
+    groupColor: (groupName: string, colorName: string) =>
+      `Group ${groupName} color changed to ${colorName}`,
+    groupMoved: "Group moved",
+    groupDeleted: (groupName: string) => `Group ${groupName} removed, its tables kept`,
+    groupPlaced: (groupName: string, place: number, groupCount: number) =>
+      `Group ${groupName} moved to place ${place} of ${groupCount}`,
+    tableToGroup: (tableName: string) => `Table ${tableName} moved to another group`,
+    tablesToGroup: (tableCount: number, groupName: string) =>
+      `${tableCount} tables moved to group ${groupName}`,
+    tablesOutOfGroups: (tableCount: number) => `${tableCount} tables taken out of their groups`,
+    noteEdited: "Note edited",
+    noteMoved: "Note moved",
+    noteResized: "Note resized",
+    noteColor: "Note color changed",
+    noteFontSize: "Note font size changed",
+    noteDeleted: "Note deleted",
+  },
   selectTableFirst: "Select a table first.",
   groupHint: "Make a group from the selected table",
   groupLabel: (groupName: string, tableCount: number) =>
