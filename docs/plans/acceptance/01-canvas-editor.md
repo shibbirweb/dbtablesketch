@@ -259,8 +259,8 @@ Phase 1.
 
 Phase 1.
 
-- [x] TB-11.1 Dragging a table's left or right edge changes its width; the width is saved in `layout.tables[id].width` and restored on reload. (#364)
-- [x] TB-11.2 Width never goes below the space the longest column name and type need. (#364)
+- [ ] TB-11.1 Dragging a selected table's corner marks or its header's side edges changes its width, as in the design preview (reworded and unticked, owner 2026-12-02: it was the whole left or right edge); the width is saved in `layout.tables[id].width` and restored on reload.
+- ~~TB-11.2 Width never goes below the space the longest column name and type need. (#364)~~ Dropped (owner, 2026-12-02): the design preview lets a table narrow to its name (TB-11.4), cutting long rows short, and the canvas follows the preview.
 - [ ] TB-11.3 A selected table's corner marks and the side edges of its header resize its width from that side (the column rows' edges keep the connection dots), snapped to the grid, as one undo step; the height always follows the columns.
 - [ ] TB-11.4 A table cannot be made narrower than its name needs (at least 120); double-clicking a corner fits the width to the widest column row.
 
@@ -695,7 +695,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] SE-02.1 Ctrl/Cmd+A on the canvas selects every table, group and note.
+- [ ] SE-02.1 Ctrl/Cmd+A on the canvas selects every table, as the design preview does (owner, 2026-12-02: it said every table, group and note).
 
 ## SE-03 Cut, copy, paste, duplicate
 
@@ -712,15 +712,15 @@ Phase 1.
 
 - [ ] SE-04.1 Every change (move, edit, add, delete, import, paste) can be undone with Ctrl/Cmd+Z and redone with Ctrl/Cmd+Shift+Z.
 - [ ] SE-04.2 An edit in a text field is one undo step when it commits (Enter or leaving the field); a drag is one undo step; a run of arrow-key nudges is one undo step.
-- [ ] SE-04.3 The Edit menu shows the next undo and redo by name ("Undo Add column").
+- [ ] SE-04.3 The Edit menu shows the next undo and redo by name, in the design preview's wording ("Undo Column email added to users", owner 2026-12-02).
 - [ ] SE-04.4 Undo and redo show a message naming what changed ("Undone: Table users moved") with the opposite action as its button.
 
 ## SE-05 Context menus
 
 Phase 1.
 
-- [ ] SE-05.1 Right-clicking a table offers Copy, Cut, Duplicate, Delete, Add column and Add index; a group or note offers Copy, Cut, Duplicate and Delete.
-- [ ] SE-05.2 Right-clicking empty canvas offers Paste, Select all, Deselect all and Create group (when objects are selected).
+- [ ] SE-05.1 Right-clicking a table, a group or a note offers the design preview's items for it (owner, 2026-12-02: it named Cut, Add column and Add index, which the preview's menus do not have): a table Rename, Color, Move to group, Collapse, Lock, Focus, Show in the Tables list, Zoom to it, Copy, Duplicate and Delete; a group Rename, Color, Zoom to it, Copy its tables, Lock its tables and Delete group; a note Color, Write in it, Duplicate and Delete note.
+- [ ] SE-05.2 Right-clicking empty canvas offers the design preview's items: Add a table here, Add a note here, Paste (disabled until something is copied), Select every table and Fit to view (owner, 2026-12-02: it named Deselect all and Create group).
 - [ ] SE-05.3 Every context menu item runs the same command as its shortcut and menu item.
 - [ ] SE-05.4 Context menus also open on several selected tables (group them, Arrange, collapse, zoom, copy, duplicate, delete) and on a line (Tidy line, Reset line, reverse the flow, zoom, delete), and a table's menu adds color, move to group, collapse, lock, Show in the Tables list and zoom; each item shows its shortcut, the menu works by keyboard, and a right-click on one of several selected tables keeps them selected.
 
@@ -728,20 +728,20 @@ Phase 1.
 
 Phase 1.
 
-- [ ] SE-06.1 With several objects selected, the inspector shows the count and bulk actions: move to group, recolor, delete, locate.
+- [ ] SE-06.1 With several tables selected, the inspector is the design preview's: the count, Arrange, a Group field, the list of the tables and Delete N tables (owner, 2026-12-02: no bulk color or Locate button, which the preview does not have).
 - [ ] SE-06.2 With several tables selected, the inspector shows "N tables selected", their list (each locates its table), a Group field that moves them all into a group or out of any group (one undo step), Arrange (SE-10) and Delete N tables.
 
 ## SE-07 Bulk color
 
 Phase 1.
 
-- [ ] SE-07.1 A color picked in the bulk inspector applies to every selected table as one undo step; a group's own color (GR-05) never recolors its members.
+- ~~SE-07.1 A color picked in the bulk inspector applies to every selected table as one undo step; a group's own color (GR-05) never recolors its members.~~ Dropped (owner, 2026-12-02): the design preview's several-tables inspector has no color, and the canvas follows the preview.
 
 ## SE-08 Locate selection
 
 Phase 1.
 
-- [ ] SE-08.1 Locate in the bulk inspector scrolls and zooms the canvas to fit the selection.
+- ~~SE-08.1 Locate in the bulk inspector scrolls and zooms the canvas to fit the selection.~~ Dropped (owner, 2026-12-02): the design preview's several-tables inspector has no Locate button; each table in its list locates that table (SE-06.2), and Shift+2 zooms to the selection (SE-08.2).
 - [ ] SE-08.2 Shift+2, the canvas `...` menu and the context menus zoom to the selected tables, group, note or line, like Fit to view.
 
 ## SE-09 Escape and delete keys
@@ -815,4 +815,4 @@ Phase 1.
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] NV-11.1 Help > Keyboard shortcuts and Ctrl/Cmd+/ open a sheet listing every shortcut by area, matching the shortcuts the editor has.
+- [ ] NV-11.1 Help > Keyboard shortcuts and Ctrl/Cmd+/ open a sheet listing every shortcut by area, the design preview's list exactly (owner, 2026-12-02), and every shortcut the editor's commands have is on it.

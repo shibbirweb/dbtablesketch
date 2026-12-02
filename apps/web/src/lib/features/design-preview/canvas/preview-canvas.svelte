@@ -62,11 +62,10 @@
     amber: "var(--table-amber)",
     ink: "var(--foreground)",
   };
+  import { relationshipEnds } from "#lib/features/canvas-ui/relationship-ends.ts";
+  import RelationshipLine from "#lib/features/canvas-ui/relationship-line.svelte";
   import {
-    crowsFootPath,
     groupRegion,
-    oneMarkPath,
-    optionalMarkCenter,
     type Rectangle,
     relationshipPath,
     tableContentWidth,
@@ -2066,74 +2065,48 @@
 
           <svg class="absolute top-0 left-0 overflow-visible" width="1" height="1" fill="none">
             {#each relationshipLines as line (line.relationship.id)}
-              <g
-                class="{line.isHighlighted
-                  ? 'text-blueprint'
-                  : 'text-muted-foreground/70'} transition-opacity {dimmedTableIds.has(
-                  line.relationship.fromTableId,
-                ) || dimmedTableIds.has(line.relationship.toTableId)
-                  ? 'opacity-20'
-                  : ''}"
+              <RelationshipLine
+                path={line.path}
+                fromEnd={line.manyEnd}
+                toEnd={line.oneEnd}
+                ends={relationshipEnds(
+                  line.relationship.kind,
+                  Boolean(line.relationship.fromOptional),
+                  Boolean(line.relationship.toOptional),
+                )}
+                notation="crows_foot"
+                isSelected={line.isSelected}
+                isHighlighted={line.isHighlighted}
+                isDimmed={dimmedTableIds.has(line.relationship.fromTableId) ||
+                  dimmedTableIds.has(line.relationship.toTableId)}
+                isFlowReversed={Boolean(line.relationship.isFlowReversed)}
               >
-                <path
-                  d={line.path}
-                  stroke="transparent"
-                  stroke-width="12"
-                  class="pointer-events-auto {line.isSelected ? 'cursor-move' : 'cursor-pointer'}"
-                  role="presentation"
-                  data-relationship-hit={line.relationship.id}
-                  onpointerdown={(event) => startBend(event, line.relationship.id, false)}
-                  onpointermove={(event) => {
-                    if (!gesture && !editor.isPresenting) {
-                      hoveredLine = {
-                        relationshipId: line.relationship.id,
-                        clientX: event.clientX,
-                        clientY: event.clientY,
-                      };
-                    }
-                  }}
-                  onpointerleave={() => (hoveredLine = null)}
-                  ondblclick={(event) => {
-                    event.stopPropagation();
-                    diagram.resetRelationshipBend(line.relationship.id);
-                  }}
-                />
-                <path
-                  d={line.path}
-                  stroke="currentColor"
-                  stroke-width={line.isHighlighted ? 2 : 1.5}
-                  class="pointer-events-none {line.isSelected
-                    ? 'relationship-line-selected'
-                    : ''} {line.relationship.isFlowReversed ? 'relationship-flow-reversed' : ''}"
-                />
-                <path
-                  d={line.relationship.kind === "one_to_one"
-                    ? oneMarkPath(line.manyEnd)
-                    : crowsFootPath(line.manyEnd)}
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  class="pointer-events-none"
-                />
-                <path
-                  d={oneMarkPath(line.oneEnd)}
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  class="pointer-events-none"
-                />
-                {#each [{ end: line.manyEnd, isOptional: line.relationship.fromOptional }, { end: line.oneEnd, isOptional: line.relationship.toOptional }] as lineEnd, endIndex (endIndex)}
-                  {#if lineEnd.isOptional}
-                    {@const optionalMark = optionalMarkCenter(lineEnd.end)}
-                    <circle
-                      cx={optionalMark.x}
-                      cy={optionalMark.y}
-                      r="3.5"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                      class="pointer-events-none fill-canvas"
-                    />
-                  {/if}
-                {/each}
-              </g>
+                {#snippet hitArea()}
+                  <path
+                    d={line.path}
+                    stroke="transparent"
+                    stroke-width="12"
+                    class="pointer-events-auto {line.isSelected ? 'cursor-move' : 'cursor-pointer'}"
+                    role="presentation"
+                    data-relationship-hit={line.relationship.id}
+                    onpointerdown={(event) => startBend(event, line.relationship.id, false)}
+                    onpointermove={(event) => {
+                      if (!gesture && !editor.isPresenting) {
+                        hoveredLine = {
+                          relationshipId: line.relationship.id,
+                          clientX: event.clientX,
+                          clientY: event.clientY,
+                        };
+                      }
+                    }}
+                    onpointerleave={() => (hoveredLine = null)}
+                    ondblclick={(event) => {
+                      event.stopPropagation();
+                      diagram.resetRelationshipBend(line.relationship.id);
+                    }}
+                  />
+                {/snippet}
+              </RelationshipLine>
             {/each}
             {#if gesture?.kind === "connect"}
               <path
@@ -2490,10 +2463,3 @@
     />
   {/if}
 </section>
-
-<style>
-  /* The arrow in the relationship popup turns the selected line's flowing dashes around. */
-  .relationship-flow-reversed {
-    animation-direction: reverse;
-  }
-</style>

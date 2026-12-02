@@ -39,6 +39,18 @@ export class SelectionState {
     this.#keepColumnOf(id);
   }
 
+  /** Selects these objects only (the lasso, Select all, pasted copies; SE-01, SE-02, SE-03). */
+  selectMany(ids: readonly Id[]): void {
+    const unique = [...new Set(ids)];
+    if (unique.length === 1) {
+      this.select(unique[0]!);
+      return;
+    }
+    this.selectedIds = unique;
+    this.selectedRelationshipId = null;
+    this.selectedColumnId = null;
+  }
+
   /** Selects one relationship line only (RL-04). */
   selectRelationship(relationshipId: Id): void {
     if (this.selectedIds.length > 0) {

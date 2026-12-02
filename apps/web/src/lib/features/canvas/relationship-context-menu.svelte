@@ -50,7 +50,7 @@
       disabled={!actions.isEditable}
       onSelect={() => void actions.deleteRelationship(relationshipId)}
     >
-      <Trash2Icon aria-hidden="true" />{messages.relationshipEditing.labels.delete}
+      <Trash2Icon aria-hidden="true" />{messages.relationshipEditing.deleteRelationship}
       <DropdownMenu.Shortcut class="font-mono tracking-normal">
         {formatShortcut("Delete")}
       </DropdownMenu.Shortcut>

@@ -10,8 +10,12 @@ export type CanvasTool = "select" | "pan";
 
 export type CanvasCallbacks = {
   renameTable: (tableId: Id, tableName: string) => Promise<void>;
-  /** A resize gesture ended: the new left edge and width (TB-11). */
+  /** A resize gesture moved: the table's left edge and width to draw until it ends (TB-11.3). */
+  showTableBox: (tableId: Id, x: number, width: number) => void;
+  /** A resize gesture ended: the new left edge and width (TB-11.3). */
   resizeTable: (tableId: Id, x: number, width: number) => Promise<void>;
+  /** A corner or header edge was double-clicked: fit the width to the widest row (TB-11.4). */
+  fitTableWidth: (tableId: Id) => void;
   selectColumn: (tableId: Id, columnId: Id) => void;
   selectRelationship: (relationshipId: Id) => void;
   /** A line was dragged (RL-09.2): its new bend point, or null to reset it. */
@@ -50,6 +54,8 @@ export class CanvasState {
   // Replaced, never changed in place, so a plain set in raw state is enough.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   highlightedColumnIds = $state.raw<ReadonlySet<Id>>(new Set());
+  /** The canvas zoom, for sizes that stay the same on screen (resize edges, dots). */
+  zoom = $state(1);
   /** Whether the document can be edited here (not read-only, not edited in another tab). */
   isEditable = $state(true);
   readonly callbacks: CanvasCallbacks;

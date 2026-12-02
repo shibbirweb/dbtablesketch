@@ -193,7 +193,9 @@ test.describe("relationships on the canvas", () => {
     );
     await expect(edges(page)).toHaveCount(1);
     await expect(statusBar(page)).toContainText("1 relationships");
-    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await expect(
+      page.getByRole("toolbar", { name: "Canvas controls" }).getByRole("button", { name: "Undo" }),
+    ).toBeDisabled();
   });
 
   test("RL-02.1 one-to-one, one-to-many and many-to-one; one-to-many is stored as many-to-one with the ends swapped", async ({
@@ -306,9 +308,14 @@ test.describe("relationships on the canvas", () => {
     await page.mouse.click(point.x, point.y, { button: "right" });
     await page.getByRole("menuitem", { name: "Delete relationship" }).click();
     await expect(edges(page)).toHaveCount(0);
-    await page.getByRole("button", { name: "Undo" }).click();
+    await page
+      .getByRole("toolbar", { name: "Canvas controls" })
+      .getByRole("button", { name: "Undo" })
+      .click();
     await expect(edges(page)).toHaveCount(1);
-    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await expect(
+      page.getByRole("toolbar", { name: "Canvas controls" }).getByRole("button", { name: "Undo" }),
+    ).toBeDisabled();
   });
 
   test("RL-07.1 on delete and on update take cascade, restrict, set null, set default or no action, and are saved", async ({
@@ -426,9 +433,15 @@ test.describe("relationships on the canvas", () => {
     expect(bend!.dy % 12).toBe(0);
     expect(bend!.dy).toBeGreaterThan(0);
     // One undo step takes the bend back, and redo brings it again.
-    await page.getByRole("button", { name: "Undo" }).click();
+    await page
+      .getByRole("toolbar", { name: "Canvas controls" })
+      .getByRole("button", { name: "Undo" })
+      .click();
     await expect.poll(isAutomatic).toBe(true);
-    await page.getByRole("button", { name: "Redo" }).click();
+    await page
+      .getByRole("toolbar", { name: "Canvas controls" })
+      .getByRole("button", { name: "Redo" })
+      .click();
     await expect.poll(isAutomatic).toBe(false);
     await clickLine(page, userPosts);
     const grip = await centerOf(page.locator(`[data-relationship-grip="${userPosts}"]`));

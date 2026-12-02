@@ -1,5 +1,5 @@
 // `objects.paste`: recreates a clipboard payload (../clipboard.ts) at a position with new ids. A
-// pasted table whose name is taken gets `_copy` (then `_copy2`, ...); enums and schemas join the
+// pasted table whose name is taken gets `_copy` (then `_copy_2`, ...); enums and schemas join the
 // ones with the same name in this diagram, or are added. Types are kept as they were copied.
 import type {
   Column,

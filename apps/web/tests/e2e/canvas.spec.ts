@@ -404,10 +404,14 @@ test.describe("canvas", () => {
     expect(moved.y % 12).toBe(0);
 
     await users.click();
-    const box = (await users.boundingBox())!;
-    await page.mouse.move(box.x + box.width - 1, box.y + box.height - 10);
+    // The bottom-right corner mark resizes the selected table (TB-11.3).
+    const corner = (await users
+      .locator('[data-table-resize-corner="right"]')
+      .last()
+      .boundingBox())!;
+    await page.mouse.move(corner.x + 4, corner.y + 4);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width + 47, box.y + box.height - 10, { steps: 6 });
+    await page.mouse.move(corner.x + 51, corner.y + 4, { steps: 6 });
     await page.mouse.up();
     await expect
       .poll(async () => {

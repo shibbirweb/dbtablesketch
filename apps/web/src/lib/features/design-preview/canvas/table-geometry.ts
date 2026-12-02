@@ -1,6 +1,23 @@
 // Sizes of a table node on the canvas and where its column rows sit, shared by the node and the
 // relationship lines so the lines meet the rows exactly.
+import {
+  columnRowHeight,
+  commentLineHeight,
+  tableHeaderHeight,
+} from "#lib/features/canvas-ui/table-geometry.ts";
+import {
+  tableContentWidth as sharedContentWidth,
+  tableMinimumWidthFor as sharedMinimumWidthFor,
+} from "#lib/features/canvas-ui/table-card/table-width.ts";
 import type { SampleTable } from "#lib/features/design-preview/sample-schema.ts";
+
+export { columnRowHeight, commentLineHeight, tableHeaderHeight };
+export { tableMinimumWidth } from "#lib/features/canvas-ui/table-card/table-width.ts";
+export {
+  crowsFootPath,
+  oneMarkPath,
+  optionalMarkCenter,
+} from "#lib/features/canvas-ui/relationship-ends.ts";
 
 export type Rectangle = { x: number; y: number; width: number; height: number };
 
@@ -24,46 +41,29 @@ export function groupRegion(tables: SampleTable[], showsComments = false): Recta
   };
 }
 
-export const tableHeaderHeight = 34;
-
-/** The width of one character of the canvas's 12px monospace text. */
-const characterWidth = 7.25;
-/** The narrowest a table can be made, whatever its name. */
-export const tableMinimumWidth = 120;
+/** A sample table's columns as the shared width rules read them. */
+function widthTable(table: SampleTable) {
+  return {
+    name: table.name,
+    comment: table.comment ?? "",
+    columns: table.columns.map((column) => ({
+      name: column.name,
+      type: column.type,
+      isNullable: column.isNullable,
+      comment: column.comment ?? "",
+    })),
+  };
+}
 
 /** The narrowest width that still shows the table's whole name in its header. */
 export function tableMinimumWidthFor(table: SampleTable): number {
-  const headerPadding = 24;
-  const commentIconWidth = table.comment ? 20 : 0;
-  return Math.max(
-    tableMinimumWidth,
-    Math.ceil(headerPadding + table.name.length * characterWidth + commentIconWidth),
-  );
+  return sharedMinimumWidthFor(widthTable(table));
 }
 
 /** The width that fits the name and every column's name and type on one line. */
 export function tableContentWidth(table: SampleTable): number {
-  const rowPadding = 24;
-  const keyIconAndGap = 22;
-  const gapBeforeType = 16;
-  const widestRow = Math.max(
-    0,
-    ...table.columns.map(
-      (column) =>
-        rowPadding +
-        keyIconAndGap +
-        column.name.length * characterWidth +
-        (column.comment ? 20 : 0) +
-        gapBeforeType +
-        (column.type.length + (column.isNullable ? 1 : 0)) * characterWidth,
-    ),
-  );
-  return Math.ceil(Math.max(tableMinimumWidthFor(table), widestRow) / 4) * 4;
+  return sharedContentWidth(widthTable(table));
 }
-export const columnRowHeight = 26;
-
-/** One line of comment text under a header or a row when comments are shown (CO-12.3). */
-export const commentLineHeight = 18;
 
 /** The header, plus the table comment's line when comments are shown. */
 export function tableHeaderBlockHeight(table: SampleTable, showsComments = false): number {
@@ -354,26 +354,4 @@ export function relationshipPath(
     oneEnd: route.toEnd,
     middle: route.bendPoint,
   };
-}
-
-/** Crow's foot ("many") at a table edge, opening into the table. */
-export function crowsFootPath(end: { x: number; y: number; side: "left" | "right" }): string {
-  const outward = end.side === "right" ? 1 : -1;
-  const tipX = end.x + 12 * outward;
-  return `M${tipX} ${end.y} L${end.x} ${end.y - 6} M${tipX} ${end.y} L${end.x} ${end.y + 6} M${tipX} ${end.y} L${end.x} ${end.y}`;
-}
-
-/** A single bar ("one") just outside a table edge. */
-export function oneMarkPath(end: { x: number; y: number; side: "left" | "right" }): string {
-  const outward = end.side === "right" ? 1 : -1;
-  const barX = end.x + 9 * outward;
-  return `M${barX} ${end.y - 6} L${barX} ${end.y + 6}`;
-}
-
-/** Where the small circle of an optional end sits: just outside the end's mark (RL-10.2). */
-export function optionalMarkCenter(end: { x: number; y: number; side: "left" | "right" }): {
-  x: number;
-  y: number;
-} {
-  return { x: end.x + 19 * (end.side === "right" ? 1 : -1), y: end.y };
 }

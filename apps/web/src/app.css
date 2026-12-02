@@ -17,6 +17,11 @@
   animation: relationship-flow 1.2s linear infinite;
 }
 
+/* The popup's flow arrow turns the selected line's flowing dashes around (RL-04.2). */
+.relationship-flow-reversed {
+  animation-direction: reverse;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .relationship-line-selected {
     animation: none;

@@ -1,0 +1,40 @@
+// What the shared table card draws (11-ui-architecture.md, Design preview parity): plain values,
+// so the design preview passes its sample tables and the real canvas the core's render data, and
+// both draw the same card.
+
+export type KeyIcon = "primary" | "foreign" | "unique" | "index" | null;
+
+export type TableCardColumn = {
+  id: string;
+  name: string;
+  /** The type as the row shows it (`varchar(255)`, MySQL `enum('a','b')`, `int unsigned`). */
+  typeText: string;
+  isNullable: boolean;
+  keyIcon: KeyIcon;
+  /** The comment's text; empty when there is none. */
+  comment: string;
+  /** Whether the column has a comment, also when its text is not sent at this level. */
+  hasComment: boolean;
+  /** An enum's values: the type is then cut at half the row, the values in its tooltip. */
+  enumValues?: string[];
+  /** The enum's type name for its tooltip (`order_status`, `enum`). */
+  enumTypeName?: string;
+  /** The AI badge (CO-04.3). */
+  isAutoIncrement?: boolean;
+  /** The `=` badge with the default in its tooltip (CO-04.3). */
+  defaultValue?: string;
+};
+
+export type TableCardTable = {
+  id: string;
+  name: string;
+  /** A CSS color for the header stripe and tint (`var(--table-blue)`, `#3b82f6`). */
+  color: string;
+  comment: string;
+  hasComment: boolean;
+  width: number;
+  /** All the table's columns, for the collapsed header's count. */
+  columnCount: number;
+  isCollapsed: boolean;
+  isLocked: boolean;
+};

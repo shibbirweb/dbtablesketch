@@ -8,8 +8,6 @@
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
 
-  import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
-
   import { appVersion, docsUrl } from "#lib/app-info.ts";
   import {
     CommandRegistry,
@@ -49,6 +47,8 @@
     pasteClipboard,
     selectAllTables,
   } from "./editor-actions.ts";
+  import { showUndoMessage } from "#lib/features/canvas-ui/undo-message.ts";
+
   import { provideEditorPreviewState, snapStep } from "./editor-preview-state.svelte.ts";
   import ExportDialog from "./export-dialog.svelte";
   import ResetPositionsDialog from "./reset-positions-dialog.svelte";
@@ -95,22 +95,11 @@
     if (!event) {
       return;
     }
-    untrack(() => {
-      const isUndo = event.kind === "undo";
-      toast(
-        isUndo
-          ? messages.undoFeedback.undone(event.label)
-          : messages.undoFeedback.redone(event.label),
-        {
-          id: "history",
-          duration: 4000,
-          action: {
-            label: isUndo ? messages.undoFeedback.redo : messages.undoFeedback.undo,
-            onClick: () => (isUndo ? diagram.redo() : diagram.undo()),
-          },
-        },
-      );
-    });
+    untrack(() =>
+      showUndoMessage(event.kind, event.label, () =>
+        event.kind === "undo" ? diagram.redo() : diagram.undo(),
+      ),
+    );
   });
   const columnCount = $derived(
     diagram.tables.reduce((total, table) => total + table.columns.length, 0),

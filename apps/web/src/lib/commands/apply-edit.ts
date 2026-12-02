@@ -23,12 +23,13 @@ export async function applyEdit(
   label: string,
   operations: Operation[],
   editedTableId?: Id,
+  mergeKey: string | null = null,
 ): Promise<boolean> {
   if (!dependencies.isEditable()) {
     return false;
   }
   try {
-    await dependencies.session.apply(label, operations);
+    await dependencies.session.apply(label, operations, mergeKey);
     if (editedTableId) {
       dependencies.selection.lastEditedTableId = editedTableId;
     }

@@ -25,7 +25,7 @@ import { deleteTable, idsInTable } from "./delete-objects";
 /** A duplicate without a position lands this far right of and below its source. */
 const duplicateOffset = 40;
 
-/** The name itself when free in its schema, otherwise `<name>_copy`, `<name>_copy2`, ... */
+/** The name itself when free in its schema, otherwise `<name>_copy`, `<name>_copy_2`, ... (SE-03.1) */
 export function uniqueTableName(document: Diagram, schemaId: Id | null, name: string): string {
   const taken = new Set(
     document.schema.tables
@@ -36,7 +36,7 @@ export function uniqueTableName(document: Diagram, schemaId: Id | null, name: st
     return name;
   }
   for (let attempt = 1; ; attempt++) {
-    const candidate = `${name}_copy${attempt === 1 ? "" : attempt}`;
+    const candidate = `${name}_copy${attempt === 1 ? "" : `_${attempt}`}`;
     if (!taken.has(nameKey(candidate))) {
       return candidate;
     }

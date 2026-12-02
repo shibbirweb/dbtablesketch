@@ -72,7 +72,16 @@ export class RelationshipActions {
     if (!operation) {
       return null;
     }
-    const isAdded = await this.#apply(labels.add, [operation]);
+    // The label names the foreign key's column first, as the design preview's does.
+    const isSourceTheForeignKey =
+      operation.op === "relationship.add" &&
+      operation.relationship.from.column_ids[0] === source.columnId;
+    const isAdded = await this.#apply(
+      isSourceTheForeignKey
+        ? labels.add(names.source, names.target)
+        : labels.add(names.target, names.source),
+      [operation],
+    );
     if (!isAdded) {
       return null;
     }
@@ -89,7 +98,7 @@ export class RelationshipActions {
   ): Promise<void> {
     const operations = cardinalityOperations(relationship, choice, leftEnd);
     if (operations.length > 0) {
-      await this.#apply(labels.kind, operations);
+      await this.#apply(labels.kind(choice === "1:1"), operations);
     }
   }
 
@@ -100,7 +109,7 @@ export class RelationshipActions {
     isOptional: boolean,
   ): Promise<void> {
     const field = side === "from" ? "from_optional" : "to_optional";
-    await this.#apply(labels.optional, [
+    await this.#apply(labels.change, [
       { op: "relationship.update", id: relationship.id, set: { [field]: isOptional } },
     ]);
   }
@@ -114,7 +123,7 @@ export class RelationshipActions {
     if (relationship[which] === action) {
       return;
     }
-    await this.#apply(which === "on_delete" ? labels.onDelete : labels.onUpdate, [
+    await this.#apply(labels.change, [
       { op: "relationship.update", id: relationship.id, set: { [which]: action } },
     ]);
   }

@@ -196,7 +196,7 @@ Operation rules (settled 2026-11-30, while building the TypeScript core):
   still used by a column is refused with `conflict` (`details.column_ids`)
 - `table.duplicate` needs a new id in `id_map` for every column, index and
   check (else `invalid_op`); the copy is named like a paste (`_copy`,
-  `_copy2`), keeps its schema and group, and without `position` lands 40
+  `_copy_2`, SE-03.1), keeps its schema and group, and without `position` lands 40
   right and below its source. Relationships are not copied
 - `group.add` without a layout entry surrounds its members with 40 of
   padding (400 by 300 at 0, 0 when it has none); members leave any group
@@ -447,7 +447,7 @@ the copy: its tables, groups, notes, the relationships between copied
 tables and the enums and schemas they use. `objects.paste` recreates it
 with ids the core makes (a redo makes the same ones again), the top left
 of the copy at `position`; a table whose name is taken gets `_copy`, then
-`_copy2` and so on; enums and schemas join the ones with the same name or
+`_copy_2` and so on (SE-03.1, the design preview's names, 2026-12-02); enums and schemas join the ones with the same name or
 are added; a pasted table keeps its group when that group exists here.
 Types are pasted as they were copied (dialect conversion comes with
 DB-14).

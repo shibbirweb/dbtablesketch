@@ -39,11 +39,20 @@ export class DiagramIndex {
 
   /** The box around every object, or null for an empty diagram. */
   bounds(): Rect | null {
+    return this.boundsOf(this.entries.keys());
+  }
+
+  /** The box around some objects (zoom to selection, SE-08.2), or null when none is known. */
+  boundsOf(ids: Iterable<Id>): Rect | null {
     let left = Infinity;
     let top = Infinity;
     let right = -Infinity;
     let bottom = -Infinity;
-    for (const entry of this.entries.values()) {
+    for (const id of ids) {
+      const entry = this.entries.get(id);
+      if (!entry) {
+        continue;
+      }
       left = Math.min(left, entry.x);
       top = Math.min(top, entry.y);
       right = Math.max(right, entry.x + entry.w);

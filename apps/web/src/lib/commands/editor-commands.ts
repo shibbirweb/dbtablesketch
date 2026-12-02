@@ -116,15 +116,22 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       run: closeDiagram,
     },
     {
+      // Named by what it undoes, in the design preview's words (SE-04.3).
       id: "edit.undo",
-      label: labels.undo,
+      get label() {
+        const undoLabel = history?.undoLabel();
+        return undoLabel ? `${labels.undo} ${undoLabel}` : labels.undo;
+      },
       shortcut: "Mod+Z",
       isAvailable: () => history?.canUndo() ?? false,
       run: () => void history?.undo(),
     },
     {
       id: "edit.redo",
-      label: labels.redo,
+      get label() {
+        const redoLabel = history?.redoLabel();
+        return redoLabel ? `${labels.redo} ${redoLabel}` : labels.redo;
+      },
       shortcut: "Mod+Shift+Z",
       extraShortcuts: ["Mod+Y"],
       isAvailable: () => history?.canRedo() ?? false,
@@ -193,7 +200,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     },
     {
       id: "edit.rename",
-      label: messages.tableEditing.labels.rename,
+      label: messages.tableEditing.rename,
       shortcut: "F2",
       isAvailable: () => isEditable() && selectedTableIds().length === 1,
       run: () => (actions.tableNameToFocus = selectedTableIds()[0]!),

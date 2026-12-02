@@ -608,9 +608,14 @@ test.describe("columns", () => {
     await page.mouse.up();
     const canvasRows = tableNode(page, "posts").locator("[data-column-row]");
     await expect(canvasRows).toHaveText([/id/, /title/, /user_id/]);
-    await page.getByRole("button", { name: "Undo" }).click();
+    await page
+      .getByRole("toolbar", { name: "Canvas controls" })
+      .getByRole("button", { name: "Undo" })
+      .click();
     await expect(canvasRows).toHaveText([/title/, /id/, /user_id/]);
-    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await expect(
+      page.getByRole("toolbar", { name: "Canvas controls" }).getByRole("button", { name: "Undo" }),
+    ).toBeDisabled();
   });
 
   test("CO-13.3 Escape during a drag puts every row back and changes nothing", async ({ page }) => {
@@ -637,7 +642,9 @@ test.describe("columns", () => {
       /id/,
       /user_id/,
     ]);
-    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await expect(
+      page.getByRole("toolbar", { name: "Canvas controls" }).getByRole("button", { name: "Undo" }),
+    ).toBeDisabled();
   });
 
   test("CO-13.2 Alt+arrow keys and Move up and Move down move a column one place", async ({
@@ -680,7 +687,10 @@ test.describe("columns", () => {
       .click();
     await page.getByRole("menuitem", { name: "Delete column" }).click();
     await expect(page.locator(".svelte-flow__edge")).toHaveCount(0);
-    await page.getByRole("button", { name: "Undo" }).click();
+    await page
+      .getByRole("toolbar", { name: "Canvas controls" })
+      .getByRole("button", { name: "Undo" })
+      .click();
     await expect(tableNode(page, "posts").locator("[data-column-row]")).toHaveText([
       /id/,
       /user_id/,

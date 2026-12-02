@@ -108,8 +108,11 @@
       renameTable: async (tableId, tableName) => {
         await actions.renameTable(tableId, tableName);
       },
-      // The canvas view sets the resize handler, which keeps the gesture's box until the core answers.
+      // The canvas view sets the resize handlers, which keep the gesture's box until the core
+      // answers.
+      showTableBox: () => {},
       resizeTable: async () => {},
+      fitTableWidth: () => {},
       selectColumn: (tableId, columnId) => selection.selectColumn(tableId, columnId),
       selectRelationship: (relationshipId) => selection.selectRelationship(relationshipId),
       bendRelationship: (relationshipId, bend) => relationshipActions.setBend(relationshipId, bend),

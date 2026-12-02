@@ -14,10 +14,23 @@ import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 import type { LayoutState } from "#lib/state/layout-state.svelte.ts";
 import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
 
+import {
+  alignedPositions,
+  distributedPositions,
+  type Alignment,
+  type DistributeAxis,
+  type TablePosition,
+} from "#lib/features/canvas-ui/arrange-tables.ts";
+
 import { applyEdit } from "./apply-edit.ts";
+
+/** Arrow-key presses on the same tables closer together than this are one undo step (SE-11.1). */
+export const nudgeBurstMilliseconds = 800;
 
 const labels = messages.tableEditing.labels;
 const contextKey = Symbol("table-actions");
+/** How far a duplicate or each further paste lands from its source (SE-03.1, SE-03.4). */
+export const pasteOffset = 24;
 
 type Dependencies = {
   session: CoreSession;
@@ -52,7 +65,7 @@ export class TableActions {
     const { index, selection, layout } = this.#dependencies;
     const tableId = newObjectId();
     const tableName = index.nextTableName();
-    const isAdded = await this.#apply(labels.add, [
+    const isAdded = await this.#apply(labels.add(tableName), [
       {
         op: "table.add",
         table: {
@@ -94,19 +107,23 @@ export class TableActions {
       return false;
     }
     return this.#apply(
-      labels.rename,
+      labels.rename(current?.name ?? "", wanted),
       [{ op: "table.update", id: tableId, set: { name: wanted } }],
       tableId,
     );
   }
 
   async setTableColor(tableId: Id, color: string | null): Promise<void> {
-    await this.#apply(labels.color, [{ op: "table.update", id: tableId, set: { color } }], tableId);
+    await this.#apply(
+      labels.color(this.#nameOf(tableId)),
+      [{ op: "table.update", id: tableId, set: { color } }],
+      tableId,
+    );
   }
 
   async setTableComment(tableId: Id, comment: string): Promise<void> {
     await this.#apply(
-      labels.comment,
+      labels.comment(this.#nameOf(tableId)),
       [{ op: "table.update", id: tableId, set: { comment } }],
       tableId,
     );
@@ -114,10 +131,11 @@ export class TableActions {
 
   /**
    * Duplicates a table beside the original with every column, index, check and attribute, a
-   * unique name and new ids; relationships are not copied (TB-06). The copy is selected.
+   * unique name and new ids; relationships are not copied (TB-06). The copy lands 24 units right
+   * of and below it, as the design preview's Duplicate (SE-03.4), and is selected.
    */
   async duplicateTable(tableId: Id): Promise<Id | null> {
-    const { session, selection } = this.#dependencies;
+    const { session, selection, index } = this.#dependencies;
     const detail = await session.objectDetail(tableId).catch(() => null);
     if (detail?.kind !== "table") {
       return null;
@@ -133,8 +151,15 @@ export class TableActions {
       idMap[object.id] = newObjectId();
     }
     const copyId = newObjectId();
-    const isDuplicated = await this.#apply(labels.duplicate, [
-      { op: "table.duplicate", id: tableId, new_id: copyId, id_map: idMap },
+    const entry = index.get(tableId);
+    const isDuplicated = await this.#apply(messages.clipboard.duplicated(1), [
+      {
+        op: "table.duplicate",
+        id: tableId,
+        new_id: copyId,
+        id_map: idMap,
+        ...(entry ? { position: { x: entry.x + pasteOffset, y: entry.y + pasteOffset } } : {}),
+      },
     ]);
     if (!isDuplicated) {
       return null;
@@ -156,7 +181,7 @@ export class TableActions {
     }
     const names = tables.map((tableId) => index.get(tableId)?.name ?? "");
     const isDeleted = await this.#apply(
-      labels.delete,
+      labels.delete(names),
       tables.map((tableId): Operation => ({ op: "table.delete", id: tableId })),
     );
     if (isDeleted) {
@@ -165,8 +190,15 @@ export class TableActions {
     }
   }
 
-  /** Moves tables to absolute positions as one undo step (a drag that ended). */
-  async moveTables(moves: { id: Id; x: number; y: number }[]): Promise<boolean> {
+  /**
+   * Moves tables to absolute positions as one undo step (a drag that ended, SE-01.4). A label
+   * names what happened ("3 tables aligned"); by default "Table users moved".
+   */
+  async moveTables(
+    moves: readonly TablePosition[],
+    label?: string,
+    mergeKey: string | null = null,
+  ): Promise<boolean> {
     if (moves.length === 0) {
       return true;
     }
@@ -175,7 +207,88 @@ export class TableActions {
       x: Math.round(move.x),
       y: Math.round(move.y),
     }));
-    return this.#apply(labels.move, [{ op: "layout.move", moves: rounded }], moves[0]!.id);
+    return applyEdit(
+      this.#dependencies,
+      label ?? labels.move(moves.map((move) => this.#nameOf(move.id))),
+      [{ op: "layout.move", moves: rounded }],
+      moves[0]!.id,
+      mergeKey,
+    );
+  }
+
+  #lastNudge: { tableKey: string; time: number; mergeKey: string } | null = null;
+
+  /**
+   * Arrow keys (SE-11.1): moves the tables by a step. Presses on the same tables less than
+   * 0.8 s apart share a merge key, so the core keeps them as one undo step.
+   */
+  async nudgeTables(tableIds: readonly Id[], deltaX: number, deltaY: number): Promise<boolean> {
+    const { index } = this.#dependencies;
+    const entries = tableIds.flatMap((tableId) => {
+      const entry = index.get(tableId);
+      return entry?.kind === "table" ? [entry] : [];
+    });
+    if (entries.length === 0) {
+      return false;
+    }
+    const tableKey = entries.map((entry) => entry.id).join(",");
+    const now = Date.now();
+    const last = this.#lastNudge;
+    const mergeKey =
+      last && last.tableKey === tableKey && now - last.time < nudgeBurstMilliseconds
+        ? last.mergeKey
+        : `nudge:${now}`;
+    this.#lastNudge = { tableKey, time: now, mergeKey };
+    await this.moveTables(
+      entries.map((entry) => ({ id: entry.id, x: entry.x + deltaX, y: entry.y + deltaY })),
+      undefined,
+      mergeKey,
+    );
+    return true;
+  }
+
+  /** Aligns several tables' edges, centers or middles as one undo step (SE-10.1). */
+  async alignTables(tableIds: readonly Id[], alignment: Alignment): Promise<void> {
+    const boxes = this.#tableBoxes(tableIds);
+    if (boxes.length < 2) {
+      return;
+    }
+    await this.#moveChanged(
+      alignedPositions(boxes, alignment),
+      messages.arrange.alignedLabel(boxes.length),
+    );
+  }
+
+  /** Equal gaps between three or more tables, across or down, as one undo step (SE-10.1). */
+  async distributeTables(tableIds: readonly Id[], axis: DistributeAxis): Promise<void> {
+    const boxes = this.#tableBoxes(tableIds);
+    if (boxes.length < 3) {
+      return;
+    }
+    await this.#moveChanged(
+      distributedPositions(boxes, axis),
+      messages.arrange.distributedLabel(boxes.length),
+    );
+  }
+
+  #tableBoxes(tableIds: readonly Id[]) {
+    const { index } = this.#dependencies;
+    return tableIds.flatMap((tableId) => {
+      const entry = index.get(tableId);
+      return entry?.kind === "table" ? [entry] : [];
+    });
+  }
+
+  /** Moves only the tables whose place changes, as the design preview does. */
+  async #moveChanged(positions: TablePosition[], label: string): Promise<void> {
+    const { index } = this.#dependencies;
+    const moves = positions.filter((position) => {
+      const entry = index.get(position.id);
+      return entry && (entry.x !== position.x || entry.y !== position.y);
+    });
+    if (moves.length > 0) {
+      await this.moveTables(moves, label);
+    }
   }
 
   /** A resize that ended: the width, and the left edge when the left side moved (TB-11.1). */
@@ -193,15 +306,37 @@ export class TableActions {
     return this.#apply(labels.resize, operations, tableId);
   }
 
+  /** Double-clicking a corner fits the width to the widest row (TB-11.4). */
+  async fitTableWidth(tableId: Id, width: number): Promise<boolean> {
+    const entry = this.#dependencies.index.get(tableId);
+    if (!entry || Math.round(width) === entry.w) {
+      return false;
+    }
+    return this.#apply(
+      labels.widthFitted(entry.name),
+      [{ op: "layout.resize", id: tableId, width: Math.round(width) }],
+      tableId,
+    );
+  }
+
   /** Collapses every table to its header, or expands every one, as one undo step (CV-12.1). */
   async setAllTablesCollapsed(isCollapsed: boolean): Promise<void> {
-    const tableIds = this.#dependencies.index.tables.map((entry) => entry.id);
+    const tables = this.#dependencies.index.tables;
+    const tableIds = tables.map((entry) => entry.id);
     if (tableIds.length === 0) {
       return;
     }
-    await this.#apply(isCollapsed ? labels.collapseAll : labels.expandAll, [
-      { op: "layout.collapse", ids: tableIds, collapsed: isCollapsed },
-    ]);
+    await this.#apply(
+      labels.collapse(
+        tables.map((entry) => entry.name),
+        isCollapsed,
+      ),
+      [{ op: "layout.collapse", ids: tableIds, collapsed: isCollapsed }],
+    );
+  }
+
+  #nameOf(tableId: Id): string {
+    return this.#dependencies.index.get(tableId)?.name ?? "";
   }
 
   #apply(label: string, operations: Operation[], editedTableId?: Id): Promise<boolean> {

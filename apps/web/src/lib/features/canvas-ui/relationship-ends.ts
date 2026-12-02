@@ -1,11 +1,12 @@
-// How a relationship's ends are drawn (RL-10): the diagram's `relationship_style` picks labels
+// How a relationship's ends are drawn (RL-10), shared by the design preview and the real canvas: the diagram's `relationship_style` picks labels
 // (`1`, `0..1`, `0..*`, `1..*`) or crow's foot markers. Each side's optional flag shows at its
 // own end, as the design preview draws it (owner decision 2026-12-01): a nullable foreign key
 // (`from_optional`) makes the foreign key end `0..*` with the crow's foot circle there, and
 // `to_optional` makes the referenced end `0..1` with its circle there.
 import type { RelationshipKind } from "@dbtablesketch/core-protocol";
 
-import type { LineEnd } from "./relationship-route.ts";
+/** Where a line meets a table: the point on its edge and which side. */
+export type LineEnd = { x: number; y: number; side: "left" | "right" };
 
 export type EndMultiplicity = { isMany: boolean; isOptional: boolean };
 

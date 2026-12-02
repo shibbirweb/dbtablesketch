@@ -1,0 +1,66 @@
+// A table's width rules (TB-11, the design preview's `table-geometry.ts`): the narrowest it can be
+// made (its whole name, at least 120), the width that fits every row (double-clicking a corner,
+// TB-11.4), and the width a resize gesture gives. Pure, shared by both canvases.
+
+export type WidthTable = {
+  name: string;
+  comment: string;
+  columns: readonly { name: string; type: string; isNullable: boolean; comment: string }[];
+};
+
+/** The width of one character of the canvas's 12px monospace text. */
+const characterWidth = 7.25;
+/** The narrowest a table can be made, whatever its name. */
+export const tableMinimumWidth = 120;
+
+/** The narrowest width that still shows the table's whole name in its header (TB-11.4). */
+export function tableMinimumWidthFor(table: Pick<WidthTable, "name" | "comment">): number {
+  const headerPadding = 24;
+  const commentIconWidth = table.comment ? 20 : 0;
+  return Math.max(
+    tableMinimumWidth,
+    Math.ceil(headerPadding + table.name.length * characterWidth + commentIconWidth),
+  );
+}
+
+/** The width that fits the name and every column's name and type on one line (TB-11.4). */
+export function tableContentWidth(table: WidthTable): number {
+  const rowPadding = 24;
+  const keyIconAndGap = 22;
+  const gapBeforeType = 16;
+  const widestRow = Math.max(
+    0,
+    ...table.columns.map(
+      (column) =>
+        rowPadding +
+        keyIconAndGap +
+        column.name.length * characterWidth +
+        (column.comment ? 20 : 0) +
+        gapBeforeType +
+        (column.type.length + (column.isNullable ? 1 : 0)) * characterWidth,
+    ),
+  );
+  return Math.ceil(Math.max(tableMinimumWidthFor(table), widestRow) / 4) * 4;
+}
+
+export type ResizeEdge = "left" | "right";
+
+/**
+ * The box a width resize gives (TB-11.3): from the right edge the width follows the pointer;
+ * from the left the left edge moves and the right edge stays. Never below `minimumWidth`, and
+ * snapped by `snap` (the grid when snapping is on).
+ */
+export function resizedBox(
+  start: { x: number; width: number },
+  edge: ResizeEdge,
+  deltaX: number,
+  minimumWidth: number,
+  snap: (value: number) => number,
+): { x: number; width: number } {
+  const right = start.x + start.width;
+  if (edge === "right") {
+    return { x: start.x, width: Math.max(minimumWidth, snap(right + deltaX) - start.x) };
+  }
+  const x = Math.min(snap(start.x + deltaX), right - minimumWidth);
+  return { x, width: right - x };
+}

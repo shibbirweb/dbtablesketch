@@ -52,7 +52,9 @@
     useViewportState,
   } from "#lib/state/viewport-state.svelte.ts";
 
-  import { detailForZoom, snapStep, snapToStep } from "./canvas-geometry.ts";
+  import { tableContentWidth } from "#lib/features/canvas-ui/table-card/table-width.ts";
+
+  import { detailForZoom, snapStep } from "./canvas-geometry.ts";
   import { useCanvasState } from "./canvas-state.svelte.ts";
   import RelationshipEdgeView from "./edges/relationship-edge.svelte";
   import {
@@ -76,6 +78,7 @@
     type PopupPlacement,
     type ScreenRect,
   } from "./relationship-popup-placement.ts";
+  import { widthTableOf } from "./table-card-values.ts";
   import TablePlacement from "./table-placement.svelte";
 
   type Props = {
@@ -236,6 +239,7 @@
 
   $effect(() => {
     const view = flowViewport;
+    canvas.zoom = view.zoom;
     untrack(() => {
       viewport.update(view);
       requestViewportThrottled();
@@ -406,11 +410,19 @@
     localBoxesVersion += 1;
   };
 
+  /** A resize gesture moved (TB-11.3): Svelte Flow draws the new box until it ends. */
+  function showTableBox(tableId: Id, x: number, width: number): void {
+    const internal = flow.getInternalNode(tableId);
+    const y = internal?.internals.positionAbsolute.y ?? index.get(tableId)?.y ?? 0;
+    localBoxes.set(tableId, { x, y, width });
+    flow.updateNode(tableId, { position: { x, y }, width });
+  }
+
+  /** One `layout.resize` (and move) when the resize ends; the box stays until the core has it. */
   async function resizeTable(tableId: Id, x: number, width: number): Promise<void> {
     const entry = index.get(tableId);
-    const snappedWidth = layout.isSnapToGridOn ? snapToStep(width) : width;
-    localBoxes.set(tableId, { x, y: entry?.y ?? 0, width: snappedWidth });
-    const isResized = await actions.resizeTable(tableId, x, snappedWidth);
+    localBoxes.set(tableId, { x, y: entry?.y ?? 0, width });
+    const isResized = await actions.resizeTable(tableId, x, width);
     localBoxes.delete(tableId);
     if (!isResized) {
       reusableNodes = new Map();
@@ -418,7 +430,17 @@
     localBoxesVersion += 1;
   }
 
+  /** Double-clicking a corner fits the width to the widest row (TB-11.4). */
+  function fitTableWidth(tableId: Id): void {
+    const table = tableRenderOf(tableId);
+    if (table) {
+      void actions.fitTableWidth(tableId, tableContentWidth(widthTableOf(table)));
+    }
+  }
+
+  canvas.callbacks.showTableBox = showTableBox;
   canvas.callbacks.resizeTable = resizeTable;
+  canvas.callbacks.fitTableWidth = fitTableWidth;
 
   // --- Relationships: drawing (RL-01), the selected line (RL-03, RL-04), the menu (RL-05) ---
 
@@ -907,13 +929,6 @@
     stroke-width: 2;
     stroke-dasharray: 6 5;
   }
-  /* Lines take the design preview's colors (CV-19): muted at 70%, blue when highlighted. */
-  .diagram-canvas :global(.relationship-edge) {
-    color: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
-  }
-  .diagram-canvas :global(.relationship-edge.is-highlighted) {
-    color: var(--blueprint);
-  }
   .diagram-canvas :global(.relationship-hit-area) {
     stroke: transparent;
     stroke-width: 14;
@@ -923,38 +938,12 @@
   .diagram-canvas :global(.relationship-edge.is-selected .relationship-hit-area) {
     cursor: move;
   }
-  .diagram-canvas :global(.relationship-line) {
-    stroke: currentColor;
-    stroke-width: 1.5;
-    pointer-events: none;
-  }
-  .diagram-canvas :global(.relationship-edge.is-highlighted .relationship-line) {
-    stroke-width: 2;
-  }
   .diagram-canvas :global(.relationship-label) {
     fill: currentColor;
     pointer-events: none;
     font:
       600 11px ui-monospace,
       monospace;
-  }
-  .diagram-canvas :global(.relationship-marker) {
-    stroke: currentColor;
-    stroke-width: 1.5;
-    pointer-events: none;
-  }
-  .diagram-canvas :global(.relationship-optional-mark) {
-    stroke: currentColor;
-    stroke-width: 1.5;
-    fill: var(--canvas);
-    pointer-events: none;
-  }
-  .diagram-canvas :global(.table-resize-edge) {
-    border-color: transparent;
-    border-width: 4px;
-  }
-  .diagram-canvas :global(.table-resize-edge:hover) {
-    border-color: color-mix(in oklab, var(--blueprint) 60%, transparent);
   }
   .canvas-pan-cursor :global(.svelte-flow__pane),
   .canvas-pan-cursor :global(.svelte-flow__node) {
