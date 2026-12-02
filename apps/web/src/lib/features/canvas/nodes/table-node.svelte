@@ -79,8 +79,7 @@
   connectionDot={hasHandleComponents ? connectionDot : undefined}
   attributes={{ ondblclick: () => canvas.callbacks.revealTableInList(table.id) }}
   onColumnDoubleClick={(columnId) => {
-    canvas.callbacks.revealTableInList(table.id);
-    canvas.callbacks.selectColumn(table.id, columnId);
+    canvas.callbacks.editColumn(table.id, columnId);
   }}
   onColumnClick={(columnId) => canvas.callbacks.selectColumn(table.id, columnId)}
   onResizeStart={startResize}

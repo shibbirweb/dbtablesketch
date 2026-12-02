@@ -9,6 +9,10 @@ import {
   boxOf,
   card,
   clickHeader,
+  emptyCanvasPoint,
+  exposedLinePoint,
+  lineHitPath,
+  linePoint,
   lines,
   openSample,
   selectedTables,
@@ -309,6 +313,125 @@ for (const side of sides) {
       await expect(tableCount(page)).toContainText(/(^|\D)18 tables/);
     });
 
+    test(`TB-01.3 double-clicking empty canvas adds a table there, ready to name; a group header does not (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const spot = await emptyCanvasPoint(page);
+      // A table that stays put, to follow the view if opening the Tables list moves it.
+      const usersBefore = await boxOf(card(page, "users"));
+      const canvasCards = page
+        .getByRole("region", { name: "Diagram canvas" })
+        .locator("[data-table-node]");
+      const cardIds = () =>
+        canvasCards.evaluateAll((cards) =>
+          cards.map((card) => card.getAttribute("data-table-node")),
+        );
+      const idsBefore = await cardIds();
+      await page.mouse.dblclick(spot.x, spot.y);
+      await expect(tableCount(page)).toContainText(/(^|\D)18 tables/);
+      // Selected, with its name ready to type in the Tables list.
+      const addedId = (await cardIds()).find((tableId) => !idsBefore.includes(tableId))!;
+      const added = canvasCards.and(page.locator(`[data-table-node="${addedId}"]`));
+      await expect(added).toHaveClass(/ring-2/);
+      await expect(page.getByRole("tab", { name: "Tables" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      await expect(page.locator("input:focus")).toHaveCount(1);
+      // Its top left corner 120 left of and 20 above the pointer in diagram units, snapped to
+      // the grid (24): the preview opens fitted to the view, the real canvas at 100% (users is
+      // 240 wide).
+      const zoom = usersBefore.width / 240;
+      const box = await boxOf(added);
+      const usersAfter = await boxOf(card(page, "users"));
+      const viewShift = { x: usersAfter.x - usersBefore.x, y: usersAfter.y - usersBefore.y };
+      expect(Math.abs(box.x - viewShift.x - (spot.x - 120 * zoom))).toBeLessThanOrEqual(
+        12 * zoom + 1,
+      );
+      expect(Math.abs(box.y - viewShift.y - (spot.y - 20 * zoom))).toBeLessThanOrEqual(
+        12 * zoom + 1,
+      );
+      // A group's header keeps its own double-click (renaming, with the groups slice).
+      await page.keyboard.press("Escape");
+      const groupHeader = await boxOf(page.locator('[data-group-header="accounts"]'));
+      await page.mouse.dblclick(groupHeader.x + groupHeader.width - 20, groupHeader.y + 10);
+      await page.keyboard.press("Escape");
+      await expect(tableCount(page)).toContainText(/(^|\D)18 tables/);
+    });
+
+    test(`NV-02.4 double-clicking a column opens it in the Tables list with its name ready to edit (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await card(page, "users").locator('[data-column-row="users.email"]').dblclick();
+      await expect(page.getByRole("tab", { name: "Tables" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      const nameField = page.locator('[data-column-name="users.email"]');
+      await expect(nameField).toBeFocused();
+      await expect(nameField).toHaveValue("email");
+      expect(
+        await nameField.evaluate((field) => {
+          const input = field as HTMLInputElement;
+          return [input.selectionStart, input.selectionEnd];
+        }),
+      ).toEqual([0, "email".length]);
+      // Double-clicking a table elsewhere opens the table only (NV-02.3).
+      await expect(tableCount(page)).toContainText(/(^|\D)17 tables/);
+    });
+
+    test(`RL-09.2 double-clicking a bent line, or its grip, puts it back on its automatic route (${side})`, async ({
+      page,
+    }) => {
+      // On the preview, pressing a line captures the pointer on its scroller, so the double-click
+      // reaches the canvas instead of the line: it adds a table there and the line stays bent,
+      // though its code resets the line (reported to the owner, 2026-12-02).
+      test.skip(side === "preview", "the preview's line double-click adds a table (reported)");
+      await openSample(page, side);
+      const relationshipId = "orders.user_id->users.id";
+      const route = async () =>
+        ((await lineHitPath(page, relationshipId).getAttribute("d")) ?? "")
+          .match(/-?\d+(\.\d+)?/g)
+          ?.map(Number) ?? [];
+      const automatic = await route();
+      const isAutomatic = async () => {
+        const now = await route();
+        return (
+          now.length === automatic.length &&
+          now.every((value, position) => Math.abs(value - automatic[position]!) <= 2)
+        );
+      };
+      const bend = async () => {
+        const start = await linePoint(page, relationshipId);
+        await page.mouse.move(start.x, start.y);
+        await page.mouse.down();
+        await page.mouse.move(start.x, start.y + 96, { steps: 8 });
+        await page.mouse.up();
+        await expect.poll(isAutomatic).toBe(false);
+      };
+      // The line: a point its handles do not cover once the double-click's first click selects
+      // it (a selected line's segment handles come with hand-shaped lines, RL-12).
+      await bend();
+      const selectSpot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(selectSpot.x, selectSpot.y);
+      const onLine = await exposedLinePoint(page, relationshipId);
+      await page.keyboard.press("Escape");
+      await page.mouse.dblclick(onLine.x, onLine.y);
+      await expect.poll(isAutomatic).toBe(true);
+      // Its grip, shown while the line is selected.
+      await bend();
+      const gripSpot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(gripSpot.x, gripSpot.y);
+      const grip = page.getByTitle("Drag to bend the line any way, double-click to reset it");
+      await expect(grip).toBeVisible();
+      const gripBox = await boxOf(grip);
+      await page.mouse.dblclick(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2);
+      await expect.poll(isAutomatic).toBe(true);
+      await expect(tableCount(page)).toContainText(/(^|\D)17 tables/);
+    });
+
     test(`TB-13.1 the header's chevron, the right-click menu and the Inspector collapse a table to its header, one undo step each (${side})`, async ({
       page,
     }) => {
@@ -425,26 +548,8 @@ for (const side of sides) {
         .tap({ position: { x: 30, y: 12 } });
       await expect(card(page, "audit_events")).toHaveClass(/ring-2/);
       await expect(card(page, "audit_events").locator("[data-table-resize-corner]")).toHaveCount(4);
-      // An empty canvas spot on screen: no table, group, note or control under it.
-      const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
-      const empty = await page.evaluate((box) => {
-        for (let y = box.y + 80; y < box.y + box.height - 80; y += 9) {
-          for (let x = box.x + 20; x < box.x + box.width - 20; x += 9) {
-            const element = document.elementFromPoint(x, y);
-            if (
-              element &&
-              !element.closest(
-                "[data-table-node], [data-group-region], [data-note-node], .svelte-flow__node, [role=toolbar], button, aside",
-              )
-            ) {
-              return { x, y };
-            }
-          }
-        }
-        return null;
-      }, canvasBox);
-      expect(empty, "an empty spot on the canvas").not.toBeNull();
-      await page.touchscreen.tap(empty!.x, empty!.y);
+      const empty = await emptyCanvasPoint(page);
+      await page.touchscreen.tap(empty.x, empty.y);
       await expect(card(page, "audit_events")).not.toHaveClass(/ring-2/);
     });
 

@@ -847,6 +847,47 @@
     window.addEventListener("pointercancel", finish);
   }
 
+  // --- Double-click on empty canvas (TB-01.3) ---
+
+  /**
+   * A double-click on empty canvas adds a table there, as the design preview does: its top left
+   * corner 120 units left of and 20 above the pointer, snapped, through the same action as the
+   * Table button. Tables, lines, notes and the canvas controls keep their own double-click, and
+   * so does a group's header, which renames the group in the preview (the groups slice).
+   */
+  function handleDoubleClick(event: MouseEvent) {
+    const target = event.target as Element;
+    if (
+      !actions.isEditable ||
+      !target.closest(".svelte-flow__pane") ||
+      target.closest(".svelte-flow__node, .svelte-flow__edge, [data-relationship-grip]")
+    ) {
+      return;
+    }
+    const isOnGroupHeader = [...(container?.querySelectorAll("[data-group-header]") ?? [])].some(
+      (header) => {
+        const box = header.getBoundingClientRect();
+        return (
+          event.clientX >= box.left &&
+          event.clientX <= box.right &&
+          event.clientY >= box.top &&
+          event.clientY <= box.bottom
+        );
+      },
+    );
+    if (isOnGroupHeader) {
+      return;
+    }
+    const point = flow.screenToFlowPosition(
+      { x: event.clientX, y: event.clientY },
+      { snapToGrid: false },
+    );
+    void actions.addTableAt({
+      x: layout.snap(point.x - 120),
+      y: layout.snap(point.y - 20),
+    });
+  }
+
   // --- Right-click menus (SE-05) ---
 
   type ContextMenuTarget = {
@@ -1179,6 +1220,7 @@
   data-testid="diagram-canvas"
   onpointerdowncapture={handlePointerDownCapture}
   oncontextmenu={handleContextMenu}
+  ondblclick={handleDoubleClick}
 >
   <SvelteFlow
     bind:nodes

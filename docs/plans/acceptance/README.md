@@ -96,7 +96,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 151 features, 153 / 332 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 151 features, 153 / 334 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -125,7 +125,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [CV-22](01-canvas-editor.md#cv-22-column-display) | Column display | Phase 1 | 1 | Not started |
 | [CV-23](01-canvas-editor.md#cv-23-issue-badges-on-tables) | Issue badges on tables | Phase 1 | 1 | Not started |
 | [CV-24](01-canvas-editor.md#cv-24-first-run-tips) | First-run tips | Phase 1 | 1 | Not started |
-| [TB-01](01-canvas-editor.md#tb-01-add-a-table) | Add a table | Phase 1 | 2 | In progress |
+| [TB-01](01-canvas-editor.md#tb-01-add-a-table) | Add a table | Phase 1 | 3 | In progress |
 | [TB-02](01-canvas-editor.md#tb-02-new-table-defaults) | New table defaults | Phase 1 | 2 | In progress |
 | [TB-03](01-canvas-editor.md#tb-03-rename-a-table) | Rename a table | Phase 1 | 2 | In progress |
 | [TB-04](01-canvas-editor.md#tb-04-table-colors) | Table colors | Phase 1 | 3 | In progress |
@@ -208,7 +208,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [SE-10](01-canvas-editor.md#se-10-arrange) | Arrange | Phase 1 | 1 | Not started |
 | [SE-11](01-canvas-editor.md#se-11-nudge-with-arrow-keys) | Nudge with arrow keys | Phase 1 | 1 | Not started |
 | [NV-01](01-canvas-editor.md#nv-01-left-panel) | Left panel | Phase 1 | 1 | Not started |
-| [NV-02](01-canvas-editor.md#nv-02-locate-from-the-tables-panel) | Locate from the tables panel | Phase 1 | 3 | Not started |
+| [NV-02](01-canvas-editor.md#nv-02-locate-from-the-tables-panel) | Locate from the tables panel | Phase 1 | 4 | Not started |
 | [NV-03](01-canvas-editor.md#nv-03-command-palette) | Command palette | Phase 1 | 1 | Not started |
 | [NV-05](01-canvas-editor.md#nv-05-menu-bar) | Menu bar | Phase 1 | 2 | Not started |
 | [NV-06](01-canvas-editor.md#nv-06-click-tooltips) | Click tooltips | Phase 1 | 1 | Not started |

@@ -145,6 +145,11 @@ unticked:
   real canvas match the preview's design wherever it differs
 - Settled by the owner (2026-12-02): double-click opens the Tables list,
   12 colors stay, pastes are always named as copies
+- Double-click left for later: a group header renames the group and a note
+  opens for writing (groups and notes slices, GR-05.2, CV-13.1);
+  presentation-mode text (no presentation mode yet, CV-20.5); the
+  preview's line and grip double-click adds a table instead of resetting
+  (owner to decide)
 
 ## Criteria
 
@@ -226,6 +231,28 @@ CV-14. Partial, left unticked:
   CV-19.4 lasso comparison); both compute the same styles and the overlay is
   above both tables, cause not found yet
 
+- Double-click, every target (owner, 2026-12-02: "follow the preview for
+  double-click"):
+  - Empty canvas: the preview adds a table, its top left 120 left of and 20
+    above the pointer, snapped, selected and ready to name; the real canvas
+    did nothing. Fixed through the same action as the Table button (TB-01.3,
+    added). The right-click menu's Add a table here uses 20 / 20 in both:
+    matched
+  - Column: the preview opens the table in the Tables list with the
+    column's name field focused and selected; the real canvas selected the
+    column only. Fixed (NV-02.4, added)
+  - Table, collapsed table, corner marks, header edges: matched (NV-02.3,
+    TB-11.4); TB-03.1 reworded (the header double-click opens the list)
+  - Line and its grip: the real canvas resets the bend (RL-09.2). The
+    preview's code means the same, but pressing a line or grip captures the
+    pointer on its scroller, so the double-click goes to the canvas: it adds
+    a table under the line and the line stays bent. Reported to the
+    adviser; the real canvas keeps the reset, the behavior test skips the
+    preview side until the owner decides
+  - Group header (rename in place) and note (open for writing): the real
+    canvas cannot edit them yet; a double-click there does nothing (no
+    table is added). With the groups and notes slices
+
 ## Speed numbers
 
 `bun run test:performance`, local (Apple silicon), 2026-12-02, all within
@@ -297,3 +324,6 @@ adviser merges once every check is green, then ticks the criteria.
 - 2026-12-02: ticks taken back out at the adviser's request (a worktree's
   pull request ticks nothing); the 34 complete criteria are listed for the
   adviser; the CV-14.3 test change stays
+- 2026-12-02: double-click follows the preview (owner): empty canvas adds a
+  table (TB-01.3), a column opens its name in the Tables list (NV-02.4),
+  TB-03.1 reworded; the preview's line double-click bug reported

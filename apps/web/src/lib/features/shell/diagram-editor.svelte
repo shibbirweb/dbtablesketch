@@ -133,6 +133,12 @@
       showTableBox: () => {},
       resizeTable: async () => {},
       fitTableWidth: () => {},
+      editColumn: (tableId, columnId) => {
+        selection.select(tableId);
+        layout.showLeftPanelTab("tables");
+        selection.selectColumn(tableId, columnId);
+        columnActions.columnNameToFocus = columnId;
+      },
       selectColumn: (tableId, columnId) => selection.selectColumn(tableId, columnId),
       selectRelationship: (relationshipId) => selection.selectRelationship(relationshipId),
       bendRelationship: (relationshipId, bend) => relationshipActions.setBend(relationshipId, bend),

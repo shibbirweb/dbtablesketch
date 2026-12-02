@@ -6,7 +6,8 @@ description: Adding, typing, keying, commenting, reordering and deleting columns
 Columns are edited in the **Tables** list on the left. Click a table on the
 canvas (or its name in the list) to open it there: each column is a row
 with its name, its type, a `?` toggle for nullable, its key type and a `...`
-menu.
+menu. Double-click a column on the canvas to open its table there with the
+column's name ready to type over.
 
 ## Add a column
 

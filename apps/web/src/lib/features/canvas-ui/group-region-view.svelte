@@ -58,6 +58,7 @@
   <!-- A button when interactive; otherwise hidden from assistive tech with no tab stop. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div
+    data-group-header={id}
     role={isInteractive ? "button" : undefined}
     tabindex={isInteractive ? 0 : undefined}
     aria-pressed={isInteractive ? isSelected : undefined}

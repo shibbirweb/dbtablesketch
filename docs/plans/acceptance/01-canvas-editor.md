@@ -192,6 +192,7 @@ Phase 1.
 
 - [ ] TB-01.1 Pressing `T` (or Table in the toolbar) adds a table in the middle of the view, as the design preview does (reworded and unticked, owner 2026-12-02: it was placed with a click); the canvas menu's Add a table here adds it where you right-clicked.
 - [x] TB-01.2 The new table is selected and appears in the tables panel. (#364)
+- [ ] TB-01.3 Double-clicking empty canvas adds a table there, as the design preview does: its top left corner 120 left of and 20 above the pointer, snapped, selected and ready to name in the Tables list; a double-click on a table, a line, a note, a group's header or a canvas control keeps its own meaning (added, owner 2026-12-02: follow the preview for double-click).
 
 ## TB-02 New table defaults
 
@@ -204,7 +205,7 @@ Phase 1.
 
 Phase 1.
 
-- [x] TB-03.1 The table can be renamed from the inspector name field, the pencil icon and a header double-click. (#364)
+- [x] TB-03.1 The table can be renamed from the inspector name field and the pencil icon; a header double-click opens the table in the Tables list instead (NV-02.3), as the design preview does (reworded, owner 2026-12-02: it renamed the table). (#364)
 - [x] TB-03.2 Renaming to a name already used in the same schema shows an error and keeps the old name. (#364)
 
 ## TB-04 Table colors
@@ -777,6 +778,7 @@ Phase 1.
 - [ ] NV-02.1 Clicking a table in the tables panel selects and locates it on the canvas (CV-08).
 - [ ] NV-02.2 A group's target button in the Tables list (on hover and focus) selects the group and centers its region on the canvas.
 - [ ] NV-02.3 Double-clicking a table on the canvas opens it in the Tables list, expanding its group if it is collapsed and scrolling to it; other groups keep their state.
+- [ ] NV-02.4 Double-clicking a column on the canvas opens its table in the Tables list with the column's name field focused and its text selected, as the design preview does (added, owner 2026-12-02: follow the preview for double-click).
 
 ## NV-03 Command palette
 

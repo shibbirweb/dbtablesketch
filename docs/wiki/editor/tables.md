@@ -7,7 +7,8 @@ description: Adding, renaming, coloring, commenting, duplicating, resizing, coll
 
 Press `T` (or **Table** at the top of the canvas, or **Edit > Add table**)
 to add a table in the middle of the view. To add one somewhere else,
-right-click the canvas there and choose **Add a table here**.
+double-click empty canvas there, or right-click it and choose **Add a table
+here**.
 
 A new table is named `table_1`, `table_2` and so on, and starts with an
 `id` column as its primary key, of the diagram's default column type
