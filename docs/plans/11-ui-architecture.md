@@ -265,15 +265,16 @@ storage.
 - Accepted differences (owner approved): the real canvas keeps 12 table
   colors (TB-04) where the preview's menus offer 6 (2026-12-02); the color
   menus differ by those items and are compared on what both have. At the
-  50% level of detail, each corner of a group's dashed border may differ by
-  up to 2 pixels (2026-12-02): the preview rasterizes its board in
-  its scroller's own layer, scaled when rasterized, while Svelte Flow paints
-  its viewport scaled into the page's layer, and Chrome rounds that corner
-  differently. Every way of layering the real canvas like the preview fixed
-  the corner but moved other objects by more. The comparison accepts only
-  those corner pixels (`acceptedGroupCornerPixels` in
-  `design-parity-pages.ts`), everywhere else at 50% and at every other level
-  the objects must match. Add more only with the owner's approval
+  50% level of detail, each corner of a group's dashed border and the folder
+  icon in its header may differ by up to 2 pixels each (2026-12-02): the
+  preview rasterizes its board in its scroller's own layer, scaled when
+  rasterized, while Svelte Flow paints its viewport scaled into the page's
+  layer, and Chrome rounds those curves differently. Every way of layering
+  the real canvas, its groups or their icons like the preview fixed them but
+  moved other objects by more. The comparison accepts only those pixels
+  (`acceptedGroupPixels` in `design-parity-pages.ts`); everywhere else at 50%
+  and at every other level the objects must match. Add more only with the
+  owner's approval
 - Shared components (owner, 2026-12-02): the real canvas is built from the
   preview's own code. `features/canvas-ui/` holds what both canvases draw,
   with plain props and callbacks: the table card (`table-card/`, with the

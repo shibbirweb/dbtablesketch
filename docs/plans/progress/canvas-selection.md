@@ -129,13 +129,14 @@ unticked:
 ## Left
 
 - Accepted difference (owner, 2026-12-02): at the 50% level, each corner of
-  a group's dashed border may differ by up to 2 pixels (preview: board
-  rasterized in its scroller's layer; real: Svelte Flow's viewport painted
-  scaled into the page's layer). Recorded in `11-ui-architecture.md`, applied
-  only there by `acceptedGroupCornerPixels` in `design-parity-pages.ts`
-- Open, asked the owner: the online shop at 50% (light) still differs by 1
-  pixel on the Fulfillment group's folder icon (3 levels, same cause), which
-  the corner rule does not cover; 21 of 22 parity tests pass
+  a group's dashed border and the folder icon in its header may differ by
+  up to 2 pixels each (preview: board rasterized in its scroller's layer;
+  real: Svelte Flow's viewport painted scaled into the page's layer).
+  Recorded in `11-ui-architecture.md`, applied only there by
+  `acceptedGroupPixels` in `design-parity-pages.ts`. Tried first and
+  rejected: layering groups, their icons or headers, notes or the whole
+  viewport, left/top placement, a board offset, a whole-pixel layer origin
+  (each adds 5 to 740 pixels elsewhere). All 22 parity tests pass
 - Touch and small-screen checks; CV-19.4 additions (several selected, lasso,
   menus, inspector, guides, sheet, undo message); PF-01.5 scenarios
   (several selected, lasso drag); docs and changelog
@@ -257,3 +258,5 @@ work-in-progress commits, 2026-12-02), not pushed. No pull request yet.
   corner pixels, still open
 - 2026-12-02: group corner difference accepted and recorded (owner); one
   folder icon pixel left, asked the owner
+- 2026-12-02: the group folder icon pixel accepted too (owner); all 22
+  parity tests and 201 feature and behavior tests pass, checks pass

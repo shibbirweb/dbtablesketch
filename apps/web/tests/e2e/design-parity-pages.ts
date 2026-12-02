@@ -51,37 +51,40 @@ export type ComparisonLevel = {
   zoomOutPresses: number;
   /** The real keys level (below 50%) is compared with the preview's Keys only display (CV-22). */
   isKeysLevel: boolean;
-  /** Whether the accepted group corner difference applies (see `acceptedGroupCornerPixels`). */
-  acceptsGroupCorners: boolean;
+  /** Whether the accepted group difference applies (see `acceptedGroupPixels`). */
+  acceptsGroupDifference: boolean;
 };
 
 export const comparisonLevels: ComparisonLevel[] = [
-  { name: "100%", zoom: 1, zoomOutPresses: 0, isKeysLevel: false, acceptsGroupCorners: false },
-  { name: "50%", zoom: 0.5, zoomOutPresses: 4, isKeysLevel: false, acceptsGroupCorners: true },
-  { name: "25%", zoom: 0.25, zoomOutPresses: 6, isKeysLevel: true, acceptsGroupCorners: false },
+  { name: "100%", zoom: 1, zoomOutPresses: 0, isKeysLevel: false, acceptsGroupDifference: false },
+  { name: "50%", zoom: 0.5, zoomOutPresses: 4, isKeysLevel: false, acceptsGroupDifference: true },
+  { name: "25%", zoom: 0.25, zoomOutPresses: 6, isKeysLevel: true, acceptsGroupDifference: false },
 ];
 
 /**
  * The accepted difference at the 50% level (owner approved, 2026-12-02; 11-ui-architecture.md,
- * Design preview parity): each corner of a group's dashed border may differ by this many
- * pixels. The preview rasterizes its board in its scroller's own layer, scaled when
- * rasterized; Svelte Flow paints its viewport scaled into the page's layer, and Chrome rounds
- * that corner differently. Only pixels inside a corner's square count as accepted; every other
- * pixel must match.
+ * Design preview parity): each corner of a group's dashed border, and the folder icon in its
+ * header, may differ by this many pixels. The preview rasterizes its board in its scroller's
+ * own layer, scaled when rasterized; Svelte Flow paints its viewport scaled into the page's
+ * layer, and Chrome rounds those curves differently. Only pixels inside a corner's square or
+ * the icon's box count as accepted; every other pixel must match.
  */
-export const acceptedGroupCornerPixels = 2;
+export const acceptedGroupPixels = 2;
 /** The corner's square, in diagram units: the border's 12 px radius and its 2 px width. */
 const groupCornerSize = 14;
 
-/** The four corner squares of every group region the preview draws, in diagram units. */
-export async function groupCornerAreas(preview: CanvasSide): Promise<DiagramRect[]> {
+/**
+ * The four corner squares and the folder icon's box of every group region the preview draws,
+ * in diagram units.
+ */
+export async function acceptedGroupAreas(preview: CanvasSide): Promise<DiagramRect[]> {
   const regions = await preview.page.locator("[data-group-region]").evaluateAll((elements) =>
     elements.map((element) => {
       const rect = element.getBoundingClientRect();
       return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
     }),
   );
-  return regions.flatMap((region) => {
+  const corners = regions.flatMap((region) => {
     const left = (region.x - preview.origin.x) / preview.zoom;
     const top = (region.y - preview.origin.y) / preview.zoom;
     const right = left + region.width / preview.zoom - groupCornerSize;
@@ -93,6 +96,23 @@ export async function groupCornerAreas(preview: CanvasSide): Promise<DiagramRect
       { x: right, y: bottom },
     ].map((corner) => ({ ...corner, width: groupCornerSize, height: groupCornerSize }));
   });
+  const icons = await preview.page
+    .locator("[data-group-region] svg.lucide-folder")
+    .evaluateAll((elements) =>
+      elements.map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+      }),
+    );
+  return [
+    ...corners,
+    ...icons.map((icon) => ({
+      x: (icon.x - preview.origin.x) / preview.zoom,
+      y: (icon.y - preview.origin.y) / preview.zoom,
+      width: icon.width / preview.zoom,
+      height: icon.height / preview.zoom,
+    })),
+  ];
 }
 
 /**
@@ -507,7 +527,7 @@ type PixelArea = { left: number; top: number; right: number; bottom: number };
 
 /**
  * Takes the different pixels inside the accepted areas out of the difference, at most
- * `acceptedGroupCornerPixels` per area (more there still fails), and returns how many it took.
+ * `acceptedGroupPixels` per area (more there still fails), and returns how many it took.
  */
 function acceptPixels(difference: PNG, areas: PixelArea[]): number {
   let accepted = 0;
@@ -520,7 +540,7 @@ function acceptPixels(difference: PNG, areas: PixelArea[]): number {
         }
       }
     }
-    if (inArea.length === 0 || inArea.length > acceptedGroupCornerPixels) {
+    if (inArea.length === 0 || inArea.length > acceptedGroupPixels) {
       continue;
     }
     for (const index of inArea) {

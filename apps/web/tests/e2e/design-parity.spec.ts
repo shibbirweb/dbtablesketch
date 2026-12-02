@@ -13,7 +13,7 @@ import {
   type ComparisonLevel,
   type Comparison,
   diagramRectOf,
-  groupCornerAreas,
+  acceptedGroupAreas,
   openPreview,
   openRealEditor,
   previewTableRect,
@@ -73,8 +73,8 @@ function expectNoDifferences(comparisons: Comparison[]): void {
 }
 
 /**
- * Each group, note, table and line at a level. At the 50% level the group corners' accepted
- * difference applies (design-parity-pages.ts, `acceptedGroupCornerPixels`), in every object
+ * Each group, note, table and line at a level. At the 50% level the groups' accepted
+ * difference (border corners and folder icon) applies (design-parity-pages.ts, `acceptedGroupPixels`), in every object
  * whose picture takes in a corner.
  */
 async function compareEveryObject(
@@ -86,7 +86,7 @@ async function compareEveryObject(
 ): Promise<Comparison[]> {
   const { diagram } = readFixture(sampleId);
   const comparisons: Comparison[] = [];
-  const acceptedAreas = level.acceptsGroupCorners ? await groupCornerAreas(preview) : [];
+  const acceptedAreas = level.acceptsGroupDifference ? await acceptedGroupAreas(preview) : [];
   // Every group region and note (CV-19.3), as the shared components draw them.
   for (const group of diagram.schema.groups) {
     // The preview's own id: the fixture renames a group that shares a table's id.
