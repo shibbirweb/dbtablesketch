@@ -87,6 +87,8 @@ export type OperationMap = {
   "group.update": { id: Id; set: Partial<Omit<Group, "id">> };
   "group.delete": { id: Id; members: "keep_members" | "delete_members" };
   "group.set_members": { id: Id; member_ids: Id[] };
+  /** Moves a group to another place in the list of groups (the Tables list's order, GR-10). */
+  "group.move": { id: Id; index: number };
 
   "note.add": { note: WithDefaults<Note, "id">; position?: Position };
   "note.update": { id: Id; set: Partial<Omit<Note, "id">> };
@@ -156,6 +158,7 @@ export const operationTypes = [
   "group.update",
   "group.delete",
   "group.set_members",
+  "group.move",
   "note.add",
   "note.update",
   "note.delete",

@@ -1,26 +1,67 @@
 <script lang="ts">
-  // A sticky note, the shared note (`canvas-ui/note-view`, the design preview's): its text on its
-  // color with a strip of tape across the top. Drawn only, until the notes slice makes notes
-  // editable (SN-01 to SN-04).
+  // A sticky note (SN-01 to SN-04), the shared note (`canvas-ui/sticky-note.svelte`, the design
+  // preview's): its text on its color with a strip of tape across the top. Pressing it selects it
+  // and Svelte Flow drags it; double-clicking it or Enter opens it for writing; a selected note
+  // shows its resize handles and the toggle that opens its toolbar (color, text size, Delete).
   import type { Node, NodeProps } from "@xyflow/svelte";
 
-  import NoteView from "#lib/features/canvas-ui/note-view.svelte";
+  import { useNoteAndGroupActions } from "#lib/commands/note-and-group-actions.ts";
+  import {
+    noteColorNames,
+    noteFontSizeFromCore,
+    type NoteColorName,
+  } from "#lib/features/canvas-ui/note-styles.ts";
+  import StickyNote from "#lib/features/canvas-ui/sticky-note.svelte";
+  import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
+  import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
 
+  import { useCanvasState } from "../canvas-state.svelte.ts";
   import type { NoteNodeData } from "../flow-elements.ts";
 
-  let { data }: NodeProps<Node<NoteNodeData, "sticky-note">> = $props();
+  let { data, width, height }: NodeProps<Node<NoteNodeData, "sticky-note">> = $props();
 
+  const actions = useNoteAndGroupActions();
+  const canvas = useCanvasState();
+  const layout = useLayoutState();
+  const selection = useSelectionState();
   const note = $derived(data.note);
-  /** The preview's text sizes (SN-03). */
-  const fontSizes = { s: 16, m: 18, l: 20, xl: 22 } as const;
+  /** A color outside the 8 (from another file) is drawn yellow, the default. */
+  const colorName = $derived<NoteColorName>(
+    (noteColorNames as readonly string[]).includes(note.color)
+      ? (note.color as NoteColorName)
+      : "yellow",
+  );
 </script>
 
-<NoteView
+<StickyNote
   id={note.id}
   text={note.content}
-  color="var(--note-{note.color}, var(--note))"
-  fontSize={fontSizes[note.font_size]}
-  isSelected={false}
+  {colorName}
+  fontSize={noteFontSizeFromCore[note.font_size]}
+  box={{ x: 0, y: 0, width: width ?? note.w, height: height ?? note.h }}
+  isSelected={selection.isSelected(note.id)}
+  startEditing={canvas.noteToEdit === note.id}
+  zoom={canvas.zoom}
+  isEditable={canvas.isEditable}
   class="relative h-full w-full"
-  attributes={{ "aria-hidden": "true" }}
+  isToolbarShown={layout.isNoteToolbarShown}
+  onToggleToolbar={() => layout.toggleNoteToolbar()}
+  onNodePointerDown={(event, noteId) => {
+    if (event.button !== 2) {
+      canvas.callbacks.selectNote(noteId);
+    }
+  }}
+  onResizeStart={canvas.callbacks.startNoteResize}
+  onTextChange={(noteId, text) => {
+    if (text !== note.content) {
+      void actions.setNoteText(noteId, text);
+    }
+  }}
+  onColorChange={(noteId, color) => void actions.setNoteColor(noteId, color)}
+  onFontSizeChange={(noteId, fontSize) => void actions.setNoteFontSize(noteId, fontSize)}
+  onDelete={(noteId) => {
+    void actions.deleteNotes([noteId]);
+    selection.clear();
+  }}
+  onEditingDone={() => (canvas.noteToEdit = null)}
 />

@@ -64,6 +64,7 @@ export function indexEntryFor(
       group_id: table.group_id,
       color: table.color,
       collapsed: layout?.collapsed ?? false,
+      column_count: table.columns.length,
     };
   }
   const group = document.schema.groups.find((candidate) => candidate.id === id);
@@ -80,6 +81,7 @@ export function indexEntryFor(
       group_id: null,
       color: group.color,
       collapsed: layout?.collapsed ?? false,
+      column_count: 0,
     };
   }
   const note = document.schema.notes.find((candidate) => candidate.id === id);
@@ -96,6 +98,7 @@ export function indexEntryFor(
       group_id: note.group_id,
       color: note.color,
       collapsed: false,
+      column_count: 0,
     };
   }
   return null;

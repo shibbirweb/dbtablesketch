@@ -547,6 +547,20 @@ const moreOperationCases: OperationCase[] = [
       ),
   },
   {
+    operation: "group.move",
+    start: withGroup,
+    does: "moves a group to another place in the list of groups",
+    ops: [
+      { op: "group.add", group: { id: "g-people", name: "People" }, member_ids: ["t-users"] },
+      { op: "group.move", id: "g-people", index: 0 },
+    ],
+    verify: (_before, after) =>
+      expect(
+        after.schema.groups.map((candidate) => candidate.id).join(",") === "g-people,g-content",
+        "group order",
+      ),
+  },
+  {
     operation: "note.add",
     does: "adds a note at a position, filling defaults",
     ops: [{ op: "note.add", note: { id: "n-new", content: "Hello" }, position: { x: 50, y: 60 } }],

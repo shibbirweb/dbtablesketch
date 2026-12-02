@@ -310,16 +310,10 @@ async function hideLaterSliceItems(preview: CanvasSide): Promise<void> {
 }
 
 /**
- * Menu items whose feature is a later slice (PROGRESS.md Next up): groups, lock
- * (TB-14), focus (CV-21), Show in the Tables list (NV-02.3), Tidy line (RL-12).
+ * Menu items whose feature is a later slice (PROGRESS.md Next up): lock (TB-14, also a group's
+ * "Lock its tables"), focus (CV-21), Tidy line (RL-12).
  */
-const laterSliceMenuItems = [
-  "Move to group",
-  "Lock in place",
-  "Focus on it",
-  "Show in the Tables list",
-  "Tidy line",
-];
+const laterSliceMenuItems = ["Lock in place", "Lock its tables", "Focus on it", "Tidy line"];
 
 const contextMenu = "[data-canvas-context-menu]";
 
@@ -351,11 +345,8 @@ for (const theme of themes) {
         await compareRect(testInfo, preview, real, `selected table ${tableId}`, rect),
       );
     }
-    // The Group field joins with the groups slice; the rest is the same component.
+    // The same component on both, the Group field included.
     const inspector = 'section[aria-label="Selected tables"]';
-    await preview.page.addStyleTag({
-      content: `${inspector} label:has(select) { display: none !important; }`,
-    });
     comparisons.push(
       await compareElements(
         testInfo,
@@ -399,7 +390,7 @@ for (const theme of themes) {
     await close();
   });
 
-  test(`CV-19.4 the right-click menus of a table, several tables, a line and the canvas match the design preview in the ${theme} theme`, async ({
+  test(`CV-19.4 the right-click menus of a table, several tables, a line, the canvas, a group and a note match the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);
@@ -444,6 +435,144 @@ for (const theme of themes) {
     await openMenus("canvas menu", async (side) =>
       screenPoint(side, { x: usersRect.x + 40, y: usersRect.y - 70 }),
     );
+    const salesHeader = await diagramRectOf(preview, '[data-group-header="sales"]');
+    await openMenus("group menu", async (side) =>
+      screenPoint(side, { x: salesHeader.x + 60, y: salesHeader.y + salesHeader.height / 2 }),
+    );
+    const noteRect = await diagramRectOf(preview, '[data-note-node="note-ungrouped"]');
+    await openMenus("note menu", async (side) =>
+      screenPoint(side, { x: noteRect.x + 40, y: noteRect.y + 60 }),
+    );
+    expectNoDifferences(comparisons);
+    await close();
+  });
+
+  test(`CV-19.4 a selected group with its toolbar, a group being renamed, the group settings, and a selected note with its toolbar, colors, text sizes and text field match the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    const comparisons: Comparison[] = [];
+    const both = [preview, real];
+    const away = async () => {
+      for (const side of both) {
+        await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+        await side.page.waitForTimeout(150);
+      }
+    };
+    // The region and the room above it, where its toggle and toolbar sit.
+    const withRoomAbove = (rect: { x: number; y: number; width: number; height: number }) => ({
+      x: rect.x - 300,
+      y: rect.y - 50,
+      width: rect.width + 300,
+      height: rect.height + 50,
+    });
+
+    // A selected group, its toolbar open.
+    const header = await diagramRectOf(preview, '[data-group-header="sales"]');
+    const region = await diagramRectOf(preview, '[data-group-region="sales"]');
+    for (const side of both) {
+      const at = screenPoint(side, { x: header.x + 60, y: header.y + header.height / 2 });
+      await side.page.mouse.click(at.x, at.y);
+      await expect(side.page.locator('[data-group-header="sales"]')).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await side.page.locator('button[data-group-controls="sales"]').click();
+      await expect(side.page.locator('[role="toolbar"][aria-label="Group"]')).toHaveCount(1);
+    }
+    await away();
+    comparisons.push(
+      await compareRect(
+        testInfo,
+        preview,
+        real,
+        "selected group with its toolbar",
+        withRoomAbove(region),
+      ),
+    );
+    // The group settings in the Inspector.
+    comparisons.push(
+      await compareElements(
+        testInfo,
+        preview,
+        real,
+        "group settings",
+        'section[aria-label="Group settings"]',
+        'section[aria-label="Group settings"]',
+      ),
+    );
+    // Renaming in the header.
+    for (const side of both) {
+      await side.page
+        .locator('[role="toolbar"][data-group-controls="sales"]')
+        .getByRole("button", { name: "Rename group" })
+        .click();
+      await expect(
+        side.page
+          .locator('[data-group-region="sales"]')
+          .getByRole("textbox", { name: "Group name" }),
+      ).toBeFocused();
+    }
+    await away();
+    comparisons.push(await compareRect(testInfo, preview, real, "group being renamed", region));
+    for (const side of both) {
+      await side.page.keyboard.press("Escape");
+    }
+
+    // A selected note with its handles and toolbar, in each color and text size.
+    const note = await diagramRectOf(preview, '[data-note-node="note-review-key"]');
+    for (const side of both) {
+      const at = screenPoint(side, { x: note.x + 40, y: note.y + 60 });
+      await side.page.mouse.click(at.x, at.y);
+      await expect(side.page.locator('[data-note-node="note-review-key"]')).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await side.page.getByRole("button", { name: "Note color, text size and delete" }).click();
+      await expect(side.page.locator('[role="toolbar"][aria-label="Note"]')).toHaveCount(1);
+    }
+    const noteArea = {
+      x: note.x - 400,
+      y: note.y - 50,
+      width: note.width + 420,
+      height: note.height + 70,
+    };
+    for (const [colorName, sizeName] of [
+      ["Yellow", "small"],
+      ["Pink", "medium"],
+      ["Blue", "large"],
+      ["Gray", "extra large"],
+    ] as const) {
+      for (const side of both) {
+        const toolbar = side.page.locator('[role="toolbar"][aria-label="Note"]');
+        await toolbar.getByRole("radio", { name: colorName }).click();
+        await toolbar.getByRole("radio", { name: sizeName, exact: true }).click();
+      }
+      await away();
+      comparisons.push(
+        await compareRect(
+          testInfo,
+          preview,
+          real,
+          `selected note, ${colorName}, ${sizeName} text, with its toolbar`,
+          noteArea,
+        ),
+      );
+    }
+    // Writing in it.
+    for (const side of both) {
+      const at = screenPoint(side, { x: note.x + 40, y: note.y + 60 });
+      await side.page.mouse.dblclick(at.x, at.y);
+      await expect(side.page.getByRole("textbox", { name: "Note text" })).toBeFocused();
+    }
+    await away();
+    comparisons.push(await compareRect(testInfo, preview, real, "note being written", note));
     expectNoDifferences(comparisons);
     await close();
   });

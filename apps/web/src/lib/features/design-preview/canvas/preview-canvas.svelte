@@ -22,10 +22,13 @@
     groupSelection,
   } from "#lib/features/design-preview/editor-actions.ts";
   import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
-  import type { ManualRoute, SampleTable } from "#lib/features/design-preview/sample-schema.ts";
+  import type {
+    GroupColorName,
+    ManualRoute,
+    SampleTable,
+  } from "#lib/features/design-preview/sample-schema.ts";
   import {
     type ColumnEnd,
-    PreviewDiagram,
     usePreviewDiagram,
   } from "#lib/features/design-preview/preview-diagram.svelte.ts";
   import { messages } from "#lib/i18n/en.ts";
@@ -34,7 +37,10 @@
   import CanvasControls from "./canvas-controls.svelte";
   import { diagramIssues } from "../preview-issues.ts";
   import CanvasMinimap from "./canvas-minimap.svelte";
-  import GroupRegion from "./group-region.svelte";
+  import { groupColorChoices } from "#lib/features/canvas-ui/group-colors.ts";
+  import GroupRegion from "#lib/features/canvas-ui/group-region.svelte";
+  import { resizedNoteBounds, type NoteResizeHandle } from "#lib/features/canvas-ui/note-styles.ts";
+  import StickyNote from "#lib/features/canvas-ui/sticky-note.svelte";
   import {
     type CornerHandle,
     cornerCount,
@@ -47,7 +53,6 @@
     routeWithSegmentMoved,
     tidiedRoute,
   } from "./manual-route.ts";
-  import NoteNode, { type NoteResizeHandle } from "./note-node.svelte";
   import PresentationBar from "../presentation/presentation-bar.svelte";
   import PresentationLayer from "../presentation/presentation-layer.svelte";
   import type {
@@ -1531,36 +1536,6 @@
     pointerToCaptureOnDrag = event.pointerId;
   }
 
-  /**
-   * A note's bounds after dragging one of its handles: the dragged edges follow the pointer
-   * (snapped to the grid); the opposite edges stay put, down to the smallest note size.
-   */
-  function resizedBounds(
-    start: Rectangle,
-    handle: NoteResizeHandle,
-    deltaX: number,
-    deltaY: number,
-  ): Rectangle {
-    const minimum = PreviewDiagram.noteMinimumSize;
-    let left = start.x;
-    let top = start.y;
-    let right = start.x + start.width;
-    let bottom = start.y + start.height;
-    if (handle.includes("w")) {
-      left = Math.min(editor.snap(start.x + deltaX), right - minimum.width);
-    }
-    if (handle.includes("e")) {
-      right = Math.max(editor.snap(right + deltaX), left + minimum.width);
-    }
-    if (handle.includes("n")) {
-      top = Math.min(editor.snap(start.y + deltaY), bottom - minimum.height);
-    }
-    if (handle.includes("s")) {
-      bottom = Math.max(editor.snap(bottom + deltaY), top + minimum.height);
-    }
-    return { x: left, y: top, width: right - left, height: bottom - top };
-  }
-
   function handleNoteResizeStart(event: PointerEvent, noteId: string, handle: NoteResizeHandle) {
     event.stopPropagation();
     const note = diagram.notes.find((candidate) => candidate.id === noteId);
@@ -1799,7 +1774,13 @@
       }
       diagram.sizeNote(
         gesture.id,
-        resizedBounds(gesture.startBounds, gesture.handle, diagramDeltaX, diagramDeltaY),
+        resizedNoteBounds(
+          gesture.startBounds,
+          gesture.handle,
+          diagramDeltaX,
+          diagramDeltaY,
+          (value) => editor.snap(value),
+        ),
       );
       return;
     }
@@ -2013,8 +1994,16 @@
         >
           {#each groupRegions as groupRegionItem (groupRegionItem.id)}
             <GroupRegion
-              group={groupRegionItem.group}
-              region={groupRegionItem.region}
+              id={groupRegionItem.group.id}
+              name={groupRegionItem.group.name}
+              color="var(--table-{groupRegionItem.group.color})"
+              colorName={groupRegionItem.group.color}
+              colors={groupColorChoices}
+              width={groupRegionItem.region.width}
+              class="absolute"
+              style="left: {groupRegionItem.region.x}px; top: {groupRegionItem.region
+                .y}px; width: {groupRegionItem.region.width}px; height: {groupRegionItem.region
+                .height}px;"
               tableCount={groupRegionItem.tableCount}
               isSelected={editor.isSelected("group", groupRegionItem.id)}
               zoom={renderZoom}
@@ -2024,7 +2013,8 @@
               onRename={(groupId, name) => diagram.renameGroup(groupId, name)}
               onRenamingStarted={() => (editor.groupToRename = null)}
               onToggleToolbar={() => editor.toggleGroupToolbar()}
-              onColorChange={(groupId, color) => diagram.setGroupColor(groupId, color)}
+              onColorChange={(groupId, color) =>
+                diagram.setGroupColor(groupId, color as GroupColorName)}
               onDelete={(groupId) => {
                 diagram.deleteGroup(groupId);
                 editor.select(null);
@@ -2151,8 +2141,14 @@
           {/each}
 
           {#each diagram.notes as note (note.id)}
-            <NoteNode
-              {note}
+            <StickyNote
+              id={note.id}
+              text={note.text}
+              colorName={note.color}
+              fontSize={note.fontSize}
+              box={note}
+              class="absolute"
+              style="left: {note.x}px; top: {note.y}px; width: {note.width}px; height: {note.height}px;"
               isSelected={editor.isSelected("note", note.id)}
               startEditing={editor.noteToEdit === note.id}
               zoom={renderZoom}

@@ -9,13 +9,15 @@
 // - an edge end goes to its column's handle when the column is drawn, else to the table handle
 // - lines on one row (or one header) meet at its middle, as in the design preview (owner,
 //   2026-12-02, RL-08); a line touching a selected table is highlighted (CV-09)
-// Groups and notes are drawn behind and beside tables, not as parents, until their own slice
-// makes groups parent nodes (`table-group`).
+// - a group's region is its own node behind the tables, hugging all its tables (from the light
+//   index for tables not drawn), as the design preview draws it; groups are not parent nodes
+// - notes are nodes Svelte Flow drags like tables
 import type {
   Detail,
-  GroupRender,
   Id,
+  IndexEntry,
   NoteRender,
+  Rect,
   RelationshipRender,
   RelationshipStyle,
   RenderData,
@@ -38,7 +40,11 @@ import {
 
 export type TableNodeType = "table" | "table-keys" | "table-compact" | "table-collapsed";
 export type TableNodeData = { table: TableRender };
-export type GroupNodeData = { group: GroupRender };
+/**
+ * A group, from the light index, and the width of its region as drawn (it hugs the group's
+ * tables, GR-01).
+ */
+export type GroupNodeData = { group: IndexEntry; width: number };
 export type NoteNodeData = { note: NoteRender };
 export type RelationshipEdgeData = {
   relationship: RelationshipRender;
@@ -157,8 +163,18 @@ export type SelectionOptions = {
   selectedRelationshipId?: Id | null;
 };
 
+/** A group from the light index with its tables, wherever they are (GR-01). */
+export type GroupSource = { group: IndexEntry; tables: readonly IndexEntry[] };
+
 export type BuildOptions = SelectionOptions & {
   detail: Detail;
+  /**
+   * Every group with its tables, from the light index: a region hugs all its tables, drawn or
+   * not, as the design preview draws it, so a stale stored box never matters. Groups whose region
+   * misses `rect` (the subscription rectangle) are left out; a group with no tables is not drawn.
+   */
+  groups?: readonly GroupSource[];
+  rect?: Rect | null;
   /** The diagram's line notation (RL-10). */
   relationshipStyle?: RelationshipStyle;
   /** Whether comments are drawn under headers and rows (CO-12.3); moves the row handles. */
@@ -353,17 +369,104 @@ function relationshipEdgeFor(
   return edge;
 }
 
+/**
+ * A drawn table's box as drawn now: a gesture's local box, or its render data at this level of
+ * detail; undefined for a table not drawn (outside the view, or a stub).
+ */
+export function drawnBoxOf(context: BuildContext, tableId: Id): Rect | undefined {
+  const table = context.tableById.get(tableId);
+  if (!table || table.stub) {
+    return undefined;
+  }
+  const localBox = context.localBoxes.get(tableId);
+  return {
+    x: localBox?.x ?? table.x,
+    y: localBox?.y ?? table.y,
+    w: localBox?.width ?? table.w,
+    h: context.tableHeights.get(tableId)!,
+  };
+}
+
+/**
+ * A group's region as the design preview draws it (GR-01, CV-19): its tables' box plus padding
+ * and the header strip, each table as drawn when it is (`drawnBox`), else its light index box;
+ * null for a group with no tables, which is not drawn.
+ */
+export function groupRegionFor(
+  groupTables: readonly IndexEntry[],
+  drawnBox: (tableId: Id) => Rect | undefined,
+): Rect | null {
+  if (groupTables.length === 0) {
+    return null;
+  }
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const entry of groupTables) {
+    const box = drawnBox(entry.id) ?? entry;
+    left = Math.min(left, box.x);
+    top = Math.min(top, box.y);
+    right = Math.max(right, box.x + box.w);
+    bottom = Math.max(bottom, box.y + box.h);
+  }
+  return {
+    x: left - groupPadding,
+    y: top - groupPadding - groupHeaderHeight,
+    w: right - left + groupPadding * 2,
+    h: bottom - top + groupPadding * 2 + groupHeaderHeight,
+  };
+}
+
+function rectanglesMeet(first: Rect, second: Rect): boolean {
+  return (
+    first.x <= second.x + second.w &&
+    first.x + first.w >= second.x &&
+    first.y <= second.y + second.h &&
+    first.y + first.h >= second.y
+  );
+}
+
+/** A group's region node, the previous object while the group and its region are the same. */
+function groupNodeFor(
+  group: IndexEntry,
+  region: Rect,
+  previousNodes: Reused<CanvasNode>,
+  reusableNodes: Reused<CanvasNode>,
+): CanvasNode {
+  const regionKey = `${region.x},${region.y},${region.w},${region.h}`;
+  const previous = previousNodes.get(group.id);
+  const previousKey = previous?.data as { group: IndexEntry; regionKey: string } | undefined;
+  const reuseKey =
+    previousKey?.group === group && previousKey.regionKey === regionKey
+      ? previousKey
+      : { group, regionKey };
+  return reuse(previousNodes, reusableNodes, group.id, reuseKey, () => ({
+    id: group.id,
+    type: "group-region",
+    position: { x: region.x, y: region.y },
+    width: region.w,
+    height: region.h,
+    measured: { width: region.w, height: region.h },
+    handles: [],
+    data: { group, width: region.w },
+    draggable: false,
+    selectable: false,
+    zIndex: -1,
+  }));
+}
+
 export function buildFlowElements(
   render: Iterable<RenderData>,
   options: BuildOptions,
 ): BuiltElements {
-  const groups: GroupRender[] = [];
   const tables: TableRender[] = [];
   const notes: NoteRender[] = [];
   const relationships: RelationshipRender[] = [];
   for (const data of render) {
     if (data.kind === "group") {
-      groups.push(data);
+      // Groups come from the light index (`options.groups`).
+      continue;
     } else if (data.kind === "table") {
       tables.push(data);
     } else if (data.kind === "note") {
@@ -377,60 +480,6 @@ export function buildFlowElements(
   const reusableNodes: Reused<CanvasNode> = new Map();
   const areCommentsShown = options.areCommentsShown ?? false;
   const settingsKey = `${options.detail}|${areCommentsShown}`;
-
-  // A group's region hugs its tables as they are drawn at this level of detail, as the design
-  // preview draws it (GR-01, CV-19): their bounds plus padding and the header strip. A group
-  // whose tables are all outside the view keeps its stored box.
-  const memberBounds = new Map<
-    string,
-    { left: number; top: number; right: number; bottom: number }
-  >();
-  for (const table of tables) {
-    if (!table.group_id || table.stub) {
-      continue;
-    }
-    const bottom = table.y + drawnTableHeight(table, tableNodeType(table, options.detail));
-    const bounds = memberBounds.get(table.group_id);
-    memberBounds.set(table.group_id, {
-      left: Math.min(bounds?.left ?? Infinity, table.x),
-      top: Math.min(bounds?.top ?? Infinity, table.y),
-      right: Math.max(bounds?.right ?? -Infinity, table.x + table.w),
-      bottom: Math.max(bounds?.bottom ?? -Infinity, bottom),
-    });
-  }
-  for (const group of groups) {
-    const bounds = memberBounds.get(group.id);
-    const region = bounds
-      ? {
-          x: bounds.left - groupPadding,
-          y: bounds.top - groupPadding - groupHeaderHeight,
-          w: bounds.right - bounds.left + groupPadding * 2,
-          h: bounds.bottom - bounds.top + groupPadding * 2 + groupHeaderHeight,
-        }
-      : { x: group.x, y: group.y, w: group.w, h: group.h };
-    const regionKey = `${region.x},${region.y},${region.w},${region.h}`;
-    const previous = options.previousNodes.get(group.id);
-    const previousKey = previous?.data as { group: GroupRender; regionKey: string } | undefined;
-    const reuseKey =
-      previousKey?.group === group && previousKey.regionKey === regionKey
-        ? previousKey
-        : { group, regionKey };
-    nodes.push(
-      reuse(options.previousNodes, reusableNodes, group.id, reuseKey, () => ({
-        id: group.id,
-        type: "group-region",
-        position: { x: region.x, y: region.y },
-        width: region.w,
-        height: region.h,
-        measured: { width: region.w, height: region.h },
-        handles: [],
-        data: { group },
-        draggable: false,
-        selectable: false,
-        zIndex: -1,
-      })),
-    );
-  }
 
   const tableById = new Map<Id, TableRender>();
   const drawnColumnIds = new Map<string, ReadonlySet<string>>();
@@ -507,6 +556,14 @@ export function buildFlowElements(
     tableBoxes,
   };
 
+  for (const groupSource of options.groups ?? []) {
+    const region = groupRegionFor(groupSource.tables, (tableId) => drawnBoxOf(context, tableId));
+    if (!region || (options.rect && !rectanglesMeet(region, options.rect))) {
+      continue;
+    }
+    nodes.push(groupNodeFor(groupSource.group, region, previousNodes, reusableNodes));
+  }
+
   for (const table of tables) {
     nodes.push(tableNodeFor(table, context, previousNodes, reusableNodes));
   }
@@ -522,7 +579,7 @@ export function buildFlowElements(
         measured: { width: note.w, height: note.h },
         handles: [],
         data: { note },
-        draggable: false,
+        // Dragged by Svelte Flow like a table (its `nodesDraggable`); selected by its own press.
         selectable: false,
       })),
     );

@@ -35,6 +35,10 @@ type FrameReport = {
   droppedFrameShare: number;
   longTaskCount: number;
   longestTaskMilliseconds: number;
+  /** The longest gap between two frames, which also shows tasks under 50 ms. */
+  longestFrameMilliseconds: number;
+  /** PF-01.5: the longest gap between frames while the lasso was drawn and released. */
+  lassoLongestFrameMilliseconds?: number;
 };
 
 /**
@@ -91,6 +95,7 @@ function installFrameRecorder() {
         droppedFrameShare: expected === 0 ? 0 : missed / expected,
         longTaskCount: this.longTasks.length,
         longestTaskMilliseconds: Math.max(0, ...this.longTasks),
+        longestFrameMilliseconds: Math.max(0, ...intervals),
       };
     },
   };
@@ -234,6 +239,7 @@ async function lassoThenPan(page: Page): Promise<FrameReport> {
       panReport.longestTaskMilliseconds,
       lassoReport.longestTaskMilliseconds,
     ),
+    lassoLongestFrameMilliseconds: lassoReport.longestFrameMilliseconds,
   };
 }
 
@@ -243,7 +249,12 @@ async function measurePan(
   zoom: number,
   withSelection = false,
 ): Promise<FrameReport> {
-  const diagram = generateDiagram(tableCount, { farLinks: [tableCount - 1, tableCount / 2] });
+  // PF-01.5 uses the design preview's features too: every row of 25 tables is a group (its area
+  // hugs the row) and a sticky note sits beside every 40th table.
+  const diagram = generateDiagram(tableCount, {
+    farLinks: [tableCount - 1, tableCount / 2],
+    ...(withSelection ? { groupSize: 25, noteEvery: 40 } : {}),
+  });
   await page.addInitScript(installFrameRecorder);
   await saveViewAt(page, diagram.id, tableCount, zoom);
   await openDiagramFile(page, diagram);
@@ -287,7 +298,7 @@ async function checkBudgets(
     const summary = attempts
       .map(
         (report) =>
-          `${report.drawnTables} tables and ${report.drawnLines} lines drawn, moved ${report.firstStrokeMoved?.toFixed(0)} px, ${(report.droppedFrameShare * 100).toFixed(1)}% dropped, ${report.framesPerSecond.toFixed(0)} fps, ${report.longTaskCount} long tasks, longest ${report.longestTaskMilliseconds.toFixed(0)} ms`,
+          `${report.drawnTables} tables and ${report.drawnLines} lines drawn, moved ${report.firstStrokeMoved?.toFixed(0)} px, ${(report.droppedFrameShare * 100).toFixed(1)}% dropped, ${report.framesPerSecond.toFixed(0)} fps, ${report.longTaskCount} long tasks, longest ${report.longestTaskMilliseconds.toFixed(0)} ms, longest frame ${report.longestFrameMilliseconds.toFixed(0)} ms${report.lassoLongestFrameMilliseconds === undefined ? "" : ` (lasso ${report.lassoLongestFrameMilliseconds.toFixed(0)} ms)`}`,
       )
       .join("; ");
     const line = `${tableCount} tables at ${Math.round(zoom * 100)}%: ${summary}`;
@@ -315,7 +326,7 @@ for (const tableCount of [500, 2000]) {
     await checkBudgets(browser, testInfo, tableCount, false);
   });
 
-  test(`PF-01.5 a lasso selecting several tables, then panning ${tableCount.toLocaleString("en")} tables with them selected at ${panZoomList}, stays within the same budgets`, async ({
+  test(`PF-01.5 a lasso selecting several tables, then panning ${tableCount.toLocaleString("en")} tables in groups with notes, with them selected, at ${panZoomList}, stays within the same budgets`, async ({
     browser,
   }, testInfo) => {
     await checkBudgets(browser, testInfo, tableCount, true);

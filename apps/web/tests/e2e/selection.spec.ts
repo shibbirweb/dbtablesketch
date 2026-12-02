@@ -86,13 +86,11 @@ test.describe("selection and editing on the real canvas", () => {
     // The paste is named as a copy, as the design preview names it (owner, 2026-12-02); it may be
     // outside the view, so the Tables list is read.
     await expect(
-      page
-        .getByRole("list", { name: "Tables" })
-        .getByRole("button", { name: "reviews_copy", exact: true }),
+      page.getByTestId("tables-list").getByText("reviews_copy", { exact: true }),
     ).toHaveCount(1);
   });
 
-  test("SE-04.1 every change can be undone with Ctrl/Cmd+Z and redone with Ctrl/Cmd+Shift+Z", async ({
+  test("SE-04.1 every change (a move, an edit, an add, a paste, a delete) can be undone with Ctrl/Cmd+Z and redone with Ctrl/Cmd+Shift+Z", async ({
     page,
   }) => {
     await openSample(page, "real");
@@ -102,6 +100,19 @@ test.describe("selection and editing on the real canvas", () => {
         async () => {
           await clickHeader(page, "users");
           await page.keyboard.press("ArrowDown");
+        },
+      ],
+      [
+        "edit",
+        async () => {
+          await clickHeader(page, "users");
+          await page.getByRole("tab", { name: "Inspector" }).click();
+          const nameField = page
+            .getByRole("region", { name: "Table settings" })
+            .getByRole("textbox", { name: "Name" });
+          await nameField.fill("people");
+          await nameField.press("Enter");
+          await expect(page.getByRole("heading", { name: "people" })).toBeVisible();
         },
       ],
       [
@@ -128,21 +139,24 @@ test.describe("selection and editing on the real canvas", () => {
         },
       ],
     ];
+    // What a change shows: the table count, where users is and every drawn table's name.
+    const shown = async () =>
+      JSON.stringify([
+        await tableCount(page).innerText(),
+        await boxOf(card(page, "users")),
+        (await tableNames(page).allInnerTexts()).sort(),
+      ]);
     for (const [name, change] of changes) {
-      const before = await tableCount(page).innerText();
-      const usersBefore = JSON.stringify(await boxOf(card(page, "users")));
+      const before = await shown();
       await change();
       await page.waitForTimeout(300);
-      const after = await tableCount(page).innerText();
-      const usersAfter = JSON.stringify(await boxOf(card(page, "users")));
-      expect(after !== before || usersAfter !== usersBefore, `${name} changed something`).toBe(
-        true,
-      );
+      const after = await shown();
+      expect(after !== before, `${name} changed something`).toBe(true);
       await page.keyboard.press("Escape");
       await page.locator("body").press("ControlOrMeta+z");
-      await expect(tableCount(page), `${name} undone`).toHaveText(before);
+      await expect.poll(shown, { message: `${name} undone` }).toBe(before);
       await page.locator("body").press("ControlOrMeta+Shift+z");
-      await expect(tableCount(page), `${name} redone`).toHaveText(after);
+      await expect.poll(shown, { message: `${name} redone` }).toBe(after);
     }
   });
 
