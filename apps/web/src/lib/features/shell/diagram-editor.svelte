@@ -273,15 +273,24 @@
   });
 
   // Several selected tables show the Inspector, which lists them, as the design preview does
-  // (SE-06.2), when the left panel is open.
+  // (SE-06.2), when the left panel is open. The switch comes in a task of its own after the one
+  // that selected them: hiding the Tables list takes the browser time in proportion to the whole
+  // list, so the canvas answers the lasso first and neither task runs long (PF-01.5). A newer
+  // selection before then cancels it.
   $effect(() => {
     const selectedIds = selection.selectedIds;
-    untrack(() => {
-      const tableCount = selectedIds.filter((id) => index.get(id)?.kind === "table").length;
-      if (tableCount > 1 && layout.isLeftPanelOpen) {
+    const tableCount = untrack(
+      () => selectedIds.filter((id) => index.get(id)?.kind === "table").length,
+    );
+    if (tableCount <= 1) {
+      return;
+    }
+    const switchTimer = setTimeout(() => {
+      if (layout.isLeftPanelOpen) {
         layout.setLeftPanelTab("inspector");
       }
-    });
+    }, 0);
+    return () => clearTimeout(switchTimer);
   });
 
   let now = $state(new Date());

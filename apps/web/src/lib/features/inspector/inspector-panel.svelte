@@ -65,19 +65,22 @@
 </script>
 
 {#if selectedTables.length > 1}
-  <!-- The Group field joins with the groups slice (GR-02). -->
-  <SeveralTablesInspector
-    tables={selectedTables.map((entry) => ({
-      id: entry.id,
-      name: entry.name,
-      color: tableColorStyle(entry.color),
-    }))}
-    isEditable={actions.isEditable}
-    onAlign={(alignment) => void actions.alignTables(selection.selectedIds, alignment)}
-    onDistribute={(axis) => void actions.distributeTables(selection.selectedIds, axis)}
-    onLocate={locateTable}
-    onDelete={() => void actions.deleteTables(selection.selectedIds)}
-  />
+  <!-- The Group field joins with the groups slice (GR-02). Its list is built when the tab is
+       shown, not in the task that selected the tables (PF-01.5). -->
+  {#if layout.leftPanelTab === "inspector"}
+    <SeveralTablesInspector
+      tables={selectedTables.map((entry) => ({
+        id: entry.id,
+        name: entry.name,
+        color: tableColorStyle(entry.color),
+      }))}
+      isEditable={actions.isEditable}
+      onAlign={(alignment) => void actions.alignTables(selection.selectedIds, alignment)}
+      onDistribute={(axis) => void actions.distributeTables(selection.selectedIds, axis)}
+      onLocate={locateTable}
+      onDelete={() => void actions.deleteTables(selection.selectedIds)}
+    />
+  {/if}
 {:else if table}
   <div class="flex h-full min-h-0 flex-col overflow-y-auto">
     <section class="space-y-4 p-3" aria-label={messages.tableSettings}>

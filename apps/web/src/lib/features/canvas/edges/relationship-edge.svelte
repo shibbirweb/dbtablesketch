@@ -9,7 +9,7 @@
   // (still with reduced motion), with a grip at its bend point, as the design preview draws it.
   // Pointer: click selects, dragging the line or the grip moves the bend point (one undo step,
   // snapped to the grid), double-click resets it, right-click opens the context menu (RL-05).
-  import { useInternalNode, useSvelteFlow, ViewportPortal, type EdgeProps } from "@xyflow/svelte";
+  import { useSvelteFlow, ViewportPortal, type EdgeProps } from "@xyflow/svelte";
   import { onDestroy } from "svelte";
 
   import { messages } from "#lib/i18n/en.ts";
@@ -21,13 +21,20 @@
   import RelationshipLine from "#lib/features/canvas-ui/relationship-line.svelte";
   import { relationshipRoute, type BendOffset, type Box } from "../relationship-route.ts";
 
-  let { id, source, target, data }: EdgeProps<RelationshipEdge> = $props();
+  let {
+    id,
+    source,
+    target,
+    data,
+    sourceX,
+    sourceY,
+    targetX,
+    targetY,
+  }: EdgeProps<RelationshipEdge> = $props();
 
   const canvas = useCanvasState();
   const layout = useLayoutState();
   const flow = useSvelteFlow();
-  const sourceNode = useInternalNode(() => ({ id: source }));
-  const targetNode = useInternalNode(() => ({ id: target }));
 
   // While the line is dragged, its bend lives in the canvas state, so the gesture survives Svelte
   // Flow drawing the edge again when it becomes selected.
@@ -41,7 +48,11 @@
    * A table's box from where its node is now (live while it is dragged or resized) and the
    * width and height the line was built with.
    */
-  function boxOf(node: typeof sourceNode.current, width: number, height: number): Box | null {
+  function boxOf(
+    node: ReturnType<typeof flow.getInternalNode>,
+    width: number,
+    height: number,
+  ): Box | null {
     if (!node) {
       return null;
     }
@@ -50,12 +61,16 @@
     return { left: x, right: x + liveWidth, top: y, bottom: y + height };
   }
 
+  // The two tables' nodes are read as Svelte Flow holds them when the line's end points move:
+  // it gives the line new ones whenever a table at either end moves. So a change elsewhere in
+  // the diagram (a selection, a pan's new tables) does not route every line again (PF-01.5).
   const route = $derived.by(() => {
     if (!data) {
       return null;
     }
-    const fromBox = boxOf(sourceNode.current, data.fromWidth, data.fromHeight);
-    const toBox = boxOf(targetNode.current, data.toWidth, data.toHeight);
+    void [sourceX, sourceY, targetX, targetY];
+    const fromBox = boxOf(flow.getInternalNode(source), data.fromWidth, data.fromHeight);
+    const toBox = boxOf(flow.getInternalNode(target), data.toWidth, data.toHeight);
     if (!fromBox || !toBox) {
       return null;
     }

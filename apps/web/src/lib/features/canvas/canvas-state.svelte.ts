@@ -6,6 +6,8 @@
 import type { Id } from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
 
+import { IdFlags } from "#lib/state/id-flags.svelte.ts";
+
 export type CanvasTool = "select" | "pan";
 
 export type CanvasCallbacks = {
@@ -65,13 +67,29 @@ export class CanvasState {
   // Replaced, never changed in place, so a plain set in raw state is enough.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   highlightedColumnIds = $state.raw<ReadonlySet<Id>>(new Set());
-  /**
-   * The tables a lasso touches while it is drawn (SE-01.2), drawn selected by their own nodes, so
-   * a lasso step updates the tables in view, not every node of the diagram.
-   */
-  // Replaced, never changed in place, so a plain set in raw state is enough.
+  // Replaced whole, never changed in place; the flags are the reactive part.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
-  lassoTableIds = $state.raw<ReadonlySet<Id>>(new Set());
+  #lassoTableIds: ReadonlySet<Id> = new Set();
+  #lassoFlags = new IdFlags();
+  /**
+   * The tables a lasso touches while it is drawn (SE-01.2), drawn selected by their own nodes
+   * through `isInLasso`, so a lasso step updates the tables it adds or drops, not every node in
+   * view (PF-01.5). Replaced, never changed in place; not reactive itself.
+   */
+  get lassoTableIds(): ReadonlySet<Id> {
+    return this.#lassoTableIds;
+  }
+
+  set lassoTableIds(tableIds: ReadonlySet<Id>) {
+    this.#lassoTableIds = tableIds;
+    this.#lassoFlags.replace(tableIds);
+  }
+
+  /** Whether the lasso being drawn touches this table; reactive per table. */
+  isInLasso(tableId: Id): boolean {
+    return this.#lassoFlags.isOn(tableId);
+  }
+
   /** The canvas zoom, for sizes that stay the same on screen (resize edges, dots). */
   zoom = $state(1);
   /** How many issues name each table, for the badge in its header (CV-23.1). */

@@ -2,14 +2,32 @@
 // selected. Canvas node `selected` flags are derived from it; canvas clicks and the panels update
 // it. It also keeps the selected column (CO-17), the selected relationship (RL-04; selecting it
 // clears the tables, and selecting a table clears it) and the table edited last (CO-01.2).
+// Each table's "selected" and "the only one selected" are also kept as a flag of its own, so a
+// change wakes only the tables whose flag it changed: a lasso over 2,000 tables does not run
+// every Tables list item again (PF-01.5).
 import type { Id } from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
+
+import { IdFlags } from "./id-flags.svelte.ts";
 
 const contextKey = Symbol("selection-state");
 
 export class SelectionState {
+  #selectedIds = $state.raw<readonly Id[]>([]);
+  #selectedFlags = new IdFlags();
+  #onlySelectedFlags = new IdFlags();
+
   /** Selected tables (and later groups and notes), in the order they were selected. */
-  selectedIds = $state.raw<readonly Id[]>([]);
+  get selectedIds(): readonly Id[] {
+    return this.#selectedIds;
+  }
+
+  set selectedIds(ids: readonly Id[]) {
+    this.#selectedIds = ids;
+    this.#selectedFlags.replace(ids);
+    this.#onlySelectedFlags.replace(ids.length === 1 ? ids : []);
+  }
+
   /** The column highlighted in the Tables list and on the canvas (CO-17). */
   selectedColumnId = $state<Id | null>(null);
   /** The relationship line selected on the canvas, which opens its popup (RL-03, RL-04). */
@@ -22,8 +40,14 @@ export class SelectionState {
   /** The table of the selected column, so selecting another table clears the column. */
   #columnTableId: Id | null = null;
 
+  /** Whether this object is selected; in a reaction, it runs again only when that changes. */
   isSelected(id: Id): boolean {
-    return this.selectedIdSet.has(id);
+    return this.#selectedFlags.isOn(id);
+  }
+
+  /** Whether this object is the only one selected, read the same way as `isSelected`. */
+  isOnlySelected(id: Id): boolean {
+    return this.#onlySelectedFlags.isOn(id);
   }
 
   /** Selects one object only (a click); null clears the selection. */

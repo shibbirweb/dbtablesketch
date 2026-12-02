@@ -617,6 +617,22 @@ it differs from the system.
   their order, new ones last) and no new arrays when an answer changed
   nothing; render data is compared with each cached object's JSON made
   once (PF-01.4, 2026-12-02)
+- A change of selection costs in proportion to what it changed, not to
+  the diagram (PF-01.5, 2026-12-02): the canvas builds again only the
+  nodes of the tables whose selection changed and the lines touching them
+  (`updateSelection` in `flow-elements.ts`, from what the last full build
+  worked out) and swaps them in where they are shown; "selected", "the
+  only one selected" and "touched by the lasso" are a flag per table
+  (`IdFlags`, `state/id-flags.svelte.ts`, on `createSubscriber`, since
+  Svelte does not track a `$state` made inside the reaction that reads
+  it), so the Tables list and the drawn tables run again only for the
+  tables that changed; a line routes again only when its end points
+  move, not on every node change (no `useInternalNode`); whether tables
+  can be dragged is Svelte Flow's `nodesDraggable`, so switching to the
+  pan tool builds no node; and the left panel switches to the Inspector
+  in a task of its own after the selection (hiding the 2,000-item Tables
+  list takes the browser time in proportion to the list), with the
+  several-tables view built only while its tab is shown
 - Two patches to Svelte Flow (`patches/`, applied by Bun's
   `patchedDependencies`, PF-01.4, 2026-12-02): `@xyflow/svelte` keeps its
   visible nodes in the store's order (it appended the off-screen ends of
@@ -674,7 +690,7 @@ it differs from the system.
   - an edge end goes to the table handle when its column is not drawn;
     `ConnectionMode.Loose` with every handle of type `source`
   - our lasso hit-tests the light index (0.2 ms at 5,000 tables) and
-    highlights through a reactive set in context; Shift-drag on empty
+    highlights through a flag per table in context; Shift-drag on empty
     canvas is kept from Svelte Flow's pan with a capture listener
   - edges draw under nodes, so a group's light tint lies over the lines
     inside it (accepted; check in review)

@@ -51,9 +51,10 @@
 
   // A table selected on the canvas opens here and scrolls into view. With several selected,
   // none opens, as in the design preview (the Inspector lists them), so a lasso over thousands
-  // of tables lays out no list.
+  // of tables lays out no list. Each item reads its own flags, so a selection change runs only
+  // the items it changed (PF-01.5).
   $effect(() => {
-    if (selection.primaryId === tableId && selection.selectedIds.length === 1) {
+    if (selection.isOnlySelected(tableId)) {
       expandedTables.expand(tableId);
       itemElement?.scrollIntoView({ block: "nearest" });
     }
