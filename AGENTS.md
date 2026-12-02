@@ -27,7 +27,9 @@ https://github.com/shibbirweb/dbtablesketch (naming details in decision D9).
   the same stack: Next.js static export + Fumadocs (docs, search) +
   shadcn/ui + Magic UI, on Bun (changed from Svelte on 2026-11-30), user
   docs in `docs/wiki/`, app at `/app/`. See decision D16 and `docs/plans/07-site.md`.
-  Every feature change updates its docs page
+  User docs are written for the first stable release (owner, 2026-12-03):
+  until then feature changes leave `docs/wiki/` as it is (the changelog
+  is still updated); at 1.0.0 the docs cover every feature
 - All features available to every user: no plans, paid tiers, limits or
   gating. Optional limits are admin instance settings, off by default.
 - Frontend, license, storage and other choices: see `docs/plans/04-decisions.md`

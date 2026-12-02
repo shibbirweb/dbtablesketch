@@ -586,7 +586,8 @@ Static mode
   stays linked to it, and Save writes that file too (Chrome, Edge)
 - PG-10 Static mode deployed on GitHub Pages under `/app/`
 - PG-11 Save as dialog choosing where a diagram goes: this device (a linked
-  file), browser storage, a download or a connected cloud provider (D19)
+  file), browser storage or a download, with a clickable save status and a
+  first-visit question; connected cloud providers join it later (D19, D20)
 - PG-12 Google Drive: open and save diagrams, linked like a file (D19)
 - PG-13 OneDrive and SharePoint, personal and work accounts (D19)
 - PG-14 Dropbox (D19)
@@ -594,6 +595,17 @@ Static mode
   (D19)
 - PG-16 Cloud providers are opt-in: shown only when configured with a
   client id, their scripts loaded only once the user picks one (D19)
+- PG-17 Autosave for diagrams saved to the browser or to a linked file
+  (D20)
+- PG-18 Install the app (progressive web app) and use it offline (D20)
+- PG-19 Merge changes made elsewhere into the open diagram instead of
+  choosing one version (D20)
+- DM-12 Lock a diagram (saved in the file, read-only for everyone until
+  unlocked) and a read-only view for this tab (D20)
+- EX-13 Editable images: PNG and SVG exports can carry the diagram, and
+  opening or dropping one opens the diagram again (D20)
+- EX-14 Diagram HTML file: one file holding the diagram that opens the app
+  with it (D20)
 
 Core
 - CR-01 Core protocol package (`packages/core-protocol`): message types for

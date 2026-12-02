@@ -36,7 +36,7 @@ and work like SendMock's. The app stays Svelte.
 | Path | Content | When |
 | --- | --- | --- |
 | `/` | Landing page | first public release |
-| `/docs/` | User docs | first public release, grows each phase |
+| `/docs/` | User docs | the pages live today stay; every feature is written for the first stable release (owner, 2026-12-03) |
 | `/app/` | The real app in static mode (works fully in the browser) | first public release |
 | `/changelog/` | Rendered `CHANGELOG.md` | first public release |
 | `/download/` | Self-host install: Docker, binaries per OS, detected OS first | Phase 1b |
@@ -171,7 +171,9 @@ As in SendMock:
 
 ## Rules
 
-- Every feature pull request updates its `docs/wiki/` page
+- User docs are written for the first stable release (1.0.0), covering every
+  feature (owner, 2026-12-03); until then feature pull requests leave
+  `docs/wiki/` as it is
 - Animations only on the landing page, all respecting reduced motion
 - No tracking by default
 - Dark and light mode, matching the app

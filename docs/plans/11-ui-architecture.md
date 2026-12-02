@@ -551,6 +551,10 @@ images are not taken from it (EX-07, EX-08):
   link. These are added to the design preview first, with the owner's
   approval. The first Save also asks the browser to keep the app's storage
   (`navigator.storage.persist()`, PG-08.8)
+- Save as (PG-11), the clickable save status, the first-visit question and
+  autosave for browser and linked files (PG-17) are planned in D20; Save
+  asks for a linked file's write permission on the click, before
+  serializing (PG-09.9)
 - A recovery draft is written to browser storage shortly after every change
   (debounced), separate from the saved version, so a crash or a closed tab
   never loses work; reopening offers to restore it

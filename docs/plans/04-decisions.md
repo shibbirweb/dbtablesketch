@@ -404,6 +404,13 @@ section labels, Space Grotesk for headings, Inter for text and JetBrains
 Mono for table and type labels (served from the site through `next/font`,
 no requests to Google). No Magic UI components.
 
+Decided 2026-12-03 (owner): user docs are written for the first stable
+release (1.0.0), covering every feature then, so users can use the app to
+its full potential. The pages live today stay as they are; until 1.0.0,
+feature pull requests do not change `docs/wiki/`, since the app keeps
+changing and rewriting docs each time costs effort for nothing (WS-03.4).
+The changelog is still updated with every user-visible change.
+
 ## D17. Architecture and design patterns
 
 Decided 2026-11-29: layered architecture with ports and adapters, as is
@@ -454,13 +461,12 @@ Decided 2026-12-02 (owner): static mode can also open and save diagrams in
 the user's own cloud storage, as opt-in features after the first stable
 release (Phase 5, owner 2026-12-02). Until then, Phase 1 covers the same need with linked files (PG-09.5 to
 PG-09.8): a linked file inside a folder synced by a cloud provider's
-desktop app is uploaded by that app on every Save (PG-09.9 documents it).
+desktop app is uploaded by that app on every Save (the stable docs explain
+it, WS-03.4).
 
 What
-- A Save as dialog (PG-11) picks where a diagram goes: this device (a
-  linked file), browser storage, a download, or a connected cloud
-  provider. It is our own design, added to the design preview first with
-  the owner's approval
+- The Save as dialog (PG-11, Phase 1, D20) gains the connected cloud
+  providers as more places to save
 - Providers, each a `StorageAdapter` in a provider registry, never a
   growing `match` (D17): Google Drive (PG-12), OneDrive and SharePoint for
   personal and work accounts (PG-13), Dropbox (PG-14), GitHub (PG-15, a
@@ -502,3 +508,55 @@ Sources
   file picker documentation (learn.microsoft.com), Dropbox OAuth guide
   (developers.dropbox.com), GitHub OAuth apps documentation
   (docs.github.com); none checked yet (verify)
+
+## D20. Saving in static mode before the stable release
+
+Decided 2026-12-03 (owner): the stable release offers saving to the
+browser and to files on this device through one Save as dialog, with the
+features below. Cloud places join the same dialog after the stable release
+(D19). Every new window, menu item and status is added to the design
+preview first and shown to the owner.
+
+Phase 1, with linked files (PG-08.8, PG-09.5 to PG-09.8)
+- Save as dialog (PG-11): file name, format and where (This device as a
+  linked file, Browser, or Download where files cannot be written); the
+  place used last is selected next time
+- Save status in the top bar (PG-11.3): unsaved changes or all saved, and
+  where; a click saves, or opens Save as for a diagram never saved
+- First visit (PG-11.4): ask where new diagrams are saved, or Decide later
+  (kept as a recovery draft); remembered, changeable in settings, and the
+  question can be turned off
+- Autosave (PG-17): a diagram saved to the browser or a linked file saves
+  about a second after editing stops and at least every 20 seconds while
+  editing goes on; on by default, switched off in the File menu. It never
+  asks for file permission by itself and never overwrites a file changed
+  on disk
+- Permission on the click (PG-09.9): Save asks for the file's write
+  permission first, before serializing, because the browser only shows the
+  prompt during the click; the recovery draft stays until the file is
+  written
+- Reopen the last diagram on start (PG-08.9); Open offers This device and
+  Browser, asks this window or a new window when there are unsaved
+  changes, and Shift+drop opens a file in a new tab (PG-09.10)
+
+Phase 4b, before 1.0.0
+- Install the app (PG-18): a progressive web app with a service worker
+  that caches the app, so it starts and works with no network; browser
+  storage and linked files keep working offline
+- Merge changes made elsewhere (PG-19): when a linked file changed on disk
+  or another tab saved the same diagram, the core merges both sets of
+  changes object by object and asks only about objects changed on both
+  sides, instead of choosing one whole version (PG-09.7 asks today)
+- Lock a diagram (DM-12): a Locked setting stored in the file makes it
+  read-only for everyone who opens it until unlocked; View > Read-only
+  makes only this tab read-only; a lock icon next to the save status turns
+  either off
+- Editable images (EX-13): PNG export can carry the `.dbts.json` text in a
+  PNG text chunk and SVG export in a metadata element ("Include the
+  diagram", on by default for these formats); opening or dropping such an
+  image opens the diagram, and a plain image is refused with a message
+- Diagram HTML file (EX-14): a small HTML file holding the diagram that
+  opens `/app/` with it when double-clicked, for sharing without an
+  account
+- Version history for static mode stays with VH (Phase 2)
+

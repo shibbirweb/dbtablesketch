@@ -80,7 +80,7 @@ Phase 1.
 - [x] WS-03.1 Docs pages are built from `docs/wiki/` by the sync script; the copied folder is not committed. (#344)
 - [x] WS-03.2 The sidebar, table of contents and previous / next links follow the folder `meta.json` files. (#344)
 - [x] WS-03.3 The docs search (Fumadocs static search) finds docs pages by their text. (#344)
-- [ ] WS-03.4 Phase 1 user docs exist: getting started, the canvas editor, import, export, saving, keyboard shortcuts, deploying static mode.
+- [ ] WS-03.4 At the first stable release, user docs cover every feature: getting started, the canvas editor, import, export, saving (with linked files kept in a folder synced by a cloud provider's desktop app), keyboard shortcuts, deploying static mode. Until then the pages live today stay as they are (owner, 2026-12-03).
 
 ## WS-05 llms.txt and Install with AI
 

@@ -62,8 +62,10 @@ On top of its own criteria, a feature is done only when:
 3. From Phase 4, schema operations are reachable through the REST API and
    MCP as well as the UI.
 4. Tests cover the main path, edge cases and errors at every layer touched.
-5. User docs (`docs/wiki/`) and generated references are updated, and a
-   user-visible change has its `CHANGELOG.md` line under `[Unreleased]`.
+5. A user-visible change has its `CHANGELOG.md` line under `[Unreleased]`.
+   User docs (`docs/wiki/`) and generated references are written for the
+   first stable release, covering every feature then (owner, 2026-12-03);
+   feature pull requests before it leave `docs/wiki/` as it is.
 6. Security defaults hold (no secrets exposed, safe defaults in server
    mode).
 7. Size and performance budgets still pass (WASM size, D11 targets).
@@ -96,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 151 features, 178 / 340 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 153 features, 178 / 350 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -216,9 +218,11 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [NV-09](01-canvas-editor.md#nv-09-shortcut-scopes) | Shortcut scopes | Phase 1 | 2 | In progress |
 | [NV-11](01-canvas-editor.md#nv-11-keyboard-shortcuts-sheet) | Keyboard shortcuts sheet | Phase 1 | 1 | In progress |
 | [DM-04](02-diagrams-and-storage.md#dm-04-make-a-copy) | Make a copy | Phase 1 | 2 | In progress |
-| [PG-08](02-diagrams-and-storage.md#pg-08-save-to-browser-storage) | Save to browser storage | Phase 1 | 8 | In progress |
-| [PG-09](02-diagrams-and-storage.md#pg-09-open-upload-and-save-to-file) | Open, upload and save to file | Phase 1 | 9 | In progress |
+| [PG-08](02-diagrams-and-storage.md#pg-08-save-to-browser-storage) | Save to browser storage | Phase 1 | 9 | In progress |
+| [PG-09](02-diagrams-and-storage.md#pg-09-open-upload-and-save-to-file) | Open, upload and save to file | Phase 1 | 10 | In progress |
 | [PG-10](02-diagrams-and-storage.md#pg-10-static-mode-on-github-pages) | Static mode on GitHub Pages | Phase 1 | 3 | Not started |
+| [PG-11](02-diagrams-and-storage.md#pg-11-save-as-dialog) | Save as dialog | Phase 1 | 4 | Not started |
+| [PG-17](02-diagrams-and-storage.md#pg-17-autosave-for-browser-and-linked-files) | Autosave for browser and linked files | Phase 1 | 4 | Not started |
 | [IM-01](03-import-export.md#im-01-import-entry-and-sources) | Import entry and sources | Phase 1 | 2 | Not started |
 | [IM-02](03-import-export.md#im-02-format-detection) | Format detection | Phase 1 | 1 | Not started |
 | [IM-03](03-import-export.md#im-03-name-clashes-and-undo) | Name clashes and undo | Phase 1 | 3 | In progress |

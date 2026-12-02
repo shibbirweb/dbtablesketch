@@ -520,7 +520,10 @@ writes browser storage first, then the linked file; a refused permission
 or a missing file leaves the browser copy saved and reports that the file
 was not written. A `lastModified` newer than the stored one means the file
 changed on disk, and the editor asks before writing (PG-09.7). The link is
-not part of the `.dbts.json` file or the core's document.
+not part of the `.dbts.json` file or the core's document. Save requests
+the write permission (`createWritable`) on the click, before `serialize`,
+since the prompt needs the click's user activation (PG-09.9). Autosave
+(PG-17) uses the same path after editing stops and never prompts.
 
 ## Temporary TypeScript core
 
