@@ -121,14 +121,23 @@ export async function acceptedGroupAreas(preview: CanvasSide): Promise<DiagramRe
  * (CV-23.1: the preview's own issue rules count differently from the core's), locked tables (TB-14), a selected line's segment and
  * corner handles (RL-12), line labels (RL-10.3), hand-shaped lines (RL-12),
  * and the canvas overlays (toolbar, controls, minimap), which are not compared here.
- * Animations and transitions are off in both, and the text caret is hidden. Each table (and at
- * 100% each line's SVG) gets its own layer in both, so both rasterize it alike: the same paths
+ * Animations and transitions are off in both, and the text caret is hidden. Each table and note
+ * (and at 100% each line's SVG) gets its own layer in both, so both rasterize it alike (a note
+ * otherwise lands in a shared layer on one page and not the other, and on Linux its text then
+ * gets LCD antialiasing on one side only): the same paths
  * and rounded corners otherwise round differently in Svelte Flow's transformed layer than in
  * the preview's scaled one. Zoomed out, a line's own layer rasterizes at the wrong scale, so
  * lines stay in their canvas's layer there. At the keys level the real canvas has no connection
  * dots (lines are drawn at the full level only), so the preview's, invisible until hovered, are
  * left out too: they widen a table's layer, and on Linux the shadow's last row then rounds
- * differently.
+ * differently. Zoomed out, a dot that is fully transparent (its table not hovered or selected)
+ * is left out on both pages: on Linux the preview's transparent dots change how the text of a
+ * row with an attribute badge is rasterized (its type is drawn half a pixel softer), though
+ * nothing of them shows. Shown dots, on a hovered or selected table, are always compared.
+ * Zoomed out, a group's header gets a filter that changes no pixel on both pages: on Linux the
+ * preview's zoomed layer draws text without LCD antialiasing while Svelte Flow's viewport draws
+ * it with, and a filter draws the header's text without it on both (tables and notes get the
+ * same by their own layers).
  */
 function hiddenStyles(
   sampleId: SampleId,
@@ -140,8 +149,10 @@ function hiddenStyles(
   const lineIds = handShapedLineIds[sampleId];
   const common = `
     *, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }
-    [data-table-node] { will-change: transform; }
+    [data-table-node], [data-note-node] { will-change: transform; }
     ${zoom === 1 ? "svg:has(path) { will-change: transform; }" : ""}
+    ${zoom < 1 ? "[data-group-header] { filter: opacity(1); }" : ""}
+    ${zoom < 1 ? "[data-table-node]:not(:hover) :is([data-connection-handle], .svelte-flow__handle.column-dot).opacity-0 { display: none !important; }" : ""}
   `;
   if (side === "preview") {
     return `${common}
@@ -223,6 +234,23 @@ async function closeIssuesPanel(page: Page): Promise<void> {
   }
 }
 
+/**
+ * Repaints every diagram object without changing how it looks, so each is rasterized at the
+ * zoom it is compared at. The preview reaches a level by zooming out from 100%, and the layer
+ * the comparison gives each table keeps the scale it was drawn at, so on Linux its text stayed
+ * hinted for 100% until something repainted it (the real canvas opens at the level). Done on
+ * both pages alike.
+ */
+async function repaintDiagram(page: Page): Promise<void> {
+  // Once the comparison's layers exist, then a repaint, then time for it to be rasterized.
+  await page.waitForTimeout(300);
+  await page.addStyleTag({
+    content:
+      "[data-table-node], [data-table-node] *, [data-group-region], [data-group-region] *, [data-note-node], [data-note-node] * { outline: 0 solid transparent; }",
+  });
+  await page.waitForTimeout(300);
+}
+
 /** Two animation frames, so styles and the canvas have caught up. */
 async function nextFrames(page: Page): Promise<void> {
   await page.evaluate(
@@ -277,6 +305,8 @@ export async function openPreview(
   await page.addStyleTag({
     content: hiddenStyles(sampleId, diagram, "preview", level.zoom, level.isKeysLevel),
   });
+  await nextFrames(page);
+  await repaintDiagram(page);
   await page.mouse.move(0, 0);
   await nextFrames(page);
   return {
@@ -340,6 +370,8 @@ export async function openRealEditor(
   await page.waitForTimeout(400);
   await waitForFonts(page);
   await page.addStyleTag({ content: hiddenStyles(sampleId, diagram, "real", level.zoom) });
+  await nextFrames(page);
+  await repaintDiagram(page);
   await page.mouse.move(0, 0);
   await nextFrames(page);
   const firstTable = diagram.schema.tables[0]!;

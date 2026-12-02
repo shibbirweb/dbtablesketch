@@ -33,6 +33,8 @@
   const selection = useSelectionState();
   const areCommentsDrawn = $derived(drawsComments(type, layout.areCommentsShown));
   const table = $derived(data.table);
+  // Selected, or touched by the lasso while it is drawn (SE-01.2).
+  const isDrawnSelected = $derived(selected || canvas.lassoTableIds.has(table.id));
   const cardColumns = $derived(table.columns.map(cardColumnOf));
   /**
    * Handle components only at the full level, where lines are drawn from them (RL-01). At the
@@ -58,7 +60,7 @@
     type="source"
     position={handlePositions[side]}
     id="{column.id}-{side}"
-    class="column-dot {canvas.isConnecting || selected
+    class="column-dot {canvas.isConnecting || isDrawnSelected
       ? 'opacity-100'
       : 'opacity-0 group-hover/table:opacity-100'}"
   />
@@ -67,7 +69,7 @@
 <TableCard
   table={cardTableOf(table, width ?? table.w)}
   columns={cardColumns}
-  isSelected={selected}
+  isSelected={isDrawnSelected}
   showsComments={areCommentsDrawn}
   zoom={canvas.zoom}
   highlightedColumnIds={canvas.highlightedColumnIds}

@@ -7,16 +7,20 @@
   import type { NodeProps } from "@xyflow/svelte";
 
   import { tableHeight } from "../canvas-geometry.ts";
+  import { useCanvasState } from "../canvas-state.svelte.ts";
   import type { TableNode } from "../flow-elements.ts";
   import { tableColorStyle } from "../table-colors.ts";
 
   let { data, selected, width }: NodeProps<TableNode> = $props();
 
+  const canvas = useCanvasState();
   const table = $derived(data.table);
+  // Selected, or touched by the lasso while it is drawn (SE-01.2).
+  const isDrawnSelected = $derived(selected || canvas.lassoTableIds.has(table.id));
 </script>
 
 <div
-  class="table-node relative rounded-lg border border-t-[6px] border-t-(--table-color) bg-[color-mix(in_oklab,var(--table-color)_12%,var(--card))] {selected
+  class="table-node relative rounded-lg border border-t-[6px] border-t-(--table-color) bg-[color-mix(in_oklab,var(--table-color)_12%,var(--card))] {isDrawnSelected
     ? 'border-blueprint ring-4 ring-blueprint/40'
     : ''} {table.stub ? 'opacity-70' : ''}"
   style="width: {width ?? table.w}px; height: {tableHeight(

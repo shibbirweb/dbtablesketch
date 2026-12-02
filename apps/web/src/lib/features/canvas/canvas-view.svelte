@@ -273,7 +273,6 @@
     const objects = renderCache.objects;
     const level = renderCache.detail;
     const selectedIds = selection.selectedIdSet;
-    const lassoTables = lassoTableIds;
     const selectedRelationshipId = selection.selectedRelationshipId;
     const relationshipStyle = session.relationshipStyle;
     const isDraggable = areTablesDraggable;
@@ -283,7 +282,6 @@
       const built = buildFlowElements(objects.values(), {
         detail: level,
         selectedIds,
-        lassoTableIds: lassoTables,
         selectedRelationshipId,
         relationshipStyle,
         areTablesDraggable: isDraggable,
@@ -759,8 +757,6 @@
     end: { x: number; y: number };
     hasMoved: boolean;
   } | null>(null);
-  // Replaced, never changed in place, so a plain set in raw state is enough.
-  let lassoTableIds = $state.raw<ReadonlySet<Id>>(new Set());
   const lassoRectangle = $derived(lasso?.hasMoved ? lassoBox(lasso.start, lasso.end) : null);
 
   /**
@@ -797,6 +793,14 @@
       { snapToGrid: false },
     );
     lasso = { start, end: start, hasMoved: false };
+    // Every table's box, read once from the light index; tables do not move while it is drawn.
+    const tableBoxes = index.tables.map((entry) => ({
+      id: entry.id,
+      x: entry.x,
+      y: entry.y,
+      width: entry.w,
+      height: entry.h,
+    }));
     const pointerId = event.pointerId;
     const move = (moveEvent: PointerEvent) => {
       if (!lasso) {
@@ -812,21 +816,12 @@
         { snapToGrid: false },
       );
       lasso = { start: lasso.start, end, hasMoved: true };
-      const touched = tablesInLasso(
-        index.tables.map((entry) => ({
-          id: entry.id,
-          x: entry.x,
-          y: entry.y,
-          width: entry.w,
-          height: entry.h,
-        })),
-        lassoBox(lasso.start, end),
-      );
+      const touched = tablesInLasso(tableBoxes, lassoBox(lasso.start, end));
       if (
-        touched.size !== lassoTableIds.size ||
-        [...touched].some((tableId) => !lassoTableIds.has(tableId))
+        touched.size !== canvas.lassoTableIds.size ||
+        [...touched].some((tableId) => !canvas.lassoTableIds.has(tableId))
       ) {
-        lassoTableIds = touched;
+        canvas.lassoTableIds = touched;
       }
     };
     const finish = () => {
@@ -837,10 +832,10 @@
         container.releasePointerCapture(pointerId);
       }
       if (lasso?.hasMoved) {
-        selection.selectMany([...lassoTableIds]);
+        selection.selectMany([...canvas.lassoTableIds]);
       }
       lasso = null;
-      lassoTableIds = new Set();
+      canvas.lassoTableIds = new Set();
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", finish);

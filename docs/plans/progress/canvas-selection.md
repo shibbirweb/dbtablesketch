@@ -253,6 +253,40 @@ CV-14. Partial, left unticked:
     canvas cannot edit them yet; a double-click there does nothing (no
     table is added). With the groups and notes slices
 
+- Linux CI (adviser, 2026-12-02, f441b4d: 12 parity tests failed on
+  Linux only; reproduced in mcr.microsoft.com/playwright:v1.65.1-noble):
+  - The preview reaches a zoom level by zooming out from 100%, and the
+    layer the comparison gives each table kept text hinted for 100% until
+    repainted; the comparison now repaints every diagram object on both
+    pages once its styles are in (no visible change)
+  - The preview's fully transparent connection dots make the text of a row
+    with an attribute badge rasterize half a pixel softer on Linux; zoomed
+    out, transparent dots (table not hovered or selected) are left out on
+    both pages, shown dots are still compared
+  - Notes: the comparison's line layers squash a real note into Svelte
+    Flow's edge-label layer (grayscale text) while the preview's stays in
+    its board (LCD text); notes now get their own layer on both pages, as
+    tables do
+  - Group headers zoomed out: the preview's scaled board draws text without
+    LCD antialiasing, Svelte Flow's viewport with; a filter that changes no
+    pixel draws both without. Layering headers instead moved the online
+    shop's lines by half a pixel
+  - Product note for the owner: on Linux below 100%, all real canvas text
+    gets LCD antialiasing and the preview's does not; matching that in the
+    product needs the viewport in its own layer, which moves lines by half
+    a pixel (tried, rejected)
+
+- PF-01.5 on CI (f441b4d: one 50 to 60 ms task at 2,000 tables): a lasso
+  made its first table the selection's primary one, so the hidden Tables
+  list opened it and scrolled to it (a 2,000-item layout, `scrollIntoView`
+  33 to 46 ms with a 4x slower CPU). The list now opens a table only when
+  exactly one is selected, as the preview does. The lasso's tables are now
+  canvas state read by the mounted table nodes, so a lasso step no longer
+  rebuilds all 2,000 nodes (one rebuild on release), and the table boxes are
+  read once per lasso. Local timings on this machine are noisy (load 13 to
+  18 from other apps; the Linux container fails even PF-01.4 at 500 tables,
+  which CI passes), so CI is the judge
+
 ## Speed numbers
 
 `bun run test:performance`, local (Apple silicon), 2026-12-02, all within
@@ -327,3 +361,6 @@ adviser merges once every check is green, then ticks the criteria.
 - 2026-12-02: double-click follows the preview (owner): empty canvas adds a
   table (TB-01.3), a column opens its name in the Tables list (NV-02.4),
   TB-03.1 reworded; the preview's line double-click bug reported
+- 2026-12-02: Linux parity fixed (21 of 22 in the Linux image, the last a
+  toast timeout under load that passes on CI); PF-01.5 work proportional to
+  the selection; check, unit, acceptance and 284 app tests pass locally

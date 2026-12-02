@@ -65,6 +65,13 @@ export class CanvasState {
   // Replaced, never changed in place, so a plain set in raw state is enough.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   highlightedColumnIds = $state.raw<ReadonlySet<Id>>(new Set());
+  /**
+   * The tables a lasso touches while it is drawn (SE-01.2), drawn selected by their own nodes, so
+   * a lasso step updates the tables in view, not every node of the diagram.
+   */
+  // Replaced, never changed in place, so a plain set in raw state is enough.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  lassoTableIds = $state.raw<ReadonlySet<Id>>(new Set());
   /** The canvas zoom, for sizes that stay the same on screen (resize edges, dots). */
   zoom = $state(1);
   /** How many issues name each table, for the badge in its header (CV-23.1). */

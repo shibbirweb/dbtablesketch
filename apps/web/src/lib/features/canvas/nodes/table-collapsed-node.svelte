@@ -20,13 +20,15 @@
   const canvas = useCanvasState();
   const layout = useLayoutState();
   const table = $derived(data.table);
+  // Selected, or touched by the lasso while it is drawn (SE-01.2).
+  const isDrawnSelected = $derived(selected || canvas.lassoTableIds.has(table.id));
   const noColumnIds: ReadonlySet<string> = new Set();
 </script>
 
 <TableCard
   table={{ ...cardTableOf(table, width ?? table.w), isCollapsed: true }}
   columns={[]}
-  isSelected={selected}
+  isSelected={isDrawnSelected}
   showsComments={false}
   zoom={canvas.zoom}
   highlightedColumnIds={noColumnIds}
