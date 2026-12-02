@@ -6,6 +6,7 @@
 import type { Id } from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
 
+import type { NoteResizeHandle } from "#lib/features/canvas-ui/note-styles.ts";
 import { IdFlags } from "#lib/state/id-flags.svelte.ts";
 
 export type CanvasTool = "select" | "pan";
@@ -42,6 +43,15 @@ export type CanvasCallbacks = {
   ) => Promise<boolean>;
   /** A line was right-clicked (RL-05): open its context menu at the pointer. */
   openRelationshipMenu: (relationshipId: Id, clientX: number, clientY: number) => void;
+  /**
+   * A group's header was pressed (GR-03.1): selects the group and, once the pointer moves,
+   * moves every table in it, as the design preview does.
+   */
+  startGroupMove: (event: PointerEvent, groupId: Id) => void;
+  /** A note was pressed: selects it, as the design preview does (Svelte Flow drags it). */
+  selectNote: (noteId: Id) => void;
+  /** One of a selected note's handles was pressed (SN-04): resizes it as the pointer moves. */
+  startNoteResize: (event: PointerEvent, noteId: Id, handle: NoteResizeHandle) => void;
 };
 
 /** The selected line as its edge drew it, in canvas coordinates, for placing the popup. */
@@ -96,6 +106,12 @@ export class CanvasState {
   issueCountByTable = $state.raw<Readonly<Record<Id, number>>>({});
   /** Whether the document can be edited here (not read-only, not edited in another tab). */
   isEditable = $state(true);
+  /** A group whose name field on the canvas should open (the menu, the Inspector, F2; GR-09.2). */
+  groupToRename = $state<Id | null>(null);
+  /** A note that should open for writing once it is drawn (a new note, the menu; SN-01). */
+  noteToEdit = $state<Id | null>(null);
+  /** Whether a selected group's toolbar (color, Rename, Delete) is open, as in the preview. */
+  isGroupToolbarShown = $state(false);
   readonly callbacks: CanvasCallbacks;
 
   constructor(callbacks: CanvasCallbacks) {

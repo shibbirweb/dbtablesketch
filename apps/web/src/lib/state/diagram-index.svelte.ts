@@ -5,6 +5,8 @@
 import type { EventPayload, Id, IndexEntry, Rect } from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
 
+import { groupHeaderHeight, groupPadding } from "#lib/features/canvas-ui/table-geometry.ts";
+
 import type { CoreSession } from "./core-session.svelte.ts";
 
 const contextKey = Symbol("diagram-index");
@@ -13,6 +15,24 @@ export class DiagramIndex {
   entries = $state.raw<ReadonlyMap<Id, IndexEntry>>(new Map());
   /** Every table, in document order. */
   readonly tables = $derived([...this.entries.values()].filter((entry) => entry.kind === "table"));
+  /** Every group, in the diagram's order of groups (the Tables list's, GR-10). */
+  readonly groups = $derived([...this.entries.values()].filter((entry) => entry.kind === "group"));
+  /** Each group's tables, worked out once per change of the index. */
+  readonly #tablesByGroup = $derived.by(() => {
+    // A plain map, rebuilt whole with the index.
+    const tablesByGroup = new Map<Id, IndexEntry[]>();
+    for (const table of this.tables) {
+      if (table.group_id) {
+        const groupTables = tablesByGroup.get(table.group_id);
+        if (groupTables) {
+          groupTables.push(table);
+        } else {
+          tablesByGroup.set(table.group_id, [table]);
+        }
+      }
+    }
+    return tablesByGroup;
+  });
 
   async load(session: CoreSession): Promise<void> {
     const entries = await session.objectIndex();
@@ -37,6 +57,37 @@ export class DiagramIndex {
     return this.entries.get(id);
   }
 
+  /** A group's tables (GR-02). */
+  tablesOf(groupId: Id): readonly IndexEntry[] {
+    return this.#tablesByGroup.get(groupId) ?? [];
+  }
+
+  tableCountOf(groupId: Id): number {
+    return this.tablesOf(groupId).length;
+  }
+
+  /**
+   * A group's region as the canvas draws it, as the design preview does (GR-01): its tables'
+   * box with the padding and the header strip; the stored box for a group with no tables.
+   */
+  groupRegionOf(groupId: Id): Rect | null {
+    const group = this.entries.get(groupId);
+    const groupTables = this.tablesOf(groupId);
+    if (groupTables.length === 0) {
+      return group ? { x: group.x, y: group.y, w: group.w, h: group.h } : null;
+    }
+    const left = Math.min(...groupTables.map((table) => table.x));
+    const top = Math.min(...groupTables.map((table) => table.y));
+    const right = Math.max(...groupTables.map((table) => table.x + table.w));
+    const bottom = Math.max(...groupTables.map((table) => table.y + table.h));
+    return {
+      x: left - groupPadding,
+      y: top - groupPadding - groupHeaderHeight,
+      w: right - left + groupPadding * 2,
+      h: bottom - top + groupPadding * 2 + groupHeaderHeight,
+    };
+  }
+
   /** The box around every object, or null for an empty diagram. */
   bounds(): Rect | null {
     return this.boundsOf(this.entries.keys());
@@ -49,7 +100,9 @@ export class DiagramIndex {
     let right = -Infinity;
     let bottom = -Infinity;
     for (const id of ids) {
-      const entry = this.entries.get(id);
+      const found = this.entries.get(id);
+      const region = found?.kind === "group" ? this.groupRegionOf(id) : null;
+      const entry = region ?? found;
       if (!entry) {
         continue;
       }

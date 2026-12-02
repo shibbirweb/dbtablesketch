@@ -178,7 +178,7 @@ atomic (all or nothing) and is one undo step.
 | Columns | `column.add`, `column.update`, `column.delete` (removes its index parts and relationships), `column.move` (reorder) |
 | Indexes, checks | `index.add`, `index.update`, `index.delete`, `index.move`; `check.add`, `check.update`, `check.delete` |
 | Relationships | `relationship.add`, `relationship.update` (kind, optional sides, on delete / update, name, color), `relationship.swap`, `relationship.delete` |
-| Groups | `group.add` (with member ids), `group.update`, `group.delete` (`keep_members` or `delete_members`), `group.set_members` |
+| Groups | `group.add` (with member ids), `group.update`, `group.delete` (`keep_members` or `delete_members`), `group.set_members`, `group.move` (reorder, added 2026-12-02, GR-10.1) |
 | Notes | `note.add`, `note.update`, `note.delete` |
 | Records | `records.set` (whole table), `records.update_cells` |
 | Layout | `layout.move` (many ids with x, y), `layout.resize`, `layout.collapse`, `layout.bend` (a relationship line's bend point, or null to reset it; added 2026-12-01, RL-09.2), `layout.flow` (reverses which way a selected line's dashes flow; added 2026-12-02, RL-04.2) |

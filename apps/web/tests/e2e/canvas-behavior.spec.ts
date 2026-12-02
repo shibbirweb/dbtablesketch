@@ -3,7 +3,7 @@
 // preview (`/d/online-shop`) and on the real editor with the same sample (the CV-19.3 fixture,
 // with the preview's ids), so a behavior difference fails CI. Both draw the shared canvas
 // components (`features/canvas-ui/`), so the same selectors work on both.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import {
   boxOf,
@@ -11,9 +11,13 @@ import {
   clickHeader,
   emptyCanvasPoint,
   exposedLinePoint,
+  groupHeader,
+  groupHeaderPoint,
+  groupRegion,
   lineHitPath,
   linePoint,
   lines,
+  note,
   openSample,
   selectedTables,
   sides,
@@ -481,18 +485,12 @@ for (const side of sides) {
   });
 }
 
-test("SE-05.1 the right-click menus offer the design preview's items, leaving out later slices' features", async ({
+test("SE-05.1 the right-click menus of a table, several tables, a group, a note and the canvas offer the design preview's items, leaving out later slices' features", async ({
   browser,
 }) => {
-  // Items whose feature is a later slice: groups (GR), lock (TB-14), focus
-  // (CV-21), Show in the Tables list (NV-02.3), Tidy line (RL-12).
-  const laterSlices = new Set([
-    "Move to group",
-    "Lock in place",
-    "Focus on it",
-    "Show in the Tables list",
-    "Tidy line",
-  ]);
+  // Items whose feature is a later slice: lock (TB-14, also a group's "Lock its tables"), focus
+  // (CV-21), Tidy line (RL-12).
+  const laterSlices = new Set(["Lock in place", "Lock its tables", "Focus on it", "Tidy line"]);
   const menuItems: Record<Side, Record<string, string[]>> = { preview: {}, real: {} };
   for (const side of sides) {
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
@@ -519,6 +517,11 @@ test("SE-05.1 the right-click menus offer the design preview's items, leaving ou
     const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
     await page.mouse.click(canvasBox.x + 12, canvasBox.y + 60, { button: "right" });
     await readItems("canvas");
+    const salesHeader = await groupHeaderPoint(page, "sales");
+    await page.mouse.click(salesHeader.x, salesHeader.y, { button: "right" });
+    await readItems("group");
+    await page.locator('[data-note-node="note-ungrouped"]').click({ button: "right" });
+    await readItems("note");
     await context.close();
   }
   for (const [name, items] of Object.entries(menuItems.preview)) {
@@ -560,6 +563,358 @@ for (const side of sides) {
       await expect(
         page.locator("[data-canvas-context-menu]").getByRole("menuitem", { name: /^Copy/ }),
       ).toBeVisible();
+    });
+  });
+}
+
+// Groups and notes behave on the real canvas as in the design preview (GR, SN, CV-13; owner,
+// 2026-12-02): the same presses, drags, keys and toolbars on both pages.
+for (const side of sides) {
+  test.describe(`groups and notes on the ${side} canvas`, () => {
+    const notifications = (page: Page) => page.getByRole("region", { name: /^Notifications/ });
+
+    async function selectGroup(page: Page, groupId: string) {
+      const point = await groupHeaderPoint(page, groupId);
+      await page.mouse.click(point.x, point.y);
+      await expect(groupHeader(page, groupId)).toHaveAttribute("aria-pressed", "true");
+    }
+
+    test(`GR-09.1 selecting a group shows its palette toggle, which opens and closes its toolbar with the 12 colors, Rename and Delete (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const toggle = groupRegion(page, "sales").getByRole("button", {
+        name: "Group color, rename and delete",
+      });
+      await expect(toggle).toHaveCount(0);
+      await selectGroup(page, "sales");
+      await expect(toggle).toBeVisible();
+      await toggle.click();
+      const toolbar = groupRegion(page, "sales").getByRole("toolbar");
+      await expect(toolbar.getByRole("radio")).toHaveCount(12);
+      await expect(toolbar.getByRole("radio", { checked: true })).toHaveAccessibleName("Teal");
+      await expect(toolbar.getByRole("button", { name: "Rename group" })).toBeVisible();
+      await expect(toolbar.getByRole("button", { name: "Delete group" })).toBeVisible();
+      await toggle.click();
+      await expect(toolbar).toHaveCount(0);
+    });
+
+    test(`GR-09.2 a toolbar color recolors the group as one undo step, and its name field opens from a double-click, Rename and F2 (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await selectGroup(page, "sales");
+      await groupRegion(page, "sales")
+        .getByRole("button", { name: "Group color, rename and delete" })
+        .click();
+      await groupRegion(page, "sales").getByRole("radio", { name: "Rose" }).click();
+      await expect(groupRegion(page, "sales")).toHaveAttribute("style", /--table-rose/);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(groupRegion(page, "sales")).toHaveAttribute("style", /--table-teal/);
+      await expect(
+        notifications(page).getByText("Undone: Group Sales color changed to rose"),
+      ).toBeVisible();
+
+      // Double-click: the name selected; Enter saves.
+      const point = await groupHeaderPoint(page, "sales");
+      await page.mouse.dblclick(point.x, point.y);
+      const nameField = groupRegion(page, "sales").getByRole("textbox", { name: "Group name" });
+      await expect(nameField).toBeFocused();
+      expect(
+        await nameField.evaluate(
+          (input: HTMLInputElement) => input.selectionEnd! - input.selectionStart!,
+        ),
+      ).toBe("Sales".length);
+      await page.keyboard.type("Orders");
+      await page.keyboard.press("Enter");
+      await expect(groupHeader(page, "sales")).toContainText("Orders");
+      // Escape cancels; an empty name keeps the old one.
+      await groupHeader(page, "sales").focus();
+      await page.keyboard.press("F2");
+      await expect(nameField).toBeFocused();
+      await page.keyboard.type("Nothing");
+      await page.keyboard.press("Escape");
+      await expect(groupHeader(page, "sales")).toContainText("Orders");
+      await selectGroup(page, "sales");
+      // The toolbar stays open from before, as in the preview.
+      await expect(
+        groupRegion(page, "sales").getByRole("button", { name: "Group color, rename and delete" }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await groupRegion(page, "sales").getByRole("button", { name: "Rename group" }).click();
+      await expect(nameField).toBeFocused();
+      await page.keyboard.press("Delete");
+      await page.keyboard.press("Enter");
+      await expect(groupHeader(page, "sales")).toContainText("Orders");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(groupHeader(page, "sales")).toContainText("Sales");
+    });
+
+    test(`GR-03.1 dragging a group's header moves all its tables as one undo step (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const ordersBefore = await boxOf(card(page, "orders"));
+      const orderItemsBefore = await boxOf(card(page, "order_items"));
+      const point = await groupHeaderPoint(page, "sales");
+      await page.mouse.move(point.x, point.y);
+      await page.mouse.down();
+      await page.mouse.move(point.x + 60, point.y + 50, { steps: 6 });
+      await page.mouse.up();
+      const ordersAfter = await boxOf(card(page, "orders"));
+      const orderItemsAfter = await boxOf(card(page, "order_items"));
+      expect(ordersAfter.x - ordersBefore.x).toBeGreaterThan(30);
+      // Each table lands on the grid, so the two moves match to within a pixel or two.
+      expect(
+        Math.abs(orderItemsAfter.x - orderItemsBefore.x - (ordersAfter.x - ordersBefore.x)),
+      ).toBeLessThanOrEqual(3);
+      expect(
+        Math.abs(orderItemsAfter.y - orderItemsBefore.y - (ordersAfter.y - ordersBefore.y)),
+      ).toBeLessThanOrEqual(3);
+      await expect(groupHeader(page, "sales")).toHaveAttribute("aria-pressed", "true");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(notifications(page).getByText("Undone: Group moved")).toBeVisible();
+      await expect
+        .poll(async () => JSON.stringify(await boxOf(card(page, "order_items"))))
+        .toBe(JSON.stringify(orderItemsBefore));
+    });
+
+    test(`GR-01.1 dragging a table out of its group's area keeps it in the group, and the area follows it (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const regionBefore = await boxOf(groupRegion(page, "sales"));
+      const header = await boxOf(card(page, "orders").locator(".table-header"));
+      await page.mouse.move(header.x + 40, header.y + 12);
+      await page.mouse.down();
+      await page.mouse.move(header.x + 40, header.y + 212, { steps: 8 });
+      // The area grows with the table while it is dragged.
+      await expect
+        .poll(async () => (await boxOf(groupRegion(page, "sales"))).height)
+        .toBeGreaterThan(regionBefore.height + 50);
+      await page.mouse.up();
+      await expect(groupHeader(page, "sales")).toContainText("2");
+      // Still drawn around it after the drop.
+      expect((await boxOf(groupRegion(page, "sales"))).height).toBeGreaterThan(
+        regionBefore.height + 50,
+      );
+    });
+
+    test(`GR-05.1 Delete in the group toolbar removes the group and keeps its tables (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await selectGroup(page, "sales");
+      await groupRegion(page, "sales")
+        .getByRole("button", { name: "Group color, rename and delete" })
+        .click();
+      await groupRegion(page, "sales").getByRole("button", { name: "Delete group" }).click();
+      await expect(groupRegion(page, "sales")).toHaveCount(0);
+      await expect(card(page, "orders")).toBeVisible();
+      await expect(tableCount(page)).toContainText(/(^|\D)17 tables/);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(groupRegion(page, "sales")).toBeVisible();
+      await expect(
+        notifications(page).getByText("Undone: Group Sales removed, its tables kept"),
+      ).toBeVisible();
+    });
+
+    test(`GR-01.2 Group in the toolbar wraps the selected tables in a new group, selected, in the next free color (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await clickHeader(page, "users");
+      await page.getByRole("button", { name: "Group", exact: true }).click();
+      const added = page.locator("[data-group-header][aria-pressed=true]");
+      await expect(added).toContainText("Group 7");
+      // The sample's last group is cyan; the next free palette color is teal's neighbour green.
+      const addedId = await added.getAttribute("data-group-header");
+      await expect(groupRegion(page, addedId!)).toHaveAttribute("style", /--table-green/);
+      // Accounts lost its only table, so it is no longer drawn.
+      await expect(groupRegion(page, "accounts")).toHaveCount(0);
+    });
+
+    test(`GR-07.1 Ctrl/Cmd+G groups the selected tables (${side})`, async ({ page }) => {
+      await openSample(page, side);
+      await clickHeader(page, "orders");
+      await clickHeader(page, "users", ["Shift"]);
+      await page.keyboard.press("ControlOrMeta+g");
+      const added = page.locator("[data-group-header][aria-pressed=true]");
+      await expect(added).toContainText("Group 7");
+      await expect(added).toContainText("2");
+    });
+
+    test(`GR-02.1 Move to group in a table's menu moves it into another group, and out of any, one undo step each (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const menu = page.locator("[data-canvas-context-menu]");
+      await card(page, "users").locator("[data-column-row]").first().click({ button: "right" });
+      await menu.getByRole("menuitem", { name: "Move to group" }).click();
+      await page.getByRole("menuitem", { name: "Sales" }).click();
+      await expect(groupHeader(page, "sales")).toContainText("3");
+      await expect(groupRegion(page, "accounts")).toHaveCount(0);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(groupHeader(page, "sales")).toContainText("2");
+      await expect(groupRegion(page, "accounts")).toBeVisible();
+    });
+
+    test(`SN-01.1 N adds a note in the middle of the view, open for writing; leaving it saves the text as one undo step (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const notesBefore = await page.locator("[data-note-node]").count();
+      await page.locator("body").click({ position: { x: 5, y: 5 } });
+      await page.keyboard.press("n");
+      const field = page.getByRole("textbox", { name: "Note text" });
+      await expect(field).toBeFocused();
+      await expect(page.locator("[data-note-node]")).toHaveCount(notesBefore + 1);
+      await page.keyboard.type("Ship on Fridays");
+      const spot = await emptyCanvasPoint(page);
+      await page.mouse.click(spot.x, spot.y);
+      await expect(page.locator("[data-note-node]", { hasText: "Ship on Fridays" })).toBeVisible();
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(notifications(page).getByText("Undone: Note edited")).toBeVisible();
+      await expect(page.locator("[data-note-node]", { hasText: "Ship on Fridays" })).toHaveCount(0);
+    });
+
+    test(`CV-13.1 double-clicking a note or Enter on it opens it for writing (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await note(page, "note-ungrouped").dblclick();
+      const field = page.getByRole("textbox", { name: "Note text" });
+      await expect(field).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(field).toHaveCount(0);
+      await note(page, "note-ungrouped").focus();
+      await page.keyboard.press("Enter");
+      await expect(field).toBeFocused();
+    });
+
+    test(`SN-02.1 the note toolbar offers 8 colors, the current one marked, and recolors the note (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await note(page, "note-ungrouped").click();
+      await page.getByRole("button", { name: "Note color, text size and delete" }).click();
+      const colors = page
+        .getByRole("toolbar", { name: "Note", exact: true })
+        .getByRole("radiogroup", { name: "Note color" });
+      await expect(colors.getByRole("radio")).toHaveCount(8);
+      await expect(colors.getByRole("radio", { checked: true })).toHaveAccessibleName("Green");
+      await colors.getByRole("radio", { name: "Pink" }).click();
+      await expect(note(page, "note-ungrouped")).toHaveAttribute("style", /--note-pink/);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(note(page, "note-ungrouped")).toHaveAttribute("style", /--note-green/);
+    });
+
+    test(`SN-03.1 the note toolbar sets the text size S, M, L or XL (16, 18, 20, 22 px) (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await note(page, "note-ungrouped").click();
+      await page.getByRole("button", { name: "Note color, text size and delete" }).click();
+      const sizes = page.getByRole("toolbar", { name: "Note", exact: true }).getByRole("radio", {
+        name: /^(small|medium|large|extra large)$/,
+      });
+      await expect(sizes).toHaveText(["S", "M", "L", "XL"]);
+      for (const [label, pixels] of [
+        ["S", 16],
+        ["M", 18],
+        ["L", 20],
+        ["XL", 22],
+      ] as const) {
+        await sizes.filter({ hasText: new RegExp(`^${label}$`) }).click();
+        await expect(note(page, "note-ungrouped")).toHaveAttribute(
+          "style",
+          new RegExp(`font-size: ${pixels}px`),
+        );
+      }
+    });
+
+    test(`SN-04.1 a selected note resizes from its corner handle, as one undo step (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await note(page, "note-ungrouped").click();
+      const before = await boxOf(note(page, "note-ungrouped"));
+      const handle = await boxOf(page.locator('[data-note-resize="se"]'));
+      await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(handle.x + 80, handle.y + 60, { steps: 6 });
+      await page.mouse.up();
+      const after = await boxOf(note(page, "note-ungrouped"));
+      expect(after.width).toBeGreaterThan(before.width + 30);
+      expect(after.height).toBeGreaterThan(before.height + 20);
+      expect(Math.round(after.x)).toBe(Math.round(before.x));
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(notifications(page).getByText("Undone: Note resized")).toBeVisible();
+      await expect
+        .poll(async () => Math.round((await boxOf(note(page, "note-ungrouped"))).width))
+        .toBe(Math.round(before.width));
+    });
+
+    test(`SE-04.2 dragging a note moves it as one undo step (${side})`, async ({ page }) => {
+      await openSample(page, side);
+      const before = await boxOf(note(page, "note-ungrouped"));
+      await page.mouse.move(before.x + 30, before.y + 40);
+      await page.mouse.down();
+      await page.mouse.move(before.x + 110, before.y + 100, { steps: 6 });
+      await page.mouse.up();
+      await expect(note(page, "note-ungrouped")).toHaveAttribute("aria-pressed", "true");
+      expect((await boxOf(note(page, "note-ungrouped"))).x).toBeGreaterThan(before.x + 40);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(notifications(page).getByText("Undone: Note moved")).toBeVisible();
+      await expect
+        .poll(async () => JSON.stringify(await boxOf(note(page, "note-ungrouped"))))
+        .toBe(JSON.stringify(before));
+    });
+
+    test(`SE-11.1 arrow keys nudge a selected note and a selected group's tables (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await note(page, "note-ungrouped").click();
+      const noteBefore = await boxOf(note(page, "note-ungrouped"));
+      await page.keyboard.press("ArrowRight");
+      await expect
+        .poll(async () => (await boxOf(note(page, "note-ungrouped"))).x)
+        .toBeGreaterThan(noteBefore.x + 5);
+      await selectGroup(page, "sales");
+      const ordersBefore = await boxOf(card(page, "orders"));
+      await page.keyboard.press("Shift+ArrowDown");
+      await expect
+        .poll(async () => (await boxOf(card(page, "orders"))).y)
+        .toBeGreaterThan(ordersBefore.y + 20);
+    });
+
+    test(`SE-08.2 Shift+2 zooms to a selected group and a selected note (${side})`, async ({
+      page,
+    }) => {
+      const canvasBox = { x: 0, y: 0, width: 0, height: 0 };
+      for (const [select, target] of [
+        [() => selectGroup(page, "sales"), groupRegion(page, "sales")],
+        [() => note(page, "note-ungrouped").click(), note(page, "note-ungrouped")],
+      ] as const) {
+        await openSample(page, side);
+        Object.assign(canvasBox, await boxOf(page.getByRole("region", { name: "Diagram canvas" })));
+        await select();
+        // From farther out, since zoom to selection never goes past 100%.
+        const start = await boxOf(target);
+        await page.keyboard.press("-");
+        await page.keyboard.press("-");
+        await expect.poll(async () => (await boxOf(target)).width).toBeLessThan(start.width * 0.8);
+        const before = await boxOf(target);
+        await page.keyboard.press("Shift+Digit2");
+        await expect
+          .poll(async () => (await boxOf(target)).width)
+          .toBeGreaterThan(before.width * 1.2);
+        const after = await boxOf(target);
+        const middle = after.x + after.width / 2;
+        expect(Math.abs(middle - (canvasBox.x + canvasBox.width / 2))).toBeLessThan(
+          canvasBox.width / 4,
+        );
+      }
     });
   });
 }

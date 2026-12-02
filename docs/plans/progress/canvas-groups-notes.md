@@ -1,0 +1,122 @@
+# Progress: groups and notes on the real canvas
+
+Worktree `worktrees/canvas-groups-notes`, branch `feat/canvas-groups-notes`
+(from `develop` at 8e96525, not pushed yet). Slice 3 of the canvas slices (Next
+up 1 in `PROGRESS.md`). Issues: GR-01 #72, GR-02 #73, GR-03 #74, GR-04 #75,
+GR-05 #76, GR-06 #77, GR-07 #78, GR-08 #79, GR-09 #397, GR-10 #398, SN-01 #80,
+SN-02 #81, SN-03 #82, SN-04 #83, SN-05 #84, TB-08 #26, TB-10 #28, CO-12 #42,
+NV-02 #95, CV-13 #13, PF-01 #256, SE-01 #85, SE-03 #87, SE-04 #88, SE-05 #89,
+SE-06 #90, SE-08 #92, SE-09 #93, SE-11 #400. Nothing is ticked here; the
+adviser ticks after the merge.
+
+**Last updated:** 2026-12-02
+
+## Decisions
+
+- Owner, 2026-12-02 (asked at the start of this slice): where a criterion
+  describes something the design preview does not do, the real canvas follows
+  the preview and the criterion is reworded to it and unticked. In the
+  preview a group's area always hugs its tables (it has no stored size), and
+  membership changes only through Create group (the toolbar's Group, Ctrl/Cmd+G,
+  the several-tables menu), Move to group (a table's menu), the table's Group
+  field and the several-tables Group field. Dragging a table never changes its
+  group; the area grows to follow it. Groups are not collapsed on the canvas
+  (only their folders in the Tables list, not saved), have no comment, no
+  Delete all and no Duplicate; notes never join a group; N adds a note in the
+  middle of the view, open for writing; Shift-click on a group or note selects
+  it alone. The core keeps its group fields (`comment`, `layout.groups`,
+  `note.group_id`) for later.
+
+## Criteria reworded to the preview (to tell the adviser)
+
+(filled in as each is reworded)
+
+## Plan
+
+1. Selection of a group or a note (SelectionState holds its id; the kind comes
+   from the light index).
+2. Shared components moved from the preview into `features/canvas-ui/`: the
+   group region with its toolbar and name field, the note with its toolbar,
+   text field and resize handles, the note resize math.
+3. Real canvas: group header drag moves its tables (one undo step), click
+   selects, double-click and F2 rename, the toolbar (color, Rename, Delete);
+   notes drag, resize, write, color, font size, delete; the region follows its
+   tables while they are dragged.
+4. Commands: Delete and Backspace, nudge, zoom to selection, copy, rename for
+   groups and notes; context menus for a group and a note; Move to group.
+5. Inspector: group settings, the table's Group field, the several-tables
+   Group field.
+6. Tables list: group folders as in the preview (collapse, locate, order by
+   drag and Alt+arrows), collapse and expand all, the closed row as in the
+   preview, virtualized (PF-01.3).
+7. Tests: behavior tests on both pages, parity states, speed scenarios.
+8. Docs: wiki, CHANGELOG, criteria rewordings.
+
+## Done
+
+- Shared from the preview into `features/canvas-ui/`: `group-region.svelte` (header
+  gestures, name field, palette toggle and toolbar), `sticky-note.svelte` (text
+  field, resize handles, toggle and toolbar), `note-styles.ts` (note colors, text
+  sizes, `resizedNoteBounds`), `group-colors.ts`. The preview renders them; its
+  `group-region.svelte` and `note-node.svelte` are gone. Preview spec green.
+- Core: `group.move` (reorder groups) with a conformance check and the
+  `09-core-interface.md` row.
+- Real canvas: group regions come from the light index and hug all their tables
+  (drawn or not), follow a dragged table live, and a group with no tables is not
+  drawn (the preview's rule); header press selects (Inspector tab when the left
+  panel is open), drag moves every table (one undo step, "Group moved"),
+  double-click and F2 rename, toolbar color, Rename, Delete. Notes: press
+  selects, Svelte Flow drags (one undo step, "Note moved"), double-click or
+  Enter writes, resize handles, toolbar colors, text sizes, Delete.
+- `NoteAndGroupActions` (context `useNoteAndGroupActions`): add note, text,
+  color, size, resize, move, delete; group add (next free color, GR-09.4),
+  rename, color, delete keeping tables, `placeGroup`, `setTablesGroup`.
+- Commands: N adds a note open for writing; Ctrl/Cmd+G selects the new group;
+  Delete and Backspace delete a group (keeping tables) or a note; F2 renames a
+  selected group; arrows nudge a note or a group's tables; copy, cut and
+  duplicate take a group's tables or a note (the preview's); zoom to a group or
+  note uses the group's hugging region.
+- Context menus: group (Rename, Color, Zoom, Copy its tables, Delete group) and
+  note (Color, Write in it, Duplicate, Delete note); the table menu gained Move
+  to group, New group and Show in the Tables list.
+- Tests (`canvas-behavior.spec.ts`, both pages): GR-09.1, GR-09.2, GR-03.1,
+  GR-01.1, GR-05.1, GR-01.2, GR-07.1, GR-02.1, SN-01.1, CV-13.1, SN-02.1,
+  SN-03.1, SN-04.1, SE-04.2 (note drag), SE-11.1 (note and group), SE-08.2
+  (group and note); SE-05.1 menus now cover the group and note menus.
+
+## Left
+
+- Inspector: group settings (GR-09.3), the table's Group field, the several
+  tables Group field (SE-06.2).
+- Tables list: group folders, collapse and expand all (TB-10.2), group order
+  (GR-10.1), locate a group (NV-02.2), NV-02.1, NV-02.3, virtualized (PF-01.3).
+- Parity states (CV-19.4), speed scenarios (PF-01.5), docs, CHANGELOG,
+  criterion rewordings, SE-04.1 import undo, SE-03.1 paste into the group,
+  CO-12.3 regions with comments, GR-06.1 and SN-05.1 export checks.
+
+## Questions for the owner (preview behaviors that look like bugs)
+
+- In the preview, Delete or Backspace right after clicking a group's header
+  does nothing: the header keeps the focus and is a button, and the preview's
+  key handler only lets tables and notes delete from a focused button. The real
+  canvas deletes the selected group (keeping its tables). To confirm.
+- In the preview, Cut (Ctrl/Cmd+X) with a group selected copies its tables and
+  deletes the group (keeping the tables). The real canvas does the same.
+
+## Preview behaviors checked
+
+## Criteria
+
+## Speed
+
+## Branch, pull request and CI
+
+Branch `feat/canvas-groups-notes`, not pushed, no pull request yet.
+
+## Update log
+
+- 2026-12-02: worktree started; scope decision taken with the owner.
+- 2026-12-02: shared group and note components, group and note editing on the
+  real canvas, menus, commands, `group.move`; 32 group and note behavior tests
+  green on both pages; first commit (owner approved local WIP commits; ask before
+  the first push).

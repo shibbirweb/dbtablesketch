@@ -20,7 +20,10 @@
     provideClipboardActions,
   } from "#lib/commands/clipboard-actions.svelte.ts";
   import { ColumnActions, provideColumnActions } from "#lib/commands/column-actions.svelte.ts";
-  import { NoteAndGroupActions } from "#lib/commands/note-and-group-actions.ts";
+  import {
+    NoteAndGroupActions,
+    provideNoteAndGroupActions,
+  } from "#lib/commands/note-and-group-actions.ts";
   import { CommandRegistry, provideCommandRegistry } from "#lib/commands/command-registry.ts";
   import { createEditorCommands } from "#lib/commands/editor-commands.ts";
   import { isInMenuOrDialog, isTyping } from "#lib/commands/shortcuts.ts";
@@ -110,14 +113,24 @@
   const relationshipActions = provideRelationshipActions(
     new RelationshipActions({ session, selection, isEditable }),
   );
-  const notesAndGroups = new NoteAndGroupActions({ session, index, selection, isEditable });
+  const notesAndGroups = provideNoteAndGroupActions(
+    new NoteAndGroupActions({ session, index, selection, isEditable }),
+  );
   const clipboard = provideClipboardActions(
-    new ClipboardActions({ session, index, selection, tables: actions, isEditable }),
+    new ClipboardActions({
+      session,
+      index,
+      selection,
+      tables: actions,
+      notesAndGroups,
+      isEditable,
+    }),
   );
   const canvas = provideCanvasState(
     new CanvasState({
       openIssues: () => layout.setRightPanelOpen(true),
-      addNoteAt: (position) => void notesAndGroups.addNoteAt(position),
+      // A note added here opens for writing, as in the design preview (SN-01).
+      addNoteAt: (position) => void addNoteForWriting(position),
       toggleTableCollapsed: (tableId) => {
         const table = renderCache.objects.get(tableId);
         if (table?.kind === "table") {
@@ -142,10 +155,23 @@
       selectColumn: (tableId, columnId) => selection.selectColumn(tableId, columnId),
       selectRelationship: (relationshipId) => selection.selectRelationship(relationshipId),
       bendRelationship: (relationshipId, bend) => relationshipActions.setBend(relationshipId, bend),
-      // The canvas view sets the menu handler, which places the menu at the pointer.
+      // The canvas view sets the menu handler, which places the menu at the pointer, and the
+      // group move, note selection and note resize gestures.
       openRelationshipMenu: () => {},
+      startGroupMove: () => {},
+      selectNote: () => {},
+      startNoteResize: () => {},
     }),
   );
+
+  /** Adds a note, selects it and opens it for writing, as the design preview does (SN-01). */
+  async function addNoteForWriting(position: { x: number; y: number }): Promise<void> {
+    const noteId = await notesAndGroups.addNoteAt(position);
+    if (noteId) {
+      selection.select(noteId);
+      canvas.noteToEdit = noteId;
+    }
+  }
 
   let isSettingsOpen = $state(false);
   let isShortcutsSheetOpen = $state(false);
@@ -178,6 +204,7 @@
       indexActions,
       clipboard,
       notesAndGroups,
+      addNoteForWriting: (position) => void addNoteForWriting(position),
       lineTableIds: (relationshipId) => {
         const line = renderCache.objects.get(relationshipId);
         return line?.kind === "relationship" ? [line.from.table_id, line.to.table_id] : [];

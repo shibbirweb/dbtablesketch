@@ -211,7 +211,8 @@ export class TableActions {
       this.#dependencies,
       label ?? labels.move(moves.map((move) => this.#nameOf(move.id))),
       [{ op: "layout.move", moves: rounded }],
-      moves[0]!.id,
+      // A note moved is not a table edited (CO-01.2).
+      this.#dependencies.index.get(moves[0]!.id)?.kind === "table" ? moves[0]!.id : undefined,
       mergeKey,
     );
   }
@@ -231,9 +232,10 @@ export class TableActions {
    */
   async nudgeTables(tableIds: readonly Id[], deltaX: number, deltaY: number): Promise<boolean> {
     const { index } = this.#dependencies;
+    // A note is nudged the same way (SE-11.1, the design preview's).
     const entries = tableIds.flatMap((tableId) => {
       const entry = index.get(tableId);
-      return entry?.kind === "table" ? [entry] : [];
+      return entry?.kind === "table" || entry?.kind === "note" ? [entry] : [];
     });
     if (entries.length === 0) {
       return false;
@@ -252,7 +254,10 @@ export class TableActions {
       this.#nudgeTargets.set(entry.id, { x: target.x, y: target.y });
       return target;
     });
-    const moving = this.#nudgeQueue.then(() => this.moveTables(moves, undefined, mergeKey));
+    const label = entries.every((entry) => entry.kind === "note")
+      ? messages.groupAndNoteLabels.noteMoved
+      : undefined;
+    const moving = this.#nudgeQueue.then(() => this.moveTables(moves, label, mergeKey));
     this.#nudgeQueue = moving;
     await moving;
     if (this.#nudgeQueue === moving) {

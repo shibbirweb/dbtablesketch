@@ -1,50 +1,68 @@
+<script lang="ts" module>
+  /** A color the toolbar offers: its palette name, its name for people and the CSS to draw it. */
+  export type GroupColorChoice = { name: string; label: string; swatch: string };
+</script>
+
 <script lang="ts">
-  // A table group on the canvas (GR-01): a tinted region around its tables with the group's name
-  // in a header strip. Dragging the header moves every table in the group; double-clicking the
-  // name (or F2) renames it. When selected, a toggle above the header's right end opens a toolbar
-  // with the group's color (GR-05.2), Rename and Delete, like a note's. The toggle and toolbar keep
+  // A table group on the canvas (GR-01, GR-09), the design preview's, shared by both canvases: a
+  // tinted region around its tables with the group's name in a header strip. Pressing the header
+  // starts the canvas's group move (the canvas moves every table in the group); double-clicking
+  // the name (or F2) renames it. When selected, a toggle above the header's right end opens a
+  // toolbar with the group's color, Rename and Delete, like a note's. The toggle and toolbar keep
   // their screen size at any zoom and sit above the region, so they never cover its tables.
   import PaletteIcon from "@lucide/svelte/icons/palette";
   import PencilIcon from "@lucide/svelte/icons/pencil";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import { tick } from "svelte";
 
-  import {
-    groupColorNames,
-    type GroupColorName,
-    type SampleGroup,
-  } from "#lib/features/design-preview/sample-schema.ts";
-  import GroupRegionView from "#lib/features/canvas-ui/group-region-view.svelte";
   import { messages } from "#lib/i18n/en.ts";
 
-  import type { Rectangle } from "./table-geometry.ts";
+  import GroupRegionView from "./group-region-view.svelte";
 
   type Props = {
-    group: SampleGroup;
-    region: Rectangle;
+    id: string;
+    name: string;
+    /** A CSS color for the border, tint, header and icon: `var(--table-blue)`. */
+    color: string;
+    /** The palette name of the group's color, marked in the toolbar; none for another color. */
+    colorName: string | undefined;
+    colors: readonly GroupColorChoice[];
+    /** The region's width, where the toggle and the toolbar line up. */
+    width: number;
     tableCount: number;
     isSelected: boolean;
     /** The canvas zoom, so the toolbar and its toggle stay the same size on screen. */
     zoom: number;
-    /** Set when the toolbar or the Inspector asks for the name field on the canvas. */
+    /** Set when the toolbar, the menu or the Inspector asks for the name field on the canvas. */
     startRenaming: boolean;
     isToolbarShown: boolean;
+    /** Whether the group can be changed here (a read-only diagram has no toolbar or renaming). */
+    isEditable?: boolean;
+    class?: string;
+    style?: string;
     onHeaderPointerDown: (event: PointerEvent, groupId: string) => void;
     onRename: (groupId: string, name: string) => void;
     onRenamingStarted: () => void;
     onToggleToolbar: () => void;
-    onColorChange: (groupId: string, color: GroupColorName) => void;
+    onColorChange: (groupId: string, colorName: string) => void;
     onDelete: (groupId: string) => void;
   };
 
   let {
-    group,
-    region,
+    id,
+    name,
+    color,
+    colorName,
+    colors,
+    width,
     tableCount,
     isSelected,
     zoom,
     startRenaming,
     isToolbarShown,
+    isEditable = true,
+    class: extraClass = "",
+    style: extraStyle = "",
     onHeaderPointerDown,
     onRename,
     onRenamingStarted,
@@ -57,6 +75,9 @@
   let nameField = $state<HTMLInputElement | null>(null);
 
   async function rename() {
+    if (!isEditable) {
+      return;
+    }
     isRenaming = true;
     await tick();
     nameField?.focus();
@@ -75,8 +96,8 @@
   <input
     bind:this={nameField}
     aria-label={messages.groupName}
-    value={group.name}
-    class="h-6 min-w-0 flex-1 rounded border bg-card px-1.5 font-mono text-[12px] outline-none focus-visible:border-ring"
+    value={name}
+    class="nodrag nopan h-6 min-w-0 flex-1 rounded border bg-card px-1.5 font-mono text-[12px] outline-none focus-visible:border-ring"
     onpointerdown={(event) => event.stopPropagation()}
     onkeydown={(event) => {
       event.stopPropagation();
@@ -88,7 +109,7 @@
     }}
     onblur={(event) => {
       if (isRenaming) {
-        onRename(group.id, event.currentTarget.value);
+        onRename(id, event.currentTarget.value);
       }
       isRenaming = false;
     }}
@@ -96,17 +117,17 @@
 {/snippet}
 
 <GroupRegionView
-  id={group.id}
-  name={group.name}
-  color="var(--table-{group.color})"
+  {id}
+  {name}
+  {color}
   {tableCount}
   {isSelected}
-  class="absolute"
-  style="left: {region.x}px; top: {region.y}px; width: {region.width}px; height: {region.height}px;"
+  class={extraClass}
+  style={extraStyle}
   headerAttributes={{
     onpointerdown: (event) => {
       if (!isRenaming) {
-        onHeaderPointerDown(event, group.id);
+        onHeaderPointerDown(event, id);
       }
     },
     ondblclick: rename,
@@ -119,15 +140,15 @@
   }}
   headerContent={isRenaming ? nameEditor : undefined}
 >
-  {#if isSelected && !isRenaming}
+  {#if isSelected && !isRenaming && isEditable}
     <button
       type="button"
       data-canvas-control
       aria-pressed={isToolbarShown}
       aria-label={messages.groupToolbarToggle}
       title={messages.groupToolbarToggle}
-      class="pointer-events-auto absolute z-30 flex size-7 items-center justify-center rounded-md border bg-popover text-muted-foreground shadow-sm hover:text-foreground aria-pressed:border-blueprint aria-pressed:text-blueprint"
-      style="left: {region.width}px; top: 0; transform: scale({1 /
+      class="nodrag nopan pointer-events-auto absolute z-30 flex size-7 items-center justify-center rounded-md border bg-popover text-muted-foreground shadow-sm hover:text-foreground aria-pressed:border-blueprint aria-pressed:text-blueprint"
+      style="left: {width}px; top: 0; transform: scale({1 /
         zoom}) translate(-100%, calc(-100% - 6px)); transform-origin: top left;"
       onpointerdown={(event) => event.stopPropagation()}
       ondblclick={(event) => event.stopPropagation()}
@@ -144,27 +165,27 @@
         role="toolbar"
         aria-label={messages.groupTools}
         tabindex="-1"
-        class="pointer-events-auto absolute z-30 flex items-center gap-1 rounded-lg border bg-popover p-1 text-popover-foreground shadow-md"
-        style="left: {region.width}px; top: 0; transform: scale({1 /
+        class="nodrag nopan pointer-events-auto absolute z-30 flex items-center gap-1 rounded-lg border bg-popover p-1 text-popover-foreground shadow-md"
+        style="left: {width}px; top: 0; transform: scale({1 /
           zoom}) translate(calc(-100% - 34px), calc(-100% - 3px)); transform-origin: top left; font-size: 12px;"
         onpointerdown={(event) => event.stopPropagation()}
         ondblclick={(event) => event.stopPropagation()}
       >
         <div role="radiogroup" aria-label={messages.groupColor} class="flex items-center gap-0.5">
-          {#each groupColorNames as colorName (colorName)}
+          {#each colors as colorChoice (colorChoice.name)}
             <button
               type="button"
               role="radio"
-              aria-checked={group.color === colorName}
-              aria-label={messages.tableColors[colorName]}
-              title={messages.tableColors[colorName]}
+              aria-checked={colorName === colorChoice.name}
+              aria-label={colorChoice.label}
+              title={colorChoice.label}
               class="flex size-6 items-center justify-center rounded-md hover:bg-accent aria-checked:ring-2 aria-checked:ring-blueprint"
-              onclick={() => onColorChange(group.id, colorName)}
+              onclick={() => onColorChange(id, colorChoice.name)}
             >
               <span
                 aria-hidden="true"
                 class="size-4 rounded-[3px]"
-                style="background: var(--table-{colorName});"
+                style="background: {colorChoice.swatch};"
               ></span>
             </button>
           {/each}
@@ -185,7 +206,7 @@
           class="flex size-6 items-center justify-center rounded-md text-destructive hover:bg-destructive/10"
           aria-label={messages.deleteGroup}
           title={messages.deleteGroup}
-          onclick={() => onDelete(group.id)}
+          onclick={() => onDelete(id)}
         >
           <Trash2Icon aria-hidden="true" class="size-3.5" />
         </button>

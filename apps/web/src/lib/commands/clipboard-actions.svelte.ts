@@ -16,6 +16,7 @@ import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
 
 import { applyEdit } from "./apply-edit.ts";
+import type { NoteAndGroupActions } from "./note-and-group-actions.ts";
 import { pasteOffset, type TableActions } from "./table-actions.svelte.ts";
 
 const contextKey = Symbol("clipboard-actions");
@@ -29,6 +30,7 @@ type Dependencies = {
   index: DiagramIndex;
   selection: SelectionState;
   tables: TableActions;
+  notesAndGroups: NoteAndGroupActions;
   isEditable: () => boolean;
 };
 
@@ -76,14 +78,31 @@ export class ClipboardActions {
     this.lastCopy = this.#readStoredCopy();
   }
 
-  /** The tables Ctrl/Cmd+C and Ctrl/Cmd+D take (groups and notes come with their slice). */
+  /** The selected tables (the several-tables menu, Arrange). */
   selectedTableIds(): Id[] {
     const { selection, index } = this.#dependencies;
     return selection.selectedIds.filter((id) => index.get(id)?.kind === "table");
   }
 
+  /**
+   * What Ctrl/Cmd+C, X and D take, as in the design preview: the selected tables, a selected
+   * group's tables (the group's menu says "Copy its tables"), or a selected note.
+   */
+  copiedIds(): Id[] {
+    const { selection, index } = this.#dependencies;
+    const [onlyId] = selection.selectedIds;
+    const only = onlyId && selection.selectedIds.length === 1 ? index.get(onlyId) : undefined;
+    if (only?.kind === "group") {
+      return index.tablesOf(only.id).map((table) => table.id);
+    }
+    if (only?.kind === "note") {
+      return [only.id];
+    }
+    return this.selectedTableIds();
+  }
+
   /** Ctrl/Cmd+C (SE-03.1, SE-03.3): DBML text and our JSON on the clipboard. */
-  async copy(ids: Id[] = this.selectedTableIds()): Promise<boolean> {
+  async copy(ids: Id[] = this.copiedIds()): Promise<boolean> {
     if (ids.length === 0) {
       return false;
     }
@@ -112,12 +131,27 @@ export class ClipboardActions {
     return true;
   }
 
-  /** Ctrl/Cmd+X: copies, then deletes what was copied as one undo step. */
+  /**
+   * Ctrl/Cmd+X: copies, then deletes the selection as one undo step, as the design preview does:
+   * the tables or the note; a selected group's tables are copied and the group is deleted,
+   * keeping them.
+   */
   async cut(): Promise<void> {
-    const ids = this.selectedTableIds();
-    if (await this.copy(ids)) {
-      await this.#dependencies.tables.deleteTables(ids);
+    const { selection, index, tables, notesAndGroups } = this.#dependencies;
+    const ids = this.copiedIds();
+    const [selectedId] = selection.selectedIds;
+    const selected = selectedId ? index.get(selectedId) : undefined;
+    if (!(await this.copy(ids))) {
+      return;
     }
+    if (selected?.kind === "group") {
+      await notesAndGroups.deleteGroup(selected.id);
+    } else if (selected?.kind === "note") {
+      await notesAndGroups.deleteNotes([selected.id]);
+    } else {
+      await tables.deleteTables(ids);
+    }
+    selection.clear();
   }
 
   /**
@@ -162,12 +196,12 @@ export class ClipboardActions {
    * between them; one table is duplicated without its lines (TB-06.2). The copies are selected.
    */
   async duplicate(): Promise<void> {
-    const ids = this.selectedTableIds();
+    const ids = this.copiedIds();
     if (ids.length === 0) {
       toast(messages.selectTableFirst);
       return;
     }
-    if (ids.length === 1) {
+    if (ids.length === 1 && this.#dependencies.index.get(ids[0]!)?.kind === "table") {
       await this.#dependencies.tables.duplicateTable(ids[0]!);
       return;
     }
@@ -208,7 +242,15 @@ export class ClipboardActions {
     const pastedTableIds = index.tables
       .filter((entry) => !before.has(entry.id))
       .map((entry) => entry.id);
-    selection.selectMany(pastedTableIds);
+    // The copies are selected: the tables, or else the note (the design preview's).
+    const pastedNoteId = [...index.entries.values()].find(
+      (entry) => entry.kind === "note" && !before.has(entry.id),
+    )?.id;
+    if (pastedTableIds.length === 0 && pastedNoteId) {
+      selection.select(pastedNoteId);
+    } else {
+      selection.selectMany(pastedTableIds);
+    }
   }
 
   #storeCopy(copy: Copy): void {

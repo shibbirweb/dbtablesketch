@@ -4,6 +4,7 @@
 // context; the canvas, the Tables panel, the Inspector and the menus all read it.
 import { getContext, setContext } from "svelte";
 
+import { noteMinimumSize } from "#lib/features/canvas-ui/note-styles.ts";
 import { messages } from "#lib/i18n/en.ts";
 
 import { baseTypeName } from "./postgresql-types.ts";
@@ -784,7 +785,7 @@ export class PreviewDiagram {
   }
 
   /** The smallest a note can be resized to (SN-04). */
-  static readonly noteMinimumSize = { width: 120, height: 72 };
+  static readonly noteMinimumSize = noteMinimumSize;
 
   /** Resizes a note during a drag (the drag records the undo step). */
   sizeNote(noteId: string, bounds: { x: number; y: number; width: number; height: number }) {
