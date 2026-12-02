@@ -174,6 +174,11 @@ export const messages = {
     search: "Search tables and columns",
     delete: "Delete",
     snapToGrid: "Snap to grid",
+    useDotGrid: "Use a dot grid",
+    useLineGrid: "Use a line grid",
+    grid: "Grid",
+    gridLines: "Lines",
+    gridDots: "Dots",
     turnSnapOn: "Turn on snap to grid",
     turnSnapOff: "Turn off snap to grid",
     showMinimap: "Show the minimap",
@@ -362,6 +367,9 @@ export const messages = {
   resetRelationshipLine: "Reset line",
   alreadyLinked: "Those columns are already linked.",
   selectTableToGroup: "Select a table first, then make a group from it.",
+  /** Undo labels in the design preview's words. */
+  noteAddedLabel: "Note added",
+  groupAddedLabel: (groupName: string) => `${groupName} added`,
   selectTableFirst: "Select a table first.",
   groupHint: "Make a group from the selected table",
   groupLabel: (groupName: string, tableCount: number) =>

@@ -11,6 +11,8 @@ import {
 
 export type LeftPanelTab = "tables" | "inspector";
 export type EditorView = "canvas" | "code" | "split";
+/** The canvas grid (CV-02.3): the design preview's blueprint lines, or dots. */
+export type GridStyle = "lines" | "dots";
 
 type RememberedLayout = {
   leftPanelTab: LeftPanelTab;
@@ -24,6 +26,7 @@ type RememberedLayout = {
   isRelationshipPopupExpanded: boolean;
   isNoteToolbarShown: boolean;
   isSnapToGridOn: boolean;
+  gridStyle: GridStyle;
   exportFormat: ExportFormatId;
 };
 
@@ -61,6 +64,8 @@ export class LayoutState {
   isRightPanelOpen = $state(true);
   isMinimapOpen = $state(true);
   isSnapToGridOn = $state(true);
+  /** Lines by default, as the design preview draws the canvas (CV-02.3, owner 2026-12-02). */
+  gridStyle = $state<GridStyle>("lines");
   /** Whether linked columns show their relationship chips in the Tables list. */
   isLinkDetailsShown = $state(false);
   /** Whether table and column comments show on the canvas under their header and rows (CO-12.3). */
@@ -89,6 +94,7 @@ export class LayoutState {
     this.isRelationshipPopupExpanded = rememberedLayout.isRelationshipPopupExpanded ?? false;
     this.isNoteToolbarShown = rememberedLayout.isNoteToolbarShown ?? false;
     this.isSnapToGridOn = rememberedLayout.isSnapToGridOn ?? true;
+    this.gridStyle = rememberedLayout.gridStyle === "dots" ? "dots" : "lines";
     this.exportFormat = isExportFormatId(rememberedLayout.exportFormat)
       ? rememberedLayout.exportFormat
       : defaultExportFormatId;
@@ -179,6 +185,11 @@ export class LayoutState {
     this.rememberLayout();
   }
 
+  setGridStyle(gridStyle: GridStyle) {
+    this.gridStyle = gridStyle;
+    this.rememberLayout();
+  }
+
   toggleSnapToGrid() {
     this.isSnapToGridOn = !this.isSnapToGridOn;
     this.rememberLayout();
@@ -202,6 +213,7 @@ export class LayoutState {
       isRelationshipPopupExpanded: this.isRelationshipPopupExpanded,
       isNoteToolbarShown: this.isNoteToolbarShown,
       isSnapToGridOn: this.isSnapToGridOn,
+      gridStyle: this.gridStyle,
       exportFormat: this.exportFormat,
     };
     try {

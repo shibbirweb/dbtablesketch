@@ -106,13 +106,24 @@ unticked:
   each object's color (`IndexEntry.color`, `09-core-interface.md`)
 - `tests/e2e/canvas-behavior.spec.ts`: the same steps on the preview and the
   real editor (online shop at 100%), 29 tests, all passing
+- Audit (owner, 2026-12-02): groups (`canvas-ui/group-region-view.svelte`:
+  header strip, folder icon, count, regions hugging their tables), notes
+  (`canvas-ui/note-view.svelte`, the tape), the preview's square line grid
+  (`.blueprint-grid`, anchored as the preview anchors it; a Lines/Dots choice
+  in the controls menu), issue badges on the card and toolbar Note and Group
+  buttons, shared by both canvases. Groups and notes are now part of the
+  CV-19.3/19.4 comparison. Whole-canvas audit diff went from about 100k
+  pixels to about 7k (100%) and 5k (25%); the rest is hand-shaped lines
+  (RL-12) and issue badge counts (the preview counts by its own rules)
 
 ## Left
 
-- Owner (2026-12-02): match the look of groups (header strip, folder icon,
-  count, regions hugging their tables), notes (tape), the square grid and
-  issue badges to the preview now; toolbar Note and Group buttons
-
+- Owner decision needed: at the 50% level of detail, dashed group borders,
+  a few table and line edges differ by 1 to 4 pixels (Svelte Flow's layer
+  rounds a dash differently from the preview's scaled board); the lasso's
+  second ring differs by 40 to 53 pixels. Five CV-19.4 tests fail on these;
+  the tolerance is not loosened and nothing is hidden. Giving groups and
+  notes their own layer made it worse (9 to 52 pixels) and was reverted
 - Touch and small-screen checks; CV-19.4 additions (several selected, lasso,
   menus, inspector, guides, sheet, undo message); PF-01.5 scenarios
   (several selected, lasso drag); docs and changelog
@@ -225,3 +236,6 @@ work-in-progress commits, 2026-12-02), not pushed. No pull request yet.
   dev server, hot-swapping the editor can leave the tab read-only for a
   moment (the old copy still holds the tab lock); a reload fixes it, real
   builds are not affected
+- 2026-12-02: audit fixes for groups, notes, grid, badges and toolbar; every
+  feature spec (199 tests), check and unit tests pass; CV-19.4 at 50% and
+  the lasso differ by a few pixels, waiting on the owner

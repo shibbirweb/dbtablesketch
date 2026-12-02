@@ -30,6 +30,8 @@
   showsComments={false}
   zoom={canvas.zoom}
   highlightedColumnIds={noColumnIds}
+  issueCount={canvas.issueCountByTable[table.id] ?? 0}
+  onIssueClick={() => canvas.callbacks.openIssues()}
   canResize={canvas.isEditable}
   class="table-node relative"
   attributes={{

@@ -20,6 +20,7 @@
     type NoteFontSize,
     type SampleNote,
   } from "#lib/features/design-preview/sample-schema.ts";
+  import NoteView from "#lib/features/canvas-ui/note-view.svelte";
   import { messages } from "#lib/i18n/en.ts";
 
   type Props = {
@@ -93,58 +94,55 @@
   });
 </script>
 
-<div
-  role="button"
-  tabindex="0"
-  data-note-node={note.id}
-  aria-pressed={isSelected}
-  aria-label={note.text ? messages.noteLabel(note.text) : messages.emptyNote}
-  onpointerdown={(event) => {
-    if (!isEditing) {
-      onNodePointerDown(event, note.id);
-    }
-  }}
-  ondblclick={edit}
-  onkeydown={(event) => {
-    if (!isEditing && event.key === "Enter") {
-      event.preventDefault();
-      void edit();
-    }
-  }}
-  class="absolute flex cursor-grab flex-col rounded-md border border-note-border p-3 leading-snug text-note-foreground shadow-sm select-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:ring-2 aria-pressed:ring-blueprint/50"
-  style="left: {note.x}px; top: {note.y}px; width: {note.width}px; height: {note.height}px; background: var(--note-{note.color}); font-size: {noteFontSizes[
-    note.fontSize
-  ]}px;"
->
-  <span
-    aria-hidden="true"
-    class="absolute -top-2 left-1/2 h-3.5 w-14 -translate-x-1/2 rotate-[-2deg] rounded-[2px] bg-blueprint-soft/80"
-  ></span>
-  {#if isEditing}
-    <textarea
-      bind:this={textField}
-      aria-label={messages.noteText}
-      class="h-full w-full flex-1 resize-none bg-transparent outline-none"
-      value={note.text}
-      onpointerdown={(event) => event.stopPropagation()}
-      onkeydown={(event) => {
-        event.stopPropagation();
-        if (event.key === "Escape") {
-          isEditing = false;
-          onEditingDone();
-        }
-      }}
-      onblur={(event) => {
-        onTextChange(note.id, event.currentTarget.value);
+{#snippet textEditor()}
+  <textarea
+    bind:this={textField}
+    aria-label={messages.noteText}
+    class="h-full w-full flex-1 resize-none bg-transparent outline-none"
+    value={note.text}
+    onpointerdown={(event) => event.stopPropagation()}
+    onkeydown={(event) => {
+      event.stopPropagation();
+      if (event.key === "Escape") {
         isEditing = false;
         onEditingDone();
-      }}></textarea>
-  {:else if note.text}
-    <p class="overflow-hidden whitespace-pre-wrap">{note.text}</p>
-  {:else}
-    <p class="italic opacity-70">{messages.emptyNote}</p>
-  {/if}
-</div>
+      }
+    }}
+    onblur={(event) => {
+      onTextChange(note.id, event.currentTarget.value);
+      isEditing = false;
+      onEditingDone();
+    }}></textarea>
+{/snippet}
+
+<NoteView
+  id={note.id}
+  text={note.text}
+  color="var(--note-{note.color})"
+  fontSize={noteFontSizes[note.fontSize]}
+  {isSelected}
+  class="absolute focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+  style="left: {note.x}px; top: {note.y}px; width: {note.width}px; height: {note.height}px;"
+  attributes={{
+    role: "button",
+    tabindex: 0,
+    "aria-pressed": isSelected,
+    "aria-label": note.text ? messages.noteLabel(note.text) : messages.emptyNote,
+    onpointerdown: (event) => {
+      if (!isEditing) {
+        onNodePointerDown(event, note.id);
+      }
+    },
+    ondblclick: edit,
+    onkeydown: (event) => {
+      if (!isEditing && event.key === "Enter") {
+        event.preventDefault();
+        void edit();
+      }
+    },
+  }}
+  editor={isEditing ? textEditor : undefined}
+/>
 
 {#if isSelected && !isEditing}
   {#each handles as resizeHandle (resizeHandle.handle)}

@@ -162,7 +162,15 @@ function fixtureIndexes(table: SampleTable): Index[] {
   return [...compositePrimaryKey, ...singleColumnIndexes, ...sampleIndexes];
 }
 
-function fixtureTable(table: SampleTable): Table {
+/**
+ * The fixture id of a preview group: its own, or `<id>-group` when a table has the same id (the
+ * Blog's Media group and media table), since ids are unique across a diagram's objects.
+ */
+export function fixtureGroupId(tables: readonly SampleTable[], groupId: string): string {
+  return tables.some((table) => table.id === groupId) ? `${groupId}-group` : groupId;
+}
+
+function fixtureTable(table: SampleTable, tables: readonly SampleTable[]): Table {
   return {
     id: table.id,
     schema_id: null,
@@ -170,7 +178,7 @@ function fixtureTable(table: SampleTable): Table {
     alias: null,
     comment: table.comment ?? "",
     color: paletteHex(table.color),
-    group_id: table.groupId ?? null,
+    group_id: table.groupId ? fixtureGroupId(tables, table.groupId) : null,
     columns: table.columns.map((column) => fixtureColumn(column, hasCompositePrimaryKey(table))),
     indexes: fixtureIndexes(table),
     checks: [],
@@ -203,7 +211,7 @@ export function buildPreviewFixture(sampleId: PreviewSampleId): Diagram {
     comment: "",
   }));
   const groups: Group[] = sample.groups.map((group) => ({
-    id: group.id,
+    id: fixtureGroupId(sample.tables, group.id),
     name: group.name,
     color: paletteHex(group.color),
     comment: "",
@@ -228,7 +236,7 @@ export function buildPreviewFixture(sampleId: PreviewSampleId): Diagram {
   for (const group of sample.groups) {
     const region = groupRegion(sample.tables.filter((table) => table.groupId === group.id));
     if (region) {
-      layout.groups[group.id] = { ...region, collapsed: false };
+      layout.groups[fixtureGroupId(sample.tables, group.id)] = { ...region, collapsed: false };
     }
   }
   for (const note of sample.notes) {
@@ -265,7 +273,7 @@ export function buildPreviewFixture(sampleId: PreviewSampleId): Diagram {
     schema: {
       schemas: [],
       enums,
-      tables: sample.tables.map(fixtureTable),
+      tables: sample.tables.map((table) => fixtureTable(table, sample.tables)),
       relationships,
       groups,
       notes,

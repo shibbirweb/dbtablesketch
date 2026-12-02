@@ -72,6 +72,8 @@
   zoom={canvas.zoom}
   highlightedColumnIds={canvas.highlightedColumnIds}
   selectedColumnId={selection.selectedColumnId}
+  issueCount={canvas.issueCountByTable[table.id] ?? 0}
+  onIssueClick={() => canvas.callbacks.openIssues()}
   canResize={canvas.isEditable && type === "table"}
   class="table-node relative"
   connectionDot={hasHandleComponents ? connectionDot : undefined}

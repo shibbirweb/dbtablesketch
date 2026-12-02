@@ -30,6 +30,10 @@ export class RenderContext {
   readonly relationshipCounts = new Map<Id, number>();
   private readonly enumNames = new Map<Id, string>();
   private readonly enumValues = new Map<Id, string[]>();
+  /** MySQL and MariaDB write `unsigned` after a number type. */
+  private get isMysql(): boolean {
+    return this.document.dialect === "mysql" || this.document.dialect === "mariadb";
+  }
 
   constructor(
     readonly document: Diagram,
@@ -93,9 +97,11 @@ export class RenderContext {
    * The type as the canvas shows it, as the design preview writes it: inline enum values without
    * spaces, and `enum()` for an enum without values yet.
    */
-  canvasType(type: ColumnType): string {
+  canvasType(type: ColumnType, isUnsigned = false): string {
+    // MySQL writes `unsigned` after a number type (CO-08), as the preview shows it.
+    const unsigned = isUnsigned && this.isMysql ? "\u00a0unsigned" : "";
     if ("enum_id" in type || !type.values) {
-      return this.formatType(type);
+      return `${this.formatType(type)}${unsigned}`;
     }
     const values = type.values.map((value) => `'${value.replaceAll("'", "''")}'`);
     return `${type.name}(${values.join(",")})${"[]".repeat(type.array_dims)}`;
@@ -121,7 +127,7 @@ export function tableRender(
   const columns: ColumnRender[] = table.columns.map((column) => ({
     id: column.id,
     name: column.name,
-    type: context.canvasType(column.type),
+    type: context.canvasType(column.type, column.unsigned),
     primary_key: context.primaryKeyColumns.has(column.id),
     foreign_key: context.foreignKeyColumns.has(column.id),
     unique: column.unique,
@@ -130,6 +136,8 @@ export function tableRender(
     has_comment: column.comment.length > 0,
     comment: column.comment,
     enum_values: context.enumValuesOf(column.type),
+    auto_increment: column.auto_increment,
+    default: structuredClone(column.default),
   }));
   const shownColumns =
     detail === "full"

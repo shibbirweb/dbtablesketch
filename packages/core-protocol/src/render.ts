@@ -1,5 +1,5 @@
 // What the canvas draws (09-core-interface.md, Viewing: viewport subscription).
-import type { Color, Id, RelationshipKind } from "./model";
+import type { Default, Color, Id, RelationshipKind } from "./model";
 
 export type ObjectKind = "table" | "group" | "note";
 
@@ -48,6 +48,9 @@ export type ColumnRender = {
    * values in its tooltip, as the design preview does (CV-19).
    */
   enum_values: string[] | null;
+  /** The column's attributes the canvas shows as badges, as the design preview does (CO-04.3). */
+  auto_increment: boolean;
+  default: Default | null;
 };
 
 /** Table render data at any level; `columns` and `indexes` depend on the level. */

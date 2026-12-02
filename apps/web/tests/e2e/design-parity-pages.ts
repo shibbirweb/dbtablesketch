@@ -27,6 +27,8 @@ type FixtureDiagram = {
   dialect: string;
   schema: {
     tables: FixtureTable[];
+    groups: { id: string }[];
+    notes: { id: string }[];
     relationships: { id: string; from: { table_id: string }; to: { table_id: string } }[];
   };
   layout: { tables: Record<string, { x: number; y: number; width: number; collapsed: boolean }> };
@@ -59,10 +61,9 @@ export const comparisonLevels: ComparisonLevel[] = [
 
 /**
  * What the real canvas cannot draw yet is hidden in both, each until its slice
- * (PROGRESS.md Next up): groups and notes (GR, SN), the grid style (CV-02.3), issue badges
- * (CV-23), locked tables (TB-14), a selected line's segment and
- * corner handles (RL-12), attribute badges and the type
- * of MySQL `unsigned` columns (CO-04.3), line labels (RL-10.3), hand-shaped lines (RL-12),
+ * (PROGRESS.md Next up): the grid (compared by the audit, not per object), issue badges
+ * (CV-23.1: the preview's own issue rules count differently from the core's), locked tables (TB-14), a selected line's segment and
+ * corner handles (RL-12), line labels (RL-10.3), hand-shaped lines (RL-12),
  * and the canvas overlays (toolbar, controls, minimap), which are not compared here.
  * Animations and transitions are off in both, and the text caret is hidden. Each table (and at
  * 100% each line's SVG) gets its own layer in both, so both rasterize it alike: the same paths
@@ -80,9 +81,6 @@ function hiddenStyles(
   zoom: number,
   isKeysLevel = false,
 ) {
-  const unsignedColumns = diagram.schema.tables.flatMap((table) =>
-    table.columns.filter((column) => column.unsigned).map((column) => column.id),
-  );
   const lineIds = handShapedLineIds[sampleId];
   const common = `
     *, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }
@@ -92,21 +90,19 @@ function hiddenStyles(
   if (side === "preview") {
     return `${common}
       .blueprint-grid { background-image: none !important; }
-      [data-group-region], [data-note-node], [data-line-label] { display: none !important; }
+      [data-line-label] { display: none !important; }
       [data-issue-badge], [data-lock-badge] { display: none !important; }
-      [data-auto-increment], [data-default-value] { display: none !important; }
       section [role="toolbar"], section .absolute.right-3.bottom-3 { visibility: hidden !important; }
       [data-line-segment], [data-line-corner] { display: none !important; }
       ${isKeysLevel ? "[data-connection-handle] { display: none !important; }" : ""}
-      ${unsignedColumns.map((id) => `[data-column-row="${id}"] > .ml-auto`).join(", ") || "x-none"} { display: none !important; }
       ${lineIds.map((id) => `g:has(> [data-relationship-hit="${id}"])`).join(", ") || "x-none"} { display: none !important; }
     `;
   }
   return `${common}
     .svelte-flow__background { visibility: hidden !important; }
-    .svelte-flow__node-group-region, .svelte-flow__node-sticky-note { display: none !important; }
+    .blueprint-grid { background-image: none !important; }
+    [data-issue-badge] { display: none !important; }
     [data-testid="diagram-canvas"] ~ [role="toolbar"], section [role="toolbar"] { visibility: hidden !important; }
-    ${unsignedColumns.map((id) => `[data-column-row="${id}"] [data-testid="column-type"]`).join(", ") || "x-none"} { display: none !important; }
     ${lineIds.map((id) => `[data-relationship-edge="${id}"]`).join(", ") || "x-none"} { display: none !important; }
   `;
 }
@@ -159,6 +155,18 @@ async function waitForFonts(page: Page): Promise<void> {
   });
 }
 
+/**
+ * Closes the Issues panel, so the canvas reaches the window's right edge and no object of the
+ * sample lies under a panel (each page lists its own issues there).
+ */
+async function closeIssuesPanel(page: Page): Promise<void> {
+  const toggle = page.getByRole("button", { name: "Toggle the issues panel" });
+  if ((await toggle.getAttribute("aria-pressed")) === "true") {
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  }
+}
+
 /** Two animation frames, so styles and the canvas have caught up. */
 async function nextFrames(page: Page): Promise<void> {
   await page.evaluate(
@@ -178,6 +186,7 @@ export async function openPreview(
   const { diagram } = readFixture(sampleId);
   await page.goto(`${basePath}/d/${sampleId}`);
   await expect(page.locator("[data-table-node]")).toHaveCount(diagram.schema.tables.length);
+  await closeIssuesPanel(page);
   if (level.isKeysLevel) {
     await page.getByRole("button", { name: "More canvas options" }).click();
     await page.getByRole("menuitemradio", { name: "Keys only" }).click();
@@ -255,6 +264,8 @@ export async function openRealEditor(
   const { diagram } = readFixture(sampleId);
   await withoutFileSystemAccess(page);
   await openFixtureFile(page, sampleId);
+  await closeIssuesPanel(page);
+  await page.waitForTimeout(300);
   const canvasBox = (await page.getByTestId("diagram-canvas").boundingBox())!;
   // The diagram at the same place on screen as in the preview, so both rasterize alike.
   const wantedOrigin = preview.origin;

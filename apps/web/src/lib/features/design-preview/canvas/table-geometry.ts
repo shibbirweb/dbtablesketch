@@ -3,6 +3,8 @@
 import {
   columnRowHeight,
   commentLineHeight,
+  groupHeaderHeight,
+  groupPadding,
   tableHeaderHeight,
 } from "#lib/features/canvas-ui/table-geometry.ts";
 import {
@@ -21,8 +23,7 @@ export {
 
 export type Rectangle = { x: number; y: number; width: number; height: number };
 
-export const groupPadding = 20;
-export const groupHeaderHeight = 30;
+export { groupHeaderHeight, groupPadding };
 
 /** A group's region: its tables' bounds plus padding and a header strip for its name. */
 export function groupRegion(tables: SampleTable[], showsComments = false): Rectangle | undefined {

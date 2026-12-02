@@ -48,6 +48,7 @@ export type CommandId =
   | "view.fitToView"
   | "view.zoomToSelection"
   | "view.snapToGrid"
+  | "view.gridStyle"
   | "view.comments"
   | "view.collapseAllTables"
   | "view.expandAllTables"

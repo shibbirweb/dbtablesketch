@@ -23,6 +23,7 @@ import type {
 } from "@dbtablesketch/core-protocol";
 import { Position, type Edge, type Node, type NodeHandle } from "@xyflow/svelte";
 
+import { groupHeaderHeight, groupPadding } from "#lib/features/canvas-ui/table-geometry.ts";
 import { messages } from "#lib/i18n/en.ts";
 
 import type { Box } from "./relationship-route.ts";
@@ -218,15 +219,51 @@ export function buildFlowElements(
   const areCommentsShown = options.areCommentsShown ?? false;
   const settingsKey = `${options.detail}|${options.areTablesDraggable}|${areCommentsShown}`;
 
+  // A group's region hugs its tables as they are drawn at this level of detail, as the design
+  // preview draws it (GR-01, CV-19): their bounds plus padding and the header strip. A group
+  // whose tables are all outside the view keeps its stored box.
+  const memberBounds = new Map<
+    string,
+    { left: number; top: number; right: number; bottom: number }
+  >();
+  for (const table of tables) {
+    if (!table.group_id || table.stub) {
+      continue;
+    }
+    const bottom = table.y + drawnTableHeight(table, tableNodeType(table, options.detail));
+    const bounds = memberBounds.get(table.group_id);
+    memberBounds.set(table.group_id, {
+      left: Math.min(bounds?.left ?? Infinity, table.x),
+      top: Math.min(bounds?.top ?? Infinity, table.y),
+      right: Math.max(bounds?.right ?? -Infinity, table.x + table.w),
+      bottom: Math.max(bounds?.bottom ?? -Infinity, bottom),
+    });
+  }
   for (const group of groups) {
+    const bounds = memberBounds.get(group.id);
+    const region = bounds
+      ? {
+          x: bounds.left - groupPadding,
+          y: bounds.top - groupPadding - groupHeaderHeight,
+          w: bounds.right - bounds.left + groupPadding * 2,
+          h: bounds.bottom - bounds.top + groupPadding * 2 + groupHeaderHeight,
+        }
+      : { x: group.x, y: group.y, w: group.w, h: group.h };
+    const regionKey = `${region.x},${region.y},${region.w},${region.h}`;
+    const previous = options.previousNodes.get(group.id);
+    const previousKey = previous?.data as { group: GroupRender; regionKey: string } | undefined;
+    const reuseKey =
+      previousKey?.group === group && previousKey.regionKey === regionKey
+        ? previousKey
+        : { group, regionKey };
     nodes.push(
-      reuse(options.previousNodes, reusableNodes, group.id, group, () => ({
+      reuse(options.previousNodes, reusableNodes, group.id, reuseKey, () => ({
         id: group.id,
         type: "group-region",
-        position: { x: group.x, y: group.y },
-        width: group.w,
-        height: group.h,
-        measured: { width: group.w, height: group.h },
+        position: { x: region.x, y: region.y },
+        width: region.w,
+        height: region.h,
+        measured: { width: region.w, height: region.h },
         handles: [],
         data: { group },
         draggable: false,

@@ -80,6 +80,17 @@ async function compareEveryObject(
 ): Promise<Comparison[]> {
   const { diagram } = readFixture(sampleId);
   const comparisons: Comparison[] = [];
+  // Every group region and note (CV-19.3), as the shared components draw them.
+  for (const group of diagram.schema.groups) {
+    // The preview's own id: the fixture renames a group that shares a table's id.
+    const previewGroupId = group.id.replace(/-group$/, "");
+    const rect = await diagramRectOf(preview, `[data-group-region="${previewGroupId}"]`);
+    comparisons.push(await compareRect(testInfo, preview, real, `group ${group.id}`, rect));
+  }
+  for (const note of diagram.schema.notes) {
+    const rect = await diagramRectOf(preview, `[data-note-node="${note.id}"]`);
+    comparisons.push(await compareRect(testInfo, preview, real, `note ${note.id}`, rect));
+  }
   for (const table of diagram.schema.tables) {
     const rect = await previewTableRect(preview, table.id);
     comparisons.push(await compareRect(testInfo, preview, real, `table ${table.id}`, rect));
@@ -104,7 +115,7 @@ async function compareEveryObject(
 
 for (const sample of samples) {
   for (const theme of themes) {
-    test(`CV-19.3 every table and line of the ${sample.name} matches the design preview at 100% in the ${theme} theme`, async ({
+    test(`CV-19.3 every table, group, note and line of the ${sample.name} matches the design preview at 100% in the ${theme} theme`, async ({
       browser,
     }, testInfo) => {
       test.setTimeout(120_000);
@@ -285,15 +296,13 @@ async function hideLaterSliceItems(preview: CanvasSide): Promise<void> {
 
 /**
  * Menu items whose feature is a later slice (PROGRESS.md Next up): groups, lock
- * (TB-14), focus (CV-21), Show in the Tables list (NV-02.3), notes (SN-01), Tidy line (RL-12).
+ * (TB-14), focus (CV-21), Show in the Tables list (NV-02.3), Tidy line (RL-12).
  */
 const laterSliceMenuItems = [
   "Move to group",
   "Lock in place",
   "Focus on it",
   "Show in the Tables list",
-  "Group them",
-  "Add a note here",
   "Tidy line",
 ];
 

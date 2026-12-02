@@ -18,6 +18,10 @@ export type CanvasCallbacks = {
   showTableBox: (tableId: Id, x: number, width: number) => void;
   /** A resize gesture ended: the new left edge and width (TB-11.3). */
   resizeTable: (tableId: Id, x: number, width: number) => Promise<void>;
+  /** Adds a note at a diagram point (the canvas menu's Add a note here, SN-01). */
+  addNoteAt: (position: { x: number; y: number }) => void;
+  /** A table's issue badge opens the Issues panel (CV-23.1). */
+  openIssues: () => void;
   /** The header's chevron collapses or expands one table (TB-13.1). */
   toggleTableCollapsed: (tableId: Id) => void;
   /** A corner or header edge was double-clicked: fit the width to the widest row (TB-11.4). */
@@ -58,6 +62,8 @@ export class CanvasState {
   highlightedColumnIds = $state.raw<ReadonlySet<Id>>(new Set());
   /** The canvas zoom, for sizes that stay the same on screen (resize edges, dots). */
   zoom = $state(1);
+  /** How many issues name each table, for the badge in its header (CV-23.1). */
+  issueCountByTable = $state.raw<Readonly<Record<Id, number>>>({});
   /** Whether the document can be edited here (not read-only, not edited in another tab). */
   isEditable = $state(true);
   readonly callbacks: CanvasCallbacks;

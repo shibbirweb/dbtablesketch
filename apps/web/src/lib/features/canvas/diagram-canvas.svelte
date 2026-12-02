@@ -2,6 +2,8 @@
   // The editor's canvas region: the Svelte Flow view, the add toolbar at the top (CV-11; notes
   // and groups join with their slices) and the controls at the bottom right. An error boundary
   // keeps the rest of the editor usable if drawing fails (11-ui-architecture.md, Errors).
+  import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
+  import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
   import Table2Icon from "@lucide/svelte/icons/table-2";
   import { SvelteFlowProvider } from "@xyflow/svelte";
 
@@ -51,6 +53,24 @@
       onclick={() => commands.run("edit.addTable")}
     >
       <Table2Icon aria-hidden="true" class="size-3.5" />{messages.addTable}
+    </button>
+    <button
+      type="button"
+      class={toolbarButton}
+      title="{messages.addNote} (N)"
+      disabled={!commands.isAvailable("edit.addNote")}
+      onclick={() => commands.run("edit.addNote")}
+    >
+      <StickyNoteIcon aria-hidden="true" class="size-3.5" />{messages.addNote}
+    </button>
+    <button
+      type="button"
+      class={toolbarButton}
+      title={messages.groupSelectedTablesHint}
+      disabled={!commands.isAvailable("edit.group")}
+      onclick={() => commands.run("edit.group")}
+    >
+      <FolderPlusIcon aria-hidden="true" class="size-3.5" />{messages.addGroup}
     </button>
   </div>
 

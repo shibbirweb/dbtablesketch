@@ -1,6 +1,6 @@
 // The core's table render data as the shared table card's values (11-ui-architecture.md, Design
 // preview parity), so the real canvas draws the same card as the design preview.
-import type { ColumnRender, TableRender } from "@dbtablesketch/core-protocol";
+import type { ColumnRender, Default, TableRender } from "@dbtablesketch/core-protocol";
 
 import type {
   KeyIcon,
@@ -38,6 +38,18 @@ export function cardTableOf(table: TableRender, width: number): TableCardTable {
   };
 }
 
+/** A default as the `=` badge's tooltip writes it: the value, or the expression. */
+function defaultShownText(value: Default): string {
+  switch (value.kind) {
+    case "null":
+      return "NULL";
+    case "string":
+      return `'${value.value}'`;
+    default:
+      return String(value.value);
+  }
+}
+
 export function cardColumnOf(column: ColumnRender): TableCardColumn {
   return {
     id: column.id,
@@ -50,6 +62,9 @@ export function cardColumnOf(column: ColumnRender): TableCardColumn {
     ...(column.enum_values
       ? { enumValues: column.enum_values, enumTypeName: column.type.replace(/\(.*\)$/, "") }
       : {}),
+    // The AI and `=` badges (CO-04.3), as the design preview shows them.
+    isAutoIncrement: column.auto_increment,
+    ...(column.default ? { defaultValue: defaultShownText(column.default) } : {}),
   };
 }
 

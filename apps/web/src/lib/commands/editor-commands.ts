@@ -15,6 +15,7 @@ import type { ViewportState } from "#lib/state/viewport-state.svelte.ts";
 
 import type { ClipboardActions } from "./clipboard-actions.svelte.ts";
 import type { ColumnActions } from "./column-actions.svelte.ts";
+import type { NoteAndGroupActions } from "./note-and-group-actions.ts";
 import type { CommandId, EditorCommand } from "./command-registry.ts";
 import type { IndexActions } from "./index-actions.svelte.ts";
 import type { RelationshipActions } from "./relationship-actions.svelte.ts";
@@ -27,6 +28,7 @@ type Dependencies = {
   relationshipActions: RelationshipActions;
   indexActions: IndexActions;
   clipboard: ClipboardActions;
+  notesAndGroups: NoteAndGroupActions;
   /** The two tables a line joins, for zooming to a selected line (SE-08.2). */
   lineTableIds: (relationshipId: string) => string[];
   /**
@@ -81,6 +83,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     relationshipActions,
     indexActions,
     clipboard,
+    notesAndGroups,
     lineTableIds,
     setCommentsShown,
     openShortcutsSheet,
@@ -177,6 +180,27 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
           y: layout.snap(center.y - 60),
         });
       },
+    },
+    {
+      // A note in the middle of the view, as the design preview adds it (CV-11.1).
+      id: "edit.addNote",
+      label: labels.addNote,
+      shortcut: "N",
+      isAvailable: isEditable,
+      run: () => {
+        const center = viewport.viewCenter();
+        void notesAndGroups.addNoteAt({
+          x: layout.snap(center.x - 100),
+          y: layout.snap(center.y - 60),
+        });
+      },
+    },
+    {
+      id: "edit.group",
+      label: labels.group,
+      shortcut: "Mod+G",
+      isAvailable: isEditable,
+      run: () => void notesAndGroups.groupTables(selectedTableIds()),
     },
     {
       // Works while typing, so a column is added from any field (CO-01); a column row adds
@@ -309,6 +333,14 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
         return layout.isSnapToGridOn ? labels.turnSnapOff : labels.turnSnapOn;
       },
       run: () => layout.toggleSnapToGrid(),
+    },
+    {
+      // The grid (CV-02.3): the design preview's lines, or dots; remembered per user.
+      id: "view.gridStyle",
+      get label() {
+        return layout.gridStyle === "lines" ? labels.useDotGrid : labels.useLineGrid;
+      },
+      run: () => layout.setGridStyle(layout.gridStyle === "lines" ? "dots" : "lines"),
     },
     {
       id: "view.comments",

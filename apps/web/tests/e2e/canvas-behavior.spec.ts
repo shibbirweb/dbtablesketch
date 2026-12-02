@@ -252,6 +252,31 @@ for (const side of sides) {
       await expect(sheet).toBeVisible();
     });
 
+    test(`CV-11.1 the toolbar's Table and Note add in the middle of the view, and Group groups the selected tables (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const toolbar = page.getByRole("toolbar", { name: "Canvas tools" });
+      const notesBefore = await page.locator("[data-note-node]").count();
+      await toolbar.getByRole("button", { name: "Note" }).click();
+      await expect(page.locator("[data-note-node]")).toHaveCount(notesBefore + 1);
+      // The preview opens a new note for writing; Escape leaves the text field first.
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(page.locator("[data-note-node]")).toHaveCount(notesBefore);
+
+      await clickHeader(page, "users");
+      await clickHeader(page, "orders", ["Shift"]);
+      await toolbar.getByRole("button", { name: "Group" }).click();
+      await expect(page.locator("[data-group-region]").filter({ hasText: "Group 7" })).toHaveCount(
+        1,
+      );
+
+      await page.keyboard.press("Escape");
+      await toolbar.getByRole("button", { name: "Table", exact: true }).click();
+      await expect(tableCount(page)).toContainText(/(^|\D)18 tables/);
+    });
+
     test(`TB-13.1 the header's chevron, the right-click menu and the Inspector collapse a table to its header, one undo step each (${side})`, async ({
       page,
     }) => {
@@ -309,14 +334,12 @@ test("SE-05.1 the right-click menus offer the design preview's items, leaving ou
   browser,
 }) => {
   // Items whose feature is a later slice: groups (GR), lock (TB-14), focus
-  // (CV-21), Show in the Tables list (NV-02.3), notes (SN-01), Tidy line (RL-12).
+  // (CV-21), Show in the Tables list (NV-02.3), Tidy line (RL-12).
   const laterSlices = new Set([
     "Move to group",
     "Lock in place",
     "Focus on it",
     "Show in the Tables list",
-    "Group them",
-    "Add a note here",
     "Tidy line",
   ]);
   const menuItems: Record<Side, Record<string, string[]>> = { preview: {}, real: {} };

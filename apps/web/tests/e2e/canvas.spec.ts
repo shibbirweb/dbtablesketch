@@ -116,22 +116,49 @@ test.describe("canvas", () => {
     expect(after.y - start.y).toBeCloseTo(-45, 0);
   });
 
-  test("CV-02.1 the canvas shows a dot grid that scales with zoom and follows the theme colors", async ({
+  test("CV-02.1 the canvas shows the design preview's line grid, keeping its size when zooming, in the theme colors", async ({
     page,
   }) => {
     await openBlog(page);
-    const pattern = page.locator(".svelte-flow__background pattern");
-    await expect(page.locator(".svelte-flow__background circle")).toHaveCount(1);
-    const widthAtFull = Number(await pattern.getAttribute("width"));
+    const canvas = page.getByTestId("diagram-canvas");
+    await expect(canvas).toHaveClass(/blueprint-grid/);
+    const grid = () =>
+      canvas.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          image: style.backgroundImage,
+          size: style.backgroundSize,
+          position: style.backgroundPosition,
+        };
+      });
+    const atFull = await grid();
+    expect(atFull.size).toContain("24px 24px");
+    expect(atFull.size).toContain("120px 120px");
     await page.keyboard.press("-");
     await page.keyboard.press("-");
     await page.waitForTimeout(400);
-    expect(Number(await pattern.getAttribute("width"))).toBeLessThan(widthAtFull);
-    const dotColor = () =>
-      page.locator(".svelte-flow__background circle").evaluate((dot) => getComputedStyle(dot).fill);
-    const lightColor = await dotColor();
+    // The lines keep their size on screen when zooming, as in the design preview.
+    expect((await grid()).size).toBe(atFull.size);
     await page.evaluate(() => document.documentElement.classList.add("dark"));
-    expect(await dotColor()).not.toBe(lightColor);
+    expect((await grid()).image).not.toBe(atFull.image);
+  });
+
+  test("CV-02.3 the grid switches between lines and dots from View and the canvas menu, remembered", async ({
+    page,
+  }) => {
+    await openBlog(page);
+    await chooseMenuItem(page, "View", "Use a dot grid");
+    await expect(page.locator(".svelte-flow__background circle")).toHaveCount(1);
+    // Saved in this browser first, so the reload opens it again.
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect(page.getByTestId("saved-state")).toHaveText("saved now");
+    await page.reload();
+    await waitForCanvas(page);
+    await expect(page.locator(".svelte-flow__background circle")).toHaveCount(1);
+    await page.getByRole("button", { name: "More canvas options" }).click();
+    await page.getByRole("menuitemradio", { name: "Lines" }).click();
+    await expect(page.locator(".svelte-flow__background circle")).toHaveCount(0);
+    await expect(page.getByTestId("diagram-canvas")).toHaveClass(/blueprint-grid/);
   });
 
   test("CV-03.1 with 500 tables, only tables meeting the view and its margin are in the DOM", async ({
@@ -581,23 +608,23 @@ test.describe("canvas", () => {
           return value;
         };
         const flow = document.querySelector(".svelte-flow")!;
-        const background = document.querySelector(".svelte-flow__background")!;
-        const dot = document.querySelector(
-          ".svelte-flow__background circle, .svelte-flow__background path",
-        );
+        const container = document.querySelector(".diagram-canvas")!;
         const line = document.querySelector(".relationship-edge");
         return {
           canvas: resolve("--canvas", "backgroundColor"),
-          gridDot: resolve("--grid-dot", "color"),
-          backgroundLayer: getComputedStyle(background).backgroundColor,
+          gridLines: `${resolve("--grid-line-strong", "color")}|${resolve("--grid-line", "color")}`,
+          backgroundLayer: getComputedStyle(container).backgroundColor,
+          gridImage: getComputedStyle(container).backgroundImage,
           flowColorScheme: getComputedStyle(flow).colorScheme,
-          dotFill: dot ? getComputedStyle(dot).fill : null,
           lineColor: line ? getComputedStyle(line).color : null,
         };
       });
+      // The canvas color and the design preview's grid lines are the app theme's (CV-02.1).
       expect(colors.backgroundLayer).toBe(colors.canvas);
       expect(colors.flowColorScheme).toBe(appTheme);
-      expect(colors.dotFill).toBe(colors.gridDot);
+      for (const gridLine of colors.gridLines.split("|")) {
+        expect(colors.gridImage).toContain(gridLine);
+      }
       expect(colors.lineColor).not.toBeNull();
       // The canvas controls follow the app too.
       const controlsBackground = await page

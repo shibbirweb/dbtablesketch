@@ -965,6 +965,7 @@
     }
     if (target.kind === "tables") {
       return {
+        groupThem: run("edit.group"),
         align: (alignment) => void actions.alignTables(clipboard.selectedTableIds(), alignment),
         distribute: (axis) => void actions.distributeTables(clipboard.selectedTableIds(), axis),
         toggleCollapsed: () => {
@@ -995,6 +996,11 @@
         void actions.addTableAt({
           x: layout.snap(target.point.x - 20),
           y: layout.snap(target.point.y - 20),
+        }),
+      addNoteHere: () =>
+        canvas.callbacks.addNoteAt({
+          x: layout.snap(target.point.x),
+          y: layout.snap(target.point.y),
         }),
       paste: run("edit.paste"),
       selectAll: run("edit.selectAll"),
@@ -1124,6 +1130,21 @@
     drawGeneration += 1;
   });
 
+  // The design preview's blueprint grid (CV-02.3): lines 24 px apart on screen, a stronger one
+  // every 120, that do not scale with zoom, anchored where the preview's board starts: its padding
+  // (at least 1,200, or a screen) before the left-most and top-most object, or before 0, 0.
+  const contentBounds = $derived(index.bounds());
+  const gridPosition = $derived.by(() => {
+    const zoom = flowViewport.zoom;
+    const padding = Math.max(
+      1200,
+      Math.ceil(Math.max(viewSize.width || 1280, viewSize.height || 720) / zoom),
+    );
+    const anchorX = Math.min(0, contentBounds?.x ?? 0) - padding;
+    const anchorY = Math.min(0, contentBounds?.y ?? 0) - padding;
+    return `${anchorX * zoom + flowViewport.x - 1}px ${anchorY * zoom + flowViewport.y - 1}px`;
+  });
+
   const cursorClass = $derived(isSpaceHeld || canvas.tool === "pan" ? "canvas-pan-cursor" : "");
 </script>
 
@@ -1138,10 +1159,12 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   bind:this={container}
-  class="diagram-canvas relative h-full w-full bg-canvas {cursorClass} {canvas.isConnecting
-    ? 'is-connecting'
+  class="diagram-canvas relative h-full w-full bg-canvas {layout.gridStyle === 'lines'
+    ? 'blueprint-grid'
+    : ''} {cursorClass} {canvas.isConnecting ? 'is-connecting' : ''}"
+  style="--canvas-zoom: {flowViewport.zoom};{layout.gridStyle === 'lines'
+    ? ` background-position: ${gridPosition};`
     : ''}"
-  style="--canvas-zoom: {flowViewport.zoom};"
   data-detail={detail}
   data-testid="diagram-canvas"
   onpointerdowncapture={handlePointerDownCapture}
@@ -1188,12 +1211,16 @@
     onnodedrag={handleDrag}
     onnodedragstop={handleDragStop}
   >
-    <Background
-      variant={BackgroundVariant.Dots}
-      gap={24}
-      size={1.5}
-      patternColor="var(--grid-dot)"
-    />
+    <!-- The grid (CV-02.3): the design preview's blueprint lines by default, drawn by the canvas
+         container exactly as the preview draws them; dots scale with zoom. -->
+    {#if layout.gridStyle === "dots"}
+      <Background
+        variant={BackgroundVariant.Dots}
+        gap={24}
+        size={1.5}
+        patternColor="var(--grid-dot)"
+      />
+    {/if}
   </SvelteFlow>
 
   <!-- Snap guides and the lasso, above every table (also the selected ones Svelte Flow lifts),
@@ -1259,8 +1286,10 @@
     --xy-background-color: var(--canvas);
     --xy-background-pattern-color: var(--grid-dot);
   }
+  /* The canvas color is the container's (bg-canvas); each grid layer only draws its lines, so
+     the strong lines lie over the fine ones (CV-02.3). */
   .diagram-canvas :global(.svelte-flow__background) {
-    background-color: var(--canvas);
+    background-color: transparent;
   }
   /* Connection dots (CV-19.1): Svelte Flow's handles drawn as the design preview's round dots
      with a ring in the card color, 10px on screen at every zoom (the canvas sets --canvas-zoom),

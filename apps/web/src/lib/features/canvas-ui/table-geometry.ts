@@ -4,3 +4,6 @@ export const tableHeaderHeight = 34;
 export const columnRowHeight = 26;
 /** One line of comment text under a header or a row when comments are shown (CO-12.3). */
 export const commentLineHeight = 18;
+/** A group region's header strip, and the space around its tables (GR-01). */
+export const groupHeaderHeight = 30;
+export const groupPadding = 20;

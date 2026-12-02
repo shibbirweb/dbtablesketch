@@ -20,6 +20,7 @@
     provideClipboardActions,
   } from "#lib/commands/clipboard-actions.svelte.ts";
   import { ColumnActions, provideColumnActions } from "#lib/commands/column-actions.svelte.ts";
+  import { NoteAndGroupActions } from "#lib/commands/note-and-group-actions.ts";
   import { CommandRegistry, provideCommandRegistry } from "#lib/commands/command-registry.ts";
   import { createEditorCommands } from "#lib/commands/editor-commands.ts";
   import { isInMenuOrDialog, isTyping } from "#lib/commands/shortcuts.ts";
@@ -109,11 +110,14 @@
   const relationshipActions = provideRelationshipActions(
     new RelationshipActions({ session, selection, isEditable }),
   );
+  const notesAndGroups = new NoteAndGroupActions({ session, index, selection, isEditable });
   const clipboard = provideClipboardActions(
     new ClipboardActions({ session, index, selection, tables: actions, isEditable }),
   );
   const canvas = provideCanvasState(
     new CanvasState({
+      openIssues: () => layout.setRightPanelOpen(true),
+      addNoteAt: (position) => void notesAndGroups.addNoteAt(position),
       toggleTableCollapsed: (tableId) => {
         const table = renderCache.objects.get(tableId);
         if (table?.kind === "table") {
@@ -167,6 +171,7 @@
       relationshipActions,
       indexActions,
       clipboard,
+      notesAndGroups,
       lineTableIds: (relationshipId) => {
         const line = renderCache.objects.get(relationshipId);
         return line?.kind === "relationship" ? [line.from.table_id, line.to.table_id] : [];
@@ -248,6 +253,17 @@
 
   $effect(() => {
     canvas.isEditable = isEditable();
+  });
+
+  // Each table's issue count for the badge in its header, as the design preview shows (CV-23.1).
+  $effect(() => {
+    const counts: Record<string, number> = {};
+    for (const issue of issues) {
+      if (issue.tableId) {
+        counts[issue.tableId] = (counts[issue.tableId] ?? 0) + 1;
+      }
+    }
+    canvas.issueCountByTable = counts;
   });
 
   // Several selected tables show the Inspector, which lists them, as the design preview does

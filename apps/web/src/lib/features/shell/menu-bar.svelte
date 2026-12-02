@@ -79,6 +79,7 @@
       "view.zoomToSelection",
       "|",
       "view.snapToGrid",
+      "view.gridStyle",
       "view.comments",
       "view.collapseAllTables",
       "view.expandAllTables",

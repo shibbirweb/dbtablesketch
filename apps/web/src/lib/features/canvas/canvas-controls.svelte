@@ -171,6 +171,24 @@
       >
         {messages.menus.snapToGrid}
       </DropdownMenu.CheckboxItem>
+      <DropdownMenu.Label class="text-xs text-muted-foreground">
+        {messages.menus.grid}
+      </DropdownMenu.Label>
+      <DropdownMenu.RadioGroup
+        value={layout.gridStyle}
+        onValueChange={(value) => {
+          if (value === "lines" || value === "dots") {
+            layout.setGridStyle(value);
+          }
+        }}
+      >
+        <DropdownMenu.RadioItem value="lines" closeOnSelect>
+          {messages.menus.gridLines}
+        </DropdownMenu.RadioItem>
+        <DropdownMenu.RadioItem value="dots" closeOnSelect>
+          {messages.menus.gridDots}
+        </DropdownMenu.RadioItem>
+      </DropdownMenu.RadioGroup>
       <DropdownMenu.Separator />
       <DropdownMenu.Item
         disabled={!commands.isAvailable("view.collapseAllTables")}

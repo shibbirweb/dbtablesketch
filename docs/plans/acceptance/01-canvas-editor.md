@@ -26,9 +26,9 @@ Phase 1.
 
 Phase 1.
 
-- [x] CV-02.1 The canvas shows a dot grid that scales with zoom and follows the theme colors. (#364)
+- [ ] CV-02.1 The canvas shows the design preview's blueprint grid by default: a line every 24 px on screen and a stronger one every 120, moving with the view and keeping its size when zooming, as the preview draws it, in the theme's colors (reworded and unticked, owner 2026-12-02: it was a dot grid that scaled with zoom).
 - [ ] CV-02.2 Image export in the print style has no grid (with EX-07).
-- [ ] CV-02.3 The grid style is a per-user choice between dots and lines (the blueprint grid of the design preview), from View > Grid and the canvas `...` menu; the choice is remembered, and both styles scale with zoom and follow the theme (owner request 2026-12-01).
+- [ ] CV-02.3 The grid style is a per-user choice between the design preview's blueprint lines and dots, from View and the canvas `...` menu; the choice is remembered, dots scale with zoom and both follow the theme (owner request 2026-12-01; the lines keep the preview's size on screen, owner 2026-12-02).
 
 ## CV-03 Viewport culling
 
