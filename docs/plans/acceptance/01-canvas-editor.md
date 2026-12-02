@@ -26,7 +26,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] CV-02.1 The canvas shows the design preview's blueprint grid by default: a line every 24 px on screen and a stronger one every 120, moving with the view and keeping its size when zooming, as the preview draws it, in the theme's colors (reworded and unticked, owner 2026-12-02: it was a dot grid that scaled with zoom).
+- [x] CV-02.1 The canvas shows the design preview's blueprint grid by default: a line every 24 px on screen and a stronger one every 120, moving with the view and keeping its size when zooming, as the preview draws it, in the theme's colors (reworded and unticked, owner 2026-12-02: it was a dot grid that scaled with zoom). (#404)
 - [ ] CV-02.2 Image export in the print style has no grid (with EX-07).
 - [ ] CV-02.3 The grid style is a per-user choice between the design preview's blueprint lines and dots, from View and the canvas `...` menu; the choice is remembered, dots scale with zoom and both follow the theme (owner request 2026-12-01; the lines keep the preview's size on screen, owner 2026-12-02).
 
@@ -83,7 +83,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] CV-11.1 The toolbar has Table, Note and Group, as the design preview does: Table adds a table and Note a note in the middle of the view, Group groups the selected tables (reworded, owner 2026-12-02: it placed the object under the pointer with a click).
+- [x] CV-11.1 The toolbar has Table, Note and Group, as the design preview does: Table adds a table and Note a note in the middle of the view, Group groups the selected tables (reworded, owner 2026-12-02: it placed the object under the pointer with a click). (#404)
 - ~~CV-11.2 Escape cancels placement without creating anything. (#364)~~ Dropped (owner, 2026-12-02): objects are added in the middle of the view, as in the design preview, so there is no placement to cancel.
 
 ## CV-12 Collapse all tables
@@ -106,7 +106,7 @@ Phase 1.
 
 - [x] CV-14.1 Moving or resizing objects snaps their position and size to the grid. (#364)
 - [x] CV-14.2 Snapping can be turned off in View, and the choice is remembered. (#364)
-- [ ] CV-14.3 Dragging a table shows a dashed guide and lines it up when one of its edges or its center comes within 6 px on screen of another table's (before the grid snap).
+- [x] CV-14.3 Dragging a table shows a dashed guide and lines it up when one of its edges or its center comes within 6 px on screen of another table's (before the grid snap). (#404)
 
 ## CV-15 Fullscreen toggle
 
@@ -129,7 +129,7 @@ Phase 1.
 - [x] CV-17.1 Fit to view shows every object with a margin. (#364)
 - [x] CV-17.2 `=` zooms in and `-` zooms out by fixed steps (for example 25%, 50%, 75%, 100%, 150%, 200%); the zoom buttons use the same steps. (#364)
 - [x] CV-17.3 Holding Space turns the pointer into a hand and dragging pans; releasing returns to the previous tool. (#364)
-- [ ] CV-17.4 The zoom level in the canvas controls opens a menu of zoom steps (50, 75, 100, 150 and 200%), Fit to view and Zoom to selection; Ctrl/Cmd+0 sets 100%.
+- [x] CV-17.4 The zoom level in the canvas controls opens a menu of zoom steps (50, 75, 100, 150 and 200%), Fit to view and Zoom to selection; Ctrl/Cmd+0 sets 100%. (#404)
 
 ## CV-18 Selected table to the front
 
@@ -190,7 +190,7 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 
 Phase 1.
 
-- [ ] TB-01.1 Pressing `T` (or Table in the toolbar) adds a table in the middle of the view, as the design preview does (reworded and unticked, owner 2026-12-02: it was placed with a click); the canvas menu's Add a table here adds it where you right-clicked.
+- [x] TB-01.1 Pressing `T` (or Table in the toolbar) adds a table in the middle of the view, as the design preview does (reworded and unticked, owner 2026-12-02: it was placed with a click); the canvas menu's Add a table here adds it where you right-clicked. (#404)
 - [x] TB-01.2 The new table is selected and appears in the tables panel. (#364)
 
 ## TB-02 New table defaults
@@ -259,10 +259,10 @@ Phase 1.
 
 Phase 1.
 
-- [ ] TB-11.1 Dragging a selected table's corner marks or its header's side edges changes its width, as in the design preview (reworded and unticked, owner 2026-12-02: it was the whole left or right edge); the width is saved in `layout.tables[id].width` and restored on reload.
+- [x] TB-11.1 Dragging a selected table's corner marks or its header's side edges changes its width, as in the design preview (reworded and unticked, owner 2026-12-02: it was the whole left or right edge); the width is saved in `layout.tables[id].width` and restored on reload. (#404)
 - ~~TB-11.2 Width never goes below the space the longest column name and type need. (#364)~~ Dropped (owner, 2026-12-02): the design preview lets a table narrow to its name (TB-11.4), cutting long rows short, and the canvas follows the preview.
-- [ ] TB-11.3 A selected table's corner marks and the side edges of its header resize its width from that side (the column rows' edges keep the connection dots), snapped to the grid, as one undo step; the height always follows the columns.
-- [ ] TB-11.4 A table cannot be made narrower than its name needs (at least 120); double-clicking a corner fits the width to the widest column row.
+- [x] TB-11.3 A selected table's corner marks and the side edges of its header resize its width from that side (the column rows' edges keep the connection dots), snapped to the grid, as one undo step; the height always follows the columns. (#404)
+- [x] TB-11.4 A table cannot be made narrower than its name needs (at least 120); double-clicking a corner fits the width to the widest column row. (#404)
 
 ## TB-12 Default name for an empty name
 
@@ -526,7 +526,7 @@ Phase 1.
 Phase 1.
 
 - [x] RL-04.1 A selected relationship shows its direction (animated, or static with reduced motion) and highlights its source and target columns. (#380)
-- [ ] RL-04.2 The arrow between the two ends in the relationship popup points the way the selected line's dashes flow (foreign key to referenced column by default); clicking it reverses the flow and the arrow as one undo step, saved with the diagram.
+- [x] RL-04.2 The arrow between the two ends in the relationship popup points the way the selected line's dashes flow (foreign key to referenced column by default); clicking it reverses the flow and the arrow as one undo step, saved with the diagram. (#404)
 - [ ] RL-04.3 Hovering a line highlights it and its two columns and shows a tooltip by the pointer naming both ends and the kind (`orders.user_id → users.id (N:1)`).
 
 ## RL-05 Delete from the context menu
@@ -686,50 +686,50 @@ Phase 1.
 
 Phase 1.
 
-- [ ] SE-01.1 Shift-click adds or removes an object from the selection.
-- [ ] SE-01.2 Shift-drag on empty canvas draws a lasso; objects it will select are highlighted while dragging.
-- [ ] SE-01.3 A plain drag on empty canvas pans; only Shift+drag draws the lasso; a right-click starts neither.
-- [ ] SE-01.4 Dragging one of several selected tables moves them all as one undo step; clicking one without moving selects only it.
+- [x] SE-01.1 Shift-click adds or removes an object from the selection. (#404)
+- [x] SE-01.2 Shift-drag on empty canvas draws a lasso; objects it will select are highlighted while dragging. (#404)
+- [x] SE-01.3 A plain drag on empty canvas pans; only Shift+drag draws the lasso; a right-click starts neither. (#404)
+- [x] SE-01.4 Dragging one of several selected tables moves them all as one undo step; clicking one without moving selects only it. (#404)
 
 ## SE-02 Select all
 
 Phase 1.
 
-- [ ] SE-02.1 Ctrl/Cmd+A on the canvas selects every table, as the design preview does (owner, 2026-12-02: it said every table, group and note).
+- [x] SE-02.1 Ctrl/Cmd+A on the canvas selects every table, as the design preview does (owner, 2026-12-02: it said every table, group and note). (#404)
 
 ## SE-03 Cut, copy, paste, duplicate
 
 Phase 1.
 
-- [ ] SE-03.1 Ctrl/Cmd+C copies the selection; Ctrl/Cmd+V pastes it with new ids and unique names (`users_copy`, `users_copy_2`), 24 units further with each paste, into its group if that still exists, and selects the copies; Ctrl/Cmd+X cuts.
-- [ ] SE-03.2 Relationships between copied tables are copied; relationships to tables outside the selection are not.
-- [ ] SE-03.3 The clipboard holds DBML text, so pasting into a text editor gives DBML; pasting our own copy back into the app restores it exactly in every supported browser (through our custom clipboard format, or the stored-copy fallback where custom formats are missing).
-- [ ] SE-03.4 Ctrl/Cmd+D duplicates the selection in place, offset slightly.
+- [x] SE-03.1 Ctrl/Cmd+C copies the selection; Ctrl/Cmd+V pastes it with new ids and unique names (`users_copy`, `users_copy_2`), 24 units further with each paste, into its group if that still exists, and selects the copies; Ctrl/Cmd+X cuts. (#404)
+- [x] SE-03.2 Relationships between copied tables are copied; relationships to tables outside the selection are not. (#404)
+- [x] SE-03.3 The clipboard holds DBML text, so pasting into a text editor gives DBML; pasting our own copy back into the app restores it exactly in every supported browser (through our custom clipboard format, or the stored-copy fallback where custom formats are missing). (#404)
+- [x] SE-03.4 Ctrl/Cmd+D duplicates the selection in place, offset slightly. (#404)
 
 ## SE-04 Undo and redo
 
 Phase 1.
 
-- [ ] SE-04.1 Every change (move, edit, add, delete, import, paste) can be undone with Ctrl/Cmd+Z and redone with Ctrl/Cmd+Shift+Z.
-- [ ] SE-04.2 An edit in a text field is one undo step when it commits (Enter or leaving the field); a drag is one undo step; a run of arrow-key nudges is one undo step.
-- [ ] SE-04.3 The Edit menu shows the next undo and redo by name, in the design preview's wording ("Undo Column email added to users", owner 2026-12-02).
-- [ ] SE-04.4 Undo and redo show a message naming what changed ("Undone: Table users moved") with the opposite action as its button.
+- [x] SE-04.1 Every change (move, edit, add, delete, import, paste) can be undone with Ctrl/Cmd+Z and redone with Ctrl/Cmd+Shift+Z. (#404)
+- [x] SE-04.2 An edit in a text field is one undo step when it commits (Enter or leaving the field); a drag is one undo step; a run of arrow-key nudges is one undo step. (#404)
+- [x] SE-04.3 The Edit menu shows the next undo and redo by name, in the design preview's wording ("Undo Column email added to users", owner 2026-12-02). (#404)
+- [x] SE-04.4 Undo and redo show a message naming what changed ("Undone: Table users moved") with the opposite action as its button. (#404)
 
 ## SE-05 Context menus
 
 Phase 1.
 
-- [ ] SE-05.1 Right-clicking a table, a group or a note offers the design preview's items for it (owner, 2026-12-02: it named Cut, Add column and Add index, which the preview's menus do not have): a table Rename, Color, Move to group, Collapse, Lock, Focus, Show in the Tables list, Zoom to it, Copy, Duplicate and Delete; a group Rename, Color, Zoom to it, Copy its tables, Lock its tables and Delete group; a note Color, Write in it, Duplicate and Delete note.
-- [ ] SE-05.2 Right-clicking empty canvas offers the design preview's items: Add a table here, Add a note here, Paste (disabled until something is copied), Select every table and Fit to view (owner, 2026-12-02: it named Deselect all and Create group).
-- [ ] SE-05.3 Every context menu item runs the same command as its shortcut and menu item.
-- [ ] SE-05.4 Context menus also open on several selected tables (group them, Arrange, collapse, zoom, copy, duplicate, delete) and on a line (Tidy line, Reset line, reverse the flow, zoom, delete), and a table's menu adds color, move to group, collapse, lock, Show in the Tables list and zoom; each item shows its shortcut, the menu works by keyboard, and a right-click on one of several selected tables keeps them selected.
+- [x] SE-05.1 Right-clicking a table, a group or a note offers the design preview's items for it (owner, 2026-12-02: it named Cut, Add column and Add index, which the preview's menus do not have): a table Rename, Color, Move to group, Collapse, Lock, Focus, Show in the Tables list, Zoom to it, Copy, Duplicate and Delete; a group Rename, Color, Zoom to it, Copy its tables, Lock its tables and Delete group; a note Color, Write in it, Duplicate and Delete note. (#404)
+- [x] SE-05.2 Right-clicking empty canvas offers the design preview's items: Add a table here, Add a note here, Paste (disabled until something is copied), Select every table and Fit to view (owner, 2026-12-02: it named Deselect all and Create group). (#404)
+- [x] SE-05.3 Every context menu item runs the same command as its shortcut and menu item. (#404)
+- [x] SE-05.4 Context menus also open on several selected tables (group them, Arrange, collapse, zoom, copy, duplicate, delete) and on a line (Tidy line, Reset line, reverse the flow, zoom, delete), and a table's menu adds color, move to group, collapse, lock, Show in the Tables list and zoom; each item shows its shortcut, the menu works by keyboard, and a right-click on one of several selected tables keeps them selected. (#404)
 
 ## SE-06 Bulk inspector
 
 Phase 1.
 
-- [ ] SE-06.1 With several tables selected, the inspector is the design preview's: the count, Arrange, a Group field, the list of the tables and Delete N tables (owner, 2026-12-02: no bulk color or Locate button, which the preview does not have).
-- [ ] SE-06.2 With several tables selected, the inspector shows "N tables selected", their list (each locates its table), a Group field that moves them all into a group or out of any group (one undo step), Arrange (SE-10) and Delete N tables.
+- [x] SE-06.1 With several tables selected, the inspector is the design preview's: the count, Arrange, a Group field, the list of the tables and Delete N tables (owner, 2026-12-02: no bulk color or Locate button, which the preview does not have). (#404)
+- [x] SE-06.2 With several tables selected, the inspector shows "N tables selected", their list (each locates its table), a Group field that moves them all into a group or out of any group (one undo step), Arrange (SE-10) and Delete N tables. (#404)
 
 ## SE-07 Bulk color
 
@@ -742,25 +742,25 @@ Phase 1.
 Phase 1.
 
 - ~~SE-08.1 Locate in the bulk inspector scrolls and zooms the canvas to fit the selection.~~ Dropped (owner, 2026-12-02): the design preview's several-tables inspector has no Locate button; each table in its list locates that table (SE-06.2), and Shift+2 zooms to the selection (SE-08.2).
-- [ ] SE-08.2 Shift+2, the canvas `...` menu and the context menus zoom to the selected tables, group, note or line, like Fit to view.
+- [x] SE-08.2 Shift+2, the canvas `...` menu and the context menus zoom to the selected tables, group, note or line, like Fit to view. (#404)
 
 ## SE-09 Escape and delete keys
 
 Phase 1.
 
-- [ ] SE-09.1 Escape clears the selection; Delete and Backspace delete it (outside text fields).
+- [x] SE-09.1 Escape clears the selection; Delete and Backspace delete it (outside text fields). (#404)
 
 ## SE-10 Arrange
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] SE-10.1 With several tables selected, Arrange (inspector and context menu) aligns their left edges, centers, right edges, tops, middles or bottoms, or spaces three or more evenly across or down, as one undo step; locked tables stay.
+- [x] SE-10.1 With several tables selected, Arrange (inspector and context menu) aligns their left edges, centers, right edges, tops, middles or bottoms, or spaces three or more evenly across or down, as one undo step; locked tables stay. (#404)
 
 ## SE-11 Nudge with arrow keys
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] SE-11.1 Arrow keys move the selected tables, note or group one grid step (Shift: four); presses less than 0.8 s apart on the same objects are one undo step.
+- [x] SE-11.1 Arrow keys move the selected tables, note or group one grid step (Shift: four); presses less than 0.8 s apart on the same objects are one undo step. (#404)
 
 ## Panels and navigation
 
@@ -808,11 +808,11 @@ Phase 1.
 
 Phase 1.
 
-- [ ] NV-09.1 Canvas shortcuts (`T`, `N`, Delete, Ctrl/Cmd+A and others) do nothing while focus is in a text input, the inspector fields or a dialog.
+- [x] NV-09.1 Canvas shortcuts (`T`, `N`, Delete, Ctrl/Cmd+A and others) do nothing while focus is in a text input, the inspector fields or a dialog. (#404)
 - [ ] NV-09.2 Every shortcut works on the US, UK, German and French keyboard layouts, including Alt/Option shortcuts on macOS and character shortcuts such as `/`, `\`, `=` and `-`.
 
 ## NV-11 Keyboard shortcuts sheet
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] NV-11.1 Help > Keyboard shortcuts and Ctrl/Cmd+/ open a sheet listing every shortcut by area, the design preview's list exactly (owner, 2026-12-02: it said the list matches the shortcuts the editor has; the preview's list leaves out a few, such as Ctrl/Cmd+O and F11).
+- [x] NV-11.1 Help > Keyboard shortcuts and Ctrl/Cmd+/ open a sheet listing every shortcut by area, the design preview's list exactly (owner, 2026-12-02: it said the list matches the shortcuts the editor has; the preview's list leaves out a few, such as Ctrl/Cmd+O and F11). (#404)

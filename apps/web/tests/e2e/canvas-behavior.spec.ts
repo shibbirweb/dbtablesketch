@@ -215,10 +215,11 @@ for (const side of sides) {
       await expect.poll(async () => new Set(await tops()).size).toBe(2);
     });
 
-    test(`CV-14.3 dragging a table near another's edge shows a dashed guide while dragging (${side})`, async ({
+    test(`CV-14.3 dragging a table near another's edge shows a dashed guide and lines it up (${side})`, async ({
       page,
     }) => {
       await openSample(page, side);
+      const users = await boxOf(card(page, "users"));
       const orders = await boxOf(card(page, "orders"));
       await page.mouse.move(orders.x + 40, orders.y + 12);
       await page.mouse.down();
@@ -226,6 +227,10 @@ for (const side of sides) {
       await expect(page.locator('[data-alignment-guide="horizontal"]')).toBeVisible();
       await page.mouse.up();
       await expect(page.locator("[data-alignment-guide]")).toHaveCount(0);
+      // Within 6 px of the users table's top edge, so it is lined up with it.
+      await expect
+        .poll(async () => Math.round((await boxOf(card(page, "orders"))).y))
+        .toBe(Math.round(users.y));
     });
 
     test(`SE-11.1 arrow keys nudge the selection; a quick run is one undo step whose message offers Redo (${side})`, async ({

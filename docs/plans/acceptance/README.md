@@ -96,7 +96,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 151 features, 153 / 332 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 151 features, 187 / 332 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -196,25 +196,25 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [SN-03](01-canvas-editor.md#sn-03-note-font-sizes) | Note font sizes | Phase 1 | 1 | Not started |
 | [SN-04](01-canvas-editor.md#sn-04-resize-notes) | Resize notes | Phase 1 | 1 | Not started |
 | [SN-05](01-canvas-editor.md#sn-05-notes-are-visual-only) | Notes are visual only | Phase 1 | 1 | Not started |
-| [SE-01](01-canvas-editor.md#se-01-multi-select) | Multi-select | Phase 1 | 4 | Not started |
-| [SE-02](01-canvas-editor.md#se-02-select-all) | Select all | Phase 1 | 1 | Not started |
-| [SE-03](01-canvas-editor.md#se-03-cut-copy-paste-duplicate) | Cut, copy, paste, duplicate | Phase 1 | 4 | Not started |
-| [SE-04](01-canvas-editor.md#se-04-undo-and-redo) | Undo and redo | Phase 1 | 4 | Not started |
-| [SE-05](01-canvas-editor.md#se-05-context-menus) | Context menus | Phase 1 | 4 | Not started |
-| [SE-06](01-canvas-editor.md#se-06-bulk-inspector) | Bulk inspector | Phase 1 | 2 | Not started |
+| [SE-01](01-canvas-editor.md#se-01-multi-select) | Multi-select | Phase 1 | 4 | In progress |
+| [SE-02](01-canvas-editor.md#se-02-select-all) | Select all | Phase 1 | 1 | In progress |
+| [SE-03](01-canvas-editor.md#se-03-cut-copy-paste-duplicate) | Cut, copy, paste, duplicate | Phase 1 | 4 | In progress |
+| [SE-04](01-canvas-editor.md#se-04-undo-and-redo) | Undo and redo | Phase 1 | 4 | In progress |
+| [SE-05](01-canvas-editor.md#se-05-context-menus) | Context menus | Phase 1 | 4 | In progress |
+| [SE-06](01-canvas-editor.md#se-06-bulk-inspector) | Bulk inspector | Phase 1 | 2 | In progress |
 | [SE-07](01-canvas-editor.md#se-07-bulk-color) | Bulk color | Phase 1 | 0 | Dropped |
-| [SE-08](01-canvas-editor.md#se-08-locate-selection) | Locate selection | Phase 1 | 1 | Not started |
-| [SE-09](01-canvas-editor.md#se-09-escape-and-delete-keys) | Escape and delete keys | Phase 1 | 1 | Not started |
-| [SE-10](01-canvas-editor.md#se-10-arrange) | Arrange | Phase 1 | 1 | Not started |
-| [SE-11](01-canvas-editor.md#se-11-nudge-with-arrow-keys) | Nudge with arrow keys | Phase 1 | 1 | Not started |
+| [SE-08](01-canvas-editor.md#se-08-locate-selection) | Locate selection | Phase 1 | 1 | In progress |
+| [SE-09](01-canvas-editor.md#se-09-escape-and-delete-keys) | Escape and delete keys | Phase 1 | 1 | In progress |
+| [SE-10](01-canvas-editor.md#se-10-arrange) | Arrange | Phase 1 | 1 | In progress |
+| [SE-11](01-canvas-editor.md#se-11-nudge-with-arrow-keys) | Nudge with arrow keys | Phase 1 | 1 | In progress |
 | [NV-01](01-canvas-editor.md#nv-01-left-panel) | Left panel | Phase 1 | 1 | Not started |
 | [NV-02](01-canvas-editor.md#nv-02-locate-from-the-tables-panel) | Locate from the tables panel | Phase 1 | 3 | Not started |
 | [NV-03](01-canvas-editor.md#nv-03-command-palette) | Command palette | Phase 1 | 1 | Not started |
 | [NV-05](01-canvas-editor.md#nv-05-menu-bar) | Menu bar | Phase 1 | 2 | Not started |
 | [NV-06](01-canvas-editor.md#nv-06-click-tooltips) | Click tooltips | Phase 1 | 1 | Not started |
 | [NV-07](01-canvas-editor.md#nv-07-search) | Search | Phase 1 | 2 | Not started |
-| [NV-09](01-canvas-editor.md#nv-09-shortcut-scopes) | Shortcut scopes | Phase 1 | 2 | Not started |
-| [NV-11](01-canvas-editor.md#nv-11-keyboard-shortcuts-sheet) | Keyboard shortcuts sheet | Phase 1 | 1 | Not started |
+| [NV-09](01-canvas-editor.md#nv-09-shortcut-scopes) | Shortcut scopes | Phase 1 | 2 | In progress |
+| [NV-11](01-canvas-editor.md#nv-11-keyboard-shortcuts-sheet) | Keyboard shortcuts sheet | Phase 1 | 1 | In progress |
 | [DM-04](02-diagrams-and-storage.md#dm-04-make-a-copy) | Make a copy | Phase 1 | 2 | In progress |
 | [PG-08](02-diagrams-and-storage.md#pg-08-save-to-browser-storage) | Save to browser storage | Phase 1 | 7 | In progress |
 | [PG-09](02-diagrams-and-storage.md#pg-09-open-upload-and-save-to-file) | Open, upload and save to file | Phase 1 | 4 | In progress |
