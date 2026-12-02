@@ -109,6 +109,11 @@ adviser ticks after the merge.
   tables open at once and remembers them per diagram (TB-10.1, ticked), the
   preview opens one at a time; the read-only columns show the key icon but not
   the foreign key link icon (the list has no relationships per table yet).
+- Tests: SE-01.1 (Shift-click on a group or note selects it alone), SE-03.1
+  (paste into the copied table's group), SE-09.1 (Backspace, a note, not in a
+  field), SE-04.2 (a text field edit is one step), CO-12.3 (group areas follow
+  comment-taller tables) on both pages; SE-04.1 gained an edit (real);
+  GR-06.1 and SN-05.1 SQL export checks in the core.
 - Test note: the real canvas culls what lies under the right panel (Svelte
   Flow's pane ends there); the preview keeps every element in its DOM, so tests
   check objects in view on both pages.
@@ -116,8 +121,8 @@ adviser ticks after the merge.
 ## Left
 
 - Parity states (CV-19.4), speed scenarios (PF-01.5), docs, CHANGELOG,
-  criterion rewordings, SE-04.1 import undo, SE-03.1 paste into the group,
-  CO-12.3 regions with comments, GR-06.1 and SN-05.1 export checks.
+  criterion rewordings. SE-04.1's import part waits for the import dialog
+  (IM-01): the real editor has no import yet.
 
 ## Questions for the owner (preview behaviors that look like bugs)
 
@@ -148,3 +153,4 @@ Branch `feat/canvas-groups-notes`, not pushed, no pull request yet.
 - 2026-12-02: Inspector group settings and Group fields; tests green.
 - 2026-12-02: Tables list folders, group order, locate, virtualized; tests
   green on both pages.
+- 2026-12-02: SE, CO-12.3, GR-06.1 and SN-05.1 tests.

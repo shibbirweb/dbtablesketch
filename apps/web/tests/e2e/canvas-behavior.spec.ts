@@ -826,6 +826,84 @@ for (const side of sides) {
       await expect(groupRegion(page, "accounts")).toHaveCount(0);
     });
 
+    test(`SE-01.1 Shift-click on a group's header or a note selects it alone, as on a click (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await clickHeader(page, "users");
+      await note(page, "note-ungrouped").click({ modifiers: ["Shift"] });
+      await expect(note(page, "note-ungrouped")).toHaveAttribute("aria-pressed", "true");
+      await expect(card(page, "users")).not.toHaveClass(/ring-2/);
+      const point = await groupHeaderPoint(page, "sales");
+      await page.keyboard.down("Shift");
+      await page.mouse.click(point.x, point.y);
+      await page.keyboard.up("Shift");
+      await expect(groupHeader(page, "sales")).toHaveAttribute("aria-pressed", "true");
+      await expect(note(page, "note-ungrouped")).toHaveAttribute("aria-pressed", "false");
+    });
+
+    test(`SE-03.1 a pasted copy of a table in a group lands in that group (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await clickHeader(page, "orders");
+      await page.keyboard.press("ControlOrMeta+c");
+      await page.keyboard.press("ControlOrMeta+v");
+      await expect(groupHeader(page, "sales")).toContainText("3");
+      await expect(tableCount(page)).toContainText(/(^|\D)18 tables/);
+    });
+
+    test(`SE-09.1 Backspace deletes the selection, a note and a group too, but not while typing in a field (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await clickHeader(page, "reviews");
+      await page.keyboard.press("Backspace");
+      await expect(card(page, "reviews")).toHaveCount(0);
+      await note(page, "note-ungrouped").click();
+      await page.keyboard.press("Backspace");
+      await expect(note(page, "note-ungrouped")).toHaveCount(0);
+      await page.getByRole("searchbox", { name: "Search tables" }).fill("users");
+      await clickHeader(page, "users");
+      await page.getByRole("searchbox", { name: "Search tables" }).focus();
+      await page.keyboard.press("Backspace");
+      await expect(card(page, "users")).toBeVisible();
+      await expect(page.getByRole("searchbox", { name: "Search tables" })).toHaveValue("user");
+    });
+
+    test(`SE-04.2 an edit in a text field is one undo step when it is left (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await selectGroup(page, "sales");
+      const nameField = page
+        .getByRole("region", { name: "Group settings" })
+        .getByRole("textbox", { name: "Group name" });
+      await nameField.click();
+      await nameField.press("End");
+      await nameField.pressSequentially(" team");
+      await nameField.press("Tab");
+      await expect(groupHeader(page, "sales")).toContainText("Sales team");
+      await page.locator("body").press("ControlOrMeta+z");
+      await expect(groupHeader(page, "sales")).toContainText("Sales");
+      await expect(groupHeader(page, "sales")).not.toContainText("team");
+    });
+
+    test(`CO-12.3 a group's area follows its tables when comments make them taller (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const before = await boxOf(groupRegion(page, "accounts"));
+      await page.getByRole("button", { name: /^Show comments/ }).click();
+      await expect(card(page, "users").locator("[data-table-comment]")).toBeVisible();
+      await expect
+        .poll(async () => (await boxOf(groupRegion(page, "accounts"))).height)
+        .toBeGreaterThan(before.height + 10);
+      const region = await boxOf(groupRegion(page, "accounts"));
+      const users = await boxOf(card(page, "users"));
+      expect(region.y + region.height).toBeGreaterThan(users.y + users.height);
+    });
+
     test(`SN-01.1 N adds a note in the middle of the view, open for writing; leaving it saves the text as one undo step (${side})`, async ({
       page,
     }) => {
