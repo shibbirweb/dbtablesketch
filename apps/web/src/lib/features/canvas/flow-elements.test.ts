@@ -4,7 +4,7 @@
 import type { RelationshipRender, TableRender } from "@dbtablesketch/core-protocol";
 import { describe, expect, test } from "vitest";
 
-import { buildFlowElements, type BuildOptions } from "./flow-elements.ts";
+import { buildFlowElements, updateSelection, type BuildOptions } from "./flow-elements.ts";
 
 function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRender {
   return {
@@ -77,7 +77,6 @@ function options(extra: Partial<BuildOptions> = {}): BuildOptions {
   return {
     detail: "full",
     selectedIds: new Set(),
-    areTablesDraggable: true,
     localBoxes: new Map(),
     previousNodes: new Map(),
     previousEdges: new Map(),
@@ -257,5 +256,52 @@ describe("buildFlowElements", () => {
       options({ relationshipStyle: "crows_foot" }),
     );
     expect(edges[0]!.data?.style).toBe("crows_foot");
+  });
+
+  test("PF-01.5 a change of selection builds only the tables it changed and their lines, as a full build would", () => {
+    const tables = Array.from({ length: 30 }, (_, position) =>
+      table(`t${position}`, position * 400),
+    );
+    const lines: RelationshipRender[] = tables.slice(1).map((child, position) => ({
+      ...line,
+      id: `line-${position}`,
+      from: { table_id: child.id, column_id: `${child.id}-ref` },
+      to: { table_id: tables[position]!.id, column_id: `${tables[position]!.id}-id` },
+    }));
+    const render = [...tables, ...lines];
+    const before = buildFlowElements(render, options({ selectedIds: new Set(["t1"]) }));
+    const selectedIds = new Set(["t5", "t6"]);
+    const nodesBefore = new Map(
+      [...before.reusableNodes].map(([id, entry]) => [id, entry.element]),
+    );
+    const edgesBefore = new Map(
+      [...before.reusableEdges].map(([id, entry]) => [id, entry.element]),
+    );
+
+    const update = updateSelection(before, { selectedIds });
+
+    // t1 left the selection, t5 and t6 joined: their nodes and the lines touching them only.
+    expect(update.nodes.map((node) => node.id).sort()).toEqual(["t1", "t5", "t6"]);
+    expect(update.edges.map((edge) => edge.id).sort()).toEqual([
+      "line-0",
+      "line-1",
+      "line-4",
+      "line-5",
+      "line-6",
+    ]);
+    for (const [id, node] of nodesBefore) {
+      if (!["t1", "t5", "t6"].includes(id)) {
+        expect(before.reusableNodes.get(id)!.element).toBe(node);
+      }
+    }
+    expect(before.reusableEdges.get("line-20")!.element).toBe(edgesBefore.get("line-20"));
+    // The same elements a full build with the new selection gives.
+    const full = buildFlowElements(render, options({ selectedIds }));
+    for (const node of update.nodes) {
+      expect(node).toEqual(full.nodes.find((fullNode) => fullNode.id === node.id));
+    }
+    for (const edge of update.edges) {
+      expect(edge).toEqual(full.edges.find((fullEdge) => fullEdge.id === edge.id));
+    }
   });
 });

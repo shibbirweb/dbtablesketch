@@ -34,7 +34,7 @@
   const areCommentsDrawn = $derived(drawsComments(type, layout.areCommentsShown));
   const table = $derived(data.table);
   // Selected, or touched by the lasso while it is drawn (SE-01.2).
-  const isDrawnSelected = $derived(selected || canvas.lassoTableIds.has(table.id));
+  const isDrawnSelected = $derived(selected || canvas.isInLasso(table.id));
   const cardColumns = $derived(table.columns.map(cardColumnOf));
   /**
    * Handle components only at the full level, where lines are drawn from them (RL-01). At the

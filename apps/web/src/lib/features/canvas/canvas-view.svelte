@@ -74,6 +74,8 @@
   import RelationshipEdgeView from "./edges/relationship-edge.svelte";
   import {
     buildFlowElements,
+    updateSelection,
+    type BuildContext,
     type BuiltElements,
     type CanvasNode,
     type RelationshipEdge,
@@ -269,32 +271,98 @@
 
   // --- Nodes and edges from the render cache (Performance rules) ---
 
+  /** What the nodes and edges shown were last built from, apart from the selection. */
+  type BuildSource = {
+    objects: RenderCache["objects"];
+    level: Detail;
+    relationshipStyle: typeof session.relationshipStyle;
+    areCommentsShown: boolean;
+    localBoxesVersion: number;
+  };
+  let builtFrom: BuildSource | null = null;
+  let buildContext: BuildContext | null = null;
+
+  function isSameSource(first: BuildSource, second: BuildSource): boolean {
+    return (
+      first.objects === second.objects &&
+      first.level === second.level &&
+      first.relationshipStyle === second.relationshipStyle &&
+      first.areCommentsShown === second.areCommentsShown &&
+      first.localBoxesVersion === second.localBoxesVersion
+    );
+  }
+
   $effect(() => {
-    const objects = renderCache.objects;
-    const level = renderCache.detail;
+    const source: BuildSource = {
+      objects: renderCache.objects,
+      level: renderCache.detail,
+      relationshipStyle: session.relationshipStyle,
+      areCommentsShown: layout.areCommentsShown,
+      localBoxesVersion,
+    };
     const selectedIds = selection.selectedIdSet;
     const selectedRelationshipId = selection.selectedRelationshipId;
-    const relationshipStyle = session.relationshipStyle;
-    const isDraggable = areTablesDraggable;
-    const areCommentsShown = layout.areCommentsShown;
-    void localBoxesVersion;
     untrack(() => {
-      const built = buildFlowElements(objects.values(), {
-        detail: level,
+      // A change of selection alone builds again only the tables it changed and their lines,
+      // and swaps them in where they are shown (PF-01.5), unless a large view is still filling in.
+      if (
+        buildContext &&
+        builtFrom &&
+        isSameSource(builtFrom, source) &&
+        canvas.drawingProgress === null
+      ) {
+        const update = updateSelection(
+          { reusableNodes, reusableEdges, context: buildContext },
+          { selectedIds, selectedRelationshipId },
+        );
+        buildContext = update.context;
+        nodes = withReplaced(nodes, update.nodes);
+        edges = withReplaced(edges, update.edges);
+        return;
+      }
+      const built = buildFlowElements(source.objects.values(), {
+        detail: source.level,
         selectedIds,
         selectedRelationshipId,
-        relationshipStyle,
-        areTablesDraggable: isDraggable,
-        areCommentsShown,
+        relationshipStyle: source.relationshipStyle,
+        areCommentsShown: source.areCommentsShown,
         localBoxes,
         previousNodes: reusableNodes,
         previousEdges: reusableEdges,
       });
       reusableNodes = built.reusableNodes;
       reusableEdges = built.reusableEdges;
+      builtFrom = source;
+      buildContext = built.context;
       showInBatches(built.nodes, built.edges);
     });
   });
+
+  /** Each shown list's places by id, made once per list. */
+  const shownPositions = new WeakMap<readonly { id: string }[], Map<string, number>>();
+
+  /** The list with these elements put in place of the ones with their ids, in the same order. */
+  function withReplaced<Element extends { id: string }>(
+    list: Element[],
+    replacements: readonly Element[],
+  ): Element[] {
+    if (replacements.length === 0) {
+      return list;
+    }
+    let positions = shownPositions.get(list);
+    if (!positions) {
+      positions = new Map(list.map((element, position) => [element.id, position]));
+    }
+    const replaced = list.slice();
+    for (const element of replacements) {
+      const position = positions.get(element.id);
+      if (position !== undefined) {
+        replaced[position] = element;
+      }
+    }
+    shownPositions.set(replaced, positions);
+    return replaced;
+  }
 
   /** Whether two lists hold the same objects in the same order. */
   function isSameList<Element>(first: readonly Element[], second: readonly Element[]): boolean {
@@ -1234,6 +1302,7 @@
     selectionKey={[]}
     multiSelectionKey="Shift"
     elevateNodesOnSelect
+    nodesDraggable={areTablesDraggable}
     nodesConnectable={canDrawRelationships}
     isValidConnection={() => false}
     connectionLineType={ConnectionLineType.Straight}

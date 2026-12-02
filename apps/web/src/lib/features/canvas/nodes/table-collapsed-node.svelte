@@ -21,7 +21,7 @@
   const layout = useLayoutState();
   const table = $derived(data.table);
   // Selected, or touched by the lasso while it is drawn (SE-01.2).
-  const isDrawnSelected = $derived(selected || canvas.lassoTableIds.has(table.id));
+  const isDrawnSelected = $derived(selected || canvas.isInLasso(table.id));
   const noColumnIds: ReadonlySet<string> = new Set();
 </script>
 

@@ -150,15 +150,17 @@ export function tableHandles(
 
 type Reused<Element> = Map<string, { data: unknown; element: Element }>;
 
-export type BuildOptions = {
-  detail: Detail;
+/** What is selected: tables (CV-09) and the selected relationship line (RL-04). */
+export type SelectionOptions = {
   selectedIds: ReadonlySet<string>;
   /** The selected relationship line (RL-04), or null. */
   selectedRelationshipId?: Id | null;
+};
+
+export type BuildOptions = SelectionOptions & {
+  detail: Detail;
   /** The diagram's line notation (RL-10). */
   relationshipStyle?: RelationshipStyle;
-  /** Whether tables can be dragged (not with the pan tool, not while read-only). */
-  areTablesDraggable: boolean;
   /** Whether comments are drawn under headers and rows (CO-12.3); moves the row handles. */
   areCommentsShown?: boolean;
   /**
@@ -170,11 +172,33 @@ export type BuildOptions = {
   previousEdges: Reused<RelationshipEdge>;
 };
 
+/**
+ * What a build worked out once for every table and line, kept so a change of selection builds
+ * again only the tables it changed and the lines touching them (PF-01.5).
+ */
+export type BuildContext = Omit<BuildOptions, "previousNodes" | "previousEdges"> & {
+  settingsKey: string;
+  showsEnds: boolean;
+  style: RelationshipStyle;
+  tableById: ReadonlyMap<Id, TableRender>;
+  relationshipById: ReadonlyMap<Id, RelationshipRender>;
+  /** The drawn lines of each table. */
+  relationshipIdsByTable: ReadonlyMap<Id, readonly Id[]>;
+  drawnColumnIds: ReadonlyMap<Id, ReadonlySet<Id>>;
+  tableCenters: ReadonlyMap<Id, number>;
+  tableWidths: ReadonlyMap<Id, number>;
+  tableHeights: ReadonlyMap<Id, number>;
+  /** Row middles of drawn columns, keyed `<table id>|<column id>`. */
+  rowMiddles: ReadonlyMap<string, number>;
+  tableBoxes: Box[];
+};
+
 export type BuiltElements = {
   nodes: CanvasNode[];
   edges: RelationshipEdge[];
   reusableNodes: Reused<CanvasNode>;
   reusableEdges: Reused<RelationshipEdge>;
+  context: BuildContext;
 };
 
 /**
@@ -192,6 +216,141 @@ function reuse<Element>(
   const element = reused && reused.data === data ? reused.element : build();
   next.set(id, { data, element });
   return element;
+}
+
+/** A table's node, the previous object while its render data, selection and settings are the same. */
+function tableNodeFor(
+  table: TableRender,
+  context: BuildContext,
+  previousNodes: Reused<CanvasNode>,
+  reusableNodes: Reused<CanvasNode>,
+): CanvasNode {
+  const nodeType = tableNodeType(table, context.detail);
+  const isSelected = context.selectedIds.has(table.id);
+  const height = context.tableHeights.get(table.id)!;
+  // The selection and the settings are part of what the node is built from.
+  const reuseKey = { table, isSelected, settingsKey: context.settingsKey };
+  const previous = previousNodes.get(table.id);
+  const previousKey = previous?.data as typeof reuseKey | undefined;
+  const localBox = context.localBoxes.get(table.id);
+  const isSame =
+    localBox === undefined &&
+    previousKey !== undefined &&
+    previousKey.table === table &&
+    previousKey.isSelected === isSelected &&
+    previousKey.settingsKey === context.settingsKey;
+  const width = localBox?.width ?? table.w;
+  const nodeHeight = height + nodeBorderHeight(nodeType);
+  const node: CanvasNode = isSame
+    ? previous!.element
+    : {
+        id: table.id,
+        type: nodeType,
+        position: localBox ? { x: localBox.x, y: localBox.y } : { x: table.x, y: table.y },
+        width,
+        height: nodeHeight,
+        // Our own sizes stand for Svelte Flow's measurement (it never measures these nodes),
+        // so its resizer starts from the real size.
+        measured: { width, height: nodeHeight },
+        handles: tableHandles(table, nodeType, context.areCommentsShown),
+        data: { table },
+        selected: isSelected,
+        // Whether tables can be dragged (the select tool, editable) is Svelte Flow's
+        // `nodesDraggable`, so switching tools builds no node again (PF-01.5); a stub never is.
+        ...(table.stub ? { draggable: false } : {}),
+        selectable: !table.stub,
+        deletable: false,
+        ariaLabel: messages.tableNodeLabel(
+          table.name,
+          table.column_count,
+          table.relationship_count,
+        ),
+      };
+  // A node built from a local box is never reused: the next build takes the core's box.
+  reusableNodes.set(table.id, { data: localBox ? {} : reuseKey, element: node });
+  return node;
+}
+
+/** A line's edge, the previous object while what it is drawn from is the same. */
+function relationshipEdgeFor(
+  relationship: RelationshipRender,
+  context: BuildContext,
+  previousEdges: Reused<RelationshipEdge>,
+  reusableEdges: Reused<RelationshipEdge>,
+): RelationshipEdge {
+  const anchorOf = (end: { table_id: Id; column_id: Id }) =>
+    context.drawnColumnIds.get(end.table_id)?.has(end.column_id) ? end.column_id : "table";
+  const rowMiddleOf = (end: { table_id: Id; column_id: Id }) =>
+    context.rowMiddles.get(`${end.table_id}|${end.column_id}`) ?? tableHeaderHeight / 2;
+  const fromCenter = context.tableCenters.get(relationship.from.table_id)!;
+  const toCenter = context.tableCenters.get(relationship.to.table_id)!;
+  const isLeftToRight = fromCenter <= toCenter;
+  const sourceHandle = `${anchorOf(relationship.from)}-${isLeftToRight ? "right" : "left"}`;
+  const targetHandle = `${anchorOf(relationship.to)}-${isLeftToRight ? "left" : "right"}`;
+  const isSelected = context.selectedRelationshipId === relationship.id;
+  const isHighlighted =
+    isSelected ||
+    context.selectedIds.has(relationship.from.table_id) ||
+    context.selectedIds.has(relationship.to.table_id);
+  const fromWidth = context.tableWidths.get(relationship.from.table_id)!;
+  const toWidth = context.tableWidths.get(relationship.to.table_id)!;
+  const fromRowMiddle = rowMiddleOf(relationship.from);
+  const toRowMiddle = rowMiddleOf(relationship.to);
+  const fromHeight = context.tableHeights.get(relationship.from.table_id)!;
+  const toHeight = context.tableHeights.get(relationship.to.table_id)!;
+  const obstacles = relationship.bend ? context.tableBoxes : [];
+  const { showsEnds, style } = context;
+  const edgeKey = [
+    sourceHandle,
+    targetHandle,
+    showsEnds,
+    style,
+    isSelected,
+    isHighlighted,
+    fromWidth,
+    toWidth,
+    fromRowMiddle,
+    toRowMiddle,
+    fromHeight,
+    toHeight,
+  ].join("|");
+  const previous = previousEdges.get(relationship.id);
+  const previousKey = previous?.data as
+    { relationship: RelationshipRender; edgeKey: string } | undefined;
+  const edge: RelationshipEdge =
+    previousKey &&
+    previousKey.relationship === relationship &&
+    previousKey.edgeKey === edgeKey &&
+    obstacles.length === 0
+      ? previous!.element
+      : {
+          id: relationship.id,
+          type: "relationship",
+          source: relationship.from.table_id,
+          target: relationship.to.table_id,
+          sourceHandle,
+          targetHandle,
+          data: {
+            relationship,
+            showsEnds,
+            style,
+            isSelected,
+            isHighlighted,
+            fromWidth,
+            toWidth,
+            fromRowMiddle,
+            toRowMiddle,
+            fromHeight,
+            toHeight,
+            obstacles,
+          },
+          selectable: false,
+          focusable: false,
+          // Every line stays under the tables, highlighted or not, as in the design preview.
+          zIndex: 0,
+        };
+  reusableEdges.set(relationship.id, { data: { relationship, edgeKey }, element: edge });
+  return edge;
 }
 
 export function buildFlowElements(
@@ -217,7 +376,7 @@ export function buildFlowElements(
   const nodes: CanvasNode[] = [];
   const reusableNodes: Reused<CanvasNode> = new Map();
   const areCommentsShown = options.areCommentsShown ?? false;
-  const settingsKey = `${options.detail}|${options.areTablesDraggable}|${areCommentsShown}`;
+  const settingsKey = `${options.detail}|${areCommentsShown}`;
 
   // A group's region hugs its tables as they are drawn at this level of detail, as the design
   // preview draws it (GR-01, CV-19): their bounds plus padding and the header strip. A group
@@ -273,19 +432,18 @@ export function buildFlowElements(
     );
   }
 
+  const tableById = new Map<Id, TableRender>();
   const drawnColumnIds = new Map<string, ReadonlySet<string>>();
   const tableCenters = new Map<string, number>();
   const tableWidths = new Map<string, number>();
   const tableHeights = new Map<string, number>();
-  /** Row middles of drawn columns, keyed `<table id>|<column id>`. */
   const rowMiddles = new Map<string, number>();
   for (const table of tables) {
     const nodeType = tableNodeType(table, options.detail);
-    const isSelected = options.selectedIds.has(table.id);
-    const height = drawnTableHeight(table, nodeType);
+    tableById.set(table.id, table);
     tableCenters.set(table.id, table.x + table.w / 2);
     tableWidths.set(table.id, options.localBoxes.get(table.id)?.width ?? table.w);
-    tableHeights.set(table.id, height);
+    tableHeights.set(table.id, drawnTableHeight(table, nodeType));
     if (nodeType === "table" || nodeType === "table-keys") {
       const middles = columnRowMiddles(table, drawsComments(nodeType, areCommentsShown));
       table.columns.forEach((column, rowPosition) => {
@@ -300,50 +458,62 @@ export function buildFlowElements(
           : [],
       ),
     );
-    // The selection and the settings are part of what the node is built from.
-    const reuseKey = { table, isSelected, settingsKey };
-    const previous = options.previousNodes.get(table.id);
-    const previousKey = previous?.data as typeof reuseKey | undefined;
-    const localBox = options.localBoxes.get(table.id);
-    const isSame =
-      localBox === undefined &&
-      previousKey !== undefined &&
-      previousKey.table === table &&
-      previousKey.isSelected === isSelected &&
-      previousKey.settingsKey === settingsKey;
-    const width = localBox?.width ?? table.w;
-    const nodeHeight = height + nodeBorderHeight(nodeType);
-    const node: CanvasNode = isSame
-      ? previous!.element
-      : {
-          id: table.id,
-          type: nodeType,
-          position: localBox ? { x: localBox.x, y: localBox.y } : { x: table.x, y: table.y },
-          width,
-          height: nodeHeight,
-          // Our own sizes stand for Svelte Flow's measurement (it never measures these nodes),
-          // so its resizer starts from the real size.
-          measured: { width, height: nodeHeight },
-          handles: tableHandles(table, nodeType, areCommentsShown),
-          data: { table },
-          selected: isSelected,
-          draggable: options.areTablesDraggable && !table.stub,
-          selectable: !table.stub,
-          deletable: false,
-          ariaLabel: messages.tableNodeLabel(
-            table.name,
-            table.column_count,
-            table.relationship_count,
-          ),
-        };
-    nodes.push(node);
-    // A node built from a local box is never reused: the next build takes the core's box.
-    reusableNodes.set(table.id, { data: localBox ? {} : reuseKey, element: node });
+  }
+  const tableBoxes: Box[] = tables
+    .filter((table) => !table.stub)
+    .map((table) => {
+      const localBox = options.localBoxes.get(table.id);
+      const left = localBox?.x ?? table.x;
+      const top = localBox?.y ?? table.y;
+      return {
+        left,
+        right: left + (localBox?.width ?? table.w),
+        top,
+        bottom: top + tableHeights.get(table.id)!,
+      };
+    });
+  const drawnRelationships = relationships.filter(
+    (relationship) =>
+      tableCenters.has(relationship.from.table_id) && tableCenters.has(relationship.to.table_id),
+  );
+  const relationshipById = new Map<Id, RelationshipRender>();
+  const relationshipIdsByTable = new Map<Id, Id[]>();
+  for (const relationship of drawnRelationships) {
+    relationshipById.set(relationship.id, relationship);
+    for (const tableId of new Set([relationship.from.table_id, relationship.to.table_id])) {
+      const tableRelationshipIds = relationshipIdsByTable.get(tableId);
+      if (tableRelationshipIds) {
+        tableRelationshipIds.push(relationship.id);
+      } else {
+        relationshipIdsByTable.set(tableId, [relationship.id]);
+      }
+    }
+  }
+  const { previousNodes, previousEdges, ...buildSettings } = options;
+  const context: BuildContext = {
+    ...buildSettings,
+    areCommentsShown,
+    settingsKey,
+    showsEnds: options.detail !== "compact",
+    style: options.relationshipStyle ?? "labels",
+    tableById,
+    relationshipById,
+    relationshipIdsByTable,
+    drawnColumnIds,
+    tableCenters,
+    tableWidths,
+    tableHeights,
+    rowMiddles,
+    tableBoxes,
+  };
+
+  for (const table of tables) {
+    nodes.push(tableNodeFor(table, context, previousNodes, reusableNodes));
   }
 
   for (const note of notes) {
     nodes.push(
-      reuse(options.previousNodes, reusableNodes, note.id, note, () => ({
+      reuse(previousNodes, reusableNodes, note.id, note, () => ({
         id: note.id,
         type: "sticky-note",
         position: { x: note.x, y: note.y },
@@ -360,98 +530,84 @@ export function buildFlowElements(
 
   const edges: RelationshipEdge[] = [];
   const reusableEdges: Reused<RelationshipEdge> = new Map();
-  const showsEnds = options.detail !== "compact";
-  const style = options.relationshipStyle ?? "labels";
-  const drawnRelationships = relationships.filter(
-    (relationship) =>
-      tableCenters.has(relationship.from.table_id) && tableCenters.has(relationship.to.table_id),
-  );
-  const anchorOf = (end: { table_id: Id; column_id: Id }) =>
-    drawnColumnIds.get(end.table_id)?.has(end.column_id) ? end.column_id : "table";
-  const tableBoxes: Box[] = tables
-    .filter((table) => !table.stub)
-    .map((table) => {
-      const localBox = options.localBoxes.get(table.id);
-      const left = localBox?.x ?? table.x;
-      const top = localBox?.y ?? table.y;
-      return {
-        left,
-        right: left + (localBox?.width ?? table.w),
-        top,
-        bottom: top + tableHeights.get(table.id)!,
-      };
-    });
-  const rowMiddleOf = (end: { table_id: Id; column_id: Id }) =>
-    rowMiddles.get(`${end.table_id}|${end.column_id}`) ?? tableHeaderHeight / 2;
   for (const relationship of drawnRelationships) {
-    const fromCenter = tableCenters.get(relationship.from.table_id)!;
-    const toCenter = tableCenters.get(relationship.to.table_id)!;
-    const isLeftToRight = fromCenter <= toCenter;
-    const sourceHandle = `${anchorOf(relationship.from)}-${isLeftToRight ? "right" : "left"}`;
-    const targetHandle = `${anchorOf(relationship.to)}-${isLeftToRight ? "left" : "right"}`;
-    const isSelected = options.selectedRelationshipId === relationship.id;
-    const isHighlighted =
-      isSelected ||
-      options.selectedIds.has(relationship.from.table_id) ||
-      options.selectedIds.has(relationship.to.table_id);
-    const fromWidth = tableWidths.get(relationship.from.table_id)!;
-    const toWidth = tableWidths.get(relationship.to.table_id)!;
-    const fromRowMiddle = rowMiddleOf(relationship.from);
-    const toRowMiddle = rowMiddleOf(relationship.to);
-    const fromHeight = tableHeights.get(relationship.from.table_id)!;
-    const toHeight = tableHeights.get(relationship.to.table_id)!;
-    const obstacles = relationship.bend ? tableBoxes : [];
-    const edgeKey = [
-      sourceHandle,
-      targetHandle,
-      showsEnds,
-      style,
-      isSelected,
-      isHighlighted,
-      fromWidth,
-      toWidth,
-      fromRowMiddle,
-      toRowMiddle,
-      fromHeight,
-      toHeight,
-    ].join("|");
-    const previous = options.previousEdges.get(relationship.id);
-    const previousKey = previous?.data as
-      { relationship: RelationshipRender; edgeKey: string } | undefined;
-    const edge: RelationshipEdge =
-      previousKey &&
-      previousKey.relationship === relationship &&
-      previousKey.edgeKey === edgeKey &&
-      obstacles.length === 0
-        ? previous!.element
-        : {
-            id: relationship.id,
-            type: "relationship",
-            source: relationship.from.table_id,
-            target: relationship.to.table_id,
-            sourceHandle,
-            targetHandle,
-            data: {
-              relationship,
-              showsEnds,
-              style,
-              isSelected,
-              isHighlighted,
-              fromWidth,
-              toWidth,
-              fromRowMiddle,
-              toRowMiddle,
-              fromHeight,
-              toHeight,
-              obstacles,
-            },
-            selectable: false,
-            focusable: false,
-            // Every line stays under the tables, highlighted or not, as in the design preview.
-            zIndex: 0,
-          };
-    edges.push(edge);
-    reusableEdges.set(relationship.id, { data: { relationship, edgeKey }, element: edge });
+    edges.push(relationshipEdgeFor(relationship, context, previousEdges, reusableEdges));
   }
-  return { nodes, edges, reusableNodes, reusableEdges };
+  return { nodes, edges, reusableNodes, reusableEdges, context };
+}
+
+export type SelectionUpdate = {
+  /** The new nodes of the tables whose selection changed (the others stay as they are). */
+  nodes: CanvasNode[];
+  /** The lines touching those tables, and the line selected before or now, that changed. */
+  edges: RelationshipEdge[];
+  context: BuildContext;
+};
+
+/**
+ * The elements a change of selection alone changes (PF-01.5): the tables whose selection
+ * changed and the lines touching them or selected before or now are built again, through the
+ * same rules as `buildFlowElements`. The work follows what changed, not the diagram, so a lasso
+ * over 2,000 tables stays within the long-task budget. The reusable maps are updated in place.
+ */
+export function updateSelection(
+  built: Pick<BuiltElements, "reusableNodes" | "reusableEdges" | "context">,
+  selection: SelectionOptions,
+): SelectionUpdate {
+  const previous = built.context;
+  const context: BuildContext = {
+    ...previous,
+    selectedIds: selection.selectedIds,
+    selectedRelationshipId: selection.selectedRelationshipId ?? null,
+  };
+  const changedTableIds = new Set<Id>();
+  for (const tableId of previous.selectedIds) {
+    if (!context.selectedIds.has(tableId)) {
+      changedTableIds.add(tableId);
+    }
+  }
+  for (const tableId of context.selectedIds) {
+    if (!previous.selectedIds.has(tableId)) {
+      changedTableIds.add(tableId);
+    }
+  }
+  const relationshipIds = new Set<Id>();
+  for (const relationshipId of [previous.selectedRelationshipId, context.selectedRelationshipId]) {
+    if (relationshipId) {
+      relationshipIds.add(relationshipId);
+    }
+  }
+  const nodes: CanvasNode[] = [];
+  for (const tableId of changedTableIds) {
+    const table = previous.tableById.get(tableId);
+    if (!table) {
+      continue;
+    }
+    const before = built.reusableNodes.get(tableId)?.element;
+    const node = tableNodeFor(table, context, built.reusableNodes, built.reusableNodes);
+    if (node !== before) {
+      nodes.push(node);
+    }
+    for (const relationshipId of previous.relationshipIdsByTable.get(tableId) ?? []) {
+      relationshipIds.add(relationshipId);
+    }
+  }
+  const edges: RelationshipEdge[] = [];
+  for (const relationshipId of relationshipIds) {
+    const relationship = previous.relationshipById.get(relationshipId);
+    if (!relationship) {
+      continue;
+    }
+    const before = built.reusableEdges.get(relationshipId)?.element;
+    const edge = relationshipEdgeFor(
+      relationship,
+      context,
+      built.reusableEdges,
+      built.reusableEdges,
+    );
+    if (edge !== before) {
+      edges.push(edge);
+    }
+  }
+  return { nodes, edges, context };
 }
