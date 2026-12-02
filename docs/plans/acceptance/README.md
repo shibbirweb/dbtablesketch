@@ -96,7 +96,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 151 features, 156 / 333 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 151 features, 154 / 332 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -111,7 +111,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [CV-08](01-canvas-editor.md#cv-08-locate-highlight) | Locate highlight | Phase 1 | 2 | Not started |
 | [CV-09](01-canvas-editor.md#cv-09-highlight-attached-relationships) | Highlight attached relationships | Phase 1 | 1 | In progress |
 | [CV-10](01-canvas-editor.md#cv-10-selection-survives-panning) | Selection survives panning | Phase 1 | 1 | In progress |
-| [CV-11](01-canvas-editor.md#cv-11-add-new-toolbar) | Add new toolbar | Phase 1 | 2 | In progress |
+| [CV-11](01-canvas-editor.md#cv-11-add-new-toolbar) | Add new toolbar | Phase 1 | 1 | In progress |
 | [CV-12](01-canvas-editor.md#cv-12-collapse-all-tables) | Collapse all tables | Phase 1 | 2 | In progress |
 | [CV-13](01-canvas-editor.md#cv-13-double-click-to-rename) | Double-click to rename | Phase 1 | 2 | In progress |
 | [CV-14](01-canvas-editor.md#cv-14-snap-to-grid) | Snap to grid | Phase 1 | 3 | In progress |

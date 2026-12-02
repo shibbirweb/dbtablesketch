@@ -169,7 +169,14 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       label: labels.addTable,
       shortcut: "T",
       isAvailable: isEditable,
-      run: () => (canvas.isPlacingTable = true),
+      // In the middle of the view, as the design preview adds it (TB-01.1, owner 2026-12-02).
+      run: () => {
+        const center = viewport.viewCenter();
+        void actions.addTableAt({
+          x: layout.snap(center.x - 120),
+          y: layout.snap(center.y - 60),
+        });
+      },
     },
     {
       // Works while typing, so a column is added from any field (CO-01); a column row adds

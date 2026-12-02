@@ -44,4 +44,5 @@
       snap: (value) => layout.snap(value),
     })}
   onFitWidth={() => canvas.callbacks.fitTableWidth(table.id)}
+  onToggleCollapsed={table.stub ? undefined : () => canvas.callbacks.toggleTableCollapsed(table.id)}
 />

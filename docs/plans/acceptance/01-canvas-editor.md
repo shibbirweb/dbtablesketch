@@ -83,8 +83,8 @@ Phase 1.
 
 Phase 1.
 
-- [ ] CV-11.1 The toolbar has Add table, Add note and Add group; choosing one shows a placement preview under the pointer, and a click places the object there.
-- [x] CV-11.2 Escape cancels placement without creating anything. (#364)
+- [ ] CV-11.1 The toolbar has Table, Note and Group, as the design preview does: Table adds a table and Note a note in the middle of the view, Group groups the selected tables (reworded, owner 2026-12-02: it placed the object under the pointer with a click).
+- ~~CV-11.2 Escape cancels placement without creating anything. (#364)~~ Dropped (owner, 2026-12-02): objects are added in the middle of the view, as in the design preview, so there is no placement to cancel.
 
 ## CV-12 Collapse all tables
 
@@ -190,7 +190,7 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 
 Phase 1.
 
-- [x] TB-01.1 Pressing `T` (or Add table) and clicking the canvas creates a table at the click position. (#364)
+- [ ] TB-01.1 Pressing `T` (or Table in the toolbar) adds a table in the middle of the view, as the design preview does (reworded and unticked, owner 2026-12-02: it was placed with a click); the canvas menu's Add a table here adds it where you right-clicked.
 - [x] TB-01.2 The new table is selected and appears in the tables panel. (#364)
 
 ## TB-02 New table defaults

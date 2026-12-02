@@ -60,7 +60,7 @@ export const comparisonLevels: ComparisonLevel[] = [
 /**
  * What the real canvas cannot draw yet is hidden in both, each until its slice
  * (PROGRESS.md Next up): groups and notes (GR, SN), the grid style (CV-02.3), issue badges
- * (CV-23), locked tables (TB-14), the collapse chevron (TB-13), a selected line's segment and
+ * (CV-23), locked tables (TB-14), a selected line's segment and
  * corner handles (RL-12), attribute badges and the type
  * of MySQL `unsigned` columns (CO-04.3), line labels (RL-10.3), hand-shaped lines (RL-12),
  * and the canvas overlays (toolbar, controls, minimap), which are not compared here.
@@ -93,7 +93,7 @@ function hiddenStyles(
     return `${common}
       .blueprint-grid { background-image: none !important; }
       [data-group-region], [data-note-node], [data-line-label] { display: none !important; }
-      [data-issue-badge], [data-lock-badge], [data-collapse-toggle] { display: none !important; }
+      [data-issue-badge], [data-lock-badge] { display: none !important; }
       [data-auto-increment], [data-default-value] { display: none !important; }
       section [role="toolbar"], section .absolute.right-3.bottom-3 { visibility: hidden !important; }
       [data-line-segment], [data-line-corner] { display: none !important; }

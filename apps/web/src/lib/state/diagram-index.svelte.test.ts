@@ -5,7 +5,18 @@ import { describe, expect, test } from "vitest";
 import { DiagramIndex } from "./diagram-index.svelte.ts";
 
 function entry(id: string, name: string, x = 0): IndexEntry {
-  return { id, kind: "table", name, x, y: 0, w: 240, h: 60, group_id: null, color: null };
+  return {
+    id,
+    kind: "table",
+    name,
+    x,
+    y: 0,
+    w: 240,
+    h: 60,
+    group_id: null,
+    color: null,
+    collapsed: false,
+  };
 }
 
 function change(extra: Partial<EventPayload<"changed">>): EventPayload<"changed"> {

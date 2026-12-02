@@ -8,6 +8,8 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Changed
 
+- New diagrams draw relationship ends with crow's foot markers, as the design preview does; labels (`1`, `0..*`) are still in File > Diagram settings.
+- The Table button and T add a table in the middle of the view, and each table's header has a chevron (also in its right-click menu and the Inspector's Collapsed on the canvas) that collapses it to its header.
 - Double-clicking a table on the canvas opens it in the Tables list instead of renaming it on the canvas; rename it with the pencil in the list, F2 or the Inspector.
 - Tables are resized from the corner marks of a selected table or the side edges of its header, as in the design preview, so the edges of the column rows keep their connection points; a table can be as narrow as its name, and double-clicking a corner fits the width to its rows. Copies are named `users_copy`, then `users_copy_2`.
 - Undo and redo say what they changed in plain words ("Undone: Table users moved"), with a button for the opposite action, and the Edit menu names the next undo and redo.

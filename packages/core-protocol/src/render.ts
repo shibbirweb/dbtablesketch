@@ -18,6 +18,8 @@ export type IndexEntry = {
    * objects at once, such as the several-tables Inspector (SE-06.2, added 2026-12-02).
    */
   color: string | null;
+  /** A table or group drawn as its header only (CV-12, TB-13); false for notes. */
+  collapsed: boolean;
 };
 
 export type Rect = { x: number; y: number; w: number; h: number };

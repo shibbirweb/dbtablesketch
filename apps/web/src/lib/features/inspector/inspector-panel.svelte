@@ -53,6 +53,10 @@
   );
   const table = $derived(selectedTableId ? details.table(selectedTableId) : undefined);
   const selectedColorName = $derived(table ? tableColorName(table.color) : undefined);
+  /** Collapsed on the canvas (TB-13.1), from the light index: a collapsed table is its header. */
+  const isCollapsed = $derived(
+    selectedTableId !== null && index.get(selectedTableId)?.collapsed === true,
+  );
 
   const fieldClass =
     "h-8 w-full rounded-md border bg-background px-2 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:opacity-60";
@@ -135,6 +139,18 @@
           {/each}
         </div>
       </fieldset>
+
+      <label class="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          class="size-3.5 accent-(--blueprint)"
+          checked={isCollapsed}
+          disabled={!actions.isEditable}
+          onchange={(event) =>
+            void actions.setTablesCollapsed([table.id], event.currentTarget.checked)}
+        />
+        {messages.collapsedOnCanvas}
+      </label>
 
       {#key `${table.id}-${table.comment}`}
         <label class="block space-y-1">

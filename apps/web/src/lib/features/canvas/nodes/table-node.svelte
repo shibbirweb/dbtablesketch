@@ -83,6 +83,7 @@
   onColumnClick={(columnId) => canvas.callbacks.selectColumn(table.id, columnId)}
   onResizeStart={startResize}
   onFitWidth={() => canvas.callbacks.fitTableWidth(table.id)}
+  onToggleCollapsed={table.stub ? undefined : () => canvas.callbacks.toggleTableCollapsed(table.id)}
 >
   {#if hasHandleComponents}
     {#each ["left", "right"] as const as side (side)}

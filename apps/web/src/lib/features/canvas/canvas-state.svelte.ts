@@ -1,5 +1,5 @@
 // What the canvas and its nodes share while editing (11-ui-architecture.md, Interaction rules):
-// the tool, placing a new table (CV-11), drawing progress
+// the tool, drawing progress
 // (CV-16), drawing a relationship (RL-01), the selected line's route for its popup (RL-03) and
 // the columns it highlights (RL-04), and the callbacks nodes and edges call. Created by the
 // canvas and provided to its nodes and edges.
@@ -18,6 +18,8 @@ export type CanvasCallbacks = {
   showTableBox: (tableId: Id, x: number, width: number) => void;
   /** A resize gesture ended: the new left edge and width (TB-11.3). */
   resizeTable: (tableId: Id, x: number, width: number) => Promise<void>;
+  /** The header's chevron collapses or expands one table (TB-13.1). */
+  toggleTableCollapsed: (tableId: Id) => void;
   /** A corner or header edge was double-clicked: fit the width to the widest row (TB-11.4). */
   fitTableWidth: (tableId: Id) => void;
   selectColumn: (tableId: Id, columnId: Id) => void;
@@ -42,8 +44,6 @@ const contextKey = Symbol("canvas-state");
 
 export class CanvasState {
   tool = $state<CanvasTool>("select");
-  /** Set while a new table follows the pointer before a click places it (CV-11). */
-  isPlacingTable = $state(false);
   /** Tables drawn so far and in all while a large view fills in (CV-16). */
   drawingProgress = $state<{ drawn: number; total: number } | null>(null);
   /** Set while a relationship is drawn from a column's connection point (RL-01). */

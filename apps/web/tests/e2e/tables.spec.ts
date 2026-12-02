@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 import {
+  canvasViewport,
   chooseMenuItem,
   nodePosition,
   nodeWidth,
@@ -25,11 +26,12 @@ async function emptySpot(page: Page) {
   return { x: box.x + 80, y: box.y + box.height - 160 };
 }
 
-/** Adds a table with T and a click; its name field in the Tables list then has focus. */
-async function addTableAt(page: Page, spot: { x: number; y: number }) {
-  await page.keyboard.press("t");
-  await page.mouse.move(spot.x, spot.y);
-  await page.mouse.click(spot.x, spot.y);
+/**
+ * Adds a table with T, in the middle of the view (TB-01.1); its name field in the Tables list
+ * then has focus. The spot is not used: it was where a click placed the table.
+ */
+async function addTableAt(page: Page, _spot?: { x: number; y: number }) {
+  await page.locator("body").press("t");
   await expect(page.getByRole("textbox", { name: "Name", exact: true })).toBeFocused();
 }
 
@@ -55,19 +57,30 @@ async function openInspector(page: Page, tableName: string) {
 }
 
 test.describe("tables", () => {
-  test("TB-01.1 pressing T and clicking the canvas creates a table at the click position", async ({
+  test("TB-01.1 pressing T or Table in the toolbar adds a table in the middle of the view", async ({
     page,
   }) => {
     await openBlog(page);
-    const spot = await emptySpot(page);
-    await addTableAt(page, spot);
+    await addTableAt(page);
     const added = tableNode(page, "table_1");
     await expect(added).toBeVisible();
+    const canvas = (await page.getByTestId("diagram-canvas").boundingBox())!;
     const box = (await added.boundingBox())!;
-    // The table's top left is at the click, snapped to the 12 px grid.
-    expect(Math.abs(box.x - spot.x)).toBeLessThan(12);
-    expect(Math.abs(box.y - spot.y)).toBeLessThan(12);
+    // Its top left 120 and 60 units up and left of the middle, snapped to the 12 px grid.
+    const zoom = (await canvasViewport(page)).zoom;
+    expect(Math.abs(box.x - (canvas.x + canvas.width / 2 - 120 * zoom))).toBeLessThan(
+      12 * zoom + 1,
+    );
+    expect(Math.abs(box.y - (canvas.y + canvas.height / 2 - 60 * zoom))).toBeLessThan(
+      12 * zoom + 1,
+    );
     await expect(statusBar(page)).toContainText("3 tables");
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("toolbar", { name: "Canvas tools" })
+      .getByRole("button", { name: "Table" })
+      .click();
+    await expect(statusBar(page)).toContainText("4 tables");
   });
 
   test("TB-01.2 the new table is selected and listed in the Tables panel", async ({ page }) => {

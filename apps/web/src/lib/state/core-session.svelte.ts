@@ -60,7 +60,7 @@ export class CoreSession {
   diagramName = $state("");
   dialect = $state<Dialect | "">("");
   /** The diagram's line notation (RL-10), kept in step like the name. */
-  relationshipStyle = $state<RelationshipStyle>("labels");
+  relationshipStyle = $state<RelationshipStyle>("crows_foot");
   /** Counts documents opened in this session (open, new, restore), so views reload their data. */
   openCount = $state(0);
   readonly #changeListeners = new Set<(change: EventPayload<"changed">) => void>();

@@ -284,12 +284,11 @@ async function hideLaterSliceItems(preview: CanvasSide): Promise<void> {
 }
 
 /**
- * Menu items whose feature is a later slice (PROGRESS.md Next up): groups, collapse (TB-13), lock
+ * Menu items whose feature is a later slice (PROGRESS.md Next up): groups, lock
  * (TB-14), focus (CV-21), Show in the Tables list (NV-02.3), notes (SN-01), Tidy line (RL-12).
  */
 const laterSliceMenuItems = [
   "Move to group",
-  "Collapse",
   "Lock in place",
   "Focus on it",
   "Show in the Tables list",

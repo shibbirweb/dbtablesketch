@@ -72,7 +72,7 @@ schemas, check constraints).
 | `default_column_type` | ColumnType | `bigint` (dialect equivalent) | CO-18 |
 | `comments_collapsed` | boolean | false | DM-05 |
 | `autosave_seconds` | integer or null | 300 (server mode) | DM-03 |
-| `relationship_style` | enum | `labels` | RL-10: `labels` (`1`, `0..*`) or `crows_foot`. A diagram setting, not a user preference, so exports and shared views look the same for everyone |
+| `relationship_style` | enum | `crows_foot` | RL-10: `labels` (`1`, `0..*`) or `crows_foot`. A diagram setting, not a user preference, so exports and shared views look the same for everyone. New diagrams start with crow's foot, as the design preview draws every line (owner, 2026-12-02; it was `labels`) |
 
 ## Schema section
 

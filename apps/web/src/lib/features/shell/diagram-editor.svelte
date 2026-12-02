@@ -114,6 +114,12 @@
   );
   const canvas = provideCanvasState(
     new CanvasState({
+      toggleTableCollapsed: (tableId) => {
+        const table = renderCache.objects.get(tableId);
+        if (table?.kind === "table") {
+          void actions.setTablesCollapsed([tableId], !table.collapsed);
+        }
+      },
       revealTableInList: (tableId) => {
         selection.select(tableId);
         layout.showLeftPanelTab("tables");

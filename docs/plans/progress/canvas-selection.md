@@ -109,6 +109,10 @@ unticked:
 
 ## Left
 
+- Owner (2026-12-02): match the look of groups (header strip, folder icon,
+  count, regions hugging their tables), notes (tape), the square grid and
+  issue badges to the preview now; toolbar Note and Group buttons
+
 - Touch and small-screen checks; CV-19.4 additions (several selected, lasso,
   menus, inspector, guides, sheet, undo message); PF-01.5 scenarios
   (several selected, lasso drag); docs and changelog
@@ -163,6 +167,14 @@ Complete: none yet. Partial: none yet.
 - Quick nudges lost presses (each computed from a position the previous one
   had not saved yet) and Ctrl/Cmd+Z right after a nudge undid the step
   before. Fixed: nudges chain, undo and redo wait for edits on their way
+- New diagrams drew labels (`1..*`); the preview draws crow's foot.
+  Fixed (owner, 2026-12-02): `relationship_style` defaults to `crows_foot`
+- The Table button and T: the preview adds a table in the middle of the
+  view; the real canvas placed it with a click. Fixed (owner): TB-01.1 and
+  CV-11.1 reworded (TB-01.1 unticked), CV-11.2 dropped
+- The header chevron (TB-13.1) was missing, so the header's comment icon sat
+  further right than the preview's. Fixed: chevron, menu item and Inspector
+  checkbox; the light index carries `collapsed`
 - Open: under the lasso, the second highlighted table's ring is a little
   darker on the real canvas than in the preview (40 pixels of one corner,
   CV-19.4 lasso comparison); both compute the same styles and the overlay is

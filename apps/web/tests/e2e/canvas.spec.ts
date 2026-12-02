@@ -275,40 +275,6 @@ test.describe("canvas", () => {
     await expect(tableNode(page, "users")).toHaveClass(/selected/);
   });
 
-  test("CV-11.1 Add table shows a placement preview under the pointer and a click places the table there", async ({
-    page,
-  }) => {
-    await openBlog(page);
-    await page
-      .getByRole("toolbar", { name: "Canvas tools" })
-      .getByRole("button", { name: "Add table" })
-      .click();
-    const spot = await emptySpot(page);
-    await page.mouse.move(spot.x + 200, spot.y - 40);
-    const preview = page.getByTestId("table-placement").locator("div").first();
-    await expect(preview).toBeVisible();
-    const previewBox = (await preview.boundingBox())!;
-    expect(Math.abs(previewBox.x - (spot.x + 200))).toBeLessThan(13);
-    await page.mouse.click(spot.x + 200, spot.y - 40);
-    const added = tableNode(page, "table_1");
-    await expect(added).toBeVisible();
-    const addedBox = (await added.boundingBox())!;
-    expect(Math.abs(addedBox.x - previewBox.x)).toBeLessThan(2);
-    expect(Math.abs(addedBox.y - previewBox.y)).toBeLessThan(2);
-  });
-
-  test("CV-11.2 Escape cancels placing without creating anything", async ({ page }) => {
-    await openBlog(page);
-    await page.keyboard.press("t");
-    await expect(page.getByTestId("table-placement")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.getByTestId("table-placement")).toHaveCount(0);
-    const spot = await emptySpot(page);
-    await page.mouse.click(spot.x, spot.y);
-    await expect(page.getByTestId("status-bar")).toContainText("2 tables");
-    await expect(tableNode(page, "table_1")).toHaveCount(0);
-  });
-
   test("CV-12.1 Collapse all tables collapses every table to its header as one undo step; Expand all reverses it", async ({
     page,
   }) => {

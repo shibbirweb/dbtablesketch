@@ -333,6 +333,25 @@ export class TableActions {
     );
   }
 
+  /**
+   * Collapses tables to their header with their column count, or expands them, as one undo step
+   * (TB-13.1: the header's chevron, the Inspector and the right-click menu).
+   */
+  async setTablesCollapsed(tableIds: readonly Id[], isCollapsed: boolean): Promise<void> {
+    const tables = this.#tableBoxes(tableIds);
+    if (tables.length === 0) {
+      return;
+    }
+    await this.#apply(
+      labels.collapse(
+        tables.map((entry) => entry.name),
+        isCollapsed,
+      ),
+      [{ op: "layout.collapse", ids: tables.map((entry) => entry.id), collapsed: isCollapsed }],
+      tables[0]!.id,
+    );
+  }
+
   /** Collapses every table to its header, or expands every one, as one undo step (CV-12.1). */
   async setAllTablesCollapsed(isCollapsed: boolean): Promise<void> {
     const tables = this.#dependencies.index.tables;

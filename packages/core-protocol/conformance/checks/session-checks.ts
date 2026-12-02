@@ -34,6 +34,19 @@ export const sessionChecks: ConformanceCheck[] = [
     },
   },
   {
+    name: "new without settings draws lines with crow's foot ends, as the design preview does (RL-10)",
+    requires: ["new", "serialize", "serialize:dbtablesketch"],
+    covers: { requests: ["new"] },
+    async run(session) {
+      await session.call("new", { name: "Shop", dialect: "postgresql" });
+      const document = await session.document();
+      expect(
+        document.settings.relationship_style === "crows_foot",
+        `relationship_style is ${document.settings.relationship_style}`,
+      );
+    },
+  },
+  {
     name: "new starts an empty diagram in our file format with the dialect's defaults",
     requires: ["new", "serialize", "serialize:dbtablesketch"],
     covers: { requests: ["new", "serialize"] },

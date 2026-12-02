@@ -252,6 +252,31 @@ for (const side of sides) {
       await expect(sheet).toBeVisible();
     });
 
+    test(`TB-13.1 the header's chevron, the right-click menu and the Inspector collapse a table to its header, one undo step each (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const users = card(page, "users");
+      await users.hover();
+      await users.locator("[data-collapse-toggle]").click();
+      await expect(users.locator("[data-collapsed-count]")).toHaveText("5 cols");
+      await expect(users.locator("[data-column-row]")).toHaveCount(0);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(users.locator("[data-collapsed-count]")).toHaveCount(0);
+
+      await users.locator("[data-column-row]").first().click({ button: "right" });
+      await page
+        .locator("[data-canvas-context-menu]")
+        .getByRole("menuitem", { name: "Collapse" })
+        .click();
+      await expect(users.locator("[data-collapsed-count]")).toHaveText("5 cols");
+
+      await clickHeader(page, "users");
+      await page.getByRole("tab", { name: "Inspector" }).click();
+      await page.getByRole("checkbox", { name: "Collapsed on the canvas" }).uncheck();
+      await expect(users.locator("[data-column-row]")).toHaveCount(5);
+    });
+
     test(`TB-11.3 a selected table resizes from its corner, not from a row's edge (${side})`, async ({
       page,
     }) => {
@@ -283,11 +308,10 @@ for (const side of sides) {
 test("SE-05.1 the right-click menus offer the design preview's items, leaving out later slices' features", async ({
   browser,
 }) => {
-  // Items whose feature is a later slice: groups (GR), collapse (TB-13), lock (TB-14), focus
+  // Items whose feature is a later slice: groups (GR), lock (TB-14), focus
   // (CV-21), Show in the Tables list (NV-02.3), notes (SN-01), Tidy line (RL-12).
   const laterSlices = new Set([
     "Move to group",
-    "Collapse",
     "Lock in place",
     "Focus on it",
     "Show in the Tables list",

@@ -45,7 +45,8 @@ export function defaultSettings(dialect: Dialect): Settings {
     default_column_type: defaultColumnType(dialect),
     comments_collapsed: false,
     autosave_seconds: null,
-    relationship_style: "labels",
+    // Crow's foot, as the design preview draws every line (owner, 2026-12-02).
+    relationship_style: "crows_foot",
   };
 }
 

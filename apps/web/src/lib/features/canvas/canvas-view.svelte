@@ -93,7 +93,6 @@
   } from "./relationship-popup-placement.ts";
   import { widthTableOf } from "./table-card-values.ts";
   import { tableColors } from "./table-colors.ts";
-  import TablePlacement from "./table-placement.svelte";
 
   type Props = {
     session: CoreSession;
@@ -899,6 +898,12 @@
     };
   };
 
+  /** Whether a table is collapsed to its header (TB-13), from what the canvas has. */
+  function isCollapsedTable(tableId: Id): boolean {
+    const table = renderCache.objects.get(tableId);
+    return table?.kind === "table" && table.collapsed;
+  }
+
   const menuColors = tableColors.map((color) => ({
     name: color.name,
     label: messages.tableColors[color.name],
@@ -908,10 +913,18 @@
   const contextMenuState = $derived.by((): ContextMenuState => {
     const target = contextMenu;
     if (target?.kind === "table" && target.targetId) {
-      return { title: index.get(target.targetId)?.name ?? "", colors: menuColors };
+      return {
+        title: index.get(target.targetId)?.name ?? "",
+        colors: menuColors,
+        isCollapsed: isCollapsedTable(target.targetId),
+      };
     }
     if (target?.kind === "tables") {
-      return { selectedTableCount: clipboard.selectedTableIds().length };
+      const selectedTables = clipboard.selectedTableIds();
+      return {
+        selectedTableCount: selectedTables.length,
+        isCollapsed: selectedTables.every(isCollapsedTable),
+      };
     }
     return { canPaste: clipboard.lastCopy !== null };
   });
@@ -942,6 +955,8 @@
             void actions.setTableColor(tableId, color.hex);
           }
         },
+        toggleCollapsed: () =>
+          void actions.setTablesCollapsed([tableId], !isCollapsedTable(tableId)),
         zoomTo,
         copy: run("edit.copy"),
         duplicate: run("edit.duplicate"),
@@ -952,6 +967,10 @@
       return {
         align: (alignment) => void actions.alignTables(clipboard.selectedTableIds(), alignment),
         distribute: (axis) => void actions.distributeTables(clipboard.selectedTableIds(), axis),
+        toggleCollapsed: () => {
+          const selectedTables = clipboard.selectedTableIds();
+          void actions.setTablesCollapsed(selectedTables, !selectedTables.every(isCollapsedTable));
+        },
         zoomTo,
         copy: run("edit.copy"),
         duplicate: run("edit.duplicate"),
@@ -1189,10 +1208,6 @@
     </div>
   {/if}
 
-  {#if canvas.isPlacingTable}
-    <TablePlacement {container} />
-  {/if}
-
   {#if selection.selectedRelationshipId && popupLayout}
     <RelationshipPopup
       {session}
@@ -1226,7 +1241,7 @@
     </p>
   {/if}
 
-  {#if isReady && index.entries.size === 0 && !canvas.isPlacingTable}
+  {#if isReady && index.entries.size === 0}
     <p
       class="pointer-events-none absolute top-1/2 left-1/2 max-w-xs -translate-1/2 text-center text-sm text-muted-foreground"
     >
