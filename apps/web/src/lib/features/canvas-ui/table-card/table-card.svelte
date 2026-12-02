@@ -50,13 +50,10 @@
     attributes?: HTMLAttributes<HTMLDivElement>;
     /** Read by assistive tech in place of the hidden rows. */
     accessibleLabel?: string;
-    /** Replaces the name while it is renamed on the canvas (CV-13). */
-    nameEditor?: Snippet;
     /** A row's connection dot on one side (RL-01, CV-19.1). */
     connectionDot?: Snippet<[TableCardColumn, ResizeEdge]>;
     /** More content inside the card (line anchors). */
     children?: Snippet;
-    onHeaderDoubleClick?: (event: MouseEvent) => void;
     onColumnClick?: (columnId: string) => void;
     onColumnDoubleClick?: (columnId: string) => void;
     onResizeStart?: (event: PointerEvent, edge: ResizeEdge) => void;
@@ -83,10 +80,8 @@
     style: extraStyle = "",
     attributes = {},
     accessibleLabel,
-    nameEditor,
     connectionDot,
     children,
-    onHeaderDoubleClick,
     onColumnClick,
     onColumnDoubleClick,
     onResizeStart,
@@ -124,98 +119,89 @@
   {#if accessibleLabel}
     <span class="sr-only">{accessibleLabel}</span>
   {/if}
-  <!-- Double-click renames (CV-13) or opens the table in the list; the Tables list and the
-       Inspector are the keyboard ways. -->
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
-    aria-hidden={nameEditor ? undefined : "true"}
+    aria-hidden="true"
     class="table-header flex cursor-grab items-center gap-2 border-t-[3px] border-t-(--table-color) bg-[color-mix(in_oklab,var(--table-color)_12%,var(--card))] px-3 active:cursor-grabbing {table.isCollapsed
       ? 'rounded-lg'
       : 'rounded-t-lg border-b'}"
     style="height: {tableHeaderHeight}px;"
-    ondblclick={onHeaderDoubleClick}
   >
-    {#if nameEditor}
-      {@render nameEditor()}
-    {:else}
-      <span class="truncate font-semibold text-foreground" data-testid="table-name"
-        >{table.name}</span
-      >
-      {#if hasCommentIcon}
-        <span class="ml-auto flex shrink-0" title={table.comment}>
-          <MessageSquareIcon class="size-3 text-muted-foreground" />
-        </span>
-      {/if}
-      {#if table.isCollapsed}
-        <span class="ml-auto shrink-0 text-[11px] text-muted-foreground" data-collapsed-count>
-          {messages.columnCount(table.columnCount)}
-        </span>
-      {/if}
-      <!-- Pointer only, like the chevron: the Issues panel and the Inspector are the keyboard
+    <span class="truncate font-semibold text-foreground" data-testid="table-name">{table.name}</span
+    >
+    {#if hasCommentIcon}
+      <span class="ml-auto flex shrink-0" title={table.comment}>
+        <MessageSquareIcon class="size-3 text-muted-foreground" />
+      </span>
+    {/if}
+    {#if table.isCollapsed}
+      <span class="ml-auto shrink-0 text-[11px] text-muted-foreground" data-collapsed-count>
+        {messages.columnCount(table.columnCount)}
+      </span>
+    {/if}
+    <!-- Pointer only, like the chevron: the Issues panel and the Inspector are the keyboard
            ways. -->
-      {#if issueCount > 0}
-        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-        <span
-          data-issue-badge={table.id}
-          title={messages.tableIssueBadge(issueCount)}
-          class="nodrag flex shrink-0 cursor-pointer items-center gap-0.5 rounded px-0.5 text-[10px] text-warning hover:bg-accent {hasCommentIcon
-            ? ''
-            : 'ml-auto'}"
-          onpointerdown={(event) => event.stopPropagation()}
-          onclick={(event) => {
-            event.stopPropagation();
-            onIssueClick?.();
-          }}
-        >
-          <TriangleAlertIcon class="size-3" />{issueCount}
-        </span>
-      {/if}
-      {#if showsLockBadge}
-        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-        <span
-          data-lock-badge={table.id}
-          title={messages.lockedTableHint}
-          class="nodrag flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground {issueCount >
-            0 || hasCommentIcon
-            ? ''
-            : 'ml-auto'}"
-          onpointerdown={(event) => event.stopPropagation()}
-          onclick={(event) => {
-            event.stopPropagation();
-            onToggleLocked?.();
-          }}
-        >
-          <LockIcon class="size-3" />
-        </span>
-      {/if}
-      <!-- Pointer only: the chevron collapses or expands the table (TB-13); the Inspector and
+    {#if issueCount > 0}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <span
+        data-issue-badge={table.id}
+        title={messages.tableIssueBadge(issueCount)}
+        class="nodrag flex shrink-0 cursor-pointer items-center gap-0.5 rounded px-0.5 text-[10px] text-warning hover:bg-accent {hasCommentIcon
+          ? ''
+          : 'ml-auto'}"
+        onpointerdown={(event) => event.stopPropagation()}
+        onclick={(event) => {
+          event.stopPropagation();
+          onIssueClick?.();
+        }}
+      >
+        <TriangleAlertIcon class="size-3" />{issueCount}
+      </span>
+    {/if}
+    {#if showsLockBadge}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <span
+        data-lock-badge={table.id}
+        title={messages.lockedTableHint}
+        class="nodrag flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground {issueCount >
+          0 || hasCommentIcon
+          ? ''
+          : 'ml-auto'}"
+        onpointerdown={(event) => event.stopPropagation()}
+        onclick={(event) => {
+          event.stopPropagation();
+          onToggleLocked?.();
+        }}
+      >
+        <LockIcon class="size-3" />
+      </span>
+    {/if}
+    <!-- Pointer only: the chevron collapses or expands the table (TB-13); the Inspector and
            the right-click menu are the other ways. -->
-      {#if onToggleCollapsed}
-        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-        <span
-          data-collapse-toggle={table.id}
-          title={table.isCollapsed ? messages.expandTable : messages.collapseTable}
-          class="nodrag flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground {table.isCollapsed ||
-          isSelected
-            ? ''
-            : 'opacity-0 group-hover/table:opacity-100'} {hasCommentIcon ||
-          table.isCollapsed ||
-          issueCount > 0 ||
-          table.isLocked
-            ? ''
-            : 'ml-auto'}"
-          onpointerdown={(event) => event.stopPropagation()}
-          ondblclick={(event) => event.stopPropagation()}
-          onclick={(event) => {
-            event.stopPropagation();
-            onToggleCollapsed();
-          }}
-        >
-          <ChevronDownIcon
-            class="size-3.5 transition-transform {table.isCollapsed ? '-rotate-90' : ''}"
-          />
-        </span>
-      {/if}
+    {#if onToggleCollapsed}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <span
+        data-collapse-toggle={table.id}
+        title={table.isCollapsed ? messages.expandTable : messages.collapseTable}
+        class="nodrag flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground {table.isCollapsed ||
+        isSelected
+          ? ''
+          : 'opacity-0 group-hover/table:opacity-100'} {hasCommentIcon ||
+        table.isCollapsed ||
+        issueCount > 0 ||
+        table.isLocked
+          ? ''
+          : 'ml-auto'}"
+        onpointerdown={(event) => event.stopPropagation()}
+        ondblclick={(event) => event.stopPropagation()}
+        onclick={(event) => {
+          event.stopPropagation();
+          onToggleCollapsed();
+        }}
+      >
+        <ChevronDownIcon
+          class="size-3.5 transition-transform {table.isCollapsed ? '-rotate-90' : ''}"
+        />
+      </span>
     {/if}
   </div>
   {#if showsComments && table.comment}

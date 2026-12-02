@@ -10,10 +10,12 @@ import {
   alignedPositions,
   type DistributeAxis,
   distributedPositions,
-} from "./arrange-tables.ts";
+  type TablePosition,
+} from "#lib/features/canvas-ui/arrange-tables.ts";
 import { tableHeight } from "./canvas/table-geometry.ts";
 import type { EditorPreviewState } from "./editor-preview-state.svelte.ts";
 import type { PreviewDiagram } from "./preview-diagram.svelte.ts";
+import type { SampleTable } from "./sample-schema.ts";
 
 /** Adds a table at a diagram point, selects it and opens its name for typing (TB-01, TB-02). */
 export function addTableAt(
@@ -235,6 +237,21 @@ export function duplicateSelection(editor: EditorPreviewState, diagram: PreviewD
   selectPasted(editor, pasted);
 }
 
+/** The selected tables as the shared Arrange math reads them (SE-10). */
+function arrangeBoxes(editor: EditorPreviewState, tables: SampleTable[]) {
+  return tables.map((table) => ({
+    id: table.id,
+    x: table.x,
+    y: table.y,
+    w: table.width,
+    h: tableHeight(table, editor.areCommentsShown),
+  }));
+}
+
+function positionsById(positions: TablePosition[]): Record<string, { x: number; y: number }> {
+  return Object.fromEntries(positions.map(({ id, x, y }) => [id, { x, y }]));
+}
+
 /** Align the selected tables (feature 18), one undo step. */
 export function alignSelection(
   editor: EditorPreviewState,
@@ -246,7 +263,7 @@ export function alignSelection(
     return;
   }
   diagram.placeTablesAt(
-    alignedPositions(tables, alignment, (table) => tableHeight(table, editor.areCommentsShown)),
+    positionsById(alignedPositions(arrangeBoxes(editor, tables), alignment)),
     messages.arrange.alignedLabel(tables.length),
   );
 }
@@ -262,7 +279,7 @@ export function distributeSelection(
     return;
   }
   diagram.placeTablesAt(
-    distributedPositions(tables, axis, (table) => tableHeight(table, editor.areCommentsShown)),
+    positionsById(distributedPositions(arrangeBoxes(editor, tables), axis)),
     messages.arrange.distributedLabel(tables.length),
   );
 }

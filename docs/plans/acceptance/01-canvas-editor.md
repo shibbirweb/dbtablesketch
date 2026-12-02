@@ -97,8 +97,8 @@ Phase 1.
 
 Phase 1.
 
-- [x] CV-13.1 Double-clicking a table header, group header or note opens an inline name editor with the text selected. (#364)
-- [x] CV-13.2 Enter or leaving the field saves the new name as one undo step; Escape cancels. (#364)
+- [ ] CV-13.1 Double-clicking a group header or note opens an inline name editor with the text selected; double-clicking a table opens it in the Tables list (NV-02.3), as the design preview does (reworded and unticked, owner 2026-12-02: it renamed a table in place on the canvas).
+- [ ] CV-13.2 Enter or leaving a name field (a group header or note on the canvas, a table's name in the Tables list) saves the new name as one undo step; Escape cancels (reworded and unticked with CV-13.1, owner 2026-12-02).
 
 ## CV-14 Snap to grid
 

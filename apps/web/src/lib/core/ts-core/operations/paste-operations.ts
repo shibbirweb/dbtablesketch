@@ -24,7 +24,7 @@ import {
 } from "../field-checks";
 import { nameKey } from "../validation/validation-rule";
 import type { OperationContext, OperationHandlers } from "./operation-context";
-import { requirePosition, uniqueTableName } from "./table-operations";
+import { copyTableName, requirePosition, uniqueTableName } from "./table-operations";
 
 function readPayload(json: unknown): ClipboardPayload {
   let payload: unknown;
@@ -57,6 +57,7 @@ function pasteObjects(
   payload: ClipboardPayload,
   position: { x: number; y: number },
   context: OperationContext,
+  namesCopies: boolean,
 ): void {
   const { document, recorder, change, newId } = context;
   const schema = document.schema;
@@ -149,7 +150,9 @@ function pasteObjects(
       ...source,
       id: tableId,
       schema_id: schemaId,
-      name: uniqueTableName(document, schemaId, source.name),
+      name: namesCopies
+        ? copyTableName(document, schemaId, source.name)
+        : uniqueTableName(document, schemaId, source.name),
       group_id: groupFor(source.group_id),
       columns,
       indexes: source.indexes.map((index) => ({
@@ -222,6 +225,9 @@ export const pasteOperations: OperationHandlers = {
     if (!position) {
       throw new CoreFailure("invalid_op", "objects.paste needs a position");
     }
-    pasteObjects(readPayload(operation.json), position, context);
+    if (operation.name_copies !== undefined && typeof operation.name_copies !== "boolean") {
+      throw new CoreFailure("invalid_op", "objects.paste: name_copies must be true or false");
+    }
+    pasteObjects(readPayload(operation.json), position, context, operation.name_copies === true);
   },
 };

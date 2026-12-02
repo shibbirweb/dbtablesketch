@@ -479,9 +479,11 @@ test.describe("columns", () => {
 
     const users = tableNode(page, "users");
     const heightBefore = (await users.boundingBox())!.height;
-    await page.getByRole("button", { name: "More canvas options" }).click();
-    await page.getByRole("menuitemcheckbox", { name: "Show comments" }).click();
-    await page.keyboard.press("Escape");
+    // The Show comments button in the control bar, as in the design preview.
+    await page
+      .getByRole("toolbar", { name: "Canvas controls" })
+      .getByRole("button", { name: "Show comments" })
+      .click();
     await expect(users.locator("[data-table-comment]")).toHaveText("People who sign in");
     await expect(users.locator("[data-column-comment-line]")).toHaveText(["Counts up"]);
     await expect

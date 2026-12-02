@@ -1,5 +1,13 @@
 {
   "title": "Using the editor",
   "defaultOpen": true,
-  "pages": ["canvas", "tables", "columns", "relationships", "indexes", "saving"]
+  "pages": [
+    "canvas",
+    "tables",
+    "selecting-and-editing",
+    "columns",
+    "relationships",
+    "indexes",
+    "saving"
+  ]
 }

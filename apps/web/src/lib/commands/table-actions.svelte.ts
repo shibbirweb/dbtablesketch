@@ -217,10 +217,17 @@ export class TableActions {
   }
 
   #lastNudge: { tableKey: string; time: number; mergeKey: string } | null = null;
+  /** Where the nudges still on their way put each table, so the next press starts there. */
+  // Bookkeeping, never rendered.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  readonly #nudgeTargets = new Map<Id, { x: number; y: number }>();
+  /** Nudges run one after another, so quick presses never overtake each other. */
+  #nudgeQueue: Promise<unknown> = Promise.resolve();
 
   /**
    * Arrow keys (SE-11.1): moves the tables by a step. Presses on the same tables less than
-   * 0.8 s apart share a merge key, so the core keeps them as one undo step.
+   * 0.8 s apart share a merge key, so the core keeps them as one undo step. A press while the
+   * last one is still on its way starts from where that one puts the tables.
    */
   async nudgeTables(tableIds: readonly Id[], deltaX: number, deltaY: number): Promise<boolean> {
     const { index } = this.#dependencies;
@@ -239,11 +246,18 @@ export class TableActions {
         ? last.mergeKey
         : `nudge:${now}`;
     this.#lastNudge = { tableKey, time: now, mergeKey };
-    await this.moveTables(
-      entries.map((entry) => ({ id: entry.id, x: entry.x + deltaX, y: entry.y + deltaY })),
-      undefined,
-      mergeKey,
-    );
+    const moves = entries.map((entry) => {
+      const from = this.#nudgeTargets.get(entry.id) ?? entry;
+      const target = { id: entry.id, x: from.x + deltaX, y: from.y + deltaY };
+      this.#nudgeTargets.set(entry.id, { x: target.x, y: target.y });
+      return target;
+    });
+    const moving = this.#nudgeQueue.then(() => this.moveTables(moves, undefined, mergeKey));
+    this.#nudgeQueue = moving;
+    await moving;
+    if (this.#nudgeQueue === moving) {
+      this.#nudgeTargets.clear();
+    }
     return true;
   }
 

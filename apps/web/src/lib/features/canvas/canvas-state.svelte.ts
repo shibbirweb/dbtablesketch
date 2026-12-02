@@ -1,5 +1,5 @@
 // What the canvas and its nodes share while editing (11-ui-architecture.md, Interaction rules):
-// the tool, placing a new table (CV-11), the table renamed in place (CV-13), drawing progress
+// the tool, placing a new table (CV-11), drawing progress
 // (CV-16), drawing a relationship (RL-01), the selected line's route for its popup (RL-03) and
 // the columns it highlights (RL-04), and the callbacks nodes and edges call. Created by the
 // canvas and provided to its nodes and edges.
@@ -9,7 +9,11 @@ import { getContext, setContext } from "svelte";
 export type CanvasTool = "select" | "pan";
 
 export type CanvasCallbacks = {
-  renameTable: (tableId: Id, tableName: string) => Promise<void>;
+  /**
+   * Double-clicking a table opens it in the Tables list, scrolled to it, as the design preview
+   * does (NV-02.3, owner 2026-12-02).
+   */
+  revealTableInList: (tableId: Id) => void;
   /** A resize gesture moved: the table's left edge and width to draw until it ends (TB-11.3). */
   showTableBox: (tableId: Id, x: number, width: number) => void;
   /** A resize gesture ended: the new left edge and width (TB-11.3). */
@@ -40,8 +44,6 @@ export class CanvasState {
   tool = $state<CanvasTool>("select");
   /** Set while a new table follows the pointer before a click places it (CV-11). */
   isPlacingTable = $state(false);
-  /** The table whose header shows the name field (CV-13). */
-  renamingTableId = $state<Id | null>(null);
   /** Tables drawn so far and in all while a large view fills in (CV-16). */
   drawingProgress = $state<{ drawn: number; total: number } | null>(null);
   /** Set while a relationship is drawn from a column's connection point (RL-01). */

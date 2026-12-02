@@ -86,14 +86,37 @@ unticked:
   the CV-19.4 comparison. Docs: `06-data-model.md`, `09-core-interface.md`.
   PROGRESS.md still says format_version 1 (adviser's file)
 - NV-11.1 reworded to the preview's exact list
+- Shared, step 3: the context menu (`canvas-context-menu-view.svelte`, items
+  left out when a canvas passes no action), the several-tables Inspector
+  (`several-tables-inspector.svelte`), snap guides and lasso math
+  (`alignment-guides.ts`, `lasso.ts`) with their overlay
+  (`selection-overlays.svelte`) and Arrange; the preview uses all of them
+  (its own `arrange-tables.ts` removed)
+- The real canvas: Shift-click, the Shift-drag lasso over the light index
+  (a plain drag pans, a right-click starts neither; group regions let the
+  pointer through, as in the preview), moving several as one undo step,
+  Select all, Escape and Delete, arrow-key nudge with 0.8 s merge keys,
+  cut, copy, paste (the browser's paste event; our copy recognized by its
+  DBML through the stored copy; a paste waits for a copy in progress) and
+  duplicate through the core, Arrange, zoom to selection (Shift+2, Edit and
+  View menus), snap guides while dragging one table, the right-click menus
+  for a table, several tables, a line and the canvas through the
+  CommandRegistry, the several-tables Inspector (shown when several are
+  selected, as in the preview), the shortcuts sheet. The light index carries
+  each object's color (`IndexEntry.color`, `09-core-interface.md`)
+- `tests/e2e/canvas-behavior.spec.ts`: the same steps on the preview and the
+  real editor (online shop at 100%), 29 tests, all passing
 
 ## Left
 
-- Shared: context menus (view written, `canvas-context-menu-view.svelte`,
-  not wired), several-tables inspector, lasso, snap guides
-- Selection features SE-01 to SE-11, CV-14.3, NV-11 on the shared pieces
-- Behavior tests on both pages; touch and small-screen checks; CV-19.4 and
-  PF-01.5 additions; docs and changelog
+- Touch and small-screen checks; CV-19.4 additions (several selected, lasso,
+  menus, inspector, guides, sheet, undo message); PF-01.5 scenarios
+  (several selected, lasso drag); docs and changelog
+- Owner (2026-12-02, after this task): audit the preview against the real
+  canvas one by one, pixel by pixel and feature by feature, and make the
+  real canvas match the preview's design wherever it differs
+- Settled by the owner (2026-12-02): double-click opens the Tables list,
+  12 colors stay, pastes are always named as copies
 
 ## Criteria
 
@@ -112,9 +135,38 @@ Complete: none yet. Partial: none yet.
   (shared `tableContentWidth`)
 - A selected collapsed table resizes in the preview; now in the real canvas
   too. Fixed
-- Double-clicking a table header: the preview opens the table in the Tables
-  list (NV-02.3, slice 3); the real canvas renames it in place (CV-13.1,
-  ticked). Open: to ask the owner
+- Double-clicking a table: the preview opens it in the Tables list; the real
+  canvas renamed it in place. Fixed (owner, 2026-12-02: the preview's):
+  NV-02.3 for tables, CV-13.1 and CV-13.2 reworded and unticked (their group
+  and note parts come with the groups and notes slice)
+- Dragging one table: the preview's undo label is "Table moved" (a nudge
+  says "Table users moved"). Fixed, same labels
+- The lasso is drawn above the tables, their tint showing through, in the
+  preview; the real canvas drew the lifted, highlighted tables above it.
+  Fixed (CV-19.4 lasso comparison)
+- A group's region lets drags and the lasso through to the canvas in the
+  preview; the real canvas caught them on the group node. Fixed
+- Several selected tables switch the left panel to the Inspector in the
+  preview. Fixed
+- The control bar: the preview has a Show comments button, and its `...`
+  menu has Snap to grid, Collapse and Expand every table and Zoom to
+  selection (plus later slices' items); the zoom level opens a zoom menu
+  (CV-17.4). The real bar had comments inside `...` and the zoom level
+  reset to 100%. Fixed
+- Cut, then paste: the preview names the paste `reviews_copy`; the core kept
+  a free name. Fixed (owner: the preview's): `objects.paste` takes
+  `name_copies`, which the editor's paste and duplicate send; imports keep
+  their names
+- Table colors: the preview offers 6, the real canvas 12 (TB-04). Accepted
+  difference (owner, 2026-12-02: keep 12), recorded in
+  `11-ui-architecture.md`
+- Quick nudges lost presses (each computed from a position the previous one
+  had not saved yet) and Ctrl/Cmd+Z right after a nudge undid the step
+  before. Fixed: nudges chain, undo and redo wait for edits on their way
+- Open: under the lasso, the second highlighted table's ring is a little
+  darker on the real canvas than in the preview (40 pixels of one corner,
+  CV-19.4 lasso comparison); both compute the same styles and the overlay is
+  above both tables, cause not found yet
 
 ## Speed numbers
 
@@ -123,10 +175,12 @@ None yet.
 ## Shared and own parts
 
 - Shared (`features/canvas-ui/`): table card, width rules, card geometry,
-  relationship line and ends, relationship popup, shortcuts sheet, undo
-  message, Arrange math
-- The preview's own: its sample data, scroll-based viewport and gestures,
-  popup, menus, inspector, sheet, lasso and guides (until moved)
+  relationship line and ends, relationship popup, context menu, several-tables
+  Inspector, shortcuts sheet, undo message, snap guides, lasso and their
+  overlay, Arrange math
+- The preview's own: its sample data and diagram model, its scroll-based
+  viewport, pointer gestures and their wiring, the single-table and group
+  Inspector, groups, notes and presentation
 - The real canvas's own: render data mapping, Svelte Flow viewport, node
   drag, handles (passed into the card as snippets), resize wiring
 
@@ -146,3 +200,10 @@ work-in-progress commits, 2026-12-02), not pushed. No pull request yet.
 - 2026-12-02: shared popup and shortcuts sheet, RL-04.2 with file format
   version 2; unit tests and the parity, preview, relationships, open and
   save, and tables specs (113) pass locally; dev server shown to the owner
+- 2026-12-02: shared menus, inspector, lasso and guides; every selection
+  feature on the real canvas; behavior spec passes on both pages
+- 2026-12-02: real-editor selection spec, CV-19.4 comparisons for the new
+  states (all match but 40 lasso pixels), PF-01.5 scenario written (not run
+  yet), zoom menu (CV-17.4) and the preview's control bar, owner decisions
+  applied (double-click opens the Tables list, copies always named as
+  copies, 12 colors kept), docs and changelog; nudge and undo races fixed

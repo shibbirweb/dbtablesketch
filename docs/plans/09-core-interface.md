@@ -250,7 +250,7 @@ The core sends only what the canvas needs.
 
 | Request | Payload | Result |
 | --- | --- | --- |
-| `index.get` | | Light index of every object: `{ id, kind, name, x, y, w, h, group_id }` (for culling, minimap, fit to view, lasso, select all, keyboard order, the tables panel and its search). `name` is the table or group name; for notes, the first line of text, cut to 40 characters |
+| `index.get` | | Light index of every object: `{ id, kind, name, x, y, w, h, group_id, color }` (for culling, minimap, fit to view, lasso, select all, keyboard order, the tables panel and its search). `name` is the table or group name; for notes, the first line of text, cut to 40 characters. `color` is a table's or group's color (hex or null) or a note's color name, for lists of many objects such as the several-tables Inspector (added 2026-12-02, SE-06.2) |
 | `viewport.set` | `{ rect, zoom, detail }` | Render data at `detail` for objects in `rect`, every relationship touching them, and stubs for off-screen relationship ends (see below); the core then keeps pushing updates for objects in `rect` |
 | `object.get` | `{ id }` | Full detail of one object (side panel, inspector) |
 | `render.get` | `{ scope: "all" or { ids }, detail }` | Render data for the scope with no subscription and no culling (image and SVG export, docs PDF); reports `progress` for large scopes |
@@ -451,7 +451,9 @@ with the `schema` and `layout` sections of `06-data-model.md` holding only
 the copy: its tables, groups, notes, the relationships between copied
 tables and the enums and schemas they use. `objects.paste` recreates it
 with ids the core makes (a redo makes the same ones again), the top left
-of the copy at `position`; a table whose name is taken gets `_copy`, then
+of the copy at `position`; with `name_copies: true` (the editor's paste and duplicate, owner
+2026-12-02, as the design preview names them) every table gets `_copy`, then `_copy_2`, even
+when its own name is free; without it (imports) a table whose name is taken gets `_copy`, then
 `_copy_2` and so on (SE-03.1, the design preview's names, 2026-12-02); enums and schemas join the ones with the same name or
 are added; a pasted table keeps its group when that group exists here.
 Types are pasted as they were copied (dialect conversion comes with

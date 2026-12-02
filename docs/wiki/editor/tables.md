@@ -26,18 +26,25 @@ ready to type over in the Tables list.
   Escape.
 - Drag a table by any part of it to move it. A selected table is drawn above
   the tables it overlaps.
-- Drag the left or right edge of a selected table to change its width. It
-  never gets narrower than its longest column name and type need.
+- Drag a corner mark of a selected table, or the left or right edge of its
+  header, to change its width from that side; the edges of the column rows
+  keep their connection points. The width snaps to the grid and never gets
+  narrower than the table's name (at least 120). Double-click a corner mark
+  to fit the width to the widest row.
+- While you drag one table, a dashed guide shows when its edge or center
+  lines up with another table's, and the table lines up with it. To select
+  and move several tables at once, see [Selecting and editing](./selecting-and-editing.md).
 
 Every move, resize and change is one step you can undo with Ctrl/Cmd + Z
 and redo with Ctrl/Cmd + Shift + Z.
 
 ## Rename a table
 
-- Double-click a table's header on the canvas, type the new name and press
-  Enter (Escape keeps the old name).
-- Or click the pencil next to the table in the Tables list (or press `F2`),
-  or change **Name** in the Inspector.
+- Click the pencil next to the table in the Tables list (or press `F2`),
+  type the new name and press Enter (Escape keeps the old name), or change
+  **Name** in the Inspector.
+- Double-click a table on the canvas to open it in the Tables list, scrolled
+  into view.
 
 Two tables cannot have the same name: the editor says so and keeps the old
 name. An empty name gives the table the next free `table_N` name.
@@ -55,9 +62,10 @@ Select a table and open the **Inspector** tab on the left:
 ## Duplicate and delete
 
 - **Duplicate** (Ctrl/Cmd + D, or the button in the Inspector, or the
-  table's `...` menu in the Tables list) makes a copy beside the original
-  with every column, index and setting, named like `users_copy`. Its
-  relationships are not copied.
+  table's `...` menu in the Tables list) makes a copy just below and to the
+  right of the original with every column, index and setting, named like
+  `users_copy` (then `users_copy_2`). A single table's relationships are not
+  copied; duplicating several tables copies the lines between them.
 - **Delete** (the Delete key, or **Delete table** in the Inspector or the
   `...` menu) removes the table with its columns, indexes and every
   relationship to it. Undo brings all of it back.

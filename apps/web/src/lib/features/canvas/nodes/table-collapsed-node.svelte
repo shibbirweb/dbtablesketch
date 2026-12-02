@@ -2,8 +2,8 @@
   // A collapsed table (`table-collapsed`, CV-12) at the full and keys levels: the shared table
   // card's header only, rounded all round, with its column count, as the design preview draws it
   // (CV-19). Every relationship end attaches to the two table handles it is given (CV-12.2); it
-  // has no handle components, like the compact node. Double-clicking the header renames it
-  // (CV-13). Selected, it resizes its width like the full node (TB-11.3).
+  // has no handle components, like the compact node. Double-clicking it opens it in the Tables
+  // list (NV-02.3). Selected, it resizes its width like the full node (TB-11.3).
   import type { NodeProps } from "@xyflow/svelte";
 
   import TableCard from "#lib/features/canvas-ui/table-card/table-card.svelte";
@@ -14,7 +14,6 @@
   import type { TableNode } from "../flow-elements.ts";
   import { cardTableOf } from "../table-card-values.ts";
   import { startTableResize } from "../table-resize.ts";
-  import TableNameEditor from "./table-name-editor.svelte";
 
   let { data, selected, width, positionAbsoluteX }: NodeProps<TableNode> = $props();
 
@@ -23,10 +22,6 @@
   const table = $derived(data.table);
   const noColumnIds: ReadonlySet<string> = new Set();
 </script>
-
-{#snippet nameEditor()}
-  <TableNameEditor tableId={table.id} tableName={table.name} />
-{/snippet}
 
 <TableCard
   table={{ ...cardTableOf(table, width ?? table.w), isCollapsed: true }}
@@ -37,8 +32,10 @@
   highlightedColumnIds={noColumnIds}
   canResize={canvas.isEditable}
   class="table-node relative"
-  attributes={{ "data-collapsed": "true" }}
-  nameEditor={canvas.renamingTableId === table.id ? nameEditor : undefined}
+  attributes={{
+    "data-collapsed": "true",
+    ondblclick: () => canvas.callbacks.revealTableInList(table.id),
+  }}
   onResizeStart={(event, edge) =>
     startTableResize(event, edge, canvas, {
       tableId: table.id,
@@ -47,9 +44,4 @@
       snap: (value) => layout.snap(value),
     })}
   onFitWidth={() => canvas.callbacks.fitTableWidth(table.id)}
-  onHeaderDoubleClick={() => {
-    if (canvas.isEditable && !table.stub) {
-      canvas.renamingTableId = table.id;
-    }
-  }}
 />

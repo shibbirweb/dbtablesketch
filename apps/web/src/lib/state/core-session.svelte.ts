@@ -64,6 +64,8 @@ export class CoreSession {
   /** Counts documents opened in this session (open, new, restore), so views reload their data. */
   openCount = $state(0);
   readonly #changeListeners = new Set<(change: EventPayload<"changed">) => void>();
+  /** Edits sent and not answered yet: undo and redo wait for them, so they undo the latest. */
+  readonly #pendingEdits = new Set<Promise<unknown>>();
 
   constructor(client: CoreClient) {
     this.#client = client;
@@ -142,8 +144,29 @@ export class CoreSession {
     operations: Operation[],
     mergeKey: string | null = null,
   ): Promise<void> {
-    await this.#client.request("apply", { label, merge_key: mergeKey, ops: operations });
+    const applying = this.#client.request("apply", {
+      label,
+      merge_key: mergeKey,
+      ops: operations,
+    });
+    this.#pendingEdits.add(applying);
+    try {
+      await applying;
+    } finally {
+      this.#pendingEdits.delete(applying);
+    }
     await this.#refreshSummary();
+  }
+
+  hasPendingEdits(): boolean {
+    return this.#pendingEdits.size > 0;
+  }
+
+  /** Resolves once every edit sent so far has been answered (accepted or refused). */
+  async whenEditsSettle(): Promise<void> {
+    while (this.#pendingEdits.size > 0) {
+      await Promise.allSettled([...this.#pendingEdits]);
+    }
   }
 
   /**
@@ -188,11 +211,13 @@ export class CoreSession {
 
   // A rename, its undo or redo: the name follows the core, never the UI's guess.
   async undo(): Promise<void> {
+    await this.whenEditsSettle();
     await this.#client.request("undo", {});
     await this.#refreshSummary();
   }
 
   async redo(): Promise<void> {
+    await this.whenEditsSettle();
     await this.#client.request("redo", {});
     await this.#refreshSummary();
   }
@@ -206,6 +231,12 @@ export class CoreSession {
   async objectIndex(): Promise<IndexEntry[]> {
     const { entries } = await this.#client.request("index.get", {});
     return entries;
+  }
+
+  /** Our JSON and its DBML text for tables, groups and notes (`clipboard.copy`, SE-03). */
+  async copyToClipboard(ids: Id[]): Promise<{ json: string; dbml: string }> {
+    const { json, dbml } = await this.#client.request("clipboard.copy", { ids });
+    return { json, dbml };
   }
 
   /** The clipboard payload (our JSON) for tables, groups and notes (`clipboard.copy`). */

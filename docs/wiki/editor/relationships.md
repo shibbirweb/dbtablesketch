@@ -43,14 +43,18 @@ it does not cover the two tables when there is room.
   open:
   - each end, with **optional** or **required**: optional means rows on
     that side may have no match on the other side;
+  - the arrow between the ends, which points the way the selected line's
+    dashes flow (from the foreign key to the column it refers to). Click it
+    to reverse the flow; the choice is saved with the diagram;
   - **On delete** and **On update**: cascade, restrict, set null, set
     default, no action, or the database's default;
   - **Swap ends** for a one-to-one, which moves the foreign key to the other
     table; **Reset line** for a line you bent; and **Delete**.
 - Escape or the close button closes the popup and clears the selection.
 
-Right-click a line for its menu, which has **Delete**. The Delete key
-deletes a selected line too.
+Right-click a line for its menu: **Reset line** (for a line you bent),
+**Reverse the flow**, **Zoom to it** and **Delete**. The Delete key deletes
+a selected line too.
 
 Selecting a table highlights every line attached to it and the columns at
 both ends of those lines; the other lines stay as they are.

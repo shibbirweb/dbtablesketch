@@ -43,6 +43,27 @@ export function uniqueTableName(document: Diagram, schemaId: Id | null, name: st
   }
 }
 
+/** Always a copy's name: `<name>_copy`, then `<name>_copy_2`, ... (SE-03.1, a paste in the editor). */
+export function copyTableName(document: Diagram, schemaId: Id | null, name: string): string {
+  return uniqueTableName(document, schemaId, `${name}_copy`) === `${name}_copy`
+    ? `${name}_copy`
+    : nextCopyName(document, schemaId, name);
+}
+
+function nextCopyName(document: Diagram, schemaId: Id | null, name: string): string {
+  const taken = new Set(
+    document.schema.tables
+      .filter((table) => table.schema_id === schemaId)
+      .map((table) => nameKey(table.name)),
+  );
+  for (let attempt = 2; ; attempt++) {
+    const candidate = `${name}_copy_${attempt}`;
+    if (!taken.has(nameKey(candidate))) {
+      return candidate;
+    }
+  }
+}
+
 export function requirePosition(value: unknown, where: string): { x: number; y: number } | null {
   if (value === undefined) {
     return null;

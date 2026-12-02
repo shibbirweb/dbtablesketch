@@ -13,6 +13,11 @@ export type IndexEntry = {
   w: number;
   h: number;
   group_id: Id | null;
+  /**
+   * A table's or group's color (hex, or null), a note's color name: for lists that show many
+   * objects at once, such as the several-tables Inspector (SE-06.2, added 2026-12-02).
+   */
+  color: string | null;
 };
 
 export type Rect = { x: number; y: number; w: number; h: number };

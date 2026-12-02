@@ -120,6 +120,7 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
   // Undo and redo go to the core for a real document; edits are refused while another tab edits.
   // Each says what it changed with the opposite action as its button (SE-04.4).
   const undo = async () => {
+    await session?.whenEditsSettle();
     const label = session?.history.undoLabel;
     await session?.undo();
     if (label) {
@@ -127,6 +128,7 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
     }
   };
   const redo = async () => {
+    await session?.whenEditsSettle();
     const label = session?.history.redoLabel;
     await session?.redo();
     if (label) {
@@ -137,6 +139,7 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
     ? {
         undo,
         redo,
+        hasPendingEdits: () => session.hasPendingEdits(),
         undoLabel: () => session.history.undoLabel,
         redoLabel: () => session.history.redoLabel,
         canUndo: () => session.history.canUndo && !isReadOnly(),

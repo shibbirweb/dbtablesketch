@@ -114,7 +114,7 @@ test.describe("tables", () => {
     await expect(tableNode(page, "orders")).toBeVisible();
   });
 
-  test("TB-03.1 a table is renamed from the inspector, the pencil and a header double-click", async ({
+  test("TB-03.1 a table is renamed from the inspector and the pencil in the Tables list", async ({
     page,
   }) => {
     await openBlog(page);
@@ -129,12 +129,7 @@ test.describe("tables", () => {
     await page.keyboard.type("accounts");
     await page.keyboard.press("Enter");
     await expect(tableNode(page, "accounts")).toBeVisible();
-
-    await tableNode(page, "accounts").locator(".table-header").dblclick();
-    await page.keyboard.type("people");
-    await page.keyboard.press("Enter");
-    await expect(tableNode(page, "people")).toBeVisible();
-    await expect(tablesList(page)).toContainText("people");
+    await expect(tablesList(page)).toContainText("accounts");
   });
 
   test("TB-03.2 renaming to a name another table has shows an error and keeps the old name", async ({

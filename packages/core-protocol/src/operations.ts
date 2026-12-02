@@ -108,7 +108,12 @@ export type OperationMap = {
 
   "objects.delete": { ids: Id[] };
   "objects.recolor": { ids: Id[]; color: string | null };
-  "objects.paste": { json: string; position: Position };
+  /**
+   * Recreates a clipboard payload at a position. With `name_copies`, every pasted table is named
+   * as a copy (`users_copy`, `users_copy_2`) even when its own name is free, as the design
+   * preview's paste does (SE-03.1, owner 2026-12-02); without it a free name is kept (imports).
+   */
+  "objects.paste": { json: string; position: Position; name_copies?: boolean };
 };
 
 export type OperationType = keyof OperationMap;

@@ -8,8 +8,8 @@
   // is drawn; dragging from one draws a relationship (RL-01). The table handles at the header
   // only anchor lines and are never shown. A selected, editable table resizes its width from its
   // corner marks and its header's side edges, as the preview does (TB-11.3; the rows' edges keep
-  // the dots), and a double-click there fits the width (TB-11.4). Double-clicking the header
-  // renames the table in place (CV-13).
+  // the dots), and a double-click there fits the width (TB-11.4). Double-clicking the table
+  // opens it in the Tables list, as the design preview does (NV-02.3).
   import { Handle, Position, type NodeProps } from "@xyflow/svelte";
 
   import TableCard from "#lib/features/canvas-ui/table-card/table-card.svelte";
@@ -25,7 +25,6 @@
   import { drawsComments, type TableNode } from "../flow-elements.ts";
   import { cardColumnOf, cardTableOf } from "../table-card-values.ts";
   import { startTableResize } from "../table-resize.ts";
-  import TableNameEditor from "./table-name-editor.svelte";
 
   let { data, selected, type, width, positionAbsoluteX }: NodeProps<TableNode> = $props();
 
@@ -43,12 +42,6 @@
    */
   const hasHandleComponents = $derived(type === "table");
   const handlePositions = { left: Position.Left, right: Position.Right } as const;
-
-  function startRename() {
-    if (canvas.isEditable && !table.stub) {
-      canvas.renamingTableId = table.id;
-    }
-  }
 
   function startResize(event: PointerEvent, edge: ResizeEdge) {
     startTableResize(event, edge, canvas, {
@@ -71,10 +64,6 @@
   />
 {/snippet}
 
-{#snippet nameEditor()}
-  <TableNameEditor tableId={table.id} tableName={table.name} />
-{/snippet}
-
 <TableCard
   table={cardTableOf(table, width ?? table.w)}
   columns={cardColumns}
@@ -85,9 +74,12 @@
   selectedColumnId={selection.selectedColumnId}
   canResize={canvas.isEditable && type === "table"}
   class="table-node relative"
-  nameEditor={canvas.renamingTableId === table.id ? nameEditor : undefined}
   connectionDot={hasHandleComponents ? connectionDot : undefined}
-  onHeaderDoubleClick={startRename}
+  attributes={{ ondblclick: () => canvas.callbacks.revealTableInList(table.id) }}
+  onColumnDoubleClick={(columnId) => {
+    canvas.callbacks.revealTableInList(table.id);
+    canvas.callbacks.selectColumn(table.id, columnId);
+  }}
   onColumnClick={(columnId) => canvas.callbacks.selectColumn(table.id, columnId)}
   onResizeStart={startResize}
   onFitWidth={() => canvas.callbacks.fitTableWidth(table.id)}

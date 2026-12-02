@@ -250,7 +250,6 @@ export const messages = {
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
   resetZoom: "Reset zoom to 100%",
-  zoomLevelAction: " zoom, reset to 100%",
   fitToView: "Fit to view",
   canvasLabel: "Diagram canvas",
   tableNodeLabel: (tableName: string, columnCount: number, relationshipCount: number) =>
@@ -779,7 +778,6 @@ export const messages = {
     foreignKey: "Foreign key",
     unique: "Unique",
     renameTable: (tableName: string) => `Rename table ${tableName}`,
-    resizeTable: (tableName: string) => `Resize table ${tableName}`,
     toolbar: "Canvas tools",
     selectTool: "Select",
     panTool: "Pan",
@@ -791,6 +789,8 @@ export const messages = {
     emptyDiagram: "This diagram has no tables yet. Press T or Add table, then click the canvas.",
     readOnly: "This diagram is read-only here.",
     clearSelection: "Clear the selection",
+    nudgeSelection: (arrowKey: string, isFar: boolean) =>
+      `Move the selection ${arrowKey.replace("Arrow", "").toLowerCase()}${isFar ? " four steps" : ""}`,
   },
   tablesPanel: {
     noTables: "No tables yet. Press T or Add table, then click the canvas.",
@@ -821,6 +821,9 @@ export const messages = {
         tableNames.length === 1
           ? `Table ${tableNames[0]} moved`
           : `${tableNames.length} tables moved`,
+      /** A drag, in the design preview's words: one table, or several. */
+      dragged: (tableCount: number) =>
+        tableCount === 1 ? "Table moved" : `${tableCount} tables moved`,
       resize: "Table resized",
       widthFitted: (tableName: string) => `Table ${tableName} width fitted`,
       collapse: (tableNames: string[], isCollapsed: boolean) =>
@@ -863,8 +866,6 @@ export const messages = {
     added: (sourceColumn: string, targetColumn: string) =>
       `Relationship added between ${sourceColumn} and ${targetColumn}`,
     deleted: "Relationship deleted",
-    deleteRelationship: "Delete relationship",
-    menu: "Relationship actions",
     lineNotation: "Line notation",
     lineNotationHint: "How the ends of relationship lines are drawn, for everyone who opens it.",
     notations: { labels: "Labels (1, 0..*)", crows_foot: "Crow's foot" },

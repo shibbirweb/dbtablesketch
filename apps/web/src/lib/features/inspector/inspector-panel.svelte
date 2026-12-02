@@ -9,6 +9,7 @@
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
 
   import { useTableActions } from "#lib/commands/table-actions.svelte.ts";
+  import SeveralTablesInspector from "#lib/features/canvas-ui/several-tables-inspector.svelte";
   import {
     tableColorName,
     tableColors,
@@ -19,12 +20,31 @@
   import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
   import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
   import { useTableDetails } from "#lib/state/table-details.svelte.ts";
+  import { useViewportState } from "#lib/state/viewport-state.svelte.ts";
 
   const actions = useTableActions();
   const details = useTableDetails();
   const index = useDiagramIndex();
   const layout = useLayoutState();
   const selection = useSelectionState();
+  const viewport = useViewportState();
+
+  /** Several selected tables show their own view (SE-06, the design preview's). */
+  const selectedTables = $derived(
+    selection.selectedIds.flatMap((id) => {
+      const entry = index.get(id);
+      return entry?.kind === "table" ? [entry] : [];
+    }),
+  );
+
+  /** Selects one table of the list and brings it into view, as the design preview does. */
+  function locateTable(tableId: string) {
+    selection.select(tableId);
+    const entry = index.get(tableId);
+    if (entry) {
+      viewport.centerOn(entry);
+    }
+  }
 
   const selectedTableId = $derived(
     selection.primaryId && index.get(selection.primaryId)?.kind === "table"
@@ -40,7 +60,21 @@
     "inline-flex h-8 items-center gap-1.5 rounded-md border bg-background px-3 text-sm hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40";
 </script>
 
-{#if table}
+{#if selectedTables.length > 1}
+  <!-- The Group field joins with the groups slice (GR-02). -->
+  <SeveralTablesInspector
+    tables={selectedTables.map((entry) => ({
+      id: entry.id,
+      name: entry.name,
+      color: tableColorStyle(entry.color),
+    }))}
+    isEditable={actions.isEditable}
+    onAlign={(alignment) => void actions.alignTables(selection.selectedIds, alignment)}
+    onDistribute={(axis) => void actions.distributeTables(selection.selectedIds, axis)}
+    onLocate={locateTable}
+    onDelete={() => void actions.deleteTables(selection.selectedIds)}
+  />
+{:else if table}
   <div class="flex h-full min-h-0 flex-col overflow-y-auto">
     <section class="space-y-4 p-3" aria-label={messages.tableSettings}>
       <div class="flex items-center gap-2">

@@ -36,6 +36,8 @@
 
   import { mode } from "@dbtablesketch/ui/theme.js";
 
+  import { useClipboardActions } from "#lib/commands/clipboard-actions.svelte.ts";
+  import { useCommandRegistry, type CommandId } from "#lib/commands/command-registry.ts";
   import { useRelationshipActions } from "#lib/commands/relationship-actions.svelte.ts";
   import { isTyping } from "#lib/commands/shortcuts.ts";
   import { useTableActions } from "#lib/commands/table-actions.svelte.ts";
@@ -52,6 +54,18 @@
     useViewportState,
   } from "#lib/state/viewport-state.svelte.ts";
 
+  import {
+    guidedPosition,
+    guideReachPixels,
+    type AlignmentGuide,
+  } from "#lib/features/canvas-ui/alignment-guides.ts";
+  import CanvasContextMenuView, {
+    type ContextMenuActions,
+    type ContextMenuKind,
+    type ContextMenuState,
+  } from "#lib/features/canvas-ui/canvas-context-menu-view.svelte";
+  import { lassoBox, tablesInLasso } from "#lib/features/canvas-ui/lasso.ts";
+  import SelectionOverlays from "#lib/features/canvas-ui/selection-overlays.svelte";
   import { tableContentWidth } from "#lib/features/canvas-ui/table-card/table-width.ts";
 
   import { detailForZoom, snapStep } from "./canvas-geometry.ts";
@@ -68,7 +82,6 @@
   import TableCollapsedNode from "./nodes/table-collapsed-node.svelte";
   import TableCompactNode from "./nodes/table-compact-node.svelte";
   import TableNodeView from "./nodes/table-node.svelte";
-  import RelationshipContextMenu from "./relationship-context-menu.svelte";
   import { areLinked, type LinkEnd } from "./relationship-kinds.ts";
   import RelationshipPopup from "./relationship-popup.svelte";
   import {
@@ -79,6 +92,7 @@
     type ScreenRect,
   } from "./relationship-popup-placement.ts";
   import { widthTableOf } from "./table-card-values.ts";
+  import { tableColors } from "./table-colors.ts";
   import TablePlacement from "./table-placement.svelte";
 
   type Props = {
@@ -111,6 +125,13 @@
   const viewport = useViewportState();
   const actions = useTableActions();
   const relationshipActions = useRelationshipActions();
+  const clipboard = useClipboardActions();
+  const commands = useCommandRegistry();
+
+  const tableNodeTypes = new Set(["table", "table-keys", "table-compact", "table-collapsed"]);
+  function isTableNode(node: CanvasNode): boolean {
+    return tableNodeTypes.has(node.type ?? "");
+  }
 
   let container = $state<HTMLDivElement | null>(null);
   let nodes = $state.raw<CanvasNode[]>([]);
@@ -251,7 +272,10 @@
   $effect(() => {
     const objects = renderCache.objects;
     const level = renderCache.detail;
-    const selectedIds = selection.selectedIdSet;
+    const selectedIds =
+      lassoTableIds.size === 0
+        ? selection.selectedIdSet
+        : new Set([...selection.selectedIdSet, ...lassoTableIds]);
     const selectedRelationshipId = selection.selectedRelationshipId;
     const relationshipStyle = session.relationshipStyle;
     const isDraggable = areTablesDraggable;
@@ -365,6 +389,20 @@
     }
   }
 
+  // Snap guides (CV-14.3): while one table is dragged, an edge or center within 6 px on screen
+  // of another table's lines up with it, with a dashed guide, before the grid snap.
+  let alignmentGuides = $state.raw<AlignmentGuide[]>([]);
+  /** The dragged table's start and the pointer's start, in diagram units, for the guides. */
+  let singleDrag: {
+    id: Id;
+    start: { x: number; y: number };
+    pointer: { x: number; y: number };
+  } | null = null;
+
+  function pointerOf(event: MouseEvent | TouchEvent): { clientX: number; clientY: number } | null {
+    return "touches" in event ? (event.touches[0] ?? event.changedTouches[0] ?? null) : event;
+  }
+
   const handleDragStart: NodeTargetEventWithPointer<MouseEvent | TouchEvent, CanvasNode> = ({
     targetNode,
     nodes: draggedNodes,
@@ -378,29 +416,101 @@
     ) {
       selection.select(targetNode.id);
     }
+    const pointer = pointerOf(event);
+    const onlyTable = draggedNodes.length === 1 ? draggedNodes[0] : undefined;
+    singleDrag =
+      onlyTable && pointer && isTableNode(onlyTable)
+        ? {
+            id: onlyTable.id,
+            start: { ...onlyTable.position },
+            pointer: flow.screenToFlowPosition(
+              { x: pointer.clientX, y: pointer.clientY },
+              { snapToGrid: false },
+            ),
+          }
+        : null;
   };
+
+  /** Lines the one dragged table up with a near table (CV-14.3); several move on the grid. */
+  function guideSingleDrag(event: MouseEvent | TouchEvent, node: CanvasNode): void {
+    const drag = singleDrag;
+    const pointer = pointerOf(event);
+    if (!drag || drag.id !== node.id || !pointer) {
+      return;
+    }
+    const now = flow.screenToFlowPosition(
+      { x: pointer.clientX, y: pointer.clientY },
+      { snapToGrid: false },
+    );
+    const raw = {
+      x: drag.start.x + now.x - drag.pointer.x,
+      y: drag.start.y + now.y - drag.pointer.y,
+    };
+    const entry = index.get(node.id);
+    const guided = guidedPosition(
+      {
+        id: node.id,
+        x: raw.x,
+        y: raw.y,
+        width: node.width ?? entry?.w ?? 0,
+        height: node.height ?? entry?.h ?? 0,
+      },
+      index.tables.map((other) => ({
+        id: other.id,
+        x: other.x,
+        y: other.y,
+        width: other.w,
+        height: other.h,
+      })),
+      raw.x,
+      raw.y,
+      guideReachPixels / flowViewport.zoom,
+      (value) => layout.snap(value),
+    );
+    alignmentGuides = guided.guides;
+    if (guided.x !== node.position.x || guided.y !== node.position.y) {
+      flow.updateNode(node.id, { position: { x: guided.x, y: guided.y } });
+      localBoxes.set(node.id, { ...localBoxes.get(node.id), x: guided.x, y: guided.y });
+    }
+  }
 
   const handleDrag: NodeTargetEventWithPointer<MouseEvent | TouchEvent, CanvasNode> = ({
     nodes: draggedNodes,
-  }) => rememberDraggedBoxes(draggedNodes);
+    targetNode,
+    event,
+  }) => {
+    rememberDraggedBoxes(draggedNodes);
+    if (targetNode && draggedNodes.length === 1) {
+      guideSingleDrag(event, targetNode);
+    }
+  };
 
   /** One `layout.move` when the drag ends; if the core refuses, the tables move back. */
   const handleDragStop: NodeTargetEventWithPointer<MouseEvent | TouchEvent, CanvasNode> = async ({
     nodes: draggedNodes,
   }) => {
-    rememberDraggedBoxes(draggedNodes);
+    alignmentGuides = [];
+    const guidedDrag = singleDrag;
+    singleDrag = null;
+    if (!guidedDrag) {
+      rememberDraggedBoxes(draggedNodes);
+    }
     const moves = draggedNodes
       .filter((node) => node.type !== "group-region" && node.type !== "sticky-note")
       .map((node) => {
         const internal = flow.getInternalNode(node.id);
-        const position = internal?.internals.positionAbsolute ?? node.position;
+        const guided = guidedDrag?.id === node.id ? localBoxes.get(node.id) : undefined;
+        const position = guided ?? internal?.internals.positionAbsolute ?? node.position;
         return { id: node.id, x: position.x, y: position.y };
       })
       .filter((move) => {
         const entry = index.get(move.id);
         return !entry || Math.round(move.x) !== entry.x || Math.round(move.y) !== entry.y;
       });
-    const isMoved = await actions.moveTables(moves);
+    const isMoved = await actions.moveTables(
+      moves,
+      messages.tableEditing.labels.dragged(moves.length),
+    );
     for (const node of draggedNodes) {
       localBoxes.delete(node.id);
     }
@@ -548,13 +658,6 @@
     }
   });
 
-  let relationshipMenu = $state<{ relationshipId: Id; x: number; y: number } | null>(null);
-
-  canvas.callbacks.openRelationshipMenu = (relationshipId, clientX, clientY) => {
-    const bounds = container!.getBoundingClientRect();
-    relationshipMenu = { relationshipId, x: clientX - bounds.left, y: clientY - bounds.top };
-  };
-
   /** A canvas point on screen, in pixels inside the canvas. */
   function toScreen(point: { x: number; y: number }): { x: number; y: number } {
     return {
@@ -648,6 +751,237 @@
         )
       : null,
   );
+
+  // --- The lasso (SE-01.2, SE-01.3) ---
+
+  /** Shift-drag on empty canvas: the box, and the tables it touches, highlighted while drawn. */
+  let lasso = $state.raw<{
+    start: { x: number; y: number };
+    end: { x: number; y: number };
+    hasMoved: boolean;
+  } | null>(null);
+  // Replaced, never changed in place, so a plain set in raw state is enough.
+  let lassoTableIds = $state.raw<ReadonlySet<Id>>(new Set());
+  const lassoRectangle = $derived(lasso?.hasMoved ? lassoBox(lasso.start, lasso.end) : null);
+
+  /**
+   * Shift and the main button on empty canvas start the lasso, kept from Svelte Flow's pan with a
+   * capture listener (SPIKE-01); a plain drag still pans and a right-click starts neither. It
+   * hit-tests the light index, so tables outside the view are selected too.
+   */
+  function handlePointerDownCapture(event: PointerEvent) {
+    const target = event.target as Element;
+    if (
+      !event.shiftKey ||
+      event.button !== 0 ||
+      isSpaceHeld ||
+      canvas.tool === "pan" ||
+      !target.closest(".svelte-flow__pane") ||
+      target.closest(".svelte-flow__node, .svelte-flow__edge")
+    ) {
+      return;
+    }
+    event.stopPropagation();
+    event.preventDefault();
+    const start = flow.screenToFlowPosition(
+      { x: event.clientX, y: event.clientY },
+      { snapToGrid: false },
+    );
+    lasso = { start, end: start, hasMoved: false };
+    const pointerId = event.pointerId;
+    const move = (moveEvent: PointerEvent) => {
+      if (!lasso) {
+        return;
+      }
+      // Captured once the drag starts, as in the design preview, so the tables it passes over
+      // do not show their hover while it is drawn.
+      if (!lasso.hasMoved && container && !container.hasPointerCapture(pointerId)) {
+        container.setPointerCapture(pointerId);
+      }
+      const end = flow.screenToFlowPosition(
+        { x: moveEvent.clientX, y: moveEvent.clientY },
+        { snapToGrid: false },
+      );
+      lasso = { start: lasso.start, end, hasMoved: true };
+      const touched = tablesInLasso(
+        index.tables.map((entry) => ({
+          id: entry.id,
+          x: entry.x,
+          y: entry.y,
+          width: entry.w,
+          height: entry.h,
+        })),
+        lassoBox(lasso.start, end),
+      );
+      if (
+        touched.size !== lassoTableIds.size ||
+        [...touched].some((tableId) => !lassoTableIds.has(tableId))
+      ) {
+        lassoTableIds = touched;
+      }
+    };
+    const finish = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
+      if (container?.hasPointerCapture(pointerId)) {
+        container.releasePointerCapture(pointerId);
+      }
+      if (lasso?.hasMoved) {
+        selection.selectMany([...lassoTableIds]);
+      }
+      lasso = null;
+      lassoTableIds = new Set();
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", finish);
+  }
+
+  // --- Right-click menus (SE-05) ---
+
+  type ContextMenuTarget = {
+    kind: ContextMenuKind;
+    targetId?: Id;
+    clientX: number;
+    clientY: number;
+    point: { x: number; y: number };
+  };
+  let contextMenu = $state.raw<ContextMenuTarget | null>(null);
+
+  function openContextMenu(kind: ContextMenuKind, event: MouseEvent, targetId?: Id) {
+    contextMenu = {
+      kind,
+      targetId,
+      clientX: event.clientX,
+      clientY: event.clientY,
+      point: flow.screenToFlowPosition(
+        { x: event.clientX, y: event.clientY },
+        { snapToGrid: false },
+      ),
+    };
+  }
+
+  /**
+   * A table offers its menu, one of several selected tables the several-tables menu (keeping them
+   * selected, SE-05.4), empty canvas the canvas menu. Lines open their own (the edge calls back).
+   */
+  function handleContextMenu(event: MouseEvent) {
+    const element = event.target as Element;
+    if (element.closest("input, textarea, [role=dialog], [role=toolbar], [role=menu]")) {
+      return;
+    }
+    event.preventDefault();
+    const tableNode = element.closest<HTMLElement>(
+      ".svelte-flow__node-table, .svelte-flow__node-table-keys, .svelte-flow__node-table-collapsed, .svelte-flow__node-table-compact",
+    );
+    const tableId = tableNode?.dataset.id;
+    if (tableId) {
+      const selectedTables = clipboard.selectedTableIds();
+      if (selectedTables.length > 1 && selection.isSelected(tableId)) {
+        openContextMenu("tables", event);
+      } else {
+        selection.select(tableId);
+        openContextMenu("table", event, tableId);
+      }
+      return;
+    }
+    openContextMenu("canvas", event);
+  }
+
+  canvas.callbacks.openRelationshipMenu = (relationshipId, clientX, clientY) => {
+    contextMenu = {
+      kind: "relationship",
+      targetId: relationshipId,
+      clientX,
+      clientY,
+      point: flow.screenToFlowPosition({ x: clientX, y: clientY }, { snapToGrid: false }),
+    };
+  };
+
+  const menuColors = tableColors.map((color) => ({
+    name: color.name,
+    label: messages.tableColors[color.name],
+    swatch: `var(--table-${color.name})`,
+  }));
+
+  const contextMenuState = $derived.by((): ContextMenuState => {
+    const target = contextMenu;
+    if (target?.kind === "table" && target.targetId) {
+      return { title: index.get(target.targetId)?.name ?? "", colors: menuColors };
+    }
+    if (target?.kind === "tables") {
+      return { selectedTableCount: clipboard.selectedTableIds().length };
+    }
+    return { canPaste: clipboard.lastCopy !== null };
+  });
+
+  /**
+   * What each item runs: the same registry command as its shortcut and menu item where it has
+   * one (SE-05.3); items whose feature is a later slice are left out (SE-05.4).
+   */
+  const contextMenuActions = $derived.by((): ContextMenuActions => {
+    const target = contextMenu;
+    const run = (commandId: CommandId) => () => commands.run(commandId);
+    if (!target) {
+      return {};
+    }
+    const zoomTo = run("view.zoomToSelection");
+    if (!canvas.isEditable) {
+      return target.kind === "canvas"
+        ? { selectAll: run("edit.selectAll"), fitToView: run("view.fitToView") }
+        : { zoomTo, ...(target.kind === "relationship" ? {} : { copy: run("edit.copy") }) };
+    }
+    if (target.kind === "table" && target.targetId) {
+      const tableId = target.targetId;
+      return {
+        rename: run("edit.rename"),
+        setColor: (colorName) => {
+          const color = tableColors.find((candidate) => candidate.name === colorName);
+          if (color) {
+            void actions.setTableColor(tableId, color.hex);
+          }
+        },
+        zoomTo,
+        copy: run("edit.copy"),
+        duplicate: run("edit.duplicate"),
+        delete: run("edit.delete"),
+      };
+    }
+    if (target.kind === "tables") {
+      return {
+        align: (alignment) => void actions.alignTables(clipboard.selectedTableIds(), alignment),
+        distribute: (axis) => void actions.distributeTables(clipboard.selectedTableIds(), axis),
+        zoomTo,
+        copy: run("edit.copy"),
+        duplicate: run("edit.duplicate"),
+        delete: run("edit.delete"),
+      };
+    }
+    if (target.kind === "relationship" && target.targetId) {
+      const relationshipId = target.targetId;
+      const line = renderCache.objects.get(relationshipId);
+      const isReversed = line?.kind === "relationship" && line.flow_reversed;
+      return {
+        ...(line?.kind === "relationship" && line.bend
+          ? { resetLine: () => void relationshipActions.setBend(relationshipId, null) }
+          : {}),
+        reverseFlow: () => void relationshipActions.setFlowReversed(relationshipId, !isReversed),
+        zoomTo,
+        delete: run("edit.delete"),
+      };
+    }
+    return {
+      addTableHere: () =>
+        void actions.addTableAt({
+          x: layout.snap(target.point.x - 20),
+          y: layout.snap(target.point.y - 20),
+        }),
+      paste: run("edit.paste"),
+      selectAll: run("edit.selectAll"),
+      fitToView: run("view.fitToView"),
+    };
+  });
 
   // --- Zoom with the wheel and pinch, pan with two fingers (CV-01) ---
 
@@ -780,6 +1114,9 @@
   onblur={() => (isSpaceHeld = false)}
 />
 
+<!-- The canvas takes right-clicks for its menus (SE-05) inside the labelled canvas section; the
+     menu bar and the Tables list are the keyboard ways. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   bind:this={container}
   class="diagram-canvas relative h-full w-full bg-canvas {cursorClass} {canvas.isConnecting
@@ -788,6 +1125,8 @@
   style="--canvas-zoom: {flowViewport.zoom};"
   data-detail={detail}
   data-testid="diagram-canvas"
+  onpointerdowncapture={handlePointerDownCapture}
+  oncontextmenu={handleContextMenu}
 >
   <SvelteFlow
     bind:nodes
@@ -821,7 +1160,11 @@
       "node.a11yDescription.keyboardDisabled": messages.canvas.help,
     }}
     onnodeclick={handleNodeClick}
-    onpaneclick={() => selection.clear()}
+    onpaneclick={({ event }) => {
+      if (!event.shiftKey) {
+        selection.clear();
+      }
+    }}
     onnodedragstart={handleDragStart}
     onnodedrag={handleDrag}
     onnodedragstop={handleDragStop}
@@ -833,6 +1176,18 @@
       patternColor="var(--grid-dot)"
     />
   </SvelteFlow>
+
+  <!-- Snap guides and the lasso, above every table (also the selected ones Svelte Flow lifts),
+       in a layer that follows the view the way the design preview's zoomed layer does. -->
+  {#if alignmentGuides.length > 0 || lassoRectangle}
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute top-0 left-0 z-10 origin-top-left"
+      style="transform: translate({flowViewport.x}px, {flowViewport.y}px) scale({flowViewport.zoom});"
+    >
+      <SelectionOverlays guides={alignmentGuides} lasso={lassoRectangle} zoom={flowViewport.zoom} />
+    </div>
+  {/if}
 
   {#if canvas.isPlacingTable}
     <TablePlacement {container} />
@@ -852,16 +1207,14 @@
     />
   {/if}
 
-  {#if relationshipMenu}
-    {#key relationshipMenu}
-      <RelationshipContextMenu
-        relationshipId={relationshipMenu.relationshipId}
-        x={relationshipMenu.x}
-        y={relationshipMenu.y}
-        onClose={() => (relationshipMenu = null)}
-      />
-    {/key}
-  {/if}
+  <CanvasContextMenuView
+    kind={contextMenu?.kind ?? null}
+    clientX={contextMenu?.clientX ?? 0}
+    clientY={contextMenu?.clientY ?? 0}
+    state={contextMenuState}
+    actions={contextMenuActions}
+    onClose={() => (contextMenu = null)}
+  />
 
   {#if canvas.drawingProgress}
     <p
@@ -945,6 +1298,11 @@
     font:
       600 11px ui-monospace,
       monospace;
+  }
+  /* A group's region lets the pointer through to the canvas, as in the design preview: dragging
+     over it pans, Shift-dragging draws the lasso (SE-01). Its header joins with the groups slice. */
+  .diagram-canvas :global(.svelte-flow__node-group-region) {
+    pointer-events: none;
   }
   .canvas-pan-cursor :global(.svelte-flow__pane),
   .canvas-pan-cursor :global(.svelte-flow__node) {

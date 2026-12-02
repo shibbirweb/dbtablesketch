@@ -15,9 +15,14 @@
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import { appVersion } from "#lib/app-info.ts";
+  import {
+    ClipboardActions,
+    provideClipboardActions,
+  } from "#lib/commands/clipboard-actions.svelte.ts";
   import { ColumnActions, provideColumnActions } from "#lib/commands/column-actions.svelte.ts";
   import { CommandRegistry, provideCommandRegistry } from "#lib/commands/command-registry.ts";
   import { createEditorCommands } from "#lib/commands/editor-commands.ts";
+  import { isInMenuOrDialog, isTyping } from "#lib/commands/shortcuts.ts";
   import { IndexActions, provideIndexActions } from "#lib/commands/index-actions.svelte.ts";
   import {
     RelationshipActions,
@@ -104,10 +109,14 @@
   const relationshipActions = provideRelationshipActions(
     new RelationshipActions({ session, selection, isEditable }),
   );
+  const clipboard = provideClipboardActions(
+    new ClipboardActions({ session, index, selection, tables: actions, isEditable }),
+  );
   const canvas = provideCanvasState(
     new CanvasState({
-      renameTable: async (tableId, tableName) => {
-        await actions.renameTable(tableId, tableName);
+      revealTableInList: (tableId) => {
+        selection.select(tableId);
+        layout.showLeftPanelTab("tables");
       },
       // The canvas view sets the resize handlers, which keep the gesture's box until the core
       // answers.
@@ -151,6 +160,11 @@
       columnActions,
       relationshipActions,
       indexActions,
+      clipboard,
+      lineTableIds: (relationshipId) => {
+        const line = renderCache.objects.get(relationshipId);
+        return line?.kind === "relationship" ? [line.from.table_id, line.to.table_id] : [];
+      },
       setCommentsShown: (isShown) => void setCommentsShown(isShown),
       openShortcutsSheet: () => (isShortcutsSheetOpen = true),
       closeDiagram: () => void goto(resolve("/")),
@@ -228,6 +242,18 @@
 
   $effect(() => {
     canvas.isEditable = isEditable();
+  });
+
+  // Several selected tables show the Inspector, which lists them, as the design preview does
+  // (SE-06.2), when the left panel is open.
+  $effect(() => {
+    const selectedIds = selection.selectedIds;
+    untrack(() => {
+      const tableCount = selectedIds.filter((id) => index.get(id)?.kind === "table").length;
+      if (tableCount > 1 && layout.isLeftPanelOpen) {
+        layout.setLeftPanelTab("inspector");
+      }
+    });
   });
 
   let now = $state(new Date());
@@ -361,13 +387,27 @@
     }
     commands.runShortcut(event);
   }
+
+  // Ctrl/Cmd+V on the canvas (SE-03.3): the browser's paste event carries the clipboard's text
+  // without asking for permission. Our own copy pastes exactly; fields keep their own paste.
+  function handlePaste(event: ClipboardEvent) {
+    if (isTyping(event.target) || isInMenuOrDialog(event.target) || !isEditable()) {
+      return;
+    }
+    event.preventDefault();
+    void clipboard.pasteText(event.clipboardData?.getData("text/plain") ?? "");
+  }
 </script>
 
 <svelte:head>
   <title>{diagramName} | {messages.appName}</title>
 </svelte:head>
 
-<svelte:window onkeydown={handleShortcut} onpagehide={() => void controller.flushDraft()} />
+<svelte:window
+  onkeydown={handleShortcut}
+  onpaste={handlePaste}
+  onpagehide={() => void controller.flushDraft()}
+/>
 <svelte:document onvisibilitychange={flushDraftWhenHidden} />
 
 <FileDropTarget onFile={openDroppedFile} />

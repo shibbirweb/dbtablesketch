@@ -27,16 +27,26 @@ export type CommandId =
   | "edit.copy"
   | "edit.paste"
   | "edit.duplicate"
+  | "edit.selectAll"
   | "edit.search"
   | "edit.delete"
   | "edit.rename"
   | "canvas.selectTool"
   | "canvas.panTool"
   | "canvas.clearSelection"
+  | "canvas.nudgeLeft"
+  | "canvas.nudgeRight"
+  | "canvas.nudgeUp"
+  | "canvas.nudgeDown"
+  | "canvas.nudgeLeftFar"
+  | "canvas.nudgeRightFar"
+  | "canvas.nudgeUpFar"
+  | "canvas.nudgeDownFar"
   | "view.zoomIn"
   | "view.zoomOut"
   | "view.resetZoom"
   | "view.fitToView"
+  | "view.zoomToSelection"
   | "view.snapToGrid"
   | "view.comments"
   | "view.collapseAllTables"
@@ -61,6 +71,16 @@ export type EditorCommand = {
    * Canvas keys never do (NV-09, CO-19).
    */
   worksWhileTyping?: boolean;
+  /**
+   * Keys that only act on the canvas (arrow keys): not while focus is on a control in a panel,
+   * where the same keys move through it.
+   */
+  isCanvasKey?: boolean;
+  /**
+   * The browser runs this key itself (Ctrl/Cmd+V fires its paste event, which carries the
+   * clipboard's text without asking for permission); the editor handles that event.
+   */
+  isBrowserClipboardKey?: boolean;
   /** Whether the action can run now (a table is selected, the diagram can be saved). */
   isAvailable?: () => boolean;
   /** Left out for an action the editor does not run yet; menus then say so. */
@@ -112,6 +132,12 @@ export class CommandRegistry {
       if (isTypingNow && !command.worksWhileTyping) {
         return false;
       }
+      if (command.isBrowserClipboardKey) {
+        return false;
+      }
+      if (command.isCanvasKey && !isOnCanvas(event.target)) {
+        return false;
+      }
       event.preventDefault();
       if (command.run && (command.isAvailable?.() ?? true)) {
         command.run();
@@ -120,6 +146,18 @@ export class CommandRegistry {
     }
     return false;
   }
+}
+
+/** Whether a key press reaches the canvas: nothing in particular has focus, or the canvas does. */
+function isOnCanvas(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return true;
+  }
+  return (
+    target === document.body ||
+    target.closest("[data-testid=diagram-canvas]") !== null ||
+    target.closest("[data-canvas-area]") !== null
+  );
 }
 
 export function provideCommandRegistry(registry: CommandRegistry): CommandRegistry {

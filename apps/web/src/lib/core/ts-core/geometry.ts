@@ -62,6 +62,7 @@ export function indexEntryFor(
       w: layout?.width ?? defaultTableWidth,
       h: tableHeight(table, layout?.collapsed ?? false, view),
       group_id: table.group_id,
+      color: table.color,
     };
   }
   const group = document.schema.groups.find((candidate) => candidate.id === id);
@@ -76,6 +77,7 @@ export function indexEntryFor(
       w: layout?.width ?? defaultGroupSize.width,
       h: layout?.collapsed ? tableHeaderHeight : (layout?.height ?? defaultGroupSize.height),
       group_id: null,
+      color: group.color,
     };
   }
   const note = document.schema.notes.find((candidate) => candidate.id === id);
@@ -90,6 +92,7 @@ export function indexEntryFor(
       w: layout?.width ?? defaultNoteSize.width,
       h: layout?.height ?? defaultNoteSize.height,
       group_id: note.group_id,
+      color: note.color,
     };
   }
   return null;

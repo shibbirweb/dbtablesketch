@@ -337,7 +337,8 @@ test.describe("relationships on the canvas", () => {
     await openBlog(page);
     const point = await linePoint(page, userPosts);
     await page.mouse.click(point.x, point.y, { button: "right" });
-    await page.getByRole("menuitem", { name: "Delete relationship" }).click();
+    // The design preview's line menu names it Delete.
+    await page.getByRole("menuitem", { name: /^Delete/ }).click();
     await expect(edges(page)).toHaveCount(0);
     await page
       .getByRole("toolbar", { name: "Canvas controls" })

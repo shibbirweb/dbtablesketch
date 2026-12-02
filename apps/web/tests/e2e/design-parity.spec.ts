@@ -17,6 +17,7 @@ import {
   openRealEditor,
   previewTableRect,
   readFixture,
+  type Point,
   type SampleId,
   screenPoint,
 } from "./design-parity-pages";
@@ -262,6 +263,209 @@ for (const theme of themes) {
     const rect = await diagramRectOf(preview, `[data-relationship-hit="${relationshipId}"]`);
     comparisons.push(
       await compareRect(testInfo, preview, real, `selected line ${relationshipId}`, rect, 16),
+    );
+    expectNoDifferences(comparisons);
+    await close();
+  });
+}
+
+/** Hides the preview's menu items whose feature is a later slice, as the real menus leave them out. */
+async function hideLaterSliceItems(preview: CanvasSide): Promise<void> {
+  await preview.page.evaluate((names) => {
+    for (const item of document.querySelectorAll<HTMLElement>(
+      "[data-canvas-context-menu] [role=menuitem]",
+    )) {
+      const label = item.innerText.split("\n")[0]!.trim();
+      if (names.includes(label)) {
+        item.style.display = "none";
+      }
+    }
+  }, laterSliceMenuItems);
+}
+
+/**
+ * Menu items whose feature is a later slice (PROGRESS.md Next up): groups, collapse (TB-13), lock
+ * (TB-14), focus (CV-21), Show in the Tables list (NV-02.3), notes (SN-01), Tidy line (RL-12).
+ */
+const laterSliceMenuItems = [
+  "Move to group",
+  "Collapse",
+  "Lock in place",
+  "Focus on it",
+  "Show in the Tables list",
+  "Group them",
+  "Add a note here",
+  "Tidy line",
+];
+
+const contextMenu = "[data-canvas-context-menu]";
+
+for (const theme of themes) {
+  test(`CV-19.4 several selected tables, the lasso while drawn and the several-tables Inspector match the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    const comparisons: Comparison[] = [];
+    for (const side of [preview, real]) {
+      const users = await headerPoint(side, "users");
+      const orders = await headerPoint(side, "orders");
+      await side.page.mouse.click(users.x, users.y);
+      await side.page.keyboard.down("Shift");
+      await side.page.mouse.click(orders.x, orders.y);
+      await side.page.keyboard.up("Shift");
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(150);
+    }
+    for (const tableId of ["users", "orders"]) {
+      const rect = await previewTableRect(preview, tableId);
+      comparisons.push(
+        await compareRect(testInfo, preview, real, `selected table ${tableId}`, rect),
+      );
+    }
+    // The Group field joins with the groups slice; the rest is the same component.
+    const inspector = 'section[aria-label="Selected tables"]';
+    await preview.page.addStyleTag({
+      content: `${inspector} label:has(select) { display: none !important; }`,
+    });
+    comparisons.push(
+      await compareElements(
+        testInfo,
+        preview,
+        real,
+        "several-tables Inspector",
+        inspector,
+        inspector,
+      ),
+    );
+
+    // The lasso while drawn, with the tables it touches highlighted.
+    const usersRect = await previewTableRect(preview, "users");
+    const ordersRect = await previewTableRect(preview, "orders");
+    for (const side of [preview, real]) {
+      await side.page.keyboard.press("Escape");
+      const start = screenPoint(side, { x: usersRect.x + 40, y: usersRect.y - 70 });
+      const end = screenPoint(side, { x: ordersRect.x + 20, y: ordersRect.y + 20 });
+      await side.page.keyboard.down("Shift");
+      await side.page.mouse.move(start.x, start.y);
+      await side.page.mouse.down();
+      await side.page.mouse.move(end.x, end.y, { steps: 6 });
+      await side.page.waitForTimeout(150);
+    }
+    const lassoRect = await diagramRectOf(preview, "[data-lasso]");
+    comparisons.push(await compareRect(testInfo, preview, real, "lasso", lassoRect, 4));
+    for (const side of [preview, real]) {
+      await side.page.mouse.up();
+      await side.page.keyboard.up("Shift");
+    }
+    expectNoDifferences(comparisons);
+    await close();
+  });
+
+  test(`CV-19.4 the right-click menus of a table, several tables, a line and the canvas match the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    const comparisons: Comparison[] = [];
+    const openMenus = async (label: string, point: (side: CanvasSide) => Promise<Point>) => {
+      for (const side of [preview, real]) {
+        const at = await point(side);
+        await side.page.mouse.click(at.x, at.y, { button: "right" });
+        await expect(side.page.locator(contextMenu)).toBeVisible();
+        await side.page.waitForTimeout(150);
+      }
+      await hideLaterSliceItems(preview);
+      comparisons.push(
+        await compareElements(testInfo, preview, real, label, contextMenu, contextMenu),
+      );
+      for (const side of [preview, real]) {
+        await side.page.keyboard.press("Escape");
+        await expect(side.page.locator(contextMenu)).toHaveCount(0);
+      }
+    };
+    const usersRect = await previewTableRect(preview, "users");
+    await openMenus("table menu", async (side) =>
+      screenPoint(side, { x: usersRect.x + 60, y: usersRect.y + 48 }),
+    );
+    for (const side of [preview, real]) {
+      const orders = await headerPoint(side, "orders");
+      const orderItems = await headerPoint(side, "order_items");
+      await side.page.mouse.click(orders.x, orders.y);
+      await side.page.keyboard.down("Shift");
+      await side.page.mouse.click(orderItems.x, orderItems.y);
+      await side.page.keyboard.up("Shift");
+    }
+    await openMenus("several-tables menu", async (side) => headerPoint(side, "order_items"));
+    const line = await pointOnLine(preview, "payments.order_id->orders.id", 0.3);
+    await openMenus("line menu", async (side) => screenPoint(side, line));
+    await openMenus("canvas menu", async (side) =>
+      screenPoint(side, { x: usersRect.x + 40, y: usersRect.y - 70 }),
+    );
+    expectNoDifferences(comparisons);
+    await close();
+  });
+
+  test(`CV-19.4 snap guides, the shortcuts sheet and the undo message match the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    const comparisons: Comparison[] = [];
+    // A guide while orders is dragged near order_items' top (CV-14.3).
+    for (const side of [preview, real]) {
+      const orders = await headerPoint(side, "orders");
+      await side.page.mouse.move(orders.x, orders.y);
+      await side.page.mouse.down();
+      await side.page.mouse.move(orders.x, orders.y + 4, { steps: 4 });
+      await expect(side.page.locator('[data-alignment-guide="horizontal"]')).toBeVisible();
+      await side.page.waitForTimeout(150);
+    }
+    const guideRect = await diagramRectOf(preview, '[data-alignment-guide="horizontal"]');
+    comparisons.push(await compareRect(testInfo, preview, real, "snap guide", guideRect, 3));
+    for (const side of [preview, real]) {
+      await side.page.mouse.up();
+    }
+
+    // The undo message after a nudge (SE-04.4, SE-11.1).
+    const toast = "[data-sonner-toast]";
+    for (const side of [preview, real]) {
+      const users = await headerPoint(side, "users");
+      await side.page.mouse.click(users.x, users.y);
+      await side.page.keyboard.press("ArrowRight");
+      await side.page.keyboard.press("ControlOrMeta+z");
+      await expect(
+        side.page.locator(toast).filter({ hasText: "Undone: Table users moved" }),
+      ).toBeVisible();
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(300);
+    }
+    comparisons.push(await compareElements(testInfo, preview, real, "undo message", toast, toast));
+
+    // The keyboard shortcuts sheet (NV-11.1).
+    const sheet = 'role=dialog[name="Keyboard shortcuts"]';
+    for (const side of [preview, real]) {
+      await side.page.keyboard.press("ControlOrMeta+/");
+      await expect(side.page.locator(sheet)).toBeVisible();
+      await side.page.waitForTimeout(300);
+    }
+    comparisons.push(
+      await compareElements(testInfo, preview, real, "shortcuts sheet", sheet, sheet),
     );
     expectNoDifferences(comparisons);
     await close();

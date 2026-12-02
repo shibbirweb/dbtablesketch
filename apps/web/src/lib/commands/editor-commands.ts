@@ -1,7 +1,10 @@
 // The editor's commands for a real diagram (11-ui-architecture.md, Commands, menus and shortcuts):
 // what the menu bar, the canvas controls and the keyboard run. Actions the editor does not have
 // yet are not registered, so they do not show in the menus.
+import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
+
 import { docsUrl } from "#lib/app-info.ts";
+import { snapStep } from "#lib/features/canvas/canvas-geometry.ts";
 import type { CanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
 import type { DiagramCommands } from "#lib/features/diagrams/diagram-commands.ts";
 import { messages } from "#lib/i18n/en.ts";
@@ -10,8 +13,9 @@ import type { LayoutState } from "#lib/state/layout-state.svelte.ts";
 import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
 import type { ViewportState } from "#lib/state/viewport-state.svelte.ts";
 
+import type { ClipboardActions } from "./clipboard-actions.svelte.ts";
 import type { ColumnActions } from "./column-actions.svelte.ts";
-import type { EditorCommand } from "./command-registry.ts";
+import type { CommandId, EditorCommand } from "./command-registry.ts";
 import type { IndexActions } from "./index-actions.svelte.ts";
 import type { RelationshipActions } from "./relationship-actions.svelte.ts";
 import type { TableActions } from "./table-actions.svelte.ts";
@@ -22,6 +26,9 @@ type Dependencies = {
   columnActions: ColumnActions;
   relationshipActions: RelationshipActions;
   indexActions: IndexActions;
+  clipboard: ClipboardActions;
+  /** The two tables a line joins, for zooming to a selected line (SE-08.2). */
+  lineTableIds: (relationshipId: string) => string[];
   /**
    * Goes back to the diagram list the way the top bar logo does, so the leave guard asks first
    * when there are unsaved changes (PG-08.7).
@@ -38,6 +45,20 @@ type Dependencies = {
   viewport: ViewportState;
   isEditable: () => boolean;
 };
+
+/**
+ * What zoom to selection frames (SE-08.2): the selected tables, or a selected line's two tables.
+ */
+function selectionZoomIds(
+  selection: SelectionState,
+  lineTableIds: (relationshipId: string) => string[],
+): string[] {
+  if (selection.selectedIds.length > 0) {
+    return [...selection.selectedIds];
+  }
+  const relationshipId = selection.selectedRelationshipId;
+  return relationshipId ? lineTableIds(relationshipId) : [];
+}
 
 /** Whether the browser can put the editor in fullscreen (CV-15.2 hides the action otherwise). */
 function canGoFullscreen(): boolean {
@@ -59,6 +80,8 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     columnActions,
     relationshipActions,
     indexActions,
+    clipboard,
+    lineTableIds,
     setCommentsShown,
     openShortcutsSheet,
     closeDiagram,
@@ -126,7 +149,8 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
         return undoLabel ? `${labels.undo} ${undoLabel}` : labels.undo;
       },
       shortcut: "Mod+Z",
-      isAvailable: () => history?.canUndo() ?? false,
+      // Available while an edit is on its way too, so Ctrl/Cmd+Z right after it undoes it.
+      isAvailable: () => (history?.canUndo() ?? false) || (history?.hasPendingEdits() ?? false),
       run: () => void history?.undo(),
     },
     {
@@ -171,11 +195,42 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       },
     },
     {
+      id: "edit.cut",
+      label: labels.cut,
+      shortcut: "Mod+X",
+      isAvailable: () => isEditable() && selectedTableIds().length > 0,
+      run: () => void clipboard.cut(),
+    },
+    {
+      id: "edit.copy",
+      label: labels.copy,
+      shortcut: "Mod+C",
+      isAvailable: () => selectedTableIds().length > 0,
+      run: () => void clipboard.copy(),
+    },
+    {
+      // Ctrl/Cmd+V reaches the editor as the browser's paste event (SE-03.3); the menus paste
+      // the last copy.
+      id: "edit.paste",
+      label: labels.paste,
+      shortcut: "Mod+V",
+      isBrowserClipboardKey: true,
+      isAvailable: () => isEditable() && clipboard.lastCopy !== null,
+      run: () => void clipboard.pasteLastCopy(),
+    },
+    {
       id: "edit.duplicate",
       label: labels.duplicate,
       shortcut: "Mod+D",
-      isAvailable: () => isEditable() && selectedTableIds().length === 1,
-      run: () => void actions.duplicateTable(selectedTableIds()[0]!),
+      isAvailable: () => isEditable() && selectedTableIds().length > 0,
+      run: () => void clipboard.duplicate(),
+    },
+    {
+      id: "edit.selectAll",
+      label: labels.selectAll,
+      shortcut: "Mod+A",
+      isAvailable: () => index.tables.length > 0,
+      run: () => selection.selectMany(index.tables.map((entry) => entry.id)),
     },
     {
       id: "edit.search",
@@ -227,6 +282,19 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       label: messages.fitToView,
       shortcut: "Shift+1",
       run: () => viewport.fitTo(index.bounds()),
+    },
+    {
+      id: "view.zoomToSelection",
+      label: messages.zoomToSelection,
+      shortcut: "Shift+2",
+      run: () => {
+        const bounds = index.boundsOf(selectionZoomIds(selection, lineTableIds));
+        if (bounds) {
+          viewport.fitTo(bounds);
+        } else {
+          toast(messages.selectSomethingToZoom);
+        }
+      },
     },
     {
       id: "view.snapToGrid",
@@ -297,6 +365,26 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       run: () => selection.clear(),
     },
   ];
+  // Arrow keys move the selected tables one grid step, four with Shift (SE-11.1).
+  const nudges = [
+    ["canvas.nudgeLeft", "ArrowLeft", -1, 0],
+    ["canvas.nudgeRight", "ArrowRight", 1, 0],
+    ["canvas.nudgeUp", "ArrowUp", 0, -1],
+    ["canvas.nudgeDown", "ArrowDown", 0, 1],
+  ] as const;
+  for (const [commandId, key, stepX, stepY] of nudges) {
+    for (const isFar of [false, true]) {
+      const distance = snapStep * (isFar ? 4 : 1);
+      commands.push({
+        id: (isFar ? `${commandId}Far` : commandId) as CommandId,
+        label: messages.canvas.nudgeSelection(key, isFar),
+        shortcut: isFar ? `Shift+${key}` : key,
+        isCanvasKey: true,
+        isAvailable: () => isEditable() && selectedTableIds().length > 0,
+        run: () => void actions.nudgeTables(selectedTableIds(), stepX * distance, stepY * distance),
+      });
+    }
+  }
   if (canGoFullscreen()) {
     commands.push({
       id: "view.fullscreen",

@@ -223,7 +223,7 @@ export async function openPreview(
   };
 }
 
-async function openFixtureFile(page: Page, sampleId: SampleId): Promise<void> {
+export async function openFixtureFile(page: Page, sampleId: SampleId): Promise<void> {
   const { text, diagram } = readFixture(sampleId);
   await page.goto(`${basePath}/`);
   const chooser = page.waitForEvent("filechooser");
