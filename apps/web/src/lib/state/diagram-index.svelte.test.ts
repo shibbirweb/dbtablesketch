@@ -16,6 +16,7 @@ function entry(id: string, name: string, x = 0): IndexEntry {
     group_id: null,
     color: null,
     collapsed: false,
+    column_count: 0,
   };
 }
 
@@ -32,6 +33,26 @@ function change(extra: Partial<EventPayload<"changed">>): EventPayload<"changed"
 }
 
 describe("DiagramIndex", () => {
+  test("GR-10.1 a change listing groups in a new order reorders the groups, and a group's region hugs its tables", () => {
+    const index = new DiagramIndex();
+    const group = (id: string): IndexEntry => ({ ...entry(id, id), kind: "group" });
+    index.applyChange(
+      change({
+        index: [
+          { ...entry("t1", "users", 100), group_id: "g2" },
+          group("g1"),
+          group("g2"),
+          group("g3"),
+        ],
+      }),
+    );
+    index.applyChange(change({ index: [group("g3"), group("g1"), group("g2")] }));
+    expect(index.groups.map((candidate) => candidate.id)).toEqual(["g3", "g1", "g2"]);
+    expect(index.tablesOf("g2").map((table) => table.id)).toEqual(["t1"]);
+    // 20 of padding around the table, and the 30 of the header strip above it.
+    expect(index.groupRegionOf("g2")).toEqual({ x: 80, y: -50, w: 280, h: 130 });
+  });
+
   test("patches entries and drops removed ones", () => {
     const index = new DiagramIndex();
     index.applyChange(change({ index: [entry("a", "users"), entry("b", "posts", 400)] }));

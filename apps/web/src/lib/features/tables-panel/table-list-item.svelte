@@ -1,16 +1,20 @@
 <script lang="ts">
-  // A table in the Tables list. Closed, it shows its name; clicking it selects the table, opens
-  // it here and brings it into view. Open, it shows its columns (TB-10.1), a pencil to rename it
-  // (TB-03.1) and a menu with its settings, Duplicate (TB-06) and Delete (TB-07). A new table's
-  // name field takes focus with the name selected (TB-02.2).
+  // A table in the Tables list. Closed, it shows its color, name and column count as the design
+  // preview does, with its columns read-only when every table's columns are shown (TB-10.2);
+  // clicking it selects the table, opens it here and brings it into view (NV-02.1). Open, it
+  // shows its columns (TB-10.1), a pencil to rename it (TB-03.1) and a menu with its settings,
+  // Duplicate (TB-06) and Delete (TB-07). A new table's name field takes focus with the name
+  // selected (TB-02.2). The list measures the row (`measure`), since it draws only rows in view.
   import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
-  import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
   import CopyIcon from "@lucide/svelte/icons/copy";
+  import CrosshairIcon from "@lucide/svelte/icons/crosshair";
   import EllipsisVerticalIcon from "@lucide/svelte/icons/ellipsis-vertical";
+  import KeyRoundIcon from "@lucide/svelte/icons/key-round";
   import PencilIcon from "@lucide/svelte/icons/pencil";
   import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
-  import type { Id } from "@dbtablesketch/core-protocol";
+  import type { IndexEntry } from "@dbtablesketch/core-protocol";
+  import type { Attachment } from "svelte/attachments";
   import { tick } from "svelte";
 
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
@@ -27,10 +31,24 @@
   import { useIndexActions } from "#lib/commands/index-actions.svelte.ts";
 
   import ColumnList from "./column-list.svelte";
+  import { typeText } from "./column-type-text.ts";
   import IndexList from "./index-list.svelte";
   import { useExpandedTables } from "./expanded-tables.svelte.ts";
 
-  let { tableId, tableName }: { tableId: Id; tableName: string } = $props();
+  let {
+    table: entry,
+    showsColumns = false,
+    measure,
+  }: {
+    table: IndexEntry;
+    /** Every table's columns shown, read-only, while it is closed (TB-10.2). */
+    showsColumns?: boolean;
+    /** Measures the row for the list's virtual window. */
+    measure?: Attachment<HTMLElement>;
+  } = $props();
+
+  const tableId = $derived(entry.id);
+  const tableName = $derived(entry.name);
 
   const actions = useTableActions();
   const indexActions = useIndexActions();
@@ -43,22 +61,10 @@
 
   const isExpanded = $derived(expandedTables.isExpanded(tableId));
   const isSelected = $derived(selection.isSelected(tableId));
-  const table = $derived(isExpanded ? details.table(tableId) : undefined);
-  let itemElement = $state<HTMLLIElement | null>(null);
+  const table = $derived(isExpanded || showsColumns ? details.table(tableId) : undefined);
   let nameField = $state<HTMLInputElement | null>(null);
   let isRenaming = $state(false);
   let isRenameCancelled = false;
-
-  // A table selected on the canvas opens here and scrolls into view. With several selected,
-  // none opens, as in the design preview (the Inspector lists them), so a lasso over thousands
-  // of tables lays out no list. Each item reads its own flags, so a selection change runs only
-  // the items it changed (PF-01.5).
-  $effect(() => {
-    if (selection.isOnlySelected(tableId)) {
-      expandedTables.expand(tableId);
-      itemElement?.scrollIntoView({ block: "nearest" });
-    }
-  });
 
   // Add index (Ctrl/Cmd+') opens the new index row here (IX-04.1).
   $effect(() => {
@@ -108,30 +114,57 @@
 </script>
 
 <li
-  bind:this={itemElement}
+  {@attach measure}
+  data-row-key={tableId}
+  data-row-shape={isExpanded || showsColumns ? undefined : "closed-table"}
   class="relative {isSelected ? 'bg-blueprint-soft/40' : ''}"
   data-table-item={tableId}
   aria-current={isSelected ? "true" : undefined}
 >
-  {#if table}
-    <span
-      aria-hidden="true"
-      class="absolute inset-y-0 left-0 w-[3px] rounded-r"
-      style="background: {tableColorStyle(table.color)};"
-    ></span>
-  {/if}
+  <span
+    aria-hidden="true"
+    class="absolute inset-y-0 left-0 w-[3px] rounded-r"
+    style="background: {tableColorStyle(entry.color)};"
+  ></span>
 
   {#if !isExpanded}
     <button
       type="button"
       onclick={openTable}
       aria-expanded="false"
-      class="group flex w-full items-center gap-1.5 py-2 pr-3 pl-3 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+      class="group flex w-full items-center gap-2.5 py-2 pr-3 pl-4 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
     >
-      <ChevronRightIcon aria-hidden="true" class="size-3.5 shrink-0 text-muted-foreground" />
       <span class="min-w-0 flex-1 truncate font-mono text-[13px] text-foreground">{tableName}</span>
+      <span class="font-mono text-xs text-muted-foreground">
+        {messages.columnCount(entry.column_count)}
+      </span>
+      <CrosshairIcon
+        aria-hidden="true"
+        class="size-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+      />
       <span class="sr-only">, {messages.openTableHint}</span>
     </button>
+    {#if showsColumns && table && table.columns.length > 0}
+      <ul
+        class="pr-3 pb-2 pl-4 font-mono text-[11.5px]"
+        aria-label={messages.columnsOfTable(tableName)}
+        data-read-only-columns={tableId}
+      >
+        {#each table.columns as column (column.id)}
+          <li class="flex items-center gap-1.5 py-0.5">
+            <span class="flex w-3 shrink-0 justify-center text-muted-foreground">
+              {#if column.primary_key}
+                <KeyRoundIcon aria-label={messages.primaryKeyColumn} class="size-3 text-key" />
+              {/if}
+            </span>
+            <span class="min-w-0 flex-1 truncate text-foreground">{column.name}</span>
+            <span class="max-w-1/2 truncate text-muted-foreground">
+              {typeText(column.type)}{column.nullable ? "?" : ""}
+            </span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
   {:else}
     <section class="pb-3" aria-label={messages.editTable(tableName)}>
       <div class="flex items-center gap-1 py-1.5 pr-2 pl-3">

@@ -86,9 +86,7 @@ test.describe("selection and editing on the real canvas", () => {
     // The paste is named as a copy, as the design preview names it (owner, 2026-12-02); it may be
     // outside the view, so the Tables list is read.
     await expect(
-      page
-        .getByRole("list", { name: "Tables" })
-        .getByRole("button", { name: "reviews_copy", exact: true }),
+      page.getByTestId("tables-list").getByText("reviews_copy", { exact: true }),
     ).toHaveCount(1);
   });
 

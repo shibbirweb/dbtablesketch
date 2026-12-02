@@ -41,7 +41,14 @@ function column(id: string, name: string, extra: Record<string, unknown> = {}) {
  */
 export function generateDiagram(
   tableCount: number,
-  options: { name?: string; farLinks?: number[] } = {},
+  options: {
+    name?: string;
+    farLinks?: number[];
+    /** Puts every run of this many tables in a group (`group_001` and up), in order. */
+    groupSize?: number;
+    /** Adds a sticky note beside every this many tables. */
+    noteEvery?: number;
+  } = {},
 ): GeneratedDiagram {
   const tables = [];
   const relationships = [];
@@ -59,6 +66,9 @@ export function generateDiagram(
         type: { name: "varchar", params: [120], array_dims: 0 },
       }),
     );
+    const groupId = options.groupSize
+      ? generatedId(7, Math.floor(number / options.groupSize))
+      : null;
     tables.push({
       id: tableId,
       schema_id: null,
@@ -66,7 +76,7 @@ export function generateDiagram(
       alias: null,
       comment: "",
       color: null,
-      group_id: null,
+      group_id: groupId,
       columns,
       indexes: [],
       checks: [],
@@ -80,6 +90,41 @@ export function generateDiagram(
     };
     if (number > 0) {
       relationships.push(relationship(generatedId(5, number), number, number - 1));
+    }
+  }
+  const groups = [];
+  const groupLayout: Record<string, object> = {};
+  if (options.groupSize) {
+    for (let groupNumber = 0; groupNumber * options.groupSize < tableCount; groupNumber++) {
+      const groupId = generatedId(7, groupNumber);
+      groups.push({
+        id: groupId,
+        name: `group_${String(groupNumber + 1).padStart(3, "0")}`,
+        color: null,
+        comment: "",
+      });
+      groupLayout[groupId] = { x: 0, y: 0, width: 400, height: 300, collapsed: false };
+    }
+  }
+  const notes = [];
+  const noteLayout: Record<string, object> = {};
+  if (options.noteEvery) {
+    for (let number = 0; number < tableCount; number += options.noteEvery) {
+      const noteId = generatedId(8, number);
+      notes.push({
+        id: noteId,
+        name: null,
+        content: `Note beside table ${number + 1}`,
+        color: "yellow",
+        font_size: "s",
+        group_id: null,
+      });
+      noteLayout[noteId] = {
+        x: (number % gridColumns) * cellWidth + 250,
+        y: Math.floor(number / gridColumns) * cellHeight + 120,
+        width: 100,
+        height: 72,
+      };
     }
   }
   for (const [position, farNumber] of (options.farLinks ?? []).entries()) {
@@ -120,8 +165,8 @@ export function generateDiagram(
       autosave_seconds: null,
       relationship_style: "labels",
     },
-    schema: { schemas: [], enums: [], tables, relationships, groups: [], notes: [] },
-    layout: { tables: layout, groups: {}, notes: {}, relationships: {} },
+    schema: { schemas: [], enums: [], tables, relationships, groups, notes },
+    layout: { tables: layout, groups: groupLayout, notes: noteLayout, relationships: {} },
     meta: {
       created_at: "2026-11-30T10:00:00Z",
       updated_at: "2026-11-30T10:00:00Z",

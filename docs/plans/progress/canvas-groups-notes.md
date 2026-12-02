@@ -87,14 +87,34 @@ adviser ticks after the merge.
   render it): name, 12 colors, its tables (locate), Delete group; the table's
   Group field; the several-tables Group field. Tests GR-09.3, SE-06.2, GR-02.1
   (Inspector field) on both pages.
+- Tables list rebuilt as the preview's: folders by group (header with grip,
+  chevron, folder icon, name, count, target button), the tables in no group
+  after them, the closed row with its color bar, name, column count and
+  crosshair; buttons close or open every folder and show or hide every
+  table's columns (read-only). Virtualized (`table-list-rows.ts`): only rows in
+  view plus 8 each side are drawn, regrouped into folder sections so the page
+  looks the same; a folder whose header scrolled above the drawn rows still
+  draws it, pinned. Group order by grip drag (line indicator, Escape cancels,
+  off while searching) and Alt+Up/Down (`group-reorder-drag.svelte.ts`,
+  `group.move`). A table selected alone opens and scrolls into view from the
+  list (not per row); a canvas double-click reveals it, opening its folder.
+- Index: `column_count` on every entry (for the closed rows); the core lists
+  changed group entries in the order of groups and `group.move` touches every
+  group, so a reorder reaches the UI (`DiagramIndex` keeps that order).
+- Tests: `table-list-rows.test.ts` (GR-10.1, TB-10.2, PF-01.3),
+  `diagram-index` GR-10.1, `canvas-behavior.spec.ts` the Tables list on both
+  pages (TB-10.2, GR-10.1, NV-02.2, NV-02.3, NV-02.1), `tables-list.spec.ts`
+  PF-01.3 with 5,000 tables (real editor).
+- Differences kept from before (to ask the owner): the real list keeps several
+  tables open at once and remembers them per diagram (TB-10.1, ticked), the
+  preview opens one at a time; the read-only columns show the key icon but not
+  the foreign key link icon (the list has no relationships per table yet).
 - Test note: the real canvas culls what lies under the right panel (Svelte
   Flow's pane ends there); the preview keeps every element in its DOM, so tests
   check objects in view on both pages.
 
 ## Left
 
-- Tables list: group folders, collapse and expand all (TB-10.2), group order
-  (GR-10.1), locate a group (NV-02.2), NV-02.1, NV-02.3, virtualized (PF-01.3).
 - Parity states (CV-19.4), speed scenarios (PF-01.5), docs, CHANGELOG,
   criterion rewordings, SE-04.1 import undo, SE-03.1 paste into the group,
   CO-12.3 regions with comments, GR-06.1 and SN-05.1 export checks.
@@ -126,3 +146,5 @@ Branch `feat/canvas-groups-notes`, not pushed, no pull request yet.
   green on both pages; first commit (owner approved local WIP commits; ask before
   the first push).
 - 2026-12-02: Inspector group settings and Group fields; tests green.
+- 2026-12-02: Tables list folders, group order, locate, virtualized; tests
+  green on both pages.

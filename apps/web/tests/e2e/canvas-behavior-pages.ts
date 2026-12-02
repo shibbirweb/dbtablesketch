@@ -175,3 +175,16 @@ export async function groupHeaderPoint(
   }
   return point;
 }
+
+/** Waits until an element stops moving (a view that glides to a located object). */
+export async function waitUntilStill(locator: Locator): Promise<void> {
+  let last = "";
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await locator.boundingBox());
+      const isStill = now === last;
+      last = now;
+      return isStill;
+    })
+    .toBe(true);
+}

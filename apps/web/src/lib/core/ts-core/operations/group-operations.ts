@@ -144,7 +144,8 @@ export const groupOperations: OperationHandlers = {
     if (position !== operation.index) {
       recorder.insertAt(groups, operation.index, recorder.removeAt(groups, position));
     }
-    change.touch(group.id);
+    // Every group, so the change carries the new order of groups.
+    change.touch(...groups.map((candidate) => candidate.id));
     change.markSchemaChanged();
   },
   "group.set_members": (operation, { document, recorder, change }) => {

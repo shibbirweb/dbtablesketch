@@ -20,6 +20,8 @@ export type IndexEntry = {
   color: string | null;
   /** A table or group drawn as its header only (CV-12, TB-13); false for notes. */
   collapsed: boolean;
+  /** A table's number of columns, for the Tables list's closed rows (GR-10); 0 for others. */
+  column_count: number;
 };
 
 export type Rect = { x: number; y: number; w: number; h: number };

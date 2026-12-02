@@ -172,6 +172,20 @@ export class CoreState {
         index.push(entry);
       }
     }
+    // Groups go last, in the diagram's order of groups, so a reorder (`group.move`, which
+    // touches every group) reaches the UI's index (GR-10.1).
+    const groupOrder = new Map(
+      document.schema.groups.map((group, position) => [group.id, position]),
+    );
+    const groupEntries = index
+      .filter((entry) => entry.kind === "group")
+      .sort((first, second) => groupOrder.get(first.id)! - groupOrder.get(second.id)!);
+    index.splice(
+      0,
+      index.length,
+      ...index.filter((entry) => entry.kind !== "group"),
+      ...groupEntries,
+    );
     const tables = document.schema.tables;
     this.emit("changed", {
       revision: this.revision,

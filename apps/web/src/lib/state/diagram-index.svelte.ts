@@ -50,7 +50,7 @@ export class DiagramIndex {
     for (const id of change.removed) {
       entries.delete(id);
     }
-    this.entries = entries;
+    this.entries = withGroupOrder(entries, change.index);
   }
 
   get(id: Id): IndexEntry | undefined {
@@ -131,6 +131,43 @@ export class DiagramIndex {
       }
     }
   }
+}
+
+/**
+ * The entries with the changed groups in the order the change lists them, which is the diagram's
+ * order of groups (the core lists groups that way), so a reorder of groups reaches the Tables
+ * list (GR-10.1). Groups the change does not name keep their places.
+ */
+function withGroupOrder(
+  entries: Map<Id, IndexEntry>,
+  changed: readonly IndexEntry[],
+): Map<Id, IndexEntry> {
+  const changedGroupIds = changed
+    .filter((entry) => entry.kind === "group")
+    .map((entry) => entry.id);
+  if (changedGroupIds.length < 2) {
+    return entries;
+  }
+  const changedSet = new Set(changedGroupIds);
+  const groupIds = [...entries.values()]
+    .filter((entry) => entry.kind === "group")
+    .map((entry) => entry.id);
+  const nextChanged = changedGroupIds[Symbol.iterator]();
+  const orderedGroupIds = groupIds.map((groupId) =>
+    changedSet.has(groupId) ? nextChanged.next().value! : groupId,
+  );
+  const isSameOrder = orderedGroupIds.every((groupId, position) => groupId === groupIds[position]);
+  if (isSameOrder) {
+    return entries;
+  }
+  // A plain map, handed over whole as the new index.
+  const ordered = new Map<Id, IndexEntry>();
+  const nextGroup = orderedGroupIds[Symbol.iterator]();
+  for (const entry of entries.values()) {
+    const placed = entry.kind === "group" ? entries.get(nextGroup.next().value!)! : entry;
+    ordered.set(placed.id, placed);
+  }
+  return ordered;
 }
 
 export function provideDiagramIndex(index: DiagramIndex): DiagramIndex {

@@ -99,7 +99,7 @@
   const viewport = provideViewportState(new ViewportState(diagramId));
   const details = provideTableDetails(new TableDetails(session));
   // svelte-ignore state_referenced_locally
-  provideExpandedTables(new ExpandedTables(diagramId));
+  const expandedTables = provideExpandedTables(new ExpandedTables(diagramId));
   const actions = provideTableActions(
     new TableActions({ session, index, selection, layout, isEditable }),
   );
@@ -137,9 +137,11 @@
           void actions.setTablesCollapsed([tableId], !table.collapsed);
         }
       },
+      // Opens its group's folder if it is closed and scrolls to it (NV-02.3).
       revealTableInList: (tableId) => {
         selection.select(tableId);
         layout.showLeftPanelTab("tables");
+        expandedTables.reveal(tableId);
       },
       // The canvas view sets the resize handlers, which keep the gesture's box until the core
       // answers.

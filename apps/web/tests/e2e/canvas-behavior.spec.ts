@@ -14,6 +14,7 @@ import {
   groupHeader,
   groupHeaderPoint,
   groupRegion,
+  header,
   lineHitPath,
   linePoint,
   lines,
@@ -24,6 +25,7 @@ import {
   tableCount,
   tableNames,
   type Side,
+  waitUntilStill,
 } from "./canvas-behavior-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -781,6 +783,7 @@ for (const side of sides) {
       ).resolves.toEqual(["orders", "order_items"]);
       await settings.getByRole("button", { name: "Locate orders" }).click();
       await expect(card(page, "orders")).toHaveClass(/ring-2/);
+      await waitUntilStill(groupHeader(page, "sales"));
       await selectGroup(page, "sales");
       await page
         .getByRole("region", { name: "Group settings" })
@@ -980,6 +983,159 @@ for (const side of sides) {
           canvasBox.width / 4,
         );
       }
+    });
+  });
+}
+
+// The Tables list lists groups as the design preview does (GR-10, TB-10.2, NV-02): the same
+// steps on both pages.
+for (const side of sides) {
+  test.describe(`the Tables list on the ${side} page`, () => {
+    const list = (page: Page) => page.getByRole("tabpanel", { name: "Tables" });
+    const folder = (page: Page, groupName: string) =>
+      list(page).getByRole("region", { name: new RegExp(`^Group ${groupName}, `) });
+    const folderNames = async (page: Page) =>
+      (await list(page)
+        .locator("[data-group-folder]")
+        .evaluateAll((sections) =>
+          sections.map((section) => section.getAttribute("data-group-folder")),
+        )) as string[];
+
+    async function showTablesList(page: Page) {
+      await page.getByRole("tab", { name: "Tables" }).click();
+      await expect(list(page)).toBeVisible();
+    }
+
+    test(`TB-10.2 the buttons beside the search close or open every folder, and show or hide every table's columns (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await showTablesList(page);
+      await list(page).getByRole("button", { name: "Collapse all groups" }).click();
+      await expect(list(page).locator("[data-group-folder] [aria-expanded=true]")).toHaveCount(0);
+      await expect(folder(page, "Sales").locator("[data-table-item]")).toHaveCount(0);
+      await list(page).getByRole("button", { name: "Expand all groups" }).click();
+      await expect(folder(page, "Sales").locator("[data-table-item]")).toHaveCount(2);
+
+      await list(page)
+        .getByRole("button", { name: "Expand all tables, showing their columns" })
+        .click();
+      await expect(list(page).locator('[data-read-only-columns="orders"]')).toBeVisible();
+      await clickHeader(page, "users");
+      await expect(list(page).getByRole("region", { name: /users/ }).first()).toBeVisible();
+      // Collapsing all tables also closes the open one.
+      await list(page).getByRole("button", { name: "Collapse all tables" }).click();
+      await expect(list(page).locator("[data-read-only-columns]")).toHaveCount(0);
+      await expect(
+        list(page).locator('[data-table-item="users"] [aria-expanded=true]'),
+      ).toHaveCount(0);
+    });
+
+    test(`GR-10.1 Alt+Down on a folder's header and dragging its grip reorder the groups, one undo step each; Escape cancels a drag and search turns dragging off (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await showTablesList(page);
+      const before = await folderNames(page);
+      expect(before.slice(0, 3)).toEqual(["accounts", "sales", "catalog"]);
+      await folder(page, "Accounts").getByRole("button", { expanded: true }).focus();
+      await page.keyboard.press("Alt+ArrowDown");
+      await expect.poll(() => folderNames(page)).toEqual(["sales", "accounts", ...before.slice(2)]);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect.poll(() => folderNames(page)).toEqual(before);
+
+      const dragGrip = async (groupId: string, toGroupId: string) => {
+        const header = folder(page, groupId === "accounts" ? "Accounts" : "Sales").locator(
+          `[data-group-grip="${groupId}"]`,
+        );
+        await header.hover();
+        const grip = await boxOf(header);
+        const target = await boxOf(list(page).locator(`[data-group-folder="${toGroupId}"]`));
+        await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(grip.x + grip.width / 2, target.y + target.height - 4, {
+          steps: 8,
+        });
+      };
+      await dragGrip("accounts", "catalog");
+      await expect(list(page).locator(".bg-blueprint.h-0\\.5")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+      await expect.poll(() => folderNames(page)).toEqual(before);
+
+      await dragGrip("accounts", "catalog");
+      await page.mouse.up();
+      await expect
+        .poll(() => folderNames(page))
+        .toEqual(["sales", "catalog", "accounts", ...before.slice(3)]);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect.poll(() => folderNames(page)).toEqual(before);
+
+      await list(page).getByRole("searchbox").fill("order");
+      await expect(list(page).locator("[data-group-folder]")).not.toHaveCount(0);
+      const shown = await folderNames(page);
+      const firstGrip = list(page).locator("[data-group-grip]").first();
+      await firstGrip.hover();
+      const grip = await boxOf(firstGrip);
+      await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(grip.x + grip.width / 2, grip.y + 200, { steps: 6 });
+      await page.mouse.up();
+      expect(await folderNames(page)).toEqual(shown);
+    });
+
+    test(`NV-02.2 a folder's target button selects the group and centers it on the canvas (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await showTablesList(page);
+      const header = folder(page, "Catalog").locator(".sticky");
+      await header.hover();
+      await list(page).getByRole("button", { name: "Locate group Catalog on the canvas" }).click();
+      await expect(groupHeader(page, "catalog")).toHaveAttribute("aria-pressed", "true");
+      const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+      await waitUntilStill(groupRegion(page, "catalog"));
+      const region = await boxOf(groupRegion(page, "catalog"));
+      expect(
+        Math.abs(region.x + region.width / 2 - (canvasBox.x + canvasBox.width / 2)),
+      ).toBeLessThan(40);
+      expect(
+        Math.abs(region.y + region.height / 2 - (canvasBox.y + canvasBox.height / 2)),
+      ).toBeLessThan(40);
+    });
+
+    test(`NV-02.3 double-clicking a table on the canvas opens it in the list, opening its closed folder; other folders keep their state (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await showTablesList(page);
+      await folder(page, "Sales").getByRole("button", { expanded: true }).click();
+      await folder(page, "Catalog").getByRole("button", { expanded: true }).click();
+      await expect(folder(page, "Sales").locator("[data-table-item]")).toHaveCount(0);
+      await header(page, "orders").dblclick({ position: { x: 40, y: 12 } });
+      await expect(folder(page, "Sales").locator('[data-table-item="orders"]')).toBeVisible();
+      await expect(
+        folder(page, "Sales").getByRole("button", { expanded: true }).first(),
+      ).toBeVisible();
+      await expect(folder(page, "Catalog").locator("[data-table-item]")).toHaveCount(0);
+    });
+
+    test(`NV-02.1 clicking a table in the list selects it and brings it into view (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await showTablesList(page);
+      await list(page)
+        .locator('[data-table-item="products"]')
+        .getByRole("button", { name: /^products/ })
+        .click();
+      await expect(card(page, "products")).toHaveClass(/ring-2/);
+      await waitUntilStill(card(page, "products"));
+      const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+      const box = await boxOf(card(page, "products"));
+      expect(Math.abs(box.x + box.width / 2 - (canvasBox.x + canvasBox.width / 2))).toBeLessThan(
+        60,
+      );
     });
   });
 }
