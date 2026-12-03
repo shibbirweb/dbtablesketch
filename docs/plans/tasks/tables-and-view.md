@@ -150,6 +150,28 @@ Tests: NV-07.2 and TB-10.1 on both pages (`tables-list.spec.ts` may hold
 TB-10 tests to update).
 Done when: both criteria are tested on both pages.
 
+## Part 7b: the Tables list search matches like the preview
+
+Status: Open
+
+Read: part 7's Handoff; the preview's `matchesSearch` in
+`design-preview/tables-panel/tables-panel.svelte`; the real list's search
+(`lib/state/table-search.svelte.ts`) and the core search it calls
+(`core/ts-core/search.ts`, and who else uses it: `grep -rn` for its
+exported names).
+Do (adviser, 2026-12-04, by the owner's standing rule that the preview
+wins on behavior): the Tables list search, and the canvas dimming that
+follows it, match the way the preview does: a table matches when its
+name or a column name contains the typed text, ignoring case; matching
+columns as the preview highlights them. Keep the core's fuzzy search for
+anything else that uses it (the command palette); change only what the
+Tables list and the dimming use.
+Tests: NV-07.2 and a Tables list search test on both pages with a term
+the fuzzy search would match but the preview's rule does not (for
+example letters in order but not together); the unit and e2e files part 7
+ran.
+Done when: both pages give the same results for any typed text.
+
 ## Part 8: dots grid (CV-02.3, preview change approved)
 
 Status: Open
