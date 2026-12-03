@@ -364,6 +364,46 @@ test.describe("canvas", () => {
     await expect(tableNode(page, "users").locator("[data-collapsed-count]")).toBeVisible();
   });
 
+  test("TB-14.1 a table locked from its right-click menu is saved in the layout and opens locked again", async ({
+    page,
+  }) => {
+    // The real editor only: the design preview keeps its sample in memory.
+    await openBlog(page);
+    const users = tableNode(page, "users");
+    await users.locator("[data-column-row]").first().click({ button: "right" });
+    await page
+      .locator("[data-canvas-context-menu]")
+      .getByRole("menuitem", { name: "Lock in place" })
+      .click();
+    await expect(users.locator("[data-lock-badge]")).toBeVisible();
+    const downloading = page.waitForEvent("download");
+    await chooseMenuItem(page, "File", "Save to file");
+    const savedText = readFileSync(await (await downloading).path(), "utf8");
+    const saved = JSON.parse(savedText) as {
+      id: string;
+      schema: { tables: { id: string; name: string }[] };
+      layout: { tables: Record<string, { locked: boolean }> };
+    };
+    const lockedNames = saved.schema.tables
+      .filter((table) => saved.layout.tables[table.id]?.locked)
+      .map((table) => table.name);
+    expect(lockedNames).toEqual(["users"]);
+    // Opening the saved file draws users locked again.
+    await page.goto(`${basePath}/`);
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Open file" }).click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "blog.dbts.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(savedText),
+    });
+    await expect(page).toHaveURL(new RegExp(`${basePath}/d/${saved.id}$`));
+    await waitForCanvas(page);
+    await expect(tableNode(page, "users").locator("[data-lock-badge]")).toBeVisible();
+  });
+
   test("CV-12.2 a collapsed table's relationships attach to its header and stay drawn", async ({
     page,
   }) => {

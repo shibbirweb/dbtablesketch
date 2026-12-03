@@ -272,8 +272,9 @@ function tableNodeFor(
         data: { table },
         selected: isSelected,
         // Whether tables can be dragged (the select tool, editable) is Svelte Flow's
-        // `nodesDraggable`, so switching tools builds no node again (PF-01.5); a stub never is.
-        ...(table.stub ? { draggable: false } : {}),
+        // `nodesDraggable`, so switching tools builds no node again (PF-01.5); a stub never is,
+        // nor a locked table (TB-14.1), which a drag of several selected tables leaves too.
+        ...(table.stub || table.locked ? { draggable: false } : {}),
         selectable: !table.stub,
         deletable: false,
         ariaLabel: messages.tableNodeLabel(

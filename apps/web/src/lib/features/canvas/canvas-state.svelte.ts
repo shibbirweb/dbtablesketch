@@ -32,6 +32,8 @@ export type CanvasCallbacks = {
   openIssues: () => void;
   /** The header's chevron collapses or expands one table (TB-13.1). */
   toggleTableCollapsed: (tableId: Id) => void;
+  /** The header's lock icon unlocks a locked table (TB-14.1). */
+  toggleTableLocked: (tableId: Id) => void;
   /** A corner or header edge was double-clicked: fit the width to the widest row (TB-11.4). */
   fitTableWidth: (tableId: Id) => void;
   selectColumn: (tableId: Id, columnId: Id) => void;

@@ -77,7 +77,9 @@
   issueCount={canvas.issueCountByTable[table.id] ?? 0}
   onIssueClick={() => canvas.callbacks.openIssues()}
   canResize={canvas.isEditable && type === "table"}
-  class="table-node relative [.svelte-flow\_\_node:focus-visible_&]:ring-3 [.svelte-flow\_\_node:focus-visible_&]:ring-ring/50"
+  class="table-node relative [.svelte-flow\_\_node:focus-visible_&]:ring-3 [.svelte-flow\_\_node:focus-visible_&]:ring-ring/50 {table.locked
+    ? 'nopan'
+    : ''}"
   connectionDot={hasHandleComponents ? connectionDot : undefined}
   attributes={{ ondblclick: () => canvas.callbacks.revealTableInList(table.id) }}
   onColumnDoubleClick={(columnId) => {
@@ -86,6 +88,7 @@
   onColumnClick={(columnId) => canvas.callbacks.selectColumn(table.id, columnId)}
   onResizeStart={startResize}
   onFitWidth={() => canvas.callbacks.fitTableWidth(table.id)}
+  onToggleLocked={table.stub ? undefined : () => canvas.callbacks.toggleTableLocked(table.id)}
   onToggleCollapsed={table.stub ? undefined : () => canvas.callbacks.toggleTableCollapsed(table.id)}
 >
   {#if hasHandleComponents}

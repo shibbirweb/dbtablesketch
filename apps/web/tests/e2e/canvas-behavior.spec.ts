@@ -524,6 +524,191 @@ for (const side of sides) {
         .toBe(true);
     });
 
+    /** Locks a table from its right-click menu (TB-14.1). */
+    async function lockFromMenu(page: Page, tableId: string) {
+      await card(page, tableId).locator("[data-column-row]").first().click({ button: "right" });
+      await page
+        .locator("[data-canvas-context-menu]")
+        .getByRole("menuitem", { name: "Lock in place" })
+        .click();
+      await expect(card(page, tableId)).toHaveAttribute("data-locked", "");
+    }
+
+    test(`TB-14.1 the right-click menu and the Inspector lock a table, one undo step each, and its lock icon unlocks it (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const users = card(page, "users");
+      const lockIcon = users.locator("[data-lock-badge]");
+      await expect(lockIcon).toHaveCount(0);
+      await lockFromMenu(page, "users");
+      await expect(lockIcon).toBeVisible();
+      await expect(lockIcon).toHaveAttribute("title", "Locked: it stays in place. Click to unlock");
+      // Selected, a locked table has no corner marks or resize handles.
+      await clickHeader(page, "users");
+      await expect(users).toHaveClass(/ring-2/);
+      await expect(users.locator("[data-table-corner-mark]")).toHaveCount(0);
+      await expect(users.locator("[data-table-resize-edge]")).toHaveCount(0);
+      // The menu now offers Unlock.
+      await users.locator("[data-column-row]").first().click({ button: "right" });
+      const menu = page.locator("[data-canvas-context-menu]");
+      await expect(menu.getByRole("menuitem", { name: "Unlock" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(users).not.toHaveAttribute("data-locked");
+
+      await clickHeader(page, "users");
+      await page.getByRole("tab", { name: "Inspector" }).click();
+      const lockedInPlace = page.getByRole("checkbox", { name: "Locked in place" });
+      await expect(lockedInPlace).not.toBeChecked();
+      await lockedInPlace.check();
+      await expect(users).toHaveAttribute("data-locked", "");
+      await expect(users.locator("[data-table-corner-mark]")).toHaveCount(0);
+      // A click on the lock icon unlocks it, as its own undo step.
+      await lockIcon.click();
+      await expect(users).not.toHaveAttribute("data-locked");
+      await expect(lockedInPlace).not.toBeChecked();
+      await expect(users.locator("[data-table-corner-mark]")).toHaveCount(4);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(users).toHaveAttribute("data-locked", "");
+      await expect(lockedInPlace).toBeChecked();
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(users).not.toHaveAttribute("data-locked");
+    });
+
+    test(`TB-14.1 drags, arrow keys, a group's drag and Arrange leave a locked table where it is (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await lockFromMenu(page, "users");
+      const usersBefore = await boxOf(card(page, "users"));
+      const ordersBefore = await boxOf(card(page, "orders"));
+      // A drag on it moves nothing, not even the view.
+      const usersHeader = await boxOf(header(page, "users"));
+      await page.mouse.move(usersHeader.x + 40, usersHeader.y + 12);
+      await page.mouse.down();
+      await page.mouse.move(usersHeader.x + 120, usersHeader.y + 72, { steps: 6 });
+      await page.mouse.up();
+      expect(await boxOf(card(page, "users"))).toEqual(usersBefore);
+      expect(await boxOf(card(page, "orders"))).toEqual(ordersBefore);
+      await expect(card(page, "users")).toHaveClass(/ring-2/);
+
+      // Arrow keys: with products selected too, products moves and users stays.
+      const productsBefore = await boxOf(card(page, "products"));
+      await page.keyboard.press("ArrowRight");
+      await clickHeader(page, "products", ["Shift"]);
+      await page.keyboard.press("Shift+ArrowDown");
+      await expect
+        .poll(async () => (await boxOf(card(page, "products"))).y - productsBefore.y)
+        .toBeGreaterThan(10);
+      expect(await boxOf(card(page, "users"))).toEqual(usersBefore);
+
+      // Dragging another selected table moves it alone.
+      const productsNow = await boxOf(card(page, "products"));
+      const productsHeader = await boxOf(header(page, "products"));
+      await page.mouse.move(productsHeader.x + 40, productsHeader.y + 12);
+      await page.mouse.down();
+      await page.mouse.move(productsHeader.x + 100, productsHeader.y + 12, { steps: 6 });
+      await page.mouse.up();
+      await expect
+        .poll(async () => (await boxOf(card(page, "products"))).x - productsNow.x)
+        .toBeGreaterThan(30);
+      expect(await boxOf(card(page, "users"))).toEqual(usersBefore);
+
+      // Arrange: Align left edges moves products to users' left edge and leaves users.
+      await clickHeader(page, "users", ["Shift"]);
+      await clickHeader(page, "users", ["Shift"]);
+      await expect(selectedTables(page).getByRole("heading")).toHaveText("2 tables selected");
+      await page
+        .getByRole("group", { name: "Arrange" })
+        .getByRole("button", { name: "Align left edges" })
+        .click();
+      await expect
+        .poll(async () => Math.round((await boxOf(card(page, "products"))).x))
+        .toBe(Math.round(usersBefore.x));
+      expect(await boxOf(card(page, "users"))).toEqual(usersBefore);
+      await page.keyboard.press("Escape");
+
+      // A group's drag moves its other tables and leaves a locked one.
+      await lockFromMenu(page, "orders");
+      const ordersLocked = await boxOf(card(page, "orders"));
+      const orderItemsBefore = await boxOf(card(page, "order_items"));
+      const point = await groupHeaderPoint(page, "sales");
+      await page.mouse.move(point.x, point.y);
+      await page.mouse.down();
+      await page.mouse.move(point.x + 60, point.y + 50, { steps: 6 });
+      await page.mouse.up();
+      await expect
+        .poll(async () => (await boxOf(card(page, "order_items"))).x - orderItemsBefore.x)
+        .toBeGreaterThan(30);
+      expect(await boxOf(card(page, "orders"))).toEqual(ordersLocked);
+    });
+
+    test(`TB-14.1 a group's menu locks and unlocks its tables, and a copy of a locked table is not locked (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const menu = page.locator("[data-canvas-context-menu]");
+      const salesHeader = await groupHeaderPoint(page, "sales");
+      await page.mouse.click(salesHeader.x, salesHeader.y, { button: "right" });
+      await menu.getByRole("menuitem", { name: "Lock its tables" }).click();
+      await expect(card(page, "orders")).toHaveAttribute("data-locked", "");
+      await expect(card(page, "order_items")).toHaveAttribute("data-locked", "");
+      await page.mouse.click(salesHeader.x, salesHeader.y, { button: "right" });
+      await menu.getByRole("menuitem", { name: "Unlock its tables" }).click();
+      await expect(card(page, "orders")).not.toHaveAttribute("data-locked");
+      await expect(card(page, "order_items")).not.toHaveAttribute("data-locked");
+
+      await lockFromMenu(page, "users");
+      await card(page, "users").locator("[data-column-row]").first().click({ button: "right" });
+      await menu.getByRole("menuitem", { name: "Duplicate" }).click();
+      await expect(tableCount(page)).toContainText(/(^|\D)18 tables/);
+      // The copy is selected; only users is locked.
+      const copy = page.locator("[data-table-node].ring-2");
+      await expect(copy).toHaveCount(1);
+      await expect(copy).not.toHaveAttribute("data-table-node", "users");
+      await expect(copy).not.toHaveAttribute("data-locked");
+      await expect(page.locator("[data-table-node][data-locked]")).toHaveCount(1);
+    });
+
+    test(`SE-10.1 Arrange leaves locked tables where they are, as one undo step (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await lockFromMenu(page, "products");
+      const productsBefore = await boxOf(card(page, "products"));
+      await clickHeader(page, "users");
+      await clickHeader(page, "products", ["Shift"]);
+      await clickHeader(page, "reviews", ["Shift"]);
+      // The several-tables menu locks and unlocks them all.
+      await card(page, "reviews").locator("[data-column-row]").first().click({ button: "right" });
+      const menu = page.locator("[data-canvas-context-menu]");
+      await expect(menu.getByRole("menuitem", { name: "Lock in place" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      const arrange = page.getByRole("group", { name: "Arrange" });
+      const usersBefore = await boxOf(card(page, "users"));
+      await arrange.getByRole("button", { name: "Align bottoms" }).click();
+      const bottomOf = async (tableId: string) => {
+        const box = await boxOf(card(page, tableId));
+        return Math.round(box.y + box.height);
+      };
+      await expect
+        .poll(() => bottomOf("users"))
+        .not.toBe(Math.round(usersBefore.y + usersBefore.height));
+      expect(await bottomOf("users")).toBe(await bottomOf("reviews"));
+      expect(await boxOf(card(page, "products"))).toEqual(productsBefore);
+      await arrange.getByRole("button", { name: "Equal gaps across" }).click();
+      await page.waitForTimeout(300);
+      expect(await boxOf(card(page, "products"))).toEqual(productsBefore);
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("ControlOrMeta+z");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect
+        .poll(async () => JSON.stringify(await boxOf(card(page, "users"))))
+        .toBe(JSON.stringify(usersBefore));
+      expect(await boxOf(card(page, "products"))).toEqual(productsBefore);
+    });
+
     test(`TB-11.3 a selected table resizes from its corner, not from a row's edge (${side})`, async ({
       page,
     }) => {
@@ -555,9 +740,8 @@ for (const side of sides) {
 test("SE-05.1 the right-click menus of a table, several tables, a group, a note and the canvas offer the design preview's items, leaving out later slices' features", async ({
   browser,
 }) => {
-  // Items whose feature is a later slice: lock (TB-14, also a group's "Lock its tables"), focus
-  // (CV-21), Tidy line (RL-12).
-  const laterSlices = new Set(["Lock in place", "Lock its tables", "Focus on it", "Tidy line"]);
+  // Items whose feature is a later slice: focus (CV-21), Tidy line (RL-12).
+  const laterSlices = new Set(["Focus on it", "Tidy line"]);
   const menuItems: Record<Side, Record<string, string[]>> = { preview: {}, real: {} };
   for (const side of sides) {
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });

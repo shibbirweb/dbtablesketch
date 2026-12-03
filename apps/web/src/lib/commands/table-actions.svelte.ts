@@ -199,20 +199,22 @@ export class TableActions {
     label?: string,
     mergeKey: string | null = null,
   ): Promise<boolean> {
-    if (moves.length === 0) {
+    // A locked table stays where it is (TB-14.1): drags, arrow keys and Arrange leave it.
+    const movable = moves.filter((move) => !this.#dependencies.index.get(move.id)?.locked);
+    if (movable.length === 0) {
       return true;
     }
-    const rounded = moves.map((move) => ({
+    const rounded = movable.map((move) => ({
       id: move.id,
       x: Math.round(move.x),
       y: Math.round(move.y),
     }));
     return applyEdit(
       this.#dependencies,
-      label ?? labels.move(moves.map((move) => this.#nameOf(move.id))),
+      label ?? labels.move(movable.map((move) => this.#nameOf(move.id))),
       [{ op: "layout.move", moves: rounded }],
       // A note moved is not a table edited (CO-01.2).
-      this.#dependencies.index.get(moves[0]!.id)?.kind === "table" ? moves[0]!.id : undefined,
+      this.#dependencies.index.get(movable[0]!.id)?.kind === "table" ? movable[0]!.id : undefined,
       mergeKey,
     );
   }
@@ -232,10 +234,11 @@ export class TableActions {
    */
   async nudgeTables(tableIds: readonly Id[], deltaX: number, deltaY: number): Promise<boolean> {
     const { index } = this.#dependencies;
-    // A note is nudged the same way (SE-11.1, the design preview's).
+    // A note is nudged the same way (SE-11.1, the design preview's); a locked table stays
+    // (TB-14.1).
     const entries = tableIds.flatMap((tableId) => {
       const entry = index.get(tableId);
-      return entry?.kind === "table" || entry?.kind === "note" ? [entry] : [];
+      return (entry?.kind === "table" && !entry.locked) || entry?.kind === "note" ? [entry] : [];
     });
     if (entries.length === 0) {
       return false;
@@ -353,6 +356,26 @@ export class TableActions {
         isCollapsed,
       ),
       [{ op: "layout.collapse", ids: tables.map((entry) => entry.id), collapsed: isCollapsed }],
+      tables[0]!.id,
+    );
+  }
+
+  /**
+   * Locks tables in place or unlocks them, as one undo step (TB-14.1: the header's lock icon,
+   * the Inspector's "Locked in place" and the right-click menus). Only the tables whose state
+   * changes are named, as in the design preview.
+   */
+  async setTablesLocked(tableIds: readonly Id[], isLocked: boolean): Promise<void> {
+    const tables = this.#tableBoxes(tableIds).filter((entry) => entry.locked !== isLocked);
+    if (tables.length === 0) {
+      return;
+    }
+    await this.#apply(
+      labels.lock(
+        tables.map((entry) => entry.name),
+        isLocked,
+      ),
+      [{ op: "layout.lock", ids: tables.map((entry) => entry.id), locked: isLocked }],
       tables[0]!.id,
     );
   }

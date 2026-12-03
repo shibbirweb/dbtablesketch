@@ -859,6 +859,10 @@ export const messages = {
         tableNames.length === 1
           ? `Table ${tableNames[0]} ${isCollapsed ? "collapsed" : "expanded"}`
           : `${tableNames.length} tables ${isCollapsed ? "collapsed" : "expanded"}`,
+      lock: (tableNames: string[], isLocked: boolean) =>
+        tableNames.length === 1
+          ? `Table ${tableNames[0]} ${isLocked ? "locked" : "unlocked"}`
+          : `${tableNames.length} tables ${isLocked ? "locked" : "unlocked"}`,
     },
   },
   indexEditing: {

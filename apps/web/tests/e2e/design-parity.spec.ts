@@ -256,6 +256,46 @@ for (const theme of themes) {
   });
 }
 
+for (const theme of themes) {
+  test(`TB-14.1 a locked table with its lock icon matches the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    const tableId = "users";
+    for (const side of [preview, real]) {
+      const table = side.page.locator(`[data-table-node="${tableId}"]`);
+      await table.locator("[data-column-row]").first().click({ button: "right" });
+      await side.page
+        .locator("[data-canvas-context-menu]")
+        .getByRole("menuitem", { name: "Lock in place" })
+        .click();
+      await expect(table.locator("[data-lock-badge]")).toBeVisible();
+      // A click on empty canvas clears the selection, so it is drawn neither hovered nor
+      // selected.
+      await side.page.mouse.click(side.canvasBox.x + 12, side.canvasBox.y + 60);
+      await expect(table).not.toHaveClass(/ring-2/);
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(150);
+    }
+    expectNoDifferences([
+      await compareRect(
+        testInfo,
+        preview,
+        real,
+        `locked table ${tableId}`,
+        await previewTableRect(preview, tableId),
+      ),
+    ]);
+    await close();
+  });
+}
+
 /** A point on a line, as a share of its length, in diagram units (from the preview's path). */
 async function pointOnLine(preview: CanvasSide, relationshipId: string, share: number) {
   return preview.page
@@ -352,11 +392,8 @@ async function hideLaterSliceItems(preview: CanvasSide): Promise<void> {
   }, laterSliceMenuItems);
 }
 
-/**
- * Menu items whose feature is a later slice (PROGRESS.md Next up): lock (TB-14, also a group's
- * "Lock its tables"), focus (CV-21), Tidy line (RL-12).
- */
-const laterSliceMenuItems = ["Lock in place", "Lock its tables", "Focus on it", "Tidy line"];
+/** Menu items whose feature is a later slice (PROGRESS.md Next up): focus (CV-21), Tidy line (RL-12). */
+const laterSliceMenuItems = ["Focus on it", "Tidy line"];
 
 const contextMenu = "[data-canvas-context-menu]";
 

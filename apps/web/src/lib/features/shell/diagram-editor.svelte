@@ -137,6 +137,12 @@
           void actions.setTablesCollapsed([tableId], !table.collapsed);
         }
       },
+      toggleTableLocked: (tableId) => {
+        const table = renderCache.objects.get(tableId);
+        if (table?.kind === "table") {
+          void actions.setTablesLocked([tableId], !table.locked);
+        }
+      },
       // Opens its group's folder if it is closed and scrolls to it (NV-02.3).
       revealTableInList: (tableId) => {
         selection.select(tableId);

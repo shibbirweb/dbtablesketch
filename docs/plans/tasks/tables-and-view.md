@@ -85,7 +85,7 @@ copies come out unlocked.
 
 ## Part 3: locked tables on the canvas (TB-14, SE-10.1's locked part)
 
-Status: Open
+Status: Done
 
 Read: TB-14.1 and SE-10.1; `locked` in the preview (`preview-canvas.svelte`,
 `table-node.svelte`, `canvas-context-menu.svelte`, the inspector);
@@ -251,36 +251,41 @@ its description which criteria are fully tested (for the adviser to tick).
 
 ## Handoff
 
-Part 2 (TB-14 in the file and the core) is done, no UI:
-- File format version 3: every `layout.tables` entry has a required
-  `locked` boolean (schema, `currentFormatVersion = 3`, upgrade step
-  `upgrade-steps/from-2-to-3.ts` adds `locked: false`). Fixtures: valid,
-  invalid and parity fixtures carry `locked`; new
-  `upgrade/blog-version-2.dbts.json`; `newer/` renamed to `*-version-4`;
-  in `valid/every-field.dbts.json` the table at x 480 is locked.
-  `06-data-model.md` (Layout section, examples) and `09-core-interface.md`
-  describe it.
-- Core: `layout.lock { ids, locked }` (tables only, anything else is
-  `invalid_op`), one undo step, layout only (`schema_changed` false).
-  `IndexEntry.locked` and `TableRender.locked` carry it (the index too, so
-  Reset all positions and Arrange can see tables outside the view).
-  `table.duplicate` and `objects.paste` always write `locked: false`.
-  Conformance checks for `layout.lock` in `operation-checks.ts`.
-- `preview-fixtures.ts` now maps the preview's `isLocked` to `locked`; no
-  sample table starts locked, so the pixel comparison is unchanged.
-- Not done here, for part 3: the core does not stop moving a locked
-  table. `layout.move` and `layout.resize` still move it; the preview skips
-  locked tables in its model (`placeTable`, `nudgeTables`,
-  `placeTablesAt`, `resetAllPositions`, `sizeTable` in
-  `preview-diagram.svelte.ts`, also when a group moves). Either filter in
-  the UI commands or make the core skip them; no command sends
-  `layout.lock` yet.
-Results: file-format 37 passed, core-protocol 8 passed, web vitest 210
-passed (5 new `TB-14.1` tests in `ts-core/table-acceptance.test.ts`, 2 in
-`file-format.test.ts`); `bun run check` clean. E2E not run (only fixture
-version numbers changed there).
-Fully tested, for the adviser to tick: none (TB-14.1 needs part 3's UI).
-Next: part 3 (locked tables on the canvas).
+Part 3 (locked tables on the canvas) is done:
+- `TableActions.setTablesLocked` sends `layout.lock` (one undo step, label
+  "Table users locked" or "N tables locked", only the tables that change).
+  `moveTables` drops locked tables (the safety net for drags, Arrange and
+  a group's drag) and `nudgeTables` skips them, as the preview's model does.
+- Real canvas: `cardTableOf` passes `locked`, so the shared card shows the
+  lock icon and no corner marks or resize edges; the icon calls a new
+  `toggleTableLocked` callback (`canvas-state.svelte.ts`,
+  `diagram-editor.svelte`). A locked node is `draggable: false`
+  (`flow-elements.ts`), so a drag of several selected tables leaves it. A
+  press on it must not pan the view (the preview stops it): Svelte Flow's
+  own `class:nopan={draggable}` strips a `nopan` class given on the node,
+  so `nopan` sits on the card inside it (`nodes/table-node.svelte`,
+  `nodes/table-collapsed-node.svelte`). A group's drag leaves its locked
+  tables (`startGroupMove`).
+- Menus (`canvas-view.svelte`): Lock in place / Unlock on a table and on
+  several tables, Lock its tables / Unlock its tables on a group, as in
+  the preview. Inspector: "Locked in place".
+- Tests: 3 `TB-14.1` and 1 `SE-10.1` behavior tests on both pages
+  (`canvas-behavior.spec.ts`), `TB-14.1` saved and reopened
+  (`canvas.spec.ts`, real only), a locked table in the pixel comparison
+  (`design-parity.spec.ts`, both themes). The lock items are no longer
+  "later slice" in the SE-05.1 menu test and CV-19.4's `laterSliceMenuItems`;
+  `design-parity-pages.ts` no longer hides the preview's lock badge.
+- Not tested: TB-14.1's "Reset all positions" clause. The real canvas has
+  no Reset all positions yet (CV-05, not in this task); when it lands it
+  must leave locked tables (if it uses `moveTables` they are dropped
+  already). So TB-14.1 is not tickable yet.
+Results: web vitest 210 passed; canvas-behavior, design-parity and
+canvas e2e files: 177 passed, the 2 CV-19.4 menu tests failed until the
+lock items left `laterSliceMenuItems`, then passed; `bun run check` clean.
+Fully tested, for the adviser to tick: SE-10.1's "locked tables stay"
+part (SE-10.1 as a whole if nothing else in it is open); the Lock items of
+SE-05.1 (table Lock, group Lock its tables) and SE-05.4's lock.
+Next: part 4 (focus mode).
 
 Part 1 (TB-13) fully tested TB-13.1 (for the adviser to tick); also
 covered, not yet tickable: the Collapse item of SE-05.1; SE-05.4's
@@ -295,3 +300,4 @@ for the adviser to tick after the merge.
 - 2026-12-04 Adviser: task file written, 14 parts.
 - 2026-12-04 Part 1: TB-13.1 tests on both pages, saved layout and pixel comparison; no product change needed.
 - 2026-12-04 Part 2: locked in the file (format version 3) and the core (`layout.lock`, index and render data, copies unlocked); TB-14.1 core and file tests.
+- 2026-12-04 Part 3: lock on the canvas (icon, menus, Inspector), locked tables stay on drags, arrow keys, group drags and Arrange; TB-14.1 and SE-10.1 tests on both pages, pixel comparison.

@@ -770,8 +770,12 @@
     if (!canvas.isEditable) {
       return;
     }
+    // A locked table stays where it is while its group moves (TB-14.1, as in the preview).
     const starts = new Map(
-      index.tablesOf(groupId).map((table) => [table.id, { x: table.x, y: table.y }]),
+      index
+        .tablesOf(groupId)
+        .filter((table) => !table.locked)
+        .map((table) => [table.id, { x: table.x, y: table.y }]),
     );
     const screenStart = { x: event.clientX, y: event.clientY };
     const pointerStart = flowPointOf(event);
@@ -1323,6 +1327,22 @@
     return table?.kind === "table" && table.collapsed;
   }
 
+  /** Whether a table is locked in place (TB-14), from the light index (any table, in view or not). */
+  function isLockedTable(tableId: Id): boolean {
+    return index.get(tableId)?.locked === true;
+  }
+
+  /** A group's tables, which its menu locks or unlocks together (TB-14.1, as in the preview). */
+  function groupTableIds(groupId: Id): Id[] {
+    return index.tablesOf(groupId).map((table) => table.id);
+  }
+
+  /** Whether a group has tables and every one of them is locked. */
+  function isGroupLocked(groupId: Id): boolean {
+    const tableIds = groupTableIds(groupId);
+    return tableIds.length > 0 && tableIds.every(isLockedTable);
+  }
+
   const noteMenuColors = noteColorNames.map((colorName) => ({
     name: colorName,
     label: messages.noteColors[colorName],
@@ -1342,6 +1362,7 @@
         title: index.get(target.targetId)?.name ?? "",
         colors: menuColors,
         isCollapsed: isCollapsedTable(target.targetId),
+        isLocked: isLockedTable(target.targetId),
         groups: index.groups.map((group) => ({
           id: group.id,
           name: group.name,
@@ -1350,7 +1371,11 @@
       };
     }
     if (target?.kind === "group" && target.targetId) {
-      return { title: index.get(target.targetId)?.name ?? "", colors: [...groupColorChoices] };
+      return {
+        title: index.get(target.targetId)?.name ?? "",
+        isLocked: isGroupLocked(target.targetId),
+        colors: [...groupColorChoices],
+      };
     }
     if (target?.kind === "note") {
       return { colors: noteMenuColors };
@@ -1360,6 +1385,7 @@
       return {
         selectedTableCount: selectedTables.length,
         isCollapsed: selectedTables.every(isCollapsedTable),
+        isLocked: selectedTables.every(isLockedTable),
       };
     }
     return { canPaste: clipboard.lastCopy !== null };
@@ -1397,6 +1423,7 @@
         newGroup: run("edit.group"),
         toggleCollapsed: () =>
           void actions.setTablesCollapsed([tableId], !isCollapsedTable(tableId)),
+        toggleLocked: () => void actions.setTablesLocked([tableId], !isLockedTable(tableId)),
         showInList: () => canvas.callbacks.revealTableInList(tableId),
         zoomTo,
         copy: run("edit.copy"),
@@ -1406,12 +1433,13 @@
     }
     if (target.kind === "group" && target.targetId) {
       const groupId = target.targetId;
-      // Lock its tables joins with locked tables (TB-14).
       return {
         rename: () => (canvas.groupToRename = groupId),
         setColor: (colorName) => void notesAndGroups.setGroupColor(groupId, colorName),
         zoomTo,
         copy: run("edit.copy"),
+        toggleLocked: () =>
+          void actions.setTablesLocked(groupTableIds(groupId), !isGroupLocked(groupId)),
         delete: run("edit.delete"),
       };
     }
@@ -1433,6 +1461,10 @@
         toggleCollapsed: () => {
           const selectedTables = clipboard.selectedTableIds();
           void actions.setTablesCollapsed(selectedTables, !selectedTables.every(isCollapsedTable));
+        },
+        toggleLocked: () => {
+          const selectedTables = clipboard.selectedTableIds();
+          void actions.setTablesLocked(selectedTables, !selectedTables.every(isLockedTable));
         },
         zoomTo,
         copy: run("edit.copy"),
