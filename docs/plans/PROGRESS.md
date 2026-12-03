@@ -5,14 +5,14 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-04
 
 ## Current position
 
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: groups and notes, #421); develop's required speed check is red since #421 and is fixed in small parts (`tasks/groups-pan-speed.md`); work runs as small parts, one headless session and one pull request each, started by the adviser (owner, 2026-12-03); saving planned (Next up 6); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: groups and notes, #421); the groups pan speed fix merged (#424: the grid on whole pixels, group borders drawn as straight dashed sides with rounded corners), develop's speed check green again; work runs as small parts, one headless session and one pull request each, started by the adviser (owner, 2026-12-03); saving planned (Next up 6); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -47,9 +47,6 @@ starts; all parts share one branch, the adviser starts each part's session
 in an Orca tab, and only the last part opens the pull request (owner,
 2026-12-03).
 
-0. The groups pan speed fix (#256): develop's `performance` job fails
-   PF-01.5 since #421. Task file `docs/plans/tasks/groups-pan-speed.md`,
-   3 parts (find the cause, fix it, check the related scenarios).
 1. Tables and view: TB-13 collapse a table (saving the state, TB-13.1),
    TB-14 locked tables (with SE-05.1, SE-05.4 and SE-10.1's lock parts),
    CV-21 focus mode, CV-22 column display, CV-23 issue badges, NV-07.2
@@ -134,41 +131,22 @@ in [HISTORY.md](HISTORY.md).
   First task: the groups pan speed fix (#256), worktree
   `worktrees/groups-pan-speed`. Issues #26 (TB-08) and #79 (GR-08) closed
   as not planned.
-- Canvas groups and notes (2026-12-03, #421 merged, worktree closed;
-  issues #72 to #84, #397, #398, #26, #28, #42, #95, #13, #256, the SE
-  issues): groups and notes are edited on the real canvas from the
-  preview's own components, now in `features/canvas-ui/`
-  (`group-region.svelte`, `sticky-note.svelte`, `note-styles.ts`,
-  `group-colors.ts`, `group-settings.svelte`); `NoteAndGroupActions`
-  (`useNoteAndGroupActions`) adds, edits, moves and deletes them; the core
-  gained `group.move` (group order) and `column_count` on index entries.
-  The owner (2026-12-02): the canvas follows the preview, so a group's area
-  always hugs its tables (no stored size, a group with no tables is not
-  drawn), membership changes only through Create group, Move to group and
-  the Group fields (never by dragging), groups never collapse on the
-  canvas (only their folders in the Tables list), notes never join a
-  group; criteria reworded to that, TB-08.1 and GR-08.1 dropped (issues
-  #26 and #79 synced), Delete on a focused group header does nothing and
-  Cut on a group copies its tables and deletes the group (owner,
-  2026-12-03). The Tables list was rebuilt as the preview's (folders by
-  group, grip and Alt+arrows to reorder, target button, closed rows) and
-  virtualized (`table-list-rows.ts`: the rows in view plus 8 each side;
-  PF-01.3's search results and issue list are still not virtualized). A
-  hidden Tables list keeps its last heights (it grew without limit while
-  hidden, an 80 to 104 ms task at 2,000 tables). Speed with groups and
-  notes in PF-01.5: no long task at 500 and 2,000 tables, lasso release
-  within one frame; at 4x CPU slowdown, 15%, the lasso frame went from 50
-  to 33 ms and dropped frames from 13.8% to 7.4%. Parity (CV-19.4) gained
-  the group and note states; checked in Playwright's Linux image. Ticked
-  (25): GR-01.1, GR-01.2, GR-03.1, GR-05.2, GR-06.1, GR-07.1, GR-09.2,
-  GR-09.3, GR-09.4, GR-10.1, SN-04.1, CV-13.1, CV-13.2, TB-10.2, NV-02.1
-  to NV-02.3, CO-12.3, SE-01.1, SE-03.1, SE-04.2, SE-06.2, SE-08.2,
-  SE-09.1, SE-11.1. Partial (a part untested, Next up 1): GR-02.1,
-  GR-03.2, GR-04.1, GR-05.1, GR-09.1, SN-01.1, SN-02.1, SN-03.1; later
-  slices: SN-05.1 (image and SVG export), SE-04.1 (import, IM-01),
-  SE-05.1 and SE-05.4 (lock, Tidy line, focus), PF-01.3, PF-01.5, CV-19.4.
-  The real canvas culls what lies under the right panel; the preview keeps
-  everything in its DOM, so behavior tests check objects in view.
+- Groups pan speed (2026-12-04, #424 merged, worktree closed; issue
+  #256): the first task done in small parts (part 1 headless, parts 2, 2b
+  and 3 in Orca tabs; context 233k, 122k and 77k; part 1 cost $3.58).
+  Cause: each group region's dashed, rounded border was drawn again on
+  every pan frame, as tables mounted under it, and CI draws on the CPU;
+  the grid's half-pixel offset made it slower too. Fix: the grid starts on
+  a whole pixel (`canvas-geometry.ts`, unit tests named PF-01.5), and the
+  group border is four straight dashed sides between rounded corners,
+  drawn as fills (owner, 2026-12-04, option B, so the design preview
+  changed the same way; the pixel checks still match). CI: PF-01.5 0.0%
+  dropped at every zoom except 2,000 tables at 15% (1.4%), no long task;
+  PF-01.4 0.0%. Left: with a local 4x CPU slowdown, PF-01.4 and PF-01.5 at
+  2,000 tables and 15% still have a few 52 to 67 ms tasks from mounting
+  tables, lines, groups and notes as they scroll in (not a CI failure).
+  Nothing ticked (PF-01.5 still waits for hand-shaped lines and
+  presentation drawings).
 - Design preview (owner, 2026-12-01): `/d/online-shop` and
   `features/design-preview/` stay until the owner confirms they can be
   deleted. The owner uses the preview as the reference for what the real
@@ -316,3 +294,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 - 2026-12-03: One branch per task (owner): every part commits and pushes to
   the task's branch and only the last part opens the pull request; the
   adviser starts each part in an Orca terminal tab the owner can watch.
+- 2026-12-04: Groups pan speed merged (#424, 3 parts plus 2b in one
+  branch): the grid on whole pixels and group borders as straight dashed
+  sides with rounded corners (owner, option B); develop's speed check
+  green again. Task file folded and deleted; the groups and notes bullet
+  moved to HISTORY.md.
