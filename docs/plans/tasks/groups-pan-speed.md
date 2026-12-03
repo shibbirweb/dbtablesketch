@@ -105,7 +105,7 @@ the push the adviser checks the CI `performance` job on #424.
 
 ## Part 3: check the related scenarios
 
-Status: Open
+Status: Done (2026-12-04), no code change; pull request #424 marked ready.
 
 Read: Handoff, then the fix from part 2.
 Do: with the 4x slowdown, measure a pan at 500 and 2,000 tables, 35% and
@@ -123,6 +123,31 @@ Done when: Handoff holds the numbers of each scenario and any fix made,
 every suite above passes, and the pull request is open.
 
 ## Handoff
+
+From part 3 (2026-12-04). No scenario broke the budgets for the border's
+cause, so no code changed; only this file is committed. Measured with a
+throwaway spec (deleted): the PF-01.5 diagram (groups of 25, a note every
+40 tables), the item selected by a click (a group's header, a note), or
+Select all (Cmd+A), or a group selected with its toolbar open (the view
+moved so the groups' right ends, where the toggle sits, are in view), then
+the Pan tool and the same four strokes. One run each (dropped %, long
+tasks, longest):
+- 4x slowdown, 500 tables, 35% and 15%: group 0.5 / 1.4%, note 0.9 /
+  0.0%, toolbar 0.9 / 0.5%, no long task.
+- 4x slowdown, 2,000 tables at 35%: group 0.5%, note 2.3%, Select all
+  (120 selected tables drawn) 4.1%, toolbar 1.8%, no long task.
+- 4x slowdown, 2,000 tables at 15%: group 10.2%, 2 up to 53 ms; note
+  8.3%, 1 of 52 ms; Select all (507 drawn selected) 9.2%, 2 up to 56 ms;
+  toolbar 8.3%, none. Dropped frames are within the 20% budget; the few
+  tasks just over 50 ms are the same local 4x gap PF-01.4 and PF-01.5 show
+  at 2,000 and 15% (main-thread mounting at compact detail, not drawing),
+  so they were not looked into, as the adviser asked.
+- No slowdown (CI-like): every scenario 0.0 to 0.5% dropped, no long task.
+Final suites, all passing: `bun run check`, `bun run test` (app 205 unit
+tests), `bun scripts/acceptance.ts`, `bun scripts/ci/links.ts`, the app's
+whole Playwright suite (346 passed), and `bun run test:performance` twice
+without the slowdown: PF-01.4 and PF-01.5 at 500 and 2,000 tables, every
+zoom, 0.0 to 0.9% dropped and no long task in both runs.
 
 From the adviser (2026-12-04): CI on #424 after part 2b (head 60adfc8)
 passed every check. PF-01.5 on CI: 0.0% dropped and no long task at every
@@ -198,3 +223,6 @@ deleted before committing.
 - 2026-12-04 Part 2b: group border drawn as straight dashed sides (fills)
   and rounded corners (owner's option B); drawing time of the PF-01.5 pan
   now equals PF-01.4's at every zoom; parity tests pass; numbers in Handoff.
+- 2026-12-04 Part 3: related scenarios (a group, a note, Select all, a
+  group's toolbar) within the budgets without the slowdown, no code change;
+  final suites pass; pull request #424 marked ready.
