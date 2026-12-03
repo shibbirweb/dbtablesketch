@@ -82,7 +82,15 @@ from tables mounting, which this task does not change):
 
 ## Part 2b: draw the group border so a pan frame does not draw it again
 
-Status: Waiting for the owner's answer to the question in Handoff.
+Status: Open. Owner's answer (2026-12-04): option B, straight dashed
+sides with only the corners rounded, in the shared component, so the
+design preview changes the same way (approved by the owner); both
+canvases must still match exactly in the pixel check.
+CI on #424 after part 2 (run 47181287014): PF-01.5 at 35% still failed,
+500 tables 25.0% dropped, 6 long tasks up to 61 ms; 2,000 tables 26.3%,
+10 up to 70 ms; 2,000 at 15% 16.9%, 3 up to 70 ms; 100% and 500 at 15%
+passed. PF-01.4 passed everywhere (2,000 at 15%: 1.8% dropped, was
+12.3% on develop).
 
 Read: Handoff (the question, the answer, the recipe for the chosen option).
 Do: the option the owner picks. Option A: the recipe in Handoff, then
@@ -90,7 +98,10 @@ update the 25% parity check only as the owner allows. Option B: change
 `canvas-ui/group-region-view.svelte` (and so the preview) as approved.
 Tests and Done when: as in part 2 (drawing time at 2,000 tables and 35%
 close to the PF-01.4 setup's, PF-01.5 with the 4x slowdown, PF-01.4 no
-worse, the pixel and behavior tests), with the numbers in Handoff.
+worse, the pixel and behavior tests), with the numbers in Handoff. Keep
+the corner arcs and the dashes looking as close to today's border as
+the straight sides allow (same color, width, dash and radius). After
+the push the adviser checks the CI `performance` job on #424.
 
 ## Part 3: check the related scenarios
 
