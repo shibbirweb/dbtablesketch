@@ -1,4 +1,4 @@
-// Layout operations: positions, sizes and collapsing. They change only the layout section, so
+// Layout operations: positions, sizes, collapsing and locking. They change only the layout section, so
 // they never mark the schema as changed (06-data-model.md, Principles).
 import type { Diagram, Id } from "@dbtablesketch/core-protocol";
 
@@ -33,6 +33,7 @@ function layoutEntry(document: Diagram, recorder: ChangeRecorder, kind: LayoutKi
         y: 0,
         width: defaultTableWidth,
         collapsed: false,
+        locked: false,
       });
     }
     return layout.tables[id]!;
@@ -100,6 +101,20 @@ export const layoutOperations: OperationHandlers = {
       }
       const entry = layoutEntry(document, recorder, kind, id) as { collapsed: boolean };
       recorder.setField(entry, "collapsed", operation.collapsed);
+      change.touch(id);
+    }
+  },
+  "layout.lock": (operation, { document, recorder, change }) => {
+    if (!Array.isArray(operation.ids) || !isBoolean(operation.locked)) {
+      throw new CoreFailure("invalid_op", "layout.lock needs a list of ids and locked");
+    }
+    for (const id of operation.ids) {
+      const kind = layoutKindOf(document, id);
+      if (kind !== "table") {
+        throw new CoreFailure("invalid_op", `Only tables can be locked, not a ${kind}`, { id });
+      }
+      const entry = layoutEntry(document, recorder, kind, id) as { locked: boolean };
+      recorder.setField(entry, "locked", operation.locked);
       change.touch(id);
     }
   },

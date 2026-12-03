@@ -4,7 +4,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, test } from "vitest";
 
 import blogFileText from "../../../../../../packages/file-format/fixtures/valid/blog.dbts.json?raw";
-import newerBlogFileText from "../../../../../../packages/file-format/fixtures/newer/blog-version-3.dbts.json?raw";
+import newerBlogFileText from "../../../../../../packages/file-format/fixtures/newer/blog-version-4.dbts.json?raw";
 import { startCoreWorker } from "#lib/core";
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
 import { openBrowserDatabase, sharedDatabaseConnection } from "#lib/storage/browser-database.ts";
@@ -229,7 +229,7 @@ describe("DiagramStorageController", () => {
     const [first, second] = thisBrowser.files.downloads.map((download) => download.text);
     expect(second).toBe(first);
     expect(first).toBe(blogFileText);
-    expect(first).toMatch(/^\{\n {2}"format": "dbtablesketch",\n {2}"format_version": 2,\n/);
+    expect(first).toMatch(/^\{\n {2}"format": "dbtablesketch",\n {2}"format_version": 3,\n/);
     expect(first?.endsWith("}\n")).toBe(true);
   });
 

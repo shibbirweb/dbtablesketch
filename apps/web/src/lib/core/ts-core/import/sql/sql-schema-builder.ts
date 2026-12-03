@@ -438,6 +438,7 @@ export function importLayout(tables: readonly Table[]): Layout {
         y: top,
         width: defaultTableWidth,
         collapsed: false,
+        locked: false,
       };
     });
     top += Math.max(...row.map((table) => tableHeight(table, false))) + layoutGap;

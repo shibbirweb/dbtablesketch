@@ -1,10 +1,11 @@
-// Table criteria the core carries (01-canvas-editor.md, TB): what duplicating, deleting and
-// renaming do to the document and to SQL export, through messages only. The editor's side of
+// Table criteria the core carries (01-canvas-editor.md, TB): what duplicating, deleting,
+// renaming and locking do to the document and to SQL export, through messages only. The editor's side of
 // the same criteria is in apps/web/tests/e2e/tables.spec.ts.
 import { tableColorPalette, type Diagram, type Operation } from "@dbtablesketch/core-protocol";
 import {
   blogDiagram,
   blogDiagramWithEverything,
+  blogDiagramWithGroupAndNote,
   encodeDocument,
   inProcessTransport,
   sameJson,
@@ -12,7 +13,7 @@ import {
 } from "@dbtablesketch/core-protocol/conformance";
 import { describe, expect, test } from "vitest";
 
-import { CoreClient } from "../core-client";
+import { CoreClient, CoreRequestError } from "../core-client";
 import { createTypescriptCore } from "./index";
 
 async function openedCore(diagram: Diagram = blogDiagramWithEverything()): Promise<CoreClient> {
@@ -163,5 +164,97 @@ describe("tables in the core", () => {
     const sql = await sqlOf(client);
     expect(sql).toContain("REFERENCES accounts (id)");
     expect(sql).not.toContain("REFERENCES users");
+  });
+
+  /** Whether each table is locked, by id, in the saved layout, the index and the render data. */
+  async function lockedStates(client: CoreClient) {
+    const document = await documentOf(client);
+    const { entries } = await client.request("index.get", {});
+    const { render } = await client.request("render.get", { scope: "all", detail: "full" });
+    const tableIds = document.schema.tables.map((table) => table.id);
+    const byId = <Entry extends { id: string; locked?: boolean }>(list: Entry[]) =>
+      Object.fromEntries(
+        list
+          .filter((entry) => tableIds.includes(entry.id))
+          .map((entry) => [entry.id, entry.locked]),
+      );
+    return {
+      saved: Object.fromEntries(tableIds.map((id) => [id, document.layout.tables[id]?.locked])),
+      index: byId(entries),
+      render: byId(render.filter((entry) => entry.kind === "table")),
+    };
+  }
+
+  test("TB-14.1 locking tables is one undo step, saved in the layout and carried by the index and render data", async () => {
+    const client = await openedCore(blogDiagram());
+    const unlocked = { "t-users": false, "t-posts": false };
+    expect(await lockedStates(client)).toEqual({
+      saved: unlocked,
+      index: unlocked,
+      render: unlocked,
+    });
+    await apply(client, [{ op: "layout.lock", ids: ["t-users", "t-posts"], locked: true }]);
+    const locked = { "t-users": true, "t-posts": true };
+    expect(await lockedStates(client)).toEqual({ saved: locked, index: locked, render: locked });
+    await client.request("undo", {});
+    expect((await lockedStates(client)).saved).toEqual(unlocked);
+    await client.request("redo", {});
+    expect((await lockedStates(client)).saved).toEqual(locked);
+    await apply(client, [{ op: "layout.lock", ids: ["t-users"], locked: false }]);
+    const usersUnlocked = { "t-users": false, "t-posts": true };
+    expect(await lockedStates(client)).toEqual({
+      saved: usersUnlocked,
+      index: usersUnlocked,
+      render: usersUnlocked,
+    });
+  });
+
+  test("TB-14.1 locking changes only the layout, never the schema", async () => {
+    const client = await openedCore(blogDiagram());
+    const before = await documentOf(client);
+    const changes: boolean[] = [];
+    const stopListening = client.on("changed", (changed) => changes.push(changed.schema_changed));
+    await apply(client, [{ op: "layout.lock", ids: ["t-users"], locked: true }]);
+    stopListening();
+    expect(changes).toEqual([false]);
+    expect((await documentOf(client)).schema).toEqual(before.schema);
+  });
+
+  test("TB-14.1 only tables can be locked: a group, a note or a relationship is refused", async () => {
+    const client = await openedCore(blogDiagramWithGroupAndNote());
+    for (const id of ["g-content", "n-todo", "r-user-posts"]) {
+      const failure = await apply(client, [{ op: "layout.lock", ids: [id], locked: true }]).catch(
+        (error: unknown) => error,
+      );
+      expect(failure, id).toBeInstanceOf(CoreRequestError);
+      expect((failure as CoreRequestError).code, id).toBe("invalid_op");
+    }
+  });
+
+  test("TB-14.1 a locked table is saved and opens again locked", async () => {
+    const client = await openedCore(blogDiagram());
+    await apply(client, [{ op: "layout.lock", ids: ["t-posts"], locked: true }]);
+    const reopened = await openedCore(await documentOf(client));
+    const locked = { "t-users": false, "t-posts": true };
+    expect(await lockedStates(reopened)).toEqual({ saved: locked, index: locked, render: locked });
+  });
+
+  test("TB-14.1 copies of a locked table are not locked: duplicate and paste", async () => {
+    const client = await openedCore();
+    const postsId = (await documentOf(client)).schema.tables[1]!.id;
+    await apply(client, [{ op: "layout.lock", ids: [postsId], locked: true }]);
+    const { after } = await duplicatePosts(client);
+    expect(after.layout.tables[postsId]!.locked).toBe(true);
+    expect(after.layout.tables["posts-copy"]!.locked).toBe(false);
+
+    const { json } = await client.request("clipboard.copy", { ids: [postsId] });
+    await apply(client, [{ op: "objects.paste", json, position: { x: 1000, y: 500 } }]);
+    const pasted = await documentOf(client);
+    const pastedIds = Object.keys(pasted.layout.tables).filter(
+      (tableId) => !(tableId in after.layout.tables),
+    );
+    expect(pastedIds).toHaveLength(1);
+    expect(pasted.layout.tables[pastedIds[0]!]!.locked).toBe(false);
+    expect((await lockedStates(client)).index[pastedIds[0]!]).toBe(false);
   });
 });

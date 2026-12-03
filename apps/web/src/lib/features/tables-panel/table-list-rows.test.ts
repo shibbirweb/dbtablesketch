@@ -22,6 +22,7 @@ function entry(id: string, kind: "table" | "group", groupId: string | null = nul
     group_id: groupId,
     color: null,
     collapsed: false,
+    locked: false,
     column_count: 3,
   };
 }

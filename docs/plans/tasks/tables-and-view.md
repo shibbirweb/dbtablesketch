@@ -68,7 +68,7 @@ Done when: TB-13.1's every clause has a passing test on both pages.
 
 ## Part 2: locked tables in the file and the core (TB-14, no UI)
 
-Status: Open
+Status: Done
 
 Read: TB-14.1; `docs/plans/06-data-model.md` (the layout `tables` entry,
 `grep -n collapsed`), `packages/file-format/` (schema and fixtures),
@@ -251,26 +251,40 @@ its description which criteria are fully tested (for the adviser to tick).
 
 ## Handoff
 
-Part 1 (TB-13) is done, tests only: the real canvas already had the
-chevron (shared `canvas-ui/table-card/table-card.svelte`, opacity 0 until
-hover, shown when selected or collapsed), the inspector checkbox and the
-menu's Collapse, all through `layout.collapse` as one undo step each. Added:
-- `canvas-behavior.spec.ts`: the TB-13.1 test now also undoes the menu and
-  the inspector paths; new tests for the chevron's visibility (hover,
-  selected, collapsed) and for the `orders.user_id->users.id` line ending
-  inside the users header once collapsed. Both pages.
-- `canvas.spec.ts` (real only, the preview keeps its sample in memory and
-  a file opened without being saved here is gone after a reload): collapse
-  users by its chevron, Save to file, check `layout.tables[..].collapsed`
-  is true for users only, open the saved file again, users is collapsed.
-- `design-parity.spec.ts`: users collapsed by its chevron and its two lines,
-  light and dark; no pixel differences.
-Results: vitest 205 passed; canvas-behavior plus design-parity 139 passed;
-canvas.spec 29 passed; `bun run lint`, `format:check`, `typecheck` clean.
-Fully tested, for the adviser to tick: TB-13.1. Also covered, not yet
-tickable: the Collapse item of SE-05.1 (one table's menu); SE-05.4's
-collapse on several tables was not tested here.
-Next: part 2 (locked tables in the file and the core).
+Part 2 (TB-14 in the file and the core) is done, no UI:
+- File format version 3: every `layout.tables` entry has a required
+  `locked` boolean (schema, `currentFormatVersion = 3`, upgrade step
+  `upgrade-steps/from-2-to-3.ts` adds `locked: false`). Fixtures: valid,
+  invalid and parity fixtures carry `locked`; new
+  `upgrade/blog-version-2.dbts.json`; `newer/` renamed to `*-version-4`;
+  in `valid/every-field.dbts.json` the table at x 480 is locked.
+  `06-data-model.md` (Layout section, examples) and `09-core-interface.md`
+  describe it.
+- Core: `layout.lock { ids, locked }` (tables only, anything else is
+  `invalid_op`), one undo step, layout only (`schema_changed` false).
+  `IndexEntry.locked` and `TableRender.locked` carry it (the index too, so
+  Reset all positions and Arrange can see tables outside the view).
+  `table.duplicate` and `objects.paste` always write `locked: false`.
+  Conformance checks for `layout.lock` in `operation-checks.ts`.
+- `preview-fixtures.ts` now maps the preview's `isLocked` to `locked`; no
+  sample table starts locked, so the pixel comparison is unchanged.
+- Not done here, for part 3: the core does not stop moving a locked
+  table. `layout.move` and `layout.resize` still move it; the preview skips
+  locked tables in its model (`placeTable`, `nudgeTables`,
+  `placeTablesAt`, `resetAllPositions`, `sizeTable` in
+  `preview-diagram.svelte.ts`, also when a group moves). Either filter in
+  the UI commands or make the core skip them; no command sends
+  `layout.lock` yet.
+Results: file-format 37 passed, core-protocol 8 passed, web vitest 210
+passed (5 new `TB-14.1` tests in `ts-core/table-acceptance.test.ts`, 2 in
+`file-format.test.ts`); `bun run check` clean. E2E not run (only fixture
+version numbers changed there).
+Fully tested, for the adviser to tick: none (TB-14.1 needs part 3's UI).
+Next: part 3 (locked tables on the canvas).
+
+Part 1 (TB-13) fully tested TB-13.1 (for the adviser to tick); also
+covered, not yet tickable: the Collapse item of SE-05.1; SE-05.4's
+collapse on several tables was not tested.
 
 Background: groups and notes (#421) and the groups pan speed fix (#424)
 are on develop. Every part lists the criteria it fully tested in Handoff,
@@ -280,3 +294,4 @@ for the adviser to tick after the merge.
 
 - 2026-12-04 Adviser: task file written, 14 parts.
 - 2026-12-04 Part 1: TB-13.1 tests on both pages, saved layout and pixel comparison; no product change needed.
+- 2026-12-04 Part 2: locked in the file (format version 3) and the core (`layout.lock`, index and render data, copies unlocked); TB-14.1 core and file tests.

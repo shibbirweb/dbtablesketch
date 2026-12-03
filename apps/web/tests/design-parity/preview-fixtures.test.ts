@@ -42,6 +42,7 @@ describe("design preview fixtures", () => {
           y: table.y,
           width: table.width,
           collapsed: table.isCollapsed ?? false,
+          locked: table.isLocked ?? false,
         });
       }
       expect(diagram.schema.relationships).toHaveLength(sample.relationships.length);

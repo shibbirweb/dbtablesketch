@@ -107,6 +107,8 @@ export type OperationMap = {
   "layout.bend": { id: Id; bend: { dx: number; dy: number } | null };
   /** Reverses the way a selected line's dashes flow (RL-04.2), or puts them back with false. */
   "layout.flow": { id: Id; reversed: boolean };
+  /** Locks tables in place (TB-14), or unlocks them with false. */
+  "layout.lock": { ids: Id[]; locked: boolean };
 
   "objects.delete": { ids: Id[] };
   "objects.recolor": { ids: Id[]; color: string | null };
@@ -169,6 +171,7 @@ export const operationTypes = [
   "layout.collapse",
   "layout.bend",
   "layout.flow",
+  "layout.lock",
   "objects.delete",
   "objects.recolor",
   "objects.paste",

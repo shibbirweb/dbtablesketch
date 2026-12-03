@@ -25,7 +25,7 @@ export function blogDiagram(): Diagram {
   });
   return {
     format: "dbtablesketch",
-    format_version: 2,
+    format_version: 3,
     id: "d-blog",
     name: "Blog",
     description: "",
@@ -106,8 +106,8 @@ export function blogDiagram(): Diagram {
     },
     layout: {
       tables: {
-        "t-users": { x: 0, y: 0, width: 240, collapsed: false },
-        "t-posts": { x: 360, y: 0, width: 240, collapsed: false },
+        "t-users": { x: 0, y: 0, width: 240, collapsed: false, locked: false },
+        "t-posts": { x: 360, y: 0, width: 240, collapsed: false, locked: false },
       },
       groups: {},
       notes: {},
@@ -211,7 +211,7 @@ export function blogDiagramWithEverything(): Diagram {
 
 /** The same diagram as if saved by a future app: a newer format_version and a field we do not know. */
 export function blogDiagramFromNewerVersion(): Record<string, unknown> {
-  return { ...blogDiagram(), format_version: 3, future_field: { kept: true } };
+  return { ...blogDiagram(), format_version: 4, future_field: { kept: true } };
 }
 
 export function encodeDocument(document: unknown): ArrayBuffer {

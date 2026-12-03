@@ -15,6 +15,7 @@ function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRe
     w: 240,
     h: 60,
     collapsed: false,
+    locked: false,
     column_count: 1,
     relationship_count: 0,
     has_comment: false,
@@ -38,6 +39,7 @@ function entry(id: string, x: number): IndexEntry {
     group_id: null,
     color: null,
     collapsed: false,
+    locked: false,
     column_count: 0,
   };
 }

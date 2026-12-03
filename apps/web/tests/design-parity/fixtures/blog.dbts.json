@@ -1,6 +1,6 @@
 {
   "format": "dbtablesketch",
-  "format_version": 2,
+  "format_version": 3,
   "id": "design-parity-blog",
   "name": "Blog",
   "description": "The design preview's sample, for the pixel comparison (CV-19.3).",
@@ -2144,85 +2144,99 @@
         "x": 340,
         "y": 80,
         "width": 240,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "categories": {
         "x": 720,
         "y": 490,
         "width": 240,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "comments": {
         "x": 1740,
         "y": 370,
         "width": 250,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "legacy_imports": {
         "x": 0,
         "y": 1050,
         "width": 220,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "media": {
         "x": 1740,
         "y": 700,
         "width": 240,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "newsletter_subscriptions_with_double_opt_in": {
         "x": 0,
         "y": 860,
         "width": 220,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "page_views": {
         "x": 0,
         "y": 310,
         "width": 340,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "post_media": {
         "x": 2050,
         "y": 770,
         "width": 230,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "post_revisions": {
         "x": 1360,
         "y": 490,
         "width": 240,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "post_tags": {
         "x": 2030,
         "y": 170,
         "width": 220,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "posts": {
         "x": 1030,
         "y": 400,
         "width": 260,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "site_settings": {
         "x": 0,
         "y": 700,
         "width": 240,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "tags": {
         "x": 1740,
         "y": 170,
         "width": 220,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "users": {
         "x": 20,
         "y": 50,
         "width": 250,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       }
     },
     "groups": {

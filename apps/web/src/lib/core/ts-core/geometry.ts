@@ -64,6 +64,7 @@ export function indexEntryFor(
       group_id: table.group_id,
       color: table.color,
       collapsed: layout?.collapsed ?? false,
+      locked: layout?.locked ?? false,
       column_count: table.columns.length,
     };
   }
@@ -81,6 +82,7 @@ export function indexEntryFor(
       group_id: null,
       color: group.color,
       collapsed: layout?.collapsed ?? false,
+      locked: false,
       column_count: 0,
     };
   }
@@ -98,6 +100,7 @@ export function indexEntryFor(
       group_id: note.group_id,
       color: note.color,
       collapsed: false,
+      locked: false,
       column_count: 0,
     };
   }

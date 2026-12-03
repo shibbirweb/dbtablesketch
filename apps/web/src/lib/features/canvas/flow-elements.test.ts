@@ -17,6 +17,7 @@ function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRe
     w: 240,
     h: 86,
     collapsed: false,
+    locked: false,
     column_count: 2,
     relationship_count: 1,
     has_comment: false,

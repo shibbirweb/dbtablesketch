@@ -176,10 +176,13 @@ function pasteObjects(
       y: 0,
       width: 240,
       collapsed: false,
+      locked: false,
     };
+    // A pasted table is never locked (TB-14.1), whatever the copied one was.
     recorder.setField(document.layout.tables, table.id, {
       ...structuredClone(layout),
       ...shift(layout),
+      locked: false,
     });
     change.touch(table.id, ...columns.map((column) => column.id));
   }

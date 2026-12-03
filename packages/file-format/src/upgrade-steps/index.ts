@@ -3,6 +3,7 @@
 // `from-<n>-to-<n+1>.ts` exporting an UpgradeStep, list it below, bump currentFormatVersion,
 // update the schema and keep the old fixtures so every step stays tested.
 import { fromVersion1To2 } from "./from-1-to-2";
+import { fromVersion2To3 } from "./from-2-to-3";
 
 /** A parsed diagram file of any version, before it is known to follow the current schema. */
 export type DocumentJson = Record<string, unknown>;
@@ -17,4 +18,4 @@ export type UpgradeStep = {
 };
 
 /** Every step the app ships, from format version 1 (the first) on. */
-export const upgradeSteps: readonly UpgradeStep[] = [fromVersion1To2];
+export const upgradeSteps: readonly UpgradeStep[] = [fromVersion1To2, fromVersion2To3];
