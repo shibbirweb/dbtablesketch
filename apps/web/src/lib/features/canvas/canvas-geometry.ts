@@ -54,3 +54,20 @@ export function columnRowMiddles(
 export function snapToStep(value: number): number {
   return Math.round(value / snapStep) * snapStep;
 }
+
+/**
+ * Where the blueprint grid starts on screen (CV-02.3), rounded to whole device pixels: the
+ * anchor (a point on the board) at the view's zoom and offset, one pixel up and left so a line
+ * falls on the anchor. The design preview's grid scrolls with its board, so its lines always sit
+ * on whole pixels; a grid at a part pixel would draw every line blurred over two and cost the
+ * browser several times more to draw again on every pan frame (PF-01.5).
+ */
+export function gridOffsetOnScreen(
+  anchor: number,
+  zoom: number,
+  viewOffset: number,
+  devicePixelRatio = 1,
+): number {
+  const pixelRatio = devicePixelRatio > 0 ? devicePixelRatio : 1;
+  return Math.round((anchor * zoom + viewOffset) * pixelRatio) / pixelRatio - 1;
+}

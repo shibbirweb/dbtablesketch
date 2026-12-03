@@ -34,6 +34,7 @@
     type Viewport,
   } from "@xyflow/svelte";
   import { onDestroy, onMount, untrack } from "svelte";
+  import { devicePixelRatio } from "svelte/reactivity/window";
 
   import { mode } from "@dbtablesketch/ui/theme.js";
 
@@ -77,7 +78,7 @@
   } from "#lib/features/canvas-ui/note-styles.ts";
   import { tableContentWidth } from "#lib/features/canvas-ui/table-card/table-width.ts";
 
-  import { detailForZoom, snapStep } from "./canvas-geometry.ts";
+  import { detailForZoom, gridOffsetOnScreen, snapStep } from "./canvas-geometry.ts";
   import { useCanvasState } from "./canvas-state.svelte.ts";
   import RelationshipEdgeView from "./edges/relationship-edge.svelte";
   import {
@@ -1603,7 +1604,10 @@
     );
     const anchorX = Math.min(0, contentBounds?.x ?? 0) - padding;
     const anchorY = Math.min(0, contentBounds?.y ?? 0) - padding;
-    return `${anchorX * zoom + flowViewport.x - 1}px ${anchorY * zoom + flowViewport.y - 1}px`;
+    const pixelRatio = devicePixelRatio.current ?? 1;
+    const left = gridOffsetOnScreen(anchorX, zoom, flowViewport.x, pixelRatio);
+    const top = gridOffsetOnScreen(anchorY, zoom, flowViewport.y, pixelRatio);
+    return `${left}px ${top}px`;
   });
 
   const cursorClass = $derived(isSpaceHeld || canvas.tool === "pan" ? "canvas-pan-cursor" : "");
