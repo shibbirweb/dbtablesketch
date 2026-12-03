@@ -297,6 +297,53 @@ for (const theme of themes) {
 }
 
 for (const theme of themes) {
+  test(`CV-23.1 a table with an issue badge matches the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    // Each page counts issues by its own rules, so the comparison hides every badge; a type
+    // neither page knows gives users one issue on both, and only its badge is shown.
+    const tableId = "users";
+    const columnId = "users.email";
+    for (const side of [preview, real]) {
+      const table = side.page.locator(`[data-table-node="${tableId}"]`);
+      await table.locator(`[data-column-row="${columnId}"]`).dblclick();
+      const typeField = side.page.locator(`[data-column-type="${columnId}"]`);
+      await typeField.fill("geopoint");
+      await typeField.press("Enter");
+      await side.page.addStyleTag({
+        content: `[data-table-node="${tableId}"] [data-issue-badge="${tableId}"] { display: flex !important; }`,
+      });
+      const badge = table.locator(`[data-issue-badge="${tableId}"]`);
+      await expect(badge).toHaveText("1");
+      await expect(badge).toBeVisible();
+      // A click on empty canvas clears the selection, so it is drawn neither hovered nor
+      // selected.
+      await side.page.mouse.click(side.canvasBox.x + 12, side.canvasBox.y + 60);
+      await expect(table).not.toHaveClass(/ring-2/);
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(150);
+    }
+    expectNoDifferences([
+      await compareRect(
+        testInfo,
+        preview,
+        real,
+        `table ${tableId} with an issue badge`,
+        await previewTableRect(preview, tableId),
+      ),
+    ]);
+    await close();
+  });
+}
+
+for (const theme of themes) {
   test(`CV-21.1 focus mode's dimmed tables and lines match the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {

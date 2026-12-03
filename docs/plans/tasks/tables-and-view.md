@@ -125,7 +125,7 @@ Done when: CV-22.1 is tested on both pages.
 
 ## Part 6: issue badges (CV-23)
 
-Status: Open
+Status: Done
 
 Read: CV-23.1; `issueCount` and `onIssueClick` in the preview's
 `table-node.svelte`, `preview-issues.ts`; `features/issues/`.
@@ -251,6 +251,23 @@ its description which criteria are fully tested (for the adviser to tick).
 
 ## Handoff
 
+Part 6 (issue badges) is done, tests only:
+- Found: the real canvas already had the badge (`table-card.svelte`, counts from the core's
+  issues in `diagram-editor.svelte`, click opens the right panel) since #85. The preview's
+  click only opens the Issues panel (no scroll or highlight), so CV-23.1 was reworded: the
+  click opens the Issues panel, which lists that table's issues with a link to it. Unticked.
+- The two pages count issues by different rules (the sample shows 6 badged tables in the
+  preview, none on the real canvas), so the tests type an unknown type (`geopoint`) into
+  users.email and users.phone in the Tables list, which both pages report once each.
+- Tests: 2 `CV-23.1` behavior tests (both pages: no badge, then 1, then 2 with its title, a
+  click opens the Issues panel listing both); 2 pixel comparisons (`design-parity.spec.ts`,
+  users with one badge, both themes; the comparison still hides every other badge). Checked
+  that the comparison fails when the real side's badge is hidden.
+- CHANGELOG: an Added line for the badge (it had none for the real canvas).
+Results: CV-23.1 e2e 4 passed; `bun run check` clean.
+Fully tested, for the adviser to tick: CV-23.1 (as reworded).
+Next: part 7 (search dimming and one open table).
+
 Part 5 (column display) is done:
 - State: `LayoutState.columnDisplay` (`"all" | "keys" | "names"`, type
   `ColumnDisplay`) and `setColumnDisplay()`, not remembered, as in the
@@ -310,3 +327,4 @@ for the adviser to tick after the merge.
 - 2026-12-04 Part 3: lock on the canvas (icon, menus, Inspector), locked tables stay on drags, arrow keys, group drags and Arrange; TB-14.1 and SE-10.1 tests on both pages, pixel comparison.
 - 2026-12-04 Part 4: focus mode on the real canvas (F, the canvas menu, the table menu), dimmed tables and lines; CV-21.1 tests on both pages, pixel comparison.
 - 2026-12-04 Part 5: column display on the real canvas (canvas menu: every column, keys only, names only); lines to a hidden column meet the first row as in the preview, CV-22.1 reworded; tests on both pages, pixel comparison.
+- 2026-12-04 Part 6: issue badges were already on the real canvas; CV-23.1 reworded to the preview (the click opens the Issues panel), tests on both pages and a pixel comparison.

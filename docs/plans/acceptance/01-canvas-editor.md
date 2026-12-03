@@ -176,7 +176,7 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] CV-23.1 A table that the Issues panel lists shows a warning badge with the count in its header; clicking it opens the Issues panel at that table.
+- [ ] CV-23.1 A table that the Issues panel lists shows a warning badge with the count in its header; clicking it opens the Issues panel, which lists that table's issues with a link to it, as in the design preview.
 
 ## CV-24 First-run tips
 

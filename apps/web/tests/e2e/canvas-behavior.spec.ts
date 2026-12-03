@@ -940,6 +940,43 @@ for (const side of sides) {
       );
     });
 
+    test(`CV-23.1 a table the Issues panel lists shows a warning badge with its count, and the badge opens the Issues panel (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
+      if ((await issuesToggle.getAttribute("aria-pressed")) === "true") {
+        await issuesToggle.click();
+      }
+      const issuesPanel = page.getByRole("complementary", { name: "Issues" });
+      await expect(issuesPanel).toHaveCount(0);
+      const badge = card(page, "users").locator('[data-issue-badge="users"]');
+      await expect(badge).toHaveCount(0);
+
+      // A type neither page knows is an issue on both: one for users.email, then one for
+      // users.phone, each typed in the Tables list the double-click opens (NV-02.4).
+      for (const [columnId, expectedCount] of [
+        ["users.email", "1"],
+        ["users.phone", "2"],
+      ] as const) {
+        await card(page, "users").locator(`[data-column-row="${columnId}"]`).dblclick();
+        const typeField = page.locator(`[data-column-type="${columnId}"]`);
+        await typeField.fill("geopoint");
+        await typeField.press("Enter");
+        await expect(badge).toHaveText(expectedCount);
+      }
+      await expect(badge).toHaveAttribute("title", "2 issues: click to open the Issues panel");
+      await expect(issuesPanel).toHaveCount(0);
+
+      await badge.click();
+      await expect(issuesPanel).toBeVisible();
+      await expect(issuesPanel.locator("li", { hasText: "users.email" })).toContainText("geopoint");
+      await expect(issuesPanel.locator("li", { hasText: "users.phone" })).toContainText("geopoint");
+      await expect(
+        issuesPanel.getByRole("button", { name: "Show on canvas: users" }).first(),
+      ).toBeVisible();
+    });
+
     test(`TB-11.3 a selected table resizes from its corner, not from a row's edge (${side})`, async ({
       page,
     }) => {

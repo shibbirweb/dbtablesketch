@@ -118,7 +118,8 @@ export async function acceptedGroupAreas(preview: CanvasSide): Promise<DiagramRe
 /**
  * What the real canvas cannot draw yet is hidden in both, each until its slice
  * (PROGRESS.md Next up): the grid (compared by the audit, not per object), issue badges
- * (CV-23.1: the preview's own issue rules count differently from the core's), locked tables (TB-14), a selected line's segment and
+ * (CV-23.1: the preview's own issue rules count differently from the core's; one badge both
+ * count alike is compared in its own test), locked tables (TB-14), a selected line's segment and
  * corner handles (RL-12), line labels (RL-10.3), hand-shaped lines (RL-12),
  * and the canvas overlays (toolbar, controls, minimap), which are not compared here.
  * Animations and transitions are off in both, and the text caret is hidden. Each table and note
