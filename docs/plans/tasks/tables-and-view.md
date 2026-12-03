@@ -51,7 +51,7 @@ Rules for every part:
 
 ## Part 1: collapse a table (TB-13)
 
-Status: Open
+Status: Done
 
 Read: TB-13.1; in the preview, `collapsed` in `preview-canvas.svelte`,
 `table-node.svelte`, `canvas-context-menu.svelte` and the inspector; on the
@@ -251,11 +251,32 @@ its description which criteria are fully tested (for the adviser to tick).
 
 ## Handoff
 
-Not started. Background: groups and notes (#421) and the groups pan speed
-fix (#424, grid on whole pixels, group borders as straight dashed sides)
+Part 1 (TB-13) is done, tests only: the real canvas already had the
+chevron (shared `canvas-ui/table-card/table-card.svelte`, opacity 0 until
+hover, shown when selected or collapsed), the inspector checkbox and the
+menu's Collapse, all through `layout.collapse` as one undo step each. Added:
+- `canvas-behavior.spec.ts`: the TB-13.1 test now also undoes the menu and
+  the inspector paths; new tests for the chevron's visibility (hover,
+  selected, collapsed) and for the `orders.user_id->users.id` line ending
+  inside the users header once collapsed. Both pages.
+- `canvas.spec.ts` (real only, the preview keeps its sample in memory and
+  a file opened without being saved here is gone after a reload): collapse
+  users by its chevron, Save to file, check `layout.tables[..].collapsed`
+  is true for users only, open the saved file again, users is collapsed.
+- `design-parity.spec.ts`: users collapsed by its chevron and its two lines,
+  light and dark; no pixel differences.
+Results: vitest 205 passed; canvas-behavior plus design-parity 139 passed;
+canvas.spec 29 passed; `bun run lint`, `format:check`, `typecheck` clean.
+Fully tested, for the adviser to tick: TB-13.1. Also covered, not yet
+tickable: the Collapse item of SE-05.1 (one table's menu); SE-05.4's
+collapse on several tables was not tested here.
+Next: part 2 (locked tables in the file and the core).
+
+Background: groups and notes (#421) and the groups pan speed fix (#424)
 are on develop. Every part lists the criteria it fully tested in Handoff,
 for the adviser to tick after the merge.
 
 ## Log
 
 - 2026-12-04 Adviser: task file written, 14 parts.
+- 2026-12-04 Part 1: TB-13.1 tests on both pages, saved layout and pixel comparison; no product change needed.

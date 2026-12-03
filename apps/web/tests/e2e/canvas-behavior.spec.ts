@@ -452,11 +452,76 @@ for (const side of sides) {
         .getByRole("menuitem", { name: "Collapse" })
         .click();
       await expect(users.locator("[data-collapsed-count]")).toHaveText("5 cols");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(users.locator("[data-column-row]")).toHaveCount(5);
 
       await clickHeader(page, "users");
       await page.getByRole("tab", { name: "Inspector" }).click();
-      await page.getByRole("checkbox", { name: "Collapsed on the canvas" }).uncheck();
+      const collapsedOnCanvas = page.getByRole("checkbox", { name: "Collapsed on the canvas" });
+      await collapsedOnCanvas.check();
+      await expect(users.locator("[data-collapsed-count]")).toHaveText("5 cols");
+      await collapsedOnCanvas.uncheck();
       await expect(users.locator("[data-column-row]")).toHaveCount(5);
+      // Each change is its own undo step.
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(users.locator("[data-collapsed-count]")).toHaveText("5 cols");
+      await expect(collapsedOnCanvas).toBeChecked();
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(users.locator("[data-column-row]")).toHaveCount(5);
+      await expect(collapsedOnCanvas).not.toBeChecked();
+    });
+
+    test(`TB-13.1 the header's chevron shows on hover and when selected, and always on a collapsed table (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const chevron = card(page, "users").locator("[data-collapse-toggle]");
+      const away = await emptyCanvasPoint(page);
+      await page.mouse.move(away.x, away.y);
+      await expect(chevron).toHaveCSS("opacity", "0");
+      await card(page, "users").hover();
+      await expect(chevron).toHaveCSS("opacity", "1");
+      await page.mouse.move(away.x, away.y);
+      await expect(chevron).toHaveCSS("opacity", "0");
+      await clickHeader(page, "users");
+      await page.mouse.move(away.x, away.y);
+      await expect(chevron).toHaveCSS("opacity", "1");
+      await chevron.click();
+      await page.mouse.click(away.x, away.y);
+      await expect(card(page, "users")).not.toHaveClass(/ring-2/);
+      await expect(chevron).toHaveCSS("opacity", "1");
+      await expect(chevron).toHaveAttribute("title", "Expand the table");
+    });
+
+    test(`TB-13.1 lines to a collapsed table meet its header (${side})`, async ({ page }) => {
+      await openSample(page, side);
+      const relationshipId = "orders.user_id->users.id";
+      // The line's end at users: the one nearer the users table.
+      const endAtUsers = async () => {
+        const usersBox = await boxOf(card(page, "users"));
+        const ends = [
+          await linePoint(page, relationshipId, 0),
+          await linePoint(page, relationshipId, 1),
+        ];
+        const distance = (point: { x: number; y: number }) =>
+          Math.hypot(
+            Math.max(usersBox.x - point.x, 0, point.x - usersBox.x - usersBox.width),
+            Math.max(usersBox.y - point.y, 0, point.y - usersBox.y - usersBox.height),
+          );
+        return ends.reduce((nearest, end) => (distance(end) < distance(nearest) ? end : nearest));
+      };
+      const headerBox = await boxOf(header(page, "users"));
+      // Expanded: the line meets users at its id row, below the header.
+      expect((await endAtUsers()).y).toBeGreaterThan(headerBox.y + headerBox.height);
+      await card(page, "users").hover();
+      await card(page, "users").locator("[data-collapse-toggle]").click();
+      await expect(card(page, "users").locator("[data-collapsed-count]")).toHaveText("5 cols");
+      await expect
+        .poll(async () => {
+          const end = await endAtUsers();
+          return end.y >= headerBox.y && end.y <= headerBox.y + headerBox.height;
+        })
+        .toBe(true);
     });
 
     test(`TB-11.3 a selected table resizes from its corner, not from a row's edge (${side})`, async ({

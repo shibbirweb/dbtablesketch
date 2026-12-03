@@ -15,6 +15,7 @@ import {
   tableNode,
   waitForCanvas,
 } from "./canvas-diagrams";
+import { basePath } from "../../playwright.config";
 import { openBlogFromTheList, withoutFileSystemAccess } from "./diagram-files";
 
 const canvasPane = (page: Page) => page.locator(".svelte-flow__pane");
@@ -321,6 +322,46 @@ test.describe("canvas", () => {
     expect(Object.values(saved.layout.tables).every((table) => table.collapsed)).toBe(true);
     await chooseMenuItem(page, "View", "Expand all tables");
     await expect(page.locator('.table-node[data-collapsed="true"]')).toHaveCount(0);
+  });
+
+  test("TB-13.1 a table collapsed by its chevron is saved in the layout and opens collapsed again", async ({
+    page,
+  }) => {
+    // The real editor only: the design preview keeps its sample in memory.
+    await openBlog(page);
+    const users = tableNode(page, "users");
+    await users.hover();
+    await users.locator("[data-collapse-toggle]").click();
+    await expect(users.locator('.table-node[data-collapsed="true"]')).toHaveCount(1);
+    const downloading = page.waitForEvent("download");
+    await chooseMenuItem(page, "File", "Save to file");
+    const savedText = readFileSync(await (await downloading).path(), "utf8");
+    const saved = JSON.parse(savedText) as {
+      id: string;
+      schema: { tables: { id: string; name: string }[] };
+      layout: { tables: Record<string, { collapsed: boolean }> };
+    };
+    const collapsedNames = saved.schema.tables
+      .filter((table) => saved.layout.tables[table.id]?.collapsed)
+      .map((table) => table.name);
+    expect(collapsedNames).toEqual(["users"]);
+    // Opening the saved file draws users collapsed again.
+    await page.goto(`${basePath}/`);
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Open file" }).click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "blog.dbts.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(savedText),
+    });
+    await expect(page).toHaveURL(new RegExp(`${basePath}/d/${saved.id}$`));
+    await waitForCanvas(page);
+    await expect(
+      tableNode(page, "users").locator('.table-node[data-collapsed="true"]'),
+    ).toHaveCount(1);
+    await expect(tableNode(page, "users").locator("[data-collapsed-count]")).toBeVisible();
   });
 
   test("CV-12.2 a collapsed table's relationships attach to its header and stay drawn", async ({

@@ -213,6 +213,49 @@ for (const theme of themes) {
   });
 }
 
+for (const theme of themes) {
+  test(`TB-13.1 a collapsed table and the lines meeting its header match the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    const tableId = "users";
+    for (const side of [preview, real]) {
+      const point = await headerPoint(side, tableId);
+      await side.page.mouse.move(point.x, point.y);
+      await side.page.locator(`[data-collapse-toggle="${tableId}"]`).click();
+      await expect(
+        side.page.locator(`[data-table-node="${tableId}"] [data-collapsed-count]`),
+      ).toBeVisible();
+      // Away from the table, so it is drawn neither hovered nor selected.
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(150);
+    }
+    const comparisons: Comparison[] = [
+      await compareRect(
+        testInfo,
+        preview,
+        real,
+        `collapsed table ${tableId}`,
+        await previewTableRect(preview, tableId),
+      ),
+    ];
+    for (const relationshipId of ["orders.user_id->users.id", "user_profiles.user_id->users.id"]) {
+      const rect = await diagramRectOf(preview, `[data-relationship-hit="${relationshipId}"]`);
+      comparisons.push(
+        await compareRect(testInfo, preview, real, `line ${relationshipId}`, rect, 4),
+      );
+    }
+    expectNoDifferences(comparisons);
+    await close();
+  });
+}
+
 /** A point on a line, as a share of its length, in diagram units (from the preview's path). */
 async function pointOnLine(preview: CanvasSide, relationshipId: string, share: number) {
   return preview.page
