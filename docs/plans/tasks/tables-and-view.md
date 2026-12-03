@@ -270,7 +270,11 @@ Status: Open
 Read: Handoff.
 Do: CHANGELOG.md under Unreleased (Added) for what users see; check that
 every new state is in the pixel comparison; run the full suites and fix
-what fails.
+what fails. First make `SE-10.1 Arrange leaves locked tables ...` on the
+preview page stable: it failed once in the full runs of parts 9 and 12
+and passed when run alone, so find what it races (run it with
+`--repeat-each=20` inside the full behavior file) and fix the test or the
+cause, not by adding retries.
 Tests: `bun run check`, `bun run test`, `bun scripts/acceptance.ts`,
 `bun scripts/ci/links.ts`, the app's whole Playwright suite
 (`cd apps/web && E2E_PORT=4193 bun run test:e2e --workers=2 --reporter=dot 2>&1 | tail -30`),
