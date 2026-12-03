@@ -11,6 +11,41 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
 
 ## Finished work
 
+- Canvas groups and notes (2026-12-03, #421 merged, worktree closed;
+  issues #72 to #84, #397, #398, #26, #28, #42, #95, #13, #256, the SE
+  issues): groups and notes are edited on the real canvas from the
+  preview's own components, now in `features/canvas-ui/`
+  (`group-region.svelte`, `sticky-note.svelte`, `note-styles.ts`,
+  `group-colors.ts`, `group-settings.svelte`); `NoteAndGroupActions`
+  (`useNoteAndGroupActions`) adds, edits, moves and deletes them; the core
+  gained `group.move` (group order) and `column_count` on index entries.
+  The owner (2026-12-02): the canvas follows the preview, so a group's area
+  always hugs its tables (no stored size, a group with no tables is not
+  drawn), membership changes only through Create group, Move to group and
+  the Group fields (never by dragging), groups never collapse on the
+  canvas (only their folders in the Tables list), notes never join a
+  group; criteria reworded to that, TB-08.1 and GR-08.1 dropped (issues
+  #26 and #79 synced), Delete on a focused group header does nothing and
+  Cut on a group copies its tables and deletes the group (owner,
+  2026-12-03). The Tables list was rebuilt as the preview's (folders by
+  group, grip and Alt+arrows to reorder, target button, closed rows) and
+  virtualized (`table-list-rows.ts`: the rows in view plus 8 each side;
+  PF-01.3's search results and issue list are still not virtualized). A
+  hidden Tables list keeps its last heights (it grew without limit while
+  hidden, an 80 to 104 ms task at 2,000 tables). Speed with groups and
+  notes in PF-01.5: no long task at 500 and 2,000 tables, lasso release
+  within one frame; at 4x CPU slowdown, 15%, the lasso frame went from 50
+  to 33 ms and dropped frames from 13.8% to 7.4%. Parity (CV-19.4) gained
+  the group and note states; checked in Playwright's Linux image. Ticked
+  (25): GR-01.1, GR-01.2, GR-03.1, GR-05.2, GR-06.1, GR-07.1, GR-09.2,
+  GR-09.3, GR-09.4, GR-10.1, SN-04.1, CV-13.1, CV-13.2, TB-10.2, NV-02.1
+  to NV-02.3, CO-12.3, SE-01.1, SE-03.1, SE-04.2, SE-06.2, SE-08.2,
+  SE-09.1, SE-11.1. Partial (a part untested, Next up 1): GR-02.1,
+  GR-03.2, GR-04.1, GR-05.1, GR-09.1, SN-01.1, SN-02.1, SN-03.1; later
+  slices: SN-05.1 (image and SVG export), SE-04.1 (import, IM-01),
+  SE-05.1 and SE-05.4 (lock, Tidy line, focus), PF-01.3, PF-01.5, CV-19.4.
+  The real canvas culls what lies under the right panel; the preview keeps
+  everything in its DOM, so behavior tests check objects in view.
 - Resume (2026-11-30, adviser): the main folder is the adviser again,
   with one worktree at a time per task (owner; AGENTS.md, Adviser and one
   worktree at a time). Storage PR 3 merged (#355, PG-08.3, PG-08.4,
