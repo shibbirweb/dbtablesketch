@@ -10,7 +10,6 @@
   import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
   import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
   import Table2Icon from "@lucide/svelte/icons/table-2";
-  import XIcon from "@lucide/svelte/icons/x";
   import { flushSync, tick, untrack } from "svelte";
 
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
@@ -37,6 +36,7 @@
   import CanvasControls from "./canvas-controls.svelte";
   import { diagramIssues } from "../preview-issues.ts";
   import CanvasMinimap from "#lib/features/canvas-ui/canvas-minimap.svelte";
+  import CanvasTips from "#lib/features/canvas-ui/canvas-tips.svelte";
   import { groupColorChoices } from "#lib/features/canvas-ui/group-colors.ts";
   import DotGrid from "#lib/features/canvas-ui/dot-grid.svelte";
   import GroupRegion from "#lib/features/canvas-ui/group-region.svelte";
@@ -1275,27 +1275,6 @@
     laserFrame = requestAnimationFrame(step);
   }
 
-  /** First-run hints (feature 35): dismissed for this browser, remembered when storage works. */
-  const tipsStorageKey = "dbtablesketch-preview-tips-dismissed";
-  let areTipsDismissed = $state(readTipsDismissed());
-
-  function readTipsDismissed(): boolean {
-    try {
-      return localStorage.getItem(tipsStorageKey) === "true";
-    } catch {
-      return false;
-    }
-  }
-
-  function dismissTips() {
-    areTipsDismissed = true;
-    try {
-      localStorage.setItem(tipsStorageKey, "true");
-    } catch {
-      // Storage blocked: the tips stay hidden for this visit only.
-    }
-  }
-
   /** The right-click menu (feature 17): what was right-clicked, or null when it is closed. */
   let contextMenuTarget = $state<ContextMenuTarget | null>(null);
 
@@ -2302,48 +2281,13 @@
     </div>
   </div>
 
-  {#if diagram.tables.length === 0 && !editor.isPresenting && !areTipsDismissed}
+  {#if diagram.tables.length === 0 && !editor.isPresenting && !editor.areCanvasTipsHidden}
     <!-- First-run hints (feature 35): an empty canvas says how to start. -->
-    <div
-      data-canvas-control
-      data-empty-canvas-tips
-      role="region"
-      aria-label={messages.canvasTips.title}
-      class="absolute top-1/2 left-1/2 z-20 w-[min(92%,24rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-popover p-4 text-sm text-popover-foreground shadow-lg"
-    >
-      <div class="mb-2 flex items-center justify-between gap-2">
-        <h2 class="text-base font-semibold">{messages.canvasTips.title}</h2>
-        <button
-          type="button"
-          class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
-          aria-label={messages.canvasTips.dismiss}
-          onclick={dismissTips}
-        >
-          <XIcon aria-hidden="true" class="size-4" />
-        </button>
-      </div>
-      <ul class="space-y-1.5 text-muted-foreground">
-        {#each messages.canvasTips.tips as tip (tip)}
-          <li class="flex gap-2"><span aria-hidden="true" class="text-blueprint">•</span>{tip}</li>
-        {/each}
-      </ul>
-      <div class="mt-3 flex flex-wrap gap-2">
-        <button
-          type="button"
-          class="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          onclick={() => addTableAtViewCenter(editor, diagram)}
-        >
-          <Table2Icon aria-hidden="true" class="size-3.5" />{messages.addTable}
-        </button>
-        <button
-          type="button"
-          class="inline-flex h-8 items-center rounded-md border px-3 text-sm hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
-          onclick={() => (editor.isShortcutsDialogOpen = true)}
-        >
-          {messages.canvasTips.shortcuts}
-        </button>
-      </div>
-    </div>
+    <CanvasTips
+      onAddTable={() => addTableAtViewCenter(editor, diagram)}
+      onShowShortcuts={() => (editor.isShortcutsDialogOpen = true)}
+      onHide={() => editor.hideCanvasTips()}
+    />
   {/if}
 
   <CanvasContextMenu

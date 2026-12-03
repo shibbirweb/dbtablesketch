@@ -29,6 +29,7 @@ type RememberedLayout = {
   isNoteToolbarShown: boolean;
   isSnapToGridOn: boolean;
   gridStyle: GridStyle;
+  areCanvasTipsHidden: boolean;
   exportFormat: ExportFormatId;
 };
 
@@ -68,6 +69,8 @@ export class LayoutState {
   isSnapToGridOn = $state(true);
   /** Lines by default, as the design preview draws the canvas (CV-02.3, owner 2026-12-02). */
   gridStyle = $state<GridStyle>("lines");
+  /** Whether the empty canvas's first-run tips were hidden (CV-24); remembered in this browser. */
+  areCanvasTipsHidden = $state(false);
   /** Whether linked columns show their relationship chips in the Tables list. */
   isLinkDetailsShown = $state(false);
   /** Whether table and column comments show on the canvas under their header and rows (CO-12.3). */
@@ -107,6 +110,7 @@ export class LayoutState {
     this.isNoteToolbarShown = rememberedLayout.isNoteToolbarShown ?? false;
     this.isSnapToGridOn = rememberedLayout.isSnapToGridOn ?? true;
     this.gridStyle = rememberedLayout.gridStyle === "dots" ? "dots" : "lines";
+    this.areCanvasTipsHidden = rememberedLayout.areCanvasTipsHidden === true;
     this.exportFormat = isExportFormatId(rememberedLayout.exportFormat)
       ? rememberedLayout.exportFormat
       : defaultExportFormatId;
@@ -202,6 +206,11 @@ export class LayoutState {
     this.rememberLayout();
   }
 
+  hideCanvasTips() {
+    this.areCanvasTipsHidden = true;
+    this.rememberLayout();
+  }
+
   setColumnDisplay(columnDisplay: ColumnDisplay) {
     this.columnDisplay = columnDisplay;
   }
@@ -234,6 +243,7 @@ export class LayoutState {
       isNoteToolbarShown: this.isNoteToolbarShown,
       isSnapToGridOn: this.isSnapToGridOn,
       gridStyle: this.gridStyle,
+      areCanvasTipsHidden: this.areCanvasTipsHidden,
       exportFormat: this.exportFormat,
     };
     try {

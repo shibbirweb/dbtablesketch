@@ -297,6 +297,42 @@ for (const theme of themes) {
 }
 
 for (const theme of themes) {
+  test(`CV-24.1 the first-run tips card on an empty diagram matches the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    for (const side of [preview, real]) {
+      await side.page
+        .locator('[data-table-node="users"] .table-header')
+        .click({ position: { x: 40, y: 12 } });
+      await side.page.keyboard.press("ControlOrMeta+a");
+      await side.page.keyboard.press("Delete");
+      await expect(side.page.locator("[data-table-node]")).toHaveCount(0);
+      await expect(side.page.locator("[data-empty-canvas-tips]")).toBeVisible();
+      await side.page.mouse.move(0, 0);
+      await side.page.waitForTimeout(150);
+    }
+    expectNoDifferences([
+      await compareElements(
+        testInfo,
+        preview,
+        real,
+        "first-run tips",
+        "[data-empty-canvas-tips]",
+        "[data-empty-canvas-tips]",
+      ),
+    ]);
+    await close();
+  });
+}
+
+for (const theme of themes) {
   test(`CV-04.1 the minimap with every table, group and note and the view's frame matches the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {

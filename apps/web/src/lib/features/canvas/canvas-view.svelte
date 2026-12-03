@@ -1823,14 +1823,6 @@
       {messages.canvas.drawingTables(canvas.drawingProgress.drawn, canvas.drawingProgress.total)}
     </p>
   {/if}
-
-  {#if isReady && index.entries.size === 0}
-    <p
-      class="pointer-events-none absolute top-1/2 left-1/2 max-w-xs -translate-1/2 text-center text-sm text-muted-foreground"
-    >
-      {messages.canvas.emptyDiagram}
-    </p>
-  {/if}
 </div>
 
 <style>

@@ -1,7 +1,8 @@
 <script lang="ts">
-  // The editor's canvas region: the Svelte Flow view, the add toolbar at the top (CV-11), and the
+  // The editor's canvas region: the Svelte Flow view, the add toolbar at the top (CV-11), the
   // controls with the minimap above them at the bottom right (CV-04, drawn from the light index,
-  // as the design preview docks it). An error boundary keeps the rest of the editor usable if
+  // as the design preview docks it), and the first-run tips in the middle of an editable diagram
+  // with no tables (CV-24), as in the preview. An error boundary keeps the rest of the editor usable if
   // drawing fails (11-ui-architecture.md, Errors).
   import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
   import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
@@ -10,6 +11,7 @@
 
   import { useCommandRegistry } from "#lib/commands/command-registry.ts";
   import CanvasMinimap from "#lib/features/canvas-ui/canvas-minimap.svelte";
+  import CanvasTips from "#lib/features/canvas-ui/canvas-tips.svelte";
   import {
     contentBoundsOf,
     minimapBoundsAround,
@@ -180,6 +182,14 @@
       <FolderPlusIcon aria-hidden="true" class="size-3.5" />{messages.addGroup}
     </button>
   </div>
+
+  {#if documentVersion > 0 && index.tables.length === 0 && commands.isAvailable("edit.addTable") && !layout.areCanvasTipsHidden}
+    <CanvasTips
+      onAddTable={() => commands.run("edit.addTable")}
+      onShowShortcuts={() => commands.run("help.keyboardShortcuts")}
+      onHide={() => layout.hideCanvasTips()}
+    />
+  {/if}
 
   <div class="pointer-events-none absolute right-3 bottom-3 z-20 flex flex-col items-end gap-2">
     {#if layout.isMinimapOpen}

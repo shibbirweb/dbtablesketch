@@ -1013,6 +1013,74 @@ for (const side of sides) {
       expect(dark.table).not.toBe(light.table);
     });
 
+    /** The first-run tips (CV-24) on an empty canvas. */
+    const canvasTips = (page: Page) => page.getByRole("region", { name: "Start your diagram" });
+    async function deleteEveryTable(page: Page) {
+      await clickHeader(page, "users");
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.press("Delete");
+      await expect(tableCount(page)).toContainText(/(^|\D)0 tables/);
+    }
+
+    test(`CV-24.1 an empty diagram shows the Start your diagram card, whose Table button adds a table (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await expect(canvasTips(page)).toHaveCount(0);
+      await deleteEveryTable(page);
+      const tips = canvasTips(page);
+      await expect(tips).toBeVisible();
+      await expect(tips.getByRole("heading", { name: "Start your diagram" })).toBeVisible();
+      await expect(tips.getByRole("listitem")).toHaveText([
+        "•Press T, or right-click the canvas, to add a table.",
+        "•Drag from a column's dot to another column to link them.",
+        "•Shift-click or Shift-drag to select several tables.",
+        "•Press Ctrl/Cmd+K to find any table, column or action.",
+      ]);
+      // The card sits in the middle of the canvas region.
+      const region = await boxOf(tips.locator("xpath=.."));
+      const tipsBox = await boxOf(tips);
+      expect(
+        Math.abs(tipsBox.x + tipsBox.width / 2 - (region.x + region.width / 2)),
+      ).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(tipsBox.y + tipsBox.height / 2 - (region.y + region.height / 2)),
+      ).toBeLessThanOrEqual(1);
+
+      await tips.getByRole("button", { name: "Table", exact: true }).click();
+      await expect(tableCount(page)).toContainText(/(^|\D)1 tables? /);
+      await expect(page.locator("[data-table-node]")).toHaveCount(1);
+      await expect(canvasTips(page)).toHaveCount(0);
+    });
+
+    test(`CV-24.1 the card opens the keyboard shortcuts, and hiding it is remembered in this browser (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await deleteEveryTable(page);
+      const tips = canvasTips(page);
+      await tips.getByRole("button", { name: "Keyboard shortcuts" }).click();
+      const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+      await expect(sheet).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+      await expect(tips).toBeVisible();
+
+      await tips.getByRole("button", { name: "Hide these tips" }).click();
+      await expect(canvasTips(page)).toHaveCount(0);
+
+      // Remembered in this browser: the diagram opened again and emptied shows no card (the
+      // first page is closed, so the real editor's second tab is not read-only).
+      const browserContext = page.context();
+      await page.close();
+      const again = await browserContext.newPage();
+      await openSample(again, side);
+      await deleteEveryTable(again);
+      await again.waitForTimeout(300);
+      await expect(canvasTips(again)).toHaveCount(0);
+      await again.close();
+    });
+
     /** Whether a table is dimmed (CV-21.1). */
     const isDimmed = (page: Page, tableId: string) =>
       card(page, tableId).evaluate((element) => element.hasAttribute("data-dimmed"));

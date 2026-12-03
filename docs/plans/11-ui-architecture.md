@@ -213,6 +213,12 @@ storage.
   canvas's background; the dots are one shared component
   (`canvas-ui/dot-grid.svelte`) that both canvases place behind the diagram
   with the screen point of the diagram's 0, 0, so both draw the same dots
+- First-run tips (CV-24): an editable diagram with no tables shows the
+  "Start your diagram" card in the middle of the canvas, one shared
+  component (`canvas-ui/canvas-tips.svelte`) whose Table and Keyboard
+  shortcuts buttons each canvas wires to its own commands. Hiding it is a
+  per-user choice kept in `LayoutState` (`areCanvasTipsHidden`), so both
+  pages share it
 - Fit to view, the lasso, Select all (SE-02) and keyboard navigation use the
   light index, so they see every object, not just the rendered ones
 

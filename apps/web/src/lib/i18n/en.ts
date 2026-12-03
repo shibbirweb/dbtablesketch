@@ -815,7 +815,6 @@ export const messages = {
       "Click the canvas to place the table, or press Enter for the middle of the view. Escape cancels.",
     zoomControls: "Zoom",
     drawingTables: (drawn: number, total: number) => `Drawing tables ${drawn} of ${total}`,
-    emptyDiagram: "This diagram has no tables yet. Press T or Table to add one.",
     readOnly: "This diagram is read-only here.",
     clearSelection: "Clear the selection",
     nudgeSelection: (arrowKey: string, isFar: boolean) =>

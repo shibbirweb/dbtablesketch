@@ -222,7 +222,7 @@ Done when: CV-04.2 is tested and both speed checks pass with the minimap.
 
 ## Part 11: first-run tips (CV-24)
 
-Status: Open
+Status: Done
 
 Read: CV-24.1; the tips in the preview's `preview-canvas.svelte` (about line
 1261, `tipsStorageKey`).
@@ -275,6 +275,34 @@ Done when: every suite passes and the pull request is open, listing in
 its description which criteria are fully tested (for the adviser to tick).
 
 ## Handoff
+
+Part 11 (first-run tips) is done:
+- Shared: the preview's card moved to `canvas-ui/canvas-tips.svelte` (props `onAddTable`,
+  `onShowShortcuts`, `onHide`; same markup, `data-empty-canvas-tips`, region named "Start your
+  diagram"). The preview renders it as before (no tables, not presenting, not hidden).
+- Remembered: `LayoutState.areCanvasTipsHidden` and `hideCanvasTips()`, kept with the layout,
+  so both pages share the choice. The preview's own key (`dbtablesketch-preview-tips-dismissed`)
+  is no longer read, so someone who hid it there sees it once more.
+- Real canvas: `diagram-canvas.svelte` shows the card once the diagram is loaded, when it has
+  no tables (notes and groups may remain, as in the preview), is editable
+  (`edit.addTable` available; a read-only tab shows nothing) and the tips are not hidden. Table
+  runs `edit.addTable`, Keyboard shortcuts runs `help.keyboardShortcuts`. The old one-line hint
+  ("This diagram has no tables yet...", `messages.canvas.emptyDiagram`) is gone, as the
+  preview has none.
+- Found: on an emptied board the preview's Table button adds the table about 68 px left of the
+  view's middle (its `viewCenter`, likely stale after the board shrinks); the real one adds it
+  in the middle. Not tested or changed here (TB-01.1 covers placement on a full diagram).
+- Tests: 2 `CV-24.1` behavior tests on both pages (`canvas-behavior.spec.ts`: no card with
+  tables; after deleting every table the card in the canvas's middle with its four tips, Table
+  adds a table and the card goes; Keyboard shortcuts opens the sheet; Hide these tips, then the
+  page closed and the sample opened and emptied again shows no card). On the real side the
+  first page is closed first, since a second tab of the same diagram is read-only. 2 pixel
+  comparisons (`design-parity.spec.ts`, the card in both themes; checked it fails when the real
+  heading's letter spacing changes).
+- Docs: `11-ui-architecture.md` names the shared card; CHANGELOG has an Added line.
+Results: web vitest 214 passed; the whole app e2e suite 420 passed; `bun run check` clean.
+Fully tested, for the adviser to tick: CV-24.1.
+Next: part 12 (groups, the parts #421 left untested).
 
 Part 10 (minimap, moving the view) is done:
 - Moving: `ViewportState.jumpTo(diagramX, diagramY)` puts the point in the middle of the view
@@ -505,3 +533,4 @@ for the adviser to tick after the merge.
 - 2026-12-04 Part 8: the grid choice (lines or dots) on both pages, dots drawn by a shared `canvas-ui/dot-grid.svelte`; CV-02.3 tests on both pages, pixel comparison in light and dark, PF-01.4 passed.
 - 2026-12-04 Part 9: the minimap on the real canvas, shared from `canvas-ui/` (Alt+M, View and the canvas menu, remembered); CV-04.1 and CV-04.3 tests on both pages, pixel comparison.
 - 2026-12-04 Part 10: minimap click and drag move the view at once (`ViewportState.jumpTo`); the index's `keys_h` sizes the minimap's bounds and groups as drawn under Keys only and Table names only; CV-04.2 tests on both pages, pixel comparison, speed checks with the minimap passed twice.
+- 2026-12-04 Part 11: first-run tips on the real canvas, shared from `canvas-ui/canvas-tips.svelte`, hiding remembered in `LayoutState`; CV-24.1 tests on both pages, pixel comparison in both themes.
