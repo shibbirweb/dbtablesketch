@@ -170,7 +170,7 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] CV-22.1 The canvas `...` menu shows every column, key columns only (primary and foreign keys) or table names only; only the drawing changes, and lines to a hidden column meet the table's header.
+- [ ] CV-22.1 The canvas `...` menu shows every column, key columns only (primary and foreign keys) or table names only; only the drawing changes. A line to a hidden column meets its table's first drawn row, as in the design preview, and under table names only every line meets the headers.
 
 ## CV-23 Issue badges on tables
 

@@ -112,7 +112,7 @@ Done when: CV-21.1 is tested on both pages.
 
 ## Part 5: column display (CV-22)
 
-Status: Open
+Status: Done
 
 Read: CV-22.1; `columnDisplay` in the preview (`editor-preview-state.svelte.ts`,
 `preview-canvas.svelte`, `canvas-controls.svelte`); the real canvas's
@@ -251,38 +251,44 @@ its description which criteria are fully tested (for the adviser to tick).
 
 ## Handoff
 
-Part 4 (focus mode) is done:
-- State: `LayoutState.isFocusModeOn` and `toggleFocusMode()` (not
-  remembered, as in the preview). Command `view.focusMode` with shortcut F
-  (`editor-commands.ts`, `command-registry.ts`); not in the menu bar, as
-  the preview's menu bar has no Focus item.
-- Menus: "Focus on the selection" checkbox (shortcut F) in the canvas `...`
-  menu after Snap to grid (`canvas-controls.svelte`); "Focus on it" / "Stop
-  focusing" in the editable table menu (`canvas-view.svelte`), as in the
-  preview. The several-tables menu has none, as in the preview.
-- Dimming: an effect in `canvas-view.svelte` works out the kept tables
-  (selected ones plus those linked to them, from the render cache's lines)
-  and calls `canvas.setDimmedTables(...)` with every other table in the
-  index; `CanvasState.isDimmed(tableId)` is an `IdFlags` per table, so only
-  the tables that change draw again. Full, collapsed and compact nodes dim
-  (the card's `isDimmed`, opacity 25), and a line dims when either end is
-  dimmed (`relationship-edge.svelte`). The shared `relationship-line.svelte`
-  now sets `data-dimmed` on its group (no look change) for the tests.
-- Tests: 2 `CV-21.1` behavior tests on both pages (`canvas-behavior.spec.ts`,
-  new helper `drawnLine` in `canvas-behavior-pages.ts`), and a dimmed
-  tables and line pixel comparison in both themes (`design-parity.spec.ts`).
-  "Focus on it" left `laterSliceMenuItems` and the SE-05.1 later slices,
-  so both menu tests now compare it.
-- CHANGELOG: an Added line for focus mode. Part 3's lock on the canvas
-  has no changelog line yet; the last part should add one (and check the
-  other parts' features have theirs).
-Results: web vitest 210 passed; canvas-behavior, design-parity and canvas
-e2e files 185 passed (one CV-19.4 test once failed with a browser crash,
-"Target crashed", and passed on its own); `bun run check` clean.
-Fully tested, for the adviser to tick: CV-21.1; the Focus item of SE-05.1
+Part 5 (column display) is done:
+- State: `LayoutState.columnDisplay` (`"all" | "keys" | "names"`, type
+  `ColumnDisplay`) and `setColumnDisplay()`, not remembered, as in the
+  preview. No command: the preview has it only in the canvas menu and its
+  palette, and the real app has no palette yet.
+- Menu: a separator, "Columns" label and Every column / Keys only / Table
+  names only radio items after Focus in the canvas `...` menu
+  (`canvas-controls.svelte`), as in the preview.
+- Drawing (`flow-elements.ts`, option `columnDisplay`, passed from
+  `canvas-view.svelte`): no new core request. Keys only at the full zoom
+  level draws the full `table` node (dots, resize, comments) with only the
+  key columns and a height from those rows (`shownTableFor`, cached per
+  render data object so nodes are still reused); Table names only draws
+  every table as `table-collapsed` (header with its column count). The
+  zoom's keys and compact levels are unchanged.
+- Found: the preview puts a line to a hidden column on the table's first
+  row's middle, not on the header (`columnRowMiddle`'s fallback). The real
+  canvas now does the same (`hiddenColumnRowMiddles`), also at the zoom's
+  keys level; collapsed and compact tables still take lines at the header.
+  CV-22.1 was reworded to match the preview and stays unticked.
+- Tests: unit `CV-22.1` in `flow-elements.test.ts`; 2 `CV-22.1` behavior
+  tests on both pages (one draws a line orders.status to users.email); 4
+  pixel comparisons (`design-parity.spec.ts`: every object under Keys only
+  and Table names only, both themes; helper `showColumns` turns the
+  comparison style off while it uses the menu).
+- CHANGELOG: an Added line for the column display.
+Results: web vitest 211 passed; canvas-behavior, design-parity, canvas and
+relationships e2e files 209 passed; `bun run check` clean.
+Fully tested, for the adviser to tick: CV-22.1 (as reworded).
+Not done here: the minimap (part 9) should size tables as drawn under the
+column display, as the preview's `contentBounds` does.
+Next: part 6 (issue badges).
+
+Part 4 (focus mode) fully tested CV-21.1 and the Focus item of SE-05.1
 (with part 3's Lock and part 1's Collapse, every SE-05.1 table item is now
-compared with the preview).
-Next: part 5 (column display).
+compared with the preview). Part 3's lock on the canvas has no changelog
+line yet; the last part should add one (and check the other parts'
+features have theirs).
 
 Part 3 (TB-14) left TB-14.1's "Reset all positions" clause untested (the
 real canvas has no Reset all positions yet, CV-05); fully tested: SE-10.1's
@@ -303,3 +309,4 @@ for the adviser to tick after the merge.
 - 2026-12-04 Part 2: locked in the file (format version 3) and the core (`layout.lock`, index and render data, copies unlocked); TB-14.1 core and file tests.
 - 2026-12-04 Part 3: lock on the canvas (icon, menus, Inspector), locked tables stay on drags, arrow keys, group drags and Arrange; TB-14.1 and SE-10.1 tests on both pages, pixel comparison.
 - 2026-12-04 Part 4: focus mode on the real canvas (F, the canvas menu, the table menu), dimmed tables and lines; CV-21.1 tests on both pages, pixel comparison.
+- 2026-12-04 Part 5: column display on the real canvas (canvas menu: every column, keys only, names only); lines to a hidden column meet the first row as in the preview, CV-22.1 reworded; tests on both pages, pixel comparison.

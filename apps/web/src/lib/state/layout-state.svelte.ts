@@ -13,6 +13,8 @@ export type LeftPanelTab = "tables" | "inspector";
 export type EditorView = "canvas" | "code" | "split";
 /** The canvas grid (CV-02.3): the design preview's blueprint lines, or dots. */
 export type GridStyle = "lines" | "dots";
+/** Which columns the canvas draws (CV-22): every column, key columns only, or names only. */
+export type ColumnDisplay = "all" | "keys" | "names";
 
 type RememberedLayout = {
   leftPanelTab: LeftPanelTab;
@@ -83,6 +85,11 @@ export class LayoutState {
    * as in the design preview.
    */
   isFocusModeOn = $state(false);
+  /**
+   * The canvas's column display (CV-22, the canvas `...` menu): only the drawing changes. Not
+   * remembered, as in the design preview.
+   */
+  columnDisplay = $state<ColumnDisplay>("all");
   /** The format the export dialog shows: the one picked from the menu, or the last one used. */
   exportFormat = $state<ExportFormatId>(defaultExportFormatId);
 
@@ -193,6 +200,10 @@ export class LayoutState {
   setGridStyle(gridStyle: GridStyle) {
     this.gridStyle = gridStyle;
     this.rememberLayout();
+  }
+
+  setColumnDisplay(columnDisplay: ColumnDisplay) {
+    this.columnDisplay = columnDisplay;
   }
 
   toggleFocusMode() {

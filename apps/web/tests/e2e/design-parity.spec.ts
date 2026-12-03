@@ -343,6 +343,47 @@ for (const theme of themes) {
   });
 }
 
+/**
+ * Picks a column display in the canvas `...` menu (CV-22.1). The comparison's style hides the
+ * canvas controls, so it is turned off while the menu is used.
+ */
+async function showColumns(side: CanvasSide, name: "Keys only" | "Table names only") {
+  const setComparisonStyleOff = (isOff: boolean) =>
+    side.page.evaluate((turnOff) => {
+      for (const style of document.querySelectorAll("style")) {
+        if (style.textContent?.includes("visibility: hidden !important")) {
+          style.disabled = turnOff;
+        }
+      }
+    }, isOff);
+  await setComparisonStyleOff(true);
+  await side.page.getByRole("button", { name: "More canvas options" }).click();
+  const item = side.page.getByRole("menuitemradio", { name });
+  await item.click();
+  await expect(item).toBeHidden();
+  await setComparisonStyleOff(false);
+  // Away from the tables, so none is drawn hovered.
+  await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+  await side.page.waitForTimeout(300);
+}
+
+for (const display of ["Keys only", "Table names only"] as const) {
+  for (const theme of themes) {
+    test(`CV-22.1 every table, group, note and line under ${display} matches the design preview in the ${theme} theme`, async ({
+      browser,
+    }, testInfo) => {
+      test.setTimeout(120_000);
+      const level = comparisonLevels[0]!;
+      const { preview, real, close } = await openBoth(browser, "online-shop", theme, level);
+      for (const side of [preview, real]) {
+        await showColumns(side, display);
+      }
+      expectNoDifferences(await compareEveryObject(testInfo, preview, real, "online-shop", level));
+      await close();
+    });
+  }
+}
+
 /** A point on a line, as a share of its length, in diagram units (from the preview's path). */
 async function pointOnLine(preview: CanvasSide, relationshipId: string, share: number) {
   return preview.page

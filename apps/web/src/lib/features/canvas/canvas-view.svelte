@@ -293,6 +293,7 @@
     level: Detail;
     relationshipStyle: typeof session.relationshipStyle;
     areCommentsShown: boolean;
+    columnDisplay: typeof layout.columnDisplay;
     localBoxesVersion: number;
   };
   let builtFrom: BuildSource | null = null;
@@ -305,6 +306,7 @@
       first.level === second.level &&
       first.relationshipStyle === second.relationshipStyle &&
       first.areCommentsShown === second.areCommentsShown &&
+      first.columnDisplay === second.columnDisplay &&
       first.localBoxesVersion === second.localBoxesVersion
     );
   }
@@ -316,6 +318,7 @@
       level: renderCache.detail,
       relationshipStyle: session.relationshipStyle,
       areCommentsShown: layout.areCommentsShown,
+      columnDisplay: layout.columnDisplay,
       localBoxesVersion,
     };
     const selectedIds = selection.selectedIdSet;
@@ -344,6 +347,7 @@
         selectedRelationshipId,
         relationshipStyle: source.relationshipStyle,
         areCommentsShown: source.areCommentsShown,
+        columnDisplay: source.columnDisplay,
         groups: groupSources(),
         rect: renderCache.rect,
         localBoxes,

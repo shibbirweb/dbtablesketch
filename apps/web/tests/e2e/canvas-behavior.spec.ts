@@ -799,6 +799,147 @@ for (const side of sides) {
       await expect(dimmedTables(page)).toHaveCount(0);
     });
 
+    /** Picks a column display in the canvas `...` menu (CV-22.1). */
+    async function showColumns(
+      page: Page,
+      name: "Every column" | "Keys only" | "Table names only",
+    ) {
+      await page.getByRole("button", { name: "More canvas options" }).click();
+      const item = page.getByRole("menuitemradio", { name });
+      await item.click();
+      await expect(item).toBeHidden();
+    }
+    const rowsOf = (page: Page, tableId: string) =>
+      card(page, tableId).locator("[data-column-row]");
+    const rowColumnIds = (page: Page, tableId: string) =>
+      rowsOf(page, tableId).evaluateAll((rows) =>
+        rows.map((row) => row.getAttribute("data-column-row")),
+      );
+    /** The ids of the lines drawn on either page. */
+    const lineIds = (page: Page) =>
+      lines(page).evaluateAll((paths) =>
+        paths.map(
+          (path) =>
+            path.getAttribute("data-relationship-hit") ??
+            path.getAttribute("data-relationship-hit-area"),
+        ),
+      );
+    /** Where a line ends at a table: the end nearer it, in page pixels. */
+    async function lineEndAt(page: Page, relationshipId: string, tableId: string) {
+      const tableBox = await boxOf(card(page, tableId));
+      const ends = [
+        await linePoint(page, relationshipId, 0),
+        await linePoint(page, relationshipId, 1),
+      ];
+      const distance = (point: { x: number; y: number }) =>
+        Math.hypot(
+          Math.max(tableBox.x - point.x, 0, point.x - tableBox.x - tableBox.width),
+          Math.max(tableBox.y - point.y, 0, point.y - tableBox.y - tableBox.height),
+        );
+      return ends.reduce((nearest, end) => (distance(end) < distance(nearest) ? end : nearest));
+    }
+    async function isOnHeader(page: Page, tableId: string, point: { x: number; y: number }) {
+      const headerBox = await boxOf(header(page, tableId));
+      return point.y >= headerBox.y && point.y <= headerBox.y + headerBox.height;
+    }
+
+    test(`CV-22.1 the canvas menu shows every column, key columns only or table names only, changing only the drawing (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const usersBox = await boxOf(card(page, "users"));
+      await expect(rowsOf(page, "orders")).toHaveCount(6);
+      await page.getByRole("button", { name: "More canvas options" }).click();
+      await expect(page.getByRole("menuitemradio", { name: "Every column" })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      await page.keyboard.press("Escape");
+
+      // Keys only: the primary and foreign key columns, the tables where they were.
+      await showColumns(page, "Keys only");
+      await expect(rowsOf(page, "orders")).toHaveCount(2);
+      expect(await rowColumnIds(page, "orders")).toEqual(["orders.id", "orders.user_id"]);
+      expect(await rowColumnIds(page, "order_items")).toEqual([
+        "order_items.id",
+        "order_items.order_id",
+        "order_items.product_id",
+      ]);
+      expect(await rowColumnIds(page, "users")).toEqual(["users.id"]);
+      const keysBox = await boxOf(card(page, "users"));
+      expect({ x: keysBox.x, y: keysBox.y }).toEqual({ x: usersBox.x, y: usersBox.y });
+      expect(keysBox.height).toBeLessThan(usersBox.height);
+
+      // Table names only: every table is its header, with its column count.
+      await showColumns(page, "Table names only");
+      await expect(page.locator("[data-table-node] [data-column-row]")).toHaveCount(0);
+      await expect(card(page, "users").locator("[data-collapsed-count]")).toHaveText("5 cols");
+      await expect(card(page, "orders").locator("[data-collapsed-count]")).toHaveText("6 cols");
+      await expect(tableCount(page)).toContainText(/(^|\D)17 tables/);
+
+      // Every column again; nothing was changed in the diagram, so there is nothing to undo.
+      await showColumns(page, "Every column");
+      await expect(rowsOf(page, "orders")).toHaveCount(6);
+      await expect(rowsOf(page, "users")).toHaveCount(5);
+      expect(await boxOf(card(page, "users"))).toEqual(usersBox);
+      await expect(
+        page
+          .getByRole("toolbar", { name: "Canvas controls" })
+          .getByRole("button", { name: "Undo" }),
+      ).toBeDisabled();
+    });
+
+    test(`CV-22.1 a line to a column not drawn meets its table's first row, or its header under Table names only (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      // A line between two columns that are not keys: orders.status to users.email.
+      const linesBefore = await lineIds(page);
+      const statusRow = card(page, "orders").locator('[data-column-row="orders.status"]');
+      await statusRow.hover();
+      const handle = await boxOf(
+        statusRow.locator(".svelte-flow__handle-left, [data-connection-handle]").first(),
+      );
+      const emailRow = await boxOf(card(page, "users").locator('[data-column-row="users.email"]'));
+      await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(emailRow.x + emailRow.width / 2, emailRow.y + emailRow.height / 2, {
+        steps: 10,
+      });
+      await page.mouse.up();
+      await expect.poll(async () => (await lineIds(page)).length).toBe(linesBefore.length + 1);
+      const newLineId = (await lineIds(page)).find((lineId) => !linesBefore.includes(lineId))!;
+      expect(await isOnHeader(page, "users", await lineEndAt(page, newLineId, "users"))).toBe(
+        false,
+      );
+
+      // Keys only hides users.email: the line meets users at its first row, the id row, as the
+      // design preview draws it; a line to a key column still meets its own row.
+      await showColumns(page, "Keys only");
+      await expect(rowsOf(page, "users")).toHaveCount(1);
+      const idRow = await boxOf(card(page, "users").locator('[data-column-row="users.id"]'));
+      await expect
+        .poll(async () => {
+          const end = await lineEndAt(page, newLineId, "users");
+          return Math.abs(end.y - (idRow.y + idRow.height / 2));
+        })
+        .toBeLessThan(1.5);
+      const keyLineId = "orders.user_id->users.id";
+      expect(await isOnHeader(page, "users", await lineEndAt(page, keyLineId, "users"))).toBe(
+        false,
+      );
+
+      // Table names only: every line meets the headers.
+      await showColumns(page, "Table names only");
+      await expect
+        .poll(async () => isOnHeader(page, "users", await lineEndAt(page, keyLineId, "users")))
+        .toBe(true);
+      expect(await isOnHeader(page, "users", await lineEndAt(page, newLineId, "users"))).toBe(true);
+      expect(await isOnHeader(page, "orders", await lineEndAt(page, keyLineId, "orders"))).toBe(
+        true,
+      );
+    });
+
     test(`TB-11.3 a selected table resizes from its corner, not from a row's edge (${side})`, async ({
       page,
     }) => {
