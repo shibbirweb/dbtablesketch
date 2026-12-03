@@ -605,7 +605,10 @@ for (const side of sides) {
         .toBeGreaterThan(10);
       expect(await boxOf(card(page, "users"))).toEqual(usersBefore);
 
-      // Dragging another selected table moves it alone.
+      // Dragging another selected table moves it alone. On the real canvas's view the minimap
+      // (CV-04) covers products' header, so it is hidden for the drag.
+      await page.keyboard.press("Alt+m");
+      await expect(page.locator("[data-minimap]")).toHaveCount(0);
       const productsNow = await boxOf(card(page, "products"));
       const productsHeader = await boxOf(header(page, "products"));
       await page.mouse.move(productsHeader.x + 40, productsHeader.y + 12);
@@ -805,6 +808,119 @@ for (const side of sides) {
       const linesZoomedOut = await lineStyle();
       expect(linesZoomedOut.size).toBe(linesAtFull.size);
       expect(linesZoomedOut.image).not.toBe(linesAtFull.image);
+    });
+
+    /** The minimap (CV-04) and its shapes. */
+    const minimap = (page: Page) => page.getByRole("img", { name: "Minimap" });
+    const minimapView = (page: Page) => page.locator("[data-minimap-view]");
+    async function rectangleOf(locator: Locator) {
+      const attributes = await locator.evaluate((element) =>
+        ["x", "y", "width", "height"].map((name) => Number(element.getAttribute(name))),
+      );
+      const [x, y, width, height] = attributes as [number, number, number, number];
+      return { x, y, width, height };
+    }
+    async function openCanvasMenu(page: Page) {
+      await page.getByRole("button", { name: "More canvas options" }).click();
+      return page.getByRole("menuitemcheckbox", { name: "Minimap" });
+    }
+
+    test(`CV-04.1 the minimap above the controls shows every table, group and note in its color and the view as a frame (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await expect(minimap(page)).toBeVisible();
+      // Docked above the bottom-right controls, with the same right edge.
+      const minimapBox = await boxOf(minimap(page));
+      const controlsBox = await boxOf(page.getByRole("toolbar", { name: "Canvas controls" }));
+      expect(minimapBox.y + minimapBox.height).toBeLessThanOrEqual(controlsBox.y);
+      expect(Math.abs(minimapBox.x + minimapBox.width - (controlsBox.x + controlsBox.width))).toBe(
+        0,
+      );
+
+      // Every object of the sample: 17 tables, 6 groups, 3 notes.
+      await expect(page.locator("[data-minimap-table]")).toHaveCount(17);
+      await expect(page.locator("[data-minimap-group]")).toHaveCount(6);
+      await expect(page.locator("[data-minimap-note]")).toHaveCount(3);
+      // At their places, in their colors.
+      const users = page.locator('[data-minimap-table="users"]');
+      expect(await rectangleOf(users)).toMatchObject({ x: 40, y: 70, width: 240 });
+      await expect(users).toHaveAttribute("style", /var\(--table-blue\)/);
+      await expect(page.locator('[data-minimap-table="orders"]')).toHaveAttribute(
+        "style",
+        /var\(--table-teal\)/,
+      );
+      await expect(page.locator('[data-minimap-note="note-two-lines"]')).toHaveAttribute(
+        "style",
+        /var\(--note-blue\)/,
+      );
+
+      // The view's frame follows the view: it shrinks when the view zooms in.
+      await page.locator("body").click({ position: { x: 1, y: 1 } });
+      await page.keyboard.press("ControlOrMeta+0");
+      await page.waitForTimeout(400);
+      const frameAtFull = await rectangleOf(minimapView(page));
+      expect(frameAtFull.width).toBeGreaterThan(0);
+      await page.keyboard.press("=");
+      await page.keyboard.press("=");
+      await expect
+        .poll(async () => (await rectangleOf(minimapView(page))).width)
+        .toBeLessThan(frameAtFull.width * 0.9);
+      expect((await rectangleOf(minimapView(page))).width).toBeGreaterThan(0);
+    });
+
+    test(`CV-04.1 Alt+M, View and the canvas menu show and hide the minimap, remembered in this browser (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await expect(minimap(page)).toBeVisible();
+      await page.locator("body").click({ position: { x: 1, y: 1 } });
+      await page.keyboard.press("Alt+m");
+      await expect(minimap(page)).toHaveCount(0);
+      await page.keyboard.press("Alt+m");
+      await expect(minimap(page)).toBeVisible();
+
+      await chooseMenuItem(page, "View", "Hide the minimap");
+      await expect(minimap(page)).toHaveCount(0);
+      // The menu's item stays open after a click, as the design preview's does.
+      const item = await openCanvasMenu(page);
+      await expect(item).toHaveAttribute("aria-checked", "false");
+      await item.click();
+      await expect(minimap(page)).toBeVisible();
+      await expect(item).toHaveAttribute("aria-checked", "true");
+      await item.click();
+      await expect(minimap(page)).toHaveCount(0);
+      await page.keyboard.press("Escape");
+
+      // Remembered in this browser: the same sample opened again has no minimap.
+      const again = await page.context().newPage();
+      await openSample(again, side);
+      await expect(minimap(again)).toHaveCount(0);
+      await again.locator("body").click({ position: { x: 1, y: 1 } });
+      await again.keyboard.press("Alt+m");
+      await expect(minimap(again)).toBeVisible();
+      await again.close();
+    });
+
+    test(`CV-04.3 the minimap has an accessible name and follows the app's theme (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await expect(minimap(page)).toHaveAccessibleName("Minimap");
+      const colors = () =>
+        page.evaluate(() => {
+          const shown = document.querySelector("[data-minimap]")!;
+          const users = document.querySelector('[data-minimap-table="users"]')!;
+          return {
+            background: getComputedStyle(shown).backgroundColor,
+            table: getComputedStyle(users).fill,
+          };
+        });
+      const light = await colors();
+      await page.evaluate(() => document.documentElement.classList.add("dark"));
+      const dark = await colors();
+      expect(dark.background).not.toBe(light.background);
+      expect(dark.table).not.toBe(light.table);
     });
 
     /** Whether a table is dimmed (CV-21.1). */

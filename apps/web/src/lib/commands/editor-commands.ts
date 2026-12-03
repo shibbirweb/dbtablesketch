@@ -408,6 +408,16 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       run: () => void actions.setAllTablesCollapsed(false),
     },
     {
+      // The minimap (CV-04.1), shown or hidden as Alt/Option+M does in the design preview;
+      // remembered per user.
+      id: "view.minimap",
+      get label() {
+        return layout.isMinimapOpen ? labels.hideMinimap : labels.showMinimap;
+      },
+      shortcut: "Alt+M",
+      run: () => layout.toggleMinimap(),
+    },
+    {
       id: "view.leftPanel",
       label: messages.toggleLeftPanel,
       shortcut: "Mod+Shift+\\",

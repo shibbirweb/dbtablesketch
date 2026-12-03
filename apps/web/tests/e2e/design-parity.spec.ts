@@ -297,6 +297,32 @@ for (const theme of themes) {
 }
 
 for (const theme of themes) {
+  test(`CV-04.1 the minimap with every table, group and note and the view's frame matches the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    // The comparison style hides the overlays; the minimap alone is shown again on both pages.
+    for (const side of [preview, real]) {
+      await side.page.addStyleTag({
+        content: "[data-minimap] { visibility: visible !important; }",
+      });
+      await expect(side.page.locator("[data-minimap-table]")).toHaveCount(17);
+      await side.page.waitForTimeout(150);
+    }
+    expectNoDifferences([
+      await compareElements(testInfo, preview, real, "minimap", "[data-minimap]", "[data-minimap]"),
+    ]);
+    await close();
+  });
+}
+
+for (const theme of themes) {
   test(`CV-23.1 a table with an issue badge matches the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {

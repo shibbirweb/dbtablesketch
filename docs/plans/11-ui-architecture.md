@@ -201,7 +201,10 @@ storage.
   ways. A group is included whenever one of its members is in the rectangle
 - The minimap (CV-04, Phase 1 since 2026-12-01) is our own small canvas
   drawn from the light index; it shows the whole diagram and the current
-  view
+  view. It is one shared component (`canvas-ui/canvas-minimap.svelte`,
+  sizes in `canvas-ui/minimap-geometry.ts`) that both canvases dock above
+  their controls, each passing its shapes with their theme colors and its
+  view rectangle
 - The grid is dots or lines (CV-02.3), a per-user view choice kept in
   `LayoutState` like Snap to grid and Show comments. The lines are the
   canvas's background; the dots are one shared component

@@ -36,10 +36,14 @@
   import CanvasContextMenu, { type ContextMenuTarget } from "./canvas-context-menu.svelte";
   import CanvasControls from "./canvas-controls.svelte";
   import { diagramIssues } from "../preview-issues.ts";
-  import CanvasMinimap from "./canvas-minimap.svelte";
+  import CanvasMinimap from "#lib/features/canvas-ui/canvas-minimap.svelte";
   import { groupColorChoices } from "#lib/features/canvas-ui/group-colors.ts";
   import DotGrid from "#lib/features/canvas-ui/dot-grid.svelte";
   import GroupRegion from "#lib/features/canvas-ui/group-region.svelte";
+  import {
+    minimapBoundsAround,
+    minimapViewFrame,
+  } from "#lib/features/canvas-ui/minimap-geometry.ts";
   import { resizedNoteBounds, type NoteResizeHandle } from "#lib/features/canvas-ui/note-styles.ts";
   import StickyNote from "#lib/features/canvas-ui/sticky-note.svelte";
   import {
@@ -317,25 +321,35 @@
   });
 
   /** The minimap shows the diagram with a margin; the view frame is clipped to it. */
-  const minimapBounds = $derived({
-    x: contentBounds.x - 60,
-    y: contentBounds.y - 60,
-    width: contentBounds.width + 120,
-    height: contentBounds.height + 120,
-  });
-  const minimapViewFrame = $derived.by((): Rectangle => {
-    const left = Math.max(minimapBounds.x, viewRectangle.x);
-    const top = Math.max(minimapBounds.y, viewRectangle.y);
-    const right = Math.min(
-      minimapBounds.x + minimapBounds.width,
-      viewRectangle.x + viewRectangle.width,
-    );
-    const bottom = Math.min(
-      minimapBounds.y + minimapBounds.height,
-      viewRectangle.y + viewRectangle.height,
-    );
-    return { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
-  });
+  const minimapBounds = $derived(minimapBoundsAround(contentBounds));
+  const minimapFrame = $derived(minimapViewFrame(minimapBounds, viewRectangle));
+  const minimapGroupRegions = $derived(
+    groupRegions.map((groupRegion) => ({
+      id: groupRegion.id,
+      ...groupRegion.region,
+      color: `var(--table-${groupRegion.color})`,
+    })),
+  );
+  const minimapTables = $derived(
+    diagram.tables.map((table) => ({
+      id: table.id,
+      x: table.x,
+      y: table.y,
+      width: table.width,
+      height: tableHeight(table, editor.areCommentsShown),
+      color: `var(--table-${table.color})`,
+    })),
+  );
+  const minimapNotes = $derived(
+    diagram.notes.map((note) => ({
+      id: note.id,
+      x: note.x,
+      y: note.y,
+      width: note.width,
+      height: note.height,
+      color: `var(--note-${note.color})`,
+    })),
+  );
 
   // The board has no fixed edge (CV-01.1): it starts a padding's width before the left-most and
   // top-most object, wherever that is (negative positions too), and ends a padding after the
@@ -2395,11 +2409,10 @@
         <div class="pointer-events-auto max-lg:hidden">
           <CanvasMinimap
             bounds={minimapBounds}
-            tables={diagram.tables}
-            showsComments={editor.areCommentsShown}
-            {groupRegions}
-            notes={diagram.notes}
-            viewRectangle={minimapViewFrame}
+            groupRegions={minimapGroupRegions}
+            tables={minimapTables}
+            notes={minimapNotes}
+            viewRectangle={minimapFrame}
             onNavigate={(diagramX, diagramY) => centerOn(diagramX, diagramY, false)}
           />
         </div>

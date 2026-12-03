@@ -190,7 +190,7 @@ Done when: CV-02.3 is tested on both pages and PF-01.4 passes.
 
 ## Part 9: minimap, display (CV-04.1, CV-04.3)
 
-Status: Open
+Status: Done
 
 Read: CV-04.1 and CV-04.3; the preview's `canvas/canvas-minimap.svelte` and
 its use in `preview-canvas.svelte` and `canvas-controls.svelte`; how the
@@ -272,6 +272,45 @@ Done when: every suite passes and the pull request is open, listing in
 its description which criteria are fully tested (for the adviser to tick).
 
 ## Handoff
+
+Part 9 (minimap, display) is done:
+- Shared: the preview's minimap moved to `canvas-ui/canvas-minimap.svelte`; it now takes
+  shapes (`MinimapShape`: id, box, CSS color) for groups, tables and notes, and its sizes come
+  from `canvas-ui/minimap-geometry.ts` (`contentBoundsOf`, `minimapBoundsAround` with the 60
+  margin and the empty diagram's 800 by 600, `minimapViewFrame`). The preview maps its own data
+  into shapes (`preview-canvas.svelte`), drawn as before. The wrapper gained `role="img"`,
+  `aria-label="Minimap"` (CV-04.3) and `data-minimap`; rects carry `data-minimap-table`,
+  `-group`, `-note` and `data-minimap-view`. `onNavigate` is optional now.
+- Real canvas: `diagram-canvas.svelte` docks it above the controls (`max-lg:hidden`, as the
+  preview), shapes from the light index (`index.tables`, `index.groupRegionOf`, notes, colors
+  through `tableColorStyle` and the note tokens), view frame from `ViewportState` x, y, zoom,
+  width, height. No `onNavigate` yet: part 10 wires clicking and dragging (the preview's
+  `centerOn(..., false)` jumps without a glide; `ViewportState.centerOn` glides, so part 10
+  needs an instant move).
+- Toggle: a `view.minimap` command (Alt+M, label Show/Hide the minimap, so View lists it) and
+  the Minimap checkbox first in the canvas `...` menu, as in the preview. `LayoutState` already
+  remembered `isMinimapOpen` (open by default on screens 768 px and wider).
+- Found: the minimap is on by default, so the real canvas's tests now see it at the bottom
+  right. `canvas.spec.ts` CV-03.2 skips grid points under it; TB-14.1 (behavior) hides it
+  with Alt+M before dragging products, whose header is under it on the real canvas's view.
+  The parity style hides `[data-minimap]` on the real side, as the preview's already was.
+- Not matched exactly: under Keys only or Table names only the preview sizes its minimap's
+  bounds and group regions from the drawn tables; the real one uses the light index's boxes
+  (full tables). The default display matches pixel for pixel. Not tested: CV-04.3's "hidden
+  in image export" (neither page has image export yet, EX-07).
+- Tests: unit `minimap-geometry.test.ts` (3, CV-04.1); behavior (both pages): 2 `CV-04.1`
+  (docked above the controls, 17 tables, 6 groups, 3 notes, users at 40, 70 in blue, the
+  frame shrinks on zoom in; Alt+M, View and the menu, remembered in a second page) and 1
+  `CV-04.3` (accessible name, colors change with the dark theme); pixel comparison
+  (`design-parity.spec.ts`, the minimap in both themes; checked it fails when the real users
+  rect shifts 30 px).
+- Docs: `11-ui-architecture.md` names the shared minimap; CHANGELOG has an Added line.
+Results: web vitest 214 passed; the whole app e2e suite 405 passed, 1 failed once
+(SE-10.1 on the preview, an Arrange step; passed 12 of 12 when rerun alone, the preview's
+minimap is unchanged, so likely load); PF-01.4 passed once (60 fps, no long tasks; part 10 checks
+whether its view shows the minimap, which is now on by default from 1024 px wide); `bun run check` clean.
+Fully tested, for the adviser to tick: CV-04.1. CV-04.3 except its image export clause.
+Next: part 10 (minimap, moving the view).
 
 Part 8 (dots grid) is done:
 - Found: the real canvas already had the choice (View's "Use a dot grid", the canvas `...`
@@ -435,3 +474,4 @@ for the adviser to tick after the merge.
 - 2026-12-04 Part 7: Tables list search dims non-matching tables and highlights matching columns on the real canvas (shared `TableSearch`); one open table in the list, not remembered; TB-10.1 and NV-07.2 tests on both pages, pixel comparison.
 - 2026-12-04 Part 7b: the Tables list search and canvas dimming match names holding the typed text, as the preview (core `search` gains `match: "contains"`); NV-07.2 reworded, tests on both pages.
 - 2026-12-04 Part 8: the grid choice (lines or dots) on both pages, dots drawn by a shared `canvas-ui/dot-grid.svelte`; CV-02.3 tests on both pages, pixel comparison in light and dark, PF-01.4 passed.
+- 2026-12-04 Part 9: the minimap on the real canvas, shared from `canvas-ui/` (Alt+M, View and the canvas menu, remembered); CV-04.1 and CV-04.3 tests on both pages, pixel comparison.

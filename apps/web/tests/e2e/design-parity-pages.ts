@@ -121,7 +121,8 @@ export async function acceptedGroupAreas(preview: CanvasSide): Promise<DiagramRe
  * (CV-23.1: the preview's own issue rules count differently from the core's; one badge both
  * count alike is compared in its own test), locked tables (TB-14), a selected line's segment and
  * corner handles (RL-12), line labels (RL-10.3), hand-shaped lines (RL-12),
- * and the canvas overlays (toolbar, controls, minimap), which are not compared here.
+ * and the canvas overlays (toolbar, controls, minimap), which are not compared here (the
+ * minimap is compared in its own test, CV-04.1).
  * Animations and transitions are off in both, and the text caret is hidden. Each table and note
  * (and at 100% each line's SVG) gets its own layer in both, so both rasterize it alike (a note
  * otherwise lands in a shared layer on one page and not the other, and on Linux its text then
@@ -169,7 +170,7 @@ function hiddenStyles(
   return `${common}
     .blueprint-grid { background-image: none !important; }
     [data-issue-badge] { display: none !important; }
-    [data-testid="diagram-canvas"] ~ [role="toolbar"], section [role="toolbar"]:not([data-group-controls]):not([data-note-controls]) { visibility: hidden !important; }
+    [data-testid="diagram-canvas"] ~ [role="toolbar"], section [role="toolbar"]:not([data-group-controls]):not([data-note-controls]), [data-minimap] { visibility: hidden !important; }
     ${lineIds.map((id) => `[data-relationship-edge="${id}"]`).join(", ") || "x-none"} { display: none !important; }
   `;
 }

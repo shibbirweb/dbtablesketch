@@ -218,10 +218,10 @@ test.describe("canvas", () => {
               screenX < bounds.right - 10 &&
               screenY > bounds.top + 60 &&
               screenY < bounds.bottom - 60;
-            if (
-              isOnScreen &&
-              !document.elementFromPoint(screenX, screenY)?.closest(".table-node")
-            ) {
+            const found = document.elementFromPoint(screenX, screenY);
+            // The minimap (CV-04) covers the canvas at the bottom right; tables under it are
+            // not seen.
+            if (isOnScreen && !found?.closest("[data-minimap]") && !found?.closest(".table-node")) {
               empty++;
             }
           }
