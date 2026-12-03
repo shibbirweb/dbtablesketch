@@ -60,7 +60,10 @@ https://github.com/shibbirweb/dbtablesketch (naming details in decision D9).
   research doc.
 - The adviser reads `docs/plans/PROGRESS.md` at the start of a session and
   updates it (Last updated, Current position, Next up, Resume here, update
-  log) after every piece of work. A part session reads only its task file
+  log) after every piece of work. It keeps the file short (owner,
+  2026-12-03): Resume here holds only what is open or needed next, and when
+  a feature is folded, finished bullets and log lines older than two days
+  move to `docs/plans/HISTORY.md`, which nobody reads at session start. A part session reads only its task file
   in `docs/plans/tasks/` and updates that instead (see Small parts, one
   session each).
 - Plan changes (features, scope, decisions) go into the relevant

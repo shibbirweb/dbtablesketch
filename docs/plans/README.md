@@ -20,6 +20,7 @@ mode on GitHub Pages (WASM, browser-only storage) and server mode
 | [11-ui-architecture.md](11-ui-architecture.md) | Svelte app: routes, editor layout, canvas, state, commands, shortcuts, theming, accessibility | reviewed |
 | [12-phase-0.md](12-phase-0.md) | Phase 0 plan: repository, workspaces, CI, version script, acceptance check, skeletons, Pages deploy, rulesets | reviewed |
 | [PROGRESS.md](PROGRESS.md) | Where the project stands, next up, resume point, parallel work | live |
+| [HISTORY.md](HISTORY.md) | Finished work and older log lines moved out of PROGRESS.md | live |
 | [acceptance/README.md](acceptance/README.md) | Feature IDs, acceptance criteria rules, Definition of Done | live |
 | [tasks/README.md](tasks/README.md) | Task files: each feature split into small parts, one session and one pull request per part | live |
 
