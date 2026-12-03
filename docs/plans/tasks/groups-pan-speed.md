@@ -82,7 +82,7 @@ from tables mounting, which this task does not change):
 
 ## Part 2b: draw the group border so a pan frame does not draw it again
 
-Status: Open. Owner's answer (2026-12-04): option B, straight dashed
+Status: Done (2026-12-04). Owner's answer (2026-12-04): option B, straight dashed
 sides with only the corners rounded, in the shared component, so the
 design preview changes the same way (approved by the owner); both
 canvases must still match exactly in the pixel check.
@@ -124,87 +124,60 @@ every suite above passes, and the pull request is open.
 
 ## Handoff
 
-From part 2 (2026-12-04). Committed: the canvas grid starts on a whole
-device pixel (`gridOffsetOnScreen` in `apps/web/src/lib/features/canvas/canvas-geometry.ts`,
-used by `gridPosition` in `canvas-view.svelte`, tests `PF-01.5 ...` in
-`canvas-geometry.test.ts`), and a CHANGELOG line. Nothing else changed.
+From part 2b (2026-12-04). Committed: the group border in
+`apps/web/src/lib/features/canvas-ui/group-region-view.svelte` (shared, so
+the design preview changed the same way, as the owner approved), and the
+CHANGELOG line now covers groups. The region keeps a transparent 2px
+border (box, tint, header and toolbar stay where they were); a
+`[data-group-border]` layer over its border box draws:
+- the four sides as fills: a 6px dash and 4px gap gradient tile (the
+  browser's dash for a 2px border) with `background-repeat: round` over the
+  side plus one gap, clipped to the side, so each side starts and ends
+  with a dash;
+- each corner as a 12x12 box with `overflow: hidden` showing a quarter of a
+  dashed 24px ring (same color, width and 12px radius as before).
+Why fills and not straight dashed borders: with `border-*-style: dashed`
+on side pieces, CV-19.3 at 100% and CV-19.4 at 25% failed (1 to 10 pixels
+per group): the preview rasters its board in its own scaled layer and the
+real canvas in the page's layer, and the browser's stroked dashed lines
+and the corners' polygon clips came out about 0.1 px apart. Fills and the
+uniform-border ring match exactly: all 24 parity tests pass.
 
-What part 2 found (traces as in part 1: `--disable-gpu
---disable-gpu-compositing`, raster time summed per layer, CDP LayerTree
-snapshots for the layers and their draw commands):
-- The grid is the canvas container's CSS background, moved on every pan
-  frame, so the page's own layer, which holds the whole canvas, is drawn
-  again over the canvas area every frame (about 10 tiles), not only where
-  tables mount. Every group border in view is drawn again with it, and a
-  dashed rounded border costs its whole length per tile (part 1).
-- The grid's four gradients cost 2.0 ms per full draw in the PF-01.4 setup
-  but 5.4 ms in the PF-01.5 one: there the grid's anchor (a group region's
-  top edge, 50 above the tables) lands at -969.5 px at 35%, and a grid at
-  half a pixel is drawn several times slower (and blurred). The fix rounds
-  it. The design preview's grid scrolls with its board, so it is always on
-  whole pixels: the canvas is closer to the preview, and the pixel tests
-  pass.
-
-Drawing time over the pan at 2,000 tables, CPU raster, this laptop
-(develop / branch, ms):
-- PF-01.5 setup: 100% 3,995 / 3,687; 35% 7,280 / 5,421; 15% 6,357 / 4,618.
-- PF-01.4 setup: 100% 1,685 / 1,697; 35% 1,997 / 1,996; 15% 3,963 / 2,256.
-So 35% is still 2.7 times the PF-01.4 setup: the border is still drawn
-every frame.
+Drawing time over the pan at 2,000 tables, CPU raster (`--disable-gpu
+--disable-gpu-compositing`, RasterTask summed), this laptop, ms:
+- PF-01.5 setup, old border (same session): 100% 2,777; 35% 5,081; 15% 4,213.
+- PF-01.5 setup, new border, 3 runs: 100% 1,536 / 1,568 / 1,436; 35%
+  1,609 / 1,629 / 1,569; 15% 1,816 / 1,811 / 1,820.
+- PF-01.4 setup, 3 runs: 100% 1,455 / 1,504 / 1,461; 35% 1,658 / 1,561 /
+  1,595; 15% 1,777 / 1,824 / 1,755.
+So the border no longer costs drawing time: the PF-01.5 setup equals the
+PF-01.4 one at every zoom.
 
 With `CANVAS_CPU_SLOWDOWN=4`, 3 runs each (dropped %, long tasks):
-- PF-01.5: 500 tables, every zoom, all runs 0.0 to 1.5%, no long task.
-  2,000 at 100% 0.0%, no long task; at 35% 0.9 to 1.5%, no long task; at
-  15% 11.4% / 8.8% (3 up to 63 ms), 7.0% / 8.7% (2 up to 60 ms), 14.8% /
-  7.8% (3 up to 61 ms): fails.
-- PF-01.4: passes all 3 runs (it failed 3 of 3 before): 2,000 at 15% 7.0%
-  (1 of 50 ms), 5.2% and 6.1% (none); everything else 0.0 to 3.2%, no long
-  task.
-- `bun run check`, the app's unit tests (205) and the pixel and behavior
-  tests (133) pass.
+- PF-01.5: 500 tables, every zoom, 0.0 to 2.8%, no long task. 2,000 at
+  100% 0.0%, at 35% 0.9 to 2.3%, no long task. 2,000 at 15% fails as in
+  part 2: 10.9% / 8.7% (2 up to 67 ms), 12.6% / 12.2% (4 up to 62 ms),
+  11.5% / 7.9% (4 up to 66 ms).
+- PF-01.4 passes all 3 runs: 2,000 at 15% 4.4%, 4.8%, 8.7% / 6.1% (one of
+  51 ms on a first attempt); everything else 0.0 to 1.8%, no long task.
+- So PF-01.5 at 2,000 and 15% is still a little worse than PF-01.4 there.
+  The slowdown throttles only the main thread, and drawing time there is
+  now equal, so the gap is main-thread work at compact detail (part 1's
+  profiles: node and line mounting; PF-01.5 also mounts group regions and
+  notes). Part 3 can profile it if the CI `performance` job still fails
+  at 2,000 and 15%; CI after part 2 failed there at 16.9% while its
+  drawing time was still 4,213 ms here.
+- `bun run check`, the app's unit tests (205), the pixel and behavior tests
+  (`design-parity`, `canvas-behavior`, 133) and `editor-design-preview`
+  pass.
 
-Tried for the border and taken out (the look changes):
-- The border drawn by the real canvas in Svelte Flow's back layer (painted
-  after the regions and before the lines, so the order stays), and that
-  layer given its own compositing layer (`.svelte-flow__viewport-back:has(> *)
-  { transform: translateZ(0) }`, only at keys and full detail). Drawing time
-  at 2,000 tables: 35% 1,614 ms (PF-01.4 setup 2,020), 100% 2,176, so the
-  target is met, and PF-01.5 with the 4x slowdown had no long task at 35%
-  and 100%. But (1) at 25% the composited border is drawn as separate
-  dashes where the preview draws a faint even line, so CV-19.4 at 25%
-  fails in both themes (every group and the objects next to a border, 60
-  to 200 pixels each), with translateZ, will-change (worse, also 50%),
-  backface-visibility and will-change: opacity alike; (2) a border drawn
-  on its own element blends with the tint about 1 level differently,
-  failing CV-19.3 at 100% (3 corner pixels). Drawing the tint with the
-  border in the back layer and putting the back layer under the regions
-  (`z-index: -2`) should fix (2), not tried. At compact detail (15%) the
-  extra layers cost the main thread more than they save (Layerize 270 to
-  750 ms over the pan with the slowdown), hence keys and full only.
-- Placing the borders as one grid in one layer: more drawing (2,380 ms at
-  35%), same main thread.
-- The border on top of everything (front layer): cheap, but lines would
-  then pass under the border; the preview draws them over it.
-
-Question for the owner (part 2b): the border can only stop being drawn
-every pan frame by changing how it looks somewhere. Which is acceptable?
-- A: draw it in its own layer at 25% to 49% zoom (and above): at those
-  zooms the 2 px dashed border, 0.5 to 1 px on screen, shows its dashes
-  where it is now a faint even line; the preview stays as is, the parity
-  check at 25% would accept the group borders' pixels. Measured: target
-  met (above).
-- B: part 1's fallback, the four sides as straight dashed borders and only
-  the corners rounded, in the shared component, so the preview changes too
-  (part 1: about 2,500 ms at 35%, close to solid).
-- C: neither: keep the border as is and accept PF-01.5 at 35% on CI
-  failing when the runner is slow (part 1: 21 to 25% dropped in one CI
-  run, passed in another).
-
-Before numbers (part 1, `CANVAS_CPU_SLOWDOWN=4`): PF-01.5 at 2,000 and 15%
-failed 3 of 3 (8.7 to 10.4%, 1 to 3 long tasks up to 59 ms), everything
-else passed after a retry; PF-01.4 at 2,000 and 15% failed 3 of 3 (11.4 to
-23.8%, up to 137 ms). Part 1's raster numbers (another session):
-PF-01.4 setup 1,302 ms and PF-01.5 setup 5,503 ms at 35%.
+For part 3: measure the related scenarios with the 4x slowdown as the
+part says; the method above is a temporary spec in
+`apps/web/tests/performance/` (import the helpers by copying them from
+canvas-speed.spec.ts, add `launchOptions: { args: ["--disable-gpu",
+"--disable-gpu-compositing"] }`, trace the pan with CDP `Tracing` and the
+`cc` and `devtools.timeline` categories, sum `RasterTask` durations) and
+deleted before committing.
 
 ## Log
 
@@ -215,3 +188,6 @@ PF-01.4 setup 1,302 ms and PF-01.5 setup 5,503 ms at 35%.
 - 2026-12-04 Part 2: grid drawn on whole pixels (faster to draw at low
   zoom, PF-01.4 passes with the slowdown); the border needs the owner's
   choice, moved to part 2b with the question and numbers in Handoff.
+- 2026-12-04 Part 2b: group border drawn as straight dashed sides (fills)
+  and rounded corners (owner's option B); drawing time of the PF-01.5 pan
+  now equals PF-01.4's at every zoom; parity tests pass; numbers in Handoff.
