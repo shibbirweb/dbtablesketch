@@ -43,8 +43,9 @@ input), and adds behavior tests that run the same steps on both pages
 
 Every item below is split into small parts in a task file
 (`docs/plans/tasks/<feature>.md`, format in `tasks/README.md`) before it
-starts; the adviser starts one headless session per part and merges each
-part's pull request (owner, 2026-12-03).
+starts; all parts share one branch, the adviser starts each part's session
+in an Orca tab, and only the last part opens the pull request (owner,
+2026-12-03).
 
 0. The groups pan speed fix (#256): develop's `performance` job fails
    PF-01.5 since #421. Task file `docs/plans/tasks/groups-pan-speed.md`,
@@ -126,8 +127,10 @@ in [HISTORY.md](HISTORY.md).
 - Small parts (2026-12-03, owner): sessions ran out of context on whole
   features, so every task is now split into parts in a task file
   (`docs/plans/tasks/`), each done by a fresh headless session the adviser
-  starts in the feature's worktree, one pull request per part, merged by
-  the adviser on green; part sessions commit and push without asking.
+  starts in an Orca tab in the feature's worktree. All parts share one
+  branch and only the last part opens the pull request, so develop never
+  gets a half-done feature (owner, 2026-12-03, replacing one pull request
+  per part); part sessions commit and push without asking.
   First task: the groups pan speed fix (#256), worktree
   `worktrees/groups-pan-speed`. Issues #26 (TB-08) and #79 (GR-08) closed
   as not planned.
@@ -310,3 +313,6 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   request per part, started and merged by the adviser (AGENTS.md, Small
   parts, one session each). The groups pan speed fix is the first task (3
   parts). Issues #26 and #79 closed as not planned.
+- 2026-12-03: One branch per task (owner): every part commits and pushes to
+  the task's branch and only the last part opens the pull request; the
+  adviser starts each part in an Orca terminal tab the owner can watch.
