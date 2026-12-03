@@ -676,6 +676,43 @@ for (const side of sides) {
       await expect(page.locator("[data-table-node][data-locked]")).toHaveCount(1);
     });
 
+    test(`SE-05.4 the several-tables menu collapses and locks every selected table, one undo step each, keeping them selected (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const menu = page.locator("[data-canvas-context-menu]");
+      const openMenu = async () => {
+        await card(page, "order_items").locator(".table-header").click({ button: "right" });
+        await expect(menu).toBeVisible();
+      };
+      await clickHeader(page, "orders");
+      await clickHeader(page, "order_items", ["Shift"]);
+      await openMenu();
+      await menu.getByRole("menuitem", { name: "Collapse" }).click();
+      await expect(card(page, "orders").locator("[data-collapsed-count]")).toBeVisible();
+      await expect(card(page, "order_items").locator("[data-collapsed-count]")).toBeVisible();
+      await expect(selectedTables(page).getByRole("heading")).toHaveText("2 tables selected");
+      // Both collapsed: the menu offers Expand.
+      await openMenu();
+      await expect(menu.getByRole("menuitem", { name: "Expand" })).toBeVisible();
+      await menu.getByRole("menuitem", { name: "Lock in place" }).click();
+      await expect(card(page, "orders")).toHaveAttribute("data-locked", "");
+      await expect(card(page, "order_items")).toHaveAttribute("data-locked", "");
+      await expect(page.locator("[data-table-node][data-locked]")).toHaveCount(2);
+      await openMenu();
+      await expect(menu.getByRole("menuitem", { name: "Unlock" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+      // One undo step each: the lock first, then the collapse, for both tables at once.
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(page.locator("[data-table-node][data-locked]")).toHaveCount(0);
+      await expect(card(page, "orders").locator("[data-collapsed-count]")).toBeVisible();
+      await expect(card(page, "order_items").locator("[data-collapsed-count]")).toBeVisible();
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(card(page, "orders").locator("[data-collapsed-count]")).toHaveCount(0);
+      await expect(card(page, "order_items").locator("[data-collapsed-count]")).toHaveCount(0);
+    });
+
     test(`SE-10.1 Arrange leaves locked tables where they are, as one undo step (${side})`, async ({
       page,
     }) => {
@@ -1053,6 +1090,52 @@ for (const side of sides) {
       await expect(canvasTips(page)).toHaveCount(0);
     });
 
+    test(`CV-24.1 on an emptied diagram the card's Table button, T and the toolbar's Table add the table in the middle of the view (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const zoomButton = page.getByRole("button", { name: /^\d+%/ });
+      const zoom = Number.parseInt(await zoomButton.innerText(), 10) / 100;
+      const ways: [string, () => Promise<void>][] = [
+        [
+          "the card's Table button",
+          () => canvasTips(page).getByRole("button", { name: "Table", exact: true }).click(),
+        ],
+        ["T", () => page.keyboard.press("t")],
+        [
+          "the toolbar's Table",
+          () =>
+            page
+              .getByRole("toolbar", { name: "Canvas tools" })
+              .getByRole("button", { name: "Table", exact: true })
+              .click(),
+        ],
+      ];
+      await deleteEveryTable(page);
+      for (const [way, addTable] of ways) {
+        await expect(canvasTips(page)).toBeVisible();
+        await addTable();
+        const table = page.locator("[data-table-node]");
+        await expect(table).toHaveCount(1);
+        // Both canvases put the new table's top left 120 by 60 diagram units up and left of the
+        // view's middle, within a snap step (12 units).
+        const region = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+        const tableBox = await boxOf(table);
+        const tolerance = 12 * zoom + 2;
+        expect(
+          Math.abs(tableBox.x - (region.x + region.width / 2 - 120 * zoom)),
+          way,
+        ).toBeLessThanOrEqual(tolerance);
+        expect(
+          Math.abs(tableBox.y - (region.y + region.height / 2 - 60 * zoom)),
+          way,
+        ).toBeLessThanOrEqual(tolerance);
+        await table.locator(".table-header").click();
+        await page.keyboard.press("Delete");
+        await expect(table).toHaveCount(0);
+      }
+    });
+
     test(`CV-24.1 the card opens the keyboard shortcuts, and hiding it is remembered in this browser (${side})`, async ({
       page,
     }) => {
@@ -1417,6 +1500,18 @@ test("SE-05.1 the right-click menus of a table, several tables, a group, a note 
   for (const [name, items] of Object.entries(menuItems.preview)) {
     expect(menuItems.real[name], `the ${name} menu`).toEqual(
       items.filter((item) => !laterSlices.has(item)),
+    );
+  }
+  // Collapse, Lock and Focus (TB-13, TB-14, CV-21), where the preview offers them.
+  for (const side of sides) {
+    expect(menuItems[side].table, `${side} table menu`).toEqual(
+      expect.arrayContaining(["Collapse", "Lock in place", "Focus on it"]),
+    );
+    expect(menuItems[side].tables, `${side} several-tables menu`).toEqual(
+      expect.arrayContaining(["Collapse", "Lock in place"]),
+    );
+    expect(menuItems[side].group, `${side} group menu`).toEqual(
+      expect.arrayContaining(["Lock its tables"]),
     );
   }
 });
@@ -2025,6 +2120,195 @@ for (const side of sides) {
       await page.keyboard.press("ControlOrMeta+z");
       await expect(notifications(page).getByText("Undone: Note edited")).toBeVisible();
       await expect(page.locator("[data-note-node]", { hasText: "Ship on Fridays" })).toHaveCount(0);
+    });
+
+    /** The zoom the canvas controls show, as a fraction. */
+    async function shownZoom(page: Page): Promise<number> {
+      const zoomButton = page.getByRole("button", { name: /^\d+%/ });
+      return Number.parseInt(await zoomButton.innerText(), 10) / 100;
+    }
+
+    /** Right-clicks a screen point and picks the canvas menu's Add a note here (SN-01.1). */
+    async function addNoteHere(page: Page, point: { x: number; y: number }) {
+      await page.mouse.click(point.x, point.y, { button: "right" });
+      await page
+        .locator("[data-canvas-context-menu]")
+        .getByRole("menuitem", { name: "Add a note here" })
+        .click();
+    }
+
+    /** The note open for writing, as a locator by its id, so it is found once writing ends. */
+    async function noteBeingWritten(page: Page): Promise<Locator> {
+      const field = page.getByRole("textbox", { name: "Note text" });
+      await expect(field).toBeFocused();
+      const noteId = await page
+        .locator("[data-note-node]", { has: field })
+        .getAttribute("data-note-node");
+      expect(noteId).toBeTruthy();
+      return note(page, noteId!);
+    }
+
+    /** Ends writing a note with a click on empty canvas, as the N test does. */
+    async function leaveNote(page: Page) {
+      const spot = await emptyCanvasPoint(page);
+      await page.mouse.click(spot.x, spot.y);
+      await expect(page.getByRole("textbox", { name: "Note text" })).toHaveCount(0);
+    }
+
+    test(`SN-01.1 the canvas menu's Add a note here adds a note where it was opened, selected and open for writing (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const zoom = await shownZoom(page);
+      const notesBefore = await page.locator("[data-note-node]").count();
+      const spot = await emptyCanvasPoint(page);
+      await addNoteHere(page, spot);
+      const added = await noteBeingWritten(page);
+      await expect(page.locator("[data-note-node]")).toHaveCount(notesBefore + 1);
+      await expect(added).toHaveAttribute("aria-pressed", "true");
+      // Its top left is the point the menu was opened at, within a snap step (12 units).
+      const box = await boxOf(added);
+      expect(Math.abs(box.x - spot.x)).toBeLessThanOrEqual(12 * zoom + 2);
+      expect(Math.abs(box.y - spot.y)).toBeLessThanOrEqual(12 * zoom + 2);
+      await page.keyboard.type("Check the totals");
+      await leaveNote(page);
+      await expect(added).toContainText("Check the totals");
+    });
+
+    test(`SN-01.1 a note added on a group's area with Add a note here does not join the group (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const catalogBefore = await boxOf(groupRegion(page, "catalog"));
+      // A spot on Catalog's tinted area near its bottom, away from its tables, so a note that
+      // joined would stretch the area.
+      const spot = await page.evaluate((region) => {
+        for (let y = region.y + region.height - 12; y > region.y + 40; y -= 6) {
+          for (let x = region.x + 12; x < region.x + region.width - 12; x += 6) {
+            const element = document.elementFromPoint(x, y);
+            if (
+              element &&
+              !element.closest(
+                "[data-table-node], [data-group-header], [data-note-node], svg, button, [role=toolbar]",
+              )
+            ) {
+              return { x, y };
+            }
+          }
+        }
+        return null;
+      }, catalogBefore);
+      expect(spot).not.toBeNull();
+      await addNoteHere(page, spot!);
+      const added = await noteBeingWritten(page);
+      await page.keyboard.type("Prices include tax");
+      await leaveNote(page);
+      await expect(added).toContainText("Prices include tax");
+      const noteBox = await boxOf(added);
+      expect(noteBox.y + noteBox.height).toBeGreaterThan(catalogBefore.y + catalogBefore.height);
+      expect(await boxOf(groupRegion(page, "catalog"))).toEqual(catalogBefore);
+      await expectFolder(page, "Catalog", 3);
+    });
+
+    test(`SN-02.1 a new note is warm yellow, from N, the toolbar's Note and the canvas menu (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const ways: [string, () => Promise<void>][] = [
+        [
+          "N",
+          async () => {
+            await page.locator("body").click({ position: { x: 5, y: 5 } });
+            await page.keyboard.press("n");
+          },
+        ],
+        [
+          "the toolbar's Note",
+          () =>
+            page
+              .getByRole("toolbar", { name: "Canvas tools" })
+              .getByRole("button", { name: "Note", exact: true })
+              .click(),
+        ],
+        ["the canvas menu", async () => addNoteHere(page, await emptyCanvasPoint(page))],
+      ];
+      for (const [way, addNote] of ways) {
+        await addNote();
+        const added = await noteBeingWritten(page);
+        await leaveNote(page);
+        await expect(added, way).toHaveAttribute("style", /--note-yellow/);
+        // The note toolbar marks Yellow as its color (it stays open once opened).
+        await added.click();
+        const colors = page
+          .getByRole("toolbar", { name: "Note", exact: true })
+          .getByRole("radiogroup", { name: "Note color" });
+        if (!(await colors.isVisible())) {
+          await page.getByRole("button", { name: "Note color, text size and delete" }).click();
+        }
+        await expect(colors.getByRole("radio", { checked: true }), way).toHaveAccessibleName(
+          "Yellow",
+        );
+      }
+    });
+
+    test(`SN-02.1 every note color keeps its text readable in the light and dark themes (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      // A note in the middle of the view, so its toolbar is clear of the side panels.
+      await page.locator("body").click({ position: { x: 5, y: 5 } });
+      await page.keyboard.press("n");
+      const added = await noteBeingWritten(page);
+      await page.keyboard.type("Readable");
+      await leaveNote(page);
+      await added.click();
+      await page.getByRole("button", { name: "Note color, text size and delete" }).click();
+      const colors = page
+        .getByRole("toolbar", { name: "Note", exact: true })
+        .getByRole("radiogroup", { name: "Note color" });
+      const colorNames = ["Yellow", "Orange", "Pink", "Purple", "Blue", "Teal", "Green", "Gray"];
+      await expect(colors.getByRole("radio")).toHaveCount(colorNames.length);
+      /** The text's contrast ratio against the note (WCAG 2), read as drawn in sRGB. */
+      const contrastRatio = () =>
+        added.evaluate((element) => {
+          const style = getComputedStyle(element);
+          const pixel = document.createElement("canvas");
+          pixel.width = 1;
+          pixel.height = 1;
+          const context = pixel.getContext("2d", { willReadFrequently: true })!;
+          const toRgb = (color: string) => {
+            context.clearRect(0, 0, 1, 1);
+            context.fillStyle = color;
+            context.fillRect(0, 0, 1, 1);
+            return [...context.getImageData(0, 0, 1, 1).data];
+          };
+          const luminance = ([red, green, blue]: number[]) => {
+            const linear = (channel: number) => {
+              const value = channel / 255;
+              return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+            };
+            return 0.2126 * linear(red!) + 0.7152 * linear(green!) + 0.0722 * linear(blue!);
+          };
+          const background = toRgb(style.backgroundColor);
+          if (background[3] !== 255) {
+            return 0;
+          }
+          const text = luminance(toRgb(style.color));
+          const note = luminance(background);
+          return (Math.max(text, note) + 0.05) / (Math.min(text, note) + 0.05);
+        });
+      for (const theme of ["light", "dark"] as const) {
+        await page.evaluate(
+          (isDark) => document.documentElement.classList.toggle("dark", isDark),
+          theme === "dark",
+        );
+        for (const colorName of colorNames) {
+          await colors.getByRole("radio", { name: colorName, exact: true }).click();
+          await expect
+            .poll(contrastRatio, { message: `${colorName} in the ${theme} theme` })
+            .toBeGreaterThanOrEqual(4.5);
+        }
+      }
     });
 
     test(`CV-13.1 double-clicking a note or Enter on it opens it for writing (${side})`, async ({

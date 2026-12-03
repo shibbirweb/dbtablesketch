@@ -16,6 +16,7 @@ import {
   waitForCanvas,
 } from "./canvas-diagrams";
 import { basePath } from "../../playwright.config";
+import { openSample } from "./canvas-behavior-pages";
 import { openBlogFromTheList, withoutFileSystemAccess } from "./diagram-files";
 
 const canvasPane = (page: Page) => page.locator(".svelte-flow__pane");
@@ -402,6 +403,43 @@ test.describe("canvas", () => {
     await expect(page).toHaveURL(new RegExp(`${basePath}/d/${saved.id}$`));
     await waitForCanvas(page);
     await expect(tableNode(page, "users").locator("[data-lock-badge]")).toBeVisible();
+  });
+
+  test("SN-03.1 a note's text size is saved in the file and opens the same again", async ({
+    page,
+  }) => {
+    // The real editor only: the design preview keeps its sample in memory.
+    await openSample(page, "real");
+    const ungrouped = page.locator('[data-note-node="note-ungrouped"]');
+    await ungrouped.click();
+    await page.getByRole("button", { name: "Note color, text size and delete" }).click();
+    await page
+      .getByRole("toolbar", { name: "Note", exact: true })
+      .getByRole("radio", { name: "extra large" })
+      .click();
+    await expect(ungrouped).toHaveAttribute("style", /font-size: 22px/);
+    const downloading = page.waitForEvent("download");
+    await chooseMenuItem(page, "File", "Save to file");
+    const savedText = readFileSync(await (await downloading).path(), "utf8");
+    const saved = JSON.parse(savedText) as {
+      id: string;
+      schema: { notes: { id: string; font_size: string }[] };
+    };
+    expect(saved.schema.notes.find((note) => note.id === "note-ungrouped")?.font_size).toBe("xl");
+    // Opening the saved file draws the note at 22 px again.
+    await page.goto(`${basePath}/`);
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Open file" }).click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "online-shop.dbts.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(savedText),
+    });
+    await expect(page).toHaveURL(new RegExp(`${basePath}/d/${saved.id}$`));
+    await waitForCanvas(page);
+    await expect(ungrouped).toHaveAttribute("style", /font-size: 22px/);
   });
 
   test("CV-12.2 a collapsed table's relationships attach to its header and stay drawn", async ({

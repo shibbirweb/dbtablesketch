@@ -247,7 +247,7 @@ Done when: every clause of the five criteria has a passing test.
 
 ## Part 13: notes, the parts #421 left untested; menus check
 
-Status: Open
+Status: Done
 
 Read: SN-01.1, SN-02.1, SN-03.1, SE-05.1, SE-05.4; the notes tests in
 `canvas-behavior.spec.ts`.
@@ -283,6 +283,39 @@ Done when: every suite passes and the pull request is open, listing in
 its description which criteria are fully tested (for the adviser to tick).
 
 ## Handoff
+
+Part 13 (notes, the parts #421 left untested; menus check) is done, tests only; no product change was needed:
+- New behavior tests on both pages (`canvas-behavior.spec.ts`, groups and notes block):
+  `SN-01.1` the canvas menu's Add a note here puts the note's top left at the point the menu
+  opened (within a 12-unit snap step), selected and open for writing; `SN-01.1` a note added that
+  way on Catalog's area does not join it (the area keeps its size though the note sticks out
+  below, Catalog stays at 3 tables); `SN-02.1` a new note from N, the toolbar's Note and the
+  canvas menu is yellow and the note toolbar marks Yellow; `SN-02.1` all 8 colors keep the text at
+  a contrast of 4.5 or more in light and dark (measured 12 to 14.2 on both pages).
+  `canvas.spec.ts` (real only, the preview keeps its sample in memory): `SN-03.1` a note set to XL
+  is saved as `font_size: "xl"` in the file and opens at 22 px again.
+- Menus: `SE-05.4` (first block) the several-tables menu collapses and locks both selected tables,
+  one undo step each, keeping them selected, then offers Expand and Unlock. The `SE-05.1` menu
+  test now also checks Collapse, Lock in place and Focus on it in the table menu, Collapse and
+  Lock in place in the several-tables menu and Lock its tables in the group menu, on both pages.
+  The table menu's Collapse, Lock and Focus and the group's Lock its tables were already tested
+  (TB-13.1, TB-14.1, CV-21.1).
+- Placement on an emptied diagram: no difference. Both canvases put the new table's top left at
+  the view's middle minus 120 by 60 diagram units, from the tips card's Table, `T` and the
+  toolbar's Table alike (new `CV-24.1` test, all three ways on both pages). Part 11's "68 px" was
+  the zoom: the preview opens fitted at 45%, the real test page at 100% (-54 px against -120 px
+  on screen). `openSample`'s comment "At 100%, like the preview" is out of date (the preview
+  fits on open); left as is.
+- Found, not changed (the preview is the reference; for the owner): on the preview, pressing
+  Escape right after writing in a new, empty note shows "Empty note, double-click to write"
+  although the text is saved (its label reads "Note: <text>"); the real canvas shows the text.
+  Leaving the note with a click shows the text on both, so the new tests leave notes that way.
+  Also, at 100% the toolbar of `note-ungrouped` reaches under the left panel on the real test
+  page, so its first color cannot be clicked there; the contrast test uses a note added with N.
+Results: canvas-behavior and canvas e2e 212 passed; `bun run check` clean.
+Fully tested, for the adviser to tick: SN-01.1, SN-02.1, SN-03.1 (with the existing tests), and
+the Collapse, Lock and Focus items of SE-05.1 and SE-05.4.
+Next: part 14 (last part, full suites and the pull request).
 
 Part 12 (groups, the parts #421 left untested) is done, tests only; no product change was needed:
 - New behavior tests on both pages (`canvas-behavior.spec.ts`, groups block): `GR-02.1` the
@@ -570,3 +603,4 @@ for the adviser to tick after the merge.
 - 2026-12-04 Part 10: minimap click and drag move the view at once (`ViewportState.jumpTo`); the index's `keys_h` sizes the minimap's bounds and groups as drawn under Keys only and Table names only; CV-04.2 tests on both pages, pixel comparison, speed checks with the minimap passed twice.
 - 2026-12-04 Part 11: first-run tips on the real canvas, shared from `canvas-ui/canvas-tips.svelte`, hiding remembered in `LayoutState`; CV-24.1 tests on both pages, pixel comparison in both themes.
 - 2026-12-04 Part 12: tests on both pages for the group clauses #421 left untested (GR-02.1, GR-03.2, GR-04.1, GR-05.1, GR-09.1); no product change needed.
+- 2026-12-04 Part 13: tests on both pages for the canvas menu's Add a note here, notes yellow by default and readable in both themes, the text size saved, the several-tables menu's Collapse and Lock; new tables on an emptied diagram land where the preview puts them (no change needed).
