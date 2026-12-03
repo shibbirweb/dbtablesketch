@@ -63,10 +63,21 @@ Tests: `cd apps/web && bunx --bun vitest run --reporter=dot 2>&1 | tail -15`;
 `bun run check`; the pixel and behavior tests
 (`cd apps/web && E2E_PORT=4191 bunx playwright test tests/e2e/design-parity.spec.ts tests/e2e/canvas-behavior.spec.ts --workers=2 --reporter=dot 2>&1 | tail -20`);
 then PF-01.4 and PF-01.5 with `CANVAS_CPU_SLOWDOWN=4`, three runs.
-Done when: with the 4x slowdown, PF-01.5 at 500 and 2,000 tables has no
-long task at any zoom and stays well under the dropped-frame budgets
-(10% at 500, 20% at 2,000) in 3 runs in a row; PF-01.4 is no worse; the
-numbers before and after are in Handoff.
+Done when (adviser, 2026-12-04, answering part 1's question: PF-01.4
+itself fails at 2,000 tables and 15% with the 4x slowdown on this laptop,
+from tables mounting, which this task does not change):
+- the drawing time of the pan at 2,000 tables and 35% with drawing forced
+  onto the CPU (part 1's method) is close to the PF-01.4 setup's
+  (1,302 ms; it was 5,503 ms), over 3 runs;
+- with the 4x slowdown, PF-01.5 has no long task at 500 tables at any
+  zoom, nor at 2,000 tables at 100% and 35%, in 3 runs in a row; at 2,000
+  tables and 15% it is no worse than PF-01.4 there;
+- PF-01.4 is no worse; the pixel and behavior tests pass;
+- the look is exactly as before. The fallback that changes the border's
+  shape changes the design preview, so it needs the owner's approval:
+  write it as a question in Handoff instead of doing it;
+- the numbers before and after are in Handoff. After the push, the
+  adviser checks the CI `performance` job on the draft pull request #424.
 
 ## Part 3: check the related scenarios
 
