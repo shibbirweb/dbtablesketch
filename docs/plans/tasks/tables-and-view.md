@@ -214,6 +214,9 @@ canvas).
 Do: clicking or dragging in the minimap moves the view there, as in the
 preview. Show the minimap during PF-01.4 and PF-01.5 (adviser's choice: the
 scenarios gain the minimap; budgets and measuring code unchanged).
+Also (adviser, from part 9's gap): under Keys only and Table names only
+the real minimap must use the table sizes as drawn, as the preview's
+does; add those two displays to the minimap's pixel comparison.
 Tests: CV-04.2 on both pages; `bun run test:performance` twice.
 Done when: CV-04.2 is tested and both speed checks pass with the minimap.
 
