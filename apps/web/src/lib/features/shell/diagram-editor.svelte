@@ -64,6 +64,7 @@
   import { RenderCache } from "#lib/state/render-cache.svelte.ts";
   import { SelectionState, provideSelectionState } from "#lib/state/selection-state.svelte.ts";
   import { TableDetails, provideTableDetails } from "#lib/state/table-details.svelte.ts";
+  import { TableSearch, provideTableSearch } from "#lib/state/table-search.svelte.ts";
   import { TypeCatalogState, provideTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
   import { ViewportState, provideViewportState } from "#lib/state/viewport-state.svelte.ts";
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
@@ -98,8 +99,10 @@
   // svelte-ignore state_referenced_locally
   const viewport = provideViewportState(new ViewportState(diagramId));
   const details = provideTableDetails(new TableDetails(session));
-  // svelte-ignore state_referenced_locally
-  const expandedTables = provideExpandedTables(new ExpandedTables(diagramId));
+  const expandedTables = provideExpandedTables(new ExpandedTables());
+  const tableSearch = provideTableSearch(
+    new TableSearch((query, limit) => session.search(query, limit)),
+  );
   const actions = provideTableActions(
     new TableActions({ session, index, selection, layout, isEditable }),
   );
@@ -355,7 +358,15 @@
     return () => clearInterval(clock);
   });
 
+  // The Tables list search runs again when its text or the diagram changes (NV-07).
+  $effect(() => {
+    void tableSearch.text;
+    void index.entries;
+    untrack(() => tableSearch.refresh());
+  });
+
   onDestroy(() => {
+    tableSearch.stop();
     stopListening();
     tabLock.close();
     session.close();

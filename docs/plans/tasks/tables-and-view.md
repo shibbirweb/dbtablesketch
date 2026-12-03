@@ -136,7 +136,7 @@ Done when: CV-23.1 is tested on both pages.
 
 ## Part 7: search dimming and one open table (NV-07.2, TB-10.1)
 
-Status: Open
+Status: Done
 
 Read: NV-07.2 and TB-10.1; the preview's `tables-panel/tables-panel.svelte`
 (`matchesSearch`) and `table-list-item.svelte`, the search part of
@@ -251,6 +251,34 @@ its description which criteria are fully tested (for the adviser to tick).
 
 ## Handoff
 
+Part 7 (search dimming and one open table) is done:
+- Search: the Tables list search moved into a shared state, `TableSearch`
+  (`lib/state/table-search.svelte.ts`, provided in `diagram-editor.svelte`, which reruns the
+  core's `search` when the text or the index changes). The list reads it as before; the canvas
+  (`canvas-view.svelte`) adds every table not in its matches to the dimmed tables (with focus
+  mode's, so lines to them dim too) and its column matches to the highlighted rows, as the
+  preview does. The text stays when the left panel's tab changes, as in the preview.
+- Found: the real list and canvas match with the core's fuzzy search (letters in order count),
+  the preview with plain substrings; for the sample the tests' term ("categor") gives the same
+  tables and columns on both. Not changed here (the list already worked this way); the owner
+  may want the core's search narrowed, or NV-07.2 left as is.
+- One open table: `ExpandedTables` now holds one open table id, not saved (the old per-diagram
+  storage key is no longer read). Clicking an open table's name closes it and clears the
+  selection (the preview's `selectTable(null)`); as in the preview, the open table also closes
+  when the selection empties or holds several objects (`tables-panel.svelte`'s selection effect).
+- Tests: 2 `TB-10.1` and 2 `NV-07.2` behavior tests (both pages, `canvas-behavior.spec.ts`,
+  Tables list block); 2 pixel comparisons (`design-parity.spec.ts`, users dimmed, products
+  with its highlighted column, categories plain, both themes; checked it fails when the real
+  side's users is undimmed). `tables.spec.ts`'s TB-10.1 now checks the open table is not
+  remembered after a reload; `columns.spec.ts`'s CO-13.3 helper opened two tables at once, it
+  now opens posts only and checks the dragged row against users' closed row.
+- CHANGELOG: an Added line for the search dimming; the old Tables list line no longer says it
+  remembers opened tables.
+Results: web vitest 211 passed; columns, editor-design-preview, canvas-behavior, indexes,
+tables, relationships, tables-list and design-parity e2e all passed; `bun run check` clean.
+Fully tested, for the adviser to tick: TB-10.1, NV-07.2.
+Next: part 8 (dots grid).
+
 Part 6 (issue badges) is done, tests only:
 - Found: the real canvas already had the badge (`table-card.svelte`, counts from the core's
   issues in `diagram-editor.svelte`, click opens the right panel) since #85. The preview's
@@ -328,3 +356,4 @@ for the adviser to tick after the merge.
 - 2026-12-04 Part 4: focus mode on the real canvas (F, the canvas menu, the table menu), dimmed tables and lines; CV-21.1 tests on both pages, pixel comparison.
 - 2026-12-04 Part 5: column display on the real canvas (canvas menu: every column, keys only, names only); lines to a hidden column meet the first row as in the preview, CV-22.1 reworded; tests on both pages, pixel comparison.
 - 2026-12-04 Part 6: issue badges were already on the real canvas; CV-23.1 reworded to the preview (the click opens the Issues panel), tests on both pages and a pixel comparison.
+- 2026-12-04 Part 7: Tables list search dims non-matching tables and highlights matching columns on the real canvas (shared `TableSearch`); one open table in the list, not remembered; TB-10.1 and NV-07.2 tests on both pages, pixel comparison.

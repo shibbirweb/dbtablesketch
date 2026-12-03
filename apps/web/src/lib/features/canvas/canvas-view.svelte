@@ -50,6 +50,7 @@
   import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
   import type { RenderCache } from "#lib/state/render-cache.svelte.ts";
   import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
+  import { useTableSearch } from "#lib/state/table-search.svelte.ts";
   import {
     clampZoom,
     maximumZoom,
@@ -137,6 +138,7 @@
   const canvas = useCanvasState();
   const layout = useLayoutState();
   const selection = useSelectionState();
+  const tableSearch = useTableSearch();
   const viewport = useViewportState();
   const actions = useTableActions();
   const relationshipActions = useRelationshipActions();
@@ -988,15 +990,17 @@
   });
 
   // The rows at both ends of every highlighted line are highlighted, as in the design preview:
-  // the selected line's (RL-04) and every line of a selected table (CV-09).
+  // the selected line's (RL-04) and every line of a selected table (CV-09); so are the columns
+  // matching the Tables list search (NV-07.2).
   $effect(() => {
     const relationshipId = selection.selectedRelationshipId;
     const selectedIds = selection.selectedIdSet;
     const objects = renderCache.objects;
+    const searchMatchColumnIds = tableSearch.isSearching ? tableSearch.matchingColumnIds : null;
     untrack(() => {
       // A plain set built once and handed over whole; the state holds it raw.
       // eslint-disable-next-line svelte/prefer-svelte-reactivity
-      const columnIds = new Set<Id>();
+      const columnIds = new Set<Id>(searchMatchColumnIds ?? []);
       for (const data of objects.values()) {
         if (
           data.kind === "relationship" &&
@@ -1017,37 +1021,49 @@
 
   // Focus mode (CV-21), as in the design preview: with tables selected, every table not linked
   // to one of them is dimmed, and the lines to it. Every line of a table in view is in the render
-  // cache (the far ends as stubs), so the links of the tables that can be seen are all here.
+  // cache (the far ends as stubs), so the links of the tables that can be seen are all here. A
+  // search in the Tables list (NV-07.2) also dims every table that does not match it.
   $effect(() => {
     const isFocusModeOn = layout.isFocusModeOn;
     const selectedIds = selection.selectedIdSet;
     const objects = renderCache.objects;
     const tables = index.tables;
+    const searchMatchTableIds = tableSearch.isSearching ? tableSearch.matchingTableIds : null;
     untrack(() => {
+      // Plain sets, used once here.
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity
+      const dimmedTableIds = new Set<Id>();
+      if (searchMatchTableIds) {
+        for (const table of tables) {
+          if (!searchMatchTableIds.has(table.id)) {
+            dimmedTableIds.add(table.id);
+          }
+        }
+      }
       const selectedTableIds = tables
         .filter((table) => selectedIds.has(table.id))
         .map((table) => table.id);
-      if (!isFocusModeOn || selectedTableIds.length === 0) {
-        canvas.setDimmedTables([]);
-        return;
+      if (isFocusModeOn && selectedTableIds.length > 0) {
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity
+        const keptTableIds = new Set<Id>(selectedTableIds);
+        for (const data of objects.values()) {
+          if (data.kind !== "relationship") {
+            continue;
+          }
+          if (selectedIds.has(data.from.table_id)) {
+            keptTableIds.add(data.to.table_id);
+          }
+          if (selectedIds.has(data.to.table_id)) {
+            keptTableIds.add(data.from.table_id);
+          }
+        }
+        for (const table of tables) {
+          if (!keptTableIds.has(table.id)) {
+            dimmedTableIds.add(table.id);
+          }
+        }
       }
-      // A plain set, used once here.
-      // eslint-disable-next-line svelte/prefer-svelte-reactivity
-      const keptTableIds = new Set<Id>(selectedTableIds);
-      for (const data of objects.values()) {
-        if (data.kind !== "relationship") {
-          continue;
-        }
-        if (selectedIds.has(data.from.table_id)) {
-          keptTableIds.add(data.to.table_id);
-        }
-        if (selectedIds.has(data.to.table_id)) {
-          keptTableIds.add(data.from.table_id);
-        }
-      }
-      canvas.setDimmedTables(
-        tables.filter((table) => !keptTableIds.has(table.id)).map((table) => table.id),
-      );
+      canvas.setDimmedTables(dimmedTableIds);
     });
   });
 

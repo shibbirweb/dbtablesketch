@@ -1733,6 +1733,84 @@ for (const side of sides) {
       ).toHaveCount(0);
     });
 
+    /** A table's row in the Tables list, and whether it is open (its name button expanded). */
+    const listItem = (page: Page, tableId: string) =>
+      list(page).locator(`[data-table-item="${tableId}"]`);
+    const openTableNames = (page: Page) =>
+      list(page).locator("[data-table-item] button[aria-expanded=true]");
+
+    test(`TB-10.1 clicking a table in the list opens it and closes the one open before; clicking its name closes it (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await showTablesList(page);
+      await listItem(page, "orders")
+        .getByRole("button", { name: /^orders/ })
+        .click();
+      await expect(openTableNames(page)).toHaveCount(1);
+      await expect(listItem(page, "orders").getByRole("button", { expanded: true })).toBeVisible();
+      await expect(card(page, "orders")).toHaveClass(/ring-2/);
+
+      // Opening another table closes the one open before: one open table at a time.
+      await listItem(page, "users")
+        .getByRole("button", { name: /^users/ })
+        .click();
+      await expect(listItem(page, "users").getByRole("button", { expanded: true })).toBeVisible();
+      await expect(openTableNames(page)).toHaveCount(1);
+      await expect(listItem(page, "orders").getByRole("button", { expanded: true })).toHaveCount(0);
+
+      // Clicking the open table's name closes it, and the table is no longer selected.
+      await listItem(page, "users").getByRole("button", { name: "users", exact: true }).click();
+      await expect(openTableNames(page)).toHaveCount(0);
+      await expect(card(page, "users")).not.toHaveClass(/ring-2/);
+    });
+
+    test(`NV-07.2 typing in the Tables list search dims the canvas tables that do not match by name or column and highlights the matching columns; clearing restores them (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await showTablesList(page);
+      const searchMatchRow = (tableId: string, columnId: string) =>
+        card(page, tableId).locator(`[data-column-row="${columnId}"]`);
+      await expect(page.locator("[data-table-node][data-dimmed]")).toHaveCount(0);
+
+      // "categor" matches categories by its name and products by its category_id column.
+      await list(page).getByRole("searchbox").fill("categor");
+      await expect(card(page, "users")).toHaveAttribute("data-dimmed", "");
+      for (const tableId of ["orders", "order_items", "reviews", "user_profiles", "audit_events"]) {
+        await expect(card(page, tableId), tableId).toHaveAttribute("data-dimmed", "");
+      }
+      for (const tableId of ["categories", "products"]) {
+        await expect(card(page, tableId), tableId).not.toHaveAttribute("data-dimmed");
+      }
+      await expect(searchMatchRow("products", "products.category_id")).toHaveClass(
+        /is-relationship-end/,
+      );
+      await expect(searchMatchRow("products", "products.name")).not.toHaveClass(
+        /is-relationship-end/,
+      );
+      await expect(searchMatchRow("categories", "categories.id")).not.toHaveClass(
+        /is-relationship-end/,
+      );
+      // A line is dimmed when a table at either end is.
+      await expect(drawnLine(page, "orders.user_id->users.id")).toHaveAttribute("data-dimmed", "");
+      await expect(drawnLine(page, "order_items.product_id->products.id")).toHaveAttribute(
+        "data-dimmed",
+        "",
+      );
+      await expect(drawnLine(page, "products.category_id->categories.id")).not.toHaveAttribute(
+        "data-dimmed",
+      );
+
+      // Clearing the search restores every table and column.
+      await list(page).getByRole("searchbox").fill("");
+      await expect(page.locator("[data-table-node][data-dimmed]")).toHaveCount(0);
+      await expect(page.locator("g[data-dimmed]")).toHaveCount(0);
+      await expect(searchMatchRow("products", "products.category_id")).not.toHaveClass(
+        /is-relationship-end/,
+      );
+    });
+
     test(`GR-10.1 Alt+Down on a folder's header and dragging its grip reorder the groups, one undo step each; Escape cancels a drag and search turns dragging off (${side})`, async ({
       page,
     }) => {

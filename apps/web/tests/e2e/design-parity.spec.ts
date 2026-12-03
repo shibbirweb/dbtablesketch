@@ -390,6 +390,52 @@ for (const theme of themes) {
   });
 }
 
+for (const theme of themes) {
+  test(`NV-07.2 the Tables list search's dimmed tables and highlighted columns match the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    // "categor" keeps categories (its name) and products (its category_id column, highlighted);
+    // users does not match, so it is dimmed.
+    for (const side of [preview, real]) {
+      await side.page.getByRole("tab", { name: "Tables" }).click();
+      await side.page
+        .getByRole("tabpanel", { name: "Tables" })
+        .getByRole("searchbox")
+        .fill("categor");
+      await expect(side.page.locator('[data-table-node="users"]')).toHaveAttribute(
+        "data-dimmed",
+        "",
+      );
+      await expect(
+        side.page.locator('[data-column-row="products.category_id"]').first(),
+      ).toHaveClass(/is-relationship-end/);
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(300);
+    }
+    const comparisons: Comparison[] = [];
+    for (const tableId of ["users", "products", "categories"]) {
+      comparisons.push(
+        await compareRect(
+          testInfo,
+          preview,
+          real,
+          `table ${tableId} under a search`,
+          await previewTableRect(preview, tableId),
+        ),
+      );
+    }
+    expectNoDifferences(comparisons);
+    await close();
+  });
+}
+
 /**
  * Picks a column display in the canvas `...` menu (CV-22.1). The comparison's style hides the
  * canvas controls, so it is turned off while the menu is used.

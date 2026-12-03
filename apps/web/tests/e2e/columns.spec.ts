@@ -545,7 +545,7 @@ test.describe("columns", () => {
     ).toEqual(["email", "id"]);
   });
 
-  /** The blog with posts' columns as title, id, user_id; users stays above posts in the list. */
+  /** The blog with posts' columns as title, id, user_id, open; users lists above posts. */
   async function openBlogWithTitleFirst(page: Page) {
     const blog = JSON.parse(blogFileText);
     const posts = blog.schema.tables.find((table: { name: string }) => table.name === "posts");
@@ -557,9 +557,7 @@ test.describe("columns", () => {
       type: { name: "text", params: [], array_dims: 0 },
     });
     await openDiagramFile(page, { id: blog.id, text: JSON.stringify(blog) }, "blog");
-    await openTable(page, "users");
     await openTable(page, "posts");
-    await expect(columnList(page, "users")).toBeVisible();
   }
 
   const overlaps = (
@@ -586,15 +584,15 @@ test.describe("columns", () => {
     const grip = (await idRow.getByRole("button", { name: /^Reorder id/ }).boundingBox())!;
     await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
     await page.mouse.down();
-    // Far above the list, over the users table's rows and its Add column button.
+    // Far above the list, over the users table's row in the list.
     await page.mouse.move(grip.x + grip.width / 2, grip.y - 260, { steps: 12 });
     await page.waitForTimeout(250);
     const dragged = (await idRow.boundingBox())!;
     expect(dragged.y).toBeGreaterThanOrEqual(listBox.y - 1);
     expect(dragged.y + dragged.height).toBeLessThanOrEqual(listBox.y + listBox.height + 1);
     const neighbours = [
-      columnList(page, "users"),
-      page.getByRole("button", { name: "Add column" }).first(),
+      page.locator("[data-table-item]", { hasText: "users" }),
+      page.getByRole("button", { name: "Add column" }),
     ];
     for (const neighbour of neighbours) {
       expect(overlaps(dragged, (await neighbour.boundingBox())!)).toBe(false);

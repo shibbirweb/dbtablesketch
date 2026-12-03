@@ -271,7 +271,7 @@ test.describe("tables", () => {
     await expect(page.locator(".svelte-flow__edge")).toHaveCount(1);
   });
 
-  test("TB-10.1 a table in the Tables panel expands to show its columns and collapses again, remembered per diagram", async ({
+  test("TB-10.1 the open table is not remembered: after a reload every table in the Tables panel is closed", async ({
     page,
   }) => {
     await openBlog(page);
@@ -286,11 +286,7 @@ test.describe("tables", () => {
     await expect(page.getByTestId("saved-state")).toHaveText("saved now");
     await page.reload();
     await waitForCanvas(page);
-    await expect(posts.getByRole("list", { name: "Columns of posts" })).toBeVisible();
-    await posts.getByRole("button", { name: "posts", exact: true }).click();
-    await expect(posts.getByRole("list", { name: "Columns of posts" })).toHaveCount(0);
-    await page.reload();
-    await waitForCanvas(page);
+    await expect(posts).toBeVisible();
     await expect(posts.getByRole("list", { name: "Columns of posts" })).toHaveCount(0);
   });
 
