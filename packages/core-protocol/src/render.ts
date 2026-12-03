@@ -24,6 +24,11 @@ export type IndexEntry = {
   locked: boolean;
   /** A table's number of columns, for the Tables list's closed rows (GR-10); 0 for others. */
   column_count: number;
+  /**
+   * A table's height with its key columns only, as Keys only draws it (CV-22), for the minimap
+   * (CV-04); `h` for a collapsed table, 0 for groups and notes.
+   */
+  keys_h: number;
 };
 
 export type Rect = { x: number; y: number; w: number; h: number };

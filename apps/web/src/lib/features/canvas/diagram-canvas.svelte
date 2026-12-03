@@ -17,6 +17,7 @@
     type MinimapShape,
   } from "#lib/features/canvas-ui/minimap-geometry.ts";
   import { noteColorNames } from "#lib/features/canvas-ui/note-styles.ts";
+  import { tableHeaderHeight } from "#lib/features/canvas-ui/table-geometry.ts";
   import { messages } from "#lib/i18n/en.ts";
   import type { CoreSession } from "#lib/state/core-session.svelte.ts";
   import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
@@ -26,6 +27,7 @@
 
   import CanvasControls from "./canvas-controls.svelte";
   import CanvasView from "./canvas-view.svelte";
+  import { groupRegionFor } from "./flow-elements.ts";
   import { tableColorStyle } from "./table-colors.ts";
 
   type Props = {
@@ -41,12 +43,33 @@
   const layout = useLayoutState();
   const viewport = useViewportState();
 
-  // The minimap's shapes, from the light index: every group's region as the canvas draws it,
-  // every table and note in its color (a note color from another file is drawn yellow, the
-  // default, as on the canvas).
+  // The minimap's shapes, from the light index, as the design preview's minimap has them: every
+  // table at its full size in its color, every group's region and the minimap's bounds from the
+  // tables as the column display draws them (CV-22: key columns only, or the header alone), and
+  // every note (a note color from another file is drawn yellow, the default, as on the canvas).
+  const drawnTableBoxes = $derived(
+    new Map(
+      index.tables.map((table) => [
+        table.id,
+        {
+          x: table.x,
+          y: table.y,
+          w: table.w,
+          h:
+            layout.columnDisplay === "names"
+              ? tableHeaderHeight
+              : layout.columnDisplay === "keys"
+                ? table.keys_h
+                : table.h,
+        },
+      ]),
+    ),
+  );
   const minimapGroupRegions = $derived(
     index.groups.flatMap((group): MinimapShape[] => {
-      const region = index.groupRegionOf(group.id);
+      const region =
+        groupRegionFor(index.tablesOf(group.id), (tableId) => drawnTableBoxes.get(tableId)) ??
+        index.groupRegionOf(group.id);
       return region
         ? [
             {
@@ -89,7 +112,16 @@
   );
   const minimapBounds = $derived(
     minimapBoundsAround(
-      contentBoundsOf([...minimapTables, ...minimapNotes, ...minimapGroupRegions]),
+      contentBoundsOf([
+        ...[...drawnTableBoxes.values()].map((box) => ({
+          x: box.x,
+          y: box.y,
+          width: box.w,
+          height: box.h,
+        })),
+        ...minimapNotes,
+        ...minimapGroupRegions,
+      ]),
     ),
   );
   const minimapFrame = $derived.by(() => {
@@ -158,6 +190,7 @@
           tables={minimapTables}
           notes={minimapNotes}
           viewRectangle={minimapFrame}
+          onNavigate={(diagramX, diagramY) => viewport.jumpTo(diagramX, diagramY)}
         />
       </div>
     {/if}

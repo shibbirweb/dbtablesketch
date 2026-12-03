@@ -36,6 +36,42 @@ export function tableHeight(
   return tableHeaderHeight + rows + commentLines * commentLineHeight;
 }
 
+/**
+ * A table's height with only its primary and foreign key columns, as Keys only draws it (CV-22);
+ * the header alone when collapsed. Key columns come from `isForeignKeyColumn`.
+ */
+export function keyColumnsHeight(
+  table: Table,
+  collapsed: boolean,
+  isForeignKeyColumn: (columnId: Id) => boolean,
+  view: ViewOptions = defaultViewOptions,
+): number {
+  if (collapsed) {
+    return tableHeaderHeight;
+  }
+  const keyColumns = table.columns.filter(
+    (column) => column.primary_key || isForeignKeyColumn(column.id),
+  );
+  const commentLine = (comment: string) => (view.showComments && comment ? commentLineHeight : 0);
+  return keyColumns.reduce(
+    (height, column) => height + columnRowHeight + commentLine(column.comment),
+    tableHeaderHeight + commentLine(table.comment),
+  );
+}
+
+/** The columns of a table that a relationship's `from` side names: its foreign keys. */
+function foreignKeyColumnsOf(document: Diagram, tableId: Id): ReadonlySet<Id> {
+  const columnIds = new Set<Id>();
+  for (const relationship of document.schema.relationships) {
+    if (relationship.from.table_id === tableId) {
+      for (const columnId of relationship.from.column_ids) {
+        columnIds.add(columnId);
+      }
+    }
+  }
+  return columnIds;
+}
+
 /** A note's index name: the first line of its text, cut to 40 characters. */
 export function noteIndexName(content: string): string {
   return (content.split("\n")[0] ?? "").slice(0, noteNameLength);
@@ -53,6 +89,7 @@ export function indexEntryFor(
   const table = document.schema.tables.find((candidate) => candidate.id === id);
   if (table) {
     const layout = document.layout.tables[id];
+    const foreignKeyColumns = foreignKeyColumnsOf(document, id);
     return {
       id,
       kind: "table",
@@ -66,6 +103,12 @@ export function indexEntryFor(
       collapsed: layout?.collapsed ?? false,
       locked: layout?.locked ?? false,
       column_count: table.columns.length,
+      keys_h: keyColumnsHeight(
+        table,
+        layout?.collapsed ?? false,
+        (columnId) => foreignKeyColumns.has(columnId),
+        view,
+      ),
     };
   }
   const group = document.schema.groups.find((candidate) => candidate.id === id);
@@ -84,6 +127,7 @@ export function indexEntryFor(
       collapsed: layout?.collapsed ?? false,
       locked: false,
       column_count: 0,
+      keys_h: 0,
     };
   }
   const note = document.schema.notes.find((candidate) => candidate.id === id);
@@ -102,6 +146,7 @@ export function indexEntryFor(
       collapsed: false,
       locked: false,
       column_count: 0,
+      keys_h: 0,
     };
   }
   return null;

@@ -165,6 +165,19 @@ export class ViewportState {
     });
   }
 
+  /**
+   * Puts a diagram point in the middle of the view at once, at the current zoom: the minimap's
+   * click and drag (CV-04.2), which follows the pointer, so it never glides.
+   */
+  jumpTo(diagramX: number, diagramY: number): void {
+    const zoom = this.#currentZoom();
+    this.#jump({
+      x: this.width / 2 - diagramX * zoom,
+      y: this.height / 2 - diagramY * zoom,
+      zoom,
+    });
+  }
+
   #move(viewport: Viewport): void {
     const duration = prefersReducedMotion() ? 0 : glideMilliseconds;
     if (duration === 0) {

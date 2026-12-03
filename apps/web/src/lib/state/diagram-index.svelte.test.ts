@@ -18,6 +18,7 @@ function entry(id: string, name: string, x = 0): IndexEntry {
     collapsed: false,
     locked: false,
     column_count: 0,
+    keys_h: 0,
   };
 }
 

@@ -902,6 +902,96 @@ for (const side of sides) {
       await again.close();
     });
 
+    /** The middle of a minimap shape on screen, and in diagram units. */
+    async function minimapMiddleOf(locator: Locator) {
+      const box = await boxOf(locator);
+      const rectangle = await rectangleOf(locator);
+      return {
+        screen: { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+        diagram: {
+          x: rectangle.x + rectangle.width / 2,
+          y: rectangle.y + rectangle.height / 2,
+        },
+      };
+    }
+    /** The middle of the view's frame, in diagram units. */
+    async function viewMiddle(page: Page) {
+      const frame = await rectangleOf(minimapView(page));
+      return { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 };
+    }
+    /** Whether the view's middle is a diagram point, give or take a few units. */
+    async function isViewCenteredOn(page: Page, point: { x: number; y: number }) {
+      const middle = await viewMiddle(page);
+      return Math.abs(middle.x - point.x) <= 4 && Math.abs(middle.y - point.y) <= 4;
+    }
+    async function atFullSize(page: Page) {
+      await page.locator("body").click({ position: { x: 1, y: 1 } });
+      await page.keyboard.press("ControlOrMeta+0");
+      await page.waitForTimeout(400);
+    }
+
+    test(`CV-04.2 a click in the minimap moves the view there at once (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await atFullSize(page);
+      const products = await minimapMiddleOf(page.locator('[data-minimap-table="products"]'));
+      expect(await isViewCenteredOn(page, products.diagram)).toBe(false);
+
+      await page.mouse.click(products.screen.x, products.screen.y);
+      // At once, not gliding: the frame is there on the next frame.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+      expect(await isViewCenteredOn(page, products.diagram)).toBe(true);
+      // The table is in the middle of the canvas, at the same zoom.
+      await expect(card(page, "products")).toBeInViewport();
+      const frame = await rectangleOf(minimapView(page));
+      const tableBox = await boxOf(card(page, "products"));
+      expect(Math.abs(tableBox.width - 250)).toBeLessThanOrEqual(1);
+      expect(frame.width).toBeGreaterThan(250);
+
+      // A second click moves it again.
+      const reviews = await minimapMiddleOf(page.locator('[data-minimap-table="reviews"]'));
+      await page.mouse.click(reviews.screen.x, reviews.screen.y);
+      await expect.poll(() => isViewCenteredOn(page, reviews.diagram)).toBe(true);
+      await expect(card(page, "reviews")).toBeInViewport();
+    });
+
+    test(`CV-04.2 dragging in the minimap moves the view with the pointer and stops on release (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await atFullSize(page);
+      const orders = await minimapMiddleOf(page.locator('[data-minimap-table="orders"]'));
+      const reviews = await minimapMiddleOf(page.locator('[data-minimap-table="reviews"]'));
+
+      await page.mouse.move(orders.screen.x, orders.screen.y);
+      await page.mouse.down();
+      await expect.poll(() => isViewCenteredOn(page, orders.diagram)).toBe(true);
+      // Half way, the view is half way.
+      const halfWay = {
+        x: (orders.screen.x + reviews.screen.x) / 2,
+        y: (orders.screen.y + reviews.screen.y) / 2,
+      };
+      await page.mouse.move(halfWay.x, halfWay.y, { steps: 4 });
+      await expect
+        .poll(() =>
+          isViewCenteredOn(page, {
+            x: (orders.diagram.x + reviews.diagram.x) / 2,
+            y: (orders.diagram.y + reviews.diagram.y) / 2,
+          }),
+        )
+        .toBe(true);
+      await page.mouse.move(reviews.screen.x, reviews.screen.y, { steps: 4 });
+      await page.mouse.up();
+      await expect.poll(() => isViewCenteredOn(page, reviews.diagram)).toBe(true);
+      await expect(card(page, "reviews")).toBeInViewport();
+
+      // After the release, moving over the minimap leaves the view where it is.
+      await page.mouse.move(orders.screen.x, orders.screen.y, { steps: 4 });
+      await page.waitForTimeout(200);
+      expect(await isViewCenteredOn(page, reviews.diagram)).toBe(true);
+    });
+
     test(`CV-04.3 the minimap has an accessible name and follows the app's theme (${side})`, async ({
       page,
     }) => {

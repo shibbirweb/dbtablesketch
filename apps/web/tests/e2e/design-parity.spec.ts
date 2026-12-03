@@ -322,6 +322,41 @@ for (const theme of themes) {
   });
 }
 
+for (const display of ["Keys only", "Table names only"] as const) {
+  for (const theme of themes) {
+    test(`CV-04.1 the minimap under ${display} sizes its bounds and groups from the tables as drawn, as the design preview, in the ${theme} theme`, async ({
+      browser,
+    }, testInfo) => {
+      test.setTimeout(120_000);
+      const { preview, real, close } = await openBoth(
+        browser,
+        "online-shop",
+        theme,
+        comparisonLevels[0]!,
+      );
+      for (const side of [preview, real]) {
+        await chooseInCanvasMenu(side, display);
+        await side.page.addStyleTag({
+          content: "[data-minimap] { visibility: visible !important; }",
+        });
+        await expect(side.page.locator("[data-minimap-table]")).toHaveCount(17);
+        await side.page.waitForTimeout(150);
+      }
+      expectNoDifferences([
+        await compareElements(
+          testInfo,
+          preview,
+          real,
+          `minimap under ${display}`,
+          "[data-minimap]",
+          "[data-minimap]",
+        ),
+      ]);
+      await close();
+    });
+  }
+}
+
 for (const theme of themes) {
   test(`CV-23.1 a table with an issue badge matches the design preview in the ${theme} theme`, async ({
     browser,

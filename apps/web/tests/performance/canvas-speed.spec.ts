@@ -6,6 +6,8 @@
 // the table count. Each scenario may be measured once more when it misses (SPIKE-01, D11).
 // The numbers of every attempt are attached to the test and printed. CANVAS_CPU_SLOWDOWN=4
 // slows the page's CPU (Chrome's throttling) to stand in for a CI runner on a fast laptop.
+// The minimap is shown in every scenario, with every table on it, so its frame follows the pan
+// (CV-04.2: with 2,000 tables the minimap stays within these budgets).
 import { readFileSync } from "node:fs";
 
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
@@ -258,6 +260,9 @@ async function measurePan(
   await page.addInitScript(installFrameRecorder);
   await saveViewAt(page, diagram.id, tableCount, zoom);
   await openDiagramFile(page, diagram);
+  // CV-04.2: the minimap is shown, with every table, while the view moves.
+  await expect(page.getByRole("img", { name: "Minimap" })).toBeVisible();
+  await expect(page.locator("[data-minimap-table]")).toHaveCount(tableCount);
   if (!withSelection) {
     await page.getByRole("button", { name: "Pan", exact: true }).click();
   }

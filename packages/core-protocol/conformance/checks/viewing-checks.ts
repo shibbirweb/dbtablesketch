@@ -109,8 +109,13 @@ export const viewingChecks: ConformanceCheck[] = [
           users.h > 0,
         `users entry is ${JSON.stringify(users)}`,
       );
+      expect(
+        users?.keys_h === users!.h - 26,
+        `users keys_h ${users?.keys_h} is not its height without the email row`,
+      );
       const posts = entries.find((entry) => entry.id === "t-posts");
       expect(posts?.group_id === "g-content", "posts is not in its group");
+      expect(posts?.keys_h === posts?.h, "every posts column is a key, so keys_h is h");
       const group = entries.find((entry) => entry.id === "g-content");
       expect(
         group?.kind === "group" && group.w === 300 && group.h === 260,

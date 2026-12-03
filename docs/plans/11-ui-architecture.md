@@ -204,7 +204,10 @@ storage.
   view. It is one shared component (`canvas-ui/canvas-minimap.svelte`,
   sizes in `canvas-ui/minimap-geometry.ts`) that both canvases dock above
   their controls, each passing its shapes with their theme colors and its
-  view rectangle
+  view rectangle. Under Keys only or Table names only the bounds and group
+  regions follow the tables as drawn (the index's `keys_h`, or the header),
+  as the design preview's do. A click or drag on it puts that point in the
+  middle of the view at once (`ViewportState.jumpTo`, no glide)
 - The grid is dots or lines (CV-02.3), a per-user view choice kept in
   `LayoutState` like Snap to grid and Show comments. The lines are the
   canvas's background; the dots are one shared component

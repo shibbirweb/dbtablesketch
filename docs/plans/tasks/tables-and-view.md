@@ -206,7 +206,7 @@ Done when: both criteria are tested on both pages.
 
 ## Part 10: minimap, moving the view (CV-04.2)
 
-Status: Open
+Status: Done
 
 Read: CV-04.2; the minimap from part 9;
 `apps/web/tests/performance/canvas-speed.spec.ts` (how PF-01.4 opens the
@@ -275,6 +275,32 @@ Done when: every suite passes and the pull request is open, listing in
 its description which criteria are fully tested (for the adviser to tick).
 
 ## Handoff
+
+Part 10 (minimap, moving the view) is done:
+- Moving: `ViewportState.jumpTo(diagramX, diagramY)` puts the point in the middle of the view
+  at once at the current zoom (the preview's `centerOn(..., false)`); `diagram-canvas.svelte`
+  passes it as the shared minimap's `onNavigate`, so click and drag work as in the preview.
+- Drawn sizes: the light index gained `keys_h` (a table's height with only its primary and
+  foreign key columns, with the same Show comments setting as `h`; `h` when collapsed, 0 for
+  groups and notes), in `core-protocol/src/render.ts`, `ts-core/geometry.ts`
+  (`keyColumnsHeight`), `09-core-interface.md` and a conformance assertion in
+  `viewing-checks.ts` (the Rust core must send it too). The real minimap now does exactly what
+  the preview's does: table rects at full size, bounds and group regions from the tables as
+  drawn (Keys only: `keys_h`; Table names only: the header), groups through
+  `groupRegionFor` (empty groups still use `index.groupRegionOf`).
+- Speed: `canvas-speed.spec.ts` checks the minimap is shown with every table on it before
+  measuring (it was already on at 1600 by 1000); budgets and measuring code unchanged.
+- Tests: 2 `CV-04.2` behavior tests on both pages (a click centers the view on products at
+  once, then on reviews; a drag follows the pointer half way and stops on release); 4 pixel
+  comparisons (`CV-04.1` minimap under Keys only and Table names only, both themes; checked
+  they fail with full table heights).
+- Docs: `11-ui-architecture.md` (minimap: drawn sizes, `jumpTo`); CHANGELOG's minimap line
+  says click or drag moves the view.
+Results: web vitest 214 passed; core-protocol 8 passed; canvas-behavior, design-parity and
+canvas e2e 229 passed; `bun run test:performance` passed twice (2,000 tables at 15%: 59 to 60
+fps, no long tasks); `bun run check` clean.
+Fully tested, for the adviser to tick: CV-04.2. (CV-04.3 still lacks its image export clause.)
+Next: part 11 (first-run tips).
 
 Part 9 (minimap, display) is done:
 - Shared: the preview's minimap moved to `canvas-ui/canvas-minimap.svelte`; it now takes
@@ -478,3 +504,4 @@ for the adviser to tick after the merge.
 - 2026-12-04 Part 7b: the Tables list search and canvas dimming match names holding the typed text, as the preview (core `search` gains `match: "contains"`); NV-07.2 reworded, tests on both pages.
 - 2026-12-04 Part 8: the grid choice (lines or dots) on both pages, dots drawn by a shared `canvas-ui/dot-grid.svelte`; CV-02.3 tests on both pages, pixel comparison in light and dark, PF-01.4 passed.
 - 2026-12-04 Part 9: the minimap on the real canvas, shared from `canvas-ui/` (Alt+M, View and the canvas menu, remembered); CV-04.1 and CV-04.3 tests on both pages, pixel comparison.
+- 2026-12-04 Part 10: minimap click and drag move the view at once (`ViewportState.jumpTo`); the index's `keys_h` sizes the minimap's bounds and groups as drawn under Keys only and Table names only; CV-04.2 tests on both pages, pixel comparison, speed checks with the minimap passed twice.
