@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close merged (#382); the design preview grew by 35 features (#386), all in Phase 1 for the real canvas, pixel perfect (owner); canvas parity and speed merged (#402: the pixel comparison against the preview and the speed check in CI); selection and editing merged (#404: the real canvas built from the preview's own components in `features/canvas-ui/`, file format version 2); the lasso speed fix merged (#406: a lasso over 2,000 tables within the long-task budget again); groups and notes merged (#421: groups and notes edited on the real canvas from the preview's components, a virtualized Tables list); no worktree is running; saving planned (Next up 6, owner 2026-12-02 and 2026-12-03); every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30) |
+| **Current phase** | Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close merged (#382); the design preview grew by 35 features (#386), all in Phase 1 for the real canvas, pixel perfect (owner); canvas parity and speed merged (#402: the pixel comparison against the preview and the speed check in CI); selection and editing merged (#404: the real canvas built from the preview's own components in `features/canvas-ui/`, file format version 2); the lasso speed fix merged (#406: a lasso over 2,000 tables within the long-task budget again); groups and notes merged (#421: groups and notes edited on the real canvas from the preview's components, a virtualized Tables list); develop's required speed check is red after #421 (PF-01.5 panning groups and notes after a lasso), fixed in small parts by `docs/plans/tasks/groups-pan-speed.md` in `worktrees/groups-pan-speed`; work now runs as small parts, one headless session and one pull request each, started by the adviser (owner, 2026-12-03; AGENTS.md, Small parts, one session each); saving planned (Next up 6, owner 2026-12-02 and 2026-12-03); every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -41,6 +41,14 @@ rendered by both canvases (Svelte Flow stays for the viewport and device
 input), and adds behavior tests that run the same steps on both pages
 (`tests/e2e/canvas-behavior.spec.ts`).
 
+Every item below is split into small parts in a task file
+(`docs/plans/tasks/<feature>.md`, format in `tasks/README.md`) before it
+starts; the adviser starts one headless session per part and merges each
+part's pull request (owner, 2026-12-03).
+
+0. The groups pan speed fix (#256): develop's `performance` job fails
+   PF-01.5 since #421. Task file `docs/plans/tasks/groups-pan-speed.md`,
+   3 parts (find the cause, fix it, check the related scenarios).
 1. Tables and view: TB-13 collapse a table (saving the state, TB-13.1),
    TB-14 locked tables (with SE-05.1, SE-05.4 and SE-10.1's lock parts),
    CV-21 focus mode, CV-22 column display, CV-23 issue badges, NV-07.2
@@ -151,6 +159,14 @@ rendering details, D12 memory panel details.
   session was told). An app update never clears browser
   storage; clearing site data, the browser freeing disk space and
   Safari's 7-day rule can, so Save also writes the linked file.
+- Small parts (2026-12-03, owner): sessions ran out of context on whole
+  features, so every task is now split into parts in a task file
+  (`docs/plans/tasks/`), each done by a fresh headless session the adviser
+  starts in the feature's worktree, one pull request per part, merged by
+  the adviser on green; part sessions commit and push without asking.
+  First task: the groups pan speed fix (#256), worktree
+  `worktrees/groups-pan-speed`. Issues #26 (TB-08) and #79 (GR-08) closed
+  as not planned.
 - Canvas groups and notes (2026-12-03, #421 merged, worktree closed;
   issues #72 to #84, #397, #398, #26, #28, #42, #95, #13, #256, the SE
   issues): groups and notes are edited on the real canvas from the
@@ -1221,3 +1237,8 @@ rendering details, D12 memory panel details.
   as the preview's and virtualized; 25 criteria ticked (202 / 348),
   TB-08.1 and GR-08.1 dropped, TB-10.1 reworded and unticked; the groups
   and notes progress file folded and deleted. Next up is tables and view.
+- 2026-12-03: Small parts (owner): every task is split into small parts in
+  `docs/plans/tasks/<feature>.md`, one fresh headless session and one pull
+  request per part, started and merged by the adviser (AGENTS.md, Small
+  parts, one session each). The groups pan speed fix is the first task (3
+  parts). Issues #26 and #79 closed as not planned.
