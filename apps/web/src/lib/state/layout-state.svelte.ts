@@ -78,6 +78,11 @@ export class LayoutState {
   isNoteToolbarShown = $state(false);
   /** Whether the export dialog is open (EX-01). */
   isExportDialogOpen = $state(false);
+  /**
+   * Focus mode (CV-21, F): tables not linked to the selected ones are dimmed. Not remembered,
+   * as in the design preview.
+   */
+  isFocusModeOn = $state(false);
   /** The format the export dialog shows: the one picked from the menu, or the last one used. */
   exportFormat = $state<ExportFormatId>(defaultExportFormatId);
 
@@ -188,6 +193,10 @@ export class LayoutState {
   setGridStyle(gridStyle: GridStyle) {
     this.gridStyle = gridStyle;
     this.rememberLayout();
+  }
+
+  toggleFocusMode() {
+    this.isFocusModeOn = !this.isFocusModeOn;
   }
 
   toggleSnapToGrid() {

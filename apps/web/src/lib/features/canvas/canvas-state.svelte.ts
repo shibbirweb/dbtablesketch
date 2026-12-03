@@ -102,6 +102,21 @@ export class CanvasState {
     return this.#lassoFlags.isOn(tableId);
   }
 
+  #dimmedFlags = new IdFlags();
+
+  /**
+   * Dims these tables and the lines to them (focus mode, CV-21): every other table is drawn
+   * plainly. Only the tables that change are drawn again (PF-01.5).
+   */
+  setDimmedTables(tableIds: Iterable<Id>): void {
+    this.#dimmedFlags.replace(tableIds);
+  }
+
+  /** Whether this table is dimmed by focus mode; reactive per table. */
+  isDimmed(tableId: Id): boolean {
+    return this.#dimmedFlags.isOn(tableId);
+  }
+
   /** The canvas zoom, for sizes that stay the same on screen (resize edges, dots). */
   zoom = $state(1);
   /** How many issues name each table, for the badge in its header (CV-23.1). */

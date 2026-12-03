@@ -50,6 +50,7 @@ export type CommandId =
   | "view.snapToGrid"
   | "view.gridStyle"
   | "view.comments"
+  | "view.focusMode"
   | "view.collapseAllTables"
   | "view.expandAllTables"
   | "view.minimap"

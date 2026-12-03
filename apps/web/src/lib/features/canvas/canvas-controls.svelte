@@ -2,8 +2,8 @@
   // The control bar at the bottom right of the canvas: select and pan tools, undo and redo,
   // zoom out, the zoom level (its menu: steps, fit and zoom to selection, CV-17.4), zoom in and
   // fit to view (CV-17), Show comments (CO-12.3) and, as in the design preview, a menu for snap
-  // to grid (CV-14), collapsing or expanding every table (CV-12) and zoom to selection (SE-08.2). The buttons run the same registry commands
-  // as the menus and keys.
+  // to grid (CV-14), focus mode (CV-21), collapsing or expanding every table (CV-12) and zoom to
+  // selection (SE-08.2). The buttons run the same registry commands as the menus and keys.
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import MessageSquareTextIcon from "@lucide/svelte/icons/message-square-text";
   import HandIcon from "@lucide/svelte/icons/hand";
@@ -158,8 +158,8 @@
   >
     <MessageSquareTextIcon aria-hidden="true" class="size-4" />
   </button>
-  <!-- The design preview's menu, with the items whose feature is built (minimap, focus mode,
-       column display, line labels and Reset all positions come with their slices). -->
+  <!-- The design preview's menu, with the items whose feature is built (minimap, column
+       display, line labels and Reset all positions come with their slices). -->
   <DropdownMenu.Root>
     <DropdownMenu.Trigger class={controlButton} aria-label={messages.moreCanvasOptions}>
       <EllipsisIcon aria-hidden="true" class="size-4" />
@@ -170,6 +170,13 @@
         onCheckedChange={() => layout.toggleSnapToGrid()}
       >
         {messages.menus.snapToGrid}
+      </DropdownMenu.CheckboxItem>
+      <DropdownMenu.CheckboxItem
+        checked={layout.isFocusModeOn}
+        onCheckedChange={() => commands.run("view.focusMode")}
+      >
+        {messages.focusMode}
+        <DropdownMenu.Shortcut class="font-mono tracking-normal">F</DropdownMenu.Shortcut>
       </DropdownMenu.CheckboxItem>
       <DropdownMenu.Label class="text-xs text-muted-foreground">
         {messages.menus.grid}

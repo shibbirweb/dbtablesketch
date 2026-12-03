@@ -1011,6 +1011,42 @@
     });
   });
 
+  // Focus mode (CV-21), as in the design preview: with tables selected, every table not linked
+  // to one of them is dimmed, and the lines to it. Every line of a table in view is in the render
+  // cache (the far ends as stubs), so the links of the tables that can be seen are all here.
+  $effect(() => {
+    const isFocusModeOn = layout.isFocusModeOn;
+    const selectedIds = selection.selectedIdSet;
+    const objects = renderCache.objects;
+    const tables = index.tables;
+    untrack(() => {
+      const selectedTableIds = tables
+        .filter((table) => selectedIds.has(table.id))
+        .map((table) => table.id);
+      if (!isFocusModeOn || selectedTableIds.length === 0) {
+        canvas.setDimmedTables([]);
+        return;
+      }
+      // A plain set, used once here.
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity
+      const keptTableIds = new Set<Id>(selectedTableIds);
+      for (const data of objects.values()) {
+        if (data.kind !== "relationship") {
+          continue;
+        }
+        if (selectedIds.has(data.from.table_id)) {
+          keptTableIds.add(data.to.table_id);
+        }
+        if (selectedIds.has(data.to.table_id)) {
+          keptTableIds.add(data.from.table_id);
+        }
+      }
+      canvas.setDimmedTables(
+        tables.filter((table) => !keptTableIds.has(table.id)).map((table) => table.id),
+      );
+    });
+  });
+
   $effect(() => {
     if (!selection.selectedRelationshipId) {
       untrack(() => (canvas.selectedRoute = null));
@@ -1363,6 +1399,7 @@
         colors: menuColors,
         isCollapsed: isCollapsedTable(target.targetId),
         isLocked: isLockedTable(target.targetId),
+        isFocusModeOn: layout.isFocusModeOn,
         groups: index.groups.map((group) => ({
           id: group.id,
           name: group.name,
@@ -1424,6 +1461,7 @@
         toggleCollapsed: () =>
           void actions.setTablesCollapsed([tableId], !isCollapsedTable(tableId)),
         toggleLocked: () => void actions.setTablesLocked([tableId], !isLockedTable(tableId)),
+        toggleFocus: run("view.focusMode"),
         showInList: () => canvas.callbacks.revealTableInList(tableId),
         zoomTo,
         copy: run("edit.copy"),

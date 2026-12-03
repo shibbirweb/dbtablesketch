@@ -100,7 +100,7 @@ tested on both pages.
 
 ## Part 4: focus mode (CV-21)
 
-Status: Open
+Status: Done
 
 Read: CV-21.1; `focusMode` and `dimmedTableIds` in the preview
 (`editor-preview-state.svelte.ts`, `preview-canvas.svelte` about lines
@@ -251,41 +251,42 @@ its description which criteria are fully tested (for the adviser to tick).
 
 ## Handoff
 
-Part 3 (locked tables on the canvas) is done:
-- `TableActions.setTablesLocked` sends `layout.lock` (one undo step, label
-  "Table users locked" or "N tables locked", only the tables that change).
-  `moveTables` drops locked tables (the safety net for drags, Arrange and
-  a group's drag) and `nudgeTables` skips them, as the preview's model does.
-- Real canvas: `cardTableOf` passes `locked`, so the shared card shows the
-  lock icon and no corner marks or resize edges; the icon calls a new
-  `toggleTableLocked` callback (`canvas-state.svelte.ts`,
-  `diagram-editor.svelte`). A locked node is `draggable: false`
-  (`flow-elements.ts`), so a drag of several selected tables leaves it. A
-  press on it must not pan the view (the preview stops it): Svelte Flow's
-  own `class:nopan={draggable}` strips a `nopan` class given on the node,
-  so `nopan` sits on the card inside it (`nodes/table-node.svelte`,
-  `nodes/table-collapsed-node.svelte`). A group's drag leaves its locked
-  tables (`startGroupMove`).
-- Menus (`canvas-view.svelte`): Lock in place / Unlock on a table and on
-  several tables, Lock its tables / Unlock its tables on a group, as in
-  the preview. Inspector: "Locked in place".
-- Tests: 3 `TB-14.1` and 1 `SE-10.1` behavior tests on both pages
-  (`canvas-behavior.spec.ts`), `TB-14.1` saved and reopened
-  (`canvas.spec.ts`, real only), a locked table in the pixel comparison
-  (`design-parity.spec.ts`, both themes). The lock items are no longer
-  "later slice" in the SE-05.1 menu test and CV-19.4's `laterSliceMenuItems`;
-  `design-parity-pages.ts` no longer hides the preview's lock badge.
-- Not tested: TB-14.1's "Reset all positions" clause. The real canvas has
-  no Reset all positions yet (CV-05, not in this task); when it lands it
-  must leave locked tables (if it uses `moveTables` they are dropped
-  already). So TB-14.1 is not tickable yet.
-Results: web vitest 210 passed; canvas-behavior, design-parity and
-canvas e2e files: 177 passed, the 2 CV-19.4 menu tests failed until the
-lock items left `laterSliceMenuItems`, then passed; `bun run check` clean.
-Fully tested, for the adviser to tick: SE-10.1's "locked tables stay"
-part (SE-10.1 as a whole if nothing else in it is open); the Lock items of
-SE-05.1 (table Lock, group Lock its tables) and SE-05.4's lock.
-Next: part 4 (focus mode).
+Part 4 (focus mode) is done:
+- State: `LayoutState.isFocusModeOn` and `toggleFocusMode()` (not
+  remembered, as in the preview). Command `view.focusMode` with shortcut F
+  (`editor-commands.ts`, `command-registry.ts`); not in the menu bar, as
+  the preview's menu bar has no Focus item.
+- Menus: "Focus on the selection" checkbox (shortcut F) in the canvas `...`
+  menu after Snap to grid (`canvas-controls.svelte`); "Focus on it" / "Stop
+  focusing" in the editable table menu (`canvas-view.svelte`), as in the
+  preview. The several-tables menu has none, as in the preview.
+- Dimming: an effect in `canvas-view.svelte` works out the kept tables
+  (selected ones plus those linked to them, from the render cache's lines)
+  and calls `canvas.setDimmedTables(...)` with every other table in the
+  index; `CanvasState.isDimmed(tableId)` is an `IdFlags` per table, so only
+  the tables that change draw again. Full, collapsed and compact nodes dim
+  (the card's `isDimmed`, opacity 25), and a line dims when either end is
+  dimmed (`relationship-edge.svelte`). The shared `relationship-line.svelte`
+  now sets `data-dimmed` on its group (no look change) for the tests.
+- Tests: 2 `CV-21.1` behavior tests on both pages (`canvas-behavior.spec.ts`,
+  new helper `drawnLine` in `canvas-behavior-pages.ts`), and a dimmed
+  tables and line pixel comparison in both themes (`design-parity.spec.ts`).
+  "Focus on it" left `laterSliceMenuItems` and the SE-05.1 later slices,
+  so both menu tests now compare it.
+- CHANGELOG: an Added line for focus mode. Part 3's lock on the canvas
+  has no changelog line yet; the last part should add one (and check the
+  other parts' features have theirs).
+Results: web vitest 210 passed; canvas-behavior, design-parity and canvas
+e2e files 185 passed (one CV-19.4 test once failed with a browser crash,
+"Target crashed", and passed on its own); `bun run check` clean.
+Fully tested, for the adviser to tick: CV-21.1; the Focus item of SE-05.1
+(with part 3's Lock and part 1's Collapse, every SE-05.1 table item is now
+compared with the preview).
+Next: part 5 (column display).
+
+Part 3 (TB-14) left TB-14.1's "Reset all positions" clause untested (the
+real canvas has no Reset all positions yet, CV-05); fully tested: SE-10.1's
+"locked tables stay", the Lock items of SE-05.1 and SE-05.4's lock.
 
 Part 1 (TB-13) fully tested TB-13.1 (for the adviser to tick); also
 covered, not yet tickable: the Collapse item of SE-05.1; SE-05.4's
@@ -301,3 +302,4 @@ for the adviser to tick after the merge.
 - 2026-12-04 Part 1: TB-13.1 tests on both pages, saved layout and pixel comparison; no product change needed.
 - 2026-12-04 Part 2: locked in the file (format version 3) and the core (`layout.lock`, index and render data, copies unlocked); TB-14.1 core and file tests.
 - 2026-12-04 Part 3: lock on the canvas (icon, menus, Inspector), locked tables stay on drags, arrow keys, group drags and Arrange; TB-14.1 and SE-10.1 tests on both pages, pixel comparison.
+- 2026-12-04 Part 4: focus mode on the real canvas (F, the canvas menu, the table menu), dimmed tables and lines; CV-21.1 tests on both pages, pixel comparison.

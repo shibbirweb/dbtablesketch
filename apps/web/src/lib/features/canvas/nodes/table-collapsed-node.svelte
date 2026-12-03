@@ -29,6 +29,7 @@
   table={{ ...cardTableOf(table, width ?? table.w), isCollapsed: true }}
   columns={[]}
   isSelected={isDrawnSelected}
+  isDimmed={canvas.isDimmed(table.id)}
   showsComments={false}
   zoom={canvas.zoom}
   highlightedColumnIds={noColumnIds}

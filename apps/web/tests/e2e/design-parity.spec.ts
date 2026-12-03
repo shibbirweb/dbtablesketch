@@ -296,6 +296,53 @@ for (const theme of themes) {
   });
 }
 
+for (const theme of themes) {
+  test(`CV-21.1 focus mode's dimmed tables and lines match the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    // Orders is focused: products and categories are not linked to it, so they are dimmed and
+    // so is the line between them.
+    for (const side of [preview, real]) {
+      const point = await headerPoint(side, "orders");
+      await side.page.mouse.click(point.x, point.y);
+      await side.page.keyboard.press("f");
+      await expect(side.page.locator('[data-table-node="products"]')).toHaveAttribute(
+        "data-dimmed",
+        "",
+      );
+      // Away from the tables, so none is drawn hovered.
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(300);
+    }
+    const comparisons: Comparison[] = [];
+    for (const tableId of ["products", "categories"]) {
+      comparisons.push(
+        await compareRect(
+          testInfo,
+          preview,
+          real,
+          `dimmed table ${tableId}`,
+          await previewTableRect(preview, tableId),
+        ),
+      );
+    }
+    const relationshipId = "products.category_id->categories.id";
+    const rect = await diagramRectOf(preview, `[data-relationship-hit="${relationshipId}"]`);
+    comparisons.push(
+      await compareRect(testInfo, preview, real, `dimmed line ${relationshipId}`, rect, 4),
+    );
+    expectNoDifferences(comparisons);
+    await close();
+  });
+}
+
 /** A point on a line, as a share of its length, in diagram units (from the preview's path). */
 async function pointOnLine(preview: CanvasSide, relationshipId: string, share: number) {
   return preview.page
@@ -392,8 +439,8 @@ async function hideLaterSliceItems(preview: CanvasSide): Promise<void> {
   }, laterSliceMenuItems);
 }
 
-/** Menu items whose feature is a later slice (PROGRESS.md Next up): focus (CV-21), Tidy line (RL-12). */
-const laterSliceMenuItems = ["Focus on it", "Tidy line"];
+/** Menu items whose feature is a later slice (PROGRESS.md Next up): Tidy line (RL-12). */
+const laterSliceMenuItems = ["Tidy line"];
 
 const contextMenu = "[data-canvas-context-menu]";
 

@@ -7,6 +7,7 @@
   // crow's foot markers. A highlighted line (its table is selected, CV-09) is drawn stronger; a
   // selected one is dashed, the dashes running from the foreign key to the referenced column
   // (still with reduced motion), with a grip at its bend point, as the design preview draws it.
+  // A line to a table that focus mode dims is dimmed too (CV-21).
   // Pointer: click selects, dragging the line or the grip moves the bend point (one undo step,
   // snapped to the grid), double-click resets it, right-click opens the context menu (RL-05).
   import { useSvelteFlow, ViewportPortal, type EdgeProps } from "@xyflow/svelte";
@@ -213,6 +214,8 @@
     showsEnds={data.showsEnds}
     isSelected={data.isSelected}
     isHighlighted={data.isHighlighted}
+    isDimmed={canvas.isDimmed(data.relationship.from.table_id) ||
+      canvas.isDimmed(data.relationship.to.table_id)}
     isFlowReversed={data.relationship.flow_reversed}
     class="relationship-edge {data.isHighlighted ? 'is-highlighted' : ''} {data.isSelected
       ? 'is-selected'

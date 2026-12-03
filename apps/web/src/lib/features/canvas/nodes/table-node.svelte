@@ -70,6 +70,7 @@
   table={cardTableOf(table, width ?? table.w)}
   columns={cardColumns}
   isSelected={isDrawnSelected}
+  isDimmed={canvas.isDimmed(table.id)}
   showsComments={areCommentsDrawn}
   zoom={canvas.zoom}
   highlightedColumnIds={canvas.highlightedColumnIds}

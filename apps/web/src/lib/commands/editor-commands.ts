@@ -384,6 +384,18 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       run: () => setCommentsShown(!layout.areCommentsShown),
     },
     {
+      // Focus mode (CV-21): dims the tables not linked to the selected ones, as F does in the
+      // design preview.
+      id: "view.focusMode",
+      get label() {
+        return layout.isFocusModeOn
+          ? messages.commandPalette.actions.stopFocus
+          : messages.focusMode;
+      },
+      shortcut: "F",
+      run: () => layout.toggleFocusMode(),
+    },
+    {
       id: "view.collapseAllTables",
       label: messages.tableEditing.collapseAll,
       isAvailable: () => isEditable() && index.tables.length > 0,

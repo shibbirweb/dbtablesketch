@@ -9,6 +9,7 @@ import {
   boxOf,
   card,
   clickHeader,
+  drawnLine,
   emptyCanvasPoint,
   exposedLinePoint,
   groupHeader,
@@ -709,6 +710,95 @@ for (const side of sides) {
       expect(await boxOf(card(page, "products"))).toEqual(productsBefore);
     });
 
+    /** Whether a table is dimmed (CV-21.1). */
+    const isDimmed = (page: Page, tableId: string) =>
+      card(page, tableId).evaluate((element) => element.hasAttribute("data-dimmed"));
+    const dimmedTables = (page: Page) => page.locator("[data-table-node][data-dimmed]");
+
+    test(`CV-21.1 F dims every table not linked to the selected ones and the lines to them, and F again restores them (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      // With nothing selected, focus mode dims nothing.
+      const canvasPoint = await emptyCanvasPoint(page);
+      await page.mouse.click(canvasPoint.x, canvasPoint.y);
+      await page.keyboard.press("f");
+      await page.waitForTimeout(150);
+      await expect(dimmedTables(page)).toHaveCount(0);
+      await page.keyboard.press("f");
+
+      await clickHeader(page, "users");
+      await page.keyboard.press("f");
+      await expect(card(page, "products")).toHaveAttribute("data-dimmed", "");
+      for (const tableId of ["users", "orders", "user_profiles"]) {
+        expect(await isDimmed(page, tableId), tableId).toBe(false);
+      }
+      for (const tableId of ["order_items", "categories", "audit_events"]) {
+        expect(await isDimmed(page, tableId), tableId).toBe(true);
+      }
+      // A line is dimmed when a table at either end is.
+      await expect(drawnLine(page, "orders.user_id->users.id")).not.toHaveAttribute("data-dimmed");
+      await expect(drawnLine(page, "order_items.order_id->orders.id")).toHaveAttribute(
+        "data-dimmed",
+        "",
+      );
+      await expect(drawnLine(page, "products.category_id->categories.id")).toHaveAttribute(
+        "data-dimmed",
+        "",
+      );
+
+      // A second selected table keeps its own linked tables too.
+      await clickHeader(page, "products", ["Shift"]);
+      await expect(card(page, "products")).not.toHaveAttribute("data-dimmed");
+      for (const tableId of ["order_items", "categories", "reviews", "users", "orders"]) {
+        expect(await isDimmed(page, tableId), tableId).toBe(false);
+      }
+      expect(await isDimmed(page, "audit_events")).toBe(true);
+      await expect(drawnLine(page, "order_items.order_id->orders.id")).not.toHaveAttribute(
+        "data-dimmed",
+      );
+
+      // F again turns focus mode off and restores every table and line.
+      await page.keyboard.press("f");
+      await expect(dimmedTables(page)).toHaveCount(0);
+      await expect(page.locator("g[data-dimmed]")).toHaveCount(0);
+    });
+
+    test(`CV-21.1 the canvas menu and a table's menu turn focus mode on and off (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await clickHeader(page, "orders");
+      const moreOptions = page.getByRole("button", { name: "More canvas options" });
+      const focusItem = page.getByRole("menuitemcheckbox", { name: "Focus on the selection" });
+      await moreOptions.click();
+      await expect(focusItem).toHaveAttribute("aria-checked", "false");
+      await focusItem.click();
+      await expect(card(page, "audit_events")).toHaveAttribute("data-dimmed", "");
+      expect(await isDimmed(page, "orders")).toBe(false);
+      expect(await isDimmed(page, "users")).toBe(false);
+      if (await focusItem.isVisible()) {
+        await page.keyboard.press("Escape");
+      }
+      await moreOptions.click();
+      await expect(focusItem).toHaveAttribute("aria-checked", "true");
+      await focusItem.click();
+      await expect(dimmedTables(page)).toHaveCount(0);
+      if (await focusItem.isVisible()) {
+        await page.keyboard.press("Escape");
+      }
+
+      const menu = page.locator("[data-canvas-context-menu]");
+      await card(page, "users").locator("[data-column-row]").first().click({ button: "right" });
+      await menu.getByRole("menuitem", { name: "Focus on it" }).click();
+      await expect(card(page, "products")).toHaveAttribute("data-dimmed", "");
+      expect(await isDimmed(page, "users")).toBe(false);
+      expect(await isDimmed(page, "user_profiles")).toBe(false);
+      await card(page, "users").locator("[data-column-row]").first().click({ button: "right" });
+      await menu.getByRole("menuitem", { name: "Stop focusing" }).click();
+      await expect(dimmedTables(page)).toHaveCount(0);
+    });
+
     test(`TB-11.3 a selected table resizes from its corner, not from a row's edge (${side})`, async ({
       page,
     }) => {
@@ -740,8 +830,8 @@ for (const side of sides) {
 test("SE-05.1 the right-click menus of a table, several tables, a group, a note and the canvas offer the design preview's items, leaving out later slices' features", async ({
   browser,
 }) => {
-  // Items whose feature is a later slice: focus (CV-21), Tidy line (RL-12).
-  const laterSlices = new Set(["Focus on it", "Tidy line"]);
+  // Items whose feature is a later slice: Tidy line (RL-12).
+  const laterSlices = new Set(["Tidy line"]);
   const menuItems: Record<Side, Record<string, string[]>> = { preview: {}, real: {} };
   for (const side of sides) {
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
