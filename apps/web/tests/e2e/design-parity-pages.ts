@@ -167,7 +167,6 @@ function hiddenStyles(
     `;
   }
   return `${common}
-    .svelte-flow__background { visibility: hidden !important; }
     .blueprint-grid { background-image: none !important; }
     [data-issue-badge] { display: none !important; }
     [data-testid="diagram-canvas"] ~ [role="toolbar"], section [role="toolbar"]:not([data-group-controls]):not([data-note-controls]) { visibility: hidden !important; }

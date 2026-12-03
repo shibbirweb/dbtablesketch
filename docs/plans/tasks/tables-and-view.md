@@ -174,7 +174,7 @@ Done when: both pages give the same results for any typed text.
 
 ## Part 8: dots grid (CV-02.3, preview change approved)
 
-Status: Open
+Status: Done
 
 Read: CV-02.3; `docs/plans/11-ui-architecture.md` (`grep -n "CV-02.3"`);
 how both canvases draw the blueprint grid (`grep -n -i grid` in
@@ -272,6 +272,36 @@ Done when: every suite passes and the pull request is open, listing in
 its description which criteria are fully tested (for the adviser to tick).
 
 ## Handoff
+
+Part 8 (dots grid) is done:
+- Found: the real canvas already had the choice (View's "Use a dot grid", the canvas `...`
+  menu's Grid: Lines / Dots, remembered in `LayoutState`, which the preview's state extends, so
+  both pages share the stored choice) and drew dots with Svelte Flow's `Background`. The preview
+  had neither.
+- Shared: `canvas-ui/dot-grid.svelte`, an SVG pattern behind the diagram: a dot 1.5 diagram
+  units wide every 24, one on the diagram's 0, 0, scaled by the zoom, color `--grid-dot` (both
+  themes), its place rounded to device pixels (#424). Each canvas passes the zoom and the
+  screen point of the diagram's 0, 0: the real canvas `flowViewport.x/y` (Svelte Flow's
+  `Background` and its styles are gone); the preview `-boardOrigin * renderZoom - scroll`
+  (new `scrollOffset`, set in `updateViewRectangle`), placed in the section before the
+  scroller. The lines are unchanged; the preview's scroller drops `blueprint-grid` under dots.
+- Preview: the `view.gridStyle` command (View menu) and Grid: Lines / Dots in the canvas `...`
+  menu after Line labels, as on the real canvas.
+- Tests: 2 `CV-02.3` behavior tests on both pages (`canvas-behavior.spec.ts`: View and the
+  menu, remembered in a second page of the same browser; dots 24 apart and 0.75 radius at 100%
+  scaling with the tables' zoom, lines' size unchanged, both change with the dark theme); 4
+  pixel comparisons (`design-parity.spec.ts`, dots at 100% and 50%, light and dark: an empty
+  strip plus every object with its margin; checked it fails when the real dots shift 6 px).
+  `canvas.spec.ts`'s CV-02.3 test now looks for `[data-dot-grid]`; the parity style no longer
+  hides `.svelte-flow__background`. `showColumns` in the parity spec became
+  `chooseInCanvasMenu`.
+- Docs: `11-ui-architecture.md` names the shared dot grid; CHANGELOG has an Added line for the
+  grid choice (there was none).
+Results: web vitest 211 passed; canvas-behavior, design-parity, canvas and
+editor-design-preview e2e 267 passed; PF-01.4 passed (lines, the default); `bun run check`
+clean.
+Fully tested, for the adviser to tick: CV-02.3.
+Next: part 9 (minimap, display).
 
 Part 7b (the Tables list search matches like the preview) is done:
 - Core: `search` takes an optional `match`, `"fuzzy"` (the default, unchanged) or `"contains"`
@@ -404,3 +434,4 @@ for the adviser to tick after the merge.
 - 2026-12-04 Part 6: issue badges were already on the real canvas; CV-23.1 reworded to the preview (the click opens the Issues panel), tests on both pages and a pixel comparison.
 - 2026-12-04 Part 7: Tables list search dims non-matching tables and highlights matching columns on the real canvas (shared `TableSearch`); one open table in the list, not remembered; TB-10.1 and NV-07.2 tests on both pages, pixel comparison.
 - 2026-12-04 Part 7b: the Tables list search and canvas dimming match names holding the typed text, as the preview (core `search` gains `match: "contains"`); NV-07.2 reworded, tests on both pages.
+- 2026-12-04 Part 8: the grid choice (lines or dots) on both pages, dots drawn by a shared `canvas-ui/dot-grid.svelte`; CV-02.3 tests on both pages, pixel comparison in light and dark, PF-01.4 passed.

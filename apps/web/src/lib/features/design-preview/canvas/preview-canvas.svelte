@@ -38,6 +38,7 @@
   import { diagramIssues } from "../preview-issues.ts";
   import CanvasMinimap from "./canvas-minimap.svelte";
   import { groupColorChoices } from "#lib/features/canvas-ui/group-colors.ts";
+  import DotGrid from "#lib/features/canvas-ui/dot-grid.svelte";
   import GroupRegion from "#lib/features/canvas-ui/group-region.svelte";
   import { resizedNoteBounds, type NoteResizeHandle } from "#lib/features/canvas-ui/note-styles.ts";
   import StickyNote from "#lib/features/canvas-ui/sticky-note.svelte";
@@ -187,6 +188,8 @@
   let gesture = $state<Gesture | null>(null);
   let isSpaceHeld = $state(false);
   let viewRectangle = $state<Rectangle>({ x: 0, y: 0, width: 800, height: 600 });
+  /** The view's scroll offset, for the dot grid (CV-02.3), which does not scroll with the board. */
+  let scrollOffset = $state({ left: 0, top: 0 });
 
   /**
    * The tables as the canvas shows them (feature 28): every column, only key columns (primary
@@ -863,6 +866,7 @@
     if (!viewport) {
       return;
     }
+    scrollOffset = { left: viewport.scrollLeft, top: viewport.scrollTop };
     viewRectangle = {
       x: viewport.scrollLeft / renderZoom + boardOrigin.x,
       y: viewport.scrollTop / renderZoom + boardOrigin.y,
@@ -1947,9 +1951,20 @@
   aria-label={messages.canvasLabel}
   class="relative min-h-0 min-w-0 flex-1 bg-canvas"
 >
+  <!-- The grid (CV-02.3): the blueprint lines scroll with the board as its background; the
+       shared dot grid, which scales with zoom, lies behind the view. -->
+  {#if editor.gridStyle === "dots"}
+    <DotGrid
+      zoom={renderZoom}
+      originX={-boardOrigin.x * renderZoom - scrollOffset.left}
+      originY={-boardOrigin.y * renderZoom - scrollOffset.top}
+    />
+  {/if}
   <div
     bind:this={viewport}
-    class="blueprint-grid h-full w-full overflow-auto bg-local {editor.tool === 'pan' || isSpaceHeld
+    class="{editor.gridStyle === 'lines'
+      ? 'blueprint-grid'
+      : ''} h-full w-full overflow-auto bg-local {editor.tool === 'pan' || isSpaceHeld
       ? 'cursor-grab'
       : 'cursor-default'} {gesture?.kind === 'pan' && gesture.hasMoved
       ? 'cursor-grabbing!'

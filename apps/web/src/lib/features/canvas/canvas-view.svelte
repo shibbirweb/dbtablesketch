@@ -22,8 +22,6 @@
     TableRender,
   } from "@dbtablesketch/core-protocol";
   import {
-    Background,
-    BackgroundVariant,
     ConnectionLineType,
     ConnectionMode,
     SvelteFlow,
@@ -69,6 +67,7 @@
     type ContextMenuState,
   } from "#lib/features/canvas-ui/canvas-context-menu-view.svelte";
   import { lassoBox, tablesInLasso } from "#lib/features/canvas-ui/lasso.ts";
+  import DotGrid from "#lib/features/canvas-ui/dot-grid.svelte";
   import SelectionOverlays from "#lib/features/canvas-ui/selection-overlays.svelte";
   import { groupColorChoices } from "#lib/features/canvas-ui/group-colors.ts";
   import {
@@ -1726,6 +1725,12 @@
   oncontextmenu={handleContextMenu}
   ondblclick={handleDoubleClick}
 >
+  <!-- The grid (CV-02.3): the design preview's blueprint lines by default, drawn by the canvas
+       container exactly as the preview draws them, or the shared dot grid, which scales with
+       zoom, behind the diagram. -->
+  {#if layout.gridStyle === "dots"}
+    <DotGrid zoom={flowViewport.zoom} originX={flowViewport.x} originY={flowViewport.y} />
+  {/if}
   <SvelteFlow
     bind:nodes
     bind:edges
@@ -1768,17 +1773,6 @@
     onnodedrag={handleDrag}
     onnodedragstop={handleDragStop}
   >
-    <!-- The grid (CV-02.3): the design preview's blueprint lines by default, drawn by the canvas
-         container exactly as the preview draws them; dots scale with zoom. -->
-    {#if layout.gridStyle === "dots"}
-      <Background
-        variant={BackgroundVariant.Dots}
-        gap={24}
-        size={1.5}
-        patternColor="var(--grid-dot)"
-      />
-    {/if}
-
     <!-- Snap guides and the lasso in the view's own zoomed layer, as the design preview draws
          them in its scaled one, above every table (also the selected ones Svelte Flow lifts to
          z-index 1000). -->
@@ -1841,17 +1835,11 @@
 
 <style>
   /* Svelte Flow's own colors follow the app's theme, not the system's (TH-01.3): its
-     defaults use light-dark() with the color scheme it is given, and its background layer
-     paints over ours, so both take our tokens. */
+     defaults use light-dark() with the color scheme it is given and would paint over the
+     container's canvas color and grid (CV-02.3), so it is transparent and takes our tokens. */
   .diagram-canvas :global(.svelte-flow) {
     background: transparent;
     --xy-background-color: var(--canvas);
-    --xy-background-pattern-color: var(--grid-dot);
-  }
-  /* The canvas color is the container's (bg-canvas); each grid layer only draws its lines, so
-     the strong lines lie over the fine ones (CV-02.3). */
-  .diagram-canvas :global(.svelte-flow__background) {
-    background-color: transparent;
   }
   /* Connection dots (CV-19.1): Svelte Flow's handles drawn as the design preview's round dots
      with a ring in the card color, 10px on screen at every zoom (the canvas sets --canvas-zoom),

@@ -31,6 +31,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
+- Choose the canvas grid, blueprint lines or dots, from View or the canvas's `...` menu, in the editor and in the design preview. Dots grow and shrink with the zoom while the lines keep their size, both follow the theme, and the choice is remembered in this browser.
 - Typing in the Tables list search also dims the tables on the canvas that do not match, with their lines, and highlights the matching columns; clearing the search shows everything as before. The search finds tables whose name, or a column's name, holds the typed text in any case, so scattered letters no longer match.
 - A table with problems the Issues panel lists shows a warning badge with their count in its header; click it to open the Issues panel.
 - Choose which columns the canvas shows from its `...` menu: every column, key columns only (primary and foreign keys) or table names only. Only the drawing changes; the diagram stays as it is.

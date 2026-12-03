@@ -203,7 +203,10 @@ storage.
   drawn from the light index; it shows the whole diagram and the current
   view
 - The grid is dots or lines (CV-02.3), a per-user view choice kept in
-  `LayoutState` like Snap to grid and Show comments
+  `LayoutState` like Snap to grid and Show comments. The lines are the
+  canvas's background; the dots are one shared component
+  (`canvas-ui/dot-grid.svelte`) that both canvases place behind the diagram
+  with the screen point of the diagram's 0, 0, so both draw the same dots
 - Fit to view, the lasso, Select all (SE-02) and keyboard navigation use the
   light index, so they see every object, not just the rendered ones
 

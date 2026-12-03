@@ -149,16 +149,16 @@ test.describe("canvas", () => {
   }) => {
     await openBlog(page);
     await chooseMenuItem(page, "View", "Use a dot grid");
-    await expect(page.locator(".svelte-flow__background circle")).toHaveCount(1);
+    await expect(page.locator("[data-dot-grid]")).toHaveCount(1);
     // Saved in this browser first, so the reload opens it again.
     await page.keyboard.press("ControlOrMeta+s");
     await expect(page.getByTestId("saved-state")).toHaveText("saved now");
     await page.reload();
     await waitForCanvas(page);
-    await expect(page.locator(".svelte-flow__background circle")).toHaveCount(1);
+    await expect(page.locator("[data-dot-grid]")).toHaveCount(1);
     await page.getByRole("button", { name: "More canvas options" }).click();
     await page.getByRole("menuitemradio", { name: "Lines" }).click();
-    await expect(page.locator(".svelte-flow__background circle")).toHaveCount(0);
+    await expect(page.locator("[data-dot-grid]")).toHaveCount(0);
     await expect(page.getByTestId("diagram-canvas")).toHaveClass(/blueprint-grid/);
   });
 

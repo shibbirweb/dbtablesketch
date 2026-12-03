@@ -260,6 +260,14 @@
       run: () => editor.toggleSnapToGrid(),
     },
     {
+      // The grid (CV-02.3): blueprint lines, or dots; remembered in this browser.
+      id: "view.gridStyle",
+      get label() {
+        return editor.gridStyle === "lines" ? labels.useDotGrid : labels.useLineGrid;
+      },
+      run: () => editor.setGridStyle(editor.gridStyle === "lines" ? "dots" : "lines"),
+    },
+    {
       id: "view.comments",
       get label() {
         return editor.areCommentsShown ? labels.hideComments : labels.showComments;

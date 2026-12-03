@@ -28,6 +28,7 @@ import {
   type Side,
   waitUntilStill,
 } from "./canvas-behavior-pages";
+import { chooseMenuItem } from "./canvas-diagrams";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -708,6 +709,102 @@ for (const side of sides) {
         .poll(async () => JSON.stringify(await boxOf(card(page, "users"))))
         .toBe(JSON.stringify(usersBefore));
       expect(await boxOf(card(page, "products"))).toEqual(productsBefore);
+    });
+
+    /** The blueprint lines (the canvas's background) and the dot grid (CV-02.3). */
+    const lineGrid = (page: Page) => page.locator(".blueprint-grid");
+    const dotGrid = (page: Page) => page.locator("[data-dot-grid]");
+    const dotPattern = (page: Page) => dotGrid(page).locator("pattern");
+    async function chooseGrid(page: Page, name: "Lines" | "Dots") {
+      await page.getByRole("button", { name: "More canvas options" }).click();
+      const item = page.getByRole("menuitemradio", { name });
+      await item.click();
+      await expect(item).toBeHidden();
+    }
+
+    test(`CV-02.3 the grid switches between blueprint lines and dots from View and the canvas menu, remembered in this browser (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await expect(lineGrid(page)).toHaveCount(1);
+      await expect(dotGrid(page)).toHaveCount(0);
+
+      await chooseMenuItem(page, "View", "Use a dot grid");
+      await expect(dotGrid(page)).toHaveCount(1);
+      await expect(lineGrid(page)).toHaveCount(0);
+
+      // Remembered in this browser: the same sample opened again shows dots, checked in the menu.
+      const again = await page.context().newPage();
+      await openSample(again, side);
+      await expect(dotGrid(again)).toHaveCount(1);
+      await expect(lineGrid(again)).toHaveCount(0);
+      await again.getByRole("button", { name: "More canvas options" }).click();
+      await expect(again.getByRole("menuitemradio", { name: "Dots" })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      await again.keyboard.press("Escape");
+
+      await chooseGrid(again, "Lines");
+      await expect(dotGrid(again)).toHaveCount(0);
+      await expect(lineGrid(again)).toHaveCount(1);
+      await again
+        .getByRole("navigation", { name: "Menu" })
+        .getByRole("button", { name: "View" })
+        .click();
+      await expect(again.getByRole("menuitem", { name: "Use a dot grid" })).toBeVisible();
+      await again.keyboard.press("Escape");
+      await again.close();
+    });
+
+    test(`CV-02.3 dots scale with zoom and lines keep their size on screen, both in the theme's colors (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const lineStyle = () =>
+        lineGrid(page).evaluate((element) => {
+          const style = getComputedStyle(element);
+          return { image: style.backgroundImage, size: style.backgroundSize };
+        });
+      const linesAtFull = await lineStyle();
+      expect(linesAtFull.size).toContain("24px 24px");
+      expect(linesAtFull.size).toContain("120px 120px");
+
+      await chooseGrid(page, "Dots");
+      const dotGap = async () => Number(await dotPattern(page).getAttribute("width"));
+      const dotRadius = async () =>
+        Number(await dotPattern(page).locator("circle").getAttribute("r"));
+      const dotColor = () =>
+        dotPattern(page)
+          .locator("circle")
+          .evaluate((circle) => getComputedStyle(circle).fill);
+      // At 100%: a dot 1.5 px wide every 24 px.
+      await page.locator("body").click({ position: { x: 1, y: 1 } });
+      await page.keyboard.press("ControlOrMeta+0");
+      await expect.poll(dotGap).toBe(24);
+      expect(await dotRadius()).toBe(0.75);
+      await page.waitForTimeout(400);
+      const usersWidthAtFull = (await boxOf(card(page, "users"))).width;
+      const lightDots = await dotColor();
+
+      await page.keyboard.press("-");
+      await page.keyboard.press("-");
+      await expect.poll(dotGap).toBeLessThan(24);
+      await page.waitForTimeout(400);
+      const zoom = (await boxOf(card(page, "users"))).width / usersWidthAtFull;
+      expect(zoom).toBeLessThan(1);
+      // The dots' gap and size follow the tables' zoom.
+      expect(await dotGap()).toBeCloseTo(24 * zoom, 1);
+      expect(await dotRadius()).toBeCloseTo(0.75 * zoom, 2);
+
+      await page.evaluate(() => document.documentElement.classList.add("dark"));
+      expect(await dotColor()).not.toBe(lightDots);
+
+      // Lines at this zoom: the same size on screen as at 100%, in the dark theme's colors.
+      await chooseGrid(page, "Lines");
+      const linesZoomedOut = await lineStyle();
+      expect(linesZoomedOut.size).toBe(linesAtFull.size);
+      expect(linesZoomedOut.image).not.toBe(linesAtFull.image);
     });
 
     /** Whether a table is dimmed (CV-21.1). */

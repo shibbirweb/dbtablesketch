@@ -437,10 +437,13 @@ for (const theme of themes) {
 }
 
 /**
- * Picks a column display in the canvas `...` menu (CV-22.1). The comparison's style hides the
- * canvas controls, so it is turned off while the menu is used.
+ * Picks a column display (CV-22.1) or a grid (CV-02.3) in the canvas `...` menu. The
+ * comparison's style hides the canvas controls, so it is turned off while the menu is used.
  */
-async function showColumns(side: CanvasSide, name: "Keys only" | "Table names only") {
+async function chooseInCanvasMenu(
+  side: CanvasSide,
+  name: "Keys only" | "Table names only" | "Dots",
+) {
   const setComparisonStyleOff = (isOff: boolean) =>
     side.page.evaluate((turnOff) => {
       for (const style of document.querySelectorAll("style")) {
@@ -469,9 +472,36 @@ for (const display of ["Keys only", "Table names only"] as const) {
       const level = comparisonLevels[0]!;
       const { preview, real, close } = await openBoth(browser, "online-shop", theme, level);
       for (const side of [preview, real]) {
-        await showColumns(side, display);
+        await chooseInCanvasMenu(side, display);
       }
       expectNoDifferences(await compareEveryObject(testInfo, preview, real, "online-shop", level));
+      await close();
+    });
+  }
+}
+
+for (const level of comparisonLevels.slice(0, 2)) {
+  for (const theme of themes) {
+    test(`CV-02.3 the dot grid around every table, group, note and line matches the design preview at ${level.name} in the ${theme} theme`, async ({
+      browser,
+    }, testInfo) => {
+      test.setTimeout(120_000);
+      const { preview, real, close } = await openBoth(browser, "online-shop", theme, level);
+      for (const side of [preview, real]) {
+        await chooseInCanvasMenu(side, "Dots");
+        await expect(side.page.locator("[data-dot-grid]")).toHaveCount(1);
+      }
+      // A strip of empty canvas above the diagram, only dots, and every object with the dots
+      // around it.
+      const { diagram } = readFixture("online-shop");
+      const positions = Object.values(diagram.layout.tables);
+      const top = Math.min(...positions.map((position) => position.y));
+      const left = Math.min(...positions.map((position) => position.x));
+      const emptyStrip = { x: left - 40, y: top - 64, width: 600, height: 56 };
+      expectNoDifferences([
+        await compareRect(testInfo, preview, real, "empty canvas", emptyStrip, 0),
+        ...(await compareEveryObject(testInfo, preview, real, "online-shop", level)),
+      ]);
       await close();
     });
   }
