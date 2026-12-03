@@ -1,0 +1,261 @@
+# Tables and view on the real canvas, matching the design preview
+
+Issues: #393 (TB-13), #394 (TB-14), #389 (CV-21), #390 (CV-22), #391
+(CV-23), #392 (CV-24), #4 (CV-04), #2 (CV-02), #100 (NV-07), #28 (TB-10),
+#73 (GR-02 and the other GR criteria), #80 (SN criteria).
+Criteria: TB-13.1, TB-14.1, CV-21.1, CV-22.1, CV-23.1, NV-07.2, CV-02.3,
+CV-04.1 to CV-04.3, CV-24.1, TB-10.1, the Collapse, Lock and Focus items of
+SE-05.1 and SE-05.4, SE-10.1's locked part, and the parts #421 left
+untested in GR-02.1, GR-03.2, GR-04.1, GR-05.1, GR-09.1, SN-01.1, SN-02.1
+and SN-03.1 (all in `docs/plans/acceptance/01-canvas-editor.md`; read only
+the criteria your part names).
+Worktree: worktrees/tables-and-view.
+Branch: feat/tables-and-view (one branch for every part).
+Pull request title: `feat:[#393] tables and view on the real canvas,
+matching the design preview`, opened by the last part.
+Commits: `feat:[#<issue of the part's feature>] summary`
+(`test:[#N] ...` for a part that only adds tests). E2E_PORT: 4193.
+
+Rules for every part:
+- The design preview (`/d/online-shop`, `apps/web/src/lib/features/design-preview/`)
+  already has every feature here except the dots grid. The real canvas
+  must match it exactly, look and behavior (drag targets, cursors, hover
+  areas, double-click actions, menus, shortcuts). Build from the preview's
+  own components: move what is needed into
+  `apps/web/src/lib/features/canvas-ui/` so both canvases render it. Never
+  change how the preview looks or behaves, except for CV-02.3 (part 8,
+  approved by the owner on 2026-12-04).
+- If a criterion disagrees with the preview, the preview wins: reword the
+  criterion in `01-canvas-editor.md` to match it and leave it unticked.
+- Behavior tests run the same steps on both pages
+  (`apps/web/tests/e2e/canvas-behavior.spec.ts`, helpers in
+  `canvas-behavior-pages.ts`); new visible states go into the pixel
+  comparison (`tests/e2e/design-parity.spec.ts`, `design-parity-pages.ts`).
+  Test names start with exactly one criterion ID.
+- UI code never touches the model: changes go through the core
+  (`apps/web/src/lib/core/ts-core/operations/`, sent by `CoreClient`), each
+  as one undo step.
+- Real canvas: `apps/web/src/lib/features/canvas/` (`canvas-view.svelte`,
+  `canvas-state.svelte.ts`, `flow-elements.ts`, `nodes/`,
+  `canvas-controls.svelte`), shared parts in `features/canvas-ui/`
+  (`table-card/`, `canvas-context-menu-view.svelte`), `features/inspector/`,
+  `features/tables-panel/`, `features/issues/`. Preview: `design-preview/canvas/`
+  (`preview-canvas.svelte`, `table-node.svelte`, `canvas-controls.svelte`
+  for the canvas `...` menu, `canvas-context-menu.svelte`,
+  `canvas-minimap.svelte`), `design-preview/editor-preview-state.svelte.ts`,
+  `design-preview/inspector/inspector-panel.svelte`,
+  `design-preview/tables-panel/`. Find a feature with `grep -n`; the
+  preview's comments name them ("feature 27" and so on).
+- Keep the speed budgets: never change `performance-budgets.json` or the
+  measuring code.
+
+## Part 1: collapse a table (TB-13)
+
+Status: Open
+
+Read: TB-13.1; in the preview, `collapsed` in `preview-canvas.svelte`,
+`table-node.svelte`, `canvas-context-menu.svelte` and the inspector; on the
+real canvas, `nodes/table-collapsed-node.svelte` and the core's
+`layout.collapse` (`core/ts-core/operations/layout-operations.ts`).
+Do: the header chevron (on hover and when selected), the inspector's
+"Collapsed on the canvas" and the table menu's Collapse, as in the preview,
+through `layout.collapse` (one undo step, saved in the layout); lines meet
+the header of a collapsed table.
+Tests: TB-13.1 behavior tests on both pages; a collapsed table in the
+pixel comparison; `cd apps/web && bunx --bun vitest run --reporter=dot 2>&1 | tail -15`;
+the two e2e files above with `--workers=2 --reporter=dot`.
+Done when: TB-13.1's every clause has a passing test on both pages.
+
+## Part 2: locked tables in the file and the core (TB-14, no UI)
+
+Status: Open
+
+Read: TB-14.1; `docs/plans/06-data-model.md` (the layout `tables` entry,
+`grep -n collapsed`), `packages/file-format/` (schema and fixtures),
+`core/ts-core/operations/layout-operations.ts`, `core/ts-core/render-data.ts`.
+Do: add `locked` (boolean, default false) to a table's layout in the data
+model doc, the schema, its fixtures and the core, with a core operation to
+lock and unlock (one undo step), render data carrying it, and copies
+(`table.duplicate`, paste) never locked. Follow 06-data-model.md's rules on
+format versions.
+Tests: core unit tests named `TB-14.1 ...`; `bun run test` in the packages
+you changed; `bun run check`.
+Done when: the core locks and unlocks a table, saves and loads it, and
+copies come out unlocked.
+
+## Part 3: locked tables on the canvas (TB-14, SE-10.1's locked part)
+
+Status: Open
+
+Read: TB-14.1 and SE-10.1; `locked` in the preview (`preview-canvas.svelte`,
+`table-node.svelte`, `canvas-context-menu.svelte`, the inspector);
+`canvas-ui/arrange-tables.ts`.
+Do: the lock icon in the header (a click unlocks), no resize handles, drags,
+arrow keys, Arrange and Reset all positions leave it where it is; Lock in
+the table menu and "Locked in place" in the inspector; as in the preview.
+Tests: TB-14.1 and SE-10.1 behavior tests on both pages; a locked table in
+the pixel comparison; unit and e2e as in part 1.
+Done when: every clause of TB-14.1 and SE-10.1's "locked tables stay" is
+tested on both pages.
+
+## Part 4: focus mode (CV-21)
+
+Status: Open
+
+Read: CV-21.1; `focusMode` and `dimmedTableIds` in the preview
+(`editor-preview-state.svelte.ts`, `preview-canvas.svelte` about lines
+214-260, `canvas-controls.svelte`, `canvas-context-menu.svelte`).
+Do: F, the canvas `...` menu and the table menu's Focus dim every table not
+linked to the selected ones and the lines to them, as in the preview.
+Tests: CV-21.1 on both pages; a focused state in the pixel comparison.
+Done when: CV-21.1 is tested on both pages.
+
+## Part 5: column display (CV-22)
+
+Status: Open
+
+Read: CV-22.1; `columnDisplay` in the preview (`editor-preview-state.svelte.ts`,
+`preview-canvas.svelte`, `canvas-controls.svelte`); the real canvas's
+`table-keys` and `table-compact` node types (`canvas-view.svelte`).
+Do: every column, key columns only, or names only, from the canvas `...`
+menu; lines to a hidden column meet the header.
+Tests: CV-22.1 on both pages; the keys-only and names-only states in the
+pixel comparison.
+Done when: CV-22.1 is tested on both pages.
+
+## Part 6: issue badges (CV-23)
+
+Status: Open
+
+Read: CV-23.1; `issueCount` and `onIssueClick` in the preview's
+`table-node.svelte`, `preview-issues.ts`; `features/issues/`.
+Do: a warning badge with the count in the header of a table the Issues
+panel lists; a click opens the Issues panel at that table.
+Tests: CV-23.1 on both pages; a badge in the pixel comparison.
+Done when: CV-23.1 is tested on both pages.
+
+## Part 7: search dimming and one open table (NV-07.2, TB-10.1)
+
+Status: Open
+
+Read: NV-07.2 and TB-10.1; the preview's `tables-panel/tables-panel.svelte`
+(`matchesSearch`) and `table-list-item.svelte`, the search part of
+`dimmedTableIds` in `preview-canvas.svelte`; the real
+`features/tables-panel/tables-panel.svelte` and `expanded-tables.svelte.ts`.
+Do: typing in the Tables list search dims the canvas tables that do not
+match by name or column and highlights matching columns; clearing restores
+them. Clicking a table in the list opens it and closes the one open before;
+clicking its name closes it (one open table, not remembered per diagram).
+Tests: NV-07.2 and TB-10.1 on both pages (`tables-list.spec.ts` may hold
+TB-10 tests to update).
+Done when: both criteria are tested on both pages.
+
+## Part 8: dots grid (CV-02.3, preview change approved)
+
+Status: Open
+
+Read: CV-02.3; `docs/plans/11-ui-architecture.md` (`grep -n "CV-02.3"`);
+how both canvases draw the blueprint grid (`grep -n -i grid` in
+`canvas-view.svelte`, `preview-canvas.svelte`, `canvas/canvas-geometry.ts`).
+Do: a per-user grid style, blueprint lines (as now) or dots, chosen from
+View and the canvas `...` menu on both pages and remembered in the browser;
+dots scale with zoom, lines keep their size on screen, both follow the
+theme. Build it once in shared code (`canvas-ui/` or `canvas-geometry.ts`)
+so both canvases draw the same; keep the grid on whole pixels (#424).
+Tests: CV-02.3 on both pages; dots in light and dark in the pixel
+comparison; run PF-01.4 once (`bun run test:performance -g "PF-01.4"`).
+Done when: CV-02.3 is tested on both pages and PF-01.4 passes.
+
+## Part 9: minimap, display (CV-04.1, CV-04.3)
+
+Status: Open
+
+Read: CV-04.1 and CV-04.3; the preview's `canvas/canvas-minimap.svelte` and
+its use in `preview-canvas.svelte` and `canvas-controls.svelte`; how the
+real canvas reads the light index (`canvas-state.svelte.ts`).
+Do: move the minimap into `canvas-ui/` and show it on the real canvas,
+docked above the bottom-right controls, every table, group and note in its
+color from the light index, the view as a rectangle; Alt/Option+M and the
+`...` menu toggle it, remembered; theme, accessible name, hidden in image
+export.
+Tests: CV-04.1 and CV-04.3 on both pages; the minimap in the pixel
+comparison.
+Done when: both criteria are tested on both pages.
+
+## Part 10: minimap, moving the view (CV-04.2)
+
+Status: Open
+
+Read: CV-04.2; the minimap from part 9;
+`apps/web/tests/performance/canvas-speed.spec.ts` (how PF-01.4 opens the
+canvas).
+Do: clicking or dragging in the minimap moves the view there, as in the
+preview. Show the minimap during PF-01.4 and PF-01.5 (adviser's choice: the
+scenarios gain the minimap; budgets and measuring code unchanged).
+Tests: CV-04.2 on both pages; `bun run test:performance` twice.
+Done when: CV-04.2 is tested and both speed checks pass with the minimap.
+
+## Part 11: first-run tips (CV-24)
+
+Status: Open
+
+Read: CV-24.1; the tips in the preview's `preview-canvas.svelte` (about line
+1261, `tipsStorageKey`).
+Do: an empty diagram shows the "Start your diagram" card with the Table and
+Keyboard shortcuts buttons; hiding it is remembered in that browser.
+Tests: CV-24.1 on both pages; the card in the pixel comparison.
+Done when: CV-24.1 is tested on both pages.
+
+## Part 12: groups, the parts #421 left untested
+
+Status: Open
+
+Read: GR-02.1, GR-03.2, GR-04.1, GR-05.1, GR-09.1 and the groups tests in
+`canvas-behavior.spec.ts` (`grep -n "GR-0"`).
+Do: add the missing tests, and fix what they find, for: a table menu's
+Move to group and New group; a group folder in the Tables list closing and
+opening, not saved; a table in at most one group, no nesting, notes never
+join; the group menu's Delete and Copy its tables (menu and Ctrl/Cmd+C);
+the palette toggle the same size on screen at every zoom.
+Tests: those criteria on both pages.
+Done when: every clause of the five criteria has a passing test.
+
+## Part 13: notes, the parts #421 left untested; menus check
+
+Status: Open
+
+Read: SN-01.1, SN-02.1, SN-03.1, SE-05.1, SE-05.4; the notes tests in
+`canvas-behavior.spec.ts`.
+Do: add tests, and fix what they find, for the canvas menu's Add a note
+here, warm yellow by default, the text size saved; check that the table,
+several-tables and group menus now offer Collapse, Lock and Focus where the
+preview does, with tests.
+Tests: those criteria on both pages.
+Done when: the notes clauses and the menu items added in parts 1, 3 and 4
+are tested on both pages.
+
+## Part 14: last part, full suites and the pull request
+
+Status: Open
+
+Read: Handoff.
+Do: CHANGELOG.md under Unreleased (Added) for what users see; check that
+every new state is in the pixel comparison; run the full suites and fix
+what fails.
+Tests: `bun run check`, `bun run test`, `bun scripts/acceptance.ts`,
+`bun scripts/ci/links.ts`, the app's whole Playwright suite
+(`cd apps/web && E2E_PORT=4193 bun run test:e2e --workers=2 --reporter=dot 2>&1 | tail -30`),
+`bun run test:performance` twice.
+Done when: every suite passes and the pull request is open, listing in
+its description which criteria are fully tested (for the adviser to tick).
+
+## Handoff
+
+Not started. Background: groups and notes (#421) and the groups pan speed
+fix (#424, grid on whole pixels, group borders as straight dashed sides)
+are on develop. Every part lists the criteria it fully tested in Handoff,
+for the adviser to tick after the merge.
+
+## Log
+
+- 2026-12-04 Adviser: task file written, 14 parts.
