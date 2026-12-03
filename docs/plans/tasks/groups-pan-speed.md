@@ -17,7 +17,7 @@ The canvas looks and behaves exactly as now, and the design preview
 
 ## Part 1: find what runs on every pan frame
 
-Status: Open
+Status: Done (2026-12-04)
 
 Read: `apps/web/tests/performance/canvas-speed.spec.ts` lines 1-60 and
 190-340 (how PF-01.4 and PF-01.5 drive the canvas);
@@ -81,22 +81,108 @@ Done when: Handoff holds the numbers of each scenario and any fix made.
 
 ## Handoff
 
-Not started. Background from the adviser: after #421 (groups and notes)
-merged, the required `performance` job failed on develop twice while the
-same code passed on the pull request's run.
-- PR #421 head e6bb73e: PF-01.5 had 0 long tasks at 500 and 2,000 tables,
-  at most 3.7% dropped.
-- develop a1702a9 (run 46951493223): PF-01.5 at 35%: 500 tables 17.1%
-  dropped, 2 long tasks up to 50 ms; 2,000 tables 20.6%, 4 up to 52 ms;
-  15%: 11.9%, one 52 ms. PF-01.4 at 2,000 and 15%: one 57 ms task.
-- develop a52a7d2 (run 46955302103): PF-01.5 at 35%: 500 tables 45.1%
-  dropped, 17 long tasks up to 84 ms; 2,000 tables 43.2%, 16 up to 89 ms;
-  15%: 44.1%, 13 up to 93 ms. The lasso frame stayed at 17 ms. PF-01.4
-  passed (2,000 at 15%: 12.3% dropped, no long task; 0.5% on the PR's run).
-The runners were slower on develop, but the long tasks come throughout the
-pan, so something runs per pan frame and grows with groups, notes or the
-selection.
+From part 1 (2026-12-04). Nothing in the app's JavaScript runs per pan
+frame in proportion to groups, notes or the selection. The cost is in
+raster: the group region's dashed, rounded border.
+
+Cause: `apps/web/src/lib/features/canvas-ui/group-region-view.svelte`
+line 49, `rounded-xl border-2 border-dashed` on the region (with its
+`color-mix` border color, lines 50-52). While panning, tables and lines
+mount and unmount in the same paint layer (about 850 table nodes and 880
+lines over the PF-01.5 pan at 2,000 tables and 15%; 220 and 210 at 35%),
+so about 10 tiles are rastered again per drawn frame. Every tile that a
+region's border crosses draws the whole dashed rounded border again
+(Skia only clips a dashed path to the tile for straight lines, not for a
+rounded rectangle). So the cost grows per drawn group, times the tiles
+rastered per frame, times the dashes along the region's perimeter on
+screen (a row-wide region is about 3,150 px wide at 35%).
+On CI (ubuntu-latest, 4 vCPU, no GPU) raster runs on the CPU and takes
+cores from the main thread, hence long tasks and dropped frames during
+the pan while the lasso frame stays at 17 ms. On a laptop with a GPU it
+does not show: `CANVAS_CPU_SLOWDOWN` throttles only the page's main
+thread, not raster.
+
+Evidence (throwaway Playwright script outside the repository, unminified
+build, Chromium with `--disable-gpu --disable-gpu-compositing` to raster
+on the CPU like CI, a CDP trace of the pan with the `cc` and
+`devtools.timeline` categories, summing `RasterTask` on the
+`ThreadPoolForegroundWorker` threads). Raster CPU time over the four-stroke
+pan, 2,000 tables:
+- 35%: PF-01.4 setup 1,302 ms (1,516 tasks, median 0.88 ms); PF-01.5
+  setup 5,503 ms (1,428 tasks, median 3.73 ms, so the same tiles cost 4x).
+  Groups and notes without a selection 5,065 ms; lasso selection without
+  groups 1,356 ms (the selection costs nothing). Groups hidden 2,312 ms;
+  notes hidden 5,363 ms (notes cost nothing). Border solid 2,531 ms;
+  border dashed but square corners 2,710 ms; region tint removed 5,473 ms;
+  header tint removed 5,020 ms.
+- 15%: PF-01.4 2,268 ms; PF-01.5 3,403 ms; square corners 2,467 ms.
+- 100%: PF-01.4 1,722 ms; PF-01.5 3,615 ms.
+- CPU profiles of the main thread (4x slowdown, no tracing) are the same
+  in all four setups, about 2,550 ms busy over the pan: Svelte Flow's
+  NodeWrapper and EdgeWrapper mounting the nodes and lines that enter the
+  view, `buildFlowElements` and `renderCache.replace` per core answer. No
+  `$effect`, derived value, Inspector, Tables list or palette toggle
+  runs per frame.
+- CI, same code (develop a52a7d2 equals PR head e6bb73e for `apps/`):
+  PF-01.4 at 2,000 and 35% 0.0% dropped; PF-01.5 at 2,000 and 35% 21.5%
+  and 25.1% dropped, 5 and 8 long tasks up to 61 ms (run 46955302103,
+  job 143844683205). The PR's run (46939606340) passed: runner noise
+  decides whether the raster fits.
+
+Rejected: `will-change: transform` on `.svelte-flow__node-group-region`
+cuts raster to 2,082 ms but Layerize on the main thread grows from 377 to
+901 ms, since every table drawn above a region then needs its own layer.
+
+Proposed fix for part 2 (keep the look identical):
+1. Keep the tint and header where they are and draw the dashed border so
+   table mounts do not raster it again: for example the border alone in
+   an element painted after the tables (the front `ViewportPortal`, as
+   the group toolbar already does in `group-region-node.svelte`),
+   `pointer-events: none`, on its own layer. A layer painted last does
+   not promote the tables under it. Check (verify) that lines crossing a
+   border still look as in the preview; the pixel tests must stay green.
+2. If 1 changes pixels: draw the four straight sides as straight dashed
+   borders (Skia clips those to the tile) and only the corners rounded.
+   That changes the shared component, so the preview too: ask the owner
+   first.
+Measure with the method above (`--disable-gpu`, raster time) as well as
+PF-01.5; aim for raster near the PF-01.4 numbers.
+
+Question for the adviser (part 2's Done when): with
+`CANVAS_CPU_SLOWDOWN=4` on this laptop, PF-01.4 itself fails at 2,000
+tables and 15% in 3 of 3 runs (long tasks up to 137 ms, 11 to 24%
+dropped), from the node mount churn shared by both tests, which a groups
+fix does not touch. So "no long task at any zoom with the 4x slowdown at
+2,000 tables" cannot be reached by this fix. Suggest judging part 2 by
+raster time on the CPU (above), PF-01.5 at 35% and 100%, PF-01.4 no
+worse, and the CI performance job.
+
+Before numbers, PF-01.5 with `CANVAS_CPU_SLOWDOWN=4` (minified build),
+each scenario with its retry after a miss:
+- Run 1: 500 at 100% 1.8%, 0 long tasks; 500 at 35% 10.5%, 6 long up to
+  70 ms, retry 3.2%, 0; 500 at 15% 1.5%, 0; 2,000 at 100% 0.0%, 0; 2,000
+  at 35% 7.7%, 4 up to 68 ms, retry 1.8%, 0; 2,000 at 15% 10.4%, 2 up to
+  54 ms, retry 7.8%, 2 up to 56 ms (failed).
+- Run 2: 500: 0.5%, 0.0%, 1.5%, no long task; 2,000 at 100% 0.0%, at 35%
+  1.4%, no long task; 2,000 at 15% 9.2%, 1 of 54 ms, retry 9.7%, 2 up to
+  53 ms (failed).
+- Run 3: 500: 1.4%, 0.9%, 0.0%, no long task; 2,000 at 100% 0.5%, at 35%
+  1.4%, no long task; 2,000 at 15% 8.8%, 3 up to 59 ms, retry 8.7%, 3 up
+  to 58 ms (failed).
+PF-01.4 with `CANVAS_CPU_SLOWDOWN=4`:
+- Run 1: 500 at 100% 2.3%, 1 of 63 ms, retry 0.0%; 500 at 35% 17.8%, 6
+  up to 229 ms, retry 2.3%, 0; 500 at 15% 1.8%, 0; 2,000 at 100% 0.5%;
+  at 35% 4.9%, 0; at 15% 23.8%, 9 up to 137 ms, retry 11.4%, 2 up to
+  70 ms (failed).
+- Run 2: 500 at 15% 3.6%, 1 of 83 ms, retry 0.9%; 2,000 at 100% 2.7%, 1
+  of 67 ms, retry 0.5%; at 35% 4.1%, 1 of 50 ms; at 15% 12.2%, 5 up to
+  61 ms, retry 10.7%, 1 of 52 ms (failed).
+- Run 3: 500 all under 4.0%, no long task; 2,000 at 35% 5.0%, 1 of 50 ms;
+  at 15% 20.3%, 5 up to 83 ms, retry 14.7%, 7 up to 68 ms (failed).
 
 ## Log
 
 - 2026-12-03 Adviser: task file written, split into 3 parts.
+- 2026-12-04 Part 1: cause found (group region's dashed rounded border
+  rastered again per frame on CI's CPU raster); before numbers and a fix
+  proposal in Handoff; question on part 2's 4x criterion.
