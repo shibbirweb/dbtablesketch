@@ -124,6 +124,13 @@ every suite above passes, and the pull request is open.
 
 ## Handoff
 
+From the adviser (2026-12-04): CI on #424 after part 2b (head 60adfc8)
+passed every check. PF-01.5 on CI: 0.0% dropped and no long task at every
+zoom, except 2,000 tables at 15% with 1.4% and no long task; PF-01.4 0.0%
+everywhere. Part 3 only needs to keep this: the local 4x gap at 2,000 and
+15% is not a CI failure, so look into it only if a scenario of part 3
+breaks the budgets.
+
 From part 2b (2026-12-04). Committed: the group border in
 `apps/web/src/lib/features/canvas-ui/group-region-view.svelte` (shared, so
 the design preview changed the same way, as the owner approved), and the
