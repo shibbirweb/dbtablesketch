@@ -260,7 +260,7 @@ The core sends only what the canvas needs.
 | `object.get` | `{ id }` | Full detail of one object (side panel, inspector) |
 | `render.get` | `{ scope: "all" or { ids }, detail }` | Render data for the scope with no subscription and no culling (image and SVG export, docs PDF); reports `progress` for large scopes |
 | `view.set` | `{ show_comments }` | `{}`; view options that change the drawn sizes, kept for the session (across `new` and `open`). `show_comments` draws every comment under its row and the table comment under its header (CO-12.3, added 2026-12-01), so table heights in the index and render data grow; the UI asks for `index.get` and `viewport.set` again after it |
-| `search` | `{ query, limit }` | Fuzzy matches over tables and columns with ids (command palette, search) |
+| `search` | `{ query, limit, match? }` | Matches over tables and columns with ids (command palette, search). `match` is `fuzzy` (the default) or `contains`, which keeps only names that hold the query as written, ignoring case, for the Tables list search (added 2026-12-04, NV-07.2, as the design preview matches) |
 
 `rect` is chosen by the UI and already includes its margin around the
 view. `detail` is chosen by the UI too (`11-ui-architecture.md` owns the
@@ -325,7 +325,9 @@ Viewing details (settled 2026-11-30, while building the TypeScript core):
 - `search` ranks an exact name, then names that start with the query, then
   names that contain it, then names that hold its letters in order; a table
   ranks just above a column with the same score. `users.em` searches
-  columns by table and column name. Scores run from 0 to 1
+  columns by table and column name. Scores run from 0 to 1. With
+  `match: "contains"` only names holding the query count, ranked the same
+  way, and a dot is matched as written
 
 ## Events (core to UI)
 

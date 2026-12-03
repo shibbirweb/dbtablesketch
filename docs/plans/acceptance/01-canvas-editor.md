@@ -804,7 +804,7 @@ Phase 1.
 Phase 1.
 
 - [ ] NV-07.1 Ctrl/Cmd+F opens search over tables and columns with fuzzy matching; choosing a result locates it.
-- [ ] NV-07.2 Typing in the Tables list search also dims the tables on the canvas that do not match by name or column, and highlights the matching columns; clearing it restores them.
+- [ ] NV-07.2 Typing in the Tables list search also dims the tables on the canvas that do not match by name or column, and highlights the matching columns; clearing it restores them. As in the design preview, a table or column matches when its name holds the typed text, ignoring case (letters only in order do not match).
 
 ## NV-09 Shortcut scopes
 

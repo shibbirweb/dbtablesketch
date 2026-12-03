@@ -465,6 +465,35 @@ export const viewingChecks: ConformanceCheck[] = [
       expect(fuzzy.matches[0]?.id === "t-posts", "a fuzzy query does not find posts");
       const nothing = await session.call("search", { query: "   ", limit: 5 });
       expect(nothing.matches.length === 0, "an empty query matched something");
+      const lettersInOrder = await session.call("search", {
+        query: "psts",
+        limit: 5,
+        match: "contains",
+      });
+      expect(
+        lettersInOrder.matches.length === 0,
+        "a contains search matched letters that are only in order",
+      );
+      const contained = await session.call("search", {
+        query: "SER",
+        limit: 10,
+        match: "contains",
+      });
+      expect(
+        contained.matches.some((match) => match.id === "t-users") &&
+          contained.matches.some((match) => match.id === "c-posts-user") &&
+          contained.matches.every((match) => match.name.toLowerCase().includes("ser")),
+        `a contains search found ${JSON.stringify(contained.matches)}`,
+      );
+      const dottedContains = await session.call("search", {
+        query: "users.em",
+        limit: 10,
+        match: "contains",
+      });
+      expect(
+        dottedContains.matches.length === 0,
+        "a contains search split a dotted query into table and column",
+      );
     },
   },
 ];

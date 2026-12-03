@@ -1811,6 +1811,41 @@ for (const side of sides) {
       );
     });
 
+    test(`NV-07.2 the Tables list search matches a name holding the typed text, ignoring case, not letters that are only in order (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await showTablesList(page);
+      // "COD" is in coupons.code and warehouses.code. Its letters are also in order, apart, in
+      // archived_orders, payments.coupon_id, products.category_id and audit_events, which a
+      // fuzzy search would match.
+      await list(page).getByRole("searchbox").fill("COD");
+      await expect(list(page).locator("[data-table-item]")).toHaveCount(2);
+      await expect(listItem(page, "coupons")).toBeVisible();
+      await expect(listItem(page, "warehouses")).toBeVisible();
+      for (const tableId of ["archived_orders", "payments", "products", "audit_events"]) {
+        await expect(listItem(page, tableId), tableId).toHaveCount(0);
+      }
+      for (const tableId of ["payments", "products", "orders"]) {
+        await expect(card(page, tableId), tableId).toHaveAttribute("data-dimmed", "");
+      }
+      await expect(
+        card(page, "payments").locator('[data-column-row="payments.coupon_id"]'),
+      ).not.toHaveClass(/is-relationship-end/);
+
+      // "Price_C" in another case is in order_items.price_cents and products.price_cents.
+      await list(page).getByRole("searchbox").fill("Price_C");
+      await expect(list(page).locator("[data-table-item]")).toHaveCount(2);
+      for (const tableId of ["products", "order_items"]) {
+        await expect(listItem(page, tableId), tableId).toBeVisible();
+        await expect(card(page, tableId), tableId).not.toHaveAttribute("data-dimmed");
+        await expect(
+          card(page, tableId).locator(`[data-column-row="${tableId}.price_cents"]`),
+        ).toHaveClass(/is-relationship-end/);
+      }
+      await expect(card(page, "orders")).toHaveAttribute("data-dimmed", "");
+    });
+
     test(`GR-10.1 Alt+Down on a folder's header and dragging its grip reorder the groups, one undo step each; Escape cancels a drag and search turns dragging off (${side})`, async ({
       page,
     }) => {

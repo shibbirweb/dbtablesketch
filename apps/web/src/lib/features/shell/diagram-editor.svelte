@@ -101,7 +101,7 @@
   const details = provideTableDetails(new TableDetails(session));
   const expandedTables = provideExpandedTables(new ExpandedTables());
   const tableSearch = provideTableSearch(
-    new TableSearch((query, limit) => session.search(query, limit)),
+    new TableSearch((query, limit) => session.search(query, limit, "contains")),
   );
   const actions = provideTableActions(
     new TableActions({ session, index, selection, layout, isEditable }),

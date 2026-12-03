@@ -1,9 +1,11 @@
 // Fuzzy search over table and column names (09-core-interface.md, `search`): exact names first,
 // then names that start with the query, contain it, or hold its letters in order. A query with a
-// dot, such as `users.em`, matches columns by table and column name.
+// dot, such as `users.em`, matches columns by table and column name. The `contains` match keeps
+// only names that hold the query as written, ignoring case (the Tables list search, NV-07).
 import type { Diagram, Id, RequestResult } from "@dbtablesketch/core-protocol";
 
 type SearchMatch = RequestResult<"search">["matches"][number];
+type SearchMatchRule = "fuzzy" | "contains";
 
 /** How well `text` matches `query` (both lower case), from 0 (no match) to 1 (the same). */
 export function matchScore(query: string, text: string): number {
@@ -34,14 +36,26 @@ export function matchScore(query: string, text: string): number {
   return Math.max(0.05, 0.4 - gaps / 100 - lengthPenalty);
 }
 
-export function searchDocument(document: Diagram, query: string, limit: number): SearchMatch[] {
+export function searchDocument(
+  document: Diagram,
+  query: string,
+  limit: number,
+  matchRule: SearchMatchRule = "fuzzy",
+): SearchMatch[] {
   const normalized = query.trim().toLowerCase();
   if (normalized.length === 0 || limit <= 0) {
     return [];
   }
-  const [tablePart, columnPart] = normalized.includes(".")
-    ? [normalized.slice(0, normalized.indexOf(".")), normalized.slice(normalized.indexOf(".") + 1)]
-    : [null, null];
+  const isContainsOnly = matchRule === "contains";
+  const nameScore = (text: string): number =>
+    isContainsOnly && !text.includes(normalized) ? 0 : matchScore(normalized, text);
+  const [tablePart, columnPart] =
+    !isContainsOnly && normalized.includes(".")
+      ? [
+          normalized.slice(0, normalized.indexOf(".")),
+          normalized.slice(normalized.indexOf(".") + 1),
+        ]
+      : [null, null];
   const matches: SearchMatch[] = [];
   const add = (kind: "table" | "column", id: Id, tableId: Id, name: string, score: number) => {
     if (score > 0) {
@@ -68,16 +82,10 @@ export function searchDocument(document: Diagram, query: string, limit: number):
       }
       continue;
     }
-    add("table", table.id, table.id, table.name, matchScore(normalized, tableName));
+    add("table", table.id, table.id, table.name, nameScore(tableName));
     for (const column of table.columns) {
       // A column ranks just below a table with the same score, so tables lead.
-      add(
-        "column",
-        column.id,
-        table.id,
-        column.name,
-        matchScore(normalized, column.name.toLowerCase()) * 0.98,
-      );
+      add("column", column.id, table.id, column.name, nameScore(column.name.toLowerCase()) * 0.98);
     }
   }
   matches.sort(

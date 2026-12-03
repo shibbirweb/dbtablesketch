@@ -31,7 +31,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
-- Typing in the Tables list search also dims the tables on the canvas that do not match, with their lines, and highlights the matching columns; clearing the search shows everything as before.
+- Typing in the Tables list search also dims the tables on the canvas that do not match, with their lines, and highlights the matching columns; clearing the search shows everything as before. The search finds tables whose name, or a column's name, holds the typed text in any case, so scattered letters no longer match.
 - A table with problems the Issues panel lists shows a warning badge with their count in its header; click it to open the Issues panel.
 - Choose which columns the canvas shows from its `...` menu: every column, key columns only (primary and foreign keys) or table names only. Only the drawing changes; the diagram stays as it is.
 - Focus mode on the canvas: press F, or use Focus on the selection in the canvas's `...` menu or Focus on it in a table's right-click menu, to dim every table not linked to the selected ones and the lines to them. Press F again to see everything as before.

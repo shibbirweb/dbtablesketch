@@ -152,7 +152,7 @@ Done when: both criteria are tested on both pages.
 
 ## Part 7b: the Tables list search matches like the preview
 
-Status: Open
+Status: Done
 
 Read: part 7's Handoff; the preview's `matchesSearch` in
 `design-preview/tables-panel/tables-panel.svelte`; the real list's search
@@ -273,6 +273,30 @@ its description which criteria are fully tested (for the adviser to tick).
 
 ## Handoff
 
+Part 7b (the Tables list search matches like the preview) is done:
+- Core: `search` takes an optional `match`, `"fuzzy"` (the default, unchanged) or `"contains"`
+  (only names holding the query, ignoring case; a dot is matched as written, no `table.column`
+  split), in `packages/core-protocol/src/requests.ts`, `ts-core/search.ts` (`searchDocument`'s
+  `matchRule`) and the request's check in `viewing-requests.ts`; documented in
+  `09-core-interface.md` (request table and the search rules). A conformance assertion covers
+  `contains` (`viewing-checks.ts`), so the Rust core must support it too.
+- UI: `CoreSession.search` takes the match rule; only `TableSearch` (the Tables list and the
+  canvas dimming, `diagram-editor.svelte`) asks for `contains`. The link column dialog keeps
+  fuzzy; there is no command palette yet.
+- NV-07.2 reworded to say how it matches (the preview's rule), still unticked.
+- Tests: 2 new `NV-07.2` behavior tests (both pages, Tables list block of
+  `canvas-behavior.spec.ts`): "COD" lists only coupons and warehouses (fuzzy would add
+  archived_orders, payments, products, audit_events; checked it fails with fuzzy, 6 rows not
+  2) and dims payments and products; "Price_C" keeps products and order_items with their
+  price_cents rows highlighted. The real canvas culls coupons and warehouses at the test's
+  view, so canvas checks use tables in view.
+- CHANGELOG: the search dimming line now says how the search matches.
+Results: web vitest 211 passed; core-protocol 8 passed; canvas-behavior, tables-list, tables,
+columns, selection, design-parity, relationships, indexes and editor-design-preview e2e
+315 passed; `bun run check` clean.
+Fully tested, for the adviser to tick: NV-07.2 (as reworded).
+Next: part 8 (dots grid).
+
 Part 7 (search dimming and one open table) is done:
 - Search: the Tables list search moved into a shared state, `TableSearch`
   (`lib/state/table-search.svelte.ts`, provided in `diagram-editor.svelte`, which reruns the
@@ -379,3 +403,4 @@ for the adviser to tick after the merge.
 - 2026-12-04 Part 5: column display on the real canvas (canvas menu: every column, keys only, names only); lines to a hidden column meet the first row as in the preview, CV-22.1 reworded; tests on both pages, pixel comparison.
 - 2026-12-04 Part 6: issue badges were already on the real canvas; CV-23.1 reworded to the preview (the click opens the Issues panel), tests on both pages and a pixel comparison.
 - 2026-12-04 Part 7: Tables list search dims non-matching tables and highlights matching columns on the real canvas (shared `TableSearch`); one open table in the list, not remembered; TB-10.1 and NV-07.2 tests on both pages, pixel comparison.
+- 2026-12-04 Part 7b: the Tables list search and canvas dimming match names holding the typed text, as the preview (core `search` gains `match: "contains"`); NV-07.2 reworded, tests on both pages.

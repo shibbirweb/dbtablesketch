@@ -144,11 +144,17 @@ export const viewingRequests: RequestHandlers = {
     if (
       typeof payload.query !== "string" ||
       !Number.isInteger(payload.limit) ||
-      payload.limit < 0
+      payload.limit < 0 ||
+      (payload.match !== undefined && payload.match !== "fuzzy" && payload.match !== "contains")
     ) {
-      throw new CoreFailure("invalid_request", "search needs a query and a limit of 0 or more");
+      throw new CoreFailure(
+        "invalid_request",
+        "search needs a query, a limit of 0 or more and a match of fuzzy or contains",
+      );
     }
-    return { matches: searchDocument(document, payload.query, payload.limit) };
+    return {
+      matches: searchDocument(document, payload.query, payload.limit, payload.match ?? "fuzzy"),
+    };
   },
   validate: (_payload, state) => {
     state.requireDocument();

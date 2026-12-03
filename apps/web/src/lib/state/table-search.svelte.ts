@@ -1,7 +1,9 @@
 // The Tables list search (NV-07), shared by the list, which shows only the matching tables, and
 // the canvas, which dims the tables that do not match and highlights the matching columns
 // (NV-07.2), as the design preview does. The matches come from the core's `search` over table
-// and column names, a short moment after the last key, so the list and the canvas agree.
+// and column names, a short moment after the last key, so the list and the canvas agree. As in
+// the preview, a name matches when it holds the typed text, ignoring case (the editor asks the
+// core for `contains` matches, not fuzzy ones).
 import type { Id, RequestResult } from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
 
