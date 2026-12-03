@@ -58,11 +58,14 @@ https://github.com/shibbirweb/dbtablesketch (naming details in decision D9).
   in `docs/plans/README.md`. Update the index when adding a doc.
 - Mark unverified facts as (verify) and list sources at the end of each
   research doc.
-- Read `docs/plans/PROGRESS.md` at the start of a session. The adviser
+- The adviser reads `docs/plans/PROGRESS.md` at the start of a session and
   updates it (Last updated, Current position, Next up, Resume here, update
-  log) after every piece of work; a worktree session updates its own
-  `docs/plans/progress/<feature>.md` instead (see Adviser and one worktree
-  at a time).
+  log) after every piece of work. It keeps the file short (owner,
+  2026-12-03): Resume here holds only what is open or needed next, and when
+  a feature is folded, finished bullets and log lines older than two days
+  move to `docs/plans/HISTORY.md`, which nobody reads at session start. A part session reads only its task file
+  in `docs/plans/tasks/` and updates that instead (see Small parts, one
+  session each).
 - Plan changes (features, scope, decisions) go into the relevant
   `docs/plans/` doc first, then into `PROGRESS.md`.
 
@@ -122,7 +125,9 @@ Commits and pull requests
   `git config user.email "shibbirweb@gmail.com"`) and check with
   `git log --format="%an <%ae>"` before pushing.
 - Never commit, push or create a branch without asking first; show what will
-  be committed or pushed and wait for explicit approval each time.
+  be committed or pushed and wait for explicit approval each time. Part
+  sessions are the exception (owner, 2026-12-03): they create their part's
+  branch, commit, push and open its pull request without asking.
 - Commit messages: `feat:[TICKET] summary`, `fix:[TICKET] summary`; other
   changes `docs:`, `test:`, `chore:`, `ci:`, `refactor:` with the same
   ticket; breaking changes `feat!:`; release commits
@@ -143,46 +148,58 @@ Commits and pull requests
   exceptions.** In the main folder that is `docs/plans/PROGRESS.md`: Last
   updated, the Current position rows that changed, Next up, the top Resume
   here bullet (what is merged, what is open: branch, pull request, issues,
-  CI state) and an update log line. In a worktree it is
-  `docs/plans/progress/<feature>.md` (done, left, decisions, branch, pull
-  request and CI state, an update log line). Stage it in the same commit;
+  CI state) and an update log line. In a part session it is
+  the task file `docs/plans/tasks/<feature>.md` (the part's status, the
+  Handoff for the next part, a log line). Stage it in the same commit;
   check `git diff --cached --name-only` includes it before committing.
 
-Adviser and one worktree at a time (owner, 2026-11-30)
-- The session in the main folder (`develop` checked out) is the adviser. It
-  does not build features. It takes the tasks in Next up one at a time:
-  creates one git worktree for the task (`git worktree add worktrees/<name>
-  -b <branch> origin/develop`, or `git worktree add worktrees/<name>
-  <branch>` for a pushed branch, then `bun install` in it), writes the
-  starting prompt for a fresh session there from the handoff in
-  `PROGRESS.md`, checks CI on its pull request, merges it once every check
-  is green, watches the deploy and live tests, then removes the worktree
-  and starts the next task. One feature worktree at a time, so every
-  session's context stays short.
-- Alongside it, at most one maintenance worktree may run (owner,
-  2026-11-30): repository upkeep such as syncing the roadmap issues and
-  board, CI or tooling fixes, or docs that no feature owns. It uses a
-  `chore/*`, `ci/*` or `docs/*` branch, stays out of the folders the
-  feature worktree is changing, and follows the same rules (own progress
-  file, one pull request, the adviser merges). Never more than these two.
-- The owner starts the fresh session in the worktree folder with the
-  adviser's starting prompt. The adviser never runs subagents for it (see
-  Agent usage).
-- A worktree session builds its one task on its own branch and opens one
-  pull request into `develop`. It never merges its own pull request and
-  never edits `docs/plans/PROGRESS.md`. It records its progress in
-  `docs/plans/progress/<feature>.md`, committed on its branch, written so
-  the next session could resume from it alone.
-- Before merging, the adviser checks every check on the head commit (CodeQL
-  too) in its own step, then merges with `--match-head-commit` pinned to
-  that commit.
-- When the task's pull request merges, the adviser stops the worktree
-  session, folds `docs/plans/progress/<feature>.md` into `PROGRESS.md`
-  (Resume here, Next up, update log) and deletes it in the same commit, on
-  a `docs/*` branch, then removes the worktree
-  (`git worktree remove worktrees/<name>`) and its local branch. If the
-  task is not finished when its pull request merges, the next worktree
-  continues from that file instead.
+Small parts, one session each (owner, 2026-12-03)
+- Work is split into small parts so no session needs a long context. Each
+  feature or fix in Next up gets a task file, `docs/plans/tasks/<feature>.md`
+  (format in `docs/plans/tasks/README.md`), written by the adviser before
+  the work starts: numbered parts, each sized for one short session (one or
+  two criteria, a few named files), saying what to read, what to do, which
+  tests to run and when it is done, plus a Handoff section.
+- Every part is done in a fresh session and lands as its own pull request
+  into `develop`. The adviser starts each session itself (owner,
+  2026-12-03), as a separate headless Claude Code process in the feature's
+  worktree, run in the background, with the same one-line prompt:
+  `claude -p "Do the next open part in docs/plans/tasks/<feature>.md."
+  --permission-mode auto --output-format json`, its output saved outside
+  the repository. When it ends, the adviser waits for the pull request's checks, merges it,
+  and starts the session for the next part, until every part is Done. If a
+  check fails, it starts a fresh session on that branch with
+  `Fix the failing checks on pull request #<n> (part <k> of
+  docs/plans/tasks/<feature>.md).`.
+  The adviser stops and asks the owner only when a part reports a question or
+  cannot finish. The session reads that file (its header,
+  its part and the Handoff), not `PROGRESS.md`, and reads only the files
+  the part names plus what it must open to change them (`grep -n` and line
+  ranges, not whole folders).
+- A part session: starts its branch from the latest `develop`
+  (`git fetch && git switch -c <branch>-<part number> origin/develop`, then
+  `bun install`), does only its part, runs the part's tests, marks the part
+  Done in the task file, rewrites Handoff for the next part (what it
+  changed, what it found, numbers, decisions, anything left), adds a log
+  line, commits, pushes, opens the pull request and tells the adviser its
+  number in its final message, then ends without waiting for CI. If the
+  part turns out too big, it finishes a clean first half for its pull
+  request and splits the rest into a new part in the task file. It never merges, never ticks criteria and never edits
+  `PROGRESS.md`.
+- The adviser (the session in the main folder, `develop` checked out)
+  does not build features. It creates one worktree per feature
+  (`git worktree add worktrees/<name> origin/develop --detach`, then
+  `bun install` and the local settings), writes the task file, merges each
+  part's pull request once every check on its head commit (CodeQL too) is
+  green, checked in its own step, with `--match-head-commit` pinned to that
+  commit, then deletes the part's branch. When the
+  last part merges it folds the task file into `PROGRESS.md` (Resume here,
+  Next up, update log), ticks the criteria whose tests cover them, deletes
+  the task file, all on a `docs/*` branch, and removes the worktree.
+- One feature worktree at a time. Alongside it, at most one maintenance
+  worktree (owner, 2026-11-30): repository upkeep such as syncing the
+  roadmap, CI or tooling fixes, or docs no feature owns, on a `chore/*`,
+  `ci/*` or `docs/*` branch, out of the feature's folders, same rules.
 - Bring `develop` into a branch only with a merge message:
   `git fetch && git merge origin/develop -m "chore:[#N] merge develop into <branch>"`
   (git's default merge message fails the `pr` check).
@@ -215,7 +232,9 @@ Acceptance
 ## Agent usage
 
 - Do not run agents or subagents at all (no Agent tool, no workflows). Do all
-  work, including research, in the main session.
+  work, including research, in the main session. The one exception is the
+  adviser starting part sessions as separate headless processes, one at a
+  time (see Small parts, one session each).
 - For web research use WebSearch, and fetch pages directly with `curl` in
   Bash (save to the scratchpad, extract text with grep/sed).
 

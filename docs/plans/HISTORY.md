@@ -1,0 +1,952 @@
+# Progress history
+
+Finished work moved out of [PROGRESS.md](PROGRESS.md) so that file stays
+short. The adviser moves a feature's Resume here bullet here when it folds
+the next one, and log lines older than the last two days. Finished work
+is newest first, the update log oldest first, as in PROGRESS.md.
+
+## Current phase (as of 2026-12-03)
+
+Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix and the app design preview are live (#325 to #328); storage PR 3 (#355) and core import and export (#359) and the real dump fixtures (#361) merged; the real canvas on Svelte Flow with tables (#364) columns (#369) and relationships and indexes (#380) merged, Close merged (#382); the design preview grew by 35 features (#386), all in Phase 1 for the real canvas, pixel perfect (owner); canvas parity and speed merged (#402: the pixel comparison against the preview and the speed check in CI); selection and editing merged (#404: the real canvas built from the preview's own components in `features/canvas-ui/`, file format version 2); the lasso speed fix merged (#406: a lasso over 2,000 tables within the long-task budget again); groups and notes merged (#421: groups and notes edited on the real canvas from the preview's components, a virtualized Tables list); develop's required speed check is red after #421 (PF-01.5 panning groups and notes after a lasso), fixed in small parts by `docs/plans/tasks/groups-pan-speed.md` in `worktrees/groups-pan-speed`; work now runs as small parts, one headless session and one pull request each, started by the adviser (owner, 2026-12-03; AGENTS.md, Small parts, one session each); saving planned (Next up 6, owner 2026-12-02 and 2026-12-03); every Phase 0 criterion ticked (DR-01.4, #367); the main folder is the adviser with one feature worktree and at most one maintenance worktree (owner, 2026-11-30)
+
+## Finished work
+
+- Resume (2026-11-30, adviser): the main folder is the adviser again,
+  with one worktree at a time per task (owner; AGENTS.md, Adviser and one
+  worktree at a time). Storage PR 3 merged (#355, PG-08.3, PG-08.4,
+  PG-08.6, DM-04.1 and DB-01.1 ticked), core import and export merged
+  (#359, 13 criteria ticked), the roadmap sync merged (#358, DR-07.4
+  added and ticked in #360), the real dump fixtures merged (#361,
+  IM-05.5 ticked), GR-05.2 added (#362), SPIKE-01 done (#363, issue #305
+  closed), the real canvas with tables merged (#364, 40 criteria ticked).
+  Criteria: 97 / 264. The roadmap sync after #365 moved the 24 started
+  CV and TB features to In Progress. The merge settings maintenance
+  worktree merged (#367, DR-01.4 ticked, 98 / 264). Columns merged
+  (#369, 33 criteria ticked: 30 CO plus CV-16.2, TB-06.2 and TB-07.2):
+  131 / 264. The roadmap sync after #370 moved the 17 CO features to In
+  Progress. The design preview flag merged (#378). Relationships and
+  indexes merged (#380, 24 criteria ticked, with CO-13.3 and TH-01.3):
+  155 / 271. CV-19 and TB-04.3 added (#383, 155 / 276). Close merged
+  (#382, PG-08.7 ticked, 156 / 276). The design preview grew by 35
+  features (#386); folded into 60 new Phase 1 criteria and 17 more
+  features (156 / 336, 151 features). Canvas parity and speed merged (#402;
+  CV-07.1 and RL-08.1 reworded to the preview and ticked again, with
+  CV-19.1, CV-19.2, TB-04.3 and PF-01.4: 160 / 336). Selection and
+  editing merged (#404; SE-07.1, SE-08.1, TB-11.2 and CV-11.2 dropped,
+  TB-01.3 and NV-02.4 added, 25 criteria ticked: 178 / 334). No worktree
+  is running; the next one is groups and notes (Next up 1). The lasso
+  speed fix merged (#406, nothing ticked: PF-01.5 still needs the later
+  slices' features, PF-03.2 the WASM budgets of Phase 1b). Groups and
+  notes merged (#421, 25 criteria ticked: 202 / 348; TB-08.1 and GR-08.1
+  dropped, TB-10.1 reworded and unticked); no worktree is running; the
+  next one is tables and view (Next up 1).
+  Linked files planned (owner, 2026-12-02; Next up 6): PG-08.8 and PG-09.5
+  to PG-09.8 added; cloud storage planned for after the stable release
+  (Phase 5, D19, PG-12 to PG-16, owner). Saving before stable (owner,
+  2026-12-03, D20): PG-08.9, PG-09.9, PG-09.10, PG-11 and PG-17 in Phase
+  1 (Next up 6); PG-18, PG-19, DM-12, EX-13 and EX-14 in Phase 4b
+  (178 / 350). User docs are written for the first stable release; until
+  then feature work leaves `docs/wiki/` as it is (the groups and notes
+  session was told). An app update never clears browser
+  storage; clearing site data, the browser freeing disk space and
+  Safari's 7-day rule can, so Save also writes the linked file.
+- Lasso speed (2026-12-02, #406 merged, worktree closed; issue #256):
+  after #404, PF-01.5 (a lasso, then a pan of 2,000 tables at 15%) failed
+  on `develop` in four of five runs (one task of 53 to 69 ms; budget 50).
+  The cause was the lasso's release: a full canvas build, all 2,000
+  Tables list items reading the whole selection, every drawn table's lasso
+  highlight, every drawn line reading Svelte Flow's whole node list
+  (`useInternalNode`), and the switch to the Inspector tab in the same
+  task. Fixed with per-id flags (`apps/web/src/lib/state/id-flags.svelte.ts`,
+  `SelectionState.isSelected` and `isOnlySelected`,
+  `CanvasState.isInLasso`), a selection-only canvas update
+  (`updateSelection` in `flow-elements.ts` builds only the tables whose
+  selection changed and their lines; unit test PF-01.5), Svelte Flow's
+  `nodesDraggable` instead of a flag per node, lines reading their end
+  tables with `flow.getInternalNode`, and the Inspector tab switch in a
+  task of its own. Local traces: the release went from 47 to 77 ms to 23
+  to 50 ms (median about 32). CI on #406, three runs: PF-01.5 at 2,000
+  tables clean in all; in one run both PF-01.4 and PF-01.5 had a 54 to 56
+  ms task at 15% and passed on the test's own retry, on a slow runner.
+  Watch: panning 2,000 tables at 15% itself is close to the budget on
+  slow runners (not the lasso); the Tables list is not virtualized yet
+  (a Performance rule in `11-ui-architecture.md`), and hiding its 12,000
+  elements costs 10 to 15 ms when the Inspector opens.
+- Canvas selection and editing (2026-12-02, #404 merged, worktree closed;
+  issues #85 to #93, #399 to #401, #14, #29, #66): the real canvas is now
+  built from the design preview's own components. Shared in
+  `apps/web/src/lib/features/canvas-ui/`: the table card (`table-card/`,
+  with the width rules `table-width.ts`), card geometry, the relationship
+  line and its ends, the relationship popup, the context menus, the
+  several-tables Inspector, the shortcuts sheet, the undo message, snap
+  guides, lasso math and their overlay, Arrange, group regions and notes.
+  The preview keeps its sample data, its scroll viewport and gestures;
+  the real canvas keeps the render data mapping, Svelte Flow, node drag,
+  handles and resize wiring. Built: Shift-click, the Shift-drag lasso,
+  moving several, Select all, Escape and Delete, arrow-key nudge (0.8 s
+  merge), cut, copy, paste and duplicate through the core (`objects.paste`
+  takes `name_copies`, so pastes are always named as copies), undo and
+  redo with the preview's labels and undo message, the right-click menus
+  through the CommandRegistry, the several-tables Inspector, Arrange, snap
+  guides, zoom to selection and the zoom menu (CV-17.4), the shortcuts
+  sheet (Help and Ctrl/Cmd+/), corner and header-edge resize (TB-11.3,
+  TB-11.4), the popup's flow arrow (RL-04.2), crow's foot by default, T and
+  Table add in the middle of the view, the collapse chevron (TB-13.1), the
+  preview's line grid, toolbar Note and Group, issue badges, and every
+  double-click as in the preview (empty canvas adds a table, TB-01.3; a
+  column opens its name in the Tables list, NV-02.4; a table opens it in
+  the list, TB-03.1 and CV-13.1 reworded). File format version 2:
+  `layout.relationships[id].flow_reversed`, with an upgrade step from 1
+  and the core's `layout.flow` (`06-data-model.md`,
+  `09-core-interface.md`). Tests: `canvas-behavior.spec.ts` runs the same
+  steps on the preview and the real editor; `selection.spec.ts` for the
+  real editor only; the CV-19.4 comparison covers several selected tables,
+  the lasso, menus, the Inspector, snap guides, the sheet, the undo
+  message and the expanded popup, and groups and notes join CV-19.3;
+  PF-01.5 has a lasso then a pan with several selected. Owner decisions
+  (2026-12-02): menus, the several-tables Inspector, the shortcuts list
+  and undo wording are the preview's; 12 table colors stay (the preview
+  has 6); at the 50% level each group border corner and folder icon may
+  differ by up to 2 pixels (`11-ui-architecture.md`); the preview's line
+  double-click bug fixed in the preview (it added a table instead of
+  resetting the bend). Linux parity: the comparison repaints each object
+  at its level, leaves out fully transparent connection dots below 100%,
+  gives notes their own layer and group headers a no-op filter, on both
+  pages alike. Product note for the owner: on Linux below 100% the real
+  canvas draws text with LCD antialiasing and the preview without; the
+  fix (the viewport in its own layer) moves lines by half a pixel, so it
+  was left. Speed: a lasso no longer opens the first table in the hidden
+  Tables list (it opens only for one selected table, as the preview does)
+  and lasso steps no longer rebuild every node; CI at 2,000 tables 60 fps,
+  no long task. Left (Next up 1 to 3): 11 criteria partly tested (SE-01.1,
+  SE-03.1, SE-04.1, SE-04.2, SE-05.1, SE-05.4, SE-06.2, SE-08.2, SE-09.1,
+  SE-10.1, SE-11.1: their group, note, lock and Tidy line parts, plus
+  Backspace, a text field edit and undo of an edit and an import), TB-13.1
+  saving, CV-02.3 dots, NV-02.3 a collapsed group, PF-01.5, CV-19.3 and
+  CV-19.4 (hand-shaped lines, line labels, locked tables, issue badges and
+  a selected group's toolbar still hidden), the 40-pixel lasso ring
+  difference (cause not found), group rename and note writing on a
+  double-click, presentation text.
+- Canvas parity and speed (2026-12-02, #402 merged, worktree closed;
+  issue #384): fixtures of both preview samples
+  (`apps/web/tests/design-parity/preview-fixtures.ts`, rebuilt by
+  `build-preview-fixtures.ts`, a Vitest check fails when a sample changes
+  without a rebuild) and the pixel comparison
+  (`tests/e2e/design-parity.spec.ts`, `design-parity-pages.ts`): both
+  canvases in one run, each table and line screenshot from both and
+  compared with pixelmatch (ISC; pngjs MIT), at 100%, 50% and 25%, a
+  hovered and a selected table, a selected line with its popup, light and
+  dark. Tolerance: a color threshold of 0.02, anti-aliased pixels left
+  out, and at most 4 other pixels per object next to an anti-aliased one
+  (shadows and blends differ by 1 to 3 of 255 levels between Svelte
+  Flow's layer and the preview's). Left out until their slices: groups,
+  notes, the grid, hand-shaped lines. 17 differences fixed (node height,
+  hover is the preview's shadow and dots with no outline, 10px round
+  connection dots at every zoom, header handles hidden, corner marks,
+  comment icons, highlighted rows, tables without columns, collapsed
+  headers, line color and width, the crow's foot middle stroke, line ends
+  from our row geometry, shared row ends meet at the row's middle, routes
+  avoid every table in view, enum types, the drop target outline).
+  TB-04.3: `auto` gives the next of the 12 colors (`nextTableColor`,
+  `tableColorPalette` in the protocol package, a conformance check).
+  Speed: `performance-budgets.json` (PF-03.2, no task over 50 ms, at most
+  10% dropped frames at 500 tables and 20% at 2,000), the `performance`
+  CI job (`playwright.performance.config.ts`, tracing off, one worker,
+  `bun run test:performance`), now a required check. The first CI run
+  missed 50 ms at 2,000 tables and 15% (78 ms); fixed without touching the
+  budgets: Bun patches to `@xyflow/svelte` (visible nodes kept in store
+  order) and `@xyflow/system` (a node with no handle elements keeps its
+  handles) in `patches/`, a stable node order, no layout read per pan
+  step, fewer `viewport.set` requests, and keys, compact and collapsed
+  nodes without handles. Then CI ran with no long task at 2,000 tables.
+  Left: CV-19.3 (groups and notes in the comparison), CV-19.4's other
+  states and PF-01.5's preview features come with their slices; the
+  Blog's Media group region is not drawn on the real canvas. Preview
+  note for the owner: the preview gives every new table blue, so it does
+  not show TB-04.3.
+- Close a diagram (2026-12-02, #382 merged, worktree closed; issue
+  #247): File > Close (`file.close` in the registry, last in the File
+  menu, no shortcut since Ctrl/Cmd+W closes the tab) and the top bar logo
+  both `goto("/")`, so one `beforeNavigate` leave guard and one dialog
+  serve PG-08.4 and PG-08.7, now worded "Save changes before leaving?"
+  with Cancel, Don't save and Save. The logo has a tooltip (the shared
+  `Tooltip` from `@dbtablesketch/ui`, its first use in the app, rendered
+  in the header since a body portal fails axe's `region` rule), reusing
+  `messages.backToDiagrams`. Leaving closes the core session and tab lock
+  through the editor's `onDestroy`. Also fixed: a recovery draft race
+  (`discardRecoveryDraft` now removes the draft before hiding the offer)
+  and a PG-08.6 axe flake (waits for the File menu to close).
+- Canvas relationships (2026-12-01, #380 merged, worktree closed; issues
+  #63, #58): relationships through `RelationshipActions`
+  (`commands/relationship-actions.svelte.ts`): draw from a column row's
+  connection point (Svelte Flow draws the line, never connects; the row
+  under the pointer is the target), Link to... in the column `...` menu
+  (`link-column-dialog.svelte`, over the core's `search`), kinds, the
+  popup (`relationship-popup.svelte`, placement in
+  `relationship-popup-placement.ts`), selection with running dashes,
+  context menu Delete, fanned-out ends, right-angle routing
+  (`relationship-route.ts`) with a bend point (`layout.bend`), and the
+  line notation setting in File > Diagram settings
+  (`relationship-notation.ts`). Line ends follow the design preview
+  (owner, 2026-12-01): each optional side shows at its own end (a nullable
+  foreign key gives its end `0..*` and the crow's foot circle).
+  Indexes through `IndexActions`: row icons (`ColumnRender.indexed`),
+  Add index (Ctrl/Cmd+'), the index section under the columns in the
+  Tables list (`index-list.svelte`, `index-row.svelte`), one primary
+  key per table enforced by the core, and long generated names shortened
+  with an 8-hex hash on export (`core/ts-core/index-names.ts`). The index
+  section is in the Tables list only, not on the canvas node (recorded in
+  `11-ui-architecture.md`). Fixed: the column drag (CO-13.3,
+  `tables-panel/row-reorder-drag.svelte.ts`, shared with the index
+  section) and the canvas theme (TH-01.3, `forceColorMode` plus our
+  tokens on the background layer). Core interface additions are in
+  `09-core-interface.md` with conformance checks. PF-01.4 (local
+  measurement, headless Chromium, Apple M3, Playwright tracing off, since
+  the app config's `trace: "retain-on-failure"` snapshots the page on
+  every pointer move): 500 and 2,000 tables at 100% and 35% drop 0 to 1%
+  of frames; 2,000 tables at 15% with 589 lines dropped 10 to 11% with 60
+  and 65 ms tasks before two fixes (no list search per line in
+  `relationshipRender`; `RenderCache` keeps unchanged objects) and 2.9%
+  to 4.8% after, with one 56 ms task in one attempt of two: close to the
+  budget. Next cheap steps: no hit path at the compact level, and skip
+  lines with both ends off screen. Left: Link to does not refuse columns
+  that are linked already (the canvas does).
+- Playwright ports (#378, owner approved the AGENTS.md line): both
+  Playwright configs read `E2E_PORT` (app 4173, site 4174 by default) and
+  never reuse a server already on the port, so parallel worktrees each pass
+  their own port and a run can no longer test another worktree's build.
+- Canvas columns (2026-12-01, #369 merged, worktree closed; issues #31,
+  #19): columns are edited through `ColumnActions`
+  (`commands/column-actions.svelte.ts`, one `session.apply` each, sharing
+  `commands/apply-edit.ts` with `TableActions`): add (Mod+Enter,
+  `edit.addColumn`), rename, type, nullable, key type (Primary key moves
+  the flag and makes the column not nullable), default, auto increment,
+  unsigned, values, comment, move (drag grip and Alt+arrows), delete. The
+  Tables list has column rows (`features/tables-panel/column-row.svelte`,
+  `column-list.svelte`, `column-attributes.svelte`,
+  `column-type-picker.svelte`); the `...` menu opens Attributes, the
+  comment, move and delete. Core: type catalogs for MySQL (also MariaDB)
+  and PostgreSQL in `core/ts-core/type-catalog/`, served by `catalog.get`
+  (`TypeCatalogState` loads one per dialect); warning rule `unknown_type`;
+  `view.set { show_comments }` (a per-user choice in `LayoutState`; with
+  it, index and render heights add 18 per comment line); comment text in
+  `ColumnRender` and `TableRender`; a PostgreSQL inline enum exports as
+  `CREATE TYPE <table>_<column> AS ENUM`. All written into
+  `09-core-interface.md`, `06-data-model.md` (Type catalog) and
+  `11-ui-architecture.md`, with conformance checks. Tests:
+  `core/ts-core/column-acceptance.test.ts`,
+  `features/tables-panel/column-editing.test.ts`, `tests/e2e/columns.spec.ts`.
+  Wiki `docs/wiki/editor/columns.md`; it and the changelog leave out SQL
+  export, since the real editor has no export command yet. Left: CO-12.3
+  (group regions do not grow with shown comments until groups are parent
+  nodes, groups slice); a column of a named PostgreSQL enum shows `enum`
+  in the type field, since `object.get` does not carry enum names; the
+  `...` menu has no Link to yet (relationships slice). Known issue (owner,
+  2026-12-01): dragging a column by its grip in the Tables list lets the
+  dragged row float outside its table's list, over the previous table, and
+  leaves an empty gap where it was, so the drop place is unclear
+  (`features/tables-panel/column-drag.svelte.ts` moves only the dragged
+  row with a transform and does not keep it inside the list). Fix: keep
+  the row inside its list and move the other rows aside live; added as
+  criterion CO-13.3 (owner, 2026-12-01), so its test runs in every CI run;
+  fixed in #380.
+- Merge settings (2026-12-01, #367 merged, maintenance worktree closed;
+  #272, DR-01): REST returns a repository's merge settings only to a token
+  that can write contents, and the owner decided (2026-12-01) CI gets no
+  write token. `readRepositorySettings` (`scripts/ci/repo-settings.ts`)
+  now reads them through GraphQL (`mergeCommitAllowed`,
+  `squashMergeAllowed`, `rebaseMergeAllowed`, `mergeCommitTitle`), which
+  the read-only workflow token can read; the acceptance job logs the source
+  and the live DR-01.4 test always runs (it fails, not skips, when the
+  settings are unreadable). `--apply` still writes through REST. The
+  `REPOSITORY_SETTINGS_TOKEN` fallback is gone from `ci.yml` and
+  `12-phase-0.md`; the owner can delete that secret and revoke its token.
+- Canvas tables (2026-12-01, #364 merged, worktree closed; issues #1,
+  #19, #31): the editor at `/d/<id>` draws the real document on
+  `@xyflow/svelte` 2.0.3 (MIT) behind the viewport subscription, and the
+  tables panel and inspector edit it through `TableActions`
+  (`commands/table-actions.svelte.ts`, one `session.apply` per action).
+  `/d/online-shop` keeps the design preview unchanged (owner,
+  2026-11-30; kept until the owner confirms its deletion, 2026-12-01); its code moved into `features/design-preview/`, so
+  `canvas/`, `tables-panel/` and `inspector/` hold only core-backed code.
+  Built: `LayoutState` (shared by both editors), a `CommandRegistry`
+  (menus, canvas controls and shortcuts show only built actions),
+  `DiagramIndex`, `RenderCache`, `SelectionState`, `ViewportState`,
+  `TableDetails`, `ExpandedTables`; the adapter `flow-elements.ts` (node
+  type per level of detail, sizes and handles from our geometry, node and
+  edge reuse); our own wheel handler; 12 table colors with six new theme
+  tokens. Core: `group_id` in table render data, the light index uses the
+  canvas geometry (header 34, row 26), a new column without a type takes
+  `default_column_type` (all in `09-core-interface.md`). Groups and notes
+  are drawn only, relationship lines drawn only (no selection or popup);
+  dragging empty canvas pans until the lasso (SE-01). Accepted for now:
+  the rename check compares names across schemas. Tests:
+  `tests/e2e/canvas.spec.ts` (with `canvas-diagrams.ts`, any size),
+  `tests/e2e/tables.spec.ts`, Vitest for the adapter, colors, index,
+  shortcuts and `core/ts-core/table-acceptance.test.ts`. Columns were done in #369 (Canvas columns above).
+  Not in this slice: CV-02.2 (EX-07), CV-11.1 (Add
+  note and Add group), TB-08 (groups). The Tables list is not virtualized
+  yet (NV-02).
+- Canvas spike (2026-11-30, SPIKE-01, #305, worktree closed): branch
+  `spike/svelte-flow-scale` (pushed at 9b838e9, never merged) holds the
+  spike code, the raw results (`apps/web/tests/spike/results/`) and the
+  full findings with how to reproduce them
+  (`docs/plans/progress/canvas-spike.md` on that branch). Results taken
+  into D5 (keep Svelte Flow, behind our culling path), D11 (targets and
+  50% and 25% cut-offs confirmed; open point below about 12% zoom),
+  `11-ui-architecture.md` (canvas adapter rules, PF-01.4 budgets, the
+  `table-group` node type) and `09-core-interface.md` (`group_id` in
+  table render data). Measured on an Apple M3 (8 GB, 120 Hz) with Chrome
+  158 and Playwright's headless Chromium, `@xyflow/svelte` 2.0.3 and
+  React Flow 13.0.3 (comparison only). Not measured: Firefox, Safari,
+  slower laptops, CI runners, edits during a gesture.
+- Import fixtures (2026-11-30, #361 merged, worktree closed): six real
+  schema dumps in
+  `apps/web/src/lib/core/ts-core/import/sql/fixtures/real-dumps/`, one
+  folder each with the dump, its license and a README: MySQL Sakila (New
+  BSD), Chinook (MIT), MediaWiki (GPL-2.0-or-later); PostgreSQL Pagila
+  (PostgreSQL License), Chinook (MIT), AdventureWorks for Postgres (MIT).
+  Left out: Northwind ports (Ms-PL or unclear) and MySQL `employees` (CC
+  BY-SA 3.0). Dumped from `mysql:8.4` (`mysqldump --no-data --routines
+  --skip-dump-date`) and `postgres:18` (`pg_dump --schema-only`), kept
+  as the tools wrote them. `real-dumps.test.ts` checks counts against the
+  source catalogs (`information_schema`, `pg_catalog`), the skipped
+  statement kinds and the only expected warnings (Sakila's 15 `ON UPDATE
+  CURRENT_TIMESTAMP`, Pagila's generated column). Importer fixes:
+  constraint words per dialect (PostgreSQL columns named `key`, `index`,
+  `fulltext` or `spatial` stay columns), statements on skipped
+  (materialized) views listed as skipped, `ALTER INDEX ... ATTACH
+  PARTITION` passed over. Partitions stay tables of their own (Pagila:
+  55); folding them into the partitioned table is not done.
+- Roadmap sync (2026-11-30, #358 merged, worktree closed): the 7 issues
+  behind their ticked criteria (#50, #111, #247, #248, #281, #283, #284)
+  are synced. `sync.ts` now keeps board Status in step with the
+  acceptance status table (`boardStatusForAcceptance` in `config.ts`:
+  Not started to Todo, In progress to In Progress, Accepted to Done,
+  Dropped left as is; task issues keep their Status), reads the board once
+  per run and sets only the Area, Phase, Target and Status values that
+  differ (the per-item `fieldsHash` is gone), adds missing field options
+  keeping existing ids, and reports closed issues the plan does not mark
+  Done (it never reopens them). Owner approved: #1 (CV-01, closed by a
+  stray keyword in #316), #255 (CR-06) and #279 (WS-01) reopened; Phase
+  4b added to the board, NV-10 (#345) given it. Board: 292 Todo, 15 In
+  Progress, 4 Done (PLAN-01 to PLAN-04); a dry run changes nothing. Tests
+  name DR-07.1 to DR-07.3. Open question for the owner: add a DR-07.4
+  criterion "board Status follows the acceptance status". Watch: a merged
+  pull request with a closing keyword still closes its issue, and the
+  next sync only reports it; reopen by hand.
+- Earlier (2026-11-30): work was in the single folder for a while (#352)
+  and every worktree from the first adviser setup was closed, its
+  progress file folded in below. Merged on 2026-11-30, #329 to #353: the
+  app design preview, CR-06 file format (#333), the TypeScript core (#343,
+  #349, #353), storage (#346, #350), website docs, llms.txt, changelog
+  page and the Pages guide (#344, #348, #351), PNG export and the new-user
+  tour in the plan (#334, #347; NV-10 in Phase 4b), and the single-folder
+  rule (#352). Criteria: 37 / 262. Merge each pull request once every
+  check is green with `--match-head-commit` pinned to the verified commit,
+  then watch the deploy and live tests.
+- Storage handoff (2026-11-30): PG-08.1, PG-08.2, PG-08.5, PG-09.2 and
+  PG-09.3 ticked. `CoreSession` (`apps/web/src/lib/state/`) holds the real
+  document; `DiagramStorageController` (`features/diagrams/`) opens from
+  browser storage or a file, saves, and saves to file; `BrowserStorage`
+  (IndexedDB), `FileStorage` (File System Access with download fallback)
+  and the recovery drafts store sit behind `StorageAdapter`. The canvas
+  and panels still render the design preview sample; the title, saved
+  state and counts are real. Branch `feat/storage-unsaved-changes`
+  (pushed at `085a0ef`, no pull request) has PR 3: tab lock with a
+  read-only banner and Edit here (PG-08.6), leave prompt and dialog
+  (PG-08.4), Diagram settings (name), recovery drafts with Restore or
+  Discard using `serialize` with `mark_saved: false` (PG-08.3). Left for
+  PR 3: a PG-08.3 Playwright test (Save, rename, wait for the 1 s draft,
+  close without unload, reopen, Restore), refresh the title from
+  `session.summary()` on `changed`, route Edit > Undo and Redo to
+  `session.undo()` and `redo()` for real documents, Make a copy through
+  the core clipboard into a new session (DM-04.1; DM-04.2 needs import),
+  the list's New diagram dialog, docs (`editor/saving.md`), changelog and
+  `11-ui-architecture.md` Saving and recovery. Then PG-10 (deep link test,
+  prefetch the worker chunk and test offline, Help > About from
+  `app-info.ts`), PG-09.4 end to end, and PG-09.1 once import exists. The
+  branch's `docs/plans/progress/storage.md` holds the full handoff; delete
+  that file when merging develop into the branch.
+- Core handoff (2026-11-30, import and export merged in #359, worktree
+  closed): the temporary TypeScript core is in
+  `apps/web/src/lib/core/ts-core/`, in a Web Worker behind `CoreClient`
+  (`#lib/core`; the CR-02.3 lint rule and `import-boundary.test.ts` keep
+  the UI out). Requests and operations are registries; changes go through
+  `ChangeRecorder`, batches through `run-operations.ts`, undo and redo
+  through `history.ts`. Every Phase 1 operation exists except
+  `dialect.change` (DB-14, refused). Import: `import.parse` (returns the
+  dialect it read), `import.apply` (through `objects.paste`, Keep both or
+  Override, one undo step, refused while read-only), `import.discard`;
+  long requests run as jobs (`core-job.ts`) with `progress` events
+  carrying a `job_id` and `cancel` (also `new`, `open` or `close`)
+  failing them with `cancelled`; inputs over 10 MB refused before
+  parsing. The SQL DDL importer (`import/sql/`, MySQL, MariaDB,
+  PostgreSQL) has a statement splitter and a statement kinds registry;
+  session setup statements are passed over silently, everything else not
+  read is listed as skipped with its line. `open` reads SQL into a new
+  diagram named by the new `name` field; the app never keeps an SQL
+  file's handle, so Save to file cannot write JSON over it. Exporters
+  (`export/`): `sql` (dialect registry, `include_records`, foreign keys
+  last as `ALTER TABLE`), `json` (refused for a read-only newer file),
+  `dbml`; the scope is cut like a copy. Laravel, Blueprint, Adonis and
+  Markdown for AI are Phase 2. Decisions: a one-column unique key becomes
+  the column's unique flag; MySQL quoted numeric defaults on number
+  columns import as numbers; `nextval(...)` and identity columns become
+  `auto_increment`. The conformance suite
+  (`packages/core-protocol/conformance/`, now with 10 checks for import
+  and export) runs in process and in a real worker. Ticked (#359):
+  IM-03.2, IM-03.3, IM-05.1 to IM-05.4, IM-05.6, IM-06.1, IM-06.2,
+  IM-07.1, EX-02.1, EX-02.3, EX-06.1. Named tests exist but wait for the
+  import dialog: IM-02.1, IM-03.1, IM-04.1, PG-09.1; EX-01.2 waits for
+  image export to respect the scope. IM-05.5 ticked (#361). Left: EX-02.2,
+  the import dialog (IM-01) and showing `open` warnings in the app, a
+  `CR-05.1 ...` coverage test, then tick CR-05.1 and CR-05.2 (decide
+  first whether `layout.auto`, CV-06, is Phase 1); CR-02.4 (restart the
+  worker on failure, reopen the recovery draft, fail pending requests,
+  show a toast); CR-02.2 (no main-thread block over 50 ms while importing
+  1 MB of SQL, in Playwright); then tick CR-02.1. Protocol details are in
+  `09-core-interface.md`.
+- Website handoff (2026-11-30): WS-03.1 to WS-03.3, WS-05.1, WS-05.2 and
+  WS-06.1 ticked. Left: WS-10.1 (rename the link crawler in
+  `website/tests/e2e/site.spec.ts` to `WS-10.1 ...` and extend it to
+  `/llms.txt`, `/llms-full.txt` and every page in `docsPageOrder`),
+  WS-10.2 (rename the axe tests for `/` and `/docs/`), WS-10.3
+  (Lighthouse CI: `@lhci/cli` after a license check, a `lighthouserc`, a
+  `website.yml` step, then `bun scripts/ci/sync-required-checks.ts <n>
+  --apply`). WS-02, the landing page, is deferred by the owner and kept
+  as is; the site and docs show only what works today. WS-03.4 needs
+  `editor/canvas.md`, `editor/import.md`, `editor/export.md` and
+  `editor/keyboard-shortcuts.md`, each in its folder's `meta.json`
+  (folders set `"defaultOpen": true`). WS-05.2's server part comes in
+  Phase 1b. The Pages guide's fork, Pages and workflow commands are
+  untried on a real account.
+- App design preview (2026-11-30, worktree closed): #327, #329, #331, #336
+  and #338 merged. The editor at `/d/online-shop` is an editable design
+  preview on an in-memory sample (`apps/web/src/lib/features/design-preview/`,
+  `PreviewDiagram` with command-shaped methods and undo; Phase 1 replaces
+  it with `CoreClient` calls): Tables list with inline column editing and
+  type picker, drag or Alt+arrow column reorder, relationships drawn by
+  dragging with a popup and bendable lines, groups, notes with a toolbar,
+  minimap, undo, quick fixes, File > Export submenu with every EX-11
+  format plus PNG and a scope-first export dialog (only JSON downloads).
+  No acceptance criteria ticked: their tests come with the real editor.
+  Known limits: a free-spinning mouse wheel may pan instead of zoom
+  (Ctrl or Cmd + wheel always zooms); dragging lines, note handles and
+  connection dots is pointer only (keyboard linking is a column's `...` >
+  Link to); fit to view never goes below 45%. The app suite has 29
+  Playwright tests in `apps/web/tests/e2e/`.
+- CR-06 file format (2026-11-30, #333, worktree closed):
+  `packages/file-format` has the published JSON Schema (format_version 1;
+  version 2 since #404 adds `layout.relationships[id].flow_reversed`),
+  fixtures (valid, upgrade from a synthetic v0, newer, invalid), the
+  reader (`readDiagramFile`), writer (`writeDiagramFile`), upgrade steps
+  registry and file names; CR-06.1 to CR-06.3 ticked, CR-06 In progress.
+  Left: CR-02 (the temporary core uses the reader for `open` and the
+  writer for `serialize`, and refuses `apply`, `undo`, `redo`,
+  `import.apply` and `serialize` while `read_only`), PG-09.4 (the editor
+  enforcement test), the Rust `format/` module against the same fixtures
+  (Phase 1b). Watch: Ajv compiles with `new Function`, so a Content
+  Security Policy without `unsafe-eval` needs precompiled validators; the
+  strict schema means every format change bumps `format_version`.
+- Stage: Phase 0 (planning declared complete 2026-11-29). Merged into
+  `develop` (each a merge commit, branch history kept): W2 workspaces
+  (#313), W3 CI (#314), W4 version script (#315, plus the CodeQL fix #316),
+  W5 acceptance check (#317), W6 roadmap checks (#318), W7 core protocol
+  (#319), W8 app and UI skeletons (#320), W9 website and Pages deploy
+  (#321), the live test fix (#322) and the WS-01.1 tick (#323, closed
+  #279). The site is live at https://shibbir.me/dbtablesketch/. W9 has: `website/` (SvelteKit, mdsvex docs from `docs/wiki/`,
+  Pagefind, changelog page, 404 redirect into the app),
+  `scripts/build-pages-site.ts`, `website.yml` (build and test on pull
+  requests, deploy and live tests on `develop`), six Playwright tests.
+- Pages is already set to GitHub Actions and the `github-pages`
+  environment allows `develop`; the site will be at
+  http://shibbir.me/dbtablesketch/ (the owner's custom domain).
+- W10 merged (#324, owner approved 2026-11-29). The "Core Protection"
+  ruleset (on `develop` and `main`) allows only merge commits and requires
+  21 checks plus CodeQL results; merge settings are merge commits only, PR
+  title as commit title. After a pull request adds or renames a job, run
+  `bun scripts/ci/sync-required-checks.ts <n> --apply`.
+- Criteria: 23 / 261 ticked (DR-01.1 to DR-01.3, DR-02, DR-03, DR-06,
+  DR-07, CR-01, WS-01). DR-01.4 waits for the `REPOSITORY_SETTINGS_TOKEN`
+  secret (owner step).
+- How work is done: one branch and pull request per workstream into
+  `develop`, titled `chore:[#issue] ...`; tick criteria with `(#PR)` once
+  CI is green, run `bun scripts/roadmap/sync.ts`, commit the updated
+  `roadmap-issue-numbers.json`; merge with a merge commit
+  (`gh pr merge <n> --merge --subject "<title> (#n)" --body "" --author-email
+  shibbirweb@gmail.com --delete-branch`) only after checking every check,
+  CodeQL included, in its own step.
+
+## Update log
+
+- 2026-11-29: Planning started. Research and feature inventory (233
+  features, verified in three passes), scope with phases, decisions D1 to D16, code mode, data
+  model, website plan and release plan written. Process copied from
+  SendMock: PROGRESS.md, acceptance criteria, release channels.
+- 2026-11-29: Commit identity set (MD. Shibbir Ahmed, shibbirweb@gmail.com).
+  Core interface doc written (`09-core-interface.md`).
+- 2026-11-29: Removed all references to other diagram products from the
+  planning docs; the inventory and research are now written as our own plan.
+- 2026-11-29: Created the public, empty GitHub repo shibbirweb/dbtablesketch.
+  Planning docs stay local until Phase 0.
+- 2026-11-29: Architecture researched (standard for Axum: layered, ports and
+  adapters) and written with patterns and folder structure
+  (`10-architecture.md`, D17).
+- 2026-11-29: Bun chosen for all JavaScript and TypeScript (D18).
+- 2026-11-29: Settled the data model and core interface questions: UUIDv7
+  ids, `.dbts.json`, viewport kept out of the file, JSON plus DBML on the
+  clipboard, `ts-rs` for TypeScript types, light index sent once then
+  patched.
+- 2026-11-29: UI architecture doc written (`11-ui-architecture.md`, PLAN-01).
+- 2026-11-29: Settled the UI doc's questions: three zoom levels of detail,
+  `virtua` for long lists, `mode-watcher` for dark mode.
+- 2026-11-29: Phase 0 setup plan written (`12-phase-0.md`): ten workstreams,
+  done-when, draft criteria, new dependencies.
+- 2026-11-29: Phase 0 and Phase 1 acceptance criteria written: 132 features,
+  249 criteria in five files (PLAN-04). Roadmap issue bodies now include each
+  feature's criteria (applied on the next sync). CO-07 moved to Phase 2;
+  RL-09 and NV-01 wording fixed.
+- 2026-11-29: Roadmap synced to GitHub: 24 labels, 7 milestones, project board
+  #8 with Area, Phase and Target fields, 310 issues (#1 to #310). Repository
+  settings applied (topics, Discussions, private vulnerability reporting).
+- 2026-11-29: Roadmap sync checked against GitHub: all 310 issues, labels,
+  milestones and board fields match the plan.
+- 2026-11-29: UI architecture doc reviewed (PLAN-01) and revised: stubs for
+  off-screen relationship ends, table-handle fallback (and collapsed
+  tables), names in the light index, `changed.ids` and `counts`,
+  `render.get` for image export with our own SVG renderer, Svelte Flow's
+  delete key, keyboard moves, selection box and minimap turned off, deep
+  links on Pages through the website's `404.html` redirect, line notation as
+  a diagram setting, names commit on Enter or blur, two-tab lock, clipboard
+  fallback, keyboard layouts, focus never trapped, phase labels. Core
+  interface, data model, PG-04 wording, site and Phase 0 plans updated to
+  match; four criteria added (CV-03.3, EX-07.5, TH-04.5, WS-01.3; 253 now).
+- 2026-11-29: Roadmap synced: issues #3, #117, #141, #262 and #279 updated
+  with the review's changes; GitHub matches the plan again.
+- 2026-11-29: Board statuses: PLAN-01 to PLAN-04 (#301 to #304) set to
+  Done; the other 306 items stay Todo.
+- 2026-11-29: Phase 0 plan reviewed and revised (`12-phase-0.md`):
+  done-when uses `next minor`; every Phase 0 criterion now has an automated
+  test path (repository settings test through the API, JUnit reports for
+  the acceptance check, fake `gh` for the sync test, form schema check);
+  each workstream adds its own CI job; `bun test` limited to `scripts/`;
+  Dependabot security-only through `open-pull-requests-limit: 0`;
+  workstream to issue table; `pr` job for title format and no AI
+  attribution; squash into `develop`, merge commits into `main`; CodeQL
+  through the ruleset's code scanning rule; conformance harness over a
+  `Transport`; SPIKE-01 after W8; Node for Playwright; license check;
+  dependency list completed. Bump table edge cases added to
+  `08-releases.md`. Criteria: DR-01.2, DR-01.3, DR-03.2, DR-06.1, DR-07.1
+  and DR-07.3 reworded, DR-01.4, DR-02.5 and DR-02.6 added (256 now).
+- 2026-11-29: Roadmap synced: issues #272, #273, #274, #277 and #278
+  updated. Found that #301 to #304 were closed by the board's "Auto-close
+  issue" workflow when set to Done; GitHub otherwise matches the plan.
+- 2026-11-29: Phase 0 and Phase 1 acceptance criteria reviewed and revised:
+  README status table counts fixed and now checked by DR-06.2; Phase 2
+  features pulled out of Phase 1 criteria (PG-09.1 `.dbml`, CV-08.1 command
+  palette, DB-05.1 `#ddl=`), Phase 1 import layout stated (IM-05.6, `03`);
+  CHECK and records kept by the core from Phase 1 (file intro); SE-04.2,
+  CV-13.2, SE-03.3 and CO-13.1 aligned with the UI decisions; CV-12 is now
+  canvas collapse (CV-12.2 added); RL-01.1 allows self-references;
+  PF-01.4 measured as dropped frames and long tasks; EX-02.2 on MySQL 8.4
+  and PostgreSQL 15 and 18 (verify); PG-10.2 with prefetching; IM-05.5
+  fixture licenses; CO-06.2 identity; SE-07.1 group color. Added CR-02.4
+  (worker crash), PG-08.6 (two tabs), NV-09.2 (keyboard layouts): 260
+  criteria. UI doc: collapsed group anchors, Ctrl/Cmd+F over columns,
+  prefetching. Core interface: `indexes` in import stats.
+- 2026-11-29: Roadmap synced: 19 issues updated with the acceptance
+  review's criteria; GitHub matches the plan.
+- 2026-11-29: First commit on local `develop` (`chore:[#272]`): repository
+  files, plan docs, acceptance criteria and roadmap sync scripts. Push
+  pending approval.
+- 2026-11-29: First commit pushed: `develop` created on GitHub and set as
+  the default branch, `main` created from the same commit (`c0ae25f`). The
+  roadmap issues' links into `docs/plans/` resolve.
+- 2026-11-29: D7 storage model marked decided (one versioned JSON document
+  per diagram, snapshots for history; the real-time part is confirmed with
+  Phase 3). Plans README: next planning steps refreshed, 11 and 12 marked
+  reviewed.
+- 2026-11-29: Planning declared complete; Phase 0 started. W2 workspaces and
+  skeletons: root `package.json` (Bun 1.4.4 workspaces, scripts on the Bun
+  runtime), `bun.lock`, Cargo workspace (Rust 1.100.1, edition 2024,
+  version 0.0.0) with `dbtablesketch-core` and one test, `Cargo.lock`,
+  `tsconfig.base.json`, Prettier and ESLint configs, `rustfmt.toml`,
+  `clippy.toml`, `.nvmrc` (Node 26.13.1, for Node-only tools). `plan.ts`
+  type fixes and Prettier formatting of the roadmap scripts (output
+  unchanged). AGENTS.md phase and tooling sections, CONTRIBUTING setup
+  steps and the Phase 0 plan updated.
+- 2026-11-29: Merge method changed: pull requests are merged with a merge
+  commit, never squashed or rebased, so branch commits are kept. Updated
+  `08-releases.md`, the W3 `pr` job and W10 rulesets in `12-phase-0.md`,
+  DR-01.4 and DR-02.5, AGENTS.md, CONTRIBUTING and the pull request
+  template. Every commit now follows the commit format.
+- 2026-11-29: Roadmap synced: issues #272 and #273 updated with the
+  merge-commit wording of DR-01.4 and DR-02.5.
+- 2026-11-29: W3 CI: `.github/workflows/ci.yml` (no path filters, step-level
+  no-ops, `passed` gate, actions pinned to SHAs) and `scripts/ci/`
+  (`changes`, `gate`, `no-em-dash`, `links`, `schemas` with vendored
+  SchemaStore schemas, `pr-check`, `licenses`, `workflow-gates`), 34 tests
+  naming DR-01.2 and DR-02.1 to DR-02.6. ajv and ajv-formats added.
+  Dependabot `bun` and `cargo` entries (security only). Own link check
+  instead of lychee.
+- 2026-11-29: W3 first CI run (PR #314): every job reported; `docs` failed
+  on em-dashes in the vendored Dependabot schema and in two of our files
+  (Prettier had turned a `\u2014` escape back into the character). The
+  check now skips vendored `scripts/ci/schemas/` and builds the character
+  from its code point.
+- 2026-11-29: W3 CI green on PR #314 (all eight jobs). Ticked DR-01.2 and
+  DR-02.1 to DR-02.6 (#314); DR-01 and DR-02 in progress (7 / 260 criteria).
+- 2026-11-29: AGENTS.md Tooling: run `cargo clean` after local Rust builds
+  and checks, so `target/` does not fill the disk.
+- 2026-11-29: Roadmap synced: #272 and #273 show the ticked W3 criteria.
+- 2026-11-29: W3 merged (#314) with a merge commit; first CI run on `develop`
+  green. W4 version script: `scripts/version.ts` with the bump table, its
+  edge cases, version copies, changelog and notes; 23 tests naming DR-03.1
+  to DR-03.4; `version` CI job. `next minor` prints `0.1.0-beta.1`.
+- 2026-11-29: W4 CI green on PR #315. Ticked DR-03.1 to DR-03.4 (#315);
+  DR-03 in progress (11 / 260 criteria). Roadmap synced for #274.
+- 2026-11-29: W4 merged (#315), but with the CodeQL check failing: CodeQL had
+  been turned on and flagged `js/regex-injection` and
+  `js/incomplete-sanitization` in `scripts/version.ts` (`notes <version>`
+  built a regular expression from the argument), and the merge did not stop
+  on the failing check. Fix: changelog headings and `Cargo.lock` entries are
+  matched as plain text or read as TOML; no regular expression is built
+  from input; a test proves a pattern-like argument is plain text. Merges
+  now check every check, CodeQL included, first.
+- 2026-11-29: CodeQL fix merged (#316); the scan of `develop` reports 0
+  results, but the two alerts still show as open. W5 acceptance check:
+  `scripts/acceptance.ts` (criteria, TypeScript and Rust tests, JUnit
+  reports, README status line and table), 12 tests naming DR-06.1 and
+  DR-06.2, `acceptance` CI job; `test-reports/` ignored.
+- 2026-11-29: W5 green on PR #317 (14 checks, CodeQL included; the CI
+  acceptance job read its JUnit report). Ticked DR-06.1 and DR-06.2 (#317);
+  DR-06 in progress (13 / 260 criteria). Roadmap synced for #277.
+- 2026-11-29: W5 merged (#317). W6 roadmap checks: `plan.ts --check`
+  (duplicate IDs, IDs without an area, unplanned features) and
+  `buildRoadmap()` refusing a broken plan; `sync.ts` refactored into
+  `runSync()` with an injectable `gh`; `fake-gh.ts`; 14 tests naming DR-07.1
+  to DR-07.3; `roadmap` CI job. Board Status is now set only for new items.
+- 2026-11-29: W6 green on PR #318 (15 checks, CodeQL included). Ticked
+  DR-07.1 to DR-07.3 (#318); DR-07 in progress (16 / 260 criteria).
+  Roadmap synced for #278.
+- 2026-11-29: W6 merged (#318); GitHub closed both CodeQL alerts as fixed.
+  AGENTS.md gets a Naming section (human-readable names for files,
+  variables, functions, classes and the rest). W7 core protocol:
+  `packages/core-protocol` with request, operation and event maps kept in
+  step with 09 by compile-time checks and a doc test, the conformance
+  harness over a `Transport`, a stub core, 8 Vitest tests naming CR-01.1
+  and CR-01.2; Vitest runs on Bun; `hello` may answer `core: "stub"` (09).
+- 2026-11-29: License check fixed for Bun's isolated layout (real packages
+  in `node_modules/.bun/`, symlinks elsewhere), which Bun switched to once a
+  workspace package existed: it follows symlinks, counts each package once
+  and fails when it finds none. Found because the count dropped from 111 to
+  2 in W7.
+- 2026-11-29: W7 green on PR #319 (15 checks; CI read the Vitest report, CR-01
+  2 / 2 passed; 144 packages licensed fine). Ticked CR-01.1 and CR-01.2
+  (#319); CR-01 in progress (18 / 260 criteria). Roadmap synced for #250.
+- 2026-11-29: W7 merged (#319). W8 app and UI skeletons: `packages/ui` with
+  five shadcn-svelte components from its CLI, theme tokens and a theme
+  toggle; `apps/web` on SvelteKit 3 (config in the Vite plugin, `#lib`
+  subpath imports, absolute asset paths), the app shell with name, version
+  and channel, the `?route=` restore and a placeholder `/d/[id]`; Svelte
+  plugins for Prettier and ESLint; `svelte-check` in `bun run check`; an
+  `e2e` CI job with four Playwright tests (shell, theme toggle, axe in both
+  themes, deep-link restore). License exceptions for `runed` and
+  `svelte-toolbelt` (MIT files, no license field).
+- 2026-11-29: W8 is PR #320 with all 16 checks green (e2e: 4 Playwright
+  tests passed in CI). Paused at the owner's request before merging; the
+  merge waits for the next session.
+- 2026-11-29: Resumed: this PROGRESS.md update committed onto PR #320; it
+  is merged when every check is green, then W9 starts.
+- 2026-11-29: PR #320 (W8) merged after all 16 checks passed. W9 started on
+  `chore/w9-website`: website skeleton, Pages build script, `website.yml`,
+  first user docs; all local checks and both Playwright suites pass.
+- 2026-11-29: PR #321 (W9) passed all 21 checks, including `website build`
+  (6 Playwright tests) with deploy and live as no-ops on the pull request.
+  WS-01.2 and WS-01.3 ticked (20 / 260); roadmap synced (#279 updated).
+- 2026-11-29: PR #321 (W9) merged. The first deploy put the site live at
+  https://shibbir.me/dbtablesketch/; 5 of 6 live tests passed, WS-01.1 failed
+  because Pages reports an http URL that redirects to https. Fix on
+  `fix/live-site-url`: the tests compare paths; all 6 pass against the live
+  site locally.
+- 2026-11-29: PR #322 merged; the redeploy from `develop` passed its live
+  tests (6 Playwright tests against https://shibbir.me/dbtablesketch/).
+  WS-01.1 ticked (21 / 260); roadmap synced.
+- 2026-11-29: PR #323 merged (WS-01.1, 21 / 260; #279 closed). W10 started
+  with the owner's go-ahead: merge settings (merge commits only, PR title)
+  and the "Core Protection" ruleset (merge only, 21 required checks,
+  CodeQL) applied; `repo-settings.ts`, `sync-required-checks.ts` and their
+  tests on `chore/w10-rulesets`.
+- 2026-11-29: PR #324 (W10) opened. In CI the workflow token read the
+  ruleset (DR-01.1, DR-01.3 passed live) but not the merge settings, so
+  DR-01.4 now uses an optional `REPOSITORY_SETTINGS_TOKEN` secret and is
+  skipped without it. The owner asked for the website to look like
+  SendMock's (shadcn style); that follows W10.
+- 2026-11-30: PR #324 green on `d6f983f`: DR-01.1 and DR-01.3 passed live
+  in CI (DR-01.4 skipped without the token secret). Ticked DR-01.1 and
+  DR-01.3 (23 / 260); roadmap synced.
+- 2026-11-30: PR #324 (W10) merged. Owner asked for the website to look
+  like SendMock's, then allowed React and Next.js as in SendMock, then
+  asked for its own database-table design: D16 changed; `website/` rebuilt
+  with Next.js, Fumadocs and a blueprint grid design on
+  `feat/website-nextjs`. 10 Playwright site tests pass locally (WCAG axe in
+  both themes on three pages, the theme switch); responsive from 320px.
+  PR #325 opened; all 21 checks passed on `1adfe77`.
+- 2026-11-30: Owner could not change the theme by clicking light or dark
+  and wanted no system choice: the website now has its own switch
+  (`website/components/theme-switch.tsx`, Light and Dark buttons on
+  `next-themes`) in Fumadocs' `themeSwitch` slot, with a Playwright test on
+  the landing and docs pages. Pushed to #325.
+- 2026-11-30: The theme switch still did nothing for the owner: the dev
+  server was opened at 127.0.0.1, and Next 16 serves its dev scripts only
+  to localhost, so the page never became interactive. `allowedDevOrigins`
+  now includes 127.0.0.1 (dev server only); checked in Chromium, WebKit and
+  Firefox. Caches cleared and the Pages site rebuilt.
+- 2026-11-30: Owner asked for a large wordmark at the foot of the site, as
+  SendMock has, then for something more unique than a cell or pixel fill:
+  `website/components/footer-wordmark.tsx` draws DBTableSketch as a sketch
+  on graph paper, a dashed construction outline at rest; on hover ink
+  traces each letter slowly, a fill washes in and a selected-table frame
+  (handles, `table: dbtablesketch` tab) appears. CSS only, instant with
+  reduced motion. Pushed to #325.
+- 2026-11-30: Wordmark hover improved on the owner's request: a pointer
+  drags the selection frame across the word, the handles and table tab
+  pop in, the letters ink one after another, a fill washes in and the grid
+  glows; leaving fades back quickly. Pushed to #325.
+- 2026-11-30: Wordmark follow-ups from the owner: it must not slow the
+  site (pointer moves by transform only, `contain: layout paint`,
+  `content-visibility: auto`; measured 60 fps with no slow frames at rest
+  and during the hover with the CPU slowed 4x, 2 layouts per hover); after
+  the drawing the letter under the pointer lights up; the whole band is
+  the hover area; the resting outline is stronger so it reads at a glance.
+- 2026-11-30: Wordmark parts and weight (owner): DB in the primary-key
+  amber, Table in blueprint blue, Sketch in pencil with hatched shading,
+  each inking in its own way; set in JetBrains Mono ExtraBold (already
+  loaded) with thicker lines, since Space Grotesk 700 outlines felt light.
+- 2026-11-30: Wordmark font (owner: not strong enough): the word was being
+  squeezed to 65% of its width, thinning it. Now Archivo Black, sized to fit
+  without squeezing; one weight, so its outlines have no seams (Unbounded's
+  variable outlines showed overlaps when stroked). Inked DB and Table are
+  near solid; only the grid fades at the bottom, not the letters.
+- 2026-11-30: Wordmark font chosen by the owner from a comparison of ten:
+  Dela Gothic One (one weight, clean outlines), sized to fit unsqueezed.
+  Owner: the landing page and docs are good enough for now; the main app's
+  design moves to its own worktree in this folder (`worktrees/app-design`,
+  branch `feat/app-design`, ignored by git, Prettier and ESLint).
+- 2026-11-30: The owner still did not like the footer wordmark and chose to
+  remove it for now (component, styles and font); a new design can come
+  later. Merging #325 next, then the app design worktree.
+- 2026-11-30: PR #325 merged; the deploy and all 10 live tests passed. New
+  footer wordmark on `feat/footer-wordmark`: the name drawn with
+  relationship lines (no font), DB, Table and Sketch in their own ink and
+  linked by dashed relationship lines; on hover it re-traces stroke by
+  stroke, then a pointer spotlight brightens the strokes and grid nearby.
+  The app design moved to the `worktrees/app-design` worktree
+  (`feat/app-design`) for a separate session.
+- 2026-11-30: Wordmark refinements (owner): Sketch drawn as a pencil sketch
+  (three rough graphite passes per stroke with overshooting ends and a
+  roughness filter); DB first in emerald, then in the site's own ink
+  (black or white) at the owner's request, so no third colour. PR #326.
+- 2026-11-30: PR #326 (wordmark) merged; its deploy and 10 live tests
+  passed. Phone performance (owner): the pencil wobble is built into the
+  line geometry (no SVG filter), the wordmark's tracing, link flow and
+  spotlight and the hero's flowing lines run only with a real pointer, the
+  spotlight layers are not rendered on touch screens and the wordmark is
+  skipped until near the screen. Measured on an emulated Pixel 7 with the
+  CPU slowed 6x: no running animations, no style or layout work and no slow
+  frames at rest or after tapping the wordmark; about 10 MB of JS memory.
+- 2026-11-30: App design preview: blueprint theme tokens in `packages/ui`
+  and View > Theme (#259).
+- 2026-11-30: App design preview: editor layout with the canvas, the left
+  panel (Tables and Inspector tabs, resizable, remembered) and status bar
+  (#94).
+- 2026-11-30: App design preview: Tables panel with search and locate (#95).
+- 2026-11-30: App design preview: Issues panel on the right (#245).
+- 2026-11-30: App design preview: File, Edit, View and Help menus with
+  shortcuts and disabled items (#98).
+- 2026-11-30: App design preview: diagram list at `/`, docs and changelog
+  (#247).
+- 2026-11-30: App design preview pull request #327 opened into `develop`.
+- 2026-11-30: #327's `pr` check failed on a merge commit with git's
+  default message. With the owner's approval the message was rewritten
+  (`chore:[#94] merge develop into feat/app-design`, same files) and
+  `develop` merged again with a proper message, keeping both sides' update
+  log lines. Always merge `develop` with `-m "chore:[#N] merge develop ..."`.
+- 2026-11-30: Owner asked for quicker, more direct editing: the Tables list now opens the selected table in place for column editing, and the drag rules for relationships are written down (`11-ui-architecture.md`).
+- 2026-11-30: App design preview: an editable sample with undo and redo; columns edited in place in the Tables list (#32).
+- 2026-11-30: App design preview: groups, sticky notes, minimap and the canvas control bar (#72).
+- 2026-11-30: App design preview: drag from a column dot to draw a relationship, drag to move tables, notes and groups (#63).
+- 2026-11-30: App design preview: live issues with one-click fixes and link suggestions (#245).
+- 2026-11-30: App design preview: tests for in-place editing, drawing relationships and fixes; docs and changelog (#32).
+- 2026-11-30: Owner asked for movable relationship lines: one optional
+  `bend_offset` per relationship in the layout (06-data-model.md), new
+  criterion RL-09.2 (261 criteria).
+- 2026-11-30: App design preview: drag a selected line's grip to move it,
+  Reset line or double-click to put it back (#71).
+- 2026-11-30: PR #327 (app design) merged (its branch restored for the
+  worktree); deploy and live tests passed. New way of working (owner): the
+  main folder is the adviser and features run in parallel worktrees, each
+  with its own progress file in `progress/` (AGENTS.md, Parallel work).
+  Second worktree: `worktrees/file-format` for CR-06 (#255).
+- 2026-11-30: Laptop load (owner): heavy runs go through
+  `scripts/run-exclusive.ts` (one Playwright or Rust run at a time across
+  all worktrees, the others wait); Playwright uses at most 2 workers
+  locally; sessions run only their package's tests while developing and
+  leave the full matrix to CI.
+- 2026-11-30: Adviser merged #330 and #329, restored `feat/app-design`,
+  restarted the app-design session with a handoff in
+  `progress/app-design.md`. README trimmed (owner): it says the app is
+  under development (one line, no site link) and no longer lists future
+  plans or the roadmap.
+- 2026-11-30: Adviser merged #331, #332 and #333 (CR-06, 26 / 262
+  criteria), restored both worktree branches. Owner requests sent to
+  app-design: an Export submenu with every format and the export dialog,
+  and drag to reorder columns (CO-13). PNG added to image export (EX-07,
+  EX-07.1; issue #141 synced).
+- 2026-11-30: Adviser merged #334 (PNG export in EX-07) and closed
+  `worktrees/file-format` (owner): worktree and branch removed, its
+  progress file folded into this one and deleted.
+- 2026-11-30: Adviser merged #335 and #336 (Export submenu and dialog);
+  started `worktrees/ts-core` (CR-02 temporary TypeScript core, CR-05
+  conformance suite, owner choice); app-design no longer owns
+  `apps/web/src/lib/core/`.
+- 2026-11-30: Adviser merged #337 and #338 (column reorder, owner
+  checked it works) and closed `worktrees/app-design` (owner): worktree,
+  `feat/app-design` and `feat/column-reorder` removed, its progress file
+  folded into this one and deleted. Only `worktrees/ts-core` is running.
+- 2026-11-30: Adviser merged #339 and started `worktrees/storage` (owner
+  choice) for static mode storage: PG-08, PG-09, DM-04, PG-10.
+- 2026-11-30: CI acceptance job also runs the apps' Vitest suites (with
+  `svelte-kit sync` first) for JUnit reports, so criteria tested in
+  `apps/web` unit tests count; #341 (ts-core) sets up Vitest in
+  `apps/web`.
+- 2026-11-30: Started `worktrees/website` (owner) for WS-02, WS-03,
+  WS-05, WS-06 and WS-10.
+- 2026-11-30: Owner request: NV-10, an optional guided tour for new users,
+  built last before 1.0. New Phase 4b (stable release, milestone 1.0.0)
+  holds it; roadmap synced (issue created).
+- 2026-11-30: Owner: back to a single folder, one branch at a time; no
+  new worktrees. AGENTS.md's parallel work section replaced by "One
+  folder, one branch at a time"; ts-core, storage and website close once
+  their current pull requests merge.
+- 2026-11-30: Merged #350, #351, #352 and #353; removed the storage,
+  website and ts-core worktrees; folded their progress files into this one
+  and deleted `docs/plans/progress/` and `scripts/worktrees-status.ts`.
+  Every worktree is closed.
+- 2026-11-30: Storage PR 3 resumed in the main folder on
+  `feat/storage-unsaved-changes` (develop merged in, the branch's progress
+  file removed; its handoff is in Resume here).
+- 2026-11-30: Storage PR 3 finished in the main folder: `CoreSession`
+  keeps the name and dialect from `diagram.summary`, Edit > Undo and Redo
+  go to the core for real documents, Make a copy through the core
+  clipboard, New diagram dialog on the list, PG-08.3 Playwright test,
+  docs and changelog.
+- 2026-11-30: #355 green; ticked PG-08.3, PG-08.4, PG-08.6, DM-04.1 and
+  DB-01.1 (42 / 262). PG-08 has every criterion ticked but stays In
+  progress until it ships in a beta (Definition of Done 9).
+- 2026-11-30: Merged #355 (storage PR 3). Started core import on
+  `feat/core-import-export` (work in progress, pushed, no pull request).
+- 2026-11-30: Owner: the main folder is the adviser again, with one
+  worktree at a time per task, removed once its task merges; worktree
+  sessions keep `docs/plans/progress/<feature>.md`, folded into this file
+  and deleted when the worktree is removed. AGENTS.md's "One folder, one
+  branch at a time" replaced by "Adviser and one worktree at a time".
+  Started `worktrees/core-import-export` from `feat/core-import-export`.
+- 2026-11-30: #356 merged, deploy and live tests green. Owner: one
+  maintenance worktree may run alongside the feature worktree (AGENTS.md,
+  Adviser and one worktree at a time). Started
+  `worktrees/roadmap-issue-sync` (#278) to check and sync the roadmap
+  issues and board Status.
+- 2026-11-30: Merged #358 (roadmap issue sync, #278): 7 issues synced,
+  board Status follows the acceptance status from now on, #1, #255 and
+  #279 reopened, Phase 4b added. Folded
+  `docs/plans/progress/roadmap-issue-sync.md` into this file, deleted it
+  and removed `worktrees/roadmap-issue-sync`.
+- 2026-11-30: Merged #359 (core import and export, #251). Ticked IM-03.2,
+  IM-03.3, IM-05.1 to IM-05.4, IM-05.6, IM-06.1, IM-06.2, IM-07.1,
+  EX-02.1, EX-02.3 and EX-06.1 (#359); IM-02.1, IM-03.1, IM-04.1, PG-09.1
+  and EX-01.2 wait for the import dialog and image export. Added and
+  ticked DR-07.4 (board Status follows the acceptance status; its tests
+  renamed from DR-07.2 and DR-07.3). 56 / 263. Folded
+  `docs/plans/progress/core-import-export.md` into this file, deleted it
+  and removed `worktrees/core-import-export`; started
+  `worktrees/import-fixtures` for IM-05.5 (owner).
+- 2026-11-30: Owner noticed the editor has no way to rename a group or
+  pick its color (only a hidden header double-click rename in the design
+  preview). Color was planned (GR-05.1); renaming an existing group had no
+  criterion. Added GR-05.2 (rename by header double-click, context menu
+  or inspector; color from the group palette in the context menu or
+  inspector; one undo step each), the group inspector in
+  `11-ui-architecture.md` and the inventory line. 56 / 264.
+- 2026-11-30: Merged #361 (real dump fixtures, #125): six schemas, three
+  per dialect, three importer fixes; ticked IM-05.5 (57 / 264). Folded
+  `docs/plans/progress/import-fixtures.md` into this file, deleted it and
+  removed `worktrees/import-fixtures`.
+- 2026-11-30: Owner chose to run SPIKE-01 before building the real canvas.
+  SPIKE-01 done in `worktrees/canvas-spike` (branch
+  `spike/svelte-flow-scale`, never merged): keep Svelte Flow behind our
+  viewport subscription (107 to 120 fps at up to 5,000 tables in Chrome;
+  Svelte Flow alone fails past 500); D11 targets and cut-offs confirmed,
+  drawing below about 12% zoom left open. Results taken into D5, D11,
+  `11-ui-architecture.md` and `09-core-interface.md`; worktree removed.
+  Next up 1 is now the real canvas, tables and columns first.
+- 2026-12-01: The real canvas on Svelte Flow with tables merged (#364):
+  canvas foundation and tables through the core, `/d/online-shop` kept as
+  the design preview. 40 criteria ticked (97 / 264); CV-16.2, TB-06.2 and
+  TB-07.2 wait for tests that name them first, CV-11.1 for Add note and
+  Add group. Worktree removed; columns are next. The roadmap sync tests
+  now start from a plan with every feature not started, so ticking
+  criteria no longer breaks them (they assumed CV-01 was Todo).
+- 2026-12-01: Roadmap synced after #365 (24 issues updated, board 261
+  Todo, 45 In Progress, 5 Done); the columns worktree started from Next
+  up 1.
+- 2026-12-01: Merge settings read through GraphQL with the workflow token
+  (#367): DR-01.4 passes in CI and is ticked, so all 25 Phase 0 criteria
+  are ticked (98 / 264). The `REPOSITORY_SETTINGS_TOKEN` secret is no
+  longer used. Maintenance worktree removed.
+- 2026-12-01: Columns on the real canvas merged (#369): type catalogs,
+  `catalog.get`, `unknown_type`, Show comments and the column editing UI,
+  all through the core. 33 criteria ticked (131 / 264); CO-12.3 waits for
+  group regions. Worktree removed; relationships and indexes are next.
+- 2026-12-01: Roadmap synced after #370 (17 issues updated, board 244
+  Todo, 62 In Progress, 5 Done); the relationships and indexes worktree
+  started from Next up 1.
+- 2026-12-01: The owner found a column drag-to-reorder bug (the dragged
+  row leaves its table's list and an empty gap stays behind); recorded
+  under Canvas columns and added to the running relationships and indexes
+  worktree, to fix with IX-03's index drag. Added CO-13.3 for it, so a
+  test naming it must exist and runs in CI (131 / 265).
+- 2026-12-01: Added PG-08.7 (owner request): File > Close and the logo go
+  back to the diagram list, asking first about unsaved changes; the real
+  editor had no way back. Next up 2, after relationships and indexes
+  (131 / 266). Roadmap issue hashes recorded after the CO-13.3 sync.
+- 2026-12-01: The owner found the canvas dark in the light theme (Svelte
+  Flow follows the system theme, not the app's). Added TH-01.3 so its test
+  always runs (131 / 267) and gave the fix to the running relationships
+  and indexes worktree, which is editing `canvas-view.svelte`.
+- 2026-12-01: Owner decisions: the grid style becomes a per-user choice,
+  dots or the preview's lines (CV-02.3), and the minimap (CV-04) moves
+  from Phase 2 into Phase 1 with three criteria. Next up 3, after Close
+  (133 features, 131 / 271).
+- 2026-12-01: Owner decision: the design preview stays until the owner
+  confirms its deletion; it is the reference for what the real canvas
+  still lacks. Next up 1 no longer deletes it.
+- 2026-12-01: Owner decision: the design preview is for development only
+  (`bun run dev` and the test build); the deployed app leaves it out.
+  Started as a maintenance worktree.
+- 2026-12-01: Owner decision, replacing the earlier one: the design preview
+  stays on GitHub Pages until the first stable release, then lives in the
+  dev server only (flag on by default, off for `stable` builds, and a
+  first-stable step in `08-releases.md` turns it off for every Pages
+  build). The running maintenance worktree was told.
+- 2026-12-01: Design preview behind a build flag merged (#378): on in every
+  build until the first stable release, off for `stable` builds or with
+  `PUBLIC_DESIGN_PREVIEW=false`, checked by a build test in CI; Playwright
+  takes its port from `E2E_PORT` and never reuses another server.
+  Maintenance worktree removed.
+- 2026-12-01: Relationships and indexes merged (#380), with the column drag
+  fix (CO-13.3) and the canvas theme fix (TH-01.3); line ends follow the
+  design preview (owner decision). 24 criteria ticked (155 / 271). PF-01.4
+  close to its budget at 2,000 tables and 15% zoom (local numbers in the
+  Canvas relationships handoff). Worktree removed; Close is next.
