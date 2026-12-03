@@ -2,7 +2,10 @@
 
 Issue: #256 (PF-01). Criteria: PF-01.5 (and PF-01.4 must stay green).
 Worktree: worktrees/groups-pan-speed.
-Branch: fix/groups-pan-speed-<part>, from the latest develop.
+Branch: fix/groups-pan-speed-1 (one branch for every part; part 1 named it
+before the one-branch rule). Pull request title: `fix:[#256] keep panning
+groups and notes after a lasso within the speed budgets`, opened (or, if
+part 1 opened one, marked ready) by the last part.
 Commits: `fix:[#256] summary` (`docs:[#256] ...` for a part that only
 changes this file). E2E_PORT: 4191.
 
@@ -76,8 +79,13 @@ a group's toolbar open, using a throwaway script outside the repository
 (copy the helpers from canvas-speed.spec.ts; do not add scenarios to it).
 If one breaks the budgets for the same cause, fix it the same way with its
 tests as in part 2; otherwise change only this file.
-Tests: as in part 2 if code changed, else none.
-Done when: Handoff holds the numbers of each scenario and any fix made.
+Tests: as in part 2 if code changed. Then, as the last part, before the
+pull request: `bun run check`, `bun run test`, `bun scripts/acceptance.ts`,
+`bun scripts/ci/links.ts`, the app's whole Playwright suite
+(`cd apps/web && E2E_PORT=4191 bun run test:e2e --workers=2 --reporter=dot 2>&1 | tail -30`)
+and `bun run test:performance` twice (no slowdown, the CI numbers).
+Done when: Handoff holds the numbers of each scenario and any fix made,
+every suite above passes, and the pull request is open.
 
 ## Handoff
 

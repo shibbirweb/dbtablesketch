@@ -160,42 +160,48 @@ Small parts, one session each (owner, 2026-12-03)
   the work starts: numbered parts, each sized for one short session (one or
   two criteria, a few named files), saying what to read, what to do, which
   tests to run and when it is done, plus a Handoff section.
-- Every part is done in a fresh session and lands as its own pull request
-  into `develop`. The adviser starts each session itself (owner,
-  2026-12-03), as a separate headless Claude Code process in the feature's
-  worktree, run in the background, with the same one-line prompt:
-  `claude -p "Do the next open part in docs/plans/tasks/<feature>.md."
-  --permission-mode auto --output-format json`, its output saved outside
-  the repository. When it ends, the adviser waits for the pull request's checks, merges it,
-  and starts the session for the next part, until every part is Done. If a
-  check fails, it starts a fresh session on that branch with
-  `Fix the failing checks on pull request #<n> (part <k> of
-  docs/plans/tasks/<feature>.md).`.
-  The adviser stops and asks the owner only when a part reports a question or
-  cannot finish. The session reads that file (its header,
-  its part and the Handoff), not `PROGRESS.md`, and reads only the files
-  the part names plus what it must open to change them (`grep -n` and line
-  ranges, not whole folders).
-- A part session: starts its branch from the latest `develop`
-  (`git fetch && git switch -c <branch>-<part number> origin/develop`, then
-  `bun install`), does only its part, runs the part's tests, marks the part
-  Done in the task file, rewrites Handoff for the next part (what it
-  changed, what it found, numbers, decisions, anything left), adds a log
-  line, commits, pushes, opens the pull request and tells the adviser its
-  number in its final message, then ends without waiting for CI. If the
-  part turns out too big, it finishes a clean first half for its pull
-  request and splits the rest into a new part in the task file. It never merges, never ticks criteria and never edits
-  `PROGRESS.md`.
+- Every part is done in a fresh session, and all parts of a task share
+  one branch, so `develop` never gets a half-done feature (owner,
+  2026-12-03). The adviser creates the branch and the worktree, commits the
+  task file as the branch's first commit and pushes it. Each part session
+  continues on that branch: it commits and pushes there, and only the last
+  part opens the pull request. The adviser merges once, when every part is
+  Done.
+- The adviser starts each part session itself (owner, 2026-12-03) in a new
+  Orca terminal tab in the feature's worktree, so the owner can watch and
+  answer it there:
+  `orca terminal create --worktree path:<worktree> --title "<feature> part <k>"
+  --command 'claude "Do the next open part in docs/plans/tasks/<feature>.md." --permission-mode auto' --focus --json`
+  (the `orca` from `/Applications/Orca.app/Contents/Resources/bin/`). It
+  waits for the tab to go idle (`orca terminal wait --for tui-idle`), checks
+  the part's commits, closes the tab and starts the next part, until every
+  part is Done. It stops and asks the owner only when a part reports a
+  question or cannot finish.
+- A part session reads only its task file (the header, its part and the
+  Handoff), not `PROGRESS.md`, and only the files the part names plus what
+  it must open to change them (`grep -n` and line ranges, not whole
+  folders). It stays on the branch checked out in the worktree (`git pull`
+  first, `bun install` if `bun.lock` changed), does only its part, runs the
+  part's tests, marks the part Done in the task file, rewrites Handoff for
+  the next part (what it changed, what it found, numbers, decisions,
+  anything left), adds a log line, commits and pushes. The last part also
+  runs the heavy suites the task file names and opens the pull request into
+  `develop` (or, if one is already open, marks it ready with `gh pr ready`)
+  and ends with its number. If a part turns out too big, it finishes a
+  clean first half and splits the rest into a new part in the task file. It
+  never merges, never ticks criteria and never edits `PROGRESS.md`.
 - The adviser (the session in the main folder, `develop` checked out)
-  does not build features. It creates one worktree per feature
-  (`git worktree add worktrees/<name> origin/develop --detach`, then
-  `bun install` and the local settings), writes the task file, merges each
-  part's pull request once every check on its head commit (CodeQL too) is
-  green, checked in its own step, with `--match-head-commit` pinned to that
-  commit, then deletes the part's branch. When the
-  last part merges it folds the task file into `PROGRESS.md` (Resume here,
-  Next up, update log), ticks the criteria whose tests cover them, deletes
-  the task file, all on a `docs/*` branch, and removes the worktree.
+  does not build features. It creates one worktree per task
+  (`git worktree add worktrees/<name> -b <branch> origin/develop`, then
+  `bun install` and the local settings), writes and pushes the task file
+  there, runs the parts, then checks every check on the pull request's head
+  commit (CodeQL too) in its own step and merges with
+  `--match-head-commit` pinned to that commit. If a check fails, it starts
+  one more part session with `Fix the failing checks on pull request #<n>
+  (docs/plans/tasks/<feature>.md).` After the merge it folds the task file
+  into `PROGRESS.md` (Resume here, Next up, update log), ticks the criteria
+  whose tests cover them and deletes the task file, on a `docs/*` branch,
+  then removes the worktree and the branch.
 - One feature worktree at a time. Alongside it, at most one maintenance
   worktree (owner, 2026-11-30): repository upkeep such as syncing the
   roadmap, CI or tooling fixes, or docs no feature owns, on a `chore/*`,
@@ -233,7 +239,7 @@ Acceptance
 
 - Do not run agents or subagents at all (no Agent tool, no workflows). Do all
   work, including research, in the main session. The one exception is the
-  adviser starting part sessions as separate headless processes, one at a
+  adviser starting part sessions as separate Claude Code sessions in Orca terminal tabs, one at a
   time (see Small parts, one session each).
 - For web research use WebSearch, and fetch pages directly with `curl` in
   Bash (save to the scratchpad, extract text with grep/sed).
