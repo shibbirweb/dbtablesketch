@@ -1720,6 +1720,214 @@ for (const side of sides) {
       await settings.getByRole("combobox", { name: "Group" }).selectOption({ label: "Sales" });
       await expect(groupHeader(page, "sales")).toContainText("3");
       await expect(groupRegion(page, "accounts")).toHaveCount(0);
+      // No group in the field takes it out of any group.
+      await settings.getByRole("combobox", { name: "Group" }).selectOption({ label: "No group" });
+      await expect(groupHeader(page, "sales")).toContainText("2");
+      await expect(groupRegion(page, "accounts")).toHaveCount(0);
+    });
+
+    /** Opens a table's right-click menu from one of its rows and picks Move to group's item. */
+    async function moveWithTableMenu(page: Page, tableId: string, itemName: string) {
+      await card(page, tableId).locator("[data-column-row]").first().click({ button: "right" });
+      await page
+        .locator("[data-canvas-context-menu]")
+        .getByRole("menuitem", { name: "Move to group" })
+        .click();
+      await page.getByRole("menuitem", { name: itemName }).click();
+    }
+
+    /**
+     * A group's folder in the Tables list, named with its table count: the count of a group that
+     * may lie outside the real canvas's view, which draws only what is in view.
+     */
+    const groupFolder = (page: Page, groupName: string, tableCount: number) =>
+      page.getByRole("region", {
+        name: `Group ${groupName}, ${tableCount} ${tableCount === 1 ? "table" : "tables"}`,
+        exact: true,
+      });
+    const groupFolders = (page: Page) => page.locator("[data-group-folder]");
+    /** Shows the Tables list (selecting a group shows the Inspector) and finds a group's folder. */
+    async function expectFolder(page: Page, groupName: string, tableCount: number) {
+      await page.getByRole("tab", { name: "Tables" }).click();
+      await expect(groupFolder(page, groupName, tableCount)).toBeVisible();
+    }
+    async function expectFolderCount(page: Page, folderCount: number) {
+      await page.getByRole("tab", { name: "Tables" }).click();
+      await expect(groupFolders(page)).toHaveCount(folderCount);
+    }
+
+    test(`GR-02.1 a table's menu takes it out of any group (No group) or into a new group (New group), one undo step each (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await moveWithTableMenu(page, "orders", "No group");
+      await expectFolder(page, "Sales", 1);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expectFolder(page, "Sales", 2);
+
+      await moveWithTableMenu(page, "orders", "New group");
+      const added = page.locator("[data-group-header][aria-pressed=true]");
+      await expect(added).toContainText("Group 7");
+      await expect(added).toContainText("1");
+      await expectFolder(page, "Group 7", 1);
+      await expectFolder(page, "Sales", 1);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expectFolderCount(page, 6);
+      await expectFolder(page, "Sales", 2);
+    });
+
+    test(`GR-02.1 dragging a table into another group's area never changes its group (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const target = await boxOf(groupRegion(page, "sales"));
+      const usersHeader = await boxOf(header(page, "users"));
+      await page.mouse.move(usersHeader.x + 40, usersHeader.y + 12);
+      await page.mouse.down();
+      await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, {
+        steps: 10,
+      });
+      await page.mouse.up();
+      await expectFolder(page, "Sales", 2);
+      // Users stays in Accounts, whose area followed it.
+      await expect(groupHeader(page, "accounts")).toContainText("1");
+      const accounts = await boxOf(groupRegion(page, "accounts"));
+      const usersAfter = await boxOf(card(page, "users"));
+      expect(usersAfter.x).toBeGreaterThanOrEqual(accounts.x);
+      expect(usersAfter.y).toBeGreaterThanOrEqual(accounts.y);
+      expect(usersAfter.x + usersAfter.width).toBeLessThanOrEqual(accounts.x + accounts.width);
+    });
+
+    test(`GR-04.1 a table belongs to one group at a time, a group has no resize handles and never nests, and notes never join a group (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await expectFolderCount(page, 6);
+
+      // A selected group: no resize handle or resize cursor anywhere on its area.
+      await selectGroup(page, "catalog");
+      const resizeCursors = await groupRegion(page, "catalog").evaluate((region) =>
+        [region, ...region.querySelectorAll("*")].filter((element) =>
+          /resize/.test(getComputedStyle(element).cursor),
+        ),
+      );
+      expect(resizeCursors).toHaveLength(0);
+      // Grouping a selected group makes no group inside it.
+      await page.keyboard.press("ControlOrMeta+g");
+      await expect(
+        notifications(page).getByText("Select a table first, then make a group from it."),
+      ).toBeVisible();
+      await expectFolderCount(page, 6);
+
+      // Into Catalog means out of Sales.
+      await moveWithTableMenu(page, "orders", "Catalog");
+      await expectFolder(page, "Catalog", 4);
+      await expectFolder(page, "Sales", 1);
+
+      // A note: no Move to group in its menu, Ctrl/Cmd+G makes no group.
+      await note(page, "note-ungrouped").click({ button: "right" });
+      const menu = page.locator("[data-canvas-context-menu]");
+      await expect(menu.getByRole("menuitem").first()).toBeVisible();
+      await expect(menu.getByRole("menuitem", { name: "Move to group" })).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await note(page, "note-ungrouped").click();
+      await page.keyboard.press("ControlOrMeta+g");
+      await expectFolderCount(page, 6);
+      // Dropped on a group's area, a note does not join it: the area keeps its size.
+      const catalogBefore = await boxOf(groupRegion(page, "catalog"));
+      const noteBox = await boxOf(note(page, "note-ungrouped"));
+      await page.mouse.move(noteBox.x + 30, noteBox.y + 40);
+      await page.mouse.down();
+      await page.mouse.move(catalogBefore.x + 60, catalogBefore.y + 80, { steps: 10 });
+      await page.mouse.up();
+      await expect(note(page, "note-ungrouped")).toHaveAttribute("aria-pressed", "true");
+      expect(await boxOf(groupRegion(page, "catalog"))).toEqual(catalogBefore);
+      await expectFolder(page, "Catalog", 4);
+    });
+
+    test(`GR-05.1 a group's menu deletes it keeping its tables, as one undo step (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const point = await groupHeaderPoint(page, "sales");
+      await page.mouse.click(point.x, point.y, { button: "right" });
+      await page
+        .locator("[data-canvas-context-menu]")
+        .getByRole("menuitem", { name: "Delete group" })
+        .click();
+      await expect(groupRegion(page, "sales")).toHaveCount(0);
+      await expect(card(page, "orders")).toBeVisible();
+      await expect(card(page, "order_items")).toBeVisible();
+      await expect(tableCount(page)).toContainText(/(^|\D)17 tables/);
+      await page.locator("body").press("ControlOrMeta+z");
+      await expect(groupHeader(page, "sales")).toContainText("2");
+    });
+
+    test(`GR-05.1 Copy its tables in a group's menu and Ctrl/Cmd+C on a selected group copy its tables (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const point = await groupHeaderPoint(page, "sales");
+      await page.mouse.click(point.x, point.y, { button: "right" });
+      await page
+        .locator("[data-canvas-context-menu]")
+        .getByRole("menuitem", { name: "Copy its tables" })
+        .click();
+      await expect(notifications(page).getByText("Copied 2 items")).toBeVisible();
+      await page.locator("body").press("ControlOrMeta+v");
+      await expect(tableCount(page)).toContainText(/(^|\D)19 tables/);
+      // The copies are selected, and land in the group as their originals.
+      await expect(selectedTables(page)).toBeVisible();
+      await expectFolder(page, "Sales", 4);
+
+      await selectGroup(page, "sales");
+      await page.keyboard.press("ControlOrMeta+c");
+      await expect(notifications(page).getByText("Copied 4 items")).toBeVisible();
+      await page.keyboard.press("ControlOrMeta+v");
+      await expect(tableCount(page)).toContainText(/(^|\D)23 tables/);
+      await expectFolder(page, "Sales", 8);
+    });
+
+    test(`GR-09.1 a selected group's palette toggle sits above the right end of its header, the same size on screen at every zoom (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await selectGroup(page, "sales");
+      const toggle = page.locator('button[data-group-controls="sales"]');
+      await expect(toggle).toBeVisible();
+      const atFull = await boxOf(toggle);
+      const regionAtFull = await boxOf(groupRegion(page, "sales"));
+      /** Above the header, a small gap below the toggle, its right end on the region's. */
+      const expectAboveRightEnd = (
+        box: { x: number; y: number; width: number; height: number },
+        region: { x: number; y: number; width: number },
+      ) => {
+        expect(Math.abs(box.x + box.width - (region.x + region.width))).toBeLessThanOrEqual(3);
+        const gap = region.y - (box.y + box.height);
+        expect(gap).toBeGreaterThanOrEqual(2);
+        expect(gap).toBeLessThanOrEqual(10);
+      };
+      expectAboveRightEnd(atFull, regionAtFull);
+      for (const [key, presses] of [
+        ["-", 2],
+        ["=", 4],
+      ] as const) {
+        for (let press = 0; press < presses; press += 1) {
+          await page.keyboard.press(key);
+        }
+        await waitUntilStill(groupRegion(page, "sales"));
+        const region = await boxOf(groupRegion(page, "sales"));
+        if (key === "-") {
+          expect(region.width).toBeLessThan(regionAtFull.width * 0.9);
+        } else {
+          expect(region.width).toBeGreaterThan(regionAtFull.width * 1.1);
+        }
+        await expect(toggle).toBeVisible();
+        const box = await boxOf(toggle);
+        expect(box.width).toBeCloseTo(atFull.width, 0);
+        expect(box.height).toBeCloseTo(atFull.height, 0);
+        expectAboveRightEnd(box, region);
+      }
     });
 
     test(`SE-01.1 Shift-click on a group's header or a note selects it alone, as on a click (${side})`, async ({
@@ -2102,6 +2310,43 @@ for (const side of sides) {
       await expect(
         list(page).locator('[data-table-item="users"] [aria-expanded=true]'),
       ).toHaveCount(0);
+    });
+
+    test(`GR-03.2 a group's folder in the Tables list closes and opens, hiding and showing its tables only there, not saved (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await showTablesList(page);
+      const folderButton = folder(page, "Sales").getByRole("button", { name: /^Sales/ });
+      await expect(folderButton).toHaveAttribute("aria-expanded", "true");
+      await folderButton.click();
+      await expect(folderButton).toHaveAttribute("aria-expanded", "false");
+      await expect(folder(page, "Sales").locator("[data-table-item]")).toHaveCount(0);
+      // The other folders stay open, and the canvas still draws the group with its tables.
+      await expect(folder(page, "Catalog").locator("[data-table-item]")).toHaveCount(3);
+      await expect(groupRegion(page, "sales")).toBeVisible();
+      await expect(card(page, "orders")).toBeVisible();
+      await expect(card(page, "order_items")).toBeVisible();
+      // Not an edit: nothing to undo.
+      await page.locator("body").press("ControlOrMeta+z");
+      await expect(folderButton).toHaveAttribute("aria-expanded", "false");
+      await folderButton.click();
+      await expect(folder(page, "Sales").locator("[data-table-item]")).toHaveCount(2);
+
+      // Not saved: closed again, the diagram opened anew shows the folder open.
+      await folderButton.click();
+      await expect(folderButton).toHaveAttribute("aria-expanded", "false");
+      const browserContext = page.context();
+      await page.close();
+      const again = await browserContext.newPage();
+      await openSample(again, side);
+      await showTablesList(again);
+      await expect(folder(again, "Sales").getByRole("button", { name: /^Sales/ })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      await expect(folder(again, "Sales").locator("[data-table-item]")).toHaveCount(2);
+      await again.close();
     });
 
     /** A table's row in the Tables list, and whether it is open (its name button expanded). */

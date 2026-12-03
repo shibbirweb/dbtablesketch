@@ -233,7 +233,7 @@ Done when: CV-24.1 is tested on both pages.
 
 ## Part 12: groups, the parts #421 left untested
 
-Status: Open
+Status: Done
 
 Read: GR-02.1, GR-03.2, GR-04.1, GR-05.1, GR-09.1 and the groups tests in
 `canvas-behavior.spec.ts` (`grep -n "GR-0"`).
@@ -279,6 +279,33 @@ Done when: every suite passes and the pull request is open, listing in
 its description which criteria are fully tested (for the adviser to tick).
 
 ## Handoff
+
+Part 12 (groups, the parts #421 left untested) is done, tests only; no product change was needed:
+- New behavior tests on both pages (`canvas-behavior.spec.ts`, groups block): `GR-02.1` the
+  table menu's No group and New group, one undo step each; `GR-02.1` a table dragged into
+  another group's area keeps its group (Accounts follows users); the Inspector Group test now
+  also picks No group; `GR-04.1` a selected group has no resize cursor anywhere, Ctrl/Cmd+G on a
+  selected group or a note makes no group (the preview's "Select a table first..." toast), a
+  note's menu has no Move to group, a note dropped on Catalog's area leaves it the same size,
+  moving orders into Catalog takes it out of Sales; `GR-05.1` the group menu's Delete group keeps
+  the tables, one undo step; `GR-05.1` Copy its tables (menu) and Ctrl/Cmd+C on a selected group
+  copy its tables ("Copied 2 items"), pasted copies land in the group; `GR-09.1` the palette
+  toggle keeps its size and sits above the right end of the header at 2 zooms out and 2 in
+  (checked it fails without the `1 / zoom` scale). Tables list block: `GR-03.2` the Sales folder
+  closes and opens, the canvas still draws the group and its tables, Ctrl+Z does not reopen it,
+  and a new page opening the diagram shows it open.
+- Found: the real canvas draws only what is in view, and the left Tables list and right Issues
+  panel narrow it, so Sales's region can be out of view after a move (order_items is still drawn
+  through its line). The tests read group counts from the Tables list folders
+  (`expectFolder`, `expectFolderCount`), which first click the Tables tab, since selecting a
+  group shows the Inspector.
+- Flaky, not from this part: `SE-10.1 Arrange leaves locked tables...` on the preview failed
+  once in the full behavior run, then passed 10 of 10 alone (part 9 saw the same).
+Results: canvas-behavior e2e 168 passed, 1 flaky (above); `bun run check` clean.
+Fully tested, for the adviser to tick: GR-02.1 (with SE-06.2's several-tables Group field),
+GR-03.2, GR-04.1, GR-05.1 (its color clause by the GR-05.2, GR-09.2 and GR-09.3 tests),
+GR-09.1.
+Next: part 13 (notes, the parts #421 left untested; menus check).
 
 Part 11 (first-run tips) is done:
 - Shared: the preview's card moved to `canvas-ui/canvas-tips.svelte` (props `onAddTable`,
@@ -538,3 +565,4 @@ for the adviser to tick after the merge.
 - 2026-12-04 Part 9: the minimap on the real canvas, shared from `canvas-ui/` (Alt+M, View and the canvas menu, remembered); CV-04.1 and CV-04.3 tests on both pages, pixel comparison.
 - 2026-12-04 Part 10: minimap click and drag move the view at once (`ViewportState.jumpTo`); the index's `keys_h` sizes the minimap's bounds and groups as drawn under Keys only and Table names only; CV-04.2 tests on both pages, pixel comparison, speed checks with the minimap passed twice.
 - 2026-12-04 Part 11: first-run tips on the real canvas, shared from `canvas-ui/canvas-tips.svelte`, hiding remembered in `LayoutState`; CV-24.1 tests on both pages, pixel comparison in both themes.
+- 2026-12-04 Part 12: tests on both pages for the group clauses #421 left untested (GR-02.1, GR-03.2, GR-04.1, GR-05.1, GR-09.1); no product change needed.
