@@ -254,7 +254,11 @@ Read: SN-01.1, SN-02.1, SN-03.1, SE-05.1, SE-05.4; the notes tests in
 Do: add tests, and fix what they find, for the canvas menu's Add a note
 here, warm yellow by default, the text size saved; check that the table,
 several-tables and group menus now offer Collapse, Lock and Focus where the
-preview does, with tests.
+preview does, with tests. Also (adviser, from part 11's difference): a
+table added from the tips card's Table button on an emptied diagram lands
+where the preview puts it (about 68 px left of the view's middle; read
+how the preview places it), changing the real canvas, never the preview;
+check whether `T` and the toolbar's Table place it the same way in both.
 Tests: those criteria on both pages.
 Done when: the notes clauses and the menu items added in parts 1, 3 and 4
 are tested on both pages.
