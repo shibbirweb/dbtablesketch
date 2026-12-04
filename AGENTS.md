@@ -222,7 +222,8 @@ Small parts, one session each (owner, 2026-12-03)
   `bun test <file>`), plus `bun run check`. Never run Playwright locally
   (owner, 2026-12-04: the laptop hung during part sessions' e2e runs): the
   end-to-end and performance suites run only in CI, where the e2e job is
-  split into four shards that run at the same time. Push, then read the
+  split into five shards that run at the same time (the pixel comparisons
+  in two, every other test in three). Push, then read the
   results with `gh pr checks <n>` and the job logs. Rust: `cargo test`, then
   `cargo clean`, only when Rust changed.
 - Never use `git stash` (the stash is shared by every worktree); commit

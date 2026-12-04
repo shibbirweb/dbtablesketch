@@ -22,7 +22,20 @@ export default defineConfig({
     baseURL: `http://localhost:${port}`,
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // Two projects so CI can shard the slow pixel comparisons apart from the rest (ci.yml, e2e);
+  // a run without --project runs both.
+  projects: [
+    {
+      name: "app",
+      testIgnore: /design-parity\.spec\.ts$/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "parity",
+      testMatch: /design-parity\.spec\.ts$/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ],
   webServer: {
     command: `bun run build && bun run preview -- --port ${port} --strictPort`,
     url: `http://localhost:${port}${basePath}/`,

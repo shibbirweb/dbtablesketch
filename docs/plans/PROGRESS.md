@@ -113,14 +113,15 @@ in [HISTORY.md](HISTORY.md).
 
 - E2E in CI only (2026-12-04, owner: the laptop hung while part sessions
   ran Playwright): sessions never run Playwright locally; the e2e job is
-  split into four shards that run at once, and CI artifacts are kept 1
+  split into five shards that run at once (pixel comparisons in two, the
+  rest in three), and CI artifacts are kept 1
   day (owner). Every task's pull request is opened as a draft when its
   branch is created, so CI runs on each part's push; each part waits for
   the e2e shards on its commit and fixes what it broke, and the last part
   marks the pull request ready (AGENTS.md, `tasks/README.md`). Branch
   `ci/e2e-shards`, worktree `worktrees/ci-e2e-shards`; once its checks
   pass, `bun scripts/ci/sync-required-checks.ts <pull request> --apply`
-  swaps the required `e2e` check for the four shards, then it merges.
+  swaps the required `e2e` check for the five shards, then it merges.
   Lines and layout (`worktrees/lines-and-layout`) is at part 7.
 - Small parts (2026-12-03, owner): sessions ran out of context on whole
   features, so every task is now split into parts in a task file
@@ -231,7 +232,8 @@ in [HISTORY.md](HISTORY.md).
   after local Rust builds. SvelteKit 3: options in `apps/web/vite.config.ts`,
   `#lib/...` imports, `packages/ui` used as source.
 - CI jobs: `changes`, `rust` (Linux, macOS, Windows), `js`, `docs`, `pr`,
-  `version`, `acceptance`, `roadmap`, `e2e (1/4)` to `e2e (4/4)` (four
+  `version`, `acceptance`, `roadmap`, `e2e (app 1/3)` to `e2e (app 3/3)`
+  and `e2e (parity 1/2)`, `e2e (parity 2/2)` (five
   shards at once, Playwright `fullyParallel`, since 2026-12-04), `performance`
   and the `passed` gate, plus
   CodeQL (actions, JavaScript and TypeScript, Rust). W9 adds `website.yml`:
@@ -330,5 +332,5 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   file folded and deleted; the groups pan speed bullet moved to
   HISTORY.md. Next up is lines and layout.
 - 2026-12-04: E2E in CI only (owner): sessions stop running Playwright on
-  the laptop, the e2e job runs as four shards, artifacts are kept 1 day,
+  the laptop, the e2e job runs as five shards, artifacts are kept 1 day,
   and each task's pull request opens as a draft so CI checks every part.
