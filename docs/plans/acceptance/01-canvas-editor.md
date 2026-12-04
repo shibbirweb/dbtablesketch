@@ -127,7 +127,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] CV-17.1 Fit to view shows every object with a margin, zooming out no further than 45%, as in the design preview: a larger diagram is shown in the middle and the rest is a pan away. Opening a diagram without a saved view and zoom to selection (SE-08.2) stop at the same zoom.
+- [ ] CV-17.1 Fit to view shows every object with the design preview's margins (40 px at each side, 64 above and below, the diagram centred 24 units high), zooming out no further than 45%, as in the design preview: a larger diagram is shown in the middle and the rest is a pan away. Opening a diagram without a saved view and zoom to selection (SE-08.2) stop at the same zoom.
 - [x] CV-17.2 `=` zooms in and `-` zooms out by fixed steps (for example 25%, 50%, 75%, 100%, 150%, 200%); the zoom buttons use the same steps. (#364)
 - [x] CV-17.3 Holding Space turns the pointer into a hand and dragging pans; releasing returns to the previous tool. (#364)
 - [x] CV-17.4 The zoom level in the canvas controls opens a menu of zoom steps (50, 75, 100, 150 and 200%), Fit to view and Zoom to selection; Ctrl/Cmd+0 sets 100%. (#404)

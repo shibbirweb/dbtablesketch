@@ -246,7 +246,7 @@ the real canvas's fit to view stops at the same zoom as the preview's.
 
 ## Part 11: last part, speed, full suites and the pull request
 
-Status: Open
+Status: In progress (fit, PF-01.5 lines and CHANGELOG done; waiting for CI on #429)
 
 First (adviser, 2026-12-04, from part 10's Handoff): fit to view must
 match the preview exactly, not only its 45% limit. The real canvas keeps
@@ -270,6 +270,31 @@ are fully tested, for the adviser to tick) and mark it ready with
 Done when: #429 is ready and every check on its head commit passed.
 
 ## Handoff
+
+From part 11 (fit to view as the preview's, PF-01.5 with hand-shaped lines, CV-17.1):
+- Fit to view: `ViewportState.fitTo` now uses the preview's `fitBounds` numbers: 40 px at each
+  side and 64 px above and below (the preview's `margin` 80 and `margin * 1.6`), and centres on
+  the box's middle plus 24 diagram units down, so the diagram sits 24 units high. Zoom to
+  selection shares it. Not changed: an empty diagram (the real canvas centres the origin at
+  100%, the preview fits an 800 by 600 box at 0,0).
+- Tests: `viewport-state.svelte.test.ts` (4, CV-17.1: a wide box leaves 40 px across, a tall one
+  64 px down, both centred 24 units high). New cross-page behavior test in
+  `canvas-behavior.spec.ts` (after SE-05.1): Fit to view at 2400x1400 and 1100x700 and Shift+2
+  on `orders` read the zoom readout and every drawn table's place relative to the canvas on both
+  pages; the real one must match within 1.5 px. CV-17.1 in `01-canvas-editor.md` now names the
+  margins and the lift (still unticked).
+- PF-01.5: `generateDiagram` has `handShapedLineEvery`; the PF-01.5 scenarios shape the line from
+  every 5th table by hand (80 routes at 500 tables, 320 at 2,000; tables that start a row keep
+  the automatic route). Checked with `readDiagramFile`: the generated file reads.
+- Pixel comparison: every new visible state of this task is compared (labels, hover, handles,
+  hand-shaped lines in the fixtures, the line popup and menu with Tidy line and Reset line, the
+  reset dialog, the lock icon). The laid-out diagram after Reset all positions is not compared
+  as pixels: it is the same tables in new places (the core parity test checks the places and the
+  objects are compared elsewhere), and at a 45% fit the two canvases do not keep the diagram at
+  the same fraction of a pixel, which `compareRect` needs.
+- CHANGELOG: the fit line now names the preview's framing too.
+- Local: vitest 241, `bun run check`, `bun scripts/acceptance.ts`, `bun scripts/ci/links.ts`
+  clean. No Rust change.
 
 From part 10 (one undo step, the 200-table budget, fit to view's 45% floor; CV-05.3, PF-03.1,
 CV-17.1):
@@ -633,3 +658,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Part 10: CI fixes for the new tests (every table read at 25%, centring across, the Fit to view button in the preview).
 - 2026-12-04 Part 10: the zoom out steps in the reset tests wait for the real canvas's glide.
 - 2026-12-04 Adviser: part 11 first makes fit to view match the preview's margins and centring.
+- 2026-12-04 Part 11: fit to view uses the preview's margins and centring (compared on both pages), PF-01.5 runs with hand-shaped lines, CHANGELOG fit line updated.

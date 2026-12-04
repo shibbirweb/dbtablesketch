@@ -16,7 +16,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 - Dark mode in the app and on the website is now a calm neutral near-black with grey table cards and clearly visible borders, so tables stand out from the canvas.
 - New tables get the next of the 12 table colors in turn instead of grey.
 - The canvas now looks exactly like the design preview: round connection points that keep their size at every zoom, a lifted shadow when you point at a table, a blue border with corner marks on the selected table, grey lines that turn blue and dashed when selected with a round grip at the bend, lines that meet at the middle of a shared row, and long enum types cut short with their values in a tooltip. A table with no columns shows its header only, and key columns only (below 50% zoom) shrink a table to its key rows.
-- Fit to view, Shift+1, zoom to selection and opening a diagram no longer zoom out below 45%, as in the design preview, so table names stay readable; a larger diagram is shown in the middle and the rest is a pan away.
+- Fit to view, Shift+1, zoom to selection and opening a diagram now frame the diagram as the design preview does: a little more room above and below than at the sides, the diagram sitting slightly high, and never zoomed out below 45%, so table names stay readable; a larger diagram is shown in the middle and the rest is a pan away.
 
 ### Fixed
 

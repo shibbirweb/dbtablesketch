@@ -2993,6 +2993,82 @@ test("SE-05.1 the right-click menus of a table, several tables, a group, a note 
   }
 });
 
+test("CV-17.1 Fit to view and zoom to selection leave the design preview's margins and put the diagram in the same place at the same zoom", async ({
+  browser,
+}) => {
+  type FittedView = { zoomText: string; tables: Record<string, ScreenPlace> };
+  type ScreenPlace = { x: number; y: number; width: number };
+  // A large window (the sample fits above 45%), a small one (fit stops at 45%) and zoom to
+  // selection of one table, read on each page relative to the canvas's top left.
+  const windows = [
+    { width: 2400, height: 1400 },
+    { width: 1100, height: 700 },
+  ];
+  const views: Record<Side, FittedView[]> = { preview: [], real: [] };
+  for (const side of sides) {
+    for (const window of windows) {
+      const context = await browser.newContext({ viewport: window });
+      const page = await context.newPage();
+      await openSample(page, side);
+      const controls = page.getByRole("toolbar", { name: "Canvas controls" });
+      const readView = async (): Promise<FittedView> => {
+        const firstTable = page.locator("[data-table-node]").first();
+        await waitUntilStill(firstTable);
+        const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+        const tables = await page.locator("[data-table-node]").evaluateAll(
+          (elements, origin) =>
+            Object.fromEntries(
+              elements.map((element) => {
+                const rectangle = element.getBoundingClientRect();
+                return [
+                  (element as HTMLElement).dataset.tableNode ?? "",
+                  {
+                    x: rectangle.x - origin.x,
+                    y: rectangle.y - origin.y,
+                    width: rectangle.width,
+                  },
+                ];
+              }),
+            ),
+          { x: canvasBox.x, y: canvasBox.y },
+        );
+        return {
+          zoomText: ((await page.locator("[data-zoom-level]").textContent()) ?? "").trim(),
+          tables,
+        };
+      };
+      await controls.getByRole("button", { name: "Fit to view" }).click();
+      views[side].push(await readView());
+      if (window === windows[0]) {
+        await clickHeader(page, "orders");
+        await page.keyboard.press("Shift+2");
+        views[side].push(await readView());
+      }
+      await context.close();
+    }
+  }
+  const names = ["fit in a large window", "zoom to orders", "fit in a small window"];
+  expect(views.real).toHaveLength(names.length);
+  views.preview.forEach((previewView, index) => {
+    const realView = views.real[index]!;
+    expect(realView.zoomText, `${names[index]}: zoom`).toBe(previewView.zoomText);
+    // The real canvas draws only the tables near the view; each one it draws is where the
+    // preview draws it.
+    const drawnTableIds = Object.keys(realView.tables).filter((id) => previewView.tables[id]);
+    expect(drawnTableIds.length, `${names[index]}: tables on both`).toBeGreaterThan(0);
+    for (const tableId of drawnTableIds) {
+      const previewPlace = previewView.tables[tableId]!;
+      const realPlace = realView.tables[tableId]!;
+      const label = `${names[index]}: ${tableId}`;
+      expect(Math.abs(realPlace.x - previewPlace.x), `${label} left`).toBeLessThanOrEqual(1.5);
+      expect(Math.abs(realPlace.y - previewPlace.y), `${label} top`).toBeLessThanOrEqual(1.5);
+      expect(Math.abs(realPlace.width - previewPlace.width), `${label} width`).toBeLessThanOrEqual(
+        1,
+      );
+    }
+  });
+});
+
 // On a phone (touch, small screen) the same gestures work on both canvases: a tap selects a
 // table and shows its corner marks, a tap on empty canvas clears it, and the right-click menu
 // opens from a long press's context menu event.

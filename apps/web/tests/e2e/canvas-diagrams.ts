@@ -48,6 +48,12 @@ export function generateDiagram(
     groupSize?: number;
     /** Adds a sticky note beside every this many tables. */
     noteEvery?: number;
+    /**
+     * Shapes the line from every this many tables to the table before it by hand (RL-12): it
+     * leaves by the table's left side, runs down past both tables and back up into the right side
+     * of the one before. Tables that start a row keep the automatic route.
+     */
+    handShapedLineEvery?: number;
   } = {},
 ): GeneratedDiagram {
   const tables = [];
@@ -131,6 +137,24 @@ export function generateDiagram(
       };
     }
   }
+  const relationshipLayout: Record<string, object> = {};
+  if (options.handShapedLineEvery) {
+    for (let number = 1; number < tableCount; number++) {
+      const gridColumn = number % gridColumns;
+      if (number % options.handShapedLineEvery !== 0 || gridColumn === 0) {
+        continue;
+      }
+      const tableLeft = gridColumn * cellWidth;
+      relationshipLayout[generatedId(5, number)] = {
+        route: {
+          from_side: "left",
+          to_side: "right",
+          vertical_xs: [tableLeft - 40, tableLeft - 80],
+          horizontal_ys: [Math.floor(number / gridColumns) * cellHeight + 190],
+        },
+      };
+    }
+  }
   for (const [position, farNumber] of (options.farLinks ?? []).entries()) {
     relationships.push(relationship(generatedId(6, position), 0, farNumber, true));
   }
@@ -170,7 +194,12 @@ export function generateDiagram(
       relationship_style: "labels",
     },
     schema: { schemas: [], enums: [], tables, relationships, groups, notes },
-    layout: { tables: layout, groups: groupLayout, notes: noteLayout, relationships: {} },
+    layout: {
+      tables: layout,
+      groups: groupLayout,
+      notes: noteLayout,
+      relationships: relationshipLayout,
+    },
     meta: {
       created_at: "2026-11-30T10:00:00Z",
       updated_at: "2026-11-30T10:00:00Z",
