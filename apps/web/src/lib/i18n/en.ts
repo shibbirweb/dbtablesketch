@@ -456,6 +456,17 @@ export const messages = {
   addEnumValueTo: (columnName: string) => `Add a value to ${columnName}`,
   enumValueRepeated: (value: string) => `${value} is already in the list.`,
   dialectSwitch: (dialectName: string) => `Dialect: ${dialectName}. Change the dialect`,
+  dialectChanged: (dialectName: string) => `Dialect changed to ${dialectName}`,
+  /** A column a dialect switch could not convert exactly (DB-14.2). */
+  columnWithoutExactMatch: (
+    columnLabel: string,
+    oldType: string,
+    newType: string,
+    dialectName: string,
+  ) =>
+    oldType === newType
+      ? `${columnLabel} keeps ${oldType}, which has no exact match in ${dialectName}`
+      : `${columnLabel} changed from ${oldType} to ${newType}, the nearest ${dialectName} type`,
   enumValuesTooltip: (typeName: string, values: string[]) =>
     values.length > 0 ? `${typeName}: ${values.join(", ")}` : `${typeName}: no values yet`,
   presentation: {

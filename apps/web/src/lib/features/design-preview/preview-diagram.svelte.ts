@@ -12,16 +12,20 @@ import {
   templateUndoLabel,
   type ColumnTemplateName,
 } from "#lib/features/tables-panel/column-templates.ts";
+import type {
+  ColumnTypeChange,
+  DialectSwitchReport,
+} from "#lib/features/issues/dialect-change-issues.ts";
 
 import { baseTypeName } from "./postgresql-types.ts";
 import { previewSampleFor } from "./preview-samples.ts";
 import {
+  convertedType,
   defaultInDialect,
   dialectNames,
   isIntegerType,
   isNumberType,
   type PreviewDialect,
-  typeInDialect,
 } from "./preview-dialects.ts";
 
 import {
@@ -86,6 +90,11 @@ export class PreviewDiagram {
   /** PostgreSQL named enum types (feature 4); MySQL keeps values on each column instead. */
   enums = $state<SampleEnum[]>([]);
   dialect = $state<PreviewDialect>("postgresql");
+  /**
+   * The last dialect switch's columns without an exact match (DB-14.2), listed in Issues while
+   * the diagram stays in that dialect. Not part of the history: undo changes the dialect back.
+   */
+  dialectSwitchReport = $state.raw<DialectSwitchReport | null>(null);
   /** The last undo or redo, so the editor can say what it changed (feature 21). */
   historyEvent = $state<{ kind: "undo" | "redo"; label: string; sequence: number } | null>(null);
 
@@ -1046,22 +1055,29 @@ export class PreviewDiagram {
   }
 
   /**
-   * Switches the dialect, as one undo step. Types map to the other dialect's nearest ones. To
-   * MySQL, each enum column takes a copy of its enum type's values (the types go); to PostgreSQL,
-   * each column's values become a named enum type of its own.
+   * Switches the dialect, as one undo step, as the core's `dialect.change` does. Types map to the
+   * other dialect's nearest ones. To MySQL, each enum column takes a copy of its enum type's
+   * values (the types go); to PostgreSQL, each column's values become a named enum type of its
+   * own. Every column whose type had no exact match is kept for the Issues panel.
    */
   setDialect(dialect: PreviewDialect) {
     if (dialect === this.dialect) {
       return;
     }
+    const columnsWithoutExactMatch: ColumnTypeChange[] = [];
     this.change(`Dialect changed to ${dialectNames[dialect]}`, () => {
       for (const table of this.tables) {
         for (const column of table.columns) {
+          const oldType = column.type;
+          let isExact: boolean;
           if (dialect === "mysql" && column.enumId) {
             column.enumValues = [...(this.enumOf(column)?.values ?? [])];
             column.type = "enum";
             column.enumId = undefined;
+            isExact = true;
           } else if (dialect === "postgresql" && column.enumValues !== undefined) {
+            // A set picks many values, which a PostgreSQL enum cannot.
+            isExact = baseTypeName(column.type) === "enum";
             const enumId = newId("enum");
             const name = this.uniqueEnumName(`${table.name}_${column.name}`);
             this.enums.push({ id: enumId, name, values: [...column.enumValues] });
@@ -1069,10 +1085,22 @@ export class PreviewDiagram {
             column.enumId = enumId;
             column.enumValues = undefined;
           } else {
-            column.type = typeInDialect(column.type, dialect);
+            const converted = convertedType(column.type, dialect);
+            column.type = converted.typeText;
+            isExact = converted.isExact;
           }
           if (column.defaultValue) {
             column.defaultValue = defaultInDialect(column.defaultValue, dialect);
+          }
+          if (!isExact) {
+            columnsWithoutExactMatch.push({
+              tableId: table.id,
+              columnId: column.id,
+              tableName: table.name,
+              columnName: column.name,
+              oldType,
+              newType: column.type,
+            });
           }
         }
       }
@@ -1081,6 +1109,7 @@ export class PreviewDiagram {
       }
       this.dialect = dialect;
     });
+    this.dialectSwitchReport = { toDialect: dialect, columns: columnsWithoutExactMatch };
   }
 
   /**

@@ -138,25 +138,28 @@ export class CoreSession {
 
   /**
    * Applies a batch of operations as one undo step (09-core-interface.md, Editing: apply).
-   * State follows from the core's events; throws a CoreRequestError when the core refuses.
+   * State follows from the core's events; throws a CoreRequestError when the core refuses. The
+   * result carries a `dialect.change` report (DB-14.2).
    */
   async apply(
     label: string,
     operations: Operation[],
     mergeKey: string | null = null,
-  ): Promise<void> {
+  ): Promise<RequestResult<"apply">> {
     const applying = this.#client.request("apply", {
       label,
       merge_key: mergeKey,
       ops: operations,
     });
     this.#pendingEdits.add(applying);
+    let applied: RequestResult<"apply">;
     try {
-      await applying;
+      applied = await applying;
     } finally {
       this.#pendingEdits.delete(applying);
     }
     await this.#refreshSummary();
+    return applied;
   }
 
   /**

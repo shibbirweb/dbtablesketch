@@ -25,6 +25,7 @@
     provideNoteAndGroupActions,
   } from "#lib/commands/note-and-group-actions.ts";
   import { CommandRegistry, provideCommandRegistry } from "#lib/commands/command-registry.ts";
+  import { DialectActions } from "#lib/commands/dialect-actions.svelte.ts";
   import { createEditorCommands } from "#lib/commands/editor-commands.ts";
   import { isInMenuOrDialog, isTyping } from "#lib/commands/shortcuts.ts";
   import { IndexActions, provideIndexActions } from "#lib/commands/index-actions.svelte.ts";
@@ -50,6 +51,7 @@
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
   import { currentTimeIso, describeSavedTime } from "#lib/features/diagrams/saved-time.ts";
   import InspectorPanel from "#lib/features/inspector/inspector-panel.svelte";
+  import { dialectChangeIssues } from "#lib/features/issues/dialect-change-issues.ts";
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
   import type { PanelIssue } from "#lib/features/issues/panel-issue.ts";
   import {
@@ -71,6 +73,7 @@
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { useAppStorage } from "#lib/storage/storage-context.ts";
 
+  import DialectMenu from "./dialect-menu.svelte";
   import EditorStatusBar from "./editor-status-bar.svelte";
   import EditorTopBar from "./editor-top-bar.svelte";
   import LeftPanel from "./left-panel.svelte";
@@ -118,6 +121,7 @@
   const relationshipActions = provideRelationshipActions(
     new RelationshipActions({ session, selection, isEditable }),
   );
+  const dialectActions = new DialectActions({ session, isEditable });
   const notesAndGroups = provideNoteAndGroupActions(
     new NoteAndGroupActions({ session, index, selection, isEditable }),
   );
@@ -243,14 +247,23 @@
     controller.status === "ready" ? controller.diagramName : messages.editorTitle(diagramId),
   );
 
-  /** The core's issues, each pointed at the first table it names (EX-12). */
+  /**
+   * The core's issues, each pointed at the first table it names (EX-12), after the last dialect
+   * switch's columns without an exact match (DB-14.2), as the design preview lists them.
+   */
   const issues = $derived.by((): PanelIssue[] => {
     const entries = index.entries;
+    const switchIssues = dialectChangeIssues(
+      dialectActions.switchReport,
+      session.dialect,
+      messages.dialectNames[session.dialect as Dialect] ?? session.dialect,
+      (tableId) => entries.get(tableId)?.kind === "table",
+    );
     const listed = [
       ...session.issues.errors.map((issue) => ({ issue, severity: "error" as const })),
       ...session.issues.warnings.map((issue) => ({ issue, severity: "warning" as const })),
     ];
-    return listed.map(({ issue, severity }, position) => {
+    const coreIssues = listed.map(({ issue, severity }, position) => {
       const table = issue.object_ids
         .map((objectId) => entries.get(objectId))
         .find((entry) => entry?.kind === "table");
@@ -262,6 +275,7 @@
         tableName: table?.name,
       };
     });
+    return [...switchIssues, ...coreIssues];
   });
 
   // The core's events keep the light index, the render cache, the panels and the selection current.
@@ -282,11 +296,9 @@
     }
     untrack(() => {
       details.clear();
+      dialectActions.switchReport = null;
       void namedEnums.load();
       selection.clear();
-      if (session.dialect) {
-        void catalog.load(session, session.dialect);
-      }
       // The core sizes tables with comments shown or not (CO-12.3) before the index loads.
       void session
         .setCommentsShown(layout.areCommentsShown)
@@ -306,6 +318,15 @@
 
   $effect(() => {
     canvas.isEditable = isEditable();
+  });
+
+  // The open diagram's dialect, and after a switch (DB-14.1), its undo or redo, the new one's
+  // types for the picker.
+  $effect(() => {
+    const dialect = session.dialect;
+    if (dialect && session.openCount > 0) {
+      untrack(() => void catalog.load(session, dialect));
+    }
   });
 
   // Each table's issue count for the badge in its header, as the design preview shows (CV-23.1).
@@ -601,7 +622,21 @@
       columnCount={session.counts.columns}
       relationshipCount={session.counts.relationships}
       warningCount={issues.length}
-    />
+    >
+      {#snippet dialectControl()}
+        {#if dialectActions.canChangeDialect}
+          <DialectMenu
+            dialect={controller.dialect}
+            isDisabled={!isEditable()}
+            onChangeDialect={(dialect) => void dialectActions.changeDialect(dialect)}
+          />
+        {:else}
+          <span class="rounded border px-1.5 text-foreground">
+            {messages.dialectNames[controller.dialect as Dialect] ?? controller.dialect}
+          </span>
+        {/if}
+      {/snippet}
+    </EditorStatusBar>
 
     <DiagramSettingsDialog
       {controller}

@@ -235,7 +235,7 @@ conformance tests.
 
 ## Part 9: switching the dialect in the editor (DB-14.1, DB-14.2)
 
-Status: Open
+Status: Done
 
 Read: DB-14.1 and DB-14.2; `dialect-switch.svelte` and the preview's
 `dialectControl` snippet in `preview-editor.svelte`; the real
@@ -278,6 +278,39 @@ Done when: the pull request is ready and every check on its head commit
 passed.
 
 ## Handoff
+
+From part 9 (DB-14.1, DB-14.2): the menu is one shared component,
+`features/shell/dialect-menu.svelte` (props `dialect`, `isDisabled`, `onChangeDialect`; the list
+is `shell/switchable-dialects.ts`, PostgreSQL and MySQL), which the preview's
+`dialect-switch.svelte` now wraps and the real `diagram-editor.svelte` renders in the status
+bar's `dialectControl` slot when the core reports `op:dialect.change` (else the plain badge;
+disabled while read-only). The real switch is `commands/dialect-actions.svelte.ts`
+(`DialectActions.changeDialect`, one `dialect.change` apply labelled "Dialect changed to MySQL",
+as the preview); `CoreSession.apply` now returns the apply result, and the action keeps the
+core's report as `switchReport`. The Issues entries are one shared function,
+`features/issues/dialect-change-issues.ts` (`dialectChangeIssues`, message
+`messages.columnWithoutExactMatch`: "users.id changed from uuid to char(36), the nearest MySQL
+type", or "x.y keeps T, which has no exact match in MySQL" for a kept unknown type), listed first
+on both pages while the diagram's dialect is the one switched to (undo hides them, redo shows
+them again; a deleted table's entries drop; a later type edit does not remove an entry, and a new
+document or a new switch replaces the report). DB-14.2 not reworded. The preview's conversion now
+mirrors the core's registry (`preview-dialects.ts`: `TypeMapping` lists with `isExact`,
+`convertedType` drops integer display widths and the sizes of bit, binary and varbinary), and
+`PreviewDiagram.setDialect` keeps `dialectSwitchReport`. On both samples and both round trips the
+preview and the core give the same types, default functions and report (vitest
+`design-preview/preview-dialect-switch.test.ts`, through a real core worker): 40 columns on the
+online shop to MySQL, 10 on the blog to PostgreSQL. The real editor reloads the type catalog
+whenever `session.dialect` changes (the picker follows a switch, its undo and redo). Tests: vitest
+`preview-dialect-switch.test.ts`, `issues/dialect-change-issues.test.ts`,
+`commands/dialect-actions.svelte.test.ts`; e2e `tests/e2e/dialect-change.spec.ts` (both pages:
+DB-14.1 online shop to MySQL with the payments enum and now(), undo; blog to PostgreSQL and back,
+two undo steps; author_profiles with int(11), bit(1), binary(16), varbinary(255) to PostgreSQL;
+DB-14.2 the 40 entries, undo, redo; the blog's 10 entries) and
+`design-parity-dialect-change.spec.ts` (the button, the open menu, the users.id and
+audit_events.ip_address entries, both themes). CHANGELOG has a Changed line for the switch and a
+Fixed line for the preview's widths and sizes. Found, not changed: the core's `unknown_type`
+warning and the preview's custom type warning still word the same thing differently (part 8's
+note); both pages list it alongside a kept unknown type's switch entry.
 
 From part 8 (DB-14, core only): `dialect.change { dialect }` is a capability of the TypeScript
 core. The registry is `core/ts-core/dialect-conversion/dialect-conversions.ts` (one entry per
@@ -485,3 +518,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Part 7: Templates menu shared with the preview (CO-21.1); one batch through the core, the id key taking the primary key.
 - 2026-12-04 Part 8: `dialect.change` in the TypeScript core, mappings per dialect pair from the preview's lists, enums both ways, the report on the `apply` result, a conformance check (DB-14).
 - 2026-12-04 Adviser: part 9 keeps DB-14.2 (every inexact match listed) and makes the preview's conversion drop widths and sizes (owner).
+- 2026-12-04 Part 9: shared dialect menu in the real status bar, `dialect.change` with the core's report listed in Issues on both pages; the preview converts as the core (DB-14.1, DB-14.2).
