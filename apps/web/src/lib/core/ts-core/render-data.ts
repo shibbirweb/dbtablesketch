@@ -155,6 +155,7 @@ export function tableRender(
     w: entry.w,
     h: entry.h,
     collapsed,
+    locked: entry.locked,
     column_count: table.columns.length,
     relationship_count: context.relationshipCounts.get(table.id) ?? 0,
     has_comment: table.comment.length > 0,

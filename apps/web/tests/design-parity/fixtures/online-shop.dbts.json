@@ -1,6 +1,6 @@
 {
   "format": "dbtablesketch",
-  "format_version": 2,
+  "format_version": 3,
   "id": "design-parity-online-shop",
   "name": "Online shop",
   "description": "The design preview's sample, for the pixel comparison (CV-19.3).",
@@ -2319,103 +2319,120 @@
         "x": 1330,
         "y": 400,
         "width": 220,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "audit_events": {
         "x": -380,
         "y": 300,
         "width": 340,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "categories": {
         "x": 40,
         "y": 400,
         "width": 230,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "coupons": {
         "x": 1000,
         "y": -260,
         "width": 230,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "customer_loyalty_program_memberships": {
         "x": -300,
         "y": 760,
         "width": 220,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "order_items": {
         "x": 670,
         "y": 70,
         "width": 250,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "orders": {
         "x": 360,
         "y": 70,
         "width": 250,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "payments": {
         "x": 670,
         "y": -260,
         "width": 240,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "products": {
         "x": 360,
         "y": 400,
         "width": 250,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "reviews": {
         "x": 670,
         "y": 400,
         "width": 240,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "shipment_events": {
         "x": 40,
         "y": 700,
         "width": 240,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "shipments": {
         "x": 360,
         "y": 700,
         "width": 250,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "supplier_warehouses": {
         "x": 1000,
         "y": 700,
         "width": 250,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "suppliers": {
         "x": 1330,
         "y": 700,
         "width": 220,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "user_profiles": {
         "x": -300,
         "y": 70,
         "width": 240,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "users": {
         "x": 40,
         "y": 70,
         "width": 240,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "warehouses": {
         "x": 690,
         "y": 700,
         "width": 220,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       }
     },
     "groups": {

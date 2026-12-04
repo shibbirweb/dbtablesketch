@@ -32,7 +32,7 @@ schemas, check constraints).
 ```json
 {
   "format": "dbtablesketch",
-  "format_version": 2,
+  "format_version": 3,
   "id": "0193b2c4-...",
   "name": "Blog",
   "description": "",
@@ -280,7 +280,7 @@ table can never be in two groups.
 
 ```json
 "layout": {
-  "tables": { "<table-id>": { "x": 120, "y": 80, "width": 260, "collapsed": false } },
+  "tables": { "<table-id>": { "x": 120, "y": 80, "width": 260, "collapsed": false, "locked": false } },
   "groups": { "<group-id>": { "x": 80, "y": 40, "width": 900, "height": 600, "collapsed": false } },
   "notes":  { "<note-id>":  { "x": 400, "y": 700, "width": 220, "height": 140 } },
   "relationships": { "<relationship-id>": { "bend": { "dx": 40, "dy": -60 }, "flow_reversed": true } }
@@ -294,6 +294,11 @@ table can never be in two groups.
 - A schema object with no layout entry gets placed by auto layout (CV-06)
 - Layout entries for deleted objects are removed by the core
 - Table height is computed from its columns, so it is not stored
+- `locked` (format version 3, 2026-12-04, TB-14): the table stays where it
+  is. Drags, arrow keys, Arrange and Reset all positions leave it, and it
+  has no resize handles; a copy (duplicate or paste) is never locked. Set
+  with `layout.lock` (`09-core-interface.md`); files from version 2 get
+  `locked: false` on every table
 - The viewport (last view position and zoom) is not part of the document
   (decided 2026-11-29): the UI keeps it per user, in browser storage in
   static mode and as a per-user setting in server mode, so panning never
@@ -456,7 +461,7 @@ compresses about 10x for saving and transfer.
 ```json
 {
   "format": "dbtablesketch",
-  "format_version": 2,
+  "format_version": 3,
   "id": "d1",
   "name": "Blog",
   "description": "",
@@ -525,8 +530,8 @@ compresses about 10x for saving and transfer.
   },
   "layout": {
     "tables": {
-      "t-users": { "x": 0, "y": 0, "width": 240, "collapsed": false },
-      "t-posts": { "x": 360, "y": 0, "width": 240, "collapsed": false }
+      "t-users": { "x": 0, "y": 0, "width": 240, "collapsed": false, "locked": false },
+      "t-posts": { "x": 360, "y": 0, "width": 240, "collapsed": false, "locked": false }
     },
     "groups": {},
     "notes": {},

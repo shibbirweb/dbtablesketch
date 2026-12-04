@@ -75,6 +75,10 @@
   const isCollapsed = $derived(
     selectedTableId !== null && index.get(selectedTableId)?.collapsed === true,
   );
+  /** Locked in place (TB-14.1), from the light index. */
+  const isLocked = $derived(
+    selectedTableId !== null && index.get(selectedTableId)?.locked === true,
+  );
 
   const fieldClass =
     "h-8 w-full rounded-md border bg-background px-2 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:opacity-60";
@@ -219,6 +223,18 @@
             void actions.setTablesCollapsed([table.id], event.currentTarget.checked)}
         />
         {messages.collapsedOnCanvas}
+      </label>
+
+      <label class="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          class="size-3.5 accent-(--blueprint)"
+          checked={isLocked}
+          disabled={!actions.isEditable}
+          onchange={(event) =>
+            void actions.setTablesLocked([table.id], event.currentTarget.checked)}
+        />
+        {messages.lockedInPlace}
       </label>
 
       {#key `${table.id}-${table.comment}`}

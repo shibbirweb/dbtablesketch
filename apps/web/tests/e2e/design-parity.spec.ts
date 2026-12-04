@@ -31,8 +31,21 @@ const themes = ["light", "dark"] as const;
 type Theme = (typeof themes)[number];
 
 // A window large enough for either sample at 100%, at one device pixel per CSS pixel, so both
-// canvases rasterize the same way on every machine.
-test.use({ viewport: { width: 3000, height: 1800 }, deviceScaleFactor: 1 });
+// canvases rasterize the same way on every machine. Text is drawn in grayscale, as on macOS:
+// Chromium on Linux picks LCD (colored) antialiasing per compositing layer, and keeps it on a
+// table card the preview resizes in place (Table names only) while the real canvas mounts a
+// new node for it, drawn in grayscale; the same text then differs in every glyph pixel.
+// Without LCD text Chromium also prefers to give boxes their own layer, and the preview's
+// scrolling board got one (it overlaps the table cards' layers) while the real canvas still
+// draws its groups on the page's layer. Chromium's software rasterizer on x86 then drew one
+// point of a group's dashed corner a few levels apart on the two layers (dark theme), so the
+// second flag keeps the layers Chromium makes when LCD text is on: both canvases draw their
+// groups on the page's layer, as before the first flag.
+test.use({
+  viewport: { width: 3000, height: 1800 },
+  deviceScaleFactor: 1,
+  launchOptions: { args: ["--disable-lcd-text", "--disable-prefer-compositing-to-lcd-text"] },
+});
 test.describe.configure({ mode: "parallel" });
 
 async function openBoth(
@@ -213,6 +226,397 @@ for (const theme of themes) {
   });
 }
 
+for (const theme of themes) {
+  test(`TB-13.1 a collapsed table and the lines meeting its header match the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    const tableId = "users";
+    for (const side of [preview, real]) {
+      const point = await headerPoint(side, tableId);
+      await side.page.mouse.move(point.x, point.y);
+      await side.page.locator(`[data-collapse-toggle="${tableId}"]`).click();
+      await expect(
+        side.page.locator(`[data-table-node="${tableId}"] [data-collapsed-count]`),
+      ).toBeVisible();
+      // Away from the table, so it is drawn neither hovered nor selected.
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(150);
+    }
+    const comparisons: Comparison[] = [
+      await compareRect(
+        testInfo,
+        preview,
+        real,
+        `collapsed table ${tableId}`,
+        await previewTableRect(preview, tableId),
+      ),
+    ];
+    for (const relationshipId of ["orders.user_id->users.id", "user_profiles.user_id->users.id"]) {
+      const rect = await diagramRectOf(preview, `[data-relationship-hit="${relationshipId}"]`);
+      comparisons.push(
+        await compareRect(testInfo, preview, real, `line ${relationshipId}`, rect, 4),
+      );
+    }
+    expectNoDifferences(comparisons);
+    await close();
+  });
+}
+
+for (const theme of themes) {
+  test(`TB-14.1 a locked table with its lock icon matches the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    const tableId = "users";
+    for (const side of [preview, real]) {
+      const table = side.page.locator(`[data-table-node="${tableId}"]`);
+      await table.locator("[data-column-row]").first().click({ button: "right" });
+      await side.page
+        .locator("[data-canvas-context-menu]")
+        .getByRole("menuitem", { name: "Lock in place" })
+        .click();
+      await expect(table.locator("[data-lock-badge]")).toBeVisible();
+      // A click on empty canvas clears the selection, so it is drawn neither hovered nor
+      // selected.
+      await side.page.mouse.click(side.canvasBox.x + 12, side.canvasBox.y + 60);
+      await expect(table).not.toHaveClass(/ring-2/);
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(150);
+    }
+    expectNoDifferences([
+      await compareRect(
+        testInfo,
+        preview,
+        real,
+        `locked table ${tableId}`,
+        await previewTableRect(preview, tableId),
+      ),
+    ]);
+    await close();
+  });
+}
+
+for (const theme of themes) {
+  test(`CV-24.1 the first-run tips card on an empty diagram matches the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    for (const side of [preview, real]) {
+      await side.page
+        .locator('[data-table-node="users"] .table-header')
+        .click({ position: { x: 40, y: 12 } });
+      await side.page.keyboard.press("ControlOrMeta+a");
+      await side.page.keyboard.press("Delete");
+      await expect(side.page.locator("[data-table-node]")).toHaveCount(0);
+      await expect(side.page.locator("[data-empty-canvas-tips]")).toBeVisible();
+      await side.page.mouse.move(0, 0);
+      await side.page.waitForTimeout(150);
+    }
+    expectNoDifferences([
+      await compareElements(
+        testInfo,
+        preview,
+        real,
+        "first-run tips",
+        "[data-empty-canvas-tips]",
+        "[data-empty-canvas-tips]",
+      ),
+    ]);
+    await close();
+  });
+}
+
+for (const theme of themes) {
+  test(`CV-04.1 the minimap with every table, group and note and the view's frame matches the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    // The comparison style hides the overlays; the minimap alone is shown again on both pages.
+    for (const side of [preview, real]) {
+      await side.page.addStyleTag({
+        content: "[data-minimap] { visibility: visible !important; }",
+      });
+      await expect(side.page.locator("[data-minimap-table]")).toHaveCount(17);
+      await side.page.waitForTimeout(150);
+    }
+    expectNoDifferences([
+      await compareElements(testInfo, preview, real, "minimap", "[data-minimap]", "[data-minimap]"),
+    ]);
+    await close();
+  });
+}
+
+for (const display of ["Keys only", "Table names only"] as const) {
+  for (const theme of themes) {
+    test(`CV-04.1 the minimap under ${display} sizes its bounds and groups from the tables as drawn, as the design preview, in the ${theme} theme`, async ({
+      browser,
+    }, testInfo) => {
+      test.setTimeout(120_000);
+      const { preview, real, close } = await openBoth(
+        browser,
+        "online-shop",
+        theme,
+        comparisonLevels[0]!,
+      );
+      for (const side of [preview, real]) {
+        await chooseInCanvasMenu(side, display);
+        await side.page.addStyleTag({
+          content: "[data-minimap] { visibility: visible !important; }",
+        });
+        await expect(side.page.locator("[data-minimap-table]")).toHaveCount(17);
+        await side.page.waitForTimeout(150);
+      }
+      expectNoDifferences([
+        await compareElements(
+          testInfo,
+          preview,
+          real,
+          `minimap under ${display}`,
+          "[data-minimap]",
+          "[data-minimap]",
+        ),
+      ]);
+      await close();
+    });
+  }
+}
+
+for (const theme of themes) {
+  test(`CV-23.1 a table with an issue badge matches the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    // Each page counts issues by its own rules, so the comparison hides every badge; a type
+    // neither page knows gives users one issue on both, and only its badge is shown.
+    const tableId = "users";
+    const columnId = "users.email";
+    for (const side of [preview, real]) {
+      const table = side.page.locator(`[data-table-node="${tableId}"]`);
+      await table.locator(`[data-column-row="${columnId}"]`).dblclick();
+      const typeField = side.page.locator(`[data-column-type="${columnId}"]`);
+      await typeField.fill("geopoint");
+      await typeField.press("Enter");
+      await side.page.addStyleTag({
+        content: `[data-table-node="${tableId}"] [data-issue-badge="${tableId}"] { display: flex !important; }`,
+      });
+      const badge = table.locator(`[data-issue-badge="${tableId}"]`);
+      await expect(badge).toHaveText("1");
+      await expect(badge).toBeVisible();
+      // A click on empty canvas clears the selection, so it is drawn neither hovered nor
+      // selected.
+      await side.page.mouse.click(side.canvasBox.x + 12, side.canvasBox.y + 60);
+      await expect(table).not.toHaveClass(/ring-2/);
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(150);
+    }
+    expectNoDifferences([
+      await compareRect(
+        testInfo,
+        preview,
+        real,
+        `table ${tableId} with an issue badge`,
+        await previewTableRect(preview, tableId),
+      ),
+    ]);
+    await close();
+  });
+}
+
+for (const theme of themes) {
+  test(`CV-21.1 focus mode's dimmed tables and lines match the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    // Orders is focused: products and categories are not linked to it, so they are dimmed and
+    // so is the line between them.
+    for (const side of [preview, real]) {
+      const point = await headerPoint(side, "orders");
+      await side.page.mouse.click(point.x, point.y);
+      await side.page.keyboard.press("f");
+      await expect(side.page.locator('[data-table-node="products"]')).toHaveAttribute(
+        "data-dimmed",
+        "",
+      );
+      // Away from the tables, so none is drawn hovered.
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(300);
+    }
+    const comparisons: Comparison[] = [];
+    for (const tableId of ["products", "categories"]) {
+      comparisons.push(
+        await compareRect(
+          testInfo,
+          preview,
+          real,
+          `dimmed table ${tableId}`,
+          await previewTableRect(preview, tableId),
+        ),
+      );
+    }
+    const relationshipId = "products.category_id->categories.id";
+    const rect = await diagramRectOf(preview, `[data-relationship-hit="${relationshipId}"]`);
+    comparisons.push(
+      await compareRect(testInfo, preview, real, `dimmed line ${relationshipId}`, rect, 4),
+    );
+    expectNoDifferences(comparisons);
+    await close();
+  });
+}
+
+for (const theme of themes) {
+  test(`NV-07.2 the Tables list search's dimmed tables and highlighted columns match the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    // "categor" keeps categories (its name) and products (its category_id column, highlighted);
+    // users does not match, so it is dimmed.
+    for (const side of [preview, real]) {
+      await side.page.getByRole("tab", { name: "Tables" }).click();
+      await side.page
+        .getByRole("tabpanel", { name: "Tables" })
+        .getByRole("searchbox")
+        .fill("categor");
+      await expect(side.page.locator('[data-table-node="users"]')).toHaveAttribute(
+        "data-dimmed",
+        "",
+      );
+      await expect(
+        side.page.locator('[data-column-row="products.category_id"]').first(),
+      ).toHaveClass(/is-relationship-end/);
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(300);
+    }
+    const comparisons: Comparison[] = [];
+    for (const tableId of ["users", "products", "categories"]) {
+      comparisons.push(
+        await compareRect(
+          testInfo,
+          preview,
+          real,
+          `table ${tableId} under a search`,
+          await previewTableRect(preview, tableId),
+        ),
+      );
+    }
+    expectNoDifferences(comparisons);
+    await close();
+  });
+}
+
+/**
+ * Picks a column display (CV-22.1) or a grid (CV-02.3) in the canvas `...` menu. The
+ * comparison's style hides the canvas controls, so it is turned off while the menu is used.
+ */
+async function chooseInCanvasMenu(
+  side: CanvasSide,
+  name: "Keys only" | "Table names only" | "Dots",
+) {
+  const setComparisonStyleOff = (isOff: boolean) =>
+    side.page.evaluate((turnOff) => {
+      for (const style of document.querySelectorAll("style")) {
+        if (style.textContent?.includes("visibility: hidden !important")) {
+          style.disabled = turnOff;
+        }
+      }
+    }, isOff);
+  await setComparisonStyleOff(true);
+  await side.page.getByRole("button", { name: "More canvas options" }).click();
+  const item = side.page.getByRole("menuitemradio", { name });
+  await item.click();
+  await expect(item).toBeHidden();
+  await setComparisonStyleOff(false);
+  // Away from the tables, so none is drawn hovered.
+  await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+  await side.page.waitForTimeout(300);
+}
+
+for (const display of ["Keys only", "Table names only"] as const) {
+  for (const theme of themes) {
+    test(`CV-22.1 every table, group, note and line under ${display} matches the design preview in the ${theme} theme`, async ({
+      browser,
+    }, testInfo) => {
+      test.setTimeout(120_000);
+      const level = comparisonLevels[0]!;
+      const { preview, real, close } = await openBoth(browser, "online-shop", theme, level);
+      for (const side of [preview, real]) {
+        await chooseInCanvasMenu(side, display);
+      }
+      expectNoDifferences(await compareEveryObject(testInfo, preview, real, "online-shop", level));
+      await close();
+    });
+  }
+}
+
+for (const level of comparisonLevels.slice(0, 2)) {
+  for (const theme of themes) {
+    test(`CV-02.3 the dot grid around every table, group, note and line matches the design preview at ${level.name} in the ${theme} theme`, async ({
+      browser,
+    }, testInfo) => {
+      test.setTimeout(120_000);
+      const { preview, real, close } = await openBoth(browser, "online-shop", theme, level);
+      for (const side of [preview, real]) {
+        await chooseInCanvasMenu(side, "Dots");
+        await expect(side.page.locator("[data-dot-grid]")).toHaveCount(1);
+      }
+      // A strip of empty canvas above the diagram, only dots, and every object with the dots
+      // around it.
+      const { diagram } = readFixture("online-shop");
+      const positions = Object.values(diagram.layout.tables);
+      const top = Math.min(...positions.map((position) => position.y));
+      const left = Math.min(...positions.map((position) => position.x));
+      const emptyStrip = { x: left - 40, y: top - 64, width: 600, height: 56 };
+      expectNoDifferences([
+        await compareRect(testInfo, preview, real, "empty canvas", emptyStrip, 0),
+        ...(await compareEveryObject(testInfo, preview, real, "online-shop", level)),
+      ]);
+      await close();
+    });
+  }
+}
+
 /** A point on a line, as a share of its length, in diagram units (from the preview's path). */
 async function pointOnLine(preview: CanvasSide, relationshipId: string, share: number) {
   return preview.page
@@ -309,11 +713,8 @@ async function hideLaterSliceItems(preview: CanvasSide): Promise<void> {
   }, laterSliceMenuItems);
 }
 
-/**
- * Menu items whose feature is a later slice (PROGRESS.md Next up): lock (TB-14, also a group's
- * "Lock its tables"), focus (CV-21), Tidy line (RL-12).
- */
-const laterSliceMenuItems = ["Lock in place", "Lock its tables", "Focus on it", "Tidy line"];
+/** Menu items whose feature is a later slice (PROGRESS.md Next up): Tidy line (RL-12). */
+const laterSliceMenuItems = ["Tidy line"];
 
 const contextMenu = "[data-canvas-context-menu]";
 

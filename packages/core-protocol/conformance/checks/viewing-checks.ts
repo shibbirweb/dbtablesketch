@@ -109,8 +109,13 @@ export const viewingChecks: ConformanceCheck[] = [
           users.h > 0,
         `users entry is ${JSON.stringify(users)}`,
       );
+      expect(
+        users?.keys_h === users!.h - 26,
+        `users keys_h ${users?.keys_h} is not its height without the email row`,
+      );
       const posts = entries.find((entry) => entry.id === "t-posts");
       expect(posts?.group_id === "g-content", "posts is not in its group");
+      expect(posts?.keys_h === posts?.h, "every posts column is a key, so keys_h is h");
       const group = entries.find((entry) => entry.id === "g-content");
       expect(
         group?.kind === "group" && group.w === 300 && group.h === 260,
@@ -465,6 +470,35 @@ export const viewingChecks: ConformanceCheck[] = [
       expect(fuzzy.matches[0]?.id === "t-posts", "a fuzzy query does not find posts");
       const nothing = await session.call("search", { query: "   ", limit: 5 });
       expect(nothing.matches.length === 0, "an empty query matched something");
+      const lettersInOrder = await session.call("search", {
+        query: "psts",
+        limit: 5,
+        match: "contains",
+      });
+      expect(
+        lettersInOrder.matches.length === 0,
+        "a contains search matched letters that are only in order",
+      );
+      const contained = await session.call("search", {
+        query: "SER",
+        limit: 10,
+        match: "contains",
+      });
+      expect(
+        contained.matches.some((match) => match.id === "t-users") &&
+          contained.matches.some((match) => match.id === "c-posts-user") &&
+          contained.matches.every((match) => match.name.toLowerCase().includes("ser")),
+        `a contains search found ${JSON.stringify(contained.matches)}`,
+      );
+      const dottedContains = await session.call("search", {
+        query: "users.em",
+        limit: 10,
+        match: "contains",
+      });
+      expect(
+        dottedContains.matches.length === 0,
+        "a contains search split a dotted query into table and column",
+      );
     },
   },
 ];

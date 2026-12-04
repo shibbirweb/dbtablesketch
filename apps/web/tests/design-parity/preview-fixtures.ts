@@ -2,8 +2,8 @@
 // `sample-blog.ts`) as diagram files for the real editor (CV-19.3, 11-ui-architecture.md, Design
 // preview parity): the same tables, columns, colors, positions, widths, groups, notes and lines,
 // with the preview's own ids, so both canvases can be compared object by object. What the file
-// format cannot hold yet stays out: a line's hand-shaped route (RL-12) and a locked table (TB-14)
-// come with their slices. A reversed flow (RL-04.2) is kept.
+// format cannot hold yet stays out: a line's hand-shaped route (RL-12) comes with its slice. A
+// reversed flow (RL-04.2) and a locked table (TB-14) are kept.
 // `build-preview-fixtures.ts` writes the files; `preview-fixtures.test.ts` fails when a sample
 // changed and the files were not rebuilt.
 import type {
@@ -231,6 +231,7 @@ export function buildPreviewFixture(sampleId: PreviewSampleId): Diagram {
       y: table.y,
       width: table.width,
       collapsed: table.isCollapsed ?? false,
+      locked: table.isLocked ?? false,
     };
   }
   for (const group of sample.groups) {
@@ -254,7 +255,7 @@ export function buildPreviewFixture(sampleId: PreviewSampleId): Diagram {
   }
   return {
     format: "dbtablesketch",
-    format_version: 2,
+    format_version: 3,
     id: fixture.diagramId,
     name: fixture.diagramName,
     description: "The design preview's sample, for the pixel comparison (CV-19.3).",

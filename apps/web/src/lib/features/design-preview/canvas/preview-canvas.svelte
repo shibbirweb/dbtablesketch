@@ -10,7 +10,6 @@
   import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
   import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
   import Table2Icon from "@lucide/svelte/icons/table-2";
-  import XIcon from "@lucide/svelte/icons/x";
   import { flushSync, tick, untrack } from "svelte";
 
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
@@ -36,9 +35,16 @@
   import CanvasContextMenu, { type ContextMenuTarget } from "./canvas-context-menu.svelte";
   import CanvasControls from "./canvas-controls.svelte";
   import { diagramIssues } from "../preview-issues.ts";
-  import CanvasMinimap from "./canvas-minimap.svelte";
+  import CanvasMinimap from "#lib/features/canvas-ui/canvas-minimap.svelte";
+  import CanvasTips from "#lib/features/canvas-ui/canvas-tips.svelte";
   import { groupColorChoices } from "#lib/features/canvas-ui/group-colors.ts";
+  import DotGrid from "#lib/features/canvas-ui/dot-grid.svelte";
+  import { edgeScrollDirection, edgeScrollSpeed } from "#lib/features/canvas-ui/edge-scroll.ts";
   import GroupRegion from "#lib/features/canvas-ui/group-region.svelte";
+  import {
+    minimapBoundsAround,
+    minimapViewFrame,
+  } from "#lib/features/canvas-ui/minimap-geometry.ts";
   import { resizedNoteBounds, type NoteResizeHandle } from "#lib/features/canvas-ui/note-styles.ts";
   import StickyNote from "#lib/features/canvas-ui/sticky-note.svelte";
   import {
@@ -187,6 +193,8 @@
   let gesture = $state<Gesture | null>(null);
   let isSpaceHeld = $state(false);
   let viewRectangle = $state<Rectangle>({ x: 0, y: 0, width: 800, height: 600 });
+  /** The view's scroll offset, for the dot grid (CV-02.3), which does not scroll with the board. */
+  let scrollOffset = $state({ left: 0, top: 0 });
 
   /**
    * The tables as the canvas shows them (feature 28): every column, only key columns (primary
@@ -314,25 +322,35 @@
   });
 
   /** The minimap shows the diagram with a margin; the view frame is clipped to it. */
-  const minimapBounds = $derived({
-    x: contentBounds.x - 60,
-    y: contentBounds.y - 60,
-    width: contentBounds.width + 120,
-    height: contentBounds.height + 120,
-  });
-  const minimapViewFrame = $derived.by((): Rectangle => {
-    const left = Math.max(minimapBounds.x, viewRectangle.x);
-    const top = Math.max(minimapBounds.y, viewRectangle.y);
-    const right = Math.min(
-      minimapBounds.x + minimapBounds.width,
-      viewRectangle.x + viewRectangle.width,
-    );
-    const bottom = Math.min(
-      minimapBounds.y + minimapBounds.height,
-      viewRectangle.y + viewRectangle.height,
-    );
-    return { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
-  });
+  const minimapBounds = $derived(minimapBoundsAround(contentBounds));
+  const minimapFrame = $derived(minimapViewFrame(minimapBounds, viewRectangle));
+  const minimapGroupRegions = $derived(
+    groupRegions.map((groupRegion) => ({
+      id: groupRegion.id,
+      ...groupRegion.region,
+      color: `var(--table-${groupRegion.color})`,
+    })),
+  );
+  const minimapTables = $derived(
+    diagram.tables.map((table) => ({
+      id: table.id,
+      x: table.x,
+      y: table.y,
+      width: table.width,
+      height: tableHeight(table, editor.areCommentsShown),
+      color: `var(--table-${table.color})`,
+    })),
+  );
+  const minimapNotes = $derived(
+    diagram.notes.map((note) => ({
+      id: note.id,
+      x: note.x,
+      y: note.y,
+      width: note.width,
+      height: note.height,
+      color: `var(--note-${note.color})`,
+    })),
+  );
 
   // The board has no fixed edge (CV-01.1): it starts a padding's width before the left-most and
   // top-most object, wherever that is (negative positions too), and ends a padding after the
@@ -863,6 +881,7 @@
     if (!viewport) {
       return;
     }
+    scrollOffset = { left: viewport.scrollLeft, top: viewport.scrollTop };
     viewRectangle = {
       x: viewport.scrollLeft / renderZoom + boardOrigin.x,
       y: viewport.scrollTop / renderZoom + boardOrigin.y,
@@ -1257,27 +1276,6 @@
     laserFrame = requestAnimationFrame(step);
   }
 
-  /** First-run hints (feature 35): dismissed for this browser, remembered when storage works. */
-  const tipsStorageKey = "dbtablesketch-preview-tips-dismissed";
-  let areTipsDismissed = $state(readTipsDismissed());
-
-  function readTipsDismissed(): boolean {
-    try {
-      return localStorage.getItem(tipsStorageKey) === "true";
-    } catch {
-      return false;
-    }
-  }
-
-  function dismissTips() {
-    areTipsDismissed = true;
-    try {
-      localStorage.setItem(tipsStorageKey, "true");
-    } catch {
-      // Storage blocked: the tips stay hidden for this visit only.
-    }
-  }
-
   /** The right-click menu (feature 17): what was right-clicked, or null when it is closed. */
   let contextMenuTarget = $state<ContextMenuTarget | null>(null);
 
@@ -1637,8 +1635,6 @@
    */
   let pointerToCaptureOnDrag: number | null = null;
   let edgeScrollFrame = 0;
-  const edgeScrollZone = 40;
-  const edgeScrollSpeed = 14;
 
   function handlePointerMove(event: PointerEvent) {
     if (editor.isPresenting && editor.presentation.tool === "laser") {
@@ -1833,19 +1829,10 @@
       if (!viewport || !lastPointer || !isDragging) {
         return;
       }
-      const viewportRect = viewport.getBoundingClientRect();
-      const horizontal =
-        lastPointer.clientX < viewportRect.left + edgeScrollZone
-          ? -1
-          : lastPointer.clientX > viewportRect.right - edgeScrollZone
-            ? 1
-            : 0;
-      const vertical =
-        lastPointer.clientY < viewportRect.top + edgeScrollZone
-          ? -1
-          : lastPointer.clientY > viewportRect.bottom - edgeScrollZone
-            ? 1
-            : 0;
+      const { horizontal, vertical } = edgeScrollDirection(
+        lastPointer,
+        viewport.getBoundingClientRect(),
+      );
       if (horizontal === 0 && vertical === 0) {
         return;
       }
@@ -1947,9 +1934,20 @@
   aria-label={messages.canvasLabel}
   class="relative min-h-0 min-w-0 flex-1 bg-canvas"
 >
+  <!-- The grid (CV-02.3): the blueprint lines scroll with the board as its background; the
+       shared dot grid, which scales with zoom, lies behind the view. -->
+  {#if editor.gridStyle === "dots"}
+    <DotGrid
+      zoom={renderZoom}
+      originX={-boardOrigin.x * renderZoom - scrollOffset.left}
+      originY={-boardOrigin.y * renderZoom - scrollOffset.top}
+    />
+  {/if}
   <div
     bind:this={viewport}
-    class="blueprint-grid h-full w-full overflow-auto bg-local {editor.tool === 'pan' || isSpaceHeld
+    class="{editor.gridStyle === 'lines'
+      ? 'blueprint-grid'
+      : ''} h-full w-full overflow-auto bg-local {editor.tool === 'pan' || isSpaceHeld
       ? 'cursor-grab'
       : 'cursor-default'} {gesture?.kind === 'pan' && gesture.hasMoved
       ? 'cursor-grabbing!'
@@ -2273,48 +2271,13 @@
     </div>
   </div>
 
-  {#if diagram.tables.length === 0 && !editor.isPresenting && !areTipsDismissed}
+  {#if diagram.tables.length === 0 && !editor.isPresenting && !editor.areCanvasTipsHidden}
     <!-- First-run hints (feature 35): an empty canvas says how to start. -->
-    <div
-      data-canvas-control
-      data-empty-canvas-tips
-      role="region"
-      aria-label={messages.canvasTips.title}
-      class="absolute top-1/2 left-1/2 z-20 w-[min(92%,24rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-popover p-4 text-sm text-popover-foreground shadow-lg"
-    >
-      <div class="mb-2 flex items-center justify-between gap-2">
-        <h2 class="text-base font-semibold">{messages.canvasTips.title}</h2>
-        <button
-          type="button"
-          class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
-          aria-label={messages.canvasTips.dismiss}
-          onclick={dismissTips}
-        >
-          <XIcon aria-hidden="true" class="size-4" />
-        </button>
-      </div>
-      <ul class="space-y-1.5 text-muted-foreground">
-        {#each messages.canvasTips.tips as tip (tip)}
-          <li class="flex gap-2"><span aria-hidden="true" class="text-blueprint">•</span>{tip}</li>
-        {/each}
-      </ul>
-      <div class="mt-3 flex flex-wrap gap-2">
-        <button
-          type="button"
-          class="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          onclick={() => addTableAtViewCenter(editor, diagram)}
-        >
-          <Table2Icon aria-hidden="true" class="size-3.5" />{messages.addTable}
-        </button>
-        <button
-          type="button"
-          class="inline-flex h-8 items-center rounded-md border px-3 text-sm hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
-          onclick={() => (editor.isShortcutsDialogOpen = true)}
-        >
-          {messages.canvasTips.shortcuts}
-        </button>
-      </div>
-    </div>
+    <CanvasTips
+      onAddTable={() => addTableAtViewCenter(editor, diagram)}
+      onShowShortcuts={() => (editor.isShortcutsDialogOpen = true)}
+      onHide={() => editor.hideCanvasTips()}
+    />
   {/if}
 
   <CanvasContextMenu
@@ -2380,11 +2343,10 @@
         <div class="pointer-events-auto max-lg:hidden">
           <CanvasMinimap
             bounds={minimapBounds}
-            tables={diagram.tables}
-            showsComments={editor.areCommentsShown}
-            {groupRegions}
-            notes={diagram.notes}
-            viewRectangle={minimapViewFrame}
+            groupRegions={minimapGroupRegions}
+            tables={minimapTables}
+            notes={minimapNotes}
+            viewRectangle={minimapFrame}
             onNavigate={(diagramX, diagramY) => centerOn(diagramX, diagramY, false)}
           />
         </div>

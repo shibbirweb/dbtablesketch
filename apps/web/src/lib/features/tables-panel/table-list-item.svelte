@@ -109,6 +109,12 @@
     }
   }
 
+  /** Closes the table and clears the selection, as in the design preview (TB-10.1). */
+  function closeTable() {
+    expandedTables.collapse(tableId);
+    selection.select(null);
+  }
+
   const iconButton =
     "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40";
 </script>
@@ -192,7 +198,7 @@
             type="button"
             class="flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-1 text-left focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
             aria-expanded="true"
-            onclick={() => expandedTables.collapse(tableId)}
+            onclick={closeTable}
           >
             <ChevronDownIcon aria-hidden="true" class="size-3.5 shrink-0 text-muted-foreground" />
             <span class="truncate font-mono text-sm font-semibold text-foreground">{tableName}</span

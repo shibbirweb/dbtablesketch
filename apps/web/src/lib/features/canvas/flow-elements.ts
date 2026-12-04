@@ -2,6 +2,9 @@
 // core's render data in, Svelte Flow nodes and edges out.
 // - the node type follows the level of detail (`table`, `table-keys`, `table-compact`) and a
 //   collapsed table's header-only `table-collapsed`; stubs are compact
+// - the column display (CV-22) draws key columns only, or every table as its header alone, as
+//   the design preview does; a line to a column not drawn meets the table where the preview's
+//   line does: its first row's middle, or its header when no rows are drawn
 // - every node gets width, height and handles from our geometry, so Svelte Flow culls it
 //   without mounting it first (SPIKE-01)
 // - a node or edge object is reused while its render data is unchanged, so Svelte Flow keeps
@@ -27,12 +30,14 @@ import { Position, type Edge, type Node, type NodeHandle } from "@xyflow/svelte"
 
 import { groupHeaderHeight, groupPadding } from "#lib/features/canvas-ui/table-geometry.ts";
 import { messages } from "#lib/i18n/en.ts";
+import type { ColumnDisplay } from "#lib/state/layout-state.svelte.ts";
 
 import type { Box } from "./relationship-route.ts";
 
 import {
   columnRowHeight,
   columnRowMiddles,
+  commentLineHeight,
   handleSize,
   tableHeaderHeight,
   tableHeight,
@@ -80,11 +85,62 @@ const nodeTypeForDetail: Record<Detail, TableNodeType> = {
   compact: "table-compact",
 };
 
-export function tableNodeType(table: TableRender, detail: Detail): TableNodeType {
+/** The node type; Table names only (CV-22) draws every table as its header, like a collapsed one. */
+export function tableNodeType(
+  table: TableRender,
+  detail: Detail,
+  columnDisplay: ColumnDisplay = "all",
+): TableNodeType {
   if (table.stub || detail === "compact") {
     return "table-compact";
   }
-  return table.collapsed ? "table-collapsed" : nodeTypeForDetail[detail];
+  return table.collapsed || columnDisplay === "names"
+    ? "table-collapsed"
+    : nodeTypeForDetail[detail];
+}
+
+/** The key columns, primary and foreign, that Keys only draws (CV-22). */
+function isKeyColumn(column: TableRender["columns"][number]): boolean {
+  return column.primary_key || column.foreign_key;
+}
+
+/**
+ * The tables Keys only draws at the full level, kept per render data object (and comment
+ * setting) so the same table gives the same object and its node is reused (PF-01.5).
+ */
+const keyColumnTables = new WeakMap<
+  TableRender,
+  { areCommentsShown: boolean; table: TableRender }
+>();
+
+/**
+ * A table as the column display draws it (CV-22): at the full level, Keys only keeps the key
+ * columns and its height follows the rows drawn, as the design preview draws it; every other
+ * table is drawn as the core sent it (the keys level already has only key columns).
+ */
+function shownTableFor(
+  table: TableRender,
+  detail: Detail,
+  columnDisplay: ColumnDisplay,
+  areCommentsShown: boolean,
+): TableRender {
+  if (columnDisplay !== "keys" || detail !== "full" || table.stub || table.collapsed) {
+    return table;
+  }
+  const kept = keyColumnTables.get(table);
+  if (kept && kept.areCommentsShown === areCommentsShown) {
+    return kept.table;
+  }
+  const columns = table.columns.filter(isKeyColumn);
+  const commentLine = (hasComment: boolean) =>
+    areCommentsShown && hasComment ? commentLineHeight : 0;
+  const height = columns.reduce(
+    (total, column) => total + columnRowHeight + commentLine(column.has_comment),
+    tableHeaderHeight + commentLine(table.has_comment),
+  );
+  const shownTable: TableRender = { ...table, columns, h: height };
+  keyColumnTables.set(table, { areCommentsShown, table: shownTable });
+  return shownTable;
 }
 
 function sideHandles(handleId: string, middle: number, width: number): NodeHandle[] {
@@ -119,6 +175,10 @@ function sideHandles(handleId: string, middle: number, width: number): NodeHandl
 export function drawnTableHeight(table: TableRender, nodeType: TableNodeType): number {
   if (nodeType === "table-keys") {
     return tableHeaderHeight + table.columns.length * columnRowHeight;
+  }
+  if (nodeType === "table-collapsed") {
+    // A collapsed table, or any table under Table names only (CV-22), is its header alone.
+    return tableHeaderHeight;
   }
   return tableHeight(table);
 }
@@ -179,6 +239,8 @@ export type BuildOptions = SelectionOptions & {
   relationshipStyle?: RelationshipStyle;
   /** Whether comments are drawn under headers and rows (CO-12.3); moves the row handles. */
   areCommentsShown?: boolean;
+  /** Every column, key columns only, or table names only (CV-22). */
+  columnDisplay?: ColumnDisplay;
   /**
    * Positions and widths a drag or resize gave, kept until the core answers, so a rebuild in
    * between does not jump the table back (Interaction rules).
@@ -206,6 +268,11 @@ export type BuildContext = Omit<BuildOptions, "previousNodes" | "previousEdges">
   tableHeights: ReadonlyMap<Id, number>;
   /** Row middles of drawn columns, keyed `<table id>|<column id>`. */
   rowMiddles: ReadonlyMap<string, number>;
+  /**
+   * Where a line to a column not drawn meets a table drawn with rows, as the design preview
+   * draws it (Keys only, CV-22): the first row's middle, under the header and its comment.
+   */
+  hiddenColumnRowMiddles: ReadonlyMap<Id, number>;
   tableBoxes: Box[];
 };
 
@@ -241,7 +308,7 @@ function tableNodeFor(
   previousNodes: Reused<CanvasNode>,
   reusableNodes: Reused<CanvasNode>,
 ): CanvasNode {
-  const nodeType = tableNodeType(table, context.detail);
+  const nodeType = tableNodeType(table, context.detail, context.columnDisplay);
   const isSelected = context.selectedIds.has(table.id);
   const height = context.tableHeights.get(table.id)!;
   // The selection and the settings are part of what the node is built from.
@@ -272,8 +339,9 @@ function tableNodeFor(
         data: { table },
         selected: isSelected,
         // Whether tables can be dragged (the select tool, editable) is Svelte Flow's
-        // `nodesDraggable`, so switching tools builds no node again (PF-01.5); a stub never is.
-        ...(table.stub ? { draggable: false } : {}),
+        // `nodesDraggable`, so switching tools builds no node again (PF-01.5); a stub never is,
+        // nor a locked table (TB-14.1), which a drag of several selected tables leaves too.
+        ...(table.stub || table.locked ? { draggable: false } : {}),
         selectable: !table.stub,
         deletable: false,
         ariaLabel: messages.tableNodeLabel(
@@ -297,7 +365,9 @@ function relationshipEdgeFor(
   const anchorOf = (end: { table_id: Id; column_id: Id }) =>
     context.drawnColumnIds.get(end.table_id)?.has(end.column_id) ? end.column_id : "table";
   const rowMiddleOf = (end: { table_id: Id; column_id: Id }) =>
-    context.rowMiddles.get(`${end.table_id}|${end.column_id}`) ?? tableHeaderHeight / 2;
+    context.rowMiddles.get(`${end.table_id}|${end.column_id}`) ??
+    context.hiddenColumnRowMiddles.get(end.table_id) ??
+    tableHeaderHeight / 2;
   const fromCenter = context.tableCenters.get(relationship.from.table_id)!;
   const toCenter = context.tableCenters.get(relationship.to.table_id)!;
   const isLeftToRight = fromCenter <= toCenter;
@@ -371,14 +441,22 @@ function relationshipEdgeFor(
 
 /**
  * A drawn table's box as drawn now: a gesture's local box, or its render data at this level of
- * detail; undefined for a table not drawn (outside the view, or a stub).
+ * detail; undefined for a table not drawn (outside the view, or a stub), unless a gesture holds
+ * it: then where the gesture has it, at its light index size (`entry`), since edge scrolling can
+ * take a held table past what the core sent around its saved place (CV-01.4).
  */
-export function drawnBoxOf(context: BuildContext, tableId: Id): Rect | undefined {
+export function drawnBoxOf(
+  context: BuildContext,
+  tableId: Id,
+  entry?: IndexEntry,
+): Rect | undefined {
   const table = context.tableById.get(tableId);
-  if (!table || table.stub) {
-    return undefined;
-  }
   const localBox = context.localBoxes.get(tableId);
+  if (!table || table.stub) {
+    return localBox && entry
+      ? { x: localBox.x, y: localBox.y, w: localBox.width ?? entry.w, h: entry.h }
+      : undefined;
+  }
   return {
     x: localBox?.x ?? table.x,
     y: localBox?.y ?? table.y,
@@ -394,7 +472,7 @@ export function drawnBoxOf(context: BuildContext, tableId: Id): Rect | undefined
  */
 export function groupRegionFor(
   groupTables: readonly IndexEntry[],
-  drawnBox: (tableId: Id) => Rect | undefined,
+  drawnBox: (tableId: Id, entry: IndexEntry) => Rect | undefined,
 ): Rect | null {
   if (groupTables.length === 0) {
     return null;
@@ -404,7 +482,7 @@ export function groupRegionFor(
   let right = -Infinity;
   let bottom = -Infinity;
   for (const entry of groupTables) {
-    const box = drawnBox(entry.id) ?? entry;
+    const box = drawnBox(entry.id, entry) ?? entry;
     left = Math.min(left, box.x);
     top = Math.min(top, box.y);
     right = Math.max(right, box.x + box.w);
@@ -463,12 +541,14 @@ export function buildFlowElements(
   const tables: TableRender[] = [];
   const notes: NoteRender[] = [];
   const relationships: RelationshipRender[] = [];
+  const areCommentsShown = options.areCommentsShown ?? false;
+  const columnDisplay = options.columnDisplay ?? "all";
   for (const data of render) {
     if (data.kind === "group") {
       // Groups come from the light index (`options.groups`).
       continue;
     } else if (data.kind === "table") {
-      tables.push(data);
+      tables.push(shownTableFor(data, options.detail, columnDisplay, areCommentsShown));
     } else if (data.kind === "note") {
       notes.push(data);
     } else {
@@ -478,8 +558,7 @@ export function buildFlowElements(
 
   const nodes: CanvasNode[] = [];
   const reusableNodes: Reused<CanvasNode> = new Map();
-  const areCommentsShown = options.areCommentsShown ?? false;
-  const settingsKey = `${options.detail}|${areCommentsShown}`;
+  const settingsKey = `${options.detail}|${areCommentsShown}|${columnDisplay}`;
 
   const tableById = new Map<Id, TableRender>();
   const drawnColumnIds = new Map<string, ReadonlySet<string>>();
@@ -487,17 +566,22 @@ export function buildFlowElements(
   const tableWidths = new Map<string, number>();
   const tableHeights = new Map<string, number>();
   const rowMiddles = new Map<string, number>();
+  const hiddenColumnRowMiddles = new Map<Id, number>();
   for (const table of tables) {
-    const nodeType = tableNodeType(table, options.detail);
+    const nodeType = tableNodeType(table, options.detail, columnDisplay);
     tableById.set(table.id, table);
     tableCenters.set(table.id, table.x + table.w / 2);
     tableWidths.set(table.id, options.localBoxes.get(table.id)?.width ?? table.w);
     tableHeights.set(table.id, drawnTableHeight(table, nodeType));
     if (nodeType === "table" || nodeType === "table-keys") {
-      const middles = columnRowMiddles(table, drawsComments(nodeType, areCommentsShown));
+      const areCommentsDrawn = drawsComments(nodeType, areCommentsShown);
+      const middles = columnRowMiddles(table, areCommentsDrawn);
       table.columns.forEach((column, rowPosition) => {
         rowMiddles.set(`${table.id}|${column.id}`, middles[rowPosition]!);
       });
+      const headerBlockHeight =
+        tableHeaderHeight + (areCommentsDrawn && table.comment ? commentLineHeight : 0);
+      hiddenColumnRowMiddles.set(table.id, headerBlockHeight + columnRowHeight / 2);
     }
     drawnColumnIds.set(
       table.id,
@@ -542,6 +626,7 @@ export function buildFlowElements(
   const context: BuildContext = {
     ...buildSettings,
     areCommentsShown,
+    columnDisplay,
     settingsKey,
     showsEnds: options.detail !== "compact",
     style: options.relationshipStyle ?? "labels",
@@ -553,11 +638,14 @@ export function buildFlowElements(
     tableWidths,
     tableHeights,
     rowMiddles,
+    hiddenColumnRowMiddles,
     tableBoxes,
   };
 
   for (const groupSource of options.groups ?? []) {
-    const region = groupRegionFor(groupSource.tables, (tableId) => drawnBoxOf(context, tableId));
+    const region = groupRegionFor(groupSource.tables, (tableId, entry) =>
+      drawnBoxOf(context, tableId, entry),
+    );
     if (!region || (options.rect && !rectanglesMeet(region, options.rect))) {
       continue;
     }

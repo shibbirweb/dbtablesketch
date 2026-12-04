@@ -21,6 +21,7 @@ Phase 1.
 - [x] CV-01.1 Dragging empty canvas with the pan tool, or with the mouse while holding Space, moves the view; there is no edge to the canvas. (#364)
 - [x] CV-01.2 Mouse wheel and trackpad pinch zoom around the pointer, between 10% and 200%. (#364)
 - [x] CV-01.3 Two-finger trackpad scroll pans the view instead of zooming. (#364)
+- [ ] CV-01.4 While a table, a note, a group, a new line from a column dot, a line's bend, a table's width or a note's size, or the lasso is dragged within 40 px of an edge of the view (or past it), the view scrolls that way 14 px a frame, the same speed anywhere in that band, and the dragged object stays under the pointer, as in the design preview.
 
 ## CV-02 Grid background
 
@@ -170,13 +171,13 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] CV-22.1 The canvas `...` menu shows every column, key columns only (primary and foreign keys) or table names only; only the drawing changes, and lines to a hidden column meet the table's header.
+- [ ] CV-22.1 The canvas `...` menu shows every column, key columns only (primary and foreign keys) or table names only; only the drawing changes. A line to a hidden column meets its table's first drawn row, as in the design preview, and under table names only every line meets the headers.
 
 ## CV-23 Issue badges on tables
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] CV-23.1 A table that the Issues panel lists shows a warning badge with the count in its header; clicking it opens the Issues panel at that table.
+- [ ] CV-23.1 A table that the Issues panel lists shows a warning badge with the count in its header; clicking it opens the Issues panel, which lists that table's issues with a link to it, as in the design preview.
 
 ## CV-24 First-run tips
 
@@ -804,7 +805,7 @@ Phase 1.
 Phase 1.
 
 - [ ] NV-07.1 Ctrl/Cmd+F opens search over tables and columns with fuzzy matching; choosing a result locates it.
-- [ ] NV-07.2 Typing in the Tables list search also dims the tables on the canvas that do not match by name or column, and highlights the matching columns; clearing it restores them.
+- [ ] NV-07.2 Typing in the Tables list search also dims the tables on the canvas that do not match by name or column, and highlights the matching columns; clearing it restores them. As in the design preview, a table or column matches when its name holds the typed text, ignoring case (letters only in order do not match).
 
 ## NV-09 Shortcut scopes
 

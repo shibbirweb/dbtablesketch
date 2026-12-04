@@ -17,6 +17,7 @@ function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRe
     w: 240,
     h: 86,
     collapsed: false,
+    locked: false,
     column_count: 2,
     relationship_count: 1,
     has_comment: false,
@@ -135,6 +136,56 @@ describe("buildFlowElements", () => {
       options(),
     );
     expect(edges[0]).toMatchObject({ sourceHandle: "table-left", targetHandle: "users-id-right" });
+  });
+
+  test("CV-22.1 Keys only draws the key columns and Table names only the headers; a line to a hidden column meets the first row, or the header", () => {
+    const users = table("users", 0);
+    const bodyColumn = { ...users.columns[0]!, id: "posts-body", primary_key: false };
+    const posts = table("posts", 600, {
+      columns: [
+        ...users.columns.map((column) => ({ ...column, id: column.id.replace("users", "posts") })),
+        bodyColumn,
+      ],
+      h: 34 + 3 * 26,
+    });
+    const toBody: RelationshipRender = {
+      ...line,
+      id: "to-body",
+      from: { table_id: "users", column_id: "users-ref" },
+      to: { table_id: "posts", column_id: "posts-body" },
+    };
+    const keysOnly = buildFlowElements(
+      [posts, users, line, toBody],
+      options({ columnDisplay: "keys" }),
+    );
+    const keysPosts = keysOnly.nodes.find((node) => node.id === "posts")!;
+    expect(keysPosts).toMatchObject({ type: "table", height: 34 + 2 * 26 + 2 });
+    expect(
+      (keysPosts.data as { table: TableRender }).table.columns.map((column) => column.id),
+    ).toEqual(["posts-id", "posts-ref"]);
+    const bodyLine = keysOnly.edges.find((edge) => edge.id === "to-body")!;
+    expect(bodyLine.targetHandle).toBe("table-left");
+    // As in the design preview: the first row's middle.
+    expect(bodyLine.data!.toRowMiddle).toBe(34 + 26 / 2);
+    // The same render data gives the same node on the next build (PF-01.5).
+    const again = buildFlowElements(
+      [posts, users, line, toBody],
+      options({
+        columnDisplay: "keys",
+        previousNodes: keysOnly.reusableNodes,
+        previousEdges: keysOnly.reusableEdges,
+      }),
+    );
+    expect(again.nodes.find((node) => node.id === "posts")).toBe(keysPosts);
+
+    const namesOnly = buildFlowElements([posts, users, line], options({ columnDisplay: "names" }));
+    for (const node of namesOnly.nodes) {
+      expect(node).toMatchObject({ type: "table-collapsed", height: 34 + 2 });
+    }
+    expect(namesOnly.edges[0]).toMatchObject({
+      sourceHandle: "table-left",
+      targetHandle: "table-right",
+    });
   });
 
   test("nodes and edges built from unchanged render data are reused; a selection change rebuilds one", () => {

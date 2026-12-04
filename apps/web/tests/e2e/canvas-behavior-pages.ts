@@ -102,6 +102,13 @@ export const lineHitPath = (page: Page, relationshipId: string) =>
     `[data-relationship-hit="${relationshipId}"], [data-relationship-hit-area="${relationshipId}"]`,
   );
 
+/** A line as drawn on either page: the group around its hit path, its ends and its path. */
+export const drawnLine = (page: Page, relationshipId: string) =>
+  page
+    .locator("g")
+    .filter({ has: lineHitPath(page, relationshipId) })
+    .last();
+
 /** A point on a line, `share` of the way along it, in page pixels. */
 export async function linePoint(
   page: Page,

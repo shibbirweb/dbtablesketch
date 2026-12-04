@@ -201,9 +201,24 @@ storage.
   ways. A group is included whenever one of its members is in the rectangle
 - The minimap (CV-04, Phase 1 since 2026-12-01) is our own small canvas
   drawn from the light index; it shows the whole diagram and the current
-  view
+  view. It is one shared component (`canvas-ui/canvas-minimap.svelte`,
+  sizes in `canvas-ui/minimap-geometry.ts`) that both canvases dock above
+  their controls, each passing its shapes with their theme colors and its
+  view rectangle. Under Keys only or Table names only the bounds and group
+  regions follow the tables as drawn (the index's `keys_h`, or the header),
+  as the design preview's do. A click or drag on it puts that point in the
+  middle of the view at once (`ViewportState.jumpTo`, no glide)
 - The grid is dots or lines (CV-02.3), a per-user view choice kept in
-  `LayoutState` like Snap to grid and Show comments
+  `LayoutState` like Snap to grid and Show comments. The lines are the
+  canvas's background; the dots are one shared component
+  (`canvas-ui/dot-grid.svelte`) that both canvases place behind the diagram
+  with the screen point of the diagram's 0, 0, so both draw the same dots
+- First-run tips (CV-24): an editable diagram with no tables shows the
+  "Start your diagram" card in the middle of the canvas, one shared
+  component (`canvas-ui/canvas-tips.svelte`) whose Table and Keyboard
+  shortcuts buttons each canvas wires to its own commands. Hiding it is a
+  per-user choice kept in `LayoutState` (`areCanvasTipsHidden`), so both
+  pages share it
 - Fit to view, the lasso, Select all (SE-02) and keyboard navigation use the
   light index, so they see every object, not just the rendered ones
 

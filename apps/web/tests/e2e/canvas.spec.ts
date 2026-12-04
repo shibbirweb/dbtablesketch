@@ -15,6 +15,8 @@ import {
   tableNode,
   waitForCanvas,
 } from "./canvas-diagrams";
+import { basePath } from "../../playwright.config";
+import { openSample } from "./canvas-behavior-pages";
 import { openBlogFromTheList, withoutFileSystemAccess } from "./diagram-files";
 
 const canvasPane = (page: Page) => page.locator(".svelte-flow__pane");
@@ -148,16 +150,16 @@ test.describe("canvas", () => {
   }) => {
     await openBlog(page);
     await chooseMenuItem(page, "View", "Use a dot grid");
-    await expect(page.locator(".svelte-flow__background circle")).toHaveCount(1);
+    await expect(page.locator("[data-dot-grid]")).toHaveCount(1);
     // Saved in this browser first, so the reload opens it again.
     await page.keyboard.press("ControlOrMeta+s");
     await expect(page.getByTestId("saved-state")).toHaveText("saved now");
     await page.reload();
     await waitForCanvas(page);
-    await expect(page.locator(".svelte-flow__background circle")).toHaveCount(1);
+    await expect(page.locator("[data-dot-grid]")).toHaveCount(1);
     await page.getByRole("button", { name: "More canvas options" }).click();
     await page.getByRole("menuitemradio", { name: "Lines" }).click();
-    await expect(page.locator(".svelte-flow__background circle")).toHaveCount(0);
+    await expect(page.locator("[data-dot-grid]")).toHaveCount(0);
     await expect(page.getByTestId("diagram-canvas")).toHaveClass(/blueprint-grid/);
   });
 
@@ -217,10 +219,10 @@ test.describe("canvas", () => {
               screenX < bounds.right - 10 &&
               screenY > bounds.top + 60 &&
               screenY < bounds.bottom - 60;
-            if (
-              isOnScreen &&
-              !document.elementFromPoint(screenX, screenY)?.closest(".table-node")
-            ) {
+            const found = document.elementFromPoint(screenX, screenY);
+            // The minimap (CV-04) covers the canvas at the bottom right; tables under it are
+            // not seen.
+            if (isOnScreen && !found?.closest("[data-minimap]") && !found?.closest(".table-node")) {
               empty++;
             }
           }
@@ -321,6 +323,123 @@ test.describe("canvas", () => {
     expect(Object.values(saved.layout.tables).every((table) => table.collapsed)).toBe(true);
     await chooseMenuItem(page, "View", "Expand all tables");
     await expect(page.locator('.table-node[data-collapsed="true"]')).toHaveCount(0);
+  });
+
+  test("TB-13.1 a table collapsed by its chevron is saved in the layout and opens collapsed again", async ({
+    page,
+  }) => {
+    // The real editor only: the design preview keeps its sample in memory.
+    await openBlog(page);
+    const users = tableNode(page, "users");
+    await users.hover();
+    await users.locator("[data-collapse-toggle]").click();
+    await expect(users.locator('.table-node[data-collapsed="true"]')).toHaveCount(1);
+    const downloading = page.waitForEvent("download");
+    await chooseMenuItem(page, "File", "Save to file");
+    const savedText = readFileSync(await (await downloading).path(), "utf8");
+    const saved = JSON.parse(savedText) as {
+      id: string;
+      schema: { tables: { id: string; name: string }[] };
+      layout: { tables: Record<string, { collapsed: boolean }> };
+    };
+    const collapsedNames = saved.schema.tables
+      .filter((table) => saved.layout.tables[table.id]?.collapsed)
+      .map((table) => table.name);
+    expect(collapsedNames).toEqual(["users"]);
+    // Opening the saved file draws users collapsed again.
+    await page.goto(`${basePath}/`);
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Open file" }).click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "blog.dbts.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(savedText),
+    });
+    await expect(page).toHaveURL(new RegExp(`${basePath}/d/${saved.id}$`));
+    await waitForCanvas(page);
+    await expect(
+      tableNode(page, "users").locator('.table-node[data-collapsed="true"]'),
+    ).toHaveCount(1);
+    await expect(tableNode(page, "users").locator("[data-collapsed-count]")).toBeVisible();
+  });
+
+  test("TB-14.1 a table locked from its right-click menu is saved in the layout and opens locked again", async ({
+    page,
+  }) => {
+    // The real editor only: the design preview keeps its sample in memory.
+    await openBlog(page);
+    const users = tableNode(page, "users");
+    await users.locator("[data-column-row]").first().click({ button: "right" });
+    await page
+      .locator("[data-canvas-context-menu]")
+      .getByRole("menuitem", { name: "Lock in place" })
+      .click();
+    await expect(users.locator("[data-lock-badge]")).toBeVisible();
+    const downloading = page.waitForEvent("download");
+    await chooseMenuItem(page, "File", "Save to file");
+    const savedText = readFileSync(await (await downloading).path(), "utf8");
+    const saved = JSON.parse(savedText) as {
+      id: string;
+      schema: { tables: { id: string; name: string }[] };
+      layout: { tables: Record<string, { locked: boolean }> };
+    };
+    const lockedNames = saved.schema.tables
+      .filter((table) => saved.layout.tables[table.id]?.locked)
+      .map((table) => table.name);
+    expect(lockedNames).toEqual(["users"]);
+    // Opening the saved file draws users locked again.
+    await page.goto(`${basePath}/`);
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Open file" }).click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "blog.dbts.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(savedText),
+    });
+    await expect(page).toHaveURL(new RegExp(`${basePath}/d/${saved.id}$`));
+    await waitForCanvas(page);
+    await expect(tableNode(page, "users").locator("[data-lock-badge]")).toBeVisible();
+  });
+
+  test("SN-03.1 a note's text size is saved in the file and opens the same again", async ({
+    page,
+  }) => {
+    // The real editor only: the design preview keeps its sample in memory.
+    await openSample(page, "real");
+    const ungrouped = page.locator('[data-note-node="note-ungrouped"]');
+    await ungrouped.click();
+    await page.getByRole("button", { name: "Note color, text size and delete" }).click();
+    await page
+      .getByRole("toolbar", { name: "Note", exact: true })
+      .getByRole("radio", { name: "extra large" })
+      .click();
+    await expect(ungrouped).toHaveAttribute("style", /font-size: 22px/);
+    const downloading = page.waitForEvent("download");
+    await chooseMenuItem(page, "File", "Save to file");
+    const savedText = readFileSync(await (await downloading).path(), "utf8");
+    const saved = JSON.parse(savedText) as {
+      id: string;
+      schema: { notes: { id: string; font_size: string }[] };
+    };
+    expect(saved.schema.notes.find((note) => note.id === "note-ungrouped")?.font_size).toBe("xl");
+    // Opening the saved file draws the note at 22 px again.
+    await page.goto(`${basePath}/`);
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Open file" }).click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "online-shop.dbts.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(savedText),
+    });
+    await expect(page).toHaveURL(new RegExp(`${basePath}/d/${saved.id}$`));
+    await waitForCanvas(page);
+    await expect(ungrouped).toHaveAttribute("style", /font-size: 22px/);
   });
 
   test("CV-12.2 a collapsed table's relationships attach to its header and stay drawn", async ({

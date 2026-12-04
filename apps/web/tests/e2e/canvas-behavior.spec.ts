@@ -9,6 +9,7 @@ import {
   boxOf,
   card,
   clickHeader,
+  drawnLine,
   emptyCanvasPoint,
   exposedLinePoint,
   groupHeader,
@@ -27,8 +28,167 @@ import {
   type Side,
   waitUntilStill,
 } from "./canvas-behavior-pages";
+import { chooseMenuItem } from "./canvas-diagrams";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
+
+/**
+ * How far the view moves in each of the next frames, in screen pixels, read from a table that is
+ * not dragged (negative: the content moves left or up, the view scrolls right or down).
+ */
+async function viewStepsPerFrame(
+  page: Page,
+  referenceTableId: string,
+  axis: "x" | "y" = "x",
+  frameCount = 8,
+): Promise<number[]> {
+  return page.evaluate(
+    async ({ tableId, wantedAxis, frames }) => {
+      const position = () => {
+        const box = document.querySelector(`[data-table-node="${tableId}"]`);
+        const rectangle = box?.getBoundingClientRect();
+        return rectangle ? (wantedAxis === "x" ? rectangle.left : rectangle.top) : Number.NaN;
+      };
+      const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      await nextFrame();
+      let previous = position();
+      const steps: number[] = [];
+      for (let frame = 0; frame < frames; frame += 1) {
+        await nextFrame();
+        const now = position();
+        steps.push(Math.round(now - previous));
+        previous = now;
+      }
+      return steps;
+    },
+    { tableId: referenceTableId, wantedAxis: axis, frames: frameCount },
+  );
+}
+
+/** The table furthest right on screen but this one: it stays in view longest as the view scrolls right. */
+async function rightMostTableId(page: Page, exceptTableId: string): Promise<string> {
+  const tableId = await page.evaluate((excluded) => {
+    let found: { id: string; right: number } | null = null;
+    for (const table of document.querySelectorAll<HTMLElement>("[data-table-node]")) {
+      const id = table.dataset.tableNode ?? "";
+      const right = table.getBoundingClientRect().right;
+      if (id !== excluded && right < window.innerWidth && (!found || right > found.right)) {
+        found = { id, right };
+      }
+    }
+    return found?.id ?? null;
+  }, exceptTableId);
+  if (!tableId) {
+    throw new Error("No table on screen");
+  }
+  return tableId;
+}
+
+/**
+ * The drags CV-01.4 names besides moving a table: how each one is pressed, and what is dragged
+ * (`follower`, resized when its right edge follows the pointer).
+ */
+const edgeScrollDrags: Array<{
+  name: string;
+  press: (page: Page) => Promise<void>;
+  follower?: (page: Page) => { locator: Locator; isResized: boolean };
+  holdsShift?: boolean;
+}> = [
+  {
+    name: "a note",
+    press: async (page) => {
+      const noteBox = await boxOf(note(page, "note-ungrouped"));
+      await page.mouse.move(noteBox.x + noteBox.width / 2, noteBox.y + 10);
+      await page.mouse.down();
+    },
+    follower: (page) => ({ locator: note(page, "note-ungrouped"), isResized: false }),
+  },
+  {
+    name: "a group",
+    press: async (page) => {
+      const salesHeader = await groupHeaderPoint(page, "sales");
+      await page.mouse.move(salesHeader.x, salesHeader.y);
+      await page.mouse.down();
+    },
+    follower: (page) => ({ locator: groupHeader(page, "sales"), isResized: false }),
+  },
+  {
+    name: "a new line from a column dot",
+    press: async (page) => {
+      // The left dot: the right one is under the Issues panel on the real page.
+      const statusRow = card(page, "orders").locator('[data-column-row="orders.status"]');
+      await statusRow.hover();
+      const handle = await boxOf(
+        statusRow.locator(".svelte-flow__handle-left, [data-connection-handle]").first(),
+      );
+      await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+      await page.mouse.down();
+    },
+  },
+  {
+    name: "a line's bend",
+    press: async (page) => {
+      const linePress = await linePoint(page, "orders.user_id->users.id");
+      await page.mouse.move(linePress.x, linePress.y);
+      await page.mouse.down();
+    },
+  },
+  {
+    name: "a table's width",
+    press: async (page) => {
+      await clickHeader(page, "users");
+      const corner = await boxOf(
+        card(page, "users").locator('[data-table-resize-corner="right"]').last(),
+      );
+      await page.mouse.move(corner.x + corner.width / 2, corner.y + corner.height / 2);
+      await page.mouse.down();
+    },
+    follower: (page) => ({ locator: card(page, "users"), isResized: true }),
+  },
+  {
+    name: "a note's size",
+    press: async (page) => {
+      await note(page, "note-ungrouped").click();
+      const noteHandle = await boxOf(page.locator('[data-note-resize="se"]'));
+      await page.mouse.move(
+        noteHandle.x + noteHandle.width / 2,
+        noteHandle.y + noteHandle.height / 2,
+      );
+      await page.mouse.down();
+    },
+    follower: (page) => ({ locator: note(page, "note-ungrouped"), isResized: true }),
+  },
+  {
+    name: "the lasso",
+    press: async (page) => {
+      const lassoStart = await emptyCanvasPoint(page);
+      await page.keyboard.down("Shift");
+      await page.mouse.move(lassoStart.x, lassoStart.y);
+      await page.mouse.down();
+    },
+    holdsShift: true,
+  },
+];
+
+/** Waits this many animation frames on the page. */
+async function waitFrames(page: Page, frameCount: number): Promise<void> {
+  await page.evaluate(async (frames) => {
+    for (let frame = 0; frame < frames; frame += 1) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+  }, frameCount);
+}
+
+/** The view scrolls the preview's fixed step every frame (one frame may fall between steps). */
+function expectEdgeScrollSteps(steps: number[], step: number): void {
+  expect(steps.filter((frameStep) => frameStep === step).length, `steps ${steps}`).toBeGreaterThan(
+    steps.length - 2,
+  );
+  expect(
+    steps.every((frameStep) => frameStep === step || frameStep === 0),
+    `steps ${steps}`,
+  ).toBe(true);
+}
 
 for (const side of sides) {
   test.describe(`canvas behavior on the ${side} canvas`, () => {
@@ -243,6 +403,87 @@ for (const side of sides) {
         .toBe(Math.round(users.y));
     });
 
+    test(`CV-01.4 a table dragged to the view's edge scrolls it 14 px a frame anywhere within 40 px of the edge, and stays under the pointer (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+      const canvasRight = canvasBox.x + canvasBox.width;
+      const middleY = canvasBox.y + canvasBox.height / 2;
+      const users = await boxOf(header(page, "users"));
+      const referenceTableId = await rightMostTableId(page, "users");
+      await page.mouse.move(users.x + 40, users.y + 12);
+      await page.mouse.down();
+      await page.mouse.move(canvasRight - 120, middleY, { steps: 10 });
+      // Away from the edge the view stays where it is.
+      expect(await viewStepsPerFrame(page, referenceTableId)).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+      // The same step just inside the band and right at the edge.
+      await page.mouse.move(canvasRight - 38, middleY);
+      expectEdgeScrollSteps(await viewStepsPerFrame(page, referenceTableId), -14);
+      await page.mouse.move(canvasRight - 2, middleY);
+      expectEdgeScrollSteps(await viewStepsPerFrame(page, referenceTableId), -14);
+      // Held there for two seconds the view goes far past where the table was saved.
+      await waitFrames(page, 120);
+      // Out of the band it stops, with the table still under the pointer.
+      const heldX = canvasRight - 60;
+      await page.mouse.move(heldX, middleY);
+      expect(await viewStepsPerFrame(page, "users")).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+      const held = await boxOf(header(page, "users"));
+      expect(held.x).toBeLessThan(heldX);
+      expect(held.x + held.width).toBeGreaterThan(heldX);
+      expect(Math.abs(held.y + 12 - middleY)).toBeLessThan(13);
+      await page.mouse.up();
+      await expect
+        .poll(async () => {
+          const dropped = await boxOf(header(page, "users"));
+          return dropped.x < heldX && dropped.x + dropped.width > heldX;
+        })
+        .toBe(true);
+    });
+
+    for (const drag of edgeScrollDrags) {
+      test(`CV-01.4 dragging ${drag.name} to the view's edge scrolls it 14 px a frame (${side})`, async ({
+        page,
+      }) => {
+        await openSample(page, side);
+        const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+        const heldX = canvasBox.x + canvasBox.width - 20;
+        const middleY = canvasBox.y + canvasBox.height / 2;
+        await drag.press(page);
+        // The view scrolls the preview's step every frame at the right edge, then at the bottom,
+        // read from the products table (not dragged, at the bottom right, so it stays in view).
+        await page.mouse.move(heldX, middleY, { steps: 10 });
+        expectEdgeScrollSteps(await viewStepsPerFrame(page, "products"), -14);
+        await page.mouse.move(
+          canvasBox.x + canvasBox.width / 2,
+          canvasBox.y + canvasBox.height - 20,
+          {
+            steps: 4,
+          },
+        );
+        expectEdgeScrollSteps(await viewStepsPerFrame(page, "products", "y"), -14);
+        // Back at the right edge for a second, so the view goes past where it was saved; what is
+        // dragged keeps up with the pointer.
+        await page.mouse.move(heldX, middleY, { steps: 4 });
+        await waitFrames(page, 60);
+        if (drag.follower) {
+          const { locator, isResized } = drag.follower(page);
+          const box = await boxOf(locator);
+          if (isResized) {
+            // The resized right edge is at the pointer, give or take a grid step.
+            expect(Math.abs(box.x + box.width - heldX)).toBeLessThanOrEqual(24);
+          } else {
+            expect(box.x).toBeLessThan(heldX);
+            expect(box.x + box.width).toBeGreaterThan(heldX);
+          }
+        }
+        await page.mouse.up();
+        if (drag.holdsShift) {
+          await page.keyboard.up("Shift");
+        }
+      });
+    }
+
     test(`SE-11.1 arrow keys nudge the selection; a quick run is one undo step whose message offers Redo (${side})`, async ({
       page,
     }) => {
@@ -452,11 +693,988 @@ for (const side of sides) {
         .getByRole("menuitem", { name: "Collapse" })
         .click();
       await expect(users.locator("[data-collapsed-count]")).toHaveText("5 cols");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(users.locator("[data-column-row]")).toHaveCount(5);
 
       await clickHeader(page, "users");
       await page.getByRole("tab", { name: "Inspector" }).click();
-      await page.getByRole("checkbox", { name: "Collapsed on the canvas" }).uncheck();
+      const collapsedOnCanvas = page.getByRole("checkbox", { name: "Collapsed on the canvas" });
+      await collapsedOnCanvas.check();
+      await expect(users.locator("[data-collapsed-count]")).toHaveText("5 cols");
+      await collapsedOnCanvas.uncheck();
       await expect(users.locator("[data-column-row]")).toHaveCount(5);
+      // Each change is its own undo step.
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(users.locator("[data-collapsed-count]")).toHaveText("5 cols");
+      await expect(collapsedOnCanvas).toBeChecked();
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(users.locator("[data-column-row]")).toHaveCount(5);
+      await expect(collapsedOnCanvas).not.toBeChecked();
+    });
+
+    test(`TB-13.1 the header's chevron shows on hover and when selected, and always on a collapsed table (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const chevron = card(page, "users").locator("[data-collapse-toggle]");
+      const away = await emptyCanvasPoint(page);
+      await page.mouse.move(away.x, away.y);
+      await expect(chevron).toHaveCSS("opacity", "0");
+      await card(page, "users").hover();
+      await expect(chevron).toHaveCSS("opacity", "1");
+      await page.mouse.move(away.x, away.y);
+      await expect(chevron).toHaveCSS("opacity", "0");
+      await clickHeader(page, "users");
+      await page.mouse.move(away.x, away.y);
+      await expect(chevron).toHaveCSS("opacity", "1");
+      await chevron.click();
+      await page.mouse.click(away.x, away.y);
+      await expect(card(page, "users")).not.toHaveClass(/ring-2/);
+      await expect(chevron).toHaveCSS("opacity", "1");
+      await expect(chevron).toHaveAttribute("title", "Expand the table");
+    });
+
+    test(`TB-13.1 lines to a collapsed table meet its header (${side})`, async ({ page }) => {
+      await openSample(page, side);
+      const relationshipId = "orders.user_id->users.id";
+      // The line's end at users: the one nearer the users table.
+      const endAtUsers = async () => {
+        const usersBox = await boxOf(card(page, "users"));
+        const ends = [
+          await linePoint(page, relationshipId, 0),
+          await linePoint(page, relationshipId, 1),
+        ];
+        const distance = (point: { x: number; y: number }) =>
+          Math.hypot(
+            Math.max(usersBox.x - point.x, 0, point.x - usersBox.x - usersBox.width),
+            Math.max(usersBox.y - point.y, 0, point.y - usersBox.y - usersBox.height),
+          );
+        return ends.reduce((nearest, end) => (distance(end) < distance(nearest) ? end : nearest));
+      };
+      const headerBox = await boxOf(header(page, "users"));
+      // Expanded: the line meets users at its id row, below the header.
+      expect((await endAtUsers()).y).toBeGreaterThan(headerBox.y + headerBox.height);
+      await card(page, "users").hover();
+      await card(page, "users").locator("[data-collapse-toggle]").click();
+      await expect(card(page, "users").locator("[data-collapsed-count]")).toHaveText("5 cols");
+      await expect
+        .poll(async () => {
+          const end = await endAtUsers();
+          return end.y >= headerBox.y && end.y <= headerBox.y + headerBox.height;
+        })
+        .toBe(true);
+    });
+
+    /** Locks a table from its right-click menu (TB-14.1). */
+    async function lockFromMenu(page: Page, tableId: string) {
+      await card(page, tableId).locator("[data-column-row]").first().click({ button: "right" });
+      await page
+        .locator("[data-canvas-context-menu]")
+        .getByRole("menuitem", { name: "Lock in place" })
+        .click();
+      await expect(card(page, tableId)).toHaveAttribute("data-locked", "");
+    }
+
+    test(`TB-14.1 the right-click menu and the Inspector lock a table, one undo step each, and its lock icon unlocks it (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const users = card(page, "users");
+      const lockIcon = users.locator("[data-lock-badge]");
+      await expect(lockIcon).toHaveCount(0);
+      await lockFromMenu(page, "users");
+      await expect(lockIcon).toBeVisible();
+      await expect(lockIcon).toHaveAttribute("title", "Locked: it stays in place. Click to unlock");
+      // Selected, a locked table has no corner marks or resize handles.
+      await clickHeader(page, "users");
+      await expect(users).toHaveClass(/ring-2/);
+      await expect(users.locator("[data-table-corner-mark]")).toHaveCount(0);
+      await expect(users.locator("[data-table-resize-edge]")).toHaveCount(0);
+      // The menu now offers Unlock.
+      await users.locator("[data-column-row]").first().click({ button: "right" });
+      const menu = page.locator("[data-canvas-context-menu]");
+      await expect(menu.getByRole("menuitem", { name: "Unlock" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(users).not.toHaveAttribute("data-locked");
+
+      await clickHeader(page, "users");
+      await page.getByRole("tab", { name: "Inspector" }).click();
+      const lockedInPlace = page.getByRole("checkbox", { name: "Locked in place" });
+      await expect(lockedInPlace).not.toBeChecked();
+      await lockedInPlace.check();
+      await expect(users).toHaveAttribute("data-locked", "");
+      await expect(users.locator("[data-table-corner-mark]")).toHaveCount(0);
+      // A click on the lock icon unlocks it, as its own undo step.
+      await lockIcon.click();
+      await expect(users).not.toHaveAttribute("data-locked");
+      await expect(lockedInPlace).not.toBeChecked();
+      await expect(users.locator("[data-table-corner-mark]")).toHaveCount(4);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(users).toHaveAttribute("data-locked", "");
+      await expect(lockedInPlace).toBeChecked();
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(users).not.toHaveAttribute("data-locked");
+    });
+
+    test(`TB-14.1 drags, arrow keys, a group's drag and Arrange leave a locked table where it is (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await lockFromMenu(page, "users");
+      const usersBefore = await boxOf(card(page, "users"));
+      const ordersBefore = await boxOf(card(page, "orders"));
+      // A drag on it moves nothing, not even the view.
+      const usersHeader = await boxOf(header(page, "users"));
+      await page.mouse.move(usersHeader.x + 40, usersHeader.y + 12);
+      await page.mouse.down();
+      await page.mouse.move(usersHeader.x + 120, usersHeader.y + 72, { steps: 6 });
+      await page.mouse.up();
+      expect(await boxOf(card(page, "users"))).toEqual(usersBefore);
+      expect(await boxOf(card(page, "orders"))).toEqual(ordersBefore);
+      await expect(card(page, "users")).toHaveClass(/ring-2/);
+
+      // Arrow keys: with products selected too, products moves and users stays.
+      const productsBefore = await boxOf(card(page, "products"));
+      await page.keyboard.press("ArrowRight");
+      await clickHeader(page, "products", ["Shift"]);
+      await page.keyboard.press("Shift+ArrowDown");
+      await expect
+        .poll(async () => (await boxOf(card(page, "products"))).y - productsBefore.y)
+        .toBeGreaterThan(10);
+      expect(await boxOf(card(page, "users"))).toEqual(usersBefore);
+
+      // Dragging another selected table moves it alone. On the real canvas's view the minimap
+      // (CV-04) covers products' header, so it is hidden for the drag.
+      await page.keyboard.press("Alt+m");
+      await expect(page.locator("[data-minimap]")).toHaveCount(0);
+      const productsNow = await boxOf(card(page, "products"));
+      const productsHeader = await boxOf(header(page, "products"));
+      await page.mouse.move(productsHeader.x + 40, productsHeader.y + 12);
+      await page.mouse.down();
+      await page.mouse.move(productsHeader.x + 100, productsHeader.y + 12, { steps: 6 });
+      await page.mouse.up();
+      await expect
+        .poll(async () => (await boxOf(card(page, "products"))).x - productsNow.x)
+        .toBeGreaterThan(30);
+      expect(await boxOf(card(page, "users"))).toEqual(usersBefore);
+
+      // Arrange: Align left edges moves products to users' left edge and leaves users.
+      await clickHeader(page, "users", ["Shift"]);
+      await clickHeader(page, "users", ["Shift"]);
+      await expect(selectedTables(page).getByRole("heading")).toHaveText("2 tables selected");
+      await page
+        .getByRole("group", { name: "Arrange" })
+        .getByRole("button", { name: "Align left edges" })
+        .click();
+      await expect
+        .poll(async () => Math.round((await boxOf(card(page, "products"))).x))
+        .toBe(Math.round(usersBefore.x));
+      expect(await boxOf(card(page, "users"))).toEqual(usersBefore);
+      await page.keyboard.press("Escape");
+
+      // A group's drag moves its other tables and leaves a locked one.
+      await lockFromMenu(page, "orders");
+      const ordersLocked = await boxOf(card(page, "orders"));
+      const orderItemsBefore = await boxOf(card(page, "order_items"));
+      const point = await groupHeaderPoint(page, "sales");
+      await page.mouse.move(point.x, point.y);
+      await page.mouse.down();
+      await page.mouse.move(point.x + 60, point.y + 50, { steps: 6 });
+      await page.mouse.up();
+      await expect
+        .poll(async () => (await boxOf(card(page, "order_items"))).x - orderItemsBefore.x)
+        .toBeGreaterThan(30);
+      expect(await boxOf(card(page, "orders"))).toEqual(ordersLocked);
+    });
+
+    test(`TB-14.1 a group's menu locks and unlocks its tables, and a copy of a locked table is not locked (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const menu = page.locator("[data-canvas-context-menu]");
+      const salesHeader = await groupHeaderPoint(page, "sales");
+      await page.mouse.click(salesHeader.x, salesHeader.y, { button: "right" });
+      await menu.getByRole("menuitem", { name: "Lock its tables" }).click();
+      await expect(card(page, "orders")).toHaveAttribute("data-locked", "");
+      await expect(card(page, "order_items")).toHaveAttribute("data-locked", "");
+      await page.mouse.click(salesHeader.x, salesHeader.y, { button: "right" });
+      await menu.getByRole("menuitem", { name: "Unlock its tables" }).click();
+      await expect(card(page, "orders")).not.toHaveAttribute("data-locked");
+      await expect(card(page, "order_items")).not.toHaveAttribute("data-locked");
+
+      await lockFromMenu(page, "users");
+      await card(page, "users").locator("[data-column-row]").first().click({ button: "right" });
+      await menu.getByRole("menuitem", { name: "Duplicate" }).click();
+      await expect(tableCount(page)).toContainText(/(^|\D)18 tables/);
+      // The copy is selected; only users is locked.
+      const copy = page.locator("[data-table-node].ring-2");
+      await expect(copy).toHaveCount(1);
+      await expect(copy).not.toHaveAttribute("data-table-node", "users");
+      await expect(copy).not.toHaveAttribute("data-locked");
+      await expect(page.locator("[data-table-node][data-locked]")).toHaveCount(1);
+    });
+
+    test(`SE-05.4 the several-tables menu collapses and locks every selected table, one undo step each, keeping them selected (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const menu = page.locator("[data-canvas-context-menu]");
+      const openMenu = async () => {
+        await card(page, "order_items").locator(".table-header").click({ button: "right" });
+        await expect(menu).toBeVisible();
+      };
+      await clickHeader(page, "orders");
+      await clickHeader(page, "order_items", ["Shift"]);
+      await openMenu();
+      await menu.getByRole("menuitem", { name: "Collapse" }).click();
+      await expect(card(page, "orders").locator("[data-collapsed-count]")).toBeVisible();
+      await expect(card(page, "order_items").locator("[data-collapsed-count]")).toBeVisible();
+      await expect(selectedTables(page).getByRole("heading")).toHaveText("2 tables selected");
+      // Both collapsed: the menu offers Expand.
+      await openMenu();
+      await expect(menu.getByRole("menuitem", { name: "Expand" })).toBeVisible();
+      await menu.getByRole("menuitem", { name: "Lock in place" }).click();
+      await expect(card(page, "orders")).toHaveAttribute("data-locked", "");
+      await expect(card(page, "order_items")).toHaveAttribute("data-locked", "");
+      await expect(page.locator("[data-table-node][data-locked]")).toHaveCount(2);
+      await openMenu();
+      await expect(menu.getByRole("menuitem", { name: "Unlock" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+      // One undo step each: the lock first, then the collapse, for both tables at once.
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(page.locator("[data-table-node][data-locked]")).toHaveCount(0);
+      await expect(card(page, "orders").locator("[data-collapsed-count]")).toBeVisible();
+      await expect(card(page, "order_items").locator("[data-collapsed-count]")).toBeVisible();
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(card(page, "orders").locator("[data-collapsed-count]")).toHaveCount(0);
+      await expect(card(page, "order_items").locator("[data-collapsed-count]")).toHaveCount(0);
+    });
+
+    test(`SE-10.1 Arrange leaves locked tables where they are, as one undo step (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await lockFromMenu(page, "products");
+      const productsBefore = await boxOf(card(page, "products"));
+      await clickHeader(page, "users");
+      await clickHeader(page, "products", ["Shift"]);
+      await clickHeader(page, "reviews", ["Shift"]);
+      // The several-tables menu locks and unlocks them all.
+      await card(page, "reviews").locator("[data-column-row]").first().click({ button: "right" });
+      const menu = page.locator("[data-canvas-context-menu]");
+      await expect(menu.getByRole("menuitem", { name: "Lock in place" })).toBeVisible();
+      // The menu takes focus a frame after it opens; an Escape before that reaches the canvas,
+      // which clears the selection (and with it the Arrange buttons) as well as closing the menu.
+      await expect
+        .poll(() => menu.evaluate((element) => element.contains(document.activeElement)))
+        .toBe(true);
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+      await expect(selectedTables(page).getByRole("heading")).toHaveText("3 tables selected");
+      const arrange = page.getByRole("group", { name: "Arrange" });
+      const usersBefore = await boxOf(card(page, "users"));
+      await arrange.getByRole("button", { name: "Align bottoms" }).click();
+      const bottomOf = async (tableId: string) => {
+        const box = await boxOf(card(page, tableId));
+        return Math.round(box.y + box.height);
+      };
+      await expect
+        .poll(() => bottomOf("users"))
+        .not.toBe(Math.round(usersBefore.y + usersBefore.height));
+      expect(await bottomOf("users")).toBe(await bottomOf("reviews"));
+      expect(await boxOf(card(page, "products"))).toEqual(productsBefore);
+      await arrange.getByRole("button", { name: "Equal gaps across" }).click();
+      await page.waitForTimeout(300);
+      expect(await boxOf(card(page, "products"))).toEqual(productsBefore);
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("ControlOrMeta+z");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect
+        .poll(async () => JSON.stringify(await boxOf(card(page, "users"))))
+        .toBe(JSON.stringify(usersBefore));
+      expect(await boxOf(card(page, "products"))).toEqual(productsBefore);
+    });
+
+    /** The blueprint lines (the canvas's background) and the dot grid (CV-02.3). */
+    const lineGrid = (page: Page) => page.locator(".blueprint-grid");
+    const dotGrid = (page: Page) => page.locator("[data-dot-grid]");
+    const dotPattern = (page: Page) => dotGrid(page).locator("pattern");
+    async function chooseGrid(page: Page, name: "Lines" | "Dots") {
+      await page.getByRole("button", { name: "More canvas options" }).click();
+      const item = page.getByRole("menuitemradio", { name });
+      await item.click();
+      await expect(item).toBeHidden();
+    }
+
+    test(`CV-02.3 the grid switches between blueprint lines and dots from View and the canvas menu, remembered in this browser (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await expect(lineGrid(page)).toHaveCount(1);
+      await expect(dotGrid(page)).toHaveCount(0);
+
+      await chooseMenuItem(page, "View", "Use a dot grid");
+      await expect(dotGrid(page)).toHaveCount(1);
+      await expect(lineGrid(page)).toHaveCount(0);
+
+      // Remembered in this browser: the same sample opened again shows dots, checked in the menu.
+      const again = await page.context().newPage();
+      await openSample(again, side);
+      await expect(dotGrid(again)).toHaveCount(1);
+      await expect(lineGrid(again)).toHaveCount(0);
+      await again.getByRole("button", { name: "More canvas options" }).click();
+      await expect(again.getByRole("menuitemradio", { name: "Dots" })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      await again.keyboard.press("Escape");
+
+      await chooseGrid(again, "Lines");
+      await expect(dotGrid(again)).toHaveCount(0);
+      await expect(lineGrid(again)).toHaveCount(1);
+      await again
+        .getByRole("navigation", { name: "Menu" })
+        .getByRole("button", { name: "View" })
+        .click();
+      await expect(again.getByRole("menuitem", { name: "Use a dot grid" })).toBeVisible();
+      await again.keyboard.press("Escape");
+      await again.close();
+    });
+
+    test(`CV-02.3 dots scale with zoom and lines keep their size on screen, both in the theme's colors (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const lineStyle = () =>
+        lineGrid(page).evaluate((element) => {
+          const style = getComputedStyle(element);
+          return { image: style.backgroundImage, size: style.backgroundSize };
+        });
+      const linesAtFull = await lineStyle();
+      expect(linesAtFull.size).toContain("24px 24px");
+      expect(linesAtFull.size).toContain("120px 120px");
+
+      await chooseGrid(page, "Dots");
+      const dotGap = async () => Number(await dotPattern(page).getAttribute("width"));
+      const dotRadius = async () =>
+        Number(await dotPattern(page).locator("circle").getAttribute("r"));
+      const dotColor = () =>
+        dotPattern(page)
+          .locator("circle")
+          .evaluate((circle) => getComputedStyle(circle).fill);
+      // At 100%: a dot 1.5 px wide every 24 px.
+      await page.locator("body").click({ position: { x: 1, y: 1 } });
+      await page.keyboard.press("ControlOrMeta+0");
+      await expect.poll(dotGap).toBe(24);
+      expect(await dotRadius()).toBe(0.75);
+      await page.waitForTimeout(400);
+      const usersWidthAtFull = (await boxOf(card(page, "users"))).width;
+      const lightDots = await dotColor();
+
+      await page.keyboard.press("-");
+      await page.keyboard.press("-");
+      await expect.poll(dotGap).toBeLessThan(24);
+      await page.waitForTimeout(400);
+      const zoom = (await boxOf(card(page, "users"))).width / usersWidthAtFull;
+      expect(zoom).toBeLessThan(1);
+      // The dots' gap and size follow the tables' zoom.
+      expect(await dotGap()).toBeCloseTo(24 * zoom, 1);
+      expect(await dotRadius()).toBeCloseTo(0.75 * zoom, 2);
+
+      await page.evaluate(() => document.documentElement.classList.add("dark"));
+      expect(await dotColor()).not.toBe(lightDots);
+
+      // Lines at this zoom: the same size on screen as at 100%, in the dark theme's colors.
+      await chooseGrid(page, "Lines");
+      const linesZoomedOut = await lineStyle();
+      expect(linesZoomedOut.size).toBe(linesAtFull.size);
+      expect(linesZoomedOut.image).not.toBe(linesAtFull.image);
+    });
+
+    /** The minimap (CV-04) and its shapes. */
+    const minimap = (page: Page) => page.getByRole("img", { name: "Minimap" });
+    const minimapView = (page: Page) => page.locator("[data-minimap-view]");
+    async function rectangleOf(locator: Locator) {
+      const attributes = await locator.evaluate((element) =>
+        ["x", "y", "width", "height"].map((name) => Number(element.getAttribute(name))),
+      );
+      const [x, y, width, height] = attributes as [number, number, number, number];
+      return { x, y, width, height };
+    }
+    async function openCanvasMenu(page: Page) {
+      await page.getByRole("button", { name: "More canvas options" }).click();
+      return page.getByRole("menuitemcheckbox", { name: "Minimap" });
+    }
+
+    test(`CV-04.1 the minimap above the controls shows every table, group and note in its color and the view as a frame (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await expect(minimap(page)).toBeVisible();
+      // Docked above the bottom-right controls, with the same right edge.
+      const minimapBox = await boxOf(minimap(page));
+      const controlsBox = await boxOf(page.getByRole("toolbar", { name: "Canvas controls" }));
+      expect(minimapBox.y + minimapBox.height).toBeLessThanOrEqual(controlsBox.y);
+      expect(Math.abs(minimapBox.x + minimapBox.width - (controlsBox.x + controlsBox.width))).toBe(
+        0,
+      );
+
+      // Every object of the sample: 17 tables, 6 groups, 3 notes.
+      await expect(page.locator("[data-minimap-table]")).toHaveCount(17);
+      await expect(page.locator("[data-minimap-group]")).toHaveCount(6);
+      await expect(page.locator("[data-minimap-note]")).toHaveCount(3);
+      // At their places, in their colors.
+      const users = page.locator('[data-minimap-table="users"]');
+      expect(await rectangleOf(users)).toMatchObject({ x: 40, y: 70, width: 240 });
+      await expect(users).toHaveAttribute("style", /var\(--table-blue\)/);
+      await expect(page.locator('[data-minimap-table="orders"]')).toHaveAttribute(
+        "style",
+        /var\(--table-teal\)/,
+      );
+      await expect(page.locator('[data-minimap-note="note-two-lines"]')).toHaveAttribute(
+        "style",
+        /var\(--note-blue\)/,
+      );
+
+      // The view's frame follows the view: it shrinks when the view zooms in.
+      await page.locator("body").click({ position: { x: 1, y: 1 } });
+      await page.keyboard.press("ControlOrMeta+0");
+      await page.waitForTimeout(400);
+      const frameAtFull = await rectangleOf(minimapView(page));
+      expect(frameAtFull.width).toBeGreaterThan(0);
+      await page.keyboard.press("=");
+      await page.keyboard.press("=");
+      await expect
+        .poll(async () => (await rectangleOf(minimapView(page))).width)
+        .toBeLessThan(frameAtFull.width * 0.9);
+      expect((await rectangleOf(minimapView(page))).width).toBeGreaterThan(0);
+    });
+
+    test(`CV-04.1 Alt+M, View and the canvas menu show and hide the minimap, remembered in this browser (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await expect(minimap(page)).toBeVisible();
+      await page.locator("body").click({ position: { x: 1, y: 1 } });
+      await page.keyboard.press("Alt+m");
+      await expect(minimap(page)).toHaveCount(0);
+      await page.keyboard.press("Alt+m");
+      await expect(minimap(page)).toBeVisible();
+
+      await chooseMenuItem(page, "View", "Hide the minimap");
+      await expect(minimap(page)).toHaveCount(0);
+      // The menu's item stays open after a click, as the design preview's does.
+      const item = await openCanvasMenu(page);
+      await expect(item).toHaveAttribute("aria-checked", "false");
+      await item.click();
+      await expect(minimap(page)).toBeVisible();
+      await expect(item).toHaveAttribute("aria-checked", "true");
+      await item.click();
+      await expect(minimap(page)).toHaveCount(0);
+      await page.keyboard.press("Escape");
+
+      // Remembered in this browser: the same sample opened again has no minimap.
+      const again = await page.context().newPage();
+      await openSample(again, side);
+      await expect(minimap(again)).toHaveCount(0);
+      await again.locator("body").click({ position: { x: 1, y: 1 } });
+      await again.keyboard.press("Alt+m");
+      await expect(minimap(again)).toBeVisible();
+      await again.close();
+    });
+
+    /** The middle of a minimap shape on screen, and in diagram units. */
+    async function minimapMiddleOf(locator: Locator) {
+      const box = await boxOf(locator);
+      const rectangle = await rectangleOf(locator);
+      return {
+        screen: { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+        diagram: {
+          x: rectangle.x + rectangle.width / 2,
+          y: rectangle.y + rectangle.height / 2,
+        },
+      };
+    }
+    /** The middle of the view's frame, in diagram units. */
+    async function viewMiddle(page: Page) {
+      const frame = await rectangleOf(minimapView(page));
+      return { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 };
+    }
+    /** Whether the view's middle is a diagram point, give or take a few units. */
+    async function isViewCenteredOn(page: Page, point: { x: number; y: number }) {
+      const middle = await viewMiddle(page);
+      return Math.abs(middle.x - point.x) <= 4 && Math.abs(middle.y - point.y) <= 4;
+    }
+    async function atFullSize(page: Page) {
+      await page.locator("body").click({ position: { x: 1, y: 1 } });
+      await page.keyboard.press("ControlOrMeta+0");
+      await page.waitForTimeout(400);
+    }
+
+    test(`CV-04.2 a click in the minimap moves the view there at once (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await atFullSize(page);
+      const products = await minimapMiddleOf(page.locator('[data-minimap-table="products"]'));
+      expect(await isViewCenteredOn(page, products.diagram)).toBe(false);
+
+      await page.mouse.click(products.screen.x, products.screen.y);
+      // At once, not gliding: the frame is there on the next frame.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+      expect(await isViewCenteredOn(page, products.diagram)).toBe(true);
+      // The table is in the middle of the canvas, at the same zoom.
+      await expect(card(page, "products")).toBeInViewport();
+      const frame = await rectangleOf(minimapView(page));
+      const tableBox = await boxOf(card(page, "products"));
+      expect(Math.abs(tableBox.width - 250)).toBeLessThanOrEqual(1);
+      expect(frame.width).toBeGreaterThan(250);
+
+      // A second click moves it again.
+      const reviews = await minimapMiddleOf(page.locator('[data-minimap-table="reviews"]'));
+      await page.mouse.click(reviews.screen.x, reviews.screen.y);
+      await expect.poll(() => isViewCenteredOn(page, reviews.diagram)).toBe(true);
+      await expect(card(page, "reviews")).toBeInViewport();
+    });
+
+    test(`CV-04.2 dragging in the minimap moves the view with the pointer and stops on release (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await atFullSize(page);
+      const orders = await minimapMiddleOf(page.locator('[data-minimap-table="orders"]'));
+      const reviews = await minimapMiddleOf(page.locator('[data-minimap-table="reviews"]'));
+
+      await page.mouse.move(orders.screen.x, orders.screen.y);
+      await page.mouse.down();
+      await expect.poll(() => isViewCenteredOn(page, orders.diagram)).toBe(true);
+      // Half way, the view is half way.
+      const halfWay = {
+        x: (orders.screen.x + reviews.screen.x) / 2,
+        y: (orders.screen.y + reviews.screen.y) / 2,
+      };
+      await page.mouse.move(halfWay.x, halfWay.y, { steps: 4 });
+      await expect
+        .poll(() =>
+          isViewCenteredOn(page, {
+            x: (orders.diagram.x + reviews.diagram.x) / 2,
+            y: (orders.diagram.y + reviews.diagram.y) / 2,
+          }),
+        )
+        .toBe(true);
+      await page.mouse.move(reviews.screen.x, reviews.screen.y, { steps: 4 });
+      await page.mouse.up();
+      await expect.poll(() => isViewCenteredOn(page, reviews.diagram)).toBe(true);
+      await expect(card(page, "reviews")).toBeInViewport();
+
+      // After the release, moving over the minimap leaves the view where it is.
+      await page.mouse.move(orders.screen.x, orders.screen.y, { steps: 4 });
+      await page.waitForTimeout(200);
+      expect(await isViewCenteredOn(page, reviews.diagram)).toBe(true);
+    });
+
+    test(`CV-04.3 the minimap has an accessible name and follows the app's theme (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await expect(minimap(page)).toHaveAccessibleName("Minimap");
+      const colors = () =>
+        page.evaluate(() => {
+          const shown = document.querySelector("[data-minimap]")!;
+          const users = document.querySelector('[data-minimap-table="users"]')!;
+          return {
+            background: getComputedStyle(shown).backgroundColor,
+            table: getComputedStyle(users).fill,
+          };
+        });
+      const light = await colors();
+      await page.evaluate(() => document.documentElement.classList.add("dark"));
+      const dark = await colors();
+      expect(dark.background).not.toBe(light.background);
+      expect(dark.table).not.toBe(light.table);
+    });
+
+    /** The first-run tips (CV-24) on an empty canvas. */
+    const canvasTips = (page: Page) => page.getByRole("region", { name: "Start your diagram" });
+    async function deleteEveryTable(page: Page) {
+      await clickHeader(page, "users");
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.press("Delete");
+      await expect(tableCount(page)).toContainText(/(^|\D)0 tables/);
+    }
+
+    test(`CV-24.1 an empty diagram shows the Start your diagram card, whose Table button adds a table (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await expect(canvasTips(page)).toHaveCount(0);
+      await deleteEveryTable(page);
+      const tips = canvasTips(page);
+      await expect(tips).toBeVisible();
+      await expect(tips.getByRole("heading", { name: "Start your diagram" })).toBeVisible();
+      await expect(tips.getByRole("listitem")).toHaveText([
+        "•Press T, or right-click the canvas, to add a table.",
+        "•Drag from a column's dot to another column to link them.",
+        "•Shift-click or Shift-drag to select several tables.",
+        "•Press Ctrl/Cmd+K to find any table, column or action.",
+      ]);
+      // The card sits in the middle of the canvas region.
+      const region = await boxOf(tips.locator("xpath=.."));
+      const tipsBox = await boxOf(tips);
+      expect(
+        Math.abs(tipsBox.x + tipsBox.width / 2 - (region.x + region.width / 2)),
+      ).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(tipsBox.y + tipsBox.height / 2 - (region.y + region.height / 2)),
+      ).toBeLessThanOrEqual(1);
+
+      await tips.getByRole("button", { name: "Table", exact: true }).click();
+      await expect(tableCount(page)).toContainText(/(^|\D)1 tables? /);
+      await expect(page.locator("[data-table-node]")).toHaveCount(1);
+      await expect(canvasTips(page)).toHaveCount(0);
+    });
+
+    test(`CV-24.1 on an emptied diagram the card's Table button, T and the toolbar's Table add the table in the middle of the view (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const zoomButton = page.getByRole("button", { name: /^\d+%/ });
+      const zoom = Number.parseInt(await zoomButton.innerText(), 10) / 100;
+      const ways: [string, () => Promise<void>][] = [
+        [
+          "the card's Table button",
+          () => canvasTips(page).getByRole("button", { name: "Table", exact: true }).click(),
+        ],
+        ["T", () => page.keyboard.press("t")],
+        [
+          "the toolbar's Table",
+          () =>
+            page
+              .getByRole("toolbar", { name: "Canvas tools" })
+              .getByRole("button", { name: "Table", exact: true })
+              .click(),
+        ],
+      ];
+      await deleteEveryTable(page);
+      for (const [way, addTable] of ways) {
+        await expect(canvasTips(page)).toBeVisible();
+        await addTable();
+        const table = page.locator("[data-table-node]");
+        await expect(table).toHaveCount(1);
+        // Both canvases put the new table's top left 120 by 60 diagram units up and left of the
+        // view's middle, within a snap step (12 units).
+        const region = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+        const tableBox = await boxOf(table);
+        const tolerance = 12 * zoom + 2;
+        expect(
+          Math.abs(tableBox.x - (region.x + region.width / 2 - 120 * zoom)),
+          way,
+        ).toBeLessThanOrEqual(tolerance);
+        expect(
+          Math.abs(tableBox.y - (region.y + region.height / 2 - 60 * zoom)),
+          way,
+        ).toBeLessThanOrEqual(tolerance);
+        await table.locator(".table-header").click();
+        await page.keyboard.press("Delete");
+        await expect(table).toHaveCount(0);
+      }
+    });
+
+    test(`CV-24.1 the card opens the keyboard shortcuts, and hiding it is remembered in this browser (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await deleteEveryTable(page);
+      const tips = canvasTips(page);
+      await tips.getByRole("button", { name: "Keyboard shortcuts" }).click();
+      const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+      await expect(sheet).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+      await expect(tips).toBeVisible();
+
+      await tips.getByRole("button", { name: "Hide these tips" }).click();
+      await expect(canvasTips(page)).toHaveCount(0);
+
+      // Remembered in this browser: the diagram opened again and emptied shows no card (the
+      // first page is closed, so the real editor's second tab is not read-only).
+      const browserContext = page.context();
+      await page.close();
+      const again = await browserContext.newPage();
+      await openSample(again, side);
+      await deleteEveryTable(again);
+      await again.waitForTimeout(300);
+      await expect(canvasTips(again)).toHaveCount(0);
+      await again.close();
+    });
+
+    /** Whether a table is dimmed (CV-21.1). */
+    const isDimmed = (page: Page, tableId: string) =>
+      card(page, tableId).evaluate((element) => element.hasAttribute("data-dimmed"));
+    const dimmedTables = (page: Page) => page.locator("[data-table-node][data-dimmed]");
+
+    test(`CV-21.1 F dims every table not linked to the selected ones and the lines to them, and F again restores them (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      // With nothing selected, focus mode dims nothing.
+      const canvasPoint = await emptyCanvasPoint(page);
+      await page.mouse.click(canvasPoint.x, canvasPoint.y);
+      await page.keyboard.press("f");
+      await page.waitForTimeout(150);
+      await expect(dimmedTables(page)).toHaveCount(0);
+      await page.keyboard.press("f");
+
+      await clickHeader(page, "users");
+      await page.keyboard.press("f");
+      await expect(card(page, "products")).toHaveAttribute("data-dimmed", "");
+      for (const tableId of ["users", "orders", "user_profiles"]) {
+        expect(await isDimmed(page, tableId), tableId).toBe(false);
+      }
+      for (const tableId of ["order_items", "categories", "audit_events"]) {
+        expect(await isDimmed(page, tableId), tableId).toBe(true);
+      }
+      // A line is dimmed when a table at either end is.
+      await expect(drawnLine(page, "orders.user_id->users.id")).not.toHaveAttribute("data-dimmed");
+      await expect(drawnLine(page, "order_items.order_id->orders.id")).toHaveAttribute(
+        "data-dimmed",
+        "",
+      );
+      await expect(drawnLine(page, "products.category_id->categories.id")).toHaveAttribute(
+        "data-dimmed",
+        "",
+      );
+
+      // A second selected table keeps its own linked tables too.
+      await clickHeader(page, "products", ["Shift"]);
+      await expect(card(page, "products")).not.toHaveAttribute("data-dimmed");
+      for (const tableId of ["order_items", "categories", "reviews", "users", "orders"]) {
+        expect(await isDimmed(page, tableId), tableId).toBe(false);
+      }
+      expect(await isDimmed(page, "audit_events")).toBe(true);
+      await expect(drawnLine(page, "order_items.order_id->orders.id")).not.toHaveAttribute(
+        "data-dimmed",
+      );
+
+      // F again turns focus mode off and restores every table and line.
+      await page.keyboard.press("f");
+      await expect(dimmedTables(page)).toHaveCount(0);
+      await expect(page.locator("g[data-dimmed]")).toHaveCount(0);
+    });
+
+    test(`CV-21.1 the canvas menu and a table's menu turn focus mode on and off (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await clickHeader(page, "orders");
+      const moreOptions = page.getByRole("button", { name: "More canvas options" });
+      const focusItem = page.getByRole("menuitemcheckbox", { name: "Focus on the selection" });
+      await moreOptions.click();
+      await expect(focusItem).toHaveAttribute("aria-checked", "false");
+      await focusItem.click();
+      await expect(card(page, "audit_events")).toHaveAttribute("data-dimmed", "");
+      expect(await isDimmed(page, "orders")).toBe(false);
+      expect(await isDimmed(page, "users")).toBe(false);
+      if (await focusItem.isVisible()) {
+        await page.keyboard.press("Escape");
+      }
+      await moreOptions.click();
+      await expect(focusItem).toHaveAttribute("aria-checked", "true");
+      await focusItem.click();
+      await expect(dimmedTables(page)).toHaveCount(0);
+      if (await focusItem.isVisible()) {
+        await page.keyboard.press("Escape");
+      }
+
+      const menu = page.locator("[data-canvas-context-menu]");
+      await card(page, "users").locator("[data-column-row]").first().click({ button: "right" });
+      await menu.getByRole("menuitem", { name: "Focus on it" }).click();
+      await expect(card(page, "products")).toHaveAttribute("data-dimmed", "");
+      expect(await isDimmed(page, "users")).toBe(false);
+      expect(await isDimmed(page, "user_profiles")).toBe(false);
+      await card(page, "users").locator("[data-column-row]").first().click({ button: "right" });
+      await menu.getByRole("menuitem", { name: "Stop focusing" }).click();
+      await expect(dimmedTables(page)).toHaveCount(0);
+    });
+
+    /** Picks a column display in the canvas `...` menu (CV-22.1). */
+    async function showColumns(
+      page: Page,
+      name: "Every column" | "Keys only" | "Table names only",
+    ) {
+      await page.getByRole("button", { name: "More canvas options" }).click();
+      const item = page.getByRole("menuitemradio", { name });
+      await item.click();
+      await expect(item).toBeHidden();
+    }
+    const rowsOf = (page: Page, tableId: string) =>
+      card(page, tableId).locator("[data-column-row]");
+    const rowColumnIds = (page: Page, tableId: string) =>
+      rowsOf(page, tableId).evaluateAll((rows) =>
+        rows.map((row) => row.getAttribute("data-column-row")),
+      );
+    /** The ids of the lines drawn on either page. */
+    const lineIds = (page: Page) =>
+      lines(page).evaluateAll((paths) =>
+        paths.map(
+          (path) =>
+            path.getAttribute("data-relationship-hit") ??
+            path.getAttribute("data-relationship-hit-area"),
+        ),
+      );
+    /** Where a line ends at a table: the end nearer it, in page pixels. */
+    async function lineEndAt(page: Page, relationshipId: string, tableId: string) {
+      const tableBox = await boxOf(card(page, tableId));
+      const ends = [
+        await linePoint(page, relationshipId, 0),
+        await linePoint(page, relationshipId, 1),
+      ];
+      const distance = (point: { x: number; y: number }) =>
+        Math.hypot(
+          Math.max(tableBox.x - point.x, 0, point.x - tableBox.x - tableBox.width),
+          Math.max(tableBox.y - point.y, 0, point.y - tableBox.y - tableBox.height),
+        );
+      return ends.reduce((nearest, end) => (distance(end) < distance(nearest) ? end : nearest));
+    }
+    async function isOnHeader(page: Page, tableId: string, point: { x: number; y: number }) {
+      const headerBox = await boxOf(header(page, tableId));
+      return point.y >= headerBox.y && point.y <= headerBox.y + headerBox.height;
+    }
+
+    test(`CV-22.1 the canvas menu shows every column, key columns only or table names only, changing only the drawing (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const usersBox = await boxOf(card(page, "users"));
+      await expect(rowsOf(page, "orders")).toHaveCount(6);
+      await page.getByRole("button", { name: "More canvas options" }).click();
+      await expect(page.getByRole("menuitemradio", { name: "Every column" })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      await page.keyboard.press("Escape");
+
+      // Keys only: the primary and foreign key columns, the tables where they were.
+      await showColumns(page, "Keys only");
+      await expect(rowsOf(page, "orders")).toHaveCount(2);
+      expect(await rowColumnIds(page, "orders")).toEqual(["orders.id", "orders.user_id"]);
+      expect(await rowColumnIds(page, "order_items")).toEqual([
+        "order_items.id",
+        "order_items.order_id",
+        "order_items.product_id",
+      ]);
+      expect(await rowColumnIds(page, "users")).toEqual(["users.id"]);
+      const keysBox = await boxOf(card(page, "users"));
+      expect({ x: keysBox.x, y: keysBox.y }).toEqual({ x: usersBox.x, y: usersBox.y });
+      expect(keysBox.height).toBeLessThan(usersBox.height);
+
+      // Table names only: every table is its header, with its column count.
+      await showColumns(page, "Table names only");
+      await expect(page.locator("[data-table-node] [data-column-row]")).toHaveCount(0);
+      await expect(card(page, "users").locator("[data-collapsed-count]")).toHaveText("5 cols");
+      await expect(card(page, "orders").locator("[data-collapsed-count]")).toHaveText("6 cols");
+      await expect(tableCount(page)).toContainText(/(^|\D)17 tables/);
+
+      // Every column again; nothing was changed in the diagram, so there is nothing to undo.
+      await showColumns(page, "Every column");
+      await expect(rowsOf(page, "orders")).toHaveCount(6);
+      await expect(rowsOf(page, "users")).toHaveCount(5);
+      expect(await boxOf(card(page, "users"))).toEqual(usersBox);
+      await expect(
+        page
+          .getByRole("toolbar", { name: "Canvas controls" })
+          .getByRole("button", { name: "Undo" }),
+      ).toBeDisabled();
+    });
+
+    test(`CV-22.1 a line to a column not drawn meets its table's first row, or its header under Table names only (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      // A line between two columns that are not keys: orders.status to users.email.
+      const linesBefore = await lineIds(page);
+      const statusRow = card(page, "orders").locator('[data-column-row="orders.status"]');
+      await statusRow.hover();
+      const handle = await boxOf(
+        statusRow.locator(".svelte-flow__handle-left, [data-connection-handle]").first(),
+      );
+      const emailRow = await boxOf(card(page, "users").locator('[data-column-row="users.email"]'));
+      await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(emailRow.x + emailRow.width / 2, emailRow.y + emailRow.height / 2, {
+        steps: 10,
+      });
+      await page.mouse.up();
+      await expect.poll(async () => (await lineIds(page)).length).toBe(linesBefore.length + 1);
+      const newLineId = (await lineIds(page)).find((lineId) => !linesBefore.includes(lineId))!;
+      expect(await isOnHeader(page, "users", await lineEndAt(page, newLineId, "users"))).toBe(
+        false,
+      );
+
+      // Keys only hides users.email: the line meets users at its first row, the id row, as the
+      // design preview draws it; a line to a key column still meets its own row.
+      await showColumns(page, "Keys only");
+      await expect(rowsOf(page, "users")).toHaveCount(1);
+      const idRow = await boxOf(card(page, "users").locator('[data-column-row="users.id"]'));
+      await expect
+        .poll(async () => {
+          const end = await lineEndAt(page, newLineId, "users");
+          return Math.abs(end.y - (idRow.y + idRow.height / 2));
+        })
+        .toBeLessThan(1.5);
+      const keyLineId = "orders.user_id->users.id";
+      expect(await isOnHeader(page, "users", await lineEndAt(page, keyLineId, "users"))).toBe(
+        false,
+      );
+
+      // Table names only: every line meets the headers.
+      await showColumns(page, "Table names only");
+      await expect
+        .poll(async () => isOnHeader(page, "users", await lineEndAt(page, keyLineId, "users")))
+        .toBe(true);
+      expect(await isOnHeader(page, "users", await lineEndAt(page, newLineId, "users"))).toBe(true);
+      expect(await isOnHeader(page, "orders", await lineEndAt(page, keyLineId, "orders"))).toBe(
+        true,
+      );
+    });
+
+    test(`CV-23.1 a table the Issues panel lists shows a warning badge with its count, and the badge opens the Issues panel (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
+      if ((await issuesToggle.getAttribute("aria-pressed")) === "true") {
+        await issuesToggle.click();
+      }
+      const issuesPanel = page.getByRole("complementary", { name: "Issues" });
+      await expect(issuesPanel).toHaveCount(0);
+      const badge = card(page, "users").locator('[data-issue-badge="users"]');
+      await expect(badge).toHaveCount(0);
+
+      // A type neither page knows is an issue on both: one for users.email, then one for
+      // users.phone, each typed in the Tables list the double-click opens (NV-02.4).
+      for (const [columnId, expectedCount] of [
+        ["users.email", "1"],
+        ["users.phone", "2"],
+      ] as const) {
+        await card(page, "users").locator(`[data-column-row="${columnId}"]`).dblclick();
+        const typeField = page.locator(`[data-column-type="${columnId}"]`);
+        await typeField.fill("geopoint");
+        await typeField.press("Enter");
+        await expect(badge).toHaveText(expectedCount);
+      }
+      await expect(badge).toHaveAttribute("title", "2 issues: click to open the Issues panel");
+      await expect(issuesPanel).toHaveCount(0);
+
+      await badge.click();
+      await expect(issuesPanel).toBeVisible();
+      await expect(issuesPanel.locator("li", { hasText: "users.email" })).toContainText("geopoint");
+      await expect(issuesPanel.locator("li", { hasText: "users.phone" })).toContainText("geopoint");
+      await expect(
+        issuesPanel.getByRole("button", { name: "Show on canvas: users" }).first(),
+      ).toBeVisible();
     });
 
     test(`TB-11.3 a selected table resizes from its corner, not from a row's edge (${side})`, async ({
@@ -490,9 +1708,8 @@ for (const side of sides) {
 test("SE-05.1 the right-click menus of a table, several tables, a group, a note and the canvas offer the design preview's items, leaving out later slices' features", async ({
   browser,
 }) => {
-  // Items whose feature is a later slice: lock (TB-14, also a group's "Lock its tables"), focus
-  // (CV-21), Tidy line (RL-12).
-  const laterSlices = new Set(["Lock in place", "Lock its tables", "Focus on it", "Tidy line"]);
+  // Items whose feature is a later slice: Tidy line (RL-12).
+  const laterSlices = new Set(["Tidy line"]);
   const menuItems: Record<Side, Record<string, string[]>> = { preview: {}, real: {} };
   for (const side of sides) {
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
@@ -529,6 +1746,18 @@ test("SE-05.1 the right-click menus of a table, several tables, a group, a note 
   for (const [name, items] of Object.entries(menuItems.preview)) {
     expect(menuItems.real[name], `the ${name} menu`).toEqual(
       items.filter((item) => !laterSlices.has(item)),
+    );
+  }
+  // Collapse, Lock and Focus (TB-13, TB-14, CV-21), where the preview offers them.
+  for (const side of sides) {
+    expect(menuItems[side].table, `${side} table menu`).toEqual(
+      expect.arrayContaining(["Collapse", "Lock in place", "Focus on it"]),
+    );
+    expect(menuItems[side].tables, `${side} several-tables menu`).toEqual(
+      expect.arrayContaining(["Collapse", "Lock in place"]),
+    );
+    expect(menuItems[side].group, `${side} group menu`).toEqual(
+      expect.arrayContaining(["Lock its tables"]),
     );
   }
 });
@@ -832,6 +2061,220 @@ for (const side of sides) {
       await settings.getByRole("combobox", { name: "Group" }).selectOption({ label: "Sales" });
       await expect(groupHeader(page, "sales")).toContainText("3");
       await expect(groupRegion(page, "accounts")).toHaveCount(0);
+      // No group in the field takes it out of any group.
+      await settings.getByRole("combobox", { name: "Group" }).selectOption({ label: "No group" });
+      await expect(groupHeader(page, "sales")).toContainText("2");
+      await expect(groupRegion(page, "accounts")).toHaveCount(0);
+    });
+
+    /** Opens a table's right-click menu from one of its rows and picks Move to group's item. */
+    async function moveWithTableMenu(page: Page, tableId: string, itemName: string) {
+      await card(page, tableId).locator("[data-column-row]").first().click({ button: "right" });
+      await page
+        .locator("[data-canvas-context-menu]")
+        .getByRole("menuitem", { name: "Move to group" })
+        .click();
+      await page.getByRole("menuitem", { name: itemName }).click();
+    }
+
+    /**
+     * A group's folder in the Tables list, named with its table count: the count of a group that
+     * may lie outside the real canvas's view, which draws only what is in view.
+     */
+    const groupFolder = (page: Page, groupName: string, tableCount: number) =>
+      page.getByRole("region", {
+        name: `Group ${groupName}, ${tableCount} ${tableCount === 1 ? "table" : "tables"}`,
+        exact: true,
+      });
+    const groupFolders = (page: Page) => page.locator("[data-group-folder]");
+    /** Shows the Tables list (selecting a group shows the Inspector) and finds a group's folder. */
+    async function expectFolder(page: Page, groupName: string, tableCount: number) {
+      await page.getByRole("tab", { name: "Tables" }).click();
+      await expect(groupFolder(page, groupName, tableCount)).toBeVisible();
+    }
+    async function expectFolderCount(page: Page, folderCount: number) {
+      await page.getByRole("tab", { name: "Tables" }).click();
+      await expect(groupFolders(page)).toHaveCount(folderCount);
+    }
+
+    test(`GR-02.1 a table's menu takes it out of any group (No group) or into a new group (New group), one undo step each (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await moveWithTableMenu(page, "orders", "No group");
+      await expectFolder(page, "Sales", 1);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expectFolder(page, "Sales", 2);
+
+      await moveWithTableMenu(page, "orders", "New group");
+      const added = page.locator("[data-group-header][aria-pressed=true]");
+      await expect(added).toContainText("Group 7");
+      await expect(added).toContainText("1");
+      await expectFolder(page, "Group 7", 1);
+      await expectFolder(page, "Sales", 1);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expectFolderCount(page, 6);
+      await expectFolder(page, "Sales", 2);
+    });
+
+    test(`GR-02.1 dragging a table into another group's area never changes its group (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const target = await boxOf(groupRegion(page, "sales"));
+      const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+      const usersHeader = await boxOf(header(page, "users"));
+      // The middle of the part of Sales's area on screen: at 100% the real canvas shows only its
+      // left part beside the Issues panel, and a drop past the canvas's edge pans the view while
+      // the pointer is held there, taking Users and Accounts out of sight.
+      const visibleRight = Math.min(target.x + target.width, canvasBox.x + canvasBox.width);
+      const visibleBottom = Math.min(target.y + target.height, canvasBox.y + canvasBox.height);
+      await page.mouse.move(usersHeader.x + 40, usersHeader.y + 12);
+      await page.mouse.down();
+      await page.mouse.move((target.x + visibleRight) / 2, (target.y + visibleBottom) / 2, {
+        steps: 10,
+      });
+      await page.mouse.up();
+      await expectFolder(page, "Sales", 2);
+      // Users stays in Accounts, whose area followed it.
+      await expect(groupHeader(page, "accounts")).toContainText("1");
+      const accounts = await boxOf(groupRegion(page, "accounts"));
+      const usersAfter = await boxOf(card(page, "users"));
+      expect(usersAfter.x).toBeGreaterThanOrEqual(accounts.x);
+      expect(usersAfter.y).toBeGreaterThanOrEqual(accounts.y);
+      expect(usersAfter.x + usersAfter.width).toBeLessThanOrEqual(accounts.x + accounts.width);
+    });
+
+    test(`GR-04.1 a table belongs to one group at a time, a group has no resize handles and never nests, and notes never join a group (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await expectFolderCount(page, 6);
+
+      // A selected group: no resize handle or resize cursor anywhere on its area.
+      await selectGroup(page, "catalog");
+      const resizeCursors = await groupRegion(page, "catalog").evaluate((region) =>
+        [region, ...region.querySelectorAll("*")].filter((element) =>
+          /resize/.test(getComputedStyle(element).cursor),
+        ),
+      );
+      expect(resizeCursors).toHaveLength(0);
+      // Grouping a selected group makes no group inside it.
+      await page.keyboard.press("ControlOrMeta+g");
+      await expect(
+        notifications(page).getByText("Select a table first, then make a group from it."),
+      ).toBeVisible();
+      await expectFolderCount(page, 6);
+
+      // Into Catalog means out of Sales.
+      await moveWithTableMenu(page, "orders", "Catalog");
+      await expectFolder(page, "Catalog", 4);
+      await expectFolder(page, "Sales", 1);
+
+      // A note: no Move to group in its menu, Ctrl/Cmd+G makes no group.
+      await note(page, "note-ungrouped").click({ button: "right" });
+      const menu = page.locator("[data-canvas-context-menu]");
+      await expect(menu.getByRole("menuitem").first()).toBeVisible();
+      await expect(menu.getByRole("menuitem", { name: "Move to group" })).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await note(page, "note-ungrouped").click();
+      await page.keyboard.press("ControlOrMeta+g");
+      await expectFolderCount(page, 6);
+      // Dropped on a group's area, a note does not join it: the area keeps its size.
+      const catalogBefore = await boxOf(groupRegion(page, "catalog"));
+      const noteBox = await boxOf(note(page, "note-ungrouped"));
+      await page.mouse.move(noteBox.x + 30, noteBox.y + 40);
+      await page.mouse.down();
+      await page.mouse.move(catalogBefore.x + 60, catalogBefore.y + 80, { steps: 10 });
+      await page.mouse.up();
+      await expect(note(page, "note-ungrouped")).toHaveAttribute("aria-pressed", "true");
+      expect(await boxOf(groupRegion(page, "catalog"))).toEqual(catalogBefore);
+      await expectFolder(page, "Catalog", 4);
+    });
+
+    test(`GR-05.1 a group's menu deletes it keeping its tables, as one undo step (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const point = await groupHeaderPoint(page, "sales");
+      await page.mouse.click(point.x, point.y, { button: "right" });
+      await page
+        .locator("[data-canvas-context-menu]")
+        .getByRole("menuitem", { name: "Delete group" })
+        .click();
+      await expect(groupRegion(page, "sales")).toHaveCount(0);
+      await expect(card(page, "orders")).toBeVisible();
+      await expect(card(page, "order_items")).toBeVisible();
+      await expect(tableCount(page)).toContainText(/(^|\D)17 tables/);
+      await page.locator("body").press("ControlOrMeta+z");
+      await expect(groupHeader(page, "sales")).toContainText("2");
+    });
+
+    test(`GR-05.1 Copy its tables in a group's menu and Ctrl/Cmd+C on a selected group copy its tables (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const point = await groupHeaderPoint(page, "sales");
+      await page.mouse.click(point.x, point.y, { button: "right" });
+      await page
+        .locator("[data-canvas-context-menu]")
+        .getByRole("menuitem", { name: "Copy its tables" })
+        .click();
+      await expect(notifications(page).getByText("Copied 2 items")).toBeVisible();
+      await page.locator("body").press("ControlOrMeta+v");
+      await expect(tableCount(page)).toContainText(/(^|\D)19 tables/);
+      // The copies are selected, and land in the group as their originals.
+      await expect(selectedTables(page)).toBeVisible();
+      await expectFolder(page, "Sales", 4);
+
+      await selectGroup(page, "sales");
+      await page.keyboard.press("ControlOrMeta+c");
+      await expect(notifications(page).getByText("Copied 4 items")).toBeVisible();
+      await page.keyboard.press("ControlOrMeta+v");
+      await expect(tableCount(page)).toContainText(/(^|\D)23 tables/);
+      await expectFolder(page, "Sales", 8);
+    });
+
+    test(`GR-09.1 a selected group's palette toggle sits above the right end of its header, the same size on screen at every zoom (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await selectGroup(page, "sales");
+      const toggle = page.locator('button[data-group-controls="sales"]');
+      await expect(toggle).toBeVisible();
+      const atFull = await boxOf(toggle);
+      const regionAtFull = await boxOf(groupRegion(page, "sales"));
+      /** Above the header, a small gap below the toggle, its right end on the region's. */
+      const expectAboveRightEnd = (
+        box: { x: number; y: number; width: number; height: number },
+        region: { x: number; y: number; width: number },
+      ) => {
+        expect(Math.abs(box.x + box.width - (region.x + region.width))).toBeLessThanOrEqual(3);
+        const gap = region.y - (box.y + box.height);
+        expect(gap).toBeGreaterThanOrEqual(2);
+        expect(gap).toBeLessThanOrEqual(10);
+      };
+      expectAboveRightEnd(atFull, regionAtFull);
+      for (const [key, presses] of [
+        ["-", 2],
+        ["=", 4],
+      ] as const) {
+        for (let press = 0; press < presses; press += 1) {
+          await page.keyboard.press(key);
+        }
+        await waitUntilStill(groupRegion(page, "sales"));
+        const region = await boxOf(groupRegion(page, "sales"));
+        if (key === "-") {
+          expect(region.width).toBeLessThan(regionAtFull.width * 0.9);
+        } else {
+          expect(region.width).toBeGreaterThan(regionAtFull.width * 1.1);
+        }
+        await expect(toggle).toBeVisible();
+        const box = await boxOf(toggle);
+        expect(box.width).toBeCloseTo(atFull.width, 0);
+        expect(box.height).toBeCloseTo(atFull.height, 0);
+        expectAboveRightEnd(box, region);
+      }
     });
 
     test(`SE-01.1 Shift-click on a group's header or a note selects it alone, as on a click (${side})`, async ({
@@ -929,6 +2372,195 @@ for (const side of sides) {
       await page.keyboard.press("ControlOrMeta+z");
       await expect(notifications(page).getByText("Undone: Note edited")).toBeVisible();
       await expect(page.locator("[data-note-node]", { hasText: "Ship on Fridays" })).toHaveCount(0);
+    });
+
+    /** The zoom the canvas controls show, as a fraction. */
+    async function shownZoom(page: Page): Promise<number> {
+      const zoomButton = page.getByRole("button", { name: /^\d+%/ });
+      return Number.parseInt(await zoomButton.innerText(), 10) / 100;
+    }
+
+    /** Right-clicks a screen point and picks the canvas menu's Add a note here (SN-01.1). */
+    async function addNoteHere(page: Page, point: { x: number; y: number }) {
+      await page.mouse.click(point.x, point.y, { button: "right" });
+      await page
+        .locator("[data-canvas-context-menu]")
+        .getByRole("menuitem", { name: "Add a note here" })
+        .click();
+    }
+
+    /** The note open for writing, as a locator by its id, so it is found once writing ends. */
+    async function noteBeingWritten(page: Page): Promise<Locator> {
+      const field = page.getByRole("textbox", { name: "Note text" });
+      await expect(field).toBeFocused();
+      const noteId = await page
+        .locator("[data-note-node]", { has: field })
+        .getAttribute("data-note-node");
+      expect(noteId).toBeTruthy();
+      return note(page, noteId!);
+    }
+
+    /** Ends writing a note with a click on empty canvas, as the N test does. */
+    async function leaveNote(page: Page) {
+      const spot = await emptyCanvasPoint(page);
+      await page.mouse.click(spot.x, spot.y);
+      await expect(page.getByRole("textbox", { name: "Note text" })).toHaveCount(0);
+    }
+
+    test(`SN-01.1 the canvas menu's Add a note here adds a note where it was opened, selected and open for writing (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const zoom = await shownZoom(page);
+      const notesBefore = await page.locator("[data-note-node]").count();
+      const spot = await emptyCanvasPoint(page);
+      await addNoteHere(page, spot);
+      const added = await noteBeingWritten(page);
+      await expect(page.locator("[data-note-node]")).toHaveCount(notesBefore + 1);
+      await expect(added).toHaveAttribute("aria-pressed", "true");
+      // Its top left is the point the menu was opened at, within a snap step (12 units).
+      const box = await boxOf(added);
+      expect(Math.abs(box.x - spot.x)).toBeLessThanOrEqual(12 * zoom + 2);
+      expect(Math.abs(box.y - spot.y)).toBeLessThanOrEqual(12 * zoom + 2);
+      await page.keyboard.type("Check the totals");
+      await leaveNote(page);
+      await expect(added).toContainText("Check the totals");
+    });
+
+    test(`SN-01.1 a note added on a group's area with Add a note here does not join the group (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const catalogBefore = await boxOf(groupRegion(page, "catalog"));
+      // A spot on Catalog's tinted area near its bottom, away from its tables, so a note that
+      // joined would stretch the area.
+      const spot = await page.evaluate((region) => {
+        for (let y = region.y + region.height - 12; y > region.y + 40; y -= 6) {
+          for (let x = region.x + 12; x < region.x + region.width - 12; x += 6) {
+            const element = document.elementFromPoint(x, y);
+            if (
+              element &&
+              !element.closest(
+                "[data-table-node], [data-group-header], [data-note-node], svg, button, [role=toolbar]",
+              )
+            ) {
+              return { x, y };
+            }
+          }
+        }
+        return null;
+      }, catalogBefore);
+      expect(spot).not.toBeNull();
+      await addNoteHere(page, spot!);
+      const added = await noteBeingWritten(page);
+      await page.keyboard.type("Prices include tax");
+      await leaveNote(page);
+      await expect(added).toContainText("Prices include tax");
+      const noteBox = await boxOf(added);
+      expect(noteBox.y + noteBox.height).toBeGreaterThan(catalogBefore.y + catalogBefore.height);
+      expect(await boxOf(groupRegion(page, "catalog"))).toEqual(catalogBefore);
+      await expectFolder(page, "Catalog", 3);
+    });
+
+    test(`SN-02.1 a new note is warm yellow, from N, the toolbar's Note and the canvas menu (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const ways: [string, () => Promise<void>][] = [
+        [
+          "N",
+          async () => {
+            await page.locator("body").click({ position: { x: 5, y: 5 } });
+            await page.keyboard.press("n");
+          },
+        ],
+        [
+          "the toolbar's Note",
+          () =>
+            page
+              .getByRole("toolbar", { name: "Canvas tools" })
+              .getByRole("button", { name: "Note", exact: true })
+              .click(),
+        ],
+        ["the canvas menu", async () => addNoteHere(page, await emptyCanvasPoint(page))],
+      ];
+      for (const [way, addNote] of ways) {
+        await addNote();
+        const added = await noteBeingWritten(page);
+        await leaveNote(page);
+        await expect(added, way).toHaveAttribute("style", /--note-yellow/);
+        // The note toolbar marks Yellow as its color (it stays open once opened).
+        await added.click();
+        const colors = page
+          .getByRole("toolbar", { name: "Note", exact: true })
+          .getByRole("radiogroup", { name: "Note color" });
+        if (!(await colors.isVisible())) {
+          await page.getByRole("button", { name: "Note color, text size and delete" }).click();
+        }
+        await expect(colors.getByRole("radio", { checked: true }), way).toHaveAccessibleName(
+          "Yellow",
+        );
+      }
+    });
+
+    test(`SN-02.1 every note color keeps its text readable in the light and dark themes (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      // A note in the middle of the view, so its toolbar is clear of the side panels.
+      await page.locator("body").click({ position: { x: 5, y: 5 } });
+      await page.keyboard.press("n");
+      const added = await noteBeingWritten(page);
+      await page.keyboard.type("Readable");
+      await leaveNote(page);
+      await added.click();
+      await page.getByRole("button", { name: "Note color, text size and delete" }).click();
+      const colors = page
+        .getByRole("toolbar", { name: "Note", exact: true })
+        .getByRole("radiogroup", { name: "Note color" });
+      const colorNames = ["Yellow", "Orange", "Pink", "Purple", "Blue", "Teal", "Green", "Gray"];
+      await expect(colors.getByRole("radio")).toHaveCount(colorNames.length);
+      /** The text's contrast ratio against the note (WCAG 2), read as drawn in sRGB. */
+      const contrastRatio = () =>
+        added.evaluate((element) => {
+          const style = getComputedStyle(element);
+          const pixel = document.createElement("canvas");
+          pixel.width = 1;
+          pixel.height = 1;
+          const context = pixel.getContext("2d", { willReadFrequently: true })!;
+          const toRgb = (color: string) => {
+            context.clearRect(0, 0, 1, 1);
+            context.fillStyle = color;
+            context.fillRect(0, 0, 1, 1);
+            return [...context.getImageData(0, 0, 1, 1).data];
+          };
+          const luminance = ([red, green, blue]: number[]) => {
+            const linear = (channel: number) => {
+              const value = channel / 255;
+              return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+            };
+            return 0.2126 * linear(red!) + 0.7152 * linear(green!) + 0.0722 * linear(blue!);
+          };
+          const background = toRgb(style.backgroundColor);
+          if (background[3] !== 255) {
+            return 0;
+          }
+          const text = luminance(toRgb(style.color));
+          const note = luminance(background);
+          return (Math.max(text, note) + 0.05) / (Math.min(text, note) + 0.05);
+        });
+      for (const theme of ["light", "dark"] as const) {
+        await page.evaluate(
+          (isDark) => document.documentElement.classList.toggle("dark", isDark),
+          theme === "dark",
+        );
+        for (const colorName of colorNames) {
+          await colors.getByRole("radio", { name: colorName, exact: true }).click();
+          await expect
+            .poll(contrastRatio, { message: `${colorName} in the ${theme} theme` })
+            .toBeGreaterThanOrEqual(4.5);
+        }
+      }
     });
 
     test(`CV-13.1 double-clicking a note or Enter on it opens it for writing (${side})`, async ({
@@ -1214,6 +2846,156 @@ for (const side of sides) {
       await expect(
         list(page).locator('[data-table-item="users"] [aria-expanded=true]'),
       ).toHaveCount(0);
+    });
+
+    test(`GR-03.2 a group's folder in the Tables list closes and opens, hiding and showing its tables only there, not saved (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await showTablesList(page);
+      const folderButton = folder(page, "Sales").getByRole("button", { name: /^Sales/ });
+      await expect(folderButton).toHaveAttribute("aria-expanded", "true");
+      await folderButton.click();
+      await expect(folderButton).toHaveAttribute("aria-expanded", "false");
+      await expect(folder(page, "Sales").locator("[data-table-item]")).toHaveCount(0);
+      // The other folders stay open, and the canvas still draws the group with its tables.
+      await expect(folder(page, "Catalog").locator("[data-table-item]")).toHaveCount(3);
+      await expect(groupRegion(page, "sales")).toBeVisible();
+      await expect(card(page, "orders")).toBeVisible();
+      await expect(card(page, "order_items")).toBeVisible();
+      // Not an edit: nothing to undo.
+      await page.locator("body").press("ControlOrMeta+z");
+      await expect(folderButton).toHaveAttribute("aria-expanded", "false");
+      await folderButton.click();
+      await expect(folder(page, "Sales").locator("[data-table-item]")).toHaveCount(2);
+
+      // Not saved: closed again, the diagram opened anew shows the folder open.
+      await folderButton.click();
+      await expect(folderButton).toHaveAttribute("aria-expanded", "false");
+      const browserContext = page.context();
+      await page.close();
+      const again = await browserContext.newPage();
+      await openSample(again, side);
+      await showTablesList(again);
+      await expect(folder(again, "Sales").getByRole("button", { name: /^Sales/ })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      await expect(folder(again, "Sales").locator("[data-table-item]")).toHaveCount(2);
+      await again.close();
+    });
+
+    /** A table's row in the Tables list, and whether it is open (its name button expanded). */
+    const listItem = (page: Page, tableId: string) =>
+      list(page).locator(`[data-table-item="${tableId}"]`);
+    const openTableNames = (page: Page) =>
+      list(page).locator("[data-table-item] button[aria-expanded=true]");
+
+    test(`TB-10.1 clicking a table in the list opens it and closes the one open before; clicking its name closes it (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await showTablesList(page);
+      await listItem(page, "orders")
+        .getByRole("button", { name: /^orders/ })
+        .click();
+      await expect(openTableNames(page)).toHaveCount(1);
+      await expect(listItem(page, "orders").getByRole("button", { expanded: true })).toBeVisible();
+      await expect(card(page, "orders")).toHaveClass(/ring-2/);
+
+      // Opening another table closes the one open before: one open table at a time.
+      await listItem(page, "users")
+        .getByRole("button", { name: /^users/ })
+        .click();
+      await expect(listItem(page, "users").getByRole("button", { expanded: true })).toBeVisible();
+      await expect(openTableNames(page)).toHaveCount(1);
+      await expect(listItem(page, "orders").getByRole("button", { expanded: true })).toHaveCount(0);
+
+      // Clicking the open table's name closes it, and the table is no longer selected.
+      await listItem(page, "users").getByRole("button", { name: "users", exact: true }).click();
+      await expect(openTableNames(page)).toHaveCount(0);
+      await expect(card(page, "users")).not.toHaveClass(/ring-2/);
+    });
+
+    test(`NV-07.2 typing in the Tables list search dims the canvas tables that do not match by name or column and highlights the matching columns; clearing restores them (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await showTablesList(page);
+      const searchMatchRow = (tableId: string, columnId: string) =>
+        card(page, tableId).locator(`[data-column-row="${columnId}"]`);
+      await expect(page.locator("[data-table-node][data-dimmed]")).toHaveCount(0);
+
+      // "categor" matches categories by its name and products by its category_id column.
+      await list(page).getByRole("searchbox").fill("categor");
+      await expect(card(page, "users")).toHaveAttribute("data-dimmed", "");
+      for (const tableId of ["orders", "order_items", "reviews", "user_profiles", "audit_events"]) {
+        await expect(card(page, tableId), tableId).toHaveAttribute("data-dimmed", "");
+      }
+      for (const tableId of ["categories", "products"]) {
+        await expect(card(page, tableId), tableId).not.toHaveAttribute("data-dimmed");
+      }
+      await expect(searchMatchRow("products", "products.category_id")).toHaveClass(
+        /is-relationship-end/,
+      );
+      await expect(searchMatchRow("products", "products.name")).not.toHaveClass(
+        /is-relationship-end/,
+      );
+      await expect(searchMatchRow("categories", "categories.id")).not.toHaveClass(
+        /is-relationship-end/,
+      );
+      // A line is dimmed when a table at either end is.
+      await expect(drawnLine(page, "orders.user_id->users.id")).toHaveAttribute("data-dimmed", "");
+      await expect(drawnLine(page, "order_items.product_id->products.id")).toHaveAttribute(
+        "data-dimmed",
+        "",
+      );
+      await expect(drawnLine(page, "products.category_id->categories.id")).not.toHaveAttribute(
+        "data-dimmed",
+      );
+
+      // Clearing the search restores every table and column.
+      await list(page).getByRole("searchbox").fill("");
+      await expect(page.locator("[data-table-node][data-dimmed]")).toHaveCount(0);
+      await expect(page.locator("g[data-dimmed]")).toHaveCount(0);
+      await expect(searchMatchRow("products", "products.category_id")).not.toHaveClass(
+        /is-relationship-end/,
+      );
+    });
+
+    test(`NV-07.2 the Tables list search matches a name holding the typed text, ignoring case, not letters that are only in order (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await showTablesList(page);
+      // "COD" is in coupons.code and warehouses.code. Its letters are also in order, apart, in
+      // archived_orders, payments.coupon_id, products.category_id and audit_events, which a
+      // fuzzy search would match.
+      await list(page).getByRole("searchbox").fill("COD");
+      await expect(list(page).locator("[data-table-item]")).toHaveCount(2);
+      await expect(listItem(page, "coupons")).toBeVisible();
+      await expect(listItem(page, "warehouses")).toBeVisible();
+      for (const tableId of ["archived_orders", "payments", "products", "audit_events"]) {
+        await expect(listItem(page, tableId), tableId).toHaveCount(0);
+      }
+      for (const tableId of ["payments", "products", "orders"]) {
+        await expect(card(page, tableId), tableId).toHaveAttribute("data-dimmed", "");
+      }
+      await expect(
+        card(page, "payments").locator('[data-column-row="payments.coupon_id"]'),
+      ).not.toHaveClass(/is-relationship-end/);
+
+      // "Price_C" in another case is in order_items.price_cents and products.price_cents.
+      await list(page).getByRole("searchbox").fill("Price_C");
+      await expect(list(page).locator("[data-table-item]")).toHaveCount(2);
+      for (const tableId of ["products", "order_items"]) {
+        await expect(listItem(page, tableId), tableId).toBeVisible();
+        await expect(card(page, tableId), tableId).not.toHaveAttribute("data-dimmed");
+        await expect(
+          card(page, tableId).locator(`[data-column-row="${tableId}.price_cents"]`),
+        ).toHaveClass(/is-relationship-end/);
+      }
+      await expect(card(page, "orders")).toHaveAttribute("data-dimmed", "");
     });
 
     test(`GR-10.1 Alt+Down on a folder's header and dragging its grip reorder the groups, one undo step each; Escape cancels a drag and search turns dragging off (${side})`, async ({

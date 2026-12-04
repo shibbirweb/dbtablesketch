@@ -6,6 +6,7 @@
 import type { Id } from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
 
+import type { ScreenPointer } from "#lib/features/canvas-ui/edge-scroll.ts";
 import type { NoteResizeHandle } from "#lib/features/canvas-ui/note-styles.ts";
 import { IdFlags } from "#lib/state/id-flags.svelte.ts";
 
@@ -32,6 +33,8 @@ export type CanvasCallbacks = {
   openIssues: () => void;
   /** The header's chevron collapses or expands one table (TB-13.1). */
   toggleTableCollapsed: (tableId: Id) => void;
+  /** The header's lock icon unlocks a locked table (TB-14.1). */
+  toggleTableLocked: (tableId: Id) => void;
   /** A corner or header edge was double-clicked: fit the width to the widest row (TB-11.4). */
   fitTableWidth: (tableId: Id) => void;
   selectColumn: (tableId: Id, columnId: Id) => void;
@@ -52,6 +55,15 @@ export type CanvasCallbacks = {
   selectNote: (noteId: Id) => void;
   /** One of a selected note's handles was pressed (SN-04): resizes it as the pointer moves. */
   startNoteResize: (event: PointerEvent, noteId: Id, handle: NoteResizeHandle) => void;
+  /**
+   * A drag started in a node or a line (a table's width, a line's bend): while it is held near
+   * the view's edge, the view scrolls as in the design preview, and `follow` applies the drag
+   * again at the pointer after each step, until `stopScrollAtEdge`.
+   */
+  scrollAtEdgeDuring: (pointer: ScreenPointer, follow: (pointer: ScreenPointer) => void) => void;
+  stopScrollAtEdge: () => void;
+  /** The diagram point under a point on screen. */
+  diagramPointAt: (pointer: ScreenPointer) => { x: number; y: number };
 };
 
 /** The selected line as its edge drew it, in canvas coordinates, for placing the popup. */
@@ -98,6 +110,21 @@ export class CanvasState {
   /** Whether the lasso being drawn touches this table; reactive per table. */
   isInLasso(tableId: Id): boolean {
     return this.#lassoFlags.isOn(tableId);
+  }
+
+  #dimmedFlags = new IdFlags();
+
+  /**
+   * Dims these tables and the lines to them (focus mode, CV-21): every other table is drawn
+   * plainly. Only the tables that change are drawn again (PF-01.5).
+   */
+  setDimmedTables(tableIds: Iterable<Id>): void {
+    this.#dimmedFlags.replace(tableIds);
+  }
+
+  /** Whether this table is dimmed by focus mode; reactive per table. */
+  isDimmed(tableId: Id): boolean {
+    return this.#dimmedFlags.isOn(tableId);
   }
 
   /** The canvas zoom, for sizes that stay the same on screen (resize edges, dots). */

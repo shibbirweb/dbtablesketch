@@ -98,13 +98,13 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 153 features, 202 / 348 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 153 features, 202 / 349 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
 | Feature | Name | Phase | Criteria | Status |
 | --- | --- | --- | --- | --- |
-| [CV-01](01-canvas-editor.md#cv-01-infinite-canvas-with-pan-and-zoom) | Infinite canvas with pan and zoom | Phase 1 | 3 | In progress |
+| [CV-01](01-canvas-editor.md#cv-01-infinite-canvas-with-pan-and-zoom) | Infinite canvas with pan and zoom | Phase 1 | 4 | In progress |
 | [CV-02](01-canvas-editor.md#cv-02-grid-background) | Grid background | Phase 1 | 3 | In progress |
 | [CV-03](01-canvas-editor.md#cv-03-viewport-culling) | Viewport culling | Phase 1 | 3 | In progress |
 | [CV-04](01-canvas-editor.md#cv-04-minimap) | Minimap | Phase 1 | 3 | Not started |

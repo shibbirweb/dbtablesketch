@@ -170,13 +170,15 @@
         "x": 0,
         "y": 0,
         "width": 240,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "01a2291d-7571-713b-bbb7-9ca1f3ea590a": {
         "x": 360,
         "y": 0,
         "width": 240,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       }
     },
     "groups": {},

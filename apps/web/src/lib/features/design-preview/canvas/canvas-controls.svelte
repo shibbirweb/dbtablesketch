@@ -217,6 +217,24 @@
           >{messages.lineLabels.name}</DropdownMenu.RadioItem
         >
       </DropdownMenu.RadioGroup>
+      <DropdownMenu.Label class="text-xs text-muted-foreground">
+        {messages.menus.grid}
+      </DropdownMenu.Label>
+      <DropdownMenu.RadioGroup
+        value={editor.gridStyle}
+        onValueChange={(value) => {
+          if (value === "lines" || value === "dots") {
+            editor.setGridStyle(value);
+          }
+        }}
+      >
+        <DropdownMenu.RadioItem value="lines" closeOnSelect
+          >{messages.menus.gridLines}</DropdownMenu.RadioItem
+        >
+        <DropdownMenu.RadioItem value="dots" closeOnSelect
+          >{messages.menus.gridDots}</DropdownMenu.RadioItem
+        >
+      </DropdownMenu.RadioGroup>
       <DropdownMenu.Separator />
       <DropdownMenu.Item
         onSelect={() =>

@@ -52,7 +52,10 @@ export function generateDiagram(
 ): GeneratedDiagram {
   const tables = [];
   const relationships = [];
-  const layout: Record<string, { x: number; y: number; width: number; collapsed: boolean }> = {};
+  const layout: Record<
+    string,
+    { x: number; y: number; width: number; collapsed: boolean; locked: boolean }
+  > = {};
   const idColumn = (number: number) => generatedId(2, number);
   const parentColumn = (number: number) => generatedId(3, number);
   for (let number = 0; number < tableCount; number++) {
@@ -87,6 +90,7 @@ export function generateDiagram(
       y: Math.floor(number / gridColumns) * cellHeight,
       width: 240,
       collapsed: false,
+      locked: false,
     };
     if (number > 0) {
       relationships.push(relationship(generatedId(5, number), number, number - 1));
@@ -153,7 +157,7 @@ export function generateDiagram(
   const id = generatedId(0, tableCount);
   const diagram = {
     format: "dbtablesketch",
-    format_version: 2,
+    format_version: 3,
     id,
     name: options.name ?? `Generated ${tableCount}`,
     description: "",

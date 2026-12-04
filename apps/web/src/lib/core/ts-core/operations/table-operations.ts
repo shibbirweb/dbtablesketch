@@ -132,6 +132,7 @@ export const tableOperations: OperationHandlers = {
       ...position,
       width: defaultTableWidth,
       collapsed: false,
+      locked: false,
     });
     change.touch(...idsInTable(table));
     if (table.group_id) {
@@ -197,13 +198,19 @@ export const tableOperations: OperationHandlers = {
       y: 0,
       width: defaultTableWidth,
       collapsed: false,
+      locked: false,
     };
     const position = requirePosition(operation.position, "table.duplicate") ?? {
       x: sourceLayout.x + duplicateOffset,
       y: sourceLayout.y + duplicateOffset,
     };
     recorder.insertAt(document.schema.tables, document.schema.tables.length, copy);
-    recorder.setField(document.layout.tables, copy.id, { ...sourceLayout, ...position });
+    // A copy is never locked (TB-14.1), whatever its source.
+    recorder.setField(document.layout.tables, copy.id, {
+      ...sourceLayout,
+      ...position,
+      locked: false,
+    });
     change.touch(...idsInTable(copy));
     if (copy.group_id) {
       change.touch(copy.group_id);

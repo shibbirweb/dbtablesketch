@@ -29,13 +29,16 @@
   table={{ ...cardTableOf(table, width ?? table.w), isCollapsed: true }}
   columns={[]}
   isSelected={isDrawnSelected}
+  isDimmed={canvas.isDimmed(table.id)}
   showsComments={false}
   zoom={canvas.zoom}
   highlightedColumnIds={noColumnIds}
   issueCount={canvas.issueCountByTable[table.id] ?? 0}
   onIssueClick={() => canvas.callbacks.openIssues()}
   canResize={canvas.isEditable}
-  class="table-node relative [.svelte-flow\_\_node:focus-visible_&]:ring-3 [.svelte-flow\_\_node:focus-visible_&]:ring-ring/50"
+  class="table-node relative [.svelte-flow\_\_node:focus-visible_&]:ring-3 [.svelte-flow\_\_node:focus-visible_&]:ring-ring/50 {table.locked
+    ? 'nopan'
+    : ''}"
   attributes={{
     "data-collapsed": "true",
     ondblclick: () => canvas.callbacks.revealTableInList(table.id),
@@ -48,5 +51,6 @@
       snap: (value) => layout.snap(value),
     })}
   onFitWidth={() => canvas.callbacks.fitTableWidth(table.id)}
+  onToggleLocked={table.stub ? undefined : () => canvas.callbacks.toggleTableLocked(table.id)}
   onToggleCollapsed={table.stub ? undefined : () => canvas.callbacks.toggleTableCollapsed(table.id)}
 />

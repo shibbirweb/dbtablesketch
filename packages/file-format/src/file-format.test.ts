@@ -225,8 +225,8 @@ describe("CR-06.1 saved documents follow the data model and the published schema
     const broken = structuredClone(result.diagram);
     (broken.schema.tables[0] as { name: unknown }).name = 42;
     expect(() => writeDiagramFile(broken)).toThrow("/schema/tables/0/name: must be string");
-    expect(() => writeDiagramFile({ ...result.diagram, format_version: 3 })).toThrow(
-      "Only format version 2 can be written",
+    expect(() => writeDiagramFile({ ...result.diagram, format_version: 4 })).toThrow(
+      "Only format version 3 can be written",
     );
   });
 
@@ -282,12 +282,12 @@ describe("CR-06.2 older documents are upgraded on open by ordered steps", () => 
     expect(result.upgradedFrom).toBe(0);
     expect(result.diagram.format_version).toBe(currentFormatVersion);
     expect(result.warnings).toEqual([
-      "The diagram was saved in file format version 0; it was upgraded to version 2 and will be saved in that version.",
+      "The diagram was saved in file format version 0; it was upgraded to version 3 and will be saved in that version.",
     ]);
     expect(writeDiagramFile(result.diagram)).toBe(readFixture("valid", "blog.dbts.json"));
   });
 
-  test("CR-06.2 a version 1 document is upgraded to version 2 by the shipped step (RL-04.2)", () => {
+  test("CR-06.2 a version 1 document is upgraded to the current version by the shipped steps (RL-04.2)", () => {
     const result = readDiagramFile(readFixture("upgrade", "blog-version-1.dbts.json"));
     expect(result.ok).toBe(true);
     if (!result.ok) {
@@ -295,8 +295,41 @@ describe("CR-06.2 older documents are upgraded on open by ordered steps", () => 
     }
     expect(result.readOnly).toBe(false);
     expect(result.upgradedFrom).toBe(1);
-    expect(result.diagram.format_version).toBe(2);
+    expect(result.diagram.format_version).toBe(currentFormatVersion);
     expect(writeDiagramFile(result.diagram)).toBe(readFixture("valid", "blog.dbts.json"));
+  });
+
+  test("TB-14.1 a version 2 document is upgraded to version 3 with every table unlocked", () => {
+    const result = readDiagramFile(readFixture("upgrade", "blog-version-2.dbts.json"));
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    expect(result.readOnly).toBe(false);
+    expect(result.upgradedFrom).toBe(2);
+    expect(result.diagram.format_version).toBe(3);
+    expect(Object.values(result.diagram.layout.tables).map((table) => table.locked)).toEqual([
+      false,
+      false,
+    ]);
+    expect(writeDiagramFile(result.diagram)).toBe(readFixture("valid", "blog.dbts.json"));
+  });
+
+  test("TB-14.1 a locked table is saved and read back locked", () => {
+    const result = readDiagramFile(readFixture("valid", "every-field.dbts.json"));
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    const lockedTableIds = Object.entries(result.diagram.layout.tables)
+      .filter(([, table]) => table.locked)
+      .map(([tableId]) => tableId);
+    expect(lockedTableIds).toEqual(["01a2291d-7571-7152-8817-29b35f7b7c30"]);
+    const withoutLocked = structuredClone(result.diagram);
+    delete (withoutLocked.layout.tables[lockedTableIds[0]!] as { locked?: boolean }).locked;
+    expect(() => writeDiagramFile(withoutLocked)).toThrow(
+      "/layout/tables/01a2291d-7571-7152-8817-29b35f7b7c30: must have required property 'locked'",
+    );
   });
 
   test("CR-06.2 the steps run in version order, whatever order they are listed in", () => {
@@ -363,8 +396,8 @@ describe("CR-06.2 older documents are upgraded on open by ordered steps", () => 
 });
 
 describe("CR-06.3 newer documents open read-only with a warning", () => {
-  test("CR-06.3 a version 3 document opens read-only and says why", () => {
-    const result = readDiagramFile(readFixture("newer", "blog-version-3.dbts.json"));
+  test("CR-06.3 a version 4 document opens read-only and says why", () => {
+    const result = readDiagramFile(readFixture("newer", "blog-version-4.dbts.json"));
     expect(result.ok).toBe(true);
     if (!result.ok) {
       return;
@@ -373,12 +406,12 @@ describe("CR-06.3 newer documents open read-only with a warning", () => {
     expect(result.upgradedFrom).toBeNull();
     expect(result.diagram.schema.tables.map((table) => table.name)).toEqual(["users", "posts"]);
     expect(result.warnings).toEqual([
-      "The diagram was saved by a newer version of DBTableSketch (file format version 3; this app reads up to version 2). It is open read-only: update DBTableSketch to edit it.",
+      "The diagram was saved by a newer version of DBTableSketch (file format version 4; this app reads up to version 3). It is open read-only: update DBTableSketch to edit it.",
     ]);
   });
 
   test("CR-06.3 a newer document whose known parts changed shape is refused, not misread", () => {
-    const result = readDiagramFile(readFixture("newer", "tables-as-map-version-3.dbts.json"));
+    const result = readDiagramFile(readFixture("newer", "tables-as-map-version-4.dbts.json"));
     expect(result.ok).toBe(false);
     if (result.ok) {
       return;

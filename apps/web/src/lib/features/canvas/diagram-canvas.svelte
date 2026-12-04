@@ -1,20 +1,36 @@
 <script lang="ts">
-  // The editor's canvas region: the Svelte Flow view, the add toolbar at the top (CV-11; notes
-  // and groups join with their slices) and the controls at the bottom right. An error boundary
-  // keeps the rest of the editor usable if drawing fails (11-ui-architecture.md, Errors).
+  // The editor's canvas region: the Svelte Flow view, the add toolbar at the top (CV-11), the
+  // controls with the minimap above them at the bottom right (CV-04, drawn from the light index,
+  // as the design preview docks it), and the first-run tips in the middle of an editable diagram
+  // with no tables (CV-24), as in the preview. An error boundary keeps the rest of the editor usable if
+  // drawing fails (11-ui-architecture.md, Errors).
   import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
   import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
   import Table2Icon from "@lucide/svelte/icons/table-2";
   import { SvelteFlowProvider } from "@xyflow/svelte";
 
   import { useCommandRegistry } from "#lib/commands/command-registry.ts";
+  import CanvasMinimap from "#lib/features/canvas-ui/canvas-minimap.svelte";
+  import CanvasTips from "#lib/features/canvas-ui/canvas-tips.svelte";
+  import {
+    contentBoundsOf,
+    minimapBoundsAround,
+    minimapViewFrame,
+    type MinimapShape,
+  } from "#lib/features/canvas-ui/minimap-geometry.ts";
+  import { noteColorNames } from "#lib/features/canvas-ui/note-styles.ts";
+  import { tableHeaderHeight } from "#lib/features/canvas-ui/table-geometry.ts";
   import { messages } from "#lib/i18n/en.ts";
   import type { CoreSession } from "#lib/state/core-session.svelte.ts";
   import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
+  import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
   import type { RenderCache } from "#lib/state/render-cache.svelte.ts";
+  import { useViewportState } from "#lib/state/viewport-state.svelte.ts";
 
   import CanvasControls from "./canvas-controls.svelte";
   import CanvasView from "./canvas-view.svelte";
+  import { groupRegionFor } from "./flow-elements.ts";
+  import { tableColorStyle } from "./table-colors.ts";
 
   type Props = {
     session: CoreSession;
@@ -26,6 +42,99 @@
   let { session, index, renderCache, documentVersion }: Props = $props();
 
   const commands = useCommandRegistry();
+  const layout = useLayoutState();
+  const viewport = useViewportState();
+
+  // The minimap's shapes, from the light index, as the design preview's minimap has them: every
+  // table at its full size in its color, every group's region and the minimap's bounds from the
+  // tables as the column display draws them (CV-22: key columns only, or the header alone), and
+  // every note (a note color from another file is drawn yellow, the default, as on the canvas).
+  const drawnTableBoxes = $derived(
+    new Map(
+      index.tables.map((table) => [
+        table.id,
+        {
+          x: table.x,
+          y: table.y,
+          w: table.w,
+          h:
+            layout.columnDisplay === "names"
+              ? tableHeaderHeight
+              : layout.columnDisplay === "keys"
+                ? table.keys_h
+                : table.h,
+        },
+      ]),
+    ),
+  );
+  const minimapGroupRegions = $derived(
+    index.groups.flatMap((group): MinimapShape[] => {
+      const region =
+        groupRegionFor(index.tablesOf(group.id), (tableId) => drawnTableBoxes.get(tableId)) ??
+        index.groupRegionOf(group.id);
+      return region
+        ? [
+            {
+              id: group.id,
+              x: region.x,
+              y: region.y,
+              width: region.w,
+              height: region.h,
+              color: tableColorStyle(group.color),
+            },
+          ]
+        : [];
+    }),
+  );
+  const minimapTables = $derived(
+    index.tables.map((table): MinimapShape => ({
+      id: table.id,
+      x: table.x,
+      y: table.y,
+      width: table.w,
+      height: table.h,
+      color: tableColorStyle(table.color),
+    })),
+  );
+  const minimapNotes = $derived(
+    [...index.entries.values()]
+      .filter((entry) => entry.kind === "note")
+      .map((note): MinimapShape => ({
+        id: note.id,
+        x: note.x,
+        y: note.y,
+        width: note.w,
+        height: note.h,
+        color: `var(--note-${
+          note.color && (noteColorNames as readonly string[]).includes(note.color)
+            ? note.color
+            : "yellow"
+        })`,
+      })),
+  );
+  const minimapBounds = $derived(
+    minimapBoundsAround(
+      contentBoundsOf([
+        ...[...drawnTableBoxes.values()].map((box) => ({
+          x: box.x,
+          y: box.y,
+          width: box.w,
+          height: box.h,
+        })),
+        ...minimapNotes,
+        ...minimapGroupRegions,
+      ]),
+    ),
+  );
+  const minimapFrame = $derived.by(() => {
+    const zoom = viewport.zoom > 0 ? viewport.zoom : 1;
+    return minimapViewFrame(minimapBounds, {
+      x: -viewport.x / zoom,
+      y: -viewport.y / zoom,
+      width: viewport.width / zoom,
+      height: viewport.height / zoom,
+    });
+  });
   const toolbarButton =
     "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40 aria-pressed:bg-blueprint-soft aria-pressed:text-blueprint";
 </script>
@@ -74,7 +183,27 @@
     </button>
   </div>
 
+  {#if documentVersion > 0 && index.tables.length === 0 && commands.isAvailable("edit.addTable") && !layout.areCanvasTipsHidden}
+    <CanvasTips
+      onAddTable={() => commands.run("edit.addTable")}
+      onShowShortcuts={() => commands.run("help.keyboardShortcuts")}
+      onHide={() => layout.hideCanvasTips()}
+    />
+  {/if}
+
   <div class="pointer-events-none absolute right-3 bottom-3 z-20 flex flex-col items-end gap-2">
+    {#if layout.isMinimapOpen}
+      <div class="pointer-events-auto max-lg:hidden">
+        <CanvasMinimap
+          bounds={minimapBounds}
+          groupRegions={minimapGroupRegions}
+          tables={minimapTables}
+          notes={minimapNotes}
+          viewRectangle={minimapFrame}
+          onNavigate={(diagramX, diagramY) => viewport.jumpTo(diagramX, diagramY)}
+        />
+      </div>
+    {/if}
     <div class="pointer-events-auto">
       <CanvasControls />
     </div>

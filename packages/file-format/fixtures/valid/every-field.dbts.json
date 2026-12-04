@@ -1,6 +1,6 @@
 {
   "format": "dbtablesketch",
-  "format_version": 2,
+  "format_version": 3,
   "id": "01a2291d-7571-715c-b8ca-3223c2c3f6cc",
   "name": "Shop: every field",
   "description": "Uses every field of the format at least once.",
@@ -549,25 +549,29 @@
         "x": 100,
         "y": 80,
         "width": 260,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       },
       "01a2291d-7571-7152-8817-29b35f7b7c30": {
         "x": 480,
         "y": 80,
         "width": 280,
-        "collapsed": false
+        "collapsed": false,
+        "locked": true
       },
       "01a2291d-7571-7154-9e8c-9610c0100cd5": {
         "x": 100,
         "y": 420,
         "width": 220,
-        "collapsed": true
+        "collapsed": true,
+        "locked": false
       },
       "01a2291d-7571-7156-a7b6-d1ce6525eb8d": {
         "x": -320.5,
         "y": 80.25,
         "width": 200,
-        "collapsed": false
+        "collapsed": false,
+        "locked": false
       }
     },
     "groups": {

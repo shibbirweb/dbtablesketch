@@ -16,7 +16,9 @@ function entry(id: string, name: string, x = 0): IndexEntry {
     group_id: null,
     color: null,
     collapsed: false,
+    locked: false,
     column_count: 0,
+    keys_h: 0,
   };
 }
 

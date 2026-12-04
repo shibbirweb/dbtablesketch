@@ -203,9 +203,16 @@ export class CoreSession {
     return object;
   }
 
-  /** Fuzzy matches over table and column names (`search`). */
-  async search(query: string, limit: number): Promise<RequestResult<"search">["matches"]> {
-    const { matches } = await this.#client.request("search", { query, limit });
+  /**
+   * Matches over table and column names (`search`): fuzzy by default, or only names that hold
+   * the query as written (`contains`, the Tables list search).
+   */
+  async search(
+    query: string,
+    limit: number,
+    match: "fuzzy" | "contains" = "fuzzy",
+  ): Promise<RequestResult<"search">["matches"]> {
+    const { matches } = await this.#client.request("search", { query, limit, match });
     return matches;
   }
 

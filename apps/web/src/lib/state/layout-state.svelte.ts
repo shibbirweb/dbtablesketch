@@ -13,6 +13,8 @@ export type LeftPanelTab = "tables" | "inspector";
 export type EditorView = "canvas" | "code" | "split";
 /** The canvas grid (CV-02.3): the design preview's blueprint lines, or dots. */
 export type GridStyle = "lines" | "dots";
+/** Which columns the canvas draws (CV-22): every column, key columns only, or names only. */
+export type ColumnDisplay = "all" | "keys" | "names";
 
 type RememberedLayout = {
   leftPanelTab: LeftPanelTab;
@@ -27,6 +29,7 @@ type RememberedLayout = {
   isNoteToolbarShown: boolean;
   isSnapToGridOn: boolean;
   gridStyle: GridStyle;
+  areCanvasTipsHidden: boolean;
   exportFormat: ExportFormatId;
 };
 
@@ -66,6 +69,8 @@ export class LayoutState {
   isSnapToGridOn = $state(true);
   /** Lines by default, as the design preview draws the canvas (CV-02.3, owner 2026-12-02). */
   gridStyle = $state<GridStyle>("lines");
+  /** Whether the empty canvas's first-run tips were hidden (CV-24); remembered in this browser. */
+  areCanvasTipsHidden = $state(false);
   /** Whether linked columns show their relationship chips in the Tables list. */
   isLinkDetailsShown = $state(false);
   /** Whether table and column comments show on the canvas under their header and rows (CO-12.3). */
@@ -78,6 +83,16 @@ export class LayoutState {
   isNoteToolbarShown = $state(false);
   /** Whether the export dialog is open (EX-01). */
   isExportDialogOpen = $state(false);
+  /**
+   * Focus mode (CV-21, F): tables not linked to the selected ones are dimmed. Not remembered,
+   * as in the design preview.
+   */
+  isFocusModeOn = $state(false);
+  /**
+   * The canvas's column display (CV-22, the canvas `...` menu): only the drawing changes. Not
+   * remembered, as in the design preview.
+   */
+  columnDisplay = $state<ColumnDisplay>("all");
   /** The format the export dialog shows: the one picked from the menu, or the last one used. */
   exportFormat = $state<ExportFormatId>(defaultExportFormatId);
 
@@ -95,6 +110,7 @@ export class LayoutState {
     this.isNoteToolbarShown = rememberedLayout.isNoteToolbarShown ?? false;
     this.isSnapToGridOn = rememberedLayout.isSnapToGridOn ?? true;
     this.gridStyle = rememberedLayout.gridStyle === "dots" ? "dots" : "lines";
+    this.areCanvasTipsHidden = rememberedLayout.areCanvasTipsHidden === true;
     this.exportFormat = isExportFormatId(rememberedLayout.exportFormat)
       ? rememberedLayout.exportFormat
       : defaultExportFormatId;
@@ -190,6 +206,19 @@ export class LayoutState {
     this.rememberLayout();
   }
 
+  hideCanvasTips() {
+    this.areCanvasTipsHidden = true;
+    this.rememberLayout();
+  }
+
+  setColumnDisplay(columnDisplay: ColumnDisplay) {
+    this.columnDisplay = columnDisplay;
+  }
+
+  toggleFocusMode() {
+    this.isFocusModeOn = !this.isFocusModeOn;
+  }
+
   toggleSnapToGrid() {
     this.isSnapToGridOn = !this.isSnapToGridOn;
     this.rememberLayout();
@@ -214,6 +243,7 @@ export class LayoutState {
       isNoteToolbarShown: this.isNoteToolbarShown,
       isSnapToGridOn: this.isSnapToGridOn,
       gridStyle: this.gridStyle,
+      areCanvasTipsHidden: this.areCanvasTipsHidden,
       exportFormat: this.exportFormat,
     };
     try {

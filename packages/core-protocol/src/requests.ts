@@ -94,8 +94,13 @@ export type RequestMap = {
    * session, across `new` and `open`; the UI asks for the index and the view again after it.
    */
   "view.set": { payload: { show_comments: boolean }; result: Empty };
+  /**
+   * Matches over table and column names. `match` is `"fuzzy"` (the default: letters in order
+   * count, and `table.column` searches columns by both names) or `"contains"` (a name holds the
+   * query as written, ignoring case, as the Tables list search does, NV-07).
+   */
   search: {
-    payload: { query: string; limit: number };
+    payload: { query: string; limit: number; match?: "fuzzy" | "contains" };
     result: {
       matches: { kind: "table" | "column"; id: Id; table_id: Id; name: string; score: number }[];
     };

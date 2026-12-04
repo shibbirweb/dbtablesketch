@@ -181,7 +181,7 @@ atomic (all or nothing) and is one undo step.
 | Groups | `group.add` (with member ids), `group.update`, `group.delete` (`keep_members` or `delete_members`), `group.set_members`, `group.move` (reorder, added 2026-12-02, GR-10.1) |
 | Notes | `note.add`, `note.update`, `note.delete` |
 | Records | `records.set` (whole table), `records.update_cells` |
-| Layout | `layout.move` (many ids with x, y), `layout.resize`, `layout.collapse`, `layout.bend` (a relationship line's bend point, or null to reset it; added 2026-12-01, RL-09.2), `layout.flow` (reverses which way a selected line's dashes flow; added 2026-12-02, RL-04.2) |
+| Layout | `layout.move` (many ids with x, y), `layout.resize`, `layout.collapse`, `layout.bend` (a relationship line's bend point, or null to reset it; added 2026-12-01, RL-09.2), `layout.flow` (reverses which way a selected line's dashes flow; added 2026-12-02, RL-04.2), `layout.lock` (locks tables in place; added 2026-12-04, TB-14) |
 | Bulk | `objects.delete` (mixed ids), `objects.recolor`, `objects.paste` (clipboard payload at a position) |
 
 Update operations carry only the fields that change:
@@ -222,6 +222,11 @@ Operation rules (settled 2026-11-30, while building the TypeScript core):
   `layout.bend` with null keeps a reversed flow. Like `layout.bend` it changes only the layout
   and brings the line back in `changed.upserted`, whose render data carries `flow_reversed`
   (added 2026-12-02, RL-04.2, file format version 2)
+- `layout.lock { ids, locked }` sets `layout.tables[id].locked` on every listed table, as one
+  undo step; ids that are not tables fail (locking a group locks its tables, which the UI
+  lists). It changes only the layout. The index and the render data carry `locked`. Copies
+  (`table.duplicate`, `objects.paste`) always come out unlocked (added 2026-12-04, TB-14, file
+  format version 3)
 - One primary key per table (added 2026-12-01, IX-02.2): `index.add` of a `primary` index,
   `index.update` to `kind: "primary"` and `column.update` with `primary_key: true` fail with
   `conflict` when the table already has a primary key (a flagged column or a primary index),
@@ -250,12 +255,12 @@ The core sends only what the canvas needs.
 
 | Request | Payload | Result |
 | --- | --- | --- |
-| `index.get` | | Light index of every object: `{ id, kind, name, x, y, w, h, group_id, color, collapsed, column_count }` (for culling, minimap, fit to view, lasso, select all, keyboard order, the tables panel and its search). `name` is the table or group name; for notes, the first line of text, cut to 40 characters. `color` is a table's or group's color (hex or null) or a note's color name, for lists of many objects such as the several-tables Inspector (added 2026-12-02, SE-06.2); `collapsed` says a table or group is drawn as its header only (added 2026-12-02, TB-13.1, for the Inspector); `column_count` is a table's number of columns, 0 for groups and notes (added 2026-12-02, for the Tables list's closed rows, which show it as the design preview does) |
+| `index.get` | | Light index of every object: `{ id, kind, name, x, y, w, h, group_id, color, collapsed, column_count, keys_h }` (for culling, minimap, fit to view, lasso, select all, keyboard order, the tables panel and its search). `name` is the table or group name; for notes, the first line of text, cut to 40 characters. `color` is a table's or group's color (hex or null) or a note's color name, for lists of many objects such as the several-tables Inspector (added 2026-12-02, SE-06.2); `collapsed` says a table or group is drawn as its header only (added 2026-12-02, TB-13.1, for the Inspector); `column_count` is a table's number of columns, 0 for groups and notes (added 2026-12-02, for the Tables list's closed rows, which show it as the design preview does); `keys_h` is a table's height with only its primary and foreign key columns, as Keys only draws it, with the same Show comments setting as `h` (`h` when collapsed, 0 for groups and notes; added 2026-12-04, CV-04 and CV-22, so the minimap sizes its bounds and group regions from the tables as drawn) |
 | `viewport.set` | `{ rect, zoom, detail }` | Render data at `detail` for objects in `rect`, every relationship touching them, and stubs for off-screen relationship ends (see below); the core then keeps pushing updates for objects in `rect` |
 | `object.get` | `{ id }` | Full detail of one object (side panel, inspector) |
 | `render.get` | `{ scope: "all" or { ids }, detail }` | Render data for the scope with no subscription and no culling (image and SVG export, docs PDF); reports `progress` for large scopes |
 | `view.set` | `{ show_comments }` | `{}`; view options that change the drawn sizes, kept for the session (across `new` and `open`). `show_comments` draws every comment under its row and the table comment under its header (CO-12.3, added 2026-12-01), so table heights in the index and render data grow; the UI asks for `index.get` and `viewport.set` again after it |
-| `search` | `{ query, limit }` | Fuzzy matches over tables and columns with ids (command palette, search) |
+| `search` | `{ query, limit, match? }` | Matches over tables and columns with ids (command palette, search). `match` is `fuzzy` (the default) or `contains`, which keeps only names that hold the query as written, ignoring case, for the Tables list search (added 2026-12-04, NV-07.2, as the design preview matches) |
 
 `rect` is chosen by the UI and already includes its margin around the
 view. `detail` is chosen by the UI too (`11-ui-architecture.md` owns the
@@ -320,7 +325,9 @@ Viewing details (settled 2026-11-30, while building the TypeScript core):
 - `search` ranks an exact name, then names that start with the query, then
   names that contain it, then names that hold its letters in order; a table
   ranks just above a column with the same score. `users.em` searches
-  columns by table and column name. Scores run from 0 to 1
+  columns by table and column name. Scores run from 0 to 1. With
+  `match: "contains"` only names holding the query count, ranked the same
+  way, and a dot is matched as written
 
 ## Events (core to UI)
 

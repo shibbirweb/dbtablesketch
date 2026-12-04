@@ -20,8 +20,15 @@ export type IndexEntry = {
   color: string | null;
   /** A table or group drawn as its header only (CV-12, TB-13); false for notes. */
   collapsed: boolean;
+  /** A table locked in place (TB-14): moves and Reset all positions leave it; false for others. */
+  locked: boolean;
   /** A table's number of columns, for the Tables list's closed rows (GR-10); 0 for others. */
   column_count: number;
+  /**
+   * A table's height with its key columns only, as Keys only draws it (CV-22), for the minimap
+   * (CV-04); `h` for a collapsed table, 0 for groups and notes.
+   */
+  keys_h: number;
 };
 
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -66,6 +73,8 @@ export type TableRender = {
   w: number;
   h: number;
   collapsed: boolean;
+  /** Locked in place (TB-14): a lock icon, no resize handles, never moved. */
+  locked: boolean;
   column_count: number;
   relationship_count: number;
   has_comment: boolean;

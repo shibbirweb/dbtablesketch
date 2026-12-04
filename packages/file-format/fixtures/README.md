@@ -10,9 +10,9 @@ output, so reading it and writing it again must give the same bytes.
 
 | Folder | What every file must do |
 | --- | --- |
-| `valid/` | Follow `../schema/dbtablesketch.schema.json` (format version 2), read without warnings and write back byte for byte |
+| `valid/` | Follow `../schema/dbtablesketch.schema.json` (format version 3), read without warnings and write back byte for byte |
 | `upgrade/` | Upgrade to the matching `valid/` file (see below) |
-| `newer/` | Come from a newer format version: `blog-version-3` opens read-only with a warning; `tables-as-map-version-3` changed a known part's shape and cannot be opened |
+| `newer/` | Come from a newer format version: `blog-version-4` opens read-only with a warning; `tables-as-map-version-4` changed a known part's shape and cannot be opened |
 | `invalid/` | Be refused; the tests list the problem code expected for each file |
 
 ## Files
@@ -25,9 +25,12 @@ output, so reading it and writing it again must give the same bytes.
   relationship kinds, groups, notes, every layout map)
 
 - `upgrade/blog-version-1.dbts.json`: `valid/blog.dbts.json` as format
-  version 1 saved it; the shipped step to version 2 (a relationship layout may
-  carry `flow_reversed`, RL-04.2) must give `valid/blog.dbts.json` byte for
-  byte
+  version 1 saved it; the shipped steps to version 2 (a relationship layout may
+  carry `flow_reversed`, RL-04.2) and to version 3 must give
+  `valid/blog.dbts.json` byte for byte
+- `upgrade/blog-version-2.dbts.json`: `valid/blog.dbts.json` as format
+  version 2 saved it; the shipped step to version 3 (every table layout gets
+  `locked: false`, TB-14) must give `valid/blog.dbts.json` byte for byte
 
 ## The synthetic version 0
 

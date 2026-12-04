@@ -34,7 +34,7 @@ export function cardTableOf(table: TableRender, width: number): TableCardTable {
     width,
     columnCount: table.column_count,
     isCollapsed: table.collapsed,
-    isLocked: false,
+    isLocked: table.locked,
   };
 }
 

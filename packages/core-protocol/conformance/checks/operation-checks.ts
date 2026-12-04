@@ -284,6 +284,31 @@ const operationCases: OperationCase[] = [
         "collapsed",
       ),
   },
+  {
+    operation: "layout.lock",
+    does: "locks tables in place (TB-14)",
+    ops: [{ op: "layout.lock", ids: ["t-users", "t-posts"], locked: true }],
+    verify: (_before, after) =>
+      expect(
+        after.layout.tables["t-users"]?.locked === true &&
+          after.layout.tables["t-posts"]?.locked === true,
+        "locked",
+      ),
+  },
+  {
+    operation: "layout.lock",
+    does: "unlocks a table and leaves the others locked (TB-14)",
+    ops: [
+      { op: "layout.lock", ids: ["t-users", "t-posts"], locked: true },
+      { op: "layout.lock", ids: ["t-users"], locked: false },
+    ],
+    verify: (_before, after) =>
+      expect(
+        after.layout.tables["t-users"]?.locked === false &&
+          after.layout.tables["t-posts"]?.locked === true,
+        "users unlocked, posts locked",
+      ),
+  },
 ];
 
 const everything = blogDiagramWithEverything;

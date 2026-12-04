@@ -153,7 +153,8 @@ export type Note = {
 };
 
 export type Layout = {
-  tables: Record<Id, { x: number; y: number; width: number; collapsed: boolean }>;
+  /** `locked`: the table stays where it is (TB-14, format version 3). */
+  tables: Record<Id, { x: number; y: number; width: number; collapsed: boolean; locked: boolean }>;
   groups: Record<Id, { x: number; y: number; width: number; height: number; collapsed: boolean }>;
   notes: Record<Id, { x: number; y: number; width: number; height: number }>;
   /**

@@ -61,6 +61,7 @@
 
 <g
   {...attributes}
+  data-dimmed={isDimmed ? "" : undefined}
   class="{isHighlighted
     ? 'text-blueprint'
     : 'text-muted-foreground/70'} transition-opacity {isDimmed ? 'opacity-20' : ''} {extraClass}"

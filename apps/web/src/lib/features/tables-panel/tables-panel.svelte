@@ -27,9 +27,9 @@
   import { useNoteAndGroupActions } from "#lib/commands/note-and-group-actions.ts";
   import { tableColorStyle } from "#lib/features/canvas/table-colors.ts";
   import { messages } from "#lib/i18n/en.ts";
-  import { useCoreSession } from "#lib/state/core-session.svelte.ts";
   import { useDiagramIndex } from "#lib/state/diagram-index.svelte.ts";
   import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
+  import { useTableSearch } from "#lib/state/table-search.svelte.ts";
   import { useViewportState } from "#lib/state/viewport-state.svelte.ts";
 
   import { useExpandedTables } from "./expanded-tables.svelte.ts";
@@ -46,7 +46,6 @@
   } from "./table-list-rows.ts";
   import TableListItem from "./table-list-item.svelte";
 
-  const session = useCoreSession();
   const index = useDiagramIndex();
   const selection = useSelectionState();
   const viewport = useViewportState();
@@ -58,38 +57,8 @@
   /** Rows drawn above and below the ones in view. */
   const overscanRows = 8;
 
-  let searchText = $state("");
-  /** Table ids matching the search (a table or one of its columns); null: no search. */
-  let matchingTableIds = $state.raw<ReadonlySet<Id> | null>(null);
-  let searchTimer: ReturnType<typeof setTimeout> | null = null;
-  let searchSequence = 0;
-  const isSearching = $derived(searchText.trim() !== "");
-
-  $effect(() => {
-    const query = searchText.trim();
-    // The index changing (a rename) runs the search again.
-    void index.entries;
-    if (searchTimer) {
-      clearTimeout(searchTimer);
-    }
-    if (query === "") {
-      matchingTableIds = null;
-      return;
-    }
-    const sequence = ++searchSequence;
-    searchTimer = setTimeout(async () => {
-      const matches = await session.search(query, 5000).catch(() => []);
-      if (sequence === searchSequence) {
-        matchingTableIds = new Set(matches.map((match) => match.table_id));
-      }
-    }, 120);
-  });
-
-  onDestroy(() => {
-    if (searchTimer) {
-      clearTimeout(searchTimer);
-    }
-  });
+  const tableSearch = useTableSearch();
+  const isSearching = $derived(tableSearch.isSearching);
 
   /** Folders closed in this list (not saved, as in the preview). */
   const closedGroupIds = new SvelteSet<Id>();
@@ -100,7 +69,7 @@
     buildListRows(
       index.groups,
       index.tables,
-      isSearching ? (matchingTableIds ?? new Set()) : null,
+      isSearching ? (tableSearch.matchingTableIds ?? new Set()) : null,
       closedGroupIds,
     ),
   );
@@ -275,12 +244,13 @@
     }
   }
 
-  // A table selected alone opens here and comes into view; with several selected, none opens,
-  // as in the design preview (the Inspector lists them), so a lasso over thousands of tables
-  // opens nothing (PF-01.5).
+  // A table selected alone opens here, closing the one open before, and comes into view. With
+  // nothing or several selected, the open table closes, as in the design preview (the Inspector
+  // lists several), so a lasso over thousands of tables opens nothing (PF-01.5).
   $effect(() => {
     const [onlyId] = selection.selectedIds;
     if (selection.selectedIds.length !== 1 || !onlyId) {
+      untrack(() => expandedTables.collapseAll());
       return;
     }
     untrack(() => {
@@ -339,7 +309,9 @@
     }
   }
 
-  const hasNoMatch = $derived(isSearching && matchingTableIds !== null && rows.length === 0);
+  const hasNoMatch = $derived(
+    isSearching && tableSearch.matchingTableIds !== null && rows.length === 0,
+  );
 </script>
 
 <div class="flex h-full min-h-0 flex-col">
@@ -353,7 +325,7 @@
       <input
         id="tables-search"
         type="search"
-        bind:value={searchText}
+        bind:value={tableSearch.text}
         placeholder={messages.searchTables}
         class="h-8 w-full rounded-md border bg-background pr-2 pl-8 text-sm placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
       />

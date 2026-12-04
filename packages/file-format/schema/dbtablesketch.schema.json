@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/shibbirweb/dbtablesketch/develop/packages/file-format/schema/dbtablesketch.schema.json",
   "title": "DBTableSketch diagram file (.dbts.json)",
-  "description": "One database diagram, format_version 2 (docs/plans/06-data-model.md). Property order is the key order of saved files.",
+  "description": "One database diagram, format_version 3 (docs/plans/06-data-model.md). Property order is the key order of saved files.",
   "type": "object",
   "properties": {
     "format": {
       "const": "dbtablesketch"
     },
     "format_version": {
-      "const": 2
+      "const": 3
     },
     "id": {
       "$ref": "#/$defs/id"
@@ -798,9 +798,13 @@
               },
               "collapsed": {
                 "type": "boolean"
+              },
+              "locked": {
+                "description": "The table stays where it is: drags, arrow keys, Arrange and Reset all positions leave it (TB-14, format version 3).",
+                "type": "boolean"
               }
             },
-            "required": ["x", "y", "width", "collapsed"],
+            "required": ["x", "y", "width", "collapsed", "locked"],
             "additionalProperties": false
           }
         },

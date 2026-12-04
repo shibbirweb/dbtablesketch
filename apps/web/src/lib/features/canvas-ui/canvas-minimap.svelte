@@ -1,24 +1,23 @@
 <script lang="ts">
-  // The minimap (CV-04): every group, table and note in small, and a frame for what the view
-  // shows. Clicking or dragging on it moves the view there. Pointer only; the keyboard pans with
-  // the canvas shortcuts and locates tables from the Tables panel.
-  import type { SampleNote, SampleTable } from "#lib/features/design-preview/sample-schema.ts";
+  // The minimap (CV-04), shared by both canvases: every group, table and note in small, and a
+  // frame for what the view shows. Clicking or dragging on it moves the view there. Pointer only;
+  // the keyboard pans with the canvas shortcuts and locates tables from the Tables panel. Each
+  // canvas passes its shapes with their colors as CSS (theme tokens, so it follows the theme)
+  // and the bounds and view frame from `minimap-geometry.ts`.
   import { messages } from "#lib/i18n/en.ts";
 
-  import { type Rectangle, tableHeight } from "./table-geometry.ts";
+  import type { MinimapRectangle, MinimapShape } from "./minimap-geometry.ts";
 
   type Props = {
-    bounds: Rectangle;
-    tables: SampleTable[];
-    showsComments: boolean;
-    groupRegions: { id: string; color: string; region: Rectangle }[];
-    notes: SampleNote[];
-    viewRectangle: Rectangle;
-    onNavigate: (diagramX: number, diagramY: number) => void;
+    bounds: MinimapRectangle;
+    groupRegions: readonly MinimapShape[];
+    tables: readonly MinimapShape[];
+    notes: readonly MinimapShape[];
+    viewRectangle: MinimapRectangle;
+    onNavigate?: (diagramX: number, diagramY: number) => void;
   };
 
-  let { bounds, tables, showsComments, groupRegions, notes, viewRectangle, onNavigate }: Props =
-    $props();
+  let { bounds, groupRegions, tables, notes, viewRectangle, onNavigate }: Props = $props();
 
   const minimapWidth = 200;
   const minimapHeight = $derived(
@@ -27,6 +26,9 @@
   let isDragging = false;
 
   function navigateTo(event: PointerEvent) {
+    if (!onNavigate) {
+      return;
+    }
     const svgRect = (event.currentTarget as SVGSVGElement).getBoundingClientRect();
     const scale = Math.max(bounds.width / svgRect.width, bounds.height / svgRect.height);
     const offsetX = (svgRect.width * scale - bounds.width) / 2;
@@ -40,6 +42,9 @@
 
 <div
   data-canvas-control
+  data-minimap
+  role="img"
+  aria-label={messages.minimap}
   class="overflow-hidden rounded-lg border bg-card/95 shadow-sm backdrop-blur"
   title={messages.minimap}
 >
@@ -63,35 +68,39 @@
   >
     {#each groupRegions as groupRegion (groupRegion.id)}
       <rect
-        x={groupRegion.region.x}
-        y={groupRegion.region.y}
-        width={groupRegion.region.width}
-        height={groupRegion.region.height}
+        data-minimap-group={groupRegion.id}
+        x={groupRegion.x}
+        y={groupRegion.y}
+        width={groupRegion.width}
+        height={groupRegion.height}
         rx="12"
-        style="fill: color-mix(in oklab, var(--table-{groupRegion.color}) 12%, transparent);"
+        style="fill: color-mix(in oklab, {groupRegion.color} 12%, transparent);"
       />
     {/each}
     {#each tables as table (table.id)}
       <rect
+        data-minimap-table={table.id}
         x={table.x}
         y={table.y}
         width={table.width}
-        height={tableHeight(table, showsComments)}
+        height={table.height}
         rx="6"
-        style="fill: color-mix(in oklab, var(--table-{table.color}) 55%, var(--card));"
+        style="fill: color-mix(in oklab, {table.color} 55%, var(--card));"
       />
     {/each}
     {#each notes as note (note.id)}
       <rect
+        data-minimap-note={note.id}
         x={note.x}
         y={note.y}
         width={note.width}
         height={note.height}
         rx="4"
-        style="fill: var(--note-{note.color});"
+        style="fill: {note.color};"
       />
     {/each}
     <rect
+      data-minimap-view
       x={viewRectangle.x}
       y={viewRectangle.y}
       width={viewRectangle.width}

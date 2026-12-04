@@ -384,6 +384,18 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       run: () => setCommentsShown(!layout.areCommentsShown),
     },
     {
+      // Focus mode (CV-21): dims the tables not linked to the selected ones, as F does in the
+      // design preview.
+      id: "view.focusMode",
+      get label() {
+        return layout.isFocusModeOn
+          ? messages.commandPalette.actions.stopFocus
+          : messages.focusMode;
+      },
+      shortcut: "F",
+      run: () => layout.toggleFocusMode(),
+    },
+    {
       id: "view.collapseAllTables",
       label: messages.tableEditing.collapseAll,
       isAvailable: () => isEditable() && index.tables.length > 0,
@@ -394,6 +406,16 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       label: messages.tableEditing.expandAll,
       isAvailable: () => isEditable() && index.tables.length > 0,
       run: () => void actions.setAllTablesCollapsed(false),
+    },
+    {
+      // The minimap (CV-04.1), shown or hidden as Alt/Option+M does in the design preview;
+      // remembered per user.
+      id: "view.minimap",
+      get label() {
+        return layout.isMinimapOpen ? labels.hideMinimap : labels.showMinimap;
+      },
+      shortcut: "Alt+M",
+      run: () => layout.toggleMinimap(),
     },
     {
       id: "view.leftPanel",
