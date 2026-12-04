@@ -550,7 +550,15 @@ for (const theme of themes) {
       await side.page.locator('[data-table-node="users"] [data-column-row="users.id"]').dblclick();
       await side.page.locator(toggle).click();
       await expect(side.page.locator(attributesRow)).toBeVisible();
-      await side.page.locator(toggle).blur();
+      // The table selected alone keeps it open in the list without the real list's highlight
+      // of a focused column (CO-17), which the preview does not draw.
+      await side.page
+        .locator('[data-table-node="users"] .table-header')
+        .click({ position: { x: 40, y: 12 } });
+      await expect(side.page.locator(attributesRow)).toBeVisible();
+      await expect(side.page.locator('[data-column-editor="users.id"]')).not.toHaveAttribute(
+        "data-selected",
+      );
       await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
       await side.page.waitForTimeout(300);
     }

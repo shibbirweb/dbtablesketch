@@ -250,6 +250,9 @@ catalog (integer types only), as CO-04.1, CO-06 and CO-08 say, so on a non-integ
 real row has fewer checkboxes. The real `...` menu's Attributes still opens the older CO-04.1
 panel (with the enum values and the comment), where the preview's opens this same row; part 3
 replaces the values field, and folding the panel into the row is a later decision.
+Also seen: the real list tints a focused column's row (`bg-blueprint-soft/60`, CO-17), which
+the preview does not draw, so the pixel comparison selects the table alone (clicking its
+header) before comparing; later parts comparing list rows need the same.
 
 Before part 1: the real editor already had column types and the `...` attributes panel
 (CO-04.1), enum values as a comma list in that panel (CO-09.1), SQL export of MySQL
@@ -262,3 +265,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 
 - 2026-12-04 Adviser: task file, 10 parts.
 - 2026-12-04 Part 1: attributes toggle and row shared with the preview (CO-04.2).
+- 2026-12-04 Part 1: parity comparison clears the column tint first (CI fix).
