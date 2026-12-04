@@ -23,9 +23,10 @@ export const messages = {
   loadingDiagrams: "Loading your diagrams...",
   noDiagramsYet: "No diagrams in this browser yet",
   noDiagramsHint: "Diagrams you save appear here. They stay in this browser until you delete them.",
-  sampleDiagram: "Sample diagram",
-  sampleDiagramHint:
-    "An editable sample: try the editor on it. Changes to the sample are not saved.",
+  designPreviews: "Design previews",
+  designPreviewsHint:
+    "Demos of the full editor as it is being designed, with sample data. They show features that are not built yet, so use them to look around. For what the editor can do today, create your own diagram. Changes to a demo are not saved.",
+  designPreviewCardBadge: "Preview",
   diagramActions: (diagramName: string) => `Actions for ${diagramName}`,
   renameDiagram: "Rename",
   deleteDiagram: "Delete",

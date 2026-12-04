@@ -106,6 +106,22 @@ export function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement && textInputTypes.has(target.type);
 }
 
+/**
+ * Whether a key press belongs to a menu or dialog: it happens inside one, or a menu is open but
+ * has not taken the focus yet (a right-click menu takes it a frame after it opens), so Escape
+ * then only closes the menu and keeps the selection (SE-05.3).
+ */
 export function isInMenuOrDialog(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && target.closest("[role=menu], [role=dialog]") !== null;
+  if (target instanceof HTMLElement && target.closest("[role=menu], [role=dialog]") !== null) {
+    return true;
+  }
+  return isMenuOpen();
+}
+
+/** Whether a menu is open on the page, focused or not. */
+function isMenuOpen(): boolean {
+  return (
+    typeof document !== "undefined" &&
+    document.querySelector("[role=menu][data-state=open]") !== null
+  );
 }

@@ -8,6 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Changed
 
+- The Online shop and Blog cards on the start page are now under Design previews, each with a Preview badge: they are demos of the full editor as it is being designed and show features that are not built yet. Create your own diagram for what the editor can do today.
 - New diagrams draw relationship ends with crow's foot markers, as the design preview does; labels (`1`, `0..*`) are still in File > Diagram settings.
 - The Table button and T add a table in the middle of the view, and each table's header has a chevron (also in its right-click menu and the Inspector's Collapsed on the canvas) that collapses it to its header.
 - Double-clicking a table on the canvas opens it in the Tables list instead of renaming it on the canvas; rename it with the pencil in the list, F2 or the Inspector. Double-clicking a column opens it there with its name ready to type over, and double-clicking empty canvas adds a table there.
@@ -38,6 +39,10 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 - Dragging near the edge of the canvas scrolls the view at one steady speed, as in the design preview, instead of creeping slowly and speeding up toward the edge. It now also scrolls while you move a group, draw a lasso, resize a table or a note, or bend a line.
 - Selecting tables with a lasso on a very large diagram, and switching to the pan tool, no longer makes the canvas stutter.
 - Panning a large diagram is smoother when zoomed out or when it has table groups, and the canvas grid's lines stay sharp instead of sometimes blurring over two pixels. A group's dashed border now has straight sides between its rounded corners.
+- Pressing Escape the moment a right-click menu opens closes the menu and keeps the selection, instead of clearing it.
+- Pressing Escape right after writing in a new sticky note keeps what you wrote, as clicking away does; in the design preview the note showed as empty.
+- In the design preview, adding the Id primary key template after renaming a table's `id` column adds the new column beside the renamed one in the Tables list and on the canvas.
+- In the design preview, Shift+1 fits the view also on keyboard layouts where Shift+1 does not type `!`, as on the real canvas.
 
 ### Added
 

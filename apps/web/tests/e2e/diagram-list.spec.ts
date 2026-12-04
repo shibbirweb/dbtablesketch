@@ -99,15 +99,24 @@ test.describe("diagram list", () => {
     expect(await readSavedDocumentText(page, "blog")).toBeNull();
   });
 
-  test("an empty browser shows that no diagram is saved yet, and the sample diagram", async ({
+  test("an empty browser shows that no diagram is saved yet, and the design previews", async ({
     page,
   }) => {
     await page.goto(`${basePath}/`);
     await expect(page.getByText(emptyListText)).toBeVisible();
-    await page
-      .getByRole("list", { name: "Sample diagram" })
-      .getByRole("link", { name: /Online shop/ })
-      .click();
+    const previews = page.getByRole("list", { name: "Design previews" });
+    await expect(page.getByRole("heading", { name: "Design previews" })).toBeVisible();
+    await expect(
+      page.getByText(
+        "Demos of the full editor as it is being designed, with sample data. They show features that are not built yet",
+      ),
+    ).toBeVisible();
+    // Every demo card says it is a preview.
+    const cards = previews.getByRole("link");
+    await expect(cards).toHaveCount(2);
+    await expect(previews.getByTestId("design-preview-badge")).toHaveCount(2);
+    await expect(previews.getByTestId("design-preview-badge").first()).toHaveText("Preview");
+    await previews.getByRole("link", { name: /Online shop/ }).click();
     await expect(page.getByTestId("editor-title")).toHaveText("Online shop");
   });
 

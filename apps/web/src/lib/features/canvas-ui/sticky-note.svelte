@@ -1,7 +1,7 @@
 <script lang="ts">
   // A sticky note on the canvas (SN-01 to SN-04), the design preview's, shared by both canvases.
   // Drag it to move (the canvas's gesture); double-click or Enter to write in it, saved as one
-  // undo step when the field loses focus; Escape closes the field. When selected it shows resize handles on its edges and corners (SN-04) and a toggle by its
+  // undo step when the field loses focus; Escape saves and closes the field. When selected it shows resize handles on its edges and corners (SN-04) and a toggle by its
   // corner that opens a toolbar with its color (SN-02), text size (SN-03) and Delete. The toolbar
   // and handles keep their screen size at any zoom, and sit beside the note (not inside it),
   // since the note itself is a button. `box` places them: the preview passes the note's diagram
@@ -121,8 +121,10 @@
     onkeydown={(event) => {
       event.stopPropagation();
       if (event.key === "Escape") {
-        isEditing = false;
-        onEditingDone();
+        // Leave through blur, which saves the text and closes the field, so Escape keeps what
+        // was written as clicking away does (SN-01.1). Removing a focused field does not
+        // always fire blur, so closing it here first would lose a new note's text.
+        event.currentTarget.blur();
       }
     }}
     onblur={(event) => {

@@ -1,5 +1,6 @@
 <script lang="ts">
-  // The sample diagram's card on the start page, with a small drawing of its tables.
+  // A design preview's card on the start page (a demo of the full editor on sample data), with a
+  // Preview badge and a small drawing of its tables.
   import { resolve } from "$app/paths";
 
   import { messages } from "#lib/i18n/en.ts";
@@ -50,6 +51,12 @@
         {messages.tableCount(diagram.tableCount)}
       </p>
     </div>
+    <span
+      class="rounded border border-dashed border-blueprint/50 px-1.5 py-0.5 font-mono text-[11px] text-blueprint"
+      data-testid="design-preview-badge"
+    >
+      {messages.designPreviewCardBadge}
+    </span>
     <span class="rounded border px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
       {diagram.dialect}
     </span>
