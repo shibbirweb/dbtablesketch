@@ -108,3 +108,4 @@ Part 1 (done, 2 commits on fix/preview-fixes):
 - 2026-12-04 Part 1: preview template columns get fresh ids (CO-21.1 test).
 - 2026-12-04 Part 1: Escape in a note saves its text (SN-01.1 test); Part 1 done.
 - 2026-12-04 Part 1: the old preview templates test finds template rows by name.
+- 2026-12-04 Part 2: shortcuts ignore keys while a menu is open, focused or not (SE-05.3 test).
