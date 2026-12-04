@@ -26,7 +26,7 @@ Rules for every part:
 
 ## Part 1: two preview-only bugs
 
-Status: Open
+Status: Done
 
 Read: the column templates on the preview (`grep -n "template"
 apps/web/src/lib/features/design-preview/preview-diagram.svelte.ts` and
@@ -77,12 +77,29 @@ ready.
 
 ## Handoff
 
-Nothing yet. Starts from `develop` at b810415 (columns and dialects merged
-in #431 and folded in #433). The owner's answers (2026-12-04): fix the
-preview's template ids, fix the preview's note Escape, fix the menu Escape
-on both canvases, fix the preview's focus after the reset dialog.
+Part 1 (done, 2 commits on fix/preview-fixes):
+- Template ids: `addColumnsFromTemplate` in
+  `design-preview/preview-diagram.svelte.ts` now gives each template
+  column `newId("column")` instead of `<table>.<name>`, which clashed with
+  a renamed column that kept that id. The unit tests in
+  `preview-diagram.svelte.test.ts` that expected `<table>.<name>` ids now
+  expect any id and check the table's ids are distinct. E2E:
+  `tests/e2e/preview-fixes-template-ids.spec.ts` (CO-21.1, both pages:
+  rename users.id to legacy_id, add Id primary key, 6 distinct rows in
+  the list and on the canvas).
+- Note Escape: `canvas-ui/sticky-note.svelte` (shared by both canvases)
+  now handles Escape in the note field by blurring it, so the blur
+  handler saves and closes; before, it removed the field first and the
+  preview lost a new note's text. E2E:
+  `tests/e2e/preview-fixes-note-escape.spec.ts` (SN-01.1, both pages).
+- Local: web vitest 302 passed, `bun run check` clean. Run
+  `bunx --bun svelte-kit sync` once in `apps/web` before a bare
+  `bunx --bun vitest run` in a fresh worktree.
+- Left for Part 2: CHANGELOG lines (template ids after a rename, note
+  Escape keeps the text) along with its own two fixes.
 
 ## Log
 
 - 2026-12-04 Adviser: task file, 2 parts.
 - 2026-12-04 Part 1: preview template columns get fresh ids (CO-21.1 test).
+- 2026-12-04 Part 1: Escape in a note saves its text (SN-01.1 test); Part 1 done.
