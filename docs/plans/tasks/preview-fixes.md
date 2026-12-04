@@ -50,7 +50,7 @@ Done when: both tests pass on both pages in CI.
 
 ## Part 2: Escape while a menu opens, Shift+1 after the reset dialog, and the pull request
 
-Status: Open
+Status: Done
 
 Read: `isInMenuOrDialog` in `features/shell/diagram-editor.svelte` and
 `design-preview/preview-editor.svelte`, `commands/shortcuts.ts`; the
@@ -102,6 +102,30 @@ Part 1 (done, 2 commits on fix/preview-fixes):
   rows by `categories.created_at`; it now finds them by name. Any new test
   must find template-added rows by name, not by id.
 
+Part 2 (done, on fix/preview-fixes):
+- Menu Escape: `isInMenuOrDialog` in `commands/shortcuts.ts` (used by
+  both canvases' key handlers and the real canvas's paste) is also true
+  while any `[role=menu][data-state=open]` is on the page, so no shortcut
+  runs while a menu is open and has not taken the focus yet; the menu's
+  own Escape layer closes it. E2E:
+  `tests/e2e/preview-fixes-menu-escape.spec.ts` (SE-05.3, both pages: 2
+  tables selected, right-click, an Escape keydown sent from the body, the
+  menu closes, still 2 selected).
+- Shift+1: the shared `reset-positions-dialog-view.svelte` takes an
+  optional `onCloseAutoFocus`; the preview's wrapper
+  (`design-preview/reset-positions-dialog.svelte`) prevents the focus
+  return to the `...` button and blurs, so keys go to the page. The real
+  canvas is unchanged. Reading the code did not show why the `...` button
+  blocked Shift+1 on the preview (its key handler does not check the
+  target for `!`), so the CI run of the new test is the proof. E2E:
+  `tests/e2e/preview-fixes-reset-focus.spec.ts` (CV-05.1, both pages:
+  Cancel, Escape and confirm, each followed by Ctrl+0 then Shift+1 and
+  a zoom below 100%).
+- CHANGELOG: four lines under Fixed (menu Escape, note Escape, template
+  ids, Shift+1 after the reset dialog).
+- Local: web vitest 302 passed, `bun run check` clean.
+
+
 ## Log
 
 - 2026-12-04 Adviser: task file, 2 parts.
@@ -109,3 +133,4 @@ Part 1 (done, 2 commits on fix/preview-fixes):
 - 2026-12-04 Part 1: Escape in a note saves its text (SN-01.1 test); Part 1 done.
 - 2026-12-04 Part 1: the old preview templates test finds template rows by name.
 - 2026-12-04 Part 2: shortcuts ignore keys while a menu is open, focused or not (SE-05.3 test).
+- 2026-12-04 Part 2: preview reset dialog leaves the focus on the page (CV-05.1 test), changelog; Part 2 done.
