@@ -147,6 +147,8 @@ describe("ci.yml", () => {
       "packages/ui/src/theme.css",
       "performance-budgets.json",
       "apps/web/tests/performance/canvas-speed.spec.ts",
+      "apps/web/src/lib/features/canvas-ui/auto-layout.ts",
+      "apps/web/tests/performance/auto-layout-speed.spec.ts",
     ]) {
       expect(areasFor([file]).canvas, file).toBe(true);
     }

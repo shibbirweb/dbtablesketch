@@ -245,8 +245,9 @@ jobs:
           path: apps/web/test-results/
           retention-days: 1
 
-  # PF-01.4, PF-01.5: scripted pans on 500 and 2,000 tables against the budgets in
-  # performance-budgets.json, on every change to the canvas; Playwright tracing off.
+  # PF-01.4, PF-01.5: scripted pans on 500 and 2,000 tables, and PF-03.1: auto layout of 200
+  # tables, against the budgets in performance-budgets.json, on every change to the canvas;
+  # Playwright tracing off.
   performance:
     needs: changes
     runs-on: ubuntu-latest

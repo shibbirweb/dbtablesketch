@@ -32,6 +32,17 @@ async function emptySpot(page: Page) {
   return { x: box.x + 60, y: box.y + box.height - 120 };
 }
 
+/**
+ * Opens the diagram at a saved view instead of fitting it: its top left corner at the canvas's
+ * top left, at `zoom`. Fit to view stops at 45% (CV-17.1), too close to show a large diagram.
+ */
+async function startAtView(page: Page, diagramId: string, zoom: number) {
+  await page.addInitScript(({ key, view }) => localStorage.setItem(key, JSON.stringify(view)), {
+    key: `dbtablesketch.viewport.${diagramId}`,
+    view: { x: 0, y: 0, zoom },
+  });
+}
+
 async function openBlog(page: Page) {
   await withoutFileSystemAccess(page);
   await openBlogFromTheList(page);
@@ -670,7 +681,9 @@ test.describe("canvas", () => {
   test("CV-16.1 a 1,000-table diagram is drawn in batches, and the page responds meanwhile", async ({
     page,
   }) => {
-    await openDiagramFile(page, generateDiagram(1000));
+    const diagram = generateDiagram(1000);
+    await startAtView(page, diagram.id, 0.1);
+    await openDiagramFile(page, diagram);
     // The left panel still answers while the canvas fills in.
     await page.getByRole("tab", { name: "Inspector" }).click();
     await expect(page.getByRole("tab", { name: "Inspector" })).toHaveAttribute(
@@ -693,7 +706,9 @@ test.describe("canvas", () => {
         }
       }).observe(document, { childList: true, subtree: true });
     });
-    await openDiagramFile(page, generateDiagram(1000));
+    const diagram = generateDiagram(1000);
+    await startAtView(page, diagram.id, 0.1);
+    await openDiagramFile(page, diagram);
     expect(
       await page.evaluate(
         () => (window as unknown as { drawing: { progress: boolean } }).drawing.progress,
@@ -705,7 +720,7 @@ test.describe("canvas", () => {
 
   test("CV-17.1 Fit to view shows every table with a margin", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await openDiagramFile(page, generateDiagram(12));
+    await openDiagramFile(page, generateDiagram(3));
     await page.keyboard.press("ControlOrMeta+0");
     await page.keyboard.press("Shift+1");
     await page.waitForTimeout(500);

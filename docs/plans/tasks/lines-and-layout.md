@@ -222,7 +222,7 @@ pages.
 
 ## Part 10: one undo step and the 200-table budget (CV-05.3, PF-03.1)
 
-Status: Open
+Status: Done
 
 Read: CV-05.3 and PF-03.1 (`07-platform.md`, only its auto layout
 clause); `apps/web/tests/performance/` and `performance-budgets.json`
@@ -263,6 +263,42 @@ are fully tested, for the adviser to tick) and mark it ready with
 Done when: #429 is ready and every check on its head commit passed.
 
 ## Handoff
+
+From part 10 (one undo step, the 200-table budget, fit to view's 45% floor; CV-05.3, PF-03.1,
+CV-17.1):
+- Fit to view: `ViewportState.fitTo` (`state/viewport-state.svelte.ts`) never zooms below the
+  new `lowestFitZoom` (0.45, as the preview's `fitBounds`). It is the only fit on the real
+  canvas, so Fit to view (button, `...` menu, zoom menu, Shift+1, context menu), opening a
+  diagram without a saved view, zoom to selection (Shift+2, as the preview's `fitBounds` does
+  too) and the fit after Reset all positions all stop there. Not changed (still differs from
+  the preview, not asked for): the real fit's margin is 48 px on every side, the preview's 40
+  px across and 64 px down, and the preview centres 24 units lower.
+- CV-17.1 reworded to the preview (45% floor, larger diagram centred, opening and zoom to
+  selection the same) and unticked (acceptance README count now 220). CHANGELOG: a Changed line.
+- Tests: `state/viewport-state.svelte.test.ts` (3, CV-17.1). Behavior (both pages, after
+  TB-14.1's reset test): CV-05.3 (one undo puts every table back in diagram units and the
+  hand-shaped line's route, Undo then disabled; Redo lays it out the same way, Redo disabled)
+  and CV-17.1 (at 2400x1400 the sample fits above 45% with every table 20 px inside the canvas;
+  at 1600x1000 the laid-out sample fits at exactly 45%, centred within 40 px). CV-05.2 checks
+  the 45% zoom again (readout and table width) besides centring. `canvas.spec.ts`: CV-17.1 now
+  opens 3 generated tables (12 in a row went under 45%); CV-16.1 and CV-16.2 open the
+  1,000-table diagram at a saved 10% view (new helper `startAtView`), since a fit at 45% no
+  longer brings over 150 tables into view.
+- Budget: `performance-budgets.json` has a new `autoLayout` entry (200 tables, 500 ms, 2
+  attempts; existing budgets untouched). `tests/performance/auto-layout-speed.spec.ts` opens a
+  generated 200-table diagram (groups of 25, a note every 40, two far links), wraps the page's
+  `Worker` to time each `layout.auto` request to its answer, runs Reset all positions, checks it
+  is one undo step and undoes it; a miss is measured once more. Locally the layout alone
+  (`autoLayoutOperations`) took 1 to 11 ms for 200 tables. `scripts/ci/changes.ts` now counts
+  `features/canvas-ui/` (the shared layout and canvas parts) as a canvas change, so the
+  `performance` job runs when they change (`workflow-gates.test.ts` covers it); the CI comment
+  in `ci.yml` and `11-ui-architecture.md` name the new check.
+- Not run locally (no Playwright): the behavior, `canvas.spec.ts` and performance changes; CI on
+  #429 runs them. Vitest 240, `bun run check` clean, `bun scripts/acceptance.ts` and
+  `bun scripts/ci/links.ts` clean.
+- Watch on CI: any real-canvas test at 1600x1000 or smaller that pressed Shift+1 on the sample
+  and relied on a fit just under 45% (the sample is about 1930 units wide, so the real fit was
+  near 0.44 there).
 
 From part 9 (the layout itself, CV-05.2, TB-14.1):
 - Shared code: `canvas-ui/auto-layout.ts` (moved from the preview with its tests, now named
@@ -575,3 +611,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Part 9: Reset all positions lays the diagram out on the real canvas through the core's `layout.auto` (the preview's layout moved to `canvas-ui/auto-layout.ts` and shared), one undo step, locked tables stay, lines reset, view fitted; CV-05.2 reworded for locked tables; CV-05.2 and TB-14.1 tests on both pages and a core parity test.
 - 2026-12-04 Part 9: merged develop (#429 conflicted, so CI had not run); CV-05.2's view check fixed for the preview's 45% fit floor, a fit-to-view parity gap noted in Handoff.
 - 2026-12-04 Adviser: part 10 also makes the real canvas's fit to view stop at the preview's 45%.
+- 2026-12-04 Part 10: fit to view on the real canvas stops at the preview's 45% (CV-17.1 reworded); CV-05.3 one undo step tested on both pages; PF-03.1's 200-table auto layout budget checked in the performance job.

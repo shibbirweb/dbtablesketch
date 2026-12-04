@@ -1665,6 +1665,21 @@ for (const side of sides) {
       ).toBeDisabled();
     });
 
+    /**
+     * Every table's box together is in the middle of the canvas, within 40 pixels (the design
+     * preview's fit centres a little lower than the middle).
+     */
+    async function expectCentredInCanvas(page: Page, boxes: Record<string, ScreenBox>) {
+      const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+      const tableBoxList = Object.values(boxes);
+      const left = Math.min(...tableBoxList.map((box) => box.x));
+      const right = Math.max(...tableBoxList.map((box) => box.x + box.width));
+      const top = Math.min(...tableBoxList.map((box) => box.y));
+      const bottom = Math.max(...tableBoxList.map((box) => box.y + box.height));
+      expect(Math.abs((left + right) / 2 - (canvasBox.x + canvasBox.width / 2))).toBeLessThan(40);
+      expect(Math.abs((top + bottom) / 2 - (canvasBox.y + canvasBox.height / 2))).toBeLessThan(40);
+    }
+
     /** Opens Reset all positions from the canvas `...` menu and confirms it (CV-05.2). */
     async function resetAllPositions(page: Page) {
       await page.getByRole("button", { name: "More canvas options" }).click();
@@ -1734,19 +1749,12 @@ for (const side of sides) {
         .not.toBe(Math.round(boxesBefore.users!.x - boxesBefore.orders!.x));
       const boxes = await tableBoxes(page);
 
-      // The view fits the diagram: zoomed out and the laid-out tables in the middle of the
-      // canvas. (The design preview's fit stops at 45%, so the sample's widest layout runs past
-      // the canvas's sides there; the real canvas zooms further out.)
-      const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+      // The view fits the diagram: the laid-out sample is too wide for the canvas, so fit to
+      // view stops at 45% (CV-17.1) with the laid-out tables in the middle of the canvas.
       expect(Object.keys(boxes)).toHaveLength(17);
-      const tableBoxList = Object.values(boxes);
-      const left = Math.min(...tableBoxList.map((box) => box.x));
-      const right = Math.max(...tableBoxList.map((box) => box.x + box.width));
-      const top = Math.min(...tableBoxList.map((box) => box.y));
-      const bottom = Math.max(...tableBoxList.map((box) => box.y + box.height));
-      expect(Math.abs((left + right) / 2 - (canvasBox.x + canvasBox.width / 2))).toBeLessThan(40);
-      expect(Math.abs((top + bottom) / 2 - (canvasBox.y + canvasBox.height / 2))).toBeLessThan(40);
-      expect(boxes.users!.width / diagram.layout.tables.users!.width).toBeLessThan(0.5);
+      await expect(page.locator("[data-zoom-level]")).toHaveText(/^45%/);
+      expect(boxes.users!.width / diagram.layout.tables.users!.width).toBeCloseTo(0.45, 2);
+      await expectCentredInCanvas(page, boxes);
 
       // Every position on the 12-unit grid: the distances between tables are whole steps.
       const fixtureTables = diagram.layout.tables;
@@ -1845,6 +1853,100 @@ for (const side of sides) {
       expect(placeFromUsers(after, "orders")).toEqual(placeFromUsers(before, "orders"));
       await expect(card(page, "users")).toHaveAttribute("data-locked", "");
       await expect(card(page, "orders")).toHaveAttribute("data-locked", "");
+    });
+
+    test(`CV-05.3 the whole reset is one undo step, and redo lays the diagram out again (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const shapedLineId = "shipments.order_id->orders.id";
+      const menu = page.locator("[data-canvas-context-menu]");
+      const controls = page.getByRole("toolbar", { name: "Canvas controls" });
+      const usersWidth = readFixture("online-shop").diagram.layout.tables.users!.width;
+      /** Every table's place from users, in diagram units at the current zoom. */
+      const placesFromUsers = async () => {
+        const boxes = await tableBoxes(page);
+        const zoom = boxes.users!.width / usersWidth;
+        return Object.fromEntries(
+          Object.entries(boxes).map(([tableId, box]) => [
+            tableId,
+            `${Math.round((box.x - boxes.users!.x) / zoom)} ${Math.round((box.y - boxes.users!.y) / zoom)}`,
+          ]),
+        );
+      };
+      /** Whether the hand-shaped line offers Reset line in its menu (it has a route). */
+      const offersResetLine = async () => {
+        await page.keyboard.press("Shift+1");
+        const spot = await exposedLinePoint(page, shapedLineId);
+        await page.mouse.click(spot.x, spot.y, { button: "right" });
+        await expect(menu.getByRole("menuitem", { name: /^Reverse/ })).toBeVisible();
+        const isOffered = (await menu.getByRole("menuitem", { name: /^Reset line/ }).count()) > 0;
+        await page.keyboard.press("Escape");
+        await expect(menu).toHaveCount(0);
+        return isOffered;
+      };
+      await expect(controls.getByRole("button", { name: "Undo" })).toBeDisabled();
+      // Fitted first (in offersResetLine), so every table is drawn.
+      expect(await offersResetLine()).toBe(true);
+      const placesBefore = await placesFromUsers();
+      expect(Object.keys(placesBefore)).toHaveLength(17);
+
+      await resetAllPositions(page);
+      await expect.poll(placesFromUsers).not.toEqual(placesBefore);
+      const placesLaidOut = await placesFromUsers();
+      expect(await offersResetLine()).toBe(false);
+
+      // One undo puts every table and the hand-shaped line back, and there is nothing left to
+      // undo: the reset was one step.
+      await controls.getByRole("button", { name: "Undo" }).click();
+      await expect.poll(placesFromUsers).toEqual(placesBefore);
+      expect(await offersResetLine()).toBe(true);
+      await expect(controls.getByRole("button", { name: "Undo" })).toBeDisabled();
+
+      // Redo lays it out again, the same way, in one step.
+      await controls.getByRole("button", { name: "Redo" }).click();
+      await expect.poll(placesFromUsers).toEqual(placesLaidOut);
+      expect(await offersResetLine()).toBe(false);
+      await expect(controls.getByRole("button", { name: "Redo" })).toBeDisabled();
+    });
+
+    test(`CV-17.1 Fit to view shows the whole diagram with a margin, and stops at 45% for a larger one, centred (${side})`, async ({
+      page,
+    }) => {
+      // In a large window the sample fits above 45%: every table is in the canvas, with a margin.
+      await page.setViewportSize({ width: 2400, height: 1400 });
+      await openSample(page, side);
+      const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+      await page.keyboard.press("Shift+1");
+      const fitted = await tableBoxes(page);
+      expect(Object.keys(fitted)).toHaveLength(17);
+      expect(
+        fitted.users!.width / readFixture("online-shop").diagram.layout.tables.users!.width,
+      ).toBeGreaterThan(0.45);
+      for (const [tableId, box] of Object.entries(fitted)) {
+        expect(box.x, `${tableId} left`).toBeGreaterThanOrEqual(canvasBox.x + 20);
+        expect(box.x + box.width, `${tableId} right`).toBeLessThanOrEqual(
+          canvasBox.x + canvasBox.width - 20,
+        );
+        expect(box.y, `${tableId} top`).toBeGreaterThanOrEqual(canvasBox.y + 20);
+        expect(box.y + box.height, `${tableId} bottom`).toBeLessThanOrEqual(
+          canvasBox.y + canvasBox.height - 20,
+        );
+      }
+
+      // Laid out by Reset all positions, in the usual window, the sample is too wide: from 100%,
+      // fit to view zooms out to 45% and no further, with the diagram in the middle of the canvas.
+      await page.setViewportSize({ width: 1600, height: 1000 });
+      await resetAllPositions(page);
+      await page.keyboard.press("ControlOrMeta+0");
+      await expect(page.locator("[data-zoom-level]")).toHaveText(/^100%/);
+      await page.keyboard.press("Shift+1");
+      await expect(page.locator("[data-zoom-level]")).toHaveText(/^45%/);
+      const laidOut = await tableBoxes(page);
+      expect(
+        laidOut.users!.width / readFixture("online-shop").diagram.layout.tables.users!.width,
+      ).toBeCloseTo(0.45, 2);
+      await expectCentredInCanvas(page, laidOut);
     });
 
     /** The blueprint lines (the canvas's background) and the dot grid (CV-02.3). */
