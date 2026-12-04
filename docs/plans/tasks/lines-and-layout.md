@@ -78,10 +78,15 @@ Read: RL-04.3; `hoveredLine` and `hoveredLineLabel` in
 Do: hovering a line on the real canvas highlights it and its two columns
 and shows the tooltip by the pointer (`orders.user_id → users.id (N:1)`),
 the same hover area, delay and look as the preview; no tooltip during a
-drag or gesture.
+drag or gesture. Also (adviser, 2026-12-04, from part 1's Handoff): a
+line label must stack like the preview's, so a selected table covers a
+label it overlaps instead of the label drawing above every table.
 Tests: RL-04.3 behavior tests on both pages; the hovered state in the
-pixel comparison; vitest and the two e2e files as in part 1.
-Done when: RL-04.3 has a passing test on both pages.
+pixel comparison; an RL-10.3 test that a selected table covers an
+overlapping label on both pages; vitest and the two e2e files as in
+part 1.
+Done when: RL-04.3 has a passing test on both pages, and labels stack as
+in the preview.
 
 ## Part 3: hand-shaped lines in the file and the core (RL-12, no UI)
 
@@ -283,3 +288,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 
 - 2026-12-04 Adviser: task file, 11 parts.
 - 2026-12-04 Part 1: line labels on the real canvas from shared `canvas-ui/line-label`, RL-10.3 tests on both pages and in the pixel comparison.
+- 2026-12-04 Adviser: part 2 also makes line labels stack under a selected table, as in the preview.
