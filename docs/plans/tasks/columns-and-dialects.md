@@ -541,3 +541,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Part 9: the issue comparison takes users.id before scrolling to ip_address, which scrolled users.id out of view (CI fix).
 - 2026-12-04 Adviser: part 10 first words the unknown type warning as the preview does.
 - 2026-12-04 Part 10: the unknown type warning worded as the preview's custom type issue, with both pages tested; the empty enum and custom type entries in the pixel comparison; CHANGELOG lines.
+- 2026-12-04 Part 10: columns.spec.ts's CO-03.3 expects PostgreSQL, the dialect its blog opens in (CI fix).

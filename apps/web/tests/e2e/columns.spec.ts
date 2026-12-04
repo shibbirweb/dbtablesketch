@@ -276,7 +276,7 @@ test.describe("columns", () => {
     await setType(page, "email", "citext");
     await expect(canvasRow(page, "users", "email").getByTestId("column-type")).toHaveText("citext");
     await expect(page.getByRole("complementary", { name: "Issues" })).toContainText(
-      "users.email uses citext, which is not a MySQL type; it is kept as a custom type",
+      "users.email uses citext, which is not a PostgreSQL type; it is kept as a custom type",
     );
   });
 
