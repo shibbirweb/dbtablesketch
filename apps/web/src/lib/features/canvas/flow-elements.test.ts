@@ -71,6 +71,7 @@ const line: RelationshipRender = {
   to_optional: false,
   color: null,
   bend: null,
+  route: null,
   flow_reversed: false,
 };
 

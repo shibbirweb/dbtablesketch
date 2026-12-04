@@ -3,7 +3,12 @@
 // layout, the one primary key rule and generated index names on export, through messages only.
 // The editor's side of the same criteria is in apps/web/tests/e2e/relationships.spec.ts and
 // indexes.spec.ts.
-import type { Diagram, Operation, ReferentialAction } from "@dbtablesketch/core-protocol";
+import type {
+  Diagram,
+  Operation,
+  ReferentialAction,
+  RelationshipRoute,
+} from "@dbtablesketch/core-protocol";
 import {
   blogDiagram,
   encodeDocument,
@@ -183,6 +188,121 @@ describe("flow direction", () => {
     await apply(client, [{ op: "layout.bend", id: "r-user-posts", bend: null }]);
     await apply(client, [{ op: "layout.flow", id: "r-user-posts", reversed: false }]);
     expect((await documentOf(client)).layout.relationships["r-user-posts"]).toBeUndefined();
+  });
+});
+
+describe("line shaped by hand", () => {
+  const route: RelationshipRoute = {
+    from_side: "right",
+    to_side: "left",
+    vertical_xs: [520, 700],
+    horizontal_ys: [340],
+  };
+
+  test("RL-12.4 layout.route saves a hand-shaped line as one undo step and sends it in its render data", async () => {
+    const client = await openedCore(blogDiagram());
+    await apply(client, [{ op: "layout.flow", id: "r-user-posts", reversed: true }]);
+    await apply(client, [{ op: "layout.route", id: "r-user-posts", route: { ...route } }]);
+    expect((await documentOf(client)).layout.relationships["r-user-posts"]).toEqual({
+      route,
+      flow_reversed: true,
+    });
+    const { render } = await client.request("render.get", { scope: "all", detail: "full" });
+    const line = render.find((data) => data.id === "r-user-posts");
+    expect(line?.kind === "relationship" && line.route).toEqual(route);
+    expect(line?.kind === "relationship" && line.bend).toBeNull();
+    // One undo step takes the route away and keeps the flow; redo brings it back.
+    await client.request("undo", {});
+    expect((await documentOf(client)).layout.relationships["r-user-posts"]).toEqual({
+      flow_reversed: true,
+    });
+    await client.request("redo", {});
+    expect((await documentOf(client)).layout.relationships["r-user-posts"]?.route).toEqual(route);
+  });
+
+  test("RL-12.4 a hand-shaped line round-trips through save and open, in whole numbers", async () => {
+    const client = await openedCore(blogDiagram());
+    await apply(client, [
+      {
+        op: "layout.route",
+        id: "r-user-posts",
+        route: { ...route, vertical_xs: [519.6, 700.2], horizontal_ys: [340.4] },
+      },
+    ]);
+    const saved = await documentOf(client);
+    expect(saved.layout.relationships["r-user-posts"]).toEqual({ route });
+    const reopened = await openedCore(saved);
+    expect((await documentOf(reopened)).layout.relationships["r-user-posts"]).toEqual({ route });
+  });
+
+  test("RL-12.6 resetting a hand-shaped line puts it back on its automatic route, as one undo step", async () => {
+    for (const reset of [
+      { op: "layout.route", id: "r-user-posts", route: null },
+      { op: "layout.bend", id: "r-user-posts", bend: null },
+    ] satisfies Operation[]) {
+      const client = await openedCore(blogDiagram());
+      await apply(client, [{ op: "layout.route", id: "r-user-posts", route: { ...route } }]);
+      await apply(client, [reset]);
+      expect((await documentOf(client)).layout.relationships["r-user-posts"]).toBeUndefined();
+      const { render } = await client.request("render.get", { scope: "all", detail: "full" });
+      const line = render.find((data) => data.id === "r-user-posts");
+      expect(line?.kind === "relationship" && line.route).toBeNull();
+      await client.request("undo", {});
+      expect((await documentOf(client)).layout.relationships["r-user-posts"]).toEqual({ route });
+      // A reversed flow stays when the line is reset.
+      await apply(client, [{ op: "layout.flow", id: "r-user-posts", reversed: true }]);
+      await apply(client, [reset]);
+      expect((await documentOf(client)).layout.relationships["r-user-posts"]).toEqual({
+        flow_reversed: true,
+      });
+    }
+  });
+
+  test("RL-12.4 a line has a route or a bend, never both: setting one removes the other", async () => {
+    const client = await openedCore(blogDiagram());
+    await apply(client, [{ op: "layout.bend", id: "r-user-posts", bend: { dx: 24, dy: -36 } }]);
+    await apply(client, [{ op: "layout.route", id: "r-user-posts", route: { ...route } }]);
+    expect((await documentOf(client)).layout.relationships["r-user-posts"]).toEqual({ route });
+    await client.request("undo", {});
+    expect((await documentOf(client)).layout.relationships["r-user-posts"]).toEqual({
+      bend: { dx: 24, dy: -36 },
+    });
+    await client.request("redo", {});
+    await apply(client, [{ op: "layout.bend", id: "r-user-posts", bend: { dx: 8, dy: 16 } }]);
+    expect((await documentOf(client)).layout.relationships["r-user-posts"]).toEqual({
+      bend: { dx: 8, dy: 16 },
+    });
+  });
+
+  test("RL-12.4 a route that is not one is refused and changes nothing", async () => {
+    const client = await openedCore(blogDiagram());
+    const brokenRoutes = [
+      { ...route, from_side: "top" },
+      { ...route, horizontal_ys: [] },
+      { ...route, vertical_xs: [520, Number.NaN] },
+      { from_side: "right", to_side: "left", vertical_xs: [520] },
+    ];
+    for (const brokenRoute of brokenRoutes) {
+      const refusal = await apply(client, [
+        { op: "layout.route", id: "r-user-posts", route: brokenRoute as never },
+      ]).catch((error: unknown) => error);
+      expect(refusal).toBeInstanceOf(CoreRequestError);
+      expect((refusal as CoreRequestError).code).toBe("invalid_op");
+    }
+    // A route with no vertical run (a straight line between two rows) is one.
+    await apply(client, [
+      {
+        op: "layout.route",
+        id: "r-user-posts",
+        route: { from_side: "right", to_side: "left", vertical_xs: [], horizontal_ys: [] },
+      },
+    ]);
+    expect((await documentOf(client)).layout.relationships["r-user-posts"]?.route).toEqual({
+      from_side: "right",
+      to_side: "left",
+      vertical_xs: [],
+      horizontal_ys: [],
+    });
   });
 });
 

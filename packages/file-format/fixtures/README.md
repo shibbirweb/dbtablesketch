@@ -10,9 +10,9 @@ output, so reading it and writing it again must give the same bytes.
 
 | Folder | What every file must do |
 | --- | --- |
-| `valid/` | Follow `../schema/dbtablesketch.schema.json` (format version 3), read without warnings and write back byte for byte |
+| `valid/` | Follow `../schema/dbtablesketch.schema.json` (format version 4), read without warnings and write back byte for byte |
 | `upgrade/` | Upgrade to the matching `valid/` file (see below) |
-| `newer/` | Come from a newer format version: `blog-version-4` opens read-only with a warning; `tables-as-map-version-4` changed a known part's shape and cannot be opened |
+| `newer/` | Come from a newer format version: `blog-version-5` opens read-only with a warning; `tables-as-map-version-5` changed a known part's shape and cannot be opened |
 | `invalid/` | Be refused; the tests list the problem code expected for each file |
 
 ## Files
@@ -22,15 +22,20 @@ output, so reading it and writing it again must give the same bytes.
 - `valid/every-field.dbts.json`: every field and every variant at least once
   (schemas, enums, both column type forms, every default kind, identity,
   expression index parts, composite keys, checks, records, all three
-  relationship kinds, groups, notes, every layout map)
+  relationship kinds, groups, notes, every layout map, a line with a bend
+  and one shaped by hand)
 
 - `upgrade/blog-version-1.dbts.json`: `valid/blog.dbts.json` as format
   version 1 saved it; the shipped steps to version 2 (a relationship layout may
-  carry `flow_reversed`, RL-04.2) and to version 3 must give
+  carry `flow_reversed`, RL-04.2) and on to the current version must give
   `valid/blog.dbts.json` byte for byte
 - `upgrade/blog-version-2.dbts.json`: `valid/blog.dbts.json` as format
   version 2 saved it; the shipped step to version 3 (every table layout gets
-  `locked: false`, TB-14) must give `valid/blog.dbts.json` byte for byte
+  `locked: false`, TB-14) and on to the current version must give
+  `valid/blog.dbts.json` byte for byte
+- `upgrade/blog-version-3.dbts.json`: `valid/blog.dbts.json` as format
+  version 3 saved it; the shipped step to version 4 (a relationship layout
+  may carry `route`, RL-12) must give `valid/blog.dbts.json` byte for byte
 
 ## The synthetic version 0
 

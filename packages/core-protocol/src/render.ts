@@ -1,5 +1,5 @@
 // What the canvas draws (09-core-interface.md, Viewing: viewport subscription).
-import type { Default, Color, Id, RelationshipKind } from "./model";
+import type { Default, Color, Id, RelationshipKind, RelationshipRoute } from "./model";
 
 export type ObjectKind = "table" | "group" | "note";
 
@@ -103,6 +103,8 @@ export type RelationshipRender = {
   color: Color | null;
   /** The bend point the line is routed through, from the automatic route's middle (RL-09.2). */
   bend: { dx: number; dy: number } | null;
+  /** The line shaped by hand (RL-12), or null; a line has a route or a bend, never both. */
+  route: RelationshipRoute | null;
   /** The selected line's dashes flow from the referenced column to the foreign key (RL-04.2). */
   flow_reversed: boolean;
 };

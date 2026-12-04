@@ -90,7 +90,7 @@ in the preview.
 
 ## Part 3: hand-shaped lines in the file and the core (RL-12, no UI)
 
-Status: Open
+Status: Done
 
 Read: RL-12.4 and RL-12.6; `ManualRoute` in
 `design-preview/sample-schema.ts`; how the preview stores a route next to
@@ -239,6 +239,37 @@ Done when: the pull request is open and every heavy suite passed.
 
 ## Handoff
 
+From part 3 (hand-shaped lines in the file and the core, no UI):
+- File format version 4: `layout.relationships[id].route` =
+  `{ from_side, to_side, vertical_xs, horizontal_ys }` (sides `left`/`right`, absolute
+  canvas units, `horizontal_ys` one fewer than `vertical_xs`, both empty for a straight
+  line), the preview's `ManualRoute` in snake case. Step `from-3-to-4.ts` only moves the
+  version on. The schema refuses a bend next to a route (`dependentSchemas`; Ajv strict mode
+  refuses `not: { required }`). Fixtures: every version 3 file bumped to 4,
+  `upgrade/blog-version-3.dbts.json` added, `newer/` renamed to `*-version-5`,
+  `valid/every-field` has a route on relationship `01a2291d-7571-7159-88b6-0c151bfe98fd`.
+- Decision (from the preview, written in `06-data-model.md` and `09-core-interface.md`): a
+  line has a bend or a route, never both. Setting one removes the other; `layout.bend` null
+  and `layout.route` null both reset the line (remove both, keep `flow_reversed`). So the
+  real canvas's existing Reset line (`relationshipActions.setBend(id, null)` in
+  `canvas-view.svelte` and `relationship-popup.svelte`) already clears a route; only its
+  `canResetLine`/`hasBend` checks must also look at `route` (part 6).
+- Core: `layout.route { id, route | null }` in `core-protocol/src/operations.ts` and
+  `ts-core/operations/layout-operations.ts`, one undo step, rounds every x and y (as the
+  preview's `placeRelationshipRoute`), refuses a bad route with `invalid_op`. Relationship
+  render data now has `route` (`RelationshipRoute | null`); new types `RelationshipLayout`
+  and `RelationshipRoute` in `core-protocol/src/model.ts`. Conformance checks for
+  `layout.route` added.
+- Not done here: the real canvas does not draw `route` yet, the parity fixtures
+  (`tests/design-parity/preview-fixtures.ts`) still leave preview routes out and
+  `handShapedLineIds` still hides those lines; parts 4 to 6 add routes to the fixtures,
+  draw them and un-hide them. No CHANGELOG line yet: the part that makes hand-shaped lines
+  visible adds one, saying diagrams are saved in file format version 4 and older files open
+  as before.
+- Tests: file format 40 (RL-12.4 upgrade from 3, round trip, route or bend), core-protocol 8,
+  app vitest 230 (5 new in `relationship-acceptance.test.ts`, describe "line shaped by
+  hand"), parity fixture test 4, `open-and-save.spec.ts` 9; `bun run check` clean.
+
 From part 2 (hover a line, RL-04.3, and label stacking):
 - Shared code: `canvas-ui/line-hover.ts` (`lineHoverText`, types `HoveredLine` and
   `HoveredLineEnds`, `lineHoverTooltipOffset` = 14 px) and
@@ -295,3 +326,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Part 1: line labels on the real canvas from shared `canvas-ui/line-label`, RL-10.3 tests on both pages and in the pixel comparison.
 - 2026-12-04 Adviser: part 2 also makes line labels stack under a selected table, as in the preview.
 - 2026-12-04 Part 2: line hover tooltip and highlight on the real canvas from shared `canvas-ui/line-hover`, RL-04.3 tests on both pages and in the pixel comparison; labels already stacked as in the preview, now tested.
+- 2026-12-04 Part 3: file format version 4 with `route` on a relationship layout (upgrade from 3), core `layout.route`, route in render data; a line has a bend or a route, never both, and Reset line clears both.

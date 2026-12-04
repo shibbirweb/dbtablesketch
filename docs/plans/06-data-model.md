@@ -32,7 +32,7 @@ schemas, check constraints).
 ```json
 {
   "format": "dbtablesketch",
-  "format_version": 3,
+  "format_version": 4,
   "id": "0193b2c4-...",
   "name": "Blog",
   "description": "",
@@ -283,7 +283,12 @@ table can never be in two groups.
   "tables": { "<table-id>": { "x": 120, "y": 80, "width": 260, "collapsed": false, "locked": false } },
   "groups": { "<group-id>": { "x": 80, "y": 40, "width": 900, "height": 600, "collapsed": false } },
   "notes":  { "<note-id>":  { "x": 400, "y": 700, "width": 220, "height": 140 } },
-  "relationships": { "<relationship-id>": { "bend": { "dx": 40, "dy": -60 }, "flow_reversed": true } }
+  "relationships": {
+    "<relationship-id>": { "bend": { "dx": 40, "dy": -60 }, "flow_reversed": true },
+    "<other-relationship-id>": {
+      "route": { "from_side": "right", "to_side": "left", "vertical_xs": [520, 700], "horizontal_ys": [340] }
+    }
+  }
 }
 ```
 
@@ -312,8 +317,25 @@ table can never be in two groups.
 - `flow_reversed: true` (format version 2, 2026-12-02, RL-04.2): the
   selected line's dashes flow from the referenced column to the foreign key,
   the other way from the default, as the design preview's popup arrow sets
-  it (`layout.flow`). An entry holds at least one of `bend` and
-  `flow_reversed`; one left with neither is removed
+  it (`layout.flow`). An entry holds at least one of `bend`, `route` and
+  `flow_reversed`; one left with none is removed
+- `route` (format version 4, 2026-12-04, RL-12): a line shaped by hand
+  by its handles, as the design preview's `ManualRoute`. `from_side` and
+  `to_side` (`left` or `right`) are the table sides the line leaves and
+  enters by, `vertical_xs` the x of each vertical run and `horizontal_ys`
+  the y of each horizontal run between them (always one fewer, none when
+  there is no vertical run), in absolute canvas units, whole numbers. The
+  first and last runs are not stored: they stay on the column rows, so
+  when a table moves the runs on its rows move with it and the stored runs
+  stay (RL-12.4). Set and cleared with `layout.route`
+  (`09-core-interface.md`); files from version 3 open unchanged
+- `route` and `bend` (decided 2026-12-04, from the design preview): a line
+  has one or the other, never both. Setting a route removes the bend and
+  setting a bend removes the route, as the preview's handles replace the
+  bend; a hand-shaped line is moved only by its handles, never bent.
+  Resetting the line (Reset line, double-clicking it, Reset all positions;
+  `layout.bend` or `layout.route` with null) removes both, so the line goes
+  back on its automatic route and keeps a reversed flow
 
 ## Meta and things outside the document
 
@@ -461,7 +483,7 @@ compresses about 10x for saving and transfer.
 ```json
 {
   "format": "dbtablesketch",
-  "format_version": 3,
+  "format_version": 4,
   "id": "d1",
   "name": "Blog",
   "description": "",

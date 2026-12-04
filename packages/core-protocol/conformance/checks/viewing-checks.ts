@@ -210,8 +210,8 @@ export const viewingChecks: ConformanceCheck[] = [
       });
       const plainLine = lineIn(plain.render);
       expect(
-        plainLine?.kind === "relationship" && plainLine.bend === null,
-        "a new line has a bend",
+        plainLine?.kind === "relationship" && plainLine.bend === null && plainLine.route === null,
+        "a new line has a bend or a route",
       );
       expect(
         tableIn(plain.render, "t-users")?.columns.every((column) => column.indexed === false) ===
