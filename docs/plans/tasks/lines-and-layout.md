@@ -295,6 +295,11 @@ From part 11 (fit to view as the preview's, PF-01.5 with hand-shaped lines, CV-1
 - CHANGELOG: the fit line now names the preview's framing too.
 - Local: vitest 241, `bun run check`, `bun scripts/acceptance.ts`, `bun scripts/ci/links.ts`
   clean. No Rust change.
+- First CI run (9b707a8): every check passed except the new CV-17.1 cross-page test:
+  opened at 1100x700, the real canvas does not draw `audit_events`, which `openSample` waits for.
+  Fixed: both pages open at 1600x1000 and the window is resized before the fit. Performance
+  passed with the hand-shaped lines: PF-01.5 at 500 and 2,000 tables had no long task and at
+  most 0.5% dropped frames (2,000 tables at 15%, longest frame 33 ms).
 
 From part 10 (one undo step, the 200-table budget, fit to view's 45% floor; CV-05.3, PF-03.1,
 CV-17.1):
@@ -659,3 +664,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Part 10: the zoom out steps in the reset tests wait for the real canvas's glide.
 - 2026-12-04 Adviser: part 11 first makes fit to view match the preview's margins and centring.
 - 2026-12-04 Part 11: fit to view uses the preview's margins and centring (compared on both pages), PF-01.5 runs with hand-shaped lines, CHANGELOG fit line updated.
+- 2026-12-04 Part 11: the CV-17.1 cross-page test opens at the usual window before resizing.

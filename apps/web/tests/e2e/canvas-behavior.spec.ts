@@ -3007,9 +3007,12 @@ test("CV-17.1 Fit to view and zoom to selection leave the design preview's margi
   const views: Record<Side, FittedView[]> = { preview: [], real: [] };
   for (const side of sides) {
     for (const window of windows) {
-      const context = await browser.newContext({ viewport: window });
+      // Opened in the usual window, where the real canvas draws the whole sample (it draws only
+      // the tables near the view), then resized for the fit.
+      const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
       const page = await context.newPage();
       await openSample(page, side);
+      await page.setViewportSize(window);
       const controls = page.getByRole("toolbar", { name: "Canvas controls" });
       const readView = async (): Promise<FittedView> => {
         const firstTable = page.locator("[data-table-node]").first();
