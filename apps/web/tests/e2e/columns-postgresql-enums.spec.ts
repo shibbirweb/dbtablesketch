@@ -70,10 +70,11 @@ for (const side of sides) {
       await expect(nameField).toHaveValue("orders_status");
       const valueField = page.getByRole("textbox", { name: "Add a value to status" });
       await expect(valueField).toBeFocused();
+      const statusType = canvasType(page, "orders", "orders.status");
+      await expect(statusType).toHaveAttribute("title", "orders_status: no values yet");
       await valueField.fill("paid");
       await valueField.press("Enter");
       await expect(chipsOf(page, "status")).toHaveText(["paid"]);
-      const statusType = canvasType(page, "orders", "orders.status");
       await expect(statusType).toHaveText("orders_status");
       await expect(statusType).toHaveAttribute("title", "orders_status: paid");
 
@@ -111,10 +112,6 @@ for (const side of sides) {
       await expect(methodType).toHaveAttribute(
         "title",
         "payment_method: card, bank_transfer, wallet",
-      );
-      await expect(canvasType(page, "coupons", "coupons.kind")).toHaveAttribute(
-        "title",
-        "coupon_kind: no values yet",
       );
 
       await editColumn(page, "orders", "orders.status");

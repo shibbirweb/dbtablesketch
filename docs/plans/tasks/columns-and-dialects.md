@@ -376,3 +376,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Adviser: part 4 also makes the preview clear invalid attributes on a type change and count unsigned in the fitted width (owner).
 - 2026-12-04 Part 4: CO-09.4 tests on both pages; the preview clears invalid attributes on a type change and counts unsigned in the fitted width; the real fit counts an enum's name only, as the preview.
 - 2026-12-04 Part 5: PostgreSQL named enums through a new `enums.get` request; Enums group in the picker, shared values, rename (CO-09.5, CO-09.3 PostgreSQL side).
+- 2026-12-04 Part 5: the empty enum's tooltip is checked on the new orders_status, not on coupons, which the real canvas culls at the test's view (CI fix).
