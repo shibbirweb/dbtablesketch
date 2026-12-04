@@ -182,6 +182,14 @@ smallest one (rules as entries, the core or a pure function computing
 issues from the document) with this rule as its first entry, and say in
 Handoff how the next rules plug in. Do not add the preview's other sample
 rules; that is the validation rules slice.
+Also (owner, 2026-12-04, two more changes approved, both pages):
+- The fitted width of a table (double-click on its corner) must count
+  the "AI" and "=" badges, on the preview and the real canvas, so a
+  fitted table never cuts a column name (posts.view_count in the blog
+  sample is cut today). Test it on both pages.
+- Add PostgreSQL `point` to the preview's type list where the real
+  list has it (Other group), then widen part 5's type list pixel
+  comparison to the whole list.
 Tests: CO-09.6 behavior tests on both pages; unit tests for the rule;
 vitest.
 Done when: CO-09.6 has passing tests on both pages in CI.
@@ -377,3 +385,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Part 4: CO-09.4 tests on both pages; the preview clears invalid attributes on a type change and counts unsigned in the fitted width; the real fit counts an enum's name only, as the preview.
 - 2026-12-04 Part 5: PostgreSQL named enums through a new `enums.get` request; Enums group in the picker, shared values, rename (CO-09.5, CO-09.3 PostgreSQL side).
 - 2026-12-04 Part 5: the empty enum's tooltip is checked on the new orders_status, not on coupons, which the real canvas culls at the test's view (CI fix).
+- 2026-12-04 Adviser: part 6 also counts the badges in the fitted width and adds `point` to the preview's type list (owner).
