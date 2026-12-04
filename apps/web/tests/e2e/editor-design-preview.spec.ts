@@ -1684,12 +1684,14 @@ test.describe("editor design preview", () => {
     await panel.getByRole("button", { name: /^categories/ }).click();
     await panel.getByRole("button", { name: "Templates for categories" }).click();
     await page.getByRole("menuitem", { name: /^Timestamps/ }).click();
-    await expect(
-      page.locator('[data-table-node="categories"] [data-column-row="categories.created_at"]'),
-    ).toBeVisible();
-    await expect(
-      page.locator('[data-table-node="categories"] [data-column-row="categories.updated_at"]'),
-    ).toBeVisible();
+    // Template columns get ids of their own, so the rows are found by name.
+    for (const columnName of ["created_at", "updated_at"]) {
+      await expect(
+        page
+          .locator('[data-table-node="categories"] [data-column-row]')
+          .filter({ has: page.getByText(columnName, { exact: true }) }),
+      ).toBeVisible();
+    }
 
     const users = page.locator('[data-table-node="users"]');
     await users.click({ position: { x: 60, y: 30 }, button: "right" });

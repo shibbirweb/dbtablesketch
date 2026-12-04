@@ -97,9 +97,14 @@ Part 1 (done, 2 commits on fix/preview-fixes):
   `bunx --bun vitest run` in a fresh worktree.
 - Left for Part 2: CHANGELOG lines (template ids after a rename, note
   Escape keeps the text) along with its own two fixes.
+- CI on `ed0decb`: the old preview test in
+  `editor-design-preview.spec.ts` (templates add common columns) found
+  rows by `categories.created_at`; it now finds them by name. Any new test
+  must find template-added rows by name, not by id.
 
 ## Log
 
 - 2026-12-04 Adviser: task file, 2 parts.
 - 2026-12-04 Part 1: preview template columns get fresh ids (CO-21.1 test).
 - 2026-12-04 Part 1: Escape in a note saves its text (SN-01.1 test); Part 1 done.
+- 2026-12-04 Part 1: the old preview templates test finds template rows by name.
