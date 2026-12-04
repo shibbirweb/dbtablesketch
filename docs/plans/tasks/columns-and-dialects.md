@@ -519,3 +519,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Part 8: `dialect.change` in the TypeScript core, mappings per dialect pair from the preview's lists, enums both ways, the report on the `apply` result, a conformance check (DB-14).
 - 2026-12-04 Adviser: part 9 keeps DB-14.2 (every inexact match listed) and makes the preview's conversion drop widths and sizes (owner).
 - 2026-12-04 Part 9: shared dialect menu in the real status bar, `dialect.change` with the core's report listed in Issues on both pages; the preview converts as the core (DB-14.1, DB-14.2).
+- 2026-12-04 Part 9: the issue comparison takes users.id before scrolling to ip_address, which scrolled users.id out of view (CI fix).

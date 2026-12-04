@@ -61,12 +61,20 @@ for (const theme of themes) {
         await issuesToggle.click();
       }
       await expect(side.page.locator(usersIdIssue)).toBeVisible();
-      await side.page.locator(ipAddressIssue).scrollIntoViewIfNeeded();
       await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
       await side.page.waitForTimeout(300);
     }
     comparisons.push(
       await compareElements(testInfo, preview, real, "users.id issue", usersIdIssue, usersIdIssue),
+    );
+
+    // The ip_address entry is far down the list of 40: scrolled into view on both pages.
+    for (const side of [preview, real]) {
+      await side.page.locator(ipAddressIssue).scrollIntoViewIfNeeded();
+      await expect(side.page.locator(ipAddressIssue)).toBeInViewport();
+      await side.page.waitForTimeout(300);
+    }
+    comparisons.push(
       await compareElements(
         testInfo,
         preview,
