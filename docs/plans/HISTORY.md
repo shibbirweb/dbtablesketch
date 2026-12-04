@@ -11,6 +11,25 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
 
 ## Finished work
 
+- Lines and layout (2026-12-04, #429 merged, worktree closed; issues
+  #396, #66, #232, #5, #394, #89, #258): 11 parts on one branch, the
+  first task with a draft pull request and e2e only in CI. Built on the
+  real canvas from the preview's code, moved to `features/canvas-ui/`
+  (`line-label`, `line-hover`, `route-geometry.ts`, `manual-route.ts`,
+  `route-handles.svelte`, `auto-layout.ts`, the reset dialog): line
+  labels (RL-10.3), hovering a line (RL-04.3), lines shaped by hand
+  (RL-12: handles, drags, following their tables, Reset line, Tidy
+  line), file format version 4 (`route` on a relationship's layout
+  entry, exclusive with `bend`, core `layout.route`), Reset all
+  positions through the core's `layout.auto` (CV-05, locked tables stay,
+  one undo step), fit to view as in the preview (45% floor, 40 px across
+  and 64 px down), PF-03.1's auto layout budget (`autoLayout`, 200 tables
+  under 500 ms) and PF-01.5 with hand-shaped lines. Reworded to the
+  preview: RL-12.5, CV-05.1 (no View menu item or Ctrl/Cmd+Shift+L),
+  CV-05.2 (a table may land on a locked one), CV-17.1. 15 criteria
+  ticked (235 / 349). Not ticked: PF-03.1 (import time and bundle size
+  not measured), PF-01.5 (enum and attribute badges and presentation
+  drawings), CV-04.3 (image export), SE-10.1 (only its lock part).
 - Tables and view (2026-12-04, #426 merged, worktree closed; issues #393,
   #394, #389 to #392, #4, #2, #100, #28, #73, #80): 15 parts plus 7b and
   two check fixes on one branch. Built on the real canvas from the
