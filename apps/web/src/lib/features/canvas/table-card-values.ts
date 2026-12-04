@@ -75,7 +75,8 @@ export function cardColumnOf(column: ColumnRender): TableCardColumn {
 
 /**
  * The table as the shared width rules read it (TB-11.3, TB-11.4). An enum counts its type name
- * only, as the design preview does: the card cuts its values short anyway (CO-09.4).
+ * only, as the design preview does: the card cuts its values short anyway (CO-09.4). The AI and
+ * `=` badges count too.
  */
 export function widthTableOf(table: TableRender): WidthTable {
   return {
@@ -86,6 +87,8 @@ export function widthTableOf(table: TableRender): WidthTable {
       type: column.enum_values ? enumTypeNameOf(column) : column.type,
       isNullable: column.nullable,
       comment: column.comment,
+      isAutoIncrement: column.auto_increment,
+      hasDefault: column.default !== null,
     })),
   };
 }

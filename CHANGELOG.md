@@ -28,6 +28,8 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 - In the design preview, double-clicking a group's header renames it and double-clicking a note opens it for writing, instead of adding a new table.
 - In the design preview, double-clicking a line or its grip puts the line back on its automatic route, instead of adding a table under it.
 - Discarding recovered changes and reloading the page at once no longer offers the same changes again.
+- An enum with no values yet is listed in the Issues panel, as in the design preview, and the warning goes away once it has a value.
+- Double-clicking a table's corner to fit its width makes room for the AI and = badges, so a column name is no longer cut short after a fit. In the design preview, the PostgreSQL type list now offers `point`.
 - Dragging a column in the Tables list keeps it inside its table's list, and the other columns move aside to show where it will land, with no gap left behind.
 - The canvas follows the app's light or dark theme also when it differs from your system's theme.
 - Dragging near the edge of the canvas scrolls the view at one steady speed, as in the design preview, instead of creeping slowly and speeding up toward the edge. It now also scrolls while you move a group, draw a lasso, resize a table or a note, or bend a line.

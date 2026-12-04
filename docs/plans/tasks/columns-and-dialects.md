@@ -169,7 +169,7 @@ PostgreSQL side is covered too.
 
 ## Part 6: the empty enum issue (CO-09.6)
 
-Status: Open
+Status: Done
 
 Read: CO-09.6; how the preview finds issues (`preview-issues.ts`) and how
 the real Issues panel gets its issues (`features/issues/`,
@@ -266,6 +266,31 @@ Done when: the pull request is ready and every check on its head commit
 passed.
 
 ## Handoff
+
+From part 6 (CO-09.6): the real editor already had a rule registry in the core
+(`core/ts-core/validation/`, `validationRules` in `index.ts`, error rules and warning rules as
+entries `{ code, severity, check(document) }`, run after every change and pushed as the `issues`
+event, which `diagram-editor.svelte` turns into panel issues pointed at the first table id). The
+new rule is one more entry in `warning-rules.ts`: `enum_without_values`, one warning per column
+whose enum has no values (a named enum's values, the column's own `values`, or none at all on a
+catalog type that takes values, so MySQL `enum` and `set` count), worded as the preview: "<table>.<column> is an enum with no values yet",
+object ids table, column (and the named enum). An enum no column uses is not listed, as in the
+preview. No fix, as in the preview. The next rules plug in the same way (a function from the
+document to issues, one registry line, the code in `09-core-interface.md` and the list in
+`06-data-model.md`, both updated here); a one-click fix still needs a way from an issue to an
+action (the panel's `IssueFix`), which the validation rules slice adds. The owner's two changes:
+the shared `tableContentWidth` (`canvas-ui/table-card/table-width.ts`) counts the AI badge (26)
+and the `=` badge (22, each with the row's gap), from `isAutoIncrement` and `hasDefault` that
+both `widthTableOf` (real) and the preview's `widthTable` now pass; the preview's PostgreSQL list
+has `point` (Other, after tsvector, as the core lists it), and
+`design-parity-postgresql-enums.spec.ts` now compares the whole type list page by page as it
+scrolls (it also checks both lists have the same scroll height). The blog's posts table is off
+screen on the real page at the test's view (left panel 360), so the badge fit test uses
+users.created_at typed `timestamp(6)` (its `=` badge makes it the widest row). Tests: vitest
+`validation/enum-without-values.test.ts` and a TB-11.4 case in `canvas/table-card-values.test.ts`;
+e2e `tests/e2e/columns-empty-enum.spec.ts` (both pages: CO-09.6 coupons.kind and a new
+orders_status on the online shop, CO-09.6 a MySQL enum on the blog's users.display_name, TB-11.4
+the fit with badges). No criterion reworded.
 
 From part 5 (CO-09.5, and CO-09.3's PostgreSQL side): a protocol change, a new request
 `enums.get` (`{ enums: EnumDetail[] }`, each enum in full with `column_count`), in
@@ -386,3 +411,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Part 5: PostgreSQL named enums through a new `enums.get` request; Enums group in the picker, shared values, rename (CO-09.5, CO-09.3 PostgreSQL side).
 - 2026-12-04 Part 5: the empty enum's tooltip is checked on the new orders_status, not on coupons, which the real canvas culls at the test's view (CI fix).
 - 2026-12-04 Adviser: part 6 also counts the badges in the fitted width and adds `point` to the preview's type list (owner).
+- 2026-12-04 Part 6: `enum_without_values` warning in the core's rule registry (CO-09.6); the fitted width counts the AI and = badges; `point` in the preview's PostgreSQL list, its type list compared whole.

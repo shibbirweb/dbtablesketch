@@ -83,4 +83,26 @@ describe("enum columns on the real canvas", () => {
       tableContentWidth(widthTableOf(tableRender([signedColumn]))),
     );
   });
+
+  test("TB-11.4 fitting a table counts the AI and = badges, so the column name is not cut", () => {
+    const widthOf = (overrides: Partial<ColumnRender>) =>
+      tableContentWidth(
+        widthTableOf(
+          tableRender([
+            columnRender({
+              name: "view_count_of_every_post",
+              type: "bigint unsigned",
+              ...overrides,
+            }),
+          ]),
+        ),
+      );
+    const plainWidth = widthOf({});
+    const withDefault = widthOf({ default: { kind: "number", value: 0 } });
+    const withAutoIncrement = widthOf({ auto_increment: true });
+    const withBoth = widthOf({ auto_increment: true, default: { kind: "number", value: 0 } });
+    expect(withDefault).toBeGreaterThanOrEqual(plainWidth + 20);
+    expect(withAutoIncrement).toBeGreaterThanOrEqual(plainWidth + 24);
+    expect(withBoth).toBeGreaterThanOrEqual(withAutoIncrement + 20);
+  });
 });

@@ -457,7 +457,10 @@ names differ), `relationship_target_not_unique`, `optional_mismatch`,
 `index_name_too_long` (MySQL and MariaDB 64, PostgreSQL 63, SQL Server
 128), `unknown_type` (a column type that is neither in the dialect's
 catalog, by name or alias, nor a named enum; dialects without a catalog are
-not checked; added 2026-12-01, CO-03.3). The other catalog rule (attribute
+not checked; added 2026-12-01, CO-03.3), `enum_without_values` (a column
+whose enum, named or its own MySQL `enum` or `set` list, has no values;
+object ids: the table, the column and a named enum's id; added 2026-12-04,
+CO-09.6). The other catalog rule (attribute
 the dialect does not support) joins later. The `apply` result's `issues_changed` says
 whether this change altered them.
 

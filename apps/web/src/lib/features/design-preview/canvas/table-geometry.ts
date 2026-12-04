@@ -64,7 +64,7 @@ export function groupRegion(tables: SampleTable[], showsComments = false): Recta
 
 /**
  * A sample table's columns as the shared width rules read them, with `unsigned` after a MySQL
- * number type as the card writes it (an enum counts its type name only).
+ * number type as the card writes it (an enum counts its type name only) and the AI and `=` badges.
  */
 function widthTable(table: SampleTable, isMysql = false) {
   return {
@@ -78,6 +78,8 @@ function widthTable(table: SampleTable, isMysql = false) {
           : column.type,
       isNullable: column.isNullable,
       comment: column.comment ?? "",
+      isAutoIncrement: column.isAutoIncrement ?? false,
+      hasDefault: Boolean(column.defaultValue),
     })),
   };
 }

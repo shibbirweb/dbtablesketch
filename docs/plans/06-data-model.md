@@ -398,6 +398,8 @@ Warnings (valid, but probably a mistake)
 - Type not in the dialect's catalog; attribute not supported by the dialect
   (for example `unsigned` on PostgreSQL)
 - Index name longer than the dialect allows
+- An enum with no values yet, once for each column that uses it (a named
+  enum no column uses is not listed)
 
 ## Mapping to other formats
 

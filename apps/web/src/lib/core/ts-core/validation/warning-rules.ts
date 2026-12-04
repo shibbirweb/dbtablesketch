@@ -9,7 +9,7 @@ import type {
   Table,
 } from "@dbtablesketch/core-protocol";
 
-import { hasTypeCatalog, isKnownType } from "../type-catalog";
+import { findCatalogType, hasTypeCatalog, isKnownType } from "../type-catalog";
 import type { ValidationRule } from "./validation-rule";
 
 /** The longest identifier each dialect accepts; SQLite has no limit. */
@@ -159,6 +159,37 @@ function unknownType(document: Diagram): Issue[] {
   );
 }
 
+/**
+ * The values a column chooses from, or undefined for a column that takes none: a named enum's
+ * values, or the column's own (MySQL `enum` and `set`, which the catalog marks as taking values).
+ */
+function columnEnumValues(document: Diagram, type: ColumnType): string[] | undefined {
+  if ("enum_id" in type) {
+    const namedEnum = document.schema.enums.find((candidate) => candidate.id === type.enum_id);
+    return namedEnum?.values.map((value) => value.name);
+  }
+  if (type.values !== undefined) {
+    return type.values;
+  }
+  return findCatalogType(document.dialect, type.name)?.supports.includes("values") ? [] : undefined;
+}
+
+/** A column whose enum has no values yet (CO-09.6), worded as the design preview words it. */
+function enumWithoutValues(document: Diagram): Issue[] {
+  return document.schema.tables.flatMap((table) =>
+    table.columns
+      .filter((column) => columnEnumValues(document, column.type)?.length === 0)
+      .map((column) => ({
+        code: "enum_without_values",
+        message: `${table.name}.${column.name} is an enum with no values yet`,
+        object_ids:
+          "enum_id" in column.type
+            ? [table.id, column.id, column.type.enum_id]
+            : [table.id, column.id],
+      })),
+  );
+}
+
 export const warningRules: ValidationRule[] = [
   { code: "table_without_primary_key", severity: "warning", check: tableWithoutPrimaryKey },
   { code: "foreign_key_type_mismatch", severity: "warning", check: foreignKeyTypeMismatch },
@@ -166,4 +197,5 @@ export const warningRules: ValidationRule[] = [
   { code: "optional_mismatch", severity: "warning", check: optionalMismatch },
   { code: "index_name_too_long", severity: "warning", check: indexNameTooLong },
   { code: "unknown_type", severity: "warning", check: unknownType },
+  { code: "enum_without_values", severity: "warning", check: enumWithoutValues },
 ];

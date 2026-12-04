@@ -5,7 +5,16 @@
 export type WidthTable = {
   name: string;
   comment: string;
-  columns: readonly { name: string; type: string; isNullable: boolean; comment: string }[];
+  columns: readonly {
+    name: string;
+    type: string;
+    isNullable: boolean;
+    comment: string;
+    /** Whether the row shows the AI badge (CO-04.3). */
+    isAutoIncrement?: boolean;
+    /** Whether the row shows the `=` badge (CO-04.3). */
+    hasDefault?: boolean;
+  }[];
 };
 
 /** The width of one character of the canvas's 12px monospace text. */
@@ -23,7 +32,15 @@ export function tableMinimumWidthFor(table: Pick<WidthTable, "name" | "comment">
   );
 }
 
-/** The width that fits the name and every column's name and type on one line (TB-11.4). */
+/** The AI badge (9px text, 4px padding on each side) and the row's 8px gap before it. */
+const autoIncrementBadgeAndGap = 26;
+/** The `=` badge and the row's 8px gap before it. */
+const defaultBadgeAndGap = 22;
+
+/**
+ * The width that fits the name and every column's name, badges and type on one line (TB-11.4),
+ * so a fitted table never cuts a column's name.
+ */
 export function tableContentWidth(table: WidthTable): number {
   const rowPadding = 24;
   const keyIconAndGap = 22;
@@ -36,6 +53,8 @@ export function tableContentWidth(table: WidthTable): number {
         keyIconAndGap +
         column.name.length * characterWidth +
         (column.comment ? 20 : 0) +
+        (column.isAutoIncrement ? autoIncrementBadgeAndGap : 0) +
+        (column.hasDefault ? defaultBadgeAndGap : 0) +
         gapBeforeType +
         (column.type.length + (column.isNullable ? 1 : 0)) * characterWidth,
     ),
