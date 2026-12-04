@@ -233,7 +233,16 @@ other budgets are (add the new budget entry with the owner's PF-03.1
 number; never loosen an existing one).
 Tests: CV-05.3 behavior tests; the new budget check;
 `bun run test:performance`.
-Done when: CV-05.3 has passing tests and the 200-table check runs in CI.
+Also (adviser, 2026-12-04, from part 9's Handoff): the preview's fit to
+view never zooms below 45%, while the real canvas's has no lower limit,
+so after Reset all positions (and Fit to view, Shift+1, opening a
+diagram) the two pages show different zooms. Make the real canvas's fit
+stop at the preview's limit, find every place that fits the view, and
+add a behavior test on both pages (CV-05.2 and the fit's own criterion);
+then the CV-05.2 test can check the fitted zoom again, not only that the
+diagram is centred.
+Done when: CV-05.3 has passing tests, the 200-table check runs in CI, and
+the real canvas's fit to view stops at the same zoom as the preview's.
 
 ## Part 11: last part, speed, full suites and the pull request
 
@@ -565,3 +574,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Part 8: the Reset all positions confirmation shared in `canvas-ui/`, opened from the real canvas's `...` menu (confirming does nothing until part 9); CV-05.1 reworded to the preview (no View item or shortcut), tested on both pages and in the pixel comparison.
 - 2026-12-04 Part 9: Reset all positions lays the diagram out on the real canvas through the core's `layout.auto` (the preview's layout moved to `canvas-ui/auto-layout.ts` and shared), one undo step, locked tables stay, lines reset, view fitted; CV-05.2 reworded for locked tables; CV-05.2 and TB-14.1 tests on both pages and a core parity test.
 - 2026-12-04 Part 9: merged develop (#429 conflicted, so CI had not run); CV-05.2's view check fixed for the preview's 45% fit floor, a fit-to-view parity gap noted in Handoff.
+- 2026-12-04 Adviser: part 10 also makes the real canvas's fit to view stop at the preview's 45%.
