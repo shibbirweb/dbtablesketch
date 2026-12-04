@@ -1,0 +1,245 @@
+# Columns and dialects on the real editor, matching the design preview
+
+Issues: #39 (CO-09), #34 (CO-04), #395 (CO-21), #240 (DB-14).
+Criteria: CO-09.3 to CO-09.6, CO-04.2, CO-04.3, CO-21.1, DB-14.1, DB-14.2
+(all in `docs/plans/acceptance/01-canvas-editor.md`). Read only the
+criteria your part names.
+Worktree: worktrees/columns-and-dialects.
+Branch: feat/columns-and-dialects (one branch for every part).
+Pull request: #<draft>, `feat:[#39] columns and dialects on the real
+editor, matching the design preview` (a draft the adviser opened; the last
+part marks it ready).
+Commits: `feat:[#<issue of the part's feature>] summary`
+(`test:[#N] ...` for a part that only adds tests).
+
+Rules for every part:
+- The design preview (`/d/online-shop` on PostgreSQL, `/d/blog` on MySQL,
+  `apps/web/src/lib/features/design-preview/`) already has every feature
+  here. The real editor must match it exactly, look and behavior. Build
+  from the preview's own components: move what is needed into a shared
+  place both pages render (`features/canvas-ui/` for the canvas,
+  `features/tables-panel/` or a shared folder for the Tables list, as the
+  earlier slices did). Never change how the preview looks or behaves.
+- If a criterion disagrees with the preview, the preview wins: reword the
+  criterion in `01-canvas-editor.md` to match it and leave it unticked.
+- Behavior tests run the same steps on both pages
+  (`apps/web/tests/e2e/canvas-behavior.spec.ts` and the Tables list specs,
+  helpers in `canvas-behavior-pages.ts`); new visible states go into the
+  pixel comparison (`tests/e2e/design-parity.spec.ts`,
+  `design-parity-pages.ts`). Test names start with exactly one criterion
+  ID.
+- UI code never touches the model: changes go through the core
+  (`apps/web/src/lib/core/ts-core/operations/`, sent by `CoreClient`), each
+  as one undo step. A file format or protocol change updates
+  `06-data-model.md` and `09-core-interface.md` (and upgrades older files).
+  New dialect mappings and validation rules are new entries in a
+  registry, never a growing `match` (AGENTS.md, Architecture).
+- Real editor: `features/tables-panel/` (`column-row.svelte`,
+  `column-attributes.svelte`, `column-type-picker.svelte`,
+  `column-types.ts`, `default-values.ts`), `features/canvas-ui/table-card/`
+  (shared with the preview), `features/issues/`, `features/shell/`
+  (`editor-status-bar.svelte` has the `dialectControl` slot). Preview:
+  `design-preview/tables-panel/` (`column-attributes-row.svelte`,
+  `enum-values-row.svelte`, `column-type-picker.svelte`,
+  `column-row-editor.svelte`), `design-preview/dialect-switch.svelte`,
+  `design-preview/preview-dialects.ts`, `mysql-types.ts`,
+  `postgresql-types.ts`, `design-preview/preview-issues.ts`,
+  `design-preview/canvas/table-node.svelte`. Find a feature with
+  `grep -n`; the preview's comments name them ("feature 13" and so on).
+- Never run Playwright on the laptop (owner, 2026-12-04: it hung the
+  machine). Run vitest, `bun test` and `bun run check` locally; write the
+  e2e tests, commit and push, then wait for CI on the pull request above
+  (`gh pr checks <n> --watch`; a failing job's log with
+  `gh run view --job <id> --log-failed`) and fix what the part broke
+  before ending. A failure the part did not cause goes into Handoff.
+- Keep the speed budgets: never change `performance-budgets.json` or the
+  measuring code.
+- Temp files outside the repository go in
+  `~/prefetch/dbtablesketch/columns-and-dialects/`, never in `/tmp`.
+
+## Part 1: the attributes toggle (CO-04.2)
+
+Status: Open
+
+Read: CO-04.2; `column-attributes-row.svelte` and where
+`column-row-editor.svelte` shows its toggle in the preview; the real
+`column-attributes.svelte` and `column-row.svelte`.
+Do: the toggle on each column row in the real Tables list opens the
+attributes row as in the preview (default value, auto increment or
+identity on PostgreSQL, unsigned for MySQL number types), highlighted
+while the column has any, with the preview's tooltip; each change one
+undo step through the core.
+Tests: CO-04.2 behavior tests on both pages (PostgreSQL and MySQL
+samples); the open row in the pixel comparison; vitest.
+Done when: CO-04.2 has passing tests on both pages in CI.
+
+## Part 2: attribute badges on the canvas (CO-04.3)
+
+Status: Open
+
+Read: CO-04.3; `table-card-model.ts` and `table-card.svelte` in
+`canvas-ui/table-card/` (`isUnsigned`, the AI and `=` badges); how the
+real canvas fills the card's column data (`canvas/flow-elements.ts`,
+`table-card-values.ts`).
+Do: the real canvas shows the "AI" badge, the "=" badge with the default
+in its tooltip and `unsigned` after a MySQL number type exactly as the
+preview, with the column name keeping its room; pass whatever column data
+the shared card still lacks.
+Tests: CO-04.3 behavior tests on both pages; the badges in the pixel
+comparison (both samples, both themes); vitest.
+Done when: CO-04.3 has passing tests on both pages in CI.
+
+## Part 3: editing enum values in the Tables list (CO-09.3)
+
+Status: Open
+
+Read: CO-09.3; `enum-values-row.svelte` and its use in the preview; how
+the real Tables list stores values for an enum column today (CO-09.1,
+`column-attributes.svelte`); `column.update` and `enum.update` in the
+core.
+Do: picking enum (or set on MySQL) opens the values row under the column
+as in the preview: Enter or a comma adds a value, pasting "a, b" adds
+both, x removes one, Backspace in the empty field removes the last,
+dragging or Alt+Left/Right reorders, a repeated value is refused with the
+preview's message; each change one undo step. On PostgreSQL the row edits
+the named enum's values (part 5 makes the type itself); if that is not
+possible yet, edit MySQL values here and say so in Handoff.
+Tests: CO-09.3 behavior tests on both pages (the blog sample for MySQL);
+the values row in the pixel comparison; vitest.
+Done when: CO-09.3 has passing tests on both pages in CI (for MySQL at
+least; Handoff says what is left for PostgreSQL).
+
+## Part 4: MySQL enums on the canvas (CO-09.4)
+
+Status: Open
+
+Read: CO-09.4; how the preview's table card writes `enum('a','b')`, cuts
+it at half the row and shows every value in a tooltip.
+Do: the same on the real canvas, from the shared table card.
+Tests: CO-09.4 behavior tests on both pages (blog sample); a long enum in
+the pixel comparison; vitest.
+Done when: CO-09.4 has passing tests on both pages in CI.
+
+## Part 5: PostgreSQL named enums (CO-09.5)
+
+Status: Open
+
+Read: CO-09.5; how the preview makes a named enum when enum is picked
+(`<table>_<column>`, renamable, unique names), the type picker's Enums
+group (`column-type-picker.svelte`), and the canvas's name with values in
+a tooltip; the core's `enum.add`, `enum.update`, `enum.delete`.
+Do: the same on the real editor through the core; the values row of part
+3 edits the named enum, so every column using it shares the values. If
+the part is too big, do the type and the picker first and split the
+canvas tooltip into a part 5b.
+Tests: CO-09.5 behavior tests on both pages (online shop sample); the
+picker's Enums group in the pixel comparison; core unit tests for any new
+operation rule; vitest.
+Done when: CO-09.5 has passing tests on both pages in CI, and CO-09.3's
+PostgreSQL side is covered too.
+
+## Part 6: the empty enum issue (CO-09.6)
+
+Status: Open
+
+Read: CO-09.6; how the preview finds issues (`preview-issues.ts`) and how
+the real Issues panel gets its issues (`features/issues/`,
+`panel-issue.ts`, `core-session.svelte.ts`); `10-architecture.md` on
+registries.
+Do: an enum with no values is listed in the real Issues panel exactly as
+in the preview (text, severity, the table it points to, the fix if the
+preview offers one). If the real editor has no rule registry yet, add the
+smallest one (rules as entries, the core or a pure function computing
+issues from the document) with this rule as its first entry, and say in
+Handoff how the next rules plug in. Do not add the preview's other sample
+rules; that is the validation rules slice.
+Tests: CO-09.6 behavior tests on both pages; unit tests for the rule;
+vitest.
+Done when: CO-09.6 has passing tests on both pages in CI.
+
+## Part 7: column templates (CO-21.1)
+
+Status: Open
+
+Read: CO-21.1; the Templates menu beside Add column in the preview's
+table list item and what each template adds per dialect.
+Do: the same menu in the real Tables list: id primary key (`uuid` with
+`gen_random_uuid()` on PostgreSQL, unsigned auto-increment `int` on
+MySQL), timestamps (`created_at`, `updated_at` defaulting to now), a
+nullable `deleted_at`, in the dialect's types; columns the table has are
+skipped with the preview's message; one undo step through the core (one
+operation batch).
+Tests: CO-21.1 behavior tests on both pages and both dialects; the menu in
+the pixel comparison; vitest.
+Done when: CO-21.1 has passing tests on both pages in CI.
+
+## Part 8: the core's dialect.change (DB-14, no UI)
+
+Status: Open
+
+Read: DB-14.1 and DB-14.2; `09-core-interface.md` near `dialect.change`
+(and the capability note around line 245); the preview's conversion
+(`preview-dialects.ts`, `mysql-types.ts`, `postgresql-types.ts`); the
+core's operations and capabilities (`ts-core.test.ts` has "dialect.change
+is not supported yet").
+Do: `dialect.change` in the TypeScript core: maps every column type to
+the other dialect's nearest type (unknown types kept) and known default
+functions (`now()`, `CURRENT_TIMESTAMP`); MySQL to PostgreSQL turns each
+column's enum values into a named enum of its own, PostgreSQL to MySQL
+copies a named enum's values into each column using it; one undo step;
+returns the report of columns with no exact match (old and new type). The
+type mappings are registry entries per dialect pair. Report the
+capability, update `09-core-interface.md`, and add the conformance check
+the criterion names.
+Tests: core unit tests for every mapping group, enums both ways, defaults,
+unknown types, undo and the report; the conformance check; vitest.
+Done when: `dialect.change` is a capability with passing unit and
+conformance tests.
+
+## Part 9: switching the dialect in the editor (DB-14.1, DB-14.2)
+
+Status: Open
+
+Read: DB-14.1 and DB-14.2; `dialect-switch.svelte` and the preview's
+`dialectControl` snippet in `preview-editor.svelte`; the real
+`editor-status-bar.svelte`.
+Do: the dialect badge in the real status bar is the preview's menu
+(PostgreSQL, MySQL), shared from one component; switching sends
+`dialect.change`, and every column without an exact match is listed in
+the Issues panel with its old and new type, as in the preview. One undo
+step.
+Tests: DB-14.1 and DB-14.2 behavior tests on both pages (both directions,
+undo); the menu and the issues in the pixel comparison; vitest.
+Done when: DB-14.1 and DB-14.2 have passing tests on both pages in CI.
+
+## Part 10: last part, checks and the pull request
+
+Status: Open
+
+Read: Handoff.
+Do: check every new visible state is in the pixel comparison, add the
+CHANGELOG lines users would notice that earlier parts left out. Locally
+run `bun run check`, `bun run test`, `bun scripts/acceptance.ts` and
+`bun scripts/ci/links.ts` (and `cargo test` then `cargo clean` only if Rust
+changed); never Playwright. Push, wait for every check on the pull
+request (e2e shards, performance, CodeQL), write its description (test
+plan as plain bullets, which criteria are fully tested, for the adviser
+to tick) and mark it ready with `gh pr ready <n>`.
+Done when: the pull request is ready and every check on its head commit
+passed.
+
+## Handoff
+
+Nothing yet. Part 1 starts from `develop` at 6ea090b (lines and layout
+merged in #429). The real editor already has: column types and the `...`
+attributes panel (CO-04.1), enum values as a comma list in that panel
+(CO-09.1), SQL export of MySQL `ENUM(...)` and PostgreSQL
+`CREATE TYPE ... AS ENUM` (CO-09.2), the core's `enum.add`,
+`enum.update`, `enum.delete`, the shared table card in
+`canvas-ui/table-card/` (it already knows `isUnsigned`), and the status
+bar's `dialectControl` slot. The core refuses `dialect.change` today.
+CI runs e2e in five shards (`e2e (app 1/3)` to `e2e (parity 2/2)`).
+
+## Log
+
+- 2026-12-04 Adviser: task file, 10 parts.
