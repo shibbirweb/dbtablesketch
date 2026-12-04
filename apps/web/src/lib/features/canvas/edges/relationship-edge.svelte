@@ -9,8 +9,10 @@
   // (still with reduced motion), with a grip at its bend point, as the design preview draws it.
   // A line to a table that focus mode dims is dimmed too (CV-21). A labelled line (RL-10.3) shows
   // its label by its middle, above the tables, as in the design preview.
-  // Pointer: click selects, dragging the line or the grip moves the bend point (one undo step,
-  // snapped to the grid), double-click resets it, right-click opens the context menu (RL-05).
+  // Pointer: hovering highlights the line and its two columns and shows a tooltip naming its ends
+  // (RL-04.3), not during a drag; click selects, dragging the line or the grip moves the bend
+  // point (one undo step, snapped to the grid), double-click resets it, right-click opens the
+  // context menu (RL-05).
   import { useSvelteFlow, ViewportPortal, type EdgeProps } from "@xyflow/svelte";
   import { onDestroy } from "svelte";
 
@@ -87,6 +89,8 @@
       data.obstacles,
     );
   });
+  // A hovered line is drawn highlighted, as a selected one, and so are its columns (RL-04.3).
+  const isHighlighted = $derived(Boolean(data?.isHighlighted) || canvas.isLineHovered(id));
   const isDimmed = $derived(
     data
       ? canvas.isDimmed(data.relationship.from.table_id) ||
@@ -207,6 +211,29 @@
     window.addEventListener("pointercancel", cancel, true);
   }
 
+  /**
+   * The pointer moved over the line: it becomes the hovered line, unless a button is held (a
+   * drag, a pan or a new line passing over it), as the design preview does.
+   */
+  function hover(event: PointerEvent) {
+    if (event.buttons !== 0 || canvas.isConnecting || canvas.liveBend) {
+      if (canvas.hoveredRelationshipId !== null) {
+        canvas.setHoveredLine(null);
+      }
+      return;
+    }
+    canvas.setHoveredLine({ relationshipId: id, clientX: event.clientX, clientY: event.clientY });
+  }
+
+  function leave() {
+    if (canvas.hoveredRelationshipId === id) {
+      canvas.setHoveredLine(null);
+    }
+  }
+
+  // A line drawn again without the pointer leaving it (a rebuild, the compact level) lets go.
+  onDestroy(leave);
+
   function resetBend(event: MouseEvent) {
     event.stopPropagation();
     if (data?.relationship.bend && canvas.isEditable) {
@@ -231,10 +258,10 @@
     notation={data.style}
     showsEnds={data.showsEnds}
     isSelected={data.isSelected}
-    isHighlighted={data.isHighlighted}
+    {isHighlighted}
     {isDimmed}
     isFlowReversed={data.relationship.flow_reversed}
-    class="relationship-edge {data.isHighlighted ? 'is-highlighted' : ''} {data.isSelected
+    class="relationship-edge {isHighlighted ? 'is-highlighted' : ''} {data.isSelected
       ? 'is-selected'
       : ''}"
     attributes={{ "data-relationship-edge": id }}
@@ -251,7 +278,14 @@
           fill="none"
           role="presentation"
           data-relationship-hit-area={id}
-          onpointerdown={(event) => startGesture(event, false)}
+          onpointerdown={(event) => {
+            if (event.button === 0) {
+              leave();
+            }
+            startGesture(event, false);
+          }}
+          onpointermove={hover}
+          onpointerleave={leave}
           ondblclick={resetBend}
           oncontextmenu={openMenu}
         />

@@ -1725,6 +1725,148 @@ for (const side of sides) {
       await expect(undoButton(page)).toBeDisabled();
     });
 
+    test(`RL-10.3 a selected table covers a line label it overlaps, an unselected one does not, as in the design preview (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await labelLines(page, "Kind (1:1, N:1)");
+      const relationshipId = "orders.user_id->users.id";
+      const labelCentre = async () => {
+        const box = await boxOf(lineLabel(page, relationshipId));
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      };
+      // audit_events has no lines, so moving it over the label leaves every line where it is.
+      const start = await labelCentre();
+      const auditHeader = await boxOf(header(page, "audit_events"));
+      const grab = { x: auditHeader.x + 40, y: auditHeader.y + 12 };
+      await page.mouse.move(grab.x, grab.y);
+      await page.mouse.down();
+      await page.mouse.move(start.x, start.y - 24, { steps: 12 });
+      await page.mouse.up();
+      const centre = await labelCentre();
+      const auditBox = await boxOf(card(page, "audit_events"));
+      expect(centre.x).toBeGreaterThan(auditBox.x + 8);
+      expect(centre.x).toBeLessThan(auditBox.x + auditBox.width - 8);
+      expect(centre.y).toBeGreaterThan(auditBox.y + 8);
+      expect(centre.y).toBeLessThan(auditBox.y + auditBox.height - 8);
+      // What is drawn on top at the label's centre (the label takes no pointer, so it is let
+      // take one here to be found).
+      await page.addStyleTag({ content: "[data-line-label] { pointer-events: auto !important; }" });
+      const topmostAtLabel = () =>
+        page.evaluate(({ x, y }) => {
+          const element = document.elementFromPoint(x, y);
+          if (element?.closest("[data-line-label]")) {
+            return "label";
+          }
+          return element?.closest("[data-table-node]")?.getAttribute("data-table-node") ?? null;
+        }, centre);
+      const spot = await emptyCanvasPoint(page);
+      await page.mouse.click(spot.x, spot.y);
+      await expect(card(page, "audit_events")).not.toHaveClass(/ring-2/);
+      await expect.poll(topmostAtLabel).toBe("label");
+      await clickHeader(page, "audit_events");
+      await expect(card(page, "audit_events")).toHaveClass(/ring-2/);
+      await expect.poll(topmostAtLabel).toBe("audit_events");
+    });
+
+    const lineTooltip = (page: Page) => page.locator("[data-line-hover-label]");
+    const isLineHighlighted = (page: Page, relationshipId: string) =>
+      drawnLine(page, relationshipId).evaluate((line) => line.classList.contains("text-blueprint"));
+    const isRowHighlighted = (page: Page, tableId: string, columnId: string) =>
+      card(page, tableId)
+        .locator(`[data-column-row="${columnId}"]`)
+        .evaluate((row) => row.classList.contains("is-relationship-end"));
+    /** Moves the pointer onto a line from a little above, so the line sees it arrive. */
+    async function hoverLine(page: Page, point: { x: number; y: number }) {
+      await page.mouse.move(point.x, point.y - 30);
+      await page.mouse.move(point.x, point.y, { steps: 5 });
+    }
+
+    test(`RL-04.3 hovering a line highlights it and its two columns and shows a tooltip by the pointer naming both ends and the kind (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const relationshipId = "orders.user_id->users.id";
+      await expect(lineTooltip(page)).toHaveCount(0);
+      expect(await isLineHighlighted(page, relationshipId)).toBe(false);
+      expect(await isRowHighlighted(page, "orders", "orders.user_id")).toBe(false);
+
+      const point = await exposedLinePoint(page, relationshipId);
+      await hoverLine(page, point);
+      await expect(lineTooltip(page)).toHaveText("orders.user_id → users.id (N:1)");
+      await expect(lineTooltip(page)).toHaveAttribute("role", "tooltip");
+      // Just right of and below the pointer.
+      const tooltipBox = await boxOf(lineTooltip(page));
+      expect(Math.abs(tooltipBox.x - (point.x + 14))).toBeLessThanOrEqual(1);
+      expect(Math.abs(tooltipBox.y - (point.y + 14))).toBeLessThanOrEqual(1);
+      expect(await isLineHighlighted(page, relationshipId)).toBe(true);
+      expect(await isRowHighlighted(page, "orders", "orders.user_id")).toBe(true);
+      expect(await isRowHighlighted(page, "users", "users.id")).toBe(true);
+      // Another line's columns are not.
+      expect(await isRowHighlighted(page, "user_profiles", "user_profiles.user_id")).toBe(false);
+
+      // It follows the pointer along the line.
+      const along = await linePoint(page, relationshipId, 0.4);
+      await page.mouse.move(along.x, along.y, { steps: 3 });
+      if (
+        await lineHitPath(page, relationshipId).evaluate(
+          (element, { x, y }) => document.elementFromPoint(x, y) === element,
+          along,
+        )
+      ) {
+        await expect
+          .poll(async () => Math.round((await boxOf(lineTooltip(page))).x - along.x))
+          .toBe(14);
+      }
+
+      // Leaving the line takes it all away.
+      const spot = await emptyCanvasPoint(page);
+      await page.mouse.move(spot.x, spot.y, { steps: 5 });
+      await expect(lineTooltip(page)).toHaveCount(0);
+      expect(await isLineHighlighted(page, relationshipId)).toBe(false);
+      expect(await isRowHighlighted(page, "orders", "orders.user_id")).toBe(false);
+      expect(await isRowHighlighted(page, "users", "users.id")).toBe(false);
+
+      // A one to one line names its kind 1:1.
+      await hoverLine(page, await exposedLinePoint(page, "user_profiles.user_id->users.id"));
+      await expect(lineTooltip(page)).toHaveText("user_profiles.user_id → users.id (1:1)");
+      expect(await isRowHighlighted(page, "user_profiles", "user_profiles.user_id")).toBe(true);
+      // Hovering changes nothing in the diagram.
+      await expect(undoButton(page)).toBeDisabled();
+    });
+
+    test(`RL-04.3 no line tooltip shows while a line is dragged or a lasso is drawn across lines (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const relationshipId = "orders.user_id->users.id";
+      const point = await exposedLinePoint(page, relationshipId);
+      await hoverLine(page, point);
+      await expect(lineTooltip(page)).toBeVisible();
+      // Dragging the line: no tooltip while it moves, the bend undone after.
+      await page.mouse.down();
+      await page.mouse.move(point.x, point.y + 60, { steps: 8 });
+      await expect(lineTooltip(page)).toHaveCount(0);
+      await page.mouse.move(point.x + 10, point.y + 72, { steps: 3 });
+      await expect(lineTooltip(page)).toHaveCount(0);
+      await page.mouse.up();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("ControlOrMeta+z");
+
+      // A lasso from empty canvas ending on a line.
+      const spot = await emptyCanvasPoint(page);
+      await page.mouse.move(spot.x, spot.y, { steps: 3 });
+      await expect(lineTooltip(page)).toHaveCount(0);
+      const target = await exposedLinePoint(page, "user_profiles.user_id->users.id");
+      await page.keyboard.down("Shift");
+      await page.mouse.down();
+      await page.mouse.move(target.x, target.y, { steps: 12 });
+      await page.mouse.move(target.x + 2, target.y, { steps: 2 });
+      await expect(lineTooltip(page)).toHaveCount(0);
+      await page.mouse.up();
+      await page.keyboard.up("Shift");
+    });
+
     test(`CV-23.1 a table the Issues panel lists shows a warning badge with its count, and the badge opens the Issues panel (${side})`, async ({
       page,
     }) => {

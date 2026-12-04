@@ -71,7 +71,7 @@ Done when: RL-10.3 has a passing test on both pages for each choice.
 
 ## Part 2: hover a line (RL-04.3)
 
-Status: Open
+Status: Done
 
 Read: RL-04.3; `hoveredLine` and `hoveredLineLabel` in
 `preview-canvas.svelte`, `messages.lineHoverLabel`.
@@ -239,42 +239,47 @@ Done when: the pull request is open and every heavy suite passed.
 
 ## Handoff
 
-From part 1 (line labels, RL-10.3):
-- Shared code: `canvas-ui/line-label.ts` (`lineLabelText`, `kindLabel`,
-  `defaultConstraintName`, `isLineLabels`, type `LineLabels`) and
-  `canvas-ui/line-label.svelte` (the span with `data-line-label`, centred on
-  the given point). The preview's `lineLabelOf` and its label markup now use
-  them; the preview looks and behaves as before.
-- Naming: a relationship's own `name` wins; otherwise `fk_<table>_<column>`
-  for MySQL and MariaDB, `<table>_<column>_fkey` for the rest (the preview
-  only knows PostgreSQL and MySQL). `many_to_many` shows `N:M` (the preview
-  has no many to many).
-- Real canvas: `layout.lineLabels` (`state/layout-state.svelte.ts`, not
-  remembered, as in the preview) and a Line labels radio group in
-  `canvas/canvas-controls.svelte` after Columns. `flow-elements.ts` puts
-  `label` in each edge's data (part of the edge key, so a rename or a new
-  choice rebuilds it); null at the compact level (below 25%), where line ends
-  are not drawn and tables have no rows. `canvas-view.svelte` passes
-  `lineLabels` and `session.dialect` into the build (both in
-  `isSameSource`). `edges/relationship-edge.svelte` draws the label in a
-  `ViewportPortal target="front"` at `route.middle`: above every table. The
-  preview's label (z-10) is above unselected tables but under a selected
-  (pressed) one; no test covers that overlap.
+From part 2 (hover a line, RL-04.3, and label stacking):
+- Shared code: `canvas-ui/line-hover.ts` (`lineHoverText`, types `HoveredLine` and
+  `HoveredLineEnds`, `lineHoverTooltipOffset` = 14 px) and
+  `canvas-ui/line-hover-tooltip.svelte` (`role="tooltip"`, `data-line-hover-label`).
+  The preview's tooltip and its text now use them; it looks and behaves as before.
+- The preview has no hover delay: the tooltip shows on the first pointer move over
+  the line and follows it. The real canvas does the same. RL-04.3 matched the preview,
+  so it was not reworded.
+- Real canvas: `CanvasState.setHoveredLine`, `hoveredLine` (with the pointer),
+  `hoveredRelationshipId` and `isLineHovered(id)` (per line `IdFlags`, so a pointer move
+  wakes only the tooltip). `edges/relationship-edge.svelte` sets it from the hit area's
+  `pointermove` (not while a button is held, a line is drawn or bent), clears it on
+  `pointerleave`, a primary press and when the edge is destroyed, and draws the line
+  highlighted while hovered. `canvas-view.svelte` adds the hovered line's columns to
+  `highlightedColumnIds` and draws the tooltip in the canvas container; the names come
+  from the render cache, and a column the render data leaves out (a unique referenced
+  column at Keys only) is looked up once with `session.objectDetail`.
+- The real hit area is now 12 wide (was 14), as the preview's.
+- Label stacking: the real canvas already stacked like the preview (Svelte Flow lifts a
+  selected node to z-index 1000, above the label's z-10 in the front portal; an unselected
+  node is z 0). Part 1's note that labels draw above every table was wrong; nothing
+  changed, the new RL-10.3 test covers it on both pages.
+- Tests: `canvas-ui/line-hover.test.ts`; behavior tests (both pages): RL-10.3 a selected
+  table covers an overlapping label, RL-04.3 hover (text, place by the pointer,
+  highlighted line and rows, follows, leaves, 1:1), RL-04.3 no tooltip while a line is
+  dragged or a lasso crosses lines; parity: RL-04.3 hovered line, both tables and the
+  tooltip in both themes. Both e2e files passed in full (265), vitest 225.
+- CHANGELOG: one Added line for the line hover.
+- Setup notes (from part 1): a fresh worktree needs `bunx --bun svelte-kit sync` in
+  `apps/web` before `bunx --bun vitest run`. Playwright ran with Herd's Node:
+  `export PATH="$HOME/Library/Application Support/Herd/config/nvm/versions/node/v26.13.1/bin:$PATH"`.
+
+From part 1 (line labels, RL-10.3), still useful:
+- Shared code: `canvas-ui/line-label.ts` and `canvas-ui/line-label.svelte`; the
+  real canvas keeps the choice in `layout.lineLabels` (not remembered, as in the
+  preview) and `flow-elements.ts` puts `label` in each edge's data.
 - The real editor's command palette has no column display or line label
   actions (the preview's palette has both); not in this task.
-- Parity: `design-parity-pages.ts` no longer hides labels; it hides the
-  labels of hand-shaped lines (`handShapedLineIds`) on both pages with their
-  lines. When part 4 to 6 draw hand-shaped lines, un-hide both together.
-- Tests: `canvas-ui/line-label.test.ts`, an RL-10.3 test in
-  `flow-elements.test.ts`, three RL-10.3 behavior tests per page in
-  `canvas-behavior.spec.ts` (none, kind, constraint name; label centre within
-  1.5 px of its line; nothing to undo) and RL-10.3 parity tests for both
-  label kinds in both themes (each label plus every object).
-- CHANGELOG: one Added line for line labels.
-- Setup notes: a fresh worktree needs `bunx --bun svelte-kit sync` in
-  `apps/web` before `bunx --bun vitest run` (or use `bun run test`).
-  Playwright ran with Herd's Node:
-  `export PATH="$HOME/Library/Application Support/Herd/config/nvm/versions/node/v26.13.1/bin:$PATH"`.
+- Parity: `design-parity-pages.ts` hides the labels of hand-shaped lines
+  (`handShapedLineIds`) on both pages with their lines. When parts 4 to 6 draw
+  hand-shaped lines, un-hide both together.
 
 Before part 1: the real canvas already had lines with a bend point
 (RL-09.2), the relationship popup with Reset line for a bent line, the
@@ -289,3 +294,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Adviser: task file, 11 parts.
 - 2026-12-04 Part 1: line labels on the real canvas from shared `canvas-ui/line-label`, RL-10.3 tests on both pages and in the pixel comparison.
 - 2026-12-04 Adviser: part 2 also makes line labels stack under a selected table, as in the preview.
+- 2026-12-04 Part 2: line hover tooltip and highlight on the real canvas from shared `canvas-ui/line-hover`, RL-04.3 tests on both pages and in the pixel comparison; labels already stacked as in the preview, now tested.

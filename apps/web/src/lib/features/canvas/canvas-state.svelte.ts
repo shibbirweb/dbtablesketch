@@ -1,12 +1,13 @@
 // What the canvas and its nodes share while editing (11-ui-architecture.md, Interaction rules):
-// the tool, drawing progress
-// (CV-16), drawing a relationship (RL-01), the selected line's route for its popup (RL-03) and
-// the columns it highlights (RL-04), and the callbacks nodes and edges call. Created by the
-// canvas and provided to its nodes and edges.
+// the tool, drawing progress (CV-16), drawing a relationship (RL-01), the selected line's route
+// for its popup (RL-03), the line under the pointer (RL-04.3) and the columns highlighted lines
+// end at (RL-04), and the callbacks nodes and edges call. Created by the canvas and provided to
+// its nodes and edges.
 import type { Id } from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
 
 import type { ScreenPointer } from "#lib/features/canvas-ui/edge-scroll.ts";
+import type { HoveredLine } from "#lib/features/canvas-ui/line-hover.ts";
 import type { NoteResizeHandle } from "#lib/features/canvas-ui/note-styles.ts";
 import { IdFlags } from "#lib/state/id-flags.svelte.ts";
 
@@ -85,6 +86,34 @@ export class CanvasState {
   selectedRoute = $state.raw<SelectedRoute | null>(null);
   /** A line's bend point while it is dragged, until the core has the new one (RL-09.2). */
   liveBend = $state.raw<{ relationshipId: Id; bend: { dx: number; dy: number } } | null>(null);
+  #hoveredLineFlags = new IdFlags();
+  /**
+   * The line under the pointer and where the pointer is (RL-04.3), for its tooltip; null while
+   * no line is hovered or a gesture is under way, as in the design preview.
+   */
+  hoveredLine = $state.raw<HoveredLine | null>(null);
+  /** The hovered line's id, which changes only when another line is hovered. */
+  hoveredRelationshipId = $state<Id | null>(null);
+
+  /**
+   * Sets the hovered line. The line itself is drawn highlighted through `isLineHovered`, so a
+   * pointer moving along it wakes only the tooltip, and a new line wakes the two lines that
+   * change (PF-01.5).
+   */
+  setHoveredLine(hoveredLine: HoveredLine | null): void {
+    this.hoveredLine = hoveredLine;
+    const relationshipId = hoveredLine?.relationshipId ?? null;
+    if (relationshipId !== this.hoveredRelationshipId) {
+      this.hoveredRelationshipId = relationshipId;
+      this.#hoveredLineFlags.replace(relationshipId === null ? [] : [relationshipId]);
+    }
+  }
+
+  /** Whether this line is under the pointer; reactive per line. */
+  isLineHovered(relationshipId: Id): boolean {
+    return this.#hoveredLineFlags.isOn(relationshipId);
+  }
+
   /** Both end columns of every highlighted line (RL-04, CV-09), highlighted on their rows. */
   // Replaced, never changed in place, so a plain set in raw state is enough.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity

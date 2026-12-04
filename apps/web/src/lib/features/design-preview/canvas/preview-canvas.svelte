@@ -82,6 +82,8 @@
   import { lassoBox, tablesInLasso } from "#lib/features/canvas-ui/lasso.ts";
   import LineLabel from "#lib/features/canvas-ui/line-label.svelte";
   import { lineLabelText } from "#lib/features/canvas-ui/line-label.ts";
+  import LineHoverTooltip from "#lib/features/canvas-ui/line-hover-tooltip.svelte";
+  import { lineHoverText, type HoveredLine } from "#lib/features/canvas-ui/line-hover.ts";
   import RelationshipLine from "#lib/features/canvas-ui/relationship-line.svelte";
   import SelectionOverlays from "#lib/features/canvas-ui/selection-overlays.svelte";
   import {
@@ -404,9 +406,7 @@
    * The line under the pointer (feature 23): it and its two columns are highlighted, and a
    * tooltip by the pointer names the link.
    */
-  let hoveredLine = $state<{ relationshipId: string; clientX: number; clientY: number } | null>(
-    null,
-  );
+  let hoveredLine = $state<HoveredLine | null>(null);
   let canvasSection = $state<HTMLElement | null>(null);
   const hoveredLineLabel = $derived.by(() => {
     const relationship = hoveredLine
@@ -415,13 +415,14 @@
     if (!relationship) {
       return null;
     }
-    const endLabel = (tableId: string, columnId: string) =>
-      `${diagram.table(tableId)?.name ?? ""}.${diagram.column(tableId, columnId)?.name ?? ""}`;
-    return messages.lineHoverLabel(
-      endLabel(relationship.fromTableId, relationship.fromColumnId),
-      endLabel(relationship.toTableId, relationship.toColumnId),
-      relationship.kind === "one_to_one" ? "1:1" : "N:1",
-    );
+    return lineHoverText({
+      kind: relationship.kind,
+      fromTableName: diagram.table(relationship.fromTableId)?.name ?? "",
+      fromColumnName:
+        diagram.column(relationship.fromTableId, relationship.fromColumnId)?.name ?? "",
+      toTableName: diagram.table(relationship.toTableId)?.name ?? "",
+      toColumnName: diagram.column(relationship.toTableId, relationship.toColumnId)?.name ?? "",
+    });
   });
 
   const relationshipLines = $derived(
@@ -2297,16 +2298,11 @@
 
   {#if hoveredLine && hoveredLineLabel && canvasSection && !gesture}
     {@const sectionBox = canvasSection.getBoundingClientRect()}
-    <div
-      role="tooltip"
-      data-line-hover-label
-      class="pointer-events-none absolute z-40 rounded-md border bg-popover px-2 py-1 font-mono text-[11.5px] whitespace-nowrap text-popover-foreground shadow-md"
-      style="left: {hoveredLine.clientX - sectionBox.left + 14}px; top: {hoveredLine.clientY -
-        sectionBox.top +
-        14}px;"
-    >
-      {hoveredLineLabel}
-    </div>
+    <LineHoverTooltip
+      text={hoveredLineLabel}
+      left={hoveredLine.clientX - sectionBox.left}
+      top={hoveredLine.clientY - sectionBox.top}
+    />
   {/if}
 
   {#if editor.isPresenting}

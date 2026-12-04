@@ -70,6 +70,8 @@
   import DotGrid from "#lib/features/canvas-ui/dot-grid.svelte";
   import { EdgeScroller, type ScreenPointer } from "#lib/features/canvas-ui/edge-scroll.ts";
   import SelectionOverlays from "#lib/features/canvas-ui/selection-overlays.svelte";
+  import LineHoverTooltip from "#lib/features/canvas-ui/line-hover-tooltip.svelte";
+  import { lineHoverText } from "#lib/features/canvas-ui/line-hover.ts";
   import { groupColorChoices } from "#lib/features/canvas-ui/group-colors.ts";
   import {
     noteColorNames,
@@ -1101,10 +1103,11 @@
   });
 
   // The rows at both ends of every highlighted line are highlighted, as in the design preview:
-  // the selected line's (RL-04) and every line of a selected table (CV-09); so are the columns
-  // matching the Tables list search (NV-07.2).
+  // the selected line's (RL-04), the hovered line's (RL-04.3) and every line of a selected table
+  // (CV-09); so are the columns matching the Tables list search (NV-07.2).
   $effect(() => {
     const relationshipId = selection.selectedRelationshipId;
+    const hoveredRelationshipId = canvas.hoveredRelationshipId;
     const selectedIds = selection.selectedIdSet;
     const objects = renderCache.objects;
     const searchMatchColumnIds = tableSearch.isSearching ? tableSearch.matchingColumnIds : null;
@@ -1116,6 +1119,7 @@
         if (
           data.kind === "relationship" &&
           (data.id === relationshipId ||
+            data.id === hoveredRelationshipId ||
             selectedIds.has(data.from.table_id) ||
             selectedIds.has(data.to.table_id))
         ) {
@@ -1129,6 +1133,62 @@
       }
     });
   });
+
+  // The hovered line's tooltip (RL-04.3) names its ends from what is drawn. A column the render
+  // data leaves out (a unique referenced column at the Keys only level) is looked up once.
+  let lookedUpColumnNames = $state.raw<ReadonlyMap<Id, string>>(new Map());
+  const hoveredLineText = $derived.by(() => {
+    const relationshipId = canvas.hoveredRelationshipId;
+    const relationship = relationshipId ? renderCache.objects.get(relationshipId) : undefined;
+    if (relationship?.kind !== "relationship") {
+      return null;
+    }
+    const tableOf = (tableId: Id) => {
+      const table = renderCache.objects.get(tableId);
+      return table?.kind === "table" ? table : undefined;
+    };
+    const fromTable = tableOf(relationship.from.table_id);
+    const toTable = tableOf(relationship.to.table_id);
+    const columnNameOf = (table: TableRender | undefined, columnId: Id) =>
+      table?.columns.find((column) => column.id === columnId)?.name ??
+      lookedUpColumnNames.get(columnId);
+    const fromColumnName = columnNameOf(fromTable, relationship.from.column_id);
+    const toColumnName = columnNameOf(toTable, relationship.to.column_id);
+    if (fromColumnName === undefined || toColumnName === undefined) {
+      untrack(() => void lookUpColumnNames(relationship.from.table_id, relationship.to.table_id));
+    }
+    return lineHoverText({
+      kind: relationship.relationship_kind,
+      fromTableName: fromTable?.name ?? index.get(relationship.from.table_id)?.name ?? "",
+      fromColumnName: fromColumnName ?? "",
+      toTableName: toTable?.name ?? index.get(relationship.to.table_id)?.name ?? "",
+      toColumnName: toColumnName ?? "",
+    });
+  });
+
+  async function lookUpColumnNames(...tableIds: Id[]) {
+    const details = await Promise.all(
+      tableIds.map((tableId) => session.objectDetail(tableId).catch(() => null)),
+    );
+    // A plain map built once and handed over whole; the state holds it raw.
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    const names = new Map(lookedUpColumnNames);
+    let hasNewName = false;
+    for (const detail of details) {
+      if (detail?.kind !== "table") {
+        continue;
+      }
+      for (const column of detail.table.columns) {
+        if (names.get(column.id) !== column.name) {
+          names.set(column.id, column.name);
+          hasNewName = true;
+        }
+      }
+    }
+    if (hasNewName) {
+      lookedUpColumnNames = names;
+    }
+  }
 
   // Focus mode (CV-21), as in the design preview: with tables selected, every table not linked
   // to one of them is dimmed, and the lines to it. Every line of a table in view is in the render
@@ -1937,6 +1997,15 @@
     onClose={() => (contextMenu = null)}
   />
 
+  {#if canvas.hoveredLine && hoveredLineText && container}
+    {@const containerBox = container.getBoundingClientRect()}
+    <LineHoverTooltip
+      text={hoveredLineText}
+      left={canvas.hoveredLine.clientX - containerBox.left}
+      top={canvas.hoveredLine.clientY - containerBox.top}
+    />
+  {/if}
+
   {#if canvas.drawingProgress}
     <p
       role="status"
@@ -1994,7 +2063,7 @@
   }
   .diagram-canvas :global(.relationship-hit-area) {
     stroke: transparent;
-    stroke-width: 14;
+    stroke-width: 12;
     pointer-events: stroke;
     cursor: pointer;
   }

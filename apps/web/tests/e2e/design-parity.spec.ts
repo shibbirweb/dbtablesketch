@@ -736,6 +736,44 @@ for (const theme of themes) {
   });
 }
 
+for (const theme of themes) {
+  test(`RL-04.3 a hovered line, its two columns and its tooltip match the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    const relationshipId = "orders.user_id->users.id";
+    const point = await pointOnLine(preview, relationshipId, 0.5);
+    for (const side of [preview, real]) {
+      const screen = screenPoint(side, point);
+      await side.page.mouse.move(screen.x, screen.y - 40);
+      await side.page.mouse.move(screen.x, screen.y, { steps: 4 });
+      await expect(side.page.locator("[data-line-hover-label]")).toBeVisible();
+      await side.page.waitForTimeout(150);
+    }
+    const lineRect = await diagramRectOf(preview, `[data-relationship-hit="${relationshipId}"]`);
+    const tooltip = "[data-line-hover-label]";
+    const comparisons: Comparison[] = [
+      await compareElements(testInfo, preview, real, "hovered line tooltip", tooltip, tooltip),
+      await compareRect(testInfo, preview, real, `hovered line ${relationshipId}`, lineRect, 16),
+    ];
+    // Both tables, with the line's two columns highlighted.
+    for (const tableId of ["users", "orders"]) {
+      const rect = await previewTableRect(preview, tableId);
+      comparisons.push(
+        await compareRect(testInfo, preview, real, `table ${tableId} at the hovered line`, rect),
+      );
+    }
+    expectNoDifferences(comparisons);
+    await close();
+  });
+}
+
 /** Hides the preview's menu items whose feature is a later slice, as the real menus leave them out. */
 async function hideLaterSliceItems(preview: CanvasSide): Promise<void> {
   await preview.page.evaluate((names) => {
