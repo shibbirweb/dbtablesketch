@@ -1126,6 +1126,137 @@ for (const side of sides) {
       await undoReset();
     });
 
+    test(`RL-12.5 Tidy line in the popup or the line's context menu redraws a hand-shaped line with more than 2 corners with the fewest corners that cross no table, as one undo step (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      // Shaped by hand in the sample with 4 corners.
+      const relationshipId = "shipments.order_id->orders.id";
+      await page.keyboard.press("Shift+1");
+      await waitUntilStill(card(page, "users"));
+      const shapedPath = (await lineHitPath(page, relationshipId).getAttribute("d"))!;
+      const shapedCorners = await lineCornersOnScreen(page, relationshipId);
+      expect(shapedCorners).toHaveLength(6);
+      const grip = page.getByTitle("Drag to bend the line any way, double-click to reset it");
+      const tidyButton = page.getByRole("button", { name: "Tidy line" });
+      const menu = page.locator("[data-canvas-context-menu]");
+      /** The tidied line: fewer corners, right angles, across no table, still shaped by hand. */
+      const expectTidied = async (): Promise<string> => {
+        await expect(lineHitPath(page, relationshipId)).not.toHaveAttribute("d", shapedPath);
+        const corners = await lineCornersOnScreen(page, relationshipId);
+        expect(corners.length - 2).toBeLessThanOrEqual(2);
+        expectRightAngles(corners);
+        const tableBoxes = await page
+          .locator("[data-table-node]")
+          .evaluateAll((tables) =>
+            tables.map((table) => table.getBoundingClientRect().toJSON() as DOMRect),
+          );
+        for (let index = 1; index < corners.length; index += 1) {
+          const start = corners[index - 1]!;
+          const end = corners[index]!;
+          for (const box of tableBoxes) {
+            // A run crosses a table when it passes through its inside (touching an edge is fine).
+            const crosses =
+              Math.max(start.x, end.x) > box.x + 1 &&
+              Math.min(start.x, end.x) < box.x + box.width - 1 &&
+              Math.max(start.y, end.y) > box.y + 1 &&
+              Math.min(start.y, end.y) < box.y + box.height - 1;
+            expect(crosses, `the run from ${start.x}, ${start.y} to ${end.x}, ${end.y}`).toBe(
+              false,
+            );
+          }
+        }
+        await expect(grip).toHaveCount(0);
+        return (await lineHitPath(page, relationshipId).getAttribute("d"))!;
+      };
+      /** One undo puts the hand-shaped line back. */
+      const undoTidy = async () => {
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", shapedPath);
+      };
+
+      // The popup offers Tidy line on the line with 4 corners; the tidied line has 2 or fewer,
+      // so it offers it no more.
+      const selectSpot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(selectSpot.x, selectSpot.y);
+      await page.getByRole("button", { name: "Options", exact: true }).click();
+      await tidyButton.click();
+      const tidiedPath = await expectTidied();
+      await expect(page.getByRole("button", { name: "Reset line" })).toBeVisible();
+      await expect(tidyButton).toHaveCount(0);
+      await undoTidy();
+
+      // The line's context menu does the same.
+      const menuSpot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(menuSpot.x, menuSpot.y, { button: "right" });
+      await menu.getByRole("menuitem", { name: /^Tidy line/ }).click();
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", tidiedPath);
+      await expectTidied();
+      await undoTidy();
+
+      // An automatic line offers no Tidy line in either place.
+      await page.mouse.click(selectSpot.x, selectSpot.y);
+      await page.getByRole("button", { name: "Reset line" }).click();
+      await expect(grip).toBeVisible();
+      await expect(tidyButton).toHaveCount(0);
+      const automaticSpot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(automaticSpot.x, automaticSpot.y, { button: "right" });
+      await expect(menu.getByRole("menuitem", { name: /^Reverse/ })).toBeVisible();
+      await expect(menu.getByRole("menuitem", { name: /^Tidy line/ })).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+    });
+
+    test(`SE-05.4 a line's menu offers Tidy line, Reset line, Reverse the flow, Zoom to it and Delete with their shortcuts, and works by keyboard (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await page.keyboard.press("Shift+1");
+      await waitUntilStill(card(page, "users"));
+      const menu = page.locator("[data-canvas-context-menu]");
+      const itemsOf = async (relationshipId: string) => {
+        const spot = await exposedLinePoint(page, relationshipId);
+        await page.mouse.click(spot.x, spot.y, { button: "right" });
+        await expect(menu).toBeVisible();
+        return menu.getByRole("menuitem").allInnerTexts();
+      };
+      const closeMenu = async () => {
+        await page.keyboard.press("Escape");
+        await expect(menu).toHaveCount(0);
+        await page.keyboard.press("Escape");
+      };
+      const label = (text: string) => text.split("\n")[0]!.trim();
+
+      // An automatic line: no Tidy line or Reset line.
+      const automaticItems = await itemsOf("payments.order_id->orders.id");
+      expect(automaticItems.map(label)).toEqual(["Reverse the flow", "Zoom to it", "Delete"]);
+      await closeMenu();
+
+      // A hand-shaped line: every item, Zoom to it and Delete with their shortcuts.
+      const relationshipId = "shipments.order_id->orders.id";
+      const shapedPath = (await lineHitPath(page, relationshipId).getAttribute("d"))!;
+      const shapedItems = await itemsOf(relationshipId);
+      expect(shapedItems.map(label)).toEqual([
+        "Tidy line",
+        "Reset line",
+        "Reverse the flow",
+        "Zoom to it",
+        "Delete",
+      ]);
+      await expect(menu.getByRole("menuitem", { name: /^Zoom to it/ })).toContainText(/Shift\+2$/);
+      await expect(menu.getByRole("menuitem", { name: /^Delete/ })).toContainText(/Delete$/);
+      // By keyboard: the arrow key reaches Tidy line first, Enter runs it.
+      await page.keyboard.press("ArrowDown");
+      await expect(menu.getByRole("menuitem", { name: /^Tidy line/ })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(menu).toHaveCount(0);
+      await expect(lineHitPath(page, relationshipId)).not.toHaveAttribute("d", shapedPath);
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", shapedPath);
+    });
+
     test(`RL-09.2 double-clicking a bent line, or its grip, puts it back on its automatic route (${side})`, async ({
       page,
     }) => {
@@ -2429,11 +2560,9 @@ for (const side of sides) {
   });
 }
 
-test("SE-05.1 the right-click menus of a table, several tables, a group, a note and the canvas offer the design preview's items, leaving out later slices' features", async ({
+test("SE-05.1 the right-click menus of a table, several tables, a group, a note and the canvas offer the design preview's items", async ({
   browser,
 }) => {
-  // Items whose feature is a later slice: Tidy line (RL-12).
-  const laterSlices = new Set(["Tidy line"]);
   const menuItems: Record<Side, Record<string, string[]>> = { preview: {}, real: {} };
   for (const side of sides) {
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
@@ -2468,9 +2597,7 @@ test("SE-05.1 the right-click menus of a table, several tables, a group, a note 
     await context.close();
   }
   for (const [name, items] of Object.entries(menuItems.preview)) {
-    expect(menuItems.real[name], `the ${name} menu`).toEqual(
-      items.filter((item) => !laterSlices.has(item)),
-    );
+    expect(menuItems.real[name], `the ${name} menu`).toEqual(items);
   }
   // Collapse, Lock and Focus (TB-13, TB-14, CV-21), where the preview offers them.
   for (const side of sides) {

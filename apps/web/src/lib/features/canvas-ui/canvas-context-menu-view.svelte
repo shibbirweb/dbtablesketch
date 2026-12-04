@@ -8,8 +8,8 @@
   export type MenuColor = { name: string; label: string; swatch: string };
 
   /**
-   * What each item does. An item whose action is missing is left out: the real canvas passes only
-   * what it has built, the design preview passes everything (SE-05.4).
+   * What each item does. An item whose action is missing is left out (Tidy line on an automatic
+   * line, for example); both canvases pass the same items (SE-05.4).
    */
   export type ContextMenuActions = {
     rename?: () => void;

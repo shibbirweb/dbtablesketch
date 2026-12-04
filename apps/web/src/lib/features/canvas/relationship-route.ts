@@ -8,7 +8,11 @@
 // routing for boxes the canvas measures itself.
 import type { RelationshipRoute as StoredRoute } from "@dbtablesketch/core-protocol";
 
-import { manualRoutePath, type ManualRoute } from "#lib/features/canvas-ui/manual-route.ts";
+import {
+  manualRoutePath,
+  tidiedRoute,
+  type ManualRoute,
+} from "#lib/features/canvas-ui/manual-route.ts";
 
 export type Point = { x: number; y: number };
 export type Side = "left" | "right";
@@ -237,6 +241,11 @@ export function relationshipRoute(
   };
 }
 
+/** A table's box as the shared route rules take it: its corner and width. */
+function tableOf(box: Box) {
+  return { x: box.left, y: box.top, width: box.right - box.left };
+}
+
 /** A stored hand-shaped route (snake case, as in the file) in the shared rules' shape. */
 export function manualRouteOf(route: StoredRoute): ManualRoute {
   return {
@@ -267,7 +276,6 @@ export function manualRelationshipRoute(
   isSelfReference: boolean,
   route: ManualRoute,
 ): RelationshipRoute {
-  const tableOf = (box: Box) => ({ x: box.left, y: box.top, width: box.right - box.left });
   const line = manualRoutePath(tableOf(from.box), from.rowY, tableOf(to.box), to.rowY, route);
   return {
     path: line.path,
@@ -277,4 +285,30 @@ export function manualRelationshipRoute(
     middle: line.middle,
     automaticMiddle: relationshipRoute(from, to, isSelfReference, null).automaticMiddle,
   };
+}
+
+/**
+ * Tidy line (RL-12.5): the hand-shaped line redrawn with the fewest corners that cross no table,
+ * near where it was, by the design preview's rules (`tidiedRoute`), avoiding every table box.
+ */
+export function tidiedRelationshipRoute(
+  from: RouteEnd,
+  to: RouteEnd,
+  route: ManualRoute,
+  tableBoxes: Box[],
+): ManualRoute {
+  return tidiedRoute(
+    route,
+    tableOf(from.box),
+    from.rowY,
+    tableOf(to.box),
+    to.rowY,
+    tableBoxes.map((box) => ({
+      x: box.left,
+      y: box.top,
+      width: box.right - box.left,
+      height: box.bottom - box.top,
+    })),
+    { from: from.box.bottom - from.box.top, to: to.box.bottom - to.box.top },
+  );
 }

@@ -415,7 +415,9 @@ function relationshipEdgeFor(
   const toRowMiddle = rowMiddleOf(relationship.to);
   const fromHeight = context.tableHeights.get(relationship.from.table_id)!;
   const toHeight = context.tableHeights.get(relationship.to.table_id)!;
-  const obstacles = relationship.bend ? context.tableBoxes : [];
+  // A bent line routes round the tables; the selected hand-shaped line needs them for Tidy line.
+  const obstacles =
+    relationship.bend || (isSelected && relationship.route) ? context.tableBoxes : [];
   const { showsEnds, style } = context;
   const label = relationshipLabel(relationship, context);
   const edgeKey = [

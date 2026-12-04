@@ -173,6 +173,14 @@ export class RelationshipActions {
       { op: "layout.route", id: relationshipId, route },
     ]);
   }
+
+  /**
+   * Tidy line (RL-12.5): the line redrawn with the fewest corners that cross no table, as one
+   * undo step, as the design preview names it.
+   */
+  async tidyLine(relationshipId: Id, route: RelationshipRoute): Promise<boolean> {
+    return this.#apply(labels.tidy, [{ op: "layout.route", id: relationshipId, route }]);
+  }
 }
 
 export function provideRelationshipActions(actions: RelationshipActions): RelationshipActions {

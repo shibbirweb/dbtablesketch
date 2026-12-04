@@ -2,8 +2,9 @@
   // The relationship popup (RL-03.1, 11-ui-architecture.md, Interaction rules): opens when a line
   // is selected, as a small bar with the kind (1:1, 1:N, N:1, read from the ends as shown, RL-02);
   // its Options button shows the two ends with whether each is optional, a sentence saying what
-  // the kind means, on delete and on update (RL-07), Swap ends (one-to-one), Reset line (a bent
-  // line, RL-09.2) and Delete, and between the ends the arrow that reverses the line's flow
+  // the kind means, on delete and on update (RL-07), Swap ends (one-to-one), Tidy line (a
+  // hand-shaped line with more than 2 corners, RL-12.5), Reset line (a bent or hand-shaped line,
+  // RL-09.2, RL-12.6) and Delete, and between the ends the arrow that reverses the line's flow
   // (RL-04.2). It is the shared popup view (`canvas-ui/relationship-popup-view`) with the core's
   // data. The choice to show the options is remembered. The ends keep the
   // order they had when the popup opened (the table further left first), so picking a kind
@@ -39,6 +40,9 @@
     bottom?: number;
     /** Above the line the options open upward, so the kind bar stays where it was. */
     growsUpward: boolean;
+    /** A hand-shaped line with more than two corners offers Tidy line (RL-12.5). */
+    canTidyLine: boolean;
+    onTidyLine: () => void;
     /** Whether the line was bent or shaped by hand, so Reset line shows (RL-09.2, RL-12.6). */
     canResetLine: boolean;
     /** Whether the line's dashes flow from the referenced column to the foreign key (RL-04.2). */
@@ -53,6 +57,8 @@
     top,
     bottom,
     growsUpward,
+    canTidyLine,
+    onTidyLine,
     canResetLine,
     isFlowReversed,
   }: Props = $props();
@@ -157,6 +163,7 @@
     onDelete={relationship.on_delete}
     onUpdate={relationship.on_update}
     isExpanded={layout.isRelationshipPopupExpanded}
+    {canTidyLine}
     {canResetLine}
     isEditable={actions.isEditable}
     {left}
@@ -173,6 +180,7 @@
       relationship && void actions.setAction(relationship, which, action)}
     onToggleExpanded={() => layout.toggleRelationshipPopupExpanded()}
     onSwapEnds={() => relationship && void actions.swapEnds(relationship.id)}
+    {onTidyLine}
     onResetLine={() => relationship && void actions.setBend(relationship.id, null)}
     onDeleteRelationship={() => relationship && void actions.deleteRelationship(relationship.id)}
     onClose={close}

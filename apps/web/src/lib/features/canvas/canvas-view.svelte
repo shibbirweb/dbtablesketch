@@ -103,6 +103,7 @@
   import TableNodeView from "./nodes/table-node.svelte";
   import { areLinked, type LinkEnd } from "./relationship-kinds.ts";
   import RelationshipPopup from "./relationship-popup.svelte";
+  import { storedRouteOf } from "./relationship-route.ts";
   import {
     choosePopupPlacement,
     fitsExpanded,
@@ -1269,6 +1270,23 @@
   );
 
   /**
+   * Tidy line (RL-12.5): the popup offers it for a hand-shaped line with more than 2 corners, the
+   * line's menu for any hand-shaped line, as in the design preview. The selected line's edge
+   * works out the route; the core gets it as one undo step.
+   */
+  const canTidySelectedLine = $derived(
+    Boolean(selectedRelationship?.route) && (selectedRoute?.cornerCount ?? 0) > 2,
+  );
+
+  function tidyLine(relationshipId: Id) {
+    const line = canvas.selectedRoute;
+    if (line?.relationshipId !== relationshipId || !line.tidiedRoute) {
+      return;
+    }
+    void relationshipActions.tidyLine(relationshipId, storedRouteOf(line.tidiedRoute()));
+  }
+
+  /**
    * Where the popup goes (RL-03.2): chosen when a line is selected, after its bend moves and on
    * zoom, not while panning; expanding keeps it unless all the options would not fit there.
    */
@@ -1629,7 +1647,7 @@
 
   /**
    * What each item runs: the same registry command as its shortcut and menu item where it has
-   * one (SE-05.3); items whose feature is a later slice are left out (SE-05.4).
+   * one (SE-05.3); an item left out does not apply here, as in the design preview (SE-05.4).
    */
   const contextMenuActions = $derived.by((): ContextMenuActions => {
     const target = contextMenu;
@@ -1714,6 +1732,9 @@
       const line = renderCache.objects.get(relationshipId);
       const isReversed = line?.kind === "relationship" && line.flow_reversed;
       return {
+        ...(line?.kind === "relationship" && line.route
+          ? { tidyLine: () => tidyLine(relationshipId) }
+          : {}),
         ...(line?.kind === "relationship" && (line.bend || line.route)
           ? { resetLine: () => void relationshipActions.setBend(relationshipId, null) }
           : {}),
@@ -1983,6 +2004,9 @@
       top={popupLayout.top}
       bottom={popupLayout.bottom}
       growsUpward={popupLayout.growsUpward}
+      canTidyLine={canTidySelectedLine}
+      onTidyLine={() =>
+        selection.selectedRelationshipId && tidyLine(selection.selectedRelationshipId)}
       canResetLine={Boolean(selectedRelationship?.bend || selectedRelationship?.route)}
       isFlowReversed={selectedRelationship?.flow_reversed === true}
     />

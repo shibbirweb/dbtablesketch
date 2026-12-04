@@ -73,11 +73,18 @@ export type CanvasCallbacks = {
   diagramPointAt: (pointer: ScreenPointer) => { x: number; y: number };
 };
 
-/** The selected line as its edge drew it, in canvas coordinates, for placing the popup. */
+/**
+ * The selected line as its edge drew it, in canvas coordinates, for placing the popup, and what
+ * Tidy line needs (RL-12.5).
+ */
 export type SelectedRoute = {
   relationshipId: Id;
   middle: { x: number; y: number };
   points: { x: number; y: number }[];
+  /** Corners of a hand-shaped line after merging; 0 for an automatic line. */
+  cornerCount: number;
+  /** The tidied route of a hand-shaped line, worked out when asked; null for an automatic line. */
+  tidiedRoute: (() => ManualRoute) | null;
 };
 
 const contextKey = Symbol("canvas-state");

@@ -920,6 +920,7 @@ export const messages = {
       delete: "Relationship deleted",
       bend: "Relationship line moved",
       resetBend: "Relationship line reset",
+      tidy: "Relationship line tidied",
       reverseFlow: "Relationship line flow reversed",
     },
   },

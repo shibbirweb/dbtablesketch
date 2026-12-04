@@ -101,7 +101,7 @@ describe("manual relationship routes", () => {
     expect(normalizedRoute(flatStep, ends)).toEqual(zRoute);
   });
 
-  test("Tidy line keeps the fewest corners that still go around tables", () => {
+  test("RL-12.5 Tidy line keeps the fewest corners that still go around tables", () => {
     const zigzag: ManualRoute = {
       fromSide: "right",
       toSide: "left",

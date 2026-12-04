@@ -163,7 +163,7 @@ line in the pixel comparison matches the preview, routed lines included.
 
 ## Part 7: Tidy line and the line menu (RL-12.5, SE-05.1, SE-05.4)
 
-Status: Open
+Status: Done
 
 Read: RL-12.5, SE-05.1 and SE-05.4; `tidiedRoute` and `cornerCount` in
 `manual-route.ts`; `tidySelectedLine` and `canTidySelectedLine` in
@@ -245,6 +245,42 @@ which criteria are fully tested (for the adviser to tick).
 Done when: the pull request is open and every heavy suite passed.
 
 ## Handoff
+
+From part 7 (Tidy line and the line menu, RL-12.5, SE-05.1, SE-05.4):
+- Owner, 2026-12-04 (through the adviser): the laptop hangs, so parts no longer run Playwright
+  (e2e or performance) locally. Run vitest and `bun run check` only; CI runs the e2e suites.
+  Say in Handoff which e2e tests were added but not run.
+- Real canvas: the selected line's edge publishes `cornerCount` and `tidiedRoute()` in
+  `CanvasState.selectedRoute` (`edges/relationship-edge.svelte`, new `tableEnds` derived); the
+  route comes from the new `tidiedRelationshipRoute` in `relationship-route.ts` (the preview's
+  shared `tidiedRoute` with our boxes). For that the selected hand-shaped line gets every table
+  box as `obstacles` (`flow-elements.ts`, like a bent line). `canvas-view.svelte` has
+  `canTidySelectedLine` and `tidyLine`, passed to `relationship-popup.svelte` (new
+  `canTidyLine`/`onTidyLine`) and to the line's context menu. The core gets it through the new
+  `RelationshipActions.tidyLine` (`layout.route`, undo label "Relationship line tidied", as the
+  preview names it): one undo step.
+- Decision (from the preview): the popup offers Tidy line only for a hand-shaped line with more
+  than 2 corners, the line's context menu for every hand-shaped line. RL-12.5 reworded to say
+  so (unticked). Both pages tidy the sample's shipments->orders line to the same route (checked
+  in diagram units: left out of shipments 20 units, up, into orders).
+- Tests: behavior (both pages) RL-12.5 (popup and menu, fewer than 3 corners, right angles,
+  across no table, still hand-shaped, popup offers it no more, one undo, an automatic line
+  offers it nowhere) and SE-05.4 a line's menu (exact items for a hand-shaped and an automatic
+  line, Zoom to it and Delete shortcuts, ArrowDown then Enter runs Tidy line, undo); parity
+  RL-12.5 a hand-shaped line's expanded popup and its menu (both themes); the SE-05.1 menu
+  test and the CV-19.4 menu parity test no longer drop Tidy line as a later slice (the helper
+  `hideLaterSliceItems` is gone). The shared unit test is now named RL-12.5.
+- Run: vitest 232 passed, `bun run check` clean. Before the owner's stop, these passed
+  locally: RL-12.5 and SE-05.4/SE-05.1 behavior on both pages, the RL-12.5 parity test and the
+  CV-19.4 menu parity test (both themes). The full run of the behavior, parity and selection
+  files was stopped at 279 passed, with 3 timeouts at about 30 s under load that this part does
+  not touch (verify on CI): CV-04.1 minimap parity (dark), SN-02.1 a new note (real), SE-08.2
+  zoom to a group, a note and a line (real). The rest of those files was not run.
+- SE-05.1 and SE-05.4: every item they name is now on both canvases and tested on both pages
+  (SE-05.1 menu comparison and long press; SE-05.4 several-tables menu, line menu with
+  shortcuts and keyboard, `selection.spec.ts` keyboard on the table menu). Both look fully
+  tested once CI is green; the adviser can tick them with RL-12.5.
+- CHANGELOG: the shaping line now also names Tidy line.
 
 From part 6 (following tables, saving and Reset line, RL-12.4, RL-12.6):
 - Real canvas: a stored route already followed its tables (part 4's `manualRelationshipRoute`
@@ -442,3 +478,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Part 5: dragging a selected line's segment and corner handles on the real canvas, as in the preview (snapped, merged on drop, a step past the table from a row run), one `layout.route` undo step per drag; RL-12.2 and RL-12.3 tests on both pages.
 - 2026-12-04 Adviser: part 6 also brings the preview's stored routes into the parity fixtures.
 - 2026-12-04 Part 6: Reset line (popup, context menu, double-click) also resets a hand-shaped line on the real canvas; RL-12.4 and RL-12.6 tests on both pages and the RL-12.4 save and reopen test; the preview's routes are in the parity fixtures and hand-shaped lines are compared, not hidden.
+- 2026-12-04 Part 7: Tidy line in the popup (more than 2 corners) and the line's menu on the real canvas, one undo step; RL-12.5 and SE-05.4 line menu tests on both pages and in the pixel comparison; RL-12.5 reworded to the preview; Playwright no longer run locally (owner).

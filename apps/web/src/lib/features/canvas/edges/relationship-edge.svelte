@@ -29,6 +29,7 @@
   import RelationshipLine from "#lib/features/canvas-ui/relationship-line.svelte";
   import type { ScreenPointer } from "#lib/features/canvas-ui/edge-scroll.ts";
   import {
+    cornerCount,
     manualRouteFromPoints,
     normalizedRoute,
     routeWithCornerMoved,
@@ -45,6 +46,7 @@
     manualRouteOf,
     relationshipRoute,
     storedRouteOf,
+    tidiedRelationshipRoute,
     type BendOffset,
     type Box,
   } from "../relationship-route.ts";
@@ -103,7 +105,7 @@
   // The two tables' nodes are read as Svelte Flow holds them when the line's end points move:
   // it gives the line new ones whenever a table at either end moves. So a change elsewhere in
   // the diagram (a selection, a pan's new tables) does not route every line again (PF-01.5).
-  const route = $derived.by(() => {
+  const tableEnds = $derived.by(() => {
     if (!data) {
       return null;
     }
@@ -113,9 +115,17 @@
     if (!fromBox || !toBox) {
       return null;
     }
+    return {
+      from: { box: fromBox, rowY: fromBox.top + data.fromRowMiddle },
+      to: { box: toBox, rowY: toBox.top + data.toRowMiddle },
+    };
+  });
+  const route = $derived.by(() => {
+    if (!data || !tableEnds) {
+      return null;
+    }
     const relationship = data.relationship;
-    const from = { box: fromBox, rowY: fromBox.top + data.fromRowMiddle };
-    const to = { box: toBox, rowY: toBox.top + data.toRowMiddle };
+    const { from, to } = tableEnds;
     const isSelfReference = relationship.from.table_id === relationship.to.table_id;
     if (manualRoute) {
       return manualRelationshipRoute(from, to, isSelfReference, manualRoute);
@@ -158,10 +168,24 @@
       : null,
   );
 
-  // The selected line tells the canvas where it is, so the popup can keep off it (RL-03.2).
+  // The selected line tells the canvas where it is, so the popup can keep off it (RL-03.2), and
+  // how to tidy it when it was shaped by hand (RL-12.5), as the design preview does.
   $effect(() => {
-    if (data?.isSelected && route) {
-      canvas.selectedRoute = { relationshipId: id, middle: route.middle, points: route.points };
+    if (data?.isSelected && route && tableEnds) {
+      const shapedRoute = manualRoute;
+      const { from, to } = tableEnds;
+      const tableBoxes = data.obstacles;
+      canvas.selectedRoute = {
+        relationshipId: id,
+        middle: route.middle,
+        points: route.points,
+        cornerCount: shapedRoute
+          ? cornerCount(shapedRoute, { fromEnd: route.fromEnd, toEnd: route.toEnd })
+          : 0,
+        tidiedRoute: shapedRoute
+          ? () => tidiedRelationshipRoute(from, to, shapedRoute, tableBoxes)
+          : null,
+      };
     }
   });
 

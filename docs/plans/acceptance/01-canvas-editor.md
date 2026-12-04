@@ -579,7 +579,7 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 - [ ] RL-12.2 Dragging a segment's handle slides that segment sideways and dragging a corner moves both of its segments, keeping right angles; runs that line up merge when the drag ends; one undo step per drag.
 - [ ] RL-12.3 Dragging the segment that leaves a column row, or its corner, adds a step just past the table instead of moving the line off the row.
 - [ ] RL-12.4 A hand-shaped line follows its tables when they move: the segments on the column rows move with the rows, the others stay; the shape is saved with the layout.
-- [ ] RL-12.5 A hand-shaped line with more than 2 corners offers Tidy line (popup and context menu), which redraws it with the fewest corners that cross no table, near where it was, as one undo step.
+- [ ] RL-12.5 A hand-shaped line offers Tidy line in its context menu, and in its popup when it has more than 2 corners (as in the design preview, 2026-12-04), which redraws it with the fewest corners that cross no table, near where it was, as one undo step.
 - [ ] RL-12.6 Reset line (popup, context menu or double-clicking the line) puts a hand-shaped line back on its automatic route.
 
 ## Groups
