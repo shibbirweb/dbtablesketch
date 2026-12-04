@@ -1,6 +1,7 @@
 <script lang="ts">
   // One column of the table open in the Tables list (CO-02.1): name and type fields, the
-  // nullable toggle (`?`, as on the canvas), the key type and a `...` menu with the attributes
+  // nullable toggle (`?`, as on the canvas), the key type, the attributes toggle that opens the
+  // attributes row as in the design preview (CO-04.2) and a `...` menu with the attributes
   // panel (CO-04), the comment (CO-12), Link to (a relationship drawn by keyboard, RL-01), moving
   // (CO-13.2), adding a column below and deleting (CO-14). Keyboard: Enter in the name moves to the type; Enter in the type moves to the next
   // column, or adds one after the last; Ctrl/Cmd+Enter adds a column below. A change is saved
@@ -31,12 +32,17 @@
   import { messages } from "#lib/i18n/en.ts";
   import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
   import { useTableDetails } from "#lib/state/table-details.svelte.ts";
+  import { useTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
 
+  import { columnAttributeSummary } from "./column-attribute-summary.ts";
   import ColumnAttributes from "./column-attributes.svelte";
+  import ColumnAttributesRow from "./column-attributes-row.svelte";
+  import ColumnAttributesToggle from "./column-attributes-toggle.svelte";
   import { columnKeyType, columnKeyTypes, type ColumnKeyType } from "./column-keys.ts";
   import ColumnTypePicker from "./column-type-picker.svelte";
   import LinkColumnDialog from "./link-column-dialog.svelte";
-  import { typeText } from "./column-type-text.ts";
+  import { catalogTypeOf, typeSupports, typeText } from "./column-type-text.ts";
+  import { defaultText } from "./default-values.ts";
 
   type Props = {
     table: Table;
@@ -65,15 +71,34 @@
   const actions = useColumnActions();
   const details = useTableDetails();
   const selection = useSelectionState();
+  const catalog = useTypeCatalog();
 
   let rowElement = $state<HTMLLIElement | null>(null);
   let nameField = $state<HTMLInputElement | null>(null);
   let attributesFocus = $state<"default" | "comment" | null>(null);
   let isLinkDialogOpen = $state(false);
+  /** The attributes row (CO-04.2), opened by its toggle on the row. */
+  let areAttributesOpen = $state(false);
 
   const keyType = $derived(columnKeyType(table, column));
   const isSelected = $derived(selection.selectedColumnId === column.id);
   const isLast = $derived(columnPosition === table.columns.length - 1);
+
+  const isMySql = $derived(catalog.catalog?.dialect === "mysql");
+  const defaultValueText = $derived(
+    defaultText(
+      column.default,
+      catalogTypeOf(catalog.catalog, column.type)?.family,
+      catalog.catalog,
+    ),
+  );
+  const attributeSummary = $derived(
+    columnAttributeSummary({
+      defaultValue: defaultValueText,
+      isAutoIncrement: column.auto_increment,
+      isUnsigned: column.unsigned && isMySql,
+    }),
+  );
 
   // A new column's name takes focus with its text selected (CO-01.1).
   $effect(() => {
@@ -306,6 +331,13 @@
         </DropdownMenu.RadioGroup>
       </DropdownMenu.Content>
     </DropdownMenu.Root>
+    <ColumnAttributesToggle
+      columnId={column.id}
+      columnName={column.name}
+      {attributeSummary}
+      isOpen={areAttributesOpen}
+      onToggle={() => (areAttributesOpen = !areAttributesOpen)}
+    />
     <DropdownMenu.Root>
       <DropdownMenu.Trigger class={iconButton} aria-label={messages.columnMoreOf(column.name)}>
         <EllipsisIcon aria-hidden="true" class="size-4" />
@@ -358,6 +390,25 @@
       </DropdownMenu.Content>
     </DropdownMenu.Root>
   </div>
+  {#if areAttributesOpen}
+    <!-- Only what the type takes, from the core's catalog (CO-04.1, CO-06, CO-08). -->
+    <ColumnAttributesRow
+      columnId={column.id}
+      columnName={column.name}
+      defaultValue={defaultValueText}
+      isAutoIncrement={column.auto_increment}
+      isUnsigned={column.unsigned}
+      showsAutoIncrement={typeSupports(catalog.catalog, column.type, "auto_increment")}
+      showsUnsigned={typeSupports(catalog.catalog, column.type, "unsigned")}
+      {isMySql}
+      isDisabled={!actions.isEditable}
+      onDefaultValueChange={(defaultValue) => void actions.setDefault(table, column, defaultValue)}
+      onAutoIncrementChange={(isAutoIncrement) =>
+        void actions.setAutoIncrement(table, column, isAutoIncrement)}
+      onUnsignedChange={(isUnsigned) => void actions.setUnsigned(table, column, isUnsigned)}
+      onClose={() => (areAttributesOpen = false)}
+    />
+  {/if}
   {#if isLinkDialogOpen}
     <LinkColumnDialog {table} {column} onClose={() => (isLinkDialogOpen = false)} />
   {/if}

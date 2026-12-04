@@ -538,6 +538,37 @@ for (const theme of themes) {
   });
 }
 
+for (const theme of themes) {
+  test(`CO-04.2 a column's lit attributes toggle and its open attributes row in the Tables list match the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(browser, "blog", theme, comparisonLevels[0]!);
+    const toggle = '[data-column-attributes-toggle="users.id"]';
+    const attributesRow = '[data-column-attributes="users.id"]';
+    for (const side of [preview, real]) {
+      await side.page.locator('[data-table-node="users"] [data-column-row="users.id"]').dblclick();
+      await side.page.locator(toggle).click();
+      await expect(side.page.locator(attributesRow)).toBeVisible();
+      await side.page.locator(toggle).blur();
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(300);
+    }
+    expectNoDifferences([
+      await compareElements(testInfo, preview, real, "attributes toggle", toggle, toggle),
+      await compareElements(
+        testInfo,
+        preview,
+        real,
+        "attributes row",
+        attributesRow,
+        attributesRow,
+      ),
+    ]);
+    await close();
+  });
+}
+
 /**
  * Turns the comparison's style off or back on: it hides the canvas controls, so it is off while
  * the canvas `...` menu is used.

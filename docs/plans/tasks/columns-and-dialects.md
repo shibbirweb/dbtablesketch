@@ -59,7 +59,7 @@ Rules for every part:
 
 ## Part 1: the attributes toggle (CO-04.2)
 
-Status: Open
+Status: Done
 
 Read: CO-04.2; `column-attributes-row.svelte` and where
 `column-row-editor.svelte` shows its toggle in the preview; the real
@@ -230,16 +230,35 @@ passed.
 
 ## Handoff
 
-Nothing yet. Part 1 starts from `develop` at 6ea090b (lines and layout
-merged in #429). The real editor already has: column types and the `...`
-attributes panel (CO-04.1), enum values as a comma list in that panel
-(CO-09.1), SQL export of MySQL `ENUM(...)` and PostgreSQL
-`CREATE TYPE ... AS ENUM` (CO-09.2), the core's `enum.add`,
-`enum.update`, `enum.delete`, the shared table card in
-`canvas-ui/table-card/` (it already knows `isUnsigned`), and the status
-bar's `dialectControl` slot. The core refuses `dialect.change` today.
-CI runs e2e in five shards (`e2e (app 1/3)` to `e2e (parity 2/2)`).
+From part 1 (CO-04.2): the attributes row and its toggle are shared components in
+`features/tables-panel/`: `column-attributes-row.svelte` (props only: default text, the two
+flags, which checkboxes show, `isMySql` for the Identity label, change callbacks),
+`column-attributes-toggle.svelte` and `column-attribute-summary.ts` (the tooltip text, unit
+tested). The preview's `design-preview/tables-panel/column-attributes-row.svelte` is now a thin
+wrapper around the shared row, and its `column-row-editor.svelte` renders the shared toggle;
+its look and behavior are unchanged. The real `column-row.svelte` puts the toggle between the
+key type menu and `...` and saves through the existing `ColumnActions.setDefault`,
+`setAutoIncrement` and `setUnsigned` (one `column.update` each, one undo step).
+`openSample(page, side, "blog")` in `canvas-behavior-pages.ts` now opens the blog (MySQL)
+sample on both pages. Tests: two CO-04.2 behavior tests in `canvas-behavior.spec.ts` (online
+shop `orders.total_cents`, blog `users.id`) and a CO-04.2 pixel comparison of the lit toggle and
+the open row on the blog in `design-parity.spec.ts`.
+
+Open for the owner (not changed, flag only): the preview's row offers auto increment for every
+type and Unsigned also for decimal, float and double on MySQL; the real row follows the core's
+catalog (integer types only), as CO-04.1, CO-06 and CO-08 say, so on a non-integer column the
+real row has fewer checkboxes. The real `...` menu's Attributes still opens the older CO-04.1
+panel (with the enum values and the comment), where the preview's opens this same row; part 3
+replaces the values field, and folding the panel into the row is a later decision.
+
+Before part 1: the real editor already had column types and the `...` attributes panel
+(CO-04.1), enum values as a comma list in that panel (CO-09.1), SQL export of MySQL
+`ENUM(...)` and PostgreSQL `CREATE TYPE ... AS ENUM` (CO-09.2), the core's `enum.add`,
+`enum.update`, `enum.delete`, the shared table card in `canvas-ui/table-card/` (it already
+knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuses
+`dialect.change` today. CI runs e2e in five shards (`e2e (app 1/3)` to `e2e (parity 2/2)`).
 
 ## Log
 
 - 2026-12-04 Adviser: task file, 10 parts.
+- 2026-12-04 Part 1: attributes toggle and row shared with the preview (CO-04.2).

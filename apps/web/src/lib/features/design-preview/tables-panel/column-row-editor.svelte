@@ -38,6 +38,8 @@
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import ColumnTypePicker from "./column-type-picker.svelte";
   import ColumnAttributesRow from "./column-attributes-row.svelte";
+  import { columnAttributeSummary } from "#lib/features/tables-panel/column-attribute-summary.ts";
+  import ColumnAttributesToggle from "#lib/features/tables-panel/column-attributes-toggle.svelte";
   import EnumValuesRow from "./enum-values-row.svelte";
   import type { ColumnTypeDefinition } from "#lib/features/design-preview/postgresql-types.ts";
   import { dialectTypes } from "#lib/features/design-preview/preview-dialects.ts";
@@ -87,15 +89,12 @@
   /** The attributes row (feature 13), opened by its toggle on the row or from the ... menu. */
   let areAttributesOpen = $state(false);
   const attributeSummary = $derived(
-    [
-      column.defaultValue ? `default ${column.defaultValue}` : "",
-      column.isAutoIncrement ? "auto increment" : "",
-      column.isUnsigned && diagram.dialect === "mysql" ? "unsigned" : "",
-    ]
-      .filter((part) => part !== "")
-      .join(", "),
+    columnAttributeSummary({
+      defaultValue: column.defaultValue ?? "",
+      isAutoIncrement: Boolean(column.isAutoIncrement),
+      isUnsigned: Boolean(column.isUnsigned) && diagram.dialect === "mysql",
+    }),
   );
-  const hasAttributes = $derived(attributeSummary !== "");
   let isCommentEditCancelled = false;
 
   /**
@@ -389,19 +388,13 @@
       </DropdownMenu.Content>
     </DropdownMenu.Root>
     <!-- Attributes (feature 13): one click opens the row; lit while the column has any. -->
-    <button
-      type="button"
-      class="{iconButton} {hasAttributes ? 'text-blueprint!' : ''}"
-      aria-pressed={areAttributesOpen}
-      aria-label={messages.columnAttributes.toggleOf(column.name)}
-      title={hasAttributes
-        ? messages.columnAttributes.summary(attributeSummary)
-        : messages.columnAttributes.open}
-      data-column-attributes-toggle={column.id}
-      onclick={() => (areAttributesOpen = !areAttributesOpen)}
-    >
-      <SlidersHorizontalIcon aria-hidden="true" class="size-3.5" />
-    </button>
+    <ColumnAttributesToggle
+      columnId={column.id}
+      columnName={column.name}
+      {attributeSummary}
+      isOpen={areAttributesOpen}
+      onToggle={() => (areAttributesOpen = !areAttributesOpen)}
+    />
     <DropdownMenu.Root>
       <DropdownMenu.Trigger class={iconButton} aria-label={messages.columnMoreOf(column.name)}>
         <EllipsisIcon aria-hidden="true" class="size-4" />
