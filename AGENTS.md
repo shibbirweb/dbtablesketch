@@ -80,6 +80,8 @@ https://github.com/shibbirweb/dbtablesketch (naming details in decision D9).
   End-to-end tests: `cd apps/web && nvm use && bun run test:e2e` (the first
   time also `bunx playwright install chromium`), and for the whole Pages
   site (website plus app) `cd website && nvm use && bun run test:e2e`.
+  Sessions do not run them on the laptop; CI does (see Keep the laptop
+  responsive).
 - Parallel worktrees run Playwright with their own `E2E_PORT` (for example
   `E2E_PORT=4175`; the defaults are 4173 for the app and 4174 for the site),
   since a busy port fails the run instead of reusing another worktree's
@@ -163,16 +165,21 @@ Small parts, one session each (owner, 2026-12-03)
 - Every part is done in a fresh session, and all parts of a task share
   one branch, so `develop` never gets a half-done feature (owner,
   2026-12-03). The adviser creates the branch and the worktree, commits the
-  task file as the branch's first commit and pushes it. Each part session
-  continues on that branch: it commits and pushes there, and only the last
-  part opens the pull request. The adviser merges once, when every part is
-  Done.
+  task file as the branch's first commit, pushes it and opens a draft pull
+  request, so CI runs on every part's push (CI runs only on pull requests;
+  a draft is never merged). Each part session continues on that branch: it
+  commits and pushes there, waits for the e2e shards on its commit and
+  fixes what its part broke. The last part marks the pull request ready
+  (`gh pr ready`). The adviser merges once, when every part is Done.
 - The adviser starts each part session itself (owner, 2026-12-03) in a new
   Orca terminal tab in the feature's worktree, so the owner can watch and
   answer it there:
   `orca terminal create --worktree path:<worktree> --title "<feature> part <k>"
-  --command 'claude "Do the next open part in docs/plans/tasks/<feature>.md." --permission-mode auto' --focus --json`
-  (the `orca` from `/Applications/Orca.app/Contents/Resources/bin/`). It
+  --command 'claude "Do the next open part in docs/plans/tasks/<feature>.md." --permission-mode auto' --json`
+  (the `orca` from `/Applications/Orca.app/Contents/Resources/bin/`; no
+  `--focus`, which made creation time out on 2026-12-04, and a reported
+  timeout may still have started the session, so it checks the worktree's
+  tabs before starting another). It
   waits for the tab to go idle (`orca terminal wait --for tui-idle`), checks
   the part's commits, closes the tab and starts the next part, until every
   part is Done. It stops and asks the owner only when a part reports a
@@ -184,10 +191,11 @@ Small parts, one session each (owner, 2026-12-03)
   first, `bun install` if `bun.lock` changed), does only its part, runs the
   part's tests, marks the part Done in the task file, rewrites Handoff for
   the next part (what it changed, what it found, numbers, decisions,
-  anything left), adds a log line, commits and pushes. The last part also
-  runs the heavy suites the task file names and opens the pull request into
-  `develop` (or, if one is already open, marks it ready with `gh pr ready`)
-  and ends with its number. If a part turns out too big, it finishes a
+  anything left), adds a log line, commits and pushes, then waits for the
+  e2e shards on its commit (`gh pr checks <n> --watch`) and fixes failures
+  its part caused. The last part also checks the performance job and every
+  other check, and marks the draft pull request ready with `gh pr ready`,
+  ending with its number. If a part turns out too big, it finishes a
   clean first half and splits the rest into a new part in the task file. It
   never merges, never ticks criteria and never edits `PROGRESS.md`.
 - The adviser (the session in the main folder, `develop` checked out)
@@ -211,9 +219,13 @@ Small parts, one session each (owner, 2026-12-03)
   (git's default merge message fails the `pr` check).
 - Keep the laptop responsive: while developing, run only the tests of the
   package you are changing (for example `bunx --bun vitest run` in it, or
-  `bun test <file>`). Run heavy suites once before pushing:
-  Playwright (`bun run test:e2e`, with at most 2 browser workers locally)
-  and Rust (`cargo test`, then `cargo clean`). Leave the full matrix to CI.
+  `bun test <file>`), plus `bun run check`. Never run Playwright locally
+  (owner, 2026-12-04: the laptop hung during part sessions' e2e runs): the
+  end-to-end and performance suites run only in CI, where the e2e job is
+  split into five shards that run at the same time (the pixel comparisons
+  in two, every other test in three). Push, then read the
+  results with `gh pr checks <n>` and the job logs. Rust: `cargo test`, then
+  `cargo clean`, only when Rust changed.
 - Never use `git stash` (the stash is shared by every worktree); commit
   work in progress instead.
 - The design preview (`/d/online-shop`) is the owner's reference: the real
