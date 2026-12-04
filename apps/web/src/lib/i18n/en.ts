@@ -945,6 +945,10 @@ export const messages = {
         `Attributes of ${tableName}.${columnName} changed`,
       values: (tableName: string, columnName: string) =>
         `Values of ${tableName}.${columnName} changed`,
+      enumAdded: (enumName: string, tableName: string, columnName: string) =>
+        `Enum ${enumName} added for ${tableName}.${columnName}`,
+      enumValues: (enumName: string) => `Values of enum ${enumName} changed`,
+      enumRenamed: (oldName: string, newName: string) => `Enum ${oldName} renamed to ${newName}`,
       comment: (action: "added to" | "changed on" | "removed from", columnPath: string) =>
         `Comment ${action} ${columnPath}`,
       delete: (tableName: string, columnName: string) =>

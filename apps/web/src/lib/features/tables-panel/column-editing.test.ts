@@ -10,6 +10,7 @@ import { columnKeyType, keyTypeOperations } from "./column-keys.ts";
 import {
   matchingTypes,
   parseTypeText,
+  typeGroupOf,
   typeSupports,
   typeText,
   typeTextForPick,
@@ -101,6 +102,30 @@ describe("type text", () => {
       values: ["a", "b,c"],
     });
     expect(typeText({ name: "set", params: [], array_dims: 0, values: ["x"] })).toBe("set");
+  });
+
+  test("CO-09.5 the picker lists the diagram's named enums in an Enums group, found by name in any case", () => {
+    const namedEnums = [
+      { name: "fulfillment_status", description: "pending, packed" },
+      { name: "Coupon_Kind", description: "no values yet" },
+    ];
+    const everything = matchingTypes(postgresql, "", namedEnums);
+    expect(everything).toHaveLength(postgresql.types.length + 2);
+    const enumOptions = everything.filter((option) => typeGroupOf(option) === "enums");
+    expect(enumOptions.map((option) => option.catalogType.name)).toEqual([
+      "fulfillment_status",
+      "Coupon_Kind",
+    ]);
+    expect(enumOptions[0]?.catalogType.description).toBe("pending, packed");
+    expect(typeGroupOf(everything.find((option) => option.catalogType.name === "enum")!)).toBe(
+      "other",
+    );
+    const [found] = matchingTypes(postgresql, "coupon", namedEnums);
+    expect(found).toMatchObject({ isNamedEnum: true, catalogType: { name: "Coupon_Kind" } });
+    expect(typeTextForPick(found!.catalogType, "coupon")).toBe("Coupon_Kind");
+    expect(typeText({ enum_id: "e1", array_dims: 0 }, new Map([["e1", "coupon_kind"]]))).toBe(
+      "coupon_kind",
+    );
   });
 
   test("CO-11.1 brackets are array dimensions", () => {

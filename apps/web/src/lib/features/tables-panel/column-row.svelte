@@ -4,9 +4,10 @@
   // attributes row as in the design preview (CO-04.2) and a `...` menu with Link to (a
   // relationship drawn by keyboard, RL-01), the comment field (CO-12), the attributes row,
   // moving (CO-13.2), adding a column below and deleting (CO-14). An enum or set column shows
-  // its values row under it (CO-09.3). Keyboard: Enter in the name moves to the type; Enter in
-  // the type moves to the enum's values, the next column, or adds one after the last;
-  // Ctrl/Cmd+Enter adds a column below. A change is saved
+  // its values row under it (CO-09.3); on PostgreSQL the values and the name are its named
+  // enum's, shared by every column using it (CO-09.5). Keyboard: Enter in the name moves to the
+  // type; Enter in the type moves to the enum's values, the next column, or adds one after the
+  // last; Ctrl/Cmd+Enter adds a column below. A change is saved
   // (one undo step) when the field is left, not on every keystroke. The grip at the row's left
   // edge drags the column to a new place (CO-13.1); Alt+ArrowUp and Alt+ArrowDown anywhere in
   // the row, or the arrow keys on the grip, move it one place (CO-13.2). Focusing the row
@@ -32,6 +33,7 @@
   import { useColumnActions } from "#lib/commands/column-actions.svelte.ts";
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { useDiagramEnums } from "#lib/state/diagram-enums.svelte.ts";
   import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
   import { useTableDetails } from "#lib/state/table-details.svelte.ts";
   import { useTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
@@ -75,6 +77,7 @@
   const details = useTableDetails();
   const selection = useSelectionState();
   const catalog = useTypeCatalog();
+  const namedEnums = useDiagramEnums();
 
   let rowElement = $state<HTMLLIElement | null>(null);
   let nameField = $state<HTMLInputElement | null>(null);
@@ -91,11 +94,27 @@
   const isLast = $derived(columnPosition === table.columns.length - 1);
 
   const isMySql = $derived(catalog.catalog?.dialect === "mysql");
-  /** An enum or set column's own values (CO-09.3). */
+  /** The named enum the column uses (PostgreSQL, CO-09.5), once the enums have loaded. */
+  const namedEnum = $derived(
+    "enum_id" in column.type ? namedEnums.get(column.type.enum_id) : undefined,
+  );
+  /** On PostgreSQL the picker lists the diagram's named enums too (CO-09.5). */
+  const namedEnumChoices = $derived(
+    catalog.catalog?.dialect === "postgresql"
+      ? namedEnums.enums.map((candidate) => ({
+          name: candidate.name,
+          description:
+            candidate.values.map((value) => value.name).join(", ") || messages.enumNoValues,
+        }))
+      : [],
+  );
+  /** An enum or set column's own values (CO-09.3), or its named enum's (CO-09.5). */
   const enumValues = $derived(
-    "name" in column.type && typeSupports(catalog.catalog, column.type, "values")
-      ? (column.type.values ?? [])
-      : null,
+    namedEnum
+      ? namedEnum.values.map((value) => value.name)
+      : "name" in column.type && typeSupports(catalog.catalog, column.type, "values")
+        ? (column.type.values ?? [])
+        : null,
   );
   const defaultValueText = $derived(
     defaultText(
@@ -317,10 +336,11 @@
       {/if}
     </div>
     <ColumnTypePicker
-      value={typeText(column.type)}
+      value={typeText(column.type, namedEnums.names)}
       columnId={column.id}
       ariaLabel={messages.columnTypeOf(column.name)}
       {dialectName}
+      namedEnums={namedEnumChoices}
       isDisabled={!actions.isEditable}
       onFocus={selectThisColumn}
       onCommit={(typeTextValue) => {
@@ -436,8 +456,19 @@
       columnId={column.id}
       columnName={column.name}
       values={enumValues}
+      namedEnum={namedEnum
+        ? {
+            name: namedEnum.name,
+            sharedColumnCount: namedEnum.column_count,
+            onRename: (enumName) => actions.renameEnum(table, namedEnum.id, enumName),
+          }
+        : undefined}
       isDisabled={!actions.isEditable}
       onValuesChange={async (values) => {
+        if (namedEnum) {
+          await actions.setEnumValues(table, namedEnum.id, values);
+          return;
+        }
         await actions.setValues(table, column, values);
         await details.whenFetched(table.id);
       }}

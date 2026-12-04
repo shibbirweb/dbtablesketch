@@ -1,7 +1,7 @@
 <script lang="ts">
   // The column type picker (CO-03): a combobox over the diagram dialect's types from the core's
-  // catalog. Focus opens the list, grouped (numbers, text, date and time, other) with a short
-  // description per type; typing filters it, aliases included (`int8` finds `bigint`). Up and
+  // catalog. Focus opens the list, grouped (numbers, text, date and time, other, and on
+  // PostgreSQL the diagram's named enums, CO-09.5) with a short description per type; typing filters it, aliases included (`int8` finds `bigint`). Up and
   // Down move, Enter picks and moves on, Escape closes, Tab keeps the text. Picking fills in
   // default params (`varchar(255)`) unless some were typed; an unknown name is kept as a custom
   // type, which the core flags in Issues (CO-03.3).
@@ -17,6 +17,7 @@
     typeGroupOf,
     typeGroups,
     typeTextForPick,
+    type NamedEnumChoice,
     type TypeMatch,
   } from "./column-type-text.ts";
 
@@ -26,6 +27,8 @@
     ariaLabel: string;
     /** The dialect's name for the "no type matches" note. */
     dialectName: string;
+    /** The diagram's named enums, listed in the Enums group (PostgreSQL, CO-09.5). */
+    namedEnums?: NamedEnumChoice[];
     isDisabled: boolean;
     onCommit: (typeText: string) => void;
     /** Enter was pressed (after any pick); Ctrl/Cmd+Enter reports `withModifier`. */
@@ -33,8 +36,17 @@
     onFocus: () => void;
   };
 
-  let { value, columnId, ariaLabel, dialectName, isDisabled, onCommit, onEnter, onFocus }: Props =
-    $props();
+  let {
+    value,
+    columnId,
+    ariaLabel,
+    dialectName,
+    namedEnums = [],
+    isDisabled,
+    onCommit,
+    onEnter,
+    onFocus,
+  }: Props = $props();
 
   const catalog = useTypeCatalog();
 
@@ -58,19 +70,22 @@
   type ListEntry =
     { kind: "heading"; label: string } | ({ kind: "option"; index: number } & TypeMatch);
 
-  const options = $derived(matchingTypes(catalog.catalog, hasTyped ? draftText : ""));
+  const options = $derived(matchingTypes(catalog.catalog, hasTyped ? draftText : "", namedEnums));
   const entries = $derived.by((): ListEntry[] => {
     if (hasTyped && draftText.trim() !== "") {
       return options.map((option, index) => ({ kind: "option" as const, ...option, index }));
     }
     let index = 0;
     return typeGroups.flatMap((group) => {
-      const groupOptions = options.filter((option) => typeGroupOf(option.catalogType) === group);
+      const groupOptions = options.filter((option) => typeGroupOf(option) === group);
       if (groupOptions.length === 0) {
         return [];
       }
       return [
-        { kind: "heading" as const, label: messages.columnTypeGroups[group] },
+        {
+          kind: "heading" as const,
+          label: group === "enums" ? messages.enumTypeGroup : messages.columnTypeGroups[group],
+        },
         ...groupOptions.map((option) => ({ kind: "option" as const, ...option, index: index++ })),
       ];
     });
@@ -259,7 +274,7 @@
         {messages.columnEditing.customType(draftText.trim(), dialectName)}
       </p>
     {/if}
-    {#each entries as entry, entryIndex (entry.kind === "heading" ? `heading-${entryIndex}` : entry.catalogType.name)}
+    {#each entries as entry, entryIndex (entry.kind === "heading" ? `heading-${entryIndex}` : `${entry.isNamedEnum ? "enum:" : ""}${entry.catalogType.name}`)}
       {#if entry.kind === "heading"}
         <p
           role="presentation"

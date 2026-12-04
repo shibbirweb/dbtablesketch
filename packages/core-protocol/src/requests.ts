@@ -2,7 +2,7 @@
 import type { TypeCatalog } from "./catalog";
 import type { Exact } from "./exact";
 import type { IssueList } from "./events";
-import type { Diagram, Dialect, Id, RelationshipStyle, Settings } from "./model";
+import type { Diagram, Dialect, Enum, Id, RelationshipStyle, Settings } from "./model";
 import type { Operation } from "./operations";
 import type { Detail, IndexEntry, Rect, RenderData, Scope } from "./render";
 
@@ -87,6 +87,11 @@ export type RequestMap = {
     result: { render: RenderData[] };
   };
   "object.get": { payload: { id: Id }; result: { object: ObjectDetail } };
+  /**
+   * The diagram's named enum types in full, in the diagram's order, each with the number of
+   * columns using it, for the type picker's Enums group and the values row (CO-09.5).
+   */
+  "enums.get": { payload: Empty; result: { enums: EnumDetail[] } };
   "render.get": { payload: { scope: Scope; detail: Detail }; result: { render: RenderData[] } };
   /**
    * View options that change what the canvas draws and so the sizes in the light index:
@@ -174,6 +179,9 @@ export type RequestMap = {
 export type TextChange = { from: number; to: number; insert: string };
 
 /** Full detail of one object for the inspector: the document object itself. */
+/** A named enum type with the number of columns using it (`enums.get`). */
+export type EnumDetail = Enum & { column_count: number };
+
 export type ObjectDetail =
   | { kind: "table"; table: Diagram["schema"]["tables"][number] }
   | { kind: "relationship"; relationship: Diagram["schema"]["relationships"][number] }
@@ -200,6 +208,7 @@ export const requestTypes = [
   "index.get",
   "viewport.set",
   "object.get",
+  "enums.get",
   "render.get",
   "view.set",
   "search",

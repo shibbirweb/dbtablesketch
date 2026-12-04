@@ -4,6 +4,7 @@
 // through context; the canvas, panels and storage controller build on it.
 import type {
   Dialect,
+  EnumDetail,
   EventPayload,
   Id,
   IndexEntry,
@@ -220,6 +221,12 @@ export class CoreSession {
   async objectDetail(id: Id): Promise<ObjectDetail> {
     const { object } = await this.#client.request("object.get", { id });
     return object;
+  }
+
+  /** The diagram's named enum types with the columns using each (`enums.get`, CO-09.5). */
+  async namedEnums(): Promise<EnumDetail[]> {
+    const { enums } = await this.#client.request("enums.get", {});
+    return enums;
   }
 
   /**

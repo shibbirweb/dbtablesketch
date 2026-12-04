@@ -12,9 +12,10 @@ import type {
 
 import { formatColumnType } from "./column-types.ts";
 
-export type TypeGroup = "numbers" | "text" | "dateAndTime" | "other";
+export type TypeGroup = "numbers" | "text" | "dateAndTime" | "other" | "enums";
 
-export const typeGroups: TypeGroup[] = ["numbers", "text", "dateAndTime", "other"];
+/** The picker's groups in order; the diagram's named enums come last (CO-09.5). */
+export const typeGroups: TypeGroup[] = ["numbers", "text", "dateAndTime", "other", "enums"];
 
 const groupOfFamily: Record<CatalogType["family"], TypeGroup> = {
   integer: "numbers",
@@ -34,8 +35,8 @@ const groupOfFamily: Record<CatalogType["family"], TypeGroup> = {
   other: "other",
 };
 
-export function typeGroupOf(catalogType: CatalogType): TypeGroup {
-  return groupOfFamily[catalogType.family];
+export function typeGroupOf(option: TypeMatch): TypeGroup {
+  return option.isNamedEnum ? "enums" : groupOfFamily[option.catalogType.family];
 }
 
 /** What the type text says: the name, the params inside the parentheses and the brackets. */
@@ -183,20 +184,49 @@ export function defaultParamText(catalogType: CatalogType): string {
   return defaults.length > 0 ? `(${defaults.join(",")})` : "";
 }
 
-export type TypeMatch = { catalogType: CatalogType; matchedAlias?: string };
+/**
+ * A type the picker offers: a catalog type, or one of the diagram's named enums (PostgreSQL,
+ * CO-09.5) dressed as one, with its values as the description.
+ */
+export type TypeMatch = { catalogType: CatalogType; matchedAlias?: string; isNamedEnum?: boolean };
+
+/** A named enum for the picker: its name and the line it shows beside it. */
+export type NamedEnumChoice = { name: string; description: string };
+
+function namedEnumType(namedEnum: NamedEnumChoice): CatalogType {
+  return {
+    name: namedEnum.name,
+    aliases: [],
+    params: [],
+    family: "enum",
+    supports: [],
+    description: namedEnum.description,
+  };
+}
 
 /**
- * Catalog types matching what was typed, best first: an exact name or alias, then names and
- * aliases that start with it, then those that contain it. Empty text lists every type.
+ * Catalog types and the diagram's named enums matching what was typed, best first: an exact name
+ * or alias, then names and aliases that start with it, then those that contain it. Empty text
+ * lists every type.
  */
-export function matchingTypes(catalog: TypeCatalog | null, typedText: string): TypeMatch[] {
-  const types = catalog?.types ?? [];
+export function matchingTypes(
+  catalog: TypeCatalog | null,
+  typedText: string,
+  namedEnums: NamedEnumChoice[] = [],
+): TypeMatch[] {
+  const types: TypeMatch[] = [
+    ...(catalog?.types ?? []).map((catalogType) => ({ catalogType })),
+    ...namedEnums.map((namedEnum) => ({
+      catalogType: namedEnumType(namedEnum),
+      isNamedEnum: true,
+    })),
+  ];
   const search = typeTextParts(typedText).name.toLowerCase();
   if (search === "") {
-    return types.map((catalogType) => ({ catalogType }));
+    return types;
   }
-  const ranked = types.flatMap((catalogType) => {
-    const names = [catalogType.name, ...catalogType.aliases];
+  const ranked = types.flatMap(({ catalogType, isNamedEnum }) => {
+    const names = [catalogType.name.toLowerCase(), ...catalogType.aliases];
     const exact = names.find((name) => name === search);
     const prefix = names.find((name) => name.startsWith(search));
     const contained = names.find((name) => name.includes(search));
@@ -205,10 +235,14 @@ export function matchingTypes(catalog: TypeCatalog | null, typedText: string): T
       return [];
     }
     const rank = exact ? 0 : prefix ? 1 : 2;
-    const matchedAlias = matchedName === catalogType.name ? undefined : matchedName;
-    return [{ catalogType, matchedAlias, rank }];
+    const matchedAlias = matchedName === names[0] ? undefined : matchedName;
+    return [{ catalogType, matchedAlias, rank, isNamedEnum }];
   });
   return ranked
     .sort((first, second) => first.rank - second.rank)
-    .map(({ catalogType, matchedAlias }) => ({ catalogType, matchedAlias }));
+    .map(({ catalogType, matchedAlias, isNamedEnum }) => ({
+      catalogType,
+      matchedAlias,
+      ...(isNamedEnum ? { isNamedEnum } : {}),
+    }));
 }

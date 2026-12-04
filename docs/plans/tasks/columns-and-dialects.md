@@ -151,7 +151,7 @@ Done when: CO-09.4 has passing tests on both pages in CI.
 
 ## Part 5: PostgreSQL named enums (CO-09.5)
 
-Status: Open
+Status: Done
 
 Read: CO-09.5; how the preview makes a named enum when enum is picked
 (`<table>_<column>`, renamable, unique names), the type picker's Enums
@@ -259,6 +259,29 @@ passed.
 
 ## Handoff
 
+From part 5 (CO-09.5, and CO-09.3's PostgreSQL side): a protocol change, a new request
+`enums.get` (`{ enums: EnumDetail[] }`, each enum in full with `column_count`), in
+`core-protocol/src/requests.ts`, the TypeScript core (`viewing-requests.ts`), a conformance check
+(`viewing-checks.ts`) and `09-core-interface.md` (Viewing table). No file format change. The editor
+keeps the enums in `state/diagram-enums.svelte.ts` (`DiagramEnums`, provided in
+`diagram-editor.svelte`, loaded on open and again after any `changed` with `schema_changed`).
+`ColumnActions.setColumnType` on PostgreSQL links an enum's name (any case) and turns `enum` into
+`enum.add` plus `column.update` in one apply (`<table>_<column>`, `_2` while taken); new
+`setEnumValues` (`enum.update`, keeps comments of kept values) and `renameEnum` (refuses a taken
+name, ignoring case; shows the new name at once). The picker takes `namedEnums` and lists them in
+an Enums group (`column-type-text.ts`: `TypeMatch.isNamedEnum`, `typeGroupOf(option)`), and the
+column row and the read-only list show the enum's name. The core's PostgreSQL catalog now
+describes `enum` as the preview does and lists it last, as the preview does; the core still lists
+`point`, which the preview does not (not changed, flag only: the Other group differs by that one
+row, so the pixel comparison takes the Enums heading and options, not the whole list). The canvas
+needed nothing new: the render data already writes the enum's name with its values. No criterion
+reworded. An enum no column uses any more stays in the diagram (as in the preview). Tests:
+`tests/e2e/columns-postgresql-enums.spec.ts` (both pages, online shop: CO-09.5 make, number,
+refuse a taken name, rename, undo; CO-09.5 Enums group, linking shares values, canvas tooltip,
+undo; CO-09.3 PostgreSQL side), `design-parity-postgresql-enums.spec.ts` (the Enums heading, the
+three enum options and the shared enum's values row, both themes), vitest
+`commands/column-actions.svelte.test.ts` (a real core) and `column-editing.test.ts` (picker).
+
 From part 4 (CO-09.4): the real canvas already wrote `enum('a','b')` cut at half the row with
 the values in its tooltip from the shared card (`canvas/table-card-values.ts`, the core's
 `canvasType`), so the canvas needed no new drawing code. One difference found and fixed toward
@@ -352,3 +375,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Part 3: enum values row shared with the preview (CO-09.3, MySQL); the older panel gone, comment field shared, no focused row tint.
 - 2026-12-04 Adviser: part 4 also makes the preview clear invalid attributes on a type change and count unsigned in the fitted width (owner).
 - 2026-12-04 Part 4: CO-09.4 tests on both pages; the preview clears invalid attributes on a type change and counts unsigned in the fitted width; the real fit counts an enum's name only, as the preview.
+- 2026-12-04 Part 5: PostgreSQL named enums through a new `enums.get` request; Enums group in the picker, shared values, rename (CO-09.5, CO-09.3 PostgreSQL side).

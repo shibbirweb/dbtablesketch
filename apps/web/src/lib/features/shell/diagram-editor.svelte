@@ -59,6 +59,7 @@
   import TablesPanel from "#lib/features/tables-panel/tables-panel.svelte";
   import { messages } from "#lib/i18n/en.ts";
   import { CoreSession, provideCoreSession } from "#lib/state/core-session.svelte.ts";
+  import { DiagramEnums, provideDiagramEnums } from "#lib/state/diagram-enums.svelte.ts";
   import { DiagramIndex, provideDiagramIndex } from "#lib/state/diagram-index.svelte.ts";
   import { LayoutState, provideLayoutState } from "#lib/state/layout-state.svelte.ts";
   import { RenderCache } from "#lib/state/render-cache.svelte.ts";
@@ -99,6 +100,7 @@
   // svelte-ignore state_referenced_locally
   const viewport = provideViewportState(new ViewportState(diagramId));
   const details = provideTableDetails(new TableDetails(session));
+  const namedEnums = provideDiagramEnums(new DiagramEnums(session));
   const expandedTables = provideExpandedTables(new ExpandedTables());
   const tableSearch = provideTableSearch(
     new TableSearch((query, limit) => session.search(query, limit, "contains")),
@@ -108,7 +110,7 @@
   );
   const catalog = provideTypeCatalog(new TypeCatalogState());
   const columnActions = provideColumnActions(
-    new ColumnActions({ session, index, selection, catalog, isEditable }),
+    new ColumnActions({ session, index, selection, catalog, namedEnums, isEditable }),
   );
   const indexActions = provideIndexActions(
     new IndexActions({ session, index, selection, isEditable }),
@@ -267,6 +269,7 @@
     index.applyChange(change);
     renderCache.applyChange(change);
     details.applyChange(change);
+    namedEnums.applyChange(change);
     selection.forget(change.removed);
   });
 
@@ -279,6 +282,7 @@
     }
     untrack(() => {
       details.clear();
+      void namedEnums.load();
       selection.clear();
       if (session.dialect) {
         void catalog.load(session, session.dialect);

@@ -22,6 +22,7 @@
   import { useTableActions } from "#lib/commands/table-actions.svelte.ts";
   import { tableColorStyle } from "#lib/features/canvas/table-colors.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { useDiagramEnums } from "#lib/state/diagram-enums.svelte.ts";
   import { useDiagramIndex } from "#lib/state/diagram-index.svelte.ts";
   import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
   import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
@@ -53,6 +54,7 @@
   const actions = useTableActions();
   const indexActions = useIndexActions();
   const details = useTableDetails();
+  const namedEnums = useDiagramEnums();
   const expandedTables = useExpandedTables();
   const index = useDiagramIndex();
   const layout = useLayoutState();
@@ -165,7 +167,7 @@
             </span>
             <span class="min-w-0 flex-1 truncate text-foreground">{column.name}</span>
             <span class="max-w-1/2 truncate text-muted-foreground">
-              {typeText(column.type)}{column.nullable ? "?" : ""}
+              {typeText(column.type, namedEnums.names)}{column.nullable ? "?" : ""}
             </span>
           </li>
         {/each}
