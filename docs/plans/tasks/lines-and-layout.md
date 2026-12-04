@@ -248,6 +248,13 @@ the real canvas's fit to view stops at the same zoom as the preview's.
 
 Status: Open
 
+First (adviser, 2026-12-04, from part 10's Handoff): fit to view must
+match the preview exactly, not only its 45% limit. The real canvas keeps
+48 px on every side; the preview keeps 40 px across and 64 px down and
+centres a little lower. Read the preview's fit, make the real canvas's
+the same, and extend the fit test on both pages to compare the zoom and
+the diagram's place after a fit. Then the rest of this part.
+
 Read: Handoff; `tests/performance/canvas-speed.spec.ts` (the PF-01.5
 scenarios).
 Do: add hand-shaped lines to the PF-01.5 speed scenarios (PF-01.5 waits
@@ -625,3 +632,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Part 10: fit to view on the real canvas stops at the preview's 45% (CV-17.1 reworded); CV-05.3 one undo step tested on both pages; PF-03.1's 200-table auto layout budget checked in the performance job.
 - 2026-12-04 Part 10: CI fixes for the new tests (every table read at 25%, centring across, the Fit to view button in the preview).
 - 2026-12-04 Part 10: the zoom out steps in the reset tests wait for the real canvas's glide.
+- 2026-12-04 Adviser: part 11 first makes fit to view match the preview's margins and centring.
