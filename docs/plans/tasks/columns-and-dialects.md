@@ -263,7 +263,7 @@ Done when: DB-14.1 and DB-14.2 have passing tests on both pages in CI.
 
 ## Part 10: last part, checks and the pull request
 
-Status: Open
+Status: Done
 
 Read: Handoff.
 First (adviser, 2026-12-04, from parts 8 and 9): the core's
@@ -282,6 +282,21 @@ Done when: the pull request is ready and every check on its head commit
 passed.
 
 ## Handoff
+
+From part 10 (last part): the core's `unknown_type` warning now reads as the preview's custom
+type issue, "users.email uses citext, which is not a MySQL type; it is kept as a custom type",
+with the type as written (`ltree(3)`, `text[]`) through a shared `core/ts-core/column-type-text.ts`
+(`columnTypeText`, moved out of `change-dialect.ts`, which uses it for the switch's report). The
+code `unknown_type` and its object ids are unchanged, so no protocol or doc change. Tests: vitest
+CO-03.3 in `column-acceptance.test.ts` checks the message on both dialects; e2e
+`tests/e2e/columns-custom-type.spec.ts` (both pages: blog users.email citext with undo, online
+shop users.name ltree(3)); `columns.spec.ts`'s CO-03.3 expects the new wording. Pixel comparison
+check: every new visible state of parts 1 to 9 had one except the Issues entries for an empty
+enum (part 6) and the custom type, now in `design-parity-column-issues.spec.ts` (coupons.kind and
+users.name ltree(3), both themes). CHANGELOG: a Changed line for the wording, and the Added
+Columns line no longer mentions the default's kind badge (gone in part 3). Local: `bun run check`,
+`bun run test`, `bun scripts/acceptance.ts` (260 / 349 criteria have tests), `bun scripts/ci/links.ts`
+pass; no Rust change.
 
 From part 9 (DB-14.1, DB-14.2): the menu is one shared component,
 `features/shell/dialect-menu.svelte` (props `dialect`, `isDisabled`, `onChangeDialect`; the list
@@ -525,3 +540,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Part 9: shared dialect menu in the real status bar, `dialect.change` with the core's report listed in Issues on both pages; the preview converts as the core (DB-14.1, DB-14.2).
 - 2026-12-04 Part 9: the issue comparison takes users.id before scrolling to ip_address, which scrolled users.id out of view (CI fix).
 - 2026-12-04 Adviser: part 10 first words the unknown type warning as the preview does.
+- 2026-12-04 Part 10: the unknown type warning worded as the preview's custom type issue, with both pages tested; the empty enum and custom type entries in the pixel comparison; CHANGELOG lines.

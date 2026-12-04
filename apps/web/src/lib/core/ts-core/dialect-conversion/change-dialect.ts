@@ -15,6 +15,7 @@ import type {
   Table,
 } from "@dbtablesketch/core-protocol";
 
+import { columnTypeText } from "../column-type-text";
 import { CoreFailure } from "../core-failure";
 import type { OperationContext } from "../operations/operation-context";
 import { findCatalogType } from "../type-catalog";
@@ -73,16 +74,6 @@ export function convertDefault(
   }
   const rewritten = conversion.defaultFunctions[value.value.trim().toLowerCase()];
   return rewritten === undefined ? value : { kind: "expression", value: rewritten };
-}
-
-/** A type as people read it, for the report: `char(36)`, `decimal(19,2)`, `text[]`, an enum's name. */
-function typeTextOf(type: ColumnType, enumNames: ReadonlyMap<Id, string>): string {
-  const arraySuffix = "[]".repeat(type.array_dims);
-  if ("enum_id" in type) {
-    return `${enumNames.get(type.enum_id) ?? "enum"}${arraySuffix}`;
-  }
-  const params = type.params.length > 0 ? `(${type.params.join(",")})` : "";
-  return `${type.name}${params}${arraySuffix}`;
 }
 
 class DialectChange {
@@ -158,7 +149,7 @@ class DialectChange {
 
   convertColumn(table: Table, column: Column): void {
     const { recorder, change } = this.context;
-    const oldTypeText = typeTextOf(column.type, this.enumNames);
+    const oldTypeText = columnTypeText(column.type, this.enumNames);
     const converted = this.convertType(table, column);
     const newDefault = convertDefault(column.default, this.conversion);
     if (JSON.stringify(converted.type) !== JSON.stringify(column.type)) {
@@ -176,7 +167,7 @@ class DialectChange {
         table_name: table.name,
         column_name: column.name,
         old_type: oldTypeText,
-        new_type: typeTextOf(converted.type, this.enumNames),
+        new_type: columnTypeText(converted.type, this.enumNames),
       });
     }
   }

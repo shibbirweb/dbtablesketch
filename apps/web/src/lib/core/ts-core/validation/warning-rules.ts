@@ -9,6 +9,7 @@ import type {
   Table,
 } from "@dbtablesketch/core-protocol";
 
+import { columnTypeText } from "../column-type-text";
 import { findCatalogType, hasTypeCatalog, isKnownType } from "../type-catalog";
 import type { ValidationRule } from "./validation-rule";
 
@@ -143,7 +144,13 @@ const dialectNames: Record<Dialect, string> = {
   sqlite: "SQLite",
 };
 
-/** A column type the dialect's catalog does not know is kept as a custom type and flagged. */
+/** Named enum columns are always known, so the unknown type rule never looks up an enum's name. */
+const noEnumNames: ReadonlyMap<string, string> = new Map();
+
+/**
+ * A column type the dialect's catalog does not know is kept as a custom type and flagged, worded
+ * as the design preview's custom type issue.
+ */
 function unknownType(document: Diagram): Issue[] {
   if (!hasTypeCatalog(document.dialect)) {
     return [];
@@ -153,7 +160,7 @@ function unknownType(document: Diagram): Issue[] {
       .filter((column) => !isKnownType(document.dialect, column.type))
       .map((column) => ({
         code: "unknown_type",
-        message: `${table.name}.${column.name} has the type ${"name" in column.type ? column.type.name : ""}, which ${dialectNames[document.dialect]} does not list; it is kept as a custom type`,
+        message: `${table.name}.${column.name} uses ${columnTypeText(column.type, noEnumNames)}, which is not a ${dialectNames[document.dialect]} type; it is kept as a custom type`,
         object_ids: [table.id, column.id],
       })),
   );
