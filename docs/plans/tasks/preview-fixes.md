@@ -1,0 +1,87 @@
+# Four small fixes the owner chose, mostly on the design preview
+
+Issues: #395 (CO-21), #80 (SN), #89 (SE-05), #5 (CV-05).
+Criteria: none new; each fix gets a behavior test named after the
+criterion it belongs to (CO-21.1, SN-01.1, SE-05.3, CV-05.1).
+Worktree: worktrees/preview-fixes.
+Branch: fix/preview-fixes (one branch for every part).
+Pull request: #<draft>, `fix:[#89] four fixes the owner chose on the design
+preview and both canvases` (a draft the adviser opened; the last part
+marks it ready).
+Commits: `fix:[#<issue of the fix>] summary`.
+
+Rules for every part:
+- The owner approved these preview changes on 2026-12-04 (answers to
+  questions from earlier tasks). Change the design preview only as each
+  fix says; nothing else on the preview.
+- Behavior tests run the same steps on both pages, in small spec files of
+  their own (`preview-fixes-<fix>.spec.ts` or a fitting feature file,
+  never appended to `canvas-behavior.spec.ts`), helpers in
+  `canvas-behavior-pages.ts`. Every test stands alone.
+- Never run Playwright on the laptop. Run vitest and `bun run check`
+  locally, commit and push, then wait for CI on the pull request above
+  (`gh pr checks <n> --watch`) and fix what the part broke before ending.
+- Temp files outside the repository go in
+  `~/prefetch/dbtablesketch/preview-fixes/`, never in `/tmp`.
+
+## Part 1: two preview-only bugs
+
+Status: Open
+
+Read: the column templates on the preview (`grep -n "template"
+apps/web/src/lib/features/design-preview/preview-diagram.svelte.ts` and
+`features/tables-panel/column-templates.ts`); the preview's note editing
+(`grep -n -i "empty note\|noteEmpty" apps/web/src/lib/i18n/en.ts` and where
+the preview's note view uses it, `canvas-ui/sticky-note.svelte`,
+`canvas-ui/note-view.svelte`).
+Do:
+- Template ids: on the preview, renaming a table's id column and then
+  adding the "id primary key" template must not create a second column
+  with the same internal id (it breaks the preview's lists). Give template
+  columns unique ids as the real editor does.
+- Note Escape: on the preview, writing in a new, empty note and pressing
+  Escape right away must show the saved text, as clicking away does and as
+  the real canvas does (today it shows "Empty note, double-click to
+  write").
+Tests: a CO-21.1 test on both pages (rename id, add the id template, both
+columns listed with distinct rows); an SN-01.1 test on both pages (new
+note, type, Escape, the text shows); vitest.
+Done when: both tests pass on both pages in CI.
+
+## Part 2: Escape while a menu opens, Shift+1 after the reset dialog, and the pull request
+
+Status: Open
+
+Read: `isInMenuOrDialog` in `features/shell/diagram-editor.svelte` and
+`design-preview/preview-editor.svelte`, `commands/shortcuts.ts`; the
+reset dialog (`canvas-ui/reset-positions-dialog-view.svelte`) and how the
+preview opens it from the canvas `...` menu.
+Do:
+- Menu Escape (both canvases): an Escape pressed while a right-click
+  menu is opening (before it takes focus) must only close the menu and
+  keep the selection, on the preview and the real canvas. Today it reaches
+  the canvas and clears the selection.
+- Shift+1 (preview): when the Reset all positions dialog closes, focus
+  returns to the canvas, so Shift+1 fits the view right away, as on the
+  real canvas.
+- Then add CHANGELOG lines under Fixed for what users would notice, run
+  `bun run check`, `bun run test`, `bun scripts/acceptance.ts` and
+  `bun scripts/ci/links.ts`, wait for every check on the pull request,
+  write its description (test plan as plain bullets) and mark it ready
+  with `gh pr ready <n>`.
+Tests: an SE-05.3 test on both pages (open a menu and press Escape at once,
+the selection stays); a CV-05.1 test on both pages (reset, close the
+dialog, Shift+1 fits); vitest.
+Done when: both tests pass on both pages in CI and the pull request is
+ready.
+
+## Handoff
+
+Nothing yet. Starts from `develop` at b810415 (columns and dialects merged
+in #431 and folded in #433). The owner's answers (2026-12-04): fix the
+preview's template ids, fix the preview's note Escape, fix the menu Escape
+on both canvases, fix the preview's focus after the reset dialog.
+
+## Log
+
+- 2026-12-04 Adviser: task file, 2 parts.
