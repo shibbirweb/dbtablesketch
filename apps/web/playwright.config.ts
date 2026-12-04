@@ -27,12 +27,12 @@ export default defineConfig({
   projects: [
     {
       name: "app",
-      testIgnore: /design-parity\.spec\.ts$/,
+      testIgnore: /design-parity[\w-]*\.spec\.ts$/,
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "parity",
-      testMatch: /design-parity\.spec\.ts$/,
+      testMatch: /design-parity[\w-]*\.spec\.ts$/,
       use: { ...devices["Desktop Chrome"] },
     },
   ],

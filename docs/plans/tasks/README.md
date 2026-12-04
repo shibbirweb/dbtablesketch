@@ -59,7 +59,11 @@ numbers, decisions, what the next part should know. Short.>
 3. Run the part's unit tests (vitest, `bun test`) and `bun run check`.
    Never run Playwright on the laptop (owner, 2026-12-04: it hung the
    machine): write the e2e and performance tests, and CI runs them after
-   the push (step 5).
+   the push (step 5). New e2e tests go in a small spec file of their own
+   per feature (`<area>-<feature>.spec.ts`, pixel comparisons in
+   `design-parity-<feature>.spec.ts`), never appended to a large file;
+   each test stands alone, since CI's shards split by test (AGENTS.md,
+   Small e2e files).
 4. In the task file: set the part's status to Done,
    rewrite Handoff, add a log line. Add a CHANGELOG.md line under
    Unreleased if users would notice the change. No `docs/wiki/` changes
