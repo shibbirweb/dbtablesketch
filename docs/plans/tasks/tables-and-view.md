@@ -282,6 +282,28 @@ Tests: `bun run check`, `bun run test`, `bun scripts/acceptance.ts`,
 Done when: every suite passes and the pull request is open, listing in
 its description which criteria are fully tested (for the adviser to tick).
 
+## Part 15: no edge scrolling the preview does not have
+
+Status: Open
+
+Read: the CI fix's notes in Handoff; how the preview handles a drag near
+the canvas edge (`preview-canvas.svelte`); Svelte Flow's auto-pan options
+on the real canvas (`grep -n -i autopan` in `features/canvas/` and
+`node_modules/@xyflow/svelte` types).
+Do (adviser, 2026-12-04, by the standing rule that the preview wins on
+behavior): the real canvas scrolls the view while a table is dragged to
+its edge, and the preview does not. Make the real canvas behave as the
+preview for dragging tables, groups and notes, drawing a line from a
+column dot, and the lasso: for each, check what the preview does and
+match it.
+Tests: a behavior test on both pages, named after the criterion that
+covers dragging (find it with `grep -n "drag" docs/plans/acceptance/01-canvas-editor.md`),
+dragging a table to the edge of the view and checking the view did not
+move; the unit tests and the canvas-behavior file.
+Done when: both pages behave the same at the edge and the test passes.
+This is the last part again: run the full suites as part 14 did, push,
+and say so (the pull request is #426, already open).
+
 ## Handoff
 
 Fix of the failing checks on pull request #426 (CI's e2e job, Linux; both passed on macOS).
