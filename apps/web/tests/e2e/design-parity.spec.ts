@@ -502,11 +502,6 @@ for (const theme of themes) {
       await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
       await side.page.waitForTimeout(300);
     }
-    // The real list tints the row of the focused column (CO-17), which the preview does not
-    // draw; the comparison is about the toggle and the row, so the tint is left out.
-    await real.page.addStyleTag({
-      content: '[data-column-editor="users.id"][data-selected] { background: none !important; }',
-    });
     expectNoDifferences([
       await compareElements(testInfo, preview, real, "attributes toggle", toggle, toggle),
       await compareElements(

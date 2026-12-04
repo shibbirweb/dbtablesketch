@@ -212,15 +212,3 @@ export function matchingTypes(catalog: TypeCatalog | null, typedText: string): T
     .sort((first, second) => first.rank - second.rank)
     .map(({ catalogType, matchedAlias }) => ({ catalogType, matchedAlias }));
 }
-
-/** Enum or set values as the attributes panel shows them: `draft, published`. */
-export function valuesText(type: ColumnType): string {
-  return "name" in type && type.values ? type.values.join(", ") : "";
-}
-
-/** Values typed as a comma-separated list; quotes are optional (`'a, b', c` keeps the comma). */
-export function parseValuesText(text: string): string[] {
-  return splitList(text)
-    .map(unquote)
-    .filter((value) => value !== "");
-}

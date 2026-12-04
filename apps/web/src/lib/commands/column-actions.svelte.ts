@@ -20,7 +20,6 @@ import { keyTypeOperations, type ColumnKeyType } from "#lib/features/tables-pane
 import {
   catalogTypeOf,
   parseTypeText,
-  parseValuesText,
   typeSupports,
 } from "#lib/features/tables-panel/column-type-text.ts";
 import { inferDefault } from "#lib/features/tables-panel/default-values.ts";
@@ -239,12 +238,11 @@ export class ColumnActions {
     );
   }
 
-  /** Enum or set values from a comma-separated list (CO-09.1, CO-10.1). */
-  async setValues(table: Table, column: Column, valuesText: string): Promise<void> {
+  /** An enum or set column's values, as one undo step (CO-09.3, CO-10.1). */
+  async setValues(table: Table, column: Column, values: string[]): Promise<void> {
     if (!("name" in column.type)) {
       return;
     }
-    const values = parseValuesText(valuesText);
     if (JSON.stringify(values) === JSON.stringify(column.type.values ?? [])) {
       return;
     }

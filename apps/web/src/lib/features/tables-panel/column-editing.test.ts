@@ -10,12 +10,11 @@ import { columnKeyType, keyTypeOperations } from "./column-keys.ts";
 import {
   matchingTypes,
   parseTypeText,
-  parseValuesText,
   typeSupports,
   typeText,
   typeTextForPick,
 } from "./column-type-text.ts";
-import { defaultBadge, defaultText, inferDefault } from "./default-values.ts";
+import { defaultText, inferDefault } from "./default-values.ts";
 
 let client: CoreClient;
 let postgresql: TypeCatalog;
@@ -94,18 +93,13 @@ describe("type text", () => {
     expect(parseTypeText("  ", postgresql)).toBeNull();
   });
 
-  test("CO-09.1 enum and set params are their values, and the values field reads a comma list", () => {
+  test("CO-09.1 enum and set params are their values", () => {
     expect(parseTypeText("enum('a', 'b,c')", mysql)).toEqual({
       name: "enum",
       params: [],
       array_dims: 0,
       values: ["a", "b,c"],
     });
-    expect(parseValuesText("draft, published,  archived ,")).toEqual([
-      "draft",
-      "published",
-      "archived",
-    ]);
     expect(typeText({ name: "set", params: [], array_dims: 0, values: ["x"] })).toBe("set");
   });
 
@@ -176,7 +170,6 @@ describe("default values", () => {
     expect(inferDefault("CURRENT_TIMESTAMP", "date_time", mysql)?.kind).toBe("expression");
     expect(inferDefault("uuid_generate_v4()", "uuid", postgresql)?.kind).toBe("expression");
     expect(inferDefault("uuid_generate_v4()", "string", mysql)?.kind).toBe("string");
-    expect(defaultBadge({ kind: "expression", value: "now()" })).toBe("function");
   });
 
   test("CO-05.2 a number on a numeric column is a number; text or a number elsewhere is a string", () => {

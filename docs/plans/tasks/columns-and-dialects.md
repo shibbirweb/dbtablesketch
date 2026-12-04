@@ -106,7 +106,7 @@ Done when: CO-04.3 has passing tests on both pages in CI.
 
 ## Part 3: editing enum values in the Tables list (CO-09.3)
 
-Status: Open
+Status: Done (MySQL; PostgreSQL named enums left for part 5)
 
 Read: CO-09.3; `enum-values-row.svelte` and its use in the preview; how
 the real Tables list stores values for an enum column today (CO-09.1,
@@ -253,6 +253,33 @@ passed.
 
 ## Handoff
 
+From part 3 (CO-09.3, MySQL side): the values row is shared now
+(`tables-panel/enum-values-row.svelte`, props: values, an optional `namedEnum` with name, shared
+count and `onRename`, `onValuesChange` returning a promise); the preview's
+`design-preview/tables-panel/enum-values-row.svelte` wraps it. The pure list rules are in
+`tables-panel/enum-values.ts` (vitest `enum-values.test.ts`; typing "a, a" no longer adds a value
+twice, which also keeps the preview's keyed chips from breaking). The real `column-row.svelte`
+shows the row for any column whose catalog type takes `values` (MySQL `enum` and `set`, a
+PostgreSQL column typed `enum` with its own values) and saves through `actions.setValues(table,
+column, values: string[])` (one `column.update`), then waits for the table's detail; Enter in the
+type moves to the value field once the type change is back. The older `...` panel
+(`column-attributes.svelte`) is deleted: Attributes opens the attributes row, and the comment is
+a shared field under the row (`tables-panel/column-comment-field.svelte`, also used by the
+preview's `column-row-editor.svelte`; the menu order is now Link to, comment, Attributes, as in
+the preview). The real list no longer tints the focused column's row (`data-selected` stays for
+CO-17), and the mask from `4401ad3` is gone from the CO-04.2 comparison. The preview has no kind
+badge on the default (Function, Number, String), so the badge went with the panel: CO-05.1 and
+CO-05.2 were reworded (kind kept, no badge) and CO-04.1 and CO-09.1 reworded to the attributes and
+values rows, all four unticked (README: 230 ticked); `columns.spec.ts` updated to match;
+`11-ui-architecture.md` and `02-feature-inventory.md` say the same. Tests:
+`tests/e2e/columns-enums.spec.ts` (two CO-09.3 tests on both pages, blog sample: Enter, comma,
+paste, refused repeat, undo; x, Backspace, Alt+Left/Right, drag, undo) and
+`design-parity-enum-values.spec.ts` (users.role's values row and its whole column row, both
+themes). Left for part 5: PostgreSQL named enums (`{ enum_id }` columns, as in the online shop
+fixture) show no values row in the real editor, since the UI cannot read `schema.enums` yet
+(`object.get` serves tables, relationships, groups and notes only; a protocol change). The shared
+row's `namedEnum` prop is ready for it (the name field, "shared by N columns").
+
 From part 2 (CO-04.3, the owner's attributes decision): the real canvas already drew the AI and
 `=` badges and `unsigned` from the shared card (`canvas/table-card-values.ts` passes
 `auto_increment` and the default, the core's `canvasType` in `render-data.ts` writes
@@ -304,3 +331,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Adviser: develop merged in (small e2e files rule); part 2 gets the owner's attributes decision; part 3 gets the `...` menu's Attributes and the focused row's tint.
 - 2026-12-04 Part 2: CO-04.3 tests on both pages; unsigned on MySQL decimal and float, auto increment on integer types only in the preview too.
 - 2026-12-04 Part 2: the online shop's badge comparison takes the column's row, not the selected card (CI fix).
+- 2026-12-04 Part 3: enum values row shared with the preview (CO-09.3, MySQL); the older panel gone, comment field shared, no focused row tint.

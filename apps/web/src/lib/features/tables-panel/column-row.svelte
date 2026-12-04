@@ -1,10 +1,12 @@
 <script lang="ts">
   // One column of the table open in the Tables list (CO-02.1): name and type fields, the
   // nullable toggle (`?`, as on the canvas), the key type, the attributes toggle that opens the
-  // attributes row as in the design preview (CO-04.2) and a `...` menu with the attributes
-  // panel (CO-04), the comment (CO-12), Link to (a relationship drawn by keyboard, RL-01), moving
-  // (CO-13.2), adding a column below and deleting (CO-14). Keyboard: Enter in the name moves to the type; Enter in the type moves to the next
-  // column, or adds one after the last; Ctrl/Cmd+Enter adds a column below. A change is saved
+  // attributes row as in the design preview (CO-04.2) and a `...` menu with Link to (a
+  // relationship drawn by keyboard, RL-01), the comment field (CO-12), the attributes row,
+  // moving (CO-13.2), adding a column below and deleting (CO-14). An enum or set column shows
+  // its values row under it (CO-09.3). Keyboard: Enter in the name moves to the type; Enter in
+  // the type moves to the enum's values, the next column, or adds one after the last;
+  // Ctrl/Cmd+Enter adds a column below. A change is saved
   // (one undo step) when the field is left, not on every keystroke. The grip at the row's left
   // edge drags the column to a new place (CO-13.1); Alt+ArrowUp and Alt+ArrowDown anywhere in
   // the row, or the arrow keys on the grip, move it one place (CO-13.2). Focusing the row
@@ -35,14 +37,15 @@
   import { useTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
 
   import { columnAttributeSummary } from "./column-attribute-summary.ts";
-  import ColumnAttributes from "./column-attributes.svelte";
   import ColumnAttributesRow from "./column-attributes-row.svelte";
   import ColumnAttributesToggle from "./column-attributes-toggle.svelte";
+  import ColumnCommentField from "./column-comment-field.svelte";
   import { columnKeyType, columnKeyTypes, type ColumnKeyType } from "./column-keys.ts";
   import ColumnTypePicker from "./column-type-picker.svelte";
   import LinkColumnDialog from "./link-column-dialog.svelte";
   import { catalogTypeOf, typeSupports, typeText } from "./column-type-text.ts";
   import { defaultText } from "./default-values.ts";
+  import EnumValuesRow from "./enum-values-row.svelte";
 
   type Props = {
     table: Table;
@@ -75,16 +78,25 @@
 
   let rowElement = $state<HTMLLIElement | null>(null);
   let nameField = $state<HTMLInputElement | null>(null);
-  let attributesFocus = $state<"default" | "comment" | null>(null);
+  let commentField = $state<ReturnType<typeof ColumnCommentField> | null>(null);
+  let isEditingComment = $state(false);
   let isLinkDialogOpen = $state(false);
-  /** The attributes row (CO-04.2), opened by its toggle on the row. */
+  /** The attributes row (CO-04.2), opened by its toggle on the row or from the ... menu. */
   let areAttributesOpen = $state(false);
+  /** The type change saving now, if any, so Enter in the type can wait for it. */
+  let typeChange: Promise<unknown> | null = null;
 
   const keyType = $derived(columnKeyType(table, column));
   const isSelected = $derived(selection.selectedColumnId === column.id);
   const isLast = $derived(columnPosition === table.columns.length - 1);
 
   const isMySql = $derived(catalog.catalog?.dialect === "mysql");
+  /** An enum or set column's own values (CO-09.3). */
+  const enumValues = $derived(
+    "name" in column.type && typeSupports(catalog.catalog, column.type, "values")
+      ? (column.type.values ?? [])
+      : null,
+  );
   const defaultValueText = $derived(
     defaultText(
       column.default,
@@ -155,8 +167,29 @@
     }
   }
 
-  /** After Enter in the type picker: the next column's name, or a new column after the last. */
-  function moveOnFromType(withModifier: boolean) {
+  /** Opens the comment field under the row and focuses it (CO-12). */
+  function startEditingComment() {
+    isEditingComment = true;
+    void tick().then(() => commentField?.focusAndSelect());
+  }
+
+  /**
+   * After Enter in the type picker: an enum's values come next (CO-09.3), else the next
+   * column's name, or a new column after the last.
+   */
+  async function moveOnFromType(withModifier: boolean) {
+    if (!withModifier && typeChange) {
+      await typeChange;
+      await details.whenFetched(table.id);
+      await tick();
+    }
+    const valueField = document.querySelector<HTMLInputElement>(
+      `[data-enum-value-input="${CSS.escape(column.id)}"]`,
+    );
+    if (!withModifier && valueField) {
+      valueField.focus();
+      return;
+    }
     const nextColumn = table.columns[columnPosition + 1];
     if (withModifier || !nextColumn) {
       addColumnBelow();
@@ -233,7 +266,7 @@
     ? 'relative z-10 bg-card shadow-lg ring-1 ring-blueprint/50 select-none'
     : isDragging
       ? 'motion-safe:transition-transform motion-safe:duration-150'
-      : ''} {isSelected && !isDragged ? 'bg-blueprint-soft/60' : ''}"
+      : ''}"
   style={isDragging ? `transform: translateY(${shiftY}px);` : undefined}
   data-column-editor={column.id}
   data-selected={isSelected ? "" : undefined}
@@ -277,7 +310,7 @@
           class="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
           aria-label={messages.editCommentOf(column.name)}
           title={column.comment}
-          onclick={() => (attributesFocus = "comment")}
+          onclick={startEditingComment}
         >
           <MessageSquareIcon aria-hidden="true" class="size-3.5" />
         </button>
@@ -290,8 +323,16 @@
       {dialectName}
       isDisabled={!actions.isEditable}
       onFocus={selectThisColumn}
-      onCommit={(typeTextValue) => void actions.setColumnType(table, column, typeTextValue)}
-      onEnter={moveOnFromType}
+      onCommit={(typeTextValue) => {
+        const change = actions.setColumnType(table, column, typeTextValue);
+        typeChange = change;
+        void change.finally(() => {
+          if (typeChange === change) {
+            typeChange = null;
+          }
+        });
+      }}
+      onEnter={(withModifier) => void moveOnFromType(withModifier)}
     />
     <button
       type="button"
@@ -343,19 +384,19 @@
         <EllipsisIcon aria-hidden="true" class="size-4" />
       </DropdownMenu.Trigger>
       <DropdownMenu.Content class="w-60" align="end">
-        <DropdownMenu.Item onSelect={() => (attributesFocus = "default")}>
-          <SlidersHorizontalIcon aria-hidden="true" />{messages.columnEditing.attributes}
-        </DropdownMenu.Item>
-        <DropdownMenu.Item onSelect={() => (attributesFocus = "comment")}>
-          <MessageSquareIcon aria-hidden="true" />{column.comment
-            ? messages.editComment
-            : messages.addComment}
-        </DropdownMenu.Item>
         <DropdownMenu.Item
           disabled={!actions.isEditable}
           onSelect={() => (isLinkDialogOpen = true)}
         >
           <LinkIcon aria-hidden="true" />{messages.linkTo}…
+        </DropdownMenu.Item>
+        <DropdownMenu.Item onSelect={startEditingComment}>
+          <MessageSquareIcon aria-hidden="true" />{column.comment
+            ? messages.editComment
+            : messages.addComment}
+        </DropdownMenu.Item>
+        <DropdownMenu.Item onSelect={() => (areAttributesOpen = true)}>
+          <SlidersHorizontalIcon aria-hidden="true" />{messages.columnAttributes.open}
         </DropdownMenu.Item>
         <DropdownMenu.Separator />
         <DropdownMenu.Item
@@ -390,6 +431,18 @@
       </DropdownMenu.Content>
     </DropdownMenu.Root>
   </div>
+  {#if enumValues}
+    <EnumValuesRow
+      columnId={column.id}
+      columnName={column.name}
+      values={enumValues}
+      isDisabled={!actions.isEditable}
+      onValuesChange={async (values) => {
+        await actions.setValues(table, column, values);
+        await details.whenFetched(table.id);
+      }}
+    />
+  {/if}
   {#if areAttributesOpen}
     <!-- Only what the type takes, from the core's catalog (CO-04.1, CO-06, CO-08). -->
     <ColumnAttributesRow
@@ -412,12 +465,17 @@
   {#if isLinkDialogOpen}
     <LinkColumnDialog {table} {column} onClose={() => (isLinkDialogOpen = false)} />
   {/if}
-  {#if attributesFocus}
-    <ColumnAttributes
-      {table}
-      {column}
-      focusField={attributesFocus}
-      onClose={() => (attributesFocus = null)}
+  {#if isEditingComment}
+    <ColumnCommentField
+      bind:this={commentField}
+      columnId={column.id}
+      columnName={column.name}
+      comment={column.comment}
+      placeholder={messages.commentOf(column.name)}
+      nextColumnId={table.columns[columnPosition + 1]?.id}
+      isDisabled={!actions.isEditable}
+      onSave={(comment) => void actions.setComment(table, column, comment)}
+      onLeave={() => (isEditingComment = false)}
     />
   {/if}
 </li>
