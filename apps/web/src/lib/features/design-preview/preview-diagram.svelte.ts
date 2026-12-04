@@ -526,7 +526,9 @@ export class PreviewDiagram {
     this.change(templateUndoLabel(newColumns, table.name), () => {
       const columns = newColumns.map((column) => ({
         ...column,
-        id: `${table.id}.${column.name}`,
+        // A fresh id, as the real editor gives: the table may already hold a renamed column
+        // whose id was built from this name (CO-21.1).
+        id: newId("column"),
       }));
       if (isAddedAtTop(template)) {
         for (const existing of table.columns) {

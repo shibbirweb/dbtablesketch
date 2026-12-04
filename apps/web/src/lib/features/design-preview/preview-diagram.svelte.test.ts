@@ -71,7 +71,7 @@ describe("preview column templates", () => {
     diagram.updateColumn(table.id, oldKeyId, { name: "old_key" });
     expect(diagram.addColumnsFromTemplate(table.id, "id")).toBe(1);
     expect(diagram.table(table.id)!.columns[0]).toEqual({
-      id: `${table.id}.id`,
+      id: expect.any(String),
       name: "id",
       type: "uuid",
       keyType: "primary",
@@ -81,9 +81,13 @@ describe("preview column templates", () => {
     expect(
       diagram.table(table.id)!.columns.find((column) => column.name === "old_key")?.keyType,
     ).toBe("none");
+    // The renamed column keeps its id, so the template's id column gets a new one of its own.
+    const columnIds = diagram.table(table.id)!.columns.map((column) => column.id);
+    expect(new Set(columnIds).size).toBe(columnIds.length);
+    expect(columnIds).toContain(oldKeyId);
     expect(diagram.addColumnsFromTemplate(table.id, "softDelete")).toBe(1);
     expect(diagram.table(table.id)!.columns.at(-1)).toEqual({
-      id: `${table.id}.deleted_at`,
+      id: expect.any(String),
       name: "deleted_at",
       type: "timestamptz",
       keyType: "none",
@@ -99,7 +103,7 @@ describe("preview column templates", () => {
     )!;
     diagram.addColumnsFromTemplate(table.id, "timestamps");
     expect(diagram.table(table.id)!.columns.at(-1)).toEqual({
-      id: `${table.id}.updated_at`,
+      id: expect.any(String),
       name: "updated_at",
       type: "datetime",
       keyType: "none",
@@ -110,7 +114,7 @@ describe("preview column templates", () => {
     diagram.updateColumn(table.id, oldKeyId, { name: "old_key" });
     expect(diagram.addColumnsFromTemplate(table.id, "id")).toBe(1);
     expect(diagram.table(table.id)!.columns[0]).toEqual({
-      id: `${table.id}.id`,
+      id: expect.any(String),
       name: "id",
       type: "int",
       keyType: "primary",
@@ -118,5 +122,7 @@ describe("preview column templates", () => {
       isUnsigned: true,
       isAutoIncrement: true,
     });
+    const columnIds = diagram.table(table.id)!.columns.map((column) => column.id);
+    expect(new Set(columnIds).size).toBe(columnIds.length);
   });
 });

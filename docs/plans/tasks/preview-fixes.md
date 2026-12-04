@@ -85,3 +85,4 @@ on both canvases, fix the preview's focus after the reset dialog.
 ## Log
 
 - 2026-12-04 Adviser: task file, 2 parts.
+- 2026-12-04 Part 1: preview template columns get fresh ids (CO-21.1 test).
