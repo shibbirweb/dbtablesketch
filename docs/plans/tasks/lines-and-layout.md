@@ -54,7 +54,7 @@ Rules for every part:
 
 ## Part 1: line labels (RL-10.3)
 
-Status: Open
+Status: Done
 
 Read: RL-10.3; `lineLabels` and `lineLabelOf` in the preview
 (`editor-preview-state.svelte.ts`, `preview-canvas.svelte` near "Line
@@ -234,8 +234,44 @@ Done when: the pull request is open and every heavy suite passed.
 
 ## Handoff
 
-Nothing yet. Part 1 starts from `develop` at 528336f (tables and view
-merged in #426). The real canvas already has: lines with a bend point
+From part 1 (line labels, RL-10.3):
+- Shared code: `canvas-ui/line-label.ts` (`lineLabelText`, `kindLabel`,
+  `defaultConstraintName`, `isLineLabels`, type `LineLabels`) and
+  `canvas-ui/line-label.svelte` (the span with `data-line-label`, centred on
+  the given point). The preview's `lineLabelOf` and its label markup now use
+  them; the preview looks and behaves as before.
+- Naming: a relationship's own `name` wins; otherwise `fk_<table>_<column>`
+  for MySQL and MariaDB, `<table>_<column>_fkey` for the rest (the preview
+  only knows PostgreSQL and MySQL). `many_to_many` shows `N:M` (the preview
+  has no many to many).
+- Real canvas: `layout.lineLabels` (`state/layout-state.svelte.ts`, not
+  remembered, as in the preview) and a Line labels radio group in
+  `canvas/canvas-controls.svelte` after Columns. `flow-elements.ts` puts
+  `label` in each edge's data (part of the edge key, so a rename or a new
+  choice rebuilds it); null at the compact level (below 25%), where line ends
+  are not drawn and tables have no rows. `canvas-view.svelte` passes
+  `lineLabels` and `session.dialect` into the build (both in
+  `isSameSource`). `edges/relationship-edge.svelte` draws the label in a
+  `ViewportPortal target="front"` at `route.middle`: above every table. The
+  preview's label (z-10) is above unselected tables but under a selected
+  (pressed) one; no test covers that overlap.
+- The real editor's command palette has no column display or line label
+  actions (the preview's palette has both); not in this task.
+- Parity: `design-parity-pages.ts` no longer hides labels; it hides the
+  labels of hand-shaped lines (`handShapedLineIds`) on both pages with their
+  lines. When part 4 to 6 draw hand-shaped lines, un-hide both together.
+- Tests: `canvas-ui/line-label.test.ts`, an RL-10.3 test in
+  `flow-elements.test.ts`, three RL-10.3 behavior tests per page in
+  `canvas-behavior.spec.ts` (none, kind, constraint name; label centre within
+  1.5 px of its line; nothing to undo) and RL-10.3 parity tests for both
+  label kinds in both themes (each label plus every object).
+- CHANGELOG: one Added line for line labels.
+- Setup notes: a fresh worktree needs `bunx --bun svelte-kit sync` in
+  `apps/web` before `bunx --bun vitest run` (or use `bun run test`).
+  Playwright ran with Herd's Node:
+  `export PATH="$HOME/Library/Application Support/Herd/config/nvm/versions/node/v26.13.1/bin:$PATH"`.
+
+Before part 1: the real canvas already had lines with a bend point
 (RL-09.2), the relationship popup with Reset line for a bent line, the
 line context menu (`canvas-context-menu-view.svelte` lists Tidy line and
 Reset line when given), edge scrolling as in the preview for every drag
@@ -246,3 +282,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 ## Log
 
 - 2026-12-04 Adviser: task file, 11 parts.
+- 2026-12-04 Part 1: line labels on the real canvas from shared `canvas-ui/line-label`, RL-10.3 tests on both pages and in the pixel comparison.

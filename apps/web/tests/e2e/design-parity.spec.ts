@@ -5,6 +5,7 @@
 // canvas cannot draw yet is listed in design-parity-pages.ts and hidden in both.
 import { expect, test, type Browser, type TestInfo } from "@playwright/test";
 
+import { handShapedLineIds } from "../design-parity/hand-shaped-lines";
 import {
   comparisonLevels,
   compareElements,
@@ -547,12 +548,13 @@ for (const theme of themes) {
 }
 
 /**
- * Picks a column display (CV-22.1) or a grid (CV-02.3) in the canvas `...` menu. The
- * comparison's style hides the canvas controls, so it is turned off while the menu is used.
+ * Picks a column display (CV-22.1), line labels (RL-10.3) or a grid (CV-02.3) in the canvas
+ * `...` menu. The comparison's style hides the canvas controls, so it is turned off while the
+ * menu is used.
  */
 async function chooseInCanvasMenu(
   side: CanvasSide,
-  name: "Keys only" | "Table names only" | "Dots",
+  name: "Keys only" | "Table names only" | "Kind (1:1, N:1)" | "Constraint name" | "Dots",
 ) {
   const setComparisonStyleOff = (isOff: boolean) =>
     side.page.evaluate((turnOff) => {
@@ -585,6 +587,41 @@ for (const display of ["Keys only", "Table names only"] as const) {
         await chooseInCanvasMenu(side, display);
       }
       expectNoDifferences(await compareEveryObject(testInfo, preview, real, "online-shop", level));
+      await close();
+    });
+  }
+}
+
+for (const labels of ["Kind (1:1, N:1)", "Constraint name"] as const) {
+  for (const theme of themes) {
+    test(`RL-10.3 every line labelled with its ${labels === "Constraint name" ? "constraint name" : "kind"}, and every table, group and note, matches the design preview in the ${theme} theme`, async ({
+      browser,
+    }, testInfo) => {
+      test.setTimeout(120_000);
+      const level = comparisonLevels[0]!;
+      const { preview, real, close } = await openBoth(browser, "online-shop", theme, level);
+      for (const side of [preview, real]) {
+        await chooseInCanvasMenu(side, labels);
+      }
+      // Each label on its own too: a label is wider than a short line's box.
+      const { diagram } = readFixture("online-shop");
+      const labelledLineIds = diagram.schema.relationships
+        .map((relationship) => relationship.id)
+        .filter((relationshipId) => !handShapedLineIds["online-shop"].includes(relationshipId));
+      await expect(real.page.locator("[data-line-label]:visible")).toHaveCount(
+        labelledLineIds.length,
+      );
+      const labelComparisons: Comparison[] = [];
+      for (const relationshipId of labelledLineIds) {
+        const rect = await diagramRectOf(preview, `[data-line-label="${relationshipId}"]`);
+        labelComparisons.push(
+          await compareRect(testInfo, preview, real, `label ${relationshipId}`, rect, 4),
+        );
+      }
+      expectNoDifferences([
+        ...labelComparisons,
+        ...(await compareEveryObject(testInfo, preview, real, "online-shop", level)),
+      ]);
       await close();
     });
   }

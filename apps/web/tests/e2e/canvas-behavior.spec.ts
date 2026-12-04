@@ -1640,6 +1640,91 @@ for (const side of sides) {
       );
     });
 
+    /** Picks a line label choice in the canvas `...` menu (RL-10.3). */
+    async function labelLines(
+      page: Page,
+      name: "No labels" | "Kind (1:1, N:1)" | "Constraint name",
+    ) {
+      await page.getByRole("button", { name: "More canvas options" }).click();
+      const item = page.getByRole("menuitemradio", { name });
+      await item.click();
+      await expect(item).toBeHidden();
+    }
+    const lineLabel = (page: Page, relationshipId: string) =>
+      page.locator(`[data-line-label="${relationshipId}"]`);
+    /** How far a label's centre is from its line, in page pixels. */
+    async function labelDistanceFromLine(page: Page, relationshipId: string) {
+      const labelBox = await boxOf(lineLabel(page, relationshipId));
+      const centre = { x: labelBox.x + labelBox.width / 2, y: labelBox.y + labelBox.height / 2 };
+      return lineHitPath(page, relationshipId).evaluate((element, point) => {
+        const path = element as SVGPathElement;
+        const matrix = path.getScreenCTM()!;
+        const length = path.getTotalLength();
+        let nearest = Number.POSITIVE_INFINITY;
+        for (let along = 0; along <= length; along += 0.5) {
+          const onPath = path.getPointAtLength(along);
+          const x = onPath.x * matrix.a + onPath.y * matrix.c + matrix.e;
+          const y = onPath.x * matrix.b + onPath.y * matrix.d + matrix.f;
+          nearest = Math.min(nearest, Math.hypot(x - point.x, y - point.y));
+        }
+        return nearest;
+      }, centre);
+    }
+    const undoButton = (page: Page) =>
+      page.getByRole("toolbar", { name: "Canvas controls" }).getByRole("button", { name: "Undo" });
+
+    test(`RL-10.3 lines have no labels until the canvas menu picks them, and No labels takes them away (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await page.getByRole("button", { name: "More canvas options" }).click();
+      await expect(page.getByRole("menuitemradio", { name: "No labels" })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      await page.keyboard.press("Escape");
+      await expect(page.locator("[data-line-label]")).toHaveCount(0);
+
+      await labelLines(page, "Kind (1:1, N:1)");
+      await expect(page.locator("[data-line-label]")).toHaveCount(await lines(page).count());
+      await labelLines(page, "No labels");
+      await expect(page.locator("[data-line-label]")).toHaveCount(0);
+      await expect(undoButton(page)).toBeDisabled();
+    });
+
+    test(`RL-10.3 the canvas menu labels every line with its kind, 1:1 or N:1, by its middle (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await labelLines(page, "Kind (1:1, N:1)");
+      await expect(page.locator("[data-line-label]")).toHaveCount(await lines(page).count());
+      await expect(lineLabel(page, "orders.user_id->users.id")).toHaveText("N:1");
+      await expect(lineLabel(page, "user_profiles.user_id->users.id")).toHaveText("1:1");
+      for (const relationshipId of [
+        "orders.user_id->users.id",
+        "user_profiles.user_id->users.id",
+      ]) {
+        expect(await labelDistanceFromLine(page, relationshipId)).toBeLessThan(1.5);
+      }
+      // Only the drawing changes: nothing was changed in the diagram, so nothing to undo.
+      await expect(undoButton(page)).toBeDisabled();
+    });
+
+    test(`RL-10.3 the canvas menu labels every line with its constraint name, the dialect's default naming (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await labelLines(page, "Constraint name");
+      await expect(page.locator("[data-line-label]")).toHaveCount(await lines(page).count());
+      // The sample is PostgreSQL and its foreign keys have no names: `<table>_<column>_fkey`.
+      await expect(lineLabel(page, "orders.user_id->users.id")).toHaveText("orders_user_id_fkey");
+      await expect(lineLabel(page, "user_profiles.user_id->users.id")).toHaveText(
+        "user_profiles_user_id_fkey",
+      );
+      expect(await labelDistanceFromLine(page, "orders.user_id->users.id")).toBeLessThan(1.5);
+      await expect(undoButton(page)).toBeDisabled();
+    });
+
     test(`CV-23.1 a table the Issues panel lists shows a warning badge with its count, and the badge opens the Issues panel (${side})`, async ({
       page,
     }) => {

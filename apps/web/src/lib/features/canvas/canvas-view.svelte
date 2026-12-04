@@ -296,6 +296,8 @@
     relationshipStyle: typeof session.relationshipStyle;
     areCommentsShown: boolean;
     columnDisplay: typeof layout.columnDisplay;
+    lineLabels: typeof layout.lineLabels;
+    dialect: typeof session.dialect;
     localBoxesVersion: number;
   };
   let builtFrom: BuildSource | null = null;
@@ -309,6 +311,8 @@
       first.relationshipStyle === second.relationshipStyle &&
       first.areCommentsShown === second.areCommentsShown &&
       first.columnDisplay === second.columnDisplay &&
+      first.lineLabels === second.lineLabels &&
+      first.dialect === second.dialect &&
       first.localBoxesVersion === second.localBoxesVersion
     );
   }
@@ -321,6 +325,8 @@
       relationshipStyle: session.relationshipStyle,
       areCommentsShown: layout.areCommentsShown,
       columnDisplay: layout.columnDisplay,
+      lineLabels: layout.lineLabels,
+      dialect: session.dialect,
       localBoxesVersion,
     };
     const selectedIds = selection.selectedIdSet;
@@ -350,6 +356,8 @@
         relationshipStyle: source.relationshipStyle,
         areCommentsShown: source.areCommentsShown,
         columnDisplay: source.columnDisplay,
+        lineLabels: source.lineLabels,
+        dialect: source.dialect,
         groups: groupSources(),
         rect: renderCache.rect,
         localBoxes,

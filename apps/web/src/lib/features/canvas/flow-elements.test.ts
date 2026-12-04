@@ -130,6 +130,32 @@ describe("buildFlowElements", () => {
     }
   });
 
+  test("RL-10.3 a line carries its label above the compact level, and a new one when it changes", () => {
+    const render = [table("posts", 600), table("users", 0), line];
+    expect(buildFlowElements(render, options()).edges[0]!.data!.label).toBeNull();
+    const kind = buildFlowElements(render, options({ lineLabels: "kind" }));
+    expect(kind.edges[0]!.data!.label).toBe("N:1");
+    const name = buildFlowElements(
+      render,
+      options({
+        lineLabels: "name",
+        dialect: "mysql",
+        previousNodes: kind.reusableNodes,
+        previousEdges: kind.reusableEdges,
+      }),
+    );
+    expect(name.edges[0]!.data!.label).toBe("fk_posts_ref");
+    expect(name.edges[0]).not.toBe(kind.edges[0]);
+    const named = buildFlowElements([...render.slice(0, 2), { ...line, name: "posts_author" }], {
+      ...options({ lineLabels: "name", dialect: "postgresql" }),
+    });
+    expect(named.edges[0]!.data!.label).toBe("posts_author");
+    for (const detail of ["keys", "compact"] as const) {
+      const built = buildFlowElements(render, options({ detail, lineLabels: "kind" }));
+      expect(built.edges[0]!.data!.label).toBe(detail === "keys" ? "N:1" : null);
+    }
+  });
+
   test("CV-12.2 a collapsed table's lines end on its header handles", () => {
     const { edges } = buildFlowElements(
       [table("posts", 600, { collapsed: true }), table("users", 0), line],

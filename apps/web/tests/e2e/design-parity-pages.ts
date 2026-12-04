@@ -120,7 +120,7 @@ export async function acceptedGroupAreas(preview: CanvasSide): Promise<DiagramRe
  * (PROGRESS.md Next up): the grid (compared by the audit, not per object), issue badges
  * (CV-23.1: the preview's own issue rules count differently from the core's; one badge both
  * count alike is compared in its own test), locked tables (TB-14), a selected line's segment and
- * corner handles (RL-12), line labels (RL-10.3), hand-shaped lines (RL-12),
+ * corner handles (RL-12), hand-shaped lines and their labels (RL-12),
  * and the canvas overlays (toolbar, controls, minimap), which are not compared here (the
  * minimap is compared in its own test, CV-04.1).
  * Animations and transitions are off in both, and the text caret is hidden. Each table and note
@@ -159,19 +159,18 @@ function hiddenStyles(
   if (side === "preview") {
     return `${common}
       .blueprint-grid { background-image: none !important; }
-      [data-line-label] { display: none !important; }
       [data-issue-badge] { display: none !important; }
       section [role="toolbar"]:not([data-group-controls]):not([data-note-controls]), section .absolute.right-3.bottom-3 { visibility: hidden !important; }
       [data-line-segment], [data-line-corner] { display: none !important; }
       ${isKeysLevel ? "[data-connection-handle] { display: none !important; }" : ""}
-      ${lineIds.map((id) => `g:has(> [data-relationship-hit="${id}"])`).join(", ") || "x-none"} { display: none !important; }
+      ${lineIds.map((id) => `g:has(> [data-relationship-hit="${id}"]), [data-line-label="${id}"]`).join(", ") || "x-none"} { display: none !important; }
     `;
   }
   return `${common}
     .blueprint-grid { background-image: none !important; }
     [data-issue-badge] { display: none !important; }
     [data-testid="diagram-canvas"] ~ [role="toolbar"], section [role="toolbar"]:not([data-group-controls]):not([data-note-controls]), [data-minimap] { visibility: hidden !important; }
-    ${lineIds.map((id) => `[data-relationship-edge="${id}"]`).join(", ") || "x-none"} { display: none !important; }
+    ${lineIds.map((id) => `[data-relationship-edge="${id}"], [data-line-label="${id}"]`).join(", ") || "x-none"} { display: none !important; }
   `;
 }
 

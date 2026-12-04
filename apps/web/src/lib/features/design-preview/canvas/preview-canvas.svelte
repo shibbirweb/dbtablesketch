@@ -80,6 +80,8 @@
     guideReachPixels,
   } from "#lib/features/canvas-ui/alignment-guides.ts";
   import { lassoBox, tablesInLasso } from "#lib/features/canvas-ui/lasso.ts";
+  import LineLabel from "#lib/features/canvas-ui/line-label.svelte";
+  import { lineLabelText } from "#lib/features/canvas-ui/line-label.ts";
   import RelationshipLine from "#lib/features/canvas-ui/relationship-line.svelte";
   import SelectionOverlays from "#lib/features/canvas-ui/selection-overlays.svelte";
   import {
@@ -276,17 +278,25 @@
     return counts;
   });
 
-  /** A line's label (feature 32): its kind, or its foreign key's constraint name. */
-  function lineLabelOf(relationship: { kind: string; fromTableId: string; fromColumnId: string }) {
-    if (editor.lineLabels === "kind") {
-      return relationship.kind === "one_to_one" ? "1:1" : "N:1";
-    }
-    const tableName = diagram.table(relationship.fromTableId)?.name ?? "";
-    const columnName =
-      diagram.column(relationship.fromTableId, relationship.fromColumnId)?.name ?? "";
-    return diagram.dialect === "mysql"
-      ? `fk_${tableName}_${columnName}`
-      : `${tableName}_${columnName}_fkey`;
+  /** A line's label (feature 32): its kind, or its foreign key's constraint name (line-label.ts). */
+  function lineLabelOf(relationship: {
+    kind: "many_to_one" | "one_to_one";
+    fromTableId: string;
+    fromColumnId: string;
+  }) {
+    return (
+      lineLabelText(
+        editor.lineLabels,
+        {
+          kind: relationship.kind,
+          constraintName: null,
+          fromTableName: diagram.table(relationship.fromTableId)?.name ?? "",
+          fromColumnName:
+            diagram.column(relationship.fromTableId, relationship.fromColumnId)?.name ?? "",
+        },
+        diagram.dialect,
+      ) ?? ""
+    );
   }
 
   const groupRegions = $derived(
@@ -2084,18 +2094,14 @@
           {#if editor.lineLabels !== "none"}
             <!-- Line labels (feature 32): the kind or the constraint name, by the line's middle. -->
             {#each relationshipLines as line (line.relationship.id)}
-              <span
-                data-line-label={line.relationship.id}
-                class="pointer-events-none absolute z-10 rounded border bg-card px-1 font-mono text-[10px] leading-4 whitespace-nowrap text-muted-foreground {dimmedTableIds.has(
-                  line.relationship.fromTableId,
-                ) || dimmedTableIds.has(line.relationship.toTableId)
-                  ? 'opacity-20'
-                  : ''}"
-                style="left: {line.middle.x}px; top: {line.middle
-                  .y}px; transform: translate(-50%, -50%);"
-              >
-                {lineLabelOf(line.relationship)}
-              </span>
+              <LineLabel
+                relationshipId={line.relationship.id}
+                text={lineLabelOf(line.relationship)}
+                x={line.middle.x}
+                y={line.middle.y}
+                isDimmed={dimmedTableIds.has(line.relationship.fromTableId) ||
+                  dimmedTableIds.has(line.relationship.toTableId)}
+              />
             {/each}
           {/if}
 

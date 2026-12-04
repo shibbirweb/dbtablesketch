@@ -8,6 +8,7 @@ import {
   isExportFormatId,
   type ExportFormatId,
 } from "#lib/features/import-export/export-formats.ts";
+import type { LineLabels } from "#lib/features/canvas-ui/line-label.ts";
 
 export type LeftPanelTab = "tables" | "inspector";
 export type EditorView = "canvas" | "code" | "split";
@@ -93,6 +94,11 @@ export class LayoutState {
    * remembered, as in the design preview.
    */
   columnDisplay = $state<ColumnDisplay>("all");
+  /**
+   * What relationship lines are labelled with (RL-10.3, the canvas `...` menu): nothing, their
+   * kind or their constraint name. Not remembered, as in the design preview.
+   */
+  lineLabels = $state<LineLabels>("none");
   /** The format the export dialog shows: the one picked from the menu, or the last one used. */
   exportFormat = $state<ExportFormatId>(defaultExportFormatId);
 
@@ -213,6 +219,10 @@ export class LayoutState {
 
   setColumnDisplay(columnDisplay: ColumnDisplay) {
     this.columnDisplay = columnDisplay;
+  }
+
+  setLineLabels(lineLabels: LineLabels) {
+    this.lineLabels = lineLabels;
   }
 
   toggleFocusMode() {

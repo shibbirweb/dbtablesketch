@@ -2,9 +2,9 @@
   // The control bar at the bottom right of the canvas: select and pan tools, undo and redo,
   // zoom out, the zoom level (its menu: steps, fit and zoom to selection, CV-17.4), zoom in and
   // fit to view (CV-17), Show comments (CO-12.3) and, as in the design preview, a menu for the
-  // minimap (CV-04), snap to grid (CV-14), focus mode (CV-21), the column display (CV-22), collapsing or expanding
-  // every table (CV-12) and zoom to selection (SE-08.2). The buttons run the same registry
-  // commands as the menus and keys.
+  // minimap (CV-04), snap to grid (CV-14), focus mode (CV-21), the column display (CV-22), line
+  // labels (RL-10.3), collapsing or expanding every table (CV-12) and zoom to selection
+  // (SE-08.2). The buttons run the same registry commands as the menus and keys.
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import MessageSquareTextIcon from "@lucide/svelte/icons/message-square-text";
   import HandIcon from "@lucide/svelte/icons/hand";
@@ -22,6 +22,8 @@
   import { messages } from "#lib/i18n/en.ts";
   import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
   import { useViewportState } from "#lib/state/viewport-state.svelte.ts";
+
+  import { isLineLabels } from "#lib/features/canvas-ui/line-label.ts";
 
   import { useCanvasState } from "./canvas-state.svelte.ts";
 
@@ -208,6 +210,27 @@
         </DropdownMenu.RadioItem>
         <DropdownMenu.RadioItem value="names" closeOnSelect>
           {messages.columnDisplay.names}
+        </DropdownMenu.RadioItem>
+      </DropdownMenu.RadioGroup>
+      <DropdownMenu.Label class="text-xs text-muted-foreground">
+        {messages.lineLabels.title}
+      </DropdownMenu.Label>
+      <DropdownMenu.RadioGroup
+        value={layout.lineLabels}
+        onValueChange={(value) => {
+          if (isLineLabels(value)) {
+            layout.setLineLabels(value);
+          }
+        }}
+      >
+        <DropdownMenu.RadioItem value="none" closeOnSelect>
+          {messages.lineLabels.none}
+        </DropdownMenu.RadioItem>
+        <DropdownMenu.RadioItem value="kind" closeOnSelect>
+          {messages.lineLabels.kind}
+        </DropdownMenu.RadioItem>
+        <DropdownMenu.RadioItem value="name" closeOnSelect>
+          {messages.lineLabels.name}
         </DropdownMenu.RadioItem>
       </DropdownMenu.RadioGroup>
       <DropdownMenu.Label class="text-xs text-muted-foreground">

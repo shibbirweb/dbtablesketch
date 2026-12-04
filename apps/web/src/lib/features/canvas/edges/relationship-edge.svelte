@@ -7,7 +7,8 @@
   // crow's foot markers. A highlighted line (its table is selected, CV-09) is drawn stronger; a
   // selected one is dashed, the dashes running from the foreign key to the referenced column
   // (still with reduced motion), with a grip at its bend point, as the design preview draws it.
-  // A line to a table that focus mode dims is dimmed too (CV-21).
+  // A line to a table that focus mode dims is dimmed too (CV-21). A labelled line (RL-10.3) shows
+  // its label by its middle, above the tables, as in the design preview.
   // Pointer: click selects, dragging the line or the grip moves the bend point (one undo step,
   // snapped to the grid), double-click resets it, right-click opens the context menu (RL-05).
   import { useSvelteFlow, ViewportPortal, type EdgeProps } from "@xyflow/svelte";
@@ -19,6 +20,7 @@
   import { useCanvasState } from "../canvas-state.svelte.ts";
   import type { RelationshipEdge } from "../flow-elements.ts";
   import { relationshipEnds } from "#lib/features/canvas-ui/relationship-ends.ts";
+  import LineLabel from "#lib/features/canvas-ui/line-label.svelte";
   import RelationshipLine from "#lib/features/canvas-ui/relationship-line.svelte";
   import type { ScreenPointer } from "#lib/features/canvas-ui/edge-scroll.ts";
   import { relationshipRoute, type BendOffset, type Box } from "../relationship-route.ts";
@@ -85,6 +87,12 @@
       data.obstacles,
     );
   });
+  const isDimmed = $derived(
+    data
+      ? canvas.isDimmed(data.relationship.from.table_id) ||
+          canvas.isDimmed(data.relationship.to.table_id)
+      : false,
+  );
   const ends = $derived(
     data
       ? relationshipEnds(
@@ -224,8 +232,7 @@
     showsEnds={data.showsEnds}
     isSelected={data.isSelected}
     isHighlighted={data.isHighlighted}
-    isDimmed={canvas.isDimmed(data.relationship.from.table_id) ||
-      canvas.isDimmed(data.relationship.to.table_id)}
+    {isDimmed}
     isFlowReversed={data.relationship.flow_reversed}
     class="relationship-edge {data.isHighlighted ? 'is-highlighted' : ''} {data.isSelected
       ? 'is-selected'
@@ -268,4 +275,15 @@
       </ViewportPortal>
     {/if}
   </RelationshipLine>
+  {#if data.label !== null}
+    <ViewportPortal target="front">
+      <LineLabel
+        relationshipId={id}
+        text={data.label}
+        x={route.middle.x}
+        y={route.middle.y}
+        {isDimmed}
+      />
+    </ViewportPortal>
+  {/if}
 {/if}
