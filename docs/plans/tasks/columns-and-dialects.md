@@ -251,8 +251,10 @@ real row has fewer checkboxes. The real `...` menu's Attributes still opens the 
 panel (with the enum values and the comment), where the preview's opens this same row; part 3
 replaces the values field, and folding the panel into the row is a later decision.
 Also seen: the real list tints a focused column's row (`bg-blueprint-soft/60`, CO-17), which
-the preview does not draw, so the pixel comparison selects the table alone (clicking its
-header) before comparing; later parts comparing list rows need the same.
+the preview does not draw and that stays while the same table is selected, so the CO-04.2
+pixel comparison hides that tint with a style on the real page; later parts comparing list rows
+need the same. RL-09.2 (`relationships.spec.ts`) failed once in `e2e (app 3/3)` on 2f44a69
+waiting for Redo, and passed on fb28a46: flaky, not caused by part 1.
 
 Before part 1: the real editor already had column types and the `...` attributes panel
 (CO-04.1), enum values as a comma list in that panel (CO-09.1), SQL export of MySQL
@@ -265,4 +267,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 
 - 2026-12-04 Adviser: task file, 10 parts.
 - 2026-12-04 Part 1: attributes toggle and row shared with the preview (CO-04.2).
-- 2026-12-04 Part 1: parity comparison clears the column tint first (CI fix).
+- 2026-12-04 Part 1: parity comparison leaves out the focused column's tint (CI fix).
