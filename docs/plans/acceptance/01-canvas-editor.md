@@ -51,9 +51,9 @@ Phase 1 (moved from Phase 2, owner 2026-12-01).
 
 Phase 1 (moved from Phase 2, owner, 2026-12-02, from the design preview; the preview's Reset all positions).
 
-- [ ] CV-05.1 Reset all positions in the canvas `...` menu asks "Are you sure you want to reset all positions?"; Cancel or Escape changes nothing. As in the design preview, there is no View menu item and no shortcut; the command palette offers it with NV-03.
-- [ ] CV-05.2 Confirming lays every table out by relationships: a referenced table left of the tables that point at it, no two tables overlapping, each group's tables together in their region with no other table inside it, notes under the tables they were nearest to without overlapping them, every position on the grid, locked tables (TB-14) left where they are (as in the design preview, the others are laid out as if a locked table had moved, so one may overlap it); every line goes back to its automatic route and the view fits the diagram.
-- [ ] CV-05.3 The whole reset is one undo step, and laying out 200 tables stays within the PF-03.1 auto layout budget.
+- [x] CV-05.1 Reset all positions in the canvas `...` menu asks "Are you sure you want to reset all positions?"; Cancel or Escape changes nothing. As in the design preview, there is no View menu item and no shortcut; the command palette offers it with NV-03. (#429)
+- [x] CV-05.2 Confirming lays every table out by relationships: a referenced table left of the tables that point at it, no two tables overlapping, each group's tables together in their region with no other table inside it, notes under the tables they were nearest to without overlapping them, every position on the grid, locked tables (TB-14) left where they are (as in the design preview, the others are laid out as if a locked table had moved, so one may overlap it); every line goes back to its automatic route and the view fits the diagram. (#429)
+- [x] CV-05.3 The whole reset is one undo step, and laying out 200 tables stays within the PF-03.1 auto layout budget. (#429)
 
 ## CV-07 Hover outline
 
@@ -127,7 +127,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] CV-17.1 Fit to view shows every object with the design preview's margins (40 px at each side, 64 above and below, the diagram centred 24 units high), zooming out no further than 45%, as in the design preview: a larger diagram is shown in the middle and the rest is a pan away. Opening a diagram without a saved view and zoom to selection (SE-08.2) stop at the same zoom.
+- [x] CV-17.1 Fit to view shows every object with the design preview's margins (40 px at each side, 64 above and below, the diagram centred 24 units high), zooming out no further than 45%, as in the design preview: a larger diagram is shown in the middle and the rest is a pan away. Opening a diagram without a saved view and zoom to selection (SE-08.2) stop at the same zoom. (#429)
 - [x] CV-17.2 `=` zooms in and `-` zooms out by fixed steps (for example 25%, 50%, 75%, 100%, 150%, 200%); the zoom buttons use the same steps. (#364)
 - [x] CV-17.3 Holding Space turns the pointer into a hand and dragging pans; releasing returns to the previous tool. (#364)
 - [x] CV-17.4 The zoom level in the canvas controls opens a menu of zoom steps (50, 75, 100, 150 and 200%), Fit to view and Zoom to selection; Ctrl/Cmd+0 sets 100%. (#404)
@@ -282,7 +282,7 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] TB-14.1 A table locked from its context menu or the inspector ("Locked in place") shows a lock icon (clicking it unlocks), has no resize handles, and drags, arrow keys, Arrange and Reset all positions leave it where it is; copies are not locked; the state is saved.
+- [x] TB-14.1 A table locked from its context menu or the inspector ("Locked in place") shows a lock icon (clicking it unlocks), has no resize handles, and drags, arrow keys, Arrange and Reset all positions leave it where it is; copies are not locked; the state is saved. (#429)
 
 ## Columns
 
@@ -529,7 +529,7 @@ Phase 1.
 
 - [x] RL-04.1 A selected relationship shows its direction (animated, or static with reduced motion) and highlights its source and target columns. (#380)
 - [x] RL-04.2 The arrow between the two ends in the relationship popup points the way the selected line's dashes flow (foreign key to referenced column by default); clicking it reverses the flow and the arrow as one undo step, saved with the diagram. (#404)
-- [ ] RL-04.3 Hovering a line highlights it and its two columns and shows a tooltip by the pointer naming both ends and the kind (`orders.user_id → users.id (N:1)`).
+- [x] RL-04.3 Hovering a line highlights it and its two columns and shows a tooltip by the pointer naming both ends and the kind (`orders.user_id → users.id (N:1)`). (#429)
 
 ## RL-05 Delete from the context menu
 
@@ -569,18 +569,18 @@ Phase 1.
 
 - [x] RL-10.1 A diagram setting switches relationship ends between labels (`1`, `0..1`, `0..*`, `1..*`) and crow's foot markers. (#380)
 - [x] RL-10.2 Optional sides (`from_optional`, `to_optional`) show as `0..` labels or the matching crow's foot circle. (#380)
-- [ ] RL-10.3 The canvas `...` menu labels lines with nothing, their kind (`1:1`, `N:1`) or their constraint name (the dialect's default naming when the relationship has none).
+- [x] RL-10.3 The canvas `...` menu labels lines with nothing, their kind (`1:1`, `N:1`) or their constraint name (the dialect's default naming when the relationship has none). (#429)
 
 ## RL-12 Shape a line by hand
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] RL-12.1 A selected line shows a handle on each segment and each corner, the same size on screen at every zoom; segments shorter than about 36 px on screen have none.
-- [ ] RL-12.2 Dragging a segment's handle slides that segment sideways and dragging a corner moves both of its segments, keeping right angles; runs that line up merge when the drag ends; one undo step per drag.
-- [ ] RL-12.3 Dragging the segment that leaves a column row, or its corner, adds a step just past the table instead of moving the line off the row.
-- [ ] RL-12.4 A hand-shaped line follows its tables when they move: the segments on the column rows move with the rows, the others stay; the shape is saved with the layout.
-- [ ] RL-12.5 A hand-shaped line offers Tidy line in its context menu, and in its popup when it has more than 2 corners (as in the design preview, 2026-12-04), which redraws it with the fewest corners that cross no table, near where it was, as one undo step.
-- [ ] RL-12.6 Reset line (popup, context menu or double-clicking the line) puts a hand-shaped line back on its automatic route.
+- [x] RL-12.1 A selected line shows a handle on each segment and each corner, the same size on screen at every zoom; segments shorter than about 36 px on screen have none. (#429)
+- [x] RL-12.2 Dragging a segment's handle slides that segment sideways and dragging a corner moves both of its segments, keeping right angles; runs that line up merge when the drag ends; one undo step per drag. (#429)
+- [x] RL-12.3 Dragging the segment that leaves a column row, or its corner, adds a step just past the table instead of moving the line off the row. (#429)
+- [x] RL-12.4 A hand-shaped line follows its tables when they move: the segments on the column rows move with the rows, the others stay; the shape is saved with the layout. (#429)
+- [x] RL-12.5 A hand-shaped line offers Tidy line in its context menu, and in its popup when it has more than 2 corners (as in the design preview, 2026-12-04), which redraws it with the fewest corners that cross no table, near where it was, as one undo step. (#429)
+- [x] RL-12.6 Reset line (popup, context menu or double-clicking the line) puts a hand-shaped line back on its automatic route. (#429)
 
 ## Groups
 
@@ -721,10 +721,10 @@ Phase 1.
 
 Phase 1.
 
-- [ ] SE-05.1 Right-clicking a table, a group or a note offers the design preview's items for it (owner, 2026-12-02: it named Cut, Add column and Add index, which the preview's menus do not have): a table Rename, Color, Move to group, Collapse, Lock, Focus, Show in the Tables list, Zoom to it, Copy, Duplicate and Delete; a group Rename, Color, Zoom to it, Copy its tables, Lock its tables and Delete group; a note Color, Write in it, Duplicate and Delete note.
+- [x] SE-05.1 Right-clicking a table, a group or a note offers the design preview's items for it (owner, 2026-12-02: it named Cut, Add column and Add index, which the preview's menus do not have): a table Rename, Color, Move to group, Collapse, Lock, Focus, Show in the Tables list, Zoom to it, Copy, Duplicate and Delete; a group Rename, Color, Zoom to it, Copy its tables, Lock its tables and Delete group; a note Color, Write in it, Duplicate and Delete note. (#429)
 - [x] SE-05.2 Right-clicking empty canvas offers the design preview's items: Add a table here, Add a note here, Paste (disabled until something is copied), Select every table and Fit to view (owner, 2026-12-02: it named Deselect all and Create group). (#404)
 - [x] SE-05.3 Every context menu item runs the same command as its shortcut and menu item. (#404)
-- [ ] SE-05.4 Context menus also open on several selected tables (group them, Arrange, collapse, zoom, copy, duplicate, delete) and on a line (Tidy line, Reset line, reverse the flow, zoom, delete), and a table's menu adds color, move to group, collapse, lock, Show in the Tables list and zoom; each item shows its shortcut, the menu works by keyboard, and a right-click on one of several selected tables keeps them selected.
+- [x] SE-05.4 Context menus also open on several selected tables (group them, Arrange, collapse, zoom, copy, duplicate, delete) and on a line (Tidy line, Reset line, reverse the flow, zoom, delete), and a table's menu adds color, move to group, collapse, lock, Show in the Tables list and zoom; each item shows its shortcut, the menu works by keyboard, and a right-click on one of several selected tables keeps them selected. (#429)
 
 ## SE-06 Bulk inspector
 

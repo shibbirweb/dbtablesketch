@@ -11,6 +11,40 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
 
 ## Finished work
 
+- Tables and view (2026-12-04, #426 merged, worktree closed; issues #393,
+  #394, #389 to #392, #4, #2, #100, #28, #73, #80): 15 parts plus 7b and
+  two check fixes on one branch. Built on the real canvas from the
+  preview's components: collapse (TB-13), locked tables (TB-14, file
+  format version 3 with `locked` on every layout table, core
+  `layout.lock`, copies unlocked), focus mode (CV-21), column display
+  (CV-22, lines to a hidden column meet the first row), issue badges
+  (CV-23), search dimming and one open table in the Tables list (the core
+  search gains a contains match), the dots grid on both pages (CV-02.3,
+  preview change approved), the minimap (`canvas-minimap.svelte`, Alt+M,
+  `ViewportState.jumpTo`, `keys_h` in light index entries), first-run tips
+  (CV-24), the tests #421 left for groups and notes, and edge scrolling as
+  in the preview (new CV-01.4: 14 px a frame within 40 px of the edge for
+  every drag, Svelte Flow's auto-pan off, dragged objects stay drawn far
+  from their saved place). Reworded to the preview: CV-22.1, CV-23.1,
+  NV-07.2. The parity spec starts Chromium with `--disable-lcd-text` and
+  `--disable-prefer-compositing-to-lcd-text` (grayscale text, the same
+  layers as with LCD text; on x86 Linux the first flag alone moved one
+  pixel of a group corner on the preview). 19 criteria ticked
+  (221 / 349). Not ticked: TB-14.1 (Reset all positions, Next up 1),
+  CV-04.3 (image export, EX-07), SE-05.1, SE-05.4 and SE-10.1 (only their
+  collapse, lock and focus parts are tested). Left open: lines to a
+  dragged table are not drawn while it is far from its saved place (they
+  return on drop); on touch, a dragged table or note catches up with the
+  finger only on its next move while the view scrolls; three behavior
+  tests (SE-05.4, SE-10.1 and SE-05.1, real page) failed about half the
+  time in a slow local arm64 container, never on CI. Questions for the
+  owner: on the preview, Escape right after writing in a new note shows
+  "Empty note, double-click to write" although the text is saved (fix the
+  preview?); on both canvases, Escape within a frame of a menu opening
+  clears the selection (fix both?); the preview badges 6 sample tables
+  with issues, the real canvas none until the validation rules are built.
+  Issue #256 (PF-01) was found closed (2026-12-03) although PF-01 is
+  not done; reopened.
 - Groups pan speed (2026-12-04, #424 merged, worktree closed; issue
   #256): the first task done in small parts (part 1 headless, parts 2, 2b
   and 3 in Orca tabs; context 233k, 122k and 77k; part 1 cost $3.58).
