@@ -265,7 +265,7 @@ are tested on both pages.
 
 ## Part 14: last part, full suites and the pull request
 
-Status: Open
+Status: Done
 
 Read: Handoff.
 Do: CHANGELOG.md under Unreleased (Added) for what users see; check that
@@ -283,6 +283,32 @@ Done when: every suite passes and the pull request is open, listing in
 its description which criteria are fully tested (for the adviser to tick).
 
 ## Handoff
+
+Part 14 (last part, full suites and the pull request) is done:
+- CHANGELOG: an Added line for locking tables (menus, Inspector, lock icon, drags, arrow keys
+  and Arrange, copies unlocked, file format version 3), which part 3 left out. Every other part's
+  feature already had its line. Every new visible state already has a pixel comparison
+  (collapse, lock, tips, minimap, badge, focus, search dimming, column display, dots, menus).
+- Flaky `SE-10.1 Arrange leaves locked tables ...` (preview): it did not fail here in 40 runs
+  alone, 40 under 6 workers, 270 preview-side behavior tests (3 repeats) or the whole suite.
+  Found a race in the test, from the code: bits-ui moves focus into a menu one animation frame
+  after it opens and its escape layer only calls `preventDefault`, and the preview's shortcuts
+  skip keys only when their target is inside a menu (`isInMenuOrDialog`). An Escape sent before
+  that frame reaches the canvas, which clears the selection, so the Arrange buttons go (the
+  "Arrange step" that failed). The test now waits until the menu holds focus before Escape and
+  checks "3 tables selected" afterwards; 20 of 20 passed. No retries added. The same Escape
+  timing exists on the real canvas; a user pressing Escape within a frame of the menu opening
+  would also clear the selection (not changed: the preview is the reference).
+Results: `bun run check` clean; `bun run test` passed (web vitest 214, core-protocol 8,
+file-format 37, scripts 123, website 19); `bun scripts/acceptance.ts` 238 / 348 criteria have
+tests; `bun scripts/ci/links.ts` passed; the whole app e2e suite 447 passed;
+`bun run test:performance` passed twice (58 to 60 fps, no long tasks).
+Fully tested, for the adviser to tick: TB-13.1, CV-21.1, CV-22.1, CV-23.1, TB-10.1, NV-07.2,
+CV-02.3, CV-04.1, CV-04.2, CV-24.1, GR-02.1, GR-03.2, GR-04.1, GR-05.1, GR-09.1, SN-01.1,
+SN-02.1, SN-03.1, the Collapse, Lock and Focus items of SE-05.1 and SE-05.4, SE-10.1's locked
+part. Not fully: TB-14.1 (Reset all positions, CV-05, not built), CV-04.3 (its image export
+clause, EX-07).
+Next: the adviser checks the pull request's checks and merges.
 
 Part 13 (notes, the parts #421 left untested; menus check) is done, tests only; no product change was needed:
 - New behavior tests on both pages (`canvas-behavior.spec.ts`, groups and notes block):
@@ -604,3 +630,4 @@ for the adviser to tick after the merge.
 - 2026-12-04 Part 11: first-run tips on the real canvas, shared from `canvas-ui/canvas-tips.svelte`, hiding remembered in `LayoutState`; CV-24.1 tests on both pages, pixel comparison in both themes.
 - 2026-12-04 Part 12: tests on both pages for the group clauses #421 left untested (GR-02.1, GR-03.2, GR-04.1, GR-05.1, GR-09.1); no product change needed.
 - 2026-12-04 Part 13: tests on both pages for the canvas menu's Add a note here, notes yellow by default and readable in both themes, the text size saved, the several-tables menu's Collapse and Lock; new tables on an emptied diagram land where the preview puts them (no change needed).
+- 2026-12-04 Part 14: lock changelog line; the locked Arrange test waits for the menu's focus before Escape; every suite passed; pull request opened.

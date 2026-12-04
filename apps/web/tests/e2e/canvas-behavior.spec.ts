@@ -726,7 +726,14 @@ for (const side of sides) {
       await card(page, "reviews").locator("[data-column-row]").first().click({ button: "right" });
       const menu = page.locator("[data-canvas-context-menu]");
       await expect(menu.getByRole("menuitem", { name: "Lock in place" })).toBeVisible();
+      // The menu takes focus a frame after it opens; an Escape before that reaches the canvas,
+      // which clears the selection (and with it the Arrange buttons) as well as closing the menu.
+      await expect
+        .poll(() => menu.evaluate((element) => element.contains(document.activeElement)))
+        .toBe(true);
       await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+      await expect(selectedTables(page).getByRole("heading")).toHaveText("3 tables selected");
       const arrange = page.getByRole("group", { name: "Arrange" });
       const usersBefore = await boxOf(card(page, "users"));
       await arrange.getByRole("button", { name: "Align bottoms" }).click();
