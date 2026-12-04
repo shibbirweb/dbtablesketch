@@ -288,6 +288,14 @@ From part 9 (the layout itself, CV-05.2, TB-14.1):
   and TB-14.1 (users and orders locked keep their distance while products moves). The
   fixture type in `design-parity-pages.ts` now has `group_id`. Not run locally (no Playwright on
   the laptop); CI on #429 runs them. Vitest 237, `bun run check` clean.
+- CI on #429 (head 9dd68bd, after merging develop, which #429 conflicted with so no CI ran):
+  everything passed except the CV-05.2 preview test, whose "every table in view" check was
+  wrong for the preview; fixed in the next commit to check the laid-out tables are centred in
+  the canvas and the view zoomed out. Found (not changed, older than this task, CV-17): the
+  preview's fit to view never zooms below 45% ("the rest is a pan away"), the real canvas's
+  `viewport.fitTo` has no such floor, so after Reset all positions the sample (about 3300 units
+  wide) is fully in view on the real canvas but runs past both sides in the preview. The
+  adviser may want a parity fix for fit to view.
 - No new pixel comparison: the dialog is in it (part 8); the laid-out diagram is drawn with the
   same components, and the vitest parity test pins identical positions. Part 11 may add a
   comparison after the reset if it wants one.
@@ -556,3 +564,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Adviser: no Playwright on the laptop (owner); parts push and read CI on draft #429.
 - 2026-12-04 Part 8: the Reset all positions confirmation shared in `canvas-ui/`, opened from the real canvas's `...` menu (confirming does nothing until part 9); CV-05.1 reworded to the preview (no View item or shortcut), tested on both pages and in the pixel comparison.
 - 2026-12-04 Part 9: Reset all positions lays the diagram out on the real canvas through the core's `layout.auto` (the preview's layout moved to `canvas-ui/auto-layout.ts` and shared), one undo step, locked tables stay, lines reset, view fitted; CV-05.2 reworded for locked tables; CV-05.2 and TB-14.1 tests on both pages and a core parity test.
+- 2026-12-04 Part 9: merged develop (#429 conflicted, so CI had not run); CV-05.2's view check fixed for the preview's 45% fit floor, a fit-to-view parity gap noted in Handoff.
