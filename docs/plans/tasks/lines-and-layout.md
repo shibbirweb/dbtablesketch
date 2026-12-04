@@ -10,10 +10,11 @@ and Reset line items of SE-05.1 and SE-05.4 (all in
 clause (`07-platform.md`). Read only the criteria your part names.
 Worktree: worktrees/lines-and-layout.
 Branch: feat/lines-and-layout (one branch for every part).
-Pull request title: `feat:[#396] lines and layout on the real canvas,
-matching the design preview`, opened by the last part.
+Pull request: #429, `feat:[#396] lines and layout on the real canvas,
+matching the design preview` (a draft the adviser opened; the last part
+marks it ready).
 Commits: `feat:[#<issue of the part's feature>] summary`
-(`test:[#N] ...` for a part that only adds tests). E2E_PORT: 4195.
+(`test:[#N] ...` for a part that only adds tests).
 
 Rules for every part:
 - The design preview (`/d/online-shop`, `apps/web/src/lib/features/design-preview/`)
@@ -46,6 +47,13 @@ Rules for every part:
   `design-preview/preview-diagram.svelte.ts` (`tidyRelationshipLine`, the
   reset), `design-preview/editor-preview-state.svelte.ts` (`lineLabels`).
   Find a feature with `grep -n`; the preview's comments name them.
+- Never run Playwright on the laptop (owner, 2026-12-04: it hung the
+  machine). Where a part's Tests line names e2e files or the performance
+  suite, write those tests, run only vitest and `bun run check` locally,
+  commit and push, then wait for CI on #429 (`gh pr checks 429 --watch`;
+  a failing job's log with `gh run view --job <id> --log-failed`) and fix
+  what the part broke before ending. A failure the part did not cause
+  goes into Handoff.
 - Keep the speed budgets: never change `performance-budgets.json` or the
   measuring code.
 - Temp files outside the repository (downloads, Docker images saved to
@@ -236,13 +244,14 @@ scenarios).
 Do: add hand-shaped lines to the PF-01.5 speed scenarios (PF-01.5 waits
 for them) and keep every budget green; check every new visible state is
 in the pixel comparison; add CHANGELOG lines users would notice that
-earlier parts left out. Then run the heavy suites: `bun run check`,
-`bun run test`, the whole app e2e suite (`--workers=2`),
-`bun run test:performance` twice, `bun scripts/acceptance.ts`,
-`bun scripts/ci/links.ts`, and `cargo test` then `cargo clean` only if Rust
-changed. Open the pull request (title above) and list in its description
-which criteria are fully tested (for the adviser to tick).
-Done when: the pull request is open and every heavy suite passed.
+earlier parts left out. Locally run `bun run check`, `bun run test`,
+`bun scripts/acceptance.ts` and `bun scripts/ci/links.ts` (and `cargo test`
+then `cargo clean` only if Rust changed); never Playwright. Push, wait
+for every check on #429 (e2e shards, performance, CodeQL), write the
+pull request description (test plan as plain bullets, which criteria
+are fully tested, for the adviser to tick) and mark it ready with
+`gh pr ready 429`.
+Done when: #429 is ready and every check on its head commit passed.
 
 ## Handoff
 
@@ -479,3 +488,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Adviser: part 6 also brings the preview's stored routes into the parity fixtures.
 - 2026-12-04 Part 6: Reset line (popup, context menu, double-click) also resets a hand-shaped line on the real canvas; RL-12.4 and RL-12.6 tests on both pages and the RL-12.4 save and reopen test; the preview's routes are in the parity fixtures and hand-shaped lines are compared, not hidden.
 - 2026-12-04 Part 7: Tidy line in the popup (more than 2 corners) and the line's menu on the real canvas, one undo step; RL-12.5 and SE-05.4 line menu tests on both pages and in the pixel comparison; RL-12.5 reworded to the preview; Playwright no longer run locally (owner).
+- 2026-12-04 Adviser: no Playwright on the laptop (owner); parts push and read CI on draft #429.
