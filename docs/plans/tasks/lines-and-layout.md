@@ -296,9 +296,17 @@ CV-17.1):
 - Not run locally (no Playwright): the behavior, `canvas.spec.ts` and performance changes; CI on
   #429 runs them. Vitest 240, `bun run check` clean, `bun scripts/acceptance.ts` and
   `bun scripts/ci/links.ts` clean.
-- Watch on CI: any real-canvas test at 1600x1000 or smaller that pressed Shift+1 on the sample
-  and relied on a fit just under 45% (the sample is about 1930 units wide, so the real fit was
-  near 0.44 there).
+- First CI run (d063980): the new auto layout budget passed (1.7 s for the whole test). Fixed
+  in the next commit: `canvas.spec.ts` CV-17.1 still counted 12 tables; at 45% the real canvas
+  draws only the tables near the view, so the CV-05.2, CV-05.3 and CV-17.1 behavior tests now
+  zoom out to 25% with the Zoom out button (`showEveryTable`) before reading every table, and
+  check centring across only (`expectCentredAcross`, from the table nearest the middle; drawn
+  heights change with the level of detail, the unit test checks both directions). Found: in
+  the preview, Shift+1 does nothing right after the reset dialog closes (the focus is on the
+  `...` button, where canvas keys are ignored); the real canvas fits. Not changed (preview); the
+  tests use the Fit to view button. PF-01.5 at 2,000 tables and 15% missed once (one task of
+  51 and 56 ms in its two attempts); it opens at a saved view, so the fit change does not reach
+  it. If it misses again, it is a flaky budget for the adviser.
 
 From part 9 (the layout itself, CV-05.2, TB-14.1):
 - Shared code: `canvas-ui/auto-layout.ts` (moved from the preview with its tests, now named
@@ -612,3 +620,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Part 9: merged develop (#429 conflicted, so CI had not run); CV-05.2's view check fixed for the preview's 45% fit floor, a fit-to-view parity gap noted in Handoff.
 - 2026-12-04 Adviser: part 10 also makes the real canvas's fit to view stop at the preview's 45%.
 - 2026-12-04 Part 10: fit to view on the real canvas stops at the preview's 45% (CV-17.1 reworded); CV-05.3 one undo step tested on both pages; PF-03.1's 200-table auto layout budget checked in the performance job.
+- 2026-12-04 Part 10: CI fixes for the new tests (every table read at 25%, centring across, the Fit to view button in the preview).

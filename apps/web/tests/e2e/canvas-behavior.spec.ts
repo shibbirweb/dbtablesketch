@@ -1665,19 +1665,87 @@ for (const side of sides) {
       ).toBeDisabled();
     });
 
+    const canvasControls = (page: Page) => page.getByRole("toolbar", { name: "Canvas controls" });
+    const zoomLevel = (page: Page) => page.locator("[data-zoom-level]");
+    /** A table's width in the sample (Reset all positions moves tables, never resizes them). */
+    const sampleWidth = (tableId: string) =>
+      readFixture("online-shop").diagram.layout.tables[tableId]!.width;
+
     /**
-     * Every table's box together is in the middle of the canvas, within 40 pixels (the design
-     * preview's fit centres a little lower than the middle).
+     * Fit to view from the canvas controls. (In the design preview, Shift+1 does nothing while
+     * the focus is still on the `...` menu's button, as it is after the reset dialog closes.)
      */
-    async function expectCentredInCanvas(page: Page, boxes: Record<string, ScreenBox>) {
+    async function fitToView(page: Page) {
+      await canvasControls(page).getByRole("button", { name: "Fit to view" }).click();
+      await waitUntilStill(page.locator("[data-table-node]").first());
+    }
+
+    /**
+     * Zooms out with the canvas controls to 25%, where the real canvas draws every table of the
+     * laid-out sample (it draws only the tables near the view), and waits for all 17.
+     */
+    async function showEveryTable(page: Page) {
+      for (let press = 0; press < 8; press++) {
+        const level = (await zoomLevel(page).textContent()) ?? "";
+        if (level.startsWith("25%")) {
+          break;
+        }
+        await canvasControls(page).getByRole("button", { name: "Zoom out" }).click();
+        await expect(zoomLevel(page)).not.toHaveText(level);
+      }
+      await expect(zoomLevel(page)).toHaveText(/^25%/);
+      await expect(page.locator("[data-table-node]")).toHaveCount(17);
+    }
+
+    /**
+     * The fitted view is centred across on the laid-out diagram (tables, notes and group areas,
+     * what fit to view takes in), within 40 pixels. The diagram's sides are measured after
+     * zooming out (`showEveryTable`), from the table drawn nearest the canvas's middle at both
+     * zooms. Only across: a table's drawn height changes with the level of detail, while the fit
+     * uses its full height (the unit test checks both directions). Ends zoomed out at 25%.
+     */
+    async function expectCentredAcross(page: Page) {
       const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
-      const tableBoxList = Object.values(boxes);
-      const left = Math.min(...tableBoxList.map((box) => box.x));
-      const right = Math.max(...tableBoxList.map((box) => box.x + box.width));
-      const top = Math.min(...tableBoxList.map((box) => box.y));
-      const bottom = Math.max(...tableBoxList.map((box) => box.y + box.height));
-      expect(Math.abs((left + right) / 2 - (canvasBox.x + canvasBox.width / 2))).toBeLessThan(40);
-      expect(Math.abs((top + bottom) / 2 - (canvasBox.y + canvasBox.height / 2))).toBeLessThan(40);
+      const middleX = canvasBox.x + canvasBox.width / 2;
+      const fitted = await tableBoxes(page);
+      const [referenceId, reference] = Object.entries(fitted).toSorted(
+        ([, first], [, second]) =>
+          Math.abs(first.x + first.width / 2 - middleX) -
+          Math.abs(second.x + second.width / 2 - middleX),
+      )[0]!;
+      const fittedZoom = reference.width / sampleWidth(referenceId);
+      const middleFromReference = (middleX - reference.x) / fittedZoom;
+
+      await showEveryTable(page);
+      const everyTable = await tableBoxes(page);
+      const sideBoxes = [
+        ...Object.values(everyTable),
+        ...(await page
+          .locator("[data-note-node], [data-group-region]")
+          .evaluateAll((elements) =>
+            elements.map((element) => element.getBoundingClientRect().toJSON() as ScreenBox),
+          )),
+      ];
+      const left = Math.min(...sideBoxes.map((box) => box.x));
+      const right = Math.max(...sideBoxes.map((box) => box.x + box.width));
+      const zoom = everyTable[referenceId]!.width / sampleWidth(referenceId);
+      const diagramMiddleFromReference = ((left + right) / 2 - everyTable[referenceId]!.x) / zoom;
+      expect(Math.abs(diagramMiddleFromReference - middleFromReference) * fittedZoom).toBeLessThan(
+        40,
+      );
+    }
+
+    /** Whether a line offers Reset line in its menu, after fitting the view to find it. */
+    async function lineOffersReset(page: Page, relationshipId: string) {
+      const menu = page.locator("[data-canvas-context-menu]");
+      await fitToView(page);
+      const spot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(spot.x, spot.y, { button: "right" });
+      await expect(menu.getByRole("menuitem", { name: /^Reverse/ })).toBeVisible();
+      const isOffered = (await menu.getByRole("menuitem", { name: /^Reset line/ }).count()) > 0;
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+      return isOffered;
     }
 
     /** Opens Reset all positions from the canvas `...` menu and confirms it (CV-05.2). */
@@ -1691,9 +1759,9 @@ for (const side of sides) {
       await expect(dialog).toHaveCount(0);
     }
 
-    /** Every table's box on screen, by id, once the view has stopped moving. */
+    /** Every drawn table's box on screen, by id, once the view has stopped moving. */
     async function tableBoxes(page: Page) {
-      await waitUntilStill(card(page, "users"));
+      await waitUntilStill(page.locator("[data-table-node]").first());
       return page.locator("[data-table-node]").evaluateAll((tables) =>
         Object.fromEntries(
           tables.map((table) => {
@@ -1747,14 +1815,14 @@ for (const side of sides) {
           return Math.round(boxes.users!.x - boxes.orders!.x);
         })
         .not.toBe(Math.round(boxesBefore.users!.x - boxesBefore.orders!.x));
-      const boxes = await tableBoxes(page);
 
       // The view fits the diagram: the laid-out sample is too wide for the canvas, so fit to
-      // view stops at 45% (CV-17.1) with the laid-out tables in the middle of the canvas.
+      // view stops at 45% (CV-17.1) with the diagram in the middle of the canvas. Then the
+      // checks below run zoomed out to 25%, with every table drawn.
+      await expect(zoomLevel(page)).toHaveText(/^45%/);
+      await expectCentredAcross(page);
+      const boxes = await tableBoxes(page);
       expect(Object.keys(boxes)).toHaveLength(17);
-      await expect(page.locator("[data-zoom-level]")).toHaveText(/^45%/);
-      expect(boxes.users!.width / diagram.layout.tables.users!.width).toBeCloseTo(0.45, 2);
-      await expectCentredInCanvas(page, boxes);
 
       // Every position on the 12-unit grid: the distances between tables are whole steps.
       const fixtureTables = diagram.layout.tables;
@@ -1813,11 +1881,7 @@ for (const side of sides) {
       }
 
       // Every line is back on its automatic route: the hand-shaped one offers no Reset line.
-      const automaticSpot = await exposedLinePoint(page, shapedLineId);
-      await page.mouse.click(automaticSpot.x, automaticSpot.y, { button: "right" });
-      await expect(menu.getByRole("menuitem", { name: /^Reverse/ })).toBeVisible();
-      await expect(menu.getByRole("menuitem", { name: /^Reset line/ })).toHaveCount(0);
-      await page.keyboard.press("Escape");
+      expect(await lineOffersReset(page, shapedLineId)).toBe(false);
     });
 
     test(`TB-14.1 Reset all positions leaves a locked table where it is (${side})`, async ({
@@ -1860,13 +1924,13 @@ for (const side of sides) {
     }) => {
       await openSample(page, side);
       const shapedLineId = "shipments.order_id->orders.id";
-      const menu = page.locator("[data-canvas-context-menu]");
       const controls = page.getByRole("toolbar", { name: "Canvas controls" });
-      const usersWidth = readFixture("online-shop").diagram.layout.tables.users!.width;
-      /** Every table's place from users, in diagram units at the current zoom. */
+      /** Every table's place from users, in diagram units, with every table drawn. */
       const placesFromUsers = async () => {
+        await fitToView(page);
+        await showEveryTable(page);
         const boxes = await tableBoxes(page);
-        const zoom = boxes.users!.width / usersWidth;
+        const zoom = boxes.users!.width / sampleWidth("users");
         return Object.fromEntries(
           Object.entries(boxes).map(([tableId, box]) => [
             tableId,
@@ -1874,19 +1938,8 @@ for (const side of sides) {
           ]),
         );
       };
-      /** Whether the hand-shaped line offers Reset line in its menu (it has a route). */
-      const offersResetLine = async () => {
-        await page.keyboard.press("Shift+1");
-        const spot = await exposedLinePoint(page, shapedLineId);
-        await page.mouse.click(spot.x, spot.y, { button: "right" });
-        await expect(menu.getByRole("menuitem", { name: /^Reverse/ })).toBeVisible();
-        const isOffered = (await menu.getByRole("menuitem", { name: /^Reset line/ }).count()) > 0;
-        await page.keyboard.press("Escape");
-        await expect(menu).toHaveCount(0);
-        return isOffered;
-      };
+      const offersResetLine = () => lineOffersReset(page, shapedLineId);
       await expect(controls.getByRole("button", { name: "Undo" })).toBeDisabled();
-      // Fitted first (in offersResetLine), so every table is drawn.
       expect(await offersResetLine()).toBe(true);
       const placesBefore = await placesFromUsers();
       expect(Object.keys(placesBefore)).toHaveLength(17);
@@ -1939,14 +1992,13 @@ for (const side of sides) {
       await page.setViewportSize({ width: 1600, height: 1000 });
       await resetAllPositions(page);
       await page.keyboard.press("ControlOrMeta+0");
-      await expect(page.locator("[data-zoom-level]")).toHaveText(/^100%/);
-      await page.keyboard.press("Shift+1");
-      await expect(page.locator("[data-zoom-level]")).toHaveText(/^45%/);
+      await expect(zoomLevel(page)).toHaveText(/^100%/);
+      await fitToView(page);
+      await expect(zoomLevel(page)).toHaveText(/^45%/);
       const laidOut = await tableBoxes(page);
-      expect(
-        laidOut.users!.width / readFixture("online-shop").diagram.layout.tables.users!.width,
-      ).toBeCloseTo(0.45, 2);
-      await expectCentredInCanvas(page, laidOut);
+      const [tableId, box] = Object.entries(laidOut)[0]!;
+      expect(box.width / sampleWidth(tableId)).toBeCloseTo(0.45, 2);
+      await expectCentredAcross(page);
     });
 
     /** The blueprint lines (the canvas's background) and the dot grid (CV-02.3). */

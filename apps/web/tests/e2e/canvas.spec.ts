@@ -728,7 +728,7 @@ test.describe("canvas", () => {
     const boxes = await page
       .locator(".svelte-flow__node")
       .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()));
-    expect(boxes).toHaveLength(12);
+    expect(boxes).toHaveLength(3);
     for (const box of boxes) {
       expect(box.left).toBeGreaterThanOrEqual(canvasBox.x + 20);
       expect(box.right).toBeLessThanOrEqual(canvasBox.x + canvasBox.width - 20);
