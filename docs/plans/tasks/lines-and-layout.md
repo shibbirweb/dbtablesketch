@@ -125,7 +125,7 @@ Done when: RL-12.1 has a passing test on both pages.
 
 ## Part 5: dragging the handles (RL-12.2, RL-12.3)
 
-Status: Open
+Status: Done
 
 Read: RL-12.2 and RL-12.3; `routeWithSegmentMoved`,
 `routeWithCornerMoved`, `normalizedRoute` and the drag handling in
@@ -238,6 +238,37 @@ which criteria are fully tested (for the adviser to tick).
 Done when: the pull request is open and every heavy suite passed.
 
 ## Handoff
+
+From part 5 (dragging the handles, RL-12.2, RL-12.3):
+- Real canvas: `edges/relationship-edge.svelte` passes `startReroute` to `RouteHandles`, the
+  preview's reroute gesture: the route at the press (`handleRoute`, the stored route or the
+  drawn automatic line read with `manualRouteFromPoints`), the target snapped
+  (`layout.snap(handleStart + pointer delta)`), `routeWithSegmentMoved`/`routeWithCornerMoved`
+  with the ends as drawn now, `normalizedRoute` on drop. While dragging the route lives in
+  `CanvasState.liveRoute` (like `liveBend`), followed on the window with the same 3 px
+  threshold and `scrollAtEdgeDuring` for edge scrolling; on drop it goes to the core once:
+  `canvas.callbacks.shapeRelationshipLine` (wired in `shell/diagram-editor.svelte`) calls the
+  new `RelationshipActions.setRoute` (`layout.route`, undo label "Relationship line moved",
+  reset with null labelled "Relationship line reset"). `storedRouteOf` in
+  `relationship-route.ts` turns a `ManualRoute` into the file shape. Hover is off while a
+  route is live.
+- Decision (from the preview): pressing the body of a hand-shaped line only selects it (no
+  bend, no undo step); tested in the RL-12.2 corner test. The cursor comes from the handles
+  (`ns-resize`/`ew-resize` pills, `move` dots), as in the preview.
+- Found: the real canvas's automatic route for `shipments.order_id->orders.id` differs from
+  the preview's (real `x 340, y 445, x 630`, preview `x 300, y 330, x 640`); the other lines
+  matched. Not changed here (the tests read each page's drawn line); the adviser may want a
+  parity look. The double-click on a hand-shaped line still checks only `bend` (part 6).
+- Tests: behavior (both pages) RL-12.2 corner (both segments move, right angles, rest stays,
+  4 dots and no grip after, body drag changes nothing, one undo), RL-12.2 segment (slide
+  ignores the pointer across, then a merge of two vertical runs to 2 corners, three undos
+  back one drag each), RL-12.3 (the row corner and the row run each add a step 20 units past
+  the table, the line stays on the row), CV-01.4 "a line's corner handle" edge scroll; the
+  three shared unit tests in `canvas-ui/manual-route.test.ts` now carry RL-12.2/RL-12.3. All
+  use `shipments.order_id->orders.id` after Shift+1 then Shift+2 (zoom about 0.66 to 0.70),
+  helpers `selectSteppedLine`, `handleAt`, `dragBy`, `expectRightAngles` in the spec. Vitest
+  232, both e2e files 275 passed, `bun run check` clean.
+- CHANGELOG: one Added line for shaping a line by hand (saying file format version 4).
 
 From part 4 (handles on a selected line, RL-12.1):
 - Shared code: `canvas-ui/manual-route.ts` (moved from the preview, with its tests; it now
@@ -366,3 +397,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Part 2: line hover tooltip and highlight on the real canvas from shared `canvas-ui/line-hover`, RL-04.3 tests on both pages and in the pixel comparison; labels already stacked as in the preview, now tested.
 - 2026-12-04 Part 3: file format version 4 with `route` on a relationship layout (upgrade from 3), core `layout.route`, route in render data; a line has a bend or a route, never both, and Reset line clears both.
 - 2026-12-04 Part 4: `manual-route.ts` moved to `canvas-ui/` with shared `route-geometry.ts` and `route-handles.svelte`; a selected line on the real canvas shows segment and corner handles as in the preview, and a stored route is drawn; RL-12.1 tests on both pages and handles in the pixel comparison.
+- 2026-12-04 Part 5: dragging a selected line's segment and corner handles on the real canvas, as in the preview (snapped, merged on drop, a step past the table from a row run), one `layout.route` undo step per drag; RL-12.2 and RL-12.3 tests on both pages.

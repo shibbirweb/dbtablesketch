@@ -134,6 +134,20 @@ const edgeScrollDrags: Array<{
     },
   },
   {
+    name: "a line's corner handle",
+    press: async (page) => {
+      // A selected line with corners clear of its grip, in view beside the real page's panel.
+      await page.keyboard.press("Shift+1");
+      await waitUntilStill(card(page, "users"));
+      const relationshipId = "order_items.product_id->products.id";
+      const linePress = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(linePress.x, linePress.y);
+      const corner = await boxOf(page.locator("[data-line-corner]").first());
+      await page.mouse.move(corner.x + corner.width / 2, corner.y + corner.height / 2);
+      await page.mouse.down();
+    },
+  },
+  {
     name: "a table's width",
     press: async (page) => {
       await clickHeader(page, "users");
@@ -199,6 +213,64 @@ async function lineCornersOnScreen(page: Page, relationshipId: string): Promise<
       y: point.x * matrix.b + point.y * matrix.d + matrix.f,
     }));
   });
+}
+
+/** The middle of a box on screen. */
+function boxCenter(box: { x: number; y: number; width: number; height: number }): Point {
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** Every run of a line is horizontal or vertical (a right angle at each corner). */
+function expectRightAngles(points: Point[]): void {
+  for (let index = 1; index < points.length; index += 1) {
+    const start = points[index - 1]!;
+    const end = points[index]!;
+    expect(
+      Math.abs(start.x - end.x) < 0.5 || Math.abs(start.y - end.y) < 0.5,
+      `the run from ${start.x}, ${start.y} to ${end.x}, ${end.y} is straight`,
+    ).toBe(true);
+  }
+}
+
+/** Presses at a point and drags by a distance on screen, in small steps. */
+async function dragBy(page: Page, start: Point, distance: Point): Promise<void> {
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + distance.x, start.y + distance.y, { steps: 8 });
+  await page.mouse.up();
+}
+
+/** The center of the selected line's handle nearest to a point on screen, within 1.5 px. */
+async function handleAt(page: Page, selector: string, point: Point): Promise<Point> {
+  const centers = await page
+    .locator(selector)
+    .evaluateAll((handles) =>
+      handles.map((handle) => handle.getBoundingClientRect().toJSON() as DOMRect),
+    );
+  const center = centers
+    .map(boxCenter)
+    .find((candidate) => Math.hypot(candidate.x - point.x, candidate.y - point.y) < 1.5);
+  expect(center, `a handle at ${point.x}, ${point.y}`).toBeDefined();
+  return center!;
+}
+
+/**
+ * Selects the line from shipments to orders and zooms to it (Shift+2). On both pages its
+ * automatic route has three vertical runs, so it has corners away from the table rows.
+ */
+async function selectSteppedLine(page: Page, side: Side): Promise<{ id: string; zoom: number }> {
+  await openSample(page, side);
+  const relationshipId = "shipments.order_id->orders.id";
+  await page.keyboard.press("Shift+1");
+  await waitUntilStill(card(page, "users"));
+  const linePress = await exposedLinePoint(page, relationshipId);
+  await page.mouse.click(linePress.x, linePress.y);
+  await expect(page.locator("[data-line-corner]").first()).toBeVisible();
+  await page.keyboard.press("Shift+2");
+  await waitUntilStill(card(page, "shipments"));
+  const zoom = (await boxOf(card(page, "shipments"))).width / 240;
+  expect(await lineCornersOnScreen(page, relationshipId)).toHaveLength(6);
+  return { id: relationshipId, zoom };
 }
 
 /** Waits this many animation frames on the page. */
@@ -760,6 +832,170 @@ for (const side of sides) {
       expect(zooms[1]!).toBeLessThan(zooms[0]! * 0.9);
       expect(shortSegmentCount, "a segment short on screen").toBeGreaterThan(0);
       expect(checkedPillCount, "a segment long enough for a pill").toBeGreaterThan(0);
+    });
+
+    test(`RL-12.2 dragging a corner handle moves both of its segments, keeping right angles, as one undo step (${side})`, async ({
+      page,
+    }) => {
+      const { id: relationshipId, zoom } = await selectSteppedLine(page, side);
+      const originalPath = await lineHitPath(page, relationshipId).getAttribute("d");
+      const before = await lineCornersOnScreen(page, relationshipId);
+      // The corner where the run between the vertical runs turns up to orders.
+      const corner = await handleAt(page, "[data-line-corner]", before[3]!);
+      const distance = { x: -40, y: 40 };
+      await dragBy(page, corner, distance);
+      const grid = 12 * zoom;
+      await expect
+        .poll(async () => (await lineCornersOnScreen(page, relationshipId))[3]!.y - before[3]!.y)
+        .toBeGreaterThan(distance.y - grid);
+      const after = await lineCornersOnScreen(page, relationshipId);
+      expect(after).toHaveLength(6);
+      expectRightAngles(after);
+      // The corner went to the pointer, give or take a grid step, and took its horizontal run
+      // (the corner before it) and its vertical run (the corner after it) along.
+      expect(Math.abs(after[3]!.x - (before[3]!.x + distance.x))).toBeLessThanOrEqual(grid);
+      expect(Math.abs(after[3]!.y - (before[3]!.y + distance.y))).toBeLessThanOrEqual(grid);
+      expect(after[2]!.y).toBeCloseTo(after[3]!.y, 1);
+      expect(after[4]!.x).toBeCloseTo(after[3]!.x, 1);
+      // The rest of the line stays where it was.
+      for (const index of [0, 1, 5]) {
+        expect(after[index]!.x).toBeCloseTo(before[index]!.x, 1);
+        expect(after[index]!.y).toBeCloseTo(before[index]!.y, 1);
+      }
+      // The line is shaped by hand now: no grip, a dot on every corner.
+      await expect(page.locator("[data-line-corner]")).toHaveCount(4);
+      await expect(
+        page.getByTitle("Drag to bend the line any way, double-click to reset it"),
+      ).toHaveCount(0);
+      // Dragging the line itself leaves a hand-shaped line as it is (and adds no undo step).
+      const shapedPath = await lineHitPath(page, relationshipId).getAttribute("d");
+      await dragBy(page, await exposedLinePoint(page, relationshipId), { x: 0, y: 30 });
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", shapedPath!);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", originalPath!);
+    });
+
+    test(`RL-12.2 dragging a segment handle slides it sideways, runs that line up merge when the drag ends, one undo step per drag (${side})`, async ({
+      page,
+    }) => {
+      const { id: relationshipId, zoom } = await selectSteppedLine(page, side);
+      const grid = 12 * zoom;
+      const originalPath = await lineHitPath(page, relationshipId).getAttribute("d");
+      const original = await lineCornersOnScreen(page, relationshipId);
+      // The run between the two vertical runs slides up; across it, the pointer is ignored.
+      const middleRun = await handleAt(page, '[data-line-segment="horizontal"]', {
+        x: (original[2]!.x + original[3]!.x) / 2,
+        y: original[2]!.y,
+      });
+      await dragBy(page, middleRun, { x: 30, y: -50 });
+      await expect
+        .poll(async () => original[2]!.y - (await lineCornersOnScreen(page, relationshipId))[2]!.y)
+        .toBeGreaterThan(50 - grid);
+      const slid = await lineCornersOnScreen(page, relationshipId);
+      expect(slid).toHaveLength(6);
+      expectRightAngles(slid);
+      expect(Math.abs(slid[2]!.y - (original[2]!.y - 50))).toBeLessThanOrEqual(grid);
+      expect(slid[3]!.y).toBeCloseTo(slid[2]!.y, 1);
+      for (const [index, point] of slid.entries()) {
+        expect(point.x, `corner ${index} keeps its x`).toBeCloseTo(original[index]!.x, 1);
+      }
+      const slidPath = await lineHitPath(page, relationshipId).getAttribute("d");
+      // The vertical run into orders slides left onto the grid.
+      const innerRun = await handleAt(page, '[data-line-segment="vertical"]', {
+        x: slid[3]!.x,
+        y: (slid[3]!.y + slid[4]!.y) / 2,
+      });
+      await dragBy(page, innerRun, { x: -20, y: 10 });
+      await expect
+        .poll(async () => slid[3]!.x - (await lineCornersOnScreen(page, relationshipId))[3]!.x)
+        .toBeGreaterThan(20 - grid);
+      const moved = await lineCornersOnScreen(page, relationshipId);
+      expect(moved).toHaveLength(6);
+      expectRightAngles(moved);
+      const movedPath = await lineHitPath(page, relationshipId).getAttribute("d");
+      // The first vertical run dragged onto it: the two line up and the run between them goes.
+      const firstRun = await handleAt(page, '[data-line-segment="vertical"]', {
+        x: moved[1]!.x,
+        y: (moved[1]!.y + moved[2]!.y) / 2,
+      });
+      await dragBy(page, firstRun, { x: moved[3]!.x - firstRun.x, y: 0 });
+      await expect
+        .poll(async () => (await lineCornersOnScreen(page, relationshipId)).length)
+        .toBe(4);
+      const merged = await lineCornersOnScreen(page, relationshipId);
+      expectRightAngles(merged);
+      expect(merged[1]!.x).toBeCloseTo(moved[3]!.x, 0);
+      expect(merged[1]!.y).toBeCloseTo(moved[0]!.y, 1);
+      await expect(page.locator("[data-line-corner]")).toHaveCount(2);
+      // Each drag was one undo step.
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", movedPath!);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", slidPath!);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", originalPath!);
+    });
+
+    test(`RL-12.3 dragging the run on a column row, or its corner, adds a step just past the table (${side})`, async ({
+      page,
+    }) => {
+      const { id: relationshipId, zoom } = await selectSteppedLine(page, side);
+      const grid = 12 * zoom;
+      const stub = 20 * zoom;
+      const originalPath = await lineHitPath(page, relationshipId).getAttribute("d");
+      const original = await lineCornersOnScreen(page, relationshipId);
+      const start = original[0]!;
+      // The line leaves shipments' left side.
+      expect(original[1]!.x).toBeLessThan(start.x);
+      /** The line still leaves the row sideways, then steps just past the table. */
+      const expectStepPastTable = (points: Point[]) => {
+        expectRightAngles(points);
+        expect(points[0]!.x).toBeCloseTo(start.x, 1);
+        expect(points[0]!.y).toBeCloseTo(start.y, 1);
+        expect(points[1]!.y).toBeCloseTo(start.y, 1);
+        // 20 canvas units out, give or take the zoom read from a table's width.
+        expect(Math.abs(points[1]!.x - (start.x - stub))).toBeLessThan(2);
+        expect(points[2]!.x).toBeCloseTo(points[1]!.x, 1);
+      };
+
+      // The corner on the row: its vertical run goes to the pointer and a step is added.
+      const rowCorner = await handleAt(page, "[data-line-corner]", original[1]!);
+      await dragBy(page, rowCorner, { x: -20, y: -40 });
+      await expect
+        .poll(async () => (await lineCornersOnScreen(page, relationshipId)).length)
+        .toBe(8);
+      const fromCorner = await lineCornersOnScreen(page, relationshipId);
+      expectStepPastTable(fromCorner);
+      expect(Math.abs(fromCorner[2]!.y - (start.y - 40))).toBeLessThanOrEqual(grid);
+      expect(Math.abs(fromCorner[3]!.x - (original[1]!.x - 20))).toBeLessThanOrEqual(grid);
+      expect(fromCorner[3]!.y).toBeCloseTo(fromCorner[2]!.y, 1);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", originalPath!);
+
+      // The first vertical run slides left, so the run on the row is long enough for a handle.
+      const firstRun = await handleAt(page, '[data-line-segment="vertical"]', {
+        x: original[1]!.x,
+        y: (original[1]!.y + original[2]!.y) / 2,
+      });
+      await dragBy(page, firstRun, { x: -60, y: 0 });
+      await expect
+        .poll(async () => original[1]!.x - (await lineCornersOnScreen(page, relationshipId))[1]!.x)
+        .toBeGreaterThan(60 - grid);
+      const longer = await lineCornersOnScreen(page, relationshipId);
+      // The run on the row moves down: it stays on the row and a step is added past the table.
+      const rowRun = await handleAt(page, '[data-line-segment="horizontal"]', {
+        x: (longer[0]!.x + longer[1]!.x) / 2,
+        y: start.y,
+      });
+      await dragBy(page, rowRun, { x: 10, y: 40 });
+      await expect
+        .poll(async () => (await lineCornersOnScreen(page, relationshipId)).length)
+        .toBe(8);
+      const fromRun = await lineCornersOnScreen(page, relationshipId);
+      expectStepPastTable(fromRun);
+      expect(Math.abs(fromRun[2]!.y - (start.y + 40))).toBeLessThanOrEqual(grid);
+      expect(fromRun[3]!.y).toBeCloseTo(fromRun[2]!.y, 1);
+      expect(fromRun[3]!.x).toBeCloseTo(longer[1]!.x, 1);
     });
 
     test(`RL-09.2 double-clicking a bent line, or its grip, puts it back on its automatic route (${side})`, async ({

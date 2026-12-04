@@ -1,7 +1,12 @@
 // Relationship actions for the editor (RL-01 to RL-10): each one is a `session.apply` with core
 // operations, so it is one undo step and the UI never edits the document (D14). The canvas (a
 // drawn line, its popup, its context menu, a dragged bend) and a column's Link to call these.
-import type { Id, ReferentialAction, Relationship } from "@dbtablesketch/core-protocol";
+import type {
+  Id,
+  ReferentialAction,
+  Relationship,
+  RelationshipRoute,
+} from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
 
 import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
@@ -156,6 +161,16 @@ export class RelationshipActions {
   async setBend(relationshipId: Id, bend: { dx: number; dy: number } | null): Promise<boolean> {
     return this.#apply(bend ? labels.bend : labels.resetBend, [
       { op: "layout.bend", id: relationshipId, bend },
+    ]);
+  }
+
+  /**
+   * Shapes the line by hand (RL-12.2, one undo step per drag of a handle), or puts it back on
+   * its automatic route with null.
+   */
+  async setRoute(relationshipId: Id, route: RelationshipRoute | null): Promise<boolean> {
+    return this.#apply(route ? labels.bend : labels.resetBend, [
+      { op: "layout.route", id: relationshipId, route },
     ]);
   }
 }

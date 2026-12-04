@@ -247,6 +247,16 @@ export function manualRouteOf(route: StoredRoute): ManualRoute {
   };
 }
 
+/** A hand-shaped route in the file's shape (snake case), for the core's `layout.route`. */
+export function storedRouteOf(route: ManualRoute): StoredRoute {
+  return {
+    from_side: route.fromSide,
+    to_side: route.toSide,
+    vertical_xs: [...route.verticalXs],
+    horizontal_ys: [...route.horizontalYs],
+  };
+}
+
 /**
  * The line shaped by hand (RL-12): through the stored vertical and horizontal runs, its first
  * and last runs on the two rows wherever the tables are now, as the design preview draws it.

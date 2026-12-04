@@ -75,7 +75,7 @@ describe("manual relationship routes", () => {
     expect(handles.corners).toHaveLength(2);
   });
 
-  test("a vertical segment slides sideways and an end segment adds a step past its table", () => {
+  test("RL-12.3 a vertical segment slides sideways and an end segment adds a step past its table", () => {
     expect(
       routeWithSegmentMoved(zRoute, { kind: "vertical", index: 0 }, { x: 260, y: 0 }, ends),
     ).toEqual({ ...zRoute, verticalXs: [260] });
@@ -85,7 +85,7 @@ describe("manual relationship routes", () => {
     expect(cornerCount(stepped, ends)).toBe(4);
   });
 
-  test("a corner moves its vertical and its horizontal segment together", () => {
+  test("RL-12.2 a corner moves its vertical and its horizontal segment together", () => {
     const withStep = routeWithSegmentMoved(zRoute, { kind: "fromEnd" }, { x: 0, y: 250 }, ends);
     const [, , cornerOnInnerRun] = routeHandles(withStep, ends).corners;
     if (!cornerOnInnerRun) {
@@ -96,7 +96,7 @@ describe("manual relationship routes", () => {
     expect(moved.horizontalYs).toEqual([280]);
   });
 
-  test("a jog of zero length is merged away when the drag ends", () => {
+  test("RL-12.2 a jog of zero length is merged away when the drag ends", () => {
     const flatStep: ManualRoute = { ...zRoute, verticalXs: [220, 300], horizontalYs: [50] };
     expect(normalizedRoute(flatStep, ends)).toEqual(zRoute);
   });

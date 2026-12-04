@@ -14,7 +14,8 @@
   // Pointer: hovering highlights the line and its two columns and shows a tooltip naming its ends
   // (RL-04.3), not during a drag; click selects, dragging the line or the grip moves the bend
   // point (one undo step, snapped to the grid), double-click resets it, right-click opens the
-  // context menu (RL-05).
+  // context menu (RL-05). Dragging a handle shapes the line by hand (RL-12.2), one undo step per
+  // drag; pressing a hand-shaped line only selects it.
   import { useSvelteFlow, ViewportPortal, type EdgeProps } from "@xyflow/svelte";
   import { onDestroy } from "svelte";
 
@@ -29,13 +30,21 @@
   import type { ScreenPointer } from "#lib/features/canvas-ui/edge-scroll.ts";
   import {
     manualRouteFromPoints,
+    normalizedRoute,
+    routeWithCornerMoved,
+    routeWithSegmentMoved,
     visibleRouteHandles,
+    type CornerHandle,
+    type ManualRoute,
+    type RouteSegment,
   } from "#lib/features/canvas-ui/manual-route.ts";
+  import type { Point } from "#lib/features/canvas-ui/route-geometry.ts";
   import RouteHandles from "#lib/features/canvas-ui/route-handles.svelte";
   import {
     manualRelationshipRoute,
     manualRouteOf,
     relationshipRoute,
+    storedRouteOf,
     type BendOffset,
     type Box,
   } from "../relationship-route.ts";
@@ -80,10 +89,16 @@
     return { left: x, right: x + liveWidth, top: y, bottom: y + height };
   }
 
-  /** The line shaped by hand (RL-12), or null while it follows its automatic route. */
-  const manualRoute = $derived(
-    data?.relationship.route ? manualRouteOf(data.relationship.route) : null,
-  );
+  /**
+   * The line shaped by hand (RL-12), or null while it follows its automatic route. While one of
+   * its handles is dragged, the route lives in the canvas state until the core has it.
+   */
+  const manualRoute = $derived.by((): ManualRoute | null => {
+    if (canvas.liveRoute?.relationshipId === id) {
+      return canvas.liveRoute.route;
+    }
+    return data?.relationship.route ? manualRouteOf(data.relationship.route) : null;
+  });
 
   // The two tables' nodes are read as Svelte Flow holds them when the line's end points move:
   // it gives the line new ones whenever a table at either end moves. So a change elsewhere in
@@ -112,13 +127,16 @@
    * A selected line's handles (RL-12.1), as the design preview shows them: an automatic line
    * reads as a route too, so its handles start from what is drawn, and its grip stays.
    */
+  const handleRoute = $derived(
+    route
+      ? (manualRoute ?? manualRouteFromPoints(route.points, route.fromEnd.side, route.toEnd.side))
+      : null,
+  );
   const handles = $derived.by(() => {
-    if (!data?.isSelected || !route) {
+    if (!data?.isSelected || !route || !handleRoute) {
       return null;
     }
     const ends = { fromEnd: route.fromEnd, toEnd: route.toEnd };
-    const handleRoute =
-      manualRoute ?? manualRouteFromPoints(route.points, route.fromEnd.side, route.toEnd.side);
     return visibleRouteHandles(handleRoute, ends, canvas.zoom, manualRoute ? null : route.middle);
   });
 
@@ -166,6 +184,12 @@
       return;
     }
     event.stopPropagation();
+    if (data?.relationship.route) {
+      // A hand-shaped line moves by its handles; pressing the line only selects it, as in the
+      // design preview.
+      canvas.callbacks.selectRelationship(id);
+      return;
+    }
     const relationshipId = id;
     const startFlow = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
     const current = bend ?? { dx: 0, dy: 0 };
@@ -245,11 +269,109 @@
   }
 
   /**
+   * Starts a drag on one of the selected line's handles (RL-12.2, RL-12.3), as the design
+   * preview's reroute: a segment slides sideways, a corner moves both of its segments, each run
+   * snapped to the grid; the segment on a column row adds a step just past the table instead.
+   * Runs that line up merge when the drag ends, and the route goes to the core as one undo step.
+   */
+  function startReroute(
+    event: PointerEvent,
+    handle: { segment: RouteSegment } | { corner: CornerHandle },
+    handleStart: Point,
+  ) {
+    event.stopPropagation();
+    if (event.button !== 0 || !handleRoute) {
+      return;
+    }
+    const relationshipId = id;
+    const startRoute = handleRoute;
+    const startFlow = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+    const startClient = { x: event.clientX, y: event.clientY };
+    const pointerId = event.pointerId;
+    let hasMoved = false;
+
+    const move = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== pointerId) {
+        return;
+      }
+      const distance = Math.hypot(
+        moveEvent.clientX - startClient.x,
+        moveEvent.clientY - startClient.y,
+      );
+      if (!hasMoved && (distance < dragThreshold || !canvas.isEditable)) {
+        return;
+      }
+      if (!hasMoved) {
+        hasMoved = true;
+        canvas.callbacks.scrollAtEdgeDuring(moveEvent, rerouteTo);
+      }
+      rerouteTo(moveEvent);
+    };
+    /** The handle follows the pointer in diagram units, so also while the view scrolls. */
+    const rerouteTo = (screenPointer: ScreenPointer) => {
+      if (!route) {
+        return;
+      }
+      const pointer = flow.screenToFlowPosition({
+        x: screenPointer.clientX,
+        y: screenPointer.clientY,
+      });
+      const target = {
+        x: layout.snap(handleStart.x + pointer.x - startFlow.x),
+        y: layout.snap(handleStart.y + pointer.y - startFlow.y),
+      };
+      const ends = { fromEnd: route.fromEnd, toEnd: route.toEnd };
+      canvas.liveRoute = {
+        relationshipId,
+        route:
+          "segment" in handle
+            ? routeWithSegmentMoved(startRoute, handle.segment, target, ends)
+            : routeWithCornerMoved(startRoute, handle.corner, target, ends),
+      };
+    };
+    const stop = () => {
+      canvas.callbacks.stopScrollAtEdge();
+      window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("pointerup", finish, true);
+      window.removeEventListener("pointercancel", cancel, true);
+    };
+    const finish = async (upEvent: PointerEvent) => {
+      if (upEvent.pointerId !== pointerId) {
+        return;
+      }
+      stop();
+      const liveRoute = canvas.liveRoute;
+      if (!hasMoved || liveRoute?.relationshipId !== relationshipId || !route) {
+        return;
+      }
+      const ends = { fromEnd: route.fromEnd, toEnd: route.toEnd };
+      const finishedRoute = { relationshipId, route: normalizedRoute(liveRoute.route, ends) };
+      canvas.liveRoute = finishedRoute;
+      await canvas.callbacks.shapeRelationshipLine(
+        relationshipId,
+        storedRouteOf(finishedRoute.route),
+      );
+      if (canvas.liveRoute === finishedRoute) {
+        canvas.liveRoute = null;
+      }
+    };
+    const cancel = () => {
+      stop();
+      if (canvas.liveRoute?.relationshipId === relationshipId) {
+        canvas.liveRoute = null;
+      }
+    };
+    window.addEventListener("pointermove", move, true);
+    window.addEventListener("pointerup", finish, true);
+    window.addEventListener("pointercancel", cancel, true);
+  }
+
+  /**
    * The pointer moved over the line: it becomes the hovered line, unless a button is held (a
    * drag, a pan or a new line passing over it), as the design preview does.
    */
   function hover(event: PointerEvent) {
-    if (event.buttons !== 0 || canvas.isConnecting || canvas.liveBend) {
+    if (event.buttons !== 0 || canvas.isConnecting || canvas.liveBend || canvas.liveRoute) {
       if (canvas.hoveredRelationshipId !== null) {
         canvas.setHoveredLine(null);
       }
@@ -328,7 +450,13 @@
       <!-- Handles on every segment and corner of the selected line (RL-12.1), above the tables
            as in the design preview; pointer only. -->
       <ViewportPortal target="front" class="pointer-events-none absolute top-0 left-0 z-20">
-        <RouteHandles segments={handles.segments} corners={handles.corners} zoom={canvas.zoom} />
+        <RouteHandles
+          segments={handles.segments}
+          corners={handles.corners}
+          zoom={canvas.zoom}
+          onSegmentPointerDown={startReroute}
+          onCornerPointerDown={startReroute}
+        />
       </ViewportPortal>
     {/if}
     {#if data.isSelected && !manualRoute}

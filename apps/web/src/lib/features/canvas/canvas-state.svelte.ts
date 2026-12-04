@@ -3,11 +3,12 @@
 // for its popup (RL-03), the line under the pointer (RL-04.3) and the columns highlighted lines
 // end at (RL-04), and the callbacks nodes and edges call. Created by the canvas and provided to
 // its nodes and edges.
-import type { Id } from "@dbtablesketch/core-protocol";
+import type { Id, RelationshipRoute } from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
 
 import type { ScreenPointer } from "#lib/features/canvas-ui/edge-scroll.ts";
 import type { HoveredLine } from "#lib/features/canvas-ui/line-hover.ts";
+import type { ManualRoute } from "#lib/features/canvas-ui/manual-route.ts";
 import type { NoteResizeHandle } from "#lib/features/canvas-ui/note-styles.ts";
 import { IdFlags } from "#lib/state/id-flags.svelte.ts";
 
@@ -45,6 +46,11 @@ export type CanvasCallbacks = {
     relationshipId: Id,
     bend: { dx: number; dy: number } | null,
   ) => Promise<boolean>;
+  /**
+   * A handle of a selected line was dragged (RL-12.2): the line's new hand-shaped route, in the
+   * file's shape.
+   */
+  shapeRelationshipLine: (relationshipId: Id, route: RelationshipRoute) => Promise<boolean>;
   /** A line was right-clicked (RL-05): open its context menu at the pointer. */
   openRelationshipMenu: (relationshipId: Id, clientX: number, clientY: number) => void;
   /**
@@ -86,6 +92,8 @@ export class CanvasState {
   selectedRoute = $state.raw<SelectedRoute | null>(null);
   /** A line's bend point while it is dragged, until the core has the new one (RL-09.2). */
   liveBend = $state.raw<{ relationshipId: Id; bend: { dx: number; dy: number } } | null>(null);
+  /** A line's hand-shaped route while one of its handles is dragged (RL-12.2). */
+  liveRoute = $state.raw<{ relationshipId: Id; route: ManualRoute } | null>(null);
   #hoveredLineFlags = new IdFlags();
   /**
    * The line under the pointer and where the pointer is (RL-04.3), for its tooltip; null while
