@@ -41,7 +41,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 - Pressing Escape the moment a right-click menu opens closes the menu and keeps the selection, instead of clearing it.
 - Pressing Escape right after writing in a new sticky note keeps what you wrote, as clicking away does; in the design preview the note showed as empty.
 - In the design preview, adding the Id primary key template after renaming a table's `id` column adds the new column beside the renamed one in the Tables list and on the canvas.
-- In the design preview, Shift+1 fits the view right after the Reset all positions dialog closes.
+- In the design preview, Shift+1 fits the view also on keyboard layouts where Shift+1 does not type `!`, as on the real canvas.
 
 ### Added
 

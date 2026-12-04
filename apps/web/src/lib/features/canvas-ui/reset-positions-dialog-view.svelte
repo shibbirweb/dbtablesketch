@@ -10,15 +10,13 @@
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
     onConfirm: () => void;
-    /** Where the focus goes once the dialog closes; by default back to what had it before. */
-    onCloseAutoFocus?: (event: Event) => void;
   };
 
-  let { isOpen, onOpenChange, onConfirm, onCloseAutoFocus }: Props = $props();
+  let { isOpen, onOpenChange, onConfirm }: Props = $props();
 </script>
 
 <Dialog.Root open={isOpen} {onOpenChange}>
-  <Dialog.Content {onCloseAutoFocus}>
+  <Dialog.Content>
     <Dialog.Header>
       <Dialog.Title>{messages.resetAllPositionsTitle}</Dialog.Title>
       <Dialog.Description class="text-sm text-muted-foreground">

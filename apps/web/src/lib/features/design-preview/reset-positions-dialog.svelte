@@ -29,22 +29,10 @@
     // Fit once the moved tables are drawn, so the view measures the new layout.
     void tick().then(() => editor.fitToView());
   }
-
-  /**
-   * Once the dialog closes the focus goes back to the page, not to the `...` button, so canvas
-   * keys such as Shift+1 work at once, as on the real canvas (CV-05.1).
-   */
-  function returnFocusToCanvas(event: Event) {
-    event.preventDefault();
-    if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
-    }
-  }
 </script>
 
 <ResetPositionsDialogView
   isOpen={editor.isResetPositionsDialogOpen}
   onOpenChange={(isOpen) => (editor.isResetPositionsDialogOpen = isOpen)}
   onConfirm={resetAllPositions}
-  onCloseAutoFocus={returnFocusToCanvas}
 />

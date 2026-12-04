@@ -1,6 +1,7 @@
 // Shift+1 right after the Reset all positions dialog closes (CV-05.1), the same steps on the
-// design preview and on the real editor (CV-19): the focus goes back to the canvas, so Fit to
-// view works at once. The preview once left it on the `...` button, where Shift+1 did nothing.
+// design preview and on the real editor (CV-19): Fit to view works at once. The preview once
+// matched only the `!` that Shift+1 types on US keyboards, so it did nothing where Shift+1 sends
+// `1`, as in this browser; the real canvas matches the key's place.
 import { expect, type Page, test } from "@playwright/test";
 
 import { openSample, sides } from "./canvas-behavior-pages";

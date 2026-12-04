@@ -321,6 +321,14 @@
   // Editor shortcuts (02-feature-inventory.md section 11). Canvas keys do nothing while typing
   // or in a menu (NV-09); the panel toggle, search, export, add column and add index work everywhere.
   /**
+   * Shift+1 by the key's place, as the real canvas matches it: the character it types depends on
+   * the keyboard layout (`!` on US keyboards, `1` on some others and in automated browsers).
+   */
+  function isFitToViewKey(event: KeyboardEvent): boolean {
+    return event.shiftKey && event.code === "Digit1";
+  }
+
+  /**
    * While presenting the diagram is read-only: Escape stops, Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z undo
    * and redo drawings, and the zoom keys still zoom.
    */
@@ -340,7 +348,7 @@
       editor.zoomIn();
     } else if (!hasModifier && event.key === "-") {
       editor.zoomOut();
-    } else if (!hasModifier && event.key === "!") {
+    } else if (!hasModifier && isFitToViewKey(event)) {
       editor.fitToView();
     } else if (hasModifier && !["c", "f"].includes(event.key.toLowerCase())) {
       // Other editor shortcuts (save, open, add column, ...) do nothing while presenting.
@@ -469,6 +477,11 @@
       ArrowUp: [0, -1],
       ArrowDown: [0, 1],
     };
+    if (isFitToViewKey(event)) {
+      event.preventDefault();
+      editor.fitToView();
+      return;
+    }
     if (event.shiftKey && event.code === "Digit2") {
       event.preventDefault();
       editor.zoomToSelection();
@@ -490,7 +503,6 @@
       "=": () => editor.zoomIn(),
       "+": () => editor.zoomIn(),
       "-": () => editor.zoomOut(),
-      "!": () => editor.fitToView(),
       t: () => addTableAtViewCenter(editor, diagram),
       n: () => addNoteAtViewCenter(editor, diagram),
       v: () => (editor.tool = "select"),

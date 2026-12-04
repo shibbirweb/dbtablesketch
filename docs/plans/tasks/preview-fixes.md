@@ -111,16 +111,18 @@ Part 2 (done, on fix/preview-fixes):
   `tests/e2e/preview-fixes-menu-escape.spec.ts` (SE-05.3, both pages: 2
   tables selected, right-click, an Escape keydown sent from the body, the
   menu closes, still 2 selected).
-- Shift+1: the shared `reset-positions-dialog-view.svelte` takes an
-  optional `onCloseAutoFocus`; the preview's wrapper
-  (`design-preview/reset-positions-dialog.svelte`) prevents the focus
-  return to the `...` button and blurs, so keys go to the page. The real
-  canvas is unchanged. Reading the code did not show why the `...` button
-  blocked Shift+1 on the preview (its key handler does not check the
-  target for `!`), so the CI run of the new test is the proof. E2E:
-  `tests/e2e/preview-fixes-reset-focus.spec.ts` (CV-05.1, both pages:
-  Cancel, Escape and confirm, each followed by Ctrl+0 then Shift+1 and
-  a zoom below 100%).
+- Shift+1: the cause was the key, not the focus. The preview matched
+  only `event.key === "!"`; Playwright (and some keyboard layouts) send
+  `key: "1"` with Shift for Shift+1 (its US layout map gives the shifted
+  key only for `Digit1`, not for `1`), so the first CI run of the new
+  test failed on the preview even with the focus on the page.
+  `preview-editor.svelte` now matches Shift+1 by `event.code ===
+  "Digit1"` (`isFitToViewKey`, also while presenting), as it already did
+  for Shift+2 and as the real canvas's `matchesShortcut` does. No focus
+  or dialog change. E2E: `tests/e2e/preview-fixes-reset-fit.spec.ts`
+  (CV-05.1, both pages: Cancel, Escape and confirm, each followed by
+  Ctrl+0 then Shift+1 and a zoom below 100%). Earlier preview tests that
+  pressed Shift+1 only passed because the preview opens fitted.
 - CHANGELOG: four lines under Fixed (menu Escape, note Escape, template
   ids, Shift+1 after the reset dialog).
 - Local: web vitest 302 passed, `bun run check` clean.
@@ -134,3 +136,4 @@ Part 2 (done, on fix/preview-fixes):
 - 2026-12-04 Part 1: the old preview templates test finds template rows by name.
 - 2026-12-04 Part 2: shortcuts ignore keys while a menu is open, focused or not (SE-05.3 test).
 - 2026-12-04 Part 2: preview reset dialog leaves the focus on the page (CV-05.1 test), changelog; Part 2 done.
+- 2026-12-04 Part 2: CI showed the preview's Shift+1 matched only `!`; it matches Digit1 now, the focus change is undone.
