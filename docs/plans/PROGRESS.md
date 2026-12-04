@@ -12,12 +12,12 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: groups and notes, #421); the groups pan speed fix merged (#424: the grid on whole pixels, group borders drawn as straight dashed sides with rounded corners), develop's speed check green again; work runs as small parts, one headless session and one pull request each, started by the adviser (owner, 2026-12-03); saving planned (Next up 6); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: tables and view, #426: collapse, locked tables, focus mode, column display, issue badges, search dimming, dots grid, minimap, first-run tips, edge scrolling as in the preview); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); lines and layout next; saving planned (Next up 5); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 153 features accepted, 202 / 348 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 153 features accepted, 221 / 349 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 225 Todo, 108 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -47,36 +47,26 @@ starts; all parts share one branch, the adviser starts each part's session
 in an Orca tab, and only the last part opens the pull request (owner,
 2026-12-03).
 
-1. Tables and view: TB-13 collapse a table (saving the state, TB-13.1),
-   TB-14 locked tables (with SE-05.1, SE-05.4 and SE-10.1's lock parts),
-   CV-21 focus mode, CV-22 column display, CV-23 issue badges, NV-07.2
-   search dimming, CV-02.3 dots that scale with zoom, CV-04 minimap, CV-24
-   first-run tips, and TB-10.1 the Tables list opening one table at a time
-   (reworded in #421, owner 2026-12-03). Also the tests #421 left out
-   (each part of the criterion untested): GR-02.1 a table menu's New group,
-   GR-03.2 folder state not saved, GR-04.1 a table in at most one group and
-   no nesting, GR-05.1 the group menu's Delete and Copy its tables (menu and
-   Ctrl/Cmd+C), GR-09.1 the palette toggle the same size at every zoom,
-   SN-01.1 the canvas menu's Add a note here, SN-02.1 warm yellow by
-   default, SN-03.1 the text size saved.
-2. Lines and layout: RL-12 lines shaped by hand (with Tidy line, and the
+1. Lines and layout: RL-12 lines shaped by hand (with Tidy line, and the
    Tidy line items of SE-05.1 and SE-05.4), RL-04.3 hover, RL-10.3 labels,
-   CV-05 Reset all positions (auto layout, within the PF-03.1 budget).
-3. Columns and dialects: CO-09.3 to CO-09.6 enums (MySQL values, named
+   CV-05 Reset all positions (auto layout, within the PF-03.1 budget), with
+   TB-14.1's test that Reset all positions leaves locked tables where they
+   are (the last untested part of TB-14.1).
+2. Columns and dialects: CO-09.3 to CO-09.6 enums (MySQL values, named
    PostgreSQL enums), CO-04.2 and CO-04.3 the attributes toggle and canvas
    badges, CO-21 column templates, DB-14 dialect change (the core's
    `dialect.change`, `09-core-interface.md`).
-4. Presentation and the command palette: CV-20 presentation mode (the
+3. Presentation and the command palette: CV-20 presentation mode (the
    `afterViewSwitch` top bar slot, a text's double-click opens it for
    editing as in the preview), NV-03 (Ctrl/Cmd+K).
-5. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and
+4. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and
    PostgreSQL 15 and 18 in CI), the import dialog (IM-01; then tick
    IM-02.1, IM-03.1, IM-04.1, PG-09.1 and EX-01.2 once image export
    respects the scope), CR-05.1 and CR-05.2, CR-02.4 crash recovery,
    CR-02.2, and tick CR-02.1. DM-04.2 is unblocked. A good maintenance or
    second worktree while the canvas slices run, since it stays in `core/`
    and the import and export features.
-6. Saving (owner, 2026-12-02 and 2026-12-03, D20): PG-08.8 ask the
+5. Saving (owner, 2026-12-02 and 2026-12-03, D20): PG-08.8 ask the
    browser to keep the app's storage, PG-08.9 reopen the last diagram,
    PG-09.5 to PG-09.10 linked files (a diagram opened from or saved to a
    file stays linked and Save writes it too, in Chrome and Edge; a check
@@ -94,14 +84,14 @@ in an Orca tab, and only the last part opens the pull request (owner,
    PG-16 opt-in) comes after the stable release (Phase 5, owner); before
    building it the owner registers the app with each provider and adds a
    privacy policy page, since provider review can take weeks.
-7. PG-10 static mode on Pages and PG-09.4 end to end.
-8. Website tests WS-10 (handoff below). User docs (owner, 2026-12-03):
+6. PG-10 static mode on Pages and PG-09.4 end to end.
+7. Website tests WS-10 (handoff below). User docs (owner, 2026-12-03):
    the pages live today stay as they are; feature worktrees no longer
    change `docs/wiki/` (AGENTS.md, D16), and every feature is written for
    the first stable release (WS-03.4).
-9. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
+8. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
     `12-phase-0.md`.
-10. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+9. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
     the D11 open point (drawing below about 12% zoom). D3, D6 (Phase 1b)
     and D8 (Phase 4) can wait.
 
@@ -127,26 +117,46 @@ in [HISTORY.md](HISTORY.md).
   starts in an Orca tab in the feature's worktree. All parts share one
   branch and only the last part opens the pull request, so develop never
   gets a half-done feature (owner, 2026-12-03, replacing one pull request
-  per part); part sessions commit and push without asking.
-  First task: the groups pan speed fix (#256), worktree
-  `worktrees/groups-pan-speed`. Issues #26 (TB-08) and #79 (GR-08) closed
-  as not planned.
-- Groups pan speed (2026-12-04, #424 merged, worktree closed; issue
-  #256): the first task done in small parts (part 1 headless, parts 2, 2b
-  and 3 in Orca tabs; context 233k, 122k and 77k; part 1 cost $3.58).
-  Cause: each group region's dashed, rounded border was drawn again on
-  every pan frame, as tables mounted under it, and CI draws on the CPU;
-  the grid's half-pixel offset made it slower too. Fix: the grid starts on
-  a whole pixel (`canvas-geometry.ts`, unit tests named PF-01.5), and the
-  group border is four straight dashed sides between rounded corners,
-  drawn as fills (owner, 2026-12-04, option B, so the design preview
-  changed the same way; the pixel checks still match). CI: PF-01.5 0.0%
-  dropped at every zoom except 2,000 tables at 15% (1.4%), no long task;
-  PF-01.4 0.0%. Left: with a local 4x CPU slowdown, PF-01.4 and PF-01.5 at
-  2,000 tables and 15% still have a few 52 to 67 ms tasks from mounting
-  tables, lines, groups and notes as they scroll in (not a CI failure).
-  Nothing ticked (PF-01.5 still waits for hand-shaped lines and
-  presentation drawings).
+  per part); part sessions commit and push without asking. Done so far
+  this way: groups pan speed (#424) and tables and view (#426). The adviser
+  launches parts with `~/.local/bin/orca-run-part` and checks first that
+  no session already runs in the worktree: on 2026-12-04 Orca reported a
+  failed tab creation twice although the tab and session started, so
+  three fix sessions ran at once in one worktree until two were closed.
+- Tables and view (2026-12-04, #426 merged, worktree closed; issues #393,
+  #394, #389 to #392, #4, #2, #100, #28, #73, #80): 15 parts plus 7b and
+  two check fixes on one branch. Built on the real canvas from the
+  preview's components: collapse (TB-13), locked tables (TB-14, file
+  format version 3 with `locked` on every layout table, core
+  `layout.lock`, copies unlocked), focus mode (CV-21), column display
+  (CV-22, lines to a hidden column meet the first row), issue badges
+  (CV-23), search dimming and one open table in the Tables list (the core
+  search gains a contains match), the dots grid on both pages (CV-02.3,
+  preview change approved), the minimap (`canvas-minimap.svelte`, Alt+M,
+  `ViewportState.jumpTo`, `keys_h` in light index entries), first-run tips
+  (CV-24), the tests #421 left for groups and notes, and edge scrolling as
+  in the preview (new CV-01.4: 14 px a frame within 40 px of the edge for
+  every drag, Svelte Flow's auto-pan off, dragged objects stay drawn far
+  from their saved place). Reworded to the preview: CV-22.1, CV-23.1,
+  NV-07.2. The parity spec starts Chromium with `--disable-lcd-text` and
+  `--disable-prefer-compositing-to-lcd-text` (grayscale text, the same
+  layers as with LCD text; on x86 Linux the first flag alone moved one
+  pixel of a group corner on the preview). 19 criteria ticked
+  (221 / 349). Not ticked: TB-14.1 (Reset all positions, Next up 1),
+  CV-04.3 (image export, EX-07), SE-05.1, SE-05.4 and SE-10.1 (only their
+  collapse, lock and focus parts are tested). Left open: lines to a
+  dragged table are not drawn while it is far from its saved place (they
+  return on drop); on touch, a dragged table or note catches up with the
+  finger only on its next move while the view scrolls; three behavior
+  tests (SE-05.4, SE-10.1 and SE-05.1, real page) failed about half the
+  time in a slow local arm64 container, never on CI. Questions for the
+  owner: on the preview, Escape right after writing in a new note shows
+  "Empty note, double-click to write" although the text is saved (fix the
+  preview?); on both canvases, Escape within a frame of a menu opening
+  clears the selection (fix both?); the preview badges 6 sample tables
+  with issues, the real canvas none until the validation rules are built.
+  Issue #256 (PF-01) was found closed (2026-12-03) although PF-01 is
+  not done; reopened.
 - Design preview (owner, 2026-12-01): `/d/online-shop` and
   `features/design-preview/` stay until the owner confirms they can be
   deleted. The owner uses the preview as the reference for what the real
@@ -299,3 +309,10 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   sides with rounded corners (owner, option B); develop's speed check
   green again. Task file folded and deleted; the groups and notes bullet
   moved to HISTORY.md.
+- 2026-12-04: Tables and view merged (#426, 15 parts plus 7b and two
+  check fixes on one branch): collapse, locked tables, focus mode, column
+  display, issue badges, search dimming, the dots grid, the minimap,
+  first-run tips and edge scrolling as in the preview on the real canvas;
+  19 criteria ticked (221 / 349), CV-01.4 added; issue #256 reopened. Task
+  file folded and deleted; the groups pan speed bullet moved to
+  HISTORY.md. Next up is lines and layout.
