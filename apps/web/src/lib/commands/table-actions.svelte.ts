@@ -11,7 +11,7 @@ import { newObjectId } from "#lib/core";
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
-import type { LayoutState } from "#lib/state/layout-state.svelte.ts";
+import { snapStep, type LayoutState } from "#lib/state/layout-state.svelte.ts";
 import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
 
 import {
@@ -394,6 +394,28 @@ export class TableActions {
       ),
       [{ op: "layout.collapse", ids: tableIds, collapsed: isCollapsed }],
     );
+  }
+
+  /**
+   * Reset all positions (CV-05.2): the core lays every table and note out by relationships, on
+   * the snap grid when snapping is on, leaves locked tables where they are and puts every line
+   * back on its automatic route, as one undo step. Returns whether the core took it.
+   */
+  async resetAllPositions(): Promise<boolean> {
+    const { session, layout, isEditable } = this.#dependencies;
+    if (!isEditable()) {
+      return false;
+    }
+    try {
+      await session.layOutDiagram(
+        labels.allPositionsReset,
+        layout.isSnapToGridOn ? snapStep : null,
+      );
+      return true;
+    } catch (error) {
+      toast.error(messages.tableEditing.notChanged, { description: (error as Error).message });
+      return false;
+    }
   }
 
   #nameOf(tableId: Id): string {

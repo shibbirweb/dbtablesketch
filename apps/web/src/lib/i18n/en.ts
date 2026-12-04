@@ -853,6 +853,8 @@ export const messages = {
       dragged: (tableCount: number) =>
         tableCount === 1 ? "Table moved" : `${tableCount} tables moved`,
       resize: "Table resized",
+      /** Reset all positions (CV-05.2), in the design preview's words. */
+      allPositionsReset: "All positions reset",
       widthFitted: (tableName: string) => `Table ${tableName} width fitted`,
       collapse: (tableNames: string[], isCollapsed: boolean) =>
         tableNames.length === 1

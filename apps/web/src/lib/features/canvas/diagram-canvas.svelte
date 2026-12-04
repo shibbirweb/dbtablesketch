@@ -3,14 +3,17 @@
   // controls with the minimap above them at the bottom right (CV-04, drawn from the light index,
   // as the design preview docks it), and the first-run tips in the middle of an editable diagram
   // with no tables (CV-24), as in the preview, and the Reset all positions confirmation (CV-05.1)
-  // the controls' `...` menu opens. An error boundary keeps the rest of the editor usable if
-  // drawing fails (11-ui-architecture.md, Errors).
+  // the controls' `...` menu opens; confirming lays the diagram out in the core (CV-05.2) and
+  // fits the view. An error boundary keeps the rest of the editor usable if drawing fails
+  // (11-ui-architecture.md, Errors).
   import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
   import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
   import Table2Icon from "@lucide/svelte/icons/table-2";
   import { SvelteFlowProvider } from "@xyflow/svelte";
+  import { tick } from "svelte";
 
   import { useCommandRegistry } from "#lib/commands/command-registry.ts";
+  import { useTableActions } from "#lib/commands/table-actions.svelte.ts";
   import CanvasMinimap from "#lib/features/canvas-ui/canvas-minimap.svelte";
   import CanvasTips from "#lib/features/canvas-ui/canvas-tips.svelte";
   import ResetPositionsDialogView from "#lib/features/canvas-ui/reset-positions-dialog-view.svelte";
@@ -44,6 +47,7 @@
   let { session, index, renderCache, documentVersion }: Props = $props();
 
   const commands = useCommandRegistry();
+  const tableActions = useTableActions();
   const layout = useLayoutState();
   const viewport = useViewportState();
 
@@ -137,6 +141,17 @@
       height: viewport.height / zoom,
     });
   });
+  /**
+   * Reset all positions, confirmed (CV-05.2): one core change, then the view fits the new layout
+   * once it is drawn, as the design preview does.
+   */
+  async function resetAllPositions() {
+    layout.isResetPositionsDialogOpen = false;
+    if (await tableActions.resetAllPositions()) {
+      await tick();
+      commands.run("view.fitToView");
+    }
+  }
   const toolbarButton =
     "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40 aria-pressed:bg-blueprint-soft aria-pressed:text-blueprint";
 </script>
@@ -215,5 +230,5 @@
 <ResetPositionsDialogView
   isOpen={layout.isResetPositionsDialogOpen}
   onOpenChange={(isOpen) => (layout.isResetPositionsDialogOpen = isOpen)}
-  onConfirm={() => (layout.isResetPositionsDialogOpen = false)}
+  onConfirm={resetAllPositions}
 />

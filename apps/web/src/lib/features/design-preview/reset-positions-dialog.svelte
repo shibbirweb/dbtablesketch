@@ -1,12 +1,13 @@
 <script lang="ts">
   // Asks before Reset all positions, which moves every table and note to a tidy layout by
-  // relationships (canvas/auto-layout.ts) and puts every line back on its automatic route. One
-  // undo step, then the view fits the diagram. The dialog itself is shared with the real canvas.
+  // relationships (`canvas-ui/auto-layout.ts`, shared with the core's `layout.auto`) and puts
+  // every line back on its automatic route. One undo step, then the view fits the diagram. The
+  // dialog itself is shared with the real canvas.
   import { tick } from "svelte";
 
+  import { tidyLayout } from "#lib/features/canvas-ui/auto-layout.ts";
   import ResetPositionsDialogView from "#lib/features/canvas-ui/reset-positions-dialog-view.svelte";
 
-  import { tidyLayout } from "./canvas/auto-layout.ts";
   import { tableHeight } from "./canvas/table-geometry.ts";
   import { useEditorPreviewState } from "./editor-preview-state.svelte.ts";
   import { usePreviewDiagram } from "./preview-diagram.svelte.ts";

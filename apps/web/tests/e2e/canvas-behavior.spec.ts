@@ -29,6 +29,7 @@ import {
   waitUntilStill,
 } from "./canvas-behavior-pages";
 import { chooseMenuItem } from "./canvas-diagrams";
+import { readFixture } from "./design-parity-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -1662,6 +1663,181 @@ for (const side of sides) {
           .getByRole("toolbar", { name: "Canvas controls" })
           .getByRole("button", { name: "Undo" }),
       ).toBeDisabled();
+    });
+
+    /** Opens Reset all positions from the canvas `...` menu and confirms it (CV-05.2). */
+    async function resetAllPositions(page: Page) {
+      await page.getByRole("button", { name: "More canvas options" }).click();
+      await page.getByRole("menuitem", { name: "Reset all positions…" }).click();
+      const dialog = page.getByRole("dialog", {
+        name: "Are you sure you want to reset all positions?",
+      });
+      await dialog.getByRole("button", { name: "Reset all positions" }).click();
+      await expect(dialog).toHaveCount(0);
+    }
+
+    /** Every table's box on screen, by id, once the view has stopped moving. */
+    async function tableBoxes(page: Page) {
+      await waitUntilStill(card(page, "users"));
+      return page.locator("[data-table-node]").evaluateAll((tables) =>
+        Object.fromEntries(
+          tables.map((table) => {
+            const rectangle = table.getBoundingClientRect();
+            return [
+              (table as HTMLElement).dataset.tableNode ?? "",
+              {
+                x: rectangle.x,
+                y: rectangle.y,
+                width: rectangle.width,
+                height: rectangle.height,
+              },
+            ];
+          }),
+        ),
+      );
+    }
+
+    type ScreenBox = { x: number; y: number; width: number; height: number };
+    const overlaps = (first: ScreenBox, second: ScreenBox) =>
+      first.x < second.x + second.width - 1 &&
+      first.x + first.width > second.x + 1 &&
+      first.y < second.y + second.height - 1 &&
+      first.y + first.height > second.y + 1;
+    const contains = (outer: ScreenBox, inner: ScreenBox) =>
+      inner.x >= outer.x - 1 &&
+      inner.y >= outer.y - 1 &&
+      inner.x + inner.width <= outer.x + outer.width + 1 &&
+      inner.y + inner.height <= outer.y + outer.height + 1;
+
+    test(`CV-05.2 confirming lays the diagram out by relationships on the grid, groups together, notes under their tables, lines on their automatic routes and the view fitted (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const { diagram } = readFixture("online-shop");
+      const menu = page.locator("[data-canvas-context-menu]");
+      // A hand-shaped line of the sample offers Reset line before.
+      const shapedLineId = "shipments.order_id->orders.id";
+      await page.keyboard.press("Shift+1");
+      const shapedSpot = await exposedLinePoint(page, shapedLineId);
+      await page.mouse.click(shapedSpot.x, shapedSpot.y, { button: "right" });
+      await expect(menu.getByRole("menuitem", { name: /^Reset line/ })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+      const boxesBefore = await tableBoxes(page);
+
+      await resetAllPositions(page);
+      await expect
+        .poll(async () => {
+          const boxes = await tableBoxes(page);
+          return Math.round(boxes.users!.x - boxes.orders!.x);
+        })
+        .not.toBe(Math.round(boxesBefore.users!.x - boxesBefore.orders!.x));
+      const boxes = await tableBoxes(page);
+
+      // The view fits the diagram: all 17 tables are drawn inside the canvas.
+      const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+      expect(Object.keys(boxes)).toHaveLength(17);
+      for (const [tableId, box] of Object.entries(boxes)) {
+        expect(contains(canvasBox, box), `${tableId} in view`).toBe(true);
+      }
+
+      // Every position on the 12-unit grid: the distances between tables are whole steps.
+      const fixtureTables = diagram.layout.tables;
+      const zoom = boxes.users!.width / fixtureTables.users!.width;
+      for (const [tableId, box] of Object.entries(boxes)) {
+        for (const distance of [(box.x - boxes.users!.x) / zoom, (box.y - boxes.users!.y) / zoom]) {
+          expect(
+            Math.abs(distance - Math.round(distance / 12) * 12),
+            `${tableId} on the grid`,
+          ).toBeLessThan(0.5);
+        }
+      }
+
+      // No two tables overlap, and a referenced table is left of the tables that point at it.
+      const tableIds = Object.keys(boxes);
+      for (const [index, tableId] of tableIds.entries()) {
+        for (const otherId of tableIds.slice(index + 1)) {
+          expect(overlaps(boxes[tableId]!, boxes[otherId]!), `${tableId} and ${otherId}`).toBe(
+            false,
+          );
+        }
+      }
+      for (const relationship of diagram.schema.relationships) {
+        const referencing = boxes[relationship.from.table_id]!;
+        const referenced = boxes[relationship.to.table_id]!;
+        if (relationship.from.table_id !== relationship.to.table_id) {
+          expect(referenced.x, `${relationship.id}`).toBeLessThan(referencing.x);
+        }
+      }
+
+      // Each group's tables are together in its region, with no other table inside it.
+      for (const group of diagram.schema.groups) {
+        const region = await boxOf(groupRegion(page, group.id));
+        for (const table of diagram.schema.tables) {
+          const box = boxes[table.id]!;
+          if (table.group_id === group.id) {
+            expect(contains(region, box), `${table.id} in ${group.id}`).toBe(true);
+          } else {
+            expect(overlaps(region, box), `${table.id} outside ${group.id}`).toBe(false);
+          }
+        }
+      }
+
+      // Each note sits under a table, at its left edge, overlapping none.
+      for (const { id: noteId } of diagram.schema.notes) {
+        const noteBox = await boxOf(note(page, noteId));
+        for (const [tableId, box] of Object.entries(boxes)) {
+          expect(overlaps(noteBox, box), `${noteId} over ${tableId}`).toBe(false);
+        }
+        expect(
+          Object.values(boxes).some(
+            (box) => Math.abs(box.x - noteBox.x) < 1 && box.y + box.height <= noteBox.y,
+          ),
+          `${noteId} under a table`,
+        ).toBe(true);
+      }
+
+      // Every line is back on its automatic route: the hand-shaped one offers no Reset line.
+      const automaticSpot = await exposedLinePoint(page, shapedLineId);
+      await page.mouse.click(automaticSpot.x, automaticSpot.y, { button: "right" });
+      await expect(menu.getByRole("menuitem", { name: /^Reverse/ })).toBeVisible();
+      await expect(menu.getByRole("menuitem", { name: /^Reset line/ })).toHaveCount(0);
+      await page.keyboard.press("Escape");
+    });
+
+    test(`TB-14.1 Reset all positions leaves a locked table where it is (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await lockFromMenu(page, "users");
+      await lockFromMenu(page, "orders");
+      await page.keyboard.press("Escape");
+      const { diagram } = readFixture("online-shop");
+      const usersWidth = diagram.layout.tables.users!.width;
+      /** A table's place in diagram units, measured from users, at the current zoom. */
+      const placeFromUsers = (
+        boxes: Record<string, ScreenBox>,
+        tableId: string,
+      ): { x: number; y: number } => {
+        const zoom = boxes.users!.width / usersWidth;
+        return {
+          x: Math.round((boxes[tableId]!.x - boxes.users!.x) / zoom),
+          y: Math.round((boxes[tableId]!.y - boxes.users!.y) / zoom),
+        };
+      };
+      const before = await tableBoxes(page);
+      const productsBefore = placeFromUsers(before, "products");
+
+      await resetAllPositions(page);
+      await expect
+        .poll(async () => JSON.stringify(placeFromUsers(await tableBoxes(page), "products")))
+        .not.toBe(JSON.stringify(productsBefore));
+      // Both locked tables stayed where they were, so they are still as far apart as before,
+      // while the others were laid out around them.
+      const after = await tableBoxes(page);
+      expect(placeFromUsers(after, "orders")).toEqual(placeFromUsers(before, "orders"));
+      await expect(card(page, "users")).toHaveAttribute("data-locked", "");
+      await expect(card(page, "orders")).toHaveAttribute("data-locked", "");
     });
 
     /** The blueprint lines (the canvas's background) and the dot grid (CV-02.3). */

@@ -146,7 +146,16 @@ export type RequestMap = {
   "catalog.get": { payload: { dialect: Dialect }; result: TypeCatalog };
 
   // Tools
-  "layout.auto": { payload: { scope: Scope }; result: { revision: number } };
+  /**
+   * Reset all positions (CV-05.2): lays the diagram out by relationships as one undo step named
+   * `label`, every position rounded to `snap_step` (whole units when null or left out), locked
+   * tables left where they are and every line put back on its automatic route. Only scope
+   * `"all"` for now.
+   */
+  "layout.auto": {
+    payload: { scope: Scope; label: string; snap_step?: number | null };
+    result: { revision: number };
+  };
   validate: { payload: Empty; result: IssueList };
   "clipboard.copy": { payload: { ids: Id[] }; result: { json: string; dbml: string } };
   diff: {

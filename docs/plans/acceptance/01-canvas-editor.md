@@ -52,7 +52,7 @@ Phase 1 (moved from Phase 2, owner 2026-12-01).
 Phase 1 (moved from Phase 2, owner, 2026-12-02, from the design preview; the preview's Reset all positions).
 
 - [ ] CV-05.1 Reset all positions in the canvas `...` menu asks "Are you sure you want to reset all positions?"; Cancel or Escape changes nothing. As in the design preview, there is no View menu item and no shortcut; the command palette offers it with NV-03.
-- [ ] CV-05.2 Confirming lays every table out by relationships: a referenced table left of the tables that point at it, no two tables overlapping, each group's tables together in their region with no other table inside it, notes under the tables they were nearest to without overlapping them, every position on the grid, locked tables (TB-14) left where they are; every line goes back to its automatic route and the view fits the diagram.
+- [ ] CV-05.2 Confirming lays every table out by relationships: a referenced table left of the tables that point at it, no two tables overlapping, each group's tables together in their region with no other table inside it, notes under the tables they were nearest to without overlapping them, every position on the grid, locked tables (TB-14) left where they are (as in the design preview, the others are laid out as if a locked table had moved, so one may overlap it); every line goes back to its automatic route and the view fits the diagram.
 - [ ] CV-05.3 The whole reset is one undo step, and laying out 200 tables stays within the PF-03.1 auto layout budget.
 
 ## CV-07 Hover outline

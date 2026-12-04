@@ -19,6 +19,7 @@ export type DiagramRect = { x: number; y: number; width: number; height: number 
 
 type FixtureTable = {
   id: string;
+  group_id: string | null;
   columns: { id: string; unsigned: boolean; type: { name?: string; values?: string[] } }[];
 };
 type FixtureDiagram = {

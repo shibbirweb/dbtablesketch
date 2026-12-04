@@ -203,7 +203,7 @@ Done when: CV-05.1 has a passing test on both pages.
 
 ## Part 9: the layout itself (CV-05.2, TB-14.1)
 
-Status: Open
+Status: Done
 
 Read: CV-05.2 and TB-14.1; `tidyLayout` in `auto-layout.ts` and its
 tests; the reset in `preview-diagram.svelte.ts`; the core's layout
@@ -254,6 +254,48 @@ are fully tested, for the adviser to tick) and mark it ready with
 Done when: #429 is ready and every check on its head commit passed.
 
 ## Handoff
+
+From part 9 (the layout itself, CV-05.2, TB-14.1):
+- Shared code: `canvas-ui/auto-layout.ts` (moved from the preview with its tests, now named
+  CV-05.2), generic over the table type (`LayoutTable`, `LayoutRelationship`, `LayoutGroup`,
+  `LayoutNote`); the preview's `reset-positions-dialog.svelte` imports it from there and behaves
+  as before.
+- Core: the protocol's `layout.auto` request (it was specified but not built) now runs it. Payload
+  `{ scope: "all", label, snap_step? }` (label and snap_step added; `requests.ts` and
+  `09-core-interface.md` updated), result `{ revision }`. `ts-core/auto-layout.ts`
+  (`autoLayoutOperations`) reads the document (heights as the light index, with comments shown
+  or not) into `tidyLayout` and returns one `layout.move` (every unlocked table and every note)
+  plus `layout.route null` for each line with a bend or route. `tool-requests.ts` records them
+  with the new `applyAsOneStep` (shared with `apply` in `editing-requests.ts`), so it is one undo
+  step and redo replays the operations. A diagram without tables records nothing; `{ ids }` is
+  `unsupported`, a read-only diagram refuses it. The core imports the layout from
+  `#lib/features/canvas-ui/` (allowed by the lint rule, which only guards UI code), so the
+  preview and the core share one algorithm.
+- Real canvas: `CoreSession.layOutDiagram(label, snapStep)`, `TableActions.resetAllPositions()`
+  (snap step 12 when snapping is on, else whole units; undo label "All positions reset", as the
+  preview names it; a refused change shows the usual toast), and `diagram-canvas.svelte`'s
+  `onConfirm` closes the dialog, resets, then after a tick runs `view.fitToView`.
+- Decision (from the preview): the layout places locked tables as if they moved and then leaves
+  them, so another table may land on a locked one. CV-05.2 reworded to say so (unticked).
+- Tests: `core/ts-core/auto-layout-acceptance.test.ts` (5): the online shop fixture through
+  `layout.auto` gets exactly the preview's `tidyLayout` positions for its sample (snap on and
+  off), every bend and route cleared, sizes and schema untouched; TB-14.1 two locked tables stay;
+  one undo restores the layout and redo repeats it, with the undo label; empty, `{ ids }` and
+  read-only cases. Behavior (both pages, in `canvas-behavior.spec.ts` after CV-05.1, helpers
+  `resetAllPositions` and `tableBoxes`): CV-05.2 (all 17 tables in view, distances on the 12
+  grid, no overlaps, referenced left of referencing, groups hold their tables only, notes under
+  a table at its left edge, the shipments->orders line offers Reset line before and not after)
+  and TB-14.1 (users and orders locked keep their distance while products moves). The
+  fixture type in `design-parity-pages.ts` now has `group_id`. Not run locally (no Playwright on
+  the laptop); CI on #429 runs them. Vitest 237, `bun run check` clean.
+- No new pixel comparison: the dialog is in it (part 8); the laid-out diagram is drawn with the
+  same components, and the vitest parity test pins identical positions. Part 11 may add a
+  comparison after the reset if it wants one.
+- For part 10: the whole reset is already one undo step (tested in the core); the e2e CV-05.3
+  test can confirm, undo with Ctrl/Cmd+Z and compare every table box with the boxes before. The
+  layout runs in the worker inside `layout.auto`; a 200-table budget can time
+  `autoLayoutOperations` or the request.
+- CHANGELOG: one Added line for Reset all positions.
 
 From part 8 (Reset all positions, asking first, CV-05.1):
 - Shared code: `canvas-ui/reset-positions-dialog-view.svelte` (props `isOpen`, `onOpenChange`,
@@ -513,3 +555,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Part 7: Tidy line in the popup (more than 2 corners) and the line's menu on the real canvas, one undo step; RL-12.5 and SE-05.4 line menu tests on both pages and in the pixel comparison; RL-12.5 reworded to the preview; Playwright no longer run locally (owner).
 - 2026-12-04 Adviser: no Playwright on the laptop (owner); parts push and read CI on draft #429.
 - 2026-12-04 Part 8: the Reset all positions confirmation shared in `canvas-ui/`, opened from the real canvas's `...` menu (confirming does nothing until part 9); CV-05.1 reworded to the preview (no View item or shortcut), tested on both pages and in the pixel comparison.
+- 2026-12-04 Part 9: Reset all positions lays the diagram out on the real canvas through the core's `layout.auto` (the preview's layout moved to `canvas-ui/auto-layout.ts` and shared), one undo step, locked tables stay, lines reset, view fitted; CV-05.2 reworded for locked tables; CV-05.2 and TB-14.1 tests on both pages and a core parity test.
