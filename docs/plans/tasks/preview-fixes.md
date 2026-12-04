@@ -5,7 +5,7 @@ Criteria: none new; each fix gets a behavior test named after the
 criterion it belongs to (CO-21.1, SN-01.1, SE-05.3, CV-05.1).
 Worktree: worktrees/preview-fixes.
 Branch: fix/preview-fixes (one branch for every part).
-Pull request: #<draft>, `fix:[#89] four fixes the owner chose on the design
+Pull request: #434, `fix:[#89] four fixes the owner chose on the design
 preview and both canvases` (a draft the adviser opened; the last part
 marks it ready).
 Commits: `fix:[#<issue of the fix>] summary`.
