@@ -226,6 +226,17 @@ Small parts, one session each (owner, 2026-12-03)
   in two, every other test in three). Push, then read the
   results with `gh pr checks <n>` and the job logs. Rust: `cargo test`, then
   `cargo clean`, only when Rust changed.
+- Small e2e files (owner, 2026-12-04): new end-to-end tests go in a spec
+  file of their own per feature (`apps/web/tests/e2e/<area>-<feature>.spec.ts`,
+  for example `columns-enums.spec.ts`), not appended to a large file such
+  as `canvas-behavior.spec.ts`; shared steps stay in the helper files
+  (`canvas-behavior-pages.ts`). New pixel comparisons go in
+  `design-parity-<feature>.spec.ts`, which the `parity` project and its
+  shards pick up by name. Every test opens its own page and never depends
+  on another test or on test order, since Playwright runs `fullyParallel`
+  and CI's shards split by test. When the slowest e2e shard passes about
+  4 minutes, add a shard (the `e2e` matrix in `ci.yml`, then
+  `sync-required-checks.ts`).
 - Never use `git stash` (the stash is shared by every worktree); commit
   work in progress instead.
 - The design preview (`/d/online-shop`) is the owner's reference: the real

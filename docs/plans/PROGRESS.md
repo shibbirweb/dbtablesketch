@@ -115,6 +115,9 @@ in [HISTORY.md](HISTORY.md).
   when its branch is created, so CI checks each part's push; the last
   part marks it ready (AGENTS.md, `tasks/README.md`). Temp files go in
   `~/prefetch/dbtablesketch/<task>/` (owner), which the owner clears.
+  New e2e tests go in small spec files per feature (owner, 2026-12-04;
+  AGENTS.md, Small e2e files), and `design-parity-*.spec.ts` files join
+  the parity shards.
 - Small parts (2026-12-03, owner): sessions ran out of context on whole
   features, so every task is now split into parts in a task file
   (`docs/plans/tasks/`), each done by a fresh headless session the adviser
@@ -335,3 +338,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   all positions, fit to view as in the preview; 15 criteria ticked
   (235 / 349). Task file folded and deleted; the tables and view bullet
   moved to HISTORY.md. Next up is columns and dialects.
+- 2026-12-04: Small e2e files (owner): new e2e tests go in a spec file
+  per feature, never appended to a large one; the parity project takes
+  every `design-parity-*.spec.ts`. Columns and dialects started
+  (`worktrees/columns-and-dialects`, draft #431).
