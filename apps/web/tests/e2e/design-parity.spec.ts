@@ -31,8 +31,15 @@ const themes = ["light", "dark"] as const;
 type Theme = (typeof themes)[number];
 
 // A window large enough for either sample at 100%, at one device pixel per CSS pixel, so both
-// canvases rasterize the same way on every machine.
-test.use({ viewport: { width: 3000, height: 1800 }, deviceScaleFactor: 1 });
+// canvases rasterize the same way on every machine. Text is drawn in grayscale, as on macOS:
+// Chromium on Linux picks LCD (colored) antialiasing per compositing layer, and keeps it on a
+// table card the preview resizes in place (Table names only) while the real canvas mounts a
+// new node for it, drawn in grayscale; the same text then differs in every glyph pixel.
+test.use({
+  viewport: { width: 3000, height: 1800 },
+  deviceScaleFactor: 1,
+  launchOptions: { args: ["--disable-lcd-text"] },
+});
 test.describe.configure({ mode: "parallel" });
 
 async function openBoth(

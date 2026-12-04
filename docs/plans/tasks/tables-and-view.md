@@ -284,6 +284,37 @@ its description which criteria are fully tested (for the adviser to tick).
 
 ## Handoff
 
+Fix of the failing checks on pull request #426 (CI's e2e job, Linux; both passed on macOS).
+Reproduced in Playwright's Linux image (`mcr.microsoft.com/playwright:v1.65.1-noble`, the app
+built and served on the host, the tests run in the container); tests only, no product change:
+- `CV-22.1 ... Table names only` (design-parity.spec.ts): every collapsed header's name and
+  column count differed (the same 210 to 1143 pixels per object as CI). The layout is identical
+  on both pages; the preview's text was drawn with LCD (colored) antialiasing and the real
+  canvas's in grayscale. Both cards are composited layers (`will-change: transform`) at the same
+  place; Chromium on Linux keeps LCD text on the card the preview resizes in place when it
+  switches to names only, while the real canvas mounts a new node, drawn in grayscale. A repaint
+  does not change it; recreating the layer does. macOS headless never draws LCD text. The
+  parity spec now launches Chromium with `--disable-lcd-text`, so text is grayscale on both
+  pages on every system; no threshold changed.
+- `GR-02.1 dragging a table into another group's area ...` (real): the test dropped Users on
+  the middle of Sales's area box, but at 100% the real canvas shows only its left part beside
+  the Issues panel (area x 1128 to 1728, canvas edge at 1312), so the drop was past the canvas's
+  edge. Svelte Flow pans the view while a dragged node is held there, so Users and Accounts left
+  the screen (off-screen groups are not drawn, so Accounts' header was missing); how far it
+  panned depended on timing. The test now drops on the middle of the visible part of the area.
+  Found, not changed: the real canvas pans when a table is dragged to its edge (Svelte Flow's
+  `autoPanOnNodeDrag`, on by default); the preview does not. A parity question for the owner.
+Results in the Linux image: both tests 5 of 5 with `--repeat-each=5`; design-parity.spec.ts and
+canvas-behavior.spec.ts whole: 228 passed, 3 failed (`SE-05.4 the several-tables menu ...`
+(real), `SE-10.1 Arrange leaves locked tables ...` (real), `SE-05.1 the right-click menus ...`).
+Those three passed on CI's Linux runner in the failing run, and 20 of 20 on macOS against the
+same build; they fail about half the time only in the local container (arm64, about 3.5 times
+slower), where clicking the products header at the canvas's bottom right corner times out
+(Playwright reports the minimap's view rectangle, then the Svelte Flow pane, taking the click).
+Not changed; if CI ever shows them, start from the minimap overlapping that header.
+`bun run check` clean.
+Next: the adviser checks the pull request's checks and merges.
+
 Part 14 (last part, full suites and the pull request) is done:
 - CHANGELOG: an Added line for locking tables (menus, Inspector, lock icon, drags, arrow keys
   and Arrange, copies unlocked, file format version 3), which part 3 left out. Every other part's
@@ -631,3 +662,4 @@ for the adviser to tick after the merge.
 - 2026-12-04 Part 12: tests on both pages for the group clauses #421 left untested (GR-02.1, GR-03.2, GR-04.1, GR-05.1, GR-09.1); no product change needed.
 - 2026-12-04 Part 13: tests on both pages for the canvas menu's Add a note here, notes yellow by default and readable in both themes, the text size saved, the several-tables menu's Collapse and Lock; new tables on an emptied diagram land where the preview puts them (no change needed).
 - 2026-12-04 Part 14: lock changelog line; the locked Arrange test waits for the menu's focus before Escape; every suite passed; pull request opened.
+- 2026-12-04 Fix of the checks on #426: the parity spec draws text in grayscale (`--disable-lcd-text`; Chromium on Linux kept LCD text on the preview's resized cards under Table names only); the GR-02.1 drag test drops on the visible part of Sales's area, not past the canvas's edge where the view pans.

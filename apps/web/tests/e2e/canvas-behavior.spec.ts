@@ -1883,10 +1883,16 @@ for (const side of sides) {
     }) => {
       await openSample(page, side);
       const target = await boxOf(groupRegion(page, "sales"));
+      const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
       const usersHeader = await boxOf(header(page, "users"));
+      // The middle of the part of Sales's area on screen: at 100% the real canvas shows only its
+      // left part beside the Issues panel, and a drop past the canvas's edge pans the view while
+      // the pointer is held there, taking Users and Accounts out of sight.
+      const visibleRight = Math.min(target.x + target.width, canvasBox.x + canvasBox.width);
+      const visibleBottom = Math.min(target.y + target.height, canvasBox.y + canvasBox.height);
       await page.mouse.move(usersHeader.x + 40, usersHeader.y + 12);
       await page.mouse.down();
-      await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, {
+      await page.mouse.move((target.x + visibleRight) / 2, (target.y + visibleBottom) / 2, {
         steps: 10,
       });
       await page.mouse.up();
