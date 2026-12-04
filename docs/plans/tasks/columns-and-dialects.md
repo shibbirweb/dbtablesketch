@@ -52,6 +52,12 @@ Rules for every part:
   (`gh pr checks <n> --watch`; a failing job's log with
   `gh run view --job <id> --log-failed`) and fix what the part broke
   before ending. A failure the part did not cause goes into Handoff.
+- New e2e tests go in a spec file of their own per feature (for example
+  `columns-attributes.spec.ts`, `columns-enums.spec.ts`,
+  `dialect-change.spec.ts`), never appended to `canvas-behavior.spec.ts`
+  or another large file; new pixel comparisons go in
+  `design-parity-<feature>.spec.ts` (owner, 2026-12-04; AGENTS.md, Small
+  e2e files). Every test stands alone.
 - Keep the speed budgets: never change `performance-budgets.json` or the
   measuring code.
 - Temp files outside the repository go in
@@ -85,6 +91,15 @@ Do: the real canvas shows the "AI" badge, the "=" badge with the default
 in its tooltip and `unsigned` after a MySQL number type exactly as the
 preview, with the column name keeping its room; pass whatever column data
 the shared card still lacks.
+Also (owner, 2026-12-04, from part 1's question): auto increment is
+offered on integer types only, and on MySQL unsigned is offered on
+integer, decimal and float types. Change the design preview to match
+(approved by the owner: today it offers auto increment on every type and
+unsigned on decimal and float), let the real editor and the core's type
+list offer unsigned on MySQL decimal and float, and reword CO-04.1,
+CO-06 or CO-08 where they say otherwise (leave reworded ones
+unticked). Test which checkboxes show for an int, a decimal, a float and
+a text column on both pages and both dialects.
 Tests: CO-04.3 behavior tests on both pages; the badges in the pixel
 comparison (both samples, both themes); vitest.
 Done when: CO-04.3 has passing tests on both pages in CI.
@@ -104,6 +119,14 @@ dragging or Alt+Left/Right reorders, a repeated value is refused with the
 preview's message; each change one undo step. On PostgreSQL the row edits
 the named enum's values (part 5 makes the type itself); if that is not
 possible yet, edit MySQL values here and say so in Handoff.
+Also (adviser, 2026-12-04, from part 1's Handoff): Attributes in the real
+column `...` menu still opens the older panel; make it open the new
+attributes row as the preview's does, and move what the older panel
+still holds (enum values, the comment) to where the preview has them.
+And the real Tables list tints the focused column's row while the
+preview does not: match the preview, then remove the mask part 1 added
+to the attributes row comparison (`4401ad3`) so the row is compared
+whole.
 Tests: CO-09.3 behavior tests on both pages (the blog sample for MySQL);
 the values row in the pixel comparison; vitest.
 Done when: CO-09.3 has passing tests on both pages in CI (for MySQL at
@@ -268,3 +291,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Adviser: task file, 10 parts.
 - 2026-12-04 Part 1: attributes toggle and row shared with the preview (CO-04.2).
 - 2026-12-04 Part 1: parity comparison leaves out the focused column's tint (CI fix).
+- 2026-12-04 Adviser: develop merged in (small e2e files rule); part 2 gets the owner's attributes decision; part 3 gets the `...` menu's Attributes and the focused row's tint.
