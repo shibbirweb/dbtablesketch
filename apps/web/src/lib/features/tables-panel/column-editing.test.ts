@@ -11,6 +11,7 @@ import {
   matchingTypes,
   parseTypeText,
   parseValuesText,
+  typeSupports,
   typeText,
   typeTextForPick,
 } from "./column-type-text.ts";
@@ -136,6 +137,33 @@ describe("type text", () => {
     const varchar = postgresql.types.find((type) => type.name === "varchar")!;
     expect(typeTextForPick(varchar, "")).toBe("varchar(255)");
     expect(typeTextForPick(varchar, "varchar(80)[]")).toBe("varchar(80)[]");
+  });
+});
+
+describe("type attributes", () => {
+  test("CO-08.1 MySQL offers unsigned for integer, decimal and float types and auto increment for integer types only; PostgreSQL never offers unsigned", () => {
+    const offers = (catalog: TypeCatalog, typeText: string) => {
+      const type = parseTypeText(typeText, catalog)!;
+      return {
+        autoIncrement: typeSupports(catalog, type, "auto_increment"),
+        unsigned: typeSupports(catalog, type, "unsigned"),
+      };
+    };
+    expect(offers(mysql, "int")).toEqual({ autoIncrement: true, unsigned: true });
+    expect(offers(mysql, "tinyint(1)")).toEqual({ autoIncrement: true, unsigned: true });
+    for (const typeText of ["decimal(10,2)", "numeric", "float", "double", "real"]) {
+      expect(offers(mysql, typeText), typeText).toEqual({ autoIncrement: false, unsigned: true });
+    }
+    for (const typeText of ["text", "varchar(80)", "datetime", "boolean"]) {
+      expect(offers(mysql, typeText), typeText).toEqual({ autoIncrement: false, unsigned: false });
+    }
+    expect(offers(postgresql, "integer")).toEqual({ autoIncrement: true, unsigned: false });
+    for (const typeText of ["decimal", "real", "double precision", "serial", "text"]) {
+      expect(offers(postgresql, typeText), typeText).toEqual({
+        autoIncrement: false,
+        unsigned: false,
+      });
+    }
   });
 });
 

@@ -336,7 +336,7 @@ Phase 1.
 
 Phase 1.
 
-- [x] CO-08.1 Unsigned is offered only for MySQL integer types and exports `UNSIGNED`. (#369)
+- [ ] CO-08.1 Unsigned is offered only for MySQL integer, decimal and float types and exports `UNSIGNED`; auto increment is offered only for integer types. (#369)
 
 ## CO-09 Enum values
 

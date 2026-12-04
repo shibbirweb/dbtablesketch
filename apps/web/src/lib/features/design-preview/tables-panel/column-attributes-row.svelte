@@ -1,10 +1,11 @@
 <script lang="ts">
   // A column's attributes under its row in the Tables list (feature 13): its default value, auto
-  // increment (an identity column on PostgreSQL) and, on MySQL for number types, unsigned. Each
-  // change is one undo step. Opened from the column's ... menu (Attributes). The row itself is
-  // shared with the editor (`tables-panel/column-attributes-row.svelte`, CO-04.2).
+  // increment for integer types (an identity column on PostgreSQL) and, on MySQL for integer,
+  // decimal and float types, unsigned. Each change is one undo step. Opened from the column's ...
+  // menu (Attributes). The row itself is shared with the editor
+  // (`tables-panel/column-attributes-row.svelte`, CO-04.2).
   import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
-  import { isNumberType } from "#lib/features/design-preview/preview-dialects.ts";
+  import { isIntegerType, isNumberType } from "#lib/features/design-preview/preview-dialects.ts";
   import type { SampleColumn, SampleTable } from "#lib/features/design-preview/sample-schema.ts";
   import SharedColumnAttributesRow from "#lib/features/tables-panel/column-attributes-row.svelte";
 
@@ -21,7 +22,7 @@
   defaultValue={column.defaultValue ?? ""}
   isAutoIncrement={Boolean(column.isAutoIncrement)}
   isUnsigned={Boolean(column.isUnsigned)}
-  showsAutoIncrement={true}
+  showsAutoIncrement={isIntegerType(column.type)}
   showsUnsigned={canBeUnsigned}
   isMySql={diagram.dialect === "mysql"}
   onDefaultValueChange={(defaultValue) =>

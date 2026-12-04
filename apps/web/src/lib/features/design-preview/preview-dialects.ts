@@ -74,7 +74,12 @@ export function defaultInDialect(defaultValue: string, toDialect: PreviewDialect
   return defaultValue;
 }
 
-/** Number types, which can be unsigned on MySQL. */
+/** Integer types, the only ones offered auto increment (the serials count by themselves). */
+export function isIntegerType(typeText: string): boolean {
+  return /^(tinyint|smallint|mediumint|int|integer|bigint|int2|int4|int8)\b/i.test(typeText.trim());
+}
+
+/** Number types (integer, decimal and float), which can be unsigned on MySQL. */
 export function isNumberType(typeText: string): boolean {
   return /^(tinyint|smallint|mediumint|int|integer|bigint|decimal|numeric|float|double|real)\b/i.test(
     typeText.trim(),

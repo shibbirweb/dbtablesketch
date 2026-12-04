@@ -139,7 +139,7 @@ instead (see ColumnType), because MySQL has no named enum types.
 | `unique` | boolean | Single-column unique only |
 | `auto_increment` | boolean | MySQL `AUTO_INCREMENT`, PostgreSQL / SQLite equivalents |
 | `identity` | `{ seed, increment }` or null | SQL Server `IDENTITY(1,1)` (CO-07) |
-| `unsigned` | boolean | MySQL integers (CO-08) |
+| `unsigned` | boolean | MySQL integer, decimal and float types (CO-08) |
 | `default` | Default or null | See below |
 | `checks` | array of Check | Column-level checks |
 | `comment` | string | |

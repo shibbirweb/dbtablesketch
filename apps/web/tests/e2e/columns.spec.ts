@@ -376,15 +376,24 @@ test.describe("columns", () => {
     expect((await savedColumn(page, "posts", "user_id"))?.auto_increment).toBe(true);
   });
 
-  test("CO-08.1 unsigned is offered only for MySQL integer types", async ({ page }) => {
+  test("CO-08.1 unsigned is offered only for MySQL integer, decimal and float types", async ({
+    page,
+  }) => {
     await openBlog(page, "mysql");
     await openTable(page, "posts");
     let panel = await openAttributes(page, "posts", "user_id");
     await panel.getByRole("checkbox", { name: "Unsigned" }).check();
     expect((await savedColumn(page, "posts", "user_id"))?.unsigned).toBe(true);
+    // A decimal keeps it; a text type has none and clears it.
     await setType(page, "user_id", "decimal");
     panel = page.getByRole("group", { name: "Attributes of user_id" });
+    await expect(panel.getByRole("checkbox", { name: "Unsigned" })).toBeChecked();
+    await setType(page, "user_id", "text");
+    panel = page.getByRole("group", { name: "Attributes of user_id" });
     await expect(panel.getByRole("checkbox", { name: "Unsigned" })).toHaveCount(0);
+    await expect
+      .poll(async () => (await savedColumn(page, "posts", "user_id"))?.unsigned)
+      .toBe(false);
   });
 
   test("CO-09.1 an enum column takes a comma-separated list of values in the attributes panel", async ({

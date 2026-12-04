@@ -81,7 +81,7 @@ Done when: CO-04.2 has passing tests on both pages in CI.
 
 ## Part 2: attribute badges on the canvas (CO-04.3)
 
-Status: Open
+Status: Done
 
 Read: CO-04.3; `table-card-model.ts` and `table-card.svelte` in
 `canvas-ui/table-card/` (`isUnsigned`, the AI and `=` badges); how the
@@ -253,31 +253,38 @@ passed.
 
 ## Handoff
 
-From part 1 (CO-04.2): the attributes row and its toggle are shared components in
-`features/tables-panel/`: `column-attributes-row.svelte` (props only: default text, the two
-flags, which checkboxes show, `isMySql` for the Identity label, change callbacks),
-`column-attributes-toggle.svelte` and `column-attribute-summary.ts` (the tooltip text, unit
-tested). The preview's `design-preview/tables-panel/column-attributes-row.svelte` is now a thin
-wrapper around the shared row, and its `column-row-editor.svelte` renders the shared toggle;
-its look and behavior are unchanged. The real `column-row.svelte` puts the toggle between the
-key type menu and `...` and saves through the existing `ColumnActions.setDefault`,
-`setAutoIncrement` and `setUnsigned` (one `column.update` each, one undo step).
-`openSample(page, side, "blog")` in `canvas-behavior-pages.ts` now opens the blog (MySQL)
-sample on both pages. Tests: two CO-04.2 behavior tests in `canvas-behavior.spec.ts` (online
-shop `orders.total_cents`, blog `users.id`) and a CO-04.2 pixel comparison of the lit toggle and
-the open row on the blog in `design-parity.spec.ts`.
+From part 2 (CO-04.3, the owner's attributes decision): the real canvas already drew the AI and
+`=` badges and `unsigned` from the shared card (`canvas/table-card-values.ts` passes
+`auto_increment` and the default, the core's `canvasType` in `render-data.ts` writes
+`int unsigned` with a no-break space, as the preview), so part 2 added no canvas code, only
+tests. The rule change: the core's MySQL catalog (`type-catalog/mysql-types.ts`) gives
+`decimal`, `float` and `double` `supports: ["unsigned"]` (auto increment stays on integer types),
+so the real row, the older `...` panel and a type change follow it; the preview's
+`column-attributes-row.svelte` offers auto increment only where the new `isIntegerType` in
+`preview-dialects.ts` says so. CO-08.1 reworded (unsigned on MySQL integer, decimal and float
+types; auto increment on integer types only) and unticked, so the acceptance README line says
+234 ticked; `06-data-model.md`'s `unsigned` row says the same. CO-06.1 and CO-04.1 already
+agreed. Tests: `tests/e2e/columns-attributes.spec.ts` (CO-04.3 on both samples and CO-08.1's
+checkboxes for int, decimal, float and text on both dialects, both pages),
+`design-parity-column-attributes.spec.ts` (the blog's users and posts cards, and the online
+shop's `order_items` card after a default and identity, both themes), the CO-08.1 test in
+`columns.spec.ts` updated, and vitest for the catalog (`column-editing.test.ts`) and the preview
+rule (`preview-dialects.test.ts`). `openBoth`, `expectNoDifferences`, `themes` and
+`parityPageOptions` moved from `design-parity.spec.ts` to `design-parity-pages.ts`, so a new
+`design-parity-<feature>.spec.ts` imports them and calls `test.use(parityPageOptions)`.
 
-Open for the owner (not changed, flag only): the preview's row offers auto increment for every
-type and Unsigned also for decimal, float and double on MySQL; the real row follows the core's
-catalog (integer types only), as CO-04.1, CO-06 and CO-08 say, so on a non-integer column the
-real row has fewer checkboxes. The real `...` menu's Attributes still opens the older CO-04.1
-panel (with the enum values and the comment), where the preview's opens this same row; part 3
-replaces the values field, and folding the panel into the row is a later decision.
-Also seen: the real list tints a focused column's row (`bg-blueprint-soft/60`, CO-17), which
-the preview does not draw and that stays while the same table is selected, so the CO-04.2
-pixel comparison hides that tint with a style on the real page; later parts comparing list rows
-need the same. RL-09.2 (`relationships.spec.ts`) failed once in `e2e (app 3/3)` on 2f44a69
-waiting for Redo, and passed on fb28a46: flaky, not caused by part 1.
+Open for the owner (not changed, flag only): the preview keeps a column's auto increment and
+unsigned when its type changes to one that does not take them (the real editor clears them), and
+the preview's fit-width (double-clicking a corner, TB-11.4) does not count ` unsigned` in a MySQL
+type while the real one does, so a table with a long unsigned column fits a little wider on the
+real canvas.
+
+For part 3: the real `...` menu's Attributes still opens the older CO-04.1 panel (with the enum
+values and the comment). The real list tints the focused column's row (`bg-blueprint-soft/60`,
+CO-17), which the preview does not; the CO-04.2 comparison in `design-parity.spec.ts` hides it
+with a style on the real page (`4401ad3`). `openSample(page, side, "blog")` in
+`canvas-behavior-pages.ts` opens the blog (MySQL) sample on both pages. RL-09.2
+(`relationships.spec.ts`) failed once in `e2e (app 3/3)` on 2f44a69: flaky, not ours.
 
 Before part 1: the real editor already had column types and the `...` attributes panel
 (CO-04.1), enum values as a comma list in that panel (CO-09.1), SQL export of MySQL
@@ -292,3 +299,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Part 1: attributes toggle and row shared with the preview (CO-04.2).
 - 2026-12-04 Part 1: parity comparison leaves out the focused column's tint (CI fix).
 - 2026-12-04 Adviser: develop merged in (small e2e files rule); part 2 gets the owner's attributes decision; part 3 gets the `...` menu's Attributes and the focused row's tint.
+- 2026-12-04 Part 2: CO-04.3 tests on both pages; unsigned on MySQL decimal and float, auto increment on integer types only in the preview too.
