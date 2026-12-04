@@ -307,6 +307,9 @@ CV-17.1):
   tests use the Fit to view button. PF-01.5 at 2,000 tables and 15% missed once (one task of
   51 and 56 ms in its two attempts); it opens at a saved view, so the fit change does not reach
   it. If it misses again, it is a flaky budget for the adviser.
+- Second CI run (6531e29): performance and every other shard passed; on the real canvas the
+  zoom out loop overshot to 10% (its readout follows the glide), fixed by waiting for the view
+  to stop before each step.
 
 From part 9 (the layout itself, CV-05.2, TB-14.1):
 - Shared code: `canvas-ui/auto-layout.ts` (moved from the preview with its tests, now named
@@ -621,3 +624,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Adviser: part 10 also makes the real canvas's fit to view stop at the preview's 45%.
 - 2026-12-04 Part 10: fit to view on the real canvas stops at the preview's 45% (CV-17.1 reworded); CV-05.3 one undo step tested on both pages; PF-03.1's 200-table auto layout budget checked in the performance job.
 - 2026-12-04 Part 10: CI fixes for the new tests (every table read at 25%, centring across, the Fit to view button in the preview).
+- 2026-12-04 Part 10: the zoom out steps in the reset tests wait for the real canvas's glide.

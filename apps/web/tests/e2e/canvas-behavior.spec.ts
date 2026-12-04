@@ -1685,14 +1685,18 @@ for (const side of sides) {
      * laid-out sample (it draws only the tables near the view), and waits for all 17.
      */
     async function showEveryTable(page: Page) {
+      // The real canvas's readout follows the view while it glides, so each step waits for the
+      // view to stop before reading it.
+      const firstTable = page.locator("[data-table-node]").first();
       for (let press = 0; press < 8; press++) {
-        const level = (await zoomLevel(page).textContent()) ?? "";
-        if (level.startsWith("25%")) {
+        await waitUntilStill(firstTable);
+        const percent = Number.parseInt((await zoomLevel(page).textContent()) ?? "", 10);
+        if (percent <= 25) {
           break;
         }
         await canvasControls(page).getByRole("button", { name: "Zoom out" }).click();
-        await expect(zoomLevel(page)).not.toHaveText(level);
       }
+      await waitUntilStill(firstTable);
       await expect(zoomLevel(page)).toHaveText(/^25%/);
       await expect(page.locator("[data-table-node]")).toHaveCount(17);
     }
