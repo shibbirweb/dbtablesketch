@@ -6,7 +6,7 @@ Criteria: CO-09.3 to CO-09.6, CO-04.2, CO-04.3, CO-21.1, DB-14.1, DB-14.2
 criteria your part names.
 Worktree: worktrees/columns-and-dialects.
 Branch: feat/columns-and-dialects (one branch for every part).
-Pull request: #<draft>, `feat:[#39] columns and dialects on the real
+Pull request: #431, `feat:[#39] columns and dialects on the real
 editor, matching the design preview` (a draft the adviser opened; the last
 part marks it ready).
 Commits: `feat:[#<issue of the part's feature>] summary`
