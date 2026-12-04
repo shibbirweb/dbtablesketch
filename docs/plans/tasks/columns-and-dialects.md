@@ -212,7 +212,7 @@ Done when: CO-21.1 has passing tests on both pages in CI.
 
 ## Part 8: the core's dialect.change (DB-14, no UI)
 
-Status: Open
+Status: Done
 
 Read: DB-14.1 and DB-14.2; `09-core-interface.md` near `dialect.change`
 (and the capability note around line 245); the preview's conversion
@@ -266,6 +266,40 @@ Done when: the pull request is ready and every check on its head commit
 passed.
 
 ## Handoff
+
+From part 8 (DB-14, core only): `dialect.change { dialect }` is a capability of the TypeScript
+core. The registry is `core/ts-core/dialect-conversion/dialect-conversions.ts` (one entry per
+dialect pair: `types` as `TypeMapping { from, fromParams?, to, toParams?, isExact }`, checked in
+order, and `defaultFunctions` by lower-case text; MariaDB pairs reuse MySQL's;
+`dialectsWithNamedEnums` is `["postgresql"]`), the logic `change-dialect.ts` (`changeDialect`,
+`convertNamedType`, `convertDefault`), the handler in `operations/diagram-operations.ts`. The
+mappings are the preview's `preview-dialects.ts` lists entry for entry, so the samples convert
+alike; the core differs only where the preview writes invalid SQL (flag only, preview not
+changed): an integer type drops a MySQL display width (`int(11)` to `integer`, the preview gives
+`integer(11)`, and `tinyint(4)` gives `smallint(4)`), and `bit`, `binary`, `varbinary` become
+plain `boolean` / `bytea` (the preview keeps the parameters). Neither sample uses those. It also
+converts `settings.default_column_type`. Enums as the preview: MySQL to PostgreSQL makes a named
+enum `<table>_<column>` (`_2` while taken, ignoring case) for each column with values, `set`
+too (reported, a set picks many); PostgreSQL to MySQL copies the values into `enum(...)` and
+removes every named enum. Auto increment and unsigned are kept (the canvas shows unsigned on
+MySQL only). Same dialect: no change; SQL Server and SQLite: `unsupported`. Protocol change, no
+file format change: the `apply` result has an optional `dialect_change: { from, to,
+columns_without_exact_match: [{ table_id, column_id, table_name, column_name, old_type,
+new_type }] }` (`requests.ts`, `DialectChangeReport`), only on `apply`, not on undo or redo;
+`applyAsOneStep` now returns `{ issuesChanged, dialectChange }` (the report rides on
+`ChangeTracker.dialectChange`). `09-core-interface.md` describes all of it (Editing: apply,
+operation rules). For part 9, the preview disagrees with DB-14.2: the preview's Issues panel
+does not list inexact mappings (uuid to char(36) shows nothing); it lists only types the
+dialect does not know, through its continuous custom type check ("<table>.<column> uses <type>,
+which is not a MySQL type; it is kept as a custom type", `preview-issues.ts`). The core already
+has that rule, `unknown_type`, worded differently ("has the type X, which MySQL does not list;
+it is kept as a custom type"), so part 9 matches the wording to the preview and rewords DB-14.2
+to the preview (preview wins) unless the owner says otherwise. Tests: vitest
+`dialect-conversion/change-dialect.test.ts` (every mapping both ways, kept and unknown types,
+defaults, enums both ways and numbering, the report, undo and redo, the default column type,
+refused pairs, every registry target known to the catalog), the capability case in
+`ts-core.test.ts` (replaces "not supported yet"), and the conformance check
+`packages/core-protocol/conformance/checks/dialect-checks.ts` (DB-14.2, in the checks index).
 
 From part 7 (CO-21.1): the templates are one shared definition,
 `tables-panel/column-templates.ts` (`templateColumns(template, isMysql)` in plain fields,
@@ -437,3 +471,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Adviser: part 6 also counts the badges in the fitted width and adds `point` to the preview's type list (owner).
 - 2026-12-04 Part 6: `enum_without_values` warning in the core's rule registry (CO-09.6); the fitted width counts the AI and = badges; `point` in the preview's PostgreSQL list, its type list compared whole.
 - 2026-12-04 Part 7: Templates menu shared with the preview (CO-21.1); one batch through the core, the id key taking the primary key.
+- 2026-12-04 Part 8: `dialect.change` in the TypeScript core, mappings per dialect pair from the preview's lists, enums both ways, the report on the `apply` result, a conformance check (DB-14).

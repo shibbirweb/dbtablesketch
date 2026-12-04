@@ -149,7 +149,9 @@ atomic (all or nothing) and is one undo step.
   step (nudging with arrow keys, dragging a color or size slider). Name
   fields do not need it: they commit once, on Enter or blur
 - Result: `{ revision, issues_changed }`; the actual changes arrive as a
-  `changed` event, the same way every other change does
+  `changed` event, the same way every other change does. A batch with a
+  `dialect.change` also returns `dialect_change`, its report (see the
+  operation rules below)
 - The core sends `changed`, `history` and `dirty` before the response, so
   the UI holds the change when the request's promise resolves
 - An empty `ops` list fails with `invalid_request`. A failing operation
@@ -242,9 +244,28 @@ Operation rules (settled 2026-11-30, while building the TypeScript core):
   `conflict` when the table already has a primary key (a flagged column or a primary index),
   with a message naming the table and the key it has. A batch that takes the old key off first
   passes. Files opened with two keep them, and validation reports `multiple_primary_keys`
-- `dialect.change` comes with DB-14 (Phase 1 since 2026-12-02); until it is
-  built cores report no `op:dialect.change` capability and refuse it with
-  `unsupported`
+- `dialect.change { dialect }` switches the diagram's dialect and converts it, as the design
+  preview's dialect switch does (DB-14.1, added 2026-12-04). Every column type becomes the
+  other dialect's nearest type from a registry of mappings per dialect pair, which follows the
+  preview's lists (PostgreSQL `uuid` is `char(36)` on MySQL, `timestamptz` is `datetime`,
+  `jsonb` is `json`; MySQL `int` is `integer`, `tinyint(1)` is `boolean`, `char(36)` is
+  `uuid`); parameters are kept unless the mapping gives its own, and an integer type drops a
+  MySQL display width (`int(11)` is `integer`). A type with no mapping is kept as it is. Known
+  default functions are rewritten (`now()` and `CURRENT_TIMESTAMP`, ignoring case). Going to
+  a dialect with named enums (PostgreSQL), each column's own values become a named enum of
+  its own, `<table>_<column>` (`_2` and on while the name is taken, ignoring case); going to
+  one without (MySQL, MariaDB), a column using a named enum gets its values as `enum(...)`
+  and the named enums are removed. The diagram's `default_column_type` is converted too, and
+  auto increment, unsigned and every other column field are kept. It is one undo step; the
+  same dialect changes nothing, and a pair with no conversion (SQL Server, SQLite) fails with
+  `unsupported`.
+- The `apply` result of a batch with a `dialect.change` carries `dialect_change: { from, to,
+  columns_without_exact_match }`, one entry per column whose type had no exact match:
+  `{ table_id, column_id, table_name, column_name, old_type, new_type }`, types as people
+  read them (`uuid`, `char(36)`, `text[]`, an enum's name). No exact match means the new type
+  holds less or means something else (`uuid` as `char(36)`, `timestamptz` as `datetime`, a
+  `set` as a named enum), the dialect does not know the type (kept), or it has array brackets
+  the new type does not take (DB-14.2)
 
 Canvas drags are local to Svelte Flow while dragging; one `layout.move` is
 sent when the drag ends, so a drag is one undo step and costs one message.
