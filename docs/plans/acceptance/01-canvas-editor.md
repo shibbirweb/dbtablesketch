@@ -21,7 +21,7 @@ Phase 1.
 - [x] CV-01.1 Dragging empty canvas with the pan tool, or with the mouse while holding Space, moves the view; there is no edge to the canvas. (#364)
 - [x] CV-01.2 Mouse wheel and trackpad pinch zoom around the pointer, between 10% and 200%. (#364)
 - [x] CV-01.3 Two-finger trackpad scroll pans the view instead of zooming. (#364)
-- [ ] CV-01.4 While a table, a note, a group, a new line from a column dot, a line's bend, a table's width or a note's size, or the lasso is dragged within 40 px of an edge of the view (or past it), the view scrolls that way 14 px a frame, the same speed anywhere in that band, and the dragged object stays under the pointer, as in the design preview.
+- [x] CV-01.4 While a table, a note, a group, a new line from a column dot, a line's bend, a table's width or a note's size, or the lasso is dragged within 40 px of an edge of the view (or past it), the view scrolls that way 14 px a frame, the same speed anywhere in that band, and the dragged object stays under the pointer, as in the design preview. (#426)
 
 ## CV-02 Grid background
 
@@ -29,7 +29,7 @@ Phase 1.
 
 - [x] CV-02.1 The canvas shows the design preview's blueprint grid by default: a line every 24 px on screen and a stronger one every 120, moving with the view and keeping its size when zooming, as the preview draws it, in the theme's colors (reworded and unticked, owner 2026-12-02: it was a dot grid that scaled with zoom). (#404)
 - [ ] CV-02.2 Image export in the print style has no grid (with EX-07).
-- [ ] CV-02.3 The grid style is a per-user choice between the design preview's blueprint lines and dots, from View and the canvas `...` menu; the choice is remembered, dots scale with zoom and both follow the theme (owner request 2026-12-01; the lines keep the preview's size on screen, owner 2026-12-02).
+- [x] CV-02.3 The grid style is a per-user choice between the design preview's blueprint lines and dots, from View and the canvas `...` menu; the choice is remembered, dots scale with zoom and both follow the theme (owner request 2026-12-01; the lines keep the preview's size on screen, owner 2026-12-02). (#426)
 
 ## CV-03 Viewport culling
 
@@ -43,8 +43,8 @@ Phase 1.
 
 Phase 1 (moved from Phase 2, owner 2026-12-01).
 
-- [ ] CV-04.1 A minimap docked above the bottom-right canvas controls shows the whole diagram (every table, group and note in its color, from the light index) and the current view as a rectangle; Alt/Option+M or the canvas `...` menu shows or hides it, and the choice is remembered.
-- [ ] CV-04.2 Clicking or dragging in the minimap moves the view there; with 2,000 tables it stays within the PF-01.4 budgets.
+- [x] CV-04.1 A minimap docked above the bottom-right canvas controls shows the whole diagram (every table, group and note in its color, from the light index) and the current view as a rectangle; Alt/Option+M or the canvas `...` menu shows or hides it, and the choice is remembered. (#426)
+- [x] CV-04.2 Clicking or dragging in the minimap moves the view there; with 2,000 tables it stays within the PF-01.4 budgets. (#426)
 - [ ] CV-04.3 The minimap follows the app's theme and has an accessible name; it is hidden in image export.
 
 ## CV-05 Auto layout and Reset all positions
@@ -165,25 +165,25 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] CV-21.1 Focus mode (F, the canvas `...` menu and a table's context menu) dims every table not linked to the selected ones, and the lines to dimmed tables; turning it off restores them.
+- [x] CV-21.1 Focus mode (F, the canvas `...` menu and a table's context menu) dims every table not linked to the selected ones, and the lines to dimmed tables; turning it off restores them. (#426)
 
 ## CV-22 Column display
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] CV-22.1 The canvas `...` menu shows every column, key columns only (primary and foreign keys) or table names only; only the drawing changes. A line to a hidden column meets its table's first drawn row, as in the design preview, and under table names only every line meets the headers.
+- [x] CV-22.1 The canvas `...` menu shows every column, key columns only (primary and foreign keys) or table names only; only the drawing changes. A line to a hidden column meets its table's first drawn row, as in the design preview, and under table names only every line meets the headers. (#426)
 
 ## CV-23 Issue badges on tables
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] CV-23.1 A table that the Issues panel lists shows a warning badge with the count in its header; clicking it opens the Issues panel, which lists that table's issues with a link to it, as in the design preview.
+- [x] CV-23.1 A table that the Issues panel lists shows a warning badge with the count in its header; clicking it opens the Issues panel, which lists that table's issues with a link to it, as in the design preview. (#426)
 
 ## CV-24 First-run tips
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] CV-24.1 An empty diagram shows a "Start your diagram" card (add a table, link columns, select several, Ctrl/Cmd+K) with Table and Keyboard shortcuts buttons; it can be hidden, and stays hidden in that browser.
+- [x] CV-24.1 An empty diagram shows a "Start your diagram" card (add a table, link columns, select several, Ctrl/Cmd+K) with Table and Keyboard shortcuts buttons; it can be hidden, and stays hidden in that browser. (#426)
 
 ## Tables
 
@@ -254,7 +254,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] TB-10.1 Clicking a table in the Tables list opens it to show its columns and closes the table open before, so one table is open at a time, as the design preview does; clicking its name closes it (reworded and unticked, owner 2026-12-03: several tables stayed open, remembered per diagram).
+- [x] TB-10.1 Clicking a table in the Tables list opens it to show its columns and closes the table open before, so one table is open at a time, as the design preview does; clicking its name closes it (reworded and unticked, owner 2026-12-03: several tables stayed open, remembered per diagram). (#426)
 - [x] TB-10.2 Buttons beside the Tables list search collapse or expand every group at once, and show or hide every table's columns (read-only) at once; collapsing all tables also closes the open one. (#421)
 
 ## TB-11 Resize a table
@@ -276,7 +276,7 @@ Phase 1.
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] TB-13.1 A chevron in a table's header (on hover and when selected), the inspector's "Collapsed on the canvas" and the table's context menu collapse that table to its header with its column count, as one undo step; its lines meet the header and the state is saved in the layout.
+- [x] TB-13.1 A chevron in a table's header (on hover and when selected), the inspector's "Collapsed on the canvas" and the table's context menu collapse that table to its header with its column count, as one undo step; its lines meet the header and the state is saved in the layout. (#426)
 
 ## TB-14 Locked tables
 
@@ -595,26 +595,26 @@ Phase 1.
 
 Phase 1.
 
-- [ ] GR-02.1 A table's menu (Move to group, New group), its Inspector Group field and the several-tables Group field (SE-06.2) move tables into a group or out of any group, each as one undo step; dragging a table never changes its group (reworded, owner 2026-12-02: the canvas follows the design preview; dragging in and out changed membership).
+- [x] GR-02.1 A table's menu (Move to group, New group), its Inspector Group field and the several-tables Group field (SE-06.2) move tables into a group or out of any group, each as one undo step; dragging a table never changes its group (reworded, owner 2026-12-02: the canvas follows the design preview; dragging in and out changed membership). (#426)
 
 ## GR-03 Move and collapse
 
 Phase 1.
 
 - [x] GR-03.1 Moving a group moves all its members as one undo step. (#421)
-- [ ] GR-03.2 A group's folder in the Tables list closes and opens, hiding and showing its tables there (not saved); groups are not collapsed on the canvas (reworded, owner 2026-12-02: the canvas follows the design preview; a collapsed group hid its tables on the canvas).
+- [x] GR-03.2 A group's folder in the Tables list closes and opens, hiding and showing its tables there (not saved); groups are not collapsed on the canvas (reworded, owner 2026-12-02: the canvas follows the design preview; a collapsed group hid its tables on the canvas). (#426)
 
 ## GR-04 Membership rules
 
 Phase 1.
 
-- [ ] GR-04.1 A group is never resized by hand (its area wraps its tables, GR-01.1); a table belongs to at most one group; groups cannot be nested; notes never join a group (reworded, owner 2026-12-02: the canvas follows the design preview).
+- [x] GR-04.1 A group is never resized by hand (its area wraps its tables, GR-01.1); a table belongs to at most one group; groups cannot be nested; notes never join a group (reworded, owner 2026-12-02: the canvas follows the design preview). (#426)
 
 ## GR-05 Group actions
 
 Phase 1.
 
-- [ ] GR-05.1 Deleting a group (its toolbar, menu or Inspector; Delete and Backspace on its focused header do nothing, as in the preview, owner 2026-12-03) keeps its tables, ungrouped, as one undo step; Copy its tables (its menu, Ctrl/Cmd+C) copies them; a group color can be set (reworded, owner 2026-12-02: the canvas follows the design preview; it had Delete all and Duplicate).
+- [x] GR-05.1 Deleting a group (its toolbar, menu or Inspector; Delete and Backspace on its focused header do nothing, as in the preview, owner 2026-12-03) keeps its tables, ungrouped, as one undo step; Copy its tables (its menu, Ctrl/Cmd+C) copies them; a group color can be set (reworded, owner 2026-12-02: the canvas follows the design preview; it had Delete all and Duplicate). (#426)
 - [x] GR-05.2 A group can be renamed by double-clicking its header, from its context menu (Rename) or in its inspector, and its color can be chosen from the group palette in its context menu (Color) or inspector; each change is one undo step. (#421)
 
 ## GR-06 Groups are visual only
@@ -639,7 +639,7 @@ Phase 1.
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] GR-09.1 Selecting a group shows a palette toggle above the right end of its header, the same size on screen at every zoom; it opens a toolbar beside it with the 12 table colors (the current one marked), Rename and Delete, and closes it again.
+- [x] GR-09.1 Selecting a group shows a palette toggle above the right end of its header, the same size on screen at every zoom; it opens a toolbar beside it with the 12 table colors (the current one marked), Rename and Delete, and closes it again. (#426)
 - [x] GR-09.2 Choosing a color in the toolbar or the inspector recolors the group's border, tint, header and icon at once, as one undo step; Rename in the toolbar, double-clicking the header or F2 opens the header's name field with the name selected (Enter saves, Escape cancels, an empty name keeps the old one). (#421)
 - [x] GR-09.3 Selecting a group with the left panel open shows its settings in the inspector: name, the 12 colors, its tables (clicking one selects and locates it) and Delete group, which keeps the tables. (#421)
 - [x] GR-09.4 A new group takes the next of the 12 colors after the last group's, skipping colors other groups use while one is free, so two new groups never look the same. (#421)
@@ -656,19 +656,19 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 
 Phase 1.
 
-- [ ] SN-01.1 `N` and Note in the toolbar add a note in the middle of the view, and the canvas menu's Add a note here where it was opened, selected and open for writing, as the design preview does; notes never join a group (reworded, owner 2026-12-02: the canvas follows the design preview; it was placed with a click, inside a group as a member).
+- [x] SN-01.1 `N` and Note in the toolbar add a note in the middle of the view, and the canvas menu's Add a note here where it was opened, selected and open for writing, as the design preview does; notes never join a group (reworded, owner 2026-12-02: the canvas follows the design preview; it was placed with a click, inside a group as a member). (#426)
 
 ## SN-02 Note colors
 
 Phase 1.
 
-- [ ] SN-02.1 Notes offer 8 colors, warm yellow by default, readable in both themes.
+- [x] SN-02.1 Notes offer 8 colors, warm yellow by default, readable in both themes. (#426)
 
 ## SN-03 Note font sizes
 
 Phase 1.
 
-- [ ] SN-03.1 Font size S, M, L or XL (16, 18, 20, 22 px) can be picked and is saved.
+- [x] SN-03.1 Font size S, M, L or XL (16, 18, 20, 22 px) can be picked and is saved. (#426)
 
 ## SN-04 Resize notes
 
@@ -805,7 +805,7 @@ Phase 1.
 Phase 1.
 
 - [ ] NV-07.1 Ctrl/Cmd+F opens search over tables and columns with fuzzy matching; choosing a result locates it.
-- [ ] NV-07.2 Typing in the Tables list search also dims the tables on the canvas that do not match by name or column, and highlights the matching columns; clearing it restores them. As in the design preview, a table or column matches when its name holds the typed text, ignoring case (letters only in order do not match).
+- [x] NV-07.2 Typing in the Tables list search also dims the tables on the canvas that do not match by name or column, and highlights the matching columns; clearing it restores them. As in the design preview, a table or column matches when its name holds the typed text, ignoring case (letters only in order do not match). (#426)
 
 ## NV-09 Shortcut scopes
 

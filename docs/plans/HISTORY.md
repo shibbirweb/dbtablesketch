@@ -11,6 +11,22 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
 
 ## Finished work
 
+- Groups pan speed (2026-12-04, #424 merged, worktree closed; issue
+  #256): the first task done in small parts (part 1 headless, parts 2, 2b
+  and 3 in Orca tabs; context 233k, 122k and 77k; part 1 cost $3.58).
+  Cause: each group region's dashed, rounded border was drawn again on
+  every pan frame, as tables mounted under it, and CI draws on the CPU;
+  the grid's half-pixel offset made it slower too. Fix: the grid starts on
+  a whole pixel (`canvas-geometry.ts`, unit tests named PF-01.5), and the
+  group border is four straight dashed sides between rounded corners,
+  drawn as fills (owner, 2026-12-04, option B, so the design preview
+  changed the same way; the pixel checks still match). CI: PF-01.5 0.0%
+  dropped at every zoom except 2,000 tables at 15% (1.4%), no long task;
+  PF-01.4 0.0%. Left: with a local 4x CPU slowdown, PF-01.4 and PF-01.5 at
+  2,000 tables and 15% still have a few 52 to 67 ms tasks from mounting
+  tables, lines, groups and notes as they scroll in (not a CI failure).
+  Nothing ticked (PF-01.5 still waits for hand-shaped lines and
+  presentation drawings).
 - Canvas groups and notes (2026-12-03, #421 merged, worktree closed;
   issues #72 to #84, #397, #398, #26, #28, #42, #95, #13, #256, the SE
   issues): groups and notes are edited on the real canvas from the
