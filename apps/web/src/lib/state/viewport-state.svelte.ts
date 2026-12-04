@@ -17,8 +17,22 @@ export const minimumZoom = 0.1;
 export const maximumZoom = 2;
 /** Zoom steps for the buttons and the `=` and `-` keys (CV-17.2). */
 export const zoomSteps = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2];
-/** Space left around the diagram by fit to view, in screen pixels (CV-17.1). */
-const fitMargin = 48;
+/**
+ * Space fit to view leaves around the diagram, in screen pixels, as in the design preview: 40 on
+ * each side across and 64 above and below (CV-17.1).
+ */
+const fitMarginAcross = 40;
+const fitMarginDown = 64;
+/**
+ * Fit to view puts the diagram this many diagram units above the middle of the view, as the
+ * design preview does (CV-17.1).
+ */
+const fitCentreLift = 24;
+/**
+ * Fit to view (and zoom to selection) never zooms out below this, as in the design preview, so
+ * names stay readable; a larger diagram is centred and the rest is a pan away (CV-17.1).
+ */
+export const lowestFitZoom = 0.45;
 const glideMilliseconds = 180;
 const contextKey = Symbol("viewport-state");
 
@@ -132,8 +146,9 @@ export class ViewportState {
   }
 
   /**
-   * Shows the whole box with a margin, at 100% at most (CV-17.1). Opening a diagram fits at once
-   * (`isInstant`), so a glide never runs into the first pan or zoom.
+   * Shows the whole box with the design preview's margins, at 100% at most and `lowestFitZoom` at
+   * least, centred as the preview centres it (CV-17.1). Opening a diagram fits at once (`isInstant`), so a glide never runs into the first
+   * pan or zoom.
    */
   fitTo(bounds: Rect | null, isInstant = false): void {
     const move = (viewport: Viewport) => (isInstant ? this.#jump(viewport) : this.#move(viewport));
@@ -144,13 +159,18 @@ export class ViewportState {
     const zoom = clampZoom(
       Math.min(
         1,
-        (this.width - fitMargin * 2) / Math.max(bounds.w, 1),
-        (this.height - fitMargin * 2) / Math.max(bounds.h, 1),
+        Math.max(
+          lowestFitZoom,
+          Math.min(
+            (this.width - fitMarginAcross * 2) / Math.max(bounds.w, 1),
+            (this.height - fitMarginDown * 2) / Math.max(bounds.h, 1),
+          ),
+        ),
       ),
     );
     move({
       x: this.width / 2 - (bounds.x + bounds.w / 2) * zoom,
-      y: this.height / 2 - (bounds.y + bounds.h / 2) * zoom,
+      y: this.height / 2 - (bounds.y + bounds.h / 2 + fitCentreLift) * zoom,
       zoom,
     });
   }

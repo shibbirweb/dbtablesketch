@@ -1,6 +1,11 @@
-// Reset all positions in the design preview: the tidy layout of the online shop sample.
+// Reset all positions (CV-05.2): the shared tidy layout on the design preview's online shop sample.
 import { describe, expect, test } from "vitest";
 
+import {
+  groupRegion,
+  type Rectangle,
+  tableHeight,
+} from "#lib/features/design-preview/canvas/table-geometry.ts";
 import {
   sampleGroups,
   sampleNotes,
@@ -10,7 +15,6 @@ import {
 } from "#lib/features/design-preview/sample-schema.ts";
 
 import { tidyLayout } from "./auto-layout.ts";
-import { groupRegion, type Rectangle, tableHeight } from "./table-geometry.ts";
 
 function overlaps(first: Rectangle, second: Rectangle): boolean {
   return (
@@ -45,8 +49,8 @@ function rectangleOf(table: SampleTable): Rectangle {
   return { x: table.x, y: table.y, width: table.width, height: tableHeight(table) };
 }
 
-describe("tidy layout", () => {
-  test("every table gets a place on the grid and no two tables overlap", () => {
+describe("Reset all positions, the tidy layout", () => {
+  test("CV-05.2 every table gets a place on the grid and no two tables overlap", () => {
     const { movedTables } = laidOutSample();
     for (const table of movedTables) {
       // Math.abs: a negative position leaves -0.
@@ -63,7 +67,7 @@ describe("tidy layout", () => {
     }
   });
 
-  test("a group's region holds only its own tables, and regions do not overlap", () => {
+  test("CV-05.2 a group's region holds only its own tables, and regions do not overlap", () => {
     const { movedTables, groups } = laidOutSample();
     const regions = groups.flatMap((group) => {
       const region = groupRegion(movedTables.filter((table) => table.groupId === group.id));
@@ -81,7 +85,7 @@ describe("tidy layout", () => {
     }
   });
 
-  test("a referenced table sits left of the tables that point at it", () => {
+  test("CV-05.2 a referenced table sits left of the tables that point at it", () => {
     const { movedTables, relationships } = laidOutSample();
     const byId = new Map(movedTables.map((table) => [table.id, table]));
     for (const relationship of relationships) {
@@ -95,7 +99,7 @@ describe("tidy layout", () => {
     }
   });
 
-  test("notes go under the tables, overlapping none of them", () => {
+  test("CV-05.2 notes go under the tables, overlapping none of them", () => {
     const { movedTables, notes, layout } = laidOutSample();
     for (const note of notes) {
       const position = layout.notePositions.get(note.id) ?? { x: 0, y: 0 };

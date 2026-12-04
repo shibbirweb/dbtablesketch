@@ -123,14 +123,6 @@ async function compareEveryObject(
   }
   for (const relationship of diagram.schema.relationships) {
     const hitPath = `[data-relationship-hit="${relationship.id}"]`;
-    // Hand-shaped lines are hidden (design-parity-pages.ts); a straight line has no height, so
-    // it is checked by its group, not by being visible.
-    const isHidden = await preview.page
-      .locator(hitPath)
-      .evaluate((element) => getComputedStyle(element.parentElement!).display === "none");
-    if (isHidden) {
-      continue;
-    }
     const rect = await diagramRectOf(preview, hitPath);
     comparisons.push(
       await compareRect(testInfo, preview, real, `line ${relationship.id}`, rect, 4, acceptedAreas),
@@ -547,30 +539,64 @@ for (const theme of themes) {
 }
 
 /**
- * Picks a column display (CV-22.1) or a grid (CV-02.3) in the canvas `...` menu. The
- * comparison's style hides the canvas controls, so it is turned off while the menu is used.
+ * Turns the comparison's style off or back on: it hides the canvas controls, so it is off while
+ * the canvas `...` menu is used.
+ */
+function setComparisonStyleOff(side: CanvasSide, isOff: boolean) {
+  return side.page.evaluate((turnOff) => {
+    for (const style of document.querySelectorAll("style")) {
+      if (style.textContent?.includes("visibility: hidden !important")) {
+        style.disabled = turnOff;
+      }
+    }
+  }, isOff);
+}
+
+/**
+ * Picks a column display (CV-22.1), line labels (RL-10.3) or a grid (CV-02.3) in the canvas
+ * `...` menu.
  */
 async function chooseInCanvasMenu(
   side: CanvasSide,
-  name: "Keys only" | "Table names only" | "Dots",
+  name: "Keys only" | "Table names only" | "Kind (1:1, N:1)" | "Constraint name" | "Dots",
 ) {
-  const setComparisonStyleOff = (isOff: boolean) =>
-    side.page.evaluate((turnOff) => {
-      for (const style of document.querySelectorAll("style")) {
-        if (style.textContent?.includes("visibility: hidden !important")) {
-          style.disabled = turnOff;
-        }
-      }
-    }, isOff);
-  await setComparisonStyleOff(true);
+  await setComparisonStyleOff(side, true);
   await side.page.getByRole("button", { name: "More canvas options" }).click();
   const item = side.page.getByRole("menuitemradio", { name });
   await item.click();
   await expect(item).toBeHidden();
-  await setComparisonStyleOff(false);
+  await setComparisonStyleOff(side, false);
   // Away from the tables, so none is drawn hovered.
   await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
   await side.page.waitForTimeout(300);
+}
+
+for (const theme of themes) {
+  test(`CV-05.1 the Reset all positions confirmation matches the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    const dialog = 'role=dialog[name="Are you sure you want to reset all positions?"]';
+    for (const side of [preview, real]) {
+      await setComparisonStyleOff(side, true);
+      await side.page.getByRole("button", { name: "More canvas options" }).click();
+      await side.page.getByRole("menuitem", { name: "Reset all positions…" }).click();
+      await expect(side.page.locator(dialog)).toBeVisible();
+      await setComparisonStyleOff(side, false);
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(300);
+    }
+    expectNoDifferences([
+      await compareElements(testInfo, preview, real, "reset positions dialog", dialog, dialog),
+    ]);
+    await close();
+  });
 }
 
 for (const display of ["Keys only", "Table names only"] as const) {
@@ -585,6 +611,39 @@ for (const display of ["Keys only", "Table names only"] as const) {
         await chooseInCanvasMenu(side, display);
       }
       expectNoDifferences(await compareEveryObject(testInfo, preview, real, "online-shop", level));
+      await close();
+    });
+  }
+}
+
+for (const labels of ["Kind (1:1, N:1)", "Constraint name"] as const) {
+  for (const theme of themes) {
+    test(`RL-10.3 every line labelled with its ${labels === "Constraint name" ? "constraint name" : "kind"}, and every table, group and note, matches the design preview in the ${theme} theme`, async ({
+      browser,
+    }, testInfo) => {
+      test.setTimeout(120_000);
+      const level = comparisonLevels[0]!;
+      const { preview, real, close } = await openBoth(browser, "online-shop", theme, level);
+      for (const side of [preview, real]) {
+        await chooseInCanvasMenu(side, labels);
+      }
+      // Each label on its own too: a label is wider than a short line's box.
+      const { diagram } = readFixture("online-shop");
+      const labelledLineIds = diagram.schema.relationships.map((relationship) => relationship.id);
+      await expect(real.page.locator("[data-line-label]:visible")).toHaveCount(
+        labelledLineIds.length,
+      );
+      const labelComparisons: Comparison[] = [];
+      for (const relationshipId of labelledLineIds) {
+        const rect = await diagramRectOf(preview, `[data-line-label="${relationshipId}"]`);
+        labelComparisons.push(
+          await compareRect(testInfo, preview, real, `label ${relationshipId}`, rect, 4),
+        );
+      }
+      expectNoDifferences([
+        ...labelComparisons,
+        ...(await compareEveryObject(testInfo, preview, real, "online-shop", level)),
+      ]);
       await close();
     });
   }
@@ -629,7 +688,7 @@ async function pointOnLine(preview: CanvasSide, relationshipId: string, share: n
 }
 
 for (const theme of themes) {
-  test(`CV-19.4 a selected line with its popup, collapsed and expanded, matches the design preview in the ${theme} theme`, async ({
+  test(`CV-19.4 a selected line with its popup, collapsed and expanded, and its handles matches the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);
@@ -657,6 +716,10 @@ for (const theme of themes) {
       /is-selected/,
     );
     await expect(real.page.locator(`[data-relationship-grip="${relationshipId}"]`)).toBeVisible();
+    // Both draw its segment and corner handles (RL-12.1), which the line's comparison includes.
+    for (const side of [preview, real]) {
+      await expect(side.page.locator("[data-line-corner]")).toHaveCount(2);
+    }
     const previewPopup = '[role="dialog"][aria-label^="Relationship"]';
     const realPopup = '[data-testid="relationship-popup"]';
     const comparisons: Comparison[] = [
@@ -699,24 +762,109 @@ for (const theme of themes) {
   });
 }
 
-/** Hides the preview's menu items whose feature is a later slice, as the real menus leave them out. */
-async function hideLaterSliceItems(preview: CanvasSide): Promise<void> {
-  await preview.page.evaluate((names) => {
-    for (const item of document.querySelectorAll<HTMLElement>(
-      "[data-canvas-context-menu] [role=menuitem]",
-    )) {
-      const label = item.innerText.split("\n")[0]!.trim();
-      if (names.includes(label)) {
-        item.style.display = "none";
-      }
+for (const theme of themes) {
+  test(`RL-04.3 a hovered line, its two columns and its tooltip match the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    const relationshipId = "orders.user_id->users.id";
+    const point = await pointOnLine(preview, relationshipId, 0.5);
+    for (const side of [preview, real]) {
+      const screen = screenPoint(side, point);
+      await side.page.mouse.move(screen.x, screen.y - 40);
+      await side.page.mouse.move(screen.x, screen.y, { steps: 4 });
+      await expect(side.page.locator("[data-line-hover-label]")).toBeVisible();
+      await side.page.waitForTimeout(150);
     }
-  }, laterSliceMenuItems);
+    const lineRect = await diagramRectOf(preview, `[data-relationship-hit="${relationshipId}"]`);
+    const tooltip = "[data-line-hover-label]";
+    const comparisons: Comparison[] = [
+      await compareElements(testInfo, preview, real, "hovered line tooltip", tooltip, tooltip),
+      await compareRect(testInfo, preview, real, `hovered line ${relationshipId}`, lineRect, 16),
+    ];
+    // Both tables, with the line's two columns highlighted.
+    for (const tableId of ["users", "orders"]) {
+      const rect = await previewTableRect(preview, tableId);
+      comparisons.push(
+        await compareRect(testInfo, preview, real, `table ${tableId} at the hovered line`, rect),
+      );
+    }
+    expectNoDifferences(comparisons);
+    await close();
+  });
 }
 
-/** Menu items whose feature is a later slice (PROGRESS.md Next up): Tidy line (RL-12). */
-const laterSliceMenuItems = ["Tidy line"];
-
 const contextMenu = "[data-canvas-context-menu]";
+
+for (const theme of themes) {
+  test(`RL-12.5 a hand-shaped line's expanded popup and right-click menu, with Tidy line and Reset line, match the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    // Shaped by hand in the sample with 4 corners, so both offer Tidy line.
+    const relationshipId = "shipments.order_id->orders.id";
+    const point = await pointOnLine(preview, relationshipId, 0.5);
+    const menuPoint = await pointOnLine(preview, relationshipId, 0.2);
+    const previewPopup = '[role="dialog"][aria-label^="Relationship"]';
+    const realPopup = '[data-testid="relationship-popup"]';
+    for (const [side, selector] of [
+      [preview, previewPopup],
+      [real, realPopup],
+    ] as const) {
+      const screen = screenPoint(side, point);
+      await side.page.mouse.click(screen.x, screen.y);
+      await side.page.locator(selector).getByRole("button", { name: "Options" }).click();
+      await expect(side.page.getByRole("button", { name: "Tidy line" })).toBeVisible();
+      await expect(side.page.getByRole("button", { name: "Reset line" })).toBeVisible();
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(150);
+    }
+    const comparisons: Comparison[] = [
+      await compareElements(
+        testInfo,
+        preview,
+        real,
+        "hand-shaped line's expanded popup",
+        previewPopup,
+        realPopup,
+      ),
+    ];
+    // The menu on its own: the popup closed first on both.
+    for (const side of [preview, real]) {
+      await side.page.keyboard.press("Escape");
+      const screen = screenPoint(side, menuPoint);
+      await side.page.mouse.click(screen.x, screen.y, { button: "right" });
+      const menu = side.page.locator(contextMenu);
+      await expect(menu.getByRole("menuitem", { name: /^Tidy line/ })).toBeVisible();
+      await expect(menu.getByRole("menuitem", { name: /^Reset line/ })).toBeVisible();
+      await side.page.waitForTimeout(150);
+    }
+    comparisons.push(
+      await compareElements(
+        testInfo,
+        preview,
+        real,
+        "hand-shaped line menu",
+        contextMenu,
+        contextMenu,
+      ),
+    );
+    expectNoDifferences(comparisons);
+    await close();
+  });
+}
 
 for (const theme of themes) {
   test(`CV-19.4 several selected tables, the lasso while drawn and the several-tables Inspector match the design preview in the ${theme} theme`, async ({
@@ -809,7 +957,6 @@ for (const theme of themes) {
         await expect(side.page.locator(contextMenu)).toBeVisible();
         await side.page.waitForTimeout(150);
       }
-      await hideLaterSliceItems(preview);
       comparisons.push(
         await compareElements(testInfo, preview, real, label, contextMenu, contextMenu),
       );

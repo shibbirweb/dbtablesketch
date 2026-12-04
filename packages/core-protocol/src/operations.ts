@@ -15,6 +15,7 @@ import type {
   RecordValue,
   Records,
   Relationship,
+  RelationshipRoute,
   Schema,
   Settings,
   Table,
@@ -103,8 +104,16 @@ export type OperationMap = {
   "layout.move": { moves: { id: Id; x: number; y: number }[] };
   "layout.resize": { id: Id; width: number; height?: number };
   "layout.collapse": { ids: Id[]; collapsed: boolean };
-  /** Sets a relationship line's bend point (RL-09.2), or removes it with null (automatic route). */
+  /**
+   * Sets a relationship line's bend point (RL-09.2) and removes its route, or with null puts the
+   * line back on its automatic route (removes both).
+   */
   "layout.bend": { id: Id; bend: { dx: number; dy: number } | null };
+  /**
+   * Shapes a relationship line by hand (RL-12) and removes its bend, or with null puts the line
+   * back on its automatic route (removes both).
+   */
+  "layout.route": { id: Id; route: RelationshipRoute | null };
   /** Reverses the way a selected line's dashes flow (RL-04.2), or puts them back with false. */
   "layout.flow": { id: Id; reversed: boolean };
   /** Locks tables in place (TB-14), or unlocks them with false. */
@@ -170,6 +179,7 @@ export const operationTypes = [
   "layout.resize",
   "layout.collapse",
   "layout.bend",
+  "layout.route",
   "layout.flow",
   "layout.lock",
   "objects.delete",

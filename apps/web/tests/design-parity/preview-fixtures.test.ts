@@ -6,7 +6,6 @@ import { readFileSync } from "node:fs";
 import { readDiagramFile, writeDiagramFile } from "@dbtablesketch/file-format";
 import { describe, expect, test } from "vitest";
 
-import { handShapedLineIds } from "./hand-shaped-lines.ts";
 import { buildPreviewFixture, previewFixtures, type PreviewSampleId } from "./preview-fixtures.ts";
 
 const sampleIds = Object.keys(previewFixtures) as PreviewSampleId[];
@@ -51,13 +50,23 @@ describe("design preview fixtures", () => {
     }
   });
 
-  test("CV-19.3 the comparison hides exactly the lines the samples shape by hand", () => {
+  test("CV-19.3 every hand-shaped line of the samples keeps its route in the fixtures", () => {
     for (const sampleId of sampleIds) {
-      const shapedByHand = previewFixtures[sampleId]
-        .sample()
-        .relationships.filter((relationship) => relationship.route)
-        .map((relationship) => relationship.id);
-      expect(handShapedLineIds[sampleId]).toEqual(shapedByHand);
+      const diagram = buildPreviewFixture(sampleId);
+      for (const relationship of previewFixtures[sampleId].sample().relationships) {
+        const layout = diagram.layout.relationships[relationship.id];
+        if (relationship.route) {
+          expect(layout?.route).toEqual({
+            from_side: relationship.route.fromSide,
+            to_side: relationship.route.toSide,
+            vertical_xs: relationship.route.verticalXs,
+            horizontal_ys: relationship.route.horizontalYs,
+          });
+          expect(layout?.bend).toBeUndefined();
+        } else {
+          expect(layout?.route).toBeUndefined();
+        }
+      }
     }
   });
 });

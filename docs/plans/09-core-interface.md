@@ -181,7 +181,7 @@ atomic (all or nothing) and is one undo step.
 | Groups | `group.add` (with member ids), `group.update`, `group.delete` (`keep_members` or `delete_members`), `group.set_members`, `group.move` (reorder, added 2026-12-02, GR-10.1) |
 | Notes | `note.add`, `note.update`, `note.delete` |
 | Records | `records.set` (whole table), `records.update_cells` |
-| Layout | `layout.move` (many ids with x, y), `layout.resize`, `layout.collapse`, `layout.bend` (a relationship line's bend point, or null to reset it; added 2026-12-01, RL-09.2), `layout.flow` (reverses which way a selected line's dashes flow; added 2026-12-02, RL-04.2), `layout.lock` (locks tables in place; added 2026-12-04, TB-14) |
+| Layout | `layout.move` (many ids with x, y), `layout.resize`, `layout.collapse`, `layout.bend` (a relationship line's bend point, or null to reset it; added 2026-12-01, RL-09.2), `layout.route` (a line shaped by hand, or null to reset it; added 2026-12-04, RL-12), `layout.flow` (reverses which way a selected line's dashes flow; added 2026-12-02, RL-04.2), `layout.lock` (locks tables in place; added 2026-12-04, TB-14) |
 | Bulk | `objects.delete` (mixed ids), `objects.recolor`, `objects.paste` (clipboard payload at a position) |
 
 Update operations carry only the fields that change:
@@ -214,11 +214,21 @@ Operation rules (settled 2026-11-30, while building the TypeScript core):
   color or null for tables, groups and relationships, and a note color name
   for notes
 - `layout.bend { id, bend: { dx, dy } | null }` sets `layout.relationships[id].bend`, or with
-  null removes the entry (the automatic route). It changes only the layout, so it never marks
+  null puts the line back on its automatic route. It changes only the layout, so it never marks
   the schema as changed, and touches the relationship and both its tables, so the line comes
   back in `changed.upserted` (added 2026-12-01, RL-09.2)
+- `layout.route { id, route: { from_side, to_side, vertical_xs, horizontal_ys } | null }` sets
+  `layout.relationships[id].route`, a line shaped by hand (`06-data-model.md`, Layout section),
+  rounding every x and y to a whole number; or with null puts the line back on its automatic
+  route. Sides are `left` or `right` and `horizontal_ys` has one entry fewer than `vertical_xs`
+  (none when it is empty); anything else fails with `invalid_op`. Like `layout.bend` it changes
+  only the layout, is one undo step and brings the line back in `changed.upserted` (added
+  2026-12-04, RL-12, file format version 4)
+- A line has a bend or a route, never both (decided 2026-12-04, from the design preview):
+  setting one removes the other, and either operation with null (Reset line) removes both and
+  keeps a reversed flow, so a reset line always ends on its automatic route
 - `layout.flow { id, reversed }` sets `layout.relationships[id].flow_reversed` to true, or with
-  false removes it; an entry left with neither `bend` nor `flow_reversed` is removed, and
+  false removes it; an entry left with no `bend`, `route` or `flow_reversed` is removed, and
   `layout.bend` with null keeps a reversed flow. Like `layout.bend` it changes only the layout
   and brings the line back in `changed.upserted`, whose render data carries `flow_reversed`
   (added 2026-12-02, RL-04.2, file format version 2)
@@ -312,7 +322,8 @@ Viewing details (settled 2026-11-30, while building the TypeScript core):
   PostgreSQL), null for any other type, and its `type` writes inline values without spaces
   (`enum('draft','paid')`, `enum()` with no values yet), as the design preview draws them (added 2026-12-02, CV-19). It also carries `auto_increment` and `default` for the canvas's AI and `=` badges, and on MySQL and MariaDB `type` ends in `unsigned` for an unsigned column (added 2026-12-02, CO-04.3, the preview's). Relationship render data
   carries `bend` (`{ dx, dy }` or null), the bend point from `layout.relationships`, so the
-  canvas routes the line through it (added 2026-12-01, RL-09.2)
+  canvas routes the line through it (added 2026-12-01, RL-09.2), and `route` (the hand-shaped
+  route as stored, or null; added 2026-12-04, RL-12)
 - An index without a name is shown as `<table>_<columns>_<index|unique|pkey>`
 - `render.get` includes relationships only between tables in the scope,
   and no stubs. Unknown ids fail with `not_found`
@@ -431,7 +442,7 @@ from the canvas, which only holds what is on screen
 | Request | Payload | Result |
 | --- | --- | --- |
 | `catalog.get` | `{ dialect }` | `{ dialect, types, functions }`: the dialect's type catalog (`06-data-model.md`, Type catalog), each type `{ name, aliases, params: [{ name, required, default }], family, supports, description }`, and the functions a default value may call (lowercase, without parentheses). Needs no document; a dialect without a catalog yet gives empty lists (added 2026-12-01, CO-03) |
-| `layout.auto` | `{ scope: "all" or { ids } }` | applied as one undoable change |
+| `layout.auto` | `{ scope: "all" or { ids }, label, snap_step? }` | `{ revision }`: Reset all positions (CV-05.2), applied as one undoable change named `label`. Every table and note moves to the design preview's tidy layout by relationships (shared code, `features/canvas-ui/auto-layout.ts`; table heights as in the light index, with the session's view options), each position rounded to `snap_step` (whole units when null or left out); locked tables (TB-14) stay where they are and every line with a bend or a route goes back to its automatic route. The history replays it as its `layout.move` and `layout.route` operations. The TypeScript core lays out scope `"all"` only and refuses `{ ids }` with `unsupported` (updated 2026-12-04) |
 | `validate` | | current issues (also pushed as `issues`) |
 | `clipboard.copy` | `{ ids }` | `{ json, dbml }`: the UI writes both to the system clipboard (our JSON as a web custom format for exact pasting where the browser supports it, DBML as plain text for text editors and chats; fallback in `11-ui-architecture.md`, Clipboard) |
 | `diff` | `{ base: bytes, other: bytes }` or version ids | `{ added, changed, removed }` per object (version compare, VH-05) |

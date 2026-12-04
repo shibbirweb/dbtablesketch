@@ -51,8 +51,8 @@ Phase 1 (moved from Phase 2, owner 2026-12-01).
 
 Phase 1 (moved from Phase 2, owner, 2026-12-02, from the design preview; the preview's Reset all positions).
 
-- [ ] CV-05.1 Reset all positions (the canvas `...` menu, View > Reset all positions and Ctrl/Cmd+Shift+L) asks "Are you sure you want to reset all positions?"; Cancel changes nothing.
-- [ ] CV-05.2 Confirming lays every table out by relationships: a referenced table left of the tables that point at it, no two tables overlapping, each group's tables together in their region with no other table inside it, notes under the tables they were nearest to without overlapping them, every position on the grid, locked tables (TB-14) left where they are; every line goes back to its automatic route and the view fits the diagram.
+- [ ] CV-05.1 Reset all positions in the canvas `...` menu asks "Are you sure you want to reset all positions?"; Cancel or Escape changes nothing. As in the design preview, there is no View menu item and no shortcut; the command palette offers it with NV-03.
+- [ ] CV-05.2 Confirming lays every table out by relationships: a referenced table left of the tables that point at it, no two tables overlapping, each group's tables together in their region with no other table inside it, notes under the tables they were nearest to without overlapping them, every position on the grid, locked tables (TB-14) left where they are (as in the design preview, the others are laid out as if a locked table had moved, so one may overlap it); every line goes back to its automatic route and the view fits the diagram.
 - [ ] CV-05.3 The whole reset is one undo step, and laying out 200 tables stays within the PF-03.1 auto layout budget.
 
 ## CV-07 Hover outline
@@ -127,7 +127,7 @@ Phase 1.
 
 Phase 1.
 
-- [x] CV-17.1 Fit to view shows every object with a margin. (#364)
+- [ ] CV-17.1 Fit to view shows every object with the design preview's margins (40 px at each side, 64 above and below, the diagram centred 24 units high), zooming out no further than 45%, as in the design preview: a larger diagram is shown in the middle and the rest is a pan away. Opening a diagram without a saved view and zoom to selection (SE-08.2) stop at the same zoom.
 - [x] CV-17.2 `=` zooms in and `-` zooms out by fixed steps (for example 25%, 50%, 75%, 100%, 150%, 200%); the zoom buttons use the same steps. (#364)
 - [x] CV-17.3 Holding Space turns the pointer into a hand and dragging pans; releasing returns to the previous tool. (#364)
 - [x] CV-17.4 The zoom level in the canvas controls opens a menu of zoom steps (50, 75, 100, 150 and 200%), Fit to view and Zoom to selection; Ctrl/Cmd+0 sets 100%. (#404)
@@ -579,7 +579,7 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 - [ ] RL-12.2 Dragging a segment's handle slides that segment sideways and dragging a corner moves both of its segments, keeping right angles; runs that line up merge when the drag ends; one undo step per drag.
 - [ ] RL-12.3 Dragging the segment that leaves a column row, or its corner, adds a step just past the table instead of moving the line off the row.
 - [ ] RL-12.4 A hand-shaped line follows its tables when they move: the segments on the column rows move with the rows, the others stay; the shape is saved with the layout.
-- [ ] RL-12.5 A hand-shaped line with more than 2 corners offers Tidy line (popup and context menu), which redraws it with the fewest corners that cross no table, near where it was, as one undo step.
+- [ ] RL-12.5 A hand-shaped line offers Tidy line in its context menu, and in its popup when it has more than 2 corners (as in the design preview, 2026-12-04), which redraws it with the fewest corners that cross no table, near where it was, as one undo step.
 - [ ] RL-12.6 Reset line (popup, context menu or double-clicking the line) puts a hand-shaped line back on its automatic route.
 
 ## Groups

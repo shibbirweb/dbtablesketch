@@ -54,11 +54,11 @@
     manualRoutePath,
     normalizedRoute,
     type RouteSegment,
-    routeHandles,
     routeWithCornerMoved,
     routeWithSegmentMoved,
     tidiedRoute,
-  } from "./manual-route.ts";
+    visibleRouteHandles,
+  } from "#lib/features/canvas-ui/manual-route.ts";
   import PresentationBar from "../presentation/presentation-bar.svelte";
   import PresentationLayer from "../presentation/presentation-layer.svelte";
   import type {
@@ -80,9 +80,15 @@
     guideReachPixels,
   } from "#lib/features/canvas-ui/alignment-guides.ts";
   import { lassoBox, tablesInLasso } from "#lib/features/canvas-ui/lasso.ts";
+  import LineLabel from "#lib/features/canvas-ui/line-label.svelte";
+  import { lineLabelText } from "#lib/features/canvas-ui/line-label.ts";
+  import LineHoverTooltip from "#lib/features/canvas-ui/line-hover-tooltip.svelte";
+  import { lineHoverText, type HoveredLine } from "#lib/features/canvas-ui/line-hover.ts";
   import RelationshipLine from "#lib/features/canvas-ui/relationship-line.svelte";
+  import RouteHandles from "#lib/features/canvas-ui/route-handles.svelte";
   import SelectionOverlays from "#lib/features/canvas-ui/selection-overlays.svelte";
   import {
+    columnRowMiddle,
     groupRegion,
     type Rectangle,
     relationshipPath,
@@ -276,17 +282,25 @@
     return counts;
   });
 
-  /** A line's label (feature 32): its kind, or its foreign key's constraint name. */
-  function lineLabelOf(relationship: { kind: string; fromTableId: string; fromColumnId: string }) {
-    if (editor.lineLabels === "kind") {
-      return relationship.kind === "one_to_one" ? "1:1" : "N:1";
-    }
-    const tableName = diagram.table(relationship.fromTableId)?.name ?? "";
-    const columnName =
-      diagram.column(relationship.fromTableId, relationship.fromColumnId)?.name ?? "";
-    return diagram.dialect === "mysql"
-      ? `fk_${tableName}_${columnName}`
-      : `${tableName}_${columnName}_fkey`;
+  /** A line's label (feature 32): its kind, or its foreign key's constraint name (line-label.ts). */
+  function lineLabelOf(relationship: {
+    kind: "many_to_one" | "one_to_one";
+    fromTableId: string;
+    fromColumnId: string;
+  }) {
+    return (
+      lineLabelText(
+        editor.lineLabels,
+        {
+          kind: relationship.kind,
+          constraintName: null,
+          fromTableName: diagram.table(relationship.fromTableId)?.name ?? "",
+          fromColumnName:
+            diagram.column(relationship.fromTableId, relationship.fromColumnId)?.name ?? "",
+        },
+        diagram.dialect,
+      ) ?? ""
+    );
   }
 
   const groupRegions = $derived(
@@ -394,9 +408,7 @@
    * The line under the pointer (feature 23): it and its two columns are highlighted, and a
    * tooltip by the pointer names the link.
    */
-  let hoveredLine = $state<{ relationshipId: string; clientX: number; clientY: number } | null>(
-    null,
-  );
+  let hoveredLine = $state<HoveredLine | null>(null);
   let canvasSection = $state<HTMLElement | null>(null);
   const hoveredLineLabel = $derived.by(() => {
     const relationship = hoveredLine
@@ -405,13 +417,14 @@
     if (!relationship) {
       return null;
     }
-    const endLabel = (tableId: string, columnId: string) =>
-      `${diagram.table(tableId)?.name ?? ""}.${diagram.column(tableId, columnId)?.name ?? ""}`;
-    return messages.lineHoverLabel(
-      endLabel(relationship.fromTableId, relationship.fromColumnId),
-      endLabel(relationship.toTableId, relationship.toColumnId),
-      relationship.kind === "one_to_one" ? "1:1" : "N:1",
-    );
+    return lineHoverText({
+      kind: relationship.kind,
+      fromTableName: diagram.table(relationship.fromTableId)?.name ?? "",
+      fromColumnName:
+        diagram.column(relationship.fromTableId, relationship.fromColumnId)?.name ?? "",
+      toTableName: diagram.table(relationship.toTableId)?.name ?? "",
+      toColumnName: diagram.column(relationship.toTableId, relationship.toColumnId)?.name ?? "",
+    });
   });
 
   const relationshipLines = $derived(
@@ -424,11 +437,10 @@
       const line = relationship.route
         ? manualRoutePath(
             fromTable,
-            relationship.fromColumnId,
+            columnRowMiddle(fromTable, relationship.fromColumnId, editor.areCommentsShown),
             toTable,
-            relationship.toColumnId,
+            columnRowMiddle(toTable, relationship.toColumnId, editor.areCommentsShown),
             relationship.route,
-            editor.areCommentsShown,
           )
         : relationshipPath(
             fromTable,
@@ -492,17 +504,13 @@
     if (!line) {
       return null;
     }
-    const handles = routeHandles(line.route, line.ends);
     // The grip is 16px with a ring: a handle closer than that on screen would sit under it.
-    const isUnderGrip = (point: Point) =>
-      !line.isManual &&
-      Math.hypot(point.x - line.middle.x, point.y - line.middle.y) * renderZoom < 16;
-    return {
-      segments: handles.segments.filter(
-        (handle) => handle.length * renderZoom >= 36 && !isUnderGrip(handle.center),
-      ),
-      corners: handles.corners.filter((corner) => !isUnderGrip(corner.point)),
-    };
+    return visibleRouteHandles(
+      line.route,
+      line.ends,
+      renderZoom,
+      line.isManual ? null : line.middle,
+    );
   });
   const canTidySelectedLine = $derived(
     selectedRelationshipLine !== undefined &&
@@ -2084,18 +2092,14 @@
           {#if editor.lineLabels !== "none"}
             <!-- Line labels (feature 32): the kind or the constraint name, by the line's middle. -->
             {#each relationshipLines as line (line.relationship.id)}
-              <span
-                data-line-label={line.relationship.id}
-                class="pointer-events-none absolute z-10 rounded border bg-card px-1 font-mono text-[10px] leading-4 whitespace-nowrap text-muted-foreground {dimmedTableIds.has(
-                  line.relationship.fromTableId,
-                ) || dimmedTableIds.has(line.relationship.toTableId)
-                  ? 'opacity-20'
-                  : ''}"
-                style="left: {line.middle.x}px; top: {line.middle
-                  .y}px; transform: translate(-50%, -50%);"
-              >
-                {lineLabelOf(line.relationship)}
-              </span>
+              <LineLabel
+                relationshipId={line.relationship.id}
+                text={lineLabelOf(line.relationship)}
+                x={line.middle.x}
+                y={line.middle.y}
+                isDimmed={dimmedTableIds.has(line.relationship.fromTableId) ||
+                  dimmedTableIds.has(line.relationship.toTableId)}
+              />
             {/each}
           {/if}
 
@@ -2214,38 +2218,13 @@
           {#if selectedRelationshipLine && selectedLineHandles}
             <!-- Handles on every segment and corner of the selected line (pointer only). A
                  segment slides sideways; a corner moves both of its segments. -->
-            {#each selectedLineHandles.segments as handle (JSON.stringify(handle.segment))}
-              <span
-                aria-hidden="true"
-                data-canvas-control
-                data-line-segment={handle.orientation}
-                title={messages.moveRelationshipSegment}
-                class="absolute z-20 rounded-full border border-blueprint bg-card shadow-sm hover:bg-blueprint-soft"
-                style="left: {handle.center.x}px; top: {handle.center
-                  .y}px; width: {(handle.orientation === 'horizontal' ? 16 : 6) /
-                  renderZoom}px; height: {(handle.orientation === 'horizontal' ? 6 : 16) /
-                  renderZoom}px; transform: translate(-50%, -50%); cursor: {handle.orientation ===
-                'horizontal'
-                  ? 'ns-resize'
-                  : 'ew-resize'};"
-                onpointerdown={(event) =>
-                  startReroute(event, { segment: handle.segment }, handle.center)}
-              ></span>
-            {/each}
-            {#each selectedLineHandles.corners as corner, cornerIndex (cornerIndex)}
-              <span
-                aria-hidden="true"
-                data-canvas-control
-                data-line-corner
-                title={messages.moveRelationshipCorner}
-                class="absolute z-20 rounded-full border-blueprint bg-card shadow-sm hover:scale-125"
-                style="cursor: move; left: {corner.point.x}px; top: {corner.point.y}px; width: {8 /
-                  renderZoom}px; height: {8 /
-                  renderZoom}px; transform: translate(-50%, -50%); border-width: {1.5 /
-                  renderZoom}px;"
-                onpointerdown={(event) => startReroute(event, { corner }, corner.point)}
-              ></span>
-            {/each}
+            <RouteHandles
+              segments={selectedLineHandles.segments}
+              corners={selectedLineHandles.corners}
+              zoom={renderZoom}
+              onSegmentPointerDown={startReroute}
+              onCornerPointerDown={startReroute}
+            />
           {/if}
 
           {#if selectedRelationshipLine && !selectedRelationshipLine.isManual}
@@ -2291,16 +2270,11 @@
 
   {#if hoveredLine && hoveredLineLabel && canvasSection && !gesture}
     {@const sectionBox = canvasSection.getBoundingClientRect()}
-    <div
-      role="tooltip"
-      data-line-hover-label
-      class="pointer-events-none absolute z-40 rounded-md border bg-popover px-2 py-1 font-mono text-[11.5px] whitespace-nowrap text-popover-foreground shadow-md"
-      style="left: {hoveredLine.clientX - sectionBox.left + 14}px; top: {hoveredLine.clientY -
-        sectionBox.top +
-        14}px;"
-    >
-      {hoveredLineLabel}
-    </div>
+    <LineHoverTooltip
+      text={hoveredLineLabel}
+      left={hoveredLine.clientX - sectionBox.left}
+      top={hoveredLine.clientY - sectionBox.top}
+    />
   {/if}
 
   {#if editor.isPresenting}

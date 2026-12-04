@@ -252,6 +252,47 @@ const operationCases: OperationCase[] = [
     },
   },
   {
+    operation: "layout.route",
+    does: "shapes a relationship line by hand and removes its bend (RL-12)",
+    ops: [
+      { op: "layout.bend", id: "r-user-posts", bend: { dx: 24, dy: -48 } },
+      {
+        op: "layout.route",
+        id: "r-user-posts",
+        route: {
+          from_side: "right",
+          to_side: "left",
+          vertical_xs: [520, 700],
+          horizontal_ys: [340],
+        },
+      },
+    ],
+    verify: (_before, after) => {
+      const entry = after.layout.relationships["r-user-posts"];
+      expect(
+        entry?.bend === undefined &&
+          entry?.route?.from_side === "right" &&
+          entry.route.vertical_xs.join() === "520,700" &&
+          entry.route.horizontal_ys.join() === "340",
+        "route without a bend",
+      );
+    },
+  },
+  {
+    operation: "layout.route",
+    does: "with null puts the line back on its automatic route (RL-12.6)",
+    ops: [
+      {
+        op: "layout.route",
+        id: "r-user-posts",
+        route: { from_side: "right", to_side: "left", vertical_xs: [520], horizontal_ys: [] },
+      },
+      { op: "layout.route", id: "r-user-posts", route: null },
+    ],
+    verify: (_before, after) =>
+      expect(after.layout.relationships["r-user-posts"] === undefined, "no layout entry"),
+  },
+  {
     operation: "layout.flow",
     does: "reverses a relationship line's flow and keeps its bend (RL-04.2)",
     ops: [

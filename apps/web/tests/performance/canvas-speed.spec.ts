@@ -252,10 +252,11 @@ async function measurePan(
   withSelection = false,
 ): Promise<FrameReport> {
   // PF-01.5 uses the design preview's features too: every row of 25 tables is a group (its area
-  // hugs the row) and a sticky note sits beside every 40th table.
+  // hugs the row), a sticky note sits beside every 40th table and the line from every 5th table
+  // is shaped by hand (RL-12).
   const diagram = generateDiagram(tableCount, {
     farLinks: [tableCount - 1, tableCount / 2],
-    ...(withSelection ? { groupSize: 25, noteEvery: 40 } : {}),
+    ...(withSelection ? { groupSize: 25, noteEvery: 40, handShapedLineEvery: 5 } : {}),
   });
   await page.addInitScript(installFrameRecorder);
   await saveViewAt(page, diagram.id, tableCount, zoom);
@@ -331,7 +332,7 @@ for (const tableCount of [500, 2000]) {
     await checkBudgets(browser, testInfo, tableCount, false);
   });
 
-  test(`PF-01.5 a lasso selecting several tables, then panning ${tableCount.toLocaleString("en")} tables in groups with notes, with them selected, at ${panZoomList}, stays within the same budgets`, async ({
+  test(`PF-01.5 a lasso selecting several tables, then panning ${tableCount.toLocaleString("en")} tables in groups with notes and hand-shaped lines, with them selected, at ${panZoomList}, stays within the same budgets`, async ({
     browser,
   }, testInfo) => {
     await checkBudgets(browser, testInfo, tableCount, true);

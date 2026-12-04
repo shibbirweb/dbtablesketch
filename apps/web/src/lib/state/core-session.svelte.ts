@@ -158,6 +158,25 @@ export class CoreSession {
     await this.#refreshSummary();
   }
 
+  /**
+   * Reset all positions (`layout.auto`, CV-05.2): the core lays the whole diagram out as one undo
+   * step, positions on `snapStep` (whole units when null). Tracked like an `apply`.
+   */
+  async layOutDiagram(label: string, snapStep: number | null): Promise<void> {
+    const layingOut = this.#client.request("layout.auto", {
+      scope: "all",
+      label,
+      snap_step: snapStep,
+    });
+    this.#pendingEdits.add(layingOut);
+    try {
+      await layingOut;
+    } finally {
+      this.#pendingEdits.delete(layingOut);
+    }
+    await this.#refreshSummary();
+  }
+
   hasPendingEdits(): boolean {
     return this.#pendingEdits.size > 0;
   }

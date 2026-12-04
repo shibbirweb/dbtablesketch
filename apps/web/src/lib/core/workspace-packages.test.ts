@@ -6,5 +6,5 @@ import { expect, test } from "vitest";
 
 test("the app reaches the core protocol and file format packages", () => {
   expect(PROTOCOL_VERSION).toBe(1);
-  expect(currentFormatVersion).toBe(3);
+  expect(currentFormatVersion).toBe(4);
 });

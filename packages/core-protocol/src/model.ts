@@ -158,10 +158,31 @@ export type Layout = {
   groups: Record<Id, { x: number; y: number; width: number; height: number; collapsed: boolean }>;
   notes: Record<Id, { x: number; y: number; width: number; height: number }>;
   /**
-   * Only relationships whose line was dragged (RL-09.2: the bend point from the route's middle)
-   * or whose flow was reversed (RL-04.2, format version 2). An entry holds at least one of them.
+   * Only relationships whose line was dragged (RL-09.2: the bend point from the route's middle),
+   * shaped by hand (RL-12, format version 4: the route) or whose flow was reversed (RL-04.2,
+   * format version 2). An entry holds at least one of them, and never both a bend and a route.
    */
-  relationships: Record<Id, { bend?: { dx: number; dy: number }; flow_reversed?: true }>;
+  relationships: Record<Id, RelationshipLayout>;
+};
+
+/** A relationship line's layout entry (`layout.relationships`). */
+export type RelationshipLayout = {
+  bend?: { dx: number; dy: number };
+  route?: RelationshipRoute;
+  flow_reversed?: true;
+};
+
+/**
+ * A line shaped by hand (RL-12, format version 4), as the design preview's `ManualRoute`: the
+ * table sides it leaves and enters by, the x of each vertical run and the y of each horizontal
+ * run between them (one fewer), in absolute canvas units. The first and last runs stay on the
+ * column rows, so the line follows its tables when they move.
+ */
+export type RelationshipRoute = {
+  from_side: "left" | "right";
+  to_side: "left" | "right";
+  vertical_xs: number[];
+  horizontal_ys: number[];
 };
 
 /** Makes every field optional except the listed ones: new objects omit fields that have defaults. */

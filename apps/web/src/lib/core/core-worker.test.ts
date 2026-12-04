@@ -3,7 +3,7 @@
 import { describe, expect, test } from "vitest";
 
 import { conformanceChecks, runConformance } from "@dbtablesketch/core-protocol/conformance";
-import newerBlogFile from "../../../../../packages/file-format/fixtures/newer/blog-version-4.dbts.json?raw";
+import newerBlogFile from "../../../../../packages/file-format/fixtures/newer/blog-version-5.dbts.json?raw";
 
 import { CoreRequestError } from "./core-client";
 import { startCoreWorker } from "./start-core-worker";

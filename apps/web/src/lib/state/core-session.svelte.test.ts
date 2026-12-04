@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 
 import blogFileText from "../../../../../packages/file-format/fixtures/valid/blog.dbts.json?raw";
-import newerBlogFileText from "../../../../../packages/file-format/fixtures/newer/blog-version-4.dbts.json?raw";
+import newerBlogFileText from "../../../../../packages/file-format/fixtures/newer/blog-version-5.dbts.json?raw";
 import { CoreRequestError, startCoreWorker } from "#lib/core";
 
 import { CoreSession } from "./core-session.svelte.ts";

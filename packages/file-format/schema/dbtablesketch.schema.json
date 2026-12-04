@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/shibbirweb/dbtablesketch/develop/packages/file-format/schema/dbtablesketch.schema.json",
   "title": "DBTableSketch diagram file (.dbts.json)",
-  "description": "One database diagram, format_version 3 (docs/plans/06-data-model.md). Property order is the key order of saved files.",
+  "description": "One database diagram, format_version 4 (docs/plans/06-data-model.md). Property order is the key order of saved files.",
   "type": "object",
   "properties": {
     "format": {
       "const": "dbtablesketch"
     },
     "format_version": {
-      "const": 3
+      "const": 4
     },
     "id": {
       "$ref": "#/$defs/id"
@@ -887,12 +887,45 @@
                 "required": ["dx", "dy"],
                 "additionalProperties": false
               },
+              "route": {
+                "description": "A line shaped by hand (RL-12, format version 4): the table sides it leaves and enters by, the x of each vertical run and the y of each horizontal run between them (one fewer), in absolute canvas units. The runs on the column rows follow the tables when they move. A line has a route or a bend, never both.",
+                "type": "object",
+                "properties": {
+                  "from_side": {
+                    "enum": ["left", "right"]
+                  },
+                  "to_side": {
+                    "enum": ["left", "right"]
+                  },
+                  "vertical_xs": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "horizontal_ys": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "required": ["from_side", "to_side", "vertical_xs", "horizontal_ys"],
+                "additionalProperties": false
+              },
               "flow_reversed": {
                 "description": "The selected line's dashes flow from the referenced column to the foreign key, the other way from the default (RL-04.2, format version 2).",
                 "const": true
               }
             },
             "minProperties": 1,
+            "dependentSchemas": {
+              "route": {
+                "properties": {
+                  "bend": false
+                }
+              }
+            },
             "additionalProperties": false
           }
         }

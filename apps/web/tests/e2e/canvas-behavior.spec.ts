@@ -29,6 +29,7 @@ import {
   waitUntilStill,
 } from "./canvas-behavior-pages";
 import { chooseMenuItem } from "./canvas-diagrams";
+import { readFixture } from "./design-parity-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -134,6 +135,20 @@ const edgeScrollDrags: Array<{
     },
   },
   {
+    name: "a line's corner handle",
+    press: async (page) => {
+      // A selected line with corners clear of its grip, in view beside the real page's panel.
+      await page.keyboard.press("Shift+1");
+      await waitUntilStill(card(page, "users"));
+      const relationshipId = "order_items.product_id->products.id";
+      const linePress = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(linePress.x, linePress.y);
+      const corner = await boxOf(page.locator("[data-line-corner]").first());
+      await page.mouse.move(corner.x + corner.width / 2, corner.y + corner.height / 2);
+      await page.mouse.down();
+    },
+  },
+  {
     name: "a table's width",
     press: async (page) => {
       await clickHeader(page, "users");
@@ -169,6 +184,95 @@ const edgeScrollDrags: Array<{
     holdsShift: true,
   },
 ];
+
+type Point = { x: number; y: number };
+
+/**
+ * A line's start, corners and end on screen, read from its drawn path: the corners are the
+ * control points of its rounded turns (`Q`), the same on both pages.
+ */
+async function lineCornersOnScreen(page: Page, relationshipId: string): Promise<Point[]> {
+  return lineHitPath(page, relationshipId).evaluate((element) => {
+    const path = element as SVGPathElement;
+    const commands = [...(path.getAttribute("d") ?? "").matchAll(/([MLQ])([^MLQ]*)/g)];
+    const points: Array<{ x: number; y: number }> = [];
+    commands.forEach(([, command, values], index) => {
+      const numbers = (values ?? "")
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number);
+      const isLast = index === commands.length - 1;
+      if (command === "M" || (command === "L" && isLast)) {
+        points.push({ x: numbers[0]!, y: numbers[1]! });
+      } else if (command === "Q") {
+        points.push({ x: numbers[0]!, y: numbers[1]! });
+      }
+    });
+    const matrix = path.getScreenCTM()!;
+    return points.map((point) => ({
+      x: point.x * matrix.a + point.y * matrix.c + matrix.e,
+      y: point.x * matrix.b + point.y * matrix.d + matrix.f,
+    }));
+  });
+}
+
+/** The middle of a box on screen. */
+function boxCenter(box: { x: number; y: number; width: number; height: number }): Point {
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** Every run of a line is horizontal or vertical (a right angle at each corner). */
+function expectRightAngles(points: Point[]): void {
+  for (let index = 1; index < points.length; index += 1) {
+    const start = points[index - 1]!;
+    const end = points[index]!;
+    expect(
+      Math.abs(start.x - end.x) < 0.5 || Math.abs(start.y - end.y) < 0.5,
+      `the run from ${start.x}, ${start.y} to ${end.x}, ${end.y} is straight`,
+    ).toBe(true);
+  }
+}
+
+/** Presses at a point and drags by a distance on screen, in small steps. */
+async function dragBy(page: Page, start: Point, distance: Point): Promise<void> {
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + distance.x, start.y + distance.y, { steps: 8 });
+  await page.mouse.up();
+}
+
+/** The center of the selected line's handle nearest to a point on screen, within 1.5 px. */
+async function handleAt(page: Page, selector: string, point: Point): Promise<Point> {
+  const centers = await page
+    .locator(selector)
+    .evaluateAll((handles) =>
+      handles.map((handle) => handle.getBoundingClientRect().toJSON() as DOMRect),
+    );
+  const center = centers
+    .map(boxCenter)
+    .find((candidate) => Math.hypot(candidate.x - point.x, candidate.y - point.y) < 1.5);
+  expect(center, `a handle at ${point.x}, ${point.y}`).toBeDefined();
+  return center!;
+}
+
+/**
+ * Selects the line from shipments to orders and zooms to it (Shift+2). On both pages its
+ * automatic route has three vertical runs, so it has corners away from the table rows.
+ */
+async function selectSteppedLine(page: Page, side: Side): Promise<{ id: string; zoom: number }> {
+  await openSample(page, side);
+  const relationshipId = "shipments.order_id->orders.id";
+  await page.keyboard.press("Shift+1");
+  await waitUntilStill(card(page, "users"));
+  const linePress = await exposedLinePoint(page, relationshipId);
+  await page.mouse.click(linePress.x, linePress.y);
+  await expect(page.locator("[data-line-corner]").first()).toBeVisible();
+  await page.keyboard.press("Shift+2");
+  await waitUntilStill(card(page, "shipments"));
+  const zoom = (await boxOf(card(page, "shipments"))).width / 240;
+  expect(await lineCornersOnScreen(page, relationshipId)).toHaveLength(6);
+  return { id: relationshipId, zoom };
+}
 
 /** Waits this many animation frames on the page. */
 async function waitFrames(page: Page, frameCount: number): Promise<void> {
@@ -629,6 +733,531 @@ for (const side of sides) {
       await expect(tableCount(page)).toContainText(/(^|\D)17 tables/);
     });
 
+    test(`RL-12.1 a selected line shows a handle on each segment and corner, the same size on screen at every zoom, none on segments shorter than 36 px (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      // A line with a long vertical run, its end runs 30 long, between payments and orders.
+      const relationshipId = "payments.order_id->orders.id";
+      // The whole diagram in view, so the line is clear of the real page's Issues panel.
+      await page.keyboard.press("Shift+1");
+      await waitUntilStill(card(page, "users"));
+      // Bent down along its vertical run, so the grip leaves that run's middle and its pill
+      // shows; the drag selects the line.
+      const bendStart = await linePoint(page, relationshipId);
+      await page.mouse.move(bendStart.x, bendStart.y);
+      await page.mouse.down();
+      await page.mouse.move(bendStart.x, bendStart.y + 40, { steps: 8 });
+      await page.mouse.up();
+      const segmentHandles = page.locator("[data-line-segment]");
+      const cornerHandles = page.locator("[data-line-corner]");
+      await expect(cornerHandles.first()).toBeVisible();
+      const grip = page.getByTitle("Drag to bend the line any way, double-click to reset it");
+      const centerOf = (box: { x: number; y: number; width: number; height: number }) => ({
+        x: box.x + box.width / 2,
+        y: box.y + box.height / 2,
+      });
+      const distance = (first: Point, second: Point) =>
+        Math.hypot(first.x - second.x, first.y - second.y);
+      let shortSegmentCount = 0;
+      let checkedPillCount = 0;
+      const zooms: number[] = [];
+      // Fitted, then two steps further out.
+      for (const presses of [0, 2]) {
+        for (let press = 0; press < presses; press += 1) {
+          await page.keyboard.press("-");
+        }
+        await waitUntilStill(card(page, "users"));
+        zooms.push((await boxOf(card(page, "users"))).width / 240);
+        await expect(cornerHandles.first()).toBeVisible();
+        const corners = await lineCornersOnScreen(page, relationshipId);
+        const gripCenter = centerOf(await boxOf(grip));
+        const isUnderGrip = (point: Point) => distance(point, gripCenter) < 16;
+        const segmentBoxes = await segmentHandles.evaluateAll((handles) =>
+          handles.map((handle) => ({
+            orientation: handle.getAttribute("data-line-segment"),
+            box: handle.getBoundingClientRect().toJSON() as {
+              x: number;
+              y: number;
+              width: number;
+              height: number;
+            },
+          })),
+        );
+        const cornerBoxes = await cornerHandles.evaluateAll((handles) =>
+          handles.map(
+            (handle) =>
+              handle.getBoundingClientRect().toJSON() as {
+                x: number;
+                y: number;
+                width: number;
+                height: number;
+              },
+          ),
+        );
+        // A dot on every corner (but the one under an automatic line's grip), 8 px on screen.
+        const handledCorners = corners.slice(1, -1).filter((corner) => !isUnderGrip(corner));
+        expect(cornerBoxes).toHaveLength(handledCorners.length);
+        for (const corner of handledCorners) {
+          const dot = cornerBoxes.find((box) => distance(centerOf(box), corner) < 1.5);
+          expect(dot, `a dot on the corner at ${corner.x}, ${corner.y}`).toBeDefined();
+          expect(dot!.width).toBeCloseTo(8, 0);
+          expect(dot!.height).toBeCloseTo(8, 0);
+        }
+        // A pill on every segment 36 px or longer on screen, 16 by 6 px across it; none on a
+        // shorter one.
+        let handledSegmentCount = 0;
+        for (let index = 1; index < corners.length; index += 1) {
+          const start = corners[index - 1]!;
+          const end = corners[index]!;
+          const middle = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+          const isHorizontal = Math.abs(start.y - end.y) < 0.5;
+          const pill = segmentBoxes.find(({ box }) => distance(centerOf(box), middle) < 1.5);
+          if (distance(start, end) < 36) {
+            shortSegmentCount += 1;
+            expect(
+              pill,
+              `no pill on the short segment by ${middle.x}, ${middle.y}`,
+            ).toBeUndefined();
+          } else if (!isUnderGrip(middle)) {
+            handledSegmentCount += 1;
+            checkedPillCount += 1;
+            expect(pill, `a pill on the segment by ${middle.x}, ${middle.y}`).toBeDefined();
+            expect(pill!.orientation).toBe(isHorizontal ? "horizontal" : "vertical");
+            expect(pill!.box.width).toBeCloseTo(isHorizontal ? 16 : 6, 0);
+            expect(pill!.box.height).toBeCloseTo(isHorizontal ? 6 : 16, 0);
+          }
+        }
+        expect(segmentBoxes).toHaveLength(handledSegmentCount);
+      }
+      expect(zooms[1]!).toBeLessThan(zooms[0]! * 0.9);
+      expect(shortSegmentCount, "a segment short on screen").toBeGreaterThan(0);
+      expect(checkedPillCount, "a segment long enough for a pill").toBeGreaterThan(0);
+    });
+
+    test(`RL-12.2 dragging a corner handle moves both of its segments, keeping right angles, as one undo step (${side})`, async ({
+      page,
+    }) => {
+      const { id: relationshipId, zoom } = await selectSteppedLine(page, side);
+      const originalPath = await lineHitPath(page, relationshipId).getAttribute("d");
+      const before = await lineCornersOnScreen(page, relationshipId);
+      // The corner where the run between the vertical runs turns up to orders.
+      const corner = await handleAt(page, "[data-line-corner]", before[3]!);
+      const distance = { x: -40, y: 40 };
+      await dragBy(page, corner, distance);
+      const grid = 12 * zoom;
+      await expect
+        .poll(async () => (await lineCornersOnScreen(page, relationshipId))[3]!.y - before[3]!.y)
+        .toBeGreaterThan(distance.y - grid);
+      const after = await lineCornersOnScreen(page, relationshipId);
+      expect(after).toHaveLength(6);
+      expectRightAngles(after);
+      // The corner went to the pointer, give or take a grid step, and took its horizontal run
+      // (the corner before it) and its vertical run (the corner after it) along.
+      expect(Math.abs(after[3]!.x - (before[3]!.x + distance.x))).toBeLessThanOrEqual(grid);
+      expect(Math.abs(after[3]!.y - (before[3]!.y + distance.y))).toBeLessThanOrEqual(grid);
+      expect(after[2]!.y).toBeCloseTo(after[3]!.y, 1);
+      expect(after[4]!.x).toBeCloseTo(after[3]!.x, 1);
+      // The rest of the line stays where it was.
+      for (const index of [0, 1, 5]) {
+        expect(after[index]!.x).toBeCloseTo(before[index]!.x, 1);
+        expect(after[index]!.y).toBeCloseTo(before[index]!.y, 1);
+      }
+      // The line is shaped by hand now: no grip, a dot on every corner.
+      await expect(page.locator("[data-line-corner]")).toHaveCount(4);
+      await expect(
+        page.getByTitle("Drag to bend the line any way, double-click to reset it"),
+      ).toHaveCount(0);
+      // Dragging the line itself leaves a hand-shaped line as it is (and adds no undo step).
+      const shapedPath = await lineHitPath(page, relationshipId).getAttribute("d");
+      await dragBy(page, await exposedLinePoint(page, relationshipId), { x: 0, y: 30 });
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", shapedPath!);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", originalPath!);
+    });
+
+    test(`RL-12.2 dragging a segment handle slides it sideways, runs that line up merge when the drag ends, one undo step per drag (${side})`, async ({
+      page,
+    }) => {
+      const { id: relationshipId, zoom } = await selectSteppedLine(page, side);
+      const grid = 12 * zoom;
+      const originalPath = await lineHitPath(page, relationshipId).getAttribute("d");
+      const original = await lineCornersOnScreen(page, relationshipId);
+      // The run between the two vertical runs slides up; across it, the pointer is ignored.
+      const middleRun = await handleAt(page, '[data-line-segment="horizontal"]', {
+        x: (original[2]!.x + original[3]!.x) / 2,
+        y: original[2]!.y,
+      });
+      await dragBy(page, middleRun, { x: 30, y: -50 });
+      await expect
+        .poll(async () => original[2]!.y - (await lineCornersOnScreen(page, relationshipId))[2]!.y)
+        .toBeGreaterThan(50 - grid);
+      const slid = await lineCornersOnScreen(page, relationshipId);
+      expect(slid).toHaveLength(6);
+      expectRightAngles(slid);
+      expect(Math.abs(slid[2]!.y - (original[2]!.y - 50))).toBeLessThanOrEqual(grid);
+      expect(slid[3]!.y).toBeCloseTo(slid[2]!.y, 1);
+      for (const [index, point] of slid.entries()) {
+        expect(point.x, `corner ${index} keeps its x`).toBeCloseTo(original[index]!.x, 1);
+      }
+      const slidPath = await lineHitPath(page, relationshipId).getAttribute("d");
+      // The vertical run into orders slides left onto the grid.
+      const innerRun = await handleAt(page, '[data-line-segment="vertical"]', {
+        x: slid[3]!.x,
+        y: (slid[3]!.y + slid[4]!.y) / 2,
+      });
+      await dragBy(page, innerRun, { x: -20, y: 10 });
+      await expect
+        .poll(async () => slid[3]!.x - (await lineCornersOnScreen(page, relationshipId))[3]!.x)
+        .toBeGreaterThan(20 - grid);
+      const moved = await lineCornersOnScreen(page, relationshipId);
+      expect(moved).toHaveLength(6);
+      expectRightAngles(moved);
+      const movedPath = await lineHitPath(page, relationshipId).getAttribute("d");
+      // The first vertical run dragged onto it: the two line up and the run between them goes.
+      const firstRun = await handleAt(page, '[data-line-segment="vertical"]', {
+        x: moved[1]!.x,
+        y: (moved[1]!.y + moved[2]!.y) / 2,
+      });
+      await dragBy(page, firstRun, { x: moved[3]!.x - firstRun.x, y: 0 });
+      await expect
+        .poll(async () => (await lineCornersOnScreen(page, relationshipId)).length)
+        .toBe(4);
+      const merged = await lineCornersOnScreen(page, relationshipId);
+      expectRightAngles(merged);
+      expect(merged[1]!.x).toBeCloseTo(moved[3]!.x, 0);
+      expect(merged[1]!.y).toBeCloseTo(moved[0]!.y, 1);
+      await expect(page.locator("[data-line-corner]")).toHaveCount(2);
+      // Each drag was one undo step.
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", movedPath!);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", slidPath!);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", originalPath!);
+    });
+
+    test(`RL-12.3 dragging the run on a column row, or its corner, adds a step just past the table (${side})`, async ({
+      page,
+    }) => {
+      const { id: relationshipId, zoom } = await selectSteppedLine(page, side);
+      const grid = 12 * zoom;
+      const stub = 20 * zoom;
+      const originalPath = await lineHitPath(page, relationshipId).getAttribute("d");
+      const original = await lineCornersOnScreen(page, relationshipId);
+      const start = original[0]!;
+      // The line leaves shipments' left side.
+      expect(original[1]!.x).toBeLessThan(start.x);
+      /** The line still leaves the row sideways, then steps just past the table. */
+      const expectStepPastTable = (points: Point[]) => {
+        expectRightAngles(points);
+        expect(points[0]!.x).toBeCloseTo(start.x, 1);
+        expect(points[0]!.y).toBeCloseTo(start.y, 1);
+        expect(points[1]!.y).toBeCloseTo(start.y, 1);
+        // 20 canvas units out, give or take the zoom read from a table's width.
+        expect(Math.abs(points[1]!.x - (start.x - stub))).toBeLessThan(2);
+        expect(points[2]!.x).toBeCloseTo(points[1]!.x, 1);
+      };
+
+      // The corner on the row: its vertical run goes to the pointer and a step is added.
+      const rowCorner = await handleAt(page, "[data-line-corner]", original[1]!);
+      await dragBy(page, rowCorner, { x: -20, y: -40 });
+      await expect
+        .poll(async () => (await lineCornersOnScreen(page, relationshipId)).length)
+        .toBe(8);
+      const fromCorner = await lineCornersOnScreen(page, relationshipId);
+      expectStepPastTable(fromCorner);
+      expect(Math.abs(fromCorner[2]!.y - (start.y - 40))).toBeLessThanOrEqual(grid);
+      expect(Math.abs(fromCorner[3]!.x - (original[1]!.x - 20))).toBeLessThanOrEqual(grid);
+      expect(fromCorner[3]!.y).toBeCloseTo(fromCorner[2]!.y, 1);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", originalPath!);
+
+      // The first vertical run slides left, so the run on the row is long enough for a handle.
+      const firstRun = await handleAt(page, '[data-line-segment="vertical"]', {
+        x: original[1]!.x,
+        y: (original[1]!.y + original[2]!.y) / 2,
+      });
+      await dragBy(page, firstRun, { x: -60, y: 0 });
+      await expect
+        .poll(async () => original[1]!.x - (await lineCornersOnScreen(page, relationshipId))[1]!.x)
+        .toBeGreaterThan(60 - grid);
+      const longer = await lineCornersOnScreen(page, relationshipId);
+      // The run on the row moves down: it stays on the row and a step is added past the table.
+      const rowRun = await handleAt(page, '[data-line-segment="horizontal"]', {
+        x: (longer[0]!.x + longer[1]!.x) / 2,
+        y: start.y,
+      });
+      await dragBy(page, rowRun, { x: 10, y: 40 });
+      await expect
+        .poll(async () => (await lineCornersOnScreen(page, relationshipId)).length)
+        .toBe(8);
+      const fromRun = await lineCornersOnScreen(page, relationshipId);
+      expectStepPastTable(fromRun);
+      expect(Math.abs(fromRun[2]!.y - (start.y + 40))).toBeLessThanOrEqual(grid);
+      expect(fromRun[3]!.y).toBeCloseTo(fromRun[2]!.y, 1);
+      expect(fromRun[3]!.x).toBeCloseTo(longer[1]!.x, 1);
+    });
+
+    test(`RL-12.4 a hand-shaped line follows its tables: the runs on the column rows move with the rows, the others stay (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      // Shaped by hand in the sample: it leaves shipments' left side, runs at x 300 and 640.
+      const relationshipId = "shipments.order_id->orders.id";
+      await page.keyboard.press("Shift+1");
+      await waitUntilStill(card(page, "users"));
+      const originalPath = await lineHitPath(page, relationshipId).getAttribute("d");
+      const before = await lineCornersOnScreen(page, relationshipId);
+      expect(before).toHaveLength(6);
+      /** Drags a table by its header and returns how far it moved on screen. */
+      const moveTable = async (tableId: string, distance: Point): Promise<Point> => {
+        const start = await boxOf(card(page, tableId));
+        const headerBox = await boxOf(header(page, tableId));
+        await dragBy(page, { x: headerBox.x + 40, y: headerBox.y + 12 }, distance);
+        await expect.poll(async () => (await boxOf(card(page, tableId))).y).not.toBe(start.y);
+        await waitUntilStill(card(page, tableId));
+        const end = await boxOf(card(page, tableId));
+        return { x: end.x - start.x, y: end.y - start.y };
+      };
+      const expectAt = (point: Point, expected: Point, name: string) => {
+        expect(Math.abs(point.x - expected.x), `${name} x`).toBeLessThan(1);
+        expect(Math.abs(point.y - expected.y), `${name} y`).toBeLessThan(1);
+      };
+
+      // shipments moves right and down: the run on its row goes with the row, from its new left
+      // side to the first vertical run, which stays; the rest of the line stays.
+      const shipmentsMove = await moveTable("shipments", { x: 30, y: 30 });
+      expect(shipmentsMove.x).toBeGreaterThan(0);
+      expect(shipmentsMove.y).toBeGreaterThan(0);
+      const afterShipments = await lineCornersOnScreen(page, relationshipId);
+      expect(afterShipments).toHaveLength(6);
+      expectRightAngles(afterShipments);
+      expectAt(
+        afterShipments[0]!,
+        { x: before[0]!.x + shipmentsMove.x, y: before[0]!.y + shipmentsMove.y },
+        "the start",
+      );
+      expectAt(
+        afterShipments[1]!,
+        { x: before[1]!.x, y: before[1]!.y + shipmentsMove.y },
+        "the corner on shipments' row",
+      );
+      for (const index of [2, 3, 4, 5]) {
+        expectAt(afterShipments[index]!, before[index]!, `point ${index}`);
+      }
+
+      // orders moves down: the run on its row goes with it, the second vertical run stays.
+      const ordersMove = await moveTable("orders", { x: 0, y: 30 });
+      expect(ordersMove.y).toBeGreaterThan(0);
+      const afterOrders = await lineCornersOnScreen(page, relationshipId);
+      expect(afterOrders).toHaveLength(6);
+      expectRightAngles(afterOrders);
+      for (const index of [0, 1, 2, 3]) {
+        expectAt(afterOrders[index]!, afterShipments[index]!, `point ${index}`);
+      }
+      expectAt(
+        afterOrders[4]!,
+        { x: before[4]!.x, y: before[4]!.y + ordersMove.y },
+        "the corner on orders' row",
+      );
+      expectAt(
+        afterOrders[5]!,
+        { x: before[5]!.x + ordersMove.x, y: before[5]!.y + ordersMove.y },
+        "the end",
+      );
+
+      // The line is still shaped by hand, and undoing both moves draws it as it was.
+      await page.keyboard.press("ControlOrMeta+z");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", originalPath!);
+    });
+
+    test(`RL-12.6 Reset line in the popup, the line's context menu or a double-click puts a hand-shaped line back on its automatic route (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const relationshipId = "shipments.order_id->orders.id";
+      await page.keyboard.press("Shift+1");
+      await waitUntilStill(card(page, "users"));
+      const shapedPath = (await lineHitPath(page, relationshipId).getAttribute("d"))!;
+      const grip = page.getByTitle("Drag to bend the line any way, double-click to reset it");
+      const menu = page.locator("[data-canvas-context-menu]");
+      /** One undo puts the hand-shaped line back. */
+      const undoReset = async () => {
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", shapedPath);
+      };
+
+      // The popup: a hand-shaped line offers Reset line, which leaves an automatic line with
+      // its grip and no Reset line.
+      const selectSpot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(selectSpot.x, selectSpot.y);
+      await expect(grip).toHaveCount(0);
+      await page.getByRole("button", { name: "Options", exact: true }).click();
+      await page.getByRole("button", { name: "Reset line" }).click();
+      await expect(lineHitPath(page, relationshipId)).not.toHaveAttribute("d", shapedPath);
+      const automaticPath = (await lineHitPath(page, relationshipId).getAttribute("d"))!;
+      await expect(grip).toBeVisible();
+      await expect(page.getByRole("button", { name: "Reset line" })).toHaveCount(0);
+      await undoReset();
+
+      // The line's context menu; an automatic line's menu has no Reset line.
+      const menuSpot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(menuSpot.x, menuSpot.y, { button: "right" });
+      await menu.getByRole("menuitem", { name: /^Reset line/ }).click();
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", automaticPath);
+      const automaticSpot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(automaticSpot.x, automaticSpot.y, { button: "right" });
+      await expect(menu.getByRole("menuitem", { name: /^Reverse/ })).toBeVisible();
+      await expect(menu.getByRole("menuitem", { name: /^Reset line/ })).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+      await undoReset();
+
+      // A double-click on the line: a point its handles do not cover once the first click
+      // selects it.
+      await page.mouse.click(selectSpot.x, selectSpot.y);
+      await expect(page.locator("[data-line-corner]").first()).toBeVisible();
+      const onLine = await exposedLinePoint(page, relationshipId);
+      await page.keyboard.press("Escape");
+      await page.mouse.dblclick(onLine.x, onLine.y);
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", automaticPath);
+      await undoReset();
+    });
+
+    test(`RL-12.5 Tidy line in the popup or the line's context menu redraws a hand-shaped line with more than 2 corners with the fewest corners that cross no table, as one undo step (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      // Shaped by hand in the sample with 4 corners.
+      const relationshipId = "shipments.order_id->orders.id";
+      await page.keyboard.press("Shift+1");
+      await waitUntilStill(card(page, "users"));
+      const shapedPath = (await lineHitPath(page, relationshipId).getAttribute("d"))!;
+      const shapedCorners = await lineCornersOnScreen(page, relationshipId);
+      expect(shapedCorners).toHaveLength(6);
+      const grip = page.getByTitle("Drag to bend the line any way, double-click to reset it");
+      const tidyButton = page.getByRole("button", { name: "Tidy line" });
+      const menu = page.locator("[data-canvas-context-menu]");
+      /** The tidied line: fewer corners, right angles, across no table, still shaped by hand. */
+      const expectTidied = async (): Promise<string> => {
+        await expect(lineHitPath(page, relationshipId)).not.toHaveAttribute("d", shapedPath);
+        const corners = await lineCornersOnScreen(page, relationshipId);
+        expect(corners.length - 2).toBeLessThanOrEqual(2);
+        expectRightAngles(corners);
+        const tableBoxes = await page
+          .locator("[data-table-node]")
+          .evaluateAll((tables) =>
+            tables.map((table) => table.getBoundingClientRect().toJSON() as DOMRect),
+          );
+        for (let index = 1; index < corners.length; index += 1) {
+          const start = corners[index - 1]!;
+          const end = corners[index]!;
+          for (const box of tableBoxes) {
+            // A run crosses a table when it passes through its inside (touching an edge is fine).
+            const crosses =
+              Math.max(start.x, end.x) > box.x + 1 &&
+              Math.min(start.x, end.x) < box.x + box.width - 1 &&
+              Math.max(start.y, end.y) > box.y + 1 &&
+              Math.min(start.y, end.y) < box.y + box.height - 1;
+            expect(crosses, `the run from ${start.x}, ${start.y} to ${end.x}, ${end.y}`).toBe(
+              false,
+            );
+          }
+        }
+        await expect(grip).toHaveCount(0);
+        return (await lineHitPath(page, relationshipId).getAttribute("d"))!;
+      };
+      /** One undo puts the hand-shaped line back. */
+      const undoTidy = async () => {
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", shapedPath);
+      };
+
+      // The popup offers Tidy line on the line with 4 corners; the tidied line has 2 or fewer,
+      // so it offers it no more.
+      const selectSpot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(selectSpot.x, selectSpot.y);
+      await page.getByRole("button", { name: "Options", exact: true }).click();
+      await tidyButton.click();
+      const tidiedPath = await expectTidied();
+      await expect(page.getByRole("button", { name: "Reset line" })).toBeVisible();
+      await expect(tidyButton).toHaveCount(0);
+      await undoTidy();
+
+      // The line's context menu does the same.
+      const menuSpot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(menuSpot.x, menuSpot.y, { button: "right" });
+      await menu.getByRole("menuitem", { name: /^Tidy line/ }).click();
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", tidiedPath);
+      await expectTidied();
+      await undoTidy();
+
+      // An automatic line offers no Tidy line in either place.
+      await page.mouse.click(selectSpot.x, selectSpot.y);
+      await page.getByRole("button", { name: "Reset line" }).click();
+      await expect(grip).toBeVisible();
+      await expect(tidyButton).toHaveCount(0);
+      const automaticSpot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(automaticSpot.x, automaticSpot.y, { button: "right" });
+      await expect(menu.getByRole("menuitem", { name: /^Reverse/ })).toBeVisible();
+      await expect(menu.getByRole("menuitem", { name: /^Tidy line/ })).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+    });
+
+    test(`SE-05.4 a line's menu offers Tidy line, Reset line, Reverse the flow, Zoom to it and Delete with their shortcuts, and works by keyboard (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await page.keyboard.press("Shift+1");
+      await waitUntilStill(card(page, "users"));
+      const menu = page.locator("[data-canvas-context-menu]");
+      const itemsOf = async (relationshipId: string) => {
+        const spot = await exposedLinePoint(page, relationshipId);
+        await page.mouse.click(spot.x, spot.y, { button: "right" });
+        await expect(menu).toBeVisible();
+        return menu.getByRole("menuitem").allInnerTexts();
+      };
+      const closeMenu = async () => {
+        await page.keyboard.press("Escape");
+        await expect(menu).toHaveCount(0);
+        await page.keyboard.press("Escape");
+      };
+      const label = (text: string) => text.split("\n")[0]!.trim();
+
+      // An automatic line: no Tidy line or Reset line.
+      const automaticItems = await itemsOf("payments.order_id->orders.id");
+      expect(automaticItems.map(label)).toEqual(["Reverse the flow", "Zoom to it", "Delete"]);
+      await closeMenu();
+
+      // A hand-shaped line: every item, Zoom to it and Delete with their shortcuts.
+      const relationshipId = "shipments.order_id->orders.id";
+      const shapedPath = (await lineHitPath(page, relationshipId).getAttribute("d"))!;
+      const shapedItems = await itemsOf(relationshipId);
+      expect(shapedItems.map(label)).toEqual([
+        "Tidy line",
+        "Reset line",
+        "Reverse the flow",
+        "Zoom to it",
+        "Delete",
+      ]);
+      await expect(menu.getByRole("menuitem", { name: /^Zoom to it/ })).toContainText(/Shift\+2$/);
+      await expect(menu.getByRole("menuitem", { name: /^Delete/ })).toContainText(/Delete$/);
+      // By keyboard: the arrow key reaches Tidy line first, Enter runs it.
+      await page.keyboard.press("ArrowDown");
+      await expect(menu.getByRole("menuitem", { name: /^Tidy line/ })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(menu).toHaveCount(0);
+      await expect(lineHitPath(page, relationshipId)).not.toHaveAttribute("d", shapedPath);
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", shapedPath);
+    });
+
     test(`RL-09.2 double-clicking a bent line, or its grip, puts it back on its automatic route (${side})`, async ({
       page,
     }) => {
@@ -995,6 +1624,385 @@ for (const side of sides) {
         .poll(async () => JSON.stringify(await boxOf(card(page, "users"))))
         .toBe(JSON.stringify(usersBefore));
       expect(await boxOf(card(page, "products"))).toEqual(productsBefore);
+    });
+
+    test(`CV-05.1 Reset all positions in the canvas menu asks first, and Cancel or Escape changes nothing (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const tablePlaces = () =>
+        page.locator("[data-table-node]").evaluateAll((tables) =>
+          tables.map((table) => {
+            const rectangle = table.getBoundingClientRect();
+            return `${(table as HTMLElement).dataset.tableNode} ${Math.round(rectangle.x)} ${Math.round(rectangle.y)}`;
+          }),
+        );
+      const placesBefore = await tablePlaces();
+      const dialog = page.getByRole("dialog", {
+        name: "Are you sure you want to reset all positions?",
+      });
+      const openDialog = async () => {
+        await page.getByRole("button", { name: "More canvas options" }).click();
+        await page.getByRole("menuitem", { name: "Reset all positions…" }).click();
+        await expect(dialog).toBeVisible();
+      };
+
+      await openDialog();
+      await expect(dialog.getByRole("button", { name: "Cancel" })).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Reset all positions" })).toBeVisible();
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await expect(dialog).toHaveCount(0);
+      expect(await tablePlaces()).toEqual(placesBefore);
+
+      await openDialog();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      expect(await tablePlaces()).toEqual(placesBefore);
+      await expect(
+        page
+          .getByRole("toolbar", { name: "Canvas controls" })
+          .getByRole("button", { name: "Undo" }),
+      ).toBeDisabled();
+    });
+
+    const canvasControls = (page: Page) => page.getByRole("toolbar", { name: "Canvas controls" });
+    const zoomLevel = (page: Page) => page.locator("[data-zoom-level]");
+    /** A table's width in the sample (Reset all positions moves tables, never resizes them). */
+    const sampleWidth = (tableId: string) =>
+      readFixture("online-shop").diagram.layout.tables[tableId]!.width;
+
+    /**
+     * Fit to view from the canvas controls. (In the design preview, Shift+1 does nothing while
+     * the focus is still on the `...` menu's button, as it is after the reset dialog closes.)
+     */
+    async function fitToView(page: Page) {
+      await canvasControls(page).getByRole("button", { name: "Fit to view" }).click();
+      await waitUntilStill(page.locator("[data-table-node]").first());
+    }
+
+    /**
+     * Zooms out with the canvas controls to 25%, where the real canvas draws every table of the
+     * laid-out sample (it draws only the tables near the view), and waits for all 17.
+     */
+    async function showEveryTable(page: Page) {
+      // The real canvas's readout follows the view while it glides, so each step waits for the
+      // view to stop before reading it.
+      const firstTable = page.locator("[data-table-node]").first();
+      for (let press = 0; press < 8; press++) {
+        await waitUntilStill(firstTable);
+        const percent = Number.parseInt((await zoomLevel(page).textContent()) ?? "", 10);
+        if (percent <= 25) {
+          break;
+        }
+        await canvasControls(page).getByRole("button", { name: "Zoom out" }).click();
+      }
+      await waitUntilStill(firstTable);
+      await expect(zoomLevel(page)).toHaveText(/^25%/);
+      await expect(page.locator("[data-table-node]")).toHaveCount(17);
+    }
+
+    /**
+     * The fitted view is centred across on the laid-out diagram (tables, notes and group areas,
+     * what fit to view takes in), within 40 pixels. The diagram's sides are measured after
+     * zooming out (`showEveryTable`), from the table drawn nearest the canvas's middle at both
+     * zooms. Only across: a table's drawn height changes with the level of detail, while the fit
+     * uses its full height (the unit test checks both directions). Ends zoomed out at 25%.
+     */
+    async function expectCentredAcross(page: Page) {
+      const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+      const middleX = canvasBox.x + canvasBox.width / 2;
+      const fitted = await tableBoxes(page);
+      const [referenceId, reference] = Object.entries(fitted).toSorted(
+        ([, first], [, second]) =>
+          Math.abs(first.x + first.width / 2 - middleX) -
+          Math.abs(second.x + second.width / 2 - middleX),
+      )[0]!;
+      const fittedZoom = reference.width / sampleWidth(referenceId);
+      const middleFromReference = (middleX - reference.x) / fittedZoom;
+
+      await showEveryTable(page);
+      const everyTable = await tableBoxes(page);
+      const sideBoxes = [
+        ...Object.values(everyTable),
+        ...(await page
+          .locator("[data-note-node], [data-group-region]")
+          .evaluateAll((elements) =>
+            elements.map((element) => element.getBoundingClientRect().toJSON() as ScreenBox),
+          )),
+      ];
+      const left = Math.min(...sideBoxes.map((box) => box.x));
+      const right = Math.max(...sideBoxes.map((box) => box.x + box.width));
+      const zoom = everyTable[referenceId]!.width / sampleWidth(referenceId);
+      const diagramMiddleFromReference = ((left + right) / 2 - everyTable[referenceId]!.x) / zoom;
+      expect(Math.abs(diagramMiddleFromReference - middleFromReference) * fittedZoom).toBeLessThan(
+        40,
+      );
+    }
+
+    /** Whether a line offers Reset line in its menu, after fitting the view to find it. */
+    async function lineOffersReset(page: Page, relationshipId: string) {
+      const menu = page.locator("[data-canvas-context-menu]");
+      await fitToView(page);
+      const spot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(spot.x, spot.y, { button: "right" });
+      await expect(menu.getByRole("menuitem", { name: /^Reverse/ })).toBeVisible();
+      const isOffered = (await menu.getByRole("menuitem", { name: /^Reset line/ }).count()) > 0;
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+      return isOffered;
+    }
+
+    /** Opens Reset all positions from the canvas `...` menu and confirms it (CV-05.2). */
+    async function resetAllPositions(page: Page) {
+      await page.getByRole("button", { name: "More canvas options" }).click();
+      await page.getByRole("menuitem", { name: "Reset all positions…" }).click();
+      const dialog = page.getByRole("dialog", {
+        name: "Are you sure you want to reset all positions?",
+      });
+      await dialog.getByRole("button", { name: "Reset all positions" }).click();
+      await expect(dialog).toHaveCount(0);
+    }
+
+    /** Every drawn table's box on screen, by id, once the view has stopped moving. */
+    async function tableBoxes(page: Page) {
+      await waitUntilStill(page.locator("[data-table-node]").first());
+      return page.locator("[data-table-node]").evaluateAll((tables) =>
+        Object.fromEntries(
+          tables.map((table) => {
+            const rectangle = table.getBoundingClientRect();
+            return [
+              (table as HTMLElement).dataset.tableNode ?? "",
+              {
+                x: rectangle.x,
+                y: rectangle.y,
+                width: rectangle.width,
+                height: rectangle.height,
+              },
+            ];
+          }),
+        ),
+      );
+    }
+
+    type ScreenBox = { x: number; y: number; width: number; height: number };
+    const overlaps = (first: ScreenBox, second: ScreenBox) =>
+      first.x < second.x + second.width - 1 &&
+      first.x + first.width > second.x + 1 &&
+      first.y < second.y + second.height - 1 &&
+      first.y + first.height > second.y + 1;
+    const contains = (outer: ScreenBox, inner: ScreenBox) =>
+      inner.x >= outer.x - 1 &&
+      inner.y >= outer.y - 1 &&
+      inner.x + inner.width <= outer.x + outer.width + 1 &&
+      inner.y + inner.height <= outer.y + outer.height + 1;
+
+    test(`CV-05.2 confirming lays the diagram out by relationships on the grid, groups together, notes under their tables, lines on their automatic routes and the view fitted (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const { diagram } = readFixture("online-shop");
+      const menu = page.locator("[data-canvas-context-menu]");
+      // A hand-shaped line of the sample offers Reset line before.
+      const shapedLineId = "shipments.order_id->orders.id";
+      await page.keyboard.press("Shift+1");
+      const shapedSpot = await exposedLinePoint(page, shapedLineId);
+      await page.mouse.click(shapedSpot.x, shapedSpot.y, { button: "right" });
+      await expect(menu.getByRole("menuitem", { name: /^Reset line/ })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+      const boxesBefore = await tableBoxes(page);
+
+      await resetAllPositions(page);
+      await expect
+        .poll(async () => {
+          const boxes = await tableBoxes(page);
+          return Math.round(boxes.users!.x - boxes.orders!.x);
+        })
+        .not.toBe(Math.round(boxesBefore.users!.x - boxesBefore.orders!.x));
+
+      // The view fits the diagram: the laid-out sample is too wide for the canvas, so fit to
+      // view stops at 45% (CV-17.1) with the diagram in the middle of the canvas. Then the
+      // checks below run zoomed out to 25%, with every table drawn.
+      await expect(zoomLevel(page)).toHaveText(/^45%/);
+      await expectCentredAcross(page);
+      const boxes = await tableBoxes(page);
+      expect(Object.keys(boxes)).toHaveLength(17);
+
+      // Every position on the 12-unit grid: the distances between tables are whole steps.
+      const fixtureTables = diagram.layout.tables;
+      const zoom = boxes.users!.width / fixtureTables.users!.width;
+      for (const [tableId, box] of Object.entries(boxes)) {
+        for (const distance of [(box.x - boxes.users!.x) / zoom, (box.y - boxes.users!.y) / zoom]) {
+          expect(
+            Math.abs(distance - Math.round(distance / 12) * 12),
+            `${tableId} on the grid`,
+          ).toBeLessThan(0.5);
+        }
+      }
+
+      // No two tables overlap, and a referenced table is left of the tables that point at it.
+      const tableIds = Object.keys(boxes);
+      for (const [index, tableId] of tableIds.entries()) {
+        for (const otherId of tableIds.slice(index + 1)) {
+          expect(overlaps(boxes[tableId]!, boxes[otherId]!), `${tableId} and ${otherId}`).toBe(
+            false,
+          );
+        }
+      }
+      for (const relationship of diagram.schema.relationships) {
+        const referencing = boxes[relationship.from.table_id]!;
+        const referenced = boxes[relationship.to.table_id]!;
+        if (relationship.from.table_id !== relationship.to.table_id) {
+          expect(referenced.x, `${relationship.id}`).toBeLessThan(referencing.x);
+        }
+      }
+
+      // Each group's tables are together in its region, with no other table inside it.
+      for (const group of diagram.schema.groups) {
+        const region = await boxOf(groupRegion(page, group.id));
+        for (const table of diagram.schema.tables) {
+          const box = boxes[table.id]!;
+          if (table.group_id === group.id) {
+            expect(contains(region, box), `${table.id} in ${group.id}`).toBe(true);
+          } else {
+            expect(overlaps(region, box), `${table.id} outside ${group.id}`).toBe(false);
+          }
+        }
+      }
+
+      // Each note sits under a table, at its left edge, overlapping none.
+      for (const { id: noteId } of diagram.schema.notes) {
+        const noteBox = await boxOf(note(page, noteId));
+        for (const [tableId, box] of Object.entries(boxes)) {
+          expect(overlaps(noteBox, box), `${noteId} over ${tableId}`).toBe(false);
+        }
+        expect(
+          Object.values(boxes).some(
+            (box) => Math.abs(box.x - noteBox.x) < 1 && box.y + box.height <= noteBox.y,
+          ),
+          `${noteId} under a table`,
+        ).toBe(true);
+      }
+
+      // Every line is back on its automatic route: the hand-shaped one offers no Reset line.
+      expect(await lineOffersReset(page, shapedLineId)).toBe(false);
+    });
+
+    test(`TB-14.1 Reset all positions leaves a locked table where it is (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await lockFromMenu(page, "users");
+      await lockFromMenu(page, "orders");
+      await page.keyboard.press("Escape");
+      const { diagram } = readFixture("online-shop");
+      const usersWidth = diagram.layout.tables.users!.width;
+      /** A table's place in diagram units, measured from users, at the current zoom. */
+      const placeFromUsers = (
+        boxes: Record<string, ScreenBox>,
+        tableId: string,
+      ): { x: number; y: number } => {
+        const zoom = boxes.users!.width / usersWidth;
+        return {
+          x: Math.round((boxes[tableId]!.x - boxes.users!.x) / zoom),
+          y: Math.round((boxes[tableId]!.y - boxes.users!.y) / zoom),
+        };
+      };
+      const before = await tableBoxes(page);
+      const productsBefore = placeFromUsers(before, "products");
+
+      await resetAllPositions(page);
+      await expect
+        .poll(async () => JSON.stringify(placeFromUsers(await tableBoxes(page), "products")))
+        .not.toBe(JSON.stringify(productsBefore));
+      // Both locked tables stayed where they were, so they are still as far apart as before,
+      // while the others were laid out around them.
+      const after = await tableBoxes(page);
+      expect(placeFromUsers(after, "orders")).toEqual(placeFromUsers(before, "orders"));
+      await expect(card(page, "users")).toHaveAttribute("data-locked", "");
+      await expect(card(page, "orders")).toHaveAttribute("data-locked", "");
+    });
+
+    test(`CV-05.3 the whole reset is one undo step, and redo lays the diagram out again (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const shapedLineId = "shipments.order_id->orders.id";
+      const controls = page.getByRole("toolbar", { name: "Canvas controls" });
+      /** Every table's place from users, in diagram units, with every table drawn. */
+      const placesFromUsers = async () => {
+        await fitToView(page);
+        await showEveryTable(page);
+        const boxes = await tableBoxes(page);
+        const zoom = boxes.users!.width / sampleWidth("users");
+        return Object.fromEntries(
+          Object.entries(boxes).map(([tableId, box]) => [
+            tableId,
+            `${Math.round((box.x - boxes.users!.x) / zoom)} ${Math.round((box.y - boxes.users!.y) / zoom)}`,
+          ]),
+        );
+      };
+      const offersResetLine = () => lineOffersReset(page, shapedLineId);
+      await expect(controls.getByRole("button", { name: "Undo" })).toBeDisabled();
+      expect(await offersResetLine()).toBe(true);
+      const placesBefore = await placesFromUsers();
+      expect(Object.keys(placesBefore)).toHaveLength(17);
+
+      await resetAllPositions(page);
+      await expect.poll(placesFromUsers).not.toEqual(placesBefore);
+      const placesLaidOut = await placesFromUsers();
+      expect(await offersResetLine()).toBe(false);
+
+      // One undo puts every table and the hand-shaped line back, and there is nothing left to
+      // undo: the reset was one step.
+      await controls.getByRole("button", { name: "Undo" }).click();
+      await expect.poll(placesFromUsers).toEqual(placesBefore);
+      expect(await offersResetLine()).toBe(true);
+      await expect(controls.getByRole("button", { name: "Undo" })).toBeDisabled();
+
+      // Redo lays it out again, the same way, in one step.
+      await controls.getByRole("button", { name: "Redo" }).click();
+      await expect.poll(placesFromUsers).toEqual(placesLaidOut);
+      expect(await offersResetLine()).toBe(false);
+      await expect(controls.getByRole("button", { name: "Redo" })).toBeDisabled();
+    });
+
+    test(`CV-17.1 Fit to view shows the whole diagram with a margin, and stops at 45% for a larger one, centred (${side})`, async ({
+      page,
+    }) => {
+      // In a large window the sample fits above 45%: every table is in the canvas, with a margin.
+      await page.setViewportSize({ width: 2400, height: 1400 });
+      await openSample(page, side);
+      const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+      await page.keyboard.press("Shift+1");
+      const fitted = await tableBoxes(page);
+      expect(Object.keys(fitted)).toHaveLength(17);
+      expect(
+        fitted.users!.width / readFixture("online-shop").diagram.layout.tables.users!.width,
+      ).toBeGreaterThan(0.45);
+      for (const [tableId, box] of Object.entries(fitted)) {
+        expect(box.x, `${tableId} left`).toBeGreaterThanOrEqual(canvasBox.x + 20);
+        expect(box.x + box.width, `${tableId} right`).toBeLessThanOrEqual(
+          canvasBox.x + canvasBox.width - 20,
+        );
+        expect(box.y, `${tableId} top`).toBeGreaterThanOrEqual(canvasBox.y + 20);
+        expect(box.y + box.height, `${tableId} bottom`).toBeLessThanOrEqual(
+          canvasBox.y + canvasBox.height - 20,
+        );
+      }
+
+      // Laid out by Reset all positions, in the usual window, the sample is too wide: from 100%,
+      // fit to view zooms out to 45% and no further, with the diagram in the middle of the canvas.
+      await page.setViewportSize({ width: 1600, height: 1000 });
+      await resetAllPositions(page);
+      await page.keyboard.press("ControlOrMeta+0");
+      await expect(zoomLevel(page)).toHaveText(/^100%/);
+      await fitToView(page);
+      await expect(zoomLevel(page)).toHaveText(/^45%/);
+      const laidOut = await tableBoxes(page);
+      const [tableId, box] = Object.entries(laidOut)[0]!;
+      expect(box.width / sampleWidth(tableId)).toBeCloseTo(0.45, 2);
+      await expectCentredAcross(page);
     });
 
     /** The blueprint lines (the canvas's background) and the dot grid (CV-02.3). */
@@ -1640,6 +2648,233 @@ for (const side of sides) {
       );
     });
 
+    /** Picks a line label choice in the canvas `...` menu (RL-10.3). */
+    async function labelLines(
+      page: Page,
+      name: "No labels" | "Kind (1:1, N:1)" | "Constraint name",
+    ) {
+      await page.getByRole("button", { name: "More canvas options" }).click();
+      const item = page.getByRole("menuitemradio", { name });
+      await item.click();
+      await expect(item).toBeHidden();
+    }
+    const lineLabel = (page: Page, relationshipId: string) =>
+      page.locator(`[data-line-label="${relationshipId}"]`);
+    /** How far a label's centre is from its line, in page pixels. */
+    async function labelDistanceFromLine(page: Page, relationshipId: string) {
+      const labelBox = await boxOf(lineLabel(page, relationshipId));
+      const centre = { x: labelBox.x + labelBox.width / 2, y: labelBox.y + labelBox.height / 2 };
+      return lineHitPath(page, relationshipId).evaluate((element, point) => {
+        const path = element as SVGPathElement;
+        const matrix = path.getScreenCTM()!;
+        const length = path.getTotalLength();
+        let nearest = Number.POSITIVE_INFINITY;
+        for (let along = 0; along <= length; along += 0.5) {
+          const onPath = path.getPointAtLength(along);
+          const x = onPath.x * matrix.a + onPath.y * matrix.c + matrix.e;
+          const y = onPath.x * matrix.b + onPath.y * matrix.d + matrix.f;
+          nearest = Math.min(nearest, Math.hypot(x - point.x, y - point.y));
+        }
+        return nearest;
+      }, centre);
+    }
+    const undoButton = (page: Page) =>
+      page.getByRole("toolbar", { name: "Canvas controls" }).getByRole("button", { name: "Undo" });
+
+    test(`RL-10.3 lines have no labels until the canvas menu picks them, and No labels takes them away (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await page.getByRole("button", { name: "More canvas options" }).click();
+      await expect(page.getByRole("menuitemradio", { name: "No labels" })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      await page.keyboard.press("Escape");
+      await expect(page.locator("[data-line-label]")).toHaveCount(0);
+
+      await labelLines(page, "Kind (1:1, N:1)");
+      await expect(page.locator("[data-line-label]")).toHaveCount(await lines(page).count());
+      await labelLines(page, "No labels");
+      await expect(page.locator("[data-line-label]")).toHaveCount(0);
+      await expect(undoButton(page)).toBeDisabled();
+    });
+
+    test(`RL-10.3 the canvas menu labels every line with its kind, 1:1 or N:1, by its middle (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await labelLines(page, "Kind (1:1, N:1)");
+      await expect(page.locator("[data-line-label]")).toHaveCount(await lines(page).count());
+      await expect(lineLabel(page, "orders.user_id->users.id")).toHaveText("N:1");
+      await expect(lineLabel(page, "user_profiles.user_id->users.id")).toHaveText("1:1");
+      for (const relationshipId of [
+        "orders.user_id->users.id",
+        "user_profiles.user_id->users.id",
+      ]) {
+        expect(await labelDistanceFromLine(page, relationshipId)).toBeLessThan(1.5);
+      }
+      // Only the drawing changes: nothing was changed in the diagram, so nothing to undo.
+      await expect(undoButton(page)).toBeDisabled();
+    });
+
+    test(`RL-10.3 the canvas menu labels every line with its constraint name, the dialect's default naming (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await labelLines(page, "Constraint name");
+      await expect(page.locator("[data-line-label]")).toHaveCount(await lines(page).count());
+      // The sample is PostgreSQL and its foreign keys have no names: `<table>_<column>_fkey`.
+      await expect(lineLabel(page, "orders.user_id->users.id")).toHaveText("orders_user_id_fkey");
+      await expect(lineLabel(page, "user_profiles.user_id->users.id")).toHaveText(
+        "user_profiles_user_id_fkey",
+      );
+      expect(await labelDistanceFromLine(page, "orders.user_id->users.id")).toBeLessThan(1.5);
+      await expect(undoButton(page)).toBeDisabled();
+    });
+
+    test(`RL-10.3 a selected table covers a line label it overlaps, an unselected one does not, as in the design preview (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await labelLines(page, "Kind (1:1, N:1)");
+      const relationshipId = "orders.user_id->users.id";
+      const labelCentre = async () => {
+        const box = await boxOf(lineLabel(page, relationshipId));
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      };
+      // audit_events has no lines, so moving it over the label leaves every line where it is.
+      const start = await labelCentre();
+      const auditHeader = await boxOf(header(page, "audit_events"));
+      const grab = { x: auditHeader.x + 40, y: auditHeader.y + 12 };
+      await page.mouse.move(grab.x, grab.y);
+      await page.mouse.down();
+      await page.mouse.move(start.x, start.y - 24, { steps: 12 });
+      await page.mouse.up();
+      const centre = await labelCentre();
+      const auditBox = await boxOf(card(page, "audit_events"));
+      expect(centre.x).toBeGreaterThan(auditBox.x + 8);
+      expect(centre.x).toBeLessThan(auditBox.x + auditBox.width - 8);
+      expect(centre.y).toBeGreaterThan(auditBox.y + 8);
+      expect(centre.y).toBeLessThan(auditBox.y + auditBox.height - 8);
+      // What is drawn on top at the label's centre (the label takes no pointer, so it is let
+      // take one here to be found).
+      await page.addStyleTag({ content: "[data-line-label] { pointer-events: auto !important; }" });
+      const topmostAtLabel = () =>
+        page.evaluate(({ x, y }) => {
+          const element = document.elementFromPoint(x, y);
+          if (element?.closest("[data-line-label]")) {
+            return "label";
+          }
+          return element?.closest("[data-table-node]")?.getAttribute("data-table-node") ?? null;
+        }, centre);
+      const spot = await emptyCanvasPoint(page);
+      await page.mouse.click(spot.x, spot.y);
+      await expect(card(page, "audit_events")).not.toHaveClass(/ring-2/);
+      await expect.poll(topmostAtLabel).toBe("label");
+      await clickHeader(page, "audit_events");
+      await expect(card(page, "audit_events")).toHaveClass(/ring-2/);
+      await expect.poll(topmostAtLabel).toBe("audit_events");
+    });
+
+    const lineTooltip = (page: Page) => page.locator("[data-line-hover-label]");
+    const isLineHighlighted = (page: Page, relationshipId: string) =>
+      drawnLine(page, relationshipId).evaluate((line) => line.classList.contains("text-blueprint"));
+    const isRowHighlighted = (page: Page, tableId: string, columnId: string) =>
+      card(page, tableId)
+        .locator(`[data-column-row="${columnId}"]`)
+        .evaluate((row) => row.classList.contains("is-relationship-end"));
+    /** Moves the pointer onto a line from a little above, so the line sees it arrive. */
+    async function hoverLine(page: Page, point: { x: number; y: number }) {
+      await page.mouse.move(point.x, point.y - 30);
+      await page.mouse.move(point.x, point.y, { steps: 5 });
+    }
+
+    test(`RL-04.3 hovering a line highlights it and its two columns and shows a tooltip by the pointer naming both ends and the kind (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const relationshipId = "orders.user_id->users.id";
+      await expect(lineTooltip(page)).toHaveCount(0);
+      expect(await isLineHighlighted(page, relationshipId)).toBe(false);
+      expect(await isRowHighlighted(page, "orders", "orders.user_id")).toBe(false);
+
+      const point = await exposedLinePoint(page, relationshipId);
+      await hoverLine(page, point);
+      await expect(lineTooltip(page)).toHaveText("orders.user_id → users.id (N:1)");
+      await expect(lineTooltip(page)).toHaveAttribute("role", "tooltip");
+      // Just right of and below the pointer.
+      const tooltipBox = await boxOf(lineTooltip(page));
+      expect(Math.abs(tooltipBox.x - (point.x + 14))).toBeLessThanOrEqual(1);
+      expect(Math.abs(tooltipBox.y - (point.y + 14))).toBeLessThanOrEqual(1);
+      expect(await isLineHighlighted(page, relationshipId)).toBe(true);
+      expect(await isRowHighlighted(page, "orders", "orders.user_id")).toBe(true);
+      expect(await isRowHighlighted(page, "users", "users.id")).toBe(true);
+      // Another line's columns are not.
+      expect(await isRowHighlighted(page, "user_profiles", "user_profiles.user_id")).toBe(false);
+
+      // It follows the pointer along the line.
+      const along = await linePoint(page, relationshipId, 0.4);
+      await page.mouse.move(along.x, along.y, { steps: 3 });
+      if (
+        await lineHitPath(page, relationshipId).evaluate(
+          (element, { x, y }) => document.elementFromPoint(x, y) === element,
+          along,
+        )
+      ) {
+        await expect
+          .poll(async () => Math.round((await boxOf(lineTooltip(page))).x - along.x))
+          .toBe(14);
+      }
+
+      // Leaving the line takes it all away.
+      const spot = await emptyCanvasPoint(page);
+      await page.mouse.move(spot.x, spot.y, { steps: 5 });
+      await expect(lineTooltip(page)).toHaveCount(0);
+      expect(await isLineHighlighted(page, relationshipId)).toBe(false);
+      expect(await isRowHighlighted(page, "orders", "orders.user_id")).toBe(false);
+      expect(await isRowHighlighted(page, "users", "users.id")).toBe(false);
+
+      // A one to one line names its kind 1:1.
+      await hoverLine(page, await exposedLinePoint(page, "user_profiles.user_id->users.id"));
+      await expect(lineTooltip(page)).toHaveText("user_profiles.user_id → users.id (1:1)");
+      expect(await isRowHighlighted(page, "user_profiles", "user_profiles.user_id")).toBe(true);
+      // Hovering changes nothing in the diagram.
+      await expect(undoButton(page)).toBeDisabled();
+    });
+
+    test(`RL-04.3 no line tooltip shows while a line is dragged or a lasso is drawn across lines (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const relationshipId = "orders.user_id->users.id";
+      const point = await exposedLinePoint(page, relationshipId);
+      await hoverLine(page, point);
+      await expect(lineTooltip(page)).toBeVisible();
+      // Dragging the line: no tooltip while it moves, the bend undone after.
+      await page.mouse.down();
+      await page.mouse.move(point.x, point.y + 60, { steps: 8 });
+      await expect(lineTooltip(page)).toHaveCount(0);
+      await page.mouse.move(point.x + 10, point.y + 72, { steps: 3 });
+      await expect(lineTooltip(page)).toHaveCount(0);
+      await page.mouse.up();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("ControlOrMeta+z");
+
+      // A lasso from empty canvas ending on a line.
+      const spot = await emptyCanvasPoint(page);
+      await page.mouse.move(spot.x, spot.y, { steps: 3 });
+      await expect(lineTooltip(page)).toHaveCount(0);
+      const target = await exposedLinePoint(page, "user_profiles.user_id->users.id");
+      await page.keyboard.down("Shift");
+      await page.mouse.down();
+      await page.mouse.move(target.x, target.y, { steps: 12 });
+      await page.mouse.move(target.x + 2, target.y, { steps: 2 });
+      await expect(lineTooltip(page)).toHaveCount(0);
+      await page.mouse.up();
+      await page.keyboard.up("Shift");
+    });
+
     test(`CV-23.1 a table the Issues panel lists shows a warning badge with its count, and the badge opens the Issues panel (${side})`, async ({
       page,
     }) => {
@@ -1705,11 +2940,9 @@ for (const side of sides) {
   });
 }
 
-test("SE-05.1 the right-click menus of a table, several tables, a group, a note and the canvas offer the design preview's items, leaving out later slices' features", async ({
+test("SE-05.1 the right-click menus of a table, several tables, a group, a note and the canvas offer the design preview's items", async ({
   browser,
 }) => {
-  // Items whose feature is a later slice: Tidy line (RL-12).
-  const laterSlices = new Set(["Tidy line"]);
   const menuItems: Record<Side, Record<string, string[]>> = { preview: {}, real: {} };
   for (const side of sides) {
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
@@ -1744,9 +2977,7 @@ test("SE-05.1 the right-click menus of a table, several tables, a group, a note 
     await context.close();
   }
   for (const [name, items] of Object.entries(menuItems.preview)) {
-    expect(menuItems.real[name], `the ${name} menu`).toEqual(
-      items.filter((item) => !laterSlices.has(item)),
-    );
+    expect(menuItems.real[name], `the ${name} menu`).toEqual(items);
   }
   // Collapse, Lock and Focus (TB-13, TB-14, CV-21), where the preview offers them.
   for (const side of sides) {
@@ -1760,6 +2991,85 @@ test("SE-05.1 the right-click menus of a table, several tables, a group, a note 
       expect.arrayContaining(["Lock its tables"]),
     );
   }
+});
+
+test("CV-17.1 Fit to view and zoom to selection leave the design preview's margins and put the diagram in the same place at the same zoom", async ({
+  browser,
+}) => {
+  type FittedView = { zoomText: string; tables: Record<string, ScreenPlace> };
+  type ScreenPlace = { x: number; y: number; width: number };
+  // A large window (the sample fits above 45%), a small one (fit stops at 45%) and zoom to
+  // selection of one table, read on each page relative to the canvas's top left.
+  const windows = [
+    { width: 2400, height: 1400 },
+    { width: 1100, height: 700 },
+  ];
+  const views: Record<Side, FittedView[]> = { preview: [], real: [] };
+  for (const side of sides) {
+    for (const window of windows) {
+      // Opened in the usual window, where the real canvas draws the whole sample (it draws only
+      // the tables near the view), then resized for the fit.
+      const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+      const page = await context.newPage();
+      await openSample(page, side);
+      await page.setViewportSize(window);
+      const controls = page.getByRole("toolbar", { name: "Canvas controls" });
+      const readView = async (): Promise<FittedView> => {
+        const firstTable = page.locator("[data-table-node]").first();
+        await waitUntilStill(firstTable);
+        const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+        const tables = await page.locator("[data-table-node]").evaluateAll(
+          (elements, origin) =>
+            Object.fromEntries(
+              elements.map((element) => {
+                const rectangle = element.getBoundingClientRect();
+                return [
+                  (element as HTMLElement).dataset.tableNode ?? "",
+                  {
+                    x: rectangle.x - origin.x,
+                    y: rectangle.y - origin.y,
+                    width: rectangle.width,
+                  },
+                ];
+              }),
+            ),
+          { x: canvasBox.x, y: canvasBox.y },
+        );
+        return {
+          zoomText: ((await page.locator("[data-zoom-level]").textContent()) ?? "").trim(),
+          tables,
+        };
+      };
+      await controls.getByRole("button", { name: "Fit to view" }).click();
+      views[side].push(await readView());
+      if (window === windows[0]) {
+        await clickHeader(page, "orders");
+        await page.keyboard.press("Shift+2");
+        views[side].push(await readView());
+      }
+      await context.close();
+    }
+  }
+  const names = ["fit in a large window", "zoom to orders", "fit in a small window"];
+  expect(views.real).toHaveLength(names.length);
+  views.preview.forEach((previewView, index) => {
+    const realView = views.real[index]!;
+    expect(realView.zoomText, `${names[index]}: zoom`).toBe(previewView.zoomText);
+    // The real canvas draws only the tables near the view; each one it draws is where the
+    // preview draws it.
+    const drawnTableIds = Object.keys(realView.tables).filter((id) => previewView.tables[id]);
+    expect(drawnTableIds.length, `${names[index]}: tables on both`).toBeGreaterThan(0);
+    for (const tableId of drawnTableIds) {
+      const previewPlace = previewView.tables[tableId]!;
+      const realPlace = realView.tables[tableId]!;
+      const label = `${names[index]}: ${tableId}`;
+      expect(Math.abs(realPlace.x - previewPlace.x), `${label} left`).toBeLessThanOrEqual(1.5);
+      expect(Math.abs(realPlace.y - previewPlace.y), `${label} top`).toBeLessThanOrEqual(1.5);
+      expect(Math.abs(realPlace.width - previewPlace.width), `${label} width`).toBeLessThanOrEqual(
+        1,
+      );
+    }
+  });
 });
 
 // On a phone (touch, small screen) the same gestures work on both canvases: a tap selects a

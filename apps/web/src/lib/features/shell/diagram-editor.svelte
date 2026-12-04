@@ -166,6 +166,8 @@
       selectColumn: (tableId, columnId) => selection.selectColumn(tableId, columnId),
       selectRelationship: (relationshipId) => selection.selectRelationship(relationshipId),
       bendRelationship: (relationshipId, bend) => relationshipActions.setBend(relationshipId, bend),
+      shapeRelationshipLine: (relationshipId, route) =>
+        relationshipActions.setRoute(relationshipId, route),
       // The canvas view sets the menu handler, which places the menu at the pointer, the
       // group move, note selection and note resize gestures, and scrolling at the view's edge.
       openRelationshipMenu: () => {},

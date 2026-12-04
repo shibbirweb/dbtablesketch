@@ -1,6 +1,6 @@
 {
   "format": "dbtablesketch",
-  "format_version": 3,
+  "format_version": 4,
   "id": "design-parity-online-shop",
   "name": "Online shop",
   "description": "The design preview's sample, for the pixel comparison (CV-19.3).",
@@ -2500,6 +2500,19 @@
       }
     },
     "relationships": {
+      "shipments.order_id->orders.id": {
+        "route": {
+          "from_side": "left",
+          "to_side": "right",
+          "vertical_xs": [
+            300,
+            640
+          ],
+          "horizontal_ys": [
+            330
+          ]
+        }
+      },
       "shipments.to_warehouse_id->warehouses.id": {
         "bend": {
           "dx": 18,

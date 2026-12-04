@@ -1,23 +1,30 @@
-// Reset all positions: a tidy layout for every table, by relationships. Referenced tables go on
+// Reset all positions (CV-05.2), the design preview's tidy layout, shared by the preview and the
+// core's `layout.auto`, so both canvases lay a diagram out the same way. Referenced tables go on
 // the left and the tables that point at them to their right, in columns; within a column the
 // order follows the tables each one is linked to, so lines stay short and cross less. A group
 // stays together as one block with its own columns inside, and each note goes under the column
 // of the table it was nearest to. Pure: positions in, positions out.
-import type {
-  SampleGroup,
-  SampleNote,
-  SampleRelationship,
-  SampleTable,
-} from "#lib/features/design-preview/sample-schema.ts";
+import type { Point } from "./route-geometry.ts";
+import { groupHeaderHeight, groupPadding } from "./table-geometry.ts";
 
-import { groupHeaderHeight, groupPadding, type Point } from "./table-geometry.ts";
+/** A table as the layout reads it: its place, its width and its group. */
+export type LayoutTable = {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  groupId?: string | null;
+};
+export type LayoutRelationship = { fromTableId: string; toTableId: string };
+export type LayoutGroup = { id: string };
+export type LayoutNote = { id: string; x: number; y: number; width: number; height: number };
 
-export type LayoutInput = {
-  tables: SampleTable[];
-  relationships: SampleRelationship[];
-  groups: SampleGroup[];
-  notes: SampleNote[];
-  tableHeight: (table: SampleTable) => number;
+export type LayoutInput<Table extends LayoutTable> = {
+  tables: Table[];
+  relationships: LayoutRelationship[];
+  groups: LayoutGroup[];
+  notes: LayoutNote[];
+  tableHeight: (table: Table) => number;
   /** Rounds a coordinate to the grid. */
   snap: (position: number) => number;
 };
@@ -152,7 +159,7 @@ function addLink(links: Map<string, Set<string>>, from: string, to: string) {
   links.set(from, (links.get(from) ?? new Set()).add(to));
 }
 
-export function tidyLayout(input: LayoutInput): LayoutResult {
+export function tidyLayout<Table extends LayoutTable>(input: LayoutInput<Table>): LayoutResult {
   const { tables, relationships, groups, tableHeight, snap } = input;
   if (tables.length === 0) {
     return { tablePositions: new Map(), notePositions: new Map() };
@@ -160,7 +167,7 @@ export function tidyLayout(input: LayoutInput): LayoutResult {
   const groupIds = new Set(groups.map((group) => group.id));
   const tablesById = new Map(tables.map((table) => [table.id, table]));
   /** A block is a group, or a table in no group. */
-  const blockOf = (table: SampleTable) =>
+  const blockOf = (table: Table) =>
     table.groupId && groupIds.has(table.groupId) ? `group:${table.groupId}` : `table:${table.id}`;
   const startOrder = (tableId: string) => {
     const table = tablesById.get(tableId);
@@ -168,7 +175,7 @@ export function tidyLayout(input: LayoutInput): LayoutResult {
   };
 
   // Inside each block: columns of its tables by their relationships to each other.
-  const blockTables = new Map<string, SampleTable[]>();
+  const blockTables = new Map<string, Table[]>();
   for (const table of tables) {
     const blockId = blockOf(table);
     blockTables.set(blockId, [...(blockTables.get(blockId) ?? []), table]);
@@ -247,14 +254,14 @@ export function tidyLayout(input: LayoutInput): LayoutResult {
 
   // Notes: under the column of blocks holding the table each note was nearest to, at that
   // table's x, one below the other.
-  const nearestTable = (note: SampleNote) => {
+  const nearestTable = (note: LayoutNote) => {
     const noteCenter = { x: note.x + note.width / 2, y: note.y + note.height / 2 };
-    const distance = (table: SampleTable) =>
+    const distance = (table: Table) =>
       Math.hypot(
         table.x + table.width / 2 - noteCenter.x,
         table.y + tableHeight(table) / 2 - noteCenter.y,
       );
-    return tables.reduce<SampleTable | undefined>(
+    return tables.reduce<Table | undefined>(
       (nearest, table) => (!nearest || distance(table) < distance(nearest) ? table : nearest),
       undefined,
     );

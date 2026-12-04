@@ -680,9 +680,11 @@ it differs from the system.
   when the browser is idle after start, so static mode keeps working with
   the network gone once the app has loaded (PG-10.2)
 - Performance budgets checked in CI (PF-03, PF-01.4), all in
-  `performance-budgets.json` (PF-03.2). The check
-  (`apps/web/tests/performance/canvas-speed.spec.ts`, `bun run
-  test:performance`, Playwright tracing off) runs in the `performance` CI
+  `performance-budgets.json` (PF-03.2). The checks
+  (`apps/web/tests/performance/canvas-speed.spec.ts`, and
+  `auto-layout-speed.spec.ts` for PF-03.1's auto layout of 200 tables
+  under 500 ms, timed from the `layout.auto` request to the core's answer;
+  `bun run test:performance`, Playwright tracing off) run in the `performance` CI
   job on every pull request that changes the canvas (the `canvas` area in
   `scripts/ci/changes.ts`). Svelte Flow's `onlyRenderVisibleElements`
   already leaves out every line whose two ends' box is off screen

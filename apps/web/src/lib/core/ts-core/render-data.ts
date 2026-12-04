@@ -189,6 +189,7 @@ export function relationshipRender(
     to_optional: relationship.to_optional,
     color: relationship.color,
     bend: structuredClone(context.document.layout.relationships[relationship.id]?.bend ?? null),
+    route: structuredClone(context.document.layout.relationships[relationship.id]?.route ?? null),
     flow_reversed: context.document.layout.relationships[relationship.id]?.flow_reversed === true,
   };
 }

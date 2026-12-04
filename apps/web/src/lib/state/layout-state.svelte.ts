@@ -8,6 +8,7 @@ import {
   isExportFormatId,
   type ExportFormatId,
 } from "#lib/features/import-export/export-formats.ts";
+import type { LineLabels } from "#lib/features/canvas-ui/line-label.ts";
 
 export type LeftPanelTab = "tables" | "inspector";
 export type EditorView = "canvas" | "code" | "split";
@@ -83,6 +84,8 @@ export class LayoutState {
   isNoteToolbarShown = $state(false);
   /** Whether the export dialog is open (EX-01). */
   isExportDialogOpen = $state(false);
+  /** Whether the Reset all positions confirmation is open (CV-05.1, the canvas `...` menu). */
+  isResetPositionsDialogOpen = $state(false);
   /**
    * Focus mode (CV-21, F): tables not linked to the selected ones are dimmed. Not remembered,
    * as in the design preview.
@@ -93,6 +96,11 @@ export class LayoutState {
    * remembered, as in the design preview.
    */
   columnDisplay = $state<ColumnDisplay>("all");
+  /**
+   * What relationship lines are labelled with (RL-10.3, the canvas `...` menu): nothing, their
+   * kind or their constraint name. Not remembered, as in the design preview.
+   */
+  lineLabels = $state<LineLabels>("none");
   /** The format the export dialog shows: the one picked from the menu, or the last one used. */
   exportFormat = $state<ExportFormatId>(defaultExportFormatId);
 
@@ -213,6 +221,10 @@ export class LayoutState {
 
   setColumnDisplay(columnDisplay: ColumnDisplay) {
     this.columnDisplay = columnDisplay;
+  }
+
+  setLineLabels(lineLabels: LineLabels) {
+    this.lineLabels = lineLabels;
   }
 
   toggleFocusMode() {

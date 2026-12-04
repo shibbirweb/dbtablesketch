@@ -15,8 +15,10 @@
 // - a group's region is its own node behind the tables, hugging all its tables (from the light
 //   index for tables not drawn), as the design preview draws it; groups are not parent nodes
 // - notes are nodes Svelte Flow drags like tables
+// - a line carries its label (RL-10.3) above the compact level: its kind or its constraint name
 import type {
   Detail,
+  Dialect,
   Id,
   IndexEntry,
   NoteRender,
@@ -28,6 +30,7 @@ import type {
 } from "@dbtablesketch/core-protocol";
 import { Position, type Edge, type Node, type NodeHandle } from "@xyflow/svelte";
 
+import { lineLabelText, type LineLabels } from "#lib/features/canvas-ui/line-label.ts";
 import { groupHeaderHeight, groupPadding } from "#lib/features/canvas-ui/table-geometry.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { ColumnDisplay } from "#lib/state/layout-state.svelte.ts";
@@ -72,6 +75,8 @@ export type RelationshipEdgeData = {
    * preview routes it; empty for a line without a bend.
    */
   obstacles: Box[];
+  /** The line's label by its middle (RL-10.3), or null when lines are not labelled. */
+  label: string | null;
 };
 
 export type TableNode = Node<TableNodeData, TableNodeType>;
@@ -241,6 +246,9 @@ export type BuildOptions = SelectionOptions & {
   areCommentsShown?: boolean;
   /** Every column, key columns only, or table names only (CV-22). */
   columnDisplay?: ColumnDisplay;
+  /** What lines are labelled with (RL-10.3), and the dialect that names their constraints. */
+  lineLabels?: LineLabels;
+  dialect?: Dialect | "";
   /**
    * Positions and widths a drag or resize gave, kept until the core answers, so a rebuild in
    * between does not jump the table back (Interaction rules).
@@ -355,6 +363,29 @@ function tableNodeFor(
   return node;
 }
 
+/**
+ * A line's label (RL-10.3), named from its foreign key end's table and column. Lines are not
+ * labelled at the compact level, where their ends are not drawn either and tables have no rows.
+ */
+function relationshipLabel(relationship: RelationshipRender, context: BuildContext): string | null {
+  const lineLabels = context.lineLabels ?? "none";
+  if (lineLabels === "none" || !context.showsEnds) {
+    return null;
+  }
+  const fromTable = context.tableById.get(relationship.from.table_id);
+  return lineLabelText(
+    lineLabels,
+    {
+      kind: relationship.relationship_kind,
+      constraintName: relationship.name,
+      fromTableName: fromTable?.name ?? "",
+      fromColumnName:
+        fromTable?.columns.find((column) => column.id === relationship.from.column_id)?.name ?? "",
+    },
+    context.dialect ?? "",
+  );
+}
+
 /** A line's edge, the previous object while what it is drawn from is the same. */
 function relationshipEdgeFor(
   relationship: RelationshipRender,
@@ -384,9 +415,13 @@ function relationshipEdgeFor(
   const toRowMiddle = rowMiddleOf(relationship.to);
   const fromHeight = context.tableHeights.get(relationship.from.table_id)!;
   const toHeight = context.tableHeights.get(relationship.to.table_id)!;
-  const obstacles = relationship.bend ? context.tableBoxes : [];
+  // A bent line routes round the tables; the selected hand-shaped line needs them for Tidy line.
+  const obstacles =
+    relationship.bend || (isSelected && relationship.route) ? context.tableBoxes : [];
   const { showsEnds, style } = context;
+  const label = relationshipLabel(relationship, context);
   const edgeKey = [
+    label,
     sourceHandle,
     targetHandle,
     showsEnds,
@@ -429,6 +464,7 @@ function relationshipEdgeFor(
             fromHeight,
             toHeight,
             obstacles,
+            label,
           },
           selectable: false,
           focusable: false,
