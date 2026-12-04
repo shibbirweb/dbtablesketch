@@ -139,6 +139,12 @@ Status: Open
 Read: CO-09.4; how the preview's table card writes `enum('a','b')`, cuts
 it at half the row and shows every value in a tooltip.
 Do: the same on the real canvas, from the shared table card.
+Also (owner, 2026-12-04, two preview changes approved after part 2):
+when a column's type changes to one that cannot have auto increment or
+unsigned, the preview must clear them, as the real editor already does;
+and the preview's fit of a table's width (double-click on its corner)
+must count the `unsigned` text, as the real canvas does. Change the
+preview for both and test both on both pages.
 Tests: CO-09.4 behavior tests on both pages (blog sample); a long enum in
 the pixel comparison; vitest.
 Done when: CO-09.4 has passing tests on both pages in CI.
@@ -332,3 +338,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Part 2: CO-04.3 tests on both pages; unsigned on MySQL decimal and float, auto increment on integer types only in the preview too.
 - 2026-12-04 Part 2: the online shop's badge comparison takes the column's row, not the selected card (CI fix).
 - 2026-12-04 Part 3: enum values row shared with the preview (CO-09.3, MySQL); the older panel gone, comment field shared, no focused row tint.
+- 2026-12-04 Adviser: part 4 also makes the preview clear invalid attributes on a type change and count unsigned in the fitted width (owner).
