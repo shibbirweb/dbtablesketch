@@ -6,6 +6,12 @@ import { getContext, setContext } from "svelte";
 
 import { noteMinimumSize } from "#lib/features/canvas-ui/note-styles.ts";
 import { messages } from "#lib/i18n/en.ts";
+import {
+  isAddedAtTop,
+  missingTemplateColumns,
+  templateUndoLabel,
+  type ColumnTemplateName,
+} from "#lib/features/tables-panel/column-templates.ts";
 
 import { baseTypeName } from "./postgresql-types.ts";
 import { previewSampleFor } from "./preview-samples.ts";
@@ -487,77 +493,43 @@ export class PreviewDiagram {
    * Column templates (feature 30): an id primary key, created_at and updated_at, or deleted_at,
    * in this dialect's types, as one undo step. Columns the table already has are skipped.
    */
-  addColumnsFromTemplate(tableId: string, template: "id" | "timestamps" | "softDelete"): number {
+  addColumnsFromTemplate(tableId: string, template: ColumnTemplateName): number {
     const table = this.table(tableId);
     if (!table) {
       return 0;
     }
-    const isMysql = this.dialect === "mysql";
-    const timestampType = isMysql ? "datetime" : "timestamptz";
-    const now = isMysql ? "CURRENT_TIMESTAMP" : "now()";
-    const templateColumns: Omit<SampleColumn, "id">[] =
-      template === "id"
-        ? [
-            isMysql
-              ? {
-                  name: "id",
-                  type: "int",
-                  keyType: "primary",
-                  isNullable: false,
-                  isUnsigned: true,
-                  isAutoIncrement: true,
-                }
-              : {
-                  name: "id",
-                  type: "uuid",
-                  keyType: "primary",
-                  isNullable: false,
-                  defaultValue: "gen_random_uuid()",
-                },
-          ]
-        : template === "timestamps"
-          ? [
-              {
-                name: "created_at",
-                type: timestampType,
-                keyType: "none",
-                isNullable: false,
-                defaultValue: now,
-              },
-              {
-                name: "updated_at",
-                type: timestampType,
-                keyType: "none",
-                isNullable: false,
-                defaultValue: now,
-              },
-            ]
-          : [{ name: "deleted_at", type: timestampType, keyType: "none", isNullable: true }];
-    const newColumns = templateColumns.filter(
-      (column) => !table.columns.some((existing) => existing.name === column.name),
-    );
+    const newColumns: Omit<SampleColumn, "id">[] = missingTemplateColumns(
+      template,
+      this.dialect === "mysql",
+      table.columns.map((column) => column.name),
+    ).map((column) => ({
+      name: column.name,
+      type: column.type,
+      keyType: column.isPrimaryKey ? "primary" : "none",
+      isNullable: column.isNullable,
+      ...(column.isUnsigned ? { isUnsigned: true } : {}),
+      ...(column.isAutoIncrement ? { isAutoIncrement: true } : {}),
+      ...(column.defaultFunction === null ? {} : { defaultValue: column.defaultFunction }),
+    }));
     if (newColumns.length === 0) {
       return 0;
     }
-    this.change(
-      `${newColumns.map((column) => column.name).join(", ")} added to ${table.name}`,
-      () => {
-        const columns = newColumns.map((column) => ({
-          ...column,
-          id: `${table.id}.${column.name}`,
-        }));
-        if (template === "id") {
-          for (const existing of table.columns) {
-            if (existing.keyType === "primary") {
-              existing.keyType = "none";
-            }
+    this.change(templateUndoLabel(newColumns, table.name), () => {
+      const columns = newColumns.map((column) => ({
+        ...column,
+        id: `${table.id}.${column.name}`,
+      }));
+      if (isAddedAtTop(template)) {
+        for (const existing of table.columns) {
+          if (existing.keyType === "primary") {
+            existing.keyType = "none";
           }
-          table.columns = [...columns, ...table.columns];
-        } else {
-          table.columns = [...table.columns, ...columns];
         }
-      },
-    );
+        table.columns = [...columns, ...table.columns];
+      } else {
+        table.columns = [...table.columns, ...columns];
+      }
+    });
     return newColumns.length;
   }
 

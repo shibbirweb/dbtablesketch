@@ -38,6 +38,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
+- A Templates menu beside Add column in the Tables list adds common columns in the diagram's types, as in the design preview: an `id` primary key (`uuid` with `gen_random_uuid()` on PostgreSQL, an unsigned auto increment `int` on MySQL) at the top, `created_at` and `updated_at` defaulting to now, or a nullable `deleted_at`. Columns the table has already are skipped, and each pick is one undo step.
 - An empty diagram shows a "Start your diagram" card with tips for getting started, a Table button that adds a table and a Keyboard shortcuts button. Hide it with its close button; it then stays hidden in this browser. It replaces the one-line hint the empty canvas showed before.
 - A minimap above the canvas controls shows the whole diagram, every table, group and note in its color, with a frame for what the view shows. Show or hide it with Alt+M (Option+M on a Mac), from View or from the canvas's `...` menu; the choice is remembered in this browser. Click or drag in the minimap to move the view there.
 - Choose the canvas grid, blueprint lines or dots, from View or the canvas's `...` menu, in the editor and in the design preview. Dots grow and shrink with the zoom while the lines keep their size, both follow the theme, and the choice is remembered in this browser.

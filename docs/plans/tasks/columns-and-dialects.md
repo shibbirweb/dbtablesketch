@@ -196,7 +196,7 @@ Done when: CO-09.6 has passing tests on both pages in CI.
 
 ## Part 7: column templates (CO-21.1)
 
-Status: Open
+Status: Done
 
 Read: CO-21.1; the Templates menu beside Add column in the preview's
 table list item and what each template adds per dialect.
@@ -266,6 +266,30 @@ Done when: the pull request is ready and every check on its head commit
 passed.
 
 ## Handoff
+
+From part 7 (CO-21.1): the templates are one shared definition,
+`tables-panel/column-templates.ts` (`templateColumns(template, isMysql)` in plain fields,
+`missingTemplateColumns` matching names ignoring case, `isAddedAtTop`, `templateUndoLabel` in the
+preview's wording "created_at, updated_at added to users"), and one shared menu,
+`tables-panel/column-templates-menu.svelte` (props `tableName`, `isDisabled`, `onAddTemplate`
+returning how many it added; none shows the preview's toast). The preview's
+`addColumnsFromTemplate` now reads the shared definition (same columns as before; the name match
+now ignores case, as the real editor's names do) and its `table-list-item.svelte` renders the
+shared menu. The real `column-list.svelte` renders it before Add index (the row now wraps, as the
+preview's does). `ColumnActions.addTemplateColumns(tableId, template)` sends one batch: for the
+id key, `primary_key: false` on any column that had it and `index.delete` of a primary index
+(the preview sets those columns to no key), then one `column.add` per missing column (id at index
+0, the rest at the bottom), defaults as `expression`; the dialect comes from `session.dialect`.
+No protocol or file format change, no criterion reworded. Found, not changed (preview only, flag
+only): the preview gives a template column the id `<table>.<name>`, so adding the id key after
+renaming a table's `id` column gives two columns the same id (`users.id`), which breaks the
+preview's keyed lists; the e2e tests avoid it (user_profiles and author_profiles, whose keys are
+`user_id`). Tests: vitest `tables-panel/column-templates.test.ts`,
+`commands/column-templates-actions.svelte.test.ts` (a real core, both dialects, undo, skipped
+columns) and two cases in `design-preview/preview-diagram.svelte.test.ts`; e2e
+`tests/e2e/columns-templates.spec.ts` (both pages: PostgreSQL user_profiles id, timestamps, soft
+delete and three undo steps; users skipping created_at and the message; MySQL author_profiles)
+and `design-parity-column-templates.spec.ts` (the button and the open menu, both themes).
 
 From part 6 (CO-09.6): the real editor already had a rule registry in the core
 (`core/ts-core/validation/`, `validationRules` in `index.ts`, error rules and warning rules as
@@ -412,3 +436,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Part 5: the empty enum's tooltip is checked on the new orders_status, not on coupons, which the real canvas culls at the test's view (CI fix).
 - 2026-12-04 Adviser: part 6 also counts the badges in the fitted width and adds `point` to the preview's type list (owner).
 - 2026-12-04 Part 6: `enum_without_values` warning in the core's rule registry (CO-09.6); the fitted width counts the AI and = badges; `point` in the preview's PostgreSQL list, its type list compared whole.
+- 2026-12-04 Part 7: Templates menu shared with the preview (CO-21.1); one batch through the core, the id key taking the primary key.

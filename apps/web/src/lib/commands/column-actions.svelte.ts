@@ -23,6 +23,12 @@ import {
   parseTypeText,
   typeSupports,
 } from "#lib/features/tables-panel/column-type-text.ts";
+import {
+  isAddedAtTop,
+  missingTemplateColumns,
+  templateUndoLabel,
+  type ColumnTemplateName,
+} from "#lib/features/tables-panel/column-templates.ts";
 import { inferDefault } from "#lib/features/tables-panel/default-values.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
@@ -139,6 +145,68 @@ export class ColumnActions {
   async addColumnToTargetTable(): Promise<Id | null> {
     const tableId = this.targetTableId();
     return tableId ? this.addColumn(tableId) : null;
+  }
+
+  /**
+   * A column template from the Templates menu (CO-21.1): the template's columns the table does
+   * not have yet, in the diagram's types, as one undo step. The id key goes first and takes the
+   * primary key from any other column, as in the design preview. Returns how many were added, so
+   * none (the table has them all) shows the "already there" message.
+   */
+  async addTemplateColumns(tableId: Id, template: ColumnTemplateName): Promise<number> {
+    const table = await this.#table(tableId);
+    if (!table) {
+      return 0;
+    }
+    const newColumns = missingTemplateColumns(
+      template,
+      this.#dependencies.session.dialect === "mysql",
+      table.columns.map((column) => column.name),
+    );
+    if (newColumns.length === 0) {
+      return 0;
+    }
+    const isAtTop = isAddedAtTop(template);
+    const operations: Operation[] = [];
+    if (newColumns.some((column) => column.isPrimaryKey)) {
+      for (const column of table.columns) {
+        if (column.primary_key) {
+          operations.push({ op: "column.update", id: column.id, set: { primary_key: false } });
+        }
+      }
+      for (const tableIndex of table.indexes) {
+        if (tableIndex.kind === "primary") {
+          operations.push({ op: "index.delete", id: tableIndex.id });
+        }
+      }
+    }
+    newColumns.forEach((column, columnPosition) => {
+      operations.push({
+        op: "column.add",
+        table_id: tableId,
+        ...(isAtTop ? { index: columnPosition } : {}),
+        column: {
+          id: newObjectId(),
+          name: column.name,
+          type: { name: column.type, params: [], array_dims: 0 },
+          nullable: column.isNullable,
+          primary_key: column.isPrimaryKey,
+          unsigned: column.isUnsigned,
+          auto_increment: column.isAutoIncrement,
+          default:
+            column.defaultFunction === null
+              ? null
+              : { kind: "expression", value: column.defaultFunction },
+        },
+      });
+    });
+    const label = templateUndoLabel(newColumns, table.name);
+    const isAdded = await this.#apply(label, operations, tableId);
+    if (!isAdded) {
+      return 0;
+    }
+    this.announcement = label;
+    return newColumns.length;
   }
 
   /**

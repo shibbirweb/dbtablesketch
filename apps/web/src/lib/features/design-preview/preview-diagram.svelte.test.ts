@@ -1,5 +1,6 @@
 // The design preview clears attributes a column's new type cannot have, as the real editor does,
-// and its fitted width counts MySQL's `unsigned` as the real canvas does (CO-08.1, TB-11.4).
+// its fitted width counts MySQL's `unsigned` as the real canvas does (CO-08.1, TB-11.4), and its
+// column templates add the shared templates' columns (CO-21.1).
 import { describe, expect, test } from "vitest";
 
 import { tableContentWidth } from "./canvas/table-geometry.ts";
@@ -59,5 +60,63 @@ describe("preview fitted width", () => {
     };
     expect(tableContentWidth(table, true)).toBeGreaterThan(tableContentWidth(signedTable, true));
     expect(tableContentWidth(table, false)).toBe(tableContentWidth(signedTable, true));
+  });
+});
+
+describe("preview column templates", () => {
+  test("CO-21.1 the preview adds the shared templates' columns: the id key on top taking the primary key, the rest at the bottom", () => {
+    const diagram = new PreviewDiagram(previewSampleFor("online-shop"));
+    const table = diagram.tables[0]!;
+    const oldKeyId = table.columns.find((column) => column.keyType === "primary")!.id;
+    diagram.updateColumn(table.id, oldKeyId, { name: "old_key" });
+    expect(diagram.addColumnsFromTemplate(table.id, "id")).toBe(1);
+    expect(diagram.table(table.id)!.columns[0]).toEqual({
+      id: `${table.id}.id`,
+      name: "id",
+      type: "uuid",
+      keyType: "primary",
+      isNullable: false,
+      defaultValue: "gen_random_uuid()",
+    });
+    expect(
+      diagram.table(table.id)!.columns.find((column) => column.name === "old_key")?.keyType,
+    ).toBe("none");
+    expect(diagram.addColumnsFromTemplate(table.id, "softDelete")).toBe(1);
+    expect(diagram.table(table.id)!.columns.at(-1)).toEqual({
+      id: `${table.id}.deleted_at`,
+      name: "deleted_at",
+      type: "timestamptz",
+      keyType: "none",
+      isNullable: true,
+    });
+    expect(diagram.addColumnsFromTemplate(table.id, "softDelete")).toBe(0);
+  });
+
+  test("CO-21.1 on MySQL the preview's id key is an unsigned auto-increment int and timestamps default to CURRENT_TIMESTAMP", () => {
+    const diagram = blogDiagram();
+    const table = diagram.tables.find((candidate) =>
+      candidate.columns.every((column) => column.name !== "updated_at"),
+    )!;
+    diagram.addColumnsFromTemplate(table.id, "timestamps");
+    expect(diagram.table(table.id)!.columns.at(-1)).toEqual({
+      id: `${table.id}.updated_at`,
+      name: "updated_at",
+      type: "datetime",
+      keyType: "none",
+      isNullable: false,
+      defaultValue: "CURRENT_TIMESTAMP",
+    });
+    const oldKeyId = table.columns.find((column) => column.keyType === "primary")!.id;
+    diagram.updateColumn(table.id, oldKeyId, { name: "old_key" });
+    expect(diagram.addColumnsFromTemplate(table.id, "id")).toBe(1);
+    expect(diagram.table(table.id)!.columns[0]).toEqual({
+      id: `${table.id}.id`,
+      name: "id",
+      type: "int",
+      keyType: "primary",
+      isNullable: false,
+      isUnsigned: true,
+      isAutoIncrement: true,
+    });
   });
 });
