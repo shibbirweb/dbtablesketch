@@ -210,14 +210,14 @@
       </section>
 
       {#if sampleDiagrams.length > 0}
-        <section class="mt-12" aria-labelledby="sample-diagram-heading">
-          <h2 id="sample-diagram-heading" class="text-lg font-semibold tracking-tight">
-            {messages.sampleDiagram}
+        <section class="mt-12" aria-labelledby="design-previews-heading">
+          <h2 id="design-previews-heading" class="text-lg font-semibold tracking-tight">
+            {messages.designPreviews}
           </h2>
-          <p class="mt-1 text-sm text-muted-foreground">{messages.sampleDiagramHint}</p>
+          <p class="mt-1 text-sm text-muted-foreground">{messages.designPreviewsHint}</p>
           <ul
             class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-            aria-label={messages.sampleDiagram}
+            aria-label={messages.designPreviews}
           >
             {#each sampleDiagrams as diagram (diagram.id)}
               <li><SampleDiagramCard {diagram} /></li>

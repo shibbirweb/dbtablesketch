@@ -123,6 +123,16 @@ Part 2 (done, on fix/preview-fixes):
   (CV-05.1, both pages: Cancel, Escape and confirm, each followed by
   Ctrl+0 then Shift+1 and a zoom below 100%). Earlier preview tests that
   pressed Shift+1 only passed because the preview opens fitted.
+- Owner request (2026-12-04), start page: the Sample diagram section is
+  now Design previews, with the owner's suggested text (demos of the full
+  editor as it is being designed, features not built yet, create your own
+  diagram for today's features, changes not saved) and a Preview badge on
+  the Online shop and Blog cards (`designPreviews`,
+  `designPreviewsHint`, `designPreviewCardBadge` in `en.ts`;
+  `routes/+page.svelte`, `diagrams/sample-diagram-card.svelte`).
+  `diagram-list.spec.ts` reads the new heading, text and two badges;
+  `.github/CONTRIBUTING.md` names the section; a CHANGELOG line under
+  Changed.
 - CHANGELOG: four lines under Fixed (menu Escape, note Escape, template
   ids, Shift+1 after the reset dialog).
 - Local: web vitest 302 passed, `bun run check` clean.
@@ -137,3 +147,4 @@ Part 2 (done, on fix/preview-fixes):
 - 2026-12-04 Part 2: shortcuts ignore keys while a menu is open, focused or not (SE-05.3 test).
 - 2026-12-04 Part 2: preview reset dialog leaves the focus on the page (CV-05.1 test), changelog; Part 2 done.
 - 2026-12-04 Part 2: CI showed the preview's Shift+1 matched only `!`; it matches Digit1 now, the focus change is undone.
+- 2026-12-04 Part 2: start page sample cards are Design previews with a Preview badge (owner request).
