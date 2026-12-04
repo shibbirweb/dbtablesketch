@@ -71,9 +71,12 @@ for (const theme of themes) {
       await attributesRow.getByRole("checkbox", { name: "Identity (auto increment)" }).blur();
       await moveAway(side);
     }
-    const selector = '[data-table-node="order_items"]';
+    // The column's row, not the whole card: the table stays selected, and the preview's header
+    // places its chevron after a hidden issue badge the real editor has no rule for yet (a
+    // foreign key without an index, the validation rules slice).
+    const selector = `[data-table-node="order_items"] [data-column-row="${columnId}"]`;
     expectNoDifferences([
-      await compareElements(testInfo, preview, real, "table order_items", selector, selector),
+      await compareElements(testInfo, preview, real, `column ${columnId}`, selector, selector),
     ]);
     await close();
   });

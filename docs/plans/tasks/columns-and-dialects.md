@@ -267,7 +267,10 @@ types; auto increment on integer types only) and unticked, so the acceptance REA
 agreed. Tests: `tests/e2e/columns-attributes.spec.ts` (CO-04.3 on both samples and CO-08.1's
 checkboxes for int, decimal, float and text on both dialects, both pages),
 `design-parity-column-attributes.spec.ts` (the blog's users and posts cards, and the online
-shop's `order_items` card after a default and identity, both themes), the CO-08.1 test in
+shop's `order_items.quantity` row after a default and identity, both themes; the row, not the
+card, since a selected card's header differs: the preview finds "a foreign key without an
+index" on `order_items.order_id`, which the real editor has no rule for yet, and its hidden issue
+badge moves the header's chevron next to the name), the CO-08.1 test in
 `columns.spec.ts` updated, and vitest for the catalog (`column-editing.test.ts`) and the preview
 rule (`preview-dialects.test.ts`). `openBoth`, `expectNoDifferences`, `themes` and
 `parityPageOptions` moved from `design-parity.spec.ts` to `design-parity-pages.ts`, so a new
@@ -300,3 +303,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Part 1: parity comparison leaves out the focused column's tint (CI fix).
 - 2026-12-04 Adviser: develop merged in (small e2e files rule); part 2 gets the owner's attributes decision; part 3 gets the `...` menu's Attributes and the focused row's tint.
 - 2026-12-04 Part 2: CO-04.3 tests on both pages; unsigned on MySQL decimal and float, auto increment on integer types only in the preview too.
+- 2026-12-04 Part 2: the online shop's badge comparison takes the column's row, not the selected card (CI fix).
