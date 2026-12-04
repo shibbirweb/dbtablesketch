@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: columns and dialects, #431: the attributes row and badges, enum values, MySQL enums, PostgreSQL named enums, the empty enum issue, column templates, the dialect switch with its issues); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); presentation and the command palette next; saving planned (Next up 3); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Development paused by the owner on 2026-12-04 for a few days; resume with Next up 1. Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: columns and dialects, #431: the attributes row and badges, enum values, MySQL enums, PostgreSQL named enums, the empty enum issue, column templates, the dialect switch with its issues); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); presentation and the command palette next; saving planned (Next up 3); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -102,6 +102,12 @@ rendering details, D12 memory panel details.
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
+- Paused (owner, 2026-12-04): development stops for a few days with
+  everything merged and synced: no open pull requests, no worktrees,
+  `develop` green, the roadmap issues and board synced. To resume, read
+  AGENTS.md and this file, then write the task file for Next up 1
+  (presentation and the command palette) in a new worktree with a draft
+  pull request, and run its parts in Orca tabs.
 - E2E in CI only (2026-12-04, owner, #428 merged: the laptop hung while
   part sessions ran Playwright): sessions never run Playwright locally;
   the e2e job runs as five shards at once (`e2e (app 1/3)` to
@@ -151,23 +157,27 @@ in [HISTORY.md](HISTORY.md).
   stays in Issues after the column's type is edited, until the next
   switch; the preview's comparison of a selected card still differs by
   the hidden "foreign key without an index" badge (validation rules).
-- Open for the owner (from #426, #429 and #431): on the preview, adding
-  the id template after renaming a table's id column gives two columns
-  the same id (a preview-only bug; fix it?); on the preview, Escape right
-  after writing in a new note shows "Empty note, double-click to write"
-  although the text is saved (fix the preview?); on both canvases,
-  Escape within a frame of a menu opening clears the selection (fix
-  both?); on the preview, Shift+1 does nothing right after the reset
-  dialog closes, as focus stays on the `...` button (fix the preview?);
-  the preview badges 6 sample tables with issues, the real canvas none
-  until the validation rules are built. Left open: lines to a dragged
-  table are not drawn while it is far from its saved place (they return
-  on drop); on touch, a dragged table or note catches up with the finger
-  only on its next move while the view scrolls; line labels hide below
-  25% zoom on the real canvas (the preview has no such level); the real
-  command palette lacks the preview's view choices (NV-03); PF-01.5 at
-  2,000 tables and 15% went 1 to 6 ms over its 50 ms limit once on CI
-  (then passed twice; watch for a flaky budget).
+- Preview fixes (2026-12-04, #434 merged, worktree closed; issues #395,
+  #80, #89, #5): the owner's answers to the open questions, all fixed:
+  template columns get ids of their own on the preview; Escape in a note
+  saves its text on both canvases (shared `sticky-note.svelte`); Escape
+  while a right-click menu opens only closes the menu on both canvases
+  (`isInMenuOrDialog`); the preview matches Shift+1 by the key's place
+  (Digit1), as the real canvas does, so fit to view works there at any
+  time. The start page's sample cards are now "Design previews" with a
+  "Preview" badge and a note that they show features not built yet and
+  that the editor's current features are in your own diagrams (owner).
+- Left open: the preview badges 6 sample tables with issues (and one
+  selected card differs by the hidden "foreign key without an index"
+  badge), the real canvas none until the validation rules are built;
+  lines to a dragged table are not drawn while it is far from its saved
+  place (they return on drop); on touch, a dragged table or note catches
+  up with the finger only on its next move while the view scrolls; line
+  labels hide below 25% zoom on the real canvas; the real command palette
+  lacks the preview's view choices (NV-03, Next up 1); a dialect switch's
+  Issues entry stays after the column's type is edited; PF-01.5 at 2,000
+  tables and 15% went 1 to 6 ms over its 50 ms limit once on CI, and
+  RL-09.2 (relationships.spec.ts) failed once (watch both for flakes).
 - Design preview (owner, 2026-12-01): `/d/online-shop` and
   `features/design-preview/` stay until the owner confirms they can be
   deleted. The owner uses the preview as the reference for what the real
@@ -351,3 +361,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   ticked (244 / 349). Task file folded and deleted; the lines and layout
   bullet moved to HISTORY.md. Next up is presentation and the command
   palette.
+- 2026-12-04: Preview fixes merged (#434): the owner's four answers
+  (template ids, note Escape, menu Escape, Shift+1) and the start page's
+  "Design previews" wording. Development paused by the owner for a few
+  days, with GitHub in sync.
