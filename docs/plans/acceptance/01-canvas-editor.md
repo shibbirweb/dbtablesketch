@@ -313,16 +313,16 @@ Phase 1.
 
 Phase 1.
 
-- [ ] CO-04.1 Attributes in the column's `...` menu opens the column's attributes row (CO-04.2), showing only attributes the type and dialect support; the comment opens its own field under the row and enum values have their own row (CO-09.3), as in the design preview. (#369)
-- [ ] CO-04.2 A toggle on each column row in the Tables list opens its attributes row (default value, auto increment, called identity on PostgreSQL, and unsigned for MySQL number types); the toggle is highlighted while the column has any, and its tooltip lists them; each change is one undo step.
-- [ ] CO-04.3 The canvas marks an auto-increment column with an "AI" badge and a column with a default with an "=" badge whose tooltip shows the value, and writes `unsigned` after a MySQL number type; the column name keeps its room.
+- [x] CO-04.1 Attributes in the column's `...` menu opens the column's attributes row (CO-04.2), showing only attributes the type and dialect support; the comment opens its own field under the row and enum values have their own row (CO-09.3), as in the design preview. (#369) (#431)
+- [x] CO-04.2 A toggle on each column row in the Tables list opens its attributes row (default value, auto increment, called identity on PostgreSQL, and unsigned for MySQL number types); the toggle is highlighted while the column has any, and its tooltip lists them; each change is one undo step. (#431)
+- [x] CO-04.3 The canvas marks an auto-increment column with an "AI" badge and a column with a default with an "=" badge whose tooltip shows the value, and writes `unsigned` after a MySQL number type; the column name keeps its room. (#431)
 
 ## CO-05 Default value with inferred kind
 
 Phase 1.
 
-- [ ] CO-05.1 A known function typed as the default (`now()`, `CURRENT_TIMESTAMP`, `uuid_generate_v4()` in PostgreSQL) is kept as a function and exports unquoted; the field shows no kind badge, as in the design preview. (#369)
-- [ ] CO-05.2 A number on a numeric column is kept as a number and exports unquoted; other text exports as a quoted string. (#369)
+- [x] CO-05.1 A known function typed as the default (`now()`, `CURRENT_TIMESTAMP`, `uuid_generate_v4()` in PostgreSQL) is kept as a function and exports unquoted; the field shows no kind badge, as in the design preview. (#369) (#431)
+- [x] CO-05.2 A number on a numeric column is kept as a number and exports unquoted; other text exports as a quoted string. (#369) (#431)
 - [x] CO-05.3 Wrapping the value in single quotes forces a string (`'now()'` exports as `'now()'`). (#369)
 
 ## CO-06 Auto increment
@@ -336,18 +336,18 @@ Phase 1.
 
 Phase 1.
 
-- [ ] CO-08.1 Unsigned is offered only for MySQL integer, decimal and float types and exports `UNSIGNED`; auto increment is offered only for integer types. (#369)
+- [x] CO-08.1 Unsigned is offered only for MySQL integer, decimal and float types and exports `UNSIGNED`; auto increment is offered only for integer types. (#369) (#431)
 
 ## CO-09 Enum values
 
 Phase 1.
 
-- [ ] CO-09.1 An enum column accepts a comma-separated list of values, shown in its values row (CO-09.3). (#369)
+- [x] CO-09.1 An enum column accepts a comma-separated list of values, shown in its values row (CO-09.3). (#369) (#431)
 - [x] CO-09.2 SQL export writes MySQL `ENUM(...)` inline and a PostgreSQL `CREATE TYPE ... AS ENUM` used by the column. (#369)
-- [ ] CO-09.3 Picking enum (or set on MySQL) opens a values row under the column in the Tables list: Enter or a comma adds a value (pasting "a, b" adds both), x removes one, Backspace in the empty field removes the last, dragging or Alt+Left/Right reorders; a repeated value is refused with a message; each change is one undo step.
-- [ ] CO-09.4 On MySQL the values belong to the column and the canvas shows `enum('a','b')`, cut short at half the row, with every value in a tooltip.
-- [ ] CO-09.5 On PostgreSQL picking enum makes a named enum type (`<table>_<column>` by default, renamable, names unique); the type picker lists the diagram's enums in an Enums group; every column using one shares its values; the canvas shows the name with the values in a tooltip.
-- [ ] CO-09.6 An enum with no values is listed in the Issues panel.
+- [x] CO-09.3 Picking enum (or set on MySQL) opens a values row under the column in the Tables list: Enter or a comma adds a value (pasting "a, b" adds both), x removes one, Backspace in the empty field removes the last, dragging or Alt+Left/Right reorders; a repeated value is refused with a message; each change is one undo step. (#431)
+- [x] CO-09.4 On MySQL the values belong to the column and the canvas shows `enum('a','b')`, cut short at half the row, with every value in a tooltip. (#431)
+- [x] CO-09.5 On PostgreSQL picking enum makes a named enum type (`<table>_<column>` by default, renamable, names unique); the type picker lists the diagram's enums in an Enums group; every column using one shares its values; the canvas shows the name with the values in a tooltip. (#431)
+- [x] CO-09.6 An enum with no values is listed in the Issues panel. (#431)
 
 ## CO-10 Set values
 
@@ -413,7 +413,7 @@ Phase 1.
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] CO-21.1 A Templates menu beside Add column adds an id primary key (`uuid` with `gen_random_uuid()` on PostgreSQL, unsigned auto-increment `int` on MySQL), timestamps (`created_at` and `updated_at` defaulting to now) or a nullable `deleted_at`, in the dialect's types; columns the table has already are skipped with a message; one undo step.
+- [x] CO-21.1 A Templates menu beside Add column adds an id primary key (`uuid` with `gen_random_uuid()` on PostgreSQL, unsigned auto-increment `int` on MySQL), timestamps (`created_at` and `updated_at` defaulting to now) or a nullable `deleted_at`, in the dialect's types; columns the table has already are skipped with a message; one undo step. (#431)
 
 ## Databases and types
 
@@ -465,8 +465,8 @@ Phase 1.
 
 Phase 1 (moved from Phase 2, owner, 2026-12-02, from the design preview).
 
-- [ ] DB-14.1 The dialect badge in the status bar is a menu (PostgreSQL, MySQL); switching the diagram's dialect maps every column type to the other dialect's nearest type (unknown types kept) and known default functions (`now()`, `CURRENT_TIMESTAMP`); MySQL to PostgreSQL turns each column's enum values into a named enum of its own, PostgreSQL to MySQL copies a named enum's values into each column using it; one undo step.
-- [ ] DB-14.2 After a switch, every column whose type had no exact match in the other dialect is listed in the Issues panel with its old and new type, and the core's `dialect.change` does the conversion (with a conformance check).
+- [x] DB-14.1 The dialect badge in the status bar is a menu (PostgreSQL, MySQL); switching the diagram's dialect maps every column type to the other dialect's nearest type (unknown types kept) and known default functions (`now()`, `CURRENT_TIMESTAMP`); MySQL to PostgreSQL turns each column's enum values into a named enum of its own, PostgreSQL to MySQL copies a named enum's values into each column using it; one undo step. (#431)
+- [x] DB-14.2 After a switch, every column whose type had no exact match in the other dialect is listed in the Issues panel with its old and new type, and the core's `dialect.change` does the conversion (with a conformance check). (#431)
 
 ## Indexes
 

@@ -12,12 +12,12 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: lines and layout, #429: line labels, hovering a line, lines shaped by hand with Tidy line and Reset line, file format version 4, Reset all positions, fit to view as in the preview); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); columns and dialects next; saving planned (Next up 4); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: columns and dialects, #431: the attributes row and badges, enum values, MySQL enums, PostgreSQL named enums, the empty enum issue, column templates, the dialect switch with its issues); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); presentation and the command palette next; saving planned (Next up 3); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 153 features accepted, 235 / 349 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 153 features accepted, 244 / 349 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 225 Todo, 108 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -47,21 +47,17 @@ starts; all parts share one branch, the adviser starts each part's session
 in an Orca tab, and only the last part opens the pull request (owner,
 2026-12-03).
 
-1. Columns and dialects: CO-09.3 to CO-09.6 enums (MySQL values, named
-   PostgreSQL enums), CO-04.2 and CO-04.3 the attributes toggle and canvas
-   badges, CO-21 column templates, DB-14 dialect change (the core's
-   `dialect.change`, `09-core-interface.md`).
-2. Presentation and the command palette: CV-20 presentation mode (the
+1. Presentation and the command palette: CV-20 presentation mode (the
    `afterViewSwitch` top bar slot, a text's double-click opens it for
    editing as in the preview), NV-03 (Ctrl/Cmd+K).
-3. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and
+2. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and
    PostgreSQL 15 and 18 in CI), the import dialog (IM-01; then tick
    IM-02.1, IM-03.1, IM-04.1, PG-09.1 and EX-01.2 once image export
    respects the scope), CR-05.1 and CR-05.2, CR-02.4 crash recovery,
    CR-02.2, and tick CR-02.1. DM-04.2 is unblocked. A good maintenance or
    second worktree while the canvas slices run, since it stays in `core/`
    and the import and export features.
-4. Saving (owner, 2026-12-02 and 2026-12-03, D20): PG-08.8 ask the
+3. Saving (owner, 2026-12-02 and 2026-12-03, D20): PG-08.8 ask the
    browser to keep the app's storage, PG-08.9 reopen the last diagram,
    PG-09.5 to PG-09.10 linked files (a diagram opened from or saved to a
    file stays linked and Save writes it too, in Chrome and Edge; a check
@@ -79,14 +75,14 @@ in an Orca tab, and only the last part opens the pull request (owner,
    PG-16 opt-in) comes after the stable release (Phase 5, owner); before
    building it the owner registers the app with each provider and adds a
    privacy policy page, since provider review can take weeks.
-5. PG-10 static mode on Pages and PG-09.4 end to end.
-6. Website tests WS-10 (handoff below). User docs (owner, 2026-12-03):
+4. PG-10 static mode on Pages and PG-09.4 end to end.
+5. Website tests WS-10 (handoff below). User docs (owner, 2026-12-03):
    the pages live today stay as they are; feature worktrees no longer
    change `docs/wiki/` (AGENTS.md, D16), and every feature is written for
    the first stable release (WS-03.4).
-7. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
+6. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
     `12-phase-0.md`.
-8. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+7. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
     the D11 open point (drawing below about 12% zoom). D3, D6 (Phase 1b)
     and D8 (Phase 4) can wait.
 
@@ -125,33 +121,39 @@ in [HISTORY.md](HISTORY.md).
   branch and only the last part opens the pull request, so develop never
   gets a half-done feature (owner, 2026-12-03, replacing one pull request
   per part); part sessions commit and push without asking. Done so far
-  this way: groups pan speed (#424), tables and view (#426) and lines and
-  layout (#429). The adviser
+  this way: groups pan speed (#424), tables and view (#426), lines and
+  layout (#429) and columns and dialects (#431). The adviser
   launches parts with `~/.local/bin/orca-run-part` and checks first that
   no session already runs in the worktree: Orca sometimes reports a
   failed tab creation ("Timed out waiting for terminal handle") and
   starts the session anyway, up to a minute later; the script waits 3
   minutes for such a tab before reporting a failure.
-- Lines and layout (2026-12-04, #429 merged, worktree closed; issues
-  #396, #66, #232, #5, #394, #89, #258): 11 parts on one branch, the
-  first task with a draft pull request and e2e only in CI. Built on the
-  real canvas from the preview's code, moved to `features/canvas-ui/`
-  (`line-label`, `line-hover`, `route-geometry.ts`, `manual-route.ts`,
-  `route-handles.svelte`, `auto-layout.ts`, the reset dialog): line
-  labels (RL-10.3), hovering a line (RL-04.3), lines shaped by hand
-  (RL-12: handles, drags, following their tables, Reset line, Tidy
-  line), file format version 4 (`route` on a relationship's layout
-  entry, exclusive with `bend`, core `layout.route`), Reset all
-  positions through the core's `layout.auto` (CV-05, locked tables stay,
-  one undo step), fit to view as in the preview (45% floor, 40 px across
-  and 64 px down), PF-03.1's auto layout budget (`autoLayout`, 200 tables
-  under 500 ms) and PF-01.5 with hand-shaped lines. Reworded to the
-  preview: RL-12.5, CV-05.1 (no View menu item or Ctrl/Cmd+Shift+L),
-  CV-05.2 (a table may land on a locked one), CV-17.1. 15 criteria
-  ticked (235 / 349). Not ticked: PF-03.1 (import time and bundle size
-  not measured), PF-01.5 (enum and attribute badges and presentation
-  drawings), CV-04.3 (image export), SE-10.1 (only its lock part).
-- Open for the owner (from #426 and #429): on the preview, Escape right
+- Columns and dialects (2026-12-04, #431 merged, worktree closed; issues
+  #39, #34, #395, #240): 10 parts on one branch, e2e only in CI, tests in
+  small files per feature (`columns-*.spec.ts`, `dialect-change.spec.ts`,
+  `design-parity-*.spec.ts`). Built on the real editor from shared
+  components (`features/tables-panel/`: the attributes row, enum values
+  row, templates menu; the dialect menu): the attributes toggle and row
+  (CO-04.2; the older `...` panel is gone), AI, = and unsigned badges
+  (CO-04.3), enum values (CO-09.3), MySQL enums on the canvas (CO-09.4),
+  PostgreSQL named enums with an Enums group (CO-09.5, new request
+  `enums.get`), the empty enum issue (CO-09.6, rule `enum_without_values`),
+  column templates (CO-21.1), the core's `dialect.change` with its report
+  and the status bar's dialect menu (DB-14.1, DB-14.2, every inexact match
+  listed). Owner decisions, each also changing the preview: auto
+  increment on integer types only and MySQL unsigned on integer, decimal
+  and float; a type change clears attributes the new type cannot have;
+  the fitted width counts unsigned and the AI and = badges; `point` added
+  to the preview's PostgreSQL types; the switch drops int display widths
+  and bit, binary and varbinary sizes; DB-14.2 kept as written. Reworded
+  to the preview and ticked again: CO-04.1, CO-05.1, CO-05.2, CO-08.1,
+  CO-09.1. 14 criteria ticked (244 / 349). Left open: a switch's entry
+  stays in Issues after the column's type is edited, until the next
+  switch; the preview's comparison of a selected card still differs by
+  the hidden "foreign key without an index" badge (validation rules).
+- Open for the owner (from #426, #429 and #431): on the preview, adding
+  the id template after renaming a table's id column gives two columns
+  the same id (a preview-only bug; fix it?); on the preview, Escape right
   after writing in a new note shows "Empty note, double-click to write"
   although the text is saved (fix the preview?); on both canvases,
   Escape within a frame of a menu opening clears the selection (fix
@@ -342,3 +344,10 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   per feature, never appended to a large one; the parity project takes
   every `design-parity-*.spec.ts`. Columns and dialects started
   (`worktrees/columns-and-dialects`, draft #431).
+- 2026-12-04: Small e2e files (#432). Columns and dialects merged (#431,
+  10 parts): attributes, enums on both dialects, the empty enum issue,
+  column templates and the dialect switch, with the owner's attribute,
+  width and conversion decisions applied to the preview too; 14 criteria
+  ticked (244 / 349). Task file folded and deleted; the lines and layout
+  bullet moved to HISTORY.md. Next up is presentation and the command
+  palette.
