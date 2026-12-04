@@ -389,9 +389,11 @@
   // A line drawn again without the pointer leaving it (a rebuild, the compact level) lets go.
   onDestroy(leave);
 
+  // Double-clicking a bent or hand-shaped line puts it back on its automatic route (RL-09.2,
+  // RL-12.6), as in the design preview.
   function resetBend(event: MouseEvent) {
     event.stopPropagation();
-    if (data?.relationship.bend && canvas.isEditable) {
+    if ((data?.relationship.bend || data?.relationship.route) && canvas.isEditable) {
       void canvas.callbacks.bendRelationship(id, null);
     }
   }

@@ -2297,6 +2297,19 @@
       }
     },
     "relationships": {
+      "comments.author_id->users.id": {
+        "route": {
+          "from_side": "left",
+          "to_side": "right",
+          "vertical_xs": [
+            1680,
+            300
+          ],
+          "horizontal_ys": [
+            -20
+          ]
+        }
+      },
       "post_tags.tag_id->tags.id": {
         "flow_reversed": true
       },

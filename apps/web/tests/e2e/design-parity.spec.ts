@@ -5,7 +5,6 @@
 // canvas cannot draw yet is listed in design-parity-pages.ts and hidden in both.
 import { expect, test, type Browser, type TestInfo } from "@playwright/test";
 
-import { handShapedLineIds } from "../design-parity/hand-shaped-lines";
 import {
   comparisonLevels,
   compareElements,
@@ -124,14 +123,6 @@ async function compareEveryObject(
   }
   for (const relationship of diagram.schema.relationships) {
     const hitPath = `[data-relationship-hit="${relationship.id}"]`;
-    // Hand-shaped lines are hidden (design-parity-pages.ts); a straight line has no height, so
-    // it is checked by its group, not by being visible.
-    const isHidden = await preview.page
-      .locator(hitPath)
-      .evaluate((element) => getComputedStyle(element.parentElement!).display === "none");
-    if (isHidden) {
-      continue;
-    }
     const rect = await diagramRectOf(preview, hitPath);
     comparisons.push(
       await compareRect(testInfo, preview, real, `line ${relationship.id}`, rect, 4, acceptedAreas),
@@ -605,9 +596,7 @@ for (const labels of ["Kind (1:1, N:1)", "Constraint name"] as const) {
       }
       // Each label on its own too: a label is wider than a short line's box.
       const { diagram } = readFixture("online-shop");
-      const labelledLineIds = diagram.schema.relationships
-        .map((relationship) => relationship.id)
-        .filter((relationshipId) => !handShapedLineIds["online-shop"].includes(relationshipId));
+      const labelledLineIds = diagram.schema.relationships.map((relationship) => relationship.id);
       await expect(real.page.locator("[data-line-label]:visible")).toHaveCount(
         labelledLineIds.length,
       );

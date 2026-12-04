@@ -39,8 +39,8 @@
     bottom?: number;
     /** Above the line the options open upward, so the kind bar stays where it was. */
     growsUpward: boolean;
-    /** Whether the line was dragged, so Reset line shows (RL-09.2). */
-    hasBend: boolean;
+    /** Whether the line was bent or shaped by hand, so Reset line shows (RL-09.2, RL-12.6). */
+    canResetLine: boolean;
     /** Whether the line's dashes flow from the referenced column to the foreign key (RL-04.2). */
     isFlowReversed: boolean;
   };
@@ -53,7 +53,7 @@
     top,
     bottom,
     growsUpward,
-    hasBend,
+    canResetLine,
     isFlowReversed,
   }: Props = $props();
 
@@ -157,7 +157,7 @@
     onDelete={relationship.on_delete}
     onUpdate={relationship.on_update}
     isExpanded={layout.isRelationshipPopupExpanded}
-    canResetLine={hasBend}
+    {canResetLine}
     isEditable={actions.isEditable}
     {left}
     {top}

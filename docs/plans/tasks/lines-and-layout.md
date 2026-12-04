@@ -141,7 +141,7 @@ Done when: both criteria have passing tests on both pages.
 
 ## Part 6: following tables, saving and Reset line (RL-12.4, RL-12.6)
 
-Status: Open
+Status: Done
 
 Read: RL-12.4 and RL-12.6; `manualRoutePoints` and `routeEnds` in
 `manual-route.ts`; Reset line in the popup, the line context menu and the
@@ -245,6 +245,41 @@ which criteria are fully tested (for the adviser to tick).
 Done when: the pull request is open and every heavy suite passed.
 
 ## Handoff
+
+From part 6 (following tables, saving and Reset line, RL-12.4, RL-12.6):
+- Real canvas: a stored route already followed its tables (part 4's `manualRelationshipRoute`
+  draws it between the tables as they are now); now tested. Reset line looks at `route` as well
+  as `bend` everywhere, as in the preview: the popup's prop is now `canResetLine`
+  (`canvas/relationship-popup.svelte`, set in `canvas-view.svelte` from `bend || route`), the
+  line's context menu offers it for `bend || route`, and the double-click on the line (or the
+  grip) in `edges/relationship-edge.svelte` resets either. All still call
+  `setBend(id, null)`, which clears both (part 3).
+- Parity: `tests/design-parity/preview-fixtures.ts` now writes the preview's routes
+  (`shipments.order_id->orders.id`, blog `comments.author_id->users.id`) into the fixtures
+  (rebuilt); `hand-shaped-lines.ts` is deleted and nothing is hidden for hand-shaped lines or
+  their labels any more; the fixture test checks every sample route lands in the file. With
+  the routes in the fixtures, the real canvas draws shipments->orders exactly as the preview
+  (part 5's "340 and 630" was the automatic route; behavior tests using that line now start
+  from the stored route on both pages, and all still pass).
+- Found: the blog's hand-shaped line runs above the diagram's top (y -20). At 100% the
+  preview's lines share one SVG layer, and that line moved the layer's corner, which changed
+  how the comments self-reference line was antialiased (4 to 6 pixels in group discussion; the
+  line geometry was identical). Fixed in the comparison only: at 100% the preview's line SVG
+  gets `outline: 200px solid transparent` (`hiddenStyles` in `design-parity-pages.ts`), which
+  keeps the layer's corner fixed. Taking the lines' own layers away instead broke other lines.
+  Verified on macOS only; if CI on Linux shows line or group differences in the 100% tests,
+  look there first.
+- Tests: behavior (both pages) RL-12.4 (moving shipments then orders: the row runs move with
+  their rows, the vertical runs and middle run stay, both undos restore it) and RL-12.6 (Reset
+  line from the popup's Options, the line's context menu, and a double-click, each back to the
+  same automatic path with the grip, an automatic line's menu has no Reset line, one undo puts
+  the shape back); `canvas.spec.ts` RL-12.4 (real only: slide a run by hand, move shipments,
+  Save to file has `route` and no `bend`, opening the file draws the same path). Vitest 232,
+  parity 56 passed, behavior and canvas specs 255 passed (SE-10.1 Arrange on the preview
+  failed once under load, then 6 of 6 on rerun; untouched by this part), `bun run check`
+  clean.
+- CHANGELOG: the shaping line now also says the line follows its tables and Reset line.
+- RL-12.4 and RL-12.6 have passing tests on both pages; ready to tick.
 
 From part 5 (dragging the handles, RL-12.2, RL-12.3):
 - Real canvas: `edges/relationship-edge.svelte` passes `startReroute` to `RouteHandles`, the
@@ -406,3 +441,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Part 4: `manual-route.ts` moved to `canvas-ui/` with shared `route-geometry.ts` and `route-handles.svelte`; a selected line on the real canvas shows segment and corner handles as in the preview, and a stored route is drawn; RL-12.1 tests on both pages and handles in the pixel comparison.
 - 2026-12-04 Part 5: dragging a selected line's segment and corner handles on the real canvas, as in the preview (snapped, merged on drop, a step past the table from a row run), one `layout.route` undo step per drag; RL-12.2 and RL-12.3 tests on both pages.
 - 2026-12-04 Adviser: part 6 also brings the preview's stored routes into the parity fixtures.
+- 2026-12-04 Part 6: Reset line (popup, context menu, double-click) also resets a hand-shaped line on the real canvas; RL-12.4 and RL-12.6 tests on both pages and the RL-12.4 save and reopen test; the preview's routes are in the parity fixtures and hand-shaped lines are compared, not hidden.

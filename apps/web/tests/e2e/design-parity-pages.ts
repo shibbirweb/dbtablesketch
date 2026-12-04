@@ -11,7 +11,6 @@ import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
 
 import { basePath } from "../../playwright.config";
-import { handShapedLineIds } from "../design-parity/hand-shaped-lines";
 import { withoutFileSystemAccess } from "./diagram-files";
 
 export type SampleId = "online-shop" | "blog";
@@ -119,9 +118,9 @@ export async function acceptedGroupAreas(preview: CanvasSide): Promise<DiagramRe
  * What the real canvas cannot draw yet is hidden in both, each until its slice
  * (PROGRESS.md Next up): the grid (compared by the audit, not per object), issue badges
  * (CV-23.1: the preview's own issue rules count differently from the core's; one badge both
- * count alike is compared in its own test), locked tables (TB-14), hand-shaped lines and their
- * labels (RL-12), and the canvas overlays (toolbar, controls, minimap), which are not compared here (the
- * minimap is compared in its own test, CV-04.1).
+ * count alike is compared in its own test), locked tables (TB-14), and the canvas overlays
+ * (toolbar, controls, minimap), which are not compared here (the minimap is compared in its own
+ * test, CV-04.1). Hand-shaped lines (RL-12) are drawn and compared on both.
  * Animations and transitions are off in both, and the text caret is hidden. Each table and note
  * (and at 100% each line's SVG) gets its own layer in both, so both rasterize it alike (a note
  * otherwise lands in a shared layer on one page and not the other, and on Linux its text then
@@ -139,6 +138,10 @@ export async function acceptedGroupAreas(preview: CanvasSide): Promise<DiagramRe
  * preview's zoomed layer draws text without LCD antialiasing while Svelte Flow's viewport draws
  * it with, and a filter draws the header's text without it on both (tables and notes get the
  * same by their own layers).
+ * At 100% the preview's lines share one SVG layer, whose corner moves with its farthest line
+ * (a hand-shaped line runs above the diagram's top), and that changed how far-off lines were
+ * antialiased; a transparent outline keeps the layer's corner in the same place whatever the
+ * lines are (the real canvas gives each line its own layer).
  */
 function hiddenStyles(
   sampleId: SampleId,
@@ -147,7 +150,6 @@ function hiddenStyles(
   zoom: number,
   isKeysLevel = false,
 ) {
-  const lineIds = handShapedLineIds[sampleId];
   const common = `
     *, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }
     [data-table-node], [data-note-node] { will-change: transform; }
@@ -161,14 +163,13 @@ function hiddenStyles(
       [data-issue-badge] { display: none !important; }
       section [role="toolbar"]:not([data-group-controls]):not([data-note-controls]), section .absolute.right-3.bottom-3 { visibility: hidden !important; }
       ${isKeysLevel ? "[data-connection-handle] { display: none !important; }" : ""}
-      ${lineIds.map((id) => `g:has(> [data-relationship-hit="${id}"]), [data-line-label="${id}"]`).join(", ") || "x-none"} { display: none !important; }
+      ${zoom === 1 ? "svg:has([data-relationship-hit]) { outline: 200px solid transparent; }" : ""}
     `;
   }
   return `${common}
     .blueprint-grid { background-image: none !important; }
     [data-issue-badge] { display: none !important; }
     [data-testid="diagram-canvas"] ~ [role="toolbar"], section [role="toolbar"]:not([data-group-controls]):not([data-note-controls]), [data-minimap] { visibility: hidden !important; }
-    ${lineIds.map((id) => `[data-relationship-edge="${id}"], [data-line-label="${id}"]`).join(", ") || "x-none"} { display: none !important; }
   `;
 }
 

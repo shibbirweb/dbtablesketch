@@ -16,7 +16,7 @@ import {
   waitForCanvas,
 } from "./canvas-diagrams";
 import { basePath } from "../../playwright.config";
-import { openSample } from "./canvas-behavior-pages";
+import { exposedLinePoint, openSample } from "./canvas-behavior-pages";
 import { openBlogFromTheList, withoutFileSystemAccess } from "./diagram-files";
 
 const canvasPane = (page: Page) => page.locator(".svelte-flow__pane");
@@ -440,6 +440,80 @@ test.describe("canvas", () => {
     await expect(page).toHaveURL(new RegExp(`${basePath}/d/${saved.id}$`));
     await waitForCanvas(page);
     await expect(ungrouped).toHaveAttribute("style", /font-size: 22px/);
+  });
+
+  test("RL-12.4 a line shaped by hand is saved with the layout and drawn the same when opened again", async ({
+    page,
+  }) => {
+    // The real editor only: the design preview keeps its sample in memory.
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    await openSample(page, "real");
+    const relationshipId = "shipments.order_id->orders.id";
+    const line = page.locator(`[data-relationship-hit-area="${relationshipId}"]`);
+    await page.keyboard.press("Shift+1");
+    await page.waitForTimeout(400);
+    const fixturePath = await line.getAttribute("d");
+    // The first vertical run (x 300 in the sample) slides left by hand.
+    const selectSpot = await exposedLinePoint(page, relationshipId);
+    await page.mouse.click(selectSpot.x, selectSpot.y);
+    const runCenters = await page.locator('[data-line-segment="vertical"]').evaluateAll((handles) =>
+      handles.map((handle) => {
+        const box = handle.getBoundingClientRect();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      }),
+    );
+    const firstRun = runCenters.toSorted((left, right) => left.x - right.x)[0]!;
+    await page.mouse.move(firstRun.x, firstRun.y);
+    await page.mouse.down();
+    await page.mouse.move(firstRun.x - 40, firstRun.y, { steps: 8 });
+    await page.mouse.up();
+    await expect(line).not.toHaveAttribute("d", fixturePath!);
+    // shipments moves down, so the run on its row moves too.
+    await page.keyboard.press("Escape");
+    const shipmentsHeader = (await tableNode(page, "shipments")
+      .locator(".table-header")
+      .boundingBox())!;
+    const shapedPath = await line.getAttribute("d");
+    await page.mouse.move(shipmentsHeader.x + 40, shipmentsHeader.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(shipmentsHeader.x + 40, shipmentsHeader.y + 52, { steps: 8 });
+    await page.mouse.up();
+    await expect(line).not.toHaveAttribute("d", shapedPath!);
+    const movedPath = (await line.getAttribute("d"))!;
+
+    const downloading = page.waitForEvent("download");
+    await chooseMenuItem(page, "File", "Save to file");
+    const savedText = readFileSync(await (await downloading).path(), "utf8");
+    const saved = JSON.parse(savedText) as {
+      id: string;
+      layout: {
+        relationships: Record<
+          string,
+          { bend?: unknown; route?: { from_side: string; vertical_xs: number[] } }
+        >;
+      };
+    };
+    const savedLayout = saved.layout.relationships[relationshipId];
+    expect(savedLayout?.bend).toBeUndefined();
+    expect(savedLayout?.route?.from_side).toBe("left");
+    expect(savedLayout?.route?.vertical_xs[0]).toBeLessThan(300);
+    expect(savedLayout?.route?.vertical_xs[1]).toBe(640);
+
+    // Opening the saved file draws the line the same.
+    await page.goto(`${basePath}/`);
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Open file" }).click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "online-shop.dbts.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(savedText),
+    });
+    await expect(page).toHaveURL(new RegExp(`${basePath}/d/${saved.id}$`));
+    await waitForCanvas(page);
+    await page.keyboard.press("Shift+1");
+    await expect(line).toHaveAttribute("d", movedPath);
   });
 
   test("CV-12.2 a collapsed table's relationships attach to its header and stay drawn", async ({

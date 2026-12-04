@@ -1714,7 +1714,7 @@
       const line = renderCache.objects.get(relationshipId);
       const isReversed = line?.kind === "relationship" && line.flow_reversed;
       return {
-        ...(line?.kind === "relationship" && line.bend
+        ...(line?.kind === "relationship" && (line.bend || line.route)
           ? { resetLine: () => void relationshipActions.setBend(relationshipId, null) }
           : {}),
         reverseFlow: () => void relationshipActions.setFlowReversed(relationshipId, !isReversed),
@@ -1983,7 +1983,7 @@
       top={popupLayout.top}
       bottom={popupLayout.bottom}
       growsUpward={popupLayout.growsUpward}
-      hasBend={selectedRelationship?.bend !== null}
+      canResetLine={Boolean(selectedRelationship?.bend || selectedRelationship?.route)}
       isFlowReversed={selectedRelationship?.flow_reversed === true}
     />
   {/if}

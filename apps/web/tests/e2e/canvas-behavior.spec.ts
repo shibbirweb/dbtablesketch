@@ -998,6 +998,134 @@ for (const side of sides) {
       expect(fromRun[3]!.x).toBeCloseTo(longer[1]!.x, 1);
     });
 
+    test(`RL-12.4 a hand-shaped line follows its tables: the runs on the column rows move with the rows, the others stay (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      // Shaped by hand in the sample: it leaves shipments' left side, runs at x 300 and 640.
+      const relationshipId = "shipments.order_id->orders.id";
+      await page.keyboard.press("Shift+1");
+      await waitUntilStill(card(page, "users"));
+      const originalPath = await lineHitPath(page, relationshipId).getAttribute("d");
+      const before = await lineCornersOnScreen(page, relationshipId);
+      expect(before).toHaveLength(6);
+      /** Drags a table by its header and returns how far it moved on screen. */
+      const moveTable = async (tableId: string, distance: Point): Promise<Point> => {
+        const start = await boxOf(card(page, tableId));
+        const headerBox = await boxOf(header(page, tableId));
+        await dragBy(page, { x: headerBox.x + 40, y: headerBox.y + 12 }, distance);
+        await expect.poll(async () => (await boxOf(card(page, tableId))).y).not.toBe(start.y);
+        await waitUntilStill(card(page, tableId));
+        const end = await boxOf(card(page, tableId));
+        return { x: end.x - start.x, y: end.y - start.y };
+      };
+      const expectAt = (point: Point, expected: Point, name: string) => {
+        expect(Math.abs(point.x - expected.x), `${name} x`).toBeLessThan(1);
+        expect(Math.abs(point.y - expected.y), `${name} y`).toBeLessThan(1);
+      };
+
+      // shipments moves right and down: the run on its row goes with the row, from its new left
+      // side to the first vertical run, which stays; the rest of the line stays.
+      const shipmentsMove = await moveTable("shipments", { x: 30, y: 30 });
+      expect(shipmentsMove.x).toBeGreaterThan(0);
+      expect(shipmentsMove.y).toBeGreaterThan(0);
+      const afterShipments = await lineCornersOnScreen(page, relationshipId);
+      expect(afterShipments).toHaveLength(6);
+      expectRightAngles(afterShipments);
+      expectAt(
+        afterShipments[0]!,
+        { x: before[0]!.x + shipmentsMove.x, y: before[0]!.y + shipmentsMove.y },
+        "the start",
+      );
+      expectAt(
+        afterShipments[1]!,
+        { x: before[1]!.x, y: before[1]!.y + shipmentsMove.y },
+        "the corner on shipments' row",
+      );
+      for (const index of [2, 3, 4, 5]) {
+        expectAt(afterShipments[index]!, before[index]!, `point ${index}`);
+      }
+
+      // orders moves down: the run on its row goes with it, the second vertical run stays.
+      const ordersMove = await moveTable("orders", { x: 0, y: 30 });
+      expect(ordersMove.y).toBeGreaterThan(0);
+      const afterOrders = await lineCornersOnScreen(page, relationshipId);
+      expect(afterOrders).toHaveLength(6);
+      expectRightAngles(afterOrders);
+      for (const index of [0, 1, 2, 3]) {
+        expectAt(afterOrders[index]!, afterShipments[index]!, `point ${index}`);
+      }
+      expectAt(
+        afterOrders[4]!,
+        { x: before[4]!.x, y: before[4]!.y + ordersMove.y },
+        "the corner on orders' row",
+      );
+      expectAt(
+        afterOrders[5]!,
+        { x: before[5]!.x + ordersMove.x, y: before[5]!.y + ordersMove.y },
+        "the end",
+      );
+
+      // The line is still shaped by hand, and undoing both moves draws it as it was.
+      await page.keyboard.press("ControlOrMeta+z");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", originalPath!);
+    });
+
+    test(`RL-12.6 Reset line in the popup, the line's context menu or a double-click puts a hand-shaped line back on its automatic route (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const relationshipId = "shipments.order_id->orders.id";
+      await page.keyboard.press("Shift+1");
+      await waitUntilStill(card(page, "users"));
+      const shapedPath = (await lineHitPath(page, relationshipId).getAttribute("d"))!;
+      const grip = page.getByTitle("Drag to bend the line any way, double-click to reset it");
+      const menu = page.locator("[data-canvas-context-menu]");
+      /** One undo puts the hand-shaped line back. */
+      const undoReset = async () => {
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", shapedPath);
+      };
+
+      // The popup: a hand-shaped line offers Reset line, which leaves an automatic line with
+      // its grip and no Reset line.
+      const selectSpot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(selectSpot.x, selectSpot.y);
+      await expect(grip).toHaveCount(0);
+      await page.getByRole("button", { name: "Options", exact: true }).click();
+      await page.getByRole("button", { name: "Reset line" }).click();
+      await expect(lineHitPath(page, relationshipId)).not.toHaveAttribute("d", shapedPath);
+      const automaticPath = (await lineHitPath(page, relationshipId).getAttribute("d"))!;
+      await expect(grip).toBeVisible();
+      await expect(page.getByRole("button", { name: "Reset line" })).toHaveCount(0);
+      await undoReset();
+
+      // The line's context menu; an automatic line's menu has no Reset line.
+      const menuSpot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(menuSpot.x, menuSpot.y, { button: "right" });
+      await menu.getByRole("menuitem", { name: /^Reset line/ }).click();
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", automaticPath);
+      const automaticSpot = await exposedLinePoint(page, relationshipId);
+      await page.mouse.click(automaticSpot.x, automaticSpot.y, { button: "right" });
+      await expect(menu.getByRole("menuitem", { name: /^Reverse/ })).toBeVisible();
+      await expect(menu.getByRole("menuitem", { name: /^Reset line/ })).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+      await undoReset();
+
+      // A double-click on the line: a point its handles do not cover once the first click
+      // selects it.
+      await page.mouse.click(selectSpot.x, selectSpot.y);
+      await expect(page.locator("[data-line-corner]").first()).toBeVisible();
+      const onLine = await exposedLinePoint(page, relationshipId);
+      await page.keyboard.press("Escape");
+      await page.mouse.dblclick(onLine.x, onLine.y);
+      await expect(lineHitPath(page, relationshipId)).toHaveAttribute("d", automaticPath);
+      await undoReset();
+    });
+
     test(`RL-09.2 double-clicking a bent line, or its grip, puts it back on its automatic route (${side})`, async ({
       page,
     }) => {
