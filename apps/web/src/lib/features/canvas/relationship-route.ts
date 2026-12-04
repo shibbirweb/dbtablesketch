@@ -2,8 +2,13 @@
 // angles with rounded corners, recomputed from where the two tables are now, so a line follows a
 // table live while it is dragged. No route points are stored; a line the user dragged has a bend
 // point (`layout.relationships[id].bend`, an offset from the automatic route's middle) and the
-// route goes through it, leaving each table from the side facing it. Rewritten from the design
-// preview's routing for boxes the canvas measures itself.
+// route goes through it, leaving each table from the side facing it. A line shaped by hand
+// (RL-12, `layout.relationships[id].route`) is drawn through its stored runs instead, by the
+// rules both canvases share (`canvas-ui/manual-route.ts`). Rewritten from the design preview's
+// routing for boxes the canvas measures itself.
+import type { RelationshipRoute as StoredRoute } from "@dbtablesketch/core-protocol";
+
+import { manualRoutePath, type ManualRoute } from "#lib/features/canvas-ui/manual-route.ts";
 
 export type Point = { x: number; y: number };
 export type Side = "left" | "right";
@@ -229,5 +234,37 @@ export function relationshipRoute(
     toEnd: route.toEnd,
     middle: route.middle,
     automaticMiddle,
+  };
+}
+
+/** A stored hand-shaped route (snake case, as in the file) in the shared rules' shape. */
+export function manualRouteOf(route: StoredRoute): ManualRoute {
+  return {
+    fromSide: route.from_side,
+    toSide: route.to_side,
+    verticalXs: route.vertical_xs,
+    horizontalYs: route.horizontal_ys,
+  };
+}
+
+/**
+ * The line shaped by hand (RL-12): through the stored vertical and horizontal runs, its first
+ * and last runs on the two rows wherever the tables are now, as the design preview draws it.
+ */
+export function manualRelationshipRoute(
+  from: RouteEnd,
+  to: RouteEnd,
+  isSelfReference: boolean,
+  route: ManualRoute,
+): RelationshipRoute {
+  const tableOf = (box: Box) => ({ x: box.left, y: box.top, width: box.right - box.left });
+  const line = manualRoutePath(tableOf(from.box), from.rowY, tableOf(to.box), to.rowY, route);
+  return {
+    path: line.path,
+    points: line.points,
+    fromEnd: line.manyEnd,
+    toEnd: line.oneEnd,
+    middle: line.middle,
+    automaticMiddle: relationshipRoute(from, to, isSelfReference, null).automaticMiddle,
   };
 }

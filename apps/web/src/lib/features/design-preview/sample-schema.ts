@@ -3,6 +3,7 @@
 // this data. Positions are canvas coordinates at 100% zoom. Columns have ids, so renaming one
 // keeps its relationships and indexes.
 // The note colors and text sizes are shared with the real canvas (SN-02, SN-03).
+import type { ManualRoute } from "#lib/features/canvas-ui/manual-route.ts";
 import type { NoteColorName, NoteFontSize } from "#lib/features/canvas-ui/note-styles.ts";
 
 export {
@@ -142,17 +143,8 @@ export type SampleRelationship = {
   isFlowReversed?: boolean;
 };
 
-/**
- * A right-angle route the user shaped: the sides it leaves and enters by, the x of each vertical
- * run and the y of each horizontal run between them (one fewer). The first and last runs stay
- * on the column rows, so the line follows its tables when they move.
- */
-export type ManualRoute = {
-  fromSide: "left" | "right";
-  toSide: "left" | "right";
-  verticalXs: number[];
-  horizontalYs: number[];
-};
+/** A right-angle route the user shaped (RL-12); both canvases share its rules. */
+export type { ManualRoute };
 
 /**
  * Everything a sample diagram holds (feature 13): the online shop (PostgreSQL, this file) and the

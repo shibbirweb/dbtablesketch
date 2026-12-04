@@ -666,7 +666,7 @@ async function pointOnLine(preview: CanvasSide, relationshipId: string, share: n
 }
 
 for (const theme of themes) {
-  test(`CV-19.4 a selected line with its popup, collapsed and expanded, matches the design preview in the ${theme} theme`, async ({
+  test(`CV-19.4 a selected line with its popup, collapsed and expanded, and its handles matches the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);
@@ -694,6 +694,10 @@ for (const theme of themes) {
       /is-selected/,
     );
     await expect(real.page.locator(`[data-relationship-grip="${relationshipId}"]`)).toBeVisible();
+    // Both draw its segment and corner handles (RL-12.1), which the line's comparison includes.
+    for (const side of [preview, real]) {
+      await expect(side.page.locator("[data-line-corner]")).toHaveCount(2);
+    }
     const previewPopup = '[role="dialog"][aria-label^="Relationship"]';
     const realPopup = '[data-testid="relationship-popup"]';
     const comparisons: Comparison[] = [

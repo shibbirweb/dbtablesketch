@@ -54,11 +54,11 @@
     manualRoutePath,
     normalizedRoute,
     type RouteSegment,
-    routeHandles,
     routeWithCornerMoved,
     routeWithSegmentMoved,
     tidiedRoute,
-  } from "./manual-route.ts";
+    visibleRouteHandles,
+  } from "#lib/features/canvas-ui/manual-route.ts";
   import PresentationBar from "../presentation/presentation-bar.svelte";
   import PresentationLayer from "../presentation/presentation-layer.svelte";
   import type {
@@ -85,8 +85,10 @@
   import LineHoverTooltip from "#lib/features/canvas-ui/line-hover-tooltip.svelte";
   import { lineHoverText, type HoveredLine } from "#lib/features/canvas-ui/line-hover.ts";
   import RelationshipLine from "#lib/features/canvas-ui/relationship-line.svelte";
+  import RouteHandles from "#lib/features/canvas-ui/route-handles.svelte";
   import SelectionOverlays from "#lib/features/canvas-ui/selection-overlays.svelte";
   import {
+    columnRowMiddle,
     groupRegion,
     type Rectangle,
     relationshipPath,
@@ -435,11 +437,10 @@
       const line = relationship.route
         ? manualRoutePath(
             fromTable,
-            relationship.fromColumnId,
+            columnRowMiddle(fromTable, relationship.fromColumnId, editor.areCommentsShown),
             toTable,
-            relationship.toColumnId,
+            columnRowMiddle(toTable, relationship.toColumnId, editor.areCommentsShown),
             relationship.route,
-            editor.areCommentsShown,
           )
         : relationshipPath(
             fromTable,
@@ -503,17 +504,13 @@
     if (!line) {
       return null;
     }
-    const handles = routeHandles(line.route, line.ends);
     // The grip is 16px with a ring: a handle closer than that on screen would sit under it.
-    const isUnderGrip = (point: Point) =>
-      !line.isManual &&
-      Math.hypot(point.x - line.middle.x, point.y - line.middle.y) * renderZoom < 16;
-    return {
-      segments: handles.segments.filter(
-        (handle) => handle.length * renderZoom >= 36 && !isUnderGrip(handle.center),
-      ),
-      corners: handles.corners.filter((corner) => !isUnderGrip(corner.point)),
-    };
+    return visibleRouteHandles(
+      line.route,
+      line.ends,
+      renderZoom,
+      line.isManual ? null : line.middle,
+    );
   });
   const canTidySelectedLine = $derived(
     selectedRelationshipLine !== undefined &&
@@ -2221,38 +2218,13 @@
           {#if selectedRelationshipLine && selectedLineHandles}
             <!-- Handles on every segment and corner of the selected line (pointer only). A
                  segment slides sideways; a corner moves both of its segments. -->
-            {#each selectedLineHandles.segments as handle (JSON.stringify(handle.segment))}
-              <span
-                aria-hidden="true"
-                data-canvas-control
-                data-line-segment={handle.orientation}
-                title={messages.moveRelationshipSegment}
-                class="absolute z-20 rounded-full border border-blueprint bg-card shadow-sm hover:bg-blueprint-soft"
-                style="left: {handle.center.x}px; top: {handle.center
-                  .y}px; width: {(handle.orientation === 'horizontal' ? 16 : 6) /
-                  renderZoom}px; height: {(handle.orientation === 'horizontal' ? 6 : 16) /
-                  renderZoom}px; transform: translate(-50%, -50%); cursor: {handle.orientation ===
-                'horizontal'
-                  ? 'ns-resize'
-                  : 'ew-resize'};"
-                onpointerdown={(event) =>
-                  startReroute(event, { segment: handle.segment }, handle.center)}
-              ></span>
-            {/each}
-            {#each selectedLineHandles.corners as corner, cornerIndex (cornerIndex)}
-              <span
-                aria-hidden="true"
-                data-canvas-control
-                data-line-corner
-                title={messages.moveRelationshipCorner}
-                class="absolute z-20 rounded-full border-blueprint bg-card shadow-sm hover:scale-125"
-                style="cursor: move; left: {corner.point.x}px; top: {corner.point.y}px; width: {8 /
-                  renderZoom}px; height: {8 /
-                  renderZoom}px; transform: translate(-50%, -50%); border-width: {1.5 /
-                  renderZoom}px;"
-                onpointerdown={(event) => startReroute(event, { corner }, corner.point)}
-              ></span>
-            {/each}
+            <RouteHandles
+              segments={selectedLineHandles.segments}
+              corners={selectedLineHandles.corners}
+              zoom={renderZoom}
+              onSegmentPointerDown={startReroute}
+              onCornerPointerDown={startReroute}
+            />
           {/if}
 
           {#if selectedRelationshipLine && !selectedRelationshipLine.isManual}

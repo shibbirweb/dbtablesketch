@@ -6,7 +6,9 @@
   // the bend point when the line was dragged. The ends show the diagram's notation above the compact level: labels or
   // crow's foot markers. A highlighted line (its table is selected, CV-09) is drawn stronger; a
   // selected one is dashed, the dashes running from the foreign key to the referenced column
-  // (still with reduced motion), with a grip at its bend point, as the design preview draws it.
+  // (still with reduced motion), with a grip at its bend point and a handle on each segment and
+  // corner (RL-12.1), as the design preview draws it; a line shaped by hand (RL-12) is drawn
+  // through its stored runs and has no grip.
   // A line to a table that focus mode dims is dimmed too (CV-21). A labelled line (RL-10.3) shows
   // its label by its middle, above the tables, as in the design preview.
   // Pointer: hovering highlights the line and its two columns and shows a tooltip naming its ends
@@ -25,7 +27,18 @@
   import LineLabel from "#lib/features/canvas-ui/line-label.svelte";
   import RelationshipLine from "#lib/features/canvas-ui/relationship-line.svelte";
   import type { ScreenPointer } from "#lib/features/canvas-ui/edge-scroll.ts";
-  import { relationshipRoute, type BendOffset, type Box } from "../relationship-route.ts";
+  import {
+    manualRouteFromPoints,
+    visibleRouteHandles,
+  } from "#lib/features/canvas-ui/manual-route.ts";
+  import RouteHandles from "#lib/features/canvas-ui/route-handles.svelte";
+  import {
+    manualRelationshipRoute,
+    manualRouteOf,
+    relationshipRoute,
+    type BendOffset,
+    type Box,
+  } from "../relationship-route.ts";
 
   let {
     id,
@@ -67,6 +80,11 @@
     return { left: x, right: x + liveWidth, top: y, bottom: y + height };
   }
 
+  /** The line shaped by hand (RL-12), or null while it follows its automatic route. */
+  const manualRoute = $derived(
+    data?.relationship.route ? manualRouteOf(data.relationship.route) : null,
+  );
+
   // The two tables' nodes are read as Svelte Flow holds them when the line's end points move:
   // it gives the line new ones whenever a table at either end moves. So a change elsewhere in
   // the diagram (a selection, a pan's new tables) does not route every line again (PF-01.5).
@@ -81,14 +99,29 @@
       return null;
     }
     const relationship = data.relationship;
-    return relationshipRoute(
-      { box: fromBox, rowY: fromBox.top + data.fromRowMiddle },
-      { box: toBox, rowY: toBox.top + data.toRowMiddle },
-      relationship.from.table_id === relationship.to.table_id,
-      bend,
-      data.obstacles,
-    );
+    const from = { box: fromBox, rowY: fromBox.top + data.fromRowMiddle };
+    const to = { box: toBox, rowY: toBox.top + data.toRowMiddle };
+    const isSelfReference = relationship.from.table_id === relationship.to.table_id;
+    if (manualRoute) {
+      return manualRelationshipRoute(from, to, isSelfReference, manualRoute);
+    }
+    return relationshipRoute(from, to, isSelfReference, bend, data.obstacles);
   });
+
+  /**
+   * A selected line's handles (RL-12.1), as the design preview shows them: an automatic line
+   * reads as a route too, so its handles start from what is drawn, and its grip stays.
+   */
+  const handles = $derived.by(() => {
+    if (!data?.isSelected || !route) {
+      return null;
+    }
+    const ends = { fromEnd: route.fromEnd, toEnd: route.toEnd };
+    const handleRoute =
+      manualRoute ?? manualRouteFromPoints(route.points, route.fromEnd.side, route.toEnd.side);
+    return visibleRouteHandles(handleRoute, ends, canvas.zoom, manualRoute ? null : route.middle);
+  });
+
   // A hovered line is drawn highlighted, as a selected one, and so are its columns (RL-04.3).
   const isHighlighted = $derived(Boolean(data?.isHighlighted) || canvas.isLineHovered(id));
   const isDimmed = $derived(
@@ -291,9 +324,17 @@
         />
       {/if}
     {/snippet}
-    {#if data.isSelected}
+    {#if handles}
+      <!-- Handles on every segment and corner of the selected line (RL-12.1), above the tables
+           as in the design preview; pointer only. -->
+      <ViewportPortal target="front" class="pointer-events-none absolute top-0 left-0 z-20">
+        <RouteHandles segments={handles.segments} corners={handles.corners} zoom={canvas.zoom} />
+      </ViewportPortal>
+    {/if}
+    {#if data.isSelected && !manualRoute}
       <!-- The grip moves the bend point (RL-09.2); pointer only, like the line itself. It is
-           drawn above the tables, as in the design preview. -->
+           drawn above the tables, as in the design preview, which leaves it off a line shaped
+           by hand. -->
       <ViewportPortal
         target="front"
         class="relationship-grip nopan pointer-events-auto absolute z-20 flex size-4 -translate-x-1/2 -translate-y-1/2 cursor-move items-center justify-center rounded-full border-2 border-blueprint bg-card shadow-md ring-4 ring-blueprint/15 hover:scale-125"

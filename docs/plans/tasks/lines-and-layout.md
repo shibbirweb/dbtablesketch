@@ -111,7 +111,7 @@ open, and the core tests cover set, clear and undo.
 
 ## Part 4: handles on a selected line (RL-12.1)
 
-Status: Open
+Status: Done
 
 Read: RL-12.1; `routeHandles` in `manual-route.ts` and the handle markup
 in `preview-canvas.svelte` (near line 2220 to 2260).
@@ -239,6 +239,44 @@ Done when: the pull request is open and every heavy suite passed.
 
 ## Handoff
 
+From part 4 (handles on a selected line, RL-12.1):
+- Shared code: `canvas-ui/manual-route.ts` (moved from the preview, with its tests; it now
+  owns the `ManualRoute` type, which `sample-schema.ts` re-exports) and
+  `canvas-ui/route-geometry.ts` (`Point`, `Side`, `LineEnd`, `Rectangle`, `RelationshipPath`,
+  `RouteTable` = `{ x, y, width }`, `lineStub`, `tableEdgeX`, `outwardDirection`,
+  `simplifiedPoints`, `roundedPolyline`, `segmentCrossesRectangle`, moved out of the preview's
+  `table-geometry.ts`, which re-exports them). `manualRoutePath` now takes the two row middles
+  (`fromY`, `toY`) instead of column ids; the preview passes `columnRowMiddle(...)`. New
+  `visibleRouteHandles(route, ends, zoom, grip)` (segments under 36 px on screen and handles
+  within 16 px of an automatic line's grip left out; `grip` null for a hand-shaped line) and
+  `canvas-ui/route-handles.svelte` (the pills and dots, sized by `/ zoom`, props
+  `onSegmentPointerDown` and `onCornerPointerDown(event, handle, handleStart)`, the same
+  arguments as the preview's `startReroute`). The preview renders both; it looks and behaves
+  as before.
+- Real canvas: `relationship-route.ts` has `manualRouteOf` (file shape to `ManualRoute`) and
+  `manualRelationshipRoute(from, to, isSelfReference, route)` (draws a stored route between
+  the tables as they are now; `automaticMiddle` from the automatic route).
+  `edges/relationship-edge.svelte` draws `data.relationship.route` when set (so a stored route
+  already follows its tables, part 6 still needs its tests), leaves the grip off a
+  hand-shaped line as the preview does, and while selected shows the handles in a
+  `ViewportPortal` (front, z-20, like the grip). An automatic line's handles come from
+  `manualRouteFromPoints(route.points, ...)`, as in the preview. Pressing a handle does
+  nothing yet: part 5 passes `onSegmentPointerDown`/`onCornerPointerDown` to `RouteHandles`
+  in the edge (the preview's drag is `startReroute` and the `reroute` gesture in
+  `preview-canvas.svelte`), and must also decide what dragging the body of a hand-shaped line
+  does (it still sets a bend today, which clears the route).
+- Parity: the preview no longer hides `[data-line-segment], [data-line-corner]`; the CV-19.4
+  selected line test checks 2 corners on both pages and compares the line with its handles
+  (both themes pass). Hand-shaped lines are still hidden (`handShapedLineIds`).
+- Tests: `canvas-ui/manual-route.test.ts` 2 new RL-12.1 cases (short segments by zoom, under
+  the grip); behavior test RL-12.1 on both pages (`payments.order_id->orders.id`, fitted with
+  Shift+1 then 2 steps out, bent down 40 px first so the grip leaves the vertical run's middle;
+  every corner and every segment of 36 px or more has its handle at its place and size, none
+  on shorter ones). `orders.user_id->users.id` is a poor line for handles: its rows are 26
+  apart, so its corners sit under the grip. On the real page at 100% the right part of the
+  diagram is under the Issues panel; Shift+1 fits it beside the panel.
+- No CHANGELOG line yet: handles alone do nothing for users; part 5 adds one with dragging.
+
 From part 3 (hand-shaped lines in the file and the core, no UI):
 - File format version 4: `layout.relationships[id].route` =
   `{ from_side, to_side, vertical_xs, horizontal_ys }` (sides `left`/`right`, absolute
@@ -327,3 +365,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Adviser: part 2 also makes line labels stack under a selected table, as in the preview.
 - 2026-12-04 Part 2: line hover tooltip and highlight on the real canvas from shared `canvas-ui/line-hover`, RL-04.3 tests on both pages and in the pixel comparison; labels already stacked as in the preview, now tested.
 - 2026-12-04 Part 3: file format version 4 with `route` on a relationship layout (upgrade from 3), core `layout.route`, route in render data; a line has a bend or a route, never both, and Reset line clears both.
+- 2026-12-04 Part 4: `manual-route.ts` moved to `canvas-ui/` with shared `route-geometry.ts` and `route-handles.svelte`; a selected line on the real canvas shows segment and corner handles as in the preview, and a stored route is drawn; RL-12.1 tests on both pages and handles in the pixel comparison.

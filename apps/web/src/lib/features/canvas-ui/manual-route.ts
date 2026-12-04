@@ -1,12 +1,9 @@
-// Relationship lines shaped by hand: a handle on every segment and corner of a selected line
-// moves that part of the route, keeping right angles, and Tidy line finds the route with the
-// fewest corners that still avoids tables, near where the user put the line. A route is stored
-// as the x of each vertical run and the y of each horizontal run between them (`ManualRoute`), so
-// the runs on the column rows follow the tables when they move.
-import type { ManualRoute, SampleTable } from "#lib/features/design-preview/sample-schema.ts";
-
+// Relationship lines shaped by hand (RL-12), shared by both canvases: a handle on every segment
+// and corner of a selected line moves that part of the route, keeping right angles, and Tidy line
+// finds the route with the fewest corners that still avoids tables, near where the user put the
+// line. A route is stored as the x of each vertical run and the y of each horizontal run between
+// them (`ManualRoute`), so the runs on the column rows follow the tables when they move.
 import {
-  columnRowMiddle,
   lineStub,
   outwardDirection,
   type RelationshipPath,
@@ -14,11 +11,24 @@ import {
   type LineEnd,
   type Point,
   type Rectangle,
+  type RouteTable,
   segmentCrossesRectangle,
   type Side,
   simplifiedPoints,
   tableEdgeX,
-} from "./table-geometry.ts";
+} from "./route-geometry.ts";
+
+/**
+ * A right-angle route the user shaped: the sides it leaves and enters by, the x of each vertical
+ * run and the y of each horizontal run between them (one fewer). The first and last runs stay
+ * on the column rows, so the line follows its tables when they move.
+ */
+export type ManualRoute = {
+  fromSide: "left" | "right";
+  toSide: "left" | "right";
+  verticalXs: number[];
+  horizontalYs: number[];
+};
 
 /** Which run of a route a handle moves: a vertical or inner horizontal run, or an end run. */
 export type RouteSegment =
@@ -45,9 +55,9 @@ export type CornerHandle = {
 export type RouteEnds = { fromEnd: LineEnd; toEnd: LineEnd };
 
 export function routeEnds(
-  fromTable: SampleTable,
+  fromTable: RouteTable,
   fromY: number,
-  toTable: SampleTable,
+  toTable: RouteTable,
   toY: number,
   route: Pick<ManualRoute, "fromSide" | "toSide">,
 ): RouteEnds {
@@ -100,17 +110,17 @@ export function manualRouteFromPoints(points: Point[], fromSide: Side, toSide: S
   return { fromSide, toSide, verticalXs, horizontalYs };
 }
 
-/** The drawn line of a hand-shaped route, in the same shape as the automatic route's. */
+/**
+ * The drawn line of a hand-shaped route, in the same shape as the automatic route's; `fromY` and
+ * `toY` are the middles of the two column rows (or headers) it attaches to.
+ */
 export function manualRoutePath(
-  fromTable: SampleTable,
-  fromColumnId: string,
-  toTable: SampleTable,
-  toColumnId: string,
+  fromTable: RouteTable,
+  fromY: number,
+  toTable: RouteTable,
+  toY: number,
   route: ManualRoute,
-  showsComments = false,
 ): RelationshipPath {
-  const fromY = columnRowMiddle(fromTable, fromColumnId, showsComments);
-  const toY = columnRowMiddle(toTable, toColumnId, showsComments);
   const ends = routeEnds(fromTable, fromY, toTable, toY, route);
   const points = simplifiedPoints(manualRoutePoints(route, ends));
   // The popup and the grip sit by the middle of the middle segment.
@@ -187,6 +197,33 @@ export function routeHandles(
     }
   }
   return { segments, corners };
+}
+
+/** A segment handle is left out when its segment is shorter than this on screen (RL-12.1). */
+export const shortestHandledSegment = 36;
+/** The free grip of an automatic line: a handle closer than this on screen would sit under it. */
+const gripReach = 16;
+
+/**
+ * The handles a selected line shows at a zoom: a pill on each segment long enough to grab and a
+ * dot on each corner. While the line is automatic its free grip (at `grip`) stays, so a handle
+ * under it is left out; a hand-shaped line has no grip (`grip` null).
+ */
+export function visibleRouteHandles(
+  route: ManualRoute,
+  ends: RouteEnds,
+  zoom: number,
+  grip: Point | null,
+): { segments: SegmentHandle[]; corners: CornerHandle[] } {
+  const handles = routeHandles(route, ends);
+  const isUnderGrip = (point: Point) =>
+    grip !== null && Math.hypot(point.x - grip.x, point.y - grip.y) * zoom < gripReach;
+  return {
+    segments: handles.segments.filter(
+      (handle) => handle.length * zoom >= shortestHandledSegment && !isUnderGrip(handle.center),
+    ),
+    corners: handles.corners.filter((corner) => !isUnderGrip(corner.point)),
+  };
 }
 
 /**
@@ -285,9 +322,9 @@ function middleOf(points: Point[]): Point {
  */
 export function tidiedRoute(
   route: ManualRoute,
-  fromTable: SampleTable,
+  fromTable: RouteTable,
   fromY: number,
-  toTable: SampleTable,
+  toTable: RouteTable,
   toY: number,
   obstacles: Rectangle[],
   tableHeights: { from: number; to: number },

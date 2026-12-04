@@ -1,8 +1,6 @@
-// Hand-shaped relationship lines in the design preview: reading a drawn line into a route,
+// Hand-shaped relationship lines (RL-12), shared by both canvases: reading a drawn line into a route,
 // moving its segments and corners, and Tidy line.
 import { describe, expect, test } from "vitest";
-
-import type { ManualRoute, SampleTable } from "#lib/features/design-preview/sample-schema.ts";
 
 import {
   cornerCount,
@@ -14,14 +12,17 @@ import {
   routeWithCornerMoved,
   routeWithSegmentMoved,
   tidiedRoute,
+  type ManualRoute,
+  visibleRouteHandles,
 } from "./manual-route.ts";
+import type { RouteTable } from "./route-geometry.ts";
 
-function tableAt(id: string, x: number, y: number): SampleTable {
-  return { id, name: id, color: "blue", x, y, width: 200, columns: [], indexes: [] };
+function tableAt(x: number, y: number): RouteTable {
+  return { x, y, width: 200 };
 }
 
-const users = tableAt("users", 0, 0);
-const orders = tableAt("orders", 400, 100);
+const users = tableAt(0, 0);
+const orders = tableAt(400, 100);
 const ends = routeEnds(users, 50, orders, 150, { fromSide: "right", toSide: "left" });
 const zRoute: ManualRoute = {
   fromSide: "right",
@@ -53,6 +54,25 @@ describe("manual relationship routes", () => {
       { x: 300, y: 50 },
       { x: 300, y: 150 },
     ]);
+  });
+
+  test("RL-12.1 a segment shorter than 36 px on screen has no handle, at any zoom", () => {
+    // The segments are 100 (from end), 100 (vertical) and 100 (to end) long in canvas units.
+    const atFull = visibleRouteHandles(zRoute, ends, 1, null);
+    expect(atFull.segments).toHaveLength(3);
+    expect(atFull.corners).toHaveLength(2);
+    // At 30% they are 30 px on screen: no segment handles, the corners stay.
+    const zoomedOut = visibleRouteHandles(zRoute, ends, 0.3, null);
+    expect(zoomedOut.segments).toHaveLength(0);
+    expect(zoomedOut.corners).toHaveLength(2);
+    expect(visibleRouteHandles(zRoute, ends, 0.36, null).segments).toHaveLength(3);
+  });
+
+  test("RL-12.1 an automatic line's grip keeps its spot: a handle under it is left out", () => {
+    // The grip on the vertical run's middle covers that segment's handle, not the corners 50 away.
+    const handles = visibleRouteHandles(zRoute, ends, 1, { x: 300, y: 100 });
+    expect(handles.segments.map((handle) => handle.segment.kind)).toEqual(["fromEnd", "toEnd"]);
+    expect(handles.corners).toHaveLength(2);
   });
 
   test("a vertical segment slides sideways and an end segment adds a step past its table", () => {

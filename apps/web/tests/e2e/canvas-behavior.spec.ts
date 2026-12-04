@@ -170,6 +170,37 @@ const edgeScrollDrags: Array<{
   },
 ];
 
+type Point = { x: number; y: number };
+
+/**
+ * A line's start, corners and end on screen, read from its drawn path: the corners are the
+ * control points of its rounded turns (`Q`), the same on both pages.
+ */
+async function lineCornersOnScreen(page: Page, relationshipId: string): Promise<Point[]> {
+  return lineHitPath(page, relationshipId).evaluate((element) => {
+    const path = element as SVGPathElement;
+    const commands = [...(path.getAttribute("d") ?? "").matchAll(/([MLQ])([^MLQ]*)/g)];
+    const points: Array<{ x: number; y: number }> = [];
+    commands.forEach(([, command, values], index) => {
+      const numbers = (values ?? "")
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number);
+      const isLast = index === commands.length - 1;
+      if (command === "M" || (command === "L" && isLast)) {
+        points.push({ x: numbers[0]!, y: numbers[1]! });
+      } else if (command === "Q") {
+        points.push({ x: numbers[0]!, y: numbers[1]! });
+      }
+    });
+    const matrix = path.getScreenCTM()!;
+    return points.map((point) => ({
+      x: point.x * matrix.a + point.y * matrix.c + matrix.e,
+      y: point.x * matrix.b + point.y * matrix.d + matrix.f,
+    }));
+  });
+}
+
 /** Waits this many animation frames on the page. */
 async function waitFrames(page: Page, frameCount: number): Promise<void> {
   await page.evaluate(async (frames) => {
@@ -627,6 +658,108 @@ for (const side of sides) {
       ).toEqual([0, "email".length]);
       // Double-clicking a table elsewhere opens the table only (NV-02.3).
       await expect(tableCount(page)).toContainText(/(^|\D)17 tables/);
+    });
+
+    test(`RL-12.1 a selected line shows a handle on each segment and corner, the same size on screen at every zoom, none on segments shorter than 36 px (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      // A line with a long vertical run, its end runs 30 long, between payments and orders.
+      const relationshipId = "payments.order_id->orders.id";
+      // The whole diagram in view, so the line is clear of the real page's Issues panel.
+      await page.keyboard.press("Shift+1");
+      await waitUntilStill(card(page, "users"));
+      // Bent down along its vertical run, so the grip leaves that run's middle and its pill
+      // shows; the drag selects the line.
+      const bendStart = await linePoint(page, relationshipId);
+      await page.mouse.move(bendStart.x, bendStart.y);
+      await page.mouse.down();
+      await page.mouse.move(bendStart.x, bendStart.y + 40, { steps: 8 });
+      await page.mouse.up();
+      const segmentHandles = page.locator("[data-line-segment]");
+      const cornerHandles = page.locator("[data-line-corner]");
+      await expect(cornerHandles.first()).toBeVisible();
+      const grip = page.getByTitle("Drag to bend the line any way, double-click to reset it");
+      const centerOf = (box: { x: number; y: number; width: number; height: number }) => ({
+        x: box.x + box.width / 2,
+        y: box.y + box.height / 2,
+      });
+      const distance = (first: Point, second: Point) =>
+        Math.hypot(first.x - second.x, first.y - second.y);
+      let shortSegmentCount = 0;
+      let checkedPillCount = 0;
+      const zooms: number[] = [];
+      // Fitted, then two steps further out.
+      for (const presses of [0, 2]) {
+        for (let press = 0; press < presses; press += 1) {
+          await page.keyboard.press("-");
+        }
+        await waitUntilStill(card(page, "users"));
+        zooms.push((await boxOf(card(page, "users"))).width / 240);
+        await expect(cornerHandles.first()).toBeVisible();
+        const corners = await lineCornersOnScreen(page, relationshipId);
+        const gripCenter = centerOf(await boxOf(grip));
+        const isUnderGrip = (point: Point) => distance(point, gripCenter) < 16;
+        const segmentBoxes = await segmentHandles.evaluateAll((handles) =>
+          handles.map((handle) => ({
+            orientation: handle.getAttribute("data-line-segment"),
+            box: handle.getBoundingClientRect().toJSON() as {
+              x: number;
+              y: number;
+              width: number;
+              height: number;
+            },
+          })),
+        );
+        const cornerBoxes = await cornerHandles.evaluateAll((handles) =>
+          handles.map(
+            (handle) =>
+              handle.getBoundingClientRect().toJSON() as {
+                x: number;
+                y: number;
+                width: number;
+                height: number;
+              },
+          ),
+        );
+        // A dot on every corner (but the one under an automatic line's grip), 8 px on screen.
+        const handledCorners = corners.slice(1, -1).filter((corner) => !isUnderGrip(corner));
+        expect(cornerBoxes).toHaveLength(handledCorners.length);
+        for (const corner of handledCorners) {
+          const dot = cornerBoxes.find((box) => distance(centerOf(box), corner) < 1.5);
+          expect(dot, `a dot on the corner at ${corner.x}, ${corner.y}`).toBeDefined();
+          expect(dot!.width).toBeCloseTo(8, 0);
+          expect(dot!.height).toBeCloseTo(8, 0);
+        }
+        // A pill on every segment 36 px or longer on screen, 16 by 6 px across it; none on a
+        // shorter one.
+        let handledSegmentCount = 0;
+        for (let index = 1; index < corners.length; index += 1) {
+          const start = corners[index - 1]!;
+          const end = corners[index]!;
+          const middle = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+          const isHorizontal = Math.abs(start.y - end.y) < 0.5;
+          const pill = segmentBoxes.find(({ box }) => distance(centerOf(box), middle) < 1.5);
+          if (distance(start, end) < 36) {
+            shortSegmentCount += 1;
+            expect(
+              pill,
+              `no pill on the short segment by ${middle.x}, ${middle.y}`,
+            ).toBeUndefined();
+          } else if (!isUnderGrip(middle)) {
+            handledSegmentCount += 1;
+            checkedPillCount += 1;
+            expect(pill, `a pill on the segment by ${middle.x}, ${middle.y}`).toBeDefined();
+            expect(pill!.orientation).toBe(isHorizontal ? "horizontal" : "vertical");
+            expect(pill!.box.width).toBeCloseTo(isHorizontal ? 16 : 6, 0);
+            expect(pill!.box.height).toBeCloseTo(isHorizontal ? 6 : 16, 0);
+          }
+        }
+        expect(segmentBoxes).toHaveLength(handledSegmentCount);
+      }
+      expect(zooms[1]!).toBeLessThan(zooms[0]! * 0.9);
+      expect(shortSegmentCount, "a segment short on screen").toBeGreaterThan(0);
+      expect(checkedPillCount, "a segment long enough for a pill").toBeGreaterThan(0);
     });
 
     test(`RL-09.2 double-clicking a bent line, or its grip, puts it back on its automatic route (${side})`, async ({
