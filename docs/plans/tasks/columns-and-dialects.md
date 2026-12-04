@@ -245,6 +245,18 @@ Do: the dialect badge in the real status bar is the preview's menu
 `dialect.change`, and every column without an exact match is listed in
 the Issues panel with its old and new type, as in the preview. One undo
 step.
+Also (owner, 2026-12-04, answers to part 8's questions; both change the
+design preview, approved):
+- Keep DB-14.2 as written: after a switch, every column whose type had
+  no exact match is listed in the Issues panel with its old and new type
+  (uuid to char(36) included, not only unknown types), on both pages.
+  Change the preview's Issues to list them the same way, from the core's
+  report on the real page; do not reword DB-14.2.
+- Change the preview's conversion to drop MySQL integer display widths
+  (int(11) becomes integer) and the sizes of bit, binary and varbinary
+  (bit(1) becomes boolean), as the core does, so a switched diagram
+  exports valid SQL on both pages. Test a table with those types on both
+  pages.
 Tests: DB-14.1 and DB-14.2 behavior tests on both pages (both directions,
 undo); the menu and the issues in the pixel comparison; vitest.
 Done when: DB-14.1 and DB-14.2 have passing tests on both pages in CI.
@@ -472,3 +484,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Part 6: `enum_without_values` warning in the core's rule registry (CO-09.6); the fitted width counts the AI and = badges; `point` in the preview's PostgreSQL list, its type list compared whole.
 - 2026-12-04 Part 7: Templates menu shared with the preview (CO-21.1); one batch through the core, the id key taking the primary key.
 - 2026-12-04 Part 8: `dialect.change` in the TypeScript core, mappings per dialect pair from the preview's lists, enums both ways, the report on the `apply` result, a conformance check (DB-14).
+- 2026-12-04 Adviser: part 9 keeps DB-14.2 (every inexact match listed) and makes the preview's conversion drop widths and sizes (owner).
