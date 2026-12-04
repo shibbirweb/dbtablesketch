@@ -266,6 +266,10 @@ Done when: DB-14.1 and DB-14.2 have passing tests on both pages in CI.
 Status: Open
 
 Read: Handoff.
+First (adviser, 2026-12-04, from parts 8 and 9): the core's
+`unknown_type` warning is worded differently from the preview's custom
+type issue; make the real Issues panel show the preview's wording, with
+a behavior test on both pages. Then the rest of this part.
 Do: check every new visible state is in the pixel comparison, add the
 CHANGELOG lines users would notice that earlier parts left out. Locally
 run `bun run check`, `bun run test`, `bun scripts/acceptance.ts` and
@@ -520,3 +524,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Adviser: part 9 keeps DB-14.2 (every inexact match listed) and makes the preview's conversion drop widths and sizes (owner).
 - 2026-12-04 Part 9: shared dialect menu in the real status bar, `dialect.change` with the core's report listed in Issues on both pages; the preview converts as the core (DB-14.1, DB-14.2).
 - 2026-12-04 Part 9: the issue comparison takes users.id before scrolling to ip_address, which scrolled users.id out of view (CI fix).
+- 2026-12-04 Adviser: part 10 first words the unknown type warning as the preview does.
