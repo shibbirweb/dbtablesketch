@@ -32,6 +32,164 @@ import { chooseMenuItem } from "./canvas-diagrams";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
+/**
+ * How far the view moves in each of the next frames, in screen pixels, read from a table that is
+ * not dragged (negative: the content moves left or up, the view scrolls right or down).
+ */
+async function viewStepsPerFrame(
+  page: Page,
+  referenceTableId: string,
+  axis: "x" | "y" = "x",
+  frameCount = 8,
+): Promise<number[]> {
+  return page.evaluate(
+    async ({ tableId, wantedAxis, frames }) => {
+      const position = () => {
+        const box = document.querySelector(`[data-table-node="${tableId}"]`);
+        const rectangle = box?.getBoundingClientRect();
+        return rectangle ? (wantedAxis === "x" ? rectangle.left : rectangle.top) : Number.NaN;
+      };
+      const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      await nextFrame();
+      let previous = position();
+      const steps: number[] = [];
+      for (let frame = 0; frame < frames; frame += 1) {
+        await nextFrame();
+        const now = position();
+        steps.push(Math.round(now - previous));
+        previous = now;
+      }
+      return steps;
+    },
+    { tableId: referenceTableId, wantedAxis: axis, frames: frameCount },
+  );
+}
+
+/** The table furthest right on screen but this one: it stays in view longest as the view scrolls right. */
+async function rightMostTableId(page: Page, exceptTableId: string): Promise<string> {
+  const tableId = await page.evaluate((excluded) => {
+    let found: { id: string; right: number } | null = null;
+    for (const table of document.querySelectorAll<HTMLElement>("[data-table-node]")) {
+      const id = table.dataset.tableNode ?? "";
+      const right = table.getBoundingClientRect().right;
+      if (id !== excluded && right < window.innerWidth && (!found || right > found.right)) {
+        found = { id, right };
+      }
+    }
+    return found?.id ?? null;
+  }, exceptTableId);
+  if (!tableId) {
+    throw new Error("No table on screen");
+  }
+  return tableId;
+}
+
+/**
+ * The drags CV-01.4 names besides moving a table: how each one is pressed, and what is dragged
+ * (`follower`, resized when its right edge follows the pointer).
+ */
+const edgeScrollDrags: Array<{
+  name: string;
+  press: (page: Page) => Promise<void>;
+  follower?: (page: Page) => { locator: Locator; isResized: boolean };
+  holdsShift?: boolean;
+}> = [
+  {
+    name: "a note",
+    press: async (page) => {
+      const noteBox = await boxOf(note(page, "note-ungrouped"));
+      await page.mouse.move(noteBox.x + noteBox.width / 2, noteBox.y + 10);
+      await page.mouse.down();
+    },
+    follower: (page) => ({ locator: note(page, "note-ungrouped"), isResized: false }),
+  },
+  {
+    name: "a group",
+    press: async (page) => {
+      const salesHeader = await groupHeaderPoint(page, "sales");
+      await page.mouse.move(salesHeader.x, salesHeader.y);
+      await page.mouse.down();
+    },
+    follower: (page) => ({ locator: groupHeader(page, "sales"), isResized: false }),
+  },
+  {
+    name: "a new line from a column dot",
+    press: async (page) => {
+      // The left dot: the right one is under the Issues panel on the real page.
+      const statusRow = card(page, "orders").locator('[data-column-row="orders.status"]');
+      await statusRow.hover();
+      const handle = await boxOf(
+        statusRow.locator(".svelte-flow__handle-left, [data-connection-handle]").first(),
+      );
+      await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+      await page.mouse.down();
+    },
+  },
+  {
+    name: "a line's bend",
+    press: async (page) => {
+      const linePress = await linePoint(page, "orders.user_id->users.id");
+      await page.mouse.move(linePress.x, linePress.y);
+      await page.mouse.down();
+    },
+  },
+  {
+    name: "a table's width",
+    press: async (page) => {
+      await clickHeader(page, "users");
+      const corner = await boxOf(
+        card(page, "users").locator('[data-table-resize-corner="right"]').last(),
+      );
+      await page.mouse.move(corner.x + corner.width / 2, corner.y + corner.height / 2);
+      await page.mouse.down();
+    },
+    follower: (page) => ({ locator: card(page, "users"), isResized: true }),
+  },
+  {
+    name: "a note's size",
+    press: async (page) => {
+      await note(page, "note-ungrouped").click();
+      const noteHandle = await boxOf(page.locator('[data-note-resize="se"]'));
+      await page.mouse.move(
+        noteHandle.x + noteHandle.width / 2,
+        noteHandle.y + noteHandle.height / 2,
+      );
+      await page.mouse.down();
+    },
+    follower: (page) => ({ locator: note(page, "note-ungrouped"), isResized: true }),
+  },
+  {
+    name: "the lasso",
+    press: async (page) => {
+      const lassoStart = await emptyCanvasPoint(page);
+      await page.keyboard.down("Shift");
+      await page.mouse.move(lassoStart.x, lassoStart.y);
+      await page.mouse.down();
+    },
+    holdsShift: true,
+  },
+];
+
+/** Waits this many animation frames on the page. */
+async function waitFrames(page: Page, frameCount: number): Promise<void> {
+  await page.evaluate(async (frames) => {
+    for (let frame = 0; frame < frames; frame += 1) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+  }, frameCount);
+}
+
+/** The view scrolls the preview's fixed step every frame (one frame may fall between steps). */
+function expectEdgeScrollSteps(steps: number[], step: number): void {
+  expect(steps.filter((frameStep) => frameStep === step).length, `steps ${steps}`).toBeGreaterThan(
+    steps.length - 2,
+  );
+  expect(
+    steps.every((frameStep) => frameStep === step || frameStep === 0),
+    `steps ${steps}`,
+  ).toBe(true);
+}
+
 for (const side of sides) {
   test.describe(`canvas behavior on the ${side} canvas`, () => {
     test(`SE-01.1 Shift-click adds a table to the selection and takes it out (${side})`, async ({
@@ -244,6 +402,87 @@ for (const side of sides) {
         .poll(async () => Math.round((await boxOf(card(page, "orders"))).y))
         .toBe(Math.round(users.y));
     });
+
+    test(`CV-01.4 a table dragged to the view's edge scrolls it 14 px a frame anywhere within 40 px of the edge, and stays under the pointer (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+      const canvasRight = canvasBox.x + canvasBox.width;
+      const middleY = canvasBox.y + canvasBox.height / 2;
+      const users = await boxOf(header(page, "users"));
+      const referenceTableId = await rightMostTableId(page, "users");
+      await page.mouse.move(users.x + 40, users.y + 12);
+      await page.mouse.down();
+      await page.mouse.move(canvasRight - 120, middleY, { steps: 10 });
+      // Away from the edge the view stays where it is.
+      expect(await viewStepsPerFrame(page, referenceTableId)).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+      // The same step just inside the band and right at the edge.
+      await page.mouse.move(canvasRight - 38, middleY);
+      expectEdgeScrollSteps(await viewStepsPerFrame(page, referenceTableId), -14);
+      await page.mouse.move(canvasRight - 2, middleY);
+      expectEdgeScrollSteps(await viewStepsPerFrame(page, referenceTableId), -14);
+      // Held there for two seconds the view goes far past where the table was saved.
+      await waitFrames(page, 120);
+      // Out of the band it stops, with the table still under the pointer.
+      const heldX = canvasRight - 60;
+      await page.mouse.move(heldX, middleY);
+      expect(await viewStepsPerFrame(page, "users")).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+      const held = await boxOf(header(page, "users"));
+      expect(held.x).toBeLessThan(heldX);
+      expect(held.x + held.width).toBeGreaterThan(heldX);
+      expect(Math.abs(held.y + 12 - middleY)).toBeLessThan(13);
+      await page.mouse.up();
+      await expect
+        .poll(async () => {
+          const dropped = await boxOf(header(page, "users"));
+          return dropped.x < heldX && dropped.x + dropped.width > heldX;
+        })
+        .toBe(true);
+    });
+
+    for (const drag of edgeScrollDrags) {
+      test(`CV-01.4 dragging ${drag.name} to the view's edge scrolls it 14 px a frame (${side})`, async ({
+        page,
+      }) => {
+        await openSample(page, side);
+        const canvasBox = await boxOf(page.getByRole("region", { name: "Diagram canvas" }));
+        const heldX = canvasBox.x + canvasBox.width - 20;
+        const middleY = canvasBox.y + canvasBox.height / 2;
+        await drag.press(page);
+        // The view scrolls the preview's step every frame at the right edge, then at the bottom,
+        // read from the products table (not dragged, at the bottom right, so it stays in view).
+        await page.mouse.move(heldX, middleY, { steps: 10 });
+        expectEdgeScrollSteps(await viewStepsPerFrame(page, "products"), -14);
+        await page.mouse.move(
+          canvasBox.x + canvasBox.width / 2,
+          canvasBox.y + canvasBox.height - 20,
+          {
+            steps: 4,
+          },
+        );
+        expectEdgeScrollSteps(await viewStepsPerFrame(page, "products", "y"), -14);
+        // Back at the right edge for a second, so the view goes past where it was saved; what is
+        // dragged keeps up with the pointer.
+        await page.mouse.move(heldX, middleY, { steps: 4 });
+        await waitFrames(page, 60);
+        if (drag.follower) {
+          const { locator, isResized } = drag.follower(page);
+          const box = await boxOf(locator);
+          if (isResized) {
+            // The resized right edge is at the pointer, give or take a grid step.
+            expect(Math.abs(box.x + box.width - heldX)).toBeLessThanOrEqual(24);
+          } else {
+            expect(box.x).toBeLessThan(heldX);
+            expect(box.x + box.width).toBeGreaterThan(heldX);
+          }
+        }
+        await page.mouse.up();
+        if (drag.holdsShift) {
+          await page.keyboard.up("Shift");
+        }
+      });
+    }
 
     test(`SE-11.1 arrow keys nudge the selection; a quick run is one undo step whose message offers Redo (${side})`, async ({
       page,

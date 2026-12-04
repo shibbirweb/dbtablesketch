@@ -6,6 +6,7 @@
 import type { Id } from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
 
+import type { ScreenPointer } from "#lib/features/canvas-ui/edge-scroll.ts";
 import type { NoteResizeHandle } from "#lib/features/canvas-ui/note-styles.ts";
 import { IdFlags } from "#lib/state/id-flags.svelte.ts";
 
@@ -54,6 +55,15 @@ export type CanvasCallbacks = {
   selectNote: (noteId: Id) => void;
   /** One of a selected note's handles was pressed (SN-04): resizes it as the pointer moves. */
   startNoteResize: (event: PointerEvent, noteId: Id, handle: NoteResizeHandle) => void;
+  /**
+   * A drag started in a node or a line (a table's width, a line's bend): while it is held near
+   * the view's edge, the view scrolls as in the design preview, and `follow` applies the drag
+   * again at the pointer after each step, until `stopScrollAtEdge`.
+   */
+  scrollAtEdgeDuring: (pointer: ScreenPointer, follow: (pointer: ScreenPointer) => void) => void;
+  stopScrollAtEdge: () => void;
+  /** The diagram point under a point on screen. */
+  diagramPointAt: (pointer: ScreenPointer) => { x: number; y: number };
 };
 
 /** The selected line as its edge drew it, in canvas coordinates, for placing the popup. */

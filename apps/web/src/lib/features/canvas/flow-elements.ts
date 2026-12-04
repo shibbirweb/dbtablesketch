@@ -441,14 +441,22 @@ function relationshipEdgeFor(
 
 /**
  * A drawn table's box as drawn now: a gesture's local box, or its render data at this level of
- * detail; undefined for a table not drawn (outside the view, or a stub).
+ * detail; undefined for a table not drawn (outside the view, or a stub), unless a gesture holds
+ * it: then where the gesture has it, at its light index size (`entry`), since edge scrolling can
+ * take a held table past what the core sent around its saved place (CV-01.4).
  */
-export function drawnBoxOf(context: BuildContext, tableId: Id): Rect | undefined {
+export function drawnBoxOf(
+  context: BuildContext,
+  tableId: Id,
+  entry?: IndexEntry,
+): Rect | undefined {
   const table = context.tableById.get(tableId);
-  if (!table || table.stub) {
-    return undefined;
-  }
   const localBox = context.localBoxes.get(tableId);
+  if (!table || table.stub) {
+    return localBox && entry
+      ? { x: localBox.x, y: localBox.y, w: localBox.width ?? entry.w, h: entry.h }
+      : undefined;
+  }
   return {
     x: localBox?.x ?? table.x,
     y: localBox?.y ?? table.y,
@@ -464,7 +472,7 @@ export function drawnBoxOf(context: BuildContext, tableId: Id): Rect | undefined
  */
 export function groupRegionFor(
   groupTables: readonly IndexEntry[],
-  drawnBox: (tableId: Id) => Rect | undefined,
+  drawnBox: (tableId: Id, entry: IndexEntry) => Rect | undefined,
 ): Rect | null {
   if (groupTables.length === 0) {
     return null;
@@ -474,7 +482,7 @@ export function groupRegionFor(
   let right = -Infinity;
   let bottom = -Infinity;
   for (const entry of groupTables) {
-    const box = drawnBox(entry.id) ?? entry;
+    const box = drawnBox(entry.id, entry) ?? entry;
     left = Math.min(left, box.x);
     top = Math.min(top, box.y);
     right = Math.max(right, box.x + box.w);
@@ -635,7 +643,9 @@ export function buildFlowElements(
   };
 
   for (const groupSource of options.groups ?? []) {
-    const region = groupRegionFor(groupSource.tables, (tableId) => drawnBoxOf(context, tableId));
+    const region = groupRegionFor(groupSource.tables, (tableId, entry) =>
+      drawnBoxOf(context, tableId, entry),
+    );
     if (!region || (options.rect && !rectanglesMeet(region, options.rect))) {
       continue;
     }

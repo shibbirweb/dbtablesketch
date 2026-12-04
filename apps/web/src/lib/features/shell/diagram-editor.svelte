@@ -166,12 +166,15 @@
       selectColumn: (tableId, columnId) => selection.selectColumn(tableId, columnId),
       selectRelationship: (relationshipId) => selection.selectRelationship(relationshipId),
       bendRelationship: (relationshipId, bend) => relationshipActions.setBend(relationshipId, bend),
-      // The canvas view sets the menu handler, which places the menu at the pointer, and the
-      // group move, note selection and note resize gestures.
+      // The canvas view sets the menu handler, which places the menu at the pointer, the
+      // group move, note selection and note resize gestures, and scrolling at the view's edge.
       openRelationshipMenu: () => {},
       startGroupMove: () => {},
       selectNote: () => {},
       startNoteResize: () => {},
+      scrollAtEdgeDuring: () => {},
+      stopScrollAtEdge: () => {},
+      diagramPointAt: (pointer) => ({ x: pointer.clientX, y: pointer.clientY }),
     }),
   );
 

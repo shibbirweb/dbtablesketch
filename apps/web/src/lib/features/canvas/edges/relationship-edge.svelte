@@ -20,6 +20,7 @@
   import type { RelationshipEdge } from "../flow-elements.ts";
   import { relationshipEnds } from "#lib/features/canvas-ui/relationship-ends.ts";
   import RelationshipLine from "#lib/features/canvas-ui/relationship-line.svelte";
+  import type { ScreenPointer } from "#lib/features/canvas-ui/edge-scroll.ts";
   import { relationshipRoute, type BendOffset, type Box } from "../relationship-route.ts";
 
   let {
@@ -148,8 +149,16 @@
       if (!hasMoved) {
         hasMoved = true;
         canvas.callbacks.selectRelationship(relationshipId);
+        canvas.callbacks.scrollAtEdgeDuring(moveEvent, bendTo);
       }
-      const pointer = flow.screenToFlowPosition({ x: moveEvent.clientX, y: moveEvent.clientY });
+      bendTo(moveEvent);
+    };
+    /** The bend follows the pointer in diagram units, so also while the view scrolls. */
+    const bendTo = (screenPointer: ScreenPointer) => {
+      const pointer = flow.screenToFlowPosition({
+        x: screenPointer.clientX,
+        y: screenPointer.clientY,
+      });
       canvas.liveBend = {
         relationshipId,
         bend: {
@@ -159,6 +168,7 @@
       };
     };
     const stop = () => {
+      canvas.callbacks.stopScrollAtEdge();
       window.removeEventListener("pointermove", move, true);
       window.removeEventListener("pointerup", finish, true);
       window.removeEventListener("pointercancel", cancel, true);

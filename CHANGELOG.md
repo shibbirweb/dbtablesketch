@@ -26,6 +26,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 - Discarding recovered changes and reloading the page at once no longer offers the same changes again.
 - Dragging a column in the Tables list keeps it inside its table's list, and the other columns move aside to show where it will land, with no gap left behind.
 - The canvas follows the app's light or dark theme also when it differs from your system's theme.
+- Dragging near the edge of the canvas scrolls the view at one steady speed, as in the design preview, instead of creeping slowly and speeding up toward the edge. It now also scrolls while you move a group, draw a lasso, resize a table or a note, or bend a line.
 - Selecting tables with a lasso on a very large diagram, and switching to the pan tool, no longer makes the canvas stutter.
 - Panning a large diagram is smoother when zoomed out or when it has table groups, and the canvas grid's lines stay sharp instead of sometimes blurring over two pixels. A group's dashed border now has straight sides between its rounded corners.
 

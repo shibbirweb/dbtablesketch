@@ -284,7 +284,7 @@ its description which criteria are fully tested (for the adviser to tick).
 
 ## Part 15: no edge scrolling the preview does not have
 
-Status: Open
+Status: Done
 
 Read: the CI fix's notes in Handoff; how the preview handles a drag near
 the canvas edge (`preview-canvas.svelte`); Svelte Flow's auto-pan options
@@ -305,6 +305,53 @@ This is the last part again: run the full suites as part 14 did, push,
 and say so (the pull request is #426, already open).
 
 ## Handoff
+
+Part 15 (edge scrolling as in the preview) is done. The part's premise did not hold: the
+preview does scroll at the edge (`startEdgeScroll` in `preview-canvas.svelte`): while any drag
+but a pan is held within 40 px of an edge of its scroller (or past it), it scrolls 14 px a frame,
+the same anywhere in that band, and re-applies the drag so the object stays under the pointer.
+That covers tables, notes, groups, a new line from a column dot, a line's bend, a table's width,
+a note's size and the lasso. So the real canvas now matches that instead of never scrolling:
+- Shared `canvas-ui/edge-scroll.ts`: the band and step, `edgeScrollDirection` (the preview's
+  loop now uses it, same behavior) and an `EdgeScroller` loop the real canvas runs.
+- Real canvas: Svelte Flow's `autoPanOnNodeDrag` and `autoPanOnConnect` are off (they speed up
+  with the depth into the band, up to 15 px: measured 1 px a frame 38 px from the edge, against
+  the preview's 14). `scrollAtEdgeDuring` / `stopScrollAtEdge` in `canvas-view.svelte` run the
+  scroller for table and note drags and new lines (Svelte Flow's own drags: after each step the
+  last mouse move is dispatched again on the document so they follow), and for group moves, the
+  lasso and note resizes (their move step runs again directly). `table-resize.ts` and
+  `relationship-edge.svelte` reach it through two new `CanvasCallbacks`; the width resize is now
+  measured in diagram units (`diagramPointAt`) so the edge stays under the pointer while the view
+  moves (same result as before when the view does not move).
+- Held objects stay drawn far from their saved place. The real canvas only builds what the core
+  sends around the view, by saved place, so a long hold at the edge (1,500 px and more) dropped
+  the dragged note, turned the dragged table into a name-only stub and left a moved group's area
+  behind (the first full run caught the note; Svelte Flow's old auto-pan could reach this too).
+  Now `showInBatches` keeps a node a drag holds (`dragging`, or in `localBoxes`, which a note
+  resize now also uses) when the build drops it or has only a stub for it; `drawnBoxOf` places a
+  held table at its local box for its group's area (`groupRegionFor` passes the index entry);
+  and `showTableBox` sets `measured` too, since Svelte Flow skips drawing by the measured size.
+  Not done: lines to a held table outside the core's window are not drawn until the drop.
+- Known gap: a touch drag of a table or note (Svelte Flow follows touches, not the replayed mouse
+  move) scrolls the view but the table catches up only on the next finger move.
+- New criterion CV-01.4 (unticked, README counts updated), fully tested by this part:
+  `edge-scroll.test.ts` (5 unit tests) and 8 behavior tests on each page
+  (`canvas-behavior.spec.ts`): a table held 120 px from the edge does not scroll, 38 px and 2 px
+  from it scroll exactly 14 px every frame, a 2 second hold, then 60 px stops it, and the table is
+  still under the pointer and drops there; and one test per other drag (note, group, new line,
+  bend, table width, note size, lasso): 14 px a frame right and down, then a 1 second hold with
+  the note, group and resized edges still at the pointer. They failed against the old real
+  canvas (1 and 7 px a frame), and the long holds against the first version of this part. The
+  right dot of `orders.status` is under the Issues panel on the real page, so the test draws from
+  the left dot.
+- CHANGELOG: a Fixed line.
+Results: `bun run check` clean; `bun run test` passed (web vitest 219, core-protocol 8,
+file-format 37, scripts 120, website 19); `bun scripts/acceptance.ts` 239 / 349 criteria have
+tests; `bun scripts/ci/links.ts` passed; the CV-01.4 tests 64 of 64 with `--repeat-each=4`; the
+whole app e2e suite 463 passed; `bun run test:performance` passed twice (59 to 60 fps, no long
+tasks). No Rust changed.
+Fully tested, for the adviser to tick: CV-01.4 (new), plus everything part 14 listed.
+Next: the adviser checks the pull request's checks (#426) and merges.
 
 Fix of the failing checks on pull request #426 (CI's e2e job, Linux; both passed on macOS).
 Reproduced in Playwright's Linux image (`mcr.microsoft.com/playwright:v1.65.1-noble`, the app
@@ -685,3 +732,4 @@ for the adviser to tick after the merge.
 - 2026-12-04 Part 13: tests on both pages for the canvas menu's Add a note here, notes yellow by default and readable in both themes, the text size saved, the several-tables menu's Collapse and Lock; new tables on an emptied diagram land where the preview puts them (no change needed).
 - 2026-12-04 Part 14: lock changelog line; the locked Arrange test waits for the menu's focus before Escape; every suite passed; pull request opened.
 - 2026-12-04 Fix of the checks on #426: the parity spec draws text in grayscale (`--disable-lcd-text`; Chromium on Linux kept LCD text on the preview's resized cards under Table names only); the GR-02.1 drag test drops on the visible part of Sales's area, not past the canvas's edge where the view pans.
+- 2026-12-04 Part 15: the preview does scroll at the edge (40 px band, 14 px a frame, every drag); the real canvas now matches it with a shared `canvas-ui/edge-scroll.ts` in place of Svelte Flow's speeding-up auto-pan, also for groups, the lasso, resizes and bends; dragged objects stay drawn far from their saved place; CV-01.4 added, tests on both pages.

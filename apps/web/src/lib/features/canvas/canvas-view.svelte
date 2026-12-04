@@ -68,6 +68,7 @@
   } from "#lib/features/canvas-ui/canvas-context-menu-view.svelte";
   import { lassoBox, tablesInLasso } from "#lib/features/canvas-ui/lasso.ts";
   import DotGrid from "#lib/features/canvas-ui/dot-grid.svelte";
+  import { EdgeScroller, type ScreenPointer } from "#lib/features/canvas-ui/edge-scroll.ts";
   import SelectionOverlays from "#lib/features/canvas-ui/selection-overlays.svelte";
   import { groupColorChoices } from "#lib/features/canvas-ui/group-colors.ts";
   import {
@@ -379,8 +380,8 @@
     }
     for (const groupId of groupIds) {
       const groupNode = flow.getNode(groupId);
-      const region = groupRegionFor(index.tablesOf(groupId), (tableId) =>
-        drawnBoxOf(context, tableId),
+      const region = groupRegionFor(index.tablesOf(groupId), (tableId, entry) =>
+        drawnBoxOf(context, tableId, entry),
       );
       if (!groupNode || groupNode.type !== "group-region" || !region) {
         continue;
@@ -467,10 +468,24 @@
     const generation = ++drawGeneration;
     const allEdges = inStableOrder(builtEdges, edges);
     const shownPositions = new Map(nodes.map((node, position) => [node.id, position]));
-    const kept = builtNodes
-      .filter((node) => shownPositions.has(node.id))
-      .sort((first, second) => shownPositions.get(first.id)! - shownPositions.get(second.id)!);
-    const added = builtNodes.filter((node) => !shownPositions.has(node.id));
+    // A node a drag holds (a table or note Svelte Flow drags, a group's tables, a resized box)
+    // stays while edge scrolling takes the view past what the core sent around its saved place
+    // (CV-01.4), as on the design preview, until the drop saves where it is.
+    // Past that place the core sends the table only as a stub (for a line into the view), which
+    // would swap the dragged card for a name-only box, so the shown card stays then too.
+    const isHeld = (node: CanvasNode) => node.dragging === true || localBoxes.has(node.id);
+    const shownById = new Map(nodes.map((node) => [node.id, node]));
+    const fromBuild = builtNodes.map((built) => {
+      const shown = shownById.get(built.id);
+      const isStub = (built.data as { table?: { stub?: boolean } }).table?.stub === true;
+      return shown && isStub && isHeld(shown) ? shown : built;
+    });
+    const builtIds = new Set(builtNodes.map((node) => node.id));
+    const held = nodes.filter((node) => !builtIds.has(node.id) && isHeld(node));
+    const kept = [...fromBuild.filter((node) => shownPositions.has(node.id)), ...held].sort(
+      (first, second) => shownPositions.get(first.id)! - shownPositions.get(second.id)!,
+    );
+    const added = fromBuild.filter((node) => !shownPositions.has(node.id));
     const allNodes = [...kept, ...added];
     if (added.length <= nodesPerBatch) {
       // An answer that changed nothing on the canvas (a pan inside what is drawn already) leaves
@@ -525,6 +540,60 @@
     }
   }
 
+  // --- Scrolling at the view's edge, as in the design preview ---
+  // Svelte Flow's own auto-pan is off: it speeds up the nearer the pointer is to the edge, while
+  // the preview scrolls a fixed step a frame (`canvas-ui/edge-scroll.ts`). Every drag runs the
+  // shared scroller instead: tables and notes, a group, a new line from a column dot, the lasso.
+
+  const edgeScroller = new EdgeScroller({
+    viewRectangle: () => container?.getBoundingClientRect() ?? null,
+    scrollBy: (deltaX, deltaY) => {
+      const view = flow.getViewport();
+      return flow.setViewport({ x: view.x - deltaX, y: view.y - deltaY, zoom: view.zoom });
+    },
+  });
+  let stopEdgeScrollTracking: (() => void) | null = null;
+
+  /**
+   * Scrolls the view while the drag that starts here is held near an edge, until `stop` is called;
+   * `follow` applies the drag again at the pointer after each step.
+   */
+  function scrollAtEdgeDuring(
+    pointer: ScreenPointer | null,
+    follow: (pointer: ScreenPointer) => void,
+  ): void {
+    stopScrollAtEdge();
+    const trackMove = (moveEvent: PointerEvent) => edgeScroller.track(moveEvent, follow);
+    window.addEventListener("pointermove", trackMove, true);
+    stopEdgeScrollTracking = () => window.removeEventListener("pointermove", trackMove, true);
+    if (pointer) {
+      edgeScroller.track(pointer, follow);
+    }
+  }
+
+  function stopScrollAtEdge(): void {
+    stopEdgeScrollTracking?.();
+    stopEdgeScrollTracking = null;
+    edgeScroller.stop();
+  }
+
+  /**
+   * Svelte Flow's table, note and new-line drags keep their state to themselves and follow mouse
+   * moves on the document: the same move again, after the view scrolled, moves them on with it.
+   */
+  function replayMouseMove(pointer: ScreenPointer): void {
+    document.dispatchEvent(
+      new MouseEvent("mousemove", {
+        clientX: pointer.clientX,
+        clientY: pointer.clientY,
+        buttons: 1,
+        bubbles: true,
+        cancelable: true,
+        view: window,
+      }),
+    );
+  }
+
   // Snap guides (CV-14.3): while one table is dragged, an edge or center within 6 px on screen
   // of another table's lines up with it, with a dashed guide, before the grid snap.
   let alignmentGuides = $state.raw<AlignmentGuide[]>([]);
@@ -553,6 +622,7 @@
       selection.select(targetNode.id);
     }
     const pointer = pointerOf(event);
+    scrollAtEdgeDuring(pointer, replayMouseMove);
     const onlyTable = draggedNodes.length === 1 ? draggedNodes[0] : undefined;
     singleDrag =
       onlyTable && pointer && isTableNode(onlyTable)
@@ -626,6 +696,7 @@
   const handleDragStop: NodeTargetEventWithPointer<MouseEvent | TouchEvent, CanvasNode> = async ({
     nodes: draggedNodes,
   }) => {
+    stopScrollAtEdge();
     alignmentGuides = [];
     const guidedDrag = singleDrag;
     singleDrag = null;
@@ -663,7 +734,10 @@
     const internal = flow.getInternalNode(tableId);
     const y = internal?.internals.positionAbsolute.y ?? index.get(tableId)?.y ?? 0;
     localBoxes.set(tableId, { x, y, width });
-    flow.updateNode(tableId, { position: { x, y }, width });
+    // The measured size too, which Svelte Flow reads to skip nodes out of view: a table widened
+    // while edge scrolling takes its left part off screen stays drawn (CV-01.4).
+    const height = internal?.measured.height ?? flow.getNode(tableId)?.height ?? 0;
+    flow.updateNode(tableId, { position: { x, y }, width, measured: { width, height } });
   }
 
   /** One `layout.resize` (and move) when the resize ends; the box stays until the core has it. */
@@ -745,8 +819,11 @@
     });
   }
 
-  function flowPointOf(event: PointerEvent): { x: number; y: number } {
-    return flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }, { snapToGrid: false });
+  function flowPointOf(pointer: ScreenPointer): { x: number; y: number } {
+    return flow.screenToFlowPosition(
+      { x: pointer.clientX, y: pointer.clientY },
+      { snapToGrid: false },
+    );
   }
 
   /**
@@ -786,6 +863,20 @@
     const pointerStart = flowPointOf(event);
     const pointerId = event.pointerId;
     let hasMoved = false;
+    /** The group's tables follow the pointer, measured in diagram units, so also after a scroll. */
+    const moveGroupTo = (pointer: ScreenPointer) => {
+      const pointerNow = flowPointOf(pointer);
+      const deltaX = pointerNow.x - pointerStart.x;
+      const deltaY = pointerNow.y - pointerStart.y;
+      for (const [tableId, start] of starts) {
+        const position = { x: layout.snap(start.x + deltaX), y: layout.snap(start.y + deltaY) };
+        localBoxes.set(tableId, { ...localBoxes.get(tableId), ...position });
+        if (flow.getNode(tableId)) {
+          flow.updateNode(tableId, { position });
+        }
+      }
+      showGroupRegions([groupId]);
+    };
     trackPointer(
       event,
       (moveEvent) => {
@@ -799,20 +890,14 @@
         if (!hasMoved) {
           hasMoved = true;
           container?.setPointerCapture(pointerId);
+          scrollAtEdgeDuring(moveEvent, moveGroupTo);
         }
-        const pointerNow = flowPointOf(moveEvent);
-        const deltaX = pointerNow.x - pointerStart.x;
-        const deltaY = pointerNow.y - pointerStart.y;
-        for (const [tableId, start] of starts) {
-          const position = { x: layout.snap(start.x + deltaX), y: layout.snap(start.y + deltaY) };
-          localBoxes.set(tableId, { ...localBoxes.get(tableId), ...position });
-          if (flow.getNode(tableId)) {
-            flow.updateNode(tableId, { position });
-          }
-        }
-        showGroupRegions([groupId]);
+        moveGroupTo(moveEvent);
       },
-      () => void finishGroupMove(starts, hasMoved),
+      () => {
+        stopScrollAtEdge();
+        void finishGroupMove(starts, hasMoved);
+      },
     );
   }
 
@@ -868,6 +953,25 @@
     container?.setPointerCapture(event.pointerId);
     let bounds = startBounds;
     let hasMoved = false;
+    /** The dragged edges follow the pointer, in diagram units, so also after a scroll. */
+    const resizeNoteTo = (pointer: ScreenPointer) => {
+      const pointerNow = flowPointOf(pointer);
+      bounds = resizedNoteBounds(
+        startBounds,
+        handle,
+        pointerNow.x - pointerStart.x,
+        pointerNow.y - pointerStart.y,
+        (value) => layout.snap(value),
+      );
+      // Kept while held, so the note stays drawn when the view scrolls far (CV-01.4).
+      localBoxes.set(noteId, { x: bounds.x, y: bounds.y, width: bounds.width });
+      flow.updateNode(noteId, {
+        position: { x: bounds.x, y: bounds.y },
+        width: bounds.width,
+        height: bounds.height,
+        measured: { width: bounds.width, height: bounds.height },
+      });
+    };
     trackPointer(
       event,
       (moveEvent) => {
@@ -878,23 +982,14 @@
         ) {
           return;
         }
-        hasMoved = true;
-        const pointerNow = flowPointOf(moveEvent);
-        bounds = resizedNoteBounds(
-          startBounds,
-          handle,
-          pointerNow.x - pointerStart.x,
-          pointerNow.y - pointerStart.y,
-          (value) => layout.snap(value),
-        );
-        flow.updateNode(noteId, {
-          position: { x: bounds.x, y: bounds.y },
-          width: bounds.width,
-          height: bounds.height,
-          measured: { width: bounds.width, height: bounds.height },
-        });
+        if (!hasMoved) {
+          hasMoved = true;
+          scrollAtEdgeDuring(moveEvent, resizeNoteTo);
+        }
+        resizeNoteTo(moveEvent);
       },
       () => {
+        stopScrollAtEdge();
         if (hasMoved) {
           void finishNoteResize(noteId, bounds);
         }
@@ -906,7 +1001,9 @@
     noteId: Id,
     bounds: { x: number; y: number; width: number; height: number },
   ): Promise<void> {
-    if (!(await notesAndGroups.resizeNote(noteId, bounds))) {
+    const isResized = await notesAndGroups.resizeNote(noteId, bounds);
+    localBoxes.delete(noteId);
+    if (!isResized) {
       reusableNodes = new Map();
       localBoxesVersion += 1;
     }
@@ -915,6 +1012,9 @@
   canvas.callbacks.startGroupMove = startGroupMove;
   canvas.callbacks.selectNote = selectNote;
   canvas.callbacks.startNoteResize = startNoteResize;
+  canvas.callbacks.scrollAtEdgeDuring = scrollAtEdgeDuring;
+  canvas.callbacks.stopScrollAtEdge = stopScrollAtEdge;
+  canvas.callbacks.diagramPointAt = flowPointOf;
 
   // --- Relationships: drawing (RL-01), the selected line (RL-03, RL-04), the menu (RL-05) ---
 
@@ -940,17 +1040,21 @@
 
   let connectionSource: { tableId: Id; columnId: Id } | null = null;
 
-  function handleConnectStart(_event: MouseEvent | TouchEvent, params: OnConnectStartParams) {
+  function handleConnectStart(event: MouseEvent | TouchEvent, params: OnConnectStartParams) {
     const columnId = params.handleId?.replace(/-(left|right)$/, "");
     connectionSource =
       params.nodeId && columnId && columnId !== "table"
         ? { tableId: params.nodeId, columnId }
         : null;
     canvas.isConnecting = connectionSource !== null;
+    if (connectionSource) {
+      scrollAtEdgeDuring(pointerOf(event), replayMouseMove);
+    }
   }
 
   /** The drop: the column row under the pointer is the target; anywhere else makes nothing. */
   function handleConnectEnd(event: MouseEvent | TouchEvent) {
+    stopScrollAtEdge();
     canvas.isConnecting = false;
     const source = connectionSource;
     connectionSource = null;
@@ -1219,19 +1323,12 @@
       height: entry.h,
     }));
     const pointerId = event.pointerId;
-    const move = (moveEvent: PointerEvent) => {
+    /** The box's far corner follows the pointer, in diagram units, so also after a scroll. */
+    const drawLassoTo = (pointer: ScreenPointer) => {
       if (!lasso) {
         return;
       }
-      // Captured once the drag starts, as in the design preview, so the tables it passes over
-      // do not show their hover while it is drawn.
-      if (!lasso.hasMoved && container && !container.hasPointerCapture(pointerId)) {
-        container.setPointerCapture(pointerId);
-      }
-      const end = flow.screenToFlowPosition(
-        { x: moveEvent.clientX, y: moveEvent.clientY },
-        { snapToGrid: false },
-      );
+      const end = flowPointOf(pointer);
       lasso = { start: lasso.start, end, hasMoved: true };
       const touched = tablesInLasso(tableBoxes, lassoBox(lasso.start, end));
       if (
@@ -1241,7 +1338,22 @@
         canvas.lassoTableIds = touched;
       }
     };
+    const move = (moveEvent: PointerEvent) => {
+      if (!lasso) {
+        return;
+      }
+      // Captured once the drag starts, as in the design preview, so the tables it passes over
+      // do not show their hover while it is drawn.
+      if (!lasso.hasMoved) {
+        if (container && !container.hasPointerCapture(pointerId)) {
+          container.setPointerCapture(pointerId);
+        }
+        scrollAtEdgeDuring(moveEvent, drawLassoTo);
+      }
+      drawLassoTo(moveEvent);
+    };
     const finish = () => {
+      stopScrollAtEdge();
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", finish);
       window.removeEventListener("pointercancel", finish);
@@ -1675,6 +1787,7 @@
   });
 
   onDestroy(() => {
+    stopScrollAtEdge();
     if (throttleTimer) {
       clearTimeout(throttleTimer);
     }
@@ -1749,6 +1862,8 @@
     multiSelectionKey="Shift"
     elevateNodesOnSelect
     nodesDraggable={areTablesDraggable}
+    autoPanOnNodeDrag={false}
+    autoPanOnConnect={false}
     nodesConnectable={canDrawRelationships}
     isValidConnection={() => false}
     connectionLineType={ConnectionLineType.Straight}

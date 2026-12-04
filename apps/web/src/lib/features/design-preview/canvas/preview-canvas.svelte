@@ -39,6 +39,7 @@
   import CanvasTips from "#lib/features/canvas-ui/canvas-tips.svelte";
   import { groupColorChoices } from "#lib/features/canvas-ui/group-colors.ts";
   import DotGrid from "#lib/features/canvas-ui/dot-grid.svelte";
+  import { edgeScrollDirection, edgeScrollSpeed } from "#lib/features/canvas-ui/edge-scroll.ts";
   import GroupRegion from "#lib/features/canvas-ui/group-region.svelte";
   import {
     minimapBoundsAround,
@@ -1634,8 +1635,6 @@
    */
   let pointerToCaptureOnDrag: number | null = null;
   let edgeScrollFrame = 0;
-  const edgeScrollZone = 40;
-  const edgeScrollSpeed = 14;
 
   function handlePointerMove(event: PointerEvent) {
     if (editor.isPresenting && editor.presentation.tool === "laser") {
@@ -1830,19 +1829,10 @@
       if (!viewport || !lastPointer || !isDragging) {
         return;
       }
-      const viewportRect = viewport.getBoundingClientRect();
-      const horizontal =
-        lastPointer.clientX < viewportRect.left + edgeScrollZone
-          ? -1
-          : lastPointer.clientX > viewportRect.right - edgeScrollZone
-            ? 1
-            : 0;
-      const vertical =
-        lastPointer.clientY < viewportRect.top + edgeScrollZone
-          ? -1
-          : lastPointer.clientY > viewportRect.bottom - edgeScrollZone
-            ? 1
-            : 0;
+      const { horizontal, vertical } = edgeScrollDirection(
+        lastPointer,
+        viewport.getBoundingClientRect(),
+      );
       if (horizontal === 0 && vertical === 0) {
         return;
       }

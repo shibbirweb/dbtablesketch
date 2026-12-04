@@ -21,6 +21,7 @@ Phase 1.
 - [x] CV-01.1 Dragging empty canvas with the pan tool, or with the mouse while holding Space, moves the view; there is no edge to the canvas. (#364)
 - [x] CV-01.2 Mouse wheel and trackpad pinch zoom around the pointer, between 10% and 200%. (#364)
 - [x] CV-01.3 Two-finger trackpad scroll pans the view instead of zooming. (#364)
+- [ ] CV-01.4 While a table, a note, a group, a new line from a column dot, a line's bend, a table's width or a note's size, or the lasso is dragged within 40 px of an edge of the view (or past it), the view scrolls that way 14 px a frame, the same speed anywhere in that band, and the dragged object stays under the pointer, as in the design preview.
 
 ## CV-02 Grid background
 
