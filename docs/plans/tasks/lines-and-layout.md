@@ -246,7 +246,7 @@ the real canvas's fit to view stops at the same zoom as the preview's.
 
 ## Part 11: last part, speed, full suites and the pull request
 
-Status: In progress (fit, PF-01.5 lines and CHANGELOG done; waiting for CI on #429)
+Status: Done
 
 First (adviser, 2026-12-04, from part 10's Handoff): fit to view must
 match the preview exactly, not only its 45% limit. The real canvas keeps
@@ -300,6 +300,11 @@ From part 11 (fit to view as the preview's, PF-01.5 with hand-shaped lines, CV-1
   Fixed: both pages open at 1600x1000 and the window is resized before the fit. Performance
   passed with the hand-shaped lines: PF-01.5 at 500 and 2,000 tables had no long task and at
   most 0.5% dropped frames (2,000 tables at 15%, longest frame 33 ms).
+- Second CI run (1c76c84): every check passed, CodeQL too. The pull request description lists
+  the criteria fully tested here (RL-12.1 to RL-12.6, RL-04.3, RL-10.3, CV-05.1 to CV-05.3,
+  CV-17.1, TB-14.1, the line menu items of SE-05.1 and SE-05.4) and the partly tested ones
+  (PF-03.1: only auto layout; PF-01.5: enum and attribute badges and presentation drawings
+  still missing). Marked ready. Every part is Done; next is the adviser's merge.
 
 From part 10 (one undo step, the 200-table budget, fit to view's 45% floor; CV-05.3, PF-03.1,
 CV-17.1):
@@ -665,3 +670,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Adviser: part 11 first makes fit to view match the preview's margins and centring.
 - 2026-12-04 Part 11: fit to view uses the preview's margins and centring (compared on both pages), PF-01.5 runs with hand-shaped lines, CHANGELOG fit line updated.
 - 2026-12-04 Part 11: the CV-17.1 cross-page test opens at the usual window before resizing.
+- 2026-12-04 Part 11: every check on #429 passed; pull request marked ready.
