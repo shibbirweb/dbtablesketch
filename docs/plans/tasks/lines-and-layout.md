@@ -189,7 +189,7 @@ whether SE-05.1 and SE-05.4 are now fully tested.
 
 ## Part 8: Reset all positions, asking first (CV-05.1)
 
-Status: Open
+Status: Done
 
 Read: CV-05.1; `reset-positions-dialog.svelte`, the canvas `...` menu and
 the View menu items and Ctrl/Cmd+Shift+L in the preview.
@@ -254,6 +254,29 @@ are fully tested, for the adviser to tick) and mark it ready with
 Done when: #429 is ready and every check on its head commit passed.
 
 ## Handoff
+
+From part 8 (Reset all positions, asking first, CV-05.1):
+- Shared code: `canvas-ui/reset-positions-dialog-view.svelte` (props `isOpen`, `onOpenChange`,
+  `onConfirm`). The preview's `design-preview/reset-positions-dialog.svelte` keeps its layout
+  (`tidyLayout`, `diagram.resetAllPositions`, then `fitToView` after a tick) and renders the
+  shared view; it looks and behaves as before.
+- Real canvas: `LayoutState.isResetPositionsDialogOpen` (not remembered); the controls' `...`
+  menu (`canvas/canvas-controls.svelte`) ends with a separator and "Reset all positions…", as in
+  the preview (disabled when the diagram cannot be edited); `canvas/diagram-canvas.svelte`
+  renders the dialog. Confirming only closes it for now: part 9 replaces the `onConfirm` in
+  `diagram-canvas.svelte` with the layout (one core operation, then fit to view).
+- Decision (from the preview): the preview opens the dialog only from the canvas `...` menu and
+  its command palette; it has no View menu item and no Ctrl/Cmd+Shift+L, and the real editor has
+  no command palette yet (NV-03). CV-05.1 reworded to say so (unticked); no View item or
+  shortcut added.
+- Tests: behavior (both pages) CV-05.1 (the menu item opens the dialog with Cancel and Reset all
+  positions, Cancel and Escape each close it, every table stays where it was, nothing to
+  undo); parity CV-05.1 the dialog in both themes (the `...` menu is used with the comparison
+  style off: `chooseInCanvasMenu`'s toggle is now the top-level `setComparisonStyleOff`). Not
+  run locally (no Playwright on the laptop): CI on #429 runs them. Vitest 232, `bun run check`
+  clean.
+- No CHANGELOG line yet: the dialog does nothing on the real canvas until part 9, which adds
+  one for Reset all positions.
 
 From part 7 (Tidy line and the line menu, RL-12.5, SE-05.1, SE-05.4):
 - Owner, 2026-12-04 (through the adviser): the laptop hangs, so parts no longer run Playwright
@@ -489,3 +512,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Part 6: Reset line (popup, context menu, double-click) also resets a hand-shaped line on the real canvas; RL-12.4 and RL-12.6 tests on both pages and the RL-12.4 save and reopen test; the preview's routes are in the parity fixtures and hand-shaped lines are compared, not hidden.
 - 2026-12-04 Part 7: Tidy line in the popup (more than 2 corners) and the line's menu on the real canvas, one undo step; RL-12.5 and SE-05.4 line menu tests on both pages and in the pixel comparison; RL-12.5 reworded to the preview; Playwright no longer run locally (owner).
 - 2026-12-04 Adviser: no Playwright on the laptop (owner); parts push and read CI on draft #429.
+- 2026-12-04 Part 8: the Reset all positions confirmation shared in `canvas-ui/`, opened from the real canvas's `...` menu (confirming does nothing until part 9); CV-05.1 reworded to the preview (no View item or shortcut), tested on both pages and in the pixel comparison.

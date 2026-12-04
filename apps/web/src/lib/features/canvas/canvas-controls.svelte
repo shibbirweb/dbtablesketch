@@ -3,8 +3,9 @@
   // zoom out, the zoom level (its menu: steps, fit and zoom to selection, CV-17.4), zoom in and
   // fit to view (CV-17), Show comments (CO-12.3) and, as in the design preview, a menu for the
   // minimap (CV-04), snap to grid (CV-14), focus mode (CV-21), the column display (CV-22), line
-  // labels (RL-10.3), collapsing or expanding every table (CV-12) and zoom to selection
-  // (SE-08.2). The buttons run the same registry commands as the menus and keys.
+  // labels (RL-10.3), collapsing or expanding every table (CV-12), zoom to selection (SE-08.2)
+  // and Reset all positions (CV-05.1). The buttons run the same registry commands as the menus
+  // and keys.
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import MessageSquareTextIcon from "@lucide/svelte/icons/message-square-text";
   import HandIcon from "@lucide/svelte/icons/hand";
@@ -130,6 +131,13 @@
           {formatShortcut("Shift+2")}
         </DropdownMenu.Shortcut>
       </DropdownMenu.Item>
+      <DropdownMenu.Separator />
+      <DropdownMenu.Item
+        disabled={!canvas.isEditable}
+        onSelect={() => (layout.isResetPositionsDialogOpen = true)}
+      >
+        {messages.resetAllPositions}…
+      </DropdownMenu.Item>
     </DropdownMenu.Content>
   </DropdownMenu.Root>
   <button
@@ -161,8 +169,7 @@
   >
     <MessageSquareTextIcon aria-hidden="true" class="size-4" />
   </button>
-  <!-- The design preview's menu, with the items whose feature is built (line labels and Reset
-       all positions come with their slices). -->
+  <!-- The design preview's menu. -->
   <DropdownMenu.Root>
     <DropdownMenu.Trigger class={controlButton} aria-label={messages.moreCanvasOptions}>
       <EllipsisIcon aria-hidden="true" class="size-4" />
@@ -269,6 +276,13 @@
         <DropdownMenu.Shortcut class="font-mono tracking-normal">
           {formatShortcut("Shift+2")}
         </DropdownMenu.Shortcut>
+      </DropdownMenu.Item>
+      <DropdownMenu.Separator />
+      <DropdownMenu.Item
+        disabled={!canvas.isEditable}
+        onSelect={() => (layout.isResetPositionsDialogOpen = true)}
+      >
+        {messages.resetAllPositions}…
       </DropdownMenu.Item>
     </DropdownMenu.Content>
   </DropdownMenu.Root>

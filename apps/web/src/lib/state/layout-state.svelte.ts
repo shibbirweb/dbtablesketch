@@ -84,6 +84,8 @@ export class LayoutState {
   isNoteToolbarShown = $state(false);
   /** Whether the export dialog is open (EX-01). */
   isExportDialogOpen = $state(false);
+  /** Whether the Reset all positions confirmation is open (CV-05.1, the canvas `...` menu). */
+  isResetPositionsDialogOpen = $state(false);
   /**
    * Focus mode (CV-21, F): tables not linked to the selected ones are dimmed. Not remembered,
    * as in the design preview.

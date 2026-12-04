@@ -539,31 +539,64 @@ for (const theme of themes) {
 }
 
 /**
+ * Turns the comparison's style off or back on: it hides the canvas controls, so it is off while
+ * the canvas `...` menu is used.
+ */
+function setComparisonStyleOff(side: CanvasSide, isOff: boolean) {
+  return side.page.evaluate((turnOff) => {
+    for (const style of document.querySelectorAll("style")) {
+      if (style.textContent?.includes("visibility: hidden !important")) {
+        style.disabled = turnOff;
+      }
+    }
+  }, isOff);
+}
+
+/**
  * Picks a column display (CV-22.1), line labels (RL-10.3) or a grid (CV-02.3) in the canvas
- * `...` menu. The comparison's style hides the canvas controls, so it is turned off while the
- * menu is used.
+ * `...` menu.
  */
 async function chooseInCanvasMenu(
   side: CanvasSide,
   name: "Keys only" | "Table names only" | "Kind (1:1, N:1)" | "Constraint name" | "Dots",
 ) {
-  const setComparisonStyleOff = (isOff: boolean) =>
-    side.page.evaluate((turnOff) => {
-      for (const style of document.querySelectorAll("style")) {
-        if (style.textContent?.includes("visibility: hidden !important")) {
-          style.disabled = turnOff;
-        }
-      }
-    }, isOff);
-  await setComparisonStyleOff(true);
+  await setComparisonStyleOff(side, true);
   await side.page.getByRole("button", { name: "More canvas options" }).click();
   const item = side.page.getByRole("menuitemradio", { name });
   await item.click();
   await expect(item).toBeHidden();
-  await setComparisonStyleOff(false);
+  await setComparisonStyleOff(side, false);
   // Away from the tables, so none is drawn hovered.
   await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
   await side.page.waitForTimeout(300);
+}
+
+for (const theme of themes) {
+  test(`CV-05.1 the Reset all positions confirmation matches the design preview in the ${theme} theme`, async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const { preview, real, close } = await openBoth(
+      browser,
+      "online-shop",
+      theme,
+      comparisonLevels[0]!,
+    );
+    const dialog = 'role=dialog[name="Are you sure you want to reset all positions?"]';
+    for (const side of [preview, real]) {
+      await setComparisonStyleOff(side, true);
+      await side.page.getByRole("button", { name: "More canvas options" }).click();
+      await side.page.getByRole("menuitem", { name: "Reset all positions…" }).click();
+      await expect(side.page.locator(dialog)).toBeVisible();
+      await setComparisonStyleOff(side, false);
+      await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
+      await side.page.waitForTimeout(300);
+    }
+    expectNoDifferences([
+      await compareElements(testInfo, preview, real, "reset positions dialog", dialog, dialog),
+    ]);
+    await close();
+  });
 }
 
 for (const display of ["Keys only", "Table names only"] as const) {

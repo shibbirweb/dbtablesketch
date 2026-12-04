@@ -1625,6 +1625,45 @@ for (const side of sides) {
       expect(await boxOf(card(page, "products"))).toEqual(productsBefore);
     });
 
+    test(`CV-05.1 Reset all positions in the canvas menu asks first, and Cancel or Escape changes nothing (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      const tablePlaces = () =>
+        page.locator("[data-table-node]").evaluateAll((tables) =>
+          tables.map((table) => {
+            const rectangle = table.getBoundingClientRect();
+            return `${(table as HTMLElement).dataset.tableNode} ${Math.round(rectangle.x)} ${Math.round(rectangle.y)}`;
+          }),
+        );
+      const placesBefore = await tablePlaces();
+      const dialog = page.getByRole("dialog", {
+        name: "Are you sure you want to reset all positions?",
+      });
+      const openDialog = async () => {
+        await page.getByRole("button", { name: "More canvas options" }).click();
+        await page.getByRole("menuitem", { name: "Reset all positions…" }).click();
+        await expect(dialog).toBeVisible();
+      };
+
+      await openDialog();
+      await expect(dialog.getByRole("button", { name: "Cancel" })).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Reset all positions" })).toBeVisible();
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await expect(dialog).toHaveCount(0);
+      expect(await tablePlaces()).toEqual(placesBefore);
+
+      await openDialog();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      expect(await tablePlaces()).toEqual(placesBefore);
+      await expect(
+        page
+          .getByRole("toolbar", { name: "Canvas controls" })
+          .getByRole("button", { name: "Undo" }),
+      ).toBeDisabled();
+    });
+
     /** The blueprint lines (the canvas's background) and the dot grid (CV-02.3). */
     const lineGrid = (page: Page) => page.locator(".blueprint-grid");
     const dotGrid = (page: Page) => page.locator("[data-dot-grid]");

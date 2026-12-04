@@ -2,7 +2,8 @@
   // The editor's canvas region: the Svelte Flow view, the add toolbar at the top (CV-11), the
   // controls with the minimap above them at the bottom right (CV-04, drawn from the light index,
   // as the design preview docks it), and the first-run tips in the middle of an editable diagram
-  // with no tables (CV-24), as in the preview. An error boundary keeps the rest of the editor usable if
+  // with no tables (CV-24), as in the preview, and the Reset all positions confirmation (CV-05.1)
+  // the controls' `...` menu opens. An error boundary keeps the rest of the editor usable if
   // drawing fails (11-ui-architecture.md, Errors).
   import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
   import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
@@ -12,6 +13,7 @@
   import { useCommandRegistry } from "#lib/commands/command-registry.ts";
   import CanvasMinimap from "#lib/features/canvas-ui/canvas-minimap.svelte";
   import CanvasTips from "#lib/features/canvas-ui/canvas-tips.svelte";
+  import ResetPositionsDialogView from "#lib/features/canvas-ui/reset-positions-dialog-view.svelte";
   import {
     contentBoundsOf,
     minimapBoundsAround,
@@ -209,3 +211,9 @@
     </div>
   </div>
 </section>
+
+<ResetPositionsDialogView
+  isOpen={layout.isResetPositionsDialogOpen}
+  onOpenChange={(isOpen) => (layout.isResetPositionsDialogOpen = isOpen)}
+  onConfirm={() => (layout.isResetPositionsDialogOpen = false)}
+/>
