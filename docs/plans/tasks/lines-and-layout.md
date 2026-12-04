@@ -152,7 +152,14 @@ and drawn again after reload; Reset line from the popup, the context menu
 and a double-click puts it back on its automatic route, as in the preview.
 Tests: RL-12.4 and RL-12.6 behavior tests on both pages, RL-12.4's reload
 on the real page (`canvas.spec.ts`); vitest and the two e2e files.
-Done when: both criteria have passing tests on both pages.
+Also (adviser, 2026-12-04, from part 5): the preview's sample stores
+`route` for shipments.order_id to orders.id (`sample-schema.ts`, vertical
+runs at 300 and 640), which is why the real canvas draws that line
+differently (340 and 630). Put the preview's routes into the parity
+fixtures and stop hiding routed lines in the pixel comparison, so every
+line matches the preview.
+Done when: both criteria have passing tests on both pages, and every
+line in the pixel comparison matches the preview, routed lines included.
 
 ## Part 7: Tidy line and the line menu (RL-12.5, SE-05.1, SE-05.4)
 
@@ -398,3 +405,4 @@ and `--disable-prefer-compositing-to-lcd-text`; keep both.
 - 2026-12-04 Part 3: file format version 4 with `route` on a relationship layout (upgrade from 3), core `layout.route`, route in render data; a line has a bend or a route, never both, and Reset line clears both.
 - 2026-12-04 Part 4: `manual-route.ts` moved to `canvas-ui/` with shared `route-geometry.ts` and `route-handles.svelte`; a selected line on the real canvas shows segment and corner handles as in the preview, and a stored route is drawn; RL-12.1 tests on both pages and handles in the pixel comparison.
 - 2026-12-04 Part 5: dragging a selected line's segment and corner handles on the real canvas, as in the preview (snapped, merged on drop, a step past the table from a row run), one `layout.route` undo step per drag; RL-12.2 and RL-12.3 tests on both pages.
+- 2026-12-04 Adviser: part 6 also brings the preview's stored routes into the parity fixtures.
