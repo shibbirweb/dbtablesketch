@@ -9,6 +9,9 @@ const port = Number(process.env.E2E_PORT ?? 4173);
 export default defineConfig({
   testDir: "tests/e2e",
   forbidOnly: Boolean(process.env.CI),
+  // Every test runs on its own page with no setup shared across a file, so tests of one file may
+  // run in different workers; CI's shards then split by test, not by file (ci.yml, e2e).
+  fullyParallel: true,
   // Two browsers at most on a laptop, so parallel worktrees do not overload it; CI uses its default.
   workers: process.env.CI ? undefined : 2,
   retries: process.env.CI ? 1 : 0,

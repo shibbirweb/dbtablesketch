@@ -197,8 +197,16 @@ jobs:
 
   # Playwright against the built app under the GitHub Pages base path (W8). Playwright runs
   # on Node from .nvmrc; it does not support the Bun runtime.
+  # Split into four shards that run at the same time (owner, 2026-12-04: the suite takes about
+  # 11 minutes in one job, and part sessions no longer run it on the laptop). Playwright runs
+  # fullyParallel, so the shards split by test, not by file.
   e2e:
+    name: e2e (${{ matrix.shard }}/4)
     needs: changes
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     runs-on: ubuntu-latest
     steps:
       - if: needs.changes.outputs.js != 'true'
@@ -222,13 +230,13 @@ jobs:
       - if: needs.changes.outputs.js == 'true'
         name: Playwright tests of the app shell
         working-directory: apps/web
-        run: bun run test:e2e
+        run: bun run test:e2e --shard=${{ matrix.shard }}/4
       - if: failure() && needs.changes.outputs.js == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-results
+          name: playwright-results-${{ matrix.shard }}
           path: apps/web/test-results/
-          retention-days: 7
+          retention-days: 1
 
   # PF-01.4, PF-01.5: scripted pans on 500 and 2,000 tables against the budgets in
   # performance-budgets.json, on every change to the canvas; Playwright tracing off.
@@ -263,7 +271,7 @@ jobs:
         with:
           name: performance-results
           path: apps/web/test-results/
-          retention-days: 7
+          retention-days: 1
 
   passed:
     if: always()
