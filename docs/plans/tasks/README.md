@@ -51,7 +51,10 @@ numbers, decisions, what the next part should know. Short.>
    `git pull`, then `bun install` if `bun.lock` changed.
 2. Do only that part. Read the named files with `grep -n` and line ranges
    rather than whole folders; keep test output short (`--reporter=dot`,
-   `| tail -40`).
+   `| tail -40`). Temp files outside the repository (downloads, Docker
+   images saved to disk, CI artifacts, scratch scripts, logs) go in
+   `~/prefetch/dbtablesketch/<feature>/` (owner, 2026-12-04), never in
+   `/tmp`; sessions cannot delete folders, so the owner clears it.
 3. Run the part's tests and `bun run check`. Playwright needs Node 20 or
    newer (the system Node is 16); first run
    `export PATH="$HOME/Library/Application Support/Herd/config/nvm/versions/node/v26.13.1/bin:$PATH"`

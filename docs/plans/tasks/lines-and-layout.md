@@ -1,0 +1,248 @@
+# Lines and layout on the real canvas, matching the design preview
+
+Issues: #396 (RL-12), #66 (RL-04), #232 (RL-10), #5 (CV-05), #394
+(TB-14.1's Reset all positions clause), #89 (SE-05's line items), #258
+(PF-03.1's auto layout budget).
+Criteria: RL-12.1 to RL-12.6, RL-04.3, RL-10.3, CV-05.1 to CV-05.3,
+TB-14.1 (only its Reset all positions clause is untested), the Tidy line
+and Reset line items of SE-05.1 and SE-05.4 (all in
+`docs/plans/acceptance/01-canvas-editor.md`), and PF-03.1's auto layout
+clause (`07-platform.md`). Read only the criteria your part names.
+Worktree: worktrees/lines-and-layout.
+Branch: feat/lines-and-layout (one branch for every part).
+Pull request title: `feat:[#396] lines and layout on the real canvas,
+matching the design preview`, opened by the last part.
+Commits: `feat:[#<issue of the part's feature>] summary`
+(`test:[#N] ...` for a part that only adds tests). E2E_PORT: 4195.
+
+Rules for every part:
+- The design preview (`/d/online-shop`, `apps/web/src/lib/features/design-preview/`)
+  already has every feature here. The real canvas must match it exactly,
+  look and behavior (drag targets, cursors, hover areas, double-click
+  actions, menus, shortcuts). Build from the preview's own code: move what
+  is needed into `apps/web/src/lib/features/canvas-ui/` so both canvases use
+  it (for example `design-preview/canvas/manual-route.ts` and
+  `auto-layout.ts`). Never change how the preview looks or behaves.
+- If a criterion disagrees with the preview, the preview wins: reword the
+  criterion in `01-canvas-editor.md` to match it and leave it unticked.
+- Behavior tests run the same steps on both pages
+  (`apps/web/tests/e2e/canvas-behavior.spec.ts`, helpers in
+  `canvas-behavior-pages.ts`); new visible states go into the pixel
+  comparison (`tests/e2e/design-parity.spec.ts`, `design-parity-pages.ts`).
+  Test names start with exactly one criterion ID.
+- UI code never touches the model: changes go through the core
+  (`apps/web/src/lib/core/ts-core/operations/`, sent by `CoreClient`), each
+  as one undo step. A file format change updates `06-data-model.md` and
+  `09-core-interface.md` and upgrades older files.
+- Real canvas: `apps/web/src/lib/features/canvas/` (`canvas-view.svelte`,
+  `canvas-state.svelte.ts`, `flow-elements.ts`, `relationship-route.ts`,
+  `edges/`, `canvas-controls.svelte`), shared parts in `features/canvas-ui/`
+  (`relationship-line.svelte`, `relationship-popup-view.svelte`,
+  `canvas-context-menu-view.svelte`, which already lists Tidy line and
+  Reset line). Preview: `design-preview/canvas/` (`preview-canvas.svelte`,
+  `manual-route.ts`, `auto-layout.ts`, `canvas-controls.svelte` for the
+  canvas `...` menu, `canvas-context-menu.svelte`),
+  `design-preview/reset-positions-dialog.svelte`,
+  `design-preview/preview-diagram.svelte.ts` (`tidyRelationshipLine`, the
+  reset), `design-preview/editor-preview-state.svelte.ts` (`lineLabels`).
+  Find a feature with `grep -n`; the preview's comments name them.
+- Keep the speed budgets: never change `performance-budgets.json` or the
+  measuring code.
+- Temp files outside the repository (downloads, Docker images saved to
+  disk, CI artifacts, scratch scripts, logs) go in
+  `~/prefetch/dbtablesketch/lines-and-layout/`, never in `/tmp`.
+
+## Part 1: line labels (RL-10.3)
+
+Status: Open
+
+Read: RL-10.3; `lineLabels` and `lineLabelOf` in the preview
+(`editor-preview-state.svelte.ts`, `preview-canvas.svelte` near "Line
+labels (feature 32)", `canvas-controls.svelte`).
+Do: the canvas `...` menu's line labels choice (none, kind, constraint
+name with the dialect's default naming) on the real canvas, drawn by the
+line's middle as in the preview, from a shared component or function in
+`canvas-ui/`. Keep it where the preview keeps it (not in the file unless
+the preview saves it).
+Tests: RL-10.3 behavior tests on both pages; both label kinds in the
+pixel comparison; `cd apps/web && bunx --bun vitest run --reporter=dot 2>&1 | tail -15`;
+the two e2e files above with `--workers=2 --reporter=dot`.
+Done when: RL-10.3 has a passing test on both pages for each choice.
+
+## Part 2: hover a line (RL-04.3)
+
+Status: Open
+
+Read: RL-04.3; `hoveredLine` and `hoveredLineLabel` in
+`preview-canvas.svelte`, `messages.lineHoverLabel`.
+Do: hovering a line on the real canvas highlights it and its two columns
+and shows the tooltip by the pointer (`orders.user_id → users.id (N:1)`),
+the same hover area, delay and look as the preview; no tooltip during a
+drag or gesture.
+Tests: RL-04.3 behavior tests on both pages; the hovered state in the
+pixel comparison; vitest and the two e2e files as in part 1.
+Done when: RL-04.3 has a passing test on both pages.
+
+## Part 3: hand-shaped lines in the file and the core (RL-12, no UI)
+
+Status: Open
+
+Read: RL-12.4 and RL-12.6; `ManualRoute` in
+`design-preview/sample-schema.ts`; how the preview stores a route next to
+`bend` (`grep -n "route\|bend" design-preview/preview-diagram.svelte.ts`);
+`06-data-model.md` near "Relationship lines are routed automatically";
+`09-core-interface.md` near `layout.bend`; the file format package
+(`packages/file-format/`) and the core's layout operations.
+Do: file format version 4: a relationship layout entry may hold a `route`
+(`from_side`, `to_side`, `vertical_xs`, `horizontal_ys`, as the preview's
+`ManualRoute`), with an upgrade from version 3; core operations to set and
+clear it (one undo step each), and Reset line clears it as the preview
+does. Decide how `route` and `bend` relate by reading the preview, and
+write the decision in `06-data-model.md` and Handoff.
+Tests: the file format and core unit tests (`bun run test` in the changed
+packages); `bun run check`.
+Done when: a route round-trips through save and load, version 3 files
+open, and the core tests cover set, clear and undo.
+
+## Part 4: handles on a selected line (RL-12.1)
+
+Status: Open
+
+Read: RL-12.1; `routeHandles` in `manual-route.ts` and the handle markup
+in `preview-canvas.svelte` (near line 2220 to 2260).
+Do: move `manual-route.ts` (and its tests) into `canvas-ui/` so both
+canvases use it; a selected line on the real canvas shows the segment and
+corner handles, the same size on screen at every zoom, none on segments
+shorter than about 36 px on screen, drawn the same as the preview.
+Tests: RL-12.1 behavior tests on both pages at two zoom levels; the
+handles in the pixel comparison; vitest and the two e2e files.
+Done when: RL-12.1 has a passing test on both pages.
+
+## Part 5: dragging the handles (RL-12.2, RL-12.3)
+
+Status: Open
+
+Read: RL-12.2 and RL-12.3; `routeWithSegmentMoved`,
+`routeWithCornerMoved`, `normalizedRoute` and the drag handling in
+`preview-canvas.svelte` (`startRoute`).
+Do: dragging a segment handle slides that segment, dragging a corner
+moves both its segments at right angles, runs that line up merge when the
+drag ends, a drag on the run leaving a column row adds a step just past
+the table; one undo step per drag through part 3's operation; the cursor
+and edge scrolling as in the preview.
+Tests: RL-12.2 and RL-12.3 behavior tests on both pages (with undo);
+vitest and the two e2e files.
+Done when: both criteria have passing tests on both pages.
+
+## Part 6: following tables, saving and Reset line (RL-12.4, RL-12.6)
+
+Status: Open
+
+Read: RL-12.4 and RL-12.6; `manualRoutePoints` and `routeEnds` in
+`manual-route.ts`; Reset line in the popup, the line context menu and the
+line's double-click on both canvases.
+Do: a hand-shaped line follows its tables when they move (runs on the
+column rows move with the rows, the others stay), saved with the layout
+and drawn again after reload; Reset line from the popup, the context menu
+and a double-click puts it back on its automatic route, as in the preview.
+Tests: RL-12.4 and RL-12.6 behavior tests on both pages, RL-12.4's reload
+on the real page (`canvas.spec.ts`); vitest and the two e2e files.
+Done when: both criteria have passing tests on both pages.
+
+## Part 7: Tidy line and the line menu (RL-12.5, SE-05.1, SE-05.4)
+
+Status: Open
+
+Read: RL-12.5, SE-05.1 and SE-05.4; `tidiedRoute` and `cornerCount` in
+`manual-route.ts`; `tidySelectedLine` and `canTidySelectedLine` in
+`preview-canvas.svelte`; the line items in
+`canvas-context-menu-view.svelte`.
+Do: Tidy line in the popup and the line's context menu for a
+hand-shaped line with more than 2 corners, one undo step; check that the
+line menu has every item SE-05.4 names (Tidy line, Reset line, reverse
+the flow, zoom, delete) with its shortcut and keyboard use, as in the
+preview.
+Tests: RL-12.5 behavior tests on both pages; the SE-05.4 line menu test
+gains Tidy line and Reset line; vitest and the two e2e files.
+Done when: RL-12.5 has a passing test on both pages; Handoff says
+whether SE-05.1 and SE-05.4 are now fully tested.
+
+## Part 8: Reset all positions, asking first (CV-05.1)
+
+Status: Open
+
+Read: CV-05.1; `reset-positions-dialog.svelte`, the canvas `...` menu and
+the View menu items and Ctrl/Cmd+Shift+L in the preview.
+Do: move the dialog into `canvas-ui/` so both pages render it; the canvas
+`...` menu, View > Reset all positions and Ctrl/Cmd+Shift+L open it on the
+real canvas; Cancel changes nothing. Confirming can do nothing yet if part
+9 is not done; say so in Handoff.
+Tests: CV-05.1 behavior tests on both pages; the dialog in the pixel
+comparison; vitest and the two e2e files.
+Done when: CV-05.1 has a passing test on both pages.
+
+## Part 9: the layout itself (CV-05.2, TB-14.1)
+
+Status: Open
+
+Read: CV-05.2 and TB-14.1; `tidyLayout` in `auto-layout.ts` and its
+tests; the reset in `preview-diagram.svelte.ts`; the core's layout
+operations.
+Do: move `auto-layout.ts` (and its tests) into `canvas-ui/` or the core,
+whichever keeps UI code off the model; confirming the dialog lays out
+every table and note as the preview does, leaves locked tables where they
+are, puts every line back on its automatic route (bends and routes
+cleared) and fits the view; one core operation, so it is one undo step.
+Tests: CV-05.2 behavior tests on both pages (positions on the grid, no
+overlaps, groups together, notes near their tables, lines reset, view
+fitted); TB-14.1's "Reset all positions leaves a locked table where it
+is" on both pages; vitest and the two e2e files.
+Done when: CV-05.2 and TB-14.1's Reset clause have passing tests on both
+pages.
+
+## Part 10: one undo step and the 200-table budget (CV-05.3, PF-03.1)
+
+Status: Open
+
+Read: CV-05.3 and PF-03.1 (`07-platform.md`, only its auto layout
+clause); `apps/web/tests/performance/` and `performance-budgets.json`
+(read it, do not change existing budgets).
+Do: a test that the whole reset is one undo step on both pages; a check
+that laying out 200 tables takes under 500 ms, run in CI the way the
+other budgets are (add the new budget entry with the owner's PF-03.1
+number; never loosen an existing one).
+Tests: CV-05.3 behavior tests; the new budget check;
+`bun run test:performance`.
+Done when: CV-05.3 has passing tests and the 200-table check runs in CI.
+
+## Part 11: last part, speed, full suites and the pull request
+
+Status: Open
+
+Read: Handoff; `tests/performance/canvas-speed.spec.ts` (the PF-01.5
+scenarios).
+Do: add hand-shaped lines to the PF-01.5 speed scenarios (PF-01.5 waits
+for them) and keep every budget green; check every new visible state is
+in the pixel comparison; add CHANGELOG lines users would notice that
+earlier parts left out. Then run the heavy suites: `bun run check`,
+`bun run test`, the whole app e2e suite (`--workers=2`),
+`bun run test:performance` twice, `bun scripts/acceptance.ts`,
+`bun scripts/ci/links.ts`, and `cargo test` then `cargo clean` only if Rust
+changed. Open the pull request (title above) and list in its description
+which criteria are fully tested (for the adviser to tick).
+Done when: the pull request is open and every heavy suite passed.
+
+## Handoff
+
+Nothing yet. Part 1 starts from `develop` at 528336f (tables and view
+merged in #426). The real canvas already has: lines with a bend point
+(RL-09.2), the relationship popup with Reset line for a bent line, the
+line context menu (`canvas-context-menu-view.svelte` lists Tidy line and
+Reset line when given), edge scrolling as in the preview for every drag
+(`canvas-ui/edge-scroll.ts`), and file format version 3 (`locked` on
+layout tables). The parity spec starts Chromium with `--disable-lcd-text`
+and `--disable-prefer-compositing-to-lcd-text`; keep both.
+
+## Log
+
+- 2026-12-04 Adviser: task file, 11 parts.
