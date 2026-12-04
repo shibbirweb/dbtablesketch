@@ -1431,7 +1431,7 @@
   function fitTableWidth(tableId: string) {
     const table = diagram.table(tableId);
     if (table) {
-      diagram.fitTableWidth(tableId, tableContentWidth(table));
+      diagram.fitTableWidth(tableId, tableContentWidth(table, diagram.dialect === "mysql"));
     }
   }
 

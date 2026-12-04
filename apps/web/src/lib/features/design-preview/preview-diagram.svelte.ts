@@ -12,6 +12,8 @@ import { previewSampleFor } from "./preview-samples.ts";
 import {
   defaultInDialect,
   dialectNames,
+  isIntegerType,
+  isNumberType,
   type PreviewDialect,
   typeInDialect,
 } from "./preview-dialects.ts";
@@ -937,6 +939,23 @@ export class PreviewDiagram {
   }
 
   /**
+   * Changes a column's type as one undo step, clearing auto increment and unsigned when the new
+   * type cannot have them (auto increment on integer types, unsigned on MySQL number types), as
+   * the real editor does.
+   */
+  private changeColumnType(column: SampleColumn, label: string, setType: () => void) {
+    this.change(label, () => {
+      setType();
+      if (!isIntegerType(column.type)) {
+        column.isAutoIncrement = undefined;
+      }
+      if (this.dialect !== "mysql" || !isNumberType(column.type)) {
+        column.isUnsigned = undefined;
+      }
+    });
+  }
+
+  /**
    * Sets a column's type, as one undo step. On PostgreSQL, `enum` makes a new named enum
    * (`<table>_<column>`) and an enum's name links the column to it; on MySQL, `enum` and `set`
    * give the column a list of values. Any other type drops the enum. Returns whether the column
@@ -957,7 +976,7 @@ export class PreviewDiagram {
       );
       if (namedEnum) {
         if (column.enumId !== namedEnum.id) {
-          this.change(label, () => {
+          this.changeColumnType(column, label, () => {
             column.type = namedEnum.name;
             column.enumId = namedEnum.id;
             column.enumValues = undefined;
@@ -968,7 +987,7 @@ export class PreviewDiagram {
       if (baseName === "enum") {
         const enumId = newId("enum");
         const name = this.uniqueEnumName(`${table.name}_${column.name}`);
-        this.change(`Enum ${name} added for ${table.name}.${column.name}`, () => {
+        this.changeColumnType(column, `Enum ${name} added for ${table.name}.${column.name}`, () => {
           this.enums.push({ id: enumId, name, values: [...(column.enumValues ?? [])] });
           column.type = name;
           column.enumId = enumId;
@@ -978,7 +997,7 @@ export class PreviewDiagram {
       }
     } else if (baseName === "enum" || baseName === "set") {
       if (column.type !== baseName || column.enumValues === undefined) {
-        this.change(label, () => {
+        this.changeColumnType(column, label, () => {
           column.type = baseName;
           column.enumValues = [...(column.enumValues ?? [])];
           column.enumId = undefined;
@@ -987,7 +1006,7 @@ export class PreviewDiagram {
       return true;
     }
     if (trimmedType !== column.type || PreviewDiagram.isEnumColumn(column)) {
-      this.change(label, () => {
+      this.changeColumnType(column, label, () => {
         column.type = trimmedType;
         column.enumId = undefined;
         column.enumValues = undefined;

@@ -24,6 +24,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 - A long MySQL enum or set type no longer pushes the column name out of its row on the canvas.
 - Changing a column's type right after switching on Unsigned or Auto increment clears the attribute when the new type does not take it.
+- Double-clicking a table's corner to fit its width no longer widens the table to a MySQL enum's whole list of values: the type stays cut short with every value in its tooltip, as in the design preview. In the design preview, changing a column's type clears auto increment and unsigned when the new type does not take them, and fitting a MySQL table's width makes room for `unsigned`.
 - In the design preview, double-clicking a group's header renames it and double-clicking a note opens it for writing, instead of adding a new table.
 - In the design preview, double-clicking a line or its grip puts the line back on its automatic route, instead of adding a table under it.
 - Discarding recovered changes and reloading the page at once no longer offers the same changes again.

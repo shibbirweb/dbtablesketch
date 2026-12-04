@@ -50,6 +50,11 @@ function defaultShownText(value: Default): string {
   }
 }
 
+/** An enum's type without its values (`enum`, `set`, a PostgreSQL enum's name). */
+function enumTypeNameOf(column: ColumnRender): string {
+  return column.type.replace(/\(.*\)$/, "");
+}
+
 export function cardColumnOf(column: ColumnRender): TableCardColumn {
   return {
     id: column.id,
@@ -60,7 +65,7 @@ export function cardColumnOf(column: ColumnRender): TableCardColumn {
     comment: column.comment,
     hasComment: column.has_comment,
     ...(column.enum_values
-      ? { enumValues: column.enum_values, enumTypeName: column.type.replace(/\(.*\)$/, "") }
+      ? { enumValues: column.enum_values, enumTypeName: enumTypeNameOf(column) }
       : {}),
     // The AI and `=` badges (CO-04.3), as the design preview shows them.
     isAutoIncrement: column.auto_increment,
@@ -68,14 +73,17 @@ export function cardColumnOf(column: ColumnRender): TableCardColumn {
   };
 }
 
-/** The table as the shared width rules read it (TB-11.3, TB-11.4). */
+/**
+ * The table as the shared width rules read it (TB-11.3, TB-11.4). An enum counts its type name
+ * only, as the design preview does: the card cuts its values short anyway (CO-09.4).
+ */
 export function widthTableOf(table: TableRender): WidthTable {
   return {
     name: table.name,
     comment: table.comment,
     columns: table.columns.map((column) => ({
       name: column.name,
-      type: column.type,
+      type: column.enum_values ? enumTypeNameOf(column) : column.type,
       isNullable: column.nullable,
       comment: column.comment,
     })),

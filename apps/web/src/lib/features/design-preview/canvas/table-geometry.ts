@@ -62,14 +62,20 @@ export function groupRegion(tables: SampleTable[], showsComments = false): Recta
   };
 }
 
-/** A sample table's columns as the shared width rules read them. */
-function widthTable(table: SampleTable) {
+/**
+ * A sample table's columns as the shared width rules read them, with `unsigned` after a MySQL
+ * number type as the card writes it (an enum counts its type name only).
+ */
+function widthTable(table: SampleTable, isMysql = false) {
   return {
     name: table.name,
     comment: table.comment ?? "",
     columns: table.columns.map((column) => ({
       name: column.name,
-      type: column.type,
+      type:
+        isMysql && column.isUnsigned && column.enumValues === undefined
+          ? `${column.type} unsigned`
+          : column.type,
       isNullable: column.isNullable,
       comment: column.comment ?? "",
     })),
@@ -82,8 +88,8 @@ export function tableMinimumWidthFor(table: SampleTable): number {
 }
 
 /** The width that fits the name and every column's name and type on one line. */
-export function tableContentWidth(table: SampleTable): number {
-  return sharedContentWidth(widthTable(table));
+export function tableContentWidth(table: SampleTable, isMysql = false): number {
+  return sharedContentWidth(widthTable(table, isMysql));
 }
 
 /** The header, plus the table comment's line when comments are shown. */

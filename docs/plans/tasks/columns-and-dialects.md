@@ -134,7 +134,7 @@ least; Handoff says what is left for PostgreSQL).
 
 ## Part 4: MySQL enums on the canvas (CO-09.4)
 
-Status: Open
+Status: Done
 
 Read: CO-09.4; how the preview's table card writes `enum('a','b')`, cuts
 it at half the row and shows every value in a tooltip.
@@ -259,6 +259,24 @@ passed.
 
 ## Handoff
 
+From part 4 (CO-09.4): the real canvas already wrote `enum('a','b')` cut at half the row with
+the values in its tooltip from the shared card (`canvas/table-card-values.ts`, the core's
+`canvasType`), so the canvas needed no new drawing code. One difference found and fixed toward
+the preview: the real fit-width (TB-11.4) counted an enum's whole `enum('a','b',...)` text while
+the preview counts only `enum`; `widthTableOf` now counts the type name only for a column with
+values. The owner's two preview changes: `PreviewDiagram.setColumnType` now goes through a new
+`changeColumnType` that clears auto increment off integer types and unsigned off MySQL number
+types (the same rule as `commands/column-actions.svelte.ts`), and `table-geometry.ts`'s
+`tableContentWidth(table, isMysql)` counts ` unsigned` (the preview canvas passes the dialect).
+CO-09.4 agrees with the preview, not reworded. Tests: `tests/e2e/columns-mysql-enums.spec.ts`
+(both pages, blog: CO-09.4 type text, tooltip, cut at half after a long value, the set column;
+CO-08.1 a type change to text clears AI and unsigned, undo restores; TB-11.4 author_profiles with
+user_id made `bigint` fits with unsigned counted), `design-parity-mysql-enums.spec.ts` (users.role
+with a long value, its canvas row, both themes), vitest `canvas/table-card-values.test.ts` and
+`design-preview/preview-diagram.svelte.test.ts`. Found, not changed (both pages alike, so flag
+only): the fitted width does not count the AI and `=` badges, so a widest row with a badge gets
+its name cut a little after a fit (for example posts.view_count `bigint unsigned` with its `=`).
+
 From part 3 (CO-09.3, MySQL side): the values row is shared now
 (`tables-panel/enum-values-row.svelte`, props: values, an optional `namedEnum` with name, shared
 count and `onRename`, `onValuesChange` returning a promise); the preview's
@@ -309,12 +327,6 @@ rule (`preview-dialects.test.ts`). `openBoth`, `expectNoDifferences`, `themes` a
 `parityPageOptions` moved from `design-parity.spec.ts` to `design-parity-pages.ts`, so a new
 `design-parity-<feature>.spec.ts` imports them and calls `test.use(parityPageOptions)`.
 
-Open for the owner (not changed, flag only): the preview keeps a column's auto increment and
-unsigned when its type changes to one that does not take them (the real editor clears them), and
-the preview's fit-width (double-clicking a corner, TB-11.4) does not count ` unsigned` in a MySQL
-type while the real one does, so a table with a long unsigned column fits a little wider on the
-real canvas.
-
 For part 3: the real `...` menu's Attributes still opens the older CO-04.1 panel (with the enum
 values and the comment). The real list tints the focused column's row (`bg-blueprint-soft/60`,
 CO-17), which the preview does not; the CO-04.2 comparison in `design-parity.spec.ts` hides it
@@ -339,3 +351,4 @@ knows `isUnsigned`), and the status bar's `dialectControl` slot. The core refuse
 - 2026-12-04 Part 2: the online shop's badge comparison takes the column's row, not the selected card (CI fix).
 - 2026-12-04 Part 3: enum values row shared with the preview (CO-09.3, MySQL); the older panel gone, comment field shared, no focused row tint.
 - 2026-12-04 Adviser: part 4 also makes the preview clear invalid attributes on a type change and count unsigned in the fitted width (owner).
+- 2026-12-04 Part 4: CO-09.4 tests on both pages; the preview clears invalid attributes on a type change and counts unsigned in the fitted width; the real fit counts an enum's name only, as the preview.
