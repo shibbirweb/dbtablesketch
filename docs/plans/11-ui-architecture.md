@@ -391,11 +391,13 @@ storage.
   the core's catalog (`catalog.get`, loaded once per dialect into a
   `TypeCatalogState`); typed text is read against it (aliases become the
   catalog name, missing params take their defaults, brackets are
-  `array_dims`). The `...` menu's Attributes opens a panel under the row
-  with the default value (its kind badge inferred as typed), enum and set
-  values, auto increment, unsigned and the comment, showing only what the
-  type takes; a type change clears what the new type does not take in the
-  same `column.update` (CO-15). The key type follows the canonical rule
+  `array_dims`). The `...` menu's Attributes, or the row's attributes
+  toggle, opens the attributes row shared with the design preview (the
+  default value, its kind inferred from the text without a badge, auto
+  increment and unsigned, showing only what the type takes; CO-04.2); the
+  comment has its own field under the row and an enum or set column its
+  values row (CO-09.3), both shared with the preview. A type change clears
+  what the new type does not take in the same `column.update` (CO-15). The key type follows the canonical rule
   (CO-02.3); choosing Primary key moves it from the column that had it.
   Every column action is one `apply` through `ColumnActions`
 - Show comments (CO-12.3, built 2026-12-01): a per-user view choice in

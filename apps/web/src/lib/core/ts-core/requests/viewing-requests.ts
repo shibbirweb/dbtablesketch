@@ -1,6 +1,13 @@
-// Viewing requests: the light index, the viewport subscription, one object's full detail, render
-// data without culling, search and validation (09-core-interface.md, Viewing and Tools).
-import type { Detail, IndexEntry, ObjectDetail, Rect } from "@dbtablesketch/core-protocol";
+// Viewing requests: the light index, the viewport subscription, one object's full detail, the
+// named enums, render data without culling, search and validation (09-core-interface.md, Viewing
+// and Tools).
+import type {
+  Detail,
+  EnumDetail,
+  IndexEntry,
+  ObjectDetail,
+  Rect,
+} from "@dbtablesketch/core-protocol";
 
 import { CoreFailure } from "../core-failure";
 import { collectObjectIds } from "../document-lookup";
@@ -112,6 +119,22 @@ export const viewingRequests: RequestHandlers = {
       );
     }
     return { object };
+  },
+  "enums.get": (_payload, state) => {
+    const { document } = state.requireDocument();
+    const columnCounts = new Map<string, number>();
+    for (const table of document.schema.tables) {
+      for (const column of table.columns) {
+        if ("enum_id" in column.type) {
+          columnCounts.set(column.type.enum_id, (columnCounts.get(column.type.enum_id) ?? 0) + 1);
+        }
+      }
+    }
+    const enums: EnumDetail[] = document.schema.enums.map((namedEnum) => ({
+      ...structuredClone(namedEnum),
+      column_count: columnCounts.get(namedEnum.id) ?? 0,
+    }));
+    return { enums };
   },
   "render.get": (payload, state) => {
     const { document } = state.requireDocument();

@@ -149,7 +149,9 @@ atomic (all or nothing) and is one undo step.
   step (nudging with arrow keys, dragging a color or size slider). Name
   fields do not need it: they commit once, on Enter or blur
 - Result: `{ revision, issues_changed }`; the actual changes arrive as a
-  `changed` event, the same way every other change does
+  `changed` event, the same way every other change does. A batch with a
+  `dialect.change` also returns `dialect_change`, its report (see the
+  operation rules below)
 - The core sends `changed`, `history` and `dirty` before the response, so
   the UI holds the change when the request's promise resolves
 - An empty `ops` list fails with `invalid_request`. A failing operation
@@ -242,9 +244,28 @@ Operation rules (settled 2026-11-30, while building the TypeScript core):
   `conflict` when the table already has a primary key (a flagged column or a primary index),
   with a message naming the table and the key it has. A batch that takes the old key off first
   passes. Files opened with two keep them, and validation reports `multiple_primary_keys`
-- `dialect.change` comes with DB-14 (Phase 1 since 2026-12-02); until it is
-  built cores report no `op:dialect.change` capability and refuse it with
-  `unsupported`
+- `dialect.change { dialect }` switches the diagram's dialect and converts it, as the design
+  preview's dialect switch does (DB-14.1, added 2026-12-04). Every column type becomes the
+  other dialect's nearest type from a registry of mappings per dialect pair, which follows the
+  preview's lists (PostgreSQL `uuid` is `char(36)` on MySQL, `timestamptz` is `datetime`,
+  `jsonb` is `json`; MySQL `int` is `integer`, `tinyint(1)` is `boolean`, `char(36)` is
+  `uuid`); parameters are kept unless the mapping gives its own, and an integer type drops a
+  MySQL display width (`int(11)` is `integer`). A type with no mapping is kept as it is. Known
+  default functions are rewritten (`now()` and `CURRENT_TIMESTAMP`, ignoring case). Going to
+  a dialect with named enums (PostgreSQL), each column's own values become a named enum of
+  its own, `<table>_<column>` (`_2` and on while the name is taken, ignoring case); going to
+  one without (MySQL, MariaDB), a column using a named enum gets its values as `enum(...)`
+  and the named enums are removed. The diagram's `default_column_type` is converted too, and
+  auto increment, unsigned and every other column field are kept. It is one undo step; the
+  same dialect changes nothing, and a pair with no conversion (SQL Server, SQLite) fails with
+  `unsupported`.
+- The `apply` result of a batch with a `dialect.change` carries `dialect_change: { from, to,
+  columns_without_exact_match }`, one entry per column whose type had no exact match:
+  `{ table_id, column_id, table_name, column_name, old_type, new_type }`, types as people
+  read them (`uuid`, `char(36)`, `text[]`, an enum's name). No exact match means the new type
+  holds less or means something else (`uuid` as `char(36)`, `timestamptz` as `datetime`, a
+  `set` as a named enum), the dialect does not know the type (kept), or it has array brackets
+  the new type does not take (DB-14.2)
 
 Canvas drags are local to Svelte Flow while dragging; one `layout.move` is
 sent when the drag ends, so a drag is one undo step and costs one message.
@@ -268,6 +289,7 @@ The core sends only what the canvas needs.
 | `index.get` | | Light index of every object: `{ id, kind, name, x, y, w, h, group_id, color, collapsed, column_count, keys_h }` (for culling, minimap, fit to view, lasso, select all, keyboard order, the tables panel and its search). `name` is the table or group name; for notes, the first line of text, cut to 40 characters. `color` is a table's or group's color (hex or null) or a note's color name, for lists of many objects such as the several-tables Inspector (added 2026-12-02, SE-06.2); `collapsed` says a table or group is drawn as its header only (added 2026-12-02, TB-13.1, for the Inspector); `column_count` is a table's number of columns, 0 for groups and notes (added 2026-12-02, for the Tables list's closed rows, which show it as the design preview does); `keys_h` is a table's height with only its primary and foreign key columns, as Keys only draws it, with the same Show comments setting as `h` (`h` when collapsed, 0 for groups and notes; added 2026-12-04, CV-04 and CV-22, so the minimap sizes its bounds and group regions from the tables as drawn) |
 | `viewport.set` | `{ rect, zoom, detail }` | Render data at `detail` for objects in `rect`, every relationship touching them, and stubs for off-screen relationship ends (see below); the core then keeps pushing updates for objects in `rect` |
 | `object.get` | `{ id }` | Full detail of one object (side panel, inspector) |
+| `enums.get` | | `{ enums }`: every named enum type in full (`{ id, schema_id, name, values, comment }`, in the diagram's order), each with `column_count`, the number of columns using it, for the type picker's Enums group and the Tables list's values row, which renames it and edits the values every column using it shares (added 2026-12-04, CO-09.5). The UI asks again after a `changed` event with `schema_changed` |
 | `render.get` | `{ scope: "all" or { ids }, detail }` | Render data for the scope with no subscription and no culling (image and SVG export, docs PDF); reports `progress` for large scopes |
 | `view.set` | `{ show_comments }` | `{}`; view options that change the drawn sizes, kept for the session (across `new` and `open`). `show_comments` draws every comment under its row and the table comment under its header (CO-12.3, added 2026-12-01), so table heights in the index and render data grow; the UI asks for `index.get` and `viewport.set` again after it |
 | `search` | `{ query, limit, match? }` | Matches over tables and columns with ids (command palette, search). `match` is `fuzzy` (the default) or `contains`, which keeps only names that hold the query as written, ignoring case, for the Tables list search (added 2026-12-04, NV-07.2, as the design preview matches) |
@@ -456,7 +478,10 @@ names differ), `relationship_target_not_unique`, `optional_mismatch`,
 `index_name_too_long` (MySQL and MariaDB 64, PostgreSQL 63, SQL Server
 128), `unknown_type` (a column type that is neither in the dialect's
 catalog, by name or alias, nor a named enum; dialects without a catalog are
-not checked; added 2026-12-01, CO-03.3). The other catalog rule (attribute
+not checked; added 2026-12-01, CO-03.3), `enum_without_values` (a column
+whose enum, named or its own MySQL `enum` or `set` list, has no values;
+object ids: the table, the column and a named enum's id; added 2026-12-04,
+CO-09.6). The other catalog rule (attribute
 the dialect does not support) joins later. The `apply` result's `issues_changed` says
 whether this change altered them.
 

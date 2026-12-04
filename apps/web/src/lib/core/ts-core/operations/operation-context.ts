@@ -1,12 +1,20 @@
 // What every operation handler gets: the document, the recorder it changes the document through
 // and the tracker it reports touched ids to (for the `changed` event).
-import type { Diagram, Id, Operation, OperationType } from "@dbtablesketch/core-protocol";
+import type {
+  Diagram,
+  DialectChangeReport,
+  Id,
+  Operation,
+  OperationType,
+} from "@dbtablesketch/core-protocol";
 
 import type { ChangeRecorder } from "../change-recorder";
 
 export class ChangeTracker {
   readonly touched = new Set<Id>();
   schemaChanged = false;
+  /** The report of the batch's `dialect.change`, for the `apply` result (DB-14.2). */
+  dialectChange: DialectChangeReport | null = null;
 
   touch(...ids: Id[]): void {
     for (const id of ids) {

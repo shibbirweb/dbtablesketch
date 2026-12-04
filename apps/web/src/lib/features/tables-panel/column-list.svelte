@@ -2,7 +2,7 @@
   // The columns of a table open in the Tables list (CO-02): one editable row per column and Add
   // column (CO-01.1) below them. While a column is dragged by its grip, the other rows move aside
   // to open the slot where it will land (CO-13.1, CO-13.3); dropping it is one `column.move`, so
-  // one undo step.
+  // one undo step. The Templates menu beside it adds common column sets (CO-21.1).
   import PlusIcon from "@lucide/svelte/icons/plus";
   import type { Dialect, Table } from "@dbtablesketch/core-protocol";
 
@@ -13,6 +13,7 @@
   import { useTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
 
   import ColumnRow from "./column-row.svelte";
+  import ColumnTemplatesMenu from "./column-templates-menu.svelte";
   import { RowReorderDrag } from "./row-reorder-drag.svelte.ts";
 
   let { table }: { table: Table } = $props();
@@ -66,7 +67,12 @@
   {/if}
 </ul>
 
-<div class="mt-2 flex items-center justify-end gap-2 pr-2 pl-4">
+<div class="mt-2 flex flex-wrap items-center justify-end gap-2 pr-2 pl-4">
+  <ColumnTemplatesMenu
+    tableName={table.name}
+    isDisabled={!actions.isEditable}
+    onAddTemplate={(template) => actions.addTemplateColumns(table.id, template)}
+  />
   <button
     type="button"
     class="inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-sm font-medium hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"

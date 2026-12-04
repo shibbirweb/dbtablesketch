@@ -6,14 +6,26 @@ import { getContext, setContext } from "svelte";
 
 import { noteMinimumSize } from "#lib/features/canvas-ui/note-styles.ts";
 import { messages } from "#lib/i18n/en.ts";
+import {
+  isAddedAtTop,
+  missingTemplateColumns,
+  templateUndoLabel,
+  type ColumnTemplateName,
+} from "#lib/features/tables-panel/column-templates.ts";
+import type {
+  ColumnTypeChange,
+  DialectSwitchReport,
+} from "#lib/features/issues/dialect-change-issues.ts";
 
 import { baseTypeName } from "./postgresql-types.ts";
 import { previewSampleFor } from "./preview-samples.ts";
 import {
+  convertedType,
   defaultInDialect,
   dialectNames,
+  isIntegerType,
+  isNumberType,
   type PreviewDialect,
-  typeInDialect,
 } from "./preview-dialects.ts";
 
 import {
@@ -78,6 +90,11 @@ export class PreviewDiagram {
   /** PostgreSQL named enum types (feature 4); MySQL keeps values on each column instead. */
   enums = $state<SampleEnum[]>([]);
   dialect = $state<PreviewDialect>("postgresql");
+  /**
+   * The last dialect switch's columns without an exact match (DB-14.2), listed in Issues while
+   * the diagram stays in that dialect. Not part of the history: undo changes the dialect back.
+   */
+  dialectSwitchReport = $state.raw<DialectSwitchReport | null>(null);
   /** The last undo or redo, so the editor can say what it changed (feature 21). */
   historyEvent = $state<{ kind: "undo" | "redo"; label: string; sequence: number } | null>(null);
 
@@ -485,77 +502,43 @@ export class PreviewDiagram {
    * Column templates (feature 30): an id primary key, created_at and updated_at, or deleted_at,
    * in this dialect's types, as one undo step. Columns the table already has are skipped.
    */
-  addColumnsFromTemplate(tableId: string, template: "id" | "timestamps" | "softDelete"): number {
+  addColumnsFromTemplate(tableId: string, template: ColumnTemplateName): number {
     const table = this.table(tableId);
     if (!table) {
       return 0;
     }
-    const isMysql = this.dialect === "mysql";
-    const timestampType = isMysql ? "datetime" : "timestamptz";
-    const now = isMysql ? "CURRENT_TIMESTAMP" : "now()";
-    const templateColumns: Omit<SampleColumn, "id">[] =
-      template === "id"
-        ? [
-            isMysql
-              ? {
-                  name: "id",
-                  type: "int",
-                  keyType: "primary",
-                  isNullable: false,
-                  isUnsigned: true,
-                  isAutoIncrement: true,
-                }
-              : {
-                  name: "id",
-                  type: "uuid",
-                  keyType: "primary",
-                  isNullable: false,
-                  defaultValue: "gen_random_uuid()",
-                },
-          ]
-        : template === "timestamps"
-          ? [
-              {
-                name: "created_at",
-                type: timestampType,
-                keyType: "none",
-                isNullable: false,
-                defaultValue: now,
-              },
-              {
-                name: "updated_at",
-                type: timestampType,
-                keyType: "none",
-                isNullable: false,
-                defaultValue: now,
-              },
-            ]
-          : [{ name: "deleted_at", type: timestampType, keyType: "none", isNullable: true }];
-    const newColumns = templateColumns.filter(
-      (column) => !table.columns.some((existing) => existing.name === column.name),
-    );
+    const newColumns: Omit<SampleColumn, "id">[] = missingTemplateColumns(
+      template,
+      this.dialect === "mysql",
+      table.columns.map((column) => column.name),
+    ).map((column) => ({
+      name: column.name,
+      type: column.type,
+      keyType: column.isPrimaryKey ? "primary" : "none",
+      isNullable: column.isNullable,
+      ...(column.isUnsigned ? { isUnsigned: true } : {}),
+      ...(column.isAutoIncrement ? { isAutoIncrement: true } : {}),
+      ...(column.defaultFunction === null ? {} : { defaultValue: column.defaultFunction }),
+    }));
     if (newColumns.length === 0) {
       return 0;
     }
-    this.change(
-      `${newColumns.map((column) => column.name).join(", ")} added to ${table.name}`,
-      () => {
-        const columns = newColumns.map((column) => ({
-          ...column,
-          id: `${table.id}.${column.name}`,
-        }));
-        if (template === "id") {
-          for (const existing of table.columns) {
-            if (existing.keyType === "primary") {
-              existing.keyType = "none";
-            }
+    this.change(templateUndoLabel(newColumns, table.name), () => {
+      const columns = newColumns.map((column) => ({
+        ...column,
+        id: `${table.id}.${column.name}`,
+      }));
+      if (isAddedAtTop(template)) {
+        for (const existing of table.columns) {
+          if (existing.keyType === "primary") {
+            existing.keyType = "none";
           }
-          table.columns = [...columns, ...table.columns];
-        } else {
-          table.columns = [...table.columns, ...columns];
         }
-      },
-    );
+        table.columns = [...columns, ...table.columns];
+      } else {
+        table.columns = [...table.columns, ...columns];
+      }
+    });
     return newColumns.length;
   }
 
@@ -937,6 +920,23 @@ export class PreviewDiagram {
   }
 
   /**
+   * Changes a column's type as one undo step, clearing auto increment and unsigned when the new
+   * type cannot have them (auto increment on integer types, unsigned on MySQL number types), as
+   * the real editor does.
+   */
+  private changeColumnType(column: SampleColumn, label: string, setType: () => void) {
+    this.change(label, () => {
+      setType();
+      if (!isIntegerType(column.type)) {
+        column.isAutoIncrement = undefined;
+      }
+      if (this.dialect !== "mysql" || !isNumberType(column.type)) {
+        column.isUnsigned = undefined;
+      }
+    });
+  }
+
+  /**
    * Sets a column's type, as one undo step. On PostgreSQL, `enum` makes a new named enum
    * (`<table>_<column>`) and an enum's name links the column to it; on MySQL, `enum` and `set`
    * give the column a list of values. Any other type drops the enum. Returns whether the column
@@ -957,7 +957,7 @@ export class PreviewDiagram {
       );
       if (namedEnum) {
         if (column.enumId !== namedEnum.id) {
-          this.change(label, () => {
+          this.changeColumnType(column, label, () => {
             column.type = namedEnum.name;
             column.enumId = namedEnum.id;
             column.enumValues = undefined;
@@ -968,7 +968,7 @@ export class PreviewDiagram {
       if (baseName === "enum") {
         const enumId = newId("enum");
         const name = this.uniqueEnumName(`${table.name}_${column.name}`);
-        this.change(`Enum ${name} added for ${table.name}.${column.name}`, () => {
+        this.changeColumnType(column, `Enum ${name} added for ${table.name}.${column.name}`, () => {
           this.enums.push({ id: enumId, name, values: [...(column.enumValues ?? [])] });
           column.type = name;
           column.enumId = enumId;
@@ -978,7 +978,7 @@ export class PreviewDiagram {
       }
     } else if (baseName === "enum" || baseName === "set") {
       if (column.type !== baseName || column.enumValues === undefined) {
-        this.change(label, () => {
+        this.changeColumnType(column, label, () => {
           column.type = baseName;
           column.enumValues = [...(column.enumValues ?? [])];
           column.enumId = undefined;
@@ -987,7 +987,7 @@ export class PreviewDiagram {
       return true;
     }
     if (trimmedType !== column.type || PreviewDiagram.isEnumColumn(column)) {
-      this.change(label, () => {
+      this.changeColumnType(column, label, () => {
         column.type = trimmedType;
         column.enumId = undefined;
         column.enumValues = undefined;
@@ -1055,22 +1055,29 @@ export class PreviewDiagram {
   }
 
   /**
-   * Switches the dialect, as one undo step. Types map to the other dialect's nearest ones. To
-   * MySQL, each enum column takes a copy of its enum type's values (the types go); to PostgreSQL,
-   * each column's values become a named enum type of its own.
+   * Switches the dialect, as one undo step, as the core's `dialect.change` does. Types map to the
+   * other dialect's nearest ones. To MySQL, each enum column takes a copy of its enum type's
+   * values (the types go); to PostgreSQL, each column's values become a named enum type of its
+   * own. Every column whose type had no exact match is kept for the Issues panel.
    */
   setDialect(dialect: PreviewDialect) {
     if (dialect === this.dialect) {
       return;
     }
+    const columnsWithoutExactMatch: ColumnTypeChange[] = [];
     this.change(`Dialect changed to ${dialectNames[dialect]}`, () => {
       for (const table of this.tables) {
         for (const column of table.columns) {
+          const oldType = column.type;
+          let isExact: boolean;
           if (dialect === "mysql" && column.enumId) {
             column.enumValues = [...(this.enumOf(column)?.values ?? [])];
             column.type = "enum";
             column.enumId = undefined;
+            isExact = true;
           } else if (dialect === "postgresql" && column.enumValues !== undefined) {
+            // A set picks many values, which a PostgreSQL enum cannot.
+            isExact = baseTypeName(column.type) === "enum";
             const enumId = newId("enum");
             const name = this.uniqueEnumName(`${table.name}_${column.name}`);
             this.enums.push({ id: enumId, name, values: [...column.enumValues] });
@@ -1078,10 +1085,22 @@ export class PreviewDiagram {
             column.enumId = enumId;
             column.enumValues = undefined;
           } else {
-            column.type = typeInDialect(column.type, dialect);
+            const converted = convertedType(column.type, dialect);
+            column.type = converted.typeText;
+            isExact = converted.isExact;
           }
           if (column.defaultValue) {
             column.defaultValue = defaultInDialect(column.defaultValue, dialect);
+          }
+          if (!isExact) {
+            columnsWithoutExactMatch.push({
+              tableId: table.id,
+              columnId: column.id,
+              tableName: table.name,
+              columnName: column.name,
+              oldType,
+              newType: column.type,
+            });
           }
         }
       }
@@ -1090,6 +1109,7 @@ export class PreviewDiagram {
       }
       this.dialect = dialect;
     });
+    this.dialectSwitchReport = { toDialect: dialect, columns: columnsWithoutExactMatch };
   }
 
   /**

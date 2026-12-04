@@ -10,11 +10,12 @@ import { columnKeyType, keyTypeOperations } from "./column-keys.ts";
 import {
   matchingTypes,
   parseTypeText,
-  parseValuesText,
+  typeGroupOf,
+  typeSupports,
   typeText,
   typeTextForPick,
 } from "./column-type-text.ts";
-import { defaultBadge, defaultText, inferDefault } from "./default-values.ts";
+import { defaultText, inferDefault } from "./default-values.ts";
 
 let client: CoreClient;
 let postgresql: TypeCatalog;
@@ -93,19 +94,38 @@ describe("type text", () => {
     expect(parseTypeText("  ", postgresql)).toBeNull();
   });
 
-  test("CO-09.1 enum and set params are their values, and the values field reads a comma list", () => {
+  test("CO-09.1 enum and set params are their values", () => {
     expect(parseTypeText("enum('a', 'b,c')", mysql)).toEqual({
       name: "enum",
       params: [],
       array_dims: 0,
       values: ["a", "b,c"],
     });
-    expect(parseValuesText("draft, published,  archived ,")).toEqual([
-      "draft",
-      "published",
-      "archived",
-    ]);
     expect(typeText({ name: "set", params: [], array_dims: 0, values: ["x"] })).toBe("set");
+  });
+
+  test("CO-09.5 the picker lists the diagram's named enums in an Enums group, found by name in any case", () => {
+    const namedEnums = [
+      { name: "fulfillment_status", description: "pending, packed" },
+      { name: "Coupon_Kind", description: "no values yet" },
+    ];
+    const everything = matchingTypes(postgresql, "", namedEnums);
+    expect(everything).toHaveLength(postgresql.types.length + 2);
+    const enumOptions = everything.filter((option) => typeGroupOf(option) === "enums");
+    expect(enumOptions.map((option) => option.catalogType.name)).toEqual([
+      "fulfillment_status",
+      "Coupon_Kind",
+    ]);
+    expect(enumOptions[0]?.catalogType.description).toBe("pending, packed");
+    expect(typeGroupOf(everything.find((option) => option.catalogType.name === "enum")!)).toBe(
+      "other",
+    );
+    const [found] = matchingTypes(postgresql, "coupon", namedEnums);
+    expect(found).toMatchObject({ isNamedEnum: true, catalogType: { name: "Coupon_Kind" } });
+    expect(typeTextForPick(found!.catalogType, "coupon")).toBe("Coupon_Kind");
+    expect(typeText({ enum_id: "e1", array_dims: 0 }, new Map([["e1", "coupon_kind"]]))).toBe(
+      "coupon_kind",
+    );
   });
 
   test("CO-11.1 brackets are array dimensions", () => {
@@ -139,6 +159,33 @@ describe("type text", () => {
   });
 });
 
+describe("type attributes", () => {
+  test("CO-08.1 MySQL offers unsigned for integer, decimal and float types and auto increment for integer types only; PostgreSQL never offers unsigned", () => {
+    const offers = (catalog: TypeCatalog, typeText: string) => {
+      const type = parseTypeText(typeText, catalog)!;
+      return {
+        autoIncrement: typeSupports(catalog, type, "auto_increment"),
+        unsigned: typeSupports(catalog, type, "unsigned"),
+      };
+    };
+    expect(offers(mysql, "int")).toEqual({ autoIncrement: true, unsigned: true });
+    expect(offers(mysql, "tinyint(1)")).toEqual({ autoIncrement: true, unsigned: true });
+    for (const typeText of ["decimal(10,2)", "numeric", "float", "double", "real"]) {
+      expect(offers(mysql, typeText), typeText).toEqual({ autoIncrement: false, unsigned: true });
+    }
+    for (const typeText of ["text", "varchar(80)", "datetime", "boolean"]) {
+      expect(offers(mysql, typeText), typeText).toEqual({ autoIncrement: false, unsigned: false });
+    }
+    expect(offers(postgresql, "integer")).toEqual({ autoIncrement: true, unsigned: false });
+    for (const typeText of ["decimal", "real", "double precision", "serial", "text"]) {
+      expect(offers(postgresql, typeText), typeText).toEqual({
+        autoIncrement: false,
+        unsigned: false,
+      });
+    }
+  });
+});
+
 describe("default values", () => {
   test("CO-05.1 a function the dialect knows is an expression, with or without parentheses", () => {
     expect(inferDefault("now()", "date_time", postgresql)).toEqual({
@@ -148,7 +195,6 @@ describe("default values", () => {
     expect(inferDefault("CURRENT_TIMESTAMP", "date_time", mysql)?.kind).toBe("expression");
     expect(inferDefault("uuid_generate_v4()", "uuid", postgresql)?.kind).toBe("expression");
     expect(inferDefault("uuid_generate_v4()", "string", mysql)?.kind).toBe("string");
-    expect(defaultBadge({ kind: "expression", value: "now()" })).toBe("function");
   });
 
   test("CO-05.2 a number on a numeric column is a number; text or a number elsewhere is a string", () => {

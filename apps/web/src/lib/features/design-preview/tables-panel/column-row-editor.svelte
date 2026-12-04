@@ -38,6 +38,9 @@
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import ColumnTypePicker from "./column-type-picker.svelte";
   import ColumnAttributesRow from "./column-attributes-row.svelte";
+  import { columnAttributeSummary } from "#lib/features/tables-panel/column-attribute-summary.ts";
+  import ColumnAttributesToggle from "#lib/features/tables-panel/column-attributes-toggle.svelte";
+  import ColumnCommentField from "#lib/features/tables-panel/column-comment-field.svelte";
   import EnumValuesRow from "./enum-values-row.svelte";
   import type { ColumnTypeDefinition } from "#lib/features/design-preview/postgresql-types.ts";
   import { dialectTypes } from "#lib/features/design-preview/preview-dialects.ts";
@@ -82,21 +85,17 @@
 
   let rowElement = $state<HTMLLIElement | null>(null);
   let nameField = $state<HTMLInputElement | null>(null);
-  let commentField = $state<HTMLInputElement | null>(null);
+  let commentField = $state<ReturnType<typeof ColumnCommentField> | null>(null);
   let isEditingComment = $state(false);
   /** The attributes row (feature 13), opened by its toggle on the row or from the ... menu. */
   let areAttributesOpen = $state(false);
   const attributeSummary = $derived(
-    [
-      column.defaultValue ? `default ${column.defaultValue}` : "",
-      column.isAutoIncrement ? "auto increment" : "",
-      column.isUnsigned && diagram.dialect === "mysql" ? "unsigned" : "",
-    ]
-      .filter((part) => part !== "")
-      .join(", "),
+    columnAttributeSummary({
+      defaultValue: column.defaultValue ?? "",
+      isAutoIncrement: Boolean(column.isAutoIncrement),
+      isUnsigned: Boolean(column.isUnsigned) && diagram.dialect === "mysql",
+    }),
   );
-  const hasAttributes = $derived(attributeSummary !== "");
-  let isCommentEditCancelled = false;
 
   /**
    * Opens the comment field under the row. Focus moves there after the menu that may have
@@ -104,12 +103,7 @@
    */
   function startEditingComment() {
     isEditingComment = true;
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        commentField?.focus();
-        commentField?.select();
-      }),
-    );
+    void tick().then(() => commentField?.focusAndSelect());
   }
 
   const keyTypes: ColumnKeyType[] = ["primary", "unique", "index", "none"];
@@ -389,19 +383,13 @@
       </DropdownMenu.Content>
     </DropdownMenu.Root>
     <!-- Attributes (feature 13): one click opens the row; lit while the column has any. -->
-    <button
-      type="button"
-      class="{iconButton} {hasAttributes ? 'text-blueprint!' : ''}"
-      aria-pressed={areAttributesOpen}
-      aria-label={messages.columnAttributes.toggleOf(column.name)}
-      title={hasAttributes
-        ? messages.columnAttributes.summary(attributeSummary)
-        : messages.columnAttributes.open}
-      data-column-attributes-toggle={column.id}
-      onclick={() => (areAttributesOpen = !areAttributesOpen)}
-    >
-      <SlidersHorizontalIcon aria-hidden="true" class="size-3.5" />
-    </button>
+    <ColumnAttributesToggle
+      columnId={column.id}
+      columnName={column.name}
+      {attributeSummary}
+      isOpen={areAttributesOpen}
+      onToggle={() => (areAttributesOpen = !areAttributesOpen)}
+    />
     <DropdownMenu.Root>
       <DropdownMenu.Trigger class={iconButton} aria-label={messages.columnMoreOf(column.name)}>
         <EllipsisIcon aria-hidden="true" class="size-4" />
@@ -486,49 +474,18 @@
     <ColumnAttributesRow {table} {column} onClose={() => (areAttributesOpen = false)} />
   {/if}
   {#if isEditingComment || editor.areCommentFieldsShown}
-    <div class="mt-1 mb-1 flex items-center gap-1.5 pl-1">
-      <MessageSquareIcon aria-hidden="true" class="size-3.5 shrink-0 text-muted-foreground" />
-      <input
-        bind:this={commentField}
-        data-column-comment={column.id}
-        class="h-7 min-w-0 flex-1 rounded-md border bg-background px-2 text-[12.5px] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
-        value={column.comment ?? ""}
-        placeholder={editor.areCommentFieldsShown
-          ? messages.addCommentPlaceholder
-          : messages.commentOf(column.name)}
-        aria-label={messages.commentOf(column.name)}
-        title={messages.commentHint}
-        onkeydown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            const nextColumn = table.columns[columnIndex + 1];
-            const nextCommentField = nextColumn
-              ? document.querySelector<HTMLInputElement>(
-                  `[data-column-comment="${CSS.escape(nextColumn.id)}"]`,
-                )
-              : null;
-            // With every comment field open, Enter moves down the columns like a SQL script.
-            if (nextCommentField) {
-              nextCommentField.focus();
-            } else {
-              event.currentTarget.blur();
-            }
-          } else if (event.key === "Escape") {
-            event.preventDefault();
-            isCommentEditCancelled = true;
-            event.currentTarget.value = column.comment ?? "";
-            event.currentTarget.blur();
-          }
-        }}
-        onblur={(event) => {
-          if (!isCommentEditCancelled) {
-            diagram.setColumnComment(table.id, column.id, event.currentTarget.value);
-          }
-          isCommentEditCancelled = false;
-          isEditingComment = false;
-        }}
-      />
-    </div>
+    <ColumnCommentField
+      bind:this={commentField}
+      columnId={column.id}
+      columnName={column.name}
+      comment={column.comment ?? ""}
+      placeholder={editor.areCommentFieldsShown
+        ? messages.addCommentPlaceholder
+        : messages.commentOf(column.name)}
+      nextColumnId={table.columns[columnIndex + 1]?.id}
+      onSave={(comment) => diagram.setColumnComment(table.id, column.id, comment)}
+      onLeave={() => (isEditingComment = false)}
+    />
   {/if}
   {#if editor.isLinkDetailsShown && attachedLinks.length > 0}
     <ul class="mt-1 mb-1.5 ml-1 flex flex-wrap gap-1" aria-label={messages.linksOf(column.name)}>

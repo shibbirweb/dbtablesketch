@@ -84,6 +84,7 @@ export const postgresqlTypes: ColumnTypeDefinition[] = [
   { name: "macaddr", group: "other", aliases: [], description: "MAC address" },
   { name: "xml", group: "other", aliases: [], description: "XML document" },
   { name: "tsvector", group: "other", aliases: [], description: "full-text search document" },
+  { name: "point", group: "other", aliases: [], description: "a point on a plane" },
   {
     name: "enum",
     group: "other",

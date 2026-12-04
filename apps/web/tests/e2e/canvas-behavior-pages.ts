@@ -4,7 +4,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { basePath } from "../../playwright.config";
-import { openFixtureFile, readFixture } from "./design-parity-pages";
+import { openFixtureFile, readFixture, type SampleId } from "./design-parity-pages";
 import { withoutFileSystemAccess } from "./diagram-files";
 
 export type Side = "preview" | "real";
@@ -14,12 +14,20 @@ export const sides: Side[] = ["preview", "real"];
 export const tableCount = (page: Page) => page.getByTestId("status-bar");
 export const card = (page: Page, tableId: string) => page.locator(`[data-table-node="${tableId}"]`);
 
-export async function openSample(page: Page, side: Side): Promise<void> {
+/**
+ * Opens a sample on one side: the online shop (PostgreSQL) unless the blog (MySQL) is asked
+ * for.
+ */
+export async function openSample(
+  page: Page,
+  side: Side,
+  sampleId: SampleId = "online-shop",
+): Promise<void> {
+  const { diagram } = readFixture(sampleId);
   if (side === "preview") {
-    await page.goto(`${basePath}/d/online-shop`);
+    await page.goto(`${basePath}/d/${sampleId}`);
   } else {
     // At 100%, like the preview, with the diagram's top left near the canvas's.
-    const { diagram } = readFixture("online-shop");
     const positions = Object.values(diagram.layout.tables);
     const view = {
       x: 48 - Math.min(...positions.map((position) => position.x)),
@@ -31,10 +39,11 @@ export async function openSample(page: Page, side: Side): Promise<void> {
       { key: `dbtablesketch.viewport.${diagram.id}`, savedView: view },
     );
     await withoutFileSystemAccess(page);
-    await openFixtureFile(page, "online-shop");
+    await openFixtureFile(page, sampleId);
   }
-  await expect(tableCount(page)).toContainText(/(^|\D)17 tables/);
-  await expect(card(page, "audit_events")).toBeVisible();
+  const tableTotal = diagram.schema.tables.length;
+  await expect(tableCount(page)).toContainText(new RegExp(`(^|\\D)${tableTotal} tables`));
+  await expect(card(page, sampleId === "blog" ? "users" : "audit_events")).toBeVisible();
 }
 
 export const header = (page: Page, tableId: string) => card(page, tableId).locator(".table-header");

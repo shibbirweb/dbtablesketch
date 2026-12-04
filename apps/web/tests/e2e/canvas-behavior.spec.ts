@@ -733,6 +733,82 @@ for (const side of sides) {
       await expect(tableCount(page)).toContainText(/(^|\D)17 tables/);
     });
 
+    test(`CO-04.2 on PostgreSQL the attributes toggle opens the row with the default and Identity, lit with a tooltip while the column has any, one undo step each (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await card(page, "orders").locator('[data-column-row="orders.total_cents"]').dblclick();
+      const toggle = page.locator('[data-column-attributes-toggle="orders.total_cents"]');
+      await expect(toggle).toHaveAttribute("title", "Attributes");
+      await expect(toggle).toHaveAttribute("aria-pressed", "false");
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-pressed", "true");
+      const attributesRow = page.getByRole("group", { name: "Attributes of total_cents" });
+      await expect(attributesRow).toBeVisible();
+      const identity = attributesRow.getByRole("checkbox", { name: "Identity (auto increment)" });
+      await expect(identity).not.toBeChecked();
+      await expect(attributesRow.getByRole("checkbox", { name: "Unsigned" })).toHaveCount(0);
+
+      const defaultField = attributesRow.getByRole("textbox", { name: "Default" });
+      await expect(defaultField).toHaveValue("");
+      await defaultField.fill("0");
+      await defaultField.press("Enter");
+      await expect(toggle).toHaveAttribute("title", "Attributes: default 0");
+      await expect(toggle).toHaveClass(/text-blueprint!/);
+      await identity.check();
+      await expect(toggle).toHaveAttribute("title", "Attributes: default 0, auto increment");
+
+      // Each change is one undo step.
+      await page.locator("body").press("ControlOrMeta+z");
+      await expect(toggle).toHaveAttribute("title", "Attributes: default 0");
+      await expect(identity).not.toBeChecked();
+      await page.locator("body").press("ControlOrMeta+z");
+      await expect(toggle).toHaveAttribute("title", "Attributes");
+      await expect(defaultField).toHaveValue("");
+      await expect(toggle).not.toHaveClass(/text-blueprint!/);
+
+      // The toggle and the row's close button close it.
+      await toggle.click();
+      await expect(attributesRow).toBeHidden();
+      await toggle.click();
+      await attributesRow.getByRole("button", { name: "Close the attributes" }).click();
+      await expect(attributesRow).toBeHidden();
+    });
+
+    test(`CO-04.2 on MySQL the attributes row offers auto increment and unsigned for a number type, and the tooltip lists them (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side, "blog");
+      await card(page, "users").locator('[data-column-row="users.id"]').dblclick();
+      const toggle = page.locator('[data-column-attributes-toggle="users.id"]');
+      await expect(toggle).toHaveAttribute("title", "Attributes: auto increment, unsigned");
+      await expect(toggle).toHaveClass(/text-blueprint!/);
+      await toggle.click();
+      const attributesRow = page.getByRole("group", { name: "Attributes of id" });
+      const autoIncrement = attributesRow.getByRole("checkbox", { name: "Auto increment" });
+      const unsigned = attributesRow.getByRole("checkbox", { name: "Unsigned" });
+      await expect(autoIncrement).toBeChecked();
+      await expect(unsigned).toBeChecked();
+      await unsigned.uncheck();
+      await expect(toggle).toHaveAttribute("title", "Attributes: auto increment");
+      await page.locator("body").press("ControlOrMeta+z");
+      await expect(unsigned).toBeChecked();
+      await expect(toggle).toHaveAttribute("title", "Attributes: auto increment, unsigned");
+
+      // A default shows in its field and the tooltip; a text type is never unsigned.
+      const createdAtToggle = page.locator('[data-column-attributes-toggle="users.created_at"]');
+      await expect(createdAtToggle).toHaveAttribute(
+        "title",
+        "Attributes: default CURRENT_TIMESTAMP",
+      );
+      const emailToggle = page.locator('[data-column-attributes-toggle="users.email"]');
+      await expect(emailToggle).toHaveAttribute("title", "Attributes");
+      await emailToggle.click();
+      const emailRow = page.getByRole("group", { name: "Attributes of email" });
+      await expect(emailRow.getByRole("textbox", { name: "Default" })).toHaveValue("");
+      await expect(emailRow.getByRole("checkbox", { name: "Unsigned" })).toHaveCount(0);
+    });
+
     test(`RL-12.1 a selected line shows a handle on each segment and corner, the same size on screen at every zoom, none on segments shorter than 36 px (${side})`, async ({
       page,
     }) => {

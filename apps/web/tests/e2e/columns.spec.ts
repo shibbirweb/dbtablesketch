@@ -1,5 +1,5 @@
 // Columns on the real canvas, through the core (01-canvas-editor.md, CO): adding, the column
-// rows in the Tables list, the type picker, the attributes panel, comments, reordering,
+// rows in the Tables list, the type picker, the attributes row, enum values, comments, reordering,
 // deleting, the selected column and text fields. What SQL export writes for each is proven in
 // src/lib/core/ts-core/column-acceptance.test.ts.
 import { readFileSync } from "node:fs";
@@ -276,11 +276,11 @@ test.describe("columns", () => {
     await setType(page, "email", "citext");
     await expect(canvasRow(page, "users", "email").getByTestId("column-type")).toHaveText("citext");
     await expect(page.getByRole("complementary", { name: "Issues" })).toContainText(
-      "users.email has the type citext",
+      "users.email uses citext, which is not a PostgreSQL type; it is kept as a custom type",
     );
   });
 
-  test("CO-04.1 the attributes panel shows only the attributes the type and dialect take", async ({
+  test("CO-04.1 Attributes in the ... menu opens the attributes row with only what the type and dialect take", async ({
     page,
   }) => {
     await openBlog(page, "mysql");
@@ -291,7 +291,7 @@ test.describe("columns", () => {
     await expect(panel.getByRole("textbox", { name: "Default" })).toBeVisible();
     panel = await openAttributes(page, "users", "email");
     await expect(panel.getByRole("checkbox")).toHaveCount(0);
-    await expect(panel.getByRole("textbox", { name: "Values" })).toHaveCount(0);
+    await expect(columnRow(page, "users", "email").locator("[data-enum-values]")).toHaveCount(0);
 
     await page.goto("about:blank");
     await openBlog(page, "postgresql");
@@ -301,16 +301,13 @@ test.describe("columns", () => {
     await expect(panel.getByRole("checkbox", { name: "Unsigned" })).toHaveCount(0);
   });
 
-  test("CO-05.1 a known function as the default shows a Function badge and is kept as a function", async ({
-    page,
-  }) => {
+  test("CO-05.1 a known function as the default is kept as a function", async ({ page }) => {
     await openBlog(page);
     await openTable(page, "users");
     await setType(page, "email", "timestamptz");
     const panel = await openAttributes(page, "users", "email");
     const field = panel.getByRole("textbox", { name: "Default" });
     await field.fill("now()");
-    await expect(panel.getByTestId("default-badge")).toHaveText("Function");
     await field.press("Enter");
     expect((await savedColumn(page, "users", "email"))?.default).toEqual({
       kind: "expression",
@@ -318,7 +315,7 @@ test.describe("columns", () => {
     });
   });
 
-  test("CO-05.2 a number on a numeric column shows a Number badge; other text is a string", async ({
+  test("CO-05.2 a number on a numeric column is kept as a number; other text is a string", async ({
     page,
   }) => {
     await openBlog(page);
@@ -326,14 +323,17 @@ test.describe("columns", () => {
     const panel = await openAttributes(page, "posts", "user_id");
     const field = panel.getByRole("textbox", { name: "Default" });
     await field.fill("42");
-    await expect(panel.getByTestId("default-badge")).toHaveText("Number");
     await field.press("Enter");
     expect((await savedColumn(page, "posts", "user_id"))?.default).toEqual({
       kind: "number",
       value: 42,
     });
     await field.fill("pending");
-    await expect(panel.getByTestId("default-badge")).toHaveText("String");
+    await field.press("Enter");
+    expect((await savedColumn(page, "posts", "user_id"))?.default).toEqual({
+      kind: "string",
+      value: "pending",
+    });
   });
 
   test("CO-05.3 a value in single quotes is a string, even when it reads like a function", async ({
@@ -344,7 +344,6 @@ test.describe("columns", () => {
     const panel = await openAttributes(page, "users", "email");
     const field = panel.getByRole("textbox", { name: "Default" });
     await field.fill("'now()'");
-    await expect(panel.getByTestId("default-badge")).toHaveText("String");
     await field.press("Enter");
     expect((await savedColumn(page, "users", "email"))?.default).toEqual({
       kind: "string",
@@ -376,28 +375,38 @@ test.describe("columns", () => {
     expect((await savedColumn(page, "posts", "user_id"))?.auto_increment).toBe(true);
   });
 
-  test("CO-08.1 unsigned is offered only for MySQL integer types", async ({ page }) => {
+  test("CO-08.1 unsigned is offered only for MySQL integer, decimal and float types", async ({
+    page,
+  }) => {
     await openBlog(page, "mysql");
     await openTable(page, "posts");
     let panel = await openAttributes(page, "posts", "user_id");
     await panel.getByRole("checkbox", { name: "Unsigned" }).check();
     expect((await savedColumn(page, "posts", "user_id"))?.unsigned).toBe(true);
+    // A decimal keeps it; a text type has none and clears it.
     await setType(page, "user_id", "decimal");
     panel = page.getByRole("group", { name: "Attributes of user_id" });
+    await expect(panel.getByRole("checkbox", { name: "Unsigned" })).toBeChecked();
+    await setType(page, "user_id", "text");
+    panel = page.getByRole("group", { name: "Attributes of user_id" });
     await expect(panel.getByRole("checkbox", { name: "Unsigned" })).toHaveCount(0);
+    await expect
+      .poll(async () => (await savedColumn(page, "posts", "user_id"))?.unsigned)
+      .toBe(false);
   });
 
-  test("CO-09.1 an enum column takes a comma-separated list of values in the attributes panel", async ({
+  test("CO-09.1 an enum column takes a comma-separated list of values in its values row", async ({
     page,
   }) => {
     await openBlog(page, "mysql");
     await openTable(page, "users");
     await setType(page, "email", "enum");
-    const panel = await openAttributes(page, "users", "email");
-    const values = panel.getByRole("textbox", { name: "Values" });
-    await values.fill("draft, published, archived");
-    await values.press("Enter");
-    await expect(values).toHaveValue("draft, published, archived");
+    const valueField = page.getByRole("textbox", { name: "Add a value to email" });
+    await valueField.fill("draft, published, archived");
+    await valueField.press("Enter");
+    await expect(
+      page.getByRole("list", { name: "Values of email" }).locator("[data-enum-chip]"),
+    ).toHaveText(["draft", "published", "archived"]);
     expect((await savedColumn(page, "users", "email"))?.type).toEqual({
       name: "enum",
       params: [],
@@ -413,10 +422,12 @@ test.describe("columns", () => {
     await openBlog(page, "mysql");
     await openTable(page, "users");
     await setType(page, "email", "set");
-    const panel = await openAttributes(page, "users", "email");
-    const values = panel.getByRole("textbox", { name: "Values" });
-    await values.fill("red,green");
-    await values.press("Enter");
+    const valueField = page.getByRole("textbox", { name: "Add a value to email" });
+    await valueField.fill("red,green");
+    await valueField.press("Enter");
+    await expect(
+      page.getByRole("list", { name: "Values of email" }).locator("[data-enum-chip]"),
+    ).toHaveText(["red", "green"]);
     expect((await savedColumn(page, "users", "email"))?.type.values).toEqual(["red", "green"]);
   });
 
@@ -447,9 +458,7 @@ test.describe("columns", () => {
       .getByRole("button", { name: "More actions for column email" })
       .click();
     await page.getByRole("menuitem", { name: "Add comment" }).click();
-    const comment = page
-      .getByRole("group", { name: "Attributes of email" })
-      .getByRole("textbox", { name: "Comment" });
+    const comment = page.getByRole("textbox", { name: "Comment on email" });
     await expect(comment).toBeFocused();
     await comment.fill("Where we write");
     await comment.press("Enter");
@@ -472,8 +481,12 @@ test.describe("columns", () => {
     await tableComment.fill("People who sign in");
     await tableComment.blur();
     await page.getByRole("tab", { name: "Tables" }).click();
-    const panel = await openAttributes(page, "users", "id");
-    const comment = panel.getByRole("textbox", { name: "Comment" });
+    await columnRow(page, "users", "id")
+      .getByRole("button", { name: "More actions for column id" })
+      .click();
+    await page.getByRole("menuitem", { name: "Add comment" }).click();
+    const comment = page.getByRole("textbox", { name: "Comment on id" });
+    await expect(comment).toBeFocused();
     await comment.fill("Counts up");
     await comment.press("Enter");
 

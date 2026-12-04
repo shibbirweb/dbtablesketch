@@ -1,11 +1,12 @@
 // MySQL 8 column types (06-data-model.md, Type catalog). Integer types take `unsigned` and
-// `auto_increment` (CO-06.1, CO-08.1); `enum` and `set` keep their values on the column (CO-09,
-// CO-10). MariaDB reads the same list until it gets its own in Phase 2.
+// `auto_increment` (CO-06.1, CO-08.1), decimal and float types take `unsigned` only (CO-08.1);
+// `enum` and `set` keep their values on the column (CO-09, CO-10). MariaDB reads the same list until it gets its own in Phase 2.
 import type { TypeCatalog } from "@dbtablesketch/core-protocol";
 
 import { catalogType as type, length, precisionAndScale } from "./catalog-type";
 
 const counting = ["unsigned", "auto_increment"] as const;
+const unsignedOnly = ["unsigned"] as const;
 
 export const mysqlCatalog: Omit<TypeCatalog, "dialect"> = {
   types: [
@@ -17,9 +18,13 @@ export const mysqlCatalog: Omit<TypeCatalog, "dialect"> = {
     type("decimal", "decimal", "exact number with fixed digits", {
       aliases: ["numeric", "dec", "fixed"],
       params: precisionAndScale(10, 2),
+      supports: unsignedOnly,
     }),
-    type("float", "float", "4-byte floating point"),
-    type("double", "float", "8-byte floating point", { aliases: ["double precision", "real"] }),
+    type("float", "float", "4-byte floating point", { supports: unsignedOnly }),
+    type("double", "float", "8-byte floating point", {
+      aliases: ["double precision", "real"],
+      supports: unsignedOnly,
+    }),
     type("bit", "integer", "bit field", { params: length(1) }),
     type("boolean", "boolean", "true or false, stored as tinyint(1)", { aliases: ["bool"] }),
     type("varchar", "string", "variable length, with a limit", {

@@ -4,8 +4,6 @@
 // null, and anything in single quotes, or any other text, is a string (exported quoted).
 import type { CatalogType, Default, TypeCatalog } from "@dbtablesketch/core-protocol";
 
-export type DefaultBadge = "function" | "number" | "boolean" | "null" | "string";
-
 const numericFamilies = new Set<CatalogType["family"]>(["integer", "decimal", "float"]);
 const numberPattern = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
 const functionPattern = /^([a-z_][a-z0-9_]*)\s*(\(.*\))?$/is;
@@ -42,10 +40,6 @@ export function inferDefault(
     return { kind: "boolean", value: trimmed.toLowerCase() === "true" };
   }
   return { kind: "string", value: trimmed };
-}
-
-export function defaultBadge(value: Default): DefaultBadge {
-  return value.kind === "expression" ? "function" : value.kind;
 }
 
 /**

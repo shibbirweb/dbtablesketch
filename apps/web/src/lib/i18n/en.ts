@@ -456,6 +456,17 @@ export const messages = {
   addEnumValueTo: (columnName: string) => `Add a value to ${columnName}`,
   enumValueRepeated: (value: string) => `${value} is already in the list.`,
   dialectSwitch: (dialectName: string) => `Dialect: ${dialectName}. Change the dialect`,
+  dialectChanged: (dialectName: string) => `Dialect changed to ${dialectName}`,
+  /** A column a dialect switch could not convert exactly (DB-14.2). */
+  columnWithoutExactMatch: (
+    columnLabel: string,
+    oldType: string,
+    newType: string,
+    dialectName: string,
+  ) =>
+    oldType === newType
+      ? `${columnLabel} keeps ${oldType}, which has no exact match in ${dialectName}`
+      : `${columnLabel} changed from ${oldType} to ${newType}, the nearest ${dialectName} type`,
   enumValuesTooltip: (typeName: string, values: string[]) =>
     values.length > 0 ? `${typeName}: ${values.join(", ")}` : `${typeName}: no values yet`,
   presentation: {
@@ -933,25 +944,6 @@ export const messages = {
     nameTaken: (columnName: string, tableName: string) =>
       `${tableName} already has a column named ${columnName}. The old name is kept.`,
     addColumnTo: (tableName: string) => `Add a column to ${tableName}`,
-    attributes: "Attributes",
-    attributesOf: (columnName: string) => `Attributes of ${columnName}`,
-    closeAttributes: "Close the attributes",
-    defaultValue: "Default",
-    defaultValueHint:
-      "A known function such as now() is kept as a function, a number on a number column as a number; anything else, or text in single quotes, is a string.",
-    defaultBadges: {
-      function: "Function",
-      number: "Number",
-      boolean: "Boolean",
-      null: "Null",
-      string: "String",
-    },
-    autoIncrement: "Auto increment",
-    unsigned: "Unsigned",
-    values: "Values",
-    valuesHint: "Comma-separated, for example draft, published",
-    comment: "Comment",
-    noAttributes: "This type takes no other attributes.",
     customType: (typeText: string, dialectName: string) =>
       `No ${dialectName} type matches. Enter keeps ${typeText || "it"} as a custom type.`,
     commentOnCanvas: (comment: string) => `Comment: ${comment}`,
@@ -964,6 +956,10 @@ export const messages = {
         `Attributes of ${tableName}.${columnName} changed`,
       values: (tableName: string, columnName: string) =>
         `Values of ${tableName}.${columnName} changed`,
+      enumAdded: (enumName: string, tableName: string, columnName: string) =>
+        `Enum ${enumName} added for ${tableName}.${columnName}`,
+      enumValues: (enumName: string) => `Values of enum ${enumName} changed`,
+      enumRenamed: (oldName: string, newName: string) => `Enum ${oldName} renamed to ${newName}`,
       comment: (action: "added to" | "changed on" | "removed from", columnPath: string) =>
         `Comment ${action} ${columnPath}`,
       delete: (tableName: string, columnName: string) =>

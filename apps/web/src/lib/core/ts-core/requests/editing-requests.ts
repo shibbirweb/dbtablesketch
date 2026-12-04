@@ -1,5 +1,10 @@
 // Editing and history requests: `apply`, `undo` and `redo` (09-core-interface.md).
-import { operationTypes, type Diagram, type Operation } from "@dbtablesketch/core-protocol";
+import {
+  operationTypes,
+  type Diagram,
+  type DialectChangeReport,
+  type Operation,
+} from "@dbtablesketch/core-protocol";
 
 import { undoAll } from "../change-recorder";
 import { CoreFailure } from "../core-failure";
@@ -30,7 +35,8 @@ function requireOperations(value: unknown): Operation[] {
 
 /**
  * Runs the operations as one undo step and announces the change; returns whether the issues
- * changed. `apply` and the requests that edit through operations (`layout.auto`) share it.
+ * changed and the report of a `dialect.change` in the batch. `apply` and the requests that edit
+ * through operations (`layout.auto`) share it.
  */
 export function applyAsOneStep(
   state: CoreState,
@@ -38,7 +44,7 @@ export function applyAsOneStep(
   label: string,
   mergeKey: string | null,
   operations: Operation[],
-): boolean {
+): { issuesChanged: boolean; dialectChange: DialectChangeReport | null } {
   const { undoSteps, change, createdIds } = runOperations(document, operations, state.makeId);
   state.history.record({
     label,
@@ -49,7 +55,8 @@ export function applyAsOneStep(
     touched: [...change.touched],
     schemaChanged: change.schemaChanged,
   });
-  return state.commitChange(change.touched, change.schemaChanged);
+  const issuesChanged = state.commitChange(change.touched, change.schemaChanged);
+  return { issuesChanged, dialectChange: change.dialectChange };
 }
 
 export const editingRequests: RequestHandlers = {
@@ -62,14 +69,18 @@ export const editingRequests: RequestHandlers = {
       throw new CoreFailure("invalid_request", "merge_key must be a string or null");
     }
     const operations = requireOperations(payload.ops);
-    const issuesChanged = applyAsOneStep(
+    const { issuesChanged, dialectChange } = applyAsOneStep(
       state,
       document,
       payload.label,
       payload.merge_key,
       operations,
     );
-    return { revision: state.revision, issues_changed: issuesChanged };
+    return {
+      revision: state.revision,
+      issues_changed: issuesChanged,
+      ...(dialectChange ? { dialect_change: dialectChange } : {}),
+    };
   },
   undo: (_payload, state) => {
     state.requireEditableDocument("undo");

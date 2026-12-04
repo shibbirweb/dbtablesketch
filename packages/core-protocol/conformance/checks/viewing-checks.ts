@@ -341,6 +341,58 @@ export const viewingChecks: ConformanceCheck[] = [
     },
   },
   {
+    name: "enums.get lists every named enum in full with the number of columns using it",
+    requires: [...opening, "enums.get", "apply", "op:enum.add", "op:column.update"],
+    covers: { requests: ["enums.get", "apply"], operations: ["enum.add", "column.update"] },
+    async run(session) {
+      await session.call("open", { bytes: encodeDocument(blogDiagramWithEverything()) });
+      const before = await session.call("enums.get", {});
+      expect(
+        JSON.stringify(
+          before.enums.map((namedEnum) => [
+            namedEnum.id,
+            namedEnum.name,
+            namedEnum.values.map((value) => value.name),
+            namedEnum.column_count,
+          ]),
+        ) === '[["e-status","post_status",["draft","published"],1],["e-unused","unused",[],0]]',
+        `enums before (got ${JSON.stringify(before.enums)})`,
+      );
+      await session.call("apply", {
+        label: "Email kind",
+        merge_key: null,
+        ops: [
+          {
+            op: "enum.add",
+            enum: {
+              id: "e-email-kind",
+              schema_id: null,
+              name: "users_email",
+              values: [{ name: "work", comment: "" }],
+              comment: "",
+            },
+          },
+          {
+            op: "column.update",
+            id: "c-users-email",
+            set: { type: { enum_id: "e-email-kind", array_dims: 0 } },
+          },
+          {
+            op: "column.update",
+            id: "c-posts-id",
+            set: { type: { enum_id: "e-unused", array_dims: 0 } },
+          },
+        ],
+      });
+      const after = await session.call("enums.get", {});
+      expect(
+        JSON.stringify(after.enums.map((namedEnum) => [namedEnum.name, namedEnum.column_count])) ===
+          '[["post_status",1],["unused",1],["users_email",1]]',
+        `enums after (got ${JSON.stringify(after.enums)})`,
+      );
+    },
+  },
+  {
     name: "column render data carries enum values: a named enum's, an inline enum's own, null for other types",
     requires: [...opening, "render.get", "apply", "op:column.add"],
     covers: { requests: ["render.get", "apply"], operations: ["column.add"] },

@@ -74,9 +74,9 @@ Legend
   shown as `?` on canvas), key type (Primary key, Unique, Index, None)
 - CO-03 Data type picker: searchable, filtered by the diagram's database,
   accepts params like `varchar(255)`, `decimal(8,2)`
-- CO-04 Attributes panel (the `...` button); options depend on type and
-  database
-- CO-05 Default value with an inferred badge: Function (exported unquoted,
+- CO-04 Attributes row (the row's toggle or the `...` menu); options depend
+  on type and database
+- CO-05 Default value with an inferred kind: Function (exported unquoted,
   e.g. `now()`, `uuid_generate_v4()`, `CURRENT_TIMESTAMP`), Number (unquoted),
   String (quoted). Wrapping in single quotes forces a string. PostgreSQL
   allows any function; MySQL and SQL Server only known built-ins

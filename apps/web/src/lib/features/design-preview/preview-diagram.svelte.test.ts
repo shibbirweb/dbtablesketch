@@ -1,0 +1,122 @@
+// The design preview clears attributes a column's new type cannot have, as the real editor does,
+// its fitted width counts MySQL's `unsigned` as the real canvas does (CO-08.1, TB-11.4), and its
+// column templates add the shared templates' columns (CO-21.1).
+import { describe, expect, test } from "vitest";
+
+import { tableContentWidth } from "./canvas/table-geometry.ts";
+import { PreviewDiagram } from "./preview-diagram.svelte.ts";
+import { previewSampleFor } from "./preview-samples.ts";
+
+function blogDiagram(): PreviewDiagram {
+  return new PreviewDiagram(previewSampleFor("blog"));
+}
+
+describe("preview attributes on a type change", () => {
+  test("CO-08.1 a text type clears auto increment and unsigned, and undo brings them back", () => {
+    const diagram = blogDiagram();
+    diagram.setColumnType("users", "users.id", "text");
+    const column = diagram.column("users", "users.id");
+    expect(column?.isAutoIncrement).toBeFalsy();
+    expect(column?.isUnsigned).toBeFalsy();
+    diagram.undo();
+    const restoredColumn = diagram.column("users", "users.id");
+    expect(restoredColumn?.type).toBe("int");
+    expect(restoredColumn?.isAutoIncrement).toBe(true);
+    expect(restoredColumn?.isUnsigned).toBe(true);
+  });
+
+  test("CO-08.1 a decimal type keeps unsigned on MySQL but clears auto increment", () => {
+    const diagram = blogDiagram();
+    diagram.setColumnType("users", "users.id", "decimal(10,2)");
+    const column = diagram.column("users", "users.id");
+    expect(column?.isAutoIncrement).toBeFalsy();
+    expect(column?.isUnsigned).toBe(true);
+  });
+
+  test("CO-08.1 another integer type keeps both", () => {
+    const diagram = blogDiagram();
+    diagram.setColumnType("users", "users.id", "bigint");
+    const column = diagram.column("users", "users.id");
+    expect(column?.isAutoIncrement).toBe(true);
+    expect(column?.isUnsigned).toBe(true);
+  });
+
+  test("CO-08.1 an enum type clears both", () => {
+    const diagram = blogDiagram();
+    diagram.setColumnType("users", "users.id", "enum");
+    const column = diagram.column("users", "users.id");
+    expect(column?.isAutoIncrement).toBeFalsy();
+    expect(column?.isUnsigned).toBeFalsy();
+  });
+});
+
+describe("preview fitted width", () => {
+  test("TB-11.4 fitting a MySQL table counts unsigned after a number type", () => {
+    const diagram = blogDiagram();
+    const table = diagram.table("posts")!;
+    const signedTable = {
+      ...table,
+      columns: table.columns.map((column) => ({ ...column, isUnsigned: undefined })),
+    };
+    expect(tableContentWidth(table, true)).toBeGreaterThan(tableContentWidth(signedTable, true));
+    expect(tableContentWidth(table, false)).toBe(tableContentWidth(signedTable, true));
+  });
+});
+
+describe("preview column templates", () => {
+  test("CO-21.1 the preview adds the shared templates' columns: the id key on top taking the primary key, the rest at the bottom", () => {
+    const diagram = new PreviewDiagram(previewSampleFor("online-shop"));
+    const table = diagram.tables[0]!;
+    const oldKeyId = table.columns.find((column) => column.keyType === "primary")!.id;
+    diagram.updateColumn(table.id, oldKeyId, { name: "old_key" });
+    expect(diagram.addColumnsFromTemplate(table.id, "id")).toBe(1);
+    expect(diagram.table(table.id)!.columns[0]).toEqual({
+      id: `${table.id}.id`,
+      name: "id",
+      type: "uuid",
+      keyType: "primary",
+      isNullable: false,
+      defaultValue: "gen_random_uuid()",
+    });
+    expect(
+      diagram.table(table.id)!.columns.find((column) => column.name === "old_key")?.keyType,
+    ).toBe("none");
+    expect(diagram.addColumnsFromTemplate(table.id, "softDelete")).toBe(1);
+    expect(diagram.table(table.id)!.columns.at(-1)).toEqual({
+      id: `${table.id}.deleted_at`,
+      name: "deleted_at",
+      type: "timestamptz",
+      keyType: "none",
+      isNullable: true,
+    });
+    expect(diagram.addColumnsFromTemplate(table.id, "softDelete")).toBe(0);
+  });
+
+  test("CO-21.1 on MySQL the preview's id key is an unsigned auto-increment int and timestamps default to CURRENT_TIMESTAMP", () => {
+    const diagram = blogDiagram();
+    const table = diagram.tables.find((candidate) =>
+      candidate.columns.every((column) => column.name !== "updated_at"),
+    )!;
+    diagram.addColumnsFromTemplate(table.id, "timestamps");
+    expect(diagram.table(table.id)!.columns.at(-1)).toEqual({
+      id: `${table.id}.updated_at`,
+      name: "updated_at",
+      type: "datetime",
+      keyType: "none",
+      isNullable: false,
+      defaultValue: "CURRENT_TIMESTAMP",
+    });
+    const oldKeyId = table.columns.find((column) => column.keyType === "primary")!.id;
+    diagram.updateColumn(table.id, oldKeyId, { name: "old_key" });
+    expect(diagram.addColumnsFromTemplate(table.id, "id")).toBe(1);
+    expect(diagram.table(table.id)!.columns[0]).toEqual({
+      id: `${table.id}.id`,
+      name: "id",
+      type: "int",
+      keyType: "primary",
+      isNullable: false,
+      isUnsigned: true,
+      isAutoIncrement: true,
+    });
+  });
+});

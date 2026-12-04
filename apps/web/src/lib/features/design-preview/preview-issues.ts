@@ -6,6 +6,7 @@ import { knownColumnType } from "./postgresql-types.ts";
 import { dialectNames, dialectTypes } from "./preview-dialects.ts";
 import type { SampleColumn, SampleTable } from "./sample-schema.ts";
 
+import { dialectChangeIssues } from "#lib/features/issues/dialect-change-issues.ts";
 import type { IssueFix } from "#lib/features/issues/panel-issue.ts";
 
 export type PreviewIssue = {
@@ -59,7 +60,13 @@ function isIndexed(table: SampleTable, column: SampleColumn): boolean {
 }
 
 export function diagramIssues(diagram: PreviewDiagram): PreviewIssue[] {
-  const issues: PreviewIssue[] = [];
+  // The last dialect switch's columns without an exact match come first (DB-14.2).
+  const issues: PreviewIssue[] = dialectChangeIssues(
+    diagram.dialectSwitchReport,
+    diagram.dialect,
+    dialectNames[diagram.dialect],
+    (tableId) => diagram.table(tableId) !== undefined,
+  );
   for (const table of diagram.tables) {
     if (!table.columns.some((column) => column.keyType === "primary")) {
       issues.push({

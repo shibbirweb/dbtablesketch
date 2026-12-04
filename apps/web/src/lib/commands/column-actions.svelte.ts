@@ -6,6 +6,7 @@ import type {
   Column,
   ColumnType,
   Default,
+  EnumValue,
   Id,
   Operation,
   Table,
@@ -20,12 +21,18 @@ import { keyTypeOperations, type ColumnKeyType } from "#lib/features/tables-pane
 import {
   catalogTypeOf,
   parseTypeText,
-  parseValuesText,
   typeSupports,
 } from "#lib/features/tables-panel/column-type-text.ts";
+import {
+  isAddedAtTop,
+  missingTemplateColumns,
+  templateUndoLabel,
+  type ColumnTemplateName,
+} from "#lib/features/tables-panel/column-templates.ts";
 import { inferDefault } from "#lib/features/tables-panel/default-values.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
+import type { DiagramEnums } from "#lib/state/diagram-enums.svelte.ts";
 import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
 import type { TypeCatalogState } from "#lib/state/type-catalog.svelte.ts";
@@ -40,6 +47,7 @@ type Dependencies = {
   index: DiagramIndex;
   selection: SelectionState;
   catalog: TypeCatalogState;
+  namedEnums: DiagramEnums;
   isEditable: () => boolean;
 };
 
@@ -51,6 +59,10 @@ const typeAttributes: { attribute: TypeAttribute & ("auto_increment" | "unsigned
 
 function sameType(first: ColumnType, second: ColumnType): boolean {
   return JSON.stringify(first) === JSON.stringify(second);
+}
+
+function enumValue(name: string, comment = ""): EnumValue {
+  return { name, comment };
 }
 
 function nameKey(name: string): string {
@@ -136,6 +148,68 @@ export class ColumnActions {
   }
 
   /**
+   * A column template from the Templates menu (CO-21.1): the template's columns the table does
+   * not have yet, in the diagram's types, as one undo step. The id key goes first and takes the
+   * primary key from any other column, as in the design preview. Returns how many were added, so
+   * none (the table has them all) shows the "already there" message.
+   */
+  async addTemplateColumns(tableId: Id, template: ColumnTemplateName): Promise<number> {
+    const table = await this.#table(tableId);
+    if (!table) {
+      return 0;
+    }
+    const newColumns = missingTemplateColumns(
+      template,
+      this.#dependencies.session.dialect === "mysql",
+      table.columns.map((column) => column.name),
+    );
+    if (newColumns.length === 0) {
+      return 0;
+    }
+    const isAtTop = isAddedAtTop(template);
+    const operations: Operation[] = [];
+    if (newColumns.some((column) => column.isPrimaryKey)) {
+      for (const column of table.columns) {
+        if (column.primary_key) {
+          operations.push({ op: "column.update", id: column.id, set: { primary_key: false } });
+        }
+      }
+      for (const tableIndex of table.indexes) {
+        if (tableIndex.kind === "primary") {
+          operations.push({ op: "index.delete", id: tableIndex.id });
+        }
+      }
+    }
+    newColumns.forEach((column, columnPosition) => {
+      operations.push({
+        op: "column.add",
+        table_id: tableId,
+        ...(isAtTop ? { index: columnPosition } : {}),
+        column: {
+          id: newObjectId(),
+          name: column.name,
+          type: { name: column.type, params: [], array_dims: 0 },
+          nullable: column.isNullable,
+          primary_key: column.isPrimaryKey,
+          unsigned: column.isUnsigned,
+          auto_increment: column.isAutoIncrement,
+          default:
+            column.defaultFunction === null
+              ? null
+              : { kind: "expression", value: column.defaultFunction },
+        },
+      });
+    });
+    const label = templateUndoLabel(newColumns, table.name);
+    const isAdded = await this.#apply(label, operations, tableId);
+    if (!isAdded) {
+      return 0;
+    }
+    this.announcement = label;
+    return newColumns.length;
+  }
+
+  /**
    * Renames a column. An empty name keeps the old one; a name another column of the table has is
    * refused with a message. Returns whether the name changed.
    */
@@ -161,7 +235,9 @@ export class ColumnActions {
   /**
    * Changes the type from typed text (CO-03): aliases become the catalog name, params are kept or
    * defaulted (CO-18.1), and attributes the new type does not take are cleared in the same step
-   * (CO-15.1). Enum and set values stay when the new type takes values too.
+   * (CO-15.1). Enum and set values stay when the new type takes values too. On PostgreSQL an
+   * enum's name links the column to that enum, and `enum` makes a new named enum,
+   * `<table>_<column>` (CO-09.5), in the same step.
    */
   async setColumnType(table: Table, column: Column, typeText: string): Promise<boolean> {
     const catalog = this.#dependencies.catalog.catalog;
@@ -169,9 +245,33 @@ export class ColumnActions {
     if (!parsed) {
       return false;
     }
-    let type = parsed;
+    let type: ColumnType = parsed;
+    const operations: Operation[] = [];
+    let label = labels.change(table.name, column.name);
     const oldValues = "name" in column.type ? column.type.values : undefined;
-    if ("name" in type && type.values?.length === 0 && oldValues) {
+    const namedEnum =
+      catalog?.dialect === "postgresql" && "name" in parsed
+        ? this.#dependencies.namedEnums.named(parsed.name)
+        : undefined;
+    if (namedEnum) {
+      type = { enum_id: namedEnum.id, array_dims: parsed.array_dims };
+    } else if (catalog?.dialect === "postgresql" && "name" in parsed && parsed.name === "enum") {
+      const enumId = newObjectId();
+      const enumName = this.#uniqueEnumName(`${table.name}_${column.name}`);
+      const values = parsed.values?.length ? parsed.values : (oldValues ?? []);
+      operations.push({
+        op: "enum.add",
+        enum: {
+          id: enumId,
+          schema_id: null,
+          name: enumName,
+          values: values.map((value) => enumValue(value)),
+          comment: "",
+        },
+      });
+      type = { enum_id: enumId, array_dims: parsed.array_dims };
+      label = labels.enumAdded(enumName, table.name, column.name);
+    } else if ("name" in type && type.values?.length === 0 && oldValues) {
       type = { ...type, values: oldValues };
     }
     if (sameType(type, column.type)) {
@@ -185,11 +285,24 @@ export class ColumnActions {
         set[attribute] = false;
       }
     }
-    return this.#apply(
-      labels.change(table.name, column.name),
-      [{ op: "column.update", id: column.id, set }],
-      table.id,
-    );
+    operations.push({ op: "column.update", id: column.id, set });
+    const isChanged = await this.#apply(label, operations, table.id);
+    if (isChanged && operations.length > 1) {
+      await this.#dependencies.namedEnums.whenLoaded();
+    }
+    return isChanged;
+  }
+
+  /** `<table>_<column>`, with a number added while another enum has the name (CO-09.5). */
+  #uniqueEnumName(baseName: string): string {
+    const { namedEnums } = this.#dependencies;
+    let enumName = baseName;
+    let number = 2;
+    while (namedEnums.named(enumName)) {
+      enumName = `${baseName}_${number}`;
+      number += 1;
+    }
+    return enumName;
   }
 
   async setNullable(table: Table, column: Column, isNullable: boolean): Promise<void> {
@@ -239,12 +352,11 @@ export class ColumnActions {
     );
   }
 
-  /** Enum or set values from a comma-separated list (CO-09.1, CO-10.1). */
-  async setValues(table: Table, column: Column, valuesText: string): Promise<void> {
+  /** An enum or set column's values, as one undo step (CO-09.3, CO-10.1). */
+  async setValues(table: Table, column: Column, values: string[]): Promise<void> {
     if (!("name" in column.type)) {
       return;
     }
-    const values = parseValuesText(valuesText);
     if (JSON.stringify(values) === JSON.stringify(column.type.values ?? [])) {
       return;
     }
@@ -253,6 +365,66 @@ export class ColumnActions {
       [{ op: "column.update", id: column.id, set: { type: { ...column.type, values } } }],
       table.id,
     );
+  }
+
+  /**
+   * A named enum's values, shared by every column using it, as one undo step (CO-09.5). A value
+   * kept keeps its comment.
+   */
+  async setEnumValues(table: Table, enumId: Id, values: string[]): Promise<void> {
+    const { namedEnums } = this.#dependencies;
+    const namedEnum = namedEnums.get(enumId);
+    const oldValues = namedEnum?.values.map((value) => value.name);
+    if (!namedEnum || JSON.stringify(values) === JSON.stringify(oldValues)) {
+      return;
+    }
+    const commentOf = (value: string) =>
+      namedEnum.values.find((candidate) => candidate.name === value)?.comment;
+    const isChanged = await this.#apply(
+      labels.enumValues(namedEnum.name),
+      [
+        {
+          op: "enum.update",
+          id: enumId,
+          set: { values: values.map((value) => enumValue(value, commentOf(value))) },
+        },
+      ],
+      table.id,
+    );
+    if (isChanged) {
+      await namedEnums.whenLoaded();
+    }
+  }
+
+  /**
+   * Renames a named enum; the columns using it show the new name (CO-09.5). Returns false when
+   * another enum has the name (ignoring case); an empty or unchanged name keeps the old one.
+   */
+  renameEnum(table: Table, enumId: Id, enumName: string): boolean {
+    const { namedEnums } = this.#dependencies;
+    const namedEnum = namedEnums.get(enumId);
+    const wanted = enumName.trim();
+    if (!namedEnum || wanted === "" || wanted === namedEnum.name) {
+      return true;
+    }
+    const holder = namedEnums.named(wanted);
+    if (holder && holder.id !== enumId) {
+      return false;
+    }
+    if (!this.isEditable) {
+      return true;
+    }
+    namedEnums.showRenamed(enumId, wanted);
+    void this.#apply(
+      labels.enumRenamed(namedEnum.name, wanted),
+      [{ op: "enum.update", id: enumId, set: { name: wanted } }],
+      table.id,
+    ).then((isRenamed) => {
+      if (!isRenamed) {
+        void namedEnums.load();
+      }
+    });
+    return true;
   }
 
   /** Adds, changes or (when empty) removes the comment (CO-12). */

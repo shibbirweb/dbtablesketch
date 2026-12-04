@@ -313,7 +313,7 @@ Phase 1.
 
 Phase 1.
 
-- [x] CO-04.1 The `...` button opens the attributes panel for the column, showing only attributes the type and dialect support. (#369)
+- [ ] CO-04.1 Attributes in the column's `...` menu opens the column's attributes row (CO-04.2), showing only attributes the type and dialect support; the comment opens its own field under the row and enum values have their own row (CO-09.3), as in the design preview. (#369)
 - [ ] CO-04.2 A toggle on each column row in the Tables list opens its attributes row (default value, auto increment, called identity on PostgreSQL, and unsigned for MySQL number types); the toggle is highlighted while the column has any, and its tooltip lists them; each change is one undo step.
 - [ ] CO-04.3 The canvas marks an auto-increment column with an "AI" badge and a column with a default with an "=" badge whose tooltip shows the value, and writes `unsigned` after a MySQL number type; the column name keeps its room.
 
@@ -321,8 +321,8 @@ Phase 1.
 
 Phase 1.
 
-- [x] CO-05.1 Typing a known function (`now()`, `CURRENT_TIMESTAMP`, `uuid_generate_v4()` in PostgreSQL) shows a Function badge and exports unquoted. (#369)
-- [x] CO-05.2 A number on a numeric column shows a Number badge and exports unquoted; other text exports as a quoted string. (#369)
+- [ ] CO-05.1 A known function typed as the default (`now()`, `CURRENT_TIMESTAMP`, `uuid_generate_v4()` in PostgreSQL) is kept as a function and exports unquoted; the field shows no kind badge, as in the design preview. (#369)
+- [ ] CO-05.2 A number on a numeric column is kept as a number and exports unquoted; other text exports as a quoted string. (#369)
 - [x] CO-05.3 Wrapping the value in single quotes forces a string (`'now()'` exports as `'now()'`). (#369)
 
 ## CO-06 Auto increment
@@ -336,13 +336,13 @@ Phase 1.
 
 Phase 1.
 
-- [x] CO-08.1 Unsigned is offered only for MySQL integer types and exports `UNSIGNED`. (#369)
+- [ ] CO-08.1 Unsigned is offered only for MySQL integer, decimal and float types and exports `UNSIGNED`; auto increment is offered only for integer types. (#369)
 
 ## CO-09 Enum values
 
 Phase 1.
 
-- [x] CO-09.1 An enum column accepts a comma-separated list of values, shown in the attributes panel. (#369)
+- [ ] CO-09.1 An enum column accepts a comma-separated list of values, shown in its values row (CO-09.3). (#369)
 - [x] CO-09.2 SQL export writes MySQL `ENUM(...)` inline and a PostgreSQL `CREATE TYPE ... AS ENUM` used by the column. (#369)
 - [ ] CO-09.3 Picking enum (or set on MySQL) opens a values row under the column in the Tables list: Enter or a comma adds a value (pasting "a, b" adds both), x removes one, Backspace in the empty field removes the last, dragging or Alt+Left/Right reorders; a repeated value is refused with a message; each change is one undo step.
 - [ ] CO-09.4 On MySQL the values belong to the column and the canvas shows `enum('a','b')`, cut short at half the row, with every value in a tooltip.

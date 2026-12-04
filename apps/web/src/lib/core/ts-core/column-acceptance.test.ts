@@ -80,6 +80,9 @@ describe("columns in the core", () => {
       const issues = await client.request("validate", {});
       const warning = issues.warnings.find((issue) => issue.code === "unknown_type");
       expect(warning?.object_ids).toEqual(["t-users", "c-users-email"]);
+      expect(warning?.message).toBe(
+        `users.email uses citext, which is not a ${dialect === "mysql" ? "MySQL" : "PostgreSQL"} type; it is kept as a custom type`,
+      );
       const email = (await documentOf(client)).schema.tables[0]!.columns[1]!;
       expect(email.type).toEqual(textType("citext"));
       expect(await sqlOf(client)).toMatch(/email`? citext NOT NULL/);

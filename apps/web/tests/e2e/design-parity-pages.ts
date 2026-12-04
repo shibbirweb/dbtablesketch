@@ -6,7 +6,7 @@
 // pixels may differ (pixelmatch's anti-aliasing detection); no image is stored.
 import { readFileSync, writeFileSync } from "node:fs";
 
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
 
@@ -624,4 +624,63 @@ async function compareImages(
     width,
     height,
   };
+}
+
+export const themes = ["light", "dark"] as const;
+export type Theme = (typeof themes)[number];
+
+// Both pages of the pixel comparison, set in every parity spec with
+// `test.use(parityPageOptions)`: a window large enough for either sample at 100%, at one device
+// pixel per CSS pixel, so both canvases rasterize the same way on every machine. Text is drawn in
+// grayscale, as on macOS: Chromium on Linux picks LCD (colored) antialiasing per compositing
+// layer, and keeps it on a table card the preview resizes in place (Table names only) while the
+// real canvas mounts a new node for it, drawn in grayscale; the same text then differs in every
+// glyph pixel. Without LCD text Chromium also prefers to give boxes their own layer, and the
+// preview's scrolling board got one (it overlaps the table cards' layers) while the real canvas
+// still draws its groups on the page's layer. Chromium's software rasterizer on x86 then drew one
+// point of a group's dashed corner a few levels apart on the two layers (dark theme), so the
+// second flag keeps the layers Chromium makes when LCD text is on: both canvases draw their
+// groups on the page's layer, as before the first flag.
+export const parityPageOptions = {
+  viewport: { width: 3000, height: 1800 },
+  deviceScaleFactor: 1,
+  launchOptions: { args: ["--disable-lcd-text", "--disable-prefer-compositing-to-lcd-text"] },
+};
+
+/** Opens the preview and the real editor on the same sample, in a theme, at a level. */
+export async function openBoth(
+  browser: Browser,
+  sampleId: SampleId,
+  theme: Theme,
+  level: ComparisonLevel,
+): Promise<{ preview: CanvasSide; real: CanvasSide; close: () => Promise<void> }> {
+  const contextOptions = {
+    viewport: { width: 3000, height: 1800 },
+    deviceScaleFactor: 1,
+    colorScheme: theme,
+    reducedMotion: "reduce" as const,
+  };
+  const previewContext = await browser.newContext(contextOptions);
+  const realContext = await browser.newContext(contextOptions);
+  const preview = await openPreview(await previewContext.newPage(), sampleId, level);
+  const real = await openRealEditor(await realContext.newPage(), sampleId, level, preview);
+  return {
+    preview,
+    real,
+    close: async () => {
+      await previewContext.close();
+      await realContext.close();
+    },
+  };
+}
+
+export function expectNoDifferences(comparisons: Comparison[]): void {
+  const different = comparisons.filter((comparison) => comparison.differentPixels > 0);
+  expect(
+    different.map(
+      (comparison) =>
+        `${comparison.label}: ${comparison.differentPixels} of ${comparison.width * comparison.height} pixels`,
+    ),
+    "objects that differ from the design preview (images attached to the test)",
+  ).toEqual([]);
 }

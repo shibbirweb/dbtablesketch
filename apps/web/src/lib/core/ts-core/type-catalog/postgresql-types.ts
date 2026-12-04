@@ -1,7 +1,8 @@
 // PostgreSQL column types (06-data-model.md, Type catalog), started from the design preview's
 // list. Integer types take `auto_increment`, exported as an identity column (CO-06.2); every
-// type but the serials takes array brackets (CO-11.1). `enum` holds its values on the column and
-// is exported as a `CREATE TYPE ... AS ENUM` (CO-09.2).
+// type but the serials takes array brackets (CO-11.1). Picking `enum` in the editor makes a named
+// enum type (CO-09.5), exported as a `CREATE TYPE ... AS ENUM` (CO-09.2); a column that holds
+// its own values is exported the same way.
 import type { TypeCatalog } from "@dbtablesketch/core-protocol";
 
 import { catalogType as type, length, precisionAndScale } from "./catalog-type";
@@ -62,15 +63,16 @@ export const postgresqlCatalog: Omit<TypeCatalog, "dialect"> = {
     type("jsonb", "json", "binary JSON, indexable", { supports: array }),
     type("json", "json", "JSON text", { supports: array }),
     type("bytea", "binary", "binary data", { supports: array }),
-    type("enum", "enum", "one value from a list, exported as an enum type", {
-      supports: ["values", "array"],
-    }),
     type("inet", "network", "IP address", { supports: array }),
     type("cidr", "network", "IP network", { supports: array }),
     type("macaddr", "network", "MAC address", { supports: array }),
     type("xml", "other", "XML document", { supports: array }),
     type("tsvector", "other", "full-text search document", { supports: array }),
     type("point", "spatial", "a point on a plane", { supports: array }),
+    // Last, as the design preview lists it: the picker's Enums group follows it (CO-09.5).
+    type("enum", "enum", "a new named list of values, shared by the columns that pick it", {
+      supports: ["values", "array"],
+    }),
   ],
   functions: [
     "now",
