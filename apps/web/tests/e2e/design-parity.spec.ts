@@ -35,10 +35,16 @@ type Theme = (typeof themes)[number];
 // Chromium on Linux picks LCD (colored) antialiasing per compositing layer, and keeps it on a
 // table card the preview resizes in place (Table names only) while the real canvas mounts a
 // new node for it, drawn in grayscale; the same text then differs in every glyph pixel.
+// Without LCD text Chromium also prefers to give boxes their own layer, and the preview's
+// scrolling board got one (it overlaps the table cards' layers) while the real canvas still
+// draws its groups on the page's layer. Chromium's software rasterizer on x86 then drew one
+// point of a group's dashed corner a few levels apart on the two layers (dark theme), so the
+// second flag keeps the layers Chromium makes when LCD text is on: both canvases draw their
+// groups on the page's layer, as before the first flag.
 test.use({
   viewport: { width: 3000, height: 1800 },
   deviceScaleFactor: 1,
-  launchOptions: { args: ["--disable-lcd-text"] },
+  launchOptions: { args: ["--disable-lcd-text", "--disable-prefer-compositing-to-lcd-text"] },
 });
 test.describe.configure({ mode: "parallel" });
 

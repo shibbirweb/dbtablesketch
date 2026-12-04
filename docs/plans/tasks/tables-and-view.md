@@ -306,6 +306,39 @@ and say so (the pull request is #426, already open).
 
 ## Handoff
 
+Second fix of the checks on pull request #426 (CI's e2e job, Linux x86): since `--disable-lcd-text`
+(d5c8069), four dark parity tests (CV-19.3 online shop, CV-22.1 Keys only and Table names only,
+CV-02.3 at 100%) each had one differing pixel in group fulfillment, on every run. Tests only, no
+product change (owner's choice, 2026-12-04, after the findings below):
+- The pixel is on the dashed arc of the group's top-left corner (`.group-border-corner::before`,
+  clip point 22,14). The real canvas draws the same pixels with and without the flag; the preview
+  changed. Without LCD text Chromium prefers giving boxes their own layer, so the preview's
+  scrolling board (`.blueprint-grid`) gets one ("overlaps other composited content", the table
+  cards' `will-change` layers), while the real canvas draws its groups on the page's layer.
+  Chromium's software rasterizer then draws a few points of that arc a few levels apart; on arm64
+  it stays under pixelmatch's threshold, on x86 one pixel does not.
+- Tried on the real canvas, none drew the preview's arc: its own layer for the Svelte Flow
+  viewport, the group node, the region or the corner; the same local coordinates as the preview
+  (3040, 3600); a layer anchored at the preview board's origin (Chromium clips the viewport
+  layer to the canvas, which a scroller's content layer is not). Matching it would mean drawing
+  the real diagram on a scrolling board like the preview's.
+- Fix: the parity spec also passes `--disable-prefer-compositing-to-lcd-text`, so Chromium makes
+  the layers it makes when LCD text is on (both canvases draw groups on the page's layer, as on
+  develop) while text stays grayscale. No threshold changed, the preview did not change.
+- How to reproduce x86 locally: Docker Desktop's pulls hung here, so the amd64 image
+  (`mcr.microsoft.com/playwright:v1.65.1-noble`) was fetched through the registry API from inside
+  a container and loaded with `docker load`; the app built and served on the host (port 4193),
+  reached from the container as `localhost` through a small port forwarder (the app needs a
+  secure origin), tests run with `--platform linux/amd64` (about ten times slower; the spec's
+  2 minute limit needs raising in a scratch copy).
+Results: in the Linux image under amd64, the four failing tests 4 of 4 (before the fix the
+same check showed CI's one pixel; every group of the online shop now differs by 0 pixels). The
+whole design-parity.spec.ts in the Linux image (arm64), both themes: 47 passed and 3 light
+tests timed out loading the page in the slow container (no pixel difference); those 3
+passed when rerun, so 50 of 50. `bun run check` clean (one run hit a Bun segmentation fault in
+svelte-check; the rerun passed).
+Next: the adviser checks the pull request's checks and merges.
+
 Part 15 (edge scrolling as in the preview) is done. The part's premise did not hold: the
 preview does scroll at the edge (`startEdgeScroll` in `preview-canvas.svelte`): while any drag
 but a pan is held within 40 px of an edge of its scroller (or past it), it scrolls 14 px a frame,
@@ -733,3 +766,4 @@ for the adviser to tick after the merge.
 - 2026-12-04 Part 14: lock changelog line; the locked Arrange test waits for the menu's focus before Escape; every suite passed; pull request opened.
 - 2026-12-04 Fix of the checks on #426: the parity spec draws text in grayscale (`--disable-lcd-text`; Chromium on Linux kept LCD text on the preview's resized cards under Table names only); the GR-02.1 drag test drops on the visible part of Sales's area, not past the canvas's edge where the view pans.
 - 2026-12-04 Part 15: the preview does scroll at the edge (40 px band, 14 px a frame, every drag); the real canvas now matches it with a shared `canvas-ui/edge-scroll.ts` in place of Svelte Flow's speeding-up auto-pan, also for groups, the lasso, resizes and bends; dragged objects stay drawn far from their saved place; CV-01.4 added, tests on both pages.
+- 2026-12-04 Second fix of the checks on #426: one pixel of group fulfillment's dashed corner (dark, x86 Linux) came from the preview's board getting its own layer once LCD text was off; the parity spec keeps the LCD-text layers (`--disable-prefer-compositing-to-lcd-text`) with text still grayscale; no product change.
