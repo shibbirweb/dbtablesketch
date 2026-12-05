@@ -38,6 +38,14 @@ What this project adds to the templates:
   - `opus` for preview parity, canvas behavior, speed and anything subtle.
   - The adviser plans and reviews on Opus, and a CI fix goes back to the
     part's own session.
+- **Every part file has a `## Code` section** between Known facts and
+  Steps (owner, 2026-12-05): the exact files to create or change, every
+  new name (files, functions, props, state fields, CSS classes, test
+  titles), pseudocode or code for the logic, and the existing pattern to
+  copy with `path:line`. The part session only types and tests; it
+  decides nothing about naming, structure or style. The adviser writes
+  each part's Code section just before starting that part, from the code
+  as the earlier parts left it, and commits it between parts.
 - 3 to 12 parts, each one output (one or two criteria, a few named files).
   The last part checks every check and marks the pull request ready.
 - The start line is
