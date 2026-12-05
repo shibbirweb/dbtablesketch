@@ -33,14 +33,21 @@ async function present(page: Page) {
   await waitUntilStill(card(page, "users"));
 }
 
-/** Draws one pen stroke on empty canvas and writes one text, the two kinds of drawing. */
-async function drawStrokeAndText(page: Page) {
+/** Draws one pen stroke on empty canvas and returns where it started. */
+async function drawStroke(page: Page) {
   await pickTool(page, "Pen");
   const start = await emptyCanvasPoint(page);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(start.x + 60, start.y + 30, { steps: 6 });
   await page.mouse.up();
+  await expect(drawings(page)).toHaveCount(1);
+  return start;
+}
+
+/** Draws one pen stroke and writes one text, the two kinds of drawing. */
+async function drawStrokeAndText(page: Page) {
+  const start = await drawStroke(page);
   await pickTool(page, "Text");
   await page.mouse.click(start.x, start.y + 80);
   await page.keyboard.type("Note");
@@ -70,8 +77,8 @@ for (const side of sides) {
       await drawStrokeAndText(page);
       await bar(page).getByRole("button", { name: "Stop presenting", exact: true }).click();
       await page.reload();
-      await expect(card(page, "users")).toBeVisible();
-      await waitUntilStill(card(page, "users"));
+      // The real editor does not keep the opened file across a reload, so open it again.
+      await openSample(page, side);
       await present(page);
       await expect(drawings(page)).toHaveCount(0);
     });
@@ -79,6 +86,8 @@ for (const side of sides) {
     test("CV-20.8 every bar button names itself in a tooltip on hover", async ({ page }) => {
       await openSample(page, side);
       await present(page);
+      // Undo and Clear all are disabled (no tooltip) until something is drawn.
+      await drawStroke(page);
       for (const barControl of barControls) {
         await control(page, barControl).hover();
         await expect(tooltip(page).last()).toContainText(barControl.name);
@@ -90,6 +99,7 @@ for (const side of sides) {
     }) => {
       await openSample(page, side);
       await present(page);
+      await drawStroke(page);
       await page.mouse.move(0, 0);
       for (const barControl of barControls) {
         await control(page, barControl).focus();
