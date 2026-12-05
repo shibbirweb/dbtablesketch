@@ -79,8 +79,8 @@ test.describe("import design preview", () => {
     await openEditor(page);
     const dialog = await readPastedSql(page, newTablesSql);
 
-    await expect(dialog.getByLabel("Format")).toHaveValue("sql");
-    await expect(dialog.getByLabel("SQL dialect")).toHaveValue("postgresql");
+    await expect(dialog.getByRole("combobox", { name: /^Format/ })).toHaveValue("sql");
+    await expect(dialog.getByRole("combobox", { name: /^SQL dialect/ })).toHaveValue("postgresql");
     await expect(dialog.locator("[data-import-counts]")).toHaveText(
       "2 tables, 4 columns, 1 relationship, 0 indexes",
     );
@@ -107,15 +107,15 @@ test.describe("import design preview", () => {
     const log = dialog.locator("[data-import-log]");
     await expect(log.getByRole("listitem")).toHaveCount(1);
 
-    await dialog.getByLabel("SQL dialect").selectOption("mysql");
+    await dialog.getByRole("combobox", { name: /^SQL dialect/ }).selectOption("mysql");
 
-    await expect(dialog.getByLabel("SQL dialect")).toHaveValue("mysql");
+    await expect(dialog.getByRole("combobox", { name: /^SQL dialect/ })).toHaveValue("mysql");
     await expect(log).toContainText("The input is MySQL and the diagram is PostgreSQL");
     await expect(log.getByRole("listitem")).toHaveCount(2);
 
-    await dialog.getByLabel("Format").selectOption("dbtablesketch");
+    await dialog.getByRole("combobox", { name: /^Format/ }).selectOption("dbtablesketch");
     await expect(dialog.locator("[data-import-problem]")).toBeVisible();
-    await expect(dialog.getByLabel("SQL dialect")).toHaveCount(0);
+    await expect(dialog.getByRole("combobox", { name: /^SQL dialect/ })).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: "Import", exact: true })).toBeDisabled();
   });
 
@@ -140,7 +140,7 @@ test.describe("import design preview", () => {
     await expect(dialog.locator("[data-import-counts]")).toHaveText(
       "2 tables, 4 columns, 1 relationship, 0 indexes",
     );
-    await expect(dialog.getByLabel("Format")).toHaveValue("sql");
+    await expect(dialog.getByRole("combobox", { name: /^Format/ })).toHaveValue("sql");
   });
 
   test("a table named like an existing one shows the name clash choice", async ({ page }) => {
