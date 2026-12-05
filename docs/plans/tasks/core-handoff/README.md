@@ -100,8 +100,8 @@ The parts run one at a time, in order: 5 and 6 build on 4, 8 on 7, 10 on 5.
 
 Each part replaces this section when it ends.
 
-- Done: the plan (2026-12-06).
-- Left: parts 1 to 10 in order.
+- Done: part 1 in progress: `sql-on-databases.test.ts` and the `sql` CI job pushed; waiting for CI on the three databases.
+- Left: part 1 steps 5 and 6 (exporter fixes the databases reveal), then parts 2 to 10 in order.
 - Decisions: D1 to D7.
-- Files: this folder.
+- Files: `apps/web/src/lib/core/ts-core/export/sql-on-databases.test.ts`, `.github/workflows/ci.yml`, `scripts/ci/workflow-gates.test.ts`.
 - Open questions: for the owner, not blocking parts 1 to 7: D4 keeps image export (EX-07, EX-08) and so EX-01.2 out of this plan; say if image export should join it instead.
