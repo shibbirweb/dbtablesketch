@@ -31,7 +31,7 @@
     type OnConnectStartParams,
     type Viewport,
   } from "@xyflow/svelte";
-  import { onDestroy, onMount, untrack } from "svelte";
+  import { onDestroy, onMount, tick, untrack } from "svelte";
   import { devicePixelRatio } from "svelte/reactivity/window";
 
   import { mode } from "@dbtablesketch/ui/theme.js";
@@ -69,6 +69,11 @@
   import { lassoBox, tablesInLasso } from "#lib/features/canvas-ui/lasso.ts";
   import DotGrid from "#lib/features/canvas-ui/dot-grid.svelte";
   import PresentationLayer from "#lib/features/canvas-ui/presentation/presentation-layer.svelte";
+  import PresentationTextField from "#lib/features/canvas-ui/presentation/presentation-text-field.svelte";
+  import type {
+    DrawingStroke,
+    TextDraft,
+  } from "#lib/features/canvas-ui/presentation/presentation-drawing.svelte.ts";
   import { EdgeScroller, type ScreenPointer } from "#lib/features/canvas-ui/edge-scroll.ts";
   import SelectionOverlays from "#lib/features/canvas-ui/selection-overlays.svelte";
   import LineHoverTooltip from "#lib/features/canvas-ui/line-hover-tooltip.svelte";
@@ -1386,17 +1391,111 @@
   /** How far the eraser reaches, in screen pixels, as in the design preview. */
   const eraserReachPixels = 8;
 
+  /** The laser trail's clock: the time of the last fade step, for the layer's fading. */
+  let laserClock = $state(0);
+  let laserFrame = 0;
+  /**
+   * The text being typed with the Text tool: a new one at a point, or an existing one
+   * (`strokeId`) being edited. Its field is drawn in the diagram layer, so it zooms too.
+   */
+  let textDraft = $state<TextDraft | null>(null);
+  let textDraftField = $state<HTMLTextAreaElement | null>(null);
+
+  async function openTextDraft(draft: TextDraft) {
+    textDraft = draft;
+    await tick();
+    textDraftField?.focus();
+    textDraftField?.select();
+  }
+
+  /** Enter, a press elsewhere or leaving the box saves the text (one drawing undo step). */
+  function saveTextDraft() {
+    const draft = textDraft;
+    textDraft = null;
+    if (draft) {
+      layout.presentation.saveText(draft);
+    }
+  }
+
+  /** Opens an existing text for editing; the Text tool becomes the tool, as in the preview. */
+  function editTextStroke(stroke: DrawingStroke) {
+    const [anchor] = stroke.points;
+    layout.presentation.tool = "text";
+    void openTextDraft({
+      strokeId: stroke.id,
+      point: anchor ?? { x: 0, y: 0 },
+      text: stroke.text ?? "",
+      size: stroke.width,
+      color: stroke.color,
+    });
+  }
+
+  $effect(() => {
+    if (!layout.isPresenting) {
+      textDraft = null;
+    }
+  });
+
+  /** Keeps the laser's trail fading while it has points; no frames while it is empty. */
+  function fadeLaserTrail() {
+    cancelAnimationFrame(laserFrame);
+    const step = () => {
+      laserClock = performance.now();
+      layout.presentation.fadeLaser(laserClock);
+      laserFrame = layout.presentation.laserTrail.length > 0 ? requestAnimationFrame(step) : 0;
+    };
+    laserFrame = requestAnimationFrame(step);
+  }
+
+  /** The laser pointer follows the pointer while presenting (CV-20.4). */
+  function handlePresentationPointerMove(event: PointerEvent) {
+    if (!layout.isPresenting || layout.presentation.tool !== "laser") {
+      return;
+    }
+    layout.presentation.moveLaser(flowPointOf(event), performance.now());
+    fadeLaserTrail();
+  }
+
+  /** Double-clicking a text opens it for editing, whatever the tool (CV-20.5). */
+  function handlePresentationDoubleClick(event: MouseEvent) {
+    if (!layout.isPresenting) {
+      return;
+    }
+    event.stopPropagation();
+    if ((event.target as HTMLElement).closest("[data-text-draft]")) {
+      return;
+    }
+    const existingText = layout.presentation.textAt(flowPointOf(event));
+    if (existingText && textDraft?.strokeId !== existingText.id) {
+      textDraft = null;
+      editTextStroke(existingText);
+    }
+  }
+
   /**
    * Presentation mode (CV-20.2, CV-20.3, CV-20.6): the canvas is read-only. With the Pan tool or
    * the laser pointer a main-button press reaches Svelte Flow, which pans (tables, notes and lines
    * ignore the pointer while presenting, see the style below); any other button pans with every
    * tool, as in the design preview. Pen, highlighter, arrow and box draw a stroke, and the eraser
-   * removes each drawing it touches, a whole drag being one undo step. Part 5 adds the Text tool
-   * here.
+   * removes each drawing it touches, a whole drag being one undo step. The Text tool opens a text
+   * box where it is pressed, or edits the text there (CV-20.5); a press anywhere first saves the
+   * text being typed.
    */
   function handlePresentationPointerDown(event: PointerEvent) {
+    if ((event.target as HTMLElement).closest("[data-text-draft]")) {
+      // Presses in the text being typed place the caret as usual.
+      return;
+    }
     const drawing = layout.presentation;
     const tool = drawing.tool;
+    if (textDraft) {
+      saveTextDraft();
+      if (tool === "text" && event.button === 0) {
+        event.stopPropagation();
+        event.preventDefault();
+        return;
+      }
+    }
     if ((tool === "pan" || tool === "laser") && event.button === 0) {
       return;
     }
@@ -1406,7 +1505,22 @@
       panWithPointer(event);
       return;
     }
-    if (tool === "pan" || tool === "laser" || tool === "text") {
+    if (tool === "text") {
+      const point = flowPointOf(event);
+      const existingText = drawing.textAt(point);
+      if (existingText) {
+        editTextStroke(existingText);
+      } else {
+        void openTextDraft({
+          point,
+          text: "",
+          size: drawing.textSize(flowViewport.zoom),
+          color: drawing.color,
+        });
+      }
+      return;
+    }
+    if (tool === "pan" || tool === "laser") {
       return;
     }
     const point = flowPointOf(event);
@@ -1948,6 +2062,7 @@
 
   onDestroy(() => {
     stopScrollAtEdge();
+    cancelAnimationFrame(laserFrame);
     if (throttleTimer) {
       clearTimeout(throttleTimer);
     }
@@ -1995,6 +2110,8 @@
   data-detail={detail}
   data-testid="diagram-canvas"
   onpointerdowncapture={handlePointerDownCapture}
+  onpointermove={handlePresentationPointerMove}
+  ondblclickcapture={handlePresentationDoubleClick}
   oncontextmenu={handleContextMenu}
   ondblclick={handleDoubleClick}
 >
@@ -2078,10 +2195,28 @@
           draftStroke={layout.presentation.draftStroke}
           laserTrail={layout.presentation.laserTrail}
           zoom={flowViewport.zoom}
-          now={0}
-          editingStrokeId={null}
+          now={laserClock}
+          editingStrokeId={textDraft?.strokeId ?? null}
           laserColor={layout.presentation.color}
           laserSize={layout.presentation.size}
+        />
+      </ViewportPortal>
+    {/if}
+    <!-- The text being typed (CV-20.5), in a portal of its own so it stays in the accessibility
+         tree; only the box takes the pointer (see the style below). -->
+    {#if layout.isPresenting && textDraft}
+      <ViewportPortal target="front" class="pointer-events-none absolute top-0 left-0 z-2000">
+        <PresentationTextField
+          draft={textDraft}
+          zoom={flowViewport.zoom}
+          onInput={(text) => {
+            if (textDraft) {
+              textDraft.text = text;
+            }
+          }}
+          onSave={saveTextDraft}
+          onCancel={() => (textDraft = null)}
+          bind:field={textDraftField}
         />
       </ViewportPortal>
     {/if}
@@ -2139,6 +2274,11 @@
   .is-presenting :global(.svelte-flow__viewport),
   .is-presenting :global(.svelte-flow__viewport *) {
     pointer-events: none;
+  }
+
+  /* The text being typed takes the pointer, so a click places the caret. */
+  .is-presenting :global(.svelte-flow__viewport [data-text-draft]) {
+    pointer-events: auto;
   }
 
   /* Svelte Flow's own colors follow the app's theme, not the system's (TH-01.3): its

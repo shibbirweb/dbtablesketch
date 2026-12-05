@@ -4,6 +4,7 @@
   // boxes and the laser's fading trail. Pointer events pass through; the canvas draws.
   import {
     type DrawingColorName,
+    drawingColorTokens,
     type DrawingStroke,
     laserTrailLifetime,
     type Point,
@@ -39,14 +40,6 @@
   /** The laser dot's radius and its trail's width on screen, in pixels, by size. */
   const laserDotRadius: Record<StrokeSize, number> = { thin: 4, medium: 6, thick: 10 };
   const laserTrailWidth: Record<StrokeSize, number> = { thin: 2, medium: 4, thick: 8 };
-
-  const colorTokens: Record<DrawingColorName, string> = {
-    red: "var(--table-rose)",
-    blue: "var(--table-blue)",
-    green: "var(--table-green)",
-    amber: "var(--table-amber)",
-    ink: "var(--foreground)",
-  };
 
   function polyline(points: Point[]): string {
     const [first, ...rest] = points;
@@ -88,7 +81,7 @@
   aria-hidden="true"
 >
   {#each visibleStrokes as stroke (stroke.id)}
-    {@const color = colorTokens[stroke.color]}
+    {@const color = drawingColorTokens[stroke.color]}
     {#if stroke.tool === "text"}
       {#if stroke.id !== editingStrokeId}
         {@const [anchor] = stroke.points}
@@ -149,7 +142,7 @@
         y1={previous.y}
         x2={trailPoint.x}
         y2={trailPoint.y}
-        stroke={colorTokens[laserColor]}
+        stroke={drawingColorTokens[laserColor]}
         stroke-width={laserTrailWidth[laserSize] / zoom}
         stroke-linecap="round"
         opacity={Math.max(0, 1 - (now - trailPoint.time) / laserTrailLifetime) * 0.8}
@@ -163,8 +156,8 @@
       cx={laserDot.x}
       cy={laserDot.y}
       r={laserDotRadius[laserSize] / zoom}
-      fill={colorTokens[laserColor]}
-      style="filter: drop-shadow(0 0 {laserDotRadius[laserSize] / zoom}px {colorTokens[
+      fill={drawingColorTokens[laserColor]}
+      style="filter: drop-shadow(0 0 {laserDotRadius[laserSize] / zoom}px {drawingColorTokens[
         laserColor
       ]});"
     />

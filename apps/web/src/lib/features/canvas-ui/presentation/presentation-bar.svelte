@@ -23,8 +23,8 @@
 
   import BarTooltip from "./bar-tooltip.svelte";
   import {
-    type DrawingColorName,
     drawingColorNames,
+    drawingColorTokens,
     type PresentationDrawing,
     type PresentationTool,
     strokeSizes,
@@ -51,13 +51,6 @@
     { tool: "text", icon: TypeIcon },
     { tool: "eraser", icon: EraserIcon },
   ];
-  const colorTokens: Record<DrawingColorName, string> = {
-    red: "var(--table-rose)",
-    blue: "var(--table-blue)",
-    green: "var(--table-green)",
-    amber: "var(--table-amber)",
-    ink: "var(--foreground)",
-  };
   const sizeDots = { thin: 4, medium: 7, thick: 11 };
 
   /** Full screen from the bar (the browser's own, so Escape or F11 also leaves it). */
@@ -120,7 +113,7 @@
               <span
                 aria-hidden="true"
                 class="size-4 rounded-full border border-border"
-                style="background: {colorTokens[colorName]};"
+                style="background: {drawingColorTokens[colorName]};"
               ></span>
             </button>
           {/snippet}
