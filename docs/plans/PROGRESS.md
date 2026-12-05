@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: presentation mode and the command palette, #445); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff next (Next up 1); saving planned (Next up 2); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: presentation mode and the command palette, #445); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff under way (Next up 1, `worktrees/core-handoff`); saving planned (Next up 2); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -47,14 +47,17 @@ starts: all parts share one branch and its draft pull request, CI runs on
 every part, each part is a sub-issue, and the adviser starts each part's
 session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 
-1. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and
-   PostgreSQL 15 and 18 in CI), the import dialog (IM-01; then tick
-   IM-02.1, IM-03.1, IM-04.1, PG-09.1 and EX-01.2 once image export
-   respects the scope), CR-05.1 and CR-05.2, CR-02.4 crash recovery,
-   CR-02.2, and tick CR-02.1. DM-04.2 is unblocked. A good maintenance or
-   second worktree while the canvas slices run, since it stays in `core/`
-   and the import and export features.
-2. Saving (owner, 2026-12-02 and 2026-12-03, D20): PG-08.8 ask the
+1. The core handoff, under way (2026-12-06, plan
+   `docs/plans/tasks/core-handoff/`, branch `feat/core-handoff`, 10 parts
+   #449 to #458): EX-02.2 on MySQL 8.4 and PostgreSQL 15 and 19 in CI,
+   CR-05.1 and CR-05.2, PG-09.1 for SQL files, the import dialog on the
+   preview first (the owner approves its look after part 4) then the real
+   editor (IM-01.1, IM-01.2, IM-02.1, IM-03.1, IM-04.1), the preview's
+   export dialog on the real editor (EX-01.1), CR-02.4 crash recovery,
+   CR-02.2, then tick CR-02.1 and CR-02.3. Image export (EX-07, EX-08,
+   then EX-01.2) is a later task (D4, open question to the owner).
+2. Saving (owner, 2026-12-02 and 2026-12-03, D20): DM-04.2 Make a copy
+   into another diagram (owner, 2026-12-06), PG-08.8 ask the
    browser to keep the app's storage, PG-08.9 reopen the last diagram,
    PG-09.5 to PG-09.10 linked files (a diagram opened from or saved to a
    file stays linked and Save writes it too, in Chrome and Edge; a check
@@ -98,6 +101,14 @@ rendering details, D12 memory panel details.
 
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
+
+- Core handoff (2026-12-06, open): plan `docs/plans/tasks/core-handoff/`
+  (10 parts, D1 to D7) on `feat/core-handoff` in `worktrees/core-handoff`,
+  draft pull request #459; part sub-issues #449 to #458
+  under #136, #254, #248, #121, #123, #135 and #251. Parts 2 and 7 on
+  Sonnet. The plan pauses after part 4 for the owner to approve the
+  import dialog's look on `/d/online-shop`. Part 1 adds the `sql` CI jobs:
+  run `sync-required-checks.ts` once they pass.
 
 - Presentation and the command palette (2026-12-06, #445 merged, plan in
   `docs/plans/archive/presentation-and-palette/`; issues #388, #96, parts
@@ -298,3 +309,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 - 2026-12-06: split-plan-skill updated to 1.1.0 in `.claude/skills/`;
   `tasks/README.md` slimmed to name its delivery mode (with sync, CI on
   every part, part issues) and keep only this project's steps.
+- 2026-12-06: Core handoff planned in delivery mode (10 parts, #449 to
+  #458): import dialog on the preview first (owner), the export dialog on
+  the real editor (owner), DM-04.2 moved to saving (owner), image export
+  left for a later task; EX-02.2 now names PostgreSQL 15 and 19.
