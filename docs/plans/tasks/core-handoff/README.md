@@ -63,7 +63,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 | 1b | `part-01b-index-prefix-length.md` | opus | #460 | Index parts keep a MySQL prefix length in the model, file format version 5, the importer and the MySQL exporter; mediawiki runs on MySQL 8.4, which finishes part 1 (D9, D10) |
 | 2 | `part-02-conformance-coverage.md` | sonnet | #450 | A `layout.auto` conformance check and a coverage test: every Phase 1 request, operation and error code covered (CR-05.1, CR-05.2) |
 | 3 | `part-03-open-sql-files.md` | opus | #451 | File > Open, the list's Open and a dropped `.sql` file open as a new diagram, with the open warnings shown (PG-09.1) |
-| 4 | `part-04-import-dialog-preview.md` | opus | #452 | The import dialog in `canvas-ui/`, on the preview's File > Import and Mod+I; the plan pauses for the owner to approve its look |
+| 4 | `part-04-import-dialog-preview.md` | opus | #452 | The import dialog in `canvas-ui/import-dialog/`, on the preview's File > Import and Mod+I, reading with a real core (D12) |
+| 4b | `part-04b-import-on-preview.md` | opus | #462 | Import on the preview adds the tables (Keep both or Override, one undo step); the plan pauses for the owner to approve the look (D12) |
 | 5 | `part-05-import-dialog-editor.md` | opus | #453 | File > Import and Mod+I on the real editor: paste or upload, detected format and dialect with override, counts and log (IM-01.1, IM-02.1, IM-04.1) |
 | 6 | `part-06-import-clashes-and-drop.md` | opus | #454 | Name clashes with Keep both or Override, apply as one undo step, a file dropped on the open editor goes to the dialog (IM-03.1, IM-01.2) |
 | 7 | `part-07-export-dialog-shared.md` | sonnet | #455 | The preview's export dialog moved into `canvas-ui/` with props, the preview unchanged |
@@ -71,7 +72,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 | 9 | `part-09-worker-crash-recovery.md` | opus | #457 | A crashed core worker restarts, the diagram comes back from its recovery draft, pending requests fail and a toast says the undo history was lost (CR-02.4) |
 | 10 | `part-10-import-speed-and-ready.md` | opus | #458 | A speed test: no main-thread task over 50 ms while the core imports 1 MB of SQL (CR-02.2); every check green, the pull request ready |
 
-The parts run one at a time, in order: 1b finishes 1, 5 and 6 build on 4, 8 on 7, 10 on 5.
+The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 4b and 5, 8 on 7, 10 on 5.
 
 ## Status
 
@@ -81,6 +82,7 @@ The parts run one at a time, in order: 1b finishes 1, 5 and 6 build on 4, 8 on 7
 - [x] Part 2 Conformance coverage
 - [x] Part 3 Open SQL files
 - [ ] Part 4 Import dialog on the preview
+- [ ] Part 4b Import on the preview
 - [ ] Part 5 Import dialog on the editor
 - [ ] Part 6 Import clashes and drop
 - [ ] Part 7 Export dialog shared
@@ -101,6 +103,7 @@ The parts run one at a time, in order: 1b finishes 1, 5 and 6 build on 4, 8 on 7
 - D9 (2026-12-06): a column index part keeps an optional MySQL prefix length (`length`), in the model and file format version 5 (an upgrade step that only moves the version on); the importer keeps it, the MySQL exporter writes it, PostgreSQL leaves it out; no UI edits it in this plan. Reason: the owner chose this over a fixed export prefix or leaving mediawiki out (2026-12-06, part 1's question 1), as the only choice that keeps the schema.
 - D10 (2026-12-06): part 1b runs instead of resuming part 1 and ticks Part 1 too once all three `sql (...)` jobs pass. Reason: part 1's remaining steps (5, 6) are exactly the CI result 1b produces; a second session for part 1 would only re-read CI. The importer's lower-cased quoted type names (part 1's finding) are issue #461, outside this plan.
 - D11 (2026-12-06): an SQL file opened from the list, File > Open or a drop is read by a short-lived core session into a new diagram (named after the file, a new id) and handed to the editor as a `.dbts.json` file with no handle; the core's open warnings show in one toast (the first three, then "and N more"). Reason: the editor route needs the diagram's id before the core opens anything, as for a new diagram (`create-new-diagram.ts`), with no protocol change; Save to file then never writes over the `.sql`. The full log belongs to the import dialog (parts 4 to 6). The preview opens no SQL, so there is nothing to match.
+- D12 (2026-12-06): the import dialog's flow lives in an `ImportFlow` state class behind an `ImportSource` port, so the preview and the real editor share the dialog and only supply a source. The preview reads input in a short-lived core session opened on its current diagram (converted with the parity fixtures' converter, moved into `design-preview/preview-document.ts`), so counts, warnings and name clashes are real. Applying on the preview is its own part, 4b, and the owner's approval pause (D3) moves from after part 4 to after part 4b, so the owner reviews the whole flow. Reason: part 4 would otherwise hold the dialog, the flow, the preview source and a reverse converter in one session.
 
 ## Handoff
 
