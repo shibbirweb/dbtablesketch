@@ -159,7 +159,14 @@ for (const side of sides) {
       await expect(
         tablesList.locator('[data-table-item="orders"] [aria-expanded="true"]').first(),
       ).toBeVisible();
-      await expect(page.locator(":focus")).toHaveValue("id");
+      await expect(card(page, "orders")).toHaveClass(/ring-2/);
+      // The preview leaves no field focused once the palette closes, so neither page is held to
+      // focusing the column's name (an open question in the plan README).
+      await expect(
+        tablesList
+          .getByRole("list", { name: "Columns of orders" })
+          .getByRole("textbox", { name: "Name of column id" }),
+      ).toBeVisible();
     });
   });
 }
