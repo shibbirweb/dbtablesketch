@@ -51,7 +51,8 @@
   import { ImportFlow } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
 
   import { provideEditorPreviewState, snapStep } from "./editor-preview-state.svelte.ts";
-  import ExportDialog from "./export-dialog.svelte";
+  import ExportDialog from "#lib/features/canvas-ui/export-dialog/export-dialog.svelte";
+  import { createPreviewExportSource } from "./preview-export-source.ts";
   import { createPreviewImportSource } from "./preview-import-source.ts";
   import ResetPositionsDialog from "./reset-positions-dialog.svelte";
   import CommandPalette from "./command-palette.svelte";
@@ -92,6 +93,15 @@
   // svelte-ignore state_referenced_locally
   const diagram = providePreviewDiagram(diagramId);
   /** File > Import (IM-01): read with a real core, on the preview's current diagram. */
+  /** File > Export (EX-01): the preview writes JSON itself. */
+  const exportSource = createPreviewExportSource(diagram);
+  const exportGroups = $derived(
+    diagram.groups.map((group) => ({
+      id: group.id,
+      name: group.name,
+      tableCount: diagram.tables.filter((table) => table.groupId === group.id).length,
+    })),
+  );
   const importFlow = new ImportFlow(createPreviewImportSource(diagram, startSecondSession));
   const issues = $derived(diagramIssues(diagram));
 
@@ -628,7 +638,21 @@
     </EditorStatusBar>
   {/if}
 
-  <ExportDialog {diagramName} />
+  <ExportDialog
+    source={exportSource}
+    {diagramName}
+    tableTotal={diagram.tables.length}
+    groups={exportGroups}
+    selectedTableIds={editor.selectedTableIds}
+    formatId={editor.exportFormat}
+    onChooseFormat={(formatId) => editor.chooseExportFormat(formatId)}
+    isOpen={editor.isExportDialogOpen}
+    onOpenChange={(isOpen) => {
+      if (!isOpen) {
+        editor.closeExport();
+      }
+    }}
+  />
   <ImportDialog
     flow={importFlow}
     isOpen={editor.isImportDialogOpen}

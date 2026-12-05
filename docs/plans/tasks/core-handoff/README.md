@@ -88,7 +88,7 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 - [x] Part 4b Import on the preview
 - [x] Part 5 Import dialog on the editor
 - [x] Part 6 Import clashes and drop
-- [ ] Part 7 Export dialog shared
+- [x] Part 7 Export dialog shared
 - [ ] Part 8 Export dialog on the editor
 - [ ] Part 8b Image renderer
 - [ ] Part 8c Image download
@@ -118,10 +118,10 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 
 Each part replaces this section when it ends.
 
-- Done: part 6. A file dropped on an open diagram goes to the import dialog, read at once as an upload (IM-01.2, D15), on both editors: `importDroppedFile` in `features/shell/diagram-editor.svelte` (ignored while presenting, refused with the toast `messages.importDialog.readOnlyDiagram` when the diagram is not editable, otherwise `layout.openImport()` then `importFlow.readFileBytes(file.name, file.bytes)`) and in `features/design-preview/preview-editor.svelte` (the same with `editor`, no read-only branch). `ImportFlow.readFile` now wraps the new `readFileBytes(fileName, bytes)`, which sets `sourceKind = "upload"`. `FileDropTarget` takes an optional `dropMessage` (default `fileOpening.dropToOpen`); both editors pass `importDialog.dropToImport` ("Drop the file to import it"). The diagram list still opens a dropped file. `openFileInEditor` is no longer imported by either editor (still used by the list and File > Open). Unit: `readFileBytes reads a dropped file as an upload` (`import-flow.svelte.test.ts`); all web unit tests (342) and `bun run check` pass. E2e in `tests/e2e/import-dialog.spec.ts`, per side: `IM-03.1 Keep both imports a clashing table under a new name`, `IM-03.1 Override replaces the existing table`, `IM-03.3 one Undo removes the whole import`, `IM-01.2 a file dropped on the editor opens the import dialog with the file loaded`. The `dropFile` helper moved from `open-and-save.spec.ts` to `tests/e2e/diagram-files.ts` (exported); every existing drop test drops on the list page, so none changed. CHANGELOG: one line added, and the two Unreleased open-by-drop lines now say "on the list". CI: see the part 6 commit after `50d4df7`.
-- Changes from Code: (a) the Override test clicks the `orders` row in the Tables list on both sides (not only the real editor), so both run the same steps. (b) Each clash test first selects the Tables tab (`showTablesList`), as the Tables list tests in `canvas-behavior.spec.ts` do.
-- Left: parts 7 to 10, with 8b to 8d (D14). Part 7 moves the preview's export dialog into `canvas-ui/`.
+- Done: part 7. The preview's export dialog moved with `git mv` to `apps/web/src/lib/features/canvas-ui/export-dialog/export-dialog.svelte` and renders props (`source`, `diagramName`, `tableTotal`, `groups`, `selectedTableIds`, `formatId`, `onChooseFormat`, `isOpen`, `onOpenChange`); markup, text and classes are unchanged except the lines the Code section named. The port is `canvas-ui/export-dialog/export-source.ts` (`ExportSource` with `canWrite`, `downloadNote`, `imageSize`, `write`; types `ExportScope`, `ExportScopeChoice`, `ExportGroup`, `ExportOptions`, `ExportRequest`, `ImageSize`, and the image limits moved from `preview-export.ts`). The preview supplies `design-preview/preview-export-source.ts` (`createPreviewExportSource`), wired in `preview-editor.svelte`. `download` is now async and shows `toast.error` when `source.write` throws. Unit tests in `preview-export-source.test.ts` (4); all feature unit tests (159) and `bun run check` pass. No e2e file changed. CI: see the part 7 commit after `b3798be`.
+- Changes from Code: none beyond formatting.
+- Left: parts 8 to 10, with 8b to 8d (D14). Part 8 puts the dialog on the real editor with an `ExportSource` whose `write` calls the core.
 - Decisions: D1 to D15.
-- Files: `apps/web/src/lib/features/canvas-ui/import-dialog/{import-flow.svelte.ts,import-flow.svelte.test.ts}`, `apps/web/src/lib/features/diagrams/file-drop-target.svelte`, `apps/web/src/lib/features/shell/diagram-editor.svelte`, `apps/web/src/lib/features/design-preview/preview-editor.svelte`, `apps/web/src/lib/i18n/en.ts`, `apps/web/tests/e2e/{import-dialog.spec.ts,diagram-files.ts,open-and-save.spec.ts}`, `CHANGELOG.md`.
+- Files: `apps/web/src/lib/features/canvas-ui/export-dialog/{export-dialog.svelte,export-source.ts}`, `apps/web/src/lib/features/design-preview/{preview-export.ts,preview-export-source.ts,preview-export-source.test.ts,preview-editor.svelte}`.
 - Found, not fixed: none.
 - Open questions: none.
