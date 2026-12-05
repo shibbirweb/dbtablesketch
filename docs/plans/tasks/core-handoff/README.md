@@ -1,8 +1,8 @@
 # core-handoff The core handoff: SQL on real databases, import and export dialogs, crash recovery
 
-Finishes what the temporary TypeScript core left open (PROGRESS.md, Next up 1): exported SQL runs on real MySQL and PostgreSQL in CI (EX-02.2), the conformance suite covers every Phase 1 request (CR-05), SQL files open from File > Open (PG-09.1), the import dialog on the design preview and the real editor (IM-01 to IM-04), the preview's export dialog on the real editor (EX-01.1), a crashed core worker restarts with the work restored (CR-02.4) and importing 1 MB of SQL never blocks the page (CR-02.2). Not in this plan: image export (EX-07, EX-08, and with it EX-01.2), Make a copy into another diagram (DM-04.2, moved to saving), saving itself.
+Finishes what the temporary TypeScript core left open (PROGRESS.md, Next up 1): exported SQL runs on real MySQL and PostgreSQL in CI (EX-02.2), the conformance suite covers every Phase 1 request (CR-05), SQL files open from File > Open (PG-09.1), the import dialog on the design preview and the real editor (IM-01 to IM-04), the preview's export dialog on the real editor (EX-01.1), image export as WebP, PNG, JPG and SVG drawn by our own renderer for the chosen scope (EX-07, EX-08, EX-01.2), a crashed core worker restarts with the work restored (CR-02.4) and importing 1 MB of SQL never blocks the page (CR-02.2). Not in this plan: Make a copy into another diagram (DM-04.2, moved to saving), saving itself.
 
-The work is split into 10 short parts. Run each part in its own new session so the context stays small.
+The work is split into short parts (15 with 1b, 4b and 8b to 8d). Run each part in its own new session so the context stays small.
 
 ## How to start a part
 
@@ -34,8 +34,8 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Commits | `<type>:[#N] summary`, `#N` the feature issue of the part (Parts table) | 2026-12-06 |
 | Pull request | #459 (draft; part 10 marks it ready) | 2026-12-06 |
 | CI | every part | 2026-12-06 |
-| Issues | features #136 EX-02, #254 CR-05, #248 PG-09, #121 IM-01, #122 IM-02, #123 IM-03, #124 IM-04, #135 EX-01, #251 CR-02; part sub-issues in the Parts table (label `part`) | 2026-12-06 |
-| Criteria | EX-02.2, IM-01.1, IM-01.2, IM-02.1, IM-03.1, IM-04.1, EX-01.1 in `docs/plans/acceptance/03-import-export.md`; PG-09.1 in `02-diagrams-and-storage.md`; CR-02.1, CR-02.2, CR-02.4, CR-05.1, CR-05.2 in `07-platform.md` | 2026-12-06 |
+| Issues | features #136 EX-02, #254 CR-05, #248 PG-09, #121 IM-01, #122 IM-02, #123 IM-03, #124 IM-04, #135 EX-01, #141 EX-07, #142 EX-08, #251 CR-02; part sub-issues in the Parts table (label `part`) | 2026-12-06 |
+| Criteria | EX-02.2, IM-01.1, IM-01.2, IM-02.1, IM-03.1, IM-04.1, EX-01.1, EX-01.2, EX-07.1 to EX-07.5, EX-08.1 in `docs/plans/acceptance/03-import-export.md`; CV-02.2 and CV-04.3 (the image export part) in `01-canvas-editor.md`; PG-09.1 in `02-diagrams-and-storage.md`; CR-02.1, CR-02.2, CR-02.4, CR-05.1, CR-05.2 in `07-platform.md` | 2026-12-06 |
 
 The core's handoff from 2026-11-30 (HISTORY.md, "Core handoff") is background only: the parts' Known facts were checked against the code on `a22ed92` and win where they differ.
 
@@ -69,10 +69,13 @@ None: the output is the code and its tests. Handoff carries what the next part n
 | 6 | `part-06-import-clashes-and-drop.md` | opus | #454 | Name clashes with Keep both or Override, apply as one undo step, a file dropped on the open editor goes to the dialog (IM-03.1, IM-01.2) |
 | 7 | `part-07-export-dialog-shared.md` | sonnet | #455 | The preview's export dialog moved into `canvas-ui/` with props, the preview unchanged |
 | 8 | `part-08-export-dialog-editor.md` | opus | #456 | File > Export, its submenu and Mod+E on the real editor; SQL, JSON and DBML written by the core for the chosen scope (EX-01.1) |
+| 8b | `part-08b-image-renderer.md` | opus | #463 | Our own SVG renderer draws `render.get` data for a scope: Online docs or Print style, transparent or white background, text as text, font embedded, no watermark or minimap (EX-08.1, EX-07.2, EX-07.4, CV-02.2, CV-04.3) |
+| 8c | `part-08c-image-download.md` | opus | #464 | WebP, PNG, JPG and SVG download on the real editor with quality and scale, the size limits refused, every format respects the scope (EX-07.1, EX-07.3, EX-07.5, EX-01.2) |
+| 8d | `part-08d-image-parity.md` | opus | #465 | A pixel test compares the image renderer with the real canvas on both fixtures |
 | 9 | `part-09-worker-crash-recovery.md` | opus | #457 | A crashed core worker restarts, the diagram comes back from its recovery draft, pending requests fail and a toast says the undo history was lost (CR-02.4) |
 | 10 | `part-10-import-speed-and-ready.md` | opus | #458 | A speed test: no main-thread task over 50 ms while the core imports 1 MB of SQL (CR-02.2); every check green, the pull request ready |
 
-The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 4b and 5, 8 on 7, 10 on 5.
+The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 4b and 5, 8 on 7, 8b to 8d on 8 (8d last of them), 10 on 5.
 
 ## Status
 
@@ -87,6 +90,9 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 - [ ] Part 6 Import clashes and drop
 - [ ] Part 7 Export dialog shared
 - [ ] Part 8 Export dialog on the editor
+- [ ] Part 8b Image renderer
+- [ ] Part 8c Image download
+- [ ] Part 8d Image parity
 - [ ] Part 9 Worker crash recovery
 - [ ] Part 10 Import speed and ready
 
@@ -95,7 +101,7 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 - D1 (2026-12-06): every part commits and pushes to `feat/core-handoff`, CI runs on every part, the adviser opens the draft pull request and the part issues, and merges once every check passes. Reason: delivery mode with sync, the project's standing choices (`docs/plans/tasks/README.md`) and the owner's standing merge-on-green permission (2026-11-29).
 - D2 (2026-12-06): parts 2 and 7 run on Sonnet, the rest on Opus. Reason: part 2 is a check and a test from an exact list, part 7 a move with the props written out; the others need judgment (exporter fixes on real databases, preview parity, crash handling, speed).
 - D3 (2026-12-06): the import dialog is built once in `canvas-ui/` and shown on the preview first (part 4); the plan pauses after part 4 until the owner approves its look on `/d/online-shop`, then parts 5 and 6 put the same component on the real editor. Reason: the owner's answer (2026-12-06); the preview had no import dialog and the preview is the reference.
-- D4 (2026-12-06): the real editor gets the preview's export dialog (part 8, EX-01.1). Image formats stay as the preview shows them, since neither page can write images yet; EX-01.2 ("every format respects the scope") waits for image export (EX-07, EX-08), a later task. Reason: the owner chose to include the export dialog (2026-12-06); image export turned out not to exist on either page (`design-preview/preview-export.ts:1` to `:4`), so it is assumed out of scope (Open questions).
+- D4 (2026-12-06): the real editor gets the preview's export dialog (part 8, EX-01.1). Image formats stay as the preview shows them, since neither page can write images yet; EX-01.2 ("every format respects the scope") waits for image export (EX-07, EX-08), a later task. Reason: the owner chose to include the export dialog (2026-12-06); image export turned out not to exist on either page (`design-preview/preview-export.ts:1` to `:4`), so it is assumed out of scope (Open questions). Replaced for images by D14.
 - D5 (2026-12-06): DM-04.2 (Make a copy into another diagram) moves to Next up 2, saving. Reason: the owner (2026-12-06).
 - D6 (2026-12-06): EX-02.2 runs on PostgreSQL 15 and 19, the oldest and newest supported majors, and MySQL 8.4; the criterion's "(15 and 18 at the time of writing, verify)" now reads 15 and 19. Reason: postgresql.org versioning page read 2026-12-06: 19.0 released 2026-11-19, 14 unsupported since 2026-11-12; `postgres:19` and `mysql:8.4` images exist on Docker Hub.
 - D7 (2026-12-06): the CR-05.1 coverage test treats only these as outside Phase 1: requests `diff` (VH-05, Phase 2), `dbml.get` and `dbml.edit` (Code mode, Phase 2), and error `internal` (no request causes it on purpose). `layout.auto` is Phase 1 (Reset all positions, CV-05.2, #429) and gets a check. Reason: `03-feature-scope.md` Phase 2, `09-core-interface.md:467` to `:510`; coverage measured on `a22ed92`.
@@ -105,6 +111,8 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 - D11 (2026-12-06): an SQL file opened from the list, File > Open or a drop is read by a short-lived core session into a new diagram (named after the file, a new id) and handed to the editor as a `.dbts.json` file with no handle; the core's open warnings show in one toast (the first three, then "and N more"). Reason: the editor route needs the diagram's id before the core opens anything, as for a new diagram (`create-new-diagram.ts`), with no protocol change; Save to file then never writes over the `.sql`. The full log belongs to the import dialog (parts 4 to 6). The preview opens no SQL, so there is nothing to match.
 - D12 (2026-12-06): the import dialog's flow lives in an `ImportFlow` state class behind an `ImportSource` port, so the preview and the real editor share the dialog and only supply a source. The preview reads input in a short-lived core session opened on its current diagram (converted with the parity fixtures' converter, moved into `design-preview/preview-document.ts`), so counts, warnings and name clashes are real. Applying on the preview is its own part, 4b, and the owner's approval pause (D3) moves from after part 4 to after part 4b, so the owner reviews the whole flow. Reason: part 4 would otherwise hold the dialog, the flow, the preview source and a reverse converter in one session.
 - D13 (2026-12-06): the owner approved the import dialog's look and flow on `/d/online-shop` (parts 4 and 4b); parts 5 and 6 put the same dialog on the real editor unchanged. Reason: the owner's review after part 4b (D12).
+- D14 (2026-12-06): image export joins this plan (EX-07.1 to EX-07.5, EX-08.1, EX-01.2, and the image export parts of CV-02.2 and CV-04.3), as parts 8b to 8d after part 8: our own renderer draws the core's `render.get` data at the `full` detail level as SVG (8b), WebP, PNG and JPG are rasterized from it and every image format downloads on the real editor for the chosen scope (8c), and a pixel test keeps the renderer matching the canvas (8d). The preview's export dialog stays as it is (only JSON downloads there; the other formats say they come with the editor), as D4 does for SQL. Reason: the owner's answer to part 1's question 2 (2026-12-06); `11-ui-architecture.md`, Image export.
+- D15 (2026-12-06): a file dropped on an open diagram goes to the import dialog with the file loaded (IM-01.2), on the real editor and the design preview alike, replacing part 3's drop-to-open on both editors; a drop on the diagram list still opens the file (PG-09.1), and PG-09.10's Shift+drop will open it in a new tab. Reason: the owner chose this (2026-12-06) over keeping drop-to-open or asking on each drop; it changes the preview with the owner's approval.
 
 ## Handoff
 
@@ -112,9 +120,8 @@ Each part replaces this section when it ends.
 
 - Done: part 5. The real editor has File > Import and Mod+I (`file.import` in `commands/editor-commands.ts`, available only while the diagram is editable, works while typing) and renders the shared `ImportDialog` with `importFlow = new ImportFlow(createEditorImportSource(session))` in `features/shell/diagram-editor.svelte`; closing the dialog runs `importFlow.close()` then `layout.closeImport()`. `createEditorImportSource(session)` (`features/import-export/editor-import-source.ts`) maps parse, discard and apply onto the editor's own `CoreSession` (`parseImport`, `discardImport`, `applyImport`), so Import already applies on the real editor as one undo step with the "Imported N tables" toast. Unit tests: `editor-import-source.test.ts` (3: parse, discard, apply with Keep both plus undo and Override); all web unit tests (341) and `bun run check` pass. E2e: `tests/e2e/import-dialog.spec.ts`, 4 tests per side (IM-01.1 twice, IM-02.1, IM-04.1) on the preview and the real editor; CI: see the part 5 commit after `d8022a8`. CHANGELOG line added under Added.
 - Changes from Code: (a) the e2e IM-04.1 test reads the table count from the status bar text before reading and checks the same `N tables` after Escape, since the status bar holds more than the count. (b) The unit tests open the blog fixture (`users`, `posts`) and import SQL with a `users` table, so the clash is real.
-- Left: parts 6 to 10. Part 6 adds the IM-03.1 tests on both sides (the real editor's apply already works) and the dropped file (IM-01.2).
-- Decisions: D1 to D13, none added.
+- Left: parts 6 to 10, with 8b to 8d (D14). Part 6 adds the IM-03.1 tests on both sides (the real editor's apply already works) and the dropped file going to the import dialog (IM-01.2, D15).
+- Decisions: D1 to D15 (added by the adviser: D14 image export joins the plan, D15 a drop on the editor goes to the import dialog).
 - Files: `apps/web/src/lib/features/import-export/{editor-import-source.ts,editor-import-source.test.ts}`, `apps/web/src/lib/commands/editor-commands.ts`, `apps/web/src/lib/features/shell/diagram-editor.svelte`, `apps/web/tests/e2e/import-dialog.spec.ts`, `CHANGELOG.md`.
 - Found, not fixed: none.
-- Open questions:
-  1. (2) from part 1, for the owner, not blocking parts 6 and 7: D4 keeps image export (EX-07, EX-08) and so EX-01.2 out of this plan; say if image export should join it instead.
+- Open questions: none. (Part 1's question 2 answered by the owner: image export joins the plan, D14, parts 8b to 8d.)

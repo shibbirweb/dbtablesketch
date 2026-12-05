@@ -2,11 +2,11 @@
 
 ## Goal
 
-On the real editor, File > Export with its format submenu and Mod+E open the shared export dialog from part 7: scope first (whole diagram, selected objects, a group), then the format, then its options (EX-01.1); SQL (MySQL, PostgreSQL), JSON and DBML are written by the core's `export` for the chosen scope and downloaded. Image and other formats show what the preview shows (D4).
+On the real editor, File > Export with its format submenu and Mod+E open the shared export dialog from part 7: scope first (whole diagram, selected objects, a group), then the format, then its options (EX-01.1); SQL (MySQL, PostgreSQL), JSON and DBML are written by the core's `export` for the chosen scope and downloaded. Code and docs formats show what the preview shows (D4); image formats download from part 8c (D14).
 
 ## Read first
 
-- `README.md` (D4), and Handoff from part 7 (the props).
+- `README.md` (D4, D14), and Handoff from part 7 (the props).
 - `docs/plans/acceptance/03-import-export.md` lines 61 to 80.
 - `apps/web/src/lib/features/shell/menu-bar.svelte` lines 100 to 200 (the export submenu).
 - `apps/web/tests/e2e/export-design-preview.spec.ts` (steps to reuse).
