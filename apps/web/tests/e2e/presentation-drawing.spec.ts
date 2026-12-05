@@ -162,8 +162,16 @@ for (const side of sides) {
       await dragFrom(page, { x: start.x, y: start.y + 120 }, 80, 40);
       await expect(drawings(page)).toHaveCount(2);
 
+      // The eraser goes straight down through the middle of the first stroke as drawn, from
+      // above it to below it, so it crosses the stroke even if the view moved while drawing.
+      const firstStrokeBox = await boxOf(drawings(page).first());
       await pickTool(page, "Eraser");
-      await dragFrom(page, { x: start.x + 40, y: start.y }, 0, 40);
+      await dragFrom(
+        page,
+        { x: firstStrokeBox.x + firstStrokeBox.width / 2, y: firstStrokeBox.y - 10 },
+        0,
+        firstStrokeBox.height + 20,
+      );
       await expect(drawings(page)).toHaveCount(1);
 
       await bar(page).getByRole("button", { name: "Clear all drawings" }).click();
