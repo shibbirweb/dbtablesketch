@@ -8,6 +8,7 @@ import type {
   EventPayload,
   Id,
   IndexEntry,
+  InputFormat,
   Operation,
   IssueList,
   ObjectDetail,
@@ -153,6 +154,51 @@ export class CoreSession {
     });
     this.#pendingEdits.add(applying);
     let applied: RequestResult<"apply">;
+    try {
+      applied = await applying;
+    } finally {
+      this.#pendingEdits.delete(applying);
+    }
+    await this.#refreshSummary();
+    return applied;
+  }
+
+  /**
+   * Reads import input (IM-01, IM-02, IM-04) without changing the document: the detected or
+   * chosen format and dialect, counts, warnings, skipped statements and name clashes. The bytes
+   * are copied first, as for `open`. Throws a CoreRequestError (`parse_error`, `too_large`).
+   */
+  async parseImport(
+    bytes: ArrayBuffer,
+    format?: InputFormat,
+    dialect?: Dialect,
+  ): Promise<RequestResult<"import.parse">> {
+    return this.#client.request("import.parse", {
+      bytes: bytes.slice(0),
+      ...(format === undefined ? {} : { format }),
+      ...(dialect === undefined ? {} : { dialect }),
+    });
+  }
+
+  /** Forgets a reading that will not be applied. */
+  async discardImport(importId: string): Promise<void> {
+    await this.#client.request("import.discard", { import_id: importId });
+  }
+
+  /**
+   * Applies a reading as one undo step (IM-03), keeping both tables or overriding existing ones
+   * on a name clash. Tracked like an `apply`.
+   */
+  async applyImport(
+    importId: string,
+    onConflict: RequestPayload<"import.apply">["on_conflict"],
+  ): Promise<RequestResult<"import.apply">> {
+    const applying = this.#client.request("import.apply", {
+      import_id: importId,
+      on_conflict: onConflict,
+    });
+    this.#pendingEdits.add(applying);
+    let applied: RequestResult<"import.apply">;
     try {
       applied = await applying;
     } finally {

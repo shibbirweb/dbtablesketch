@@ -48,9 +48,12 @@
     selectAllTables,
   } from "./editor-actions.ts";
   import { showUndoMessage } from "#lib/features/canvas-ui/undo-message.ts";
+  import ImportDialog from "#lib/features/canvas-ui/import-dialog/import-dialog.svelte";
+  import { ImportFlow } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
 
   import { provideEditorPreviewState, snapStep } from "./editor-preview-state.svelte.ts";
   import ExportDialog from "./export-dialog.svelte";
+  import { createPreviewImportSource } from "./preview-import-source.ts";
   import ResetPositionsDialog from "./reset-positions-dialog.svelte";
   import CommandPalette from "./command-palette.svelte";
   import ShortcutsDialog from "./shortcuts-dialog.svelte";
@@ -89,6 +92,8 @@
   const editor = provideEditorPreviewState();
   // svelte-ignore state_referenced_locally
   const diagram = providePreviewDiagram(diagramId);
+  /** File > Import (IM-01): read with a real core, on the preview's current diagram. */
+  const importFlow = new ImportFlow(createPreviewImportSource(diagram, startSecondSession));
   const issues = $derived(diagramIssues(diagram));
 
   // Undo feedback (feature 21): a toast says what undo or redo changed, with the opposite action.
@@ -126,7 +131,7 @@
       shortcut: "Mod+O",
       run: () => void diagramCommands.open(),
     },
-    { id: "file.import", label: labels.import, shortcut: "Mod+I" },
+    { id: "file.import", label: labels.import, shortcut: "Mod+I", run: () => editor.openImport() },
     { id: "file.export", label: labels.export, run: () => editor.openExport() },
     {
       id: "file.save",
@@ -413,6 +418,11 @@
       editor.openExport();
       return;
     }
+    if (hasModifier && !event.shiftKey && event.key.toLowerCase() === "i") {
+      event.preventDefault();
+      editor.openImport();
+      return;
+    }
     if (hasModifier && event.key === "Enter" && !isTypingNow) {
       event.preventDefault();
       addColumnToSelectedTable(editor, diagram);
@@ -619,6 +629,16 @@
   {/if}
 
   <ExportDialog {diagramName} />
+  <ImportDialog
+    flow={importFlow}
+    isOpen={editor.isImportDialogOpen}
+    onOpenChange={(isOpen) => {
+      if (!isOpen) {
+        void importFlow.close();
+        editor.closeImport();
+      }
+    }}
+  />
   <ResetPositionsDialog />
   <ShortcutsDialog />
   <CommandPalette commands={previewCommands} />

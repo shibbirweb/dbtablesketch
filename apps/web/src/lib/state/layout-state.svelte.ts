@@ -85,6 +85,8 @@ export class LayoutState {
   isNoteToolbarShown = $state(false);
   /** Whether the export dialog is open (EX-01). */
   isExportDialogOpen = $state(false);
+  /** Whether the import dialog is open (IM-01). */
+  isImportDialogOpen = $state(false);
   /** Whether the Reset all positions confirmation is open (CV-05.1, the canvas `...` menu). */
   isResetPositionsDialogOpen = $state(false);
   /**
@@ -142,6 +144,15 @@ export class LayoutState {
 
   closeExport() {
     this.isExportDialogOpen = false;
+  }
+
+  /** Opens the import dialog (File > Import..., Mod+I). */
+  openImport() {
+    this.isImportDialogOpen = true;
+  }
+
+  closeImport() {
+    this.isImportDialogOpen = false;
   }
 
   chooseExportFormat(formatId: ExportFormatId) {

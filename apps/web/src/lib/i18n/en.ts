@@ -813,6 +813,58 @@ export const messages = {
     cancel: "Cancel",
     downloaded: (fileName: string) => `Downloaded ${fileName}`,
   },
+  importDialog: {
+    title: "Import",
+    description:
+      "Paste SQL or a diagram file, or upload one. Nothing changes until you choose Import.",
+    sourceStep: "1. Source",
+    formatStep: "2. Format",
+    contentsStep: "3. What will be imported",
+    conflictsStep: "4. Name clashes",
+    paste: "Paste text",
+    pasteDetail: "SQL or a .dbts.json file",
+    upload: "Upload a file",
+    uploadDetail: ".sql or .json",
+    pasteLabel: "SQL or diagram file",
+    pastePlaceholder: "CREATE TABLE ...",
+    read: "Read",
+    reading: "Reading...",
+    chooseFile: "Choose file",
+    noFileChosen: "No file chosen",
+    format: "Format",
+    formats: { dbtablesketch: "Diagram file", sql: "SQL" },
+    dialect: "SQL dialect",
+    dialects: { mysql: "MySQL", postgresql: "PostgreSQL" },
+    counts: (stats: {
+      tables: number;
+      columns: number;
+      relationships: number;
+      indexes: number;
+      groups: number;
+      notes: number;
+    }) => {
+      const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+      return [
+        plural(stats.tables, "table"),
+        plural(stats.columns, "column"),
+        plural(stats.relationships, "relationship"),
+        `${stats.indexes} ${stats.indexes === 1 ? "index" : "indexes"}`,
+        ...(stats.groups > 0 ? [plural(stats.groups, "group")] : []),
+        ...(stats.notes > 0 ? [plural(stats.notes, "note")] : []),
+      ].join(", ");
+    },
+    nothingToImport: "Nothing to import: no tables, groups or notes were found.",
+    noLog: "No warnings and no skipped statements.",
+    line: (line: number) => `Line ${line}`,
+    skipped: "Skipped: ",
+    existingTables: (names: string[]) => `These tables already exist: ${names.join(", ")}`,
+    keepBoth: "Keep both",
+    keepBothDetail: "Imported tables get a new name",
+    override: "Override existing",
+    overrideDetail: "Existing tables are replaced",
+    cancel: "Cancel",
+    import: "Import",
+  },
   canvas: {
     label: "Diagram canvas",
     help: "Drag empty space or hold Space to pan, pinch or wheel to zoom. Press Escape, then Tab, to leave the canvas.",
