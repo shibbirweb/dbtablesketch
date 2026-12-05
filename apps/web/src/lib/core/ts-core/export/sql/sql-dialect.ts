@@ -35,6 +35,8 @@ export type SqlDialect = {
   inlineIndex: ((index: Index, parts: string) => string) | null;
   /** A separate `CREATE INDEX` statement (PostgreSQL). */
   createIndex: (index: Index, tableName: string, parts: string) => string;
+  /** Writes a column part's prefix length, `name(42)` (MySQL). */
+  writesIndexPrefixLength: boolean;
   /** An expression index part as written in the dialect. */
   expressionPart: (expression: string) => string;
   /** Options after the closing parenthesis of `CREATE TABLE`. */

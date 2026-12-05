@@ -63,14 +63,17 @@ export function readIndexParts(reader: TokenReader, inside: Token[]): WrittenInd
     if (orderAt !== -1 && part[orderAt]!.value.toUpperCase() === "DESC") {
       order = "desc";
     }
+    // `name(10)`: a MySQL prefix length, still the column.
+    const hasPrefixLength =
+      part[1]?.value === "(" && part[2]?.kind === "number" && part[3]?.value === ")";
     const isPlainColumn =
-      partReader.isName() &&
-      (part.length === 1 ||
-        part[1]!.kind === "word" ||
-        // `name(10)`: a MySQL prefix length, still the column.
-        (part[1]!.value === "(" && part[2]?.kind === "number" && part[3]?.value === ")"));
+      partReader.isName() && (part.length === 1 || part[1]!.kind === "word" || hasPrefixLength);
     if (isPlainColumn) {
-      return { columnName: partReader.readName()!, order };
+      const columnName = partReader.readName()!;
+      if (hasPrefixLength && /^[1-9][0-9]*$/.test(part[2]!.value)) {
+        return { columnName, order, length: Number(part[2]!.value) };
+      }
+      return { columnName, order };
     }
     const expressionTokens = orderAt === -1 ? part : part.slice(0, orderAt);
     let expression = reader.textOf(expressionTokens);

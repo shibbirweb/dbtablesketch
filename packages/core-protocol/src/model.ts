@@ -98,8 +98,13 @@ export type Column = {
 
 export type SortOrder = "asc" | "desc";
 
+/**
+ * One part of an index: a column or an expression.
+ * `length`: a MySQL prefix length, the first characters (bytes for binary types) the index reads;
+ * PostgreSQL has none and leaves it out on export.
+ */
 export type IndexPart =
-  { column_id: Id; order: SortOrder } | { expression: string; order: SortOrder };
+  { column_id: Id; order: SortOrder; length?: number } | { expression: string; order: SortOrder };
 
 export type Index = {
   id: Id;

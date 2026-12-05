@@ -178,7 +178,9 @@ class SqlWriter {
         if ("expression" in part) {
           return `${this.sql.expressionPart(part.expression)}${order}`;
         }
-        return `${this.columnNames(table, [part.column_id])}${order}`;
+        const prefixLength =
+          part.length !== undefined && this.sql.writesIndexPrefixLength ? `(${part.length})` : "";
+        return `${this.columnNames(table, [part.column_id])}${prefixLength}${order}`;
       })
       .join(", ");
   }

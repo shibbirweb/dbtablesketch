@@ -373,6 +373,33 @@ describe("importer edge cases", () => {
     ]);
   });
 
+  test("IM-05.1 a MySQL prefix length on an index part is kept", async () => {
+    const { document } = await importSql(
+      "CREATE TABLE pages (id int NOT NULL, title varchar(255) NOT NULL, body text, email varbinary(255), PRIMARY KEY (id), KEY pages_title (title(42), id DESC), UNIQUE KEY pages_email (email(10)), UNIQUE KEY pages_body (body(0)));",
+    );
+    const pages = table(document, "pages");
+    const parts = Object.fromEntries(
+      pages.indexes.map((index) => [
+        index.name,
+        index.parts.map((part) => ({
+          ...part,
+          ...("column_id" in part ? { column_id: columnName(document, part.column_id) } : {}),
+        })),
+      ]),
+    );
+    expect(parts).toEqual({
+      pages_title: [
+        { column_id: "pages.title", order: "asc", length: 42 },
+        { column_id: "pages.id", order: "desc" },
+      ],
+      // A unique key on a prefix stays an index: the unique flag cannot hold a length.
+      pages_email: [{ column_id: "pages.email", order: "asc", length: 10 }],
+    });
+    expect(column(pages, "email").unique).toBe(false);
+    // A length that is not a whole number of 1 or more is dropped and the key stays a flag.
+    expect(column(pages, "body").unique).toBe(true);
+  });
+
   test("IM-07.1 AUTO_INCREMENT on an indexed column that is not the primary key", async () => {
     const { document } = await importSql(
       "CREATE TABLE t (code char(2) NOT NULL, id int NOT NULL AUTO_INCREMENT, PRIMARY KEY (code), KEY t_id (id));",

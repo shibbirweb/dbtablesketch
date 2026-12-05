@@ -181,7 +181,7 @@ export function generateDiagram(
   const id = generatedId(0, tableCount);
   const diagram = {
     format: "dbtablesketch",
-    format_version: 4,
+    format_version: 5,
     id,
     name: options.name ?? `Generated ${tableCount}`,
     description: "",

@@ -172,6 +172,31 @@ describe("SQL export", () => {
     await expectSameSchemaAfterRoundTrip(tokensDump);
   });
 
+  test("EX-02.1 MySQL writes an index part's prefix length and PostgreSQL leaves it out", async () => {
+    const pagesDump = [
+      "CREATE TABLE `pages` (",
+      "  `id` int NOT NULL,",
+      "  `title` varchar(255) NOT NULL,",
+      "  PRIMARY KEY (`id`),",
+      "  KEY `pages_title` (`title`(42),`id` DESC)",
+      ") ENGINE=InnoDB;",
+    ].join("\n");
+    const client = startCore();
+    await client.request("open", { bytes: bytesOf(pagesDump), name: "Pages" });
+    const mysql = await exportText(client, "sql");
+    expect(mysql.text).toContain("KEY `pages_title` (`title`(42), `id` DESC)");
+    const document = await documentOf(client);
+    await client.request("open", {
+      bytes: encodeDocument({ ...document, dialect: "postgresql" }),
+      name: "Pages",
+    });
+    const postgresql = await exportText(client, "sql");
+    expect(postgresql.text).toContain("CREATE INDEX pages_title ON pages (title, id DESC);");
+    expect(postgresql.text).not.toContain("(42)");
+    client.close();
+    await expectSameSchemaAfterRoundTrip(pagesDump);
+  });
+
   test("sample rows are written as INSERT statements when asked", async () => {
     const client = startCore();
     await client.request("new", { name: "Shop", dialect: "postgresql" });

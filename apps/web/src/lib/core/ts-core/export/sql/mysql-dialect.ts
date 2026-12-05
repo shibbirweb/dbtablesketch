@@ -77,6 +77,7 @@ export const mysqlDialect: SqlDialect = {
     return `${index.kind === "unique" ? "UNIQUE KEY" : "KEY"}${name} (${parts})${using}${comment}`;
   },
   createIndex: () => "",
+  writesIndexPrefixLength: true,
   expressionPart: (expression) => `(${expression})`,
   tableOptions: (table) => (table.comment ? ` COMMENT=${quoteText(table.comment)}` : ""),
 };

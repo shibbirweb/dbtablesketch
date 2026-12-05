@@ -264,7 +264,7 @@ export function buildPreviewFixture(sampleId: PreviewSampleId): Diagram {
   }
   return {
     format: "dbtablesketch",
-    format_version: 4,
+    format_version: 5,
     id: fixture.diagramId,
     name: fixture.diagramName,
     description: "The design preview's sample, for the pixel comparison (CV-19.3).",
