@@ -93,7 +93,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] EX-08.1 SVG export is generated in the browser with a transparent or white background, text kept as text, and fonts embedded.
+- [ ] EX-08.1 SVG export is generated in the browser with a transparent or white background, and text kept as text in the canvas's own fonts (owner, 2026-12-06: no embedded font, since the canvas uses the system fonts).
 
 ## EX-12 Schema issue detection
 
