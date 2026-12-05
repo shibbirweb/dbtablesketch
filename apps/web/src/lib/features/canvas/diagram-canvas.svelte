@@ -4,8 +4,9 @@
   // as the design preview docks it), and the first-run tips in the middle of an editable diagram
   // with no tables (CV-24), as in the preview, and the Reset all positions confirmation (CV-05.1)
   // the controls' `...` menu opens; confirming lays the diagram out in the core (CV-05.2) and
-  // fits the view. An error boundary keeps the rest of the editor usable if drawing fails
-  // (11-ui-architecture.md, Errors).
+  // fits the view. While presenting (CV-20) the toolbar, tips, minimap and controls give way to
+  // the presentation bar, as in the preview. An error boundary keeps the rest of the editor
+  // usable if drawing fails (11-ui-architecture.md, Errors).
   import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
   import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
   import Table2Icon from "@lucide/svelte/icons/table-2";
@@ -16,6 +17,7 @@
   import { useTableActions } from "#lib/commands/table-actions.svelte.ts";
   import CanvasMinimap from "#lib/features/canvas-ui/canvas-minimap.svelte";
   import CanvasTips from "#lib/features/canvas-ui/canvas-tips.svelte";
+  import PresentationBar from "#lib/features/canvas-ui/presentation/presentation-bar.svelte";
   import ResetPositionsDialogView from "#lib/features/canvas-ui/reset-positions-dialog-view.svelte";
   import {
     contentBoundsOf,
@@ -166,65 +168,69 @@
     {/snippet}
   </svelte:boundary>
 
-  <div
-    role="toolbar"
-    aria-label={messages.canvas.toolbar}
-    class="absolute top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border bg-card p-1 shadow-sm"
-  >
-    <button
-      type="button"
-      class={toolbarButton}
-      title="{messages.addTable} (T)"
-      disabled={!commands.isAvailable("edit.addTable")}
-      onclick={() => commands.run("edit.addTable")}
+  {#if layout.isPresenting}
+    <PresentationBar drawing={layout.presentation} onStop={() => layout.stopPresenting()} />
+  {:else}
+    <div
+      role="toolbar"
+      aria-label={messages.canvas.toolbar}
+      class="absolute top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border bg-card p-1 shadow-sm"
     >
-      <Table2Icon aria-hidden="true" class="size-3.5" />{messages.addTable}
-    </button>
-    <button
-      type="button"
-      class={toolbarButton}
-      title="{messages.addNote} (N)"
-      disabled={!commands.isAvailable("edit.addNote")}
-      onclick={() => commands.run("edit.addNote")}
-    >
-      <StickyNoteIcon aria-hidden="true" class="size-3.5" />{messages.addNote}
-    </button>
-    <button
-      type="button"
-      class={toolbarButton}
-      title={messages.groupSelectedTablesHint}
-      disabled={!commands.isAvailable("edit.group")}
-      onclick={() => commands.run("edit.group")}
-    >
-      <FolderPlusIcon aria-hidden="true" class="size-3.5" />{messages.addGroup}
-    </button>
-  </div>
-
-  {#if documentVersion > 0 && index.tables.length === 0 && commands.isAvailable("edit.addTable") && !layout.areCanvasTipsHidden}
-    <CanvasTips
-      onAddTable={() => commands.run("edit.addTable")}
-      onShowShortcuts={() => commands.run("help.keyboardShortcuts")}
-      onHide={() => layout.hideCanvasTips()}
-    />
-  {/if}
-
-  <div class="pointer-events-none absolute right-3 bottom-3 z-20 flex flex-col items-end gap-2">
-    {#if layout.isMinimapOpen}
-      <div class="pointer-events-auto max-lg:hidden">
-        <CanvasMinimap
-          bounds={minimapBounds}
-          groupRegions={minimapGroupRegions}
-          tables={minimapTables}
-          notes={minimapNotes}
-          viewRectangle={minimapFrame}
-          onNavigate={(diagramX, diagramY) => viewport.jumpTo(diagramX, diagramY)}
-        />
-      </div>
-    {/if}
-    <div class="pointer-events-auto">
-      <CanvasControls />
+      <button
+        type="button"
+        class={toolbarButton}
+        title="{messages.addTable} (T)"
+        disabled={!commands.isAvailable("edit.addTable")}
+        onclick={() => commands.run("edit.addTable")}
+      >
+        <Table2Icon aria-hidden="true" class="size-3.5" />{messages.addTable}
+      </button>
+      <button
+        type="button"
+        class={toolbarButton}
+        title="{messages.addNote} (N)"
+        disabled={!commands.isAvailable("edit.addNote")}
+        onclick={() => commands.run("edit.addNote")}
+      >
+        <StickyNoteIcon aria-hidden="true" class="size-3.5" />{messages.addNote}
+      </button>
+      <button
+        type="button"
+        class={toolbarButton}
+        title={messages.groupSelectedTablesHint}
+        disabled={!commands.isAvailable("edit.group")}
+        onclick={() => commands.run("edit.group")}
+      >
+        <FolderPlusIcon aria-hidden="true" class="size-3.5" />{messages.addGroup}
+      </button>
     </div>
-  </div>
+
+    {#if documentVersion > 0 && index.tables.length === 0 && commands.isAvailable("edit.addTable") && !layout.areCanvasTipsHidden}
+      <CanvasTips
+        onAddTable={() => commands.run("edit.addTable")}
+        onShowShortcuts={() => commands.run("help.keyboardShortcuts")}
+        onHide={() => layout.hideCanvasTips()}
+      />
+    {/if}
+
+    <div class="pointer-events-none absolute right-3 bottom-3 z-20 flex flex-col items-end gap-2">
+      {#if layout.isMinimapOpen}
+        <div class="pointer-events-auto max-lg:hidden">
+          <CanvasMinimap
+            bounds={minimapBounds}
+            groupRegions={minimapGroupRegions}
+            tables={minimapTables}
+            notes={minimapNotes}
+            viewRectangle={minimapFrame}
+            onNavigate={(diagramX, diagramY) => viewport.jumpTo(diagramX, diagramY)}
+          />
+        </div>
+      {/if}
+      <div class="pointer-events-auto">
+        <CanvasControls />
+      </div>
+    </div>
+  {/if}
 </section>
 
 <ResetPositionsDialogView

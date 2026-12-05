@@ -2,6 +2,7 @@
 // what the menu bar, the canvas controls and the keyboard run. Actions the editor does not have
 // yet are not registered, so they do not show in the menus.
 import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
+import { tick } from "svelte";
 
 import { docsUrl } from "#lib/app-info.ts";
 import { snapStep } from "#lib/features/canvas/canvas-geometry.ts";
@@ -347,6 +348,22 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       label: messages.fitToView,
       shortcut: "Shift+1",
       run: () => viewport.fitTo(index.bounds()),
+    },
+    {
+      // Presentation mode (CV-20.1): the canvas alone with the selection cleared; once the
+      // panels are gone the diagram is fitted to the bigger view, as in the design preview. The
+      // canvas learns its new size from a resize observer, which runs after the next frame's
+      // callbacks, so the fit waits for the frame after that.
+      id: "view.present",
+      label: messages.presentation.present,
+      isAvailable: () => !layout.isPresenting,
+      run: () => {
+        selection.clear();
+        layout.isPresenting = true;
+        void tick().then(() =>
+          requestAnimationFrame(() => requestAnimationFrame(() => viewport.fitTo(index.bounds()))),
+        );
+      },
     },
     {
       id: "view.zoomToSelection",

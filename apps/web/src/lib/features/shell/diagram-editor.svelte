@@ -6,6 +6,7 @@
   // controller opens and saves it (PG-08, PG-09); one tab edits a diagram at a time (PG-08.6),
   // and leaving with unsaved changes asks first (PG-08.4, PG-08.7).
   import type { Dialect } from "@dbtablesketch/core-protocol";
+  import PresentationIcon from "@lucide/svelte/icons/presentation";
   import { onDestroy, onMount, untrack } from "svelte";
 
   import { beforeNavigate, goto } from "$app/navigation";
@@ -24,10 +25,14 @@
     NoteAndGroupActions,
     provideNoteAndGroupActions,
   } from "#lib/commands/note-and-group-actions.ts";
-  import { CommandRegistry, provideCommandRegistry } from "#lib/commands/command-registry.ts";
+  import {
+    CommandRegistry,
+    provideCommandRegistry,
+    type CommandId,
+  } from "#lib/commands/command-registry.ts";
   import { DialectActions } from "#lib/commands/dialect-actions.svelte.ts";
   import { createEditorCommands } from "#lib/commands/editor-commands.ts";
-  import { isInMenuOrDialog, isTyping } from "#lib/commands/shortcuts.ts";
+  import { isInMenuOrDialog, isTyping, matchesShortcut } from "#lib/commands/shortcuts.ts";
   import { IndexActions, provideIndexActions } from "#lib/commands/index-actions.svelte.ts";
   import {
     RelationshipActions,
@@ -37,6 +42,13 @@
   import { startCoreWorker } from "#lib/core";
   import { CanvasState, provideCanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
   import DiagramCanvas from "#lib/features/canvas/diagram-canvas.svelte";
+  import {
+    commandActions,
+    type PaletteAction,
+    type PaletteColumnFinder,
+    type PaletteTable,
+  } from "#lib/features/canvas-ui/command-palette-entries.ts";
+  import CommandPalette from "#lib/features/canvas-ui/command-palette.svelte";
   import ShortcutsSheet from "#lib/features/canvas-ui/shortcuts-sheet.svelte";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import DiagramSettingsDialog from "#lib/features/diagrams/diagram-settings-dialog.svelte";
@@ -94,7 +106,8 @@
   );
   // svelte-ignore state_referenced_locally
   const tabLock = new DiagramTabLock(diagramId);
-  const isEditable = () => !session.isReadOnly && tabLock.isEditingHere;
+  // Presenting makes the diagram read-only for every action, the canvas and paste (CV-20.2).
+  const isEditable = () => !session.isReadOnly && tabLock.isEditingHere && !layout.isPresenting;
 
   const layout = provideLayoutState(new LayoutState());
   const index = provideDiagramIndex(new DiagramIndex());
@@ -197,6 +210,7 @@
 
   let isSettingsOpen = $state(false);
   let isShortcutsSheetOpen = $state(false);
+  let isCommandPaletteOpen = $state(false);
   const diagramCommands = createDiagramCommands({
     controller,
     session,
@@ -217,31 +231,130 @@
   });
 
   const commands = provideCommandRegistry(new CommandRegistry());
-  commands.register(
-    ...createEditorCommands({
-      diagramCommands,
-      actions,
-      columnActions,
-      relationshipActions,
-      indexActions,
-      clipboard,
-      notesAndGroups,
-      addNoteForWriting: (position) => void addNoteForWriting(position),
-      lineTableIds: (relationshipId) => {
-        const line = renderCache.objects.get(relationshipId);
-        return line?.kind === "relationship" ? [line.from.table_id, line.to.table_id] : [];
+  const editorCommandList = createEditorCommands({
+    diagramCommands,
+    actions,
+    columnActions,
+    relationshipActions,
+    indexActions,
+    clipboard,
+    notesAndGroups,
+    addNoteForWriting: (position) => void addNoteForWriting(position),
+    lineTableIds: (relationshipId) => {
+      const line = renderCache.objects.get(relationshipId);
+      return line?.kind === "relationship" ? [line.from.table_id, line.to.table_id] : [];
+    },
+    setCommentsShown: (isShown) => void setCommentsShown(isShown),
+    openShortcutsSheet: () => (isShortcutsSheetOpen = true),
+    closeDiagram: () => void goto(resolve("/")),
+    canvas,
+    index,
+    layout,
+    selection,
+    viewport,
+    isEditable,
+  });
+  commands.register(...editorCommandList);
+
+  // The command palette (NV-03.1) lists the design preview's view actions first, with its
+  // labels, then every other menu command that can run now.
+  const paletteLabels = messages.commandPalette.actions;
+  /** Registry commands the palette lists in its own place, with the preview's labels. */
+  const paletteLeadCommandIds = new Set<string>([
+    "view.present",
+    "view.focusMode",
+    "view.zoomToSelection",
+    "view.collapseAllTables",
+    "view.expandAllTables",
+  ]);
+
+  function commandAction(commandId: CommandId, label?: string): PaletteAction[] {
+    const command = commands.find(commandId);
+    if (!command?.run || !(command.isAvailable?.() ?? true)) {
+      return [];
+    }
+    return [
+      {
+        key: `command:${commandId}`,
+        label: label ?? command.label,
+        shortcut: command.shortcut,
+        run: () => commands.run(commandId),
       },
-      setCommentsShown: (isShown) => void setCommentsShown(isShown),
-      openShortcutsSheet: () => (isShortcutsSheetOpen = true),
-      closeDiagram: () => void goto(resolve("/")),
-      canvas,
-      index,
-      layout,
-      selection,
-      viewport,
-      isEditable,
-    }),
+    ];
+  }
+
+  const paletteActions = $derived<PaletteAction[]>([
+    ...commandAction("view.present", paletteLabels.present),
+    ...commandAction("view.focusMode"),
+    {
+      key: "columns-all",
+      label: paletteLabels.columnsAll,
+      run: () => layout.setColumnDisplay("all"),
+    },
+    {
+      key: "columns-keys",
+      label: paletteLabels.columnsKeys,
+      run: () => layout.setColumnDisplay("keys"),
+    },
+    {
+      key: "columns-names",
+      label: paletteLabels.columnsNames,
+      run: () => layout.setColumnDisplay("names"),
+    },
+    {
+      key: "labels-none",
+      label: paletteLabels.labelsNone,
+      run: () => layout.setLineLabels("none"),
+    },
+    {
+      key: "labels-kind",
+      label: paletteLabels.labelsKind,
+      run: () => layout.setLineLabels("kind"),
+    },
+    {
+      key: "labels-name",
+      label: paletteLabels.labelsName,
+      run: () => layout.setLineLabels("name"),
+    },
+    ...commandAction("view.zoomToSelection"),
+    {
+      key: "reset-positions",
+      label: messages.resetAllPositions,
+      run: () => (layout.isResetPositionsDialogOpen = true),
+    },
+    ...commandAction("view.collapseAllTables", messages.collapseAllCanvasTables),
+    ...commandAction("view.expandAllTables", messages.expandAllCanvasTables),
+    ...commandActions(editorCommandList, paletteLeadCommandIds),
+  ]);
+  const paletteTables = $derived<PaletteTable[]>(
+    index.tables.map((table) => ({
+      id: table.id,
+      name: table.name,
+      columnCount: table.column_count,
+    })),
   );
+  /** How many columns the palette lists for a search, as the preview does. */
+  const paletteColumnLimit = 10;
+  /**
+   * Columns for a palette search, from the core: `table.column` contains the search, in diagram
+   * order (NV-03.1). The core lists matching tables too, so asking for one more result per table
+   * still leaves room for every column the palette shows.
+   */
+  const findPaletteColumns: PaletteColumnFinder = async (search) => {
+    const matches = await session
+      .search(search, index.tables.length + paletteColumnLimit, "qualified")
+      .catch(() => []);
+    return matches
+      .filter((match) => match.kind === "column")
+      .slice(0, paletteColumnLimit)
+      .map((match) => ({
+        id: match.id,
+        tableId: match.table_id,
+        tableName: index.entries.get(match.table_id)?.name ?? "",
+        name: match.name,
+        type: match.column_type ?? "",
+      }));
+  };
 
   const diagramName = $derived(
     controller.status === "ready" ? controller.diagramName : messages.editorTitle(diagramId),
@@ -486,9 +599,64 @@
     }
   }
 
+  /** The view commands whose keys still work while presenting (CV-20.2). */
+  const presentingCommandIds = ["view.zoomIn", "view.zoomOut", "view.fitToView"] as const;
+
+  /**
+   * While presenting the diagram is read-only, as in the design preview: Escape stops,
+   * Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z undo and redo drawings, the zoom and fit keys still work,
+   * and every other editor shortcut does nothing (Ctrl/Cmd+C and Ctrl/Cmd+F keep the browser's).
+   */
+  function handlePresentationShortcut(event: KeyboardEvent) {
+    const hasModifier = event.metaKey || event.ctrlKey;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      layout.stopPresenting();
+      return;
+    }
+    if (hasModifier && event.key.toLowerCase() === "z") {
+      event.preventDefault();
+      if (event.shiftKey) {
+        layout.presentation.redo();
+      } else {
+        layout.presentation.undo();
+      }
+      return;
+    }
+    for (const commandId of presentingCommandIds) {
+      const command = commands.find(commandId);
+      const shortcuts = [command?.shortcut, ...(command?.extraShortcuts ?? [])];
+      if (shortcuts.some((shortcut) => shortcut && matchesShortcut(event, shortcut))) {
+        event.preventDefault();
+        commands.run(commandId);
+        return;
+      }
+    }
+    if (hasModifier && !["c", "f"].includes(event.key.toLowerCase())) {
+      event.preventDefault();
+    }
+  }
+
   // Editor shortcuts come from the CommandRegistry (02-feature-inventory.md section 11). Delete
-  // and Backspace on a focused button in a panel do not delete the selected table.
+  // and Backspace on a focused button in a panel do not delete the selected table. While
+  // presenting, only the presentation keys work (CV-20.1, CV-20.2), as in the design preview.
   function handleShortcut(event: KeyboardEvent) {
+    if (layout.isPresenting) {
+      handlePresentationShortcut(event);
+      return;
+    }
+    // Ctrl/Cmd+K opens the command palette (NV-03.1), also while typing, as in the preview.
+    const hasModifier = event.metaKey || event.ctrlKey;
+    if (
+      hasModifier &&
+      !event.shiftKey &&
+      event.key.toLowerCase() === "k" &&
+      !isInMenuOrDialog(event.target)
+    ) {
+      event.preventDefault();
+      isCommandPaletteOpen = true;
+      return;
+    }
     const isDeleteKey = event.key === "Delete" || event.key === "Backspace";
     const target = event.target instanceof HTMLElement ? event.target : null;
     if (
@@ -561,9 +729,22 @@
   </main>
 {:else}
   <div class="flex h-dvh flex-col overflow-hidden">
-    <EditorTopBar {diagramName} {savedState} />
+    {#if !layout.isPresenting}
+      <EditorTopBar {diagramName} {savedState}>
+        {#snippet afterViewSwitch()}
+          <button
+            type="button"
+            class="mr-1 hidden items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none md:flex"
+            title={messages.presentation.presentHint}
+            onclick={() => commands.run("view.present")}
+          >
+            <PresentationIcon aria-hidden="true" class="size-3.5" />{messages.presentation.present}
+          </button>
+        {/snippet}
+      </EditorTopBar>
+    {/if}
 
-    {#if controller.recoveryDraft}
+    {#if controller.recoveryDraft && !layout.isPresenting}
       <aside
         aria-label={messages.recovery.label}
         class="flex flex-wrap items-center gap-3 border-b bg-warning/10 px-3 py-1.5 text-sm"
@@ -579,7 +760,7 @@
       </aside>
     {/if}
 
-    {#if !tabLock.isEditingHere}
+    {#if !tabLock.isEditingHere && !layout.isPresenting}
       <aside
         aria-label={messages.tabLock.label}
         class="flex flex-wrap items-center gap-3 border-b bg-warning/10 px-3 py-1.5 text-sm"
@@ -591,7 +772,7 @@
     {/if}
 
     <div class="relative flex min-h-0 flex-1">
-      {#if layout.isLeftPanelOpen}
+      {#if layout.isLeftPanelOpen && !layout.isPresenting}
         <LeftPanel>
           {#snippet tablesTab()}
             <TablesPanel />
@@ -606,7 +787,7 @@
         <DiagramCanvas {session} {index} {renderCache} {documentVersion} />
       </main>
 
-      {#if layout.isRightPanelOpen}
+      {#if layout.isRightPanelOpen && !layout.isPresenting}
         <aside
           aria-label={messages.issues}
           class="w-72 shrink-0 border-l bg-card max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:w-[min(85vw,300px)] max-lg:shadow-xl"
@@ -616,27 +797,29 @@
       {/if}
     </div>
 
-    <EditorStatusBar
-      dialect={messages.dialectNames[controller.dialect as Dialect] ?? controller.dialect}
-      tableCount={session.counts.tables}
-      columnCount={session.counts.columns}
-      relationshipCount={session.counts.relationships}
-      warningCount={issues.length}
-    >
-      {#snippet dialectControl()}
-        {#if dialectActions.canChangeDialect}
-          <DialectMenu
-            dialect={controller.dialect}
-            isDisabled={!isEditable()}
-            onChangeDialect={(dialect) => void dialectActions.changeDialect(dialect)}
-          />
-        {:else}
-          <span class="rounded border px-1.5 text-foreground">
-            {messages.dialectNames[controller.dialect as Dialect] ?? controller.dialect}
-          </span>
-        {/if}
-      {/snippet}
-    </EditorStatusBar>
+    {#if !layout.isPresenting}
+      <EditorStatusBar
+        dialect={messages.dialectNames[controller.dialect as Dialect] ?? controller.dialect}
+        tableCount={session.counts.tables}
+        columnCount={session.counts.columns}
+        relationshipCount={session.counts.relationships}
+        warningCount={issues.length}
+      >
+        {#snippet dialectControl()}
+          {#if dialectActions.canChangeDialect}
+            <DialectMenu
+              dialect={controller.dialect}
+              isDisabled={!isEditable()}
+              onChangeDialect={(dialect) => void dialectActions.changeDialect(dialect)}
+            />
+          {:else}
+            <span class="rounded border px-1.5 text-foreground">
+              {messages.dialectNames[controller.dialect as Dialect] ?? controller.dialect}
+            </span>
+          {/if}
+        {/snippet}
+      </EditorStatusBar>
+    {/if}
 
     <DiagramSettingsDialog
       {controller}
@@ -646,6 +829,21 @@
     <ShortcutsSheet
       isOpen={isShortcutsSheetOpen}
       onOpenChange={(isOpen) => (isShortcutsSheetOpen = isOpen)}
+    />
+    <CommandPalette
+      isOpen={isCommandPaletteOpen}
+      onOpenChange={(isOpen) => (isCommandPaletteOpen = isOpen)}
+      actions={paletteActions}
+      tables={paletteTables}
+      findColumns={findPaletteColumns}
+      onGoToTable={(tableId) => {
+        canvas.callbacks.revealTableInList(tableId);
+        locateTable(tableId);
+      }}
+      onGoToColumn={(tableId, columnId) => {
+        locateTable(tableId);
+        canvas.callbacks.editColumn(tableId, columnId);
+      }}
     />
     <LeaveWithoutSavingDialog
       isOpen={pendingLeaveUrl !== null}

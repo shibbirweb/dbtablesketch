@@ -1,11 +1,20 @@
 // Fuzzy search over table and column names (09-core-interface.md, `search`): exact names first,
 // then names that start with the query, contain it, or hold its letters in order. A query with a
 // dot, such as `users.em`, matches columns by table and column name. The `contains` match keeps
-// only names that hold the query as written, ignoring case (the Tables list search, NV-07).
-import type { Diagram, Id, RequestResult } from "@dbtablesketch/core-protocol";
+// only names that hold the query as written, ignoring case (the Tables list search, NV-07). The
+// `qualified` match lists tables whose name contains the query and columns whose `table.column`
+// contains it, in diagram order (the command palette, NV-03).
+import type { Diagram, Id, RequestPayload, RequestResult } from "@dbtablesketch/core-protocol";
+import { columnTypeText } from "./column-type-text";
 
 type SearchMatch = RequestResult<"search">["matches"][number];
-type SearchMatchRule = "fuzzy" | "contains";
+type SearchMatchRule = NonNullable<RequestPayload<"search">["match"]>;
+/** Every match rule `search` takes. */
+export const searchMatchRules: readonly unknown[] = [
+  "fuzzy",
+  "contains",
+  "qualified",
+] satisfies SearchMatchRule[];
 
 /** How well `text` matches `query` (both lower case), from 0 (no match) to 1 (the same). */
 export function matchScore(query: string, text: string): number {
@@ -46,6 +55,12 @@ export function searchDocument(
   if (normalized.length === 0 || limit <= 0) {
     return [];
   }
+  const enumNames = new Map(
+    document.schema.enums.map((namedEnum) => [namedEnum.id, namedEnum.name] as const),
+  );
+  if (matchRule === "qualified") {
+    return qualifiedMatches(document, normalized, enumNames).slice(0, limit);
+  }
   const isContainsOnly = matchRule === "contains";
   const nameScore = (text: string): number =>
     isContainsOnly && !text.includes(normalized) ? 0 : matchScore(normalized, text);
@@ -57,10 +72,28 @@ export function searchDocument(
         ]
       : [null, null];
   const matches: SearchMatch[] = [];
-  const add = (kind: "table" | "column", id: Id, tableId: Id, name: string, score: number) => {
-    if (score > 0) {
-      matches.push({ kind, id, table_id: tableId, name, score: Math.round(score * 1000) / 1000 });
+  const add = (
+    kind: "table" | "column",
+    id: Id,
+    tableId: Id,
+    name: string,
+    score: number,
+    columnType?: string,
+  ) => {
+    if (score <= 0) {
+      return;
     }
+    const match: SearchMatch = {
+      kind,
+      id,
+      table_id: tableId,
+      name,
+      score: Math.round(score * 1000) / 1000,
+    };
+    if (columnType !== undefined) {
+      match.column_type = columnType;
+    }
+    matches.push(match);
   };
   for (const table of document.schema.tables) {
     const tableName = table.name.toLowerCase();
@@ -78,6 +111,7 @@ export function searchDocument(
           table.id,
           column.name,
           ((tableScore + columnScore) / 2) * (columnScore > 0 ? 1 : 0),
+          columnTypeText(column.type, enumNames),
         );
       }
       continue;
@@ -85,7 +119,14 @@ export function searchDocument(
     add("table", table.id, table.id, table.name, nameScore(tableName));
     for (const column of table.columns) {
       // A column ranks just below a table with the same score, so tables lead.
-      add("column", column.id, table.id, column.name, nameScore(column.name.toLowerCase()) * 0.98);
+      add(
+        "column",
+        column.id,
+        table.id,
+        column.name,
+        nameScore(column.name.toLowerCase()) * 0.98,
+        columnTypeText(column.type, enumNames),
+      );
     }
   }
   matches.sort(
@@ -95,4 +136,35 @@ export function searchDocument(
       first.id.localeCompare(second.id),
   );
   return matches.slice(0, limit);
+}
+
+/**
+ * Tables whose name contains `normalized` and columns whose `table.column` contains it, in
+ * diagram order: each table, then its columns (the command palette, NV-03).
+ */
+function qualifiedMatches(
+  document: Diagram,
+  normalized: string,
+  enumNames: ReadonlyMap<Id, string>,
+): SearchMatch[] {
+  const matches: SearchMatch[] = [];
+  for (const table of document.schema.tables) {
+    const tableName = table.name.toLowerCase();
+    if (tableName.includes(normalized)) {
+      matches.push({ kind: "table", id: table.id, table_id: table.id, name: table.name, score: 1 });
+    }
+    for (const column of table.columns) {
+      if (`${tableName}.${column.name.toLowerCase()}`.includes(normalized)) {
+        matches.push({
+          kind: "column",
+          id: column.id,
+          table_id: table.id,
+          name: column.name,
+          score: 1,
+          column_type: columnTypeText(column.type, enumNames),
+        });
+      }
+    }
+  }
+  return matches;
 }

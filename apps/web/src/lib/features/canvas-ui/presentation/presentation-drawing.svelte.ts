@@ -28,6 +28,24 @@ export type DrawingStroke = {
 export const drawingColorNames: DrawingColorName[] = ["red", "blue", "green", "amber", "ink"];
 export const strokeSizes: StrokeSize[] = ["thin", "medium", "thick"];
 
+/** The drawing colors as theme tokens, shared by the layer, the bar, the text box and both canvases. */
+export const drawingColorTokens: Record<DrawingColorName, string> = {
+  red: "var(--table-rose)",
+  blue: "var(--table-blue)",
+  green: "var(--table-green)",
+  amber: "var(--table-amber)",
+  ink: "var(--foreground)",
+};
+
+/** A text being typed with the Text tool: a new one at a point, or an existing one (`strokeId`). */
+export type TextDraft = {
+  strokeId?: string;
+  point: Point;
+  text: string;
+  size: number;
+  color: DrawingColorName;
+};
+
 /** Stroke widths on screen, in pixels; the highlighter is four times as wide. */
 const strokeSizePixels: Record<StrokeSize, number> = { thin: 2, medium: 4, thick: 8 };
 /** Text sizes on screen, in pixels. */

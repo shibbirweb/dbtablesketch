@@ -553,4 +553,60 @@ export const viewingChecks: ConformanceCheck[] = [
       );
     },
   },
+  {
+    name: "search with the qualified rule matches table.column text in diagram order, with column types",
+    requires: [...opening, "search"],
+    covers: { requests: ["search"] },
+    async run(session) {
+      await open(session);
+      const { matches } = await session.call("search", {
+        query: "users.em",
+        limit: 10,
+        match: "qualified",
+      });
+      expect(
+        matches.length === 1 &&
+          matches[0]?.kind === "column" &&
+          matches[0].id === "c-users-email" &&
+          matches[0].table_id === "t-users",
+        `users.em found ${JSON.stringify(matches)}`,
+      );
+      expect(
+        matches[0]?.column_type === "varchar(255)",
+        `the column type is ${JSON.stringify(matches[0]?.column_type)}`,
+      );
+      const diagramOrder = blogDiagram().schema.tables.flatMap((table) => [
+        table.id,
+        ...table.columns.map((column) => column.id),
+      ]);
+      const everyId = await session.call("search", { query: "id", limit: 50, match: "qualified" });
+      const foundIds = everyId.matches.map((match) => match.id);
+      const expectedIds = diagramOrder.filter((id) =>
+        ["c-users-id", "c-posts-id", "c-posts-user"].includes(id),
+      );
+      expect(
+        JSON.stringify(foundIds) === JSON.stringify(expectedIds),
+        `id found ${JSON.stringify(foundIds)}, not ${JSON.stringify(expectedIds)} in diagram order`,
+      );
+      const tables = await session.call("search", { query: "s", limit: 50, match: "qualified" });
+      const usersTable = tables.matches.find((match) => match.id === "t-users");
+      expect(
+        usersTable?.kind === "table" && usersTable.column_type === undefined,
+        "a table match carries a column type",
+      );
+      const limited = await session.call("search", { query: "id", limit: 2, match: "qualified" });
+      expect(limited.matches.length === 2, "the limit is not kept");
+      const nothing = await session.call("search", { query: "  ", limit: 5, match: "qualified" });
+      expect(nothing.matches.length === 0, "an empty query matched something");
+      const lettersInOrder = await session.call("search", {
+        query: "usrs",
+        limit: 5,
+        match: "qualified",
+      });
+      expect(
+        lettersInOrder.matches.length === 0,
+        "a qualified search matched letters that are only in order",
+      );
+    },
+  },
 ];

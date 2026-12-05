@@ -124,12 +124,22 @@ export type RequestMap = {
   /**
    * Matches over table and column names. `match` is `"fuzzy"` (the default: letters in order
    * count, and `table.column` searches columns by both names) or `"contains"` (a name holds the
-   * query as written, ignoring case, as the Tables list search does, NV-07).
+   * query as written, ignoring case, as the Tables list search does, NV-07) or `"qualified"`
+   * (the command palette, NV-03: tables whose name contains the query and columns whose
+   * `table.column` contains it, ignoring case, in diagram order, not ranked).
    */
   search: {
-    payload: { query: string; limit: number; match?: "fuzzy" | "contains" };
+    payload: { query: string; limit: number; match?: "fuzzy" | "contains" | "qualified" };
     result: {
-      matches: { kind: "table" | "column"; id: Id; table_id: Id; name: string; score: number }[];
+      matches: {
+        kind: "table" | "column";
+        id: Id;
+        table_id: Id;
+        name: string;
+        score: number;
+        /** A column's type as people read it (`varchar(255)`, an enum's name); absent for tables. */
+        column_type?: string;
+      }[];
     };
   };
 

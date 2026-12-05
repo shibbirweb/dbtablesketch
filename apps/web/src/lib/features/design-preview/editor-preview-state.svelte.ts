@@ -5,7 +5,6 @@ import { getContext, setContext, tick } from "svelte";
 
 import { LayoutState, provideLayoutState } from "#lib/state/layout-state.svelte.ts";
 
-import { PresentationDrawing } from "./presentation/presentation-drawing.svelte.ts";
 import type { SampleNote, SampleRelationship, SampleTable } from "./sample-schema.ts";
 
 export {
@@ -45,12 +44,6 @@ export class EditorPreviewState extends LayoutState {
   noteToEdit = $state<string | null>(null);
   /** A group whose name field on the canvas should open for renaming. */
   groupToRename = $state<string | null>(null);
-  /**
-   * Presentation mode (feature 5): the canvas alone, read-only, with drawing tools. Drawings are
-   * gone when it ends.
-   */
-  isPresenting = $state(false);
-  presentation = new PresentationDrawing();
   /**
    * Copied tables (with the lines between them) and notes (feature 16), kept in the page;
    * `pasteCount` moves each paste a little further.
@@ -150,20 +143,12 @@ export class EditorPreviewState extends LayoutState {
     return this.selectedTableIds.includes(tableId);
   }
 
+  /** Presentation mode (feature 5, CV-20); the state and `stopPresenting` are LayoutState's. */
   startPresenting() {
     this.select(null);
     this.isPresenting = true;
     // The panels are gone once the page updates; then the diagram fills the bigger view.
     void tick().then(() => this.fitToView());
-  }
-
-  stopPresenting() {
-    this.isPresenting = false;
-    this.presentation.reset();
-    // Full screen entered from the presentation bar ends with it.
-    if (typeof document !== "undefined" && document.fullscreenElement) {
-      void document.exitFullscreen?.();
-    }
   }
 
   toggleGroupToolbar() {

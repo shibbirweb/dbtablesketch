@@ -14,7 +14,7 @@ import { collectObjectIds } from "../document-lookup";
 import { isFiniteNumber, isRecord } from "../field-checks";
 import { indexEntryFor } from "../geometry";
 import { objectsInRect, RenderContext, renderObjects } from "../render-data";
-import { searchDocument } from "../search";
+import { searchDocument, searchMatchRules } from "../search";
 import type { RequestHandlers } from "./request-handler";
 
 const details: readonly Detail[] = ["full", "keys", "compact"];
@@ -168,11 +168,11 @@ export const viewingRequests: RequestHandlers = {
       typeof payload.query !== "string" ||
       !Number.isInteger(payload.limit) ||
       payload.limit < 0 ||
-      (payload.match !== undefined && payload.match !== "fuzzy" && payload.match !== "contains")
+      (payload.match !== undefined && !searchMatchRules.includes(payload.match))
     ) {
       throw new CoreFailure(
         "invalid_request",
-        "search needs a query, a limit of 0 or more and a match of fuzzy or contains",
+        "search needs a query, a limit of 0 or more and a match of fuzzy, contains or qualified",
       );
     }
     return {

@@ -21,17 +21,24 @@
 
   import { messages } from "#lib/i18n/en.ts";
 
-  import { useEditorPreviewState } from "../editor-preview-state.svelte.ts";
   import BarTooltip from "./bar-tooltip.svelte";
   import {
-    type DrawingColorName,
     drawingColorNames,
+    drawingColorTokens,
+    type PresentationDrawing,
     type PresentationTool,
     strokeSizes,
   } from "./presentation-drawing.svelte.ts";
 
-  const editor = useEditorPreviewState();
-  const drawing = $derived(editor.presentation);
+  let {
+    drawing,
+    onStop,
+  }: {
+    /** The drawing state the bar reads and changes (tool, color, size, strokes, undo, clear). */
+    drawing: PresentationDrawing;
+    /** Called by Stop presenting; the editor leaves presentation mode. */
+    onStop: () => void;
+  } = $props();
   const labels = messages.presentation;
 
   const tools: { tool: PresentationTool; icon: typeof HandIcon }[] = [
@@ -44,13 +51,6 @@
     { tool: "text", icon: TypeIcon },
     { tool: "eraser", icon: EraserIcon },
   ];
-  const colorTokens: Record<DrawingColorName, string> = {
-    red: "var(--table-rose)",
-    blue: "var(--table-blue)",
-    green: "var(--table-green)",
-    amber: "var(--table-amber)",
-    ink: "var(--foreground)",
-  };
   const sizeDots = { thin: 4, medium: 7, thick: 11 };
 
   /** Full screen from the bar (the browser's own, so Escape or F11 also leaves it). */
@@ -113,7 +113,7 @@
               <span
                 aria-hidden="true"
                 class="size-4 rounded-full border border-border"
-                style="background: {colorTokens[colorName]};"
+                style="background: {drawingColorTokens[colorName]};"
               ></span>
             </button>
           {/snippet}
@@ -201,7 +201,7 @@
           {...triggerProps}
           type="button"
           class="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          onclick={() => editor.stopPresenting()}
+          onclick={() => onStop()}
         >
           <XIcon aria-hidden="true" class="size-4" />{labels.stop}
         </button>

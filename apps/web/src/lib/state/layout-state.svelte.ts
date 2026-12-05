@@ -9,6 +9,7 @@ import {
   type ExportFormatId,
 } from "#lib/features/import-export/export-formats.ts";
 import type { LineLabels } from "#lib/features/canvas-ui/line-label.ts";
+import { PresentationDrawing } from "#lib/features/canvas-ui/presentation/presentation-drawing.svelte.ts";
 
 export type LeftPanelTab = "tables" | "inspector";
 export type EditorView = "canvas" | "code" | "split";
@@ -103,6 +104,13 @@ export class LayoutState {
   lineLabels = $state<LineLabels>("none");
   /** The format the export dialog shows: the one picked from the menu, or the last one used. */
   exportFormat = $state<ExportFormatId>(defaultExportFormatId);
+  /**
+   * Presentation mode (CV-20): the canvas alone, read-only, with drawing tools. Drawings are
+   * gone when it ends. Not remembered. Each editor starts it its own way (clearing its
+   * selection, fitting its view); stopping is the same for both.
+   */
+  isPresenting = $state(false);
+  presentation = new PresentationDrawing();
 
   constructor() {
     const rememberedLayout = readRememberedLayout();
@@ -225,6 +233,16 @@ export class LayoutState {
 
   setLineLabels(lineLabels: LineLabels) {
     this.lineLabels = lineLabels;
+  }
+
+  /** Leaves presentation mode: drawings are gone (CV-20.7) and so is full screen (CV-20.9). */
+  stopPresenting() {
+    this.isPresenting = false;
+    this.presentation.reset();
+    // Full screen entered from the presentation bar ends with it.
+    if (typeof document !== "undefined" && document.fullscreenElement) {
+      void document.exitFullscreen?.();
+    }
   }
 
   toggleFocusMode() {

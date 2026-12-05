@@ -59,20 +59,13 @@
     tidiedRoute,
     visibleRouteHandles,
   } from "#lib/features/canvas-ui/manual-route.ts";
-  import PresentationBar from "../presentation/presentation-bar.svelte";
-  import PresentationLayer from "../presentation/presentation-layer.svelte";
+  import PresentationBar from "../../canvas-ui/presentation/presentation-bar.svelte";
+  import PresentationLayer from "../../canvas-ui/presentation/presentation-layer.svelte";
+  import PresentationTextField from "../../canvas-ui/presentation/presentation-text-field.svelte";
   import type {
-    DrawingColorName,
     DrawingStroke,
-  } from "../presentation/presentation-drawing.svelte.ts";
-
-  const drawingColorTokens: Record<DrawingColorName, string> = {
-    red: "var(--table-rose)",
-    blue: "var(--table-blue)",
-    green: "var(--table-green)",
-    amber: "var(--table-amber)",
-    ink: "var(--foreground)",
-  };
+    TextDraft,
+  } from "../../canvas-ui/presentation/presentation-drawing.svelte.ts";
   import { relationshipEnds } from "#lib/features/canvas-ui/relationship-ends.ts";
   import {
     type AlignmentGuide,
@@ -1163,16 +1156,10 @@
    * The text being typed with the Text tool: a new one at a point, or an existing one
    * (`strokeId`) being edited. Its field is drawn in the diagram layer, so it zooms too.
    */
-  let textDraft = $state<{
-    strokeId?: string;
-    point: Point;
-    text: string;
-    size: number;
-    color: DrawingColorName;
-  } | null>(null);
+  let textDraft = $state<TextDraft | null>(null);
   let textDraftField = $state<HTMLTextAreaElement | null>(null);
 
-  async function openTextDraft(draft: NonNullable<typeof textDraft>) {
+  async function openTextDraft(draft: TextDraft) {
     textDraft = draft;
     await tick();
     textDraftField?.focus();
@@ -2181,35 +2168,18 @@
               laserSize={editor.presentation.size}
             />
             {#if textDraft}
-              <textarea
-                bind:this={textDraftField}
-                data-text-draft
-                aria-label={messages.presentation.textField}
-                rows={Math.max(1, textDraft.text.split("\n").length)}
-                class="absolute z-50 resize-none overflow-hidden rounded-[2px] border-dashed border-blueprint bg-transparent p-0 font-sans leading-[1.25] font-semibold outline-none [field-sizing:content]"
-                style="left: {textDraft.point.x}px; top: {textDraft.point
-                  .y}px; font-size: {textDraft.size}px; min-width: {textDraft.size *
-                  4}px; border-width: {1 / renderZoom}px; color: {drawingColorTokens[
-                  textDraft.color
-                ]};"
-                value={textDraft.text}
-                oninput={(event) => {
+              <PresentationTextField
+                draft={textDraft}
+                zoom={renderZoom}
+                onInput={(text) => {
                   if (textDraft) {
-                    textDraft.text = event.currentTarget.value;
+                    textDraft.text = text;
                   }
                 }}
-                onkeydown={(event) => {
-                  // Typing never reaches the presentation shortcuts.
-                  event.stopPropagation();
-                  if (event.key === "Enter" && !event.shiftKey) {
-                    event.preventDefault();
-                    saveTextDraft();
-                  } else if (event.key === "Escape") {
-                    event.preventDefault();
-                    textDraft = null;
-                  }
-                }}
-                onblur={() => saveTextDraft()}></textarea>
+                onSave={saveTextDraft}
+                onCancel={() => (textDraft = null)}
+                bind:field={textDraftField}
+              />
             {/if}
           {/if}
 
@@ -2278,7 +2248,7 @@
   {/if}
 
   {#if editor.isPresenting}
-    <PresentationBar />
+    <PresentationBar drawing={editor.presentation} onStop={() => editor.stopPresenting()} />
   {:else}
     <div
       data-canvas-control

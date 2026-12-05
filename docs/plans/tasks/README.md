@@ -3,8 +3,10 @@
 One plan folder per feature or fix in progress, `docs/plans/tasks/<feature>/`,
 written with the owner's split-plan-skill (`.claude/skills/split-plan-skill/`,
 owner, 2026-12-05). The adviser commits it as the first commit of the task's
-branch and deletes it when it folds the task into `PROGRESS.md` after the
-pull request merges (AGENTS.md, Small parts, one session each).
+branch and keeps it until the task is fully done: when it folds the task
+into `PROGRESS.md` after the pull request merges, it moves the folder to
+`docs/plans/archive/<feature>/` (owner, 2026-12-05), so every finished
+plan stays on record (AGENTS.md, Small parts, one session each).
 
 ## Plan folder
 
@@ -26,13 +28,24 @@ What this project adds to the templates:
   part session`, plus only what this task adds.
 - **Shared result files** is usually "None: the output is the code and its
   tests."
-- **Parts** has a Model column after File: `opus` or `sonnet`.
+- **Parts** has a Model column after File (`opus` or `sonnet`) and an
+  Issue column: every part is a GitHub sub-issue (label `part`, title
+  `<Task> part N: <title>`) under the feature issue it serves, so progress
+  is tracked from the issues too (owner, 2026-12-05).
   - `sonnet` only for mechanical parts with exact steps and a checkable
     Done when: tests from listed steps, type lists, renames, tooltips,
     wiring a finished component.
   - `opus` for preview parity, canvas behavior, speed and anything subtle.
   - The adviser plans and reviews on Opus, and a CI fix goes back to the
     part's own session.
+- **Every part file has a `## Code` section** between Known facts and
+  Steps (owner, 2026-12-05): the exact files to create or change, every
+  new name (files, functions, props, state fields, CSS classes, test
+  titles), pseudocode or code for the logic, and the existing pattern to
+  copy with `path:line`. The part session only types and tests; it
+  decides nothing about naming, structure or style. The adviser writes
+  each part's Code section just before starting that part, from the code
+  as the earlier parts left it, and commits it between parts.
 - 3 to 12 parts, each one output (one or two criteria, a few named files).
   The last part checks every check and marks the pull request ready.
 - The start line is
@@ -73,14 +86,18 @@ On top of the skill's `references/running-a-part.md`:
 
 1. Creates the worktree
    (`git worktree add worktrees/<feature> -b <branch> origin/develop`,
-   `bun install`, the local settings), writes the plan, validates it,
-   commits and pushes it, and opens the draft pull request.
+   `bun install`, the local settings), writes the plan, creates the part
+   sub-issues, validates the plan, commits and pushes it, and opens the
+   draft pull request.
 2. Runs each part with `~/.local/bin/orca-run-part <worktree> <feature> <N> <model>`,
    which waits for the session to end its turn and prints its end report
    line. It never polls or reads a running tab.
 3. Checks the part from the files: Status, Handoff, the part's commits
    and CI on its head commit. It sends a failed check back to the same tab
    (`orca terminal send`), re-runs a lost runner or known flake with
-   `gh run rerun --failed`, closes the tab, and starts the next part.
-4. Merges once every check passes, folds the plan into `PROGRESS.md`, then
-   the owner starts a fresh adviser session.
+   `gh run rerun --failed`, closes the part's issue with a comment (the
+   end report line, the commit, CI), closes the tab, and starts the next
+   part.
+4. Merges once every check passes, folds the task into `PROGRESS.md`,
+   moves the plan folder to `docs/plans/archive/<feature>/`, then the
+   owner starts a fresh adviser session.
