@@ -22,7 +22,8 @@ mode on GitHub Pages (WASM, browser-only storage) and server mode
 | [PROGRESS.md](PROGRESS.md) | Where the project stands, next up, resume point, parallel work | live |
 | [HISTORY.md](HISTORY.md) | Finished work and older log lines moved out of PROGRESS.md | live |
 | [acceptance/README.md](acceptance/README.md) | Feature IDs, acceptance criteria rules, Definition of Done | live |
-| [tasks/README.md](tasks/README.md) | Task files: each feature split into small parts, one session and one pull request per part | live |
+| [tasks/README.md](tasks/README.md) | Task plans: each feature split into parts (split-plan-skill), one session per part, one branch and pull request per task | live |
+| [archive/README.md](archive/README.md) | Finished task plans, kept as they were at merge | live |
 
 ## Next planning steps
 

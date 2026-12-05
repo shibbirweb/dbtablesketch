@@ -11,6 +11,39 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
 
 ## Finished work
 
+- Columns and dialects (2026-12-04, #431 merged, worktree closed; issues
+  #39, #34, #395, #240): 10 parts on one branch, e2e only in CI, tests in
+  small files per feature (`columns-*.spec.ts`, `dialect-change.spec.ts`,
+  `design-parity-*.spec.ts`). Built on the real editor from shared
+  components (`features/tables-panel/`: the attributes row, enum values
+  row, templates menu; the dialect menu): the attributes toggle and row
+  (CO-04.2; the older `...` panel is gone), AI, = and unsigned badges
+  (CO-04.3), enum values (CO-09.3), MySQL enums on the canvas (CO-09.4),
+  PostgreSQL named enums with an Enums group (CO-09.5, new request
+  `enums.get`), the empty enum issue (CO-09.6, rule `enum_without_values`),
+  column templates (CO-21.1), the core's `dialect.change` with its report
+  and the status bar's dialect menu (DB-14.1, DB-14.2, every inexact match
+  listed). Owner decisions, each also changing the preview: auto
+  increment on integer types only and MySQL unsigned on integer, decimal
+  and float; a type change clears attributes the new type cannot have;
+  the fitted width counts unsigned and the AI and = badges; `point` added
+  to the preview's PostgreSQL types; the switch drops int display widths
+  and bit, binary and varbinary sizes; DB-14.2 kept as written. Reworded
+  to the preview and ticked again: CO-04.1, CO-05.1, CO-05.2, CO-08.1,
+  CO-09.1. 14 criteria ticked (244 / 349). Left open: a switch's entry
+  stays in Issues after the column's type is edited, until the next
+  switch; the preview's comparison of a selected card still differs by
+  the hidden "foreign key without an index" badge (validation rules).
+- Preview fixes (2026-12-04, #434 merged, worktree closed; issues #395,
+  #80, #89, #5): the owner's answers to the open questions, all fixed:
+  template columns get ids of their own on the preview; Escape in a note
+  saves its text on both canvases (shared `sticky-note.svelte`); Escape
+  while a right-click menu opens only closes the menu on both canvases
+  (`isInMenuOrDialog`); the preview matches Shift+1 by the key's place
+  (Digit1), as the real canvas does, so fit to view works there at any
+  time. The start page's sample cards are now "Design previews" with a
+  "Preview" badge and a note that they show features not built yet and
+  that the editor's current features are in your own diagrams (owner).
 - Lines and layout (2026-12-04, #429 merged, worktree closed; issues
   #396, #66, #232, #5, #394, #89, #258): 11 parts on one branch, the
   first task with a draft pull request and e2e only in CI. Built on the
@@ -1054,3 +1087,71 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
   design preview (owner decision). 24 criteria ticked (155 / 271). PF-01.4
   close to its budget at 2,000 tables and 15% zoom (local numbers in the
   Canvas relationships handoff). Worktree removed; Close is next.
+- 2026-12-02: Owner found the real table node does not match the design
+  preview (handles, grey new tables, selection frame). Added CV-19 (the
+  canvas matches the preview, with a same-run screenshot comparison in
+  CI) and TB-04.3 (the `auto` default table color), 5 criteria (155 /
+  276); the rule is in AGENTS.md and `11-ui-architecture.md`. It leads
+  Next up 2, with grid style and minimap. Close is running in
+  `worktrees/close-diagram`.
+- 2026-12-02: Close merged (#382), PG-08.7 ticked (156 / 276), worktree
+  removed. The roadmap sync after #383 created issue #384 (CV-19). The
+  design preview features worktree started (Next up 1) at the owner's
+  request; the canvas parity task is Next up 2.
+- 2026-12-02: The design preview grew by 35 features (#386, worktree
+  removed). The owner put every one in Phase 1, pixel perfect, working and
+  fast: 60 new criteria and 17 more features (CV-05 and NV-03 moved from
+  Phase 2, DB-14 too; CV-20 to CV-24, TB-13, TB-14, CO-21, RL-12, GR-09,
+  GR-10, SE-10, SE-11, NV-11 new), CV-19.3 tightened to pixel perfect for
+  both samples, PF-01.5 added (156 / 336). Next up is now seven canvas
+  slices, parity and speed first.
+- 2026-12-02: Canvas parity and speed merged (#402): the pixel comparison
+  of both preview samples and the speed check in CI (a required check);
+  CV-07.1, CV-19.1, CV-19.2, TB-04.3, RL-08.1 and PF-01.4 ticked
+  (160 / 336); the parity progress file folded and deleted; the roadmap
+  issue numbers from the sync after #387 committed. Next up is selection
+  and editing.
+- 2026-12-02: Selection and editing merged (#404): the real canvas built
+  from the design preview's components (`features/canvas-ui/`), every
+  selection feature, every double-click as in the preview, file format
+  version 2; 25 criteria ticked (178 / 334), 11 partly tested left for
+  the next slices; SE-01 to SE-06, SE-08 to SE-11, NV-02, NV-09 and NV-11
+  In progress; the selection progress file folded and deleted; the roadmap
+  issue numbers from the sync after #403 committed. AGENTS.md: the real
+  canvas matches the preview in every feature, built from shared
+  components. Next up is groups and notes.
+- 2026-12-02: Lasso speed fix merged (#406): PF-01.5 at 2,000 tables
+  within the long-task budget again (`develop` had failed it in four of
+  five runs after #404); nothing ticked; the lasso speed progress file
+  folded and deleted. Next up is groups and notes.
+- 2026-12-02: Linked files planned (owner): PG-08.8 (ask the browser to
+  keep the app's storage) and PG-09.5 to PG-09.8 (a diagram opened from or
+  saved to a file stays linked, and Save writes that file too, in Chrome
+  and Edge) added to the acceptance criteria and the plan docs (04, 09,
+  11, 02); Next up 7. Cloud storage in static mode planned for after
+  the stable release (Phase 5, owner, D19): PG-11 Save as dialog, PG-12 to PG-15 Google Drive,
+  OneDrive and SharePoint, Dropbox and GitHub, PG-16 opt-in providers;
+  PG-10.2 now allows a connected provider. Criteria 178 / 340.
+- 2026-12-03: Saving before the stable release planned (owner, D20):
+  PG-11 Save as dialog (This device, Browser, Download) with the clickable
+  save status and the first-visit question, PG-17 autosave for browser and
+  linked files, PG-08.9 reopen the last diagram, PG-09.9 permission on the
+  click, PG-09.10 open in this window or a new one (Phase 1, Next up 7);
+  PG-18 install and offline, PG-19 merge changes made elsewhere, DM-12
+  lock, EX-13 editable images and EX-14 the HTML file (Phase 4b). The
+  cloud-synced folder note moved from PG-09.9 into WS-03.4. User docs are
+  written for the first stable release (AGENTS.md, D16, 07-site.md,
+  WS-03.4, Definition of Done). Criteria 178 / 350.
+- 2026-12-03: Groups and notes merged (#421): groups and notes edited on
+  the real canvas from the preview's components, the Tables list rebuilt
+  as the preview's and virtualized; 25 criteria ticked (202 / 348),
+  TB-08.1 and GR-08.1 dropped, TB-10.1 reworded and unticked; the groups
+  and notes progress file folded and deleted. Next up is tables and view.
+- 2026-12-03: Small parts (owner): every task is split into small parts in
+  `docs/plans/tasks/<feature>.md`, one fresh headless session and one pull
+  request per part, started and merged by the adviser (AGENTS.md, Small
+  parts, one session each). The groups pan speed fix is the first task (3
+  parts). Issues #26 and #79 closed as not planned.
+- 2026-12-03: One branch per task (owner): every part commits and pushes to
+  the task's branch and only the last part opens the pull request; the
+  adviser starts each part in an Orca terminal tab the owner can watch.

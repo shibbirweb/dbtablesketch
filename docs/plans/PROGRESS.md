@@ -5,19 +5,19 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-06
 
 ## Current position
 
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part); presentation and the command palette under way. Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: columns and dialects, #431: the attributes row and badges, enum values, MySQL enums, PostgreSQL named enums, the empty enum issue, column templates, the dialect switch with its issues); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); presentation and the command palette next; saving planned (Next up 3); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: presentation mode and the command palette, #445); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff next (Next up 1); saving planned (Next up 2); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 153 features accepted, 244 / 349 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 153 features accepted, 254 / 349 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 225 Todo, 108 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -47,17 +47,14 @@ starts; all parts share one branch, the adviser starts each part's session
 in an Orca tab, and only the last part opens the pull request (owner,
 2026-12-03).
 
-1. Presentation and the command palette: CV-20 presentation mode (the
-   `afterViewSwitch` top bar slot, a text's double-click opens it for
-   editing as in the preview), NV-03 (Ctrl/Cmd+K).
-2. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and
+1. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and
    PostgreSQL 15 and 18 in CI), the import dialog (IM-01; then tick
    IM-02.1, IM-03.1, IM-04.1, PG-09.1 and EX-01.2 once image export
    respects the scope), CR-05.1 and CR-05.2, CR-02.4 crash recovery,
    CR-02.2, and tick CR-02.1. DM-04.2 is unblocked. A good maintenance or
    second worktree while the canvas slices run, since it stays in `core/`
    and the import and export features.
-3. Saving (owner, 2026-12-02 and 2026-12-03, D20): PG-08.8 ask the
+2. Saving (owner, 2026-12-02 and 2026-12-03, D20): PG-08.8 ask the
    browser to keep the app's storage, PG-08.9 reopen the last diagram,
    PG-09.5 to PG-09.10 linked files (a diagram opened from or saved to a
    file stays linked and Save writes it too, in Chrome and Edge; a check
@@ -75,14 +72,14 @@ in an Orca tab, and only the last part opens the pull request (owner,
    PG-16 opt-in) comes after the stable release (Phase 5, owner); before
    building it the owner registers the app with each provider and adds a
    privacy policy page, since provider review can take weeks.
-4. PG-10 static mode on Pages and PG-09.4 end to end.
-5. Website tests WS-10 (handoff below). User docs (owner, 2026-12-03):
+3. PG-10 static mode on Pages and PG-09.4 end to end.
+4. Website tests WS-10 (handoff below). User docs (owner, 2026-12-03):
    the pages live today stay as they are; feature worktrees no longer
    change `docs/wiki/` (AGENTS.md, D16), and every feature is written for
    the first stable release (WS-03.4).
-6. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
+5. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
     `12-phase-0.md`.
-7. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+6. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
     the D11 open point (drawing below about 12% zoom). D3, D6 (Phase 1b)
     and D8 (Phase 4) can wait.
 
@@ -102,22 +99,28 @@ rendering details, D12 memory panel details.
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- Split-plan process (owner, 2026-12-05, `chore/split-plan-process`):
-  26% of the weekly Claude limit went in one day (2026-12-04), so tasks
-  now follow the owner's split-plan-skill, vendored in
-  `.claude/skills/split-plan-skill/` (project scope, owner): a plan
-  folder per task (`docs/plans/tasks/<feature>/`, README plus one file
-  per part, checked by the skill's validator), a Model per part (`sonnet`
-  only for mechanical parts, `opus` for the rest; a trial measured on the
-  presentation task), parts fix their own CI failures before ending, the
-  adviser reads files and end report lines instead of tabs and never
-  polls, and a fresh adviser session after each fold (AGENTS.md,
-  `tasks/README.md`). #436 merged. Owner, the same day: plans stay until
-  the task is done, then move to `docs/plans/archive/<feature>/`; every
-  part is a GitHub sub-issue (label `part`) under its feature issue, closed
-  when the part is checked. Presentation and the command palette started:
-  `worktrees/presentation-and-palette`, `feat/presentation-and-palette`,
-  8 parts (#437 to #444, parts 1 and 6 on Sonnet).
+- Presentation and the command palette (2026-12-06, #445 merged, plan in
+  `docs/plans/archive/presentation-and-palette/`; issues #388, #96, parts
+  #437 to #446): the first task on the split-plan process. 9 parts (7 split
+  into 7 and 7b, D3), parts 1 and 6 on Sonnet, the rest on Opus, each
+  part file with a Code section written just before it; every part passed
+  its first check and fixed its own CI failures, with no fix sessions.
+  Built from the preview's own components (`canvas-ui/presentation/`,
+  `canvas-ui/command-palette.svelte`): Present and Stop, read-only
+  presenting, pen, highlighter, arrow, box, eraser, laser, text, the bar's
+  tooltips and full screen; Ctrl/Cmd+K with the preview's view actions,
+  tables and `table.column` search (the core's new `qualified` search rule
+  with column types and its conformance check). Owner: after Enter on a
+  column the cursor stays in its name on both pages (D5, the shared palette
+  changed). 10 criteria ticked (254 / 349).
+- Split-plan process (owner, 2026-12-05, #436): tasks follow the owner's
+  split-plan-skill (`.claude/skills/split-plan-skill/`): a plan folder per
+  task, a Model per part (Sonnet only for mechanical parts), every part a
+  GitHub sub-issue (label `part`), a Code section per part file, parts fix
+  their own CI failures, plans archived in `docs/plans/archive/` when done,
+  a fresh adviser session after each fold (AGENTS.md, `tasks/README.md`).
+  Usage on the presentation task: one Opus part cost about 1% of the
+  weekly limit (owner's `/usage` readings).
 - E2E in CI only (2026-12-04, owner, #428 merged: the laptop hung while
   part sessions ran Playwright): sessions never run Playwright locally;
   the e2e job runs as five shards at once (`e2e (app 1/3)` to
@@ -144,50 +147,20 @@ in [HISTORY.md](HISTORY.md).
   failed tab creation ("Timed out waiting for terminal handle") and
   starts the session anyway, up to a minute later; the script waits 3
   minutes for such a tab before reporting a failure.
-- Columns and dialects (2026-12-04, #431 merged, worktree closed; issues
-  #39, #34, #395, #240): 10 parts on one branch, e2e only in CI, tests in
-  small files per feature (`columns-*.spec.ts`, `dialect-change.spec.ts`,
-  `design-parity-*.spec.ts`). Built on the real editor from shared
-  components (`features/tables-panel/`: the attributes row, enum values
-  row, templates menu; the dialect menu): the attributes toggle and row
-  (CO-04.2; the older `...` panel is gone), AI, = and unsigned badges
-  (CO-04.3), enum values (CO-09.3), MySQL enums on the canvas (CO-09.4),
-  PostgreSQL named enums with an Enums group (CO-09.5, new request
-  `enums.get`), the empty enum issue (CO-09.6, rule `enum_without_values`),
-  column templates (CO-21.1), the core's `dialect.change` with its report
-  and the status bar's dialect menu (DB-14.1, DB-14.2, every inexact match
-  listed). Owner decisions, each also changing the preview: auto
-  increment on integer types only and MySQL unsigned on integer, decimal
-  and float; a type change clears attributes the new type cannot have;
-  the fitted width counts unsigned and the AI and = badges; `point` added
-  to the preview's PostgreSQL types; the switch drops int display widths
-  and bit, binary and varbinary sizes; DB-14.2 kept as written. Reworded
-  to the preview and ticked again: CO-04.1, CO-05.1, CO-05.2, CO-08.1,
-  CO-09.1. 14 criteria ticked (244 / 349). Left open: a switch's entry
-  stays in Issues after the column's type is edited, until the next
-  switch; the preview's comparison of a selected card still differs by
-  the hidden "foreign key without an index" badge (validation rules).
-- Preview fixes (2026-12-04, #434 merged, worktree closed; issues #395,
-  #80, #89, #5): the owner's answers to the open questions, all fixed:
-  template columns get ids of their own on the preview; Escape in a note
-  saves its text on both canvases (shared `sticky-note.svelte`); Escape
-  while a right-click menu opens only closes the menu on both canvases
-  (`isInMenuOrDialog`); the preview matches Shift+1 by the key's place
-  (Digit1), as the real canvas does, so fit to view works there at any
-  time. The start page's sample cards are now "Design previews" with a
-  "Preview" badge and a note that they show features not built yet and
-  that the editor's current features are in your own diagrams (owner).
 - Left open: the preview badges 6 sample tables with issues (and one
   selected card differs by the hidden "foreign key without an index"
   badge), the real canvas none until the validation rules are built;
   lines to a dragged table are not drawn while it is far from its saved
   place (they return on drop); on touch, a dragged table or note catches
   up with the finger only on its next move while the view scrolls; line
-  labels hide below 25% zoom on the real canvas; the real command palette
-  lacks the preview's view choices (NV-03, Next up 1); a dialect switch's
+  labels hide below 25% zoom on the real canvas; a dialect switch's
   Issues entry stays after the column's type is edited; PF-01.5 at 2,000
   tables and 15% went 1 to 6 ms over its 50 ms limit once on CI, and
-  RL-09.2 (relationships.spec.ts) failed once (watch both for flakes).
+  RL-09.2 (relationships.spec.ts) failed once and GR-09.2
+  (canvas-behavior.spec.ts, real) timed out once (watch them for flakes);
+  on the preview the whole diagram shifts about 40 px right about 1.4 s
+  after presenting starts (preview only, cause not found, the preview is
+  not changed without the owner).
 - Design preview (owner, 2026-12-01): `/d/online-shop` and
   `features/design-preview/` stay until the owner confirms they can be
   deleted. The owner uses the preview as the reference for what the real
@@ -270,74 +243,6 @@ in [HISTORY.md](HISTORY.md).
 
 Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 
-- 2026-12-02: Owner found the real table node does not match the design
-  preview (handles, grey new tables, selection frame). Added CV-19 (the
-  canvas matches the preview, with a same-run screenshot comparison in
-  CI) and TB-04.3 (the `auto` default table color), 5 criteria (155 /
-  276); the rule is in AGENTS.md and `11-ui-architecture.md`. It leads
-  Next up 2, with grid style and minimap. Close is running in
-  `worktrees/close-diagram`.
-- 2026-12-02: Close merged (#382), PG-08.7 ticked (156 / 276), worktree
-  removed. The roadmap sync after #383 created issue #384 (CV-19). The
-  design preview features worktree started (Next up 1) at the owner's
-  request; the canvas parity task is Next up 2.
-- 2026-12-02: The design preview grew by 35 features (#386, worktree
-  removed). The owner put every one in Phase 1, pixel perfect, working and
-  fast: 60 new criteria and 17 more features (CV-05 and NV-03 moved from
-  Phase 2, DB-14 too; CV-20 to CV-24, TB-13, TB-14, CO-21, RL-12, GR-09,
-  GR-10, SE-10, SE-11, NV-11 new), CV-19.3 tightened to pixel perfect for
-  both samples, PF-01.5 added (156 / 336). Next up is now seven canvas
-  slices, parity and speed first.
-- 2026-12-02: Canvas parity and speed merged (#402): the pixel comparison
-  of both preview samples and the speed check in CI (a required check);
-  CV-07.1, CV-19.1, CV-19.2, TB-04.3, RL-08.1 and PF-01.4 ticked
-  (160 / 336); the parity progress file folded and deleted; the roadmap
-  issue numbers from the sync after #387 committed. Next up is selection
-  and editing.
-- 2026-12-02: Selection and editing merged (#404): the real canvas built
-  from the design preview's components (`features/canvas-ui/`), every
-  selection feature, every double-click as in the preview, file format
-  version 2; 25 criteria ticked (178 / 334), 11 partly tested left for
-  the next slices; SE-01 to SE-06, SE-08 to SE-11, NV-02, NV-09 and NV-11
-  In progress; the selection progress file folded and deleted; the roadmap
-  issue numbers from the sync after #403 committed. AGENTS.md: the real
-  canvas matches the preview in every feature, built from shared
-  components. Next up is groups and notes.
-- 2026-12-02: Lasso speed fix merged (#406): PF-01.5 at 2,000 tables
-  within the long-task budget again (`develop` had failed it in four of
-  five runs after #404); nothing ticked; the lasso speed progress file
-  folded and deleted. Next up is groups and notes.
-- 2026-12-02: Linked files planned (owner): PG-08.8 (ask the browser to
-  keep the app's storage) and PG-09.5 to PG-09.8 (a diagram opened from or
-  saved to a file stays linked, and Save writes that file too, in Chrome
-  and Edge) added to the acceptance criteria and the plan docs (04, 09,
-  11, 02); Next up 7. Cloud storage in static mode planned for after
-  the stable release (Phase 5, owner, D19): PG-11 Save as dialog, PG-12 to PG-15 Google Drive,
-  OneDrive and SharePoint, Dropbox and GitHub, PG-16 opt-in providers;
-  PG-10.2 now allows a connected provider. Criteria 178 / 340.
-- 2026-12-03: Saving before the stable release planned (owner, D20):
-  PG-11 Save as dialog (This device, Browser, Download) with the clickable
-  save status and the first-visit question, PG-17 autosave for browser and
-  linked files, PG-08.9 reopen the last diagram, PG-09.9 permission on the
-  click, PG-09.10 open in this window or a new one (Phase 1, Next up 7);
-  PG-18 install and offline, PG-19 merge changes made elsewhere, DM-12
-  lock, EX-13 editable images and EX-14 the HTML file (Phase 4b). The
-  cloud-synced folder note moved from PG-09.9 into WS-03.4. User docs are
-  written for the first stable release (AGENTS.md, D16, 07-site.md,
-  WS-03.4, Definition of Done). Criteria 178 / 350.
-- 2026-12-03: Groups and notes merged (#421): groups and notes edited on
-  the real canvas from the preview's components, the Tables list rebuilt
-  as the preview's and virtualized; 25 criteria ticked (202 / 348),
-  TB-08.1 and GR-08.1 dropped, TB-10.1 reworded and unticked; the groups
-  and notes progress file folded and deleted. Next up is tables and view.
-- 2026-12-03: Small parts (owner): every task is split into small parts in
-  `docs/plans/tasks/<feature>.md`, one fresh headless session and one pull
-  request per part, started and merged by the adviser (AGENTS.md, Small
-  parts, one session each). The groups pan speed fix is the first task (3
-  parts). Issues #26 and #79 closed as not planned.
-- 2026-12-03: One branch per task (owner): every part commits and pushes to
-  the task's branch and only the last part opens the pull request; the
-  adviser starts each part in an Orca terminal tab the owner can watch.
 - 2026-12-04: Groups pan speed merged (#424, 3 parts plus 2b in one
   branch): the grid on whole pixels and group borders as straight dashed
   sides with rounded corners (owner, option B); develop's speed check
@@ -383,3 +288,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   `docs/plans/archive/` when a task is done, and every part is a sub-issue
   of its feature issue (owner). Presentation and the command palette
   started (8 parts, #437 to #444).
+- 2026-12-06: Presentation and the command palette merged (#445, 9 parts,
+  2 on Sonnet): CV-20.1 to CV-20.9 and NV-03.1 ticked (254 / 349); the plan
+  archived in `docs/plans/archive/presentation-and-palette/`; the
+  columns and dialects and preview fixes bullets moved to HISTORY.md.
+  Next up is the core handoff.
