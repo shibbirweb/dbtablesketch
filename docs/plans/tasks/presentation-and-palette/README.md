@@ -64,7 +64,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 | 6 | `part-06-bar-and-cleanup-tests.md` | sonnet | #442 | Tests for drawings never saved, bar tooltips and full screen on both pages (CV-20.7, CV-20.8, CV-20.9) |
 | 7 | `part-07-command-palette.md` | opus | #443 | The command palette on the real editor, shared with the preview: actions and tables (NV-03.1) |
 | 7b | `part-07b-palette-columns.md` | opus | #446 | Columns in the palette search: the core's qualified search with column types (NV-03.1) |
-| 8 | `part-08-parity-speed-ready.md` | opus | #444 | Pixel comparisons for presenting and the palette, the speed check, every check green, the pull request ready |
+| 8 | `part-08-parity-speed-ready.md` | opus | #444 | The palette keeps a chosen column's cursor (D5), pixel comparisons of the bar and the palette, every check green, the pull request ready |
 
 ## Status
 
@@ -77,7 +77,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 6 Bar and cleanup tests (2026-12-05)
 - [x] Part 7 Command palette (2026-12-05)
 - [x] Part 7b Palette columns (2026-12-06)
-- [ ] Part 8 Parity, speed and ready
+- [ ] Part 8 Parity, focus fix and ready
 
 ## Decisions
 
@@ -85,6 +85,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D2 (2026-12-05): the presentation parts move into `apps/web/src/lib/features/canvas-ui/presentation/` and the palette into `canvas-ui/`, rendered by both editors. Reason: AGENTS.md, the real canvas is built from the preview's own components.
 - D3 (2026-12-05): part 7 split; columns move to part 7b. Reason: the real palette needs a core change (a qualified search rule with column types) to list columns as the preview does, too much for one session with the shared palette.
 - D4 (2026-12-06): the column test checks what both pages do after Enter on a column (the palette closed, the table selected on the canvas and open in the Tables list with the column's name field shown), not that the name field has focus. Reason: on the preview no element has focus once the palette closes (CI on `46a30b8`, preview side only), the preview wins, and the preview may not change without the owner.
+- D5 (2026-12-06): after Enter on a column in the command palette the cursor stays in the column's name field, on both pages; the shared palette runs the chosen entry after the dialog closes and keeps its focus. Reason: the owner's answer to part 7b's question (the preview's own comment intends it).
+- D6 (2026-12-06): no presentation speed scenario. Reason: the layer draws only strokes, the laser loop is idle when its trail is empty, and presenting turns pointer events off for the diagram, so a pan does no more work than PF-01.4 measures.
 
 ## Handoff
 
