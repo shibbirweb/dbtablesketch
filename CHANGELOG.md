@@ -8,7 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
-- Present, beside Canvas, Code and Split, shows the canvas alone for presenting a diagram, as in the design preview: the top bar, panels, status bar and canvas toolbars step aside, the selection is cleared and the diagram is fitted to the screen. A bar at the bottom offers full screen; Escape or Stop presenting brings the editor back as it was and leaves full screen.
+- Present, beside Canvas, Code and Split, shows the canvas alone for presenting a diagram, as in the design preview: the top bar, panels, status bar and canvas toolbars step aside, the selection is cleared and the diagram is fitted to the screen. A bar at the bottom offers full screen; Escape or Stop presenting brings the editor back as it was and leaves full screen. While presenting the diagram cannot be changed: dragging pans the view, clicks never select or move anything, right-click and double-click do nothing, and only the zoom and fit keys work.
 
 ### Changed
 

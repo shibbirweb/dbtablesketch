@@ -173,6 +173,22 @@
   const areTablesDraggable = $derived(
     canvas.isEditable && canvas.tool === "select" && !isSpaceHeld,
   );
+  /** While presenting, every part of the canvas shows the tool's cursor, as in the preview. */
+  const presentationCursor = $derived.by(() => {
+    if (!layout.isPresenting) {
+      return "";
+    }
+    const tool = layout.presentation.tool;
+    if (tool === "pan") {
+      return "is-presenting **:cursor-grab! cursor-grab!";
+    }
+    if (tool === "text") {
+      return "is-presenting **:cursor-text! cursor-text!";
+    }
+    return tool === "laser"
+      ? "is-presenting **:cursor-none! cursor-none!"
+      : "is-presenting **:cursor-crosshair! cursor-crosshair!";
+  });
   /** Drawing needs every column's connection point, so the full level only (Anchors). */
   const canDrawRelationships = $derived(areTablesDraggable && detail === "full");
   let viewSize = $state({ width: 0, height: 0 });
@@ -1367,11 +1383,30 @@
   const lassoRectangle = $derived(lasso?.hasMoved ? lassoBox(lasso.start, lasso.end) : null);
 
   /**
+   * Presentation mode (CV-20.2): the canvas is read-only. With the Pan tool or the laser pointer a
+   * press reaches Svelte Flow, which pans (tables, notes and lines ignore the pointer while
+   * presenting, see the style below); every other tool takes the press here. Parts 4 and 5 start
+   * strokes and texts in this function.
+   */
+  function handlePresentationPointerDown(event: PointerEvent) {
+    const tool = layout.presentation.tool;
+    if (tool === "pan" || tool === "laser") {
+      return;
+    }
+    event.stopPropagation();
+    event.preventDefault();
+  }
+
+  /**
    * Shift and the main button on empty canvas start the lasso, kept from Svelte Flow's pan with a
    * capture listener (SPIKE-01); a plain drag still pans and a right-click starts neither. It
    * hit-tests the light index, so tables outside the view are selected too.
    */
   function handlePointerDownCapture(event: PointerEvent) {
+    if (layout.isPresenting) {
+      handlePresentationPointerDown(event);
+      return;
+    }
     const target = event.target as Element;
     const isOnEmptyCanvas =
       target.closest(".svelte-flow__pane") !== null &&
@@ -1468,6 +1503,7 @@
   function handleDoubleClick(event: MouseEvent) {
     const target = event.target as Element;
     if (
+      layout.isPresenting ||
       !actions.isEditable ||
       !target.closest(".svelte-flow__pane") ||
       target.closest(".svelte-flow__node, .svelte-flow__edge, [data-relationship-grip]")
@@ -1527,6 +1563,10 @@
    * selected, SE-05.4), empty canvas the canvas menu. Lines open their own (the edge calls back).
    */
   function handleContextMenu(event: MouseEvent) {
+    if (layout.isPresenting) {
+      event.preventDefault();
+      return;
+    }
     const element = event.target as Element;
     if (element.closest("input, textarea, [role=dialog], [role=toolbar], [role=menu]")) {
       return;
@@ -1917,7 +1957,7 @@
   bind:this={container}
   class="diagram-canvas relative h-full w-full bg-canvas {layout.gridStyle === 'lines'
     ? 'blueprint-grid'
-    : ''} {cursorClass} {canvas.isConnecting ? 'is-connecting' : ''}"
+    : ''} {cursorClass} {canvas.isConnecting ? 'is-connecting' : ''} {presentationCursor}"
   style="--canvas-zoom: {flowViewport.zoom};{layout.gridStyle === 'lines'
     ? ` background-position: ${gridPosition};`
     : ''}"
@@ -1950,6 +1990,7 @@
     selectionKey={[]}
     multiSelectionKey="Shift"
     elevateNodesOnSelect
+    elementsSelectable={!layout.isPresenting}
     nodesDraggable={areTablesDraggable}
     autoPanOnNodeDrag={false}
     autoPanOnConnect={false}
@@ -2042,6 +2083,13 @@
 </div>
 
 <style>
+  /* Presenting (CV-20.2): tables, notes, groups, lines and their handles ignore the pointer, so a
+     press anywhere pans or goes to the drawing tool. */
+  .is-presenting :global(.svelte-flow__viewport),
+  .is-presenting :global(.svelte-flow__viewport *) {
+    pointer-events: none;
+  }
+
   /* Svelte Flow's own colors follow the app's theme, not the system's (TH-01.3): its
      defaults use light-dark() with the color scheme it is given and would paint over the
      container's canvas color and grid (CV-02.3), so it is transparent and takes our tokens. */

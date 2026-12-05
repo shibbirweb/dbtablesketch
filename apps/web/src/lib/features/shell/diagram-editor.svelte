@@ -28,7 +28,7 @@
   import { CommandRegistry, provideCommandRegistry } from "#lib/commands/command-registry.ts";
   import { DialectActions } from "#lib/commands/dialect-actions.svelte.ts";
   import { createEditorCommands } from "#lib/commands/editor-commands.ts";
-  import { isInMenuOrDialog, isTyping } from "#lib/commands/shortcuts.ts";
+  import { isInMenuOrDialog, isTyping, matchesShortcut } from "#lib/commands/shortcuts.ts";
   import { IndexActions, provideIndexActions } from "#lib/commands/index-actions.svelte.ts";
   import {
     RelationshipActions,
@@ -95,7 +95,8 @@
   );
   // svelte-ignore state_referenced_locally
   const tabLock = new DiagramTabLock(diagramId);
-  const isEditable = () => !session.isReadOnly && tabLock.isEditingHere;
+  // Presenting makes the diagram read-only for every action, the canvas and paste (CV-20.2).
+  const isEditable = () => !session.isReadOnly && tabLock.isEditingHere && !layout.isPresenting;
 
   const layout = provideLayoutState(new LayoutState());
   const index = provideDiagramIndex(new DiagramIndex());
@@ -487,13 +488,50 @@
     }
   }
 
-  // Editor shortcuts come from the CommandRegistry (02-feature-inventory.md section 11). Delete
-  // and Backspace on a focused button in a panel do not delete the selected table. While
-  // presenting, Escape stops (CV-20.1), as in the design preview.
-  function handleShortcut(event: KeyboardEvent) {
-    if (layout.isPresenting && event.key === "Escape") {
+  /** The view commands whose keys still work while presenting (CV-20.2). */
+  const presentingCommandIds = ["view.zoomIn", "view.zoomOut", "view.fitToView"] as const;
+
+  /**
+   * While presenting the diagram is read-only, as in the design preview: Escape stops,
+   * Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z undo and redo drawings, the zoom and fit keys still work,
+   * and every other editor shortcut does nothing (Ctrl/Cmd+C and Ctrl/Cmd+F keep the browser's).
+   */
+  function handlePresentationShortcut(event: KeyboardEvent) {
+    const hasModifier = event.metaKey || event.ctrlKey;
+    if (event.key === "Escape") {
       event.preventDefault();
       layout.stopPresenting();
+      return;
+    }
+    if (hasModifier && event.key.toLowerCase() === "z") {
+      event.preventDefault();
+      if (event.shiftKey) {
+        layout.presentation.redo();
+      } else {
+        layout.presentation.undo();
+      }
+      return;
+    }
+    for (const commandId of presentingCommandIds) {
+      const command = commands.find(commandId);
+      const shortcuts = [command?.shortcut, ...(command?.extraShortcuts ?? [])];
+      if (shortcuts.some((shortcut) => shortcut && matchesShortcut(event, shortcut))) {
+        event.preventDefault();
+        commands.run(commandId);
+        return;
+      }
+    }
+    if (hasModifier && !["c", "f"].includes(event.key.toLowerCase())) {
+      event.preventDefault();
+    }
+  }
+
+  // Editor shortcuts come from the CommandRegistry (02-feature-inventory.md section 11). Delete
+  // and Backspace on a focused button in a panel do not delete the selected table. While
+  // presenting, only the presentation keys work (CV-20.1, CV-20.2), as in the design preview.
+  function handleShortcut(event: KeyboardEvent) {
+    if (layout.isPresenting) {
+      handlePresentationShortcut(event);
       return;
     }
     const isDeleteKey = event.key === "Delete" || event.key === "Backspace";
