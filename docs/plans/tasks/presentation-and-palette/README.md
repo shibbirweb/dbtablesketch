@@ -73,7 +73,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 3 Read-only presenting (2026-12-05)
 - [x] Part 4 Pen, shapes and eraser (2026-12-05)
 - [x] Part 5 Laser and text (2026-12-05)
-- [ ] Part 6 Bar and cleanup tests
+- [x] Part 6 Bar and cleanup tests (2026-12-05)
 - [ ] Part 7 Command palette
 - [ ] Part 8 Parity, speed and ready
 
@@ -86,8 +86,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 Each part replaces this section when it ends.
 
-- Done: part 5. `drawingColorTokens` and the `TextDraft` type now live in `canvas-ui/presentation/presentation-drawing.svelte.ts`; the layer, the bar (it had a third copy) and the preview import them. The preview's text box moved unchanged into `canvas-ui/presentation/presentation-text-field.svelte` (props `draft`, `zoom`, `onInput`, `onSave`, `onCancel`, bindable `field`; classes `nopan nodrag nowheel` added), rendered by both canvases. In `canvas/canvas-view.svelte`: the laser follows the pointer (`onpointermove` on the container, `moveLaser` plus a `requestAnimationFrame` fade loop that stops when the trail is empty, cancelled in `onDestroy`), the layer gets `now={laserClock}` and `editingStrokeId`; the Text tool opens or edits a text in `handlePresentationPointerDown`, a press anywhere saves an open text first, presses inside `[data-text-draft]` pass through; `ondblclickcapture` edits a text with any tool. The text box sits in its own front `ViewportPortal` (not `aria-hidden`, unlike the drawings' portal, so the focused box stays in the accessibility tree) and a style rule gives it pointer events back. E2e `tests/e2e/presentation-laser-text.spec.ts` (6 tests per side). CHANGELOG line extended. `bun run check` and the presentation and preview vitest pass; CI result is in the commit's checks on #445.
-- Left: parts 6 to 8, in order. CV-20 coverage so far, for part 6: CV-20.1 `presentation-start-stop.spec.ts`; CV-20.2 `presentation-read-only.spec.ts`; CV-20.3 and CV-20.6 `presentation-drawing.spec.ts`; CV-20.4 and CV-20.5 `presentation-laser-text.spec.ts`; CV-20.9 partly in `presentation-start-stop.spec.ts` (the full screen toggle); CV-20.7 and CV-20.8 have no test yet.
+- Done: part 6. New spec `apps/web/tests/e2e/presentation-bar.spec.ts` with 4 tests per side (CV-20.7 drawings gone after stop and start, CV-20.7 none after a reload, CV-20.8 tooltips on hover, CV-20.8 tooltips on keyboard focus), written as the part file gave it, with the loop variable named `barControl` and `tooltip(page).last()` plus an explicit wait for the card after the reload. No app code changed. `bun run check` passes; the e2e result is in the commit's checks on #445.
+- Left: parts 7 and 8, in order. Full CV-20 coverage for part 8's pull request description: CV-20.1 `presentation-start-stop.spec.ts`; CV-20.2 `presentation-read-only.spec.ts`; CV-20.3 and CV-20.6 `presentation-drawing.spec.ts`; CV-20.4 and CV-20.5 `presentation-laser-text.spec.ts`; CV-20.7 and CV-20.8 `presentation-bar.spec.ts`; CV-20.9 `presentation-start-stop.spec.ts` (the full screen toggle).
 - Decisions: D1, D2. No new ones.
-- Files: `apps/web/src/lib/features/canvas-ui/presentation/presentation-drawing.svelte.ts`, `presentation-layer.svelte`, `presentation-bar.svelte`, `presentation-text-field.svelte` (new), `apps/web/src/lib/features/design-preview/canvas/preview-canvas.svelte`, `apps/web/src/lib/features/canvas/canvas-view.svelte`, `apps/web/tests/e2e/presentation-laser-text.spec.ts`, `CHANGELOG.md`.
-- Open questions: none. Deviations from the part file: the text box takes an `onInput` prop instead of mutating its `draft` prop; it renders in its own portal rather than the drawings' `aria-hidden` one; the laser test reads the dot and trail in one `page.evaluate` right after the move (both fade within 600 ms) and also checks the dot is gone afterwards.
+- Files: `apps/web/tests/e2e/presentation-bar.spec.ts`, `docs/plans/tasks/presentation-and-palette/README.md`.
+- Open questions: none.
