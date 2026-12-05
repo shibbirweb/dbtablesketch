@@ -121,7 +121,8 @@ export async function acceptedGroupAreas(preview: CanvasSide): Promise<DiagramRe
  * (CV-23.1: the preview's own issue rules count differently from the core's; one badge both
  * count alike is compared in its own test), locked tables (TB-14), and the canvas overlays
  * (toolbar, controls, minimap), which are not compared here (the minimap is compared in its own
- * test, CV-04.1). Hand-shaped lines (RL-12) are drawn and compared on both.
+ * test, CV-04.1; the presentation bar, shown only while presenting, in its own, CV-20.1).
+ * Hand-shaped lines (RL-12) are drawn and compared on both.
  * Animations and transitions are off in both, and the text caret is hidden. Each table and note
  * (and at 100% each line's SVG) gets its own layer in both, so both rasterize it alike (a note
  * otherwise lands in a shared layer on one page and not the other, and on Linux its text then
@@ -162,7 +163,7 @@ function hiddenStyles(
     return `${common}
       .blueprint-grid { background-image: none !important; }
       [data-issue-badge] { display: none !important; }
-      section [role="toolbar"]:not([data-group-controls]):not([data-note-controls]), section .absolute.right-3.bottom-3 { visibility: hidden !important; }
+      section [role="toolbar"]:not([data-group-controls]):not([data-note-controls]):not([data-presentation-bar]), section .absolute.right-3.bottom-3 { visibility: hidden !important; }
       ${isKeysLevel ? "[data-connection-handle] { display: none !important; }" : ""}
       ${zoom === 1 ? "svg:has([data-relationship-hit]) { outline: 200px solid transparent; }" : ""}
     `;
@@ -170,7 +171,7 @@ function hiddenStyles(
   return `${common}
     .blueprint-grid { background-image: none !important; }
     [data-issue-badge] { display: none !important; }
-    [data-testid="diagram-canvas"] ~ [role="toolbar"], section [role="toolbar"]:not([data-group-controls]):not([data-note-controls]), [data-minimap] { visibility: hidden !important; }
+    [data-testid="diagram-canvas"] ~ [role="toolbar"]:not([data-presentation-bar]), section [role="toolbar"]:not([data-group-controls]):not([data-note-controls]):not([data-presentation-bar]), [data-minimap] { visibility: hidden !important; }
   `;
 }
 
