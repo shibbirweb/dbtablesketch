@@ -12,6 +12,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 - Ctrl/Cmd + K opens the command palette, as in the design preview: one search over the view actions (present, focus, column display, line labels, zoom to selection, reset positions, collapse or expand every table), every menu command that can run now, the diagram's tables, and columns by `table.column` with their types. Up, Down and Enter run an action or go to a table, which opens in the Tables list and is centered on the canvas, or to a column, whose name is ready to edit in the Tables list; Escape closes it.
 - Imported MySQL indexes keep their prefix length (`KEY name (column(42))`), and SQL export for MySQL writes it back.
 - Open an .sql file (MySQL or PostgreSQL `CREATE TABLE` statements) from File > Open, the diagram list or by dropping it: it becomes a new diagram, and what was skipped is listed.
+- File > Import (Ctrl/Cmd+I) reads pasted SQL or diagram files, or an uploaded file, into the open diagram: it shows the detected format and SQL dialect (both can be changed), what will be imported and every warning and skipped statement with its line.
 
 ### Changed
 

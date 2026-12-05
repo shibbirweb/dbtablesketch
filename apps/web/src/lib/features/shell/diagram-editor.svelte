@@ -49,6 +49,8 @@
     type PaletteTable,
   } from "#lib/features/canvas-ui/command-palette-entries.ts";
   import CommandPalette from "#lib/features/canvas-ui/command-palette.svelte";
+  import ImportDialog from "#lib/features/canvas-ui/import-dialog/import-dialog.svelte";
+  import { ImportFlow } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
   import ShortcutsSheet from "#lib/features/canvas-ui/shortcuts-sheet.svelte";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import DiagramSettingsDialog from "#lib/features/diagrams/diagram-settings-dialog.svelte";
@@ -62,6 +64,7 @@
   import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
   import { currentTimeIso, describeSavedTime } from "#lib/features/diagrams/saved-time.ts";
+  import { createEditorImportSource } from "#lib/features/import-export/editor-import-source.ts";
   import InspectorPanel from "#lib/features/inspector/inspector-panel.svelte";
   import { dialectChangeIssues } from "#lib/features/issues/dialect-change-issues.ts";
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
@@ -231,6 +234,8 @@
     openDiagram: (copyId) => goto(resolve("/d/[id]", { id: copyId })),
     now: currentTimeIso,
   });
+  /** File > Import (IM-01): read and applied by the editor's own core session. */
+  const importFlow = new ImportFlow(createEditorImportSource(session));
 
   const commands = provideCommandRegistry(new CommandRegistry());
   const editorCommandList = createEditorCommands({
@@ -832,6 +837,16 @@
     <ShortcutsSheet
       isOpen={isShortcutsSheetOpen}
       onOpenChange={(isOpen) => (isShortcutsSheetOpen = isOpen)}
+    />
+    <ImportDialog
+      flow={importFlow}
+      isOpen={layout.isImportDialogOpen}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) {
+          void importFlow.close();
+          layout.closeImport();
+        }
+      }}
     />
     <CommandPalette
       isOpen={isCommandPaletteOpen}

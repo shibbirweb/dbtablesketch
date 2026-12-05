@@ -83,7 +83,7 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 - [x] Part 3 Open SQL files
 - [x] Part 4 Import dialog on the preview
 - [x] Part 4b Import on the preview
-- [ ] Part 5 Import dialog on the editor
+- [x] Part 5 Import dialog on the editor
 - [ ] Part 6 Import clashes and drop
 - [ ] Part 7 Export dialog shared
 - [ ] Part 8 Export dialog on the editor
@@ -110,18 +110,11 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 
 Each part replaces this section when it ends.
 
-- Done: part 4b. Import on the preview's import dialog adds what was read to the preview's diagram as one undo step named "Import": Keep both adds the clashing table under the core's new name, Override replaces it (the old table and its lines go), the core places the imported tables next to the existing ones, and a toast says "Imported N tables". Unit tests: `design-preview/preview-objects.test.ts` (3, including a full round trip of the online shop through `documentFromSample` and back) and 3 more in `preview-import-source.test.ts` (Keep both plus one undo, Override drops the old table's lines, an imported named enum); all web unit tests (338) and `bun run check` pass. E2e: 4 tests added to `tests/e2e/import-design-preview.spec.ts` (preview only), CI: see the commit after `7ad8c74`.
-- API for parts 5 and 6:
-  - `previewObjectsFromDocument(document, objectIds)` (`design-preview/preview-objects.ts`) returns `ImportedPreviewObjects` (`tables`, `relationships`, `enums`, `groups`, `notes`).
-  - `PreviewDiagram.applyImport(imported, removedTableIds)`: one undo step "Import".
-  - `createPreviewImportSource(...).apply(importId, onConflict)` runs `applyImport` in the reading's session, reads the result back with `serialize({ markSaved: false })`, treats the preview tables missing from it as replaced by Override, applies the change and closes the session (also when it fails).
-  - The dialog (`import-dialog.svelte`) keeps `flow.reading.stats.tables` before `flow.apply()` and shows `toast.success(messages.importDialog.imported(tableCount))` once it succeeds; the real editor gets the same toast for free.
-- Changes from Code: (a) `previewRelationship(relationship, layout)` also takes the layout, so a line's bend, route and reversed flow come back (helper `lineShape`); that made the round trip test exact. (b) `tableColorName` and `groupColorName` use the palette's `tableColorName` from `canvas/table-colors.ts` (imported as `paletteColorName`), then fall back to blue; notes fall back to yellow for a color outside the 8 names. (c) `keyTypeOf` also gives "unique" for a one-column unique index (not only the column flag). (d) Many-to-many relationships are left out (the preview draws none); `null` defaults show as `NULL`. (e) Extra unit tests in `preview-import-source.test.ts`. (f) No CHANGELOG line: the preview is the design reference; part 5 adds the line with the real editor's import.
-- For the owner (the plan pauses here, D12): see Open questions.
-- Left: parts 5 to 10.
-- Decisions: D1 to D13 (D13 added by the adviser: the owner's approval).
-- Files: `apps/web/src/lib/features/design-preview/{preview-objects.ts,preview-objects.test.ts,preview-diagram.svelte.ts,preview-import-source.ts,preview-import-source.test.ts}`, `apps/web/src/lib/features/canvas-ui/import-dialog/import-dialog.svelte`, `apps/web/src/lib/i18n/en.ts`, `apps/web/tests/e2e/import-design-preview.spec.ts`.
+- Done: part 5. The real editor has File > Import and Mod+I (`file.import` in `commands/editor-commands.ts`, available only while the diagram is editable, works while typing) and renders the shared `ImportDialog` with `importFlow = new ImportFlow(createEditorImportSource(session))` in `features/shell/diagram-editor.svelte`; closing the dialog runs `importFlow.close()` then `layout.closeImport()`. `createEditorImportSource(session)` (`features/import-export/editor-import-source.ts`) maps parse, discard and apply onto the editor's own `CoreSession` (`parseImport`, `discardImport`, `applyImport`), so Import already applies on the real editor as one undo step with the "Imported N tables" toast. Unit tests: `editor-import-source.test.ts` (3: parse, discard, apply with Keep both plus undo and Override); all web unit tests (341) and `bun run check` pass. E2e: `tests/e2e/import-dialog.spec.ts`, 4 tests per side (IM-01.1 twice, IM-02.1, IM-04.1) on the preview and the real editor; CI: see the part 5 commit after `d8022a8`. CHANGELOG line added under Added.
+- Changes from Code: (a) the e2e IM-04.1 test reads the table count from the status bar text before reading and checks the same `N tables` after Escape, since the status bar holds more than the count. (b) The unit tests open the blog fixture (`users`, `posts`) and import SQL with a `users` table, so the clash is real.
+- Left: parts 6 to 10. Part 6 adds the IM-03.1 tests on both sides (the real editor's apply already works) and the dropped file (IM-01.2).
+- Decisions: D1 to D13, none added.
+- Files: `apps/web/src/lib/features/import-export/{editor-import-source.ts,editor-import-source.test.ts}`, `apps/web/src/lib/commands/editor-commands.ts`, `apps/web/src/lib/features/shell/diagram-editor.svelte`, `apps/web/tests/e2e/import-dialog.spec.ts`, `CHANGELOG.md`.
 - Found, not fixed: none.
 - Open questions:
-  1. Answered: the owner approved the dialog (D13). Next: the adviser writes part 5's Code section and starts part 5.
-  2. (2) from part 1, for the owner, not blocking parts 5 to 7: D4 keeps image export (EX-07, EX-08) and so EX-01.2 out of this plan; say if image export should join it instead.
+  1. (2) from part 1, for the owner, not blocking parts 6 and 7: D4 keeps image export (EX-07, EX-08) and so EX-01.2 out of this plan; say if image export should join it instead.
