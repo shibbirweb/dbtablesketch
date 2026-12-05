@@ -16,6 +16,7 @@ import type {
   RenderData,
   RequestPayload,
   RequestResult,
+  Scope,
   TypeCatalog,
 } from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
@@ -338,6 +339,15 @@ export class CoreSession {
       mark_saved: options.markSaved ?? true,
     });
     return bytes;
+  }
+
+  /** Writes the scope in a format (09-core-interface.md, Export): the file's name, type and bytes. */
+  async exportFile(
+    format: RequestPayload<"export">["format"],
+    scope: Scope,
+    options: Record<string, unknown>,
+  ): Promise<RequestResult<"export">> {
+    return this.#client.request("export", { format, scope, options });
   }
 
   /** Stops listening and stops the core. */

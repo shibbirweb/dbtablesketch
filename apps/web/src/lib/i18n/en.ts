@@ -809,6 +809,10 @@ export const messages = {
       `${formatLabel} export comes with the editor; this design preview cannot write it yet.`,
     jsonPreviewNote:
       "The preview writes the sample's tables, relationships, groups and notes as plain JSON. The .dbts.json file format comes with the editor.",
+    editorNote: "The file is written from the diagram as it is now.",
+    otherDialect: (formatLabel: string, dialectName: string) =>
+      `This diagram is ${dialectName}. Switch its dialect to export ${formatLabel}.`,
+    notInEditorYet: (formatLabel: string) => `${formatLabel} export is not available yet.`,
     download: "Download",
     cancel: "Cancel",
     downloaded: (fileName: string) => `Downloaded ${fileName}`,

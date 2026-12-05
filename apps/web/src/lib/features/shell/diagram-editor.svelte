@@ -49,6 +49,7 @@
     type PaletteTable,
   } from "#lib/features/canvas-ui/command-palette-entries.ts";
   import CommandPalette from "#lib/features/canvas-ui/command-palette.svelte";
+  import ExportDialog from "#lib/features/canvas-ui/export-dialog/export-dialog.svelte";
   import ImportDialog from "#lib/features/canvas-ui/import-dialog/import-dialog.svelte";
   import { ImportFlow } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
   import ShortcutsSheet from "#lib/features/canvas-ui/shortcuts-sheet.svelte";
@@ -63,6 +64,7 @@
   import LeaveWithoutSavingDialog from "#lib/features/diagrams/leave-without-saving-dialog.svelte";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
   import { currentTimeIso, describeSavedTime } from "#lib/features/diagrams/saved-time.ts";
+  import { createEditorExportSource } from "#lib/features/import-export/editor-export-source.ts";
   import { createEditorImportSource } from "#lib/features/import-export/editor-import-source.ts";
   import InspectorPanel from "#lib/features/inspector/inspector-panel.svelte";
   import { dialectChangeIssues } from "#lib/features/issues/dialect-change-issues.ts";
@@ -235,6 +237,18 @@
   });
   /** File > Import (IM-01): read and applied by the editor's own core session. */
   const importFlow = new ImportFlow(createEditorImportSource(session));
+  /** File > Export (EX-01): written by the editor's own core session. */
+  const exportSource = createEditorExportSource(session);
+  const exportGroups = $derived(
+    index.groups.map((group) => ({
+      id: group.id,
+      name: group.name,
+      tableCount: index.tableCountOf(group.id),
+    })),
+  );
+  const exportSelectedTableIds = $derived(
+    selection.selectedIds.filter((id) => index.get(id)?.kind === "table"),
+  );
 
   const commands = provideCommandRegistry(new CommandRegistry());
   const editorCommandList = createEditorCommands({
@@ -840,6 +854,21 @@
     <ShortcutsSheet
       isOpen={isShortcutsSheetOpen}
       onOpenChange={(isOpen) => (isShortcutsSheetOpen = isOpen)}
+    />
+    <ExportDialog
+      source={exportSource}
+      {diagramName}
+      tableTotal={session.counts.tables}
+      groups={exportGroups}
+      selectedTableIds={exportSelectedTableIds}
+      formatId={layout.exportFormat}
+      onChooseFormat={(formatId) => layout.chooseExportFormat(formatId)}
+      isOpen={layout.isExportDialogOpen}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) {
+          layout.closeExport();
+        }
+      }}
     />
     <ImportDialog
       flow={importFlow}

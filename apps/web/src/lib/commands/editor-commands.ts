@@ -135,6 +135,14 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       run: () => layout.openImport(),
     },
     {
+      id: "file.export",
+      label: labels.export,
+      shortcut: "Mod+E",
+      // As on the preview: Mod+E opens it while a field has focus too (not in a menu or dialog).
+      worksWhileTyping: true,
+      run: () => layout.openExport(),
+    },
+    {
       id: "file.save",
       label: labels.save,
       shortcut: "Mod+S",
