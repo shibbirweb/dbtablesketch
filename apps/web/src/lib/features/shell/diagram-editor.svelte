@@ -211,14 +211,16 @@
   let isSettingsOpen = $state(false);
   let isShortcutsSheetOpen = $state(false);
   let isCommandPaletteOpen = $state(false);
+  /** Starts a second core session, for Make a copy and for reading an SQL file. */
+  const startSecondSession = async (): Promise<CoreSession> => {
+    const secondSession = new CoreSession(startCoreWorker());
+    await secondSession.start(appVersion);
+    return secondSession;
+  };
   const diagramCommands = createDiagramCommands({
     controller,
     session,
-    startSession: async () => {
-      const copySession = new CoreSession(startCoreWorker());
-      await copySession.start(appVersion);
-      return copySession;
-    },
+    startSession: startSecondSession,
     diagrams: storage.diagrams,
     files: storage.files,
     handOff,
@@ -587,6 +589,7 @@
       handOff,
       currentDiagramId: diagramId,
       openHere: (dropped) => controller.openFile(dropped),
+      startSession: startSecondSession,
     });
   }
 

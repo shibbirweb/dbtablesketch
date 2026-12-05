@@ -73,9 +73,11 @@ export const messages = {
     failed: "Browser storage did not work this time. Try again, or use Save to file.",
   },
   fileOpening: {
-    sqlNotYet: "SQL files open once SQL import is ready. For now, open a .dbts.json diagram file.",
     notOpenable: (fileName: string) =>
-      `${fileName} is not a file DBTableSketch opens. Open a .dbts.json diagram file.`,
+      `${fileName} is not a file DBTableSketch opens. Open a .dbts.json diagram file or an .sql file.`,
+    openedWithWarnings: (diagramName: string, warningCount: number) =>
+      `Opened ${diagramName} with ${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`,
+    moreWarnings: (count: number) => `and ${count} more`,
     couldNotOpen: "The file could not be opened",
     dropToOpen: "Drop the file to open it",
   },

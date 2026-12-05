@@ -1,4 +1,4 @@
-// Opening the blog fixture in the app, shared by the end-to-end specs.
+// Opening the blog fixture and the shop SQL dump in the app, shared by the end-to-end specs.
 import { readFileSync } from "node:fs";
 
 import { expect, type Page } from "@playwright/test";
@@ -14,6 +14,20 @@ export const blogFile = {
   name: "blog.dbts.json",
   mimeType: "application/json",
   buffer: Buffer.from(blogFileText),
+};
+
+/**
+ * The MySQL shop dump: three tables, plus an INSERT, a view, a trigger and a procedure the
+ * import skips (four warnings).
+ */
+export const shopSqlText = readFileSync(
+  new URL("../../src/lib/core/ts-core/import/sql/fixtures/shop-mysql.sql", import.meta.url),
+  "utf8",
+);
+export const shopSqlFile = {
+  name: "shop.sql",
+  mimeType: "application/sql",
+  buffer: Buffer.from(shopSqlText),
 };
 
 /** Firefox and Safari have no File System Access API: Open uses a file input, Save to file downloads. */

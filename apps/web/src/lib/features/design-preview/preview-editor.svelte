@@ -65,14 +65,16 @@
 
   const storage = useAppStorage();
   const handOff = useOpenedFileHandOff();
+  /** Starts a core session, for Make a copy and for reading an SQL file. */
+  const startSecondSession = async (): Promise<CoreSession> => {
+    const secondSession = new CoreSession(startCoreWorker());
+    await secondSession.start(appVersion);
+    return secondSession;
+  };
   const diagramCommands = createDiagramCommands({
     controller: null,
     session: null,
-    startSession: async () => {
-      const copySession = new CoreSession(startCoreWorker());
-      await copySession.start(appVersion);
-      return copySession;
-    },
+    startSession: startSecondSession,
     diagrams: storage.diagrams,
     files: storage.files,
     handOff,
@@ -315,7 +317,11 @@
   commands.register(...previewCommands);
 
   function openDroppedFile(file: OpenedFile | null) {
-    void openFileInEditor(file, { handOff, currentDiagramId: diagramId });
+    void openFileInEditor(file, {
+      handOff,
+      currentDiagramId: diagramId,
+      startSession: startSecondSession,
+    });
   }
 
   // Editor shortcuts (02-feature-inventory.md section 11). Canvas keys do nothing while typing

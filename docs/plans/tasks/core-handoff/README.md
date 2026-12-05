@@ -79,7 +79,7 @@ The parts run one at a time, in order: 1b finishes 1, 5 and 6 build on 4, 8 on 7
 - [x] Part 1 SQL on databases (finished by part 1b, D10: all three `sql (...)` jobs pass on `03a207f`)
 - [x] Part 1b Index prefix length
 - [x] Part 2 Conformance coverage
-- [ ] Part 3 Open SQL files
+- [x] Part 3 Open SQL files
 - [ ] Part 4 Import dialog on the preview
 - [ ] Part 5 Import dialog on the editor
 - [ ] Part 6 Import clashes and drop
@@ -106,9 +106,10 @@ The parts run one at a time, in order: 1b finishes 1, 5 and 6 build on 4, 8 on 7
 
 Each part replaces this section when it ends.
 
-- Done: part 2. New check `layout.auto lays every table out as one change; ...` in `packages/core-protocol/conformance/checks/layout-checks.ts` (listed after `viewingChecks` in `checks/index.ts`). `harness.ts` exports `phaseOneExceptions` (requests `diff`, `dbml.get`, `dbml.edit`, error `internal`) and `missingPhaseOneCoverage(checks)`, re-exported from `conformance/index.ts`. Tests: `CR-05.1 the checks cover every Phase 1 request, operation and error code` (`conformance.test.ts`) and `CR-05.2 the TypeScript core passes every conformance check in a Web Worker and skips none` (`apps/web/src/lib/core/core-worker.test.ts`). Local: vitest in core-protocol (9) and `apps/web src/lib/core` (129 passed, 6 skipped that were already skipped) and `bun run check` pass. Code followed as written; no names changed.
-- Left: parts 3 to 10.
-- Decisions: D1 to D10; none new.
-- Files: `packages/core-protocol/conformance/{checks/layout-checks.ts,checks/index.ts,harness.ts,index.ts,conformance.test.ts}`, `apps/web/src/lib/core/core-worker.test.ts`.
+- Done: part 3. `features/diagrams/sql-file.ts` (`readSqlFile`, type `ReadSqlFile`) reads an `.sql` file in a short-lived core session into a `<name>.dbts.json` file with no handle and a new id; `checkOpenedFile` returns `diagramId: null` for `.sql`; `openFileInEditor` (`open-file-command.ts`) takes a required `startSession`, reads SQL files, shows `openedWithWarnings` with the first `shownWarningCount` (3) warnings and `moreWarnings`, then hands off to `/d/[id]`. Callers pass `startSession`: the list (`routes/+page.svelte`, lifted into a `startSession` function also used by New diagram), `create-diagram-commands.ts` (File > Open), `diagram-editor.svelte` (`startSecondSession`). `en.ts`: `sqlNotYet` removed, `notOpenable` names `.sql`. Unit tests `sql-file.test.ts` (2) pass; `vitest src/lib/features/diagrams` (18) and `bun run check` pass. E2e `PG-09.1 ... open an .sql file as a new diagram` in `open-and-save.spec.ts` (Save to file gives `shop.dbts.json`). CI: see the head commit of this part.
+- Changes from Code: (a) the e2e uses `shop-mysql.sql` as it is, which already has a view: it gives 4 warnings (INSERT, VIEW, TRIGGER, PROCEDURE), so the test expects "Opened shop with 4 warnings", "skipped CREATE VIEW" and "and 1 more" instead of 1 warning. (b) `openFileInEditor` catches a failed `readSqlFile` and shows `couldNotOpen` with the core's message (the list's `openFile` is fire-and-forget). (c) The warnings toast has `descriptionClass: "whitespace-pre-line"` so each warning is a line. (d) `design-preview/preview-editor.svelte` also calls `openFileInEditor` (a drop), so it got the same `startSecondSession` lift and passes it; no look or behavior change besides `.sql` drops now opening like File > Open there.
+- Left: parts 4 to 10. Part 4 pauses for the owner's approval of the import dialog's look (D3).
+- Decisions: D1 to D11; none new.
+- Files: `apps/web/src/lib/features/diagrams/{sql-file.ts,sql-file.test.ts,opened-files.ts,open-file-command.ts,create-diagram-commands.ts}`, `apps/web/src/lib/features/shell/diagram-editor.svelte`, `apps/web/src/lib/features/design-preview/preview-editor.svelte`, `apps/web/src/routes/+page.svelte`, `apps/web/src/lib/i18n/en.ts`, `apps/web/tests/e2e/{diagram-files.ts,open-and-save.spec.ts}`, `CHANGELOG.md`.
 - Found, not fixed: none.
 - Open questions: (2) from part 1, for the owner, not blocking parts 1 to 7: D4 keeps image export (EX-07, EX-08) and so EX-01.2 out of this plan; say if image export should join it instead.
