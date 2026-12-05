@@ -7,7 +7,6 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   boxOf,
   card,
-  clickHeader,
   emptyCanvasPoint,
   header,
   openSample,
@@ -42,6 +41,14 @@ async function fittedUsersBox(page: Page) {
 async function usersHeaderCenter(page: Page) {
   const box = await boxOf(header(page, "users"));
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/**
+ * Clicks the middle of the users table's header: at a fitted zoom the real card's header can be
+ * shorter than the fixed offset `clickHeader` uses.
+ */
+async function clickUsersHeader(page: Page) {
+  await header(page, "users").click();
 }
 
 /** Presses at a point and drags by an offset in small steps. */
@@ -92,7 +99,7 @@ for (const side of sides) {
       await page.keyboard.press("Escape");
       await expectNothingSelected(page);
       await expectUsersUnmoved(page, boxBefore);
-      await clickHeader(page, "users");
+      await clickUsersHeader(page);
       await expect(card(page, "users")).toHaveClass(/ring-2/);
     });
 
@@ -153,10 +160,13 @@ for (const side of sides) {
       await expect
         .poll(async () => (await boxOf(card(page, "users"))).width)
         .toBeGreaterThan(widthBefore + 1);
+      await waitUntilStill(card(page, "users"));
+      const widthZoomedIn = (await boxOf(card(page, "users"))).width;
+      // Zoom steps are not symmetric around a fitted zoom, so zooming out only has to shrink it.
       await page.keyboard.press("-");
       await expect
-        .poll(async () => Math.abs((await boxOf(card(page, "users"))).width - widthBefore))
-        .toBeLessThanOrEqual(1);
+        .poll(async () => (await boxOf(card(page, "users"))).width)
+        .toBeLessThan(widthZoomedIn - 1);
 
       await page.keyboard.press("Escape");
       await expect(tableCount(page)).toContainText(new RegExp(`(^|\\D)${tableTotal} tables`));
@@ -179,7 +189,7 @@ for (const side of sides) {
       await page.keyboard.press("Escape");
       await expect(tableCount(page)).toContainText(countAfterAdding);
 
-      await clickHeader(page, "users");
+      await clickUsersHeader(page);
       await expect(card(page, "users")).toHaveClass(/ring-2/);
     });
   });
