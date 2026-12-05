@@ -68,6 +68,7 @@
   } from "#lib/features/canvas-ui/canvas-context-menu-view.svelte";
   import { lassoBox, tablesInLasso } from "#lib/features/canvas-ui/lasso.ts";
   import DotGrid from "#lib/features/canvas-ui/dot-grid.svelte";
+  import PresentationLayer from "#lib/features/canvas-ui/presentation/presentation-layer.svelte";
   import { EdgeScroller, type ScreenPointer } from "#lib/features/canvas-ui/edge-scroll.ts";
   import SelectionOverlays from "#lib/features/canvas-ui/selection-overlays.svelte";
   import LineHoverTooltip from "#lib/features/canvas-ui/line-hover-tooltip.svelte";
@@ -1382,19 +1383,49 @@
   } | null>(null);
   const lassoRectangle = $derived(lasso?.hasMoved ? lassoBox(lasso.start, lasso.end) : null);
 
+  /** How far the eraser reaches, in screen pixels, as in the design preview. */
+  const eraserReachPixels = 8;
+
   /**
-   * Presentation mode (CV-20.2): the canvas is read-only. With the Pan tool or the laser pointer a
-   * press reaches Svelte Flow, which pans (tables, notes and lines ignore the pointer while
-   * presenting, see the style below); every other tool takes the press here. Parts 4 and 5 start
-   * strokes and texts in this function.
+   * Presentation mode (CV-20.2, CV-20.3, CV-20.6): the canvas is read-only. With the Pan tool or
+   * the laser pointer a main-button press reaches Svelte Flow, which pans (tables, notes and lines
+   * ignore the pointer while presenting, see the style below); any other button pans with every
+   * tool, as in the design preview. Pen, highlighter, arrow and box draw a stroke, and the eraser
+   * removes each drawing it touches, a whole drag being one undo step. Part 5 adds the Text tool
+   * here.
    */
   function handlePresentationPointerDown(event: PointerEvent) {
-    const tool = layout.presentation.tool;
-    if (tool === "pan" || tool === "laser") {
+    const drawing = layout.presentation;
+    const tool = drawing.tool;
+    if ((tool === "pan" || tool === "laser") && event.button === 0) {
       return;
     }
     event.stopPropagation();
     event.preventDefault();
+    if (event.button !== 0) {
+      panWithPointer(event);
+      return;
+    }
+    if (tool === "pan" || tool === "laser" || tool === "text") {
+      return;
+    }
+    const point = flowPointOf(event);
+    if (tool === "eraser") {
+      let hasErased = drawing.eraseAt(point, eraserReachPixels / flowViewport.zoom, true);
+      trackPointer(event, (moveEvent) => {
+        const reach = eraserReachPixels / flowViewport.zoom;
+        if (drawing.eraseAt(flowPointOf(moveEvent), reach, !hasErased)) {
+          hasErased = true;
+        }
+      });
+      return;
+    }
+    drawing.startStroke(tool, point, flowViewport.zoom);
+    trackPointer(
+      event,
+      (moveEvent) => drawing.extendStroke(flowPointOf(moveEvent)),
+      () => drawing.finishStroke(),
+    );
   }
 
   /**
@@ -2031,6 +2062,26 @@
           guides={alignmentGuides}
           lasso={lassoRectangle}
           zoom={flowViewport.zoom}
+        />
+      </ViewportPortal>
+    {/if}
+    <!-- Presentation drawings (CV-20.3) in the zoomed layer, so they move and zoom with the
+         diagram, above tables and notes as in the design preview. -->
+    {#if layout.isPresenting}
+      <ViewportPortal
+        target="front"
+        aria-hidden="true"
+        class="pointer-events-none absolute top-0 left-0 z-2000"
+      >
+        <PresentationLayer
+          strokes={layout.presentation.strokes}
+          draftStroke={layout.presentation.draftStroke}
+          laserTrail={layout.presentation.laserTrail}
+          zoom={flowViewport.zoom}
+          now={0}
+          editingStrokeId={null}
+          laserColor={layout.presentation.color}
+          laserSize={layout.presentation.size}
         />
       </ViewportPortal>
     {/if}
