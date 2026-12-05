@@ -61,7 +61,6 @@
   import { DiagramTabLock } from "#lib/features/diagrams/diagram-tab-lock.svelte.ts";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
   import LeaveWithoutSavingDialog from "#lib/features/diagrams/leave-without-saving-dialog.svelte";
-  import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
   import { currentTimeIso, describeSavedTime } from "#lib/features/diagrams/saved-time.ts";
   import { createEditorImportSource } from "#lib/features/import-export/editor-import-source.ts";
@@ -589,13 +588,17 @@
     }
   }
 
-  function openDroppedFile(file: OpenedFile | null) {
-    void openFileInEditor(file, {
-      handOff,
-      currentDiagramId: diagramId,
-      openHere: (dropped) => controller.openFile(dropped),
-      startSession: startSecondSession,
-    });
+  /** A file dropped on the open editor goes to the import dialog, read at once (IM-01.2, D15). */
+  function importDroppedFile(file: OpenedFile | null) {
+    if (!file || layout.isPresenting) {
+      return;
+    }
+    if (!isEditable()) {
+      toast.error(messages.importDialog.readOnlyDiagram);
+      return;
+    }
+    layout.openImport();
+    void importFlow.readFileBytes(file.name, file.bytes);
   }
 
   /** Brings a table into view and selects it (the Issues panel's "Show on canvas"). */
@@ -699,7 +702,7 @@
 />
 <svelte:document onvisibilitychange={flushDraftWhenHidden} />
 
-<FileDropTarget onFile={openDroppedFile} />
+<FileDropTarget onFile={importDroppedFile} dropMessage={messages.importDialog.dropToImport} />
 
 {#if controller.status !== "ready"}
   <main class="flex min-h-dvh flex-col items-center justify-center gap-3 p-6 text-center">

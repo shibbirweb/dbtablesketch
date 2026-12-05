@@ -48,8 +48,14 @@ export class ImportFlow {
 
   /** Reads an uploaded file, detecting its format and dialect. */
   async readFile(file: File): Promise<void> {
-    this.fileName = file.name;
-    this.#bytes = await file.arrayBuffer();
+    await this.readFileBytes(file.name, await file.arrayBuffer());
+  }
+
+  /** Reads a file's bytes as an upload: a file dropped on the editor (IM-01.2). */
+  async readFileBytes(fileName: string, bytes: ArrayBuffer): Promise<void> {
+    this.sourceKind = "upload";
+    this.fileName = fileName;
+    this.#bytes = bytes;
     await this.#read();
   }
 

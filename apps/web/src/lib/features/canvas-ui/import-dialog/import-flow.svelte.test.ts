@@ -96,6 +96,22 @@ describe("import flow", () => {
     expect(flow.canImport).toBe(true);
   });
 
+  test("readFileBytes reads a dropped file as an upload", async () => {
+    const { source, parseCalls } = fakeSource();
+    const flow = new ImportFlow(source);
+    const bytes = new TextEncoder().encode("CREATE TABLE gift_cards (id int);")
+      .buffer as ArrayBuffer;
+    await flow.readFileBytes("gift-cards.sql", bytes);
+
+    expect(flow.sourceKind).toBe("upload");
+    expect(flow.fileName).toBe("gift-cards.sql");
+    expect(parseCalls).toEqual([
+      { text: "CREATE TABLE gift_cards (id int);", format: undefined, dialect: undefined },
+    ]);
+    expect(flow.reading?.import_id).toBe("reading-1");
+    expect(flow.canImport).toBe(true);
+  });
+
   test("closing discards the reading", async () => {
     const { source, discarded } = fakeSource();
     const flow = new ImportFlow(source);

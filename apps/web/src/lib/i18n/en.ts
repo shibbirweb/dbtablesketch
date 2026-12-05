@@ -831,6 +831,8 @@ export const messages = {
     reading: "Reading...",
     chooseFile: "Choose file",
     noFileChosen: "No file chosen",
+    dropToImport: "Drop the file to import it",
+    readOnlyDiagram: "This diagram is read-only, so nothing can be imported into it.",
     format: "Format",
     formats: { dbtablesketch: "Diagram file", sql: "SQL" },
     dialect: "SQL dialect",

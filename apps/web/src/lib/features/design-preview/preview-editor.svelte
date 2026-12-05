@@ -18,7 +18,6 @@
   import { startCoreWorker } from "#lib/core";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
-  import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
   import { currentTimeIso } from "#lib/features/diagrams/saved-time.ts";
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
@@ -321,12 +320,13 @@
   ];
   commands.register(...previewCommands);
 
-  function openDroppedFile(file: OpenedFile | null) {
-    void openFileInEditor(file, {
-      handOff,
-      currentDiagramId: diagramId,
-      startSession: startSecondSession,
-    });
+  /** A file dropped on the open editor goes to the import dialog, read at once (IM-01.2, D15). */
+  function importDroppedFile(file: OpenedFile | null) {
+    if (!file || editor.isPresenting) {
+      return;
+    }
+    editor.openImport();
+    void importFlow.readFileBytes(file.name, file.bytes);
   }
 
   // Editor shortcuts (02-feature-inventory.md section 11). Canvas keys do nothing while typing
@@ -569,7 +569,7 @@
 
 <svelte:window onkeydown={handleShortcut} />
 
-<FileDropTarget onFile={openDroppedFile} />
+<FileDropTarget onFile={importDroppedFile} dropMessage={messages.importDialog.dropToImport} />
 
 <div class="flex h-dvh flex-col overflow-hidden">
   {#if !editor.isPresenting}

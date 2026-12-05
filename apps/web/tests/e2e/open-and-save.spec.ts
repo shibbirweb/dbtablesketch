@@ -9,6 +9,7 @@ import {
   blogFile,
   blogFileText,
   chooseFileMenuItem,
+  dropFile,
   openBlogFromTheList,
   shopSqlFile,
   shopSqlText,
@@ -21,22 +22,6 @@ async function saveToFileAndRead(page: Page): Promise<{ fileName: string; text: 
   const download = await downloading;
   const path = await download.path();
   return { fileName: download.suggestedFilename(), text: readFileSync(path, "utf8") };
-}
-
-/** Drops a file on the page the way the browser does, with a DataTransfer holding it. */
-async function dropFile(page: Page, file: { name: string; text: string }) {
-  const dataTransfer = await page.evaluateHandle(({ name, text }) => {
-    const transfer = new DataTransfer();
-    transfer.items.add(new File([text], name, { type: "application/json" }));
-    return transfer;
-  }, file);
-  // Until the page has started, nothing listens for the drag yet: enter again until it shows.
-  await expect(async () => {
-    await page.dispatchEvent("body", "dragenter", { dataTransfer });
-    await expect(page.getByTestId("file-drop-target")).toBeVisible({ timeout: 500 });
-  }).toPass();
-  await page.dispatchEvent("body", "dragover", { dataTransfer });
-  await page.dispatchEvent("body", "drop", { dataTransfer });
 }
 
 test.describe("open and save", () => {
