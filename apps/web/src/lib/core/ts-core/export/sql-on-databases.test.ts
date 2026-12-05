@@ -92,5 +92,34 @@ describe("SQL export on real databases", () => {
       },
       60_000,
     );
+
+    test.skipIf(!databaseContainer)(
+      `EX-02.2 the exported SQL of ${fixture.slug} with every option runs twice on ${databaseName}`,
+      async () => {
+        const client = new CoreClient(inProcessTransport(createTypescriptCore()));
+        await client.request("open", { bytes: bytesOf(fixture.sql), name: fixture.slug });
+        const exported = await client.request("export", {
+          format: "sql",
+          scope: "all",
+          options: {
+            include_drop_statements: true,
+            include_comments: true,
+            wrap_in_transaction: fixture.dialect === "postgresql",
+          },
+        });
+        const exportedSql = new TextDecoder().decode(exported.bytes);
+        // The second run starts with the tables of the first in place, so the drops must clear them.
+        const result = runOnDatabase(
+          scriptInFreshDatabase(
+            fixture.dialect,
+            `export_twice_${fixture.slug}`,
+            `${exportedSql}\n${exportedSql}`,
+          ),
+        );
+        expect(result.exitCode, result.output).toBe(0);
+        client.close();
+      },
+      60_000,
+    );
   }
 });

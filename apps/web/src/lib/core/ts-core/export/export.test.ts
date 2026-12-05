@@ -236,6 +236,97 @@ describe("SQL export", () => {
     expect(wrong).toBe("invalid_request");
     client.close();
   });
+
+  test("EX-01.1 SQL export writes DROP statements first when asked", async () => {
+    const client = startCore();
+    await client.request("open", { bytes: bytesOf(postgresqlDump), name: "Shop" });
+    const { text: postgresqlText } = await exportText(client, "sql", "all", {
+      include_drop_statements: true,
+    });
+    const postgresqlDrops = [
+      'DROP TABLE IF EXISTS billing."invoice lines", orders, customers CASCADE;',
+      "DROP TYPE IF EXISTS order_status CASCADE;",
+    ].join("\n");
+    expect(postgresqlText).toContain(postgresqlDrops);
+    expect(postgresqlText.indexOf(postgresqlDrops)).toBeLessThan(
+      postgresqlText.indexOf("CREATE SCHEMA"),
+    );
+    expect((await exportText(client, "sql")).text).not.toContain("DROP");
+
+    await client.request("open", { bytes: bytesOf(mysqlDump), name: "Shop" });
+    const { text: mysqlText } = await exportText(client, "sql", "all", {
+      include_drop_statements: true,
+    });
+    const mysqlDrops = [
+      "SET FOREIGN_KEY_CHECKS = 0;",
+      "DROP TABLE IF EXISTS `order items`, `orders`, `customers`;",
+      "SET FOREIGN_KEY_CHECKS = 1;",
+    ].join("\n");
+    expect(mysqlText).toContain(mysqlDrops);
+    expect(mysqlText.indexOf(mysqlDrops)).toBeLessThan(mysqlText.indexOf("CREATE TABLE"));
+    expect(mysqlText).not.toContain("DROP TYPE");
+    client.close();
+  });
+
+  test("EX-01.1 SQL export leaves comments out when asked", async () => {
+    const client = startCore();
+    for (const dump of [mysqlDump, postgresqlDump]) {
+      await client.request("open", { bytes: bytesOf(dump), name: "Shop" });
+      const withComments = (await exportText(client, "sql", "all", { include_comments: true }))
+        .text;
+      expect(withComments).toContain("People who buy");
+      expect(withComments).toContain("Sign-in address");
+      expect(withComments).toBe((await exportText(client, "sql")).text);
+      const { text } = await exportText(client, "sql", "all", { include_comments: false });
+      expect(text).not.toContain("People who buy");
+      expect(text).not.toContain("Sign-in address");
+      expect(text).not.toMatch(/COMMENT/);
+      expect(text).toContain("CREATE TABLE");
+    }
+    client.close();
+  });
+
+  test("EX-01.1 PostgreSQL SQL export wraps the script in a transaction when asked", async () => {
+    const client = startCore();
+    await client.request("open", { bytes: bytesOf(postgresqlDump), name: "Shop" });
+    const { text } = await exportText(client, "sql", "all", {
+      include_drop_statements: true,
+      wrap_in_transaction: true,
+    });
+    const blocks = text.trimEnd().split("\n\n");
+    expect(blocks[1]).toBe("BEGIN;");
+    expect(blocks[2]).toMatch(/^DROP TABLE IF EXISTS /);
+    expect(blocks.at(-1)).toBe("COMMIT;");
+    expect((await exportText(client, "sql")).text).not.toMatch(/BEGIN;|COMMIT;/);
+    client.close();
+  });
+
+  test("EX-01.1 MySQL SQL export refuses a transaction", async () => {
+    const client = startCore();
+    await client.request("open", { bytes: bytesOf(mysqlDump), name: "Shop" });
+    const refusal = await client
+      .request("export", { format: "sql", scope: "all", options: { wrap_in_transaction: true } })
+      .catch((error: CoreRequestError) => error);
+    expect(refusal).toBeInstanceOf(CoreRequestError);
+    expect((refusal as CoreRequestError).code).toBe("invalid_request");
+    expect((refusal as CoreRequestError).message).toContain(
+      "MySQL cannot run DDL inside a transaction",
+    );
+    client.close();
+  });
+
+  test("SQL export options must be true or false", async () => {
+    const client = startCore();
+    await client.request("open", { bytes: bytesOf(postgresqlDump), name: "Shop" });
+    for (const name of ["include_drop_statements", "include_comments", "wrap_in_transaction"]) {
+      const wrong = await client
+        .request("export", { format: "sql", scope: "all", options: { [name]: "yes" } })
+        .catch((error: CoreRequestError) => error);
+      expect((wrong as CoreRequestError).code).toBe("invalid_request");
+      expect((wrong as CoreRequestError).message).toContain(`${name} must be true or false`);
+    }
+    client.close();
+  });
 });
 
 describe("JSON and DBML export, scope and refusals", () => {

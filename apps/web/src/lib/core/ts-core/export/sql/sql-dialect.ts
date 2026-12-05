@@ -1,6 +1,6 @@
 // What differs between the SQL dialects the exporter writes (EX-02): quoting, column types and
-// counters, defaults, comments and where indexes go. A new dialect is a new entry in the
-// registry (./sql-exporter.ts), written against this shape.
+// counters, defaults, comments, where indexes go, dropping and transactions. A new dialect is a
+// new entry in the registry (./sql-exporter.ts), written against this shape.
 import type { Column, Default, Dialect, Enum, Index, Table } from "@dbtablesketch/core-protocol";
 
 export type SqlColumnContext = {
@@ -41,4 +41,10 @@ export type SqlDialect = {
   expressionPart: (expression: string) => string;
   /** Options after the closing parenthesis of `CREATE TABLE`. */
   tableOptions: (table: Table) => string;
+  /** Statements that drop the tables (already quoted names) so the script can run again. */
+  dropTables: (tableNames: string[]) => string;
+  /** A statement that drops a type (enum) the script creates, or null where there are none. */
+  dropType: (typeName: string) => string | null;
+  /** Whether DDL can run inside a transaction (PostgreSQL), offered as wrap_in_transaction. */
+  hasTransactionalDdl: boolean;
 };

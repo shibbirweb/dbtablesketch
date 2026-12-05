@@ -80,4 +80,12 @@ export const mysqlDialect: SqlDialect = {
   writesIndexPrefixLength: true,
   expressionPart: (expression) => `(${expression})`,
   tableOptions: (table) => (table.comment ? ` COMMENT=${quoteText(table.comment)}` : ""),
+  dropTables: (tableNames) =>
+    [
+      "SET FOREIGN_KEY_CHECKS = 0;",
+      `DROP TABLE IF EXISTS ${tableNames.join(", ")};`,
+      "SET FOREIGN_KEY_CHECKS = 1;",
+    ].join("\n"),
+  dropType: () => null,
+  hasTransactionalDdl: false,
 };

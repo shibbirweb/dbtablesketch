@@ -90,7 +90,7 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 - [x] Part 5 Import dialog on the editor
 - [x] Part 6 Import clashes and drop
 - [x] Part 7 Export dialog shared
-- [ ] Part 7b SQL export options
+- [x] Part 7b SQL export options
 - [ ] Part 8 Export dialog on the editor
 - [ ] Part 8b Image renderer
 - [ ] Part 8c Image download
@@ -121,10 +121,10 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 
 Each part replaces this section when it ends.
 
-- Done: part 7. The preview's export dialog moved with `git mv` to `apps/web/src/lib/features/canvas-ui/export-dialog/export-dialog.svelte` and renders props (`source`, `diagramName`, `tableTotal`, `groups`, `selectedTableIds`, `formatId`, `onChooseFormat`, `isOpen`, `onOpenChange`); markup, text and classes are unchanged except the lines the Code section named. The port is `canvas-ui/export-dialog/export-source.ts` (`ExportSource` with `canWrite`, `downloadNote`, `imageSize`, `write`; types `ExportScope`, `ExportScopeChoice`, `ExportGroup`, `ExportOptions`, `ExportRequest`, `ImageSize`, and the image limits moved from `preview-export.ts`). The preview supplies `design-preview/preview-export-source.ts` (`createPreviewExportSource`), wired in `preview-editor.svelte`. `download` is now async and shows `toast.error` when `source.write` throws. Unit tests in `preview-export-source.test.ts` (4); all feature unit tests (159) and `bun run check` pass. No e2e file changed. CI: every check passed on `166d159` (run 47578096967, CodeQL too).
-- Changes from Code: none beyond formatting.
-- Left: parts 7b, 8 to 10, with 8b to 8d (D14). Part 7b adds the SQL options to the core (D16); part 8 puts the dialog on the real editor with an `ExportSource` whose `write` calls the core.
-- Decisions: D1 to D16 (D16 added by the adviser: SQL options in the core, part 7b).
-- Files: `apps/web/src/lib/features/canvas-ui/export-dialog/{export-dialog.svelte,export-source.ts}`, `apps/web/src/lib/features/design-preview/{preview-export.ts,preview-export-source.ts,preview-export-source.test.ts,preview-editor.svelte}`.
+- Done: part 7b. The core's SQL export reads `include_drop_statements` (default false), `include_comments` (default true) and `wrap_in_transaction` (default false) next to `include_records`, each through `booleanOption` in `sql-exporter.ts` (anything but a boolean fails with `invalid_request`, "<name> must be true or false"); `wrap_in_transaction` on MySQL or MariaDB fails with `invalid_request`, "MySQL cannot run DDL inside a transaction" (names from `dialectDisplayNames`). `writeSql(document, sql, options: SqlWriteOptions)`; the script order is header, `BEGIN;`, drops (tables in reverse document order, then PostgreSQL enum types, named and inline), schemas, enum types, tables, records, foreign keys, `COMMIT;`. `SqlDialect` has `dropTables`, `dropType` and `hasTransactionalDdl` (MySQL: foreign key checks off around one `DROP TABLE IF EXISTS`, no types, no transaction; PostgreSQL: `CASCADE` on both, transactional). Comments off writes a `structuredClone` with every table and column comment `""` (`withoutComments`). Five unit tests in `export.test.ts`; `sql-on-databases.test.ts` runs every fixture's script with every option twice in a row in a fresh database (`export_twice_<slug>`). With no options the SQL is unchanged (existing export tests pass as they were). `09-core-interface.md`, Export, lists the options. Local: core unit tests (134 passed, 12 database tests skipped without containers) and `bun run check` pass. CI: see the line below once it ends.
+- Changes from Code: `[...tables].reverse()` instead of `toReversed()`; the three dialect display names include SQL Server and SQLite so the record covers every `Dialect` (they never reach the check, `sqlDialectFor` refuses them first).
+- Left: parts 8 to 10, with 8b to 8d (D14). Part 8 puts the dialog on the real editor with an `ExportSource` whose `write` calls the core; its SQL options map to `include_drop_statements`, `include_comments`, `wrap_in_transaction` and `include_records`, and the transaction option shows only for PostgreSQL (MySQL refuses it).
+- Decisions: D1 to D16.
+- Files: `apps/web/src/lib/core/ts-core/export/sql/{sql-dialect.ts,mysql-dialect.ts,postgresql-dialect.ts,write-sql.ts,sql-exporter.ts}`, `apps/web/src/lib/core/ts-core/export/{export.test.ts,sql-on-databases.test.ts}`, `docs/plans/09-core-interface.md`.
 - Found, not fixed: none.
 - Open questions: none.

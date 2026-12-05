@@ -440,6 +440,17 @@ Export details (settled 2026-11-30, while building the TypeScript core):
   indexes (PostgreSQL indexes and `COMMENT ON` right after the table), then
   `INSERT`s when `options.include_records` is true, then foreign keys as
   `ALTER TABLE`. File `<diagram>.sql`, `application/sql`
+- `sql` options, each `true` or `false` (anything else fails with
+  `invalid_request`; added 2026-12-06, core-handoff D16):
+  `include_records` (default false), `include_drop_statements` (default
+  false: `DROP TABLE IF EXISTS` for every table, in reverse order, then
+  `DROP TYPE IF EXISTS` for every enum type the script creates, before the
+  schemas; MySQL turns foreign key checks off around the drop, PostgreSQL
+  adds `CASCADE`; schemas are never dropped), `include_comments` (default
+  true; false leaves every table and column comment out) and
+  `wrap_in_transaction` (default false: `BEGIN;` after the header,
+  `COMMIT;` last; only where DDL runs in a transaction, PostgreSQL, and
+  MySQL or MariaDB refuse it with `invalid_request`)
 - An index without a name gets the generated name in SQL,
   `<table>_<columns>_<index|unique>` as the canvas shows it; one longer than the dialect allows
   (64 characters in MySQL and MariaDB, 63 in PostgreSQL) keeps its start and ends in `_` and
