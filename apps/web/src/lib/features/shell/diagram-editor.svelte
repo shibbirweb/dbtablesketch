@@ -333,8 +333,28 @@
       columnCount: table.column_count,
     })),
   );
-  /** Part 7b answers column searches from the core. */
-  const findPaletteColumns: PaletteColumnFinder = () => [];
+  /** How many columns the palette lists for a search, as the preview does. */
+  const paletteColumnLimit = 10;
+  /**
+   * Columns for a palette search, from the core: `table.column` contains the search, in diagram
+   * order (NV-03.1). The core lists matching tables too, so asking for one more result per table
+   * still leaves room for every column the palette shows.
+   */
+  const findPaletteColumns: PaletteColumnFinder = async (search) => {
+    const matches = await session
+      .search(search, index.tables.length + paletteColumnLimit, "qualified")
+      .catch(() => []);
+    return matches
+      .filter((match) => match.kind === "column")
+      .slice(0, paletteColumnLimit)
+      .map((match) => ({
+        id: match.id,
+        tableId: match.table_id,
+        tableName: index.entries.get(match.table_id)?.name ?? "",
+        name: match.name,
+        type: match.column_type ?? "",
+      }));
+  };
 
   const diagramName = $derived(
     controller.status === "ready" ? controller.diagramName : messages.editorTitle(diagramId),

@@ -1,10 +1,11 @@
 // The command palette on both canvases (NV-03.1): Ctrl/Cmd+K opens one search over actions and
 // tables with the view actions first, Up, Down and Enter run the chosen action, Reset all
-// positions is offered, and a table name goes to the table, opened in the Tables list and on
-// screen. Escape closes it.
+// positions is offered, a table name goes to the table, opened in the Tables list and on screen,
+// and a column search lists `table.column` with its type and goes to the column. Escape closes it.
 import { expect, test, type Page } from "@playwright/test";
 
 import { boxOf, card, openSample, sides, waitUntilStill } from "./canvas-behavior-pages";
+import { readFixture } from "./design-parity-pages";
 
 const palette = (page: Page) => page.getByRole("dialog", { name: "Command palette" });
 const search = (page: Page) =>
@@ -21,6 +22,32 @@ const firstActions = [
   "Label lines with their kind",
   "Label lines with their constraint name",
 ];
+
+type FixtureColumnType = { name?: string; params?: (number | string)[]; array_dims?: number };
+type FixtureTableWithNames = {
+  name: string;
+  columns: { name: string; type: FixtureColumnType }[];
+};
+
+/**
+ * The palette's column results for `columnSearch` on the online shop sample, as the preview lists
+ * them: `table.column` holding the search, in diagram order, the first 10, each with its type.
+ */
+function expectedColumnOptions(columnSearch: string): string[] {
+  const tables = readFixture("online-shop").diagram.schema
+    .tables as unknown as FixtureTableWithNames[];
+  return tables
+    .flatMap((table) =>
+      table.columns.map((column) => {
+        const params = column.type.params ?? [];
+        const typeText = `${column.type.name ?? ""}${params.length > 0 ? `(${params.join(",")})` : ""}${"[]".repeat(column.type.array_dims ?? 0)}`;
+        return { label: `${table.name}.${column.name}`, typeText };
+      }),
+    )
+    .filter((column) => column.label.toLowerCase().includes(columnSearch))
+    .slice(0, 10)
+    .map((column) => `${column.label}${column.typeText}`);
+}
 
 /** Opens the palette with Ctrl/Cmd+K and waits for the search field to take the cursor. */
 async function openPalette(page: Page) {
@@ -109,6 +136,30 @@ for (const side of sides) {
       expect(ordersMiddle.x).toBeLessThan(canvasBox.x + canvasBox.width);
       expect(ordersMiddle.y).toBeGreaterThan(canvasBox.y);
       expect(ordersMiddle.y).toBeLessThan(canvasBox.y + canvasBox.height);
+    });
+
+    test(`NV-03.1 a column search lists table.column with its type, and Enter goes to the column (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await openPalette(page);
+      await search(page).fill("orders.");
+      await expect(palette(page).getByText("Columns", { exact: true })).toBeVisible();
+      const ordersIdOption = options(page).filter({ hasText: /^\s*orders\.id\s*uuid\s*$/ });
+      await expect(ordersIdOption).toHaveCount(1);
+      const expectedOptions = expectedColumnOptions("orders.");
+      expect(expectedOptions[0]).toBe("orders.iduuid");
+      await expect(options(page)).toHaveCount(expectedOptions.length);
+      const optionTexts = await options(page).allTextContents();
+      expect(optionTexts.map((text) => text.replace(/\s+/g, ""))).toEqual(expectedOptions);
+      await expect(ordersIdOption).toHaveAttribute("aria-selected", "true");
+      await page.keyboard.press("Enter");
+      await expect(palette(page)).toHaveCount(0);
+      const tablesList = page.getByRole("tabpanel", { name: "Tables" });
+      await expect(
+        tablesList.locator('[data-table-item="orders"] [aria-expanded="true"]').first(),
+      ).toBeVisible();
+      await expect(page.locator(":focus")).toHaveValue("id");
     });
   });
 }

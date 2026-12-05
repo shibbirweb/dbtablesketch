@@ -234,12 +234,13 @@ export class CoreSession {
 
   /**
    * Matches over table and column names (`search`): fuzzy by default, or only names that hold
-   * the query as written (`contains`, the Tables list search).
+   * the query as written (`contains`, the Tables list search), or tables and `table.column` text
+   * holding it in diagram order (`qualified`, the command palette).
    */
   async search(
     query: string,
     limit: number,
-    match: "fuzzy" | "contains" = "fuzzy",
+    match: "fuzzy" | "contains" | "qualified" = "fuzzy",
   ): Promise<RequestResult<"search">["matches"]> {
     const { matches } = await this.#client.request("search", { query, limit, match });
     return matches;
