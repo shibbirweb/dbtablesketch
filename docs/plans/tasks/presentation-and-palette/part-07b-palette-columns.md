@@ -11,7 +11,7 @@ While searching, the real command palette lists columns as the preview does: `ta
 
 ## Known facts
 
-- Checked 2026-12-05 at `f08a533` (part 7 adds the palette; re-check the names part 7's Handoff gives).
+- Checked 2026-12-06 at `7d4ec05`. Part 7 built the palette: `findPaletteColumns` (a `PaletteColumnFinder` returning `[]`) sits right after `paletteTables` in `shell/diagram-editor.svelte`, and `onGoToColumn` already calls `locateTable` then `canvas.callbacks.editColumn`.
 - Protocol `packages/core-protocol/src/requests.ts:129` to `:134`: `search: { payload: { query; limit; match?: "fuzzy" | "contains" }; result: { matches: { kind: "table" | "column"; id; table_id; name; score }[] } }`.
 - TS core `apps/web/src/lib/core/ts-core/search.ts`: `type SearchMatchRule = "fuzzy" | "contains"` (`:8`), `searchDocument(document, query, limit, matchRule)` (`:39` to `:100`): `add(kind, id, tableId, name, score)` at `:60`, the per-table loop from `:65`, the sort at the end, `matches.slice(0, limit)`.
 - `CoreSession.search(query, limit, match)` at `state/core-session.svelte.ts:239` to `:246` (`match: "fuzzy" | "contains"`).
