@@ -77,7 +77,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 6 Bar and cleanup tests (2026-12-05)
 - [x] Part 7 Command palette (2026-12-05)
 - [x] Part 7b Palette columns (2026-12-06)
-- [ ] Part 8 Parity, focus fix and ready
+- [x] Part 8 Parity, focus fix and ready (2026-12-06)
 
 ## Decisions
 
@@ -92,8 +92,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 Each part replaces this section when it ends.
 
-- Done: part 8 so far. The shared palette (`apps/web/src/lib/features/canvas-ui/command-palette.svelte`) keeps the chosen entry in `pendingEntry` and runs it from `handleCloseAutoFocus` (the dialog's `onCloseAutoFocus`, called by Bits UI 2.21 after the focus trap's listeners are gone), preventing the focus return, so going to a column leaves the cursor in its name on both pages (D5). `command-palette.spec.ts`: the column test now expects the `id` name field focused; test 2's existing expectations (the palette closed, the columns hidden) already prove actions still run after the delay, so it is unchanged. New `apps/web/tests/e2e/design-parity-presentation.spec.ts`: the presentation bar (laser pointer, blue thick pen) and the palette (empty search, `orders.`) against the preview, light and dark. `bun run check` and the canvas-ui unit tests pass. CI on `89faf27`: every check green except the bar comparison, which never saw the bar: the parity pages' shared style (`tests/e2e/design-parity-pages.ts`, `hiddenStyles`) hides every canvas toolbar, so it now leaves out `[data-presentation-bar]`; CI on that fix is pending.
-- Left: wait for every check on #445, fix what this part broke, write the pull request description, `gh pr ready 445`, tick part 8.
-- Decisions: none new (D5, D6 already listed).
-- Files: `apps/web/src/lib/features/canvas-ui/command-palette.svelte`, `apps/web/tests/e2e/command-palette.spec.ts`, `apps/web/tests/e2e/design-parity-pages.ts`, `apps/web/tests/e2e/design-parity-presentation.spec.ts`, this README.
-- Open questions: none.
+- Done: part 8, the last part. The shared palette (`apps/web/src/lib/features/canvas-ui/command-palette.svelte`) keeps the chosen entry in `pendingEntry` and runs it from `handleCloseAutoFocus` (the dialog's `onCloseAutoFocus`, which Bits UI 2.21 calls after the focus trap's listeners are gone), preventing the focus return, so going to a column leaves the cursor in its name on both pages (D5). `command-palette.spec.ts`: the column test expects the `id` name field focused; test 2's existing expectations (the palette closed, the columns hidden) already prove actions still run after the delay, so it is unchanged. New `apps/web/tests/e2e/design-parity-presentation.spec.ts`: the presentation bar (laser pointer, blue thick pen) and the palette (empty search, `orders.`) against the preview, light and dark, all passing. The parity pages' shared style (`tests/e2e/design-parity-pages.ts`, `hiddenStyles`) hid every canvas toolbar, so it now leaves out `[data-presentation-bar]`. Every check on `5d19264` passed (26), CodeQL and performance too. #445 has its description and is ready for review once CI passes on this commit.
+- Left: for the adviser: merge #445, close #444, tick CV-20.1 to CV-20.9 and NV-03.1 (all covered, specs listed in the pull request), fold the plan.
+- Decisions: none new.
+- Files: `apps/web/src/lib/features/canvas-ui/command-palette.svelte`, `apps/web/tests/e2e/command-palette.spec.ts`, `apps/web/tests/e2e/design-parity-presentation.spec.ts`, `apps/web/tests/e2e/design-parity-pages.ts`, this README.
+- Open questions: none. A flake to know about: `presentation-drawing.spec.ts` `CV-20.6 the eraser removes a whole stroke, and Clear all removes every drawing` (preview side) failed with its retry on `5d19264` (2 drawings left after the eraser drag, expected 1) and passed on a re-run; it passed on `89faf27`, and this part did not touch it. If it comes back, the eraser drag (`dragFrom` at `start.x + 40`, straight down 40) may be missing the diagonal stroke between pointer samples.
