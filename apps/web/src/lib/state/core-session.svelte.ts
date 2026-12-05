@@ -350,6 +350,15 @@ export class CoreSession {
     return this.#client.request("export", { format, scope, options });
   }
 
+  /**
+   * The scope's render data at the full level, whatever the zoom, with objects outside the view
+   * too, for image export (EX-07.5, 11-ui-architecture.md, Image export).
+   */
+  async renderScope(scope: Scope): Promise<RenderData[]> {
+    const { render } = await this.#client.request("render.get", { scope, detail: "full" });
+    return render;
+  }
+
   /** Stops listening and stops the core. */
   close(): void {
     for (const stopListening of this.#stopListening) {
