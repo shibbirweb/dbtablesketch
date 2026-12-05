@@ -75,7 +75,10 @@ function readFromDisk(path: string): string | null {
 }
 
 if (import.meta.main) {
-  const listed = spawnSync("git", ["ls-files", "-z", "*.md"], { encoding: "utf8" });
+  // The vendored split-plan-skill links to files its installer does not copy (AGENTS.md).
+  const listed = spawnSync("git", ["ls-files", "-z", "*.md", ":!:.claude/skills/"], {
+    encoding: "utf8",
+  });
   if (listed.status !== 0) {
     throw new Error(`git ls-files failed: ${listed.stderr}`);
   }

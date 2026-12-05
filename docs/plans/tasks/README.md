@@ -1,85 +1,86 @@
-# Task files
+# Task plans
 
-One file per feature or fix in progress, `<feature>.md`, committed by the
-adviser as the first commit of the task's branch and deleted when the
-adviser folds it into `PROGRESS.md` after the task's pull request merges
-(AGENTS.md, Small parts, one session each). Each part is done by one fresh
-session on that same branch. The adviser opens the task's pull request as a
-draft when it creates the branch, so CI runs on every part's push; the
-last part marks it ready, so `develop` never gets a half-done feature.
+One plan folder per feature or fix in progress, `docs/plans/tasks/<feature>/`,
+written with the owner's split-plan-skill (`.claude/skills/split-plan-skill/`,
+owner, 2026-12-05). The adviser commits it as the first commit of the task's
+branch and deletes it when it folds the task into `PROGRESS.md` after the
+pull request merges (AGENTS.md, Small parts, one session each).
 
-A part session is started with: `Do the next open part in
-docs/plans/tasks/<feature>.md.` It reads this README, the task file's
-header, the first part whose status is Open, and Handoff. Nothing else
-unless the part names it.
+## Plan folder
 
-## Format
+Start from the skill's templates (`assets/readme-template.md`,
+`assets/part-template.md`) and keep their headings. The validator must print
+`OK` before the first part and after every change to the plan:
 
-```markdown
-# <Feature or fix>
-
-Issue: #N. Criteria: <IDs>. Worktree: worktrees/<name>.
-Branch: <type>/<name> (one branch for every part).
-Pull request: #<n>, `<type>:[#N] summary` (a draft the adviser opens; the last part marks it ready).
-Commits: `<type>:[#N] summary`.
-
-Rules for every part: <only what this feature adds to AGENTS.md>
-
-## Part 1: <title>
-
-Status: Open | Done
-
-Read: <files, with line ranges or grep terms where they help>
-Do: <the change, small enough for one short session>
-Tests: <the exact commands to run, nothing heavier>
-Done when: <checkable result>
-
-## Part 2: ...
-
-## Handoff
-
-<Rewritten by every part for the next one: what changed, what was found,
-numbers, decisions, what the next part should know. Short.>
-
-## Log
-
-- <date> Part <k>: <one line>
 ```
+bun .claude/skills/split-plan-skill/scripts/validate_plan.js docs/plans/tasks/<feature>
+```
+
+What this project adds to the templates:
+
+- **Base** names the worktree (`worktrees/<feature>`), the branch (one for
+  every part), the draft pull request, the issue, the criteria and the
+  commit format (`<type>:[#N] summary`). The base is the task branch: each
+  part starts with `git pull` (and `bun install` if `bun.lock` changed).
+- **Rules for every part** says `Follow docs/plans/tasks/README.md, Every
+  part session`, plus only what this task adds.
+- **Shared result files** is usually "None: the output is the code and its
+  tests."
+- **Parts** has a Model column after File: `opus` or `sonnet`.
+  - `sonnet` only for mechanical parts with exact steps and a checkable
+    Done when: tests from listed steps, type lists, renames, tooltips,
+    wiring a finished component.
+  - `opus` for preview parity, canvas behavior, speed and anything subtle.
+  - The adviser plans and reviews on Opus, and a CI fix goes back to the
+    part's own session.
+- 3 to 12 parts, each one output (one or two criteria, a few named files).
+  The last part checks every check and marks the pull request ready.
+- The start line is
+  `Continue <feature> part N from docs/plans/tasks/<feature>/README.md.`
 
 ## Every part session
 
-1. Stay on the branch checked out in the worktree (the task's branch):
-   `git pull`, then `bun install` if `bun.lock` changed.
-2. Do only that part. Read the named files with `grep -n` and line ranges
-   rather than whole folders; keep test output short (`--reporter=dot`,
-   `| tail -40`). Temp files outside the repository (downloads, CI
-   artifacts, scratch scripts, logs) go in
-   `~/prefetch/dbtablesketch/<feature>/` (owner, 2026-12-04), never in
-   `/tmp`; sessions cannot delete folders, so the owner clears it.
-3. Run the part's unit tests (vitest, `bun test`) and `bun run check`.
-   Never run Playwright on the laptop (owner, 2026-12-04: it hung the
-   machine): write the e2e and performance tests, and CI runs them after
-   the push (step 5). New e2e tests go in a small spec file of their own
-   per feature (`<area>-<feature>.spec.ts`, pixel comparisons in
-   `design-parity-<feature>.spec.ts`), never appended to a large file;
-   each test stands alone, since CI's shards split by test (AGENTS.md,
-   Small e2e files).
-4. In the task file: set the part's status to Done,
-   rewrite Handoff, add a log line. Add a CHANGELOG.md line under
-   Unreleased if users would notice the change. No `docs/wiki/` changes
-   before 1.0.0. Never edit `PROGRESS.md` or tick criteria.
-5. Commit (authored as `MD. Shibbir Ahmed <shibbirweb@gmail.com>`, no AI
-   references or trailers, no em-dash) and push to the task's branch.
-   Then wait for the e2e shards on that commit
-   (`gh pr checks <n> --watch`, the pull request named in the task file),
-   read a failing shard's log (`gh run view --job <id> --log-failed`), fix
-   what this part broke, and push again. A failure this part did not cause
-   goes into Handoff instead.
-6. The last part also waits for every check (performance and CodeQL
-   too), writes the pull request description (test plan as plain bullets,
-   the criteria now fully tested), marks it ready with `gh pr ready <n>`
-   and ends with its number.
-7. If the part is too big, finish a clean first half, split the rest into
-   a new Open part right after it, and say so in Handoff.
-8. If something needs the owner's decision, write the question in Handoff,
-   leave the part Open, commit nothing else, and end with the question.
+On top of the skill's `references/running-a-part.md`:
+
+1. Stay on the branch checked out in the worktree. Read files with
+   `grep -n` and line ranges rather than whole folders; keep test output
+   short (`--reporter=dot`, `| tail -40`). Temp files go in
+   `~/prefetch/dbtablesketch/<feature>/` (owner, 2026-12-04), never `/tmp`.
+2. Run the part's unit tests (vitest, `bun test`) and `bun run check`.
+   Never run Playwright on the laptop (owner, 2026-12-04): write the e2e
+   and performance tests, and CI runs them. New e2e tests go in a small
+   spec file of their own per feature (`<area>-<feature>.spec.ts`, pixel
+   comparisons in `design-parity-<feature>.spec.ts`); each test stands
+   alone (AGENTS.md, Small e2e files).
+3. Add a CHANGELOG.md line under Unreleased if users would notice the
+   change. No `docs/wiki/` changes before 1.0.0. Never edit `PROGRESS.md`
+   or tick acceptance criteria (ticking your part in Status is expected).
+4. Tick the part in Status and rewrite Handoff, then commit (authored as
+   `MD. Shibbir Ahmed <shibbirweb@gmail.com>`, no AI references or
+   trailers, no em-dash) and push to the task's branch.
+5. Wait for CI on that commit (`gh pr checks <n> --watch`), read a failing
+   job's log (`gh run view --job <id> --log-failed`), fix what this part
+   broke and push again, in this same session. A failure this part did not
+   cause goes into Handoff instead.
+6. The last part also waits for every check (performance and CodeQL too),
+   writes the pull request description (test plan as plain bullets, the
+   criteria now fully tested) and marks it ready with `gh pr ready <n>`.
+7. End with one line: `Part N done: <one fact>`, or
+   `Part N blocked: <reason>` for a question the owner must answer (write
+   it under Open questions in Handoff too).
+
+## The adviser
+
+1. Creates the worktree
+   (`git worktree add worktrees/<feature> -b <branch> origin/develop`,
+   `bun install`, the local settings), writes the plan, validates it,
+   commits and pushes it, and opens the draft pull request.
+2. Runs each part with `~/.local/bin/orca-run-part <worktree> <feature> <N> <model>`,
+   which waits for the session to end its turn and prints its end report
+   line. It never polls or reads a running tab.
+3. Checks the part from the files: Status, Handoff, the part's commits
+   and CI on its head commit. It sends a failed check back to the same tab
+   (`orca terminal send`), re-runs a lost runner or known flake with
+   `gh run rerun --failed`, closes the tab, and starts the next part.
+4. Merges once every check passes, folds the plan into `PROGRESS.md`, then
+   the owner starts a fresh adviser session.
