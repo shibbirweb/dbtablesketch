@@ -25,7 +25,11 @@
     NoteAndGroupActions,
     provideNoteAndGroupActions,
   } from "#lib/commands/note-and-group-actions.ts";
-  import { CommandRegistry, provideCommandRegistry } from "#lib/commands/command-registry.ts";
+  import {
+    CommandRegistry,
+    provideCommandRegistry,
+    type CommandId,
+  } from "#lib/commands/command-registry.ts";
   import { DialectActions } from "#lib/commands/dialect-actions.svelte.ts";
   import { createEditorCommands } from "#lib/commands/editor-commands.ts";
   import { isInMenuOrDialog, isTyping, matchesShortcut } from "#lib/commands/shortcuts.ts";
@@ -38,6 +42,13 @@
   import { startCoreWorker } from "#lib/core";
   import { CanvasState, provideCanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
   import DiagramCanvas from "#lib/features/canvas/diagram-canvas.svelte";
+  import {
+    commandActions,
+    type PaletteAction,
+    type PaletteColumnFinder,
+    type PaletteTable,
+  } from "#lib/features/canvas-ui/command-palette-entries.ts";
+  import CommandPalette from "#lib/features/canvas-ui/command-palette.svelte";
   import ShortcutsSheet from "#lib/features/canvas-ui/shortcuts-sheet.svelte";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import DiagramSettingsDialog from "#lib/features/diagrams/diagram-settings-dialog.svelte";
@@ -199,6 +210,7 @@
 
   let isSettingsOpen = $state(false);
   let isShortcutsSheetOpen = $state(false);
+  let isCommandPaletteOpen = $state(false);
   const diagramCommands = createDiagramCommands({
     controller,
     session,
@@ -219,31 +231,110 @@
   });
 
   const commands = provideCommandRegistry(new CommandRegistry());
-  commands.register(
-    ...createEditorCommands({
-      diagramCommands,
-      actions,
-      columnActions,
-      relationshipActions,
-      indexActions,
-      clipboard,
-      notesAndGroups,
-      addNoteForWriting: (position) => void addNoteForWriting(position),
-      lineTableIds: (relationshipId) => {
-        const line = renderCache.objects.get(relationshipId);
-        return line?.kind === "relationship" ? [line.from.table_id, line.to.table_id] : [];
+  const editorCommandList = createEditorCommands({
+    diagramCommands,
+    actions,
+    columnActions,
+    relationshipActions,
+    indexActions,
+    clipboard,
+    notesAndGroups,
+    addNoteForWriting: (position) => void addNoteForWriting(position),
+    lineTableIds: (relationshipId) => {
+      const line = renderCache.objects.get(relationshipId);
+      return line?.kind === "relationship" ? [line.from.table_id, line.to.table_id] : [];
+    },
+    setCommentsShown: (isShown) => void setCommentsShown(isShown),
+    openShortcutsSheet: () => (isShortcutsSheetOpen = true),
+    closeDiagram: () => void goto(resolve("/")),
+    canvas,
+    index,
+    layout,
+    selection,
+    viewport,
+    isEditable,
+  });
+  commands.register(...editorCommandList);
+
+  // The command palette (NV-03.1) lists the design preview's view actions first, with its
+  // labels, then every other menu command that can run now.
+  const paletteLabels = messages.commandPalette.actions;
+  /** Registry commands the palette lists in its own place, with the preview's labels. */
+  const paletteLeadCommandIds = new Set<string>([
+    "view.present",
+    "view.focusMode",
+    "view.zoomToSelection",
+    "view.collapseAllTables",
+    "view.expandAllTables",
+  ]);
+
+  function commandAction(commandId: CommandId, label?: string): PaletteAction[] {
+    const command = commands.find(commandId);
+    if (!command?.run || !(command.isAvailable?.() ?? true)) {
+      return [];
+    }
+    return [
+      {
+        key: `command:${commandId}`,
+        label: label ?? command.label,
+        shortcut: command.shortcut,
+        run: () => commands.run(commandId),
       },
-      setCommentsShown: (isShown) => void setCommentsShown(isShown),
-      openShortcutsSheet: () => (isShortcutsSheetOpen = true),
-      closeDiagram: () => void goto(resolve("/")),
-      canvas,
-      index,
-      layout,
-      selection,
-      viewport,
-      isEditable,
-    }),
+    ];
+  }
+
+  const paletteActions = $derived<PaletteAction[]>([
+    ...commandAction("view.present", paletteLabels.present),
+    ...commandAction("view.focusMode"),
+    {
+      key: "columns-all",
+      label: paletteLabels.columnsAll,
+      run: () => layout.setColumnDisplay("all"),
+    },
+    {
+      key: "columns-keys",
+      label: paletteLabels.columnsKeys,
+      run: () => layout.setColumnDisplay("keys"),
+    },
+    {
+      key: "columns-names",
+      label: paletteLabels.columnsNames,
+      run: () => layout.setColumnDisplay("names"),
+    },
+    {
+      key: "labels-none",
+      label: paletteLabels.labelsNone,
+      run: () => layout.setLineLabels("none"),
+    },
+    {
+      key: "labels-kind",
+      label: paletteLabels.labelsKind,
+      run: () => layout.setLineLabels("kind"),
+    },
+    {
+      key: "labels-name",
+      label: paletteLabels.labelsName,
+      run: () => layout.setLineLabels("name"),
+    },
+    ...commandAction("view.zoomToSelection"),
+    {
+      key: "reset-positions",
+      label: messages.resetAllPositions,
+      run: () => (layout.isResetPositionsDialogOpen = true),
+    },
+    ...commandAction("view.collapseAllTables", messages.collapseAllCanvasTables),
+    ...commandAction("view.expandAllTables", messages.expandAllCanvasTables),
+    ...commandActions(editorCommandList, paletteLeadCommandIds),
+  ]);
+  const paletteTables = $derived<PaletteTable[]>(
+    index.tables.map((table) => ({
+      id: table.id,
+      name: table.name,
+      columnCount: table.column_count,
+    })),
   );
+  /** Part 7b answers column searches from the core. */
+  const findPaletteColumns: PaletteColumnFinder = () => [];
 
   const diagramName = $derived(
     controller.status === "ready" ? controller.diagramName : messages.editorTitle(diagramId),
@@ -534,6 +625,18 @@
       handlePresentationShortcut(event);
       return;
     }
+    // Ctrl/Cmd+K opens the command palette (NV-03.1), also while typing, as in the preview.
+    const hasModifier = event.metaKey || event.ctrlKey;
+    if (
+      hasModifier &&
+      !event.shiftKey &&
+      event.key.toLowerCase() === "k" &&
+      !isInMenuOrDialog(event.target)
+    ) {
+      event.preventDefault();
+      isCommandPaletteOpen = true;
+      return;
+    }
     const isDeleteKey = event.key === "Delete" || event.key === "Backspace";
     const target = event.target instanceof HTMLElement ? event.target : null;
     if (
@@ -706,6 +809,21 @@
     <ShortcutsSheet
       isOpen={isShortcutsSheetOpen}
       onOpenChange={(isOpen) => (isShortcutsSheetOpen = isOpen)}
+    />
+    <CommandPalette
+      isOpen={isCommandPaletteOpen}
+      onOpenChange={(isOpen) => (isCommandPaletteOpen = isOpen)}
+      actions={paletteActions}
+      tables={paletteTables}
+      findColumns={findPaletteColumns}
+      onGoToTable={(tableId) => {
+        canvas.callbacks.revealTableInList(tableId);
+        locateTable(tableId);
+      }}
+      onGoToColumn={(tableId, columnId) => {
+        locateTable(tableId);
+        canvas.callbacks.editColumn(tableId, columnId);
+      }}
     />
     <LeaveWithoutSavingDialog
       isOpen={pendingLeaveUrl !== null}

@@ -75,7 +75,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 4 Pen, shapes and eraser (2026-12-05)
 - [x] Part 5 Laser and text (2026-12-05)
 - [x] Part 6 Bar and cleanup tests (2026-12-05)
-- [ ] Part 7 Command palette
+- [x] Part 7 Command palette (2026-12-05)
 - [ ] Part 7b Palette columns
 - [ ] Part 8 Parity, speed and ready
 
@@ -89,8 +89,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 Each part replaces this section when it ends.
 
-- Done: part 6. New spec `apps/web/tests/e2e/presentation-bar.spec.ts` with 4 tests per side (CV-20.7 drawings gone after stop and start, CV-20.7 none after a reload, CV-20.8 tooltips on hover, CV-20.8 tooltips on keyboard focus), written as the part file gave it, with the loop variable named `barControl` and `tooltip(page).last()`. Two deviations after the first CI run: the tooltip tests draw one stroke first (Undo drawing and Clear all drawings are disabled with no tooltip until something is drawn, on both pages), and the reload test opens the sample again after `page.reload()` (the real editor does not keep the opened file across a reload). No app code changed. `bun run check` passes; the e2e result is in the commit's checks on #445.
-- Left: parts 7 and 8, in order. Full CV-20 coverage for part 8's pull request description: CV-20.1 `presentation-start-stop.spec.ts`; CV-20.2 `presentation-read-only.spec.ts`; CV-20.3 and CV-20.6 `presentation-drawing.spec.ts`; CV-20.4 and CV-20.5 `presentation-laser-text.spec.ts`; CV-20.7 and CV-20.8 `presentation-bar.spec.ts`; CV-20.9 `presentation-start-stop.spec.ts` (the full screen toggle).
-- Decisions: D1, D2. No new ones.
-- Files: `apps/web/tests/e2e/presentation-bar.spec.ts`, `docs/plans/tasks/presentation-and-palette/README.md`.
+- Done: part 7. The palette moved to `apps/web/src/lib/features/canvas-ui/command-palette.svelte` and now takes props (`isOpen`, `onOpenChange`, `actions`, `tables`, `findColumns`, `onGoToTable`, `onGoToColumn`); its markup is unchanged. Types and `commandActions` are in `canvas-ui/command-palette-entries.ts` (unit tests in `command-palette-entries.test.ts`). `design-preview/command-palette.svelte` is now the preview's wrapper with its old action list, tables and a synchronous column finder, so the preview behaves as before. The real editor (`shell/diagram-editor.svelte`) builds `paletteActions` in the preview's order (registry commands `view.present`, `view.focusMode`, `view.zoomToSelection`, `view.collapseAllTables`, `view.expandAllTables` in their places with the preview's labels, then `commandActions(editorCommandList, paletteLeadCommandIds)`), `paletteTables` from `index.tables`, opens on Ctrl/Cmd+K in `handleShortcut` right after the presenting branch, and goes to a table with `canvas.callbacks.revealTableInList` plus `locateTable`. New spec `apps/web/tests/e2e/command-palette.spec.ts`, 4 tests per side (first actions and Escape, Up/Down/Enter running Show table names only, Reset all positions, going to `orders`). CHANGELOG line added. `bun run check` and the canvas-ui unit tests pass; the e2e result is in the commit's checks on #445.
+- Left: part 7b, then part 8. For 7b: `findPaletteColumns` in `shell/diagram-editor.svelte` (a `PaletteColumnFinder` returning `[]`, right after `paletteTables`) is the one place to answer column searches from the core; the shared palette already keeps only the latest search's answer, and `onGoToColumn` already calls `locateTable` then `canvas.callbacks.editColumn`.
+- Decisions: D1 to D3. No new ones.
+- Files: `apps/web/src/lib/features/canvas-ui/command-palette.svelte`, `canvas-ui/command-palette-entries.ts`, `canvas-ui/command-palette-entries.test.ts`, `design-preview/command-palette.svelte`, `shell/diagram-editor.svelte`, `apps/web/tests/e2e/command-palette.spec.ts`, `CHANGELOG.md`, this README.
 - Open questions: none.
