@@ -68,10 +68,10 @@ function unescapeXml(text: string): string {
     .replaceAll("&amp;", "&");
 }
 
-/** Every `<text>` element's content, its `<tspan>` markup removed. */
+/** Every `<text>` element's characters, joined across its `<tspan>` children. */
 function textsOf(svg: string): string[] {
   return [...svg.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)].map((match) =>
-    unescapeXml(match[1]!.replace(/<[^>]+>/g, "")),
+    [...`>${match[1]!}<`.matchAll(/>([^<]*)</g)].map((piece) => unescapeXml(piece[1]!)).join(""),
   );
 }
 
