@@ -151,15 +151,15 @@ Phase 1 (owner, 2026-12-02). The design preview (`/d/online-shop`) is the refere
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] CV-20.1 Present (beside Canvas, Code and Split) shows the canvas alone: no top bar, panels, status bar or canvas toolbars, the selection cleared and the diagram fitted to the view; Escape or Stop presenting returns to the editor as it was.
-- [ ] CV-20.2 While presenting the diagram cannot be changed: presses pan or draw, never select or move objects; pan and zoom work, and editor shortcuts other than zoom and drawing undo do nothing.
-- [ ] CV-20.3 Pen and highlighter draw freehand strokes, Arrow and Box draw shapes, in five colors and three sizes; drawings move and zoom with the diagram.
-- [ ] CV-20.4 The laser pointer is the tool presenting starts with; it shows a dot with a short fading trail in the chosen color and size and leaves nothing behind.
-- [ ] CV-20.5 The Text tool writes text in the chosen color and size where the canvas is clicked (Enter saves, Shift+Enter adds a line, Escape cancels); double-clicking a text edits it.
-- [ ] CV-20.6 The eraser removes each whole stroke or text it touches; Clear all removes every drawing; Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z undo and redo drawing steps, separate from the diagram's undo.
-- [ ] CV-20.7 Drawings are never saved and are gone when presenting stops.
-- [ ] CV-20.8 Every presentation bar button shows its name in a tooltip on hover and keyboard focus.
-- [ ] CV-20.9 The presentation bar has a full screen toggle; stopping presenting leaves full screen.
+- [x] CV-20.1 Present (beside Canvas, Code and Split) shows the canvas alone: no top bar, panels, status bar or canvas toolbars, the selection cleared and the diagram fitted to the view; Escape or Stop presenting returns to the editor as it was. (#445)
+- [x] CV-20.2 While presenting the diagram cannot be changed: presses pan or draw, never select or move objects; pan and zoom work, and editor shortcuts other than zoom and drawing undo do nothing. (#445)
+- [x] CV-20.3 Pen and highlighter draw freehand strokes, Arrow and Box draw shapes, in five colors and three sizes; drawings move and zoom with the diagram. (#445)
+- [x] CV-20.4 The laser pointer is the tool presenting starts with; it shows a dot with a short fading trail in the chosen color and size and leaves nothing behind. (#445)
+- [x] CV-20.5 The Text tool writes text in the chosen color and size where the canvas is clicked (Enter saves, Shift+Enter adds a line, Escape cancels); double-clicking a text edits it. (#445)
+- [x] CV-20.6 The eraser removes each whole stroke or text it touches; Clear all removes every drawing; Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z undo and redo drawing steps, separate from the diagram's undo. (#445)
+- [x] CV-20.7 Drawings are never saved and are gone when presenting stops. (#445)
+- [x] CV-20.8 Every presentation bar button shows its name in a tooltip on hover and keyboard focus. (#445)
+- [x] CV-20.9 The presentation bar has a full screen toggle; stopping presenting leaves full screen. (#445)
 
 ## CV-21 Focus mode
 
@@ -785,7 +785,7 @@ Phase 1.
 
 Phase 1 (moved from Phase 2, owner, 2026-12-02, from the design preview).
 
-- [ ] NV-03.1 Ctrl/Cmd+K opens a command palette with one search over actions (every available menu command and the canvas actions), tables and columns (columns while searching); Up, Down and Enter run the action or go to the table or column (opened in the Tables list and located on the canvas), Escape closes.
+- [x] NV-03.1 Ctrl/Cmd+K opens a command palette with one search over actions (every available menu command and the canvas actions), tables and columns (columns while searching); Up, Down and Enter run the action or go to the table or column (opened in the Tables list and located on the canvas), Escape closes. (#445)
 
 ## NV-05 Menu bar
 
