@@ -38,3 +38,6 @@ worktrees/
 # Diagram file fixtures are the writer's exact output (2-space JSON, one array item per line).
 packages/file-format/fixtures/
 apps/web/tests/design-parity/fixtures/
+
+# The split-plan-skill, vendored as its installer copies it (update with the installer, never by hand).
+.claude/skills/

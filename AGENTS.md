@@ -63,8 +63,8 @@ https://github.com/shibbirweb/dbtablesketch (naming details in decision D9).
   log) after every piece of work. It keeps the file short (owner,
   2026-12-03): Resume here holds only what is open or needed next, and when
   a feature is folded, finished bullets and log lines older than two days
-  move to `docs/plans/HISTORY.md`, which nobody reads at session start. A part session reads only its task file
-  in `docs/plans/tasks/` and updates that instead (see Small parts, one
+  move to `docs/plans/HISTORY.md`, which nobody reads at session start. A part session reads only its plan folder
+  in `docs/plans/tasks/<feature>/` and updates that instead (see Small parts, one
   session each).
 - Plan changes (features, scope, decisions) go into the relevant
   `docs/plans/` doc first, then into `PROGRESS.md`.
@@ -151,65 +151,68 @@ Commits and pull requests
   updated, the Current position rows that changed, Next up, the top Resume
   here bullet (what is merged, what is open: branch, pull request, issues,
   CI state) and an update log line. In a part session it is
-  the task file `docs/plans/tasks/<feature>.md` (the part's status, the
-  Handoff for the next part, a log line). Stage it in the same commit;
+  the plan README `docs/plans/tasks/<feature>/README.md` (the part's
+  Status line and the Handoff for the next part). Stage it in the same commit;
   check `git diff --cached --name-only` includes it before committing.
 
-Small parts, one session each (owner, 2026-12-03)
-- Work is split into small parts so no session needs a long context. Each
-  feature or fix in Next up gets a task file, `docs/plans/tasks/<feature>.md`
-  (format in `docs/plans/tasks/README.md`), written by the adviser before
-  the work starts: numbered parts, each sized for one short session (one or
-  two criteria, a few named files), saying what to read, what to do, which
-  tests to run and when it is done, plus a Handoff section.
-- Every part is done in a fresh session, and all parts of a task share
-  one branch, so `develop` never gets a half-done feature (owner,
-  2026-12-03). The adviser creates the branch and the worktree, commits the
-  task file as the branch's first commit, pushes it and opens a draft pull
-  request, so CI runs on every part's push (CI runs only on pull requests;
-  a draft is never merged). Each part session continues on that branch: it
-  commits and pushes there, waits for the e2e shards on its commit and
-  fixes what its part broke. The last part marks the pull request ready
-  (`gh pr ready`). The adviser merges once, when every part is Done.
-- The adviser starts each part session itself (owner, 2026-12-03) in a new
-  Orca terminal tab in the feature's worktree, so the owner can watch and
-  answer it there:
-  `orca terminal create --worktree path:<worktree> --title "<feature> part <k>"
-  --command 'claude "Do the next open part in docs/plans/tasks/<feature>.md." --permission-mode auto' --json`
-  (the `orca` from `/Applications/Orca.app/Contents/Resources/bin/`; no
-  `--focus`, which made creation time out on 2026-12-04, and a reported
-  timeout may still have started the session, so it checks the worktree's
-  tabs before starting another). It
-  waits for the tab to go idle (`orca terminal wait --for tui-idle`), checks
-  the part's commits, closes the tab and starts the next part, until every
-  part is Done. It stops and asks the owner only when a part reports a
-  question or cannot finish.
-- A part session reads only its task file (the header, its part and the
-  Handoff), not `PROGRESS.md`, and only the files the part names plus what
-  it must open to change them (`grep -n` and line ranges, not whole
-  folders). It stays on the branch checked out in the worktree (`git pull`
-  first, `bun install` if `bun.lock` changed), does only its part, runs the
-  part's tests, marks the part Done in the task file, rewrites Handoff for
-  the next part (what it changed, what it found, numbers, decisions,
-  anything left), adds a log line, commits and pushes, then waits for the
-  e2e shards on its commit (`gh pr checks <n> --watch`) and fixes failures
-  its part caused. The last part also checks the performance job and every
-  other check, and marks the draft pull request ready with `gh pr ready`,
-  ending with its number. If a part turns out too big, it finishes a
-  clean first half and splits the rest into a new part in the task file. It
-  never merges, never ticks criteria and never edits `PROGRESS.md`.
+Small parts, one session each (owner, 2026-12-03; split-plan-skill since 2026-12-05)
+- Work is split into parts so no session needs a long context, following
+  the owner's split-plan-skill (`.claude/skills/split-plan-skill/`; the
+  owner, 2026-12-05: a long session pays for its whole history on every
+  step, so fresh short sessions save weekly usage and lose no detail).
+  Each feature or fix in Next up gets a plan folder,
+  `docs/plans/tasks/<feature>/`: a README (base, rules, the Parts table
+  with a Model for each part, Status, Decisions, Handoff) and one short
+  `part-NN-<slug>.md` per session, written by the adviser before the work
+  starts. Format and the project's additions in `docs/plans/tasks/README.md`;
+  the plan must pass the skill's validator before the first part.
+- Parts: 3 to 12 per task, each one output (one or two criteria, a few
+  named files) with a checkable Done when. Each part has a Model: `sonnet`
+  only for mechanical parts with exact steps (tests from listed steps,
+  type lists, renames, tooltips, wiring), `opus` for preview parity,
+  canvas behavior, speed and anything subtle (owner, 2026-12-05, a trial
+  measured on the presentation task before going wider).
+- All parts of a task share one branch, so `develop` never gets a
+  half-done feature. The adviser creates the branch and the worktree,
+  commits the plan folder as the branch's first commit, pushes it and
+  opens a draft pull request, so CI runs on every part's push. The last
+  part marks it ready (`gh pr ready`); the adviser merges once.
+- The adviser starts each part itself in a new Orca tab in the worktree,
+  so the owner can watch and answer it there:
+  `~/.local/bin/orca-run-part <worktree> <feature> <N> <model>`, which
+  starts `claude "Continue <feature> part N from docs/plans/tasks/<feature>/README.md." --model <model> --permission-mode auto`,
+  refuses when a tab is already connected in the worktree (Orca can report
+  "Timed out waiting for terminal handle" and start the session anyway),
+  waits until the session ends its turn and prints only its end report
+  line. The adviser never polls or reads a running tab.
+- A part session follows the skill's `references/running-a-part.md` and
+  the project steps in `docs/plans/tasks/README.md`: it reads the plan
+  README, its part file and only the files that part lists, does only its
+  part, commits and pushes to the task branch, waits for CI on its commit
+  and fixes the failures it caused before it ends, ticks its part in
+  Status, rewrites Handoff and ends with `Part N done: <one fact>` or
+  `Part N blocked: <reason>`. It never merges, never ticks acceptance
+  criteria and never edits `PROGRESS.md`.
 - The adviser (the session in the main folder, `develop` checked out)
-  does not build features. It creates one worktree per task
-  (`git worktree add worktrees/<name> -b <branch> origin/develop`, then
-  `bun install` and the local settings), writes and pushes the task file
-  there, runs the parts, then checks every check on the pull request's head
-  commit (CodeQL too) in its own step and merges with
-  `--match-head-commit` pinned to that commit. If a check fails, it starts
-  one more part session with `Fix the failing checks on pull request #<n>
-  (docs/plans/tasks/<feature>.md).` After the merge it folds the task file
-  into `PROGRESS.md` (Resume here, Next up, update log), ticks the criteria
-  whose tests cover them and deletes the task file, on a `docs/*` branch,
-  then removes the worktree and the branch.
+  does not build features. It checks each part from the files, not from
+  the session's report: Status, Handoff, the part's commits and CI on its
+  head commit. A failed check goes back to the same tab with
+  `orca terminal send` (that session still has the context); a lost
+  runner or a known flake is re-run (`gh run rerun --failed`) without a
+  Claude session. It closes the tab and starts the next part. It stops
+  and asks the owner only when a part is blocked on a question. Once
+  every check on the head commit passes (CodeQL too) it merges with
+  `--match-head-commit`, folds the plan into `PROGRESS.md` (Resume here,
+  Next up, update log), ticks the criteria whose tests cover them and
+  deletes the plan folder on a `docs/*` branch, then removes the worktree
+  and the branch. After each fold the owner starts a fresh adviser
+  session (PROGRESS.md and memory hold the state), so the adviser's own
+  context stays short.
+- `.claude/skills/split-plan-skill/` is the owner's skill vendored as its
+  installer copies it (owner, 2026-12-05, project scope): it is updated
+  with the installer (`bunx --bun @shibbirweb/split-plan-skill --agents claude-code --scope project --yes`),
+  never edited by hand, and the naming, writing and AI-reference rules
+  below do not apply to its files.
 - One feature worktree at a time. Alongside it, at most one maintenance
   worktree (owner, 2026-11-30): repository upkeep such as syncing the
   roadmap, CI or tooling fixes, or docs no feature owns, on a `chore/*`,
@@ -263,7 +266,7 @@ Acceptance
 - Do not run agents or subagents at all (no Agent tool, no workflows). Do all
   work, including research, in the main session. The one exception is the
   adviser starting part sessions as separate Claude Code sessions in Orca terminal tabs, one at a
-  time (see Small parts, one session each).
+  time, on the model each part names (see Small parts, one session each).
 - For web research use WebSearch, and fetch pages directly with `curl` in
   Bash (save to the scratchpad, extract text with grep/sed).
 

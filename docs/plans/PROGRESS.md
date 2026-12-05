@@ -5,14 +5,14 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-12-04
+**Last updated:** 2026-12-05
 
 ## Current position
 
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Development paused by the owner on 2026-12-04 for a few days; resume with Next up 1. Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: columns and dialects, #431: the attributes row and badges, enum values, MySQL enums, PostgreSQL named enums, the empty enum issue, column templates, the dialect switch with its issues); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); presentation and the command palette next; saving planned (Next up 3); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part); presentation and the command palette under way. Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: columns and dialects, #431: the attributes row and badges, enum values, MySQL enums, PostgreSQL named enums, the empty enum issue, column templates, the dialect switch with its issues); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); presentation and the command palette next; saving planned (Next up 3); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -102,12 +102,18 @@ rendering details, D12 memory panel details.
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- Paused (owner, 2026-12-04): development stops for a few days with
-  everything merged and synced: no open pull requests, no worktrees,
-  `develop` green, the roadmap issues and board synced. To resume, read
-  AGENTS.md and this file, then write the task file for Next up 1
-  (presentation and the command palette) in a new worktree with a draft
-  pull request, and run its parts in Orca tabs.
+- Split-plan process (owner, 2026-12-05, `chore/split-plan-process`):
+  26% of the weekly Claude limit went in one day (2026-12-04), so tasks
+  now follow the owner's split-plan-skill, vendored in
+  `.claude/skills/split-plan-skill/` (project scope, owner): a plan
+  folder per task (`docs/plans/tasks/<feature>/`, README plus one file
+  per part, checked by the skill's validator), a Model per part (`sonnet`
+  only for mechanical parts, `opus` for the rest; a trial measured on the
+  presentation task), parts fix their own CI failures before ending, the
+  adviser reads files and end report lines instead of tabs and never
+  polls, and a fresh adviser session after each fold (AGENTS.md,
+  `tasks/README.md`). Next: plan presentation and the command palette
+  (Next up 1) in the new format.
 - E2E in CI only (2026-12-04, owner, #428 merged: the laptop hung while
   part sessions ran Playwright): sessions never run Playwright locally;
   the e2e job runs as five shards at once (`e2e (app 1/3)` to
@@ -121,8 +127,8 @@ in [HISTORY.md](HISTORY.md).
   AGENTS.md, Small e2e files), and `design-parity-*.spec.ts` files join
   the parity shards.
 - Small parts (2026-12-03, owner): sessions ran out of context on whole
-  features, so every task is now split into parts in a task file
-  (`docs/plans/tasks/`), each done by a fresh headless session the adviser
+  features, so every task is now split into parts in a plan folder
+  (`docs/plans/tasks/<feature>/` since 2026-12-05), each done by a fresh headless session the adviser
   starts in an Orca tab in the feature's worktree. All parts share one
   branch and only the last part opens the pull request, so develop never
   gets a half-done feature (owner, 2026-12-03, replacing one pull request
@@ -365,3 +371,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   (template ids, note Escape, menu Escape, Shift+1) and the start page's
   "Design previews" wording. Development paused by the owner for a few
   days, with GitHub in sync.
+- 2026-12-05: Development resumed (owner). Split-plan process: the
+  owner's split-plan-skill vendored in `.claude/skills/`, plan folders
+  per task, a Model per part (Sonnet trial on mechanical parts), parts
+  fix their own CI failures, a fresh adviser after each fold.

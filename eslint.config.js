@@ -25,6 +25,7 @@ export default tseslint.config(
       "website/.source/",
       "website/content/",
       "website/next-env.d.ts",
+      ".claude/skills/",
     ],
   },
   js.configs.recommended,
