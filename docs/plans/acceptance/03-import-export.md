@@ -70,7 +70,7 @@ Phase 1.
 Phase 1 (MySQL and PostgreSQL).
 
 - [x] EX-02.1 Export writes one `CREATE TABLE` per table with columns, primary keys, unique constraints, checks, indexes and comments, and foreign keys as `ALTER TABLE` statements at the end. (#359)
-- [ ] EX-02.2 The output runs without errors in CI (service containers) on MySQL 8.4 LTS and on the oldest and newest supported PostgreSQL majors (15 and 18 at the time of writing, verify); the versions live in one config list.
+- [ ] EX-02.2 The output runs without errors in CI (service containers) on MySQL 8.4 LTS and on the oldest and newest supported PostgreSQL majors (15 and 19, checked 2026-12-06); the versions live in one config list.
 - [x] EX-02.3 Exporting and importing again gives the same schema (round trip test on the fixtures). (#359)
 
 ## EX-06 JSON export
