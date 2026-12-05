@@ -6,7 +6,7 @@ On the real editor, File > Export with its format submenu and Mod+E open the sha
 
 ## Read first
 
-- `README.md` (D4, D14), and Handoff from part 7 (the props).
+- `README.md` (D4, D14, D16), and Handoff from part 7b, and from part 7 (the props, in `export-source.ts`).
 - `docs/plans/acceptance/03-import-export.md` lines 61 to 80.
 - `apps/web/src/lib/features/shell/menu-bar.svelte` lines 100 to 200 (the export submenu).
 - `apps/web/tests/e2e/export-design-preview.spec.ts` (steps to reuse).

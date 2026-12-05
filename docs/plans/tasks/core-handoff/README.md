@@ -2,7 +2,7 @@
 
 Finishes what the temporary TypeScript core left open (PROGRESS.md, Next up 1): exported SQL runs on real MySQL and PostgreSQL in CI (EX-02.2), the conformance suite covers every Phase 1 request (CR-05), SQL files open from File > Open (PG-09.1), the import dialog on the design preview and the real editor (IM-01 to IM-04), the preview's export dialog on the real editor (EX-01.1), image export as WebP, PNG, JPG and SVG drawn by our own renderer for the chosen scope (EX-07, EX-08, EX-01.2), a crashed core worker restarts with the work restored (CR-02.4) and importing 1 MB of SQL never blocks the page (CR-02.2). Not in this plan: Make a copy into another diagram (DM-04.2, moved to saving), saving itself.
 
-The work is split into short parts (15 with 1b, 4b and 8b to 8d). Run each part in its own new session so the context stays small.
+The work is split into short parts (16 with 1b, 4b, 7b and 8b to 8d). Run each part in its own new session so the context stays small.
 
 ## How to start a part
 
@@ -68,6 +68,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 | 5 | `part-05-import-dialog-editor.md` | opus | #453 | File > Import and Mod+I on the real editor: paste or upload, detected format and dialect with override, counts and log (IM-01.1, IM-02.1, IM-04.1) |
 | 6 | `part-06-import-clashes-and-drop.md` | opus | #454 | Name clashes with Keep both or Override, apply as one undo step, a file dropped on the open editor goes to the dialog (IM-03.1, IM-01.2) |
 | 7 | `part-07-export-dialog-shared.md` | sonnet | #455 | The preview's export dialog moved into `canvas-ui/` with props, the preview unchanged |
+| 7b | `part-07b-sql-export-options.md` | opus | #466 | The core's SQL export honors drop statements, comments and a transaction (PostgreSQL), and the script with every option runs twice on the three databases (D16) |
 | 8 | `part-08-export-dialog-editor.md` | opus | #456 | File > Export, its submenu and Mod+E on the real editor; SQL, JSON and DBML written by the core for the chosen scope (EX-01.1) |
 | 8b | `part-08b-image-renderer.md` | opus | #463 | Our own SVG renderer draws `render.get` data for a scope: Online docs or Print style, transparent or white background, text as text, font embedded, no watermark or minimap (EX-08.1, EX-07.2, EX-07.4, CV-02.2, CV-04.3) |
 | 8c | `part-08c-image-download.md` | opus | #464 | WebP, PNG, JPG and SVG download on the real editor with quality and scale, the size limits refused, every format respects the scope (EX-07.1, EX-07.3, EX-07.5, EX-01.2) |
@@ -75,7 +76,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 | 9 | `part-09-worker-crash-recovery.md` | opus | #457 | A crashed core worker restarts, the diagram comes back from its recovery draft, pending requests fail and a toast says the undo history was lost (CR-02.4) |
 | 10 | `part-10-import-speed-and-ready.md` | opus | #458 | A speed test: no main-thread task over 50 ms while the core imports 1 MB of SQL (CR-02.2); every check green, the pull request ready |
 
-The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 4b and 5, 8 on 7, 8b to 8d on 8 (8d last of them), 10 on 5.
+The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 4b and 5, 7b on 7, 8 on 7b, 8b to 8d on 8 (8d last of them), 10 on 5.
 
 ## Status
 
@@ -89,6 +90,7 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 - [x] Part 5 Import dialog on the editor
 - [x] Part 6 Import clashes and drop
 - [x] Part 7 Export dialog shared
+- [ ] Part 7b SQL export options
 - [ ] Part 8 Export dialog on the editor
 - [ ] Part 8b Image renderer
 - [ ] Part 8c Image download
@@ -113,6 +115,7 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 - D13 (2026-12-06): the owner approved the import dialog's look and flow on `/d/online-shop` (parts 4 and 4b); parts 5 and 6 put the same dialog on the real editor unchanged. Reason: the owner's review after part 4b (D12).
 - D14 (2026-12-06): image export joins this plan (EX-07.1 to EX-07.5, EX-08.1, EX-01.2, and the image export parts of CV-02.2 and CV-04.3), as parts 8b to 8d after part 8: our own renderer draws the core's `render.get` data at the `full` detail level as SVG (8b), WebP, PNG and JPG are rasterized from it and every image format downloads on the real editor for the chosen scope (8c), and a pixel test keeps the renderer matching the canvas (8d). The preview's export dialog stays as it is (only JSON downloads there; the other formats say they come with the editor), as D4 does for SQL. Reason: the owner's answer to part 1's question 2 (2026-12-06); `11-ui-architecture.md`, Image export.
 - D15 (2026-12-06): a file dropped on an open diagram goes to the import dialog with the file loaded (IM-01.2), on the real editor and the design preview alike, replacing part 3's drop-to-open on both editors; a drop on the diagram list still opens the file (PG-09.1), and PG-09.10's Shift+drop will open it in a new tab. Reason: the owner chose this (2026-12-06) over keeping drop-to-open or asking on each drop; it changes the preview with the owner's approval.
+- D16 (2026-12-06): part 7b adds the export dialog's SQL options to the core before part 8 (drop statements, comments, a transaction where the dialect allows it), and part 8's SQL formats are writable only in the diagram's own dialect (MySQL and MariaDB for a MySQL diagram, PostgreSQL for a PostgreSQL one); the others say to switch the dialect. Reason: the core read only `include_records`, so the real dialog would have shown options that change nothing; SQL export writes the diagram's dialect (`sql-exporter.ts:17` to `:27`). Found by the adviser writing part 8's Code; standing rule that a shown option must work.
 
 ## Handoff
 
@@ -120,8 +123,8 @@ Each part replaces this section when it ends.
 
 - Done: part 7. The preview's export dialog moved with `git mv` to `apps/web/src/lib/features/canvas-ui/export-dialog/export-dialog.svelte` and renders props (`source`, `diagramName`, `tableTotal`, `groups`, `selectedTableIds`, `formatId`, `onChooseFormat`, `isOpen`, `onOpenChange`); markup, text and classes are unchanged except the lines the Code section named. The port is `canvas-ui/export-dialog/export-source.ts` (`ExportSource` with `canWrite`, `downloadNote`, `imageSize`, `write`; types `ExportScope`, `ExportScopeChoice`, `ExportGroup`, `ExportOptions`, `ExportRequest`, `ImageSize`, and the image limits moved from `preview-export.ts`). The preview supplies `design-preview/preview-export-source.ts` (`createPreviewExportSource`), wired in `preview-editor.svelte`. `download` is now async and shows `toast.error` when `source.write` throws. Unit tests in `preview-export-source.test.ts` (4); all feature unit tests (159) and `bun run check` pass. No e2e file changed. CI: every check passed on `166d159` (run 47578096967, CodeQL too).
 - Changes from Code: none beyond formatting.
-- Left: parts 8 to 10, with 8b to 8d (D14). Part 8 puts the dialog on the real editor with an `ExportSource` whose `write` calls the core.
-- Decisions: D1 to D15.
+- Left: parts 7b, 8 to 10, with 8b to 8d (D14). Part 7b adds the SQL options to the core (D16); part 8 puts the dialog on the real editor with an `ExportSource` whose `write` calls the core.
+- Decisions: D1 to D16 (D16 added by the adviser: SQL options in the core, part 7b).
 - Files: `apps/web/src/lib/features/canvas-ui/export-dialog/{export-dialog.svelte,export-source.ts}`, `apps/web/src/lib/features/design-preview/{preview-export.ts,preview-export-source.ts,preview-export-source.test.ts,preview-editor.svelte}`.
 - Found, not fixed: none.
 - Open questions: none.
