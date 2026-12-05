@@ -112,8 +112,12 @@ in [HISTORY.md](HISTORY.md).
   presentation task), parts fix their own CI failures before ending, the
   adviser reads files and end report lines instead of tabs and never
   polls, and a fresh adviser session after each fold (AGENTS.md,
-  `tasks/README.md`). Next: plan presentation and the command palette
-  (Next up 1) in the new format.
+  `tasks/README.md`). #436 merged. Owner, the same day: plans stay until
+  the task is done, then move to `docs/plans/archive/<feature>/`; every
+  part is a GitHub sub-issue (label `part`) under its feature issue, closed
+  when the part is checked. Presentation and the command palette started:
+  `worktrees/presentation-and-palette`, `feat/presentation-and-palette`,
+  8 parts (#437 to #444, parts 1 and 6 on Sonnet).
 - E2E in CI only (2026-12-04, owner, #428 merged: the laptop hung while
   part sessions ran Playwright): sessions never run Playwright locally;
   the e2e job runs as five shards at once (`e2e (app 1/3)` to
@@ -375,3 +379,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   owner's split-plan-skill vendored in `.claude/skills/`, plan folders
   per task, a Model per part (Sonnet trial on mechanical parts), parts
   fix their own CI failures, a fresh adviser after each fold.
+- 2026-12-05: Split-plan process merged (#436). Plans now move to
+  `docs/plans/archive/` when a task is done, and every part is a sub-issue
+  of its feature issue (owner). Presentation and the command palette
+  started (8 parts, #437 to #444).

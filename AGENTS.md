@@ -164,7 +164,10 @@ Small parts, one session each (owner, 2026-12-03; split-plan-skill since 2026-12
   `docs/plans/tasks/<feature>/`: a README (base, rules, the Parts table
   with a Model for each part, Status, Decisions, Handoff) and one short
   `part-NN-<slug>.md` per session, written by the adviser before the work
-  starts. Format and the project's additions in `docs/plans/tasks/README.md`;
+  starts. Each part is also a GitHub sub-issue (label `part`) under the
+  feature issue, closed by the adviser once the part is checked, so the
+  issues track every part (owner, 2026-12-05). Format and the project's
+  additions in `docs/plans/tasks/README.md`;
   the plan must pass the skill's validator before the first part.
 - Parts: 3 to 12 per task, each one output (one or two criteria, a few
   named files) with a checkable Done when. Each part has a Model: `sonnet`
@@ -199,12 +202,14 @@ Small parts, one session each (owner, 2026-12-03; split-plan-skill since 2026-12
   head commit. A failed check goes back to the same tab with
   `orca terminal send` (that session still has the context); a lost
   runner or a known flake is re-run (`gh run rerun --failed`) without a
-  Claude session. It closes the tab and starts the next part. It stops
+  Claude session. It closes the part's issue, closes the tab and starts
+  the next part. It stops
   and asks the owner only when a part is blocked on a question. Once
   every check on the head commit passes (CodeQL too) it merges with
   `--match-head-commit`, folds the plan into `PROGRESS.md` (Resume here,
   Next up, update log), ticks the criteria whose tests cover them and
-  deletes the plan folder on a `docs/*` branch, then removes the worktree
+  moves the plan folder to `docs/plans/archive/<feature>/` (owner,
+  2026-12-05: finished plans stay on record) on a `docs/*` branch, then removes the worktree
   and the branch. After each fold the owner starts a fresh adviser
   session (PROGRESS.md and memory hold the state), so the adviser's own
   context stays short.
