@@ -57,6 +57,7 @@ export type CommandId =
   | "view.fullscreen"
   | "view.leftPanel"
   | "view.rightPanel"
+  | "view.present"
   | "help.keyboardShortcuts"
   | "help.docs"
   | "help.about";

@@ -69,7 +69,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-05.
 - [x] Part 1 Shared presentation parts
-- [ ] Part 2 Present and stop
+- [x] Part 2 Present and stop
 - [ ] Part 3 Read-only presenting
 - [ ] Part 4 Pen, shapes and eraser
 - [ ] Part 5 Laser and text
@@ -86,8 +86,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 Each part replaces this section when it ends.
 
-- Done: part 1. The four presentation files moved to `apps/web/src/lib/features/canvas-ui/presentation/` (`git mv`); the preview imports them from there. `presentation-bar.svelte` now takes props `drawing: PresentationDrawing` and `onStop: () => void` (full screen is still handled inside the bar); markup unchanged. 9 unit tests in `presentation-drawing.test.ts` pass, `bun run check` passes.
-- Left: parts 2 to 8, in order. Part 2 renders `<PresentationBar drawing={...} onStop={...} />` from the real editor; the preview does it at `design-preview/canvas/preview-canvas.svelte` (`editor.presentation`, `editor.stopPresenting()`).
-- Decisions: D1, D2.
-- Files: `canvas-ui/presentation/` (4 files plus the test), `design-preview/canvas/preview-canvas.svelte`, `design-preview/editor-preview-state.svelte.ts`.
+- Done: part 2. The presenting state is shared: `isPresenting`, `presentation` (one `PresentationDrawing`) and `stopPresenting()` (reset drawings, leave full screen) moved from `EditorPreviewState` into `LayoutState` (`state/layout-state.svelte.ts`); the preview keeps its own `startPresenting()`. The real editor starts with the new command `view.present` (`commands/editor-commands.ts`: clears the selection, sets `layout.isPresenting`, fits after the canvas's resize observer has run, two animation frames after `tick()`). The Present button sits in `EditorTopBar`'s `afterViewSwitch` slot in `shell/diagram-editor.svelte`, markup copied from the preview. While presenting the editor hides the top bar, the recovery and read-only banners, both panels and the status bar; `canvas/diagram-canvas.svelte` reads `layout.isPresenting` (through `useLayoutState()`) and renders `PresentationBar` instead of the add toolbar, tips, minimap and controls. Escape stops in the editor's `handleShortcut` before the command registry. Unit tests `state/layout-state.svelte.test.ts` (2); e2e `tests/e2e/presentation-start-stop.spec.ts` (CV-20.1 twice, CV-20.9, both sides). CHANGELOG line under Added.
+- Left: parts 3 to 8, in order. Part 3: while presenting, every other key still reaches `commands.runShortcut` (only Escape is caught) and presses on the real canvas still select and move; part 3 copies the preview's `handlePresentationShortcut` into the real editor's `handleShortcut` and stops canvas presses. Drawing undo keys come with part 4; the canvas has no `PresentationLayer` yet.
+- Decisions: D1, D2. No new ones.
+- Files: `state/layout-state.svelte.ts`, `state/layout-state.svelte.test.ts`, `design-preview/editor-preview-state.svelte.ts`, `commands/command-registry.ts`, `commands/editor-commands.ts`, `shell/diagram-editor.svelte`, `canvas/diagram-canvas.svelte`, `tests/e2e/presentation-start-stop.spec.ts`, `CHANGELOG.md`.
 - Open questions: none.

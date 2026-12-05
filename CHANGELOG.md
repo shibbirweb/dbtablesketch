@@ -6,6 +6,10 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ## [Unreleased]
 
+### Added
+
+- Present, beside Canvas, Code and Split, shows the canvas alone for presenting a diagram, as in the design preview: the top bar, panels, status bar and canvas toolbars step aside, the selection is cleared and the diagram is fitted to the screen. A bar at the bottom offers full screen; Escape or Stop presenting brings the editor back as it was and leaves full screen.
+
 ### Changed
 
 - The Online shop and Blog cards on the start page are now under Design previews, each with a Preview badge: they are demos of the full editor as it is being designed and show features that are not built yet. Create your own diagram for what the editor can do today.

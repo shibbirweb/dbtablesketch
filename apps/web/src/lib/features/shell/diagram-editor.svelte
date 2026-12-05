@@ -6,6 +6,7 @@
   // controller opens and saves it (PG-08, PG-09); one tab edits a diagram at a time (PG-08.6),
   // and leaving with unsaved changes asks first (PG-08.4, PG-08.7).
   import type { Dialect } from "@dbtablesketch/core-protocol";
+  import PresentationIcon from "@lucide/svelte/icons/presentation";
   import { onDestroy, onMount, untrack } from "svelte";
 
   import { beforeNavigate, goto } from "$app/navigation";
@@ -487,8 +488,14 @@
   }
 
   // Editor shortcuts come from the CommandRegistry (02-feature-inventory.md section 11). Delete
-  // and Backspace on a focused button in a panel do not delete the selected table.
+  // and Backspace on a focused button in a panel do not delete the selected table. While
+  // presenting, Escape stops (CV-20.1), as in the design preview.
   function handleShortcut(event: KeyboardEvent) {
+    if (layout.isPresenting && event.key === "Escape") {
+      event.preventDefault();
+      layout.stopPresenting();
+      return;
+    }
     const isDeleteKey = event.key === "Delete" || event.key === "Backspace";
     const target = event.target instanceof HTMLElement ? event.target : null;
     if (
@@ -561,9 +568,22 @@
   </main>
 {:else}
   <div class="flex h-dvh flex-col overflow-hidden">
-    <EditorTopBar {diagramName} {savedState} />
+    {#if !layout.isPresenting}
+      <EditorTopBar {diagramName} {savedState}>
+        {#snippet afterViewSwitch()}
+          <button
+            type="button"
+            class="mr-1 hidden items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none md:flex"
+            title={messages.presentation.presentHint}
+            onclick={() => commands.run("view.present")}
+          >
+            <PresentationIcon aria-hidden="true" class="size-3.5" />{messages.presentation.present}
+          </button>
+        {/snippet}
+      </EditorTopBar>
+    {/if}
 
-    {#if controller.recoveryDraft}
+    {#if controller.recoveryDraft && !layout.isPresenting}
       <aside
         aria-label={messages.recovery.label}
         class="flex flex-wrap items-center gap-3 border-b bg-warning/10 px-3 py-1.5 text-sm"
@@ -579,7 +599,7 @@
       </aside>
     {/if}
 
-    {#if !tabLock.isEditingHere}
+    {#if !tabLock.isEditingHere && !layout.isPresenting}
       <aside
         aria-label={messages.tabLock.label}
         class="flex flex-wrap items-center gap-3 border-b bg-warning/10 px-3 py-1.5 text-sm"
@@ -591,7 +611,7 @@
     {/if}
 
     <div class="relative flex min-h-0 flex-1">
-      {#if layout.isLeftPanelOpen}
+      {#if layout.isLeftPanelOpen && !layout.isPresenting}
         <LeftPanel>
           {#snippet tablesTab()}
             <TablesPanel />
@@ -606,7 +626,7 @@
         <DiagramCanvas {session} {index} {renderCache} {documentVersion} />
       </main>
 
-      {#if layout.isRightPanelOpen}
+      {#if layout.isRightPanelOpen && !layout.isPresenting}
         <aside
           aria-label={messages.issues}
           class="w-72 shrink-0 border-l bg-card max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:w-[min(85vw,300px)] max-lg:shadow-xl"
@@ -616,27 +636,29 @@
       {/if}
     </div>
 
-    <EditorStatusBar
-      dialect={messages.dialectNames[controller.dialect as Dialect] ?? controller.dialect}
-      tableCount={session.counts.tables}
-      columnCount={session.counts.columns}
-      relationshipCount={session.counts.relationships}
-      warningCount={issues.length}
-    >
-      {#snippet dialectControl()}
-        {#if dialectActions.canChangeDialect}
-          <DialectMenu
-            dialect={controller.dialect}
-            isDisabled={!isEditable()}
-            onChangeDialect={(dialect) => void dialectActions.changeDialect(dialect)}
-          />
-        {:else}
-          <span class="rounded border px-1.5 text-foreground">
-            {messages.dialectNames[controller.dialect as Dialect] ?? controller.dialect}
-          </span>
-        {/if}
-      {/snippet}
-    </EditorStatusBar>
+    {#if !layout.isPresenting}
+      <EditorStatusBar
+        dialect={messages.dialectNames[controller.dialect as Dialect] ?? controller.dialect}
+        tableCount={session.counts.tables}
+        columnCount={session.counts.columns}
+        relationshipCount={session.counts.relationships}
+        warningCount={issues.length}
+      >
+        {#snippet dialectControl()}
+          {#if dialectActions.canChangeDialect}
+            <DialectMenu
+              dialect={controller.dialect}
+              isDisabled={!isEditable()}
+              onChangeDialect={(dialect) => void dialectActions.changeDialect(dialect)}
+            />
+          {:else}
+            <span class="rounded border px-1.5 text-foreground">
+              {messages.dialectNames[controller.dialect as Dialect] ?? controller.dialect}
+            </span>
+          {/if}
+        {/snippet}
+      </EditorStatusBar>
+    {/if}
 
     <DiagramSettingsDialog
       {controller}
