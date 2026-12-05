@@ -75,7 +75,7 @@ The parts run one at a time, in order: 5 and 6 build on 4, 8 on 7, 10 on 5.
 ## Status
 
 - [x] Plan drafted 2026-12-06.
-- [ ] Part 1 SQL on databases
+- [ ] Part 1 SQL on databases (blocked 2026-12-06: mediawiki's index prefix lengths, Open questions)
 - [ ] Part 2 Conformance coverage
 - [ ] Part 3 Open SQL files
 - [ ] Part 4 Import dialog on the preview
@@ -95,13 +95,15 @@ The parts run one at a time, in order: 5 and 6 build on 4, 8 on 7, 10 on 5.
 - D5 (2026-12-06): DM-04.2 (Make a copy into another diagram) moves to Next up 2, saving. Reason: the owner (2026-12-06).
 - D6 (2026-12-06): EX-02.2 runs on PostgreSQL 15 and 19, the oldest and newest supported majors, and MySQL 8.4; the criterion's "(15 and 18 at the time of writing, verify)" now reads 15 and 19. Reason: postgresql.org versioning page read 2026-12-06: 19.0 released 2026-11-19, 14 unsupported since 2026-11-12; `postgres:19` and `mysql:8.4` images exist on Docker Hub.
 - D7 (2026-12-06): the CR-05.1 coverage test treats only these as outside Phase 1: requests `diff` (VH-05, Phase 2), `dbml.get` and `dbml.edit` (Code mode, Phase 2), and error `internal` (no request causes it on purpose). `layout.auto` is Phase 1 (Reset all positions, CV-05.2, #429) and gets a check. Reason: `03-feature-scope.md` Phase 2, `09-core-interface.md:467` to `:510`; coverage measured on `a22ed92`.
+- D8 (2026-12-06): `sql-on-databases.test.ts` leaves out pagila and adventureworks. Reason: their columns use domains (`year`, `"Flag"`, `"Name"` and others) and adventureworks also `uuid-ossp`'s `uuid_generate_v1()`, objects the importer skips on purpose, so their export cannot run without them (CI run 47564520681: `type "year" does not exist`, `type "flag" does not exist`). Checked on a local PostgreSQL 15: both exports ran once the domains and the extension were created first (pagila also needed a stand-in `uuidv7()`, which PostgreSQL has only from 18), so no exporter bug is hidden.
 
 ## Handoff
 
 Each part replaces this section when it ends.
 
-- Done: part 1 in progress: `sql-on-databases.test.ts` and the `sql` CI job pushed; waiting for CI on the three databases.
-- Left: part 1 steps 5 and 6 (exporter fixes the databases reveal), then parts 2 to 10 in order.
-- Decisions: D1 to D7.
-- Files: `apps/web/src/lib/core/ts-core/export/sql-on-databases.test.ts`, `.github/workflows/ci.yml`, `scripts/ci/workflow-gates.test.ts`.
-- Open questions: for the owner, not blocking parts 1 to 7: D4 keeps image export (EX-07, EX-08) and so EX-01.2 out of this plan; say if image export should join it instead.
+- Done: part 1 up to step 5, blocked on one question. `sql-on-databases.test.ts` and the `sql` CI job (`sql (MySQL 8.4)`, `sql (PostgreSQL 15)`, `sql (PostgreSQL 19)`) run every fixture of their dialect, pagila and adventureworks left out (D8). Exporter fix: MySQL string literals write NUL and Ctrl-Z as `\0` and `\Z` (`export/sql/mysql-dialect.ts`, test `EX-02.2 MySQL: NUL and Ctrl-Z ...` in `export.test.ts`); mediawiki's `bp_token binary(32) DEFAULT '\0...'` failed on it. No CHANGELOG line: no UI calls `export` yet, part 8 adds the export line. Both PostgreSQL jobs pass on shop and chinook (CI run 47564520681); `sql (MySQL 8.4)` still fails on mediawiki only (below), on purpose rather than hiding it.
+- Left: the mediawiki prefix length (Open questions), then steps 5 and 6: all three `sql` jobs and every other check green; then parts 2 to 10.
+- Decisions: D1 to D8.
+- Files: `apps/web/src/lib/core/ts-core/export/sql-on-databases.test.ts`, `apps/web/src/lib/core/ts-core/export/sql/mysql-dialect.ts`, `apps/web/src/lib/core/ts-core/export/export.test.ts`, `.github/workflows/ci.yml`, `scripts/ci/workflow-gates.test.ts`. For the adviser after merge: the three `sql (...)` jobs are new required checks (`sync-required-checks.ts`).
+- Found, not fixed (importer, not this part): quoted type names are folded to lower case (`public."Name"` becomes `name`, which on PostgreSQL is the built-in `name` type, so the export silently changes the column's type).
+- Open questions: (1) for the owner, blocking part 1: mediawiki's MySQL indexes have prefix lengths (`KEY bt_address (bt_address(42))`, 11 key parts in the MySQL fixtures). `IndexPart` (`packages/core-protocol/src/model.ts:101`) has no length, so the importer drops it (`import/sql/table-constraint.ts:70`) and MySQL 8.4 refuses the export on 4 tables: `ERROR 1170 BLOB/TEXT column 'bt_address' used in key specification without a key length` (also `el_to_path`, `job_params`, `user_email`); on varbinary columns the index silently becomes a full-length one. Choose: (a) an optional `length` on column index parts in the model and file format (`format_version` 4 to 5 with an upgrade step and schema; the importer keeps it, MySQL export writes `col(42)`, PostgreSQL ignores it), as a new part 1b before this part ends; (b) the MySQL exporter writes a fixed prefix for text and blob key parts (runs, but not the source's length); (c) leave mediawiki out with a Decision and a follow-up issue. Recommended: (a), the only one that keeps the schema. (2) for the owner, not blocking parts 1 to 7: D4 keeps image export (EX-07, EX-08) and so EX-01.2 out of this plan; say if image export should join it instead.

@@ -8,11 +8,9 @@ import { describe, expect, test } from "vitest";
 import { CoreClient } from "../../core-client";
 import shopMysqlDump from "../import/sql/fixtures/shop-mysql.sql?raw";
 import shopPostgresqlDump from "../import/sql/fixtures/shop-postgresql.sql?raw";
-import adventureworksPostgresqlDump from "../import/sql/fixtures/real-dumps/adventureworks/postgresql.sql?raw";
 import chinookMysqlDump from "../import/sql/fixtures/real-dumps/chinook/mysql.sql?raw";
 import chinookPostgresqlDump from "../import/sql/fixtures/real-dumps/chinook/postgresql.sql?raw";
 import mediawikiMysqlDump from "../import/sql/fixtures/real-dumps/mediawiki/mysql.sql?raw";
-import pagilaPostgresqlDump from "../import/sql/fixtures/real-dumps/pagila/postgresql.sql?raw";
 import sakilaMysqlDump from "../import/sql/fixtures/real-dumps/sakila/mysql.sql?raw";
 import { createTypescriptCore } from "../index";
 
@@ -31,8 +29,9 @@ const exportFixtures: ExportFixture[] = [
   { slug: "mediawiki_mysql", dialect: "mysql", sql: mediawikiMysqlDump },
   { slug: "chinook_mysql", dialect: "mysql", sql: chinookMysqlDump },
   { slug: "chinook_postgresql", dialect: "postgresql", sql: chinookPostgresqlDump },
-  { slug: "pagila_postgresql", dialect: "postgresql", sql: pagilaPostgresqlDump },
-  { slug: "adventureworks_postgresql", dialect: "postgresql", sql: adventureworksPostgresqlDump },
+  // Left out (core-handoff D8): pagila and adventureworks type columns with domains (`year`,
+  // `"Flag"`, `"Name"`), which the importer skips on purpose (IM-05.5), so their export cannot
+  // run on a database without those domains. Both ran once the domains were created first.
 ];
 
 function bytesOf(text: string): ArrayBuffer {

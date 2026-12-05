@@ -155,6 +155,23 @@ describe("SQL export", () => {
     await expectSameSchemaAfterRoundTrip(postgresqlDump);
   });
 
+  test("EX-02.2 MySQL: NUL and Ctrl-Z in a string are written as escapes and read back the same", async () => {
+    const tokensDump = [
+      "CREATE TABLE `tokens` (",
+      "  `token` binary(4) NOT NULL DEFAULT '\\0\\0\\0\\0',",
+      "  `marker` varchar(10) DEFAULT 'a\\Zb'",
+      ") ENGINE=InnoDB;",
+    ].join("\n");
+    const client = startCore();
+    await client.request("open", { bytes: bytesOf(tokensDump), name: "Tokens" });
+    const { text } = await exportText(client, "sql");
+    expect(text).toContain("  `token` binary(4) NOT NULL DEFAULT '\\0\\0\\0\\0',");
+    expect(text).toContain("  `marker` varchar(10) DEFAULT 'a\\Zb'");
+    expect(text).not.toContain("\0");
+    client.close();
+    await expectSameSchemaAfterRoundTrip(tokensDump);
+  });
+
   test("sample rows are written as INSERT statements when asked", async () => {
     const client = startCore();
     await client.request("new", { name: "Shop", dialect: "postgresql" });
