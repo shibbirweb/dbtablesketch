@@ -106,8 +106,9 @@ in [HISTORY.md](HISTORY.md).
   (10 parts, D1 to D7) on `feat/core-handoff` in `worktrees/core-handoff`,
   draft pull request #459; part sub-issues #449 to #458
   under #136, #254, #248, #121, #123, #135 and #251. Parts 2 and 7 on
-  Sonnet. The plan pauses after part 4 for the owner to approve the
-  import dialog's look on `/d/online-shop`. Part 1 adds the `sql` CI jobs:
+  Sonnet. Parts 1, 1b, 2, 3, 4 and 4b done (2026-12-06,
+  every check green on each); the owner approved the import dialog on the
+  preview (D13). Next: part 5's Code section, then part 5. Part 1 adds the `sql` CI jobs:
   run `sync-required-checks.ts` once they pass.
 
 - Presentation and the command palette (2026-12-06, #445 merged, plan in
@@ -313,3 +314,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   #458): import dialog on the preview first (owner), the export dialog on
   the real editor (owner), DM-04.2 moved to saving (owner), image export
   left for a later task; EX-02.2 now names PostgreSQL 15 and 19.
+- 2026-12-06: Core handoff parts 1 to 4b done: SQL export runs on MySQL
+  8.4 and PostgreSQL 15 and 19 (index prefix lengths kept, file format
+  version 5, owner), conformance coverage, SQL files open, the import
+  dialog on the preview (approved by the owner). Issue #461 filed.

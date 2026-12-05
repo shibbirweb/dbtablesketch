@@ -104,6 +104,7 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 - D10 (2026-12-06): part 1b runs instead of resuming part 1 and ticks Part 1 too once all three `sql (...)` jobs pass. Reason: part 1's remaining steps (5, 6) are exactly the CI result 1b produces; a second session for part 1 would only re-read CI. The importer's lower-cased quoted type names (part 1's finding) are issue #461, outside this plan.
 - D11 (2026-12-06): an SQL file opened from the list, File > Open or a drop is read by a short-lived core session into a new diagram (named after the file, a new id) and handed to the editor as a `.dbts.json` file with no handle; the core's open warnings show in one toast (the first three, then "and N more"). Reason: the editor route needs the diagram's id before the core opens anything, as for a new diagram (`create-new-diagram.ts`), with no protocol change; Save to file then never writes over the `.sql`. The full log belongs to the import dialog (parts 4 to 6). The preview opens no SQL, so there is nothing to match.
 - D12 (2026-12-06): the import dialog's flow lives in an `ImportFlow` state class behind an `ImportSource` port, so the preview and the real editor share the dialog and only supply a source. The preview reads input in a short-lived core session opened on its current diagram (converted with the parity fixtures' converter, moved into `design-preview/preview-document.ts`), so counts, warnings and name clashes are real. Applying on the preview is its own part, 4b, and the owner's approval pause (D3) moves from after part 4 to after part 4b, so the owner reviews the whole flow. Reason: part 4 would otherwise hold the dialog, the flow, the preview source and a reverse converter in one session.
+- D13 (2026-12-06): the owner approved the import dialog's look and flow on `/d/online-shop` (parts 4 and 4b); parts 5 and 6 put the same dialog on the real editor unchanged. Reason: the owner's review after part 4b (D12).
 
 ## Handoff
 
@@ -117,19 +118,10 @@ Each part replaces this section when it ends.
   - The dialog (`import-dialog.svelte`) keeps `flow.reading.stats.tables` before `flow.apply()` and shows `toast.success(messages.importDialog.imported(tableCount))` once it succeeds; the real editor gets the same toast for free.
 - Changes from Code: (a) `previewRelationship(relationship, layout)` also takes the layout, so a line's bend, route and reversed flow come back (helper `lineShape`); that made the round trip test exact. (b) `tableColorName` and `groupColorName` use the palette's `tableColorName` from `canvas/table-colors.ts` (imported as `paletteColorName`), then fall back to blue; notes fall back to yellow for a color outside the 8 names. (c) `keyTypeOf` also gives "unique" for a one-column unique index (not only the column flag). (d) Many-to-many relationships are left out (the preview draws none); `null` defaults show as `NULL`. (e) Extra unit tests in `preview-import-source.test.ts`. (f) No CHANGELOG line: the preview is the design reference; part 5 adds the line with the real editor's import.
 - For the owner (the plan pauses here, D12): see Open questions.
-- Left: parts 5 to 10, after the owner approves the dialog.
-- Decisions: D1 to D12; none new.
+- Left: parts 5 to 10.
+- Decisions: D1 to D13 (D13 added by the adviser: the owner's approval).
 - Files: `apps/web/src/lib/features/design-preview/{preview-objects.ts,preview-objects.test.ts,preview-diagram.svelte.ts,preview-import-source.ts,preview-import-source.test.ts}`, `apps/web/src/lib/features/canvas-ui/import-dialog/import-dialog.svelte`, `apps/web/src/lib/i18n/en.ts`, `apps/web/tests/e2e/import-design-preview.spec.ts`.
 - Found, not fixed: none.
 - Open questions:
-  1. For the owner, blocking part 5 (D3, D12): please approve the import dialog's look and flow on `/d/online-shop` (open it with File > Import or Ctrl/Cmd+I). The states to look at:
-     1. Empty: "Paste text" checked and focused, Read and Import disabled.
-     2. Upload: click "Upload a file": "Choose file" and "No file chosen"; choosing a `.sql` or `.json` reads it at once and shows its name.
-     3. Reading: section 3 says "Reading..." while the core reads.
-     4. A reading: paste `CREATE TABLE gift_cards (id serial PRIMARY KEY); CREATE VIEW v AS SELECT 1;` and Read: section 2 shows Format "SQL" and SQL dialect "PostgreSQL", section 3 the counts and the log (a line badge and "Skipped: CREATE VIEW ..."). Import is enabled.
-     5. Override the dialect: change SQL dialect to MySQL: it reads again and the log adds "The input is MySQL and the diagram is PostgreSQL; column types are kept as written".
-     6. A problem: change Format to "Diagram file" for SQL text: "The file is not valid JSON." in red, Import disabled.
-     7. Name clashes: paste `CREATE TABLE orders (id bigint PRIMARY KEY);` and Read: section 4 "These tables already exist: orders" with "Keep both" (checked) and "Override existing".
-     8. Nothing to import: SQL with only a view: counts all 0 and "Nothing to import: no tables, groups or notes were found.", Import disabled.
-     9. Import: Keep both adds a second orders table with a new name; Override replaces orders (its lines go); new tables appear next to the existing ones, the dialog closes and a toast says "Imported 1 table". One Ctrl/Cmd+Z takes the whole import back.
+  1. Answered: the owner approved the dialog (D13). Next: the adviser writes part 5's Code section and starts part 5.
   2. (2) from part 1, for the owner, not blocking parts 5 to 7: D4 keeps image export (EX-07, EX-08) and so EX-01.2 out of this plan; say if image export should join it instead.
