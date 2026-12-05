@@ -167,7 +167,7 @@ Small parts, one session each (owner, 2026-12-03; split-plan-skill since 2026-12
   starts. Each part is also a GitHub sub-issue (label `part`) under the
   feature issue, closed by the adviser once the part is checked, so the
   issues track every part (owner, 2026-12-05). Format and the project's
-  additions in `docs/plans/tasks/README.md`;
+  additions (delivery mode with sync) in `docs/plans/tasks/README.md`;
   the plan must pass the skill's validator before the first part.
 - Parts: 3 to 12 per task, each one output (one or two criteria, a few
   named files) with a checkable Done when. Each part has a Model: `sonnet`

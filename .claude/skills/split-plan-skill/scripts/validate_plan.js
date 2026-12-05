@@ -30,6 +30,31 @@ const PART_HEADINGS = [
   'Review before ending',
 ];
 
+// Delivery mode (references/delivery-mode.md): a README that names that file is a delivery
+// plan, whose part files also have a Code section between Known facts and Steps.
+const DELIVERY_MARKER = 'delivery-mode.md';
+const DELIVERY_PART_HEADINGS = [
+  'Goal',
+  'Read first',
+  'Known facts',
+  'Code',
+  'Steps',
+  'Done when',
+  'Review before ending',
+];
+// Pull request and Issue belong to the optional sync with a hosted remote, so only Branch
+// and Model are required; an Issue column, when there is one, is checked like the others.
+const DELIVERY_BASE_ROWS = [
+  'Branch',
+];
+const DELIVERY_PART_COLUMNS = [
+  'model',
+];
+const DELIVERY_OPTIONAL_COLUMNS = [
+  'issue',
+];
+const CODE_PLACEHOLDER = /to be written just before this part starts/i;
+
 const HANDOFF_FIELDS = [
   'Done',
   'Left',
@@ -180,7 +205,30 @@ function checkReadme(readmeText, problems) {
 
   checkDecisionIds(file, sections.Decisions, problems);
 
-  return {parts: readParts(file, sections.Parts, problems), status: sections.Status};
+  const isDelivery = lines.some(l => !l.code && l.text.includes(DELIVERY_MARKER));
+  if (isDelivery) {
+    checkDeliveryBase(file, sections.Base, problems);
+  }
+
+  return {
+    parts: readParts(file, sections.Parts, isDelivery, problems),
+    status: sections.Status,
+    isDelivery,
+  };
+}
+
+// A delivery plan's parts all commit to one branch, so Base must name it.
+function checkDeliveryBase(file, section, problems) {
+  if (!section) {
+    return;
+  }
+  const table = readTable(section);
+  const rows = table ? [table.header].concat(table.body.map(cells => cells.map(normalize))) : [];
+  DELIVERY_BASE_ROWS.forEach(name => {
+    if (!rows.some(cells => (cells[0] || '').startsWith(normalize(name)))) {
+      problems.push(`${file}: delivery mode needs a "${name}" row in the Base table`);
+    }
+  });
 }
 
 // Decision ids are referred to from Handoff and later parts, so each one may appear only once.
@@ -200,7 +248,7 @@ function checkDecisionIds(file, section, problems) {
   });
 }
 
-function readParts(file, section, problems) {
+function readParts(file, section, isDelivery, problems) {
   if (!section) {
     return [];
   }
@@ -214,6 +262,12 @@ function readParts(file, section, problems) {
   if (missing.length) {
     problems.push(`${file}: the Parts table has no ${missing.map(m => '"' + m + '"').join(', ')} column`);
     return [];
+  }
+  if (isDelivery) {
+    const missingDelivery = DELIVERY_PART_COLUMNS.filter(name => col(name) < 0);
+    if (missingDelivery.length) {
+      problems.push(`${file}: delivery mode needs the Parts table column(s) ${missingDelivery.map(m => '"' + m + '"').join(', ')}`);
+    }
   }
   const parts = [];
   const seen = new Set();
@@ -246,6 +300,11 @@ function readParts(file, section, problems) {
     }
     if (!(cells[col('output')] || '').trim()) {
       problems.push(`${file}: Parts table ${where} has an empty Output`);
+    }
+    if (isDelivery) {
+      DELIVERY_PART_COLUMNS.concat(DELIVERY_OPTIONAL_COLUMNS).filter(name => col(name) >= 0 && !(cells[col(name)] || '').trim()).forEach(name => {
+        problems.push(`${file}: Parts table ${where} has an empty ${name[0].toUpperCase() + name.slice(1)}`);
+      });
     }
     parts.push({id, file: partFile});
   });
@@ -294,7 +353,19 @@ function checkStatus(section, parts, problems) {
   }
 }
 
-function checkPartFile(dir, part, problems) {
+// The ids of the parts ticked in Status, so delivery mode can find the next part to run.
+function tickedParts(section) {
+  const ticked = new Set();
+  plainLines(section).forEach(t => {
+    const m = t.match(/^\s*[-*]\s+\[[xX]\]\s+Part\s+(\d+[a-z]?)\b/i);
+    if (m) {
+      ticked.add(partId(m[1]));
+    }
+  });
+  return ticked;
+}
+
+function checkPartFile(dir, part, isDelivery, isNext, problems) {
   const full = path.join(dir, part.file);
   if (!fs.existsSync(full)) {
     problems.push(`README.md: Parts table part ${part.id} names "${part.file}", which does not exist`);
@@ -316,7 +387,15 @@ function checkPartFile(dir, part, problems) {
       problems.push(`${part.file}: the "# Part ${part.id}: <title>" heading must come first`);
     }
   }
-  const sections = checkHeadings(part.file, lines, PART_HEADINGS, problems);
+  const sections = checkHeadings(part.file, lines, isDelivery ? DELIVERY_PART_HEADINGS : PART_HEADINGS, problems);
+  if (sections.Code) {
+    const code = sections.Code.filter(l => !l.fenceEdge && l.text.trim() !== '').map(l => l.text);
+    if (code.length === 0) {
+      problems.push(`${part.file}: Code is empty (write the placeholder line until it is written)`);
+    } else if (isNext && code.some(t => CODE_PLACEHOLDER.test(t))) {
+      problems.push(`${part.file}: part ${part.id} runs next but its Code section is still the placeholder`);
+    }
+  }
   if (sections.Steps && !plainLines(sections.Steps).some(t => /^\s*\d+[.)]\s+\S/.test(t))) {
     problems.push(`${part.file}: Steps has no numbered step`);
   }
@@ -348,11 +427,13 @@ function main() {
     process.exit(2);
   }
   const problems = [];
-  const {parts, status} = checkReadme(fs.readFileSync(readmePath, 'utf8'), problems);
+  const {parts, status, isDelivery} = checkReadme(fs.readFileSync(readmePath, 'utf8'), problems);
   checkStatus(status, parts, problems);
 
+  const ticked = tickedParts(status);
+  const next = parts.find(p => !ticked.has(p.id));
   const listed = new Set(parts.filter(p => p.file).map(p => p.file));
-  parts.filter(p => p.file).forEach(p => checkPartFile(dir, p, problems));
+  parts.filter(p => p.file).forEach(p => checkPartFile(dir, p, isDelivery, p === next, problems));
   fs.readdirSync(dir).filter(name => /^part-.*\.md$/.test(name)).sort().forEach(name => {
     if (!listed.has(name)) {
       problems.push(`${name}: not listed in the README Parts table`);

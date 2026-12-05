@@ -39,6 +39,7 @@ cost you context.
 | Continue or resume part N (`Continue <task> part N from <folder>/README.md.`) | `references/running-a-part.md` |
 | Run every part, or keep going until the plan is done | `references/advisor.md` |
 | Add, drop or change a part of a plan that is under way | `references/changing-a-plan.md` |
+| Any of the above for code committed to one branch per plan, or a README naming delivery mode | your row's file, then `references/delivery-mode.md` |
 | Check a plan folder | the validator below |
 
 A planner that goes on to run the plan opens `references/advisor.md` once the plan prints

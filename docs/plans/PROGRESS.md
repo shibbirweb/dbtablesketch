@@ -41,11 +41,11 @@ rendered by both canvases (Svelte Flow stays for the viewport and device
 input), and adds behavior tests that run the same steps on both pages
 (`tests/e2e/canvas-behavior.spec.ts`).
 
-Every item below is split into small parts in a task file
-(`docs/plans/tasks/<feature>.md`, format in `tasks/README.md`) before it
-starts; all parts share one branch, the adviser starts each part's session
-in an Orca tab, and only the last part opens the pull request (owner,
-2026-12-03).
+Every item below gets a plan folder (`docs/plans/tasks/<feature>/`, in
+split-plan-skill's delivery mode, format in `tasks/README.md`) before it
+starts: all parts share one branch and its draft pull request, CI runs on
+every part, each part is a sub-issue, and the adviser starts each part's
+session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 
 1. From the core handoff below: EX-02.2 (exported SQL run on MySQL 8.4 and
    PostgreSQL 15 and 18 in CI), the import dialog (IM-01; then tick
@@ -119,7 +119,9 @@ in [HISTORY.md](HISTORY.md).
   GitHub sub-issue (label `part`), a Code section per part file, parts fix
   their own CI failures, plans archived in `docs/plans/archive/` when done,
   a fresh adviser session after each fold (AGENTS.md, `tasks/README.md`).
-  Usage on the presentation task: one Opus part cost about 1% of the
+  Since 2026-12-06 the vendored skill is 1.1.0 and plans use its delivery
+  mode with sync (draft pull request, CI on every part, part issues), so
+  `tasks/README.md` keeps only this project's steps. Usage on the presentation task: one Opus part cost about 1% of the
   weekly limit (owner's `/usage` readings).
 - E2E in CI only (2026-12-04, owner, #428 merged: the laptop hung while
   part sessions ran Playwright): sessions never run Playwright locally;
@@ -293,3 +295,6 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   archived in `docs/plans/archive/presentation-and-palette/`; the
   columns and dialects and preview fixes bullets moved to HISTORY.md.
   Next up is the core handoff.
+- 2026-12-06: split-plan-skill updated to 1.1.0 in `.claude/skills/`;
+  `tasks/README.md` slimmed to name its delivery mode (with sync, CI on
+  every part, part issues) and keep only this project's steps.
