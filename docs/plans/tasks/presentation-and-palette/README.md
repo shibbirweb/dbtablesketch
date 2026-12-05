@@ -33,7 +33,7 @@ From split-plan-skill a part session needs only its runner checklist, `.claude/s
 |---|---|---|
 | Worktree | `worktrees/presentation-and-palette` | 2026-12-05 |
 | Branch | `feat/presentation-and-palette`, from `origin/develop` at `7a454c4`; every part pulls it first | 2026-12-05 |
-| Pull request | DRAFT_PR (a draft the adviser opens; part 8 marks it ready) | 2026-12-05 |
+| Pull request | #445 (a draft the adviser opens; part 8 marks it ready) | 2026-12-05 |
 | Issues and criteria | #388 CV-20 (CV-20.1 to CV-20.9), #96 NV-03 (NV-03.1) in `docs/plans/acceptance/01-canvas-editor.md`; part sub-issues #437 to #444 (label `part`) | 2026-12-05 |
 | Commits | `feat:[#388] summary` for presentation, `feat:[#96] summary` for the palette, `test:` for test-only parts | 2026-12-05 |
 
