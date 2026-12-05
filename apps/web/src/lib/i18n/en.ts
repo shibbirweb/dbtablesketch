@@ -864,6 +864,8 @@ export const messages = {
     overrideDetail: "Existing tables are replaced",
     cancel: "Cancel",
     import: "Import",
+    imported: (tableCount: number) =>
+      `Imported ${tableCount} ${tableCount === 1 ? "table" : "tables"}`,
   },
   canvas: {
     label: "Diagram canvas",

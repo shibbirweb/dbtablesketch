@@ -1,14 +1,16 @@
 // The design preview's import source (D12 of the core-handoff plan): the preview keeps its
 // diagram in memory with no core, so each reading starts a short-lived core session, opens the
 // preview's current diagram in it (so name clashes are real, IM-03.1) and reads the input there.
-// The session lives as long as its reading and closes when the reading is discarded.
-import { writeDiagramFile } from "@dbtablesketch/file-format";
+// The session lives as long as its reading and closes when the reading is discarded or applied;
+// applying reads the result back and makes the same change on the preview as one undo step.
+import { readDiagramFile, writeDiagramFile } from "@dbtablesketch/file-format";
 
 import type { ImportSource } from "#lib/features/canvas-ui/import-dialog/import-source.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 
 import type { PreviewDiagram } from "./preview-diagram.svelte.ts";
 import { documentFromSample } from "./preview-document.ts";
+import { previewObjectsFromDocument } from "./preview-objects.ts";
 
 /** The preview's current diagram as the bytes of a diagram file. */
 function previewDiagramBytes(diagram: PreviewDiagram): ArrayBuffer {
@@ -56,8 +58,31 @@ export function createPreviewImportSource(
         session.close();
       }
     },
-    apply: async () => {
-      throw new Error("Import on the design preview comes in part 4b");
+    apply: async (importId, onConflict) => {
+      const session = sessionsByImportId.get(importId);
+      if (!session) {
+        throw new Error("The reading to import is no longer open; read the input again.");
+      }
+      try {
+        const applied = await session.applyImport(importId, onConflict);
+        const read = readDiagramFile(await session.serialize({ markSaved: false }));
+        if (!read.ok) {
+          throw new Error(read.problem.message);
+        }
+        // The session was opened with the preview's own ids, so a preview table missing from
+        // the result is one Override replaced.
+        const keptTableIds = new Set(read.diagram.schema.tables.map((table) => table.id));
+        const removedTableIds = diagram.tables
+          .map((table) => table.id)
+          .filter((tableId) => !keptTableIds.has(tableId));
+        diagram.applyImport(
+          previewObjectsFromDocument(read.diagram, applied.created_ids),
+          removedTableIds,
+        );
+      } finally {
+        sessionsByImportId.delete(importId);
+        session.close();
+      }
     },
   };
 }

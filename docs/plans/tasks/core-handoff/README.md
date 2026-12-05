@@ -82,7 +82,7 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 - [x] Part 2 Conformance coverage
 - [x] Part 3 Open SQL files
 - [x] Part 4 Import dialog on the preview
-- [ ] Part 4b Import on the preview
+- [x] Part 4b Import on the preview
 - [ ] Part 5 Import dialog on the editor
 - [ ] Part 6 Import clashes and drop
 - [ ] Part 7 Export dialog shared
@@ -109,27 +109,27 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 
 Each part replaces this section when it ends.
 
-- Done: part 4. The import dialog `canvas-ui/import-dialog/import-dialog.svelte` (props `{ flow, isOpen, onOpenChange }`, `data-import-dialog`) on the preview's File > Import and Mod+I, reading with a real core on the preview's current diagram. Unit tests: `import-flow.svelte.test.ts` (5) and `design-preview/preview-import-source.test.ts` (1, IM-03.1 clashes are real); all web unit tests (332) and `bun run check` pass. E2e: `tests/e2e/import-design-preview.spec.ts` (6 tests, preview only; the selects are found with `getByRole("combobox", { name: /^Format/ })`, since `getByLabel("Format")` also matches the "2. Format" section). CI: on `8bcbe41` only those three select tests failed (strict mode); fixed in the next commit, see its CI.
-- API for parts 4b and 5:
-  - `ImportSource` (`import-source.ts`): `parse(bytes, format?, dialect?) => Promise<ImportReading>`, `discard(importId) => Promise<void>`, `apply(importId, onConflict: ImportConflictChoice) => Promise<void>`. `ImportReading` is `RequestResult<"import.parse">`, `ImportConflictChoice` is `"keep_both" | "override"`.
-  - `ImportFlow` (`import-flow.svelte.ts`, `new ImportFlow(source)`): state `sourceKind` (`ImportSourceKind`, `"paste" | "upload"`), `pastedText`, `fileName`, `isReading`, `reading`, `problem` (any thrown error's message), `format` and `dialect` (the reading's, or the one chosen while it is read again; null before a read), `conflictChoice`, derived `canImport` (a reading with tables, groups or notes, not reading). Methods `readPastedText()`, `readFile(file)`, `chooseFormat(format)` (sends the dialect only for `sql`), `chooseDialect(dialect)`, `apply()` (calls `source.apply`, then starts over; throws what the source throws), `close()` (discards the reading, starts over). A read discards the previous reading first; a late answer to an older read is discarded.
-  - The dialog calls `flow.apply()` then `onOpenChange(false)`, and shows a failed apply in `toast.error`. The page's `onOpenChange(false)` calls `flow.close()` then `closeImport()` (`preview-editor.svelte`, next to `<ExportDialog>`).
-  - `CoreSession.parseImport(bytes, format?, dialect?)`, `discardImport(importId)`, `applyImport(importId, onConflict)` (tracked as a pending edit and refreshes the summary, like `apply`). `LayoutState.isImportDialogOpen`, `openImport()`, `closeImport()`.
-  - `createPreviewImportSource(diagram, startSession)` (`design-preview/preview-import-source.ts`): one short-lived session per reading, opened on `documentFromSample(...)` of the current diagram (id `design-preview`, name `Design preview`), kept in a `Map` by `import_id`, closed on discard. `apply` throws "Import on the design preview comes in part 4b": part 4b replaces it.
-  - `documentFromSample(sample, { id, name, description? })` in `design-preview/preview-document.ts`; `buildPreviewFixture` calls it, the fixture files did not change.
-- Dialog states on `/d/online-shop`, for the owner's review after part 4b (open with File > Import or Ctrl/Cmd+I):
-  1. Empty: "Paste text" checked and focused, Read and Import disabled.
-  2. Upload: click "Upload a file": "Choose file" and "No file chosen"; choosing a `.sql` or `.json` reads it at once and shows its name.
-  3. Reading: section 3 says "Reading..." while the core reads.
-  4. A reading: paste SQL with new tables (for example `CREATE TABLE gift_cards (id serial PRIMARY KEY);` plus a `CREATE VIEW ...`) and Read: section 2 shows Format "SQL" and SQL dialect "PostgreSQL", section 3 the counts and the log (a "Line 9" badge and "Skipped: CREATE VIEW ..."), or "No warnings and no skipped statements." Import is enabled.
-  5. Override: change SQL dialect to MySQL: it reads again and the log adds "The input is MySQL and the diagram is PostgreSQL; column types are kept as written" (no line badge).
-  6. A problem: change Format to "Diagram file" for SQL text: "The file is not valid JSON." in red, Import disabled.
-  7. Name clashes: paste `CREATE TABLE orders (id bigint PRIMARY KEY);`: section 4 "These tables already exist: orders" with "Keep both" (checked) and "Override existing".
-  8. Nothing to import: SQL with only a view: counts are all 0 and "Nothing to import: no tables, groups or notes were found.", Import disabled.
-  9. Import in this part shows a toast "Import on the design preview comes in part 4b" and keeps the dialog open.
-- Changes from Code: (a) extra messages `pasteDetail`, `uploadDetail` (the radio cards' detail line, as in the export dialog), `noFileChosen`, `dialects` (`MySQL`, `PostgreSQL`), `nothingToImport` and `noLog`. (b) `ImportFlow` also keeps `format` and `dialect`, so the selects keep their value while a reading is redone or failed, and section 2 shows once `format` or `problem` is set. (c) `fixtureGroupId` is no longer exported (nothing imported it), so `preview-fixtures.ts` re-exports nothing. (d) An added unit test for the preview source. (e) No CHANGELOG line: the preview's import does nothing yet; part 4b or 5 adds it.
-- Left: parts 4b to 10. The plan pauses after part 4b for the owner's approval of the dialog's look and flow (D12).
+- Done: part 4b. Import on the preview's import dialog adds what was read to the preview's diagram as one undo step named "Import": Keep both adds the clashing table under the core's new name, Override replaces it (the old table and its lines go), the core places the imported tables next to the existing ones, and a toast says "Imported N tables". Unit tests: `design-preview/preview-objects.test.ts` (3, including a full round trip of the online shop through `documentFromSample` and back) and 3 more in `preview-import-source.test.ts` (Keep both plus one undo, Override drops the old table's lines, an imported named enum); all web unit tests (338) and `bun run check` pass. E2e: 4 tests added to `tests/e2e/import-design-preview.spec.ts` (preview only), CI: see the commit after `7ad8c74`.
+- API for parts 5 and 6:
+  - `previewObjectsFromDocument(document, objectIds)` (`design-preview/preview-objects.ts`) returns `ImportedPreviewObjects` (`tables`, `relationships`, `enums`, `groups`, `notes`).
+  - `PreviewDiagram.applyImport(imported, removedTableIds)`: one undo step "Import".
+  - `createPreviewImportSource(...).apply(importId, onConflict)` runs `applyImport` in the reading's session, reads the result back with `serialize({ markSaved: false })`, treats the preview tables missing from it as replaced by Override, applies the change and closes the session (also when it fails).
+  - The dialog (`import-dialog.svelte`) keeps `flow.reading.stats.tables` before `flow.apply()` and shows `toast.success(messages.importDialog.imported(tableCount))` once it succeeds; the real editor gets the same toast for free.
+- Changes from Code: (a) `previewRelationship(relationship, layout)` also takes the layout, so a line's bend, route and reversed flow come back (helper `lineShape`); that made the round trip test exact. (b) `tableColorName` and `groupColorName` use the palette's `tableColorName` from `canvas/table-colors.ts` (imported as `paletteColorName`), then fall back to blue; notes fall back to yellow for a color outside the 8 names. (c) `keyTypeOf` also gives "unique" for a one-column unique index (not only the column flag). (d) Many-to-many relationships are left out (the preview draws none); `null` defaults show as `NULL`. (e) Extra unit tests in `preview-import-source.test.ts`. (f) No CHANGELOG line: the preview is the design reference; part 5 adds the line with the real editor's import.
+- For the owner (the plan pauses here, D12): see Open questions.
+- Left: parts 5 to 10, after the owner approves the dialog.
 - Decisions: D1 to D12; none new.
-- Files: `apps/web/src/lib/features/canvas-ui/import-dialog/{import-source.ts,import-flow.svelte.ts,import-flow.svelte.test.ts,import-dialog.svelte}`, `apps/web/src/lib/features/design-preview/{preview-document.ts,preview-import-source.ts,preview-import-source.test.ts,preview-editor.svelte}`, `apps/web/src/lib/state/{core-session.svelte.ts,layout-state.svelte.ts}`, `apps/web/src/lib/i18n/en.ts`, `apps/web/tests/design-parity/preview-fixtures.ts`, `apps/web/tests/e2e/import-design-preview.spec.ts`.
+- Files: `apps/web/src/lib/features/design-preview/{preview-objects.ts,preview-objects.test.ts,preview-diagram.svelte.ts,preview-import-source.ts,preview-import-source.test.ts}`, `apps/web/src/lib/features/canvas-ui/import-dialog/import-dialog.svelte`, `apps/web/src/lib/i18n/en.ts`, `apps/web/tests/e2e/import-design-preview.spec.ts`.
 - Found, not fixed: none.
-- Open questions: (2) from part 1, for the owner, not blocking parts 1 to 7: D4 keeps image export (EX-07, EX-08) and so EX-01.2 out of this plan; say if image export should join it instead.
+- Open questions:
+  1. For the owner, blocking part 5 (D3, D12): please approve the import dialog's look and flow on `/d/online-shop` (open it with File > Import or Ctrl/Cmd+I). The states to look at:
+     1. Empty: "Paste text" checked and focused, Read and Import disabled.
+     2. Upload: click "Upload a file": "Choose file" and "No file chosen"; choosing a `.sql` or `.json` reads it at once and shows its name.
+     3. Reading: section 3 says "Reading..." while the core reads.
+     4. A reading: paste `CREATE TABLE gift_cards (id serial PRIMARY KEY); CREATE VIEW v AS SELECT 1;` and Read: section 2 shows Format "SQL" and SQL dialect "PostgreSQL", section 3 the counts and the log (a line badge and "Skipped: CREATE VIEW ..."). Import is enabled.
+     5. Override the dialect: change SQL dialect to MySQL: it reads again and the log adds "The input is MySQL and the diagram is PostgreSQL; column types are kept as written".
+     6. A problem: change Format to "Diagram file" for SQL text: "The file is not valid JSON." in red, Import disabled.
+     7. Name clashes: paste `CREATE TABLE orders (id bigint PRIMARY KEY);` and Read: section 4 "These tables already exist: orders" with "Keep both" (checked) and "Override existing".
+     8. Nothing to import: SQL with only a view: counts all 0 and "Nothing to import: no tables, groups or notes were found.", Import disabled.
+     9. Import: Keep both adds a second orders table with a new name; Override replaces orders (its lines go); new tables appear next to the existing ones, the dialog closes and a toast says "Imported 1 table". One Ctrl/Cmd+Z takes the whole import back.
+  2. (2) from part 1, for the owner, not blocking parts 5 to 7: D4 keeps image export (EX-07, EX-08) and so EX-01.2 out of this plan; say if image export should join it instead.

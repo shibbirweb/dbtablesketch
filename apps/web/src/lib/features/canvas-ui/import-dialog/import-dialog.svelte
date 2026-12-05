@@ -80,8 +80,14 @@
   }
 
   async function importReading() {
+    if (!flow.reading || !flow.canImport) {
+      return;
+    }
+    // Apply starts the flow over, so the count is kept before it runs.
+    const tableCount = flow.reading.stats.tables;
     try {
       await flow.apply();
+      toast.success(labels.imported(tableCount));
       onOpenChange(false);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error));

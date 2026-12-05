@@ -18,6 +18,7 @@ import type {
 } from "#lib/features/issues/dialect-change-issues.ts";
 
 import { baseTypeName } from "./postgresql-types.ts";
+import type { ImportedPreviewObjects } from "./preview-objects.ts";
 import { previewSampleFor } from "./preview-samples.ts";
 import {
   convertedType,
@@ -578,6 +579,30 @@ export class PreviewDiagram {
           !deletedTableIds.includes(relationship.fromTableId) &&
           !deletedTableIds.includes(relationship.toTableId),
       );
+    });
+  }
+
+  /**
+   * Import (IM-03): drops the tables Override replaced, with their lines, and adds what was
+   * read, as one undo step.
+   */
+  applyImport(imported: ImportedPreviewObjects, removedTableIds: string[]) {
+    this.change("Import", () => {
+      this.tables = [
+        ...this.tables.filter((table) => !removedTableIds.includes(table.id)),
+        ...imported.tables,
+      ];
+      this.relationships = [
+        ...this.relationships.filter(
+          (relationship) =>
+            !removedTableIds.includes(relationship.fromTableId) &&
+            !removedTableIds.includes(relationship.toTableId),
+        ),
+        ...imported.relationships,
+      ];
+      this.enums = [...this.enums, ...imported.enums];
+      this.groups = [...this.groups, ...imported.groups];
+      this.notes = [...this.notes, ...imported.notes];
     });
   }
 
