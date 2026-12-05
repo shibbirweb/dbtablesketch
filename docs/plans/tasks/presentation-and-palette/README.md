@@ -6,7 +6,7 @@ canvas alone, read-only, with drawing tools) and its command palette
 It does not change the preview's look or behavior, and saving is a later
 task.
 
-The work is split into 8 short parts. Run each part in its own new session so the context stays small.
+The work is split into 9 short parts. Run each part in its own new session so the context stays small.
 
 ## How to start a part
 
@@ -62,7 +62,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 | 4 | `part-04-pen-shapes-eraser.md` | opus | #440 | Pen, highlighter, arrow, box, colors, sizes, eraser, Clear all, drawing undo on the real canvas (CV-20.3, CV-20.6) |
 | 5 | `part-05-laser-and-text.md` | opus | #441 | Laser pointer and the Text tool on the real canvas (CV-20.4, CV-20.5) |
 | 6 | `part-06-bar-and-cleanup-tests.md` | sonnet | #442 | Tests for drawings never saved, bar tooltips and full screen on both pages (CV-20.7, CV-20.8, CV-20.9) |
-| 7 | `part-07-command-palette.md` | opus | #443 | The command palette on the real editor, shared with the preview (NV-03.1) |
+| 7 | `part-07-command-palette.md` | opus | #443 | The command palette on the real editor, shared with the preview: actions and tables (NV-03.1) |
+| 7b | `part-07b-palette-columns.md` | opus | #446 | Columns in the palette search: the core's qualified search with column types (NV-03.1) |
 | 8 | `part-08-parity-speed-ready.md` | opus | #444 | Pixel comparisons for presenting and the palette, the speed check, every check green, the pull request ready |
 
 ## Status
@@ -75,12 +76,14 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 5 Laser and text (2026-12-05)
 - [x] Part 6 Bar and cleanup tests (2026-12-05)
 - [ ] Part 7 Command palette
+- [ ] Part 7b Palette columns
 - [ ] Part 8 Parity, speed and ready
 
 ## Decisions
 
 - D1 (2026-12-05): parts 1 and 6 run on Sonnet, the rest on Opus. Reason: the owner's usage trial; both are mechanical with checkable ends (a move with unit tests, tests from listed steps).
 - D2 (2026-12-05): the presentation parts move into `apps/web/src/lib/features/canvas-ui/presentation/` and the palette into `canvas-ui/`, rendered by both editors. Reason: AGENTS.md, the real canvas is built from the preview's own components.
+- D3 (2026-12-05): part 7 split; columns move to part 7b. Reason: the real palette needs a core change (a qualified search rule with column types) to list columns as the preview does, too much for one session with the shared palette.
 
 ## Handoff
 
