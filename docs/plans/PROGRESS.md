@@ -104,7 +104,7 @@ in [HISTORY.md](HISTORY.md).
 
 - Core handoff (2026-12-06, open): plan `docs/plans/tasks/core-handoff/`
   (10 parts, D1 to D7) on `feat/core-handoff` in `worktrees/core-handoff`,
-  draft pull request opened with the plan; part sub-issues #449 to #458
+  draft pull request #459; part sub-issues #449 to #458
   under #136, #254, #248, #121, #123, #135 and #251. Parts 2 and 7 on
   Sonnet. The plan pauses after part 4 for the owner to approve the
   import dialog's look on `/d/online-shop`. Part 1 adds the `sql` CI jobs:

@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/core-handoff` | 2026-12-06 |
 | Branch | `feat/core-handoff` from `origin/develop` at `a22ed92`; every part pulls it first | 2026-12-06 |
 | Commits | `<type>:[#N] summary`, `#N` the feature issue of the part (Parts table) | 2026-12-06 |
-| Pull request | to be opened as a draft by the adviser; part 10 marks it ready | 2026-12-06 |
+| Pull request | #459 (draft; part 10 marks it ready) | 2026-12-06 |
 | CI | every part | 2026-12-06 |
 | Issues | features #136 EX-02, #254 CR-05, #248 PG-09, #121 IM-01, #122 IM-02, #123 IM-03, #124 IM-04, #135 EX-01, #251 CR-02; part sub-issues in the Parts table (label `part`) | 2026-12-06 |
 | Criteria | EX-02.2, IM-01.1, IM-01.2, IM-02.1, IM-03.1, IM-04.1, EX-01.1 in `docs/plans/acceptance/03-import-export.md`; PG-09.1 in `02-diagrams-and-storage.md`; CR-02.1, CR-02.2, CR-02.4, CR-05.1, CR-05.2 in `07-platform.md` | 2026-12-06 |
