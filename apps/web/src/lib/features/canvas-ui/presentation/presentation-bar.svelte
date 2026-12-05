@@ -21,17 +21,24 @@
 
   import { messages } from "#lib/i18n/en.ts";
 
-  import { useEditorPreviewState } from "../editor-preview-state.svelte.ts";
   import BarTooltip from "./bar-tooltip.svelte";
   import {
     type DrawingColorName,
     drawingColorNames,
+    type PresentationDrawing,
     type PresentationTool,
     strokeSizes,
   } from "./presentation-drawing.svelte.ts";
 
-  const editor = useEditorPreviewState();
-  const drawing = $derived(editor.presentation);
+  let {
+    drawing,
+    onStop,
+  }: {
+    /** The drawing state the bar reads and changes (tool, color, size, strokes, undo, clear). */
+    drawing: PresentationDrawing;
+    /** Called by Stop presenting; the editor leaves presentation mode. */
+    onStop: () => void;
+  } = $props();
   const labels = messages.presentation;
 
   const tools: { tool: PresentationTool; icon: typeof HandIcon }[] = [
@@ -201,7 +208,7 @@
           {...triggerProps}
           type="button"
           class="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          onclick={() => editor.stopPresenting()}
+          onclick={() => onStop()}
         >
           <XIcon aria-hidden="true" class="size-4" />{labels.stop}
         </button>

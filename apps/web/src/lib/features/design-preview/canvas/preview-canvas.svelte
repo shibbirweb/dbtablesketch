@@ -59,12 +59,12 @@
     tidiedRoute,
     visibleRouteHandles,
   } from "#lib/features/canvas-ui/manual-route.ts";
-  import PresentationBar from "../presentation/presentation-bar.svelte";
-  import PresentationLayer from "../presentation/presentation-layer.svelte";
+  import PresentationBar from "../../canvas-ui/presentation/presentation-bar.svelte";
+  import PresentationLayer from "../../canvas-ui/presentation/presentation-layer.svelte";
   import type {
     DrawingColorName,
     DrawingStroke,
-  } from "../presentation/presentation-drawing.svelte.ts";
+  } from "../../canvas-ui/presentation/presentation-drawing.svelte.ts";
 
   const drawingColorTokens: Record<DrawingColorName, string> = {
     red: "var(--table-rose)",
@@ -2278,7 +2278,7 @@
   {/if}
 
   {#if editor.isPresenting}
-    <PresentationBar />
+    <PresentationBar drawing={editor.presentation} onStop={() => editor.stopPresenting()} />
   {:else}
     <div
       data-canvas-control

@@ -68,7 +68,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-05.
-- [ ] Part 1 Shared presentation parts
+- [x] Part 1 Shared presentation parts
 - [ ] Part 2 Present and stop
 - [ ] Part 3 Read-only presenting
 - [ ] Part 4 Pen, shapes and eraser
@@ -86,8 +86,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 Each part replaces this section when it ends.
 
-- Done: the plan.
-- Left: parts 1 to 8, in order.
+- Done: part 1. The four presentation files moved to `apps/web/src/lib/features/canvas-ui/presentation/` (`git mv`); the preview imports them from there. `presentation-bar.svelte` now takes props `drawing: PresentationDrawing` and `onStop: () => void` (full screen is still handled inside the bar); markup unchanged. 9 unit tests in `presentation-drawing.test.ts` pass, `bun run check` passes.
+- Left: parts 2 to 8, in order. Part 2 renders `<PresentationBar drawing={...} onStop={...} />` from the real editor; the preview does it at `design-preview/canvas/preview-canvas.svelte` (`editor.presentation`, `editor.stopPresenting()`).
 - Decisions: D1, D2.
-- Files: this plan folder.
+- Files: `canvas-ui/presentation/` (4 files plus the test), `design-preview/canvas/preview-canvas.svelte`, `design-preview/editor-preview-state.svelte.ts`.
 - Open questions: none.

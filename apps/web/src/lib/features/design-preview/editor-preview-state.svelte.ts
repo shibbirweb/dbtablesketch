@@ -5,7 +5,7 @@ import { getContext, setContext, tick } from "svelte";
 
 import { LayoutState, provideLayoutState } from "#lib/state/layout-state.svelte.ts";
 
-import { PresentationDrawing } from "./presentation/presentation-drawing.svelte.ts";
+import { PresentationDrawing } from "../canvas-ui/presentation/presentation-drawing.svelte.ts";
 import type { SampleNote, SampleRelationship, SampleTable } from "./sample-schema.ts";
 
 export {
