@@ -74,12 +74,12 @@ In one long session the history grows with every step until it is summarized and
 ```mermaid
 flowchart LR
   E(["Every session"]) --> ED["description<br/>about 97 tokens"]
-  P(["Part session"]) --> PS["SKILL.md<br/>about 1,300"] --> PR["running-a-part.md<br/>about 1,300"]
-  A(["Advisor"]) --> AS["SKILL.md<br/>about 1,300"] --> AR["advisor.md<br/>about 1,900"]
-  N(["Planner"]) --> NS["SKILL.md<br/>about 1,300"] --> NR["planning.md<br/>about 2,600"]
+  P(["Part session"]) --> PS["SKILL.md<br/>about 1,350"] --> PR["running-a-part.md<br/>about 1,300"]
+  A(["Advisor"]) --> AS["SKILL.md<br/>about 1,350"] --> AR["advisor.md<br/>about 1,900"]
+  N(["Planner"]) --> NS["SKILL.md<br/>about 1,350"] --> NR["planning.md<br/>about 2,600"]
 ```
 
-Every session of your agent pays only for the description (about 97 tokens); a part session reads `SKILL.md` and `running-a-part.md` (about 2,600 tokens) instead of all the skill text (about 8,900 tokens for `SKILL.md` and every reference).
+Every session of your agent pays only for the description (about 97 tokens); a part session reads `SKILL.md` and `running-a-part.md` (about 2,650 tokens) instead of all the skill text (about 11,000 tokens for `SKILL.md` and every reference).
 
 **The advisor loop**
 
@@ -108,7 +108,7 @@ The advisor starts each part in a fresh session, checks its result in the plan f
 
 ## Small until it is used
 
-Only the skill's short description (under 400 characters) loads into every session. `SKILL.md` is a router of under 100 lines that loads when the skill is used and sends each role to one reference file: the planner reads `references/planning.md`, a part session reads only `references/running-a-part.md`, the advisor reads `references/advisor.md`. `tests/budget.test.js` keeps these limits.
+Only the skill's short description (under 400 characters) loads into every session. `SKILL.md` is a router of under 100 lines that loads when the skill is used and sends each role to one reference file: the planner reads `references/planning.md`, a part session reads only `references/running-a-part.md`, the advisor reads `references/advisor.md`. Delivery mode costs a plan that does not use it one row in `SKILL.md`. `tests/budget.test.js` keeps these limits.
 
 ## Two ways to run a plan
 
@@ -123,6 +123,19 @@ Continue multi-currency part 1 from docs/plan/multi-currency/README.md.
 Agents that can start sessions but are not told when they end sit in between: they start each part and ask you to say "next" when it has finished.
 
 Either way, each part session ends its last message with `Part <id> done: <one fact>` or `Part <id> blocked: <reason>`, and never starts the next part itself.
+
+## Delivery mode, for code shipped on one branch
+
+When a plan's output is code, delivery mode (`references/delivery-mode.md`) adds what keeps parts small and the main line clean. It works with both ways of running a plan above.
+
+- **One branch per plan.** Every part commits to it. You approve the branch once, when the plan is written; merging still asks.
+- **A Model for each part.** A cheaper model runs the mechanical parts (tests from listed steps, renames, wiring), the strongest model the subtle ones and the advisor.
+- **A Code section in each part file**: the files, the new names, pseudocode and the pattern to copy with `path:line`, written by the advisor just before the part starts, so the part session decides nothing about naming or structure.
+- **Finished plans are archived**, not deleted, so their Decisions stay on record.
+
+Only if you want the plan kept in sync with your code host and tracker (for example GitHub), it also opens one draft pull request per plan that the last part marks ready, runs CI as often as you choose (by default only once, when the last part pushes, since CI minutes can cost money on private repositories; or on every part, which then fixes what it broke in its own session), and each part can be an issue under the task's issue, closed by the advisor once it has checked the part. Without sync, everything stays on your local branch.
+
+A README that names `references/delivery-mode.md` is a delivery plan; the validator then also checks the Branch row, the Model column (and an Issue column, if there is one), a Code section in every part file, and that the next part's Code has been written.
 
 ## The shape of a plan
 
@@ -235,6 +248,8 @@ split-plan-skill/
 ├── references/running-a-part.md     checklist for a part session, good and bad Handoff
 ├── references/advisor.md            the advisor loop, a sample brief and the pause list
 ├── references/changing-a-plan.md    inserting 3b, dropping a part, recording the change
+├── references/delivery-mode.md      delivery mode: one branch, Model, Code, optional sync
+├── assets/delivery-*-additions.md   what delivery mode adds to the two templates
 ├── scripts/validate_plan.js         checks a plan folder
 ├── examples/sample-plan/            a made-up 5-part plan with part 1 finished
 ├── bin/split-plan-skill.js          the npx installer
@@ -242,7 +257,7 @@ split-plan-skill/
 ├── tests/run-tests.js               validator tests against the sample and broken copies
 ├── tests/installer.test.js          installer tests in temp folders
 ├── tests/changelog.test.js          changelog script tests
-├── tests/budget.test.js             context budget: description, SKILL.md and reference sizes
+├── tests/budget.test.js             context budget: description, SKILL.md, references, delivery mode
 ├── CHANGELOG.md                     Features and Fixes for every version
 ├── .github/scripts/                 changelog-section.js: a version's changelog section for its release
 └── evals/evals.json                 example prompts and expectations for testing the skill
