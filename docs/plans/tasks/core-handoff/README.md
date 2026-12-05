@@ -78,7 +78,7 @@ The parts run one at a time, in order: 1b finishes 1, 5 and 6 build on 4, 8 on 7
 - [x] Plan drafted 2026-12-06.
 - [x] Part 1 SQL on databases (finished by part 1b, D10: all three `sql (...)` jobs pass on `03a207f`)
 - [x] Part 1b Index prefix length
-- [ ] Part 2 Conformance coverage
+- [x] Part 2 Conformance coverage
 - [ ] Part 3 Open SQL files
 - [ ] Part 4 Import dialog on the preview
 - [ ] Part 5 Import dialog on the editor
@@ -105,9 +105,9 @@ The parts run one at a time, in order: 1b finishes 1, 5 and 6 build on 4, 8 on 7
 
 Each part replaces this section when it ends.
 
-- Done: parts 1b and 1 (D10). CI on `03a207f`: all 29 checks pass, `sql (MySQL 8.4)` runs mediawiki, both PostgreSQL jobs, the e2e shards and CodeQL too. A column index part keeps an optional MySQL prefix length (`length`, 1 or more) in `IndexPart` (`core-protocol/src/model.ts`), the schema and file format version 5 (`upgrade-steps/from-4-to-5.ts`, a step that only moves the version on). Fixtures: `upgrade/blog-version-4.dbts.json` kept, `newer/*-version-6`, `valid/every-field` has a `customers_name_prefix` index with `length: 10`, new `invalid/index-part-length-zero`. The core accepts it (`field-checks.ts` `isIndexPart`), the importer keeps `name(42)` (`table-constraint.ts`; a length that is not a whole number of 1 or more is dropped as before), a one-column unique key with a length stays an index, and the MySQL exporter writes it back (`writesIndexPrefixLength`, PostgreSQL false). Tests: `IM-05.1 a MySQL prefix length on an index part is kept`, `EX-02.1 MySQL writes an index part's prefix length and PostgreSQL leaves it out`, `CR-06.2 a version 4 document upgrades to version 5`, `EX-02.2 an index part's MySQL prefix length is saved and read back`. Every file naming format version 4 now names 5 (grep from Known facts, plus `workspace-packages.test.ts` and `conformance/checks/session-checks.ts`). Review: importing mediawiki keeps `bt_address(42)`, `el_to_path(60)`, `job_params(128)`, `user_email(50)` (and 8 more), and its MySQL export writes them back. Local: vitest in file-format (42), core-protocol (8), apps/web (323) and `bun run check` pass.
-- Left: parts 2 to 10.
+- Done: part 2. New check `layout.auto lays every table out as one change; ...` in `packages/core-protocol/conformance/checks/layout-checks.ts` (listed after `viewingChecks` in `checks/index.ts`). `harness.ts` exports `phaseOneExceptions` (requests `diff`, `dbml.get`, `dbml.edit`, error `internal`) and `missingPhaseOneCoverage(checks)`, re-exported from `conformance/index.ts`. Tests: `CR-05.1 the checks cover every Phase 1 request, operation and error code` (`conformance.test.ts`) and `CR-05.2 the TypeScript core passes every conformance check in a Web Worker and skips none` (`apps/web/src/lib/core/core-worker.test.ts`). Local: vitest in core-protocol (9) and `apps/web src/lib/core` (129 passed, 6 skipped that were already skipped) and `bun run check` pass. Code followed as written; no names changed.
+- Left: parts 3 to 10.
 - Decisions: D1 to D10; none new.
-- Files: `packages/core-protocol/src/model.ts`, `packages/file-format/{schema/dbtablesketch.schema.json,src/format.ts,src/upgrade-steps/,src/file-format.test.ts,fixtures/}`, `apps/web/src/lib/core/ts-core/{field-checks.ts,import/sql/table-constraint.ts,import/sql/sql-schema-builder.ts,export/sql/sql-dialect.ts,export/sql/mysql-dialect.ts,export/sql/postgresql-dialect.ts,export/sql/write-sql.ts,import/import.test.ts,export/export.test.ts}`, `docs/plans/06-data-model.md`, `CHANGELOG.md`, version bumps in the test fixtures. For the adviser after merge: the three `sql (...)` jobs are new required checks (`sync-required-checks.ts`).
-- Found, not fixed: a primary key written from an index (composite, or one-column with a prefix) is exported by `primaryKeyColumns` without prefix lengths (`write-sql.ts` `tableStatements`); a one-column primary key with a prefix still becomes the column flag and loses its length. No fixture needs it. Also issue #461 (quoted type names lower-cased, from part 1).
+- Files: `packages/core-protocol/conformance/{checks/layout-checks.ts,checks/index.ts,harness.ts,index.ts,conformance.test.ts}`, `apps/web/src/lib/core/core-worker.test.ts`.
+- Found, not fixed: none.
 - Open questions: (2) from part 1, for the owner, not blocking parts 1 to 7: D4 keeps image export (EX-07, EX-08) and so EX-01.2 out of this plan; say if image export should join it instead.

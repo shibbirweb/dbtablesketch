@@ -7,6 +7,9 @@ import {
   type OperationType,
   type RequestResult,
   type RequestType,
+  errorCodes,
+  operationTypes,
+  requestTypes,
 } from "../src/index";
 import { type ConformanceCheck, conformanceChecks } from "./checks";
 import { ConformanceSession, exchange } from "./conformance-session";
@@ -94,4 +97,27 @@ export function conformanceCoverage(
     check.covers.errors?.forEach((error) => coverage.errors.add(error));
   }
   return coverage;
+}
+
+/** Requests and error codes outside Phase 1, which the checks need not cover (D7 of the core handoff plan). */
+export const phaseOneExceptions = {
+  // Version compare (VH-05) and Code mode, Phase 2.
+  requests: ["diff", "dbml.get", "dbml.edit"] as RequestType[],
+  // No request causes it on purpose.
+  errors: ["internal"] as ErrorCode[],
+};
+
+/** What no check covers, leaving out phaseOneExceptions (CR-05.1). Empty when the suite is complete. */
+export function missingPhaseOneCoverage(checks: readonly ConformanceCheck[] = conformanceChecks) {
+  const coverage = conformanceCoverage(checks);
+  return {
+    requests: requestTypes.filter(
+      (request) =>
+        !coverage.requests.has(request) && !phaseOneExceptions.requests.includes(request),
+    ),
+    operations: operationTypes.filter((operation) => !coverage.operations.has(operation)),
+    errors: errorCodes.filter(
+      (error) => !coverage.errors.has(error) && !phaseOneExceptions.errors.includes(error),
+    ),
+  };
 }

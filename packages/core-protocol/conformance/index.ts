@@ -15,6 +15,8 @@ export {
   type CheckStatus,
   type ConformanceCoverage,
   conformanceCoverage,
+  missingPhaseOneCoverage,
+  phaseOneExceptions,
   runConformance,
 } from "./harness";
 export { stubCore, stubCoreVersion } from "./stub-core";

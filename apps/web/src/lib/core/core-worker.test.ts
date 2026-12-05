@@ -23,6 +23,17 @@ describe("core in a Web Worker", () => {
     // Every check starts its own worker, so the whole suite takes a few seconds.
   }, 30_000);
 
+  test("CR-05.2 the TypeScript core passes every conformance check in a Web Worker and skips none", async () => {
+    const results = await runConformance(() => workerTransport(startWorker()), {
+      timeoutMilliseconds: 5000,
+    });
+    expect(
+      results.filter((result) => result.status === "skipped").map((result) => result.name),
+    ).toEqual([]);
+    expect(results.filter((result) => result.status === "failed")).toEqual([]);
+    expect(results).toHaveLength(conformanceChecks.length);
+  }, 30_000);
+
   test("CR-02.1 file bytes move to the worker and the saved file comes back as bytes", async () => {
     const client = startCoreWorker();
     const hello = await client.request("hello", { client_version: "test" });
