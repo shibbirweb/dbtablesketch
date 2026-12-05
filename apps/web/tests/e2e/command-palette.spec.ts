@@ -1,7 +1,8 @@
 // The command palette on both canvases (NV-03.1): Ctrl/Cmd+K opens one search over actions and
 // tables with the view actions first, Up, Down and Enter run the chosen action, Reset all
 // positions is offered, a table name goes to the table, opened in the Tables list and on screen,
-// and a column search lists `table.column` with its type and goes to the column. Escape closes it.
+// and a column search lists `table.column` with its type and goes to the column, the cursor in
+// its name. Escape closes it.
 import { expect, test, type Page } from "@playwright/test";
 
 import { boxOf, card, openSample, sides, waitUntilStill } from "./canvas-behavior-pages";
@@ -160,13 +161,13 @@ for (const side of sides) {
         tablesList.locator('[data-table-item="orders"] [aria-expanded="true"]').first(),
       ).toBeVisible();
       await expect(card(page, "orders")).toHaveClass(/ring-2/);
-      // The preview leaves no field focused once the palette closes, so neither page is held to
-      // focusing the column's name (an open question in the plan README).
-      await expect(
-        tablesList
-          .getByRole("list", { name: "Columns of orders" })
-          .getByRole("textbox", { name: "Name of column id" }),
-      ).toBeVisible();
+      // The cursor stays in the column's name once the palette has closed (owner, D5).
+      const idNameField = tablesList
+        .getByRole("list", { name: "Columns of orders" })
+        .getByRole("textbox", { name: "Name of column id" });
+      await expect(idNameField).toBeVisible();
+      await expect(idNameField).toBeFocused();
+      await expect(page.locator(":focus")).toHaveValue("id");
     });
   });
 }

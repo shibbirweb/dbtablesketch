@@ -103,12 +103,28 @@
     }
   });
 
+  /** The entry chosen with Enter or a click; it runs once the dialog has closed (D5). */
+  let pendingEntry: PaletteEntry | null = null;
+
   function runEntry(entry: PaletteEntry | undefined) {
     if (!entry) {
       return;
     }
+    pendingEntry = entry;
     onOpenChange(false);
-    entry.run();
+  }
+
+  /**
+   * When the palette closes after an entry was chosen, the entry runs now and the dialog does not
+   * give the focus back, so going to a column leaves the cursor in its name (owner, D5).
+   */
+  function handleCloseAutoFocus(event: Event) {
+    const entry = pendingEntry;
+    pendingEntry = null;
+    if (entry) {
+      event.preventDefault();
+      entry.run();
+    }
   }
 
   function handleKeyDown(event: KeyboardEvent) {
@@ -126,7 +142,11 @@
 </script>
 
 <Dialog.Root open={isOpen} {onOpenChange}>
-  <Dialog.Content class="top-[18%] translate-y-0 gap-0 p-0 sm:max-w-lg" showCloseButton={false}>
+  <Dialog.Content
+    class="top-[18%] translate-y-0 gap-0 p-0 sm:max-w-lg"
+    showCloseButton={false}
+    onCloseAutoFocus={handleCloseAutoFocus}
+  >
     <Dialog.Title class="sr-only">{labels.title}</Dialog.Title>
     <Dialog.Description class="sr-only">{labels.description}</Dialog.Description>
     <input
