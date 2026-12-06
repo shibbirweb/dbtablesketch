@@ -1,6 +1,6 @@
 // Open, Save, Save as, Make a copy, Diagram settings, and undo and redo of the real document for
 // the editor, with the toasts that report how each went (PG-08.1, PG-08.5, PG-09.1, PG-11.1 to
-// PG-11.3, DM-04.1, PG-09.6, PG-09.7, PG-09.8). When browser storage is full or blocked, or a
+// PG-11.3, DM-04.1, DM-04.2, PG-09.6, PG-09.7, PG-09.8). When browser storage is full or blocked, or a
 // linked file was not written, the message offers Save as instead (PG-08.5).
 import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
@@ -17,7 +17,8 @@ import type {
   SaveAsOutcome,
   SaveResult,
 } from "./diagram-storage-controller.svelte.ts";
-import { makeDiagramCopy } from "./make-diagram-copy.ts";
+import type { MakeCopyChoice } from "./make-copy-dialog.svelte";
+import { copyIntoDiagram, makeDiagramCopy } from "./make-diagram-copy.ts";
 import { openFileInEditor, type OpenFilePlace } from "./open-file-command.ts";
 import type { OpenedFileHandOff } from "./opened-files.ts";
 import { linkedFilePath } from "./save-places.ts";
@@ -44,6 +45,11 @@ type CommandOptions = {
   openSaveAs?: () => void;
   /** Closes the Save as dialog once Save as saved. */
   closeSaveAs?: () => void;
+  /**
+   * Opens the Make a copy dialog (DM-04.1, DM-04.2); left out only for the sample diagram (no
+   * controller), whose design preview has its own.
+   */
+  openMakeCopy?: () => void;
   /** Called with the place once Save as saved, so the dialog selects it next time (PG-11.2). */
   rememberSavePlace?: (choice: SaveAsChoice) => void;
   /** Opens another saved diagram's editor page. */
@@ -207,9 +213,37 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
     }
   }
 
-  async function makeCopy(): Promise<void> {
+  function makeCopy(): void {
     if (!controller || !session) {
       toast(messages.makeCopy.sampleNotCopied);
+      return;
+    }
+    options.openMakeCopy?.();
+  }
+
+  /**
+   * Make a copy in the dialog: a new diagram, opened (DM-04.1), or added into a saved diagram
+   * while this one stays open (DM-04.2).
+   */
+  async function makeCopyAs(choice: MakeCopyChoice): Promise<void> {
+    if (!controller || !session) {
+      toast(messages.makeCopy.sampleNotCopied);
+      return;
+    }
+    if (choice.target === "existing") {
+      try {
+        const target = await copyIntoDiagram({
+          source: session,
+          startSession: options.startSession,
+          storage: options.diagrams,
+          targetDiagramId: choice.diagramId,
+          onConflict: choice.onConflict,
+          now: options.now,
+        });
+        toast.success(messages.makeCopyDialog.addedTo(target.name));
+      } catch (error) {
+        toast.error(messages.makeCopy.notMade, { description: (error as Error).message });
+      }
       return;
     }
     try {
@@ -265,6 +299,7 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
     replaceFile,
     cancelReplace: () => controller?.cancelReplace(),
     makeCopy,
+    makeCopyAs,
     canMakeCopy: () => controller?.status === "ready" && !isReadOnly(),
     history,
     openSettings: () => {

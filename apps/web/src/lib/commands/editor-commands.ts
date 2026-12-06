@@ -202,7 +202,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       id: "file.makeCopy",
       label: labels.makeCopy,
       isAvailable: () => diagramCommands.canMakeCopy(),
-      run: () => void diagramCommands.makeCopy(),
+      run: () => diagramCommands.makeCopy(),
     },
     {
       id: "file.settings",

@@ -82,6 +82,7 @@
   import { SavingPreferences } from "#lib/features/diagrams/saving-preferences.svelte.ts";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
   import LeaveWithoutSavingDialog from "#lib/features/diagrams/leave-without-saving-dialog.svelte";
+  import MakeCopyDialog from "#lib/features/diagrams/make-copy-dialog.svelte";
   import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import OpenWithUnsavedChangesDialog from "#lib/features/diagrams/open-with-unsaved-changes-dialog.svelte";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
@@ -274,6 +275,7 @@
     isReadOnly: () => !isEditable(),
     openSettings: () => (isSettingsOpen = true),
     openSaveAs: () => layout.openSaveAs(),
+    openMakeCopy: () => void openMakeCopy(),
     closeSaveAs: () => layout.closeSaveAs(),
     rememberSavePlace: (choice) => savingPreferences.update({ lastSavePlace: choice.place }),
     openDiagram: (copyId) => goto(resolve("/d/[id]", { id: copyId })),
@@ -743,26 +745,41 @@
   let isSavedDiagramsDialogOpen = $state(false);
   let savedDiagrams = $state<SavedDiagramChoice[]>([]);
 
+  /** The diagrams saved in this browser, each with its linked folder and file name. */
+  async function savedDiagramChoices(): Promise<SavedDiagramChoice[]> {
+    const [summaries, links] = await Promise.all([
+      storage.diagrams.list(),
+      storage.fileLinks.list().catch(() => []),
+    ]);
+    const linkedFileNames = new Map(
+      links.map((link) => [
+        link.diagramId,
+        linkedFilePath({ folderName: link.folderHandle?.name ?? null, fileName: link.fileName }),
+      ]),
+    );
+    return summaries.map((summary) => ({
+      ...summary,
+      linkedFileName: linkedFileNames.get(summary.id) ?? null,
+    }));
+  }
+
   async function openFromBrowser() {
     try {
-      const [summaries, links] = await Promise.all([
-        storage.diagrams.list(),
-        storage.fileLinks.list().catch(() => []),
-      ]);
-      const linkedFileNames = new Map(
-        links.map((link) => [
-          link.diagramId,
-          linkedFilePath({ folderName: link.folderHandle?.name ?? null, fileName: link.fileName }),
-        ]),
-      );
-      savedDiagrams = summaries.map((summary) => ({
-        ...summary,
-        linkedFileName: linkedFileNames.get(summary.id) ?? null,
-      }));
+      savedDiagrams = await savedDiagramChoices();
       isSavedDiagramsDialogOpen = true;
     } catch (error) {
       toast.error(messages.fileOpening.couldNotOpen, { description: (error as Error).message });
     }
+  }
+
+  /** File > Make a copy (DM-04.1, DM-04.2): a new diagram or another saved one. */
+  let isMakeCopyOpen = $state(false);
+  let copyTargets = $state<SavedDiagramChoice[]>([]);
+
+  async function openMakeCopy() {
+    // A list that cannot be read still offers a new diagram.
+    copyTargets = await savedDiagramChoices().catch(() => []);
+    isMakeCopyOpen = true;
   }
 
   function openSavedDiagram(savedDiagramId: string) {
@@ -1133,6 +1150,17 @@
       {now}
       currentDiagramId={diagramId}
       onOpen={openSavedDiagram}
+    />
+    <MakeCopyDialog
+      isOpen={isMakeCopyOpen}
+      onOpenChange={(isOpen) => (isMakeCopyOpen = isOpen)}
+      {diagramName}
+      diagrams={copyTargets}
+      currentDiagramId={diagramId}
+      onMakeCopy={(choice) => {
+        isMakeCopyOpen = false;
+        void diagramCommands.makeCopyAs(choice);
+      }}
     />
     <OpenWithUnsavedChangesDialog
       isOpen={pendingOpen !== null}

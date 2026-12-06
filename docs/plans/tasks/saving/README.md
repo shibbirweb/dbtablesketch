@@ -89,7 +89,7 @@ The parts run one at a time, in order: 2 and 3 build on 1, 3b on 3, the plan pau
 - [x] Part 9 Autosave (2026-12-06)
 - [x] Part 10 Open choices (2026-12-06)
 - [x] Part 11 Reopen the last diagram (2026-12-06)
-- [ ] Part 12 Copy into a diagram and ready
+- [x] Part 12 Copy into a diagram and ready (2026-12-06)
 
 ## Decisions
 
@@ -111,11 +111,26 @@ The parts run one at a time, in order: 2 and 3 build on 1, 3b on 3, the plan pau
 
 Each part replaces this section when it ends.
 
-- Stopped: part 11 done; part 12 is next.
-- Done: part 11, built as the Code section says. `features/diagrams/last-diagram.ts` (new): `rememberLastDiagram`, `lastDiagramId`, `forgetLastDiagram`, `diagramToReopen(savedDiagramIds)` over `localStorage` key `dbtablesketch.last-diagram`, errors ignored; unit tests in `last-diagram.test.ts`. `SavingPreferences.isReopenLastDiagramOn` (default true, not in Preferences, D13). `diagram-editor.svelte` remembers the diagram once `controller.status === "ready"`. `routes/+page.svelte`: `afterNavigate` with `type === "enter"` runs `reopenLastDiagram()` (`goto` with `replaceState`); `deleteDiagram` forgets the deleted diagram. e2e: `savingPreferencesEntry` writes `isReopenLastDiagramOn: false` by default, `reopenLastDiagramStorageState(origin)` turns it on; `saving-reopen-last.spec.ts` (new, 4 tests).
-- Changes from the Code section: `saving-preferences.svelte.test.ts` expects the new stored field. The logo is found by its label "Back to your diagrams" in the e2e test.
-- For part 12: nothing from part 11 touches Make a copy; the last part marks the pull request ready.
-- Left: part 12.
+- Stopped: part 12 done; every part is done. The pull request is ready once CI passes on the head commit (see the last bullet); the adviser checks it, merges and folds the plan.
+- Done: part 12, built as the Code section says. `copyIntoDiagram` in `make-diagram-copy.ts` (keeps a Download save place, D4); `createDiagramCommands` takes `openMakeCopy`, `makeCopy()` opens the dialog and `makeCopyAs(choice)` makes a new diagram (DM-04.1) or adds into a saved one and toasts "Added to <name>" (DM-04.2); `diagram-editor.svelte` renders `MakeCopyDialog` with `copyTargets` from `savedDiagramChoices()`, now shared with Open > Browser. `new-and-copy.spec.ts` DM-04.1 clicks Make a copy in the dialog.
+- Changes from the Code section: `makeCopy` returns `void` (it only opens the dialog), so `editor-commands.ts` no longer voids it; an unreadable list still opens the dialog with only A new diagram. One more unit test: a Download save place stays after a copy.
+- Criteria and the tests that cover them, for ticking at the fold:
+  - DM-04.2: `make-diagram-copy.test.ts`, `saving-copy-into.spec.ts`, `saving-dialogs-preview.spec.ts`.
+  - PG-08.8: `storage-persistence.svelte.test.ts`, `diagram-storage-controller.svelte.test.ts`, `saving-keep-storage.spec.ts`.
+  - PG-08.9: `last-diagram.test.ts`, `saving-reopen-last.spec.ts`.
+  - PG-09.5: `file-links.test.ts`, `browser-storage.test.ts`, `diagram-storage-controller.svelte.test.ts`, `saving-linked-files.spec.ts`.
+  - PG-09.6: `diagram-storage-controller.svelte.test.ts`, `saving-linked-files.spec.ts`.
+  - PG-09.7: `diagram-storage-controller.svelte.test.ts`, `file-links.test.ts`, `saving-linked-files.spec.ts`, `saving-dialogs-preview.spec.ts`.
+  - PG-09.8: `diagram-storage-controller.svelte.test.ts`, `diagram-list-state.svelte.test.ts`, `save-places.test.ts`, `preview-saving.svelte.test.ts`, `saving-linked-files.spec.ts`, `saving-file-menu-preview.spec.ts`, `saving-linked-folder-preview.spec.ts`.
+  - PG-09.9: `diagram-storage-controller.svelte.test.ts`, `saving-linked-files.spec.ts`.
+  - PG-09.10: `file-transfer.test.ts`, `saving-open-choices.spec.ts`, `saving-file-menu-preview.spec.ts`.
+  - PG-11.1: `save-places.test.ts`, `diagram-storage-controller.svelte.test.ts`, `saving-save-as.spec.ts`.
+  - PG-11.2: `save-places.test.ts`, `saving-preferences.svelte.test.ts`, `diagram-storage-controller.svelte.test.ts`, `saving-save-as.spec.ts`.
+  - PG-11.3: `save-places.test.ts`, `preview-saving.svelte.test.ts`, `diagram-storage-controller.svelte.test.ts`, `saving-save-as.spec.ts`.
+  - PG-11.4: `saving-preferences.svelte.test.ts`, `create-new-diagram.test.ts`, `saving-first-visit.spec.ts`, `saving-dialogs-preview.spec.ts`, `saving-autosave.spec.ts`.
+  - PG-17.1 to PG-17.4: `autosave-timer.test.ts` (17.1), `diagram-storage-controller.svelte.test.ts`, `preview-saving.svelte.test.ts` (17.1, 17.2), `saving-preferences.svelte.test.ts` (17.2), `saving-autosave.spec.ts`.
+- Wording that no longer matches the built behavior: PG-08.8 ("suggests Save to file"), PG-09.5 ("saved with Save to file"), PG-09.6 ("offers Save to file") and PG-09.8 ("Save to file to another file moves the link there", "Save to file downloads") still name Save to file, which Save as replaced (PG-11.1); PG-08.5 and PG-09.2 (ticked) do too. PG-09.8 also says the link is to the file, where Save as > This device links a folder and a file name (D9).
+- Left: the adviser's check, merge and fold.
 - Decisions: D1 to D13.
-- Files: `last-diagram.ts`, `last-diagram.test.ts`, `saving-preferences.svelte.ts` and its test, `shell/diagram-editor.svelte`, `routes/+page.svelte`; e2e `saving-reopen-last.spec.ts` (new), `first-visit-answered.ts`, the expected stored answers in `saving-first-visit.spec.ts` and `saving-dialogs-preview.spec.ts`; `CHANGELOG.md`. Web vitest passes, `bun run check` passes. e2e not run locally (CI only); CI: see the part's commit on #480.
+- Files: `make-diagram-copy.ts` and its test, `create-diagram-commands.ts`, `diagram-commands.ts`, `commands/editor-commands.ts`, `shell/diagram-editor.svelte`; e2e `saving-copy-into.spec.ts` (new), `new-and-copy.spec.ts`; `CHANGELOG.md`. Web vitest for the touched folders passes (101 tests), `bun run check` passes. e2e not run locally (CI only); CI: see the part's head commit on #480.
 - Open questions: none.

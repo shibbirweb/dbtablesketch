@@ -4,6 +4,7 @@
 // shortcuts).
 
 import type { SaveAsChoice } from "./diagram-storage-controller.svelte.ts";
+import type { MakeCopyChoice } from "./make-copy-dialog.svelte";
 import type { OpenFilePlace } from "./open-file-command.ts";
 
 export type DiagramCommands = {
@@ -20,8 +21,13 @@ export type DiagramCommands = {
   /** Cancel in that question: nothing changes and Save as stays open. */
   cancelReplace: () => void;
   openSettings: () => void;
-  /** Make a copy (DM-04.1): a new local diagram with the same content and new ids, opened. */
-  makeCopy: () => Promise<void>;
+  /** File > Make a copy (DM-04.1, DM-04.2): opens the Make a copy dialog. */
+  makeCopy: () => void;
+  /**
+   * Make a copy in the dialog: a new local diagram with the same content and new ids, opened
+   * (DM-04.1), or the content added into another saved diagram, staying here (DM-04.2).
+   */
+  makeCopyAs: (choice: MakeCopyChoice) => Promise<void>;
   /** False for the sample and while another tab edits the diagram. */
   canMakeCopy: () => boolean;
   /**

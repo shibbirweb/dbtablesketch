@@ -1,4 +1,4 @@
-// New diagram from the list (DB-01.1) and File > Make a copy (DM-04.1).
+// New diagram from the list (DB-01.1) and File > Make a copy, A new diagram (DM-04.1).
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
@@ -57,6 +57,9 @@ test.describe("make a copy", () => {
     const tableCount = await page.getByTestId("status-bar").textContent();
 
     await chooseFileMenuItem(page, "Make a copy");
+    const dialog = page.getByRole("dialog", { name: "Make a copy" });
+    await expect(dialog.getByRole("radio", { name: /^A new diagram/ })).toBeChecked();
+    await dialog.getByRole("button", { name: "Make a copy" }).click();
 
     await expect(page.getByTestId("editor-title")).toHaveText("Copy of Blog");
     await expect(page).not.toHaveURL(new RegExp(`/d/${blogId}$`));
