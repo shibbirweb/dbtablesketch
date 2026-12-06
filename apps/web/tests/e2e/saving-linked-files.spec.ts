@@ -70,8 +70,10 @@ test.describe("Linked files", () => {
     await page.keyboard.press("ControlOrMeta+s");
 
     await expect(page.getByText("Saved to blog.dbts.json")).toBeVisible();
+    // Save writes the PG-09.3 format, the same text as browser storage keeps.
     const fileText = await readDeviceFile(page, "blog.dbts.json");
-    expect(fileText).toBe(blogFileText.replace('"name": "Blog"', '"name": "Company blog"'));
+    expect(fileText).toContain('"name": "Company blog"');
+    expect(fileText).toMatch(/^\{\n {2}"format": "dbtablesketch",\n/);
     expect(await readSavedDocumentText(page, blogId)).toBe(fileText);
     await expect(page.getByTestId("saved-state")).not.toContainText("unsaved changes");
   });

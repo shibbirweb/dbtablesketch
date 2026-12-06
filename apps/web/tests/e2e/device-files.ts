@@ -74,7 +74,12 @@ export async function readDeviceFile(page: Page, path: string): Promise<string |
   }, path);
 }
 
-/** Deletes a file on the device, as if it was moved or deleted outside the app. */
+/**
+ * Deletes a file on the device, as if it was moved or deleted outside the app. The origin private
+ * file system creates a removed file again when a handle to it is written, while a file deleted
+ * from disk fails with NotFoundError, so writes to the file name fail that way until the page loads
+ * again.
+ */
 export async function deleteDeviceFile(page: Page, path: string): Promise<void> {
   await page.evaluate(async (path) => {
     const parts = path.split("/");
@@ -84,6 +89,20 @@ export async function deleteDeviceFile(page: Page, path: string): Promise<void> 
       folder = await folder.getDirectoryHandle(folderName);
     }
     await folder.removeEntry(fileName);
+    const prototype = FileSystemFileHandle.prototype;
+    const createWritable = prototype.createWritable;
+    Object.defineProperty(prototype, "createWritable", {
+      configurable: true,
+      value: function (this: FileSystemFileHandle, ...writableArguments: unknown[]) {
+        if (this.name === fileName) {
+          return Promise.reject(new DOMException("The file was deleted.", "NotFoundError"));
+        }
+        return (createWritable as (...callArguments: unknown[]) => Promise<unknown>).apply(
+          this,
+          writableArguments,
+        );
+      },
+    });
   }, path);
 }
 
