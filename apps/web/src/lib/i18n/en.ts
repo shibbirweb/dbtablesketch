@@ -172,6 +172,11 @@ export const messages = {
     editHere: "Edit here",
     editingHere: "You are editing here now. The other tab is read-only.",
   },
+  newerFile: {
+    label: "File from a newer version",
+    fallback:
+      "This diagram was saved by a newer version of DBTableSketch. It is open read-only: update DBTableSketch to edit it.",
+  },
   diagramSettings: {
     title: "Diagram settings",
     description: "The name is part of the diagram: it is saved with it and used for file names.",
@@ -780,6 +785,16 @@ export const messages = {
   collapseAllCanvasTables: "Collapse every table",
   expandAllCanvasTables: "Expand every table",
   selectSomethingToZoom: "Select tables, a group, a note or a line to zoom to it.",
+  aboutDialog: {
+    title: "About DBTableSketch",
+    description: "An open source database diagram app.",
+    version: "Version",
+    channel: "Channel",
+    license: "License",
+    licenseName: "AGPL-3.0",
+    sourceCode: "Source code",
+    docs: "Documentation",
+  },
   shortcutsSheet: {
     title: "Keyboard shortcuts",
     description: "Canvas keys work when you are not typing in a field.",

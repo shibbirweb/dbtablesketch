@@ -53,6 +53,7 @@
   import ExportDialog from "#lib/features/canvas-ui/export-dialog/export-dialog.svelte";
   import ImportDialog from "#lib/features/canvas-ui/import-dialog/import-dialog.svelte";
   import { ImportFlow } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
+  import AboutDialog from "#lib/features/canvas-ui/about-dialog.svelte";
   import ShortcutsSheet from "#lib/features/canvas-ui/shortcuts-sheet.svelte";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import DiagramSettingsDialog from "#lib/features/diagrams/diagram-settings-dialog.svelte";
@@ -83,6 +84,7 @@
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
   import LeaveWithoutSavingDialog from "#lib/features/diagrams/leave-without-saving-dialog.svelte";
   import MakeCopyDialog from "#lib/features/diagrams/make-copy-dialog.svelte";
+  import { newerFileWarning } from "#lib/features/diagrams/newer-file-warning.ts";
   import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import OpenWithUnsavedChangesDialog from "#lib/features/diagrams/open-with-unsaved-changes-dialog.svelte";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
@@ -147,6 +149,8 @@
   const tabLock = new DiagramTabLock(diagramId);
   // Presenting makes the diagram read-only for every action, the canvas and paste (CV-20.2).
   const isEditable = () => !session.isReadOnly && tabLock.isEditingHere && !layout.isPresenting;
+  // A file from a newer format_version opens read-only, with the core's reason (PG-09.4).
+  const readOnlyFileWarning = $derived(newerFileWarning(session.isReadOnly, session.warnings));
 
   const layout = provideLayoutState(new LayoutState());
   const index = provideDiagramIndex(new DiagramIndex());
@@ -256,6 +260,7 @@
   let isFirstVisitOpen = $state(savingPreferences.shouldAskOnFirstVisit);
   let isPreferencesOpen = $state(false);
   let isShortcutsSheetOpen = $state(false);
+  let isAboutDialogOpen = $state(false);
   let isCommandPaletteOpen = $state(false);
   /** Starts a second core session, for Make a copy and for reading an SQL file. */
   const startSecondSession = async (): Promise<CoreSession> => {
@@ -316,6 +321,7 @@
     },
     setCommentsShown: (isShown) => void setCommentsShown(isShown),
     openShortcutsSheet: () => (isShortcutsSheetOpen = true),
+    openAboutDialog: () => (isAboutDialogOpen = true),
     openPreferences: () => (isPreferencesOpen = true),
     openFromDevice,
     openFromBrowser: () => void openFromBrowser(),
@@ -993,6 +999,16 @@
       </aside>
     {/if}
 
+    {#if readOnlyFileWarning !== null && !layout.isPresenting}
+      <aside
+        aria-label={messages.newerFile.label}
+        class="flex flex-wrap items-center gap-3 border-b bg-warning/10 px-3 py-1.5 text-sm"
+        data-testid="newer-file-banner"
+      >
+        <span>{readOnlyFileWarning}</span>
+      </aside>
+    {/if}
+
     {#if !tabLock.isEditingHere && !layout.isPresenting}
       <aside
         aria-label={messages.tabLock.label}
@@ -1062,6 +1078,10 @@
     <ShortcutsSheet
       isOpen={isShortcutsSheetOpen}
       onOpenChange={(isOpen) => (isShortcutsSheetOpen = isOpen)}
+    />
+    <AboutDialog
+      isOpen={isAboutDialogOpen}
+      onOpenChange={(isOpen) => (isAboutDialogOpen = isOpen)}
     />
     <ExportDialog
       source={exportSource}
