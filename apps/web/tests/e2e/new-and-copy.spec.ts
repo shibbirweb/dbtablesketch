@@ -70,15 +70,19 @@ test.describe("make a copy", () => {
     );
   });
 
-  test("the sample diagram cannot be copied", async ({ page }) => {
+  test("the sample diagram's Make a copy opens the copy dialog and writes nothing", async ({
+    page,
+  }) => {
     await page.goto(`${basePath}/d/online-shop`);
     await page
       .getByRole("navigation", { name: "Menu" })
       .getByRole("button", { name: "File" })
       .click();
-    await expect(page.getByRole("menuitem", { name: /^Make a copy/ })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+    await page.getByRole("menuitem", { name: /^Make a copy/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Make a copy" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(new RegExp(`${basePath}/d/online-shop$`));
   });
 });

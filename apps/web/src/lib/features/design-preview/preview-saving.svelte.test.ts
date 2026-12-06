@@ -119,6 +119,51 @@ describe("preview saving", () => {
     });
   });
 
+  test("the preview's Save on a changed linked file asks first", async () => {
+    const saving = new PreviewSaving({
+      canWriteFiles: true,
+      now: () => now,
+      saveDelayMilliseconds: 0,
+      isFileChangedOnDisk: true,
+    });
+    // Browser storage is not a file: Save writes as usual.
+    expect(await saving.save()).toBe("browser");
+    expect(saving.isFileChangedOpen).toBe(false);
+
+    await saving.saveAs({ place: "device", fileName: "orders" });
+    vi.useFakeTimers();
+    saving.noteChange();
+    // Autosave never overwrites the changed file (PG-17.4).
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(saving.status.kind).toBe("unsaved");
+
+    expect(await saving.save()).toBeNull();
+    expect(saving.isFileChangedOpen).toBe(true);
+    saving.cancelFileChanged();
+    expect(saving.isFileChangedOpen).toBe(false);
+    expect(saving.status.kind).toBe("unsaved");
+
+    expect(await saving.save()).toBeNull();
+    saving.openFileVersion();
+    expect(saving.isFileChangedOpen).toBe(false);
+    expect(saving.isFileChangedOnDisk).toBe(false);
+    expect(saving.status.kind).toBe("saved");
+
+    saving.isFileChangedOnDisk = true;
+    saving.noteChange();
+    expect(await saving.save()).toBeNull();
+    const pendingOverwrite = saving.overwriteChangedFile();
+    await vi.advanceTimersByTimeAsync(0);
+    await pendingOverwrite;
+    expect(saving.isFileChangedOpen).toBe(false);
+    expect(saving.status).toEqual({
+      kind: "saved",
+      place: "device",
+      fileName: "orders.dbts.json",
+      savedAt: now,
+    });
+  });
+
   test("every recorded step, undo and redo raises the preview diagram's change count", () => {
     const diagram = new PreviewDiagram(previewSampleFor("blog"));
     expect(diagram.changeCount).toBe(0);

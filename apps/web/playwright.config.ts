@@ -2,6 +2,8 @@
 // (12-phase-0.md, W8). Playwright runs on Node (.nvmrc); it does not support the Bun runtime.
 import { defineConfig, devices } from "@playwright/test";
 
+import { answeredStorageState } from "./tests/e2e/first-visit-answered";
+
 export const basePath = "/dbtablesketch/app";
 // Parallel worktrees each pass their own E2E_PORT, so no run tests another worktree's build.
 const port = Number(process.env.E2E_PORT ?? 4173);
@@ -21,6 +23,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}`,
     trace: "retain-on-failure",
+    // The first-visit question (PG-11.4) is answered, so only the tests about it meet it.
+    storageState: answeredStorageState(`http://localhost:${port}`),
   },
   // Two projects so CI can shard the slow pixel comparisons apart from the rest (ci.yml, e2e);
   // a run without --project runs both.

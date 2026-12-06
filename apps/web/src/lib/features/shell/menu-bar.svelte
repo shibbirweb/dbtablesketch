@@ -62,6 +62,7 @@
       "file.makeCopy",
       "|",
       "file.settings",
+      "file.preferences",
       "file.close",
     ],
     edit: [

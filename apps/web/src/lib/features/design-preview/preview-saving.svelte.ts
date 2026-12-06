@@ -2,6 +2,7 @@
 // behave as they will on the real editor, so the owner can try every state on /d/online-shop,
 // but nothing is written anywhere. Part 7 puts the same dialog and status on the real editor.
 // Autosave and Unlink file (PG-17, PG-09.8) are simulated too; parts 6 and 9 build them for real.
+// A linked file changed on disk (PG-09.7) is pretended with `?show=file-changed`; part 6 checks it.
 import {
   diagramFileName,
   savePlacesFor,
@@ -24,6 +25,9 @@ export class PreviewSaving {
   isSaveAsOpen = $state(false);
   /** Autosave (PG-17.2): on by default; the preview does not remember it. */
   isAutosaveOn = $state(true);
+  /** The pretend linked file was changed outside the app; Save asks first (PG-09.7). */
+  isFileChangedOnDisk = $state(false);
+  isFileChangedOpen = $state(false);
   readonly places: SavePlace[];
 
   readonly #now: () => string;
@@ -38,11 +42,14 @@ export class PreviewSaving {
     saveDelayMilliseconds?: number;
     /** How long after the last change autosave saves (PG-17.1). */
     autosaveDelayMilliseconds?: number;
+    /** Pretends the linked file changed on disk, so its Save asks first (PG-09.7). */
+    isFileChangedOnDisk?: boolean;
   }) {
     this.places = savePlacesFor(options.canWriteFiles);
     this.#now = options.now ?? currentTimeIso;
     this.#saveDelayMilliseconds = options.saveDelayMilliseconds ?? 400;
     this.#autosaveDelayMilliseconds = options.autosaveDelayMilliseconds ?? 1000;
+    this.isFileChangedOnDisk = options.isFileChangedOnDisk ?? false;
     this.savedAt = timeIsoBefore(this.#now(), twoMinutes);
   }
 
@@ -71,7 +78,15 @@ export class PreviewSaving {
     this.#clearAutosaveTimer();
     this.#autosaveTimer = setTimeout(() => {
       this.#autosaveTimer = null;
-      if (this.isAutosaveOn && this.hasUnsavedChanges && !this.isSaving && this.place !== null) {
+      // Autosave never overwrites a file changed on disk (PG-17.4); Save asks instead.
+      const isBlockedByChangedFile = this.isLinked && this.isFileChangedOnDisk;
+      if (
+        this.isAutosaveOn &&
+        this.hasUnsavedChanges &&
+        !this.isSaving &&
+        this.place !== null &&
+        !isBlockedByChangedFile
+      ) {
         void this.#pretendWrite();
       }
     }, this.#autosaveDelayMilliseconds);
@@ -113,8 +128,31 @@ export class PreviewSaving {
       this.openSaveAs();
       return null;
     }
+    if (this.isLinked && this.isFileChangedOnDisk) {
+      this.isFileChangedOpen = true;
+      return null;
+    }
     await this.#pretendWrite();
     return place;
+  }
+
+  /** Overwrite in the changed file question: the file takes this version. */
+  async overwriteChangedFile(): Promise<void> {
+    this.isFileChangedOpen = false;
+    this.isFileChangedOnDisk = false;
+    await this.#pretendWrite();
+  }
+
+  /** Open the file's version: the changes here are dropped for the file's (pretend) content. */
+  openFileVersion(): void {
+    this.isFileChangedOpen = false;
+    this.isFileChangedOnDisk = false;
+    this.hasUnsavedChanges = false;
+    this.savedAt = this.#now();
+  }
+
+  cancelFileChanged(): void {
+    this.isFileChangedOpen = false;
   }
 
   openSaveAs(): void {

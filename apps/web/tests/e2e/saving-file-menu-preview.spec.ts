@@ -54,10 +54,17 @@ async function openFromBrowser(page: Page) {
   await expect(savedDiagramsDialog(page)).toBeVisible();
 }
 
-/** File > Autosave, a check box item that keeps the menu open. */
-async function toggleAutosave(page: Page) {
+/**
+ * File > Autosave, a check box item that keeps the menu open, set on or off. The answer is
+ * remembered in this browser, so a reopened editor may already have it.
+ */
+async function setAutosave(page: Page, isOn: boolean) {
   await fileMenuButton(page).click();
-  await page.getByRole("menuitemcheckbox", { name: "Autosave" }).click();
+  const autosave = page.getByRole("menuitemcheckbox", { name: "Autosave" });
+  if ((await autosave.getAttribute("aria-checked")) !== String(isOn)) {
+    await autosave.click();
+  }
+  await expect(autosave).toHaveAttribute("aria-checked", String(isOn));
   await page.keyboard.press("Escape");
 }
 
@@ -112,7 +119,7 @@ test.describe("File menu on the design preview", () => {
     page,
   }) => {
     await openEditorWithSavedDiagrams(page);
-    await toggleAutosave(page);
+    await setAutosave(page, false);
     await chooseMenuItem(page, "Edit", /^Add table/);
     await expect(saveStatus(page)).toHaveText("unsaved changes · in this browser");
 
@@ -156,7 +163,7 @@ test.describe("File menu on the design preview", () => {
 
   test("PG-09.10 Don't save opens the other diagram in this window", async ({ page }) => {
     await openEditorWithSavedDiagrams(page);
-    await toggleAutosave(page);
+    await setAutosave(page, false);
     await chooseMenuItem(page, "Edit", /^Add table/);
     await openFromBrowser(page);
     await savedDiagramsDialog(page).locator('[data-saved-diagram-choice="new"]').click();
@@ -210,7 +217,7 @@ test.describe("File menu on the design preview", () => {
     await expect(saveStatus(page)).toHaveText("unsaved changes · in this browser");
 
     // On: the preview saves a second after the last edit.
-    await toggleAutosave(page);
+    await setAutosave(page, true);
     await chooseMenuItem(page, "Edit", /^Add table/);
     await expect(saveStatus(page)).toHaveText("saved now · in this browser");
   });
@@ -222,7 +229,7 @@ test.describe("File menu on the design preview", () => {
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
       await openEditor(page);
-      await toggleAutosave(page);
+      await setAutosave(page, false);
       await openFromBrowser(page);
       const listResults = await new AxeBuilder({ page })
         .include("[data-saved-diagrams-dialog]")

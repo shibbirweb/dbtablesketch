@@ -20,6 +20,7 @@ export type CommandId =
   | "file.unlinkFile"
   | "file.makeCopy"
   | "file.settings"
+  | "file.preferences"
   | "file.close"
   | "edit.undo"
   | "edit.redo"

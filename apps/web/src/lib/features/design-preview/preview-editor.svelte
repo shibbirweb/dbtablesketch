@@ -9,6 +9,7 @@
 
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
+  import { page } from "$app/state";
 
   import { appVersion, docsUrl } from "#lib/app-info.ts";
   import {
@@ -19,15 +20,25 @@
   import { isInMenuOrDialog, isTyping } from "#lib/commands/shortcuts.ts";
   import { startCoreWorker } from "#lib/core";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
+  import FileChangedDialog from "#lib/features/diagrams/file-changed-dialog.svelte";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
+  import FirstVisitDialog from "#lib/features/diagrams/first-visit-dialog.svelte";
+  import MakeCopyDialog, {
+    type MakeCopyChoice,
+  } from "#lib/features/diagrams/make-copy-dialog.svelte";
   import OpenWithUnsavedChangesDialog from "#lib/features/diagrams/open-with-unsaved-changes-dialog.svelte";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
+  import PreferencesDialog from "#lib/features/diagrams/preferences-dialog.svelte";
   import SaveAsDialog from "#lib/features/diagrams/save-as-dialog.svelte";
   import SavedDiagramsDialog, {
     type SavedDiagramChoice,
   } from "#lib/features/diagrams/saved-diagrams-dialog.svelte";
   import { describeSaveStatus, type SavePlace } from "#lib/features/diagrams/save-places.ts";
   import { currentTimeIso } from "#lib/features/diagrams/saved-time.ts";
+  import {
+    SavingPreferences,
+    type NewDiagramPlace,
+  } from "#lib/features/diagrams/saving-preferences.svelte.ts";
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
   import EditorStatusBar from "#lib/features/shell/editor-status-bar.svelte";
   import EditorTopBar from "#lib/features/shell/editor-top-bar.svelte";
@@ -114,8 +125,24 @@
   const importFlow = new ImportFlow(createPreviewImportSource(diagram, startSecondSession));
   const issues = $derived(diagramIssues(diagram));
 
+  /**
+   * States the preview cannot reach on its own, for the owner's review (D3 of the saving plan):
+   * `?show=first-visit` asks the first-visit question again, `?show=file-changed` pretends a
+   * linked file changed on disk. Read once, when the preview opens.
+   */
+  const shownOnOpen = page.url.searchParams.get("show");
+
   /** Save, Save as and the save status pretend to save (D3 of the saving plan): nothing is written. */
-  const saving = new PreviewSaving({ canWriteFiles: storage.files.canWriteFiles });
+  const saving = new PreviewSaving({
+    canWriteFiles: storage.files.canWriteFiles,
+    isFileChangedOnDisk: shownOnOpen === "file-changed",
+  });
+  /** Where new diagrams are saved and autosave, remembered in this browser (PG-11.4, PG-17.2). */
+  const preferences = new SavingPreferences();
+  // File > Autosave and Preferences change the same answer (D6).
+  $effect(() => {
+    saving.isAutosaveOn = preferences.isAutosaveOn;
+  });
   $effect(() => {
     if (diagram.changeCount > 0) {
       untrack(() => saving.noteChange());
@@ -150,6 +177,54 @@
   async function saveAsFromPreview(choice: { place: SavePlace; fileName: string }) {
     await saving.saveAs(choice);
     announceSave(choice.place);
+  }
+
+  /** Overwrite in the changed file question (PG-09.7): the pretend file takes this version. */
+  async function overwriteChangedFile() {
+    await saving.overwriteChangedFile();
+    toast(messages.saving.savedToFile(saving.fileName ?? ""));
+  }
+
+  function openFileVersion() {
+    saving.openFileVersion();
+    toast(messages.fileChanged.opened(saving.fileName ?? ""));
+  }
+
+  /** The first-visit question (PG-11.4): shown until a place is chosen or it is turned off. */
+  let isFirstVisitOpen = $state(preferences.shouldAskOnFirstVisit || shownOnOpen === "first-visit");
+
+  function answerFirstVisit(answer: { place: NewDiagramPlace; isQuestionOff: boolean }) {
+    preferences.answerFirstVisit(answer);
+    isFirstVisitOpen = false;
+    if (answer.place === "later") {
+      // Decide later: the pretend diagram becomes never saved, so Save opens Save as (D5).
+      saving.place = null;
+      saving.fileName = null;
+    }
+  }
+
+  let isPreferencesOpen = $state(false);
+
+  /** File > Make a copy (DM-04.1, DM-04.2): a new diagram or a saved one; nothing is written. */
+  let isMakeCopyOpen = $state(false);
+  let copyTargets = $state<SavedDiagramChoice[]>([]);
+
+  async function openMakeCopy() {
+    copyTargets = (await storage.diagrams.list()).map((summary) => ({
+      ...summary,
+      linkedFileName: null,
+    }));
+    isMakeCopyOpen = true;
+  }
+
+  function makeCopyFromPreview(choice: MakeCopyChoice) {
+    isMakeCopyOpen = false;
+    if (choice.target === "new") {
+      toast(messages.makeCopy.made);
+      return;
+    }
+    const targetName = copyTargets.find((diagram) => diagram.id === choice.diagramId)?.name ?? "";
+    toast(messages.makeCopyDialog.addedTo(targetName));
   }
 
   function unlinkFileFromPreview() {
@@ -285,8 +360,8 @@
     {
       id: "file.autosave",
       label: labels.autosave,
-      isChecked: () => saving.isAutosaveOn,
-      run: () => saving.toggleAutosave(),
+      isChecked: () => preferences.isAutosaveOn,
+      run: () => preferences.update({ isAutosaveOn: !preferences.isAutosaveOn }),
     },
     {
       id: "file.unlinkFile",
@@ -297,14 +372,19 @@
     {
       id: "file.makeCopy",
       label: labels.makeCopy,
-      isAvailable: () => diagramCommands.canMakeCopy(),
-      run: () => void diagramCommands.makeCopy(),
+      isAvailable: () => true,
+      run: () => void openMakeCopy(),
     },
     {
       id: "file.settings",
       label: labels.diagramSettings,
       shortcut: "Mod+,",
       run: () => diagramCommands.openSettings(),
+    },
+    {
+      id: "file.preferences",
+      label: labels.preferences,
+      run: () => (isPreferencesOpen = true),
     },
     {
       id: "edit.undo",
@@ -831,6 +911,32 @@
     onOpenInNewWindow={openInNewWindow}
     onDiscardAndOpen={discardAndOpen}
     onSaveAndOpen={() => void saveAndOpen()}
+  />
+  <FirstVisitDialog
+    isOpen={isFirstVisitOpen}
+    canWriteFiles={storage.files.canWriteFiles}
+    onAnswer={answerFirstVisit}
+  />
+  <PreferencesDialog
+    isOpen={isPreferencesOpen}
+    onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
+    {preferences}
+    canWriteFiles={storage.files.canWriteFiles}
+  />
+  <FileChangedDialog
+    isOpen={saving.isFileChangedOpen}
+    fileName={saving.fileName ?? ""}
+    onOverwrite={() => void overwriteChangedFile()}
+    onOpenFileVersion={openFileVersion}
+    onCancel={() => saving.cancelFileChanged()}
+  />
+  <MakeCopyDialog
+    isOpen={isMakeCopyOpen}
+    onOpenChange={(isOpen) => (isMakeCopyOpen = isOpen)}
+    {diagramName}
+    diagrams={copyTargets}
+    currentDiagramId={diagramId}
+    onMakeCopy={makeCopyFromPreview}
   />
   <ResetPositionsDialog />
   <ShortcutsDialog />

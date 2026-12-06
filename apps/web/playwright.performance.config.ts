@@ -4,6 +4,8 @@
 // and makes the canvas look far slower than it is (relationships slice, 2026-12-01).
 import { defineConfig, devices } from "@playwright/test";
 
+import { answeredStorageState } from "./tests/e2e/first-visit-answered";
+
 import { basePath } from "./playwright.config";
 
 const port = Number(process.env.E2E_PORT ?? 4173);
@@ -20,6 +22,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}`,
     trace: "off",
+    // The first-visit question (PG-11.4) is answered, so only the tests about it meet it.
+    storageState: answeredStorageState(`http://localhost:${port}`),
     viewport: { width: 1600, height: 1000 },
   },
   projects: [
