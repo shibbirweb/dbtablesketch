@@ -165,8 +165,13 @@
     }
   }
 
-  function openFile(file: OpenedFile | null) {
-    void openFileInEditor(file, { handOff, startSession });
+  /** Opens a chosen or dropped file; a file dropped with Shift held opens in a new tab (PG-09.10). */
+  function openFile(file: OpenedFile | null, { isShiftHeld } = { isShiftHeld: false }) {
+    void openFileInEditor(file, {
+      handOff,
+      startSession,
+      where: isShiftHeld ? "new_window" : "here",
+    });
   }
 
   async function chooseFileToOpen() {

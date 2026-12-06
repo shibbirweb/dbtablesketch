@@ -18,7 +18,7 @@ import type {
   SaveResult,
 } from "./diagram-storage-controller.svelte.ts";
 import { makeDiagramCopy } from "./make-diagram-copy.ts";
-import { openFileInEditor } from "./open-file-command.ts";
+import { openFileInEditor, type OpenFilePlace } from "./open-file-command.ts";
 import type { OpenedFileHandOff } from "./opened-files.ts";
 import { linkedFilePath } from "./save-places.ts";
 
@@ -192,10 +192,11 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
     }
   }
 
-  async function open(): Promise<void> {
+  async function open(openOptions: { where?: OpenFilePlace } = {}): Promise<void> {
     try {
       const file = await files.chooseFile();
       await openFileInEditor(file, {
+        where: openOptions.where,
         handOff,
         currentDiagramId: diagramId,
         openHere: controller ? (chosen) => controller.openFile(chosen) : undefined,

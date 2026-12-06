@@ -1,0 +1,68 @@
+// A file opened for a new window (PG-09.10): the new tab asks for it on a BroadcastChannel by a
+// one-time id in its address, and this tab answers. The page memory hand-off cannot cross tabs.
+// File handles survive structured cloning in Chromium, so the new tab keeps the file's link.
+import { resolve } from "$app/paths";
+
+import type { OpenedFile } from "#lib/storage/file-storage.ts";
+
+const channelName = "dbtablesketch-file-transfer";
+export const transferSearchParameter = "transfer";
+/** How long this tab keeps a file for a new tab that has not asked for it yet. */
+const keepMilliseconds = 60_000;
+
+type TransferMessage =
+  { kind: "request"; transferId: string } | { kind: "file"; transferId: string; file: OpenedFile };
+
+/** The diagram's editor address with the transfer id, for the new tab. */
+export function transferUrl(diagramId: string, transferId: string): string {
+  return `${resolve("/d/[id]", { id: diagramId })}?${transferSearchParameter}=${transferId}`;
+}
+
+/**
+ * Keeps the file for one request (or 60 s) and opens the diagram's address with a one-time id in
+ * a new tab.
+ */
+export function openFileInNewWindow(
+  diagramId: string,
+  file: OpenedFile,
+  openWindow: (url: string) => void = (url) => void window.open(url, "_blank"),
+): void {
+  const transferId = crypto.randomUUID();
+  const channel = new BroadcastChannel(channelName);
+  const closeTimer = setTimeout(() => channel.close(), keepMilliseconds);
+  channel.onmessage = (event: MessageEvent<TransferMessage>) => {
+    const message = event.data;
+    if (message.kind !== "request" || message.transferId !== transferId) {
+      return;
+    }
+    const answer: TransferMessage = { kind: "file", transferId, file };
+    channel.postMessage(answer);
+    clearTimeout(closeTimer);
+    channel.close();
+  };
+  openWindow(transferUrl(diagramId, transferId));
+}
+
+/** Asks the tab that opened this one for its file; null when nobody answers within the wait. */
+export function receiveTransferredFile(
+  transferId: string,
+  waitMilliseconds = 5000,
+): Promise<OpenedFile | null> {
+  return new Promise((resolveFile) => {
+    const channel = new BroadcastChannel(channelName);
+    const finish = (file: OpenedFile | null) => {
+      clearTimeout(waitTimer);
+      channel.close();
+      resolveFile(file);
+    };
+    const waitTimer = setTimeout(() => finish(null), waitMilliseconds);
+    channel.onmessage = (event: MessageEvent<TransferMessage>) => {
+      const message = event.data;
+      if (message.kind === "file" && message.transferId === transferId) {
+        finish(message.file);
+      }
+    };
+    const request: TransferMessage = { kind: "request", transferId };
+    channel.postMessage(request);
+  });
+}

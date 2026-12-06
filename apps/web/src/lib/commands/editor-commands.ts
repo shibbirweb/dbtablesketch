@@ -43,6 +43,13 @@ type Dependencies = {
   openShortcutsSheet: () => void;
   /** Opens the Preferences dialog (PG-11.4, D6 of the saving plan). */
   openPreferences: () => void;
+  /**
+   * File > Open > This device... (PG-09.10): the file picker, or first the this window or new
+   * window question when there are unsaved changes.
+   */
+  openFromDevice: () => void;
+  /** File > Open > Browser... (PG-09.10, D7 of the saving plan): the saved diagrams dialog. */
+  openFromBrowser: () => void;
   /** File > Autosave (PG-17.2): whether it is on, and switching it, remembered in this browser. */
   autosave: { isOn: () => boolean; toggle: () => void };
   /** Shows or hides comments on the canvas, resizing the tables (CO-12.3). */
@@ -96,6 +103,8 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     setCommentsShown,
     openShortcutsSheet,
     openPreferences,
+    openFromDevice,
+    openFromBrowser,
     autosave,
     closeDiagram,
     canvas,
@@ -134,10 +143,15 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     },
     {
       id: "file.open",
-      label: labels.open,
+      label: labels.openFromDevice,
       shortcut: "Mod+O",
       worksWhileTyping: true,
-      run: () => void diagramCommands.open(),
+      run: openFromDevice,
+    },
+    {
+      id: "file.openFromBrowser",
+      label: labels.openFromBrowser,
+      run: openFromBrowser,
     },
     {
       id: "file.import",

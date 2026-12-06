@@ -9,8 +9,9 @@
   import PresentationIcon from "@lucide/svelte/icons/presentation";
   import { onDestroy, onMount, untrack } from "svelte";
 
-  import { beforeNavigate, goto } from "$app/navigation";
+  import { beforeNavigate, goto, replaceState } from "$app/navigation";
   import { resolve } from "$app/paths";
+  import { page } from "$app/state";
 
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
@@ -61,14 +62,27 @@
   } from "#lib/features/diagrams/diagram-storage-controller.svelte.ts";
   import { DiagramTabLock } from "#lib/features/diagrams/diagram-tab-lock.svelte.ts";
   import FileChangedDialog from "#lib/features/diagrams/file-changed-dialog.svelte";
+  import {
+    receiveTransferredFile,
+    transferSearchParameter,
+  } from "#lib/features/diagrams/file-transfer.ts";
   import FirstVisitDialog from "#lib/features/diagrams/first-visit-dialog.svelte";
   import PreferencesDialog from "#lib/features/diagrams/preferences-dialog.svelte";
   import ReplaceFileDialog from "#lib/features/diagrams/replace-file-dialog.svelte";
   import SaveAsDialog from "#lib/features/diagrams/save-as-dialog.svelte";
-  import { describeSaveStatus, savePlacesFor } from "#lib/features/diagrams/save-places.ts";
+  import SavedDiagramsDialog, {
+    type SavedDiagramChoice,
+  } from "#lib/features/diagrams/saved-diagrams-dialog.svelte";
+  import {
+    describeSaveStatus,
+    linkedFilePath,
+    savePlacesFor,
+  } from "#lib/features/diagrams/save-places.ts";
   import { SavingPreferences } from "#lib/features/diagrams/saving-preferences.svelte.ts";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
   import LeaveWithoutSavingDialog from "#lib/features/diagrams/leave-without-saving-dialog.svelte";
+  import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
+  import OpenWithUnsavedChangesDialog from "#lib/features/diagrams/open-with-unsaved-changes-dialog.svelte";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
   import { currentTimeIso, describeSavedTime } from "#lib/features/diagrams/saved-time.ts";
   import { createEditorExportSource } from "#lib/features/import-export/editor-export-source.ts";
@@ -300,6 +314,8 @@
     setCommentsShown: (isShown) => void setCommentsShown(isShown),
     openShortcutsSheet: () => (isShortcutsSheetOpen = true),
     openPreferences: () => (isPreferencesOpen = true),
+    openFromDevice,
+    openFromBrowser: () => void openFromBrowser(),
     autosave: {
       isOn: () => savingPreferences.isAutosaveOn,
       toggle: () => savingPreferences.update({ isAutosaveOn: !savingPreferences.isAutosaveOn }),
@@ -536,12 +552,31 @@
   /** The top bar's save status (PG-11.3), in the design preview's words. */
   const savedState = $derived(describeSaveStatus(controller.saveStatus, now));
 
+  /**
+   * The file this page opens: handed over in this window, or sent by the tab that opened this one
+   * in a new window (PG-09.10). A tab reloaded after the transfer finds nobody answering and opens
+   * the browser copy or the draft.
+   */
+  async function openedFile(): Promise<OpenedFile | null> {
+    const transferId = page.url.searchParams.get(transferSearchParameter);
+    if (!transferId) {
+      return handOff.take(diagramId);
+    }
+    const file = await receiveTransferredFile(transferId);
+    const address = new URL(page.url.href);
+    address.searchParams.delete(transferSearchParameter);
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address, already resolved
+    replaceState(address, page.state);
+    return file;
+  }
+
   onMount(() => {
     const clock = setInterval(() => (now = new Date()), 30_000);
-    const file = handOff.take(diagramId);
+    const opening = openedFile();
     void session
       .start(appVersion)
-      .then(() => (file ? controller.openFile(file) : controller.openSaved(diagramId)))
+      .then(() => opening)
+      .then((file) => (file ? controller.openFile(file) : controller.openSaved(diagramId)))
       .then(() => {
         if (controller.status === "ready") {
           return tabLock.start();
@@ -639,9 +674,118 @@
     }
   }
 
-  /** A file dropped on the open editor goes to the import dialog, read at once (IM-01.2, D15). */
-  function importDroppedFile(file: OpenedFile | null) {
+  /**
+   * Opening another diagram with unsaved changes asks this window or a new window (PG-09.10), as
+   * the design preview does; without unsaved changes it opens here at once.
+   */
+  type PendingOpen = { openHere: () => Promise<unknown>; openInNewWindow: () => void };
+  let pendingOpen = $state<PendingOpen | null>(null);
+
+  function whenSaved(openHere: PendingOpen["openHere"], openInNewWindow: () => void) {
+    if (!controller.hasUnsavedChanges) {
+      void openHere();
+      return;
+    }
+    pendingOpen = { openHere, openInNewWindow };
+  }
+
+  /**
+   * Opening here after the question: the leave guard does not ask again. A file window closed
+   * without a file leaves the diagram here, and leaving later asks again.
+   */
+  async function openHereAfterAnswer(open: PendingOpen | null) {
+    if (!open) {
+      return;
+    }
+    isLeaveConfirmed = true;
+    try {
+      await open.openHere();
+    } finally {
+      isLeaveConfirmed = false;
+    }
+  }
+
+  async function saveAndOpen() {
+    const open = pendingOpen;
+    pendingOpen = null;
+    await diagramCommands.save();
+    if (!controller.hasUnsavedChanges) {
+      await openHereAfterAnswer(open);
+    }
+  }
+
+  function discardAndOpen() {
+    const open = pendingOpen;
+    pendingOpen = null;
+    void openHereAfterAnswer(open);
+  }
+
+  function openInNewWindow() {
+    const open = pendingOpen;
+    pendingOpen = null;
+    open?.openInNewWindow();
+  }
+
+  /**
+   * File > Open > This device... (Mod+O): the file picker opens in a click, the menu's without
+   * unsaved changes, otherwise the question's button.
+   */
+  function openFromDevice() {
+    whenSaved(
+      () => diagramCommands.open(),
+      () => void diagramCommands.open({ where: "new_window" }),
+    );
+  }
+
+  /** File > Open > Browser... (D7): the diagrams saved in this browser, with their linked files. */
+  let isSavedDiagramsDialogOpen = $state(false);
+  let savedDiagrams = $state<SavedDiagramChoice[]>([]);
+
+  async function openFromBrowser() {
+    try {
+      const [summaries, links] = await Promise.all([
+        storage.diagrams.list(),
+        storage.fileLinks.list().catch(() => []),
+      ]);
+      const linkedFileNames = new Map(
+        links.map((link) => [
+          link.diagramId,
+          linkedFilePath({ folderName: link.folderHandle?.name ?? null, fileName: link.fileName }),
+        ]),
+      );
+      savedDiagrams = summaries.map((summary) => ({
+        ...summary,
+        linkedFileName: linkedFileNames.get(summary.id) ?? null,
+      }));
+      isSavedDiagramsDialogOpen = true;
+    } catch (error) {
+      toast.error(messages.fileOpening.couldNotOpen, { description: (error as Error).message });
+    }
+  }
+
+  function openSavedDiagram(savedDiagramId: string) {
+    isSavedDiagramsDialogOpen = false;
+    const diagramPath = resolve("/d/[id]", { id: savedDiagramId });
+    whenSaved(
+      () => goto(diagramPath),
+      () => void window.open(diagramPath, "_blank"),
+    );
+  }
+
+  /**
+   * A file dropped on the open editor goes to the import dialog, read at once (IM-01.2, D15); with
+   * Shift held it opens in a new tab (PG-09.10).
+   */
+  function importDroppedFile(file: OpenedFile | null, { isShiftHeld }: { isShiftHeld: boolean }) {
     if (!file || layout.isPresenting) {
+      return;
+    }
+    if (isShiftHeld) {
+      void openFileInEditor(file, {
+        handOff,
+        startSession: startSecondSession,
+        where: "new_window",
+      });
       return;
     }
     if (!isEditable()) {
@@ -979,6 +1123,23 @@
       onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
       preferences={savingPreferences}
       canWriteFiles={storage.files.canChooseFolders}
+    />
+    <SavedDiagramsDialog
+      isOpen={isSavedDiagramsDialogOpen}
+      onOpenChange={(isOpen) => (isSavedDiagramsDialogOpen = isOpen)}
+      diagrams={savedDiagrams}
+      {now}
+      currentDiagramId={diagramId}
+      onOpen={openSavedDiagram}
+    />
+    <OpenWithUnsavedChangesDialog
+      isOpen={pendingOpen !== null}
+      {diagramName}
+      canSave={diagramCommands.canSave()}
+      onCancel={() => (pendingOpen = null)}
+      onOpenInNewWindow={openInNewWindow}
+      onDiscardAndOpen={discardAndOpen}
+      onSaveAndOpen={() => void saveAndOpen()}
     />
     <LeaveWithoutSavingDialog
       isOpen={pendingLeaveUrl !== null}

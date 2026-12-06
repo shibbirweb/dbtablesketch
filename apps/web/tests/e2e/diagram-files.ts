@@ -59,6 +59,16 @@ export async function chooseFileMenuItem(page: Page, itemName: string) {
   await page.getByRole("menuitem", { name: itemName }).click();
 }
 
+/** File > Open > This device... (PG-09.10): the file picker, or the open question first. */
+export async function openFromThisDevice(page: Page) {
+  await page
+    .getByRole("navigation", { name: "Menu" })
+    .getByRole("button", { name: "File" })
+    .click();
+  await page.getByRole("menuitem", { name: "Open", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^This device\.\.\./ }).click();
+}
+
 /** Renames the open diagram through File > Diagram settings: a real, unsaved change. */
 export async function renameDiagram(page: Page, diagramName: string) {
   await chooseFileMenuItem(page, "Diagram settings");
@@ -100,8 +110,15 @@ export async function downloadWithSaveAs(page: Page): Promise<string> {
   return readFileSync(await (await downloading).path(), "utf8");
 }
 
-/** Drops a file on the page the way the browser does, with a DataTransfer holding it. */
-export async function dropFile(page: Page, file: { name: string; text: string }) {
+/**
+ * Drops a file on the page the way the browser does, with a DataTransfer holding it; with
+ * `isShiftHeld` the drop has Shift held (PG-09.10).
+ */
+export async function dropFile(
+  page: Page,
+  file: { name: string; text: string },
+  { isShiftHeld = false }: { isShiftHeld?: boolean } = {},
+) {
   const dataTransfer = await page.evaluateHandle(({ name, text }) => {
     const transfer = new DataTransfer();
     transfer.items.add(new File([text], name, { type: "application/json" }));
@@ -113,5 +130,5 @@ export async function dropFile(page: Page, file: { name: string; text: string })
     await expect(page.getByTestId("file-drop-target")).toBeVisible({ timeout: 500 });
   }).toPass();
   await page.dispatchEvent("body", "dragover", { dataTransfer });
-  await page.dispatchEvent("body", "drop", { dataTransfer });
+  await page.dispatchEvent("body", "drop", { dataTransfer, shiftKey: isShiftHeld });
 }

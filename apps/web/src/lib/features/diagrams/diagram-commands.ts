@@ -4,9 +4,11 @@
 // shortcuts).
 
 import type { SaveAsChoice } from "./diagram-storage-controller.svelte.ts";
+import type { OpenFilePlace } from "./open-file-command.ts";
 
 export type DiagramCommands = {
-  open: () => Promise<void>;
+  /** File > Open > This device... (PG-09.1, PG-09.10): the file picker, then this window or a new tab. */
+  open: (options?: { where?: OpenFilePlace }) => Promise<void>;
   /** Save (PG-08.1, PG-11.3); opens Save as for a diagram never saved. */
   save: () => Promise<void>;
   /** File > Save as (PG-11.1): opens the Save as dialog. */

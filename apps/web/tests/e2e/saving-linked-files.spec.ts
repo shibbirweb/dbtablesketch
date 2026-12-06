@@ -21,6 +21,7 @@ import {
   blogFileText,
   blogId,
   chooseFileMenuItem,
+  openFromThisDevice,
   openBlogFromTheList,
   renameDiagram,
   saveAsDialog,
@@ -73,7 +74,7 @@ test.describe("Linked files", () => {
     await openLinkedBlog(page);
     await putDeviceFile(page, "shop.dbts.json", savedDocumentText(shopId, "Shop"));
     await chooseDeviceFile(page, "open", "shop.dbts.json");
-    await chooseFileMenuItem(page, "Open");
+    await openFromThisDevice(page);
     await expect(page).toHaveURL(new RegExp(`${basePath}/d/${shopId}$`));
     await expect(page.getByTestId("editor-title")).toHaveText("Shop");
     await page.keyboard.press("ControlOrMeta+s");

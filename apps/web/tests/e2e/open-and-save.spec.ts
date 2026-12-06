@@ -9,6 +9,7 @@ import {
   blogFile,
   blogFileText,
   chooseFileMenuItem,
+  openFromThisDevice,
   dropFile,
   openBlogFromTheList,
   saveAsDialog,
@@ -72,7 +73,7 @@ test.describe("open and save", () => {
 
     const renamedFileText = blogFileText.replace('"name": "Blog"', '"name": "Blog from the menu"');
     const chooser = page.waitForEvent("filechooser");
-    await chooseFileMenuItem(page, "Open");
+    await openFromThisDevice(page);
     await (await chooser).setFiles({ ...blogFile, buffer: Buffer.from(renamedFileText) });
     await expect(page.getByTestId("editor-title")).toHaveText("Blog from the menu");
 
@@ -106,7 +107,7 @@ test.describe("open and save", () => {
     expect((JSON.parse(saved.text) as { name: string }).name).toBe("shop");
 
     const menuChooser = page.waitForEvent("filechooser");
-    await chooseFileMenuItem(page, "Open");
+    await openFromThisDevice(page);
     await (await menuChooser).setFiles({ ...shopSqlFile, name: "menu-shop.sql" });
     await expect(page.getByTestId("editor-title")).toHaveText("menu-shop");
     // Every SQL file becomes a diagram of its own, with a new id.

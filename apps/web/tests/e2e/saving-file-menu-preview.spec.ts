@@ -10,8 +10,8 @@ import { fakeFolderWindow } from "./folder-window";
 
 // The File menu's open choices, linked file name, Unlink file and Autosave on the design preview
 // (PG-09.8, PG-09.10, PG-17.2; D3 and D7 of the saving plan). The preview pretends to save:
-// nothing is written. Parts 6, 9 and 10 bring these items to the real editor, and these steps
-// then run on both pages.
+// nothing is written. Parts 6, 9 and 10 brought these items to the real editor; the open choices
+// run on both pages in saving-open-choices.spec.ts.
 
 const savedDiagrams: DiagramSummary[] = [
   { id: "old", name: "Inventory", dialect: "mysql", tableCount: 1, savedAt: minutesAgo(3 * 60) },
@@ -85,12 +85,14 @@ test.describe("File menu on the design preview", () => {
     await expect(dialog).toBeHidden();
   });
 
-  test("the real editor's File menu keeps a plain Open item and has Autosave", async ({ page }) => {
+  test("PG-09.10 the real editor's File menu has the Open submenu and Autosave", async ({
+    page,
+  }) => {
     // Opening from the list with a file input, which Playwright can answer.
     await withoutFileSystemAccess(page);
     await openBlogFromTheList(page);
     await fileMenuButton(page).click();
-    await expect(page.getByRole("menuitem", { name: /^Open/ })).not.toHaveAttribute(
+    await expect(page.getByRole("menuitem", { name: "Open", exact: true })).toHaveAttribute(
       "aria-haspopup",
       "menu",
     );
