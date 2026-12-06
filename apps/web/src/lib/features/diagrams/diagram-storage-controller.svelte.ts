@@ -1,14 +1,42 @@
-// Where the open diagram comes from and where it is saved (PG-08, PG-09), on top of CoreSession:
-// open from browser storage or a file, Save (serialize, then BrowserStorage), Save to file
-// (serialize, then FileStorage), and recovery drafts shortly after every change (PG-08.3). CoreSession only knows the core; this controller knows storage.
+// Where the open diagram comes from and where it is saved (PG-08, PG-09, PG-11), on top of
+// CoreSession: open from browser storage or a file, Save (serialize, then BrowserStorage and the
+// linked file, PG-09.6, or a download while Download is the save place, D4), Save as (This device,
+// Browser or Download, which moves the save place), and recovery drafts shortly after every
+// change (PG-08.3). CoreSession only knows the core; this controller knows storage.
+import { isDiagramFileName } from "@dbtablesketch/file-format";
 import type { Operation, RelationshipStyle } from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
 
+import {
+  diagramFileName,
+  linkedFilePath,
+  type LinkedFile,
+  type SavePlace,
+  type SaveStatus,
+} from "./save-places.ts";
+import { AutosaveTimer } from "./autosave-timer.ts";
 import { currentTimeIso } from "./saved-time.ts";
 
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
-import type { FileStorage, OpenedFile, SavedFile } from "#lib/storage/file-storage.ts";
+import {
+  isSameStamp,
+  type FileLink,
+  type FileLinks,
+  type FileStamp,
+} from "#lib/storage/file-links.ts";
+import {
+  askWritePermission,
+  hasFileNamed,
+  hasWritePermission,
+  linkedFileProblemOf,
+  readFileStamp,
+  readLinkedFile,
+  writeLinkedFile,
+  type FileStorage,
+  type LinkedFileProblem,
+  type OpenedFile,
+} from "#lib/storage/file-storage.ts";
 import {
   DraftWriter,
   type RecoveryDraft,
@@ -21,43 +49,98 @@ import {
   type StorageAdapter,
   type StorageProblem,
 } from "#lib/storage/storage-adapter.ts";
+import type { StoragePersistence } from "#lib/storage/storage-persistence.svelte.ts";
 
 export type DiagramLoadStatus = "loading" | "ready" | "not_found" | "failed";
 
 export type SaveResult =
-  | { ok: true }
+  | { ok: true; fileProblem: LinkedFileProblem | null }
   | { ok: false; reason: "read_only" }
-  | { ok: false; reason: "storage"; problem: StorageProblem };
+  /** The diagram was never saved: nothing is written and the editor opens Save as (PG-11.3). */
+  | { ok: false; reason: "never_saved" }
+  | { ok: false; reason: "file_changed"; fileName: string }
+  | {
+      ok: false;
+      reason: "storage";
+      problem: StorageProblem;
+      /**
+       * The file downloaded anyway while Download is the save place, so the work still leaves a
+       * browser that keeps nothing (private windows); absent otherwise.
+       */
+      downloadedAs?: string;
+    };
+
+/** Save as > Save: saved, stopped to ask Replace (D9), or the folder window was cancelled. */
+export type SaveAsOutcome =
+  { outcome: "saved"; result: SaveResult } | { outcome: "asking" } | { outcome: "cancelled" };
+
+/** What Save as was given: the place and the typed file name (PG-11.1). */
+export type SaveAsChoice = { place: SavePlace; fileName: string };
 
 type ControllerOptions = {
   session: CoreSession;
   storage: StorageAdapter;
   files: FileStorage;
+  /** Each diagram's linked file (PG-09.5), kept in browser storage. */
+  fileLinks: FileLinks;
   recoveryDrafts: RecoveryDrafts;
   /** How long after the last change a recovery draft is written. */
   draftDelayMilliseconds?: number;
   /** The current time as ISO 8601. */
   now?: () => string;
+  /** Asked to keep the app's storage after the first browser save of the page (PG-08.8). */
+  persistence?: StoragePersistence;
+  /** Whether autosave is on (PG-17.2); off when not given, so tests opt in. */
+  isAutosaveOn?: () => boolean;
+  /** How long after the last change autosave runs (PG-17.1). */
+  autosaveQuietMilliseconds?: number;
+  /** The longest a change waits for autosave while changes keep coming (PG-17.1). */
+  autosaveLongestWaitMilliseconds?: number;
 };
 
 export class DiagramStorageController {
   readonly #session: CoreSession;
   readonly #storage: StorageAdapter;
   readonly #files: FileStorage;
+  readonly #fileLinks: FileLinks;
   readonly #recoveryDrafts: RecoveryDrafts;
   readonly #draftWriter: DraftWriter;
   readonly #now: () => string;
+  readonly #persistence: StoragePersistence | null;
+  readonly #isAutosaveOn: () => boolean;
+  readonly #autosaveTimer: AutosaveTimer;
 
   status = $state<DiagramLoadStatus>("loading");
   /** Why the diagram could not be opened, when status is `failed`. */
   loadProblem = $state<string | null>(null);
   /** When the diagram was last saved in this browser; null when it never was. */
   savedAt = $state<string | null>(null);
-  /** The opened or last saved file, where the browser lets Save to file write back to it. */
-  fileHandle = $state.raw<FileSystemFileHandle | null>(null);
+  /**
+   * The file the diagram is linked to (PG-09.5): Save writes it too. Null when the diagram has no
+   * link or the browser cannot write files.
+   */
+  link = $state.raw<FileLink | null>(null);
+  /**
+   * The file Save downloads again while Download is the diagram's save place (D4); null for a
+   * linked diagram or one kept only in the browser.
+   */
+  downloadFileName = $state<string | null>(null);
+  /** Asked when the name chosen in Save as > This device is already in the folder (D9). */
+  replaceQuestion = $state<{ fileName: string; folderName: string } | null>(null);
   /** Why the last Save to browser storage failed (PG-08.5); null after a successful one. */
   storageProblem = $state<StorageProblem | null>(null);
   isSaving = $state(false);
+  /**
+   * The linked file changed on disk since the app last read or wrote it (PG-09.7): Save stopped
+   * and the editor asks to Overwrite, Open the file's version or Cancel. Null when not asking.
+   */
+  fileChangedQuestion = $state<{ fileName: string } | null>(null);
+  /**
+   * An autosave could not write the linked file because the browser has not given permission
+   * since the page loaded (PG-17.3): the file waits for a click on the save status or Save.
+   * Cleared by any write of the file.
+   */
+  isWaitingForFilePermission = $state(false);
   /**
    * Unsaved changes from an earlier visit (a crash or a closed tab), newer than the saved
    * diagram; the editor offers to restore or discard them (PG-08.3).
@@ -77,13 +160,23 @@ export class DiagramStorageController {
   #lastKnownDiagramId: string | null = null;
   /** Whether the diagram had unsaved changes when the core crashed (the restart clears isDirty). */
   #wasDirtyAtCrash = false;
+  /** The Save as > This device choice waiting for the Replace answer (D9). */
+  #choiceToReplace: { folder: FileSystemDirectoryHandle; fileName: string } | null = null;
 
   constructor(options: ControllerOptions) {
     this.#session = options.session;
     this.#storage = options.storage;
     this.#files = options.files;
+    this.#fileLinks = options.fileLinks;
     this.#recoveryDrafts = options.recoveryDrafts;
     this.#now = options.now ?? currentTimeIso;
+    this.#persistence = options.persistence ?? null;
+    this.#isAutosaveOn = options.isAutosaveOn ?? (() => false);
+    this.#autosaveTimer = new AutosaveTimer({
+      save: () => this.#autosave(),
+      quietMilliseconds: options.autosaveQuietMilliseconds,
+      longestWaitMilliseconds: options.autosaveLongestWaitMilliseconds,
+    });
     this.#draftWriter = new DraftWriter({
       diagramId: "",
       drafts: this.#recoveryDrafts,
@@ -109,6 +202,45 @@ export class DiagramStorageController {
     return this.#session.dialect;
   }
 
+  /** The linked folder and file name for the top bar (D9, D10); null without a link. */
+  get linkedFile(): LinkedFile | null {
+    const link = this.link;
+    if (!link) {
+      return null;
+    }
+    return { folderName: link.folderHandle?.name ?? null, fileName: link.fileName };
+  }
+
+  /**
+   * Where Save writes now (PG-11.2): the linked file (and the browser), the browser and a
+   * download (D4), or the browser alone. Null for a diagram never saved: Save then opens Save as.
+   */
+  get savePlace(): SavePlace | null {
+    if (this.link) {
+      return "device";
+    }
+    if (this.downloadFileName !== null) {
+      return "download";
+    }
+    return this.savedAt !== null ? "browser" : null;
+  }
+
+  /** What the top bar's save status says (PG-11.3), as on the design preview. */
+  get saveStatus(): SaveStatus {
+    const place = this.savePlace;
+    if (place === null) {
+      return { kind: "never_saved" };
+    }
+    const fileName = this.link?.fileName ?? this.downloadFileName;
+    if (this.isSaving) {
+      return { kind: "saving", place, fileName };
+    }
+    if (this.hasUnsavedChanges || this.savedAt === null) {
+      return { kind: "unsaved", place, fileName };
+    }
+    return { kind: "saved", place, fileName, savedAt: this.savedAt };
+  }
+
   /** Whether there are changes that are neither in browser storage nor in a file. */
   get hasUnsavedChanges(): boolean {
     return this.#session.isDirty || this.#hasUnwrittenChanges;
@@ -119,21 +251,40 @@ export class DiagramStorageController {
     await this.#open(async () => {
       const bytes = await this.#storage.load(diagramId);
       await this.#openBytes(bytes);
-      this.savedAt = await this.#savedTimeOf(diagramId);
+      const summary = await this.#savedSummaryOf(diagramId);
+      this.savedAt = summary?.savedAt ?? null;
+      // Blocked storage opens the diagram without its link; Save then writes browser storage only.
+      this.link = await this.#fileLinks.read(diagramId).catch(() => null);
+      this.downloadFileName = this.link ? null : (summary?.downloadFileName ?? null);
     });
     await this.#findRecoveryDraft(diagramId);
   }
 
   /**
-   * Opens a file from the computer; it joins the list when it is saved (D10). An SQL file becomes
-   * a new diagram named after the file, and Save to file never writes the diagram back over it.
+   * Opens a file from the computer; it joins the list when it is saved (D10). A `.dbts.json` file
+   * with a handle becomes the diagram's linked file (PG-09.5). An SQL file becomes a new diagram
+   * named after the file, and is never linked, so Save never writes the diagram over it.
    */
   async openFile(file: OpenedFile): Promise<void> {
     const isSqlFile = file.name.toLowerCase().endsWith(".sql");
     await this.#open(async () => {
       await this.#openBytes(file.bytes, isSqlFile ? file.name.slice(0, -".sql".length) : undefined);
-      this.fileHandle = isSqlFile ? null : file.handle;
-      this.savedAt = await this.#savedTimeOf(this.#session.documentId ?? "");
+      const documentId = this.#session.documentId ?? "";
+      if (!isSqlFile && file.handle && isDiagramFileName(file.name)) {
+        await this.#keepLink({
+          diagramId: documentId,
+          fileHandle: file.handle,
+          // The open picker gives no folder (D10).
+          folderHandle: null,
+          fileName: file.name,
+          stamp: file.stamp,
+        });
+      } else {
+        this.link = null;
+      }
+      const summary = await this.#savedSummaryOf(documentId);
+      this.savedAt = summary?.savedAt ?? null;
+      this.downloadFileName = this.link ? null : (summary?.downloadFileName ?? null);
     });
   }
 
@@ -146,6 +297,36 @@ export class DiagramStorageController {
       this.#draftWriter.diagramId = this.#session.documentId;
       this.#draftWriter.schedule();
     }
+    if (this.canAutosave) {
+      this.#autosaveTimer.noteChange();
+    }
+  }
+
+  /**
+   * Whether autosave may run now (PG-17.2, PG-17.4): it is on, the diagram is editable, has been
+   * saved somewhere, is open, and no file changed question is waiting.
+   */
+  get canAutosave(): boolean {
+    return (
+      this.#isAutosaveOn() &&
+      !this.#session.isReadOnly &&
+      this.savePlace !== null &&
+      this.fileChangedQuestion === null &&
+      this.status === "ready"
+    );
+  }
+
+  /** Drops a waiting autosave: when Autosave is turned off, and when the editor closes. */
+  stopAutosave(): void {
+    this.#autosaveTimer.cancel();
+  }
+
+  /** The autosave timer's save: writes the diagram's changes without asking anything (PG-17.3). */
+  async #autosave(): Promise<void> {
+    if (!this.canAutosave || !this.hasUnsavedChanges) {
+      return;
+    }
+    await this.#write({ isAutosave: true });
   }
 
   /** Writes a waiting draft now, for example when the page is being hidden. */
@@ -222,10 +403,58 @@ export class DiagramStorageController {
     this.recoveryDraft = null;
   }
 
-  /** Save (PG-08.1): writes the diagram to browser storage. */
-  async save(): Promise<SaveResult> {
+  /**
+   * Save (PG-08.1, PG-09.6, PG-11.3): writes the diagram to browser storage, and to its linked
+   * file when it has one, or downloads it again while Download is its save place (D4). A diagram
+   * never saved writes nothing and reports `never_saved`, so the editor opens Save as. A file
+   * problem never stops the browser save: it is reported in the result, the changes stay unsaved
+   * and the recovery draft stays (PG-09.9). A linked file changed on disk stops the save before
+   * anything is written and asks first (PG-09.7), unless `isOverwriteAllowed` says the user chose
+   * Overwrite.
+   */
+  async save(options: { isOverwriteAllowed?: boolean } = {}): Promise<SaveResult> {
     if (this.#session.isReadOnly) {
       return { ok: false, reason: "read_only" };
+    }
+    if (this.savePlace === null) {
+      return { ok: false, reason: "never_saved" };
+    }
+    return this.#write(options);
+  }
+
+  /**
+   * Writes the diagram to its save place; Save, Save as and autosave share it. An autosave never
+   * asks for permission (PG-17.3), never asks about a file changed on disk and never downloads
+   * (D4): the file it cannot write then waits for Save, while browser storage is still written.
+   */
+  async #write(options: {
+    isOverwriteAllowed?: boolean;
+    isAutosave?: boolean;
+  }): Promise<SaveResult> {
+    const link = this.link;
+    const isAutosave = options.isAutosave === true;
+    // PG-09.9: the browser shows its permission prompt only during the click, so Save asks first;
+    // autosave runs outside a click and only checks (PG-17.3).
+    let mayWriteFile = false;
+    if (link) {
+      mayWriteFile = isAutosave ? await hasWritePermission(link) : await askWritePermission(link);
+    }
+    if (isAutosave) {
+      this.isWaitingForFilePermission = link !== null && !mayWriteFile;
+    }
+    // Autosave that finds the linked file changed on disk writes only browser storage (PG-17.4).
+    let isFileChangedOnDisk = false;
+    if (link && mayWriteFile && link.stamp && !options.isOverwriteAllowed) {
+      // A missing file (null) goes on to the write, which reports it as file_missing.
+      const currentStamp = await readFileStamp(link.fileHandle).catch(() => null);
+      isFileChangedOnDisk = currentStamp !== null && !isSameStamp(currentStamp, link.stamp);
+      if (isFileChangedOnDisk && !isAutosave) {
+        const fileName = this.linkedFile ? linkedFilePath(this.linkedFile) : link.fileName;
+        this.fileChangedQuestion = { fileName };
+        // Nothing was serialized or written: the recovery draft keeps the work.
+        this.#hasUnwrittenChanges = true;
+        return { ok: false, reason: "file_changed", fileName };
+      }
     }
     this.isSaving = true;
     try {
@@ -236,54 +465,179 @@ export class DiagramStorageController {
       } catch (error) {
         this.#hasUnwrittenChanges = true;
         this.storageProblem = storageProblemOf(error);
+        if (!link && this.downloadFileName !== null && !isAutosave) {
+          this.#files.download(bytes, this.downloadFileName);
+          return {
+            ok: false,
+            reason: "storage",
+            problem: this.storageProblem,
+            downloadedAs: this.downloadFileName,
+          };
+        }
         return { ok: false, reason: "storage", problem: this.storageProblem };
       }
-      this.#hasUnwrittenChanges = false;
-      this.#rememberBytes(bytes, summary.id);
       this.storageProblem = null;
       this.savedAt = summary.savedAt;
-      // The saved diagram now holds every change: the draft is no longer needed.
-      this.#draftWriter.cancel();
-      this.recoveryDraft = null;
-      await this.#recoveryDrafts.remove(summary.id).catch(() => undefined);
-      return { ok: true };
+      // PG-08.8: the first browser save of the page asks the browser to keep the app's storage.
+      void this.#persistence?.askOnce();
+      let fileProblem: LinkedFileProblem | null = null;
+      // Autosave leaves a file changed on disk as it is, so the changes are not in it yet.
+      if (link && !isFileChangedOnDisk) {
+        fileProblem = mayWriteFile ? await this.#writeLinkedFile(link, bytes) : "permission_denied";
+      } else if (!link && this.downloadFileName !== null && !isAutosave) {
+        this.#files.download(bytes, this.downloadFileName);
+      }
+      this.#hasUnwrittenChanges = fileProblem !== null || isFileChangedOnDisk;
+      this.#rememberBytes(bytes, summary.id);
+      if (fileProblem === null && !isFileChangedOnDisk) {
+        // Every change is in browser storage and the file: the draft is no longer needed.
+        this.#draftWriter.cancel();
+        this.recoveryDraft = null;
+        await this.#recoveryDrafts.remove(summary.id).catch(() => undefined);
+      }
+      return { ok: true, fileProblem };
     } finally {
       this.isSaving = false;
     }
   }
 
-  /** Save to file (PG-09.2): back to the opened file, to a picked file, or as a download. */
-  async saveToFile(): Promise<SavedFile | null | { readOnly: true }> {
-    if (this.#session.isReadOnly) {
-      return { readOnly: true };
+  /** Overwrite in the file changed question (PG-09.7): saves without checking the file again. */
+  async overwriteChangedFile(): Promise<SaveResult> {
+    this.fileChangedQuestion = null;
+    return this.save({ isOverwriteAllowed: true });
+  }
+
+  /**
+   * Open the file's version in the file changed question (PG-09.7): shows the diagram from the
+   * file and keeps it in browser storage too, so the file and the browser hold the same version
+   * and nothing is unsaved, as on the design preview.
+   */
+  async openFileVersion(): Promise<void> {
+    this.fileChangedQuestion = null;
+    const link = this.link;
+    if (!link) {
+      return;
     }
-    this.isSaving = true;
+    const fileVersion: { bytes: ArrayBuffer | null; stamp: FileStamp | null } = {
+      bytes: null,
+      stamp: null,
+    };
+    await this.#open(async () => {
+      const { bytes, stamp } = await readLinkedFile(link.fileHandle);
+      await this.#openBytes(bytes);
+      fileVersion.bytes = bytes;
+      fileVersion.stamp = stamp;
+    });
+    const { bytes, stamp } = fileVersion;
+    if (bytes === null || stamp === null || this.status !== "ready") {
+      return;
+    }
+    this.link = { ...link, stamp };
+    await this.#fileLinks.updateStamp(link.diagramId, stamp).catch(() => undefined);
+    const summary = await this.#summary(this.#now());
     try {
-      const bytes = await this.#session.serialize();
-      let saved: SavedFile | null;
-      try {
-        saved = await this.#files.save({
-          bytes,
-          diagramName: this.diagramName,
-          handle: this.fileHandle,
-        });
-      } catch (error) {
-        this.#hasUnwrittenChanges = true;
-        throw error;
-      }
-      if (!saved) {
-        this.#hasUnwrittenChanges = true;
-        return null;
-      }
-      this.#hasUnwrittenChanges = false;
-      this.#rememberBytes(bytes, this.#session.documentId);
-      if (saved.method === "file") {
-        this.fileHandle = saved.handle;
-      }
-      return saved;
-    } finally {
-      this.isSaving = false;
+      await this.#storage.save(summary.id, bytes, summary);
+    } catch (error) {
+      // Browser storage still holds the older version: the next Save writes it.
+      this.#hasUnwrittenChanges = true;
+      this.storageProblem = storageProblemOf(error);
+      return;
     }
+    this.storageProblem = null;
+    this.savedAt = summary.savedAt;
+    this.#draftWriter.cancel();
+    this.recoveryDraft = null;
+    await this.#recoveryDrafts.remove(summary.id).catch(() => undefined);
+  }
+
+  /** Cancel in the file changed question (PG-09.7): nothing is written. */
+  cancelFileChanged(): void {
+    this.fileChangedQuestion = null;
+  }
+
+  /**
+   * File > Unlink file (PG-09.8): Save stops writing to the file, which stays on disk. Returns the
+   * linked path for the message, or null when the diagram had no link.
+   */
+  async unlinkFile(): Promise<string | null> {
+    const link = this.link;
+    const linkedFile = this.linkedFile;
+    if (!link || !linkedFile) {
+      return null;
+    }
+    this.link = null;
+    await this.#fileLinks.remove(link.diagramId).catch(() => undefined);
+    return linkedFilePath(linkedFile);
+  }
+
+  /**
+   * Save as (PG-11.1, PG-11.2, D4, D9): the chosen place becomes the diagram's save place. This
+   * device asks for a folder first (the dialog's Save click is the gesture the browser needs), then
+   * asks Replace when the name is already there; Browser drops the link; Download drops the link
+   * and downloads the file now and on every Save. "cancelled" leaves everything as it was.
+   */
+  async saveAs(choice: SaveAsChoice): Promise<SaveAsOutcome> {
+    if (this.#session.isReadOnly) {
+      return { outcome: "saved", result: { ok: false, reason: "read_only" } };
+    }
+    if (choice.place === "device") {
+      const folder = await this.#files.chooseFolder();
+      if (folder === null) {
+        return { outcome: "cancelled" };
+      }
+      const fileName = diagramFileName(choice.fileName);
+      if (await hasFileNamed(folder, fileName)) {
+        this.#choiceToReplace = { folder, fileName };
+        this.replaceQuestion = { fileName, folderName: folder.name };
+        return { outcome: "asking" };
+      }
+      return this.#linkToFolder(folder, fileName);
+    }
+    await this.#dropLink();
+    this.downloadFileName = choice.place === "download" ? diagramFileName(choice.fileName) : null;
+    return { outcome: "saved", result: await this.#write({}) };
+  }
+
+  /** Replace in the question (D9): the kept Save as choice writes over the file in the folder. */
+  async replaceFile(): Promise<SaveAsOutcome> {
+    const waiting = this.#choiceToReplace;
+    this.#choiceToReplace = null;
+    this.replaceQuestion = null;
+    if (waiting === null) {
+      return { outcome: "cancelled" };
+    }
+    return this.#linkToFolder(waiting.folder, waiting.fileName);
+  }
+
+  /** Cancel in the Replace question: nothing changes and Save as stays open. */
+  cancelReplace(): void {
+    this.#choiceToReplace = null;
+    this.replaceQuestion = null;
+  }
+
+  /** Links the diagram to the named file in the folder and saves it there (D9). */
+  async #linkToFolder(folder: FileSystemDirectoryHandle, fileName: string): Promise<SaveAsOutcome> {
+    const fileHandle = await folder.getFileHandle(fileName, { create: true });
+    await this.#keepLink({
+      diagramId: this.#session.documentId ?? "",
+      fileHandle,
+      folderHandle: folder,
+      fileName,
+      stamp: null,
+    });
+    this.downloadFileName = null;
+    // The file is new or the user chose Replace, so nothing on disk is checked first.
+    return { outcome: "saved", result: await this.#write({ isOverwriteAllowed: true }) };
+  }
+
+  /** Save stops writing the linked file (Save as > Browser or Download); the file stays on disk. */
+  async #dropLink(): Promise<void> {
+    const link = this.link;
+    if (!link) {
+      return;
+    }
+    this.link = null;
+    await this.#fileLinks.remove(link.diagramId).catch(() => undefined);
   }
 
   /** Renames the diagram through the core, as one undo step; the change is unsaved until Save. */
@@ -313,6 +667,26 @@ export class DiagramStorageController {
     if (operations.length > 0) {
       await this.#session.apply(messages.diagramSettings.settingsLabel, operations);
     }
+  }
+
+  /** Writes the linked file and keeps its new stamp; the problem when it was not written. */
+  async #writeLinkedFile(link: FileLink, bytes: ArrayBuffer): Promise<LinkedFileProblem | null> {
+    try {
+      const stamp = await writeLinkedFile(link.fileHandle, bytes);
+      this.link = { ...link, stamp };
+      this.isWaitingForFilePermission = false;
+      await this.#fileLinks.updateStamp(link.diagramId, stamp).catch(() => undefined);
+      return null;
+    } catch (error) {
+      return linkedFileProblemOf(error);
+    }
+  }
+
+  /** Links the diagram to the file and keeps the link in browser storage (PG-09.5). */
+  async #keepLink(link: FileLink): Promise<void> {
+    this.link = link;
+    // Blocked storage keeps the link for this visit only.
+    await this.#fileLinks.write(link).catch(() => undefined);
   }
 
   async #open(load: () => Promise<void>): Promise<void> {
@@ -356,6 +730,8 @@ export class DiagramStorageController {
       dialect: summary.dialect,
       tableCount: summary.tables,
       savedAt,
+      // Only while Download is the save place, so other summaries keep their shape.
+      ...(this.downloadFileName !== null ? { downloadFileName: this.downloadFileName } : {}),
     };
   }
 
@@ -375,10 +751,11 @@ export class DiagramStorageController {
     }
   }
 
-  async #savedTimeOf(diagramId: string): Promise<string | null> {
+  /** The diagram's summary in this browser; null when it was never saved here. */
+  async #savedSummaryOf(diagramId: string): Promise<DiagramSummary | null> {
     try {
       const summaries = await this.#storage.list();
-      return summaries.find((summary) => summary.id === diagramId)?.savedAt ?? null;
+      return summaries.find((summary) => summary.id === diagramId) ?? null;
     } catch {
       // Blocked storage: the diagram still opens; Save says what is wrong.
       return null;

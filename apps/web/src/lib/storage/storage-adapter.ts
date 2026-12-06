@@ -1,6 +1,6 @@
 // The storage port (docs/plans/09-core-interface.md, Persistence; 10-architecture.md, Frontend
 // patterns). The core produces and accepts the bytes of a `.dbts.json` file; an adapter keeps
-// them. Static mode uses BrowserStorage (IndexedDB) and FileStorage (Save to file); server mode
+// them. Static mode uses BrowserStorage (IndexedDB) and FileStorage (files on disk); server mode
 // adds ServerStorage (Phase 1b). Version history (listVersions, saveVersion, loadVersion) joins
 // the port with VH-01.
 
@@ -14,6 +14,8 @@ export type DiagramSummary = {
   tableCount: number;
   /** When the diagram was last saved, as an ISO 8601 date and time. */
   savedAt: string;
+  /** Set while Download is the diagram's save place (D4); Save downloads this file again. */
+  downloadFileName?: string | null;
 };
 
 export interface StorageAdapter {
@@ -25,7 +27,7 @@ export interface StorageAdapter {
   save(diagramId: string, bytes: ArrayBuffer, summary: DiagramSummary): Promise<void>;
   /** Gives a saved diagram a new name, in its summary and in the document. */
   rename(diagramId: string, diagramName: string): Promise<DiagramSummary>;
-  /** Deletes a saved diagram and its recovery draft. */
+  /** Deletes a saved diagram, its recovery draft and its file link. */
   remove(diagramId: string): Promise<void>;
 }
 

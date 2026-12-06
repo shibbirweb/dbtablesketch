@@ -31,3 +31,8 @@ export function describeSavedTime(savedAt: string, now: Date, locale = "en"): st
 export function currentTimeIso(): string {
   return new Date().toISOString();
 }
+
+/** The ISO 8601 time a number of milliseconds before another ISO 8601 time. */
+export function timeIsoBefore(timeIso: string, milliseconds: number): string {
+  return new Date(Date.parse(timeIso) - milliseconds).toISOString();
+}

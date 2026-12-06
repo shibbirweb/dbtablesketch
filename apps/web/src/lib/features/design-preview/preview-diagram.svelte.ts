@@ -98,6 +98,8 @@ export class PreviewDiagram {
   dialectSwitchReport = $state.raw<DialectSwitchReport | null>(null);
   /** The last undo or redo, so the editor can say what it changed (feature 21). */
   historyEvent = $state<{ kind: "undo" | "redo"; label: string; sequence: number } | null>(null);
+  /** Raised by every recorded step, undo and redo, so the preview's save status can say unsaved. */
+  changeCount = $state(0);
 
   /** Opens a sample diagram (feature 13): the online shop or the blog. */
   constructor(sample: SampleDiagramData) {
@@ -139,6 +141,7 @@ export class PreviewDiagram {
     this.restore(step.snapshot);
     this.announcement = `Undone: ${step.label}`;
     this.historyEvent = { kind: "undo", label: step.label, sequence: this.nextHistorySequence() };
+    this.changeCount += 1;
   }
 
   redo() {
@@ -151,6 +154,7 @@ export class PreviewDiagram {
     this.restore(step.snapshot);
     this.announcement = `Redone: ${step.label}`;
     this.historyEvent = { kind: "redo", label: step.label, sequence: this.nextHistorySequence() };
+    this.changeCount += 1;
   }
 
   /**
@@ -211,6 +215,7 @@ export class PreviewDiagram {
   recordStep(label: string) {
     this.undoStack = [...this.undoStack, { label, snapshot: this.snapshot() }].slice(-historyLimit);
     this.redoStack = [];
+    this.changeCount += 1;
   }
 
   private change(label: string, applyChange: () => void) {

@@ -4,6 +4,8 @@
 // site instead (the deploy job sets it after each deploy). Playwright runs on Node (.nvmrc).
 import { defineConfig, devices } from "@playwright/test";
 
+import { answeredStorageState } from "../apps/web/tests/e2e/first-visit-answered";
+
 // Parallel worktrees each pass their own E2E_PORT, so no run tests another worktree's build.
 const port = Number(process.env.E2E_PORT ?? 4174);
 const liveSiteUrl = process.env.SITE_URL;
@@ -24,6 +26,8 @@ export default defineConfig({
   use: {
     baseURL: siteUrl.origin,
     trace: "retain-on-failure",
+    // The app's first-visit question (PG-11.4) is answered, so it never covers the app's pages.
+    storageState: answeredStorageState(siteUrl.origin),
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: liveSiteUrl

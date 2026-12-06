@@ -1,7 +1,8 @@
 <script lang="ts">
   // Dropping a file anywhere on the page hands it to `onFile`: the diagram list opens it
-  // (PG-09.1), an open editor imports it (IM-01.2). While a file is dragged over the window, an
-  // outline says what dropping does. Text and other drags are left alone.
+  // (PG-09.1), an open editor imports it (IM-01.2); with Shift held the list and the editor open it
+  // in a new tab (PG-09.10). While a file is dragged over the window, an outline says what
+  // dropping does. Text and other drags are left alone.
   import FileUpIcon from "@lucide/svelte/icons/file-up";
 
   import { messages } from "#lib/i18n/en.ts";
@@ -11,7 +12,7 @@
     onFile,
     dropMessage = messages.fileOpening.dropToOpen,
   }: {
-    onFile: (file: OpenedFile | null) => void;
+    onFile: (file: OpenedFile | null, options: { isShiftHeld: boolean }) => void;
     /** What the outline says while a file is dragged over the window. */
     dropMessage?: string;
   } = $props();
@@ -50,9 +51,10 @@
     }
     event.preventDefault();
     dragDepth = 0;
+    const isShiftHeld = event.shiftKey;
     const reading = droppedFile(event.dataTransfer);
     if (reading) {
-      void reading.then(onFile);
+      void reading.then((file) => onFile(file, { isShiftHeld }));
     }
   }
 </script>

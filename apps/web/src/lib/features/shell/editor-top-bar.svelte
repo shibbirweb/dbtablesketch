@@ -1,7 +1,9 @@
 <script lang="ts">
   // The editor's top bar (11-ui-architecture.md, Editor layout): the logo, which goes back to the
   // diagram list with a tooltip saying so (PG-08.7), the menu bar, the diagram name and its save
-  // state, the Canvas / Code / Split switch, panel toggles and the theme toggle.
+  // state (a button that saves where the page gives `onSaveStatusClick`, PG-11.3), the linked file
+  // between them where the page gives `linkedFile` (PG-09.8), the Canvas / Code / Split switch,
+  // panel toggles and the theme toggle.
   import PanelLeftIcon from "@lucide/svelte/icons/panel-left";
   import PanelRightIcon from "@lucide/svelte/icons/panel-right";
 
@@ -13,6 +15,8 @@
   import * as Tooltip from "@dbtablesketch/ui/components/ui/tooltip/index.js";
 
   import AppLogo from "#lib/components/app-logo.svelte";
+  import LinkedFileBadge from "#lib/features/diagrams/linked-file-badge.svelte";
+  import type { LinkedFile } from "#lib/features/diagrams/save-places.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { useLayoutState, type EditorView } from "#lib/state/layout-state.svelte.ts";
 
@@ -21,10 +25,22 @@
   let {
     diagramName,
     savedState,
+    linkedFile = null,
+    saveStatusHint,
+    onSaveStatusClick,
     afterViewSwitch,
   }: {
     diagramName: string;
     savedState: string;
+    /** The file a linked diagram writes, shown between the name and the status (PG-09.8). */
+    linkedFile?: LinkedFile | null;
+    /**
+     * Said after the save status, and as its tooltip, when the status asks for a click, for
+     * example while a linked file waits for permission (PG-17.3).
+     */
+    saveStatusHint?: string;
+    /** When given, the save status is a button that saves (PG-11.3). */
+    onSaveStatusClick?: () => void;
     /** Rendered beside the Canvas / Code / Split switch (the design preview's Present toggle). */
     afterViewSwitch?: Snippet;
   } = $props();
@@ -63,12 +79,30 @@
 
   <div class="flex min-w-0 items-baseline gap-2">
     <h1 class="truncate text-sm font-semibold" data-testid="editor-title">{diagramName}</h1>
-    <span
-      class="hidden font-mono text-xs whitespace-nowrap text-muted-foreground lg:inline"
-      data-testid="saved-state"
-    >
-      {savedState}
-    </span>
+    {#if linkedFile}
+      <div class="hidden max-w-64 min-w-0 self-center md:flex">
+        <LinkedFileBadge {linkedFile} />
+      </div>
+    {/if}
+    {#if onSaveStatusClick}
+      <button
+        type="button"
+        class="hidden rounded px-1 font-mono text-xs whitespace-nowrap text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none lg:inline"
+        title={saveStatusHint ?? messages.saveStatus.clickToSave}
+        data-testid="saved-state"
+        onclick={onSaveStatusClick}
+      >
+        {savedState}{#if saveStatusHint}<span data-save-status-hint>{` · ${saveStatusHint}`}</span
+          >{/if}
+      </button>
+    {:else}
+      <span
+        class="hidden font-mono text-xs whitespace-nowrap text-muted-foreground lg:inline"
+        data-testid="saved-state"
+      >
+        {savedState}
+      </span>
+    {/if}
   </div>
 
   <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">

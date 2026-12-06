@@ -23,7 +23,7 @@ export async function readSqlFile(
     const opened = await session.open(file.bytes, undefined, diagramName);
     const bytes = await session.serialize({ markSaved: false });
     return {
-      file: { name: `${diagramName}.dbts.json`, bytes, handle: null },
+      file: { name: `${diagramName}.dbts.json`, bytes, handle: null, stamp: null },
       diagramId: opened.document_id,
       warnings: opened.warnings,
     };

@@ -9,12 +9,17 @@ import { isInMenuOrDialog, isTyping, matchesShortcut } from "./shortcuts.ts";
 export type CommandId =
   | "file.new"
   | "file.open"
+  | "file.openFromBrowser"
+  | "file.linkedFile"
   | "file.import"
   | "file.export"
   | "file.save"
-  | "file.saveToFile"
+  | "file.saveAs"
+  | "file.autosave"
+  | "file.unlinkFile"
   | "file.makeCopy"
   | "file.settings"
+  | "file.preferences"
   | "file.close"
   | "edit.undo"
   | "edit.redo"
@@ -86,6 +91,8 @@ export type EditorCommand = {
   isBrowserClipboardKey?: boolean;
   /** Whether the action can run now (a table is selected, the diagram can be saved). */
   isAvailable?: () => boolean;
+  /** Shown with a check mark in menus (Autosave). */
+  isChecked?: () => boolean;
   /** Left out for an action the editor does not run yet; menus then say so. */
   run?: () => void;
 };

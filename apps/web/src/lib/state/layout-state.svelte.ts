@@ -87,6 +87,8 @@ export class LayoutState {
   isExportDialogOpen = $state(false);
   /** Whether the import dialog is open (IM-01). */
   isImportDialogOpen = $state(false);
+  /** Whether the Save as dialog is open (PG-11.1). */
+  isSaveAsDialogOpen = $state(false);
   /** Whether the Reset all positions confirmation is open (CV-05.1, the canvas `...` menu). */
   isResetPositionsDialogOpen = $state(false);
   /**
@@ -144,6 +146,15 @@ export class LayoutState {
 
   closeExport() {
     this.isExportDialogOpen = false;
+  }
+
+  /** Opens the Save as dialog (File > Save as..., Mod+Shift+S, PG-11.1). */
+  openSaveAs() {
+    this.isSaveAsDialogOpen = true;
+  }
+
+  closeSaveAs() {
+    this.isSaveAsDialogOpen = false;
   }
 
   /** Opens the import dialog (File > Import..., Mod+I). */

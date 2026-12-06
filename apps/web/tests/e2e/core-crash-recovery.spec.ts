@@ -4,12 +4,18 @@
 // the app.
 import { expect, test, type Page, type Worker } from "@playwright/test";
 
+import { appOrigin } from "../../playwright.config";
+
 import {
   openBlogFromTheList,
   renameDiagram,
   saveInBrowser,
   withoutFileSystemAccess,
 } from "./diagram-files";
+import { autosaveOffStorageState } from "./first-visit-answered";
+
+// Edits stay unsaved until the test saves, as with Autosave off (PG-17.2).
+test.use({ storageState: autosaveOffStorageState(appOrigin) });
 
 const restoredMessage =
   "The editor stopped and restarted. Your work is restored, but the undo history was lost.";

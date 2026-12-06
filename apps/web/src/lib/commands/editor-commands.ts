@@ -41,6 +41,17 @@ type Dependencies = {
   closeDiagram: () => void;
   /** Opens the keyboard shortcuts sheet (NV-11.1). */
   openShortcutsSheet: () => void;
+  /** Opens the Preferences dialog (PG-11.4, D6 of the saving plan). */
+  openPreferences: () => void;
+  /**
+   * File > Open > This device... (PG-09.10): the file picker, or first the this window or new
+   * window question when there are unsaved changes.
+   */
+  openFromDevice: () => void;
+  /** File > Open > Browser... (PG-09.10, D7 of the saving plan): the saved diagrams dialog. */
+  openFromBrowser: () => void;
+  /** File > Autosave (PG-17.2): whether it is on, and switching it, remembered in this browser. */
+  autosave: { isOn: () => boolean; toggle: () => void };
   /** Shows or hides comments on the canvas, resizing the tables (CO-12.3). */
   setCommentsShown: (isShown: boolean) => void;
   canvas: CanvasState;
@@ -91,6 +102,10 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     lineTableIds,
     setCommentsShown,
     openShortcutsSheet,
+    openPreferences,
+    openFromDevice,
+    openFromBrowser,
+    autosave,
     closeDiagram,
     canvas,
     index,
@@ -119,11 +134,24 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
 
   const commands: EditorCommand[] = [
     {
+      // The File menu's heading on a linked diagram, as on the preview (PG-09.8).
+      id: "file.linkedFile",
+      get label() {
+        return labels.linkedFile(diagramCommands.linkedFilePath() ?? "");
+      },
+      isAvailable: () => diagramCommands.isLinked(),
+    },
+    {
       id: "file.open",
-      label: labels.open,
+      label: labels.openFromDevice,
       shortcut: "Mod+O",
       worksWhileTyping: true,
-      run: () => void diagramCommands.open(),
+      run: openFromDevice,
+    },
+    {
+      id: "file.openFromBrowser",
+      label: labels.openFromBrowser,
+      run: openFromBrowser,
     },
     {
       id: "file.import",
@@ -151,18 +179,30 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       run: () => void diagramCommands.save(),
     },
     {
-      id: "file.saveToFile",
-      label: labels.saveToFile,
+      id: "file.saveAs",
+      label: labels.saveAs,
       shortcut: "Mod+Shift+S",
       worksWhileTyping: true,
       isAvailable: () => diagramCommands.canSave(),
-      run: () => void diagramCommands.saveToFile(),
+      run: () => diagramCommands.openSaveAs(),
+    },
+    {
+      id: "file.autosave",
+      label: labels.autosave,
+      isChecked: () => autosave.isOn(),
+      run: () => autosave.toggle(),
+    },
+    {
+      id: "file.unlinkFile",
+      label: labels.unlinkFile,
+      isAvailable: () => diagramCommands.isLinked() && diagramCommands.canSave(),
+      run: () => void diagramCommands.unlinkFile(),
     },
     {
       id: "file.makeCopy",
       label: labels.makeCopy,
       isAvailable: () => diagramCommands.canMakeCopy(),
-      run: () => void diagramCommands.makeCopy(),
+      run: () => diagramCommands.makeCopy(),
     },
     {
       id: "file.settings",
@@ -171,6 +211,11 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       worksWhileTyping: true,
       isAvailable: () => diagramCommands.canSave(),
       run: () => diagramCommands.openSettings(),
+    },
+    {
+      id: "file.preferences",
+      label: labels.preferences,
+      run: openPreferences,
     },
     {
       // No shortcut: Ctrl/Cmd+W closes the browser tab.

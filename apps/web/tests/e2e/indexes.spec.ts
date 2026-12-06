@@ -2,12 +2,10 @@
 // key icons on the rows, composite indexes, the index section and Add index. What SQL export
 // writes for index names (IX-05) is proven in
 // src/lib/core/ts-core/relationship-acceptance.test.ts.
-import { readFileSync } from "node:fs";
-
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { chooseMenuItem, openDiagramFile, tableNode } from "./canvas-diagrams";
-import { blogFileText } from "./diagram-files";
+import { openDiagramFile, tableNode } from "./canvas-diagrams";
+import { blogFileText, downloadWithSaveAs } from "./diagram-files";
 
 type SavedIndex = { id: string; kind: string; name: string | null; parts: { column_id: string }[] };
 type SavedDiagram = {
@@ -31,9 +29,7 @@ async function openBlog(page: Page) {
 }
 
 async function savedTable(page: Page, tableName: string) {
-  const downloading = page.waitForEvent("download");
-  await chooseMenuItem(page, "File", "Save to file");
-  const saved = JSON.parse(readFileSync(await (await downloading).path(), "utf8")) as SavedDiagram;
+  const saved = JSON.parse(await downloadWithSaveAs(page)) as SavedDiagram;
   return saved.schema.tables.find((table) => table.name === tableName)!;
 }
 

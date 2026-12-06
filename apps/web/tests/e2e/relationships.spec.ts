@@ -3,12 +3,10 @@
 // lines on a row, routing and the bend point, and the line notation. What the core stores and
 // SQL writes is proven in src/lib/core/ts-core/relationship-acceptance.test.ts, and the pure
 // drawing rules in src/lib/features/canvas/relationship-drawing.test.ts.
-import { readFileSync } from "node:fs";
-
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { chooseMenuItem, openDiagramFile, tableNode } from "./canvas-diagrams";
-import { blogFileText } from "./diagram-files";
+import { blogFileText, downloadWithSaveAs } from "./diagram-files";
 
 type SavedRelationship = {
   id: string;
@@ -42,9 +40,7 @@ async function openBlog(page: Page) {
 }
 
 async function savedDiagram(page: Page): Promise<SavedDiagram> {
-  const downloading = page.waitForEvent("download");
-  await chooseMenuItem(page, "File", "Save to file");
-  return JSON.parse(readFileSync(await (await downloading).path(), "utf8")) as SavedDiagram;
+  return JSON.parse(await downloadWithSaveAs(page)) as SavedDiagram;
 }
 
 const edges = (page: Page) => page.locator("[data-relationship-edge]");

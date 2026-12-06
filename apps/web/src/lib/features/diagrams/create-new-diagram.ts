@@ -1,9 +1,17 @@
 // New diagram from the list (DB-01.1): an empty diagram with a name and a dialect, made by the
-// core (`new`) and saved in browser storage right away, so the editor opens it by its id.
+// core (`new`) and saved where new diagrams go (PG-11.4, D5 of the saving plan): in browser storage
+// right away, also in a file in a chosen folder (This device), or nowhere until the first Save as
+// (Decide later), handed to the editor page unsaved.
 import type { Dialect } from "@dbtablesketch/core-protocol";
 
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
+import type { FileLinks } from "#lib/storage/file-links.ts";
+import { writeLinkedFile, type OpenedFile } from "#lib/storage/file-storage.ts";
 import type { StorageAdapter } from "#lib/storage/storage-adapter.ts";
+import type { StoragePersistence } from "#lib/storage/storage-persistence.svelte.ts";
+
+import { diagramFileName } from "./save-places.ts";
+import type { NewDiagramPlace } from "./saving-preferences.svelte.ts";
 
 /** The dialects a new diagram can have in Phase 1 (DB-01), the default first. */
 export const newDiagramDialects = ["mysql", "postgresql"] as const satisfies readonly Dialect[];
@@ -11,20 +19,43 @@ export const newDiagramDialects = ["mysql", "postgresql"] as const satisfies rea
 type NewDiagramOptions = {
   diagramName: string;
   dialect: Dialect;
+  /** Where the new diagram is saved (PG-11.4); "later" saves it nowhere yet (D5). */
+  place: NewDiagramPlace;
   /** Starts a core session for the new diagram; it is closed once the diagram is saved. */
   startSession: () => Promise<CoreSession>;
   storage: StorageAdapter;
+  fileLinks: FileLinks;
+  /** The chosen folder and the file name to write in it, for This device (D9). */
+  folder?: { handle: FileSystemDirectoryHandle; fileName: string };
+  /** Asked to keep the app's storage after the browser save (PG-08.8). */
+  persistence?: StoragePersistence;
   /** The current time as ISO 8601, used as the saved time. */
   now: () => string;
 };
 
-/** Makes and saves the new diagram; returns its id. */
-export async function createNewDiagram(options: NewDiagramOptions): Promise<string> {
+export type NewDiagram = {
+  diagramId: string;
+  /** The diagram's bytes for the editor to open, for Decide later; null once saved. */
+  unsavedFile: OpenedFile | null;
+};
+
+/** Makes the new diagram and saves it where its place says. */
+export async function createNewDiagram(options: NewDiagramOptions): Promise<NewDiagram> {
   const session = await options.startSession();
   try {
-    const diagramId = await session.create(options.diagramName.trim(), options.dialect);
+    const diagramName = options.diagramName.trim();
+    const diagramId = await session.create(diagramName, options.dialect);
     const summary = await session.summary();
     const bytes = await session.serialize();
+    if (options.place === "later") {
+      const unsavedFile: OpenedFile = {
+        name: diagramFileName(diagramName),
+        bytes,
+        handle: null,
+        stamp: null,
+      };
+      return { diagramId, unsavedFile };
+    }
     await options.storage.save(diagramId, bytes, {
       id: diagramId,
       name: summary.name,
@@ -32,7 +63,14 @@ export async function createNewDiagram(options: NewDiagramOptions): Promise<stri
       tableCount: summary.tables,
       savedAt: options.now(),
     });
-    return diagramId;
+    void options.persistence?.askOnce();
+    if (options.place === "device" && options.folder) {
+      const { handle: folderHandle, fileName } = options.folder;
+      const fileHandle = await folderHandle.getFileHandle(fileName, { create: true });
+      const stamp = await writeLinkedFile(fileHandle, bytes);
+      await options.fileLinks.write({ diagramId, fileHandle, folderHandle, fileName, stamp });
+    }
+    return { diagramId, unsavedFile: null };
   } finally {
     session.close();
   }

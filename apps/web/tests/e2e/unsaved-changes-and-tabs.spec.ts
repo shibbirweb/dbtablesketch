@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { basePath } from "../../playwright.config";
+import { appOrigin, basePath } from "../../playwright.config";
 import {
   blogId,
   chooseFileMenuItem,
@@ -10,16 +10,21 @@ import {
   saveInBrowser,
   withoutFileSystemAccess,
 } from "./diagram-files";
+import { autosaveOffStorageState } from "./first-visit-answered";
+
+// Edits stay unsaved until the test saves, as with Autosave off (PG-17.2).
+test.use({ storageState: autosaveOffStorageState(appOrigin) });
 
 test.describe("unsaved changes", () => {
   test("Diagram settings renames the diagram; Save keeps the new name", async ({ page }) => {
     await withoutFileSystemAccess(page);
     await openBlogFromTheList(page);
     await renameDiagram(page, "Company blog");
-    await expect(page.getByTestId("saved-state")).toContainText("unsaved changes");
+    // Opened from a file, the diagram was never saved here (PG-11.3).
+    await expect(page.getByTestId("saved-state")).toHaveText("not saved yet");
 
     await saveInBrowser(page);
-    await expect(page.getByTestId("saved-state")).toHaveText("saved now");
+    await expect(page.getByTestId("saved-state")).toHaveText("saved now · in this browser");
     await page.goto(`${basePath}/`);
     await expect(page.getByRole("list", { name: "Your diagrams" }).getByRole("heading")).toHaveText(
       ["Company blog"],
@@ -31,6 +36,8 @@ test.describe("unsaved changes", () => {
   }) => {
     await withoutFileSystemAccess(page);
     await openBlogFromTheList(page);
+    // Saved once, so Save in the question saves here rather than opening Save as (PG-11.3).
+    await saveInBrowser(page);
     await renameDiagram(page, "Company blog");
 
     const backToList = page.getByRole("link", { name: "Back to your diagrams" });
@@ -118,6 +125,8 @@ test.describe("close a diagram", () => {
     }) => {
       await withoutFileSystemAccess(page);
       await openBlogFromTheList(page);
+      // Saved once, so Save in the question saves here rather than opening Save as (PG-11.3).
+      await saveInBrowser(page);
       await renameDiagram(page, "Company blog");
 
       const question = page.getByRole("dialog", { name: "Save changes before leaving?" });
@@ -285,7 +294,7 @@ test.describe("one editing tab", () => {
       .getByRole("button", { name: "File" })
       .click();
     // Menu items' names end with their shortcut, such as "SaveCtrl+S".
-    for (const itemName of [/^Save(?! to file)/, /^Save to file/, /^Diagram settings/]) {
+    for (const itemName of [/^Save(?! as)/, /^Save as/, /^Diagram settings/]) {
       await expect(secondTab.getByRole("menuitem", { name: itemName })).toHaveAttribute(
         "aria-disabled",
         "true",

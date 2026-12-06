@@ -16,6 +16,8 @@ export const messages = {
   newDiagram: "New diagram",
   openFile: "Open file",
   dropFileHint: "or drop a .dbts.json diagram file anywhere on the page",
+  storageNote:
+    "This browser may clear diagrams saved here when the disk runs low. To keep a copy, use Save as > This device or Download in the editor.",
   tableCount: (count: number) => `${count} ${count === 1 ? "table" : "tables"}`,
   designPreviewBadge: "design preview",
   designPreviewNote: "Design preview with sample data: the editor is being built.",
@@ -46,7 +48,11 @@ export const messages = {
   },
   newDiagramDialog: {
     title: "New diagram",
-    description: "An empty diagram, saved in this browser right away.",
+    descriptions: {
+      device: "An empty diagram, saved as a file in a folder you choose next.",
+      browser: "An empty diagram, saved in this browser right away.",
+      later: "An empty diagram, kept as a recovery draft until you save it.",
+    },
     nameLabel: "Name",
     defaultName: "Untitled diagram",
     dialectLabel: "Database",
@@ -65,12 +71,18 @@ export const messages = {
   diagramDeleted: (diagramName: string) => `Deleted "${diagramName}"`,
   /** Why browser storage failed (PG-08.5), by StorageProblem. */
   storageProblems: {
-    full: "Browser storage is full, so DBTableSketch cannot save here. Free some space (delete diagrams you no longer need, or clear other sites' data), or use Save to file.",
+    full: "Browser storage is full, so DBTableSketch cannot save here. Free some space (delete diagrams you no longer need, or clear other sites' data), or use Save as to save it to a file.",
     blocked:
-      "This browser does not let DBTableSketch store anything (private windows and some privacy settings block it). Allow site data for this page, or use Save to file and open the file next time.",
+      "This browser does not let DBTableSketch store anything (private windows and some privacy settings block it). Allow site data for this page, or use Save as to save it to a file and open the file next time.",
     not_found:
       "This diagram is not saved in this browser any more. It may have been deleted in another tab.",
-    failed: "Browser storage did not work this time. Try again, or use Save to file.",
+    failed: "Browser storage did not work this time. Try again, or use Save as.",
+  },
+  linkedFileProblems: {
+    permission_denied:
+      "The browser was not allowed to change the file. Save again and allow it, or use Save as.",
+    file_missing: "The file was moved or deleted. Use Save as to save it again.",
+    write_failed: "The file could not be written. Use Save as to save it somewhere else.",
   },
   fileOpening: {
     notOpenable: (fileName: string) =>
@@ -85,15 +97,47 @@ export const messages = {
     savedInBrowser: "Saved in this browser",
     savedToFile: (fileName: string) => `Saved to ${fileName}`,
     downloaded: (fileName: string) => `Downloaded ${fileName}`,
+    downloadedWithoutBrowserCopy: (fileName: string) =>
+      `Downloaded ${fileName}, but this browser did not keep a copy`,
     readOnly:
       "This diagram is open read-only: it was saved by a newer version of DBTableSketch. Update the app to edit or save it.",
     notSaved: "The diagram was not saved",
-    saveToFileInstead: "Save to file",
+    saveAsInstead: "Save as...",
+    fileNotWritten: (fileName: string) => `Saved in this browser, but ${fileName} was not written`,
     sampleNotSaved:
       "The sample diagram is not saved. Open a diagram file to edit and save your own work.",
-    notSavedYet: "not saved in this browser yet",
+    unlinked: (fileName: string) =>
+      `${fileName} is no longer saved to. The file stays on this device.`,
+  },
+  saveAs: {
+    title: "Save as",
+    description: "Choose a name and where this diagram is kept.",
+    fileName: "File name",
+    format: "Format",
+    formatDiagram: "DBTableSketch diagram (.dbts.json)",
+    where: "Where",
+    places: {
+      device: "This device",
+      browser: "Browser",
+      download: "Download",
+    },
+    placeHints: {
+      device: "You pick a folder next; Save writes the file there each time",
+      browser: "Kept in this browser's storage",
+      download: "Kept in this browser and downloaded as a file",
+    },
+    cancel: "Cancel",
+    save: "Save",
+  },
+  saveStatus: {
+    neverSaved: "not saved yet",
     saving: "saving...",
-    unsavedChanges: "unsaved changes",
+    unsaved: "unsaved changes",
+    inBrowser: "in this browser",
+    inBrowserAndDownloaded: "in this browser and downloaded",
+    onThisDevice: "on this device",
+    clickToSave: "Save now",
+    clickToAllowFile: "click to let the browser save to the file",
   },
   editorStates: {
     loading: "Opening the diagram...",
@@ -154,6 +198,93 @@ export const messages = {
     dontSave: "Don't save",
     save: "Save",
   },
+  savedDiagramsDialog: {
+    title: "Open from this browser",
+    description: "Diagrams saved in this browser, the most recently saved first.",
+    empty: "No diagrams are saved in this browser yet.",
+    isOpenNow: "(open)",
+    cancel: "Cancel",
+  },
+  openChoice: {
+    title: "Open in this window?",
+    description: (diagramName: string) =>
+      `"${diagramName}" has unsaved changes. Open the other diagram in a new window, or save or discard the changes first.`,
+    cancel: "Cancel",
+    discard: "Don't save",
+    newWindow: "New window",
+    saveAndOpen: "Save and open",
+    newWindowLater: "Opening a file in a new window comes with the editor.",
+  },
+  firstVisit: {
+    title: "Where should new diagrams be saved?",
+    description: "You can change this any time in Preferences.",
+    places: {
+      device: "This device",
+      browser: "Browser",
+    },
+    placeHints: {
+      device: "A folder on this computer; Save writes the file there",
+      browser: "This browser's storage",
+    },
+    dontAskAgain: "Don't ask again",
+    decideLater: "Decide later",
+    saveChoice: "Save choice",
+  },
+  preferences: {
+    open: "Preferences",
+    title: "Preferences",
+    description: "Saved in this browser.",
+    savingHeading: "Saving",
+    newDiagramPlace: "New diagrams are saved",
+    newDiagramPlaces: {
+      device: "On this device",
+      browser: "In this browser",
+      later: "Decide each time",
+    },
+    askOnFirstVisit: "Ask where new diagrams are saved when the app opens",
+    autosave: "Autosave diagrams in the browser or a linked file",
+    done: "Done",
+  },
+  fileChanged: {
+    title: "The file changed on disk",
+    description: (fileName: string) =>
+      `${fileName} was changed outside DBTableSketch since it was last opened or saved here. Saving now would replace those changes.`,
+    cancel: "Cancel",
+    openFileVersion: "Open the file's version",
+    overwrite: "Overwrite",
+    opened: (fileName: string) => `Opened the version of ${fileName} on disk`,
+  },
+  linkedFile: {
+    label: (path: string) => `Linked file: ${path}`,
+    inFolder: (fileName: string, folderName: string) =>
+      `Save writes ${fileName} in the folder ${folderName} on this computer. Browsers do not show the folder's full path.`,
+    fileOnly: (fileName: string) =>
+      `Save writes ${fileName} on this computer. Browsers do not show where an opened file is; Save as > This device puts it in a folder you choose.`,
+  },
+  replaceFile: {
+    title: (fileName: string) => `Replace ${fileName}?`,
+    description: (folderName: string) =>
+      `A file with this name is already in ${folderName}. Replacing it writes this diagram over it.`,
+    cancel: "Cancel",
+    replace: "Replace",
+  },
+  makeCopyDialog: {
+    title: "Make a copy",
+    description: (diagramName: string) => `Copy the tables, groups and notes of "${diagramName}".`,
+    newDiagram: "A new diagram",
+    newDiagramHint: (diagramName: string) => `Named Copy of ${diagramName}`,
+    existingDiagram: "Add to a saved diagram",
+    existingDiagramHint: "Its tables stay; these are added",
+    diagram: "Diagram",
+    conflicts: "When a table name is already used",
+    keepBoth: "Keep both",
+    keepBothDetail: "Copied tables get a new name",
+    override: "Override existing",
+    overrideDetail: "Existing tables are replaced",
+    cancel: "Cancel",
+    makeCopy: "Make a copy",
+    addedTo: (diagramName: string) => `Added to ${diagramName}`,
+  },
   listProblemTitle: "Your saved diagrams cannot be shown",
   renameFailed: "The diagram was not renamed.",
   deleteFailed: "The diagram was not deleted.",
@@ -167,13 +298,19 @@ export const messages = {
     help: "Help",
     newDiagram: "New diagram",
     open: "Open",
+    openFromDevice: "This device...",
+    openFromBrowser: "Browser...",
+    linkedFile: (fileName: string) => `Linked to ${fileName}`,
+    unlinkFile: "Unlink file",
+    autosave: "Autosave",
     import: "Import",
     export: "Export",
     exportWithLastFormat: "Export...",
     save: "Save",
-    saveToFile: "Save to file",
+    saveAs: "Save as...",
     makeCopy: "Make a copy",
     diagramSettings: "Diagram settings",
+    preferences: "Preferences...",
     close: "Close",
     undo: "Undo",
     redo: "Redo",
@@ -209,8 +346,6 @@ export const messages = {
   },
   themeChoices: { system: "System", light: "Light", dark: "Dark" },
   notBuiltYet: "Not built yet: this is a design preview of the editor.",
-  savedState: (when: string) => `saved ${when}`,
-  sampleSavedWhen: "2 min ago",
   viewSwitch: "Editor view",
   views: { canvas: "Canvas", code: "Code", split: "Split" },
   codeViewLater: "Code view comes with code mode",

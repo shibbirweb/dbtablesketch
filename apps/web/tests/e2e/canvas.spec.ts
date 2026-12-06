@@ -1,8 +1,6 @@
 // The real canvas on Svelte Flow (01-canvas-editor.md, CV): pan and zoom, the grid, viewport
 // culling, hover, selection, placing tables, collapsing, renaming in place, snapping,
 // fullscreen, batched drawing, fit and zoom keys, and the selected table on top.
-import { readFileSync } from "node:fs";
-
 import { expect, test, type Page } from "@playwright/test";
 
 import {
@@ -17,7 +15,12 @@ import {
 } from "./canvas-diagrams";
 import { basePath } from "../../playwright.config";
 import { exposedLinePoint, openSample } from "./canvas-behavior-pages";
-import { openBlogFromTheList, withoutFileSystemAccess } from "./diagram-files";
+import {
+  downloadWithSaveAs,
+  openBlogFromTheList,
+  saveInBrowser,
+  withoutFileSystemAccess,
+} from "./diagram-files";
 
 const canvasPane = (page: Page) => page.locator(".svelte-flow__pane");
 
@@ -163,8 +166,8 @@ test.describe("canvas", () => {
     await chooseMenuItem(page, "View", "Use a dot grid");
     await expect(page.locator("[data-dot-grid]")).toHaveCount(1);
     // Saved in this browser first, so the reload opens it again.
-    await page.keyboard.press("ControlOrMeta+s");
-    await expect(page.getByTestId("saved-state")).toHaveText("saved now");
+    await saveInBrowser(page);
+    await expect(page.getByTestId("saved-state")).toHaveText("saved now · in this browser");
     await page.reload();
     await waitForCanvas(page);
     await expect(page.locator("[data-dot-grid]")).toHaveCount(1);
@@ -326,9 +329,7 @@ test.describe("canvas", () => {
     await page.keyboard.press("ControlOrMeta+Shift+z");
     await expect(page.locator('.table-node[data-collapsed="true"]')).toHaveCount(2);
     // Saved in the diagram's layout.
-    const downloading = page.waitForEvent("download");
-    await chooseMenuItem(page, "File", "Save to file");
-    const saved = JSON.parse(readFileSync(await (await downloading).path(), "utf8")) as {
+    const saved = JSON.parse(await downloadWithSaveAs(page)) as {
       layout: { tables: Record<string, { collapsed: boolean }> };
     };
     expect(Object.values(saved.layout.tables).every((table) => table.collapsed)).toBe(true);
@@ -345,9 +346,7 @@ test.describe("canvas", () => {
     await users.hover();
     await users.locator("[data-collapse-toggle]").click();
     await expect(users.locator('.table-node[data-collapsed="true"]')).toHaveCount(1);
-    const downloading = page.waitForEvent("download");
-    await chooseMenuItem(page, "File", "Save to file");
-    const savedText = readFileSync(await (await downloading).path(), "utf8");
+    const savedText = await downloadWithSaveAs(page);
     const saved = JSON.parse(savedText) as {
       id: string;
       schema: { tables: { id: string; name: string }[] };
@@ -388,9 +387,7 @@ test.describe("canvas", () => {
       .getByRole("menuitem", { name: "Lock in place" })
       .click();
     await expect(users.locator("[data-lock-badge]")).toBeVisible();
-    const downloading = page.waitForEvent("download");
-    await chooseMenuItem(page, "File", "Save to file");
-    const savedText = readFileSync(await (await downloading).path(), "utf8");
+    const savedText = await downloadWithSaveAs(page);
     const saved = JSON.parse(savedText) as {
       id: string;
       schema: { tables: { id: string; name: string }[] };
@@ -429,9 +426,7 @@ test.describe("canvas", () => {
       .getByRole("radio", { name: "extra large" })
       .click();
     await expect(ungrouped).toHaveAttribute("style", /font-size: 22px/);
-    const downloading = page.waitForEvent("download");
-    await chooseMenuItem(page, "File", "Save to file");
-    const savedText = readFileSync(await (await downloading).path(), "utf8");
+    const savedText = await downloadWithSaveAs(page);
     const saved = JSON.parse(savedText) as {
       id: string;
       schema: { notes: { id: string; font_size: string }[] };
@@ -492,9 +487,7 @@ test.describe("canvas", () => {
     await expect(line).not.toHaveAttribute("d", shapedPath!);
     const movedPath = (await line.getAttribute("d"))!;
 
-    const downloading = page.waitForEvent("download");
-    await chooseMenuItem(page, "File", "Save to file");
-    const savedText = readFileSync(await (await downloading).path(), "utf8");
+    const savedText = await downloadWithSaveAs(page);
     const saved = JSON.parse(savedText) as {
       id: string;
       layout: {
@@ -640,8 +633,8 @@ test.describe("canvas", () => {
     await expect.poll(async () => (await nodePosition(users)).x).toBeGreaterThan(40);
     const unsnapped = await nodePosition(users);
     expect(unsnapped.x % 12 !== 0 || unsnapped.y % 12 !== 0).toBe(true);
-    await page.keyboard.press("ControlOrMeta+s");
-    await expect(page.getByTestId("saved-state")).toHaveText("saved now");
+    await saveInBrowser(page);
+    await expect(page.getByTestId("saved-state")).toHaveText("saved now · in this browser");
     await page.reload();
     await page
       .getByRole("navigation", { name: "Menu" })

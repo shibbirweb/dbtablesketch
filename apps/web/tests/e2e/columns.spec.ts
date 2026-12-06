@@ -2,12 +2,10 @@
 // rows in the Tables list, the type picker, the attributes row, enum values, comments, reordering,
 // deleting, the selected column and text fields. What SQL export writes for each is proven in
 // src/lib/core/ts-core/column-acceptance.test.ts.
-import { readFileSync } from "node:fs";
-
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { chooseMenuItem, openDiagramFile, tableNode, waitForCanvas } from "./canvas-diagrams";
-import { blogFileText } from "./diagram-files";
+import { blogFileText, downloadWithSaveAs, saveInBrowser } from "./diagram-files";
 
 type SavedColumn = {
   id: string;
@@ -42,9 +40,7 @@ async function openBlog(page: Page, dialect: "postgresql" | "mysql" = "postgresq
 }
 
 async function savedDiagram(page: Page): Promise<SavedDiagram> {
-  const downloading = page.waitForEvent("download");
-  await chooseMenuItem(page, "File", "Save to file");
-  return JSON.parse(readFileSync(await (await downloading).path(), "utf8")) as SavedDiagram;
+  return JSON.parse(await downloadWithSaveAs(page)) as SavedDiagram;
 }
 
 async function savedColumn(page: Page, tableName: string, columnName: string) {
@@ -522,8 +518,8 @@ test.describe("columns", () => {
       .poll(async () => Math.min(...(await lineEnds()).map((y) => Math.abs(y - idMiddle))))
       .toBeLessThan(2);
 
-    await page.keyboard.press("ControlOrMeta+s");
-    await expect(page.getByTestId("saved-state")).toHaveText("saved now");
+    await saveInBrowser(page);
+    await expect(page.getByTestId("saved-state")).toHaveText("saved now · in this browser");
     await page.reload();
     await waitForCanvas(page);
     await expect(tableNode(page, "users").locator("[data-column-comment-line]")).toHaveText([

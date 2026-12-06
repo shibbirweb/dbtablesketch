@@ -1,7 +1,7 @@
 // The storage controller with the real core in a worker, IndexedDB from fake-indexeddb and fake
 // File System Access handles.
 import { IDBFactory } from "fake-indexeddb";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import blogFileText from "../../../../../../packages/file-format/fixtures/valid/blog.dbts.json?raw";
 import newerBlogFileText from "../../../../../../packages/file-format/fixtures/newer/blog-version-6.dbts.json?raw";
@@ -10,8 +10,15 @@ import { messages } from "#lib/i18n/en.ts";
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
 import { openBrowserDatabase, sharedDatabaseConnection } from "#lib/storage/browser-database.ts";
 import { BrowserStorage } from "#lib/storage/browser-storage.ts";
-import { FileStorage, type FileSystemAccess, type OpenedFile } from "#lib/storage/file-storage.ts";
+import { FileLinks, type FileLink } from "#lib/storage/file-links.ts";
+import {
+  FileStorage,
+  openedFileFromFile,
+  type FileSystemAccess,
+  type OpenedFile,
+} from "#lib/storage/file-storage.ts";
 import { RecoveryDrafts } from "#lib/storage/recovery-drafts.ts";
+import { StoragePersistence } from "#lib/storage/storage-persistence.svelte.ts";
 
 import { DiagramStorageController } from "./diagram-storage-controller.svelte.ts";
 
@@ -25,14 +32,31 @@ function textOf(bytes: ArrayBuffer | Uint8Array): string {
   return new TextDecoder().decode(bytes);
 }
 
-/** A file handle that keeps what is written to it. */
-function fakeFileHandle(name: string) {
+type FakeHandleOptions = {
+  /** granted: allowed already; asked: the browser asks and the user allows; denied: refused. */
+  permission?: "granted" | "asked" | "denied";
+  /** The file was moved or deleted: writing fails with NotFoundError. */
+  isMissing?: boolean;
+  /** Where "permission" (a request) and "write" are noted, to check their order. */
+  events?: string[];
+};
+
+/**
+ * A file handle that keeps what is written to it. Its last modified time changes only when the
+ * file is written, here or on disk (`changeOnDisk`), as a browser reports it.
+ */
+function fakeFileHandle(name: string, options: FakeHandleOptions = {}) {
   const writes: string[] = [];
+  const disk = { text: "", lastModified: 1_000 };
   const handle = {
     kind: "file",
     name,
-    getFile: async () => new File([writes.at(-1) ?? ""], name),
+    getFile: async () => new File([disk.text], name, { lastModified: disk.lastModified }),
     createWritable: async () => {
+      if (options.isMissing) {
+        throw new DOMException("", "NotFoundError");
+      }
+      options.events?.push("write");
       let written = "";
       return {
         write: async (bytes: ArrayBuffer) => {
@@ -40,56 +64,156 @@ function fakeFileHandle(name: string) {
         },
         close: async () => {
           writes.push(written);
+          disk.text = written;
+          disk.lastModified += 1_000;
         },
         abort: async () => undefined,
       };
     },
+    queryPermission: async () =>
+      (options.permission ?? "granted") === "granted" ? "granted" : "prompt",
+    requestPermission: async () => {
+      options.events?.push("permission");
+      return options.permission === "denied" ? "denied" : "granted";
+    },
+  } as unknown as FileSystemFileHandle;
+  /** Another program writes the file. */
+  function changeOnDisk(text: string): void {
+    disk.text = text;
+    disk.lastModified += 1_000;
+  }
+  return { handle, writes, options, changeOnDisk };
+}
+
+/**
+ * FileLinks over the test database. The browser stores real handles in IndexedDB, but fake ones
+ * hold functions that cannot be cloned, so this keeps them aside and stores their names instead.
+ */
+class HandleKeepingFileLinks extends FileLinks {
+  readonly #handles = new Map<
+    string,
+    { fileHandle: FileSystemFileHandle; folderHandle: FileSystemDirectoryHandle | null }
+  >();
+
+  override async read(diagramId: string): Promise<FileLink | null> {
+    const link = await super.read(diagramId);
+    const handles = this.#handles.get(diagramId);
+    return link && handles ? { ...link, ...handles } : link;
+  }
+
+  override async write(link: FileLink): Promise<void> {
+    this.#handles.set(link.diagramId, {
+      fileHandle: link.fileHandle,
+      folderHandle: link.folderHandle,
+    });
+    const storedFileHandle = { kind: "file", name: link.fileHandle.name };
+    const storedFolderHandle = link.folderHandle
+      ? { kind: "directory", name: link.folderHandle.name }
+      : null;
+    await super.write({
+      ...link,
+      fileHandle: storedFileHandle as unknown as FileSystemFileHandle,
+      folderHandle: storedFolderHandle as unknown as FileSystemDirectoryHandle | null,
+    });
+  }
+}
+
+/**
+ * A folder chosen in Save as > This device (D9): it finds the files already in it and makes the
+ * ones Save as asks for, each a fake file handle.
+ */
+function fakeFolder(name: string, existingFileNames: string[] = []) {
+  const files = new Map<string, ReturnType<typeof fakeFileHandle>>();
+  for (const fileName of existingFileNames) {
+    files.set(fileName, fakeFileHandle(fileName));
+  }
+  const handle = {
+    kind: "directory",
+    name,
+    getFileHandle: async (fileName: string, options: { create?: boolean } = {}) => {
+      let file = files.get(fileName);
+      if (!file && options.create) {
+        file = fakeFileHandle(fileName);
+        files.set(fileName, file);
+      }
+      if (!file) {
+        throw new DOMException("", "NotFoundError");
+      }
+      return file.handle;
+    },
     queryPermission: async () => "granted",
     requestPermission: async () => "granted",
-  } as unknown as FileSystemFileHandle;
-  return { handle, writes };
+  } as unknown as FileSystemDirectoryHandle;
+  return { handle, files };
 }
 
 function fileAccess(options: { canWriteFiles: boolean }) {
   const downloads: { fileName: string; text: string }[] = [];
-  const pickedHandle = fakeFileHandle("picked.dbts.json");
+  /** The folder the next folder window answers; null cancels the window. */
+  const folderWindow: { folder: ReturnType<typeof fakeFolder> | null } = {
+    folder: fakeFolder("Projects"),
+  };
   const access: FileSystemAccess = {
     chooseFileWithInput: async () => null,
     download: (bytes, fileName) => downloads.push({ fileName, text: textOf(bytes) }),
     ...(options.canWriteFiles
       ? {
           showOpenFilePicker: async () => [],
-          showSaveFilePicker: async () => pickedHandle.handle,
+          showSaveFilePicker: async () => fakeFileHandle("picked.dbts.json").handle,
+          showDirectoryPicker: async () => {
+            if (!folderWindow.folder) {
+              throw new DOMException("", "AbortError");
+            }
+            return folderWindow.folder.handle;
+          },
         }
       : {}),
   };
-  return { access, downloads, pickedHandle };
+  return { access, downloads, folderWindow };
 }
 
 const sessions: CoreSession[] = [];
 
 /** One browser (its IndexedDB); `openPage()` is a fresh page load with its own core. */
-function browser(options: { canWriteFiles?: boolean; storageBlocked?: boolean } = {}) {
+function browser(
+  options: {
+    canWriteFiles?: boolean;
+    storageBlocked?: boolean;
+    persistence?: StoragePersistence;
+    /** Autosave (PG-17), off unless a test turns it on. */
+    isAutosaveOn?: () => boolean;
+  } = {},
+) {
   const databaseFactory = new IDBFactory();
   const files = fileAccess({ canWriteFiles: options.canWriteFiles ?? false });
   const clock = { time: "2026-11-30T12:00:00.000Z" };
+  const database = sharedDatabaseConnection(() =>
+    openBrowserDatabase(options.storageBlocked ? undefined : databaseFactory),
+  );
+  // One per browser: its handles stand for the ones the browser keeps across page loads.
+  const fileLinks = new HandleKeepingFileLinks(database);
   return {
     files,
     clock,
+    fileLinks,
+    recoveryDrafts: new RecoveryDrafts(database),
     async openPage() {
       const session = new CoreSession(startCoreWorker());
       sessions.push(session);
       await session.start("test");
-      const database = sharedDatabaseConnection(() =>
-        openBrowserDatabase(options.storageBlocked ? undefined : databaseFactory),
-      );
       const storage = new BrowserStorage({ database });
       const controller = new DiagramStorageController({
         session,
         storage,
         files: new FileStorage(files.access),
+        fileLinks,
         recoveryDrafts: new RecoveryDrafts(database),
         now: () => clock.time,
+        persistence: options.persistence,
+        isAutosaveOn: options.isAutosaveOn,
+        // Short waits so the tests do not sleep for a second (the timing has its own tests).
+        autosaveQuietMilliseconds: 5,
+        autosaveLongestWaitMilliseconds: 200,
       });
       return { session, storage, controller };
     },
@@ -101,7 +225,7 @@ function openedFile(
   text: string,
   handle: FileSystemFileHandle | null = null,
 ): OpenedFile {
-  return { name, bytes: bytesOf(text), handle };
+  return { name, bytes: bytesOf(text), handle, stamp: null };
 }
 
 /**
@@ -117,6 +241,28 @@ async function crashAndRestartCore(page: {
   await page.controller.reopenAfterCrash();
 }
 
+/** Opens a linked file from the computer, with the stamp the browser reports (PG-09.7). */
+async function openLinkedFile(
+  controller: DiagramStorageController,
+  linked: ReturnType<typeof fakeFileHandle>,
+  text: string,
+): Promise<void> {
+  linked.changeOnDisk(text);
+  await controller.openFile(await openedFileFromFile(await linked.handle.getFile(), linked.handle));
+}
+
+/** Save as > Browser: the first Save of a diagram opened from elsewhere (PG-11.3). */
+async function saveInBrowser(controller: DiagramStorageController) {
+  return controller.saveAs({ place: "browser", fileName: "Blog" });
+}
+
+/** Long enough for a waiting autosave to have run, when a test checks that none did. */
+async function waitLongerThanAutosave(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 100));
+}
+
+const savedWithoutProblems = { outcome: "saved", result: { ok: true, fileProblem: null } };
+
 afterEach(() => {
   for (const session of sessions.splice(0)) {
     session.close();
@@ -131,9 +277,10 @@ describe("DiagramStorageController", () => {
     expect(firstPage.controller.status).toBe("ready");
     expect(firstPage.controller.savedAt).toBeNull();
 
-    expect(await firstPage.controller.save()).toEqual({ ok: true });
+    expect(await saveInBrowser(firstPage.controller)).toEqual(savedWithoutProblems);
     expect(firstPage.controller.savedAt).toBe("2026-11-30T12:00:00.000Z");
     expect(firstPage.controller.hasUnsavedChanges).toBe(false);
+    expect(await firstPage.controller.save()).toEqual({ ok: true, fileProblem: null });
 
     const nextPage = await thisBrowser.openPage();
     expect(await nextPage.storage.list()).toEqual([
@@ -168,25 +315,40 @@ describe("DiagramStorageController", () => {
   test("PG-08.5 Save with blocked browser storage reports the problem and keeps the changes unsaved", async () => {
     const { controller } = await browser({ storageBlocked: true }).openPage();
     await controller.openFile(openedFile("blog.dbts.json", blogFileText));
-    expect(await controller.save()).toEqual({ ok: false, reason: "storage", problem: "blocked" });
+    expect(await saveInBrowser(controller)).toEqual({
+      outcome: "saved",
+      result: { ok: false, reason: "storage", problem: "blocked" },
+    });
     expect(controller.storageProblem).toBe("blocked");
     expect(controller.hasUnsavedChanges).toBe(true);
   });
 
-  test("PG-09.2 Save to file writes back to the opened .dbts.json file where the browser allows it", async () => {
+  test("PG-08.5 Download still downloads the file when browser storage is blocked", async () => {
+    const blockedBrowser = browser({ storageBlocked: true });
+    const { controller } = await blockedBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    expect(await controller.saveAs({ place: "download", fileName: "Blog" })).toEqual({
+      outcome: "saved",
+      result: { ok: false, reason: "storage", problem: "blocked", downloadedAs: "Blog.dbts.json" },
+    });
+    expect(blockedBrowser.files.downloads).toEqual([
+      { fileName: "Blog.dbts.json", text: blogFileText },
+    ]);
+  });
+
+  test("PG-09.2 Save writes back to the opened .dbts.json file where the browser allows it", async () => {
     const thisBrowser = browser({ canWriteFiles: true });
     const { controller } = await thisBrowser.openPage();
     const opened = fakeFileHandle("blog.dbts.json");
     await controller.openFile(openedFile("blog.dbts.json", blogFileText, opened.handle));
 
-    const saved = await controller.saveToFile();
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
 
-    expect(saved).toMatchObject({ method: "file", name: "blog.dbts.json" });
     expect(opened.writes).toEqual([blogFileText]);
     expect(thisBrowser.files.downloads).toEqual([]);
   });
 
-  test("PG-09.1 an SQL file opens as a new diagram named after the file, and Save to file never writes over the SQL file", async () => {
+  test("PG-09.1 an SQL file opens as a new diagram named after the file, and Save as never writes over the SQL file", async () => {
     const thisBrowser = browser({ canWriteFiles: true });
     const { controller } = await thisBrowser.openPage();
     const sqlFile = fakeFileHandle("shop.sql");
@@ -199,34 +361,22 @@ describe("DiagramStorageController", () => {
     );
     expect(controller.status).toBe("ready");
     expect(controller.diagramName).toBe("shop");
-    expect(controller.fileHandle).toBeNull();
-    expect(await controller.saveToFile()).toMatchObject({
-      method: "file",
-      name: "picked.dbts.json",
-    });
+    expect(controller.link).toBeNull();
+    expect(await controller.saveAs({ place: "device", fileName: "shop" })).toEqual(
+      savedWithoutProblems,
+    );
+    expect(controller.linkedFile).toEqual({ folderName: "Projects", fileName: "shop.dbts.json" });
     expect(sqlFile.writes).toEqual([]);
   });
 
-  test("PG-09.2 Save to file asks where to save a diagram that came from elsewhere", async () => {
-    const thisBrowser = browser({ canWriteFiles: true });
-    const { controller } = await thisBrowser.openPage();
-    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
-
-    expect(await controller.saveToFile()).toMatchObject({
-      method: "file",
-      name: "picked.dbts.json",
-    });
-    expect(thisBrowser.files.pickedHandle.writes).toEqual([blogFileText]);
-    // The picked file is remembered, so the next Save to file writes there without asking.
-    expect(controller.fileHandle).toBe(thisBrowser.files.pickedHandle.handle);
-  });
-
-  test("PG-09.2 Save to file downloads a .dbts.json file where the browser cannot write files", async () => {
+  test("PG-09.2 Save as > Download downloads a .dbts.json file where the browser cannot write files", async () => {
     const thisBrowser = browser({ canWriteFiles: false });
     const { controller } = await thisBrowser.openPage();
     await controller.openFile(openedFile("blog.dbts.json", blogFileText));
 
-    expect(await controller.saveToFile()).toEqual({ method: "download", name: "Blog.dbts.json" });
+    expect(await controller.saveAs({ place: "download", fileName: "Blog" })).toEqual(
+      savedWithoutProblems,
+    );
     expect(thisBrowser.files.downloads).toEqual([
       { fileName: "Blog.dbts.json", text: blogFileText },
     ]);
@@ -237,8 +387,8 @@ describe("DiagramStorageController", () => {
     const { controller } = await thisBrowser.openPage();
     await controller.openFile(openedFile("blog.dbts.json", blogFileText));
 
-    await controller.saveToFile();
-    await controller.saveToFile();
+    await controller.saveAs({ place: "download", fileName: "Blog" });
+    await controller.save();
 
     const [first, second] = thisBrowser.files.downloads.map((download) => download.text);
     expect(second).toBe(first);
@@ -247,22 +397,212 @@ describe("DiagramStorageController", () => {
     expect(first?.endsWith("}\n")).toBe(true);
   });
 
-  test("a file from a newer format version opens, but Save and Save to file refuse it", async () => {
+  test("a file from a newer format version opens, but Save and Save as refuse it", async () => {
     const thisBrowser = browser({ canWriteFiles: false });
     const { controller, session } = await thisBrowser.openPage();
     await controller.openFile(openedFile("blog.dbts.json", newerBlogFileText));
     expect(controller.status).toBe("ready");
     expect(session.isReadOnly).toBe(true);
     expect(await controller.save()).toEqual({ ok: false, reason: "read_only" });
-    expect(await controller.saveToFile()).toEqual({ readOnly: true });
+    expect(await controller.saveAs({ place: "download", fileName: "Blog" })).toEqual({
+      outcome: "saved",
+      result: { ok: false, reason: "read_only" },
+    });
     expect(thisBrowser.files.downloads).toEqual([]);
+  });
+
+  test("PG-08.8 the first browser save asks the browser to keep the app's storage once per page", async () => {
+    let persistCalls = 0;
+    const persistence = new StoragePersistence({
+      storageManager: {
+        persist: async () => {
+          persistCalls += 1;
+          return true;
+        },
+        persisted: async () => false,
+      },
+      memory: null,
+    });
+    const page = await browser({ persistence }).openPage();
+    await page.controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    expect(persistCalls).toBe(0);
+
+    await saveInBrowser(page.controller);
+    await page.controller.save();
+
+    expect(persistCalls).toBe(1);
+    expect(persistence.isRefused).toBe(false);
+  });
+
+  test("PG-11.1 Save as to This device asks for a folder and links the file in it", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const firstPage = await thisBrowser.openPage();
+    await firstPage.controller.openFile(openedFile("blog.dbts.json", blogFileText));
+
+    thisBrowser.files.folderWindow.folder = null;
+    expect(await firstPage.controller.saveAs({ place: "device", fileName: "Blog" })).toEqual({
+      outcome: "cancelled",
+    });
+    expect(firstPage.controller.link).toBeNull();
+    expect(await firstPage.storage.list()).toEqual([]);
+
+    const folder = fakeFolder("Projects");
+    thisBrowser.files.folderWindow.folder = folder;
+    expect(await firstPage.controller.saveAs({ place: "device", fileName: "Blog" })).toEqual(
+      savedWithoutProblems,
+    );
+    expect(folder.files.get("Blog.dbts.json")?.writes).toEqual([blogFileText]);
+    expect(firstPage.controller.linkedFile).toEqual({
+      folderName: "Projects",
+      fileName: "Blog.dbts.json",
+    });
+    expect(firstPage.controller.savePlace).toBe("device");
+    expect(textOf(await firstPage.storage.load(blogId))).toBe(blogFileText);
+
+    const nextPage = await thisBrowser.openPage();
+    await nextPage.controller.openSaved(blogId);
+    expect(nextPage.controller.linkedFile).toEqual({
+      folderName: "Projects",
+      fileName: "Blog.dbts.json",
+    });
+    await nextPage.controller.rename("Company blog");
+    expect(await nextPage.controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(folder.files.get("Blog.dbts.json")?.writes[1]).toContain('"name": "Company blog"');
+  });
+
+  test("PG-11.1 a name already in the folder asks Replace first", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller, storage } = await thisBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    const folder = fakeFolder("Projects", ["Blog.dbts.json"]);
+    thisBrowser.files.folderWindow.folder = folder;
+
+    expect(await controller.saveAs({ place: "device", fileName: "Blog" })).toEqual({
+      outcome: "asking",
+    });
+    expect(controller.replaceQuestion).toEqual({
+      fileName: "Blog.dbts.json",
+      folderName: "Projects",
+    });
+    controller.cancelReplace();
+    expect(controller.replaceQuestion).toBeNull();
+    expect(controller.link).toBeNull();
+    expect(folder.files.get("Blog.dbts.json")?.writes).toEqual([]);
+    expect(await storage.list()).toEqual([]);
+
+    expect(await controller.saveAs({ place: "device", fileName: "Blog.dbts.json" })).toEqual({
+      outcome: "asking",
+    });
+    expect(await controller.replaceFile()).toEqual(savedWithoutProblems);
+    expect(controller.replaceQuestion).toBeNull();
+    expect(folder.files.get("Blog.dbts.json")?.writes).toEqual([blogFileText]);
+    expect(controller.linkedFile).toEqual({ folderName: "Projects", fileName: "Blog.dbts.json" });
+  });
+
+  test("PG-11.1 Save as to Browser drops the link", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller } = await thisBrowser.openPage();
+    const linked = fakeFileHandle("blog.dbts.json");
+    await openLinkedFile(controller, linked, blogFileText);
+    expect(controller.savePlace).toBe("device");
+
+    expect(await saveInBrowser(controller)).toEqual(savedWithoutProblems);
+
+    expect(controller.link).toBeNull();
+    expect(controller.savePlace).toBe("browser");
+    expect(await thisBrowser.fileLinks.list()).toEqual([]);
+    await controller.rename("Company blog");
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(linked.writes).toEqual([]);
+  });
+
+  test("PG-11.1 Download keeps the diagram in the browser and downloads it on every Save (D4)", async () => {
+    const thisBrowser = browser({ canWriteFiles: false });
+    const firstPage = await thisBrowser.openPage();
+    await firstPage.controller.openFile(openedFile("blog.dbts.json", blogFileText));
+
+    expect(await firstPage.controller.saveAs({ place: "download", fileName: "orders" })).toEqual(
+      savedWithoutProblems,
+    );
+    expect(firstPage.controller.savePlace).toBe("download");
+    expect(textOf(await firstPage.storage.load(blogId))).toBe(blogFileText);
+    expect(thisBrowser.files.downloads.map((download) => download.fileName)).toEqual([
+      "orders.dbts.json",
+    ]);
+
+    const nextPage = await thisBrowser.openPage();
+    expect((await nextPage.storage.list())[0]?.downloadFileName).toBe("orders.dbts.json");
+    await nextPage.controller.openSaved(blogId);
+    expect(nextPage.controller.savePlace).toBe("download");
+    await nextPage.controller.rename("Company blog");
+    expect(await nextPage.controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(thisBrowser.files.downloads).toHaveLength(2);
+    expect(thisBrowser.files.downloads[1]?.fileName).toBe("orders.dbts.json");
+    expect(thisBrowser.files.downloads[1]?.text).toContain('"name": "Company blog"');
+  });
+
+  test("PG-11.2 Save as moves the diagram's save place", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller, storage } = await thisBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    const folder = fakeFolder("Projects");
+    thisBrowser.files.folderWindow.folder = folder;
+
+    await saveInBrowser(controller);
+    expect(controller.savePlace).toBe("browser");
+
+    await controller.saveAs({ place: "device", fileName: "Blog" });
+    expect(controller.savePlace).toBe("device");
+    expect(folder.files.get("Blog.dbts.json")?.writes).toHaveLength(1);
+
+    await controller.saveAs({ place: "download", fileName: "Blog" });
+    expect(controller.savePlace).toBe("download");
+    expect(controller.link).toBeNull();
+    expect(thisBrowser.files.downloads).toHaveLength(1);
+
+    await saveInBrowser(controller);
+    expect(controller.savePlace).toBe("browser");
+    expect(controller.downloadFileName).toBeNull();
+    expect((await storage.list())[0]?.downloadFileName).toBeUndefined();
+    await controller.rename("Company blog");
+    await controller.save();
+    expect(thisBrowser.files.downloads).toHaveLength(1);
+    expect(folder.files.get("Blog.dbts.json")?.writes).toHaveLength(1);
+  });
+
+  test("PG-11.3 the status names the place and Save on a never saved diagram asks for Save as", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller, storage } = await thisBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    expect(controller.saveStatus).toEqual({ kind: "never_saved" });
+
+    expect(await controller.save()).toEqual({ ok: false, reason: "never_saved" });
+    expect(await storage.list()).toEqual([]);
+
+    await saveInBrowser(controller);
+    expect(controller.saveStatus).toEqual({
+      kind: "saved",
+      place: "browser",
+      fileName: null,
+      savedAt: "2026-11-30T12:00:00.000Z",
+    });
+    await controller.rename("Company blog");
+    expect(controller.saveStatus).toEqual({ kind: "unsaved", place: "browser", fileName: null });
+
+    await controller.saveAs({ place: "device", fileName: "Blog" });
+    expect(controller.saveStatus).toEqual({
+      kind: "saved",
+      place: "device",
+      fileName: "Blog.dbts.json",
+      savedAt: "2026-11-30T12:00:00.000Z",
+    });
   });
 
   test("PG-08.3 a change gets a recovery draft without being marked saved; the next visit offers to restore it", async () => {
     const thisBrowser = browser();
     const firstPage = await thisBrowser.openPage();
     await firstPage.controller.openFile(openedFile("blog.dbts.json", blogFileText));
-    await firstPage.controller.save();
+    await saveInBrowser(firstPage.controller);
 
     thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
     await firstPage.controller.rename("Company blog");
@@ -294,7 +634,7 @@ describe("DiagramStorageController", () => {
     const thisBrowser = browser();
     const page = await thisBrowser.openPage();
     await page.controller.openFile(openedFile("blog.dbts.json", blogFileText));
-    await page.controller.save();
+    await saveInBrowser(page.controller);
 
     thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
     await page.controller.rename("Company blog");
@@ -328,7 +668,7 @@ describe("DiagramStorageController", () => {
     await page.controller.openFile(openedFile("blog.dbts.json", blogFileText));
     await page.controller.rename("Company blog");
     thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
-    await page.controller.save();
+    await saveInBrowser(page.controller);
 
     await crashAndRestartCore(page);
     expect(page.controller.status).toBe("ready");
@@ -340,7 +680,7 @@ describe("DiagramStorageController", () => {
     const thisBrowser = browser();
     const firstPage = await thisBrowser.openPage();
     await firstPage.controller.openFile(openedFile("blog.dbts.json", blogFileText));
-    await firstPage.controller.save();
+    await saveInBrowser(firstPage.controller);
     thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
     await firstPage.controller.rename("Company blog");
     firstPage.controller.noteChange();
@@ -355,6 +695,410 @@ describe("DiagramStorageController", () => {
     expect(nextPage.controller.status).toBe("ready");
     expect(nextPage.controller.diagramName).toBe("Blog");
     expect(nextPage.controller.hasUnsavedChanges).toBe(false);
+  });
+
+  test("PG-09.5 a diagram opened from a file stays linked after the page is opened again", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const firstPage = await thisBrowser.openPage();
+    const linked = fakeFileHandle("blog.dbts.json");
+    await firstPage.controller.openFile(openedFile("blog.dbts.json", blogFileText, linked.handle));
+    expect(firstPage.controller.linkedFile).toEqual({
+      folderName: null,
+      fileName: "blog.dbts.json",
+    });
+    await firstPage.controller.save();
+
+    const nextPage = await thisBrowser.openPage();
+    await nextPage.controller.openSaved(blogId);
+    expect(nextPage.controller.linkedFile).toEqual({
+      folderName: null,
+      fileName: "blog.dbts.json",
+    });
+    expect(nextPage.controller.link?.stamp).not.toBeNull();
+    await nextPage.controller.rename("Company blog");
+    expect(await nextPage.controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(linked.writes).toHaveLength(2);
+    expect(linked.writes[1]).toContain('"name": "Company blog"');
+  });
+
+  test("PG-09.6 Save on a linked diagram writes browser storage and the file in the saved file format", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller, storage } = await thisBrowser.openPage();
+    const linked = fakeFileHandle("blog.dbts.json");
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText, linked.handle));
+
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+
+    expect(linked.writes).toEqual([blogFileText]);
+    expect(textOf(await storage.load(blogId))).toBe(blogFileText);
+    expect(controller.hasUnsavedChanges).toBe(false);
+    expect(thisBrowser.files.downloads).toEqual([]);
+  });
+
+  test("PG-09.6 a refused permission or a missing file still saves browser storage and reports the file problem", async () => {
+    const refusingBrowser = browser({ canWriteFiles: true });
+    const refusingPage = await refusingBrowser.openPage();
+    const refused = fakeFileHandle("blog.dbts.json", { permission: "denied" });
+    await refusingPage.controller.openFile(
+      openedFile("blog.dbts.json", blogFileText, refused.handle),
+    );
+    expect(await refusingPage.controller.save()).toEqual({
+      ok: true,
+      fileProblem: "permission_denied",
+    });
+    expect(refused.writes).toEqual([]);
+    expect(textOf(await refusingPage.storage.load(blogId))).toBe(blogFileText);
+    expect(refusingPage.controller.savedAt).toBe("2026-11-30T12:00:00.000Z");
+    expect(refusingPage.controller.hasUnsavedChanges).toBe(true);
+
+    const missingBrowser = browser({ canWriteFiles: true });
+    const missingPage = await missingBrowser.openPage();
+    const missing = fakeFileHandle("blog.dbts.json", { isMissing: true });
+    await missingPage.controller.openFile(
+      openedFile("blog.dbts.json", blogFileText, missing.handle),
+    );
+    expect(await missingPage.controller.save()).toEqual({
+      ok: true,
+      fileProblem: "file_missing",
+    });
+    expect(textOf(await missingPage.storage.load(blogId))).toBe(blogFileText);
+    expect(missingPage.controller.hasUnsavedChanges).toBe(true);
+
+    // Save as, which the message offers, saves it again in the folder the user picks.
+    const folder = fakeFolder("Projects");
+    missingBrowser.files.folderWindow.folder = folder;
+    expect(await missingPage.controller.saveAs({ place: "device", fileName: "blog" })).toEqual(
+      savedWithoutProblems,
+    );
+    expect(folder.files.get("blog.dbts.json")?.writes).toEqual([blogFileText]);
+    expect(missingPage.controller.linkedFile).toEqual({
+      folderName: "Projects",
+      fileName: "blog.dbts.json",
+    });
+    expect(missingPage.controller.hasUnsavedChanges).toBe(false);
+  });
+
+  test("PG-09.9 Save asks the write permission before the diagram is serialized", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller, session } = await thisBrowser.openPage();
+    const events: string[] = [];
+    const linked = fakeFileHandle("blog.dbts.json", { permission: "asked", events });
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText, linked.handle));
+    const serialize = session.serialize.bind(session);
+    session.serialize = (...serializeArguments) => {
+      events.push("serialize");
+      return serialize(...serializeArguments);
+    };
+
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+
+    expect(events).toEqual(["permission", "serialize", "write"]);
+  });
+
+  test("PG-09.9 the recovery draft stays until the file is written", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller } = await thisBrowser.openPage();
+    const linked = fakeFileHandle("blog.dbts.json", { permission: "denied" });
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText, linked.handle));
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await controller.flushDraft();
+    expect(await thisBrowser.recoveryDrafts.read(blogId)).not.toBeNull();
+
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: "permission_denied" });
+    expect(await thisBrowser.recoveryDrafts.read(blogId)).not.toBeNull();
+    expect(controller.hasUnsavedChanges).toBe(true);
+
+    linked.options.permission = "granted";
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(linked.writes).toHaveLength(1);
+    expect(await thisBrowser.recoveryDrafts.read(blogId)).toBeNull();
+    expect(controller.hasUnsavedChanges).toBe(false);
+  });
+
+  test("PG-09.7 Save asks first when the linked file changed on disk and writes nothing", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller, storage } = await thisBrowser.openPage();
+    const linked = fakeFileHandle("blog.dbts.json");
+    await openLinkedFile(controller, linked, blogFileText);
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await controller.flushDraft();
+    linked.changeOnDisk(blogFileText.replace('"Blog"', '"Blog from elsewhere"'));
+
+    expect(await controller.save()).toEqual({
+      ok: false,
+      reason: "file_changed",
+      fileName: "blog.dbts.json",
+    });
+
+    expect(controller.fileChangedQuestion).toEqual({ fileName: "blog.dbts.json" });
+    expect(linked.writes).toHaveLength(1);
+    expect(textOf(await storage.load(blogId))).toBe(blogFileText);
+    expect(controller.hasUnsavedChanges).toBe(true);
+    expect(await thisBrowser.recoveryDrafts.read(blogId)).not.toBeNull();
+
+    controller.cancelFileChanged();
+    expect(controller.fileChangedQuestion).toBeNull();
+    expect(linked.writes).toHaveLength(1);
+  });
+
+  test("PG-09.7 Overwrite writes the file after the question", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller } = await thisBrowser.openPage();
+    const linked = fakeFileHandle("blog.dbts.json");
+    await openLinkedFile(controller, linked, blogFileText);
+    await controller.rename("Company blog");
+    linked.changeOnDisk("changed elsewhere");
+    expect(await controller.save()).toMatchObject({ ok: false, reason: "file_changed" });
+
+    expect(await controller.overwriteChangedFile()).toEqual({ ok: true, fileProblem: null });
+
+    expect(controller.fileChangedQuestion).toBeNull();
+    expect(linked.writes).toHaveLength(1);
+    expect(linked.writes[0]).toContain('"name": "Company blog"');
+    expect(controller.hasUnsavedChanges).toBe(false);
+    // The written file is the one the app knows now: the next Save does not ask.
+    await controller.rename("Team blog");
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(linked.writes).toHaveLength(2);
+  });
+
+  test("PG-09.7 Open the file's version shows the file's diagram and keeps it in browser storage too", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller, storage } = await thisBrowser.openPage();
+    const linked = fakeFileHandle("blog.dbts.json");
+    await openLinkedFile(controller, linked, blogFileText);
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    await controller.rename("Company blog");
+    const fileVersionText = blogFileText.replace(
+      /"name": "[^"]*"/,
+      '"name": "Blog from elsewhere"',
+    );
+    linked.changeOnDisk(fileVersionText);
+    expect(await controller.save()).toMatchObject({ ok: false, reason: "file_changed" });
+
+    controller.noteChange();
+    await controller.flushDraft();
+    thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
+
+    await controller.openFileVersion();
+
+    expect(controller.status).toBe("ready");
+    expect(controller.fileChangedQuestion).toBeNull();
+    expect(controller.diagramName).toBe("Blog from elsewhere");
+    // As on the design preview: the file's version is saved in the browser too.
+    expect(controller.hasUnsavedChanges).toBe(false);
+    expect(controller.savedAt).toBe("2026-11-30T12:05:00.000Z");
+    expect(textOf(await storage.load(blogId))).toBe(fileVersionText);
+    expect(await thisBrowser.recoveryDrafts.read(blogId)).toBeNull();
+    expect(controller.linkedFile).toEqual({ folderName: null, fileName: "blog.dbts.json" });
+    expect(linked.writes).toHaveLength(1);
+    // The file's version is the one the app knows now: Save writes the file without asking.
+    await controller.rename("Team blog");
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(linked.writes).toHaveLength(2);
+    expect(linked.writes[1]).toContain('"name": "Team blog"');
+  });
+
+  test("PG-09.8 Unlink file stops writing to the file and removes the link", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const firstPage = await thisBrowser.openPage();
+    const linked = fakeFileHandle("blog.dbts.json");
+    await openLinkedFile(firstPage.controller, linked, blogFileText);
+    expect(await firstPage.controller.save()).toEqual({ ok: true, fileProblem: null });
+
+    expect(await firstPage.controller.unlinkFile()).toBe("blog.dbts.json");
+
+    expect(firstPage.controller.link).toBeNull();
+    expect(firstPage.controller.linkedFile).toBeNull();
+    expect(await thisBrowser.fileLinks.list()).toEqual([]);
+    await firstPage.controller.rename("Company blog");
+    expect(await firstPage.controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(linked.writes).toHaveLength(1);
+    expect(await firstPage.controller.unlinkFile()).toBeNull();
+
+    const nextPage = await thisBrowser.openPage();
+    await nextPage.controller.openSaved(blogId);
+    expect(nextPage.controller.diagramName).toBe("Company blog");
+    expect(nextPage.controller.linkedFile).toBeNull();
+  });
+
+  test("PG-09.8 Save as to another file moves the link", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller } = await thisBrowser.openPage();
+    const first = fakeFileHandle("blog.dbts.json", { isMissing: true });
+    await openLinkedFile(controller, first, blogFileText);
+    const folder = fakeFolder("Projects");
+    thisBrowser.files.folderWindow.folder = folder;
+
+    expect(await controller.saveAs({ place: "device", fileName: "orders" })).toEqual(
+      savedWithoutProblems,
+    );
+    expect(controller.linkedFile).toEqual({ folderName: "Projects", fileName: "orders.dbts.json" });
+    expect((await thisBrowser.fileLinks.read(blogId))?.fileName).toBe("orders.dbts.json");
+
+    await controller.rename("Company blog");
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    const moved = folder.files.get("orders.dbts.json");
+    expect(moved?.writes).toHaveLength(2);
+    expect(moved?.writes[1]).toContain('"name": "Company blog"');
+  });
+
+  test("an SQL file opened from the computer is never linked", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller } = await thisBrowser.openPage();
+    const sqlFile = fakeFileHandle("shop.sql");
+    await controller.openFile(
+      openedFile(
+        "shop.sql",
+        "CREATE TABLE `customers` (`id` int NOT NULL AUTO_INCREMENT, PRIMARY KEY (`id`)) ENGINE=InnoDB;",
+        sqlFile.handle,
+      ),
+    );
+    expect(controller.link).toBeNull();
+    expect(controller.linkedFile).toBeNull();
+    // PG-11.3: a diagram from an SQL file was never saved, so its first Save opens Save as.
+    expect(await controller.save()).toEqual({ ok: false, reason: "never_saved" });
+    expect(await saveInBrowser(controller)).toEqual(savedWithoutProblems);
+    expect(sqlFile.writes).toEqual([]);
+    expect(await thisBrowser.fileLinks.list()).toEqual([]);
+  });
+
+  test("PG-17.1 an edit in a browser diagram saves itself", async () => {
+    const thisBrowser = browser({ isAutosaveOn: () => true });
+    const { controller, storage } = await thisBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await saveInBrowser(controller);
+
+    thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
+    await controller.rename("Company blog");
+    controller.noteChange();
+    expect(controller.saveStatus.kind).toBe("unsaved");
+
+    await vi.waitFor(() => expect(controller.hasUnsavedChanges).toBe(false));
+    expect(textOf(await storage.load(blogId))).toContain('"name": "Company blog"');
+    expect(controller.saveStatus).toEqual({
+      kind: "saved",
+      place: "browser",
+      fileName: null,
+      savedAt: "2026-11-30T12:05:00.000Z",
+    });
+  });
+
+  test("PG-17.2 with autosave off nothing saves by itself", async () => {
+    const autosave = { isOn: false };
+    const thisBrowser = browser({ isAutosaveOn: () => autosave.isOn });
+    const { controller, storage } = await thisBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await saveInBrowser(controller);
+
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await waitLongerThanAutosave();
+    expect(controller.hasUnsavedChanges).toBe(true);
+    expect(textOf(await storage.load(blogId))).toBe(blogFileText);
+
+    // A waiting autosave stops when Autosave is turned off.
+    autosave.isOn = true;
+    controller.noteChange();
+    controller.stopAutosave();
+    await waitLongerThanAutosave();
+    expect(controller.hasUnsavedChanges).toBe(true);
+
+    // Save works by hand as before.
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(textOf(await storage.load(blogId))).toContain('"name": "Company blog"');
+  });
+
+  test("PG-17.3 autosave never requests file permission and still writes browser storage", async () => {
+    const thisBrowser = browser({ canWriteFiles: true, isAutosaveOn: () => true });
+    const { controller, storage } = await thisBrowser.openPage();
+    const events: string[] = [];
+    // As after a reload: the browser forgot the permission and asks again on request.
+    const linked = fakeFileHandle("blog.dbts.json", { permission: "asked", events });
+    await openLinkedFile(controller, linked, blogFileText);
+
+    thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await vi.waitFor(() => expect(controller.savedAt).toBe("2026-11-30T12:05:00.000Z"));
+    expect(textOf(await storage.load(blogId))).toContain('"name": "Company blog"');
+    expect(events).toEqual([]);
+    expect(linked.writes).toEqual([]);
+    expect(controller.isWaitingForFilePermission).toBe(true);
+    expect(controller.hasUnsavedChanges).toBe(true);
+
+    // One click on Save (or the status) asks, writes the file and resumes.
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(events).toEqual(["permission", "write"]);
+    expect(controller.isWaitingForFilePermission).toBe(false);
+    expect(controller.hasUnsavedChanges).toBe(false);
+  });
+
+  test("PG-17.4 autosave skips a linked file changed on disk without asking", async () => {
+    const thisBrowser = browser({ canWriteFiles: true, isAutosaveOn: () => true });
+    const { controller, storage } = await thisBrowser.openPage();
+    const linked = fakeFileHandle("blog.dbts.json");
+    await openLinkedFile(controller, linked, blogFileText);
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    const otherVersion = blogFileText.replace('"Blog"', '"Blog from elsewhere"');
+    linked.changeOnDisk(otherVersion);
+
+    thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await vi.waitFor(() => expect(controller.savedAt).toBe("2026-11-30T12:05:00.000Z"));
+    expect(textOf(await storage.load(blogId))).toContain('"name": "Company blog"');
+    expect(controller.fileChangedQuestion).toBeNull();
+    expect(linked.writes).toHaveLength(1);
+    expect((await linked.handle.getFile()).size).toBe(new Blob([otherVersion]).size);
+    expect(controller.hasUnsavedChanges).toBe(true);
+
+    // Save by hand asks about the changed file, as before.
+    expect(await controller.save()).toMatchObject({ ok: false, reason: "file_changed" });
+    // No autosave runs while the question waits.
+    expect(controller.canAutosave).toBe(false);
+  });
+
+  test("PG-17.4 autosave pauses while the diagram is read-only and is off for a diagram never saved", async () => {
+    const thisBrowser = browser({ isAutosaveOn: () => true });
+    const { controller, session, storage } = await thisBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await controller.rename("Company blog");
+    expect(controller.canAutosave).toBe(false);
+    controller.noteChange();
+    await waitLongerThanAutosave();
+    expect(await storage.list()).toEqual([]);
+
+    await saveInBrowser(controller);
+    await controller.rename("Company blog 2");
+    session.isReadOnly = true;
+    expect(controller.canAutosave).toBe(false);
+    controller.noteChange();
+    await waitLongerThanAutosave();
+    expect(textOf(await storage.load(blogId))).toContain('"name": "Company blog"');
+    expect(textOf(await storage.load(blogId))).not.toContain("Company blog 2");
+
+    session.isReadOnly = false;
+    controller.noteChange();
+    await vi.waitFor(() => expect(controller.hasUnsavedChanges).toBe(false));
+    expect(textOf(await storage.load(blogId))).toContain("Company blog 2");
+  });
+
+  test("PG-17.1 autosave never downloads a Download diagram again", async () => {
+    const thisBrowser = browser({ isAutosaveOn: () => true });
+    const { controller, storage } = await thisBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await controller.saveAs({ place: "download", fileName: "orders" });
+    expect(thisBrowser.files.downloads).toHaveLength(1);
+
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await vi.waitFor(() => expect(controller.hasUnsavedChanges).toBe(false));
+    expect(textOf(await storage.load(blogId))).toContain('"name": "Company blog"');
+    expect(thisBrowser.files.downloads).toHaveLength(1);
   });
 
   test("CR-02.4 a core that crashed too often shows the failure screen's message", async () => {

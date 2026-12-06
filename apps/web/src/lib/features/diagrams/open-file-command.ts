@@ -1,6 +1,7 @@
 // Opens a chosen or dropped file in the editor (PG-09.1): checks it, hands it to the editor page
 // for its diagram id and goes there. An SQL file is read into a new diagram first, and what the
-// core skipped shows in a toast. A file that cannot be opened says why in a toast.
+// core skipped shows in a toast. A file that cannot be opened says why in a toast. A file for a
+// new window goes to a new tab instead (PG-09.10).
 import { goto } from "$app/navigation";
 import { resolve } from "$app/paths";
 
@@ -10,11 +11,15 @@ import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import type { OpenedFile } from "#lib/storage/file-storage.ts";
 
+import { openFileInNewWindow } from "./file-transfer.ts";
 import { checkOpenedFile, type OpenedFileHandOff } from "./opened-files.ts";
 import { readSqlFile, type ReadSqlFile } from "./sql-file.ts";
 
 /** How many of the core's open warnings the toast lists before "and N more". */
 const shownWarningCount = 3;
+
+/** Where a file opens: in this window, or in a new tab (PG-09.10). */
+export type OpenFilePlace = "here" | "new_window";
 
 type OpenFileOptions = {
   handOff: OpenedFileHandOff;
@@ -24,6 +29,8 @@ type OpenFileOptions = {
   openHere?: (file: OpenedFile) => Promise<void>;
   /** Starts a short-lived core session that reads an SQL file into a new diagram. */
   startSession: () => Promise<CoreSession>;
+  /** "here" when left out. */
+  where?: OpenFilePlace;
 };
 
 export async function openFileInEditor(
@@ -47,16 +54,32 @@ export async function openFileInEditor(
       return;
     }
     showOpenWarnings(read.file.name.slice(0, -".dbts.json".length), read.warnings);
-    options.handOff.put(read.diagramId, read.file);
-    await goto(resolve("/d/[id]", { id: read.diagramId }));
+    await openInEditorPage(read.diagramId, read.file, options);
     return;
   }
-  if (check.diagramId === options.currentDiagramId && options.openHere) {
+  if (
+    options.where !== "new_window" &&
+    check.diagramId === options.currentDiagramId &&
+    options.openHere
+  ) {
     await options.openHere(file);
     return;
   }
-  options.handOff.put(check.diagramId, file);
-  await goto(resolve("/d/[id]", { id: check.diagramId }));
+  await openInEditorPage(check.diagramId, file, options);
+}
+
+/** Hands the file to the diagram's editor page, in this window or a new tab. */
+async function openInEditorPage(
+  diagramId: string,
+  file: OpenedFile,
+  options: OpenFileOptions,
+): Promise<void> {
+  if (options.where === "new_window") {
+    openFileInNewWindow(diagramId, file);
+    return;
+  }
+  options.handOff.put(diagramId, file);
+  await goto(resolve("/d/[id]", { id: diagramId }));
 }
 
 function showOpenWarnings(diagramName: string, warnings: string[]): void {

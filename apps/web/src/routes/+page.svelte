@@ -2,14 +2,17 @@
   // The diagram list in static mode (11-ui-architecture.md, Routes; PG-08, PG-09): the diagrams
   // saved in this browser, the most recently saved first, with rename and delete (PG-08.2), Open
   // file and dropping a file (PG-09.1), New diagram with its dialect (DB-01.1), and in a build with
-  // the design preview (vite.config.ts) its note and the sample diagram.
+  // the design preview (vite.config.ts) its note and the sample diagram. The first visit asks where
+  // new diagrams are saved and Preferences changes it (PG-11.4); the list notes when the browser
+  // refused to keep its storage (PG-08.8).
   import FileUpIcon from "@lucide/svelte/icons/file-up";
   import PlusIcon from "@lucide/svelte/icons/plus";
+  import SettingsIcon from "@lucide/svelte/icons/settings";
   import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
   import type { Dialect } from "@dbtablesketch/core-protocol";
   import { onMount } from "svelte";
 
-  import { goto } from "$app/navigation";
+  import { afterNavigate, goto } from "$app/navigation";
   import { resolve } from "$app/paths";
 
   import { ThemeToggle } from "@dbtablesketch/ui/components/theme/index.js";
@@ -23,28 +26,70 @@
   import DeleteDiagramDialog from "#lib/features/diagrams/delete-diagram-dialog.svelte";
   import { provideDiagramListState } from "#lib/features/diagrams/diagram-list-state.svelte.ts";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
+  import FirstVisitDialog from "#lib/features/diagrams/first-visit-dialog.svelte";
+  import {
+    diagramToReopen,
+    forgetLastDiagram,
+    lastDiagramId,
+  } from "#lib/features/diagrams/last-diagram.ts";
   import NewDiagramDialog from "#lib/features/diagrams/new-diagram-dialog.svelte";
   import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
+  import PreferencesDialog from "#lib/features/diagrams/preferences-dialog.svelte";
   import RenameDiagramDialog from "#lib/features/diagrams/rename-diagram-dialog.svelte";
+  import ReplaceFileDialog from "#lib/features/diagrams/replace-file-dialog.svelte";
   import SampleDiagramCard from "#lib/features/diagrams/sample-diagram-card.svelte";
   import { sampleDiagrams } from "#lib/features/diagrams/sample-diagrams.ts";
   import SavedDiagramCard from "#lib/features/diagrams/saved-diagram-card.svelte";
   import { currentTimeIso } from "#lib/features/diagrams/saved-time.ts";
+  import { diagramFileName } from "#lib/features/diagrams/save-places.ts";
+  import {
+    SavingPreferences,
+    type NewDiagramPlace,
+  } from "#lib/features/diagrams/saving-preferences.svelte.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { CoreSession } from "#lib/state/core-session.svelte.ts";
-  import type { OpenedFile } from "#lib/storage/file-storage.ts";
+  import { hasFileNamed, type OpenedFile } from "#lib/storage/file-storage.ts";
   import { storageProblemOf, type DiagramSummary } from "#lib/storage/storage-adapter.ts";
   import { useAppStorage } from "#lib/storage/storage-context.ts";
 
   const storage = useAppStorage();
   const handOff = useOpenedFileHandOff();
-  const diagramList = provideDiagramListState(storage.diagrams);
+  const diagramList = provideDiagramListState(storage.diagrams, storage.fileLinks);
 
   let now = $state(new Date());
   let diagramToRename = $state<DiagramSummary | null>(null);
   let diagramToDelete = $state<DiagramSummary | null>(null);
   let isNewDiagramOpen = $state(false);
+
+  /** Where new diagrams are saved (PG-11.4, D6 of the saving plan), remembered in this browser. */
+  const savingPreferences = new SavingPreferences();
+  let isFirstVisitOpen = $state(savingPreferences.shouldAskOnFirstVisit);
+  let isPreferencesOpen = $state(false);
+
+  // PG-08.9: entering the app at the list reopens the diagram open last; the logo and File > Close
+  // reach the list by client navigation, which is never "enter".
+  afterNavigate((navigation) => {
+    if (navigation.type !== "enter" || !savingPreferences.isReopenLastDiagramOn) {
+      return;
+    }
+    void reopenLastDiagram();
+  });
+
+  async function reopenLastDiagram() {
+    await diagramList.load();
+    const diagramId = diagramToReopen(diagramList.diagrams.map((diagram) => diagram.id));
+    if (diagramId) {
+      await goto(resolve("/d/[id]", { id: diagramId }), { replaceState: true });
+    }
+  }
+  /** A new diagram waiting for the Replace answer: its file name is already in the folder (D9). */
+  let replaceQuestion = $state<{
+    folderHandle: FileSystemDirectoryHandle;
+    fileName: string;
+    diagramName: string;
+    dialect: Dialect;
+  } | null>(null);
 
   /** Starts a short-lived core session, for a new diagram or an SQL file. */
   async function startSession(): Promise<CoreSession> {
@@ -60,15 +105,79 @@
     return () => clearInterval(clock);
   });
 
+  /** The place new diagrams go; This device only where the browser has a folder window (D8). */
+  function newDiagramPlace(): NewDiagramPlace {
+    const place = savingPreferences.newDiagramPlace ?? "later";
+    return place === "device" && !storage.files.canChooseFolders ? "browser" : place;
+  }
+
   async function createDiagram(diagramName: string, dialect: Dialect) {
+    const place = newDiagramPlace();
+    if (place !== "device") {
+      await saveNewDiagram({ diagramName, dialect, place });
+      return;
+    }
+    // This device (D5, D9): the folder window opens first in the Create click, while the browser
+    // still allows it.
+    let folderHandle: FileSystemDirectoryHandle | null;
     try {
-      const diagramId = await createNewDiagram({
-        diagramName,
-        dialect,
+      folderHandle = await storage.files.chooseFolder();
+    } catch (error) {
+      toast.error(messages.newDiagramDialog.notCreated, {
+        description: (error as Error).message,
+      });
+      return;
+    }
+    if (!folderHandle) {
+      // Cancelled: the New diagram dialog stays open.
+      return;
+    }
+    const fileName = diagramFileName(diagramName);
+    if (await hasFileNamed(folderHandle, fileName).catch(() => false)) {
+      replaceQuestion = { folderHandle, fileName, diagramName, dialect };
+      return;
+    }
+    await saveNewDiagram({
+      diagramName,
+      dialect,
+      place,
+      folder: { handle: folderHandle, fileName },
+    });
+  }
+
+  async function replaceWithNewDiagram() {
+    const question = replaceQuestion;
+    replaceQuestion = null;
+    if (!question) {
+      return;
+    }
+    await saveNewDiagram({
+      diagramName: question.diagramName,
+      dialect: question.dialect,
+      place: "device",
+      folder: { handle: question.folderHandle, fileName: question.fileName },
+    });
+  }
+
+  async function saveNewDiagram(choice: {
+    diagramName: string;
+    dialect: Dialect;
+    place: NewDiagramPlace;
+    folder?: { handle: FileSystemDirectoryHandle; fileName: string };
+  }) {
+    try {
+      const { diagramId, unsavedFile } = await createNewDiagram({
+        ...choice,
         startSession,
         storage: storage.diagrams,
+        fileLinks: storage.fileLinks,
+        persistence: storage.persistence,
         now: currentTimeIso,
       });
+      if (unsavedFile) {
+        // Decide later (D5): the editor opens it unsaved, and the first Save opens Save as.
+        handOff.put(diagramId, unsavedFile);
+      }
       isNewDiagramOpen = false;
       await goto(resolve("/d/[id]", { id: diagramId }));
     } catch (error) {
@@ -78,8 +187,13 @@
     }
   }
 
-  function openFile(file: OpenedFile | null) {
-    void openFileInEditor(file, { handOff, startSession });
+  /** Opens a chosen or dropped file; a file dropped with Shift held opens in a new tab (PG-09.10). */
+  function openFile(file: OpenedFile | null, { isShiftHeld } = { isShiftHeld: false }) {
+    void openFileInEditor(file, {
+      handOff,
+      startSession,
+      where: isShiftHeld ? "new_window" : "here",
+    });
   }
 
   async function chooseFileToOpen() {
@@ -105,6 +219,9 @@
   async function deleteDiagram(diagram: DiagramSummary) {
     try {
       await diagramList.remove(diagram.id);
+      if (lastDiagramId() === diagram.id) {
+        forgetLastDiagram();
+      }
       diagramToDelete = null;
       toast.success(messages.diagramDeleted(diagram.name));
     } catch (error) {
@@ -135,6 +252,9 @@
         href={sourceCodeUrl}
         rel="external noopener">{messages.sourceCode}</a
       >
+      <Button variant="ghost" size="sm" onclick={() => (isPreferencesOpen = true)}>
+        <SettingsIcon aria-hidden="true" />{messages.preferences.open}
+      </Button>
       <ThemeToggle label={messages.toggleTheme} />
     </div>
   </header>
@@ -172,6 +292,11 @@
       <p class="mt-3 font-mono text-xs text-muted-foreground sm:text-right">
         {messages.dropFileHint}
       </p>
+      {#if storage.persistence.isRefused}
+        <p class="mt-2 text-sm text-muted-foreground" role="note" data-storage-note>
+          {messages.storageNote}
+        </p>
+      {/if}
 
       <section class="mt-8" aria-labelledby="saved-diagrams-heading">
         <h2 id="saved-diagrams-heading" class="sr-only">{messages.yourDiagrams}</h2>
@@ -203,6 +328,7 @@
                 <SavedDiagramCard
                   {diagram}
                   {now}
+                  linkedFile={diagramList.linkedFilePaths.get(diagram.id) ?? null}
                   onRename={(chosen) => (diagramToRename = chosen)}
                   onDelete={(chosen) => (diagramToDelete = chosen)}
                 />
@@ -242,11 +368,33 @@
   isOpen={isNewDiagramOpen}
   onClose={() => (isNewDiagramOpen = false)}
   onCreate={createDiagram}
+  newDiagramPlace={newDiagramPlace()}
 />
 <RenameDiagramDialog
   diagram={diagramToRename}
   onClose={() => (diagramToRename = null)}
   onRename={renameDiagram}
+/>
+<ReplaceFileDialog
+  isOpen={replaceQuestion !== null}
+  fileName={replaceQuestion?.fileName ?? ""}
+  folderName={replaceQuestion?.folderHandle.name ?? ""}
+  onReplace={() => void replaceWithNewDiagram()}
+  onCancel={() => (replaceQuestion = null)}
+/>
+<FirstVisitDialog
+  isOpen={isFirstVisitOpen}
+  canWriteFiles={storage.files.canChooseFolders}
+  onAnswer={(answer) => {
+    savingPreferences.answerFirstVisit(answer);
+    isFirstVisitOpen = false;
+  }}
+/>
+<PreferencesDialog
+  isOpen={isPreferencesOpen}
+  onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
+  preferences={savingPreferences}
+  canWriteFiles={storage.files.canChooseFolders}
 />
 <DeleteDiagramDialog
   diagram={diagramToDelete}

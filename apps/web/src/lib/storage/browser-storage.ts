@@ -126,13 +126,19 @@ export class BrowserStorage implements StorageAdapter {
     try {
       const database = await this.#database();
       const transaction = database.transaction(
-        [storeNames.diagramSummaries, storeNames.diagramDocuments, storeNames.recoveryDrafts],
+        [
+          storeNames.diagramSummaries,
+          storeNames.diagramDocuments,
+          storeNames.recoveryDrafts,
+          storeNames.fileLinks,
+        ],
         "readwrite",
       );
       const written = transactionDone(transaction);
       transaction.objectStore(storeNames.diagramSummaries).delete(diagramId);
       transaction.objectStore(storeNames.diagramDocuments).delete(diagramId);
       transaction.objectStore(storeNames.recoveryDrafts).delete(diagramId);
+      transaction.objectStore(storeNames.fileLinks).delete(diagramId);
       await written;
     } catch (error) {
       throw toStorageError(error, "The diagram could not be deleted.");

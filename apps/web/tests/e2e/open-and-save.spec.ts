@@ -9,19 +9,31 @@ import {
   blogFile,
   blogFileText,
   chooseFileMenuItem,
+  openFromThisDevice,
   dropFile,
   openBlogFromTheList,
+  saveAsDialog,
   shopSqlFile,
   shopSqlText,
   withoutFileSystemAccess,
 } from "./diagram-files";
 
-async function saveToFileAndRead(page: Page): Promise<{ fileName: string; text: string }> {
+/** File > Save as... with Download (PG-11.1); the downloaded file's name and text. */
+async function downloadWithSaveAsAndRead(page: Page): Promise<{ fileName: string; text: string }> {
   const downloading = page.waitForEvent("download");
-  await chooseFileMenuItem(page, "Save to file");
+  await chooseFileMenuItem(page, "Save as");
+  await saveAsDialog(page).getByText("Download", { exact: true }).click();
+  await saveAsDialog(page).getByRole("button", { name: "Save", exact: true }).click();
   const download = await downloading;
   const path = await download.path();
   return { fileName: download.suggestedFilename(), text: readFileSync(path, "utf8") };
+}
+
+/** Chooses a place in the open Save as dialog and saves there. */
+async function saveAsTo(page: Page, placeName: string) {
+  await saveAsDialog(page).getByText(placeName, { exact: true }).click();
+  await saveAsDialog(page).getByRole("button", { name: "Save", exact: true }).click();
+  await expect(saveAsDialog(page)).toBeHidden();
 }
 
 test.describe("open and save", () => {
@@ -30,12 +42,17 @@ test.describe("open and save", () => {
   }) => {
     await withoutFileSystemAccess(page);
     await openBlogFromTheList(page);
-    await expect(page.getByTestId("saved-state")).toHaveText("not saved in this browser yet");
+    await expect(page.getByTestId("saved-state")).toHaveText("not saved yet");
     await expect(page.getByRole("contentinfo")).toContainText("2 tables");
 
+    // A diagram opened from a file was never saved, so its first Save asks where (PG-11.3).
     await page.keyboard.press("ControlOrMeta+s");
+    await expect(saveAsDialog(page)).toBeVisible();
+    await saveAsTo(page, "Browser");
     await expect(page.getByText("Saved in this browser")).toBeVisible();
-    await expect(page.getByTestId("saved-state")).toHaveText("saved now");
+    await expect(page.getByTestId("saved-state")).toHaveText("saved now · in this browser");
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect(page.getByText("Saved in this browser")).toHaveCount(2);
 
     await page.goto(`${basePath}/`);
     await page.reload();
@@ -44,7 +61,7 @@ test.describe("open and save", () => {
     await list.getByRole("link", { name: "Blog" }).click();
     await expect(page.getByTestId("editor-title")).toHaveText("Blog");
 
-    const saved = await saveToFileAndRead(page);
+    const saved = await downloadWithSaveAsAndRead(page);
     expect(saved.text).toBe(blogFileText);
   });
 
@@ -56,7 +73,7 @@ test.describe("open and save", () => {
 
     const renamedFileText = blogFileText.replace('"name": "Blog"', '"name": "Blog from the menu"');
     const chooser = page.waitForEvent("filechooser");
-    await chooseFileMenuItem(page, "Open");
+    await openFromThisDevice(page);
     await (await chooser).setFiles({ ...blogFile, buffer: Buffer.from(renamedFileText) });
     await expect(page.getByTestId("editor-title")).toHaveText("Blog from the menu");
 
@@ -84,13 +101,13 @@ test.describe("open and save", () => {
     await expect(page.getByText("and 1 more")).toBeVisible();
     const shopUrl = page.url();
 
-    // Save to file writes a new .dbts.json, never over the .sql.
-    const saved = await saveToFileAndRead(page);
+    // Save as writes a new .dbts.json, never over the .sql.
+    const saved = await downloadWithSaveAsAndRead(page);
     expect(saved.fileName).toBe("shop.dbts.json");
     expect((JSON.parse(saved.text) as { name: string }).name).toBe("shop");
 
     const menuChooser = page.waitForEvent("filechooser");
-    await chooseFileMenuItem(page, "Open");
+    await openFromThisDevice(page);
     await (await menuChooser).setFiles({ ...shopSqlFile, name: "menu-shop.sql" });
     await expect(page.getByTestId("editor-title")).toHaveText("menu-shop");
     // Every SQL file becomes a diagram of its own, with a new id.
@@ -110,18 +127,18 @@ test.describe("open and save", () => {
     await expect(page).toHaveURL(new RegExp(`${basePath}/$`));
   });
 
-  test("PG-09.2 Save to file downloads a .dbts.json file where the browser cannot write files", async ({
+  test("PG-09.2 Save as > Download downloads a .dbts.json file where the browser cannot write files", async ({
     page,
   }) => {
     await withoutFileSystemAccess(page);
     await openBlogFromTheList(page);
-    const saved = await saveToFileAndRead(page);
+    const saved = await downloadWithSaveAsAndRead(page);
     expect(saved.fileName).toBe("Blog.dbts.json");
     expect(saved.text).toBe(blogFileText);
     await expect(page.getByText("Downloaded Blog.dbts.json")).toBeVisible();
   });
 
-  test("PG-09.2 Save to file writes back to the opened file where the File System Access API exists", async ({
+  test("PG-09.2 Save writes back to the opened file where the File System Access API exists", async ({
     page,
   }) => {
     // A stand-in for the browser's file picker and file handle, recording what is written.
@@ -131,7 +148,9 @@ test.describe("open and save", () => {
       const handle = {
         kind: "file",
         name: "blog.dbts.json",
-        getFile: async () => new File([fileText], "blog.dbts.json", { type: "application/json" }),
+        // A fixed time, as a file nobody else changes reports it (PG-09.7).
+        getFile: async () =>
+          new File([fileText], "blog.dbts.json", { type: "application/json", lastModified: 1_000 }),
         queryPermission: async () => "granted",
         requestPermission: async () => "granted",
         createWritable: async () => {
@@ -151,19 +170,13 @@ test.describe("open and save", () => {
         value: async () => [handle],
         configurable: true,
       });
-      Object.defineProperty(window, "showSaveFilePicker", {
-        value: async () => {
-          throw new Error("Save to file should write back to the opened file");
-        },
-        configurable: true,
-      });
     }, blogFileText);
 
     await page.goto(`${basePath}/`);
     await page.getByRole("button", { name: "Open file" }).click();
     await expect(page.getByTestId("editor-title")).toHaveText("Blog");
 
-    await page.keyboard.press("ControlOrMeta+Shift+s");
+    await page.keyboard.press("ControlOrMeta+s");
     await expect(page.getByText("Saved to blog.dbts.json")).toBeVisible();
     const written = await page.evaluate(
       () => (window as unknown as { writtenFileTexts: string[] }).writtenFileTexts,
@@ -176,14 +189,14 @@ test.describe("open and save", () => {
   }) => {
     await withoutFileSystemAccess(page);
     await openBlogFromTheList(page);
-    const first = await saveToFileAndRead(page);
-    const second = await saveToFileAndRead(page);
+    const first = await downloadWithSaveAsAndRead(page);
+    const second = await downloadWithSaveAsAndRead(page);
     expect(second.text).toBe(first.text);
     expect(first.text).toMatch(/^\{\n {2}"format": "dbtablesketch",\n {2}"format_version": 5,\n/);
     expect(first.text.endsWith("}\n")).toBe(true);
   });
 
-  test("PG-08.5 when browser storage is blocked, Save says so and offers Save to file", async ({
+  test("PG-08.5 when browser storage is blocked, Save says so and offers Save as", async ({
     page,
   }) => {
     await withoutFileSystemAccess(page);
@@ -193,14 +206,20 @@ test.describe("open and save", () => {
     await openBlogFromTheList(page);
 
     await page.keyboard.press("ControlOrMeta+s");
+    await saveAsTo(page, "Browser");
     await expect(page.getByText("The diagram was not saved")).toBeVisible();
     await expect(page.getByText("does not let DBTableSketch store anything")).toBeVisible();
-    await expect(page.getByTestId("saved-state")).toContainText("unsaved changes");
+    await expect(page.getByTestId("saved-state")).toHaveText("not saved yet");
 
+    // Download still gives the file, though the browser keeps no copy.
     const downloading = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Save to file" }).click();
+    await page.getByRole("button", { name: "Save as..." }).click();
+    await saveAsTo(page, "Download");
     const download = await downloading;
     expect(readFileSync(await download.path(), "utf8")).toBe(blogFileText);
+    await expect(
+      page.getByText("Downloaded Blog.dbts.json, but this browser did not keep a copy"),
+    ).toBeVisible();
   });
 
   test("axe finds no accessibility violations on an opened diagram and the not-found page, in light and dark", async ({

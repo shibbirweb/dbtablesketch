@@ -3,7 +3,10 @@
   // (11-ui-architecture.md, Commands, menus and shortcuts). Every item shows its shortcut and is
   // disabled when it is not available (NV-05.2); an editor that does not register a command
   // leaves its item out. View > Theme picks System, Light or Dark (TH-01.1). An item registered
-  // without a `run` says it is not built yet (the design preview).
+  // without a `run` says it is not built yet (the design preview). File > Open becomes a submenu
+  // (This device, Browser) once an editor registers `file.openFromBrowser`, a linked diagram's
+  // file name heads the File menu, and a command with `isChecked` shows a check mark (PG-09.8,
+  // PG-09.10, PG-17.2; D7 of the saving plan).
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
   import { resetMode, setMode, userPrefersMode } from "@dbtablesketch/ui/theme.js";
@@ -25,10 +28,15 @@
         label: string;
         shortcut?: string;
         isAvailable: boolean;
+        isChecked?: boolean;
         run?: () => void;
       }
+    | { kind: "heading"; label: string }
     | "separator"
-    | "exportSubmenu";
+    | "exportSubmenu"
+    | "openSubmenu";
+
+  type CommandItem = Exclude<MenuItem, string | { kind: "heading" }>;
 
   type ThemeChoice = "system" | "light" | "dark";
 
@@ -38,6 +46,8 @@
 
   const menuCommandIds: Record<"file" | "edit" | "view" | "help", (CommandId | "|")[]> = {
     file: [
+      "file.linkedFile",
+      "|",
       "file.new",
       "file.open",
       "|",
@@ -45,10 +55,13 @@
       "file.export",
       "|",
       "file.save",
-      "file.saveToFile",
+      "file.saveAs",
+      "file.autosave",
+      "file.unlinkFile",
       "file.makeCopy",
       "|",
       "file.settings",
+      "file.preferences",
       "file.close",
     ],
     edit: [
@@ -96,6 +109,28 @@
     toast(messages.notBuiltYet);
   }
 
+  function commandItem(commandId: CommandId): CommandItem | null {
+    const command = commands.find(commandId);
+    if (!command) {
+      return null;
+    }
+    return {
+      id: command.id,
+      label: command.label,
+      shortcut: command.shortcut,
+      isAvailable: command.isAvailable?.() ?? true,
+      isChecked: command.isChecked?.(),
+      run: command.run,
+    };
+  }
+
+  /** The two choices of File > Open (D7): This device... and Browser... */
+  const openChoices = $derived(
+    (["file.open", "file.openFromBrowser"] as const)
+      .map((commandId) => commandItem(commandId))
+      .filter((item) => item !== null),
+  );
+
   /** The registered commands of a menu, with separators only between groups that have items. */
   function menuItems(commandIds: (CommandId | "|")[]): MenuItem[] {
     const items: MenuItem[] = [];
@@ -110,17 +145,24 @@
       if (!command) {
         continue;
       }
+      if (commandId === "file.linkedFile") {
+        if (command.isAvailable?.() ?? true) {
+          items.push({ kind: "heading", label: command.label });
+        }
+        continue;
+      }
       if (commandId === "file.export") {
         items.push("exportSubmenu");
         continue;
       }
-      items.push({
-        id: command.id,
-        label: command.label,
-        shortcut: command.shortcut,
-        isAvailable: command.isAvailable?.() ?? true,
-        run: command.run,
-      });
+      if (commandId === "file.open" && commands.find("file.openFromBrowser")) {
+        items.push("openSubmenu");
+        continue;
+      }
+      const item = commandItem(commandId);
+      if (item) {
+        items.push(item);
+      }
     }
     return items.at(-1) === "separator" ? items.slice(0, -1) : items;
   }
@@ -160,9 +202,42 @@
         {menu.label}
       </DropdownMenu.Trigger>
       <DropdownMenu.Content class="w-64">
-        {#each menu.items as item, index (typeof item === "string" ? `${item}-${index}` : item.id)}
+        {#each menu.items as item, index (typeof item === "string" ? `${item}-${index}` : "id" in item ? item.id : `heading-${index}`)}
           {#if item === "separator"}
             <DropdownMenu.Separator />
+          {:else if typeof item !== "string" && !("id" in item)}
+            <!-- A linked diagram's file name (PG-09.8). -->
+            <DropdownMenu.Label
+              class="truncate font-mono text-xs font-normal text-muted-foreground"
+              data-linked-file
+              title={item.label}
+            >
+              {item.label}
+            </DropdownMenu.Label>
+          {:else if item === "openSubmenu"}
+            <!-- File > Open (PG-09.10, D7): a file from this device or a diagram saved in this
+                 browser. -->
+            <DropdownMenu.Sub>
+              <DropdownMenu.SubTrigger>{menuLabels.open}</DropdownMenu.SubTrigger>
+              <DropdownMenu.SubContent
+                side={isNarrowScreen.current ? "bottom" : "right"}
+                class="w-56"
+              >
+                {#each openChoices as choice (choice.id)}
+                  <DropdownMenu.Item
+                    disabled={choice.isAvailable === false}
+                    onSelect={choice.run ?? showNotBuiltYet}
+                  >
+                    {choice.label}
+                    {#if choice.shortcut}
+                      <DropdownMenu.Shortcut class="font-mono tracking-normal">
+                        {formatShortcut(choice.shortcut)}
+                      </DropdownMenu.Shortcut>
+                    {/if}
+                  </DropdownMenu.Item>
+                {/each}
+              </DropdownMenu.SubContent>
+            </DropdownMenu.Sub>
           {:else if item === "exportSubmenu"}
             <!-- File > Export (EX-11): Export... opens the dialog on the last format used; each
                  format opens it with that format picked. On a phone there is no room beside the
@@ -194,6 +269,14 @@
                 {/each}
               </DropdownMenu.SubContent>
             </DropdownMenu.Sub>
+          {:else if item.isChecked !== undefined}
+            <DropdownMenu.CheckboxItem
+              checked={item.isChecked}
+              disabled={item.isAvailable === false}
+              onCheckedChange={() => (item.run ?? showNotBuiltYet)()}
+            >
+              {item.label}
+            </DropdownMenu.CheckboxItem>
           {:else}
             <DropdownMenu.Item
               disabled={item.isAvailable === false}
