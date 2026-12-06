@@ -65,7 +65,7 @@ On the real editor, File > Save as (Mod+Shift+S) replaces Save to file and opens
   - `i18n/en.ts`: `saving.saveAsInstead: "Save as..."`; remove `menus.saveToFile` and `saving.saveToFileInstead` when unused; `saving.notSavedYet` goes if unused (the status uses `saveStatus.neverSaved`).
   - Tests: a helper in `tests/e2e/diagram-files.ts`: `export async function downloadWithSaveAs(page: Page): Promise<string>` (File > Save as..., the "Download" radio, Save, returns the downloaded text); `withoutFileSystemAccess` also removes `showDirectoryPicker`. Every test in the Known facts list moves to it (adding `withoutFileSystemAccess` where the test had the API) or to `useDeviceFiles` with Save as > This device; update status text expectations ("saved now" is now "saved now · in this browser" for browser diagrams).
   - `apps/web/tests/e2e/saving-save-as.spec.ts` (new): part 1's preview tests run on both pages with `sides` from `canvas-behavior-pages.ts`, plus the real editor's own.
-- Clean stop point: after the controller, commands and unit tests are committed and pushed (step 3), before the e2e updates.
+- Clean stop point: after the controller, commands and unit tests are committed locally (step 3), before the e2e updates.
 - Test titles: unit (controller) `PG-11.1 Save as to This device asks for a folder and links the file in it`, `PG-11.1 a name already in the folder asks Replace first`, `PG-11.1 Save as to Browser drops the link`, `PG-11.1 Download keeps the diagram in the browser and downloads it on every Save (D4)`, `PG-11.2 Save as moves the diagram's save place`, `PG-11.3 the status names the place and Save on a never saved diagram asks for Save as`; unit (preferences) `PG-11.2 the place used last is remembered in this browser`; e2e both pages `PG-11.1 File > Save as and Mod+Shift+S open the Save as dialog with the diagram's name`, `PG-11.1 without the File System Access API Download replaces This device`, `PG-11.2 the place used last is selected the next time`, `PG-11.3 an edit shows unsaved changes and a click on the status saves`; e2e real editor `PG-11.1 Save as to This device writes the file in the chosen folder and shows it in the top bar`, `PG-11.3 a diagram opened from an SQL file opens Save as on its first Save`.
 - Pattern to copy: `PreviewSaving.save`, `saveAs`, `replaceFile` (`preview-saving.svelte.ts`), the preview's wiring at `preview-editor.svelte:183` to `:201` and `:916`, `tests/e2e/canvas-behavior-pages.ts` (`sides`).
 
@@ -73,7 +73,7 @@ On the real editor, File > Save as (Mod+Shift+S) replaces Save to file and opens
 
 1. `git pull` on `feat/saving`.
 2. Follow the Code section: the save place on the controller, Save as, the status, with unit tests; run the touched folders' vitest.
-3. Commit and push this much (`feat:[#409] Save as and the save place in the storage controller`). Clean stop point.
+3. Commit this much locally without pushing, with Handoff saying where it stopped (`feat:[#409] Save as and the save place in the storage controller`); the e2e tests still name Save to file until step 4, so CI would fail on it. Clean stop point.
 4. Update the existing e2e tests the Known facts name; move part 1's e2e tests onto both pages in `saving-save-as.spec.ts`; `bun run check`.
 5. Add a CHANGELOG line. Commit (`feat:[#409] Save as with This device, Browser or Download, and a save status that saves`) with Status and Handoff, push, wait for CI.
 
