@@ -117,7 +117,8 @@ test.describe("Make a copy on the real editor", () => {
       .getByRole("listitem")
       .filter({ has: page.getByRole("heading", { name: "Inventory" }) });
     await expect(inventoryCard).toContainText("4 tables");
-    await expect(inventoryCard).toContainText("MySQL");
+    // The summary now follows the saved document, whose dialect (the blog fixture's) stays.
+    await expect(inventoryCard).toContainText("PostgreSQL");
   });
 
   test("DM-04.2 Override replaces the saved diagram's table with the same name", async ({

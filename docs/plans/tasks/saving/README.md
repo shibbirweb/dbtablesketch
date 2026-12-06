@@ -133,4 +133,5 @@ Each part replaces this section when it ends.
 - Left: the adviser's check, merge and fold.
 - Decisions: D1 to D13.
 - Files: `make-diagram-copy.ts` and its test, `create-diagram-commands.ts`, `diagram-commands.ts`, `commands/editor-commands.ts`, `shell/diagram-editor.svelte`; e2e `saving-copy-into.spec.ts` (new), `new-and-copy.spec.ts`; `CHANGELOG.md`. Web vitest for the touched folders passes (101 tests), `bun run check` passes. e2e not run locally (CI only); CI: see the part's head commit on #480.
+- CI: the first run of `373b116` failed `e2e (app 3/3)`: the new DM-04.2 test expected MySQL for Inventory, whose stored document is the blog fixture (PostgreSQL), fixed in the next commit; and RL-09.2 (`relationships.spec.ts:472`) timed out because toasts covered the Redo button, not caused by this part (it passed on `bf2c3b7`).
 - Open questions: none.
