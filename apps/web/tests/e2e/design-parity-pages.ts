@@ -132,17 +132,19 @@ export async function acceptedGroupAreas(preview: CanvasSide): Promise<AcceptedA
  * The accepted difference of the exported image (EX-07.2, D18 in
  * docs/plans/tasks/core-handoff/README.md, owner approved 2026-12-06): an SVG cannot copy how
  * the browser rasterizes a CSS border's rounded corners, a dashed ring and a diagonal stroke,
- * so each corner square of a table, group and note, each crow's foot's box and each rounded
- * bend of a line may differ by up to its count of pixels, set just above the most part 8d
- * measured in CI (7 per table corner, 10 per group corner, 2 per note corner, 15 per crow's
- * foot, 7 where three or four lines bend on top of each other). An area over its count still
- * fails, and every other pixel must match.
+ * so each corner square of a table, group and note, each line-end mark's box (a crow's foot,
+ * an optional end's circle) and each rounded bend of a line may differ by up to its count of
+ * pixels, set just above the most part 8d measured in CI (7 per table corner, 10 per group
+ * corner, 2 per note corner, 15 per crow's foot, 2 per circle, 7 where three or four lines
+ * bend on top of each other). An area over its count still fails, and every other pixel must
+ * match.
  */
 const acceptedImagePixels = {
   tableCorner: 8,
   groupCorner: 12,
   noteCorner: 3,
   crowsFoot: 16,
+  optionalCircle: 3,
   lineBend: 8,
 };
 /** How far each area reaches into its object (the radius and border) and past its edge. */
@@ -211,14 +213,15 @@ function grownArea(rect: DiagramRect, pixelLimit: number): AcceptedArea {
 }
 
 /**
- * Every table, group and note corner square, every crow's foot box and every line bend box the
- * preview draws.
+ * Every table, group and note corner square, every line-end mark's box and every line bend box
+ * the preview draws.
  */
 export async function acceptedImageAreas(preview: CanvasSide): Promise<AcceptedArea[]> {
   const tables = await diagramRectsOf(preview, "[data-table-node]");
   const groups = await diagramRectsOf(preview, "[data-group-region]");
   const notes = await diagramRectsOf(preview, "[data-note-node]");
   const crowsFeet = await diagramRectsOf(preview, '[data-marker="many"]');
+  const optionalCircles = await diagramRectsOf(preview, "[data-optional-mark]");
   const bends = await lineBendRects(preview);
   return [
     ...tables.flatMap((table) =>
@@ -231,6 +234,7 @@ export async function acceptedImageAreas(preview: CanvasSide): Promise<AcceptedA
       cornerSquares(note, noteCornerSize, areaOutside, acceptedImagePixels.noteCorner),
     ),
     ...crowsFeet.map((crowsFoot) => grownArea(crowsFoot, acceptedImagePixels.crowsFoot)),
+    ...optionalCircles.map((circle) => grownArea(circle, acceptedImagePixels.optionalCircle)),
     ...bends.map((bend) => grownArea(bend, acceptedImagePixels.lineBend)),
   ];
 }
