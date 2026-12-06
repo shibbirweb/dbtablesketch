@@ -3,7 +3,9 @@
   // never saved and with no core. It keeps the preview's canvas, panels and history until
   // relationships, groups and notes have their real slices (owner, 2026-11-30); real diagrams
   // open in DiagramEditor (features/shell/diagram-editor.svelte).
-  import { untrack } from "svelte";
+  import { onMount, untrack } from "svelte";
+
+  import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
@@ -19,6 +21,8 @@
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
+  import SaveAsDialog from "#lib/features/diagrams/save-as-dialog.svelte";
+  import { describeSaveStatus, type SavePlace } from "#lib/features/diagrams/save-places.ts";
   import { currentTimeIso } from "#lib/features/diagrams/saved-time.ts";
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
   import EditorStatusBar from "#lib/features/shell/editor-status-bar.svelte";
@@ -59,6 +63,7 @@
   import ShortcutsDialog from "./shortcuts-dialog.svelte";
   import InspectorPanel from "./inspector/inspector-panel.svelte";
   import { providePreviewDiagram } from "./preview-diagram.svelte.ts";
+  import { PreviewSaving } from "./preview-saving.svelte.ts";
   import { dialectNames } from "./preview-dialects.ts";
   import { diagramIssues } from "./preview-issues.ts";
   import DialectSwitch from "./dialect-switch.svelte";
@@ -105,6 +110,44 @@
   const importFlow = new ImportFlow(createPreviewImportSource(diagram, startSecondSession));
   const issues = $derived(diagramIssues(diagram));
 
+  /** Save, Save as and the save status pretend to save (D3 of the saving plan): nothing is written. */
+  const saving = new PreviewSaving({ canWriteFiles: storage.files.canWriteFiles });
+  $effect(() => {
+    if (diagram.changeCount > 0) {
+      untrack(() => saving.noteChange());
+    }
+  });
+  let now = $state(new Date());
+  onMount(() => {
+    const clock = setInterval(() => (now = new Date()), 30_000);
+    return () => clearInterval(clock);
+  });
+  const savedState = $derived(describeSaveStatus(saving.status, now));
+
+  /** Says where the preview saved, in the real editor's words. */
+  function announceSave(place: SavePlace) {
+    const fileName = saving.fileName ?? "";
+    if (place === "browser") {
+      toast(messages.saving.savedInBrowser);
+    } else if (place === "device") {
+      toast(messages.saving.savedToFile(fileName));
+    } else {
+      toast(messages.saving.downloaded(fileName));
+    }
+  }
+
+  async function saveFromPreview() {
+    const place = await saving.save();
+    if (place !== null) {
+      announceSave(place);
+    }
+  }
+
+  async function saveAsFromPreview(choice: { place: SavePlace; fileName: string }) {
+    await saving.saveAs(choice);
+    announceSave(choice.place);
+  }
+
   // Undo feedback (feature 21): a toast says what undo or redo changed, with the opposite action.
   $effect(() => {
     const event = diagram.historyEvent;
@@ -146,13 +189,13 @@
       id: "file.save",
       label: labels.save,
       shortcut: "Mod+S",
-      run: () => void diagramCommands.save(),
+      run: () => void saveFromPreview(),
     },
     {
-      id: "file.saveToFile",
-      label: labels.saveToFile,
+      id: "file.saveAs",
+      label: labels.saveAs,
       shortcut: "Mod+Shift+S",
-      run: () => void diagramCommands.saveToFile(),
+      run: () => saving.openSaveAs(),
     },
     {
       id: "file.makeCopy",
@@ -387,10 +430,14 @@
     if (isInMenuOrDialog(event.target)) {
       return;
     }
-    // Open, Save and Save to file work while typing too.
+    // Open, Save and Save as work while typing too.
     if (hasModifier && !event.altKey && event.key.toLowerCase() === "s") {
       event.preventDefault();
-      void (event.shiftKey ? diagramCommands.saveToFile() : diagramCommands.save());
+      if (event.shiftKey) {
+        saving.openSaveAs();
+      } else {
+        void saveFromPreview();
+      }
       return;
     }
     if (hasModifier && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "o") {
@@ -583,7 +630,7 @@
 
 <div class="flex h-dvh flex-col overflow-hidden">
   {#if !editor.isPresenting}
-    <EditorTopBar {diagramName} savedState={messages.savedState(messages.sampleSavedWhen)}>
+    <EditorTopBar {diagramName} {savedState} onSaveStatusClick={() => void saveFromPreview()}>
       {#snippet afterViewSwitch()}
         <button
           type="button"
@@ -662,6 +709,14 @@
         editor.closeImport();
       }
     }}
+  />
+  <SaveAsDialog
+    isOpen={saving.isSaveAsOpen}
+    onOpenChange={(isOpen) => (saving.isSaveAsOpen = isOpen)}
+    {diagramName}
+    places={saving.places}
+    lastPlace={saving.lastPlace}
+    onSave={(choice) => void saveAsFromPreview(choice)}
   />
   <ResetPositionsDialog />
   <ShortcutsDialog />

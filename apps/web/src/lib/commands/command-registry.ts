@@ -13,6 +13,7 @@ export type CommandId =
   | "file.export"
   | "file.save"
   | "file.saveToFile"
+  | "file.saveAs"
   | "file.makeCopy"
   | "file.settings"
   | "file.close"

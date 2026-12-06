@@ -76,7 +76,7 @@ The parts run one at a time, in order: 2 and 3 build on 1, the plan pauses after
 ## Status
 
 - [x] Plan drafted 2026-12-06.
-- [ ] Part 1 Save as on the preview
+- [x] Part 1 Save as on the preview (2026-12-06)
 - [ ] Part 2 File menu on the preview
 - [ ] Part 3 Dialogs on the preview
 - [ ] Part 4 Linked file storage
@@ -104,9 +104,11 @@ The parts run one at a time, in order: 2 and 3 build on 1, the plan pauses after
 
 Each part replaces this section when it ends.
 
-- Stopped: plan written, no part started.
-- Done: the plan (this README and 12 part files), validated.
-- Left: parts 1 to 12.
-- Decisions: D1 to D8.
-- Files: `docs/plans/tasks/saving/`.
+- Stopped: part 1 done.
+- Done: part 1. Built as the Code section says, with these additions: `diagramFileName(typedName)` and `diagramFileExtension` in `save-places.ts` (the `.dbts.json` suffix added once), `timeIsoBefore(timeIso, milliseconds)` in `saved-time.ts`, and `PreviewSaving`'s `now` option is `() => string` (ISO, default `currentTimeIso`) instead of `() => Date`, since the lint rule `svelte/prefer-svelte-reactivity` refuses `new Date` in a `.svelte.ts` class. `initialSavePlace` falls back to `"browser"` for an empty list (strict index types). The unused `messages.savedState` and `messages.sampleSavedWhen` are removed. Unit tests pass locally (`features/diagrams`, `features/design-preview`) and `bun run check` passes; the e2e spec runs in CI.
+- API for part 7: `save-places.ts` exports `SavePlace` (`"device" | "browser" | "download"`), `savePlacesFor(canWriteFiles)`, `initialSavePlace(places, lastPlace)`, `SaveStatus` (`never_saved`, `saving`, `unsaved`, `saved` with `place`, `fileName`, `savedAt`), `describeSaveStatus(status, now: Date)`, `describeSavePlace(place, fileName)`, `diagramFileName(typedName)`, `diagramFileExtension`. `save-as-dialog.svelte` props: `isOpen`, `onOpenChange`, `diagramName`, `places`, `lastPlace`, `onSave({ place, fileName })` (the typed name, trimmed, without the suffix added). `editor-top-bar.svelte` takes `onSaveStatusClick?: () => void`; when given, the status is a `button` titled "Save now", still `data-testid="saved-state"`. `CommandId` has `"file.saveAs"`; the menu lists it after `file.saveToFile`, so the real editor (which does not register it) is unchanged.
+- States for the owner's review on `/d/online-shop`: saved ("saved 2 minutes ago · in this browser") on opening; unsaved ("unsaved changes · in this browser") after any edit, such as Edit > Add table; saving ("saving... · ...") for 0.4 s after Save, Mod+S or a click on the status; saved now with a toast ("Saved in this browser", "Saved to orders.dbts.json", "Downloaded Online shop.dbts.json") after a save. Save as: File > Save as... or Mod+Shift+S; in Chromium it offers This device (selected first time, file name field with the `.dbts.json` suffix) and Browser (no file name field); in Firefox or Safari, or with the API removed, Browser and Download. The place saved last is selected the next time. The never saved state ("not saved yet", where Save opens Save as) is not reachable on the preview yet: the sample starts saved in the browser; part 3's Decide later (D5) is the place to show it.
+- Left: parts 2 to 12.
+- Decisions: D1 to D8, none new.
+- Files: `apps/web/src/lib/features/diagrams/save-places.ts`, `save-places.test.ts`, `save-as-dialog.svelte`, `saved-time.ts`; `apps/web/src/lib/features/design-preview/preview-saving.svelte.ts`, `preview-saving.svelte.test.ts`, `preview-diagram.svelte.ts` (`changeCount`), `preview-editor.svelte`; `apps/web/src/lib/features/shell/editor-top-bar.svelte`, `menu-bar.svelte`; `apps/web/src/lib/commands/command-registry.ts`; `apps/web/src/lib/i18n/en.ts`; `apps/web/tests/e2e/saving-save-as-preview.spec.ts`. No CHANGELOG line: the real editor did not change.
 - Open questions: none.
