@@ -88,7 +88,7 @@ The parts run one at a time, in order: 2 and 3 build on 1, 3b on 3, the plan pau
 - [x] Part 8 First visit and keeping storage (2026-12-06)
 - [x] Part 9 Autosave (2026-12-06)
 - [x] Part 10 Open choices (2026-12-06)
-- [ ] Part 11 Reopen the last diagram
+- [x] Part 11 Reopen the last diagram (2026-12-06)
 - [ ] Part 12 Copy into a diagram and ready
 
 ## Decisions
@@ -111,12 +111,11 @@ The parts run one at a time, in order: 2 and 3 build on 1, 3b on 3, the plan pau
 
 Each part replaces this section when it ends.
 
-- Stopped: part 10 done; part 11 is next.
-- Done: part 10, built as the Code section says. `features/diagrams/file-transfer.ts` (new): `transferSearchParameter`, `openFileInNewWindow(diagramId, file, openWindow?)`, `receiveTransferredFile(transferId, waitMilliseconds = 5000)`, plus an exported `transferUrl(diagramId, transferId)`. `open-file-command.ts`: `OpenFilePlace = "here" | "new_window"`, `OpenFileOptions.where`; `DiagramCommands.open(options?: { where })`. `FileDropTarget.onFile(file, { isShiftHeld })`; the list (`routes/+page.svelte` `openFile`) and the editor (`importDroppedFile`) open a Shift drop in a new tab. Real editor (`diagram-editor.svelte`): `openedFile()` takes the hand-off or asks for a transferred file, then `replaceState` drops `?transfer=`; the preview's `pendingOpen`, `whenSaved`, `saveAndOpen`, `discardAndOpen`, `openInNewWindow`, `openFromDevice`, `openFromBrowser` (linked file names from `storage.fileLinks.list()`), `openSavedDiagram`; renders `SavedDiagramsDialog` and `OpenWithUnsavedChangesDialog`. `editor-commands.ts`: `file.open` is "This device..." running the new `openFromDevice` dependency, `file.openFromBrowser` registered (new `openFromBrowser` dependency), so the menu bar shows the Open submenu.
-- Changes from the Code section: opening here after the question sets `isLeaveConfirmed` only while the open runs (`openHereAfterAnswer`) and clears it after, so a file window closed without a file does not switch off the leave guard. The unit test mocks `$app/paths` (vitest has no SvelteKit paths module). `tests/e2e/diagram-files.ts` gained `openFromThisDevice(page)` and `dropFile(..., { isShiftHeld })`; `open-and-save.spec.ts` (2 steps) and `saving-linked-files.spec.ts` (1 step) use `openFromThisDevice` since File > Open is now a submenu (edited steps, no new tests). `saving-file-menu-preview.spec.ts`: the real editor test is now "PG-09.10 the real editor's File menu has the Open submenu and Autosave". The preview's own `openFromDevice` still toasts `openChoice.newWindowLater` for a new window (preview unchanged).
-- Risk: a real Chromium may block the new tab as a popup when it opens after the file window or a Shift drop (no user activation left); Playwright runs without the popup blocker. The browser then shows its blocked popup icon. Not handled further.
-- For part 11: nothing from part 10 touches the start page redirect; `openedFile()` in `diagram-editor.svelte` is where a page reads how it was opened.
-- Left: parts 11 and 12.
-- Decisions: D1 to D12.
-- Files: `file-transfer.ts` and `file-transfer.test.ts` (new), `open-file-command.ts`, `diagram-commands.ts`, `create-diagram-commands.ts`, `file-drop-target.svelte`, `shell/diagram-editor.svelte`, `commands/editor-commands.ts`, `routes/+page.svelte`; e2e `saving-open-choices.spec.ts` (new), `diagram-files.ts`, `open-and-save.spec.ts`, `saving-linked-files.spec.ts`, `saving-file-menu-preview.spec.ts`; `CHANGELOG.md`. Web vitest 469 passing, `bun run check` passes. CI: see the part's commit on #480.
+- Stopped: part 11 done; part 12 is next.
+- Done: part 11, built as the Code section says. `features/diagrams/last-diagram.ts` (new): `rememberLastDiagram`, `lastDiagramId`, `forgetLastDiagram`, `diagramToReopen(savedDiagramIds)` over `localStorage` key `dbtablesketch.last-diagram`, errors ignored; unit tests in `last-diagram.test.ts`. `SavingPreferences.isReopenLastDiagramOn` (default true, not in Preferences, D13). `diagram-editor.svelte` remembers the diagram once `controller.status === "ready"`. `routes/+page.svelte`: `afterNavigate` with `type === "enter"` runs `reopenLastDiagram()` (`goto` with `replaceState`); `deleteDiagram` forgets the deleted diagram. e2e: `savingPreferencesEntry` writes `isReopenLastDiagramOn: false` by default, `reopenLastDiagramStorageState(origin)` turns it on; `saving-reopen-last.spec.ts` (new, 4 tests).
+- Changes from the Code section: `saving-preferences.svelte.test.ts` expects the new stored field. The logo is found by its label "Back to your diagrams" in the e2e test.
+- For part 12: nothing from part 11 touches Make a copy; the last part marks the pull request ready.
+- Left: part 12.
+- Decisions: D1 to D13.
+- Files: `last-diagram.ts`, `last-diagram.test.ts`, `saving-preferences.svelte.ts` and its test, `shell/diagram-editor.svelte`, `routes/+page.svelte`; e2e `saving-reopen-last.spec.ts` (new), `first-visit-answered.ts`; `CHANGELOG.md`. Web vitest passes, `bun run check` passes. e2e not run locally (CI only); CI: see the part's commit on #480.
 - Open questions: none.

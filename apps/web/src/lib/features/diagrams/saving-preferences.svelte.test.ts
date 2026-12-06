@@ -49,6 +49,7 @@ describe("saving preferences", () => {
       newDiagramPlace: "device",
       isFirstVisitQuestionOn: false,
       isAutosaveOn: true,
+      isReopenLastDiagramOn: true,
       lastSavePlace: null,
     });
     const nextVisit = new SavingPreferences(storage);

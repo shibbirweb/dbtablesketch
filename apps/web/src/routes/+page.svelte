@@ -12,7 +12,7 @@
   import type { Dialect } from "@dbtablesketch/core-protocol";
   import { onMount } from "svelte";
 
-  import { goto } from "$app/navigation";
+  import { afterNavigate, goto } from "$app/navigation";
   import { resolve } from "$app/paths";
 
   import { ThemeToggle } from "@dbtablesketch/ui/components/theme/index.js";
@@ -27,6 +27,11 @@
   import { provideDiagramListState } from "#lib/features/diagrams/diagram-list-state.svelte.ts";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
   import FirstVisitDialog from "#lib/features/diagrams/first-visit-dialog.svelte";
+  import {
+    diagramToReopen,
+    forgetLastDiagram,
+    lastDiagramId,
+  } from "#lib/features/diagrams/last-diagram.ts";
   import NewDiagramDialog from "#lib/features/diagrams/new-diagram-dialog.svelte";
   import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
@@ -61,6 +66,23 @@
   const savingPreferences = new SavingPreferences();
   let isFirstVisitOpen = $state(savingPreferences.shouldAskOnFirstVisit);
   let isPreferencesOpen = $state(false);
+
+  // PG-08.9: entering the app at the list reopens the diagram open last; the logo and File > Close
+  // reach the list by client navigation, which is never "enter".
+  afterNavigate((navigation) => {
+    if (navigation.type !== "enter" || !savingPreferences.isReopenLastDiagramOn) {
+      return;
+    }
+    void reopenLastDiagram();
+  });
+
+  async function reopenLastDiagram() {
+    await diagramList.load();
+    const diagramId = diagramToReopen(diagramList.diagrams.map((diagram) => diagram.id));
+    if (diagramId) {
+      await goto(resolve("/d/[id]", { id: diagramId }), { replaceState: true });
+    }
+  }
   /** A new diagram waiting for the Replace answer: its file name is already in the folder (D9). */
   let replaceQuestion = $state<{
     folderHandle: FileSystemDirectoryHandle;
@@ -197,6 +219,9 @@
   async function deleteDiagram(diagram: DiagramSummary) {
     try {
       await diagramList.remove(diagram.id);
+      if (lastDiagramId() === diagram.id) {
+        forgetLastDiagram();
+      }
       diagramToDelete = null;
       toast.success(messages.diagramDeleted(diagram.name));
     } catch (error) {

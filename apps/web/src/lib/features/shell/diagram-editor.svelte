@@ -67,6 +67,7 @@
     transferSearchParameter,
   } from "#lib/features/diagrams/file-transfer.ts";
   import FirstVisitDialog from "#lib/features/diagrams/first-visit-dialog.svelte";
+  import { rememberLastDiagram } from "#lib/features/diagrams/last-diagram.ts";
   import PreferencesDialog from "#lib/features/diagrams/preferences-dialog.svelte";
   import ReplaceFileDialog from "#lib/features/diagrams/replace-file-dialog.svelte";
   import SaveAsDialog from "#lib/features/diagrams/save-as-dialog.svelte";
@@ -579,6 +580,7 @@
       .then((file) => (file ? controller.openFile(file) : controller.openSaved(diagramId)))
       .then(() => {
         if (controller.status === "ready") {
+          rememberLastDiagram(diagramId);
           return tabLock.start();
         }
       });

@@ -13,6 +13,8 @@ type StoredPreferences = {
   newDiagramPlace: NewDiagramPlace | null;
   isFirstVisitQuestionOn: boolean;
   isAutosaveOn: boolean;
+  /** Opening the app without a diagram link reopens the last diagram (PG-08.9, D13); not in Preferences. */
+  isReopenLastDiagramOn: boolean;
   /** The place Save as used last, selected the next time it opens (PG-11.2). */
   lastSavePlace: SavePlace | null;
 };
@@ -23,6 +25,7 @@ const defaults: StoredPreferences = {
   newDiagramPlace: null,
   isFirstVisitQuestionOn: true,
   isAutosaveOn: true,
+  isReopenLastDiagramOn: true,
   lastSavePlace: null,
 };
 
@@ -51,6 +54,10 @@ function readStoredPreferences(storage: PreferencesStorage | null): StoredPrefer
         : defaults.isFirstVisitQuestionOn,
     isAutosaveOn:
       typeof fields.isAutosaveOn === "boolean" ? fields.isAutosaveOn : defaults.isAutosaveOn,
+    isReopenLastDiagramOn:
+      typeof fields.isReopenLastDiagramOn === "boolean"
+        ? fields.isReopenLastDiagramOn
+        : defaults.isReopenLastDiagramOn,
     lastSavePlace: savePlaces.includes(fields.lastSavePlace as SavePlace)
       ? (fields.lastSavePlace as SavePlace)
       : defaults.lastSavePlace,
@@ -70,6 +77,7 @@ export class SavingPreferences {
   newDiagramPlace = $state<NewDiagramPlace | null>(null);
   isFirstVisitQuestionOn = $state(true);
   isAutosaveOn = $state(true);
+  isReopenLastDiagramOn = $state(true);
   /** The place Save as used last (PG-11.2); null before the first Save as in this browser. */
   lastSavePlace = $state<SavePlace | null>(null);
 
@@ -81,6 +89,7 @@ export class SavingPreferences {
     this.newDiagramPlace = stored.newDiagramPlace;
     this.isFirstVisitQuestionOn = stored.isFirstVisitQuestionOn;
     this.isAutosaveOn = stored.isAutosaveOn;
+    this.isReopenLastDiagramOn = stored.isReopenLastDiagramOn;
     this.lastSavePlace = stored.lastSavePlace;
   }
 
@@ -107,6 +116,9 @@ export class SavingPreferences {
     if (changes.isAutosaveOn !== undefined) {
       this.isAutosaveOn = changes.isAutosaveOn;
     }
+    if (changes.isReopenLastDiagramOn !== undefined) {
+      this.isReopenLastDiagramOn = changes.isReopenLastDiagramOn;
+    }
     if (changes.lastSavePlace !== undefined) {
       this.lastSavePlace = changes.lastSavePlace;
     }
@@ -118,6 +130,7 @@ export class SavingPreferences {
       newDiagramPlace: this.newDiagramPlace,
       isFirstVisitQuestionOn: this.isFirstVisitQuestionOn,
       isAutosaveOn: this.isAutosaveOn,
+      isReopenLastDiagramOn: this.isReopenLastDiagramOn,
       lastSavePlace: this.lastSavePlace,
     };
     try {
