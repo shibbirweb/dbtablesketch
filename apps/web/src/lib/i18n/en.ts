@@ -172,6 +172,11 @@ export const messages = {
     editHere: "Edit here",
     editingHere: "You are editing here now. The other tab is read-only.",
   },
+  newerFile: {
+    label: "File from a newer version",
+    fallback:
+      "This diagram was saved by a newer version of DBTableSketch. It is open read-only: update DBTableSketch to edit it.",
+  },
   diagramSettings: {
     title: "Diagram settings",
     description: "The name is part of the diagram: it is saved with it and used for file names.",

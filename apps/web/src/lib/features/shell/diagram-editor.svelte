@@ -84,6 +84,7 @@
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
   import LeaveWithoutSavingDialog from "#lib/features/diagrams/leave-without-saving-dialog.svelte";
   import MakeCopyDialog from "#lib/features/diagrams/make-copy-dialog.svelte";
+  import { newerFileWarning } from "#lib/features/diagrams/newer-file-warning.ts";
   import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import OpenWithUnsavedChangesDialog from "#lib/features/diagrams/open-with-unsaved-changes-dialog.svelte";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
@@ -148,6 +149,8 @@
   const tabLock = new DiagramTabLock(diagramId);
   // Presenting makes the diagram read-only for every action, the canvas and paste (CV-20.2).
   const isEditable = () => !session.isReadOnly && tabLock.isEditingHere && !layout.isPresenting;
+  // A file from a newer format_version opens read-only, with the core's reason (PG-09.4).
+  const readOnlyFileWarning = $derived(newerFileWarning(session.isReadOnly, session.warnings));
 
   const layout = provideLayoutState(new LayoutState());
   const index = provideDiagramIndex(new DiagramIndex());
@@ -993,6 +996,16 @@
         <Button size="sm" variant="outline" onclick={() => controller.discardRecoveryDraft()}>
           {messages.recovery.discard}
         </Button>
+      </aside>
+    {/if}
+
+    {#if readOnlyFileWarning !== null && !layout.isPresenting}
+      <aside
+        aria-label={messages.newerFile.label}
+        class="flex flex-wrap items-center gap-3 border-b bg-warning/10 px-3 py-1.5 text-sm"
+        data-testid="newer-file-banner"
+      >
+        <span>{readOnlyFileWarning}</span>
       </aside>
     {/if}
 

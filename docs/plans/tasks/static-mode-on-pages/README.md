@@ -69,7 +69,7 @@ The parts run one at a time, in order: 4 builds on 3; 1, 2 and 5 stand alone but
 
 - [x] Plan drafted 2026-12-06.
 - [x] Part 1 About dialog (2026-12-06)
-- [ ] Part 2 Newer file read-only
+- [x] Part 2 Newer file read-only (2026-12-06)
 - [ ] Part 3 Prefetch on-demand code
 - [ ] Part 4 Offline feature tour
 - [ ] Part 5 Pages deep links and ready
@@ -86,8 +86,9 @@ The parts run one at a time, in order: 4 builds on 3; 1, 2 and 5 stand alone but
 
 Each part replaces this section when it ends.
 
-- Done: part 1. `canvas-ui/about-dialog.svelte` (shared), `messages.aboutDialog`, command `help.about` with the option `openAboutDialog` in `editor-commands.ts`, wired in `diagram-editor.svelte` and in the preview (`isAboutDialogOpen` in `editor-preview-state.svelte.ts`, `preview-editor.svelte`), test `apps/web/tests/e2e/help-about.spec.ts` on both sides, CHANGELOG line. `bun run check` passes; e2e runs only in CI.
-- Left: parts 2 to 5, in order.
-- Decisions: none new. The two external links sit inside an `eslint-disable svelte/no-navigation-without-resolve` block (lint rejects plain external hrefs).
+- Done: part 2. `features/diagrams/newer-file-warning.ts` (`newerFileWarning(isReadOnly, warnings)`) with 3 unit tests (`newer-file-warning.test.ts`), `messages.newerFile` in `en.ts`, the banner `data-testid="newer-file-banner"` (an `aside` named "File from a newer version") above the tab lock banner in `diagram-editor.svelte`, e2e `apps/web/tests/e2e/open-newer-file.spec.ts` (3 tests, real editor only), CHANGELOG line. `bun run check` and the unit tests pass; e2e runs in CI (see the part's commit).
+- Left: parts 3 to 5, in order.
+- Decisions: none new. Changes from the Code section: the newer blog fixture is PostgreSQL (not MySQL), so the export test uses File > Export > PostgreSQL; its table ids are UUIDs, so the tests count `[data-table-node]` (2) instead of `[data-table-node="users"]`; the toolbar's Table button is disabled while read-only, so the test checks it is disabled and the count stays 2; menu item names end with their shortcut, so Save and Save as match `/^Save(?! as)/` and `/^Save as/`.
+- Left as is (not fixed here): reloading a newer file's tab finds no saved diagram, since a read-only file is never written to browser storage.
 - Files: the ones above.
 - Open questions: none.
