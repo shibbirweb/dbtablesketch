@@ -17,17 +17,17 @@ Phase 0.
 
 Phase 1.
 
-- [ ] CR-02.1 The TypeScript core runs in a Web Worker and implements every request the Phase 1 UI uses: session, `apply` with every Phase 1 operation, undo and redo, viewport and index, search, import, export, validation, clipboard.
-- [ ] CR-02.2 The main thread never blocks for more than 50 ms while the core imports a 1 MB SQL file.
-- [ ] CR-02.3 The UI never reads or changes the document directly (a lint rule forbids importing the core's internals outside `lib/core`).
-- [ ] CR-02.4 When the worker crashes, the app restarts it, restores the diagram from the recovery draft and tells the user the work is restored and the undo history was lost.
+- [x] CR-02.1 The TypeScript core runs in a Web Worker and implements every request the Phase 1 UI uses: session, `apply` with every Phase 1 operation, undo and redo, viewport and index, search, import, export, validation, clipboard.
+- [x] CR-02.2 The main thread never blocks for more than 50 ms while the core imports a 1 MB SQL file.
+- [x] CR-02.3 The UI never reads or changes the document directly (a lint rule forbids importing the core's internals outside `lib/core`).
+- [x] CR-02.4 When the worker crashes, the app restarts it, restores the diagram from the recovery draft and tells the user the work is restored and the undo history was lost.
 
 ## CR-05 Conformance test suite
 
 Phase 1.
 
-- [ ] CR-05.1 The suite covers every Phase 1 request and operation, including undo of each operation and error codes.
-- [ ] CR-05.2 The suite passes against the TypeScript core in CI (and later against the WASM core, Phase 1b).
+- [x] CR-05.1 The suite covers every Phase 1 request and operation, including undo of each operation and error codes.
+- [x] CR-05.2 The suite passes against the TypeScript core in CI (and later against the WASM core, Phase 1b).
 
 ## CR-06 File format and upgrades
 

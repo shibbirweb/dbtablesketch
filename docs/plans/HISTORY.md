@@ -11,6 +11,20 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
 
 ## Finished work
 
+- Presentation and the command palette (2026-12-06, #445 merged, plan in
+  `docs/plans/archive/presentation-and-palette/`; issues #388, #96, parts
+  #437 to #446): the first task on the split-plan process. 9 parts (7 split
+  into 7 and 7b, D3), parts 1 and 6 on Sonnet, the rest on Opus, each
+  part file with a Code section written just before it; every part passed
+  its first check and fixed its own CI failures, with no fix sessions.
+  Built from the preview's own components (`canvas-ui/presentation/`,
+  `canvas-ui/command-palette.svelte`): Present and Stop, read-only
+  presenting, pen, highlighter, arrow, box, eraser, laser, text, the bar's
+  tooltips and full screen; Ctrl/Cmd+K with the preview's view actions,
+  tables and `table.column` search (the core's new `qualified` search rule
+  with column types and its conformance check). Owner: after Enter on a
+  column the cursor stays in its name on both pages (D5, the shared palette
+  changed). 10 criteria ticked (254 / 349).
 - Columns and dialects (2026-12-04, #431 merged, worktree closed; issues
   #39, #34, #395, #240): 10 parts on one branch, e2e only in CI, tests in
   small files per feature (`columns-*.spec.ts`, `dialect-change.spec.ts`,

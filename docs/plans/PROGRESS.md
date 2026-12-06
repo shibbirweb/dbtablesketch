@@ -12,12 +12,12 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: presentation mode and the command palette, #445); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff under way (Next up 1, `worktrees/core-handoff`); saving planned (Next up 2); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: the core handoff, #459); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving next (Next up 1); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 153 features accepted, 254 / 349 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 153 features accepted, 277 / 349 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 225 Todo, 108 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -47,16 +47,7 @@ starts: all parts share one branch and its draft pull request, CI runs on
 every part, each part is a sub-issue, and the adviser starts each part's
 session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 
-1. The core handoff, under way (2026-12-06, plan
-   `docs/plans/tasks/core-handoff/`, branch `feat/core-handoff`, 10 parts
-   #449 to #458): EX-02.2 on MySQL 8.4 and PostgreSQL 15 and 19 in CI,
-   CR-05.1 and CR-05.2, PG-09.1 for SQL files, the import dialog on the
-   preview first (the owner approves its look after part 4) then the real
-   editor (IM-01.1, IM-01.2, IM-02.1, IM-03.1, IM-04.1), the preview's
-   export dialog on the real editor (EX-01.1), CR-02.4 crash recovery,
-   CR-02.2, then tick CR-02.1 and CR-02.3. Image export (EX-07, EX-08,
-   then EX-01.2) is a later task (D4, open question to the owner).
-2. Saving (owner, 2026-12-02 and 2026-12-03, D20): DM-04.2 Make a copy
+1. Saving (owner, 2026-12-02 and 2026-12-03, D20): DM-04.2 Make a copy
    into another diagram (owner, 2026-12-06), PG-08.8 ask the
    browser to keep the app's storage, PG-08.9 reopen the last diagram,
    PG-09.5 to PG-09.10 linked files (a diagram opened from or saved to a
@@ -75,14 +66,14 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
    PG-16 opt-in) comes after the stable release (Phase 5, owner); before
    building it the owner registers the app with each provider and adds a
    privacy policy page, since provider review can take weeks.
-3. PG-10 static mode on Pages and PG-09.4 end to end.
-4. Website tests WS-10 (handoff below). User docs (owner, 2026-12-03):
+2. PG-10 static mode on Pages and PG-09.4 end to end.
+3. Website tests WS-10 (handoff below). User docs (owner, 2026-12-03):
    the pages live today stay as they are; feature worktrees no longer
    change `docs/wiki/` (AGENTS.md, D16), and every feature is written for
    the first stable release (WS-03.4).
-5. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
+4. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
     `12-phase-0.md`.
-6. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+5. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
     the D11 open point (drawing below about 12% zoom). D3, D6 (Phase 1b)
     and D8 (Phase 4) can wait.
 
@@ -102,29 +93,32 @@ rendering details, D12 memory panel details.
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- Core handoff (2026-12-06, open): plan `docs/plans/tasks/core-handoff/`
-  (10 parts, D1 to D7) on `feat/core-handoff` in `worktrees/core-handoff`,
-  draft pull request #459; part sub-issues #449 to #458
-  under #136, #254, #248, #121, #123, #135 and #251. Parts 2 and 7 on
-  Sonnet. Parts 1, 1b, 2, 3, 4 and 4b done (2026-12-06,
-  every check green on each); the owner approved the import dialog on the
-  preview (D13). Next: part 5's Code section, then part 5. Part 1 adds the `sql` CI jobs:
-  run `sync-required-checks.ts` once they pass.
+- Core handoff (2026-12-06, #459 merged, plan in
+  `docs/plans/archive/core-handoff/`; feature issues #121, #123, #135,
+  #136, #141, #248, #251, #254, part issues #449 to #458, #460 and #462 to
+  #466): 16 parts (1b, 4b, 7b and 8b to 8d added under way), parts 2 and
+  7 on Sonnet. SQL export runs on MySQL 8.4 and PostgreSQL 15 and 19 in
+  CI (`sql (...)` jobs, now required; file format version 5 keeps index
+  prefix lengths), the export dialog's SQL options in the core (D16),
+  conformance coverage, SQL files open as diagrams, the import dialog
+  (preview first, approved by the owner, D13) and the export dialog on
+  the real editor, a file dropped on an open diagram goes to the import
+  dialog on both pages (D15), image export on the real editor (our own
+  SVG renderer from `render.get`, WebP, PNG, JPG and SVG, system fonts
+  in SVG, D14, D17), checked pixel for pixel against the canvas with an
+  accepted antialiasing difference at corners, line ends and bends
+  (owner, D18), crash recovery of the core's worker (CR-02.4) and a 1 MB
+  import with no main-thread task over 50 ms. 23 criteria ticked
+  (277 / 349). Left open: issue #461 (quoted type names lower-cased on
+  import); a primary key written from an index loses its prefix lengths
+  on export (`write-sql.ts`, no fixture needs it); a crash before the
+  first diagram opens shows "could not be opened again" and leaves an
+  unhandled rejection; `import.apply`'s reply is about as large as the
+  `changed` event (a smaller one would save a structured clone); the
+  export dialog's drop option says "Start each table with DROP TABLE IF
+  EXISTS" though the core writes all drops in one block (the preview's
+  wording).
 
-- Presentation and the command palette (2026-12-06, #445 merged, plan in
-  `docs/plans/archive/presentation-and-palette/`; issues #388, #96, parts
-  #437 to #446): the first task on the split-plan process. 9 parts (7 split
-  into 7 and 7b, D3), parts 1 and 6 on Sonnet, the rest on Opus, each
-  part file with a Code section written just before it; every part passed
-  its first check and fixed its own CI failures, with no fix sessions.
-  Built from the preview's own components (`canvas-ui/presentation/`,
-  `canvas-ui/command-palette.svelte`): Present and Stop, read-only
-  presenting, pen, highlighter, arrow, box, eraser, laser, text, the bar's
-  tooltips and full screen; Ctrl/Cmd+K with the preview's view actions,
-  tables and `table.column` search (the core's new `qualified` search rule
-  with column types and its conformance check). Owner: after Enter on a
-  column the cursor stays in its name on both pages (D5, the shared palette
-  changed). 10 criteria ticked (254 / 349).
 - Split-plan process (owner, 2026-12-05, #436): tasks follow the owner's
   split-plan-skill (`.claude/skills/split-plan-skill/`): a plan folder per
   task, a Model per part (Sonnet only for mechanical parts), every part a
@@ -318,3 +312,10 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   8.4 and PostgreSQL 15 and 19 (index prefix lengths kept, file format
   version 5, owner), conformance coverage, SQL files open, the import
   dialog on the preview (approved by the owner). Issue #461 filed.
+- 2026-12-06: Core handoff merged (#459, 16 parts): image export joined
+  the task (owner, D14), drops on an open diagram go to the import dialog
+  (D15), SVG uses system fonts (D17), the image comparison accepts
+  antialiasing at corners, line ends and bends (D18); the three `sql
+  (...)` jobs are required checks; 23 criteria ticked (277 / 349); the
+  plan archived in `docs/plans/archive/core-handoff/`; the presentation
+  bullet moved to HISTORY.md. Next up is saving.

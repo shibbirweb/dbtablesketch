@@ -11,20 +11,20 @@ in Phase 2.
 
 Phase 1 (paste and upload; GitHub source in Phase 2).
 
-- [ ] IM-01.1 File > Import opens the import dialog with two sources: paste text and upload a file.
-- [ ] IM-01.2 A file dropped on the open editor goes to the import dialog with the file preloaded.
+- [x] IM-01.1 File > Import opens the import dialog with two sources: paste text and upload a file.
+- [x] IM-01.2 A file dropped on the open editor goes to the import dialog with the file preloaded.
 
 ## IM-02 Format detection
 
 Phase 1.
 
-- [ ] IM-02.1 The format (our JSON, SQL) and the SQL dialect are detected and shown; the user can override both before importing.
+- [x] IM-02.1 The format (our JSON, SQL) and the SQL dialect are detected and shown; the user can override both before importing.
 
 ## IM-03 Name clashes and undo
 
 Phase 1.
 
-- [ ] IM-03.1 When imported tables share names with existing ones, the dialog lists them and offers Keep both (imported tables renamed) or Override existing.
+- [x] IM-03.1 When imported tables share names with existing ones, the dialog lists them and offers Keep both (imported tables renamed) or Override existing.
 - [x] IM-03.2 Import only adds or overrides; tables not in the import are never removed. (#359)
 - [x] IM-03.3 The whole import is one undo step. (#359)
 
@@ -32,7 +32,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] IM-04.1 Before applying, the dialog shows counts (tables, columns, relationships, indexes) and every warning and skipped statement with its line number.
+- [x] IM-04.1 Before applying, the dialog shows counts (tables, columns, relationships, indexes) and every warning and skipped statement with its line number.
 
 ## IM-05 SQL DDL import
 
@@ -62,15 +62,15 @@ Phase 1.
 
 Phase 1.
 
-- [ ] EX-01.1 File > Export asks for the scope first (whole diagram, selected objects, a group), then the format, then its options.
-- [ ] EX-01.2 Every format respects the scope; relationships to tables outside the scope are left out of SQL.
+- [x] EX-01.1 File > Export asks for the scope first (whole diagram, selected objects, a group), then the format, then its options.
+- [x] EX-01.2 Every format respects the scope; relationships to tables outside the scope are left out of SQL.
 
 ## EX-02 SQL DDL export
 
 Phase 1 (MySQL and PostgreSQL).
 
 - [x] EX-02.1 Export writes one `CREATE TABLE` per table with columns, primary keys, unique constraints, checks, indexes and comments, and foreign keys as `ALTER TABLE` statements at the end. (#359)
-- [ ] EX-02.2 The output runs without errors in CI (service containers) on MySQL 8.4 LTS and on the oldest and newest supported PostgreSQL majors (15 and 19, checked 2026-12-06); the versions live in one config list.
+- [x] EX-02.2 The output runs without errors in CI (service containers) on MySQL 8.4 LTS and on the oldest and newest supported PostgreSQL majors (15 and 19, checked 2026-12-06); the versions live in one config list.
 - [x] EX-02.3 Exporting and importing again gives the same schema (round trip test on the fixtures). (#359)
 
 ## EX-06 JSON export
@@ -83,17 +83,17 @@ Phase 1.
 
 Phase 1.
 
-- [ ] EX-07.1 Export as WebP (default), PNG or JPG, with quality Standard or High for WebP and JPG (PNG is lossless) and scale Standard (1.25x) or Large (2x).
-- [ ] EX-07.2 Style Online docs uses the canvas look; Print uses a clean white background with no grid or shadows.
-- [ ] EX-07.3 Images over 25 megapixels or 16,384 px per edge are refused with a message suggesting a smaller scale or scope.
-- [ ] EX-07.4 Exports have no watermark.
-- [ ] EX-07.5 A whole-diagram export includes objects outside the current view and draws every table at full detail, whatever the current zoom.
+- [x] EX-07.1 Export as WebP (default), PNG or JPG, with quality Standard or High for WebP and JPG (PNG is lossless) and scale Standard (1.25x) or Large (2x).
+- [x] EX-07.2 Style Online docs uses the canvas look; Print uses a clean white background with no grid or shadows.
+- [x] EX-07.3 Images over 25 megapixels or 16,384 px per edge are refused with a message suggesting a smaller scale or scope.
+- [x] EX-07.4 Exports have no watermark.
+- [x] EX-07.5 A whole-diagram export includes objects outside the current view and draws every table at full detail, whatever the current zoom.
 
 ## EX-08 SVG export
 
 Phase 1.
 
-- [ ] EX-08.1 SVG export is generated in the browser with a transparent or white background, and text kept as text in the canvas's own fonts (owner, 2026-12-06: no embedded font, since the canvas uses the system fonts).
+- [x] EX-08.1 SVG export is generated in the browser with a transparent or white background, and text kept as text in the canvas's own fonts (owner, 2026-12-06: no embedded font, since the canvas uses the system fonts).
 
 ## EX-12 Schema issue detection
 
