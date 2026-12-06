@@ -25,7 +25,7 @@ export interface StorageAdapter {
   save(diagramId: string, bytes: ArrayBuffer, summary: DiagramSummary): Promise<void>;
   /** Gives a saved diagram a new name, in its summary and in the document. */
   rename(diagramId: string, diagramName: string): Promise<DiagramSummary>;
-  /** Deletes a saved diagram and its recovery draft. */
+  /** Deletes a saved diagram, its recovery draft and its file link. */
   remove(diagramId: string): Promise<void>;
 }
 

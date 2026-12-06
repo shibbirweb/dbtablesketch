@@ -6,6 +6,7 @@ import { getContext, setContext } from "svelte";
 
 import { sharedDatabaseConnection } from "./browser-database.ts";
 import { BrowserStorage } from "./browser-storage.ts";
+import { FileLinks } from "./file-links.ts";
 import { FileStorage } from "./file-storage.ts";
 import { RecoveryDrafts } from "./recovery-drafts.ts";
 import type { StorageAdapter } from "./storage-adapter.ts";
@@ -13,6 +14,8 @@ import type { StorageAdapter } from "./storage-adapter.ts";
 export type AppStorage = {
   diagrams: StorageAdapter;
   recoveryDrafts: RecoveryDrafts;
+  /** Linked files (PG-09.5). */
+  fileLinks: FileLinks;
   /** Open files and Save to file (PG-09). */
   files: FileStorage;
 };
@@ -25,6 +28,7 @@ export function createBrowserAppStorage(): AppStorage {
   return {
     diagrams: new BrowserStorage({ database }),
     recoveryDrafts: new RecoveryDrafts(database),
+    fileLinks: new FileLinks(database),
     files: new FileStorage(),
   };
 }

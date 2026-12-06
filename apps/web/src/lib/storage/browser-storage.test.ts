@@ -9,6 +9,7 @@ import { describe, expect, test } from "vitest";
 import { openBrowserDatabase, sharedDatabaseConnection } from "./browser-database.ts";
 import { BrowserStorage } from "./browser-storage.ts";
 import { renameDiagramDocument } from "./diagram-document.ts";
+import { FileLinks } from "./file-links.ts";
 import { RecoveryDrafts } from "./recovery-drafts.ts";
 import { StorageError, type DiagramSummary } from "./storage-adapter.ts";
 
@@ -34,7 +35,11 @@ function browserWithStorage() {
   const databaseFactory = new IDBFactory();
   const open = () => {
     const database = sharedDatabaseConnection(() => openBrowserDatabase(databaseFactory));
-    return { diagrams: new BrowserStorage({ database }), drafts: new RecoveryDrafts(database) };
+    return {
+      diagrams: new BrowserStorage({ database }),
+      drafts: new RecoveryDrafts(database),
+      fileLinks: new FileLinks(database),
+    };
   };
   return { ...open(), reload: open };
 }
@@ -140,6 +145,26 @@ describe("BrowserStorage", () => {
     expect(await browser.diagrams.list()).toEqual([]);
     expect((await rejection(browser.diagrams.load("blog"))).problem).toBe("not_found");
     expect(await browser.drafts.read("blog")).toBeNull();
+  });
+
+  test("PG-09.5 deleting a diagram removes its file link", async () => {
+    const browser = browserWithStorage();
+    await browser.diagrams.save(
+      "blog",
+      bytesOf(blogFileText),
+      summary("blog", "Blog", "2026-11-30T10:00:00.000Z"),
+    );
+    await browser.fileLinks.write({
+      diagramId: "blog",
+      fileHandle: { kind: "file", name: "blog.dbts.json" } as unknown as FileSystemFileHandle,
+      folderHandle: null,
+      fileName: "blog.dbts.json",
+      stamp: null,
+    });
+
+    await browser.diagrams.remove("blog");
+
+    expect(await browser.fileLinks.read("blog")).toBeNull();
   });
 
   test("loading or renaming a diagram that is not saved fails with not_found", async () => {

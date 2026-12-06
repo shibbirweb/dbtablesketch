@@ -1,11 +1,11 @@
-// The IndexedDB database of static mode (PG-08): saved diagrams and recovery drafts. One database
+// The IndexedDB database of static mode (PG-08): saved diagrams, recovery drafts and file links. One database
 // per site, opened once per page. The store names and version are exported so end-to-end tests
 // can put diagrams into storage the same way the app does.
 import { StorageError, toStorageError } from "./storage-adapter.ts";
 
 export const browserDatabaseName = "dbtablesketch";
 /** Raise by one with an upgrade step in `upgradeBrowserDatabase` whenever the stores change. */
-export const browserDatabaseVersion = 1;
+export const browserDatabaseVersion = 2;
 
 export const storeNames = {
   /** DiagramSummary records, keyed by `id`. */
@@ -14,6 +14,8 @@ export const storeNames = {
   diagramDocuments: "diagramDocuments",
   /** RecoveryDraft records, keyed by `diagramId`. */
   recoveryDrafts: "recoveryDrafts",
+  /** FileLink records, keyed by `diagramId` (PG-09.5). */
+  fileLinks: "fileLinks",
 } as const;
 
 function upgradeBrowserDatabase(database: IDBDatabase, oldVersion: number): void {
@@ -21,6 +23,9 @@ function upgradeBrowserDatabase(database: IDBDatabase, oldVersion: number): void
     database.createObjectStore(storeNames.diagramSummaries, { keyPath: "id" });
     database.createObjectStore(storeNames.diagramDocuments);
     database.createObjectStore(storeNames.recoveryDrafts, { keyPath: "diagramId" });
+  }
+  if (oldVersion < 2) {
+    database.createObjectStore(storeNames.fileLinks, { keyPath: "diagramId" });
   }
 }
 
