@@ -3,7 +3,8 @@
 // inline on a page of its own that paints the canvas color, with diagram point 0, 0 on the
 // preview's origin at zoom 1. Inline markup, not an `<img>`, so its text is laid out by the same
 // engine and settings as the canvas's. The grid is hidden, as the comparison hides it on both
-// canvases (`hiddenStyles` in design-parity-pages.ts).
+// canvases (`hiddenStyles` in design-parity-pages.ts), and the SVG gets its own layer, as each
+// table and note does there, so it is rasterized the same way.
 import { readFileSync } from "node:fs";
 
 import { expect, type Browser } from "@playwright/test";
@@ -59,7 +60,7 @@ export async function openExportedImage(
   );
   const markup = placedSvg(svg, preview.origin, viewport.width, viewport.height);
   await page.setContent(
-    `<!doctype html><html><head><style>[data-grid] { display: none; }</style></head><body style="margin:0;background:${canvasColor}">${markup}</body></html>`,
+    `<!doctype html><html><head><style>[data-grid] { display: none; } body > svg { will-change: transform; }</style></head><body style="margin:0;background:${canvasColor}">${markup}</body></html>`,
   );
   await page.evaluate(async () => {
     await document.fonts.ready;

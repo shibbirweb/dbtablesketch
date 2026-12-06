@@ -29,6 +29,8 @@ const tableFontSize = 12;
 const countFontSize = 11;
 const badgeFontSize = 9;
 const badgeHeight = 14;
+/** A badge's `px-1`. */
+const badgePadding = 4;
 /** The collapse toggle's `size-4` box and its `size-3.5` chevron. */
 const toggleBox = 16;
 const chevronSize = 14;
@@ -62,8 +64,8 @@ function keyIconColor(keyIcon: Exclude<KeyIcon, null>, colors: ImageColors): str
 
 /** An AI or `=` badge with its left edge at `x`; returns the SVG and the badge's width. */
 function badgeSvg(label: string, x: number, middle: number, colors: ImageColors) {
-  const width = textWidth(label, badgeFontSize, "sans", 600) + 8;
-  const svg = `<rect x="${formatNumber(x)}" y="${formatNumber(middle - badgeHeight / 2)}" width="${formatNumber(width)}" height="${badgeHeight}" rx="3" fill="${colors.muted}"/>${textSvg(label, x + width / 2, middle, { fill: colors.mutedForeground, size: badgeFontSize, font: "sans", weight: 600, anchor: "middle" })}`;
+  const width = textWidth(label, badgeFontSize, "sans", 600) + badgePadding * 2;
+  const svg = `<rect x="${formatNumber(x)}" y="${formatNumber(middle - badgeHeight / 2)}" width="${formatNumber(width)}" height="${badgeHeight}" rx="3" fill="${colors.muted}"/>${textSvg(label, x + badgePadding, middle, { fill: colors.mutedForeground, size: badgeFontSize, font: "sans", weight: 600, lineHeight: badgeHeight })}`;
   return { svg, width };
 }
 
@@ -241,19 +243,28 @@ function rowSvg(
   const typeText = cardColumn.enumValues
     ? truncatedText(cardColumn.typeText, typeRoom - nullableWidth, tableFontSize, "mono")
     : cardColumn.typeText;
-  const typeWidth = textWidth(typeText, tableFontSize, "mono") + nullableWidth;
-  const nullableMark = cardColumn.isNullable
-    ? `<tspan dominant-baseline="central" fill="${colors.warning}">?</tspan>`
-    : "";
-  parts.push(
-    textSvg(
-      typeText,
-      typeRight,
-      middle,
-      { fill: colors.mutedForeground, size: tableFontSize, anchor: "end" },
-      nullableMark,
-    ),
-  );
+  const isTypeCut = typeText !== cardColumn.typeText;
+  // A cut enum fills its half: its text starts there and the `?` sits at the right edge.
+  const typeWidth = isTypeCut
+    ? typeRoom
+    : textWidth(typeText, tableFontSize, "mono") + nullableWidth;
+  const nullableMark = cardColumn.isNullable ? { text: "?", fill: colors.warning } : undefined;
+  const typeAttributes = { fill: colors.mutedForeground, size: tableFontSize };
+  if (isTypeCut) {
+    parts.push(textSvg(typeText, typeRight - typeRoom, middle, typeAttributes));
+    if (nullableMark) {
+      parts.push(
+        textSvg(nullableMark.text, typeRight - nullableWidth, middle, {
+          ...typeAttributes,
+          fill: nullableMark.fill,
+        }),
+      );
+    }
+  } else {
+    parts.push(
+      textSvg(typeText, typeRight, middle, { ...typeAttributes, anchor: "end" }, nullableMark),
+    );
+  }
 
   // The name, then its comment icon and badges, all left of the type.
   const badges = [
@@ -263,7 +274,8 @@ function rowSvg(
   const trailingWidth =
     (cardColumn.hasComment ? smallIconSize + itemGap : 0) +
     badges.reduce(
-      (total, badge) => total + textWidth(badge, badgeFontSize, "sans", 600) + 8 + itemGap,
+      (total, badge) =>
+        total + textWidth(badge, badgeFontSize, "sans", 600) + badgePadding * 2 + itemGap,
       0,
     );
   const nameLeft = iconLeft + keyIconBox + itemGap;

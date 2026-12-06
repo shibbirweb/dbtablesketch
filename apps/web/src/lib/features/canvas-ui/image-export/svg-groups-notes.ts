@@ -61,19 +61,43 @@ function groupBorderSvg(width: number, height: number, color: string): string {
       );
     }
   }
+  // Each corner shows a quarter of a dashed ring (`.group-border-corner::before`). The browser
+  // dashes the whole ring as one closed path along its centerline, from its top point clockwise:
+  // 7 dashes of 6 px with the gaps stretched to close it. Each quarter keeps its ring's phase.
   const ringRadius = groupRadius - groupBorder / 2;
+  const ringLength = 2 * Math.PI * ringRadius;
+  const ringDashCount = 7;
+  const ringGap = (ringLength - ringDashCount * groupDash) / ringDashCount;
+  const quarterLength = ringLength / 4;
   const right = width - groupBorder / 2;
   const bottom = height - groupBorder / 2;
   const edge = groupBorder / 2;
+  // Each quarter clockwise, with how far along the ring (from its top) it starts.
   const corners = [
-    `M${edge} ${groupRadius}A${ringRadius} ${ringRadius} 0 0 1 ${groupRadius} ${edge}`,
-    `M${formatNumber(width - groupRadius)} ${edge}A${ringRadius} ${ringRadius} 0 0 1 ${formatNumber(right)} ${groupRadius}`,
-    `M${formatNumber(right)} ${formatNumber(height - groupRadius)}A${ringRadius} ${ringRadius} 0 0 1 ${formatNumber(width - groupRadius)} ${formatNumber(bottom)}`,
-    `M${groupRadius} ${formatNumber(bottom)}A${ringRadius} ${ringRadius} 0 0 1 ${edge} ${formatNumber(height - groupRadius)}`,
+    {
+      path: `M${edge} ${groupRadius}A${ringRadius} ${ringRadius} 0 0 1 ${groupRadius} ${edge}`,
+      quarters: 3,
+    },
+    {
+      path: `M${formatNumber(width - groupRadius)} ${edge}A${ringRadius} ${ringRadius} 0 0 1 ${formatNumber(right)} ${groupRadius}`,
+      quarters: 0,
+    },
+    {
+      path: `M${formatNumber(right)} ${formatNumber(height - groupRadius)}A${ringRadius} ${ringRadius} 0 0 1 ${formatNumber(width - groupRadius)} ${formatNumber(bottom)}`,
+      quarters: 1,
+    },
+    {
+      path: `M${groupRadius} ${formatNumber(bottom)}A${ringRadius} ${ringRadius} 0 0 1 ${edge} ${formatNumber(height - groupRadius)}`,
+      quarters: 2,
+    },
   ];
+  const cornerPaths = corners.map(
+    (corner) =>
+      `<path d="${corner.path}" stroke-dashoffset="${formatNumber((corner.quarters * quarterLength) % (groupDash + ringGap))}"/>`,
+  );
   return [
     `<g fill="${color}" fill-opacity="0.35">${dashes.join("")}</g>`,
-    `<path d="${corners.join("")}" fill="none" stroke="${color}" stroke-opacity="0.35" stroke-width="${groupBorder}" stroke-dasharray="${groupDash} ${groupGap}"/>`,
+    `<g fill="none" stroke="${color}" stroke-opacity="0.35" stroke-width="${groupBorder}" stroke-dasharray="${groupDash} ${formatNumber(ringGap)}">${cornerPaths.join("")}</g>`,
   ].join("");
 }
 
@@ -178,6 +202,7 @@ export function noteSvg(note: NoteRender, colors: ImageColors, isPrint: boolean)
         size: fontSize,
         font: "sans",
         isItalic: isEmpty,
+        lineHeight,
       }),
     )
     .join("");

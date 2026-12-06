@@ -24,13 +24,16 @@ const glyphWidthShare = { mono: 0.6, sans: 0.55 } as const;
 
 export type FontKind = keyof typeof glyphWidthShare;
 
-/** A text's width in pixels in one of the canvas's font stacks, at a size and weight. */
-export type TextMeasurer = (
-  text: string,
-  fontSize: number,
-  font: FontKind,
-  weight: number,
-) => number;
+/** Text measured in one of the canvas's font stacks, at a size and weight, in pixels. */
+export type TextMeasurer = {
+  width: (text: string, fontSize: number, font: FontKind, weight: number) => number;
+  /** The font's ascent and descent, unrounded, as the browser reads them for layout. */
+  fontHeight: (
+    fontSize: number,
+    font: FontKind,
+    weight: number,
+  ) => { ascent: number; descent: number };
+};
 
 /** The measurer of the image being drawn (`withTextMeasurer`), or null to estimate. */
 let activeMeasurer: TextMeasurer | null = null;
@@ -56,7 +59,7 @@ export function withTextMeasurer<Drawn>(
 /** The text's width: measured when a measurer is active, otherwise estimated. */
 export function textWidth(text: string, fontSize: number, font: FontKind, weight = 400): number {
   if (activeMeasurer) {
-    return activeMeasurer(text, fontSize, font, weight);
+    return activeMeasurer.width(text, fontSize, font, weight);
   }
   return text.length * fontSize * glyphWidthShare[font];
 }
@@ -73,9 +76,16 @@ export function canvasTextMeasurer(): TextMeasurer | undefined {
   if (!context) {
     return undefined;
   }
-  return (text, fontSize, font, weight) => {
+  const measure = (text: string, fontSize: number, font: FontKind, weight: number) => {
     context.font = `${weight} ${fontSize}px ${font === "mono" ? monoFontStack : sansFontStack}`;
-    return context.measureText(text).width;
+    return context.measureText(text);
+  };
+  return {
+    width: (text, fontSize, font, weight) => measure(text, fontSize, font, weight).width,
+    fontHeight: (fontSize, font, weight) => {
+      const metrics = measure("", fontSize, font, weight);
+      return { ascent: metrics.fontBoundingBoxAscent, descent: metrics.fontBoundingBoxDescent };
+    },
   };
 }
 
@@ -121,18 +131,53 @@ export type TextAttributes = {
   weight?: number;
   anchor?: "end" | "middle";
   isItalic?: boolean;
+  /** The CSS line box's height; the page's `line-height: 1.5` by default. */
+  lineHeight?: number;
 };
 
-/** One line of text centred on `y`; `extra` is markup appended inside (a `<tspan>`). */
+/**
+ * Where the browser puts the baseline of a line box `lineHeight` tall centred on `middle`:
+ * the font's ascent and descent rounded to whole pixels, and the leading's half above the text
+ * rounded down. Null without a measurer, when the text is centred on `middle` instead.
+ */
+function baselineOf(middle: number, attributes: TextAttributes): number | null {
+  if (!activeMeasurer) {
+    return null;
+  }
+  const lineHeight = attributes.lineHeight ?? attributes.size * 1.5;
+  const fontHeight = activeMeasurer.fontHeight(
+    attributes.size,
+    attributes.font ?? "mono",
+    attributes.weight ?? 400,
+  );
+  const ascent = Math.round(fontHeight.ascent);
+  const descent = Math.round(fontHeight.descent);
+  const halfLeading = Math.floor((lineHeight - (ascent + descent)) / 2);
+  return middle - lineHeight / 2 + halfLeading + ascent;
+}
+
+/**
+ * One line of text on the line box centred on `y`, as the canvas lays it out; `suffix` is text
+ * in another color right after it (a nullable type's `?`).
+ */
 export function textSvg(
   text: string,
   x: number,
   y: number,
   attributes: TextAttributes,
-  extra = "",
+  suffix?: { text: string; fill: string },
 ): string {
   const weight = attributes.weight ? ` font-weight="${attributes.weight}"` : "";
   const anchor = attributes.anchor ? ` text-anchor="${attributes.anchor}"` : "";
   const italic = attributes.isItalic ? ' font-style="italic"' : "";
-  return `<text class="${attributes.font ?? "mono"}" x="${formatNumber(x)}" y="${formatNumber(y)}" dominant-baseline="central" font-size="${attributes.size}" fill="${attributes.fill}"${weight}${anchor}${italic}>${escapeXml(text)}${extra}</text>`;
+  const baseline = baselineOf(y, attributes);
+  const placement =
+    baseline === null
+      ? `y="${formatNumber(y)}" dominant-baseline="central"`
+      : `y="${formatNumber(baseline)}"`;
+  const suffixBaseline = baseline === null ? ' dominant-baseline="central"' : "";
+  const suffixMarkup = suffix
+    ? `<tspan${suffixBaseline} fill="${suffix.fill}">${escapeXml(suffix.text)}</tspan>`
+    : "";
+  return `<text class="${attributes.font ?? "mono"}" x="${formatNumber(x)}" ${placement} font-size="${attributes.size}" fill="${attributes.fill}"${weight}${anchor}${italic}>${escapeXml(text)}${suffixMarkup}</text>`;
 }

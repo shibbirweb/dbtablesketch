@@ -195,7 +195,7 @@ describe.each(fixtures)("diagramSvg on the $name diagram", ({ fileText }) => {
         diagramTexts.has(drawnText) ||
         diagramTexts.has(text) ||
         /^\d+( cols?)?$/.test(text) ||
-        ["1", "0..1", "1..*", "0..*", "AI", "="].includes(text) ||
+        ["1", "0..1", "1..*", "0..*", "AI", "=", "?"].includes(text) ||
         (text.endsWith("…") && text.length > 1) ||
         noteTexts.some((content) => content.includes(text))
       );
