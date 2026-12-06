@@ -1,7 +1,7 @@
-// Open, Save, Save to file, Make a copy, Diagram settings, and undo and redo of the real document
-// for the editor, with the toasts that report how each went (PG-08.1, PG-08.5, PG-09.1, PG-09.2,
-// DM-04.1, PG-09.6, PG-09.7, PG-09.8). When browser storage is full or blocked, or a linked file was not written,
-// the message offers Save to file instead (PG-08.5).
+// Open, Save, Save as, Make a copy, Diagram settings, and undo and redo of the real document for
+// the editor, with the toasts that report how each went (PG-08.1, PG-08.5, PG-09.1, PG-11.1 to
+// PG-11.3, DM-04.1, PG-09.6, PG-09.7, PG-09.8). When browser storage is full or blocked, or a
+// linked file was not written, the message offers Save as instead (PG-08.5).
 import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
 import { showUndoMessage } from "#lib/features/canvas-ui/undo-message.ts";
@@ -11,7 +11,12 @@ import type { FileStorage } from "#lib/storage/file-storage.ts";
 import type { StorageAdapter } from "#lib/storage/storage-adapter.ts";
 
 import type { DiagramCommands, DocumentHistory } from "./diagram-commands.ts";
-import type { DiagramStorageController, SaveResult } from "./diagram-storage-controller.svelte.ts";
+import type {
+  DiagramStorageController,
+  SaveAsChoice,
+  SaveAsOutcome,
+  SaveResult,
+} from "./diagram-storage-controller.svelte.ts";
 import { makeDiagramCopy } from "./make-diagram-copy.ts";
 import { openFileInEditor } from "./open-file-command.ts";
 import type { OpenedFileHandOff } from "./opened-files.ts";
@@ -32,38 +37,37 @@ type CommandOptions = {
   isReadOnly: () => boolean;
   /** Opens the Diagram settings dialog. */
   openSettings: () => void;
+  /**
+   * Opens the Save as dialog (PG-11.1). The three Save as options are left out only for the
+   * sample diagram (no controller), whose design preview has its own Save as.
+   */
+  openSaveAs?: () => void;
+  /** Closes the Save as dialog once Save as saved. */
+  closeSaveAs?: () => void;
+  /** Called with the place once Save as saved, so the dialog selects it next time (PG-11.2). */
+  rememberSavePlace?: (choice: SaveAsChoice) => void;
   /** Opens another saved diagram's editor page. */
   openDiagram: (diagramId: string) => Promise<void>;
   /** The current time as ISO 8601. */
   now: () => string;
 };
 
-/** How long a storage problem stays on screen, so there is time to choose Save to file. */
+/** How long a storage problem stays on screen, so there is time to choose Save as. */
 const storageProblemToastMilliseconds = 20_000;
 
 export function createDiagramCommands(options: CommandOptions): DiagramCommands {
   const { controller, session, files, handOff, diagramId, isReadOnly, openSettings } = options;
 
-  async function saveToFile(): Promise<void> {
+  const openSaveAsDialog = options.openSaveAs ?? (() => undefined);
+  /** Save as on the problem toasts (PG-08.5, PG-09.6), in place of the save that failed. */
+  const saveAsInstead = { label: messages.saving.saveAsInstead, onClick: openSaveAsDialog };
+
+  function openSaveAs(): void {
     if (!controller) {
       toast(messages.saving.sampleNotSaved);
       return;
     }
-    try {
-      const saved = await controller.saveToFile();
-      if (saved === null) {
-        return;
-      }
-      if ("readOnly" in saved) {
-        toast.error(messages.saving.notSaved, { description: messages.saving.readOnly });
-      } else if (saved.method === "file") {
-        toast.success(messages.saving.savedToFile(saved.name));
-      } else {
-        toast.success(messages.saving.downloaded(saved.name));
-      }
-    } catch (error) {
-      toast.error(messages.saving.notSaved, { description: (error as Error).message });
-    }
+    openSaveAsDialog();
   }
 
   async function save(): Promise<void> {
@@ -74,10 +78,63 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
     reportSaveResult(controller, await controller.save());
   }
 
-  /** The toast for a Save; none for a changed file, whose question the editor shows (PG-09.7). */
+  async function saveAs(choice: SaveAsChoice): Promise<void> {
+    if (!controller) {
+      toast(messages.saving.sampleNotSaved);
+      return;
+    }
+    try {
+      reportSaveAsOutcome(controller, choice, await controller.saveAs(choice));
+    } catch (error) {
+      toast.error(messages.saving.notSaved, { description: (error as Error).message });
+    }
+  }
+
+  async function replaceFile(): Promise<void> {
+    if (!controller) {
+      return;
+    }
+    try {
+      reportSaveAsOutcome(
+        controller,
+        { place: "device", fileName: "" },
+        await controller.replaceFile(),
+      );
+    } catch (error) {
+      toast.error(messages.saving.notSaved, { description: (error as Error).message });
+    }
+  }
+
+  /**
+   * A cancelled folder window or the Replace question leaves Save as open with nothing reported;
+   * once saved the dialog closes, the place is remembered and the save is reported.
+   */
+  function reportSaveAsOutcome(
+    controller: DiagramStorageController,
+    choice: SaveAsChoice,
+    outcome: SaveAsOutcome,
+  ): void {
+    if (outcome.outcome !== "saved") {
+      return;
+    }
+    options.closeSaveAs?.();
+    if (outcome.result.ok) {
+      options.rememberSavePlace?.(choice);
+    }
+    reportSaveResult(controller, outcome.result);
+  }
+
+  /**
+   * The toast for a Save, by the place it wrote (as the design preview's), and none for a changed
+   * file, whose question the editor shows (PG-09.7), or a diagram never saved, which opens Save as.
+   */
   function reportSaveResult(controller: DiagramStorageController, result: SaveResult): void {
     const linkedFile = controller.linkedFile;
     if (!result.ok && result.reason === "file_changed") {
+      return;
+    }
+    if (!result.ok && result.reason === "never_saved") {
+      openSaveAsDialog();
       return;
     }
     if (result.ok && result.fileProblem !== null) {
@@ -85,10 +142,12 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
       toast.error(messages.saving.fileNotWritten(linkedFile?.fileName ?? ""), {
         description: messages.linkedFileProblems[result.fileProblem],
         duration: storageProblemToastMilliseconds,
-        action: { label: messages.saving.saveToFileInstead, onClick: () => void saveToFile() },
+        action: saveAsInstead,
       });
     } else if (result.ok && linkedFile) {
       toast.success(messages.saving.savedToFile(linkedFilePath(linkedFile)));
+    } else if (result.ok && controller.downloadFileName !== null) {
+      toast.success(messages.saving.downloaded(controller.downloadFileName));
     } else if (result.ok) {
       toast.success(messages.saving.savedInBrowser);
     } else if (result.reason === "read_only") {
@@ -97,7 +156,7 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
       toast.error(messages.saving.notSaved, {
         description: messages.storageProblems[result.problem],
         duration: storageProblemToastMilliseconds,
-        action: { label: messages.saving.saveToFileInstead, onClick: () => void saveToFile() },
+        action: saveAsInstead,
       });
     }
   }
@@ -194,7 +253,10 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
   return {
     open,
     save,
-    saveToFile,
+    openSaveAs,
+    saveAs,
+    replaceFile,
+    cancelReplace: () => controller?.cancelReplace(),
     makeCopy,
     canMakeCopy: () => controller?.status === "ready" && !isReadOnly(),
     history,

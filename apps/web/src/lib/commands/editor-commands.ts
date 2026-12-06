@@ -159,12 +159,12 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       run: () => void diagramCommands.save(),
     },
     {
-      id: "file.saveToFile",
-      label: labels.saveToFile,
+      id: "file.saveAs",
+      label: labels.saveAs,
       shortcut: "Mod+Shift+S",
       worksWhileTyping: true,
       isAvailable: () => diagramCommands.canSave(),
-      run: () => void diagramCommands.saveToFile(),
+      run: () => diagramCommands.openSaveAs(),
     },
     {
       id: "file.unlinkFile",

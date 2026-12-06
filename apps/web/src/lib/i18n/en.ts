@@ -65,18 +65,18 @@ export const messages = {
   diagramDeleted: (diagramName: string) => `Deleted "${diagramName}"`,
   /** Why browser storage failed (PG-08.5), by StorageProblem. */
   storageProblems: {
-    full: "Browser storage is full, so DBTableSketch cannot save here. Free some space (delete diagrams you no longer need, or clear other sites' data), or use Save to file.",
+    full: "Browser storage is full, so DBTableSketch cannot save here. Free some space (delete diagrams you no longer need, or clear other sites' data), or use Save as to save it to a file.",
     blocked:
-      "This browser does not let DBTableSketch store anything (private windows and some privacy settings block it). Allow site data for this page, or use Save to file and open the file next time.",
+      "This browser does not let DBTableSketch store anything (private windows and some privacy settings block it). Allow site data for this page, or use Save as to save it to a file and open the file next time.",
     not_found:
       "This diagram is not saved in this browser any more. It may have been deleted in another tab.",
-    failed: "Browser storage did not work this time. Try again, or use Save to file.",
+    failed: "Browser storage did not work this time. Try again, or use Save as.",
   },
   linkedFileProblems: {
     permission_denied:
-      "The browser was not allowed to change the file. Save again and allow it, or use Save to file.",
-    file_missing: "The file was moved or deleted. Use Save to file to save it again.",
-    write_failed: "The file could not be written. Use Save to file to save it somewhere else.",
+      "The browser was not allowed to change the file. Save again and allow it, or use Save as.",
+    file_missing: "The file was moved or deleted. Use Save as to save it again.",
+    write_failed: "The file could not be written. Use Save as to save it somewhere else.",
   },
   fileOpening: {
     notOpenable: (fileName: string) =>
@@ -94,13 +94,10 @@ export const messages = {
     readOnly:
       "This diagram is open read-only: it was saved by a newer version of DBTableSketch. Update the app to edit or save it.",
     notSaved: "The diagram was not saved",
-    saveToFileInstead: "Save to file",
+    saveAsInstead: "Save as...",
     fileNotWritten: (fileName: string) => `Saved in this browser, but ${fileName} was not written`,
     sampleNotSaved:
       "The sample diagram is not saved. Open a diagram file to edit and save your own work.",
-    notSavedYet: "not saved in this browser yet",
-    saving: "saving...",
-    unsavedChanges: "unsaved changes",
     unlinked: (fileName: string) =>
       `${fileName} is no longer saved to. The file stays on this device.`,
   },
@@ -300,7 +297,6 @@ export const messages = {
     export: "Export",
     exportWithLastFormat: "Export...",
     save: "Save",
-    saveToFile: "Save to file",
     saveAs: "Save as...",
     makeCopy: "Make a copy",
     diagramSettings: "Diagram settings",

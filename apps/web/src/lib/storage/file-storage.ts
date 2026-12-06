@@ -1,9 +1,10 @@
-// FileStorage (09-core-interface.md, Persistence; PG-09): open files from the computer and Save to
-// file. Where the browser has the File System Access API (Chrome, Edge), opening keeps a handle
-// to the file and Save to file writes back to it; elsewhere (Firefox, Safari) Open reads the file
-// and Save to file downloads a new one. The picker and download functions come in through
+// FileStorage (09-core-interface.md, Persistence; PG-09, PG-11): open files from the computer,
+// choose the folder Save as > This device writes into, and download. Where the browser has the
+// File System Access API (Chrome, Edge), opening keeps a handle to the file and Save as can link a
+// file in a chosen folder (D9 of the saving plan); elsewhere (Firefox, Safari) Open reads the file
+// and Save as offers Download. The picker and download functions come in through
 // `FileSystemAccess`, so tests use fakes and the browser's own API is the default.
-import { diagramFileName, fileMimeType, isDiagramFileName } from "@dbtablesketch/file-format";
+import { fileMimeType } from "@dbtablesketch/file-format";
 
 import { stampOf, type FileLink, type FileStamp } from "./file-links.ts";
 
@@ -19,11 +20,6 @@ export type OpenedFile = {
 /** Why a linked file was not written (PG-09.6). */
 export type LinkedFileProblem = "permission_denied" | "file_missing" | "write_failed";
 
-/** How Save to file stored the diagram: written to a file on disk, or downloaded. */
-export type SavedFile =
-  | { method: "file"; name: string; handle: FileSystemFileHandle }
-  | { method: "download"; name: string };
-
 type PickerType = { description: string; accept: Record<string, string[]> };
 
 /** The parts of the File System Access API we use (Chromium only, so not in TypeScript's DOM types). */
@@ -37,6 +33,11 @@ export type FileSystemAccess = {
     suggestedName: string;
     types: PickerType[];
   }) => Promise<FileSystemFileHandle>;
+  /** The folder window Save as > This device opens (D9 of the saving plan). */
+  showDirectoryPicker?: (options: {
+    id: string;
+    mode: "readwrite";
+  }) => Promise<FileSystemDirectoryHandle>;
   /** Fallback for opening: a file input. Resolves with null when the user cancels. */
   chooseFileWithInput: (accept: string) => Promise<File | null>;
   /** Fallback for saving: downloads the bytes under the name. */
@@ -51,10 +52,6 @@ const openPickerTypes: PickerType[] = [
     description: "Diagrams and SQL",
     accept: { "application/json": [".json"], "application/sql": [".sql"] },
   },
-];
-
-const savePickerTypes: PickerType[] = [
-  { description: "DBTableSketch diagram", accept: { [fileMimeType]: [".json"] } },
 ];
 
 /** Whether Open accepts a file with this name (any letter case). */
@@ -75,9 +72,14 @@ export class FileStorage {
     this.#access = access;
   }
 
-  /** Whether Save to file can write to a file on disk rather than download one. */
+  /** Whether the browser can write files on disk (the File System Access API, D8). */
   get canWriteFiles(): boolean {
     return this.#access.showSaveFilePicker !== undefined;
+  }
+
+  /** Whether Save as can offer This device: the browser has a folder window (D9). */
+  get canChooseFolders(): boolean {
+    return this.#access.showDirectoryPicker !== undefined;
   }
 
   /** Asks for a file to open; null when the user cancels. */
@@ -101,50 +103,49 @@ export class FileStorage {
   }
 
   /**
-   * Saves the diagram's bytes (PG-09.2): back to the opened `.dbts.json` file when there is a
-   * handle, else to a file the user picks, else as a download. Null when the user cancels.
+   * Asks for the folder Save as > This device writes into, with read and write permission (D9);
+   * null when the user cancels or the browser has no folder window.
    */
-  async save(options: {
-    bytes: ArrayBuffer;
-    diagramName: string;
-    handle: FileSystemFileHandle | null;
-  }): Promise<SavedFile | null> {
-    const { bytes, diagramName, handle } = options;
-    // Only our own files are written back; a `.sql` file that was opened stays as it is.
-    if (handle && isDiagramFileName(handle.name) && (await canWrite(handle))) {
-      try {
-        await writeFile(handle, bytes);
-        return { method: "file", name: handle.name, handle };
-      } catch (error) {
-        // A moved or deleted file is saved again where the user picks (PG-09.6).
-        if (linkedFileProblemOf(error) !== "file_missing") {
-          throw error;
-        }
-      }
+  async chooseFolder(): Promise<FileSystemDirectoryHandle | null> {
+    if (!this.#access.showDirectoryPicker) {
+      return null;
     }
-    const suggestedName = diagramFileName(diagramName);
-    if (this.#access.showSaveFilePicker) {
-      let pickedHandle: FileSystemFileHandle;
-      try {
-        pickedHandle = await this.#access.showSaveFilePicker({
-          suggestedName,
-          types: savePickerTypes,
-        });
-      } catch (error) {
-        if (isPickerCancelled(error)) {
-          return null;
-        }
-        throw error;
+    try {
+      return await this.#access.showDirectoryPicker({
+        id: "dbtablesketch-save",
+        mode: "readwrite",
+      });
+    } catch (error) {
+      if (isPickerCancelled(error)) {
+        return null;
       }
-      await writeFile(pickedHandle, bytes);
-      return { method: "file", name: pickedHandle.name, handle: pickedHandle };
+      throw error;
     }
-    this.#access.download(bytes, suggestedName);
-    return { method: "download", name: suggestedName };
+  }
+
+  /** Downloads the bytes as a file with this name (Save as > Download, D4). */
+  download(bytes: ArrayBuffer, fileName: string): void {
+    this.#access.download(bytes, fileName);
   }
 }
 
-/** Reads a dropped or chosen file; `handle` is kept so Save to file can write back to it. */
+/** Whether the folder already holds a file with this name, so Save as asks to Replace it (D9). */
+export async function hasFileNamed(
+  folder: FileSystemDirectoryHandle,
+  fileName: string,
+): Promise<boolean> {
+  try {
+    await folder.getFileHandle(fileName);
+    return true;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "NotFoundError") {
+      return false;
+    }
+    throw error;
+  }
+}
+
+/** Reads a dropped or chosen file; `handle` is kept so Save can write back to it (PG-09.5). */
 export async function openedFileFromFile(
   file: File,
   handle: FileSystemFileHandle | null,
@@ -160,15 +161,6 @@ type PermissionHandle = FileSystemHandle & {
   queryPermission?: (descriptor: { mode: "readwrite" }) => Promise<PermissionState>;
   requestPermission?: (descriptor: { mode: "readwrite" }) => Promise<PermissionState>;
 };
-
-/** Whether the page may write to the file, asking the user when the browser needs to. */
-async function canWrite(handle: FileSystemFileHandle): Promise<boolean> {
-  const permissionHandle = handle as PermissionHandle;
-  if (!permissionHandle.queryPermission || !permissionHandle.requestPermission) {
-    return typeof handle.createWritable === "function";
-  }
-  return hasWritePermission(permissionHandle);
-}
 
 /** Queries the write permission, then asks for it when it is not granted yet. */
 async function hasWritePermission(permissionHandle: PermissionHandle): Promise<boolean> {
@@ -258,6 +250,7 @@ export function browserFileSystemAccess(): FileSystemAccess {
   return {
     showOpenFilePicker: browserWindow.showOpenFilePicker?.bind(globalThis),
     showSaveFilePicker: browserWindow.showSaveFilePicker?.bind(globalThis),
+    showDirectoryPicker: browserWindow.showDirectoryPicker?.bind(globalThis),
     chooseFileWithInput,
     download: downloadBytes,
   };

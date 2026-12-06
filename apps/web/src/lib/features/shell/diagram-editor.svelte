@@ -61,6 +61,10 @@
   } from "#lib/features/diagrams/diagram-storage-controller.svelte.ts";
   import { DiagramTabLock } from "#lib/features/diagrams/diagram-tab-lock.svelte.ts";
   import FileChangedDialog from "#lib/features/diagrams/file-changed-dialog.svelte";
+  import ReplaceFileDialog from "#lib/features/diagrams/replace-file-dialog.svelte";
+  import SaveAsDialog from "#lib/features/diagrams/save-as-dialog.svelte";
+  import { describeSaveStatus, savePlacesFor } from "#lib/features/diagrams/save-places.ts";
+  import { SavingPreferences } from "#lib/features/diagrams/saving-preferences.svelte.ts";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
   import LeaveWithoutSavingDialog from "#lib/features/diagrams/leave-without-saving-dialog.svelte";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
@@ -224,6 +228,8 @@
   }
 
   let isSettingsOpen = $state(false);
+  /** The place Save as used last, remembered in this browser (PG-11.2). */
+  const savingPreferences = new SavingPreferences();
   let isShortcutsSheetOpen = $state(false);
   let isCommandPaletteOpen = $state(false);
   /** Starts a second core session, for Make a copy and for reading an SQL file. */
@@ -243,6 +249,9 @@
     diagramId,
     isReadOnly: () => !isEditable(),
     openSettings: () => (isSettingsOpen = true),
+    openSaveAs: () => layout.openSaveAs(),
+    closeSaveAs: () => layout.closeSaveAs(),
+    rememberSavePlace: (choice) => savingPreferences.update({ lastSavePlace: choice.place }),
     openDiagram: (copyId) => goto(resolve("/d/[id]", { id: copyId })),
     now: currentTimeIso,
   });
@@ -510,17 +519,8 @@
   });
 
   let now = $state(new Date());
-  const savedState = $derived.by(() => {
-    if (controller.isSaving) {
-      return messages.saving.saving;
-    }
-    const savedText = controller.savedAt
-      ? messages.savedAgo(describeSavedTime(controller.savedAt, now))
-      : messages.saving.notSavedYet;
-    return controller.hasUnsavedChanges
-      ? `${savedText} · ${messages.saving.unsavedChanges}`
-      : savedText;
-  });
+  /** The top bar's save status (PG-11.3), in the design preview's words. */
+  const savedState = $derived(describeSaveStatus(controller.saveStatus, now));
 
   onMount(() => {
     const clock = setInterval(() => (now = new Date()), 30_000);
@@ -770,7 +770,12 @@
 {:else}
   <div class="flex h-dvh flex-col overflow-hidden">
     {#if !layout.isPresenting}
-      <EditorTopBar {diagramName} {savedState} linkedFile={controller.linkedFile}>
+      <EditorTopBar
+        {diagramName}
+        {savedState}
+        linkedFile={controller.linkedFile}
+        onSaveStatusClick={() => void diagramCommands.save()}
+      >
         {#snippet afterViewSwitch()}
           <button
             type="button"
@@ -916,6 +921,25 @@
       onOverwrite={() => void diagramCommands.overwriteChangedFile()}
       onOpenFileVersion={() => void diagramCommands.openFileVersion()}
       onCancel={() => diagramCommands.cancelFileChanged()}
+    />
+    <SaveAsDialog
+      isOpen={layout.isSaveAsDialogOpen}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) {
+          layout.closeSaveAs();
+        }
+      }}
+      {diagramName}
+      places={savePlacesFor(storage.files.canChooseFolders)}
+      lastPlace={savingPreferences.lastSavePlace}
+      onSave={(choice) => void diagramCommands.saveAs(choice)}
+    />
+    <ReplaceFileDialog
+      isOpen={controller.replaceQuestion !== null}
+      fileName={controller.replaceQuestion?.fileName ?? ""}
+      folderName={controller.replaceQuestion?.folderName ?? ""}
+      onReplace={() => void diagramCommands.replaceFile()}
+      onCancel={() => diagramCommands.cancelReplace()}
     />
     <LeaveWithoutSavingDialog
       isOpen={pendingLeaveUrl !== null}

@@ -14,7 +14,6 @@ export type CommandId =
   | "file.import"
   | "file.export"
   | "file.save"
-  | "file.saveToFile"
   | "file.saveAs"
   | "file.autosave"
   | "file.unlinkFile"

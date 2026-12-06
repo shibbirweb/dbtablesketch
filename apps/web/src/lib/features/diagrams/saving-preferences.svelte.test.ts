@@ -1,5 +1,5 @@
-// Where new diagrams are saved, the first-visit question and autosave, remembered in this
-// browser (PG-11.4, PG-17.2).
+// Where new diagrams are saved, the first-visit question, autosave and the place Save as used
+// last, remembered in this browser (PG-11.2, PG-11.4, PG-17.2).
 import { describe, expect, test } from "vitest";
 
 import {
@@ -49,6 +49,7 @@ describe("saving preferences", () => {
       newDiagramPlace: "device",
       isFirstVisitQuestionOn: false,
       isAutosaveOn: true,
+      lastSavePlace: null,
     });
     const nextVisit = new SavingPreferences(storage);
     expect(nextVisit.newDiagramPlace).toBe("device");
@@ -65,6 +66,18 @@ describe("saving preferences", () => {
     expect(preferences.isAutosaveOn).toBe(true);
     preferences.update({ isAutosaveOn: false });
     expect(new SavingPreferences(storage).isAutosaveOn).toBe(false);
+  });
+
+  test("PG-11.2 the place used last is remembered in this browser", () => {
+    const storage = memoryStorage();
+    const preferences = new SavingPreferences(storage);
+    expect(preferences.lastSavePlace).toBeNull();
+    preferences.update({ lastSavePlace: "download" });
+    expect(new SavingPreferences(storage).lastSavePlace).toBe("download");
+    const badPlace = new SavingPreferences(
+      memoryStorage({ [savingPreferencesStorageKey]: JSON.stringify({ lastSavePlace: "moon" }) }),
+    );
+    expect(badPlace.lastSavePlace).toBeNull();
   });
 
   test("bad stored answers fall back to the defaults field by field", () => {

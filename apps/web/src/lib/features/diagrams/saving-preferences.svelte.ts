@@ -1,6 +1,8 @@
-// Where new diagrams are saved, whether the first visit asks about it, and autosave (PG-11.4,
-// PG-17.2, D5 and D6 of the saving plan). The answers are remembered in this browser; the
+// Where new diagrams are saved, whether the first visit asks about it, autosave and the place Save
+// as used last (PG-11.2, PG-11.4, PG-17.2, D5 and D6 of the saving plan). The answers are remembered in this browser; the
 // Preferences dialog and the first-visit question change them.
+
+import type { SavePlace } from "./save-places.ts";
 
 /** "later" is Decide later: the work stays a recovery draft until the first Save (D5). */
 export type NewDiagramPlace = "device" | "browser" | "later";
@@ -11,6 +13,8 @@ type StoredPreferences = {
   newDiagramPlace: NewDiagramPlace | null;
   isFirstVisitQuestionOn: boolean;
   isAutosaveOn: boolean;
+  /** The place Save as used last, selected the next time it opens (PG-11.2). */
+  lastSavePlace: SavePlace | null;
 };
 
 type PreferencesStorage = Pick<Storage, "getItem" | "setItem">;
@@ -19,9 +23,11 @@ const defaults: StoredPreferences = {
   newDiagramPlace: null,
   isFirstVisitQuestionOn: true,
   isAutosaveOn: true,
+  lastSavePlace: null,
 };
 
 const newDiagramPlaces: NewDiagramPlace[] = ["device", "browser", "later"];
+const savePlaces: SavePlace[] = ["device", "browser", "download"];
 
 function readStoredPreferences(storage: PreferencesStorage | null): StoredPreferences {
   let stored: unknown;
@@ -45,6 +51,9 @@ function readStoredPreferences(storage: PreferencesStorage | null): StoredPrefer
         : defaults.isFirstVisitQuestionOn,
     isAutosaveOn:
       typeof fields.isAutosaveOn === "boolean" ? fields.isAutosaveOn : defaults.isAutosaveOn,
+    lastSavePlace: savePlaces.includes(fields.lastSavePlace as SavePlace)
+      ? (fields.lastSavePlace as SavePlace)
+      : defaults.lastSavePlace,
   };
 }
 
@@ -61,6 +70,8 @@ export class SavingPreferences {
   newDiagramPlace = $state<NewDiagramPlace | null>(null);
   isFirstVisitQuestionOn = $state(true);
   isAutosaveOn = $state(true);
+  /** The place Save as used last (PG-11.2); null before the first Save as in this browser. */
+  lastSavePlace = $state<SavePlace | null>(null);
 
   readonly #storage: PreferencesStorage | null;
 
@@ -70,6 +81,7 @@ export class SavingPreferences {
     this.newDiagramPlace = stored.newDiagramPlace;
     this.isFirstVisitQuestionOn = stored.isFirstVisitQuestionOn;
     this.isAutosaveOn = stored.isAutosaveOn;
+    this.lastSavePlace = stored.lastSavePlace;
   }
 
   /** The question shows while no place is chosen (Decide later chooses none) and it is on. */
@@ -95,6 +107,9 @@ export class SavingPreferences {
     if (changes.isAutosaveOn !== undefined) {
       this.isAutosaveOn = changes.isAutosaveOn;
     }
+    if (changes.lastSavePlace !== undefined) {
+      this.lastSavePlace = changes.lastSavePlace;
+    }
     this.#write();
   }
 
@@ -103,6 +118,7 @@ export class SavingPreferences {
       newDiagramPlace: this.newDiagramPlace,
       isFirstVisitQuestionOn: this.isFirstVisitQuestionOn,
       isAutosaveOn: this.isAutosaveOn,
+      lastSavePlace: this.lastSavePlace,
     };
     try {
       this.#storage?.setItem(savingPreferencesStorageKey, JSON.stringify(stored));
