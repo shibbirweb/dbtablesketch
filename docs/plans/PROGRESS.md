@@ -321,4 +321,5 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   diagram and copy into a diagram on the real editor; 17 criteria ticked
   (294 / 349), six reworded from Save to file to Save as; the plan
   archived in `docs/plans/archive/saving/`; the core handoff bullet moved
-  to HISTORY.md. Next up is PG-10 static mode on Pages.
+  to HISTORY.md. Next up is PG-10 static mode on Pages. The roadmap
+  sync's issue hashes for the five saving features followed in #483.
