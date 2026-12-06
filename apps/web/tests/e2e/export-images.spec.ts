@@ -5,9 +5,11 @@ import { readFileSync } from "node:fs";
 
 import { expect, test, type Download, type Locator, type Page } from "@playwright/test";
 
-import { generateDiagram, openDiagramFile } from "./canvas-diagrams";
-import { clickHeader, openSample } from "./canvas-behavior-pages";
+import { basePath } from "../../playwright.config";
+import { clickHeader, openSample, tableCount } from "./canvas-behavior-pages";
+import { generateDiagram } from "./canvas-diagrams";
 import { readFixture } from "./design-parity-pages";
+import { withoutFileSystemAccess } from "./diagram-files";
 
 const exportDialog = (page: Page) => page.getByRole("dialog", { name: "Export" });
 
@@ -97,6 +99,32 @@ function showsName(texts: string[], name: string): boolean {
   );
 }
 
+/**
+ * Opens a diagram file from the start page. The view fits the diagram, so a wide one is drawn
+ * at a small zoom, below the cut-off where the canvas draws table nodes: the status bar's table
+ * count says it is open.
+ */
+async function openWideDiagram(
+  page: Page,
+  diagram: { id: string; text: string },
+  tableTotal: number,
+) {
+  await withoutFileSystemAccess(page);
+  await page.goto(`${basePath}/`);
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Open file" }).click();
+  await (
+    await chooser
+  ).setFiles({
+    name: "far-apart.dbts.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(diagram.text),
+  });
+  await expect(page).toHaveURL(new RegExp(`${basePath}/d/${diagram.id}$`));
+  await expect(tableCount(page)).toContainText(new RegExp(`(^|\\D)${tableTotal} tables`));
+  await expect(page.getByTestId("drawing-progress")).toHaveCount(0);
+}
+
 /** The online shop's table names (its fixture's table ids are the tables' names). */
 function onlineShopTableNames(): string[] {
   return readFixture("online-shop")
@@ -179,7 +207,7 @@ test.describe("image export", () => {
     const [firstTable, secondTable] = diagram.schema.tables;
     diagram.layout.tables[firstTable!.id]!.x = 0;
     diagram.layout.tables[secondTable!.id]!.x = 9000;
-    await openDiagramFile(page, { id: generated.id, text: JSON.stringify(diagram) });
+    await openWideDiagram(page, { id: generated.id, text: JSON.stringify(diagram) }, 2);
 
     const dialog = await openExportWithFormat(page, "PNG");
     await dialog.getByText("Large (2x)", { exact: true }).click();
