@@ -20,8 +20,12 @@
   import { startCoreWorker } from "#lib/core";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
+  import OpenWithUnsavedChangesDialog from "#lib/features/diagrams/open-with-unsaved-changes-dialog.svelte";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
   import SaveAsDialog from "#lib/features/diagrams/save-as-dialog.svelte";
+  import SavedDiagramsDialog, {
+    type SavedDiagramChoice,
+  } from "#lib/features/diagrams/saved-diagrams-dialog.svelte";
   import { describeSaveStatus, type SavePlace } from "#lib/features/diagrams/save-places.ts";
   import { currentTimeIso } from "#lib/features/diagrams/saved-time.ts";
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
@@ -148,6 +152,75 @@
     announceSave(choice.place);
   }
 
+  function unlinkFileFromPreview() {
+    const fileName = saving.unlinkFile();
+    if (fileName !== null) {
+      toast(messages.saving.unlinked(fileName));
+    }
+  }
+
+  /**
+   * Opening another diagram with unsaved changes asks this window or a new window (PG-09.10);
+   * without unsaved changes it opens here at once.
+   */
+  let pendingOpen = $state<{ openHere: () => void; openInNewWindow: () => void } | null>(null);
+
+  function whenSaved(openHere: () => void, openInNewWindow: () => void) {
+    if (!saving.hasUnsavedChanges) {
+      openHere();
+      return;
+    }
+    pendingOpen = { openHere, openInNewWindow };
+  }
+
+  async function saveAndOpen() {
+    const open = pendingOpen;
+    pendingOpen = null;
+    await saveFromPreview();
+    open?.openHere();
+  }
+
+  function discardAndOpen() {
+    const open = pendingOpen;
+    pendingOpen = null;
+    open?.openHere();
+  }
+
+  function openInNewWindow() {
+    const open = pendingOpen;
+    pendingOpen = null;
+    open?.openInNewWindow();
+  }
+
+  /** File > Open > This device... (Mod+O): the file picker; a new window comes with part 10. */
+  function openFromDevice() {
+    whenSaved(
+      () => void diagramCommands.open(),
+      () => toast(messages.openChoice.newWindowLater),
+    );
+  }
+
+  /** File > Open > Browser... (D7): the diagrams saved in this browser. */
+  let isSavedDiagramsDialogOpen = $state(false);
+  let savedDiagrams = $state<SavedDiagramChoice[]>([]);
+
+  async function openFromBrowser() {
+    savedDiagrams = (await storage.diagrams.list()).map((summary) => ({
+      ...summary,
+      linkedFileName: null,
+    }));
+    isSavedDiagramsDialogOpen = true;
+  }
+
+  function openSavedDiagram(savedDiagramId: string) {
+    isSavedDiagramsDialogOpen = false;
+    const diagramPath = resolve("/d/[id]", { id: savedDiagramId });
+    whenSaved(
+      () => void goto(diagramPath),
+      () => window.open(diagramPath, "_blank"),
+    );
+  }
+
   // Undo feedback (feature 21): a toast says what undo or redo changed, with the opposite action.
   $effect(() => {
     const event = diagram.historyEvent;
@@ -178,10 +251,22 @@
   const previewCommands: EditorCommand[] = [
     { id: "file.new", label: labels.newDiagram, shortcut: "Mod+Alt+N" },
     {
+      id: "file.linkedFile",
+      get label() {
+        return labels.linkedFile(saving.fileName ?? "");
+      },
+      isAvailable: () => saving.isLinked,
+    },
+    {
       id: "file.open",
-      label: labels.open,
+      label: labels.openFromDevice,
       shortcut: "Mod+O",
-      run: () => void diagramCommands.open(),
+      run: openFromDevice,
+    },
+    {
+      id: "file.openFromBrowser",
+      label: labels.openFromBrowser,
+      run: () => void openFromBrowser(),
     },
     { id: "file.import", label: labels.import, shortcut: "Mod+I", run: () => editor.openImport() },
     { id: "file.export", label: labels.export, run: () => editor.openExport() },
@@ -196,6 +281,18 @@
       label: labels.saveAs,
       shortcut: "Mod+Shift+S",
       run: () => saving.openSaveAs(),
+    },
+    {
+      id: "file.autosave",
+      label: labels.autosave,
+      isChecked: () => saving.isAutosaveOn,
+      run: () => saving.toggleAutosave(),
+    },
+    {
+      id: "file.unlinkFile",
+      label: labels.unlinkFile,
+      isAvailable: () => saving.isLinked,
+      run: unlinkFileFromPreview,
     },
     {
       id: "file.makeCopy",
@@ -442,7 +539,7 @@
     }
     if (hasModifier && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "o") {
       event.preventDefault();
-      void diagramCommands.open();
+      openFromDevice();
       return;
     }
     if (hasModifier && !event.shiftKey && !event.altKey && event.key === ",") {
@@ -717,6 +814,23 @@
     places={saving.places}
     lastPlace={saving.lastPlace}
     onSave={(choice) => void saveAsFromPreview(choice)}
+  />
+  <SavedDiagramsDialog
+    isOpen={isSavedDiagramsDialogOpen}
+    onOpenChange={(isOpen) => (isSavedDiagramsDialogOpen = isOpen)}
+    diagrams={savedDiagrams}
+    {now}
+    currentDiagramId={diagramId}
+    onOpen={openSavedDiagram}
+  />
+  <OpenWithUnsavedChangesDialog
+    isOpen={pendingOpen !== null}
+    {diagramName}
+    canSave={saving.place !== null}
+    onCancel={() => (pendingOpen = null)}
+    onOpenInNewWindow={openInNewWindow}
+    onDiscardAndOpen={discardAndOpen}
+    onSaveAndOpen={() => void saveAndOpen()}
   />
   <ResetPositionsDialog />
   <ShortcutsDialog />

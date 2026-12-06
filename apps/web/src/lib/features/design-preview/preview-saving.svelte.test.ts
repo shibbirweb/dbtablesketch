@@ -1,6 +1,6 @@
 // The design preview's pretend saving (D3 of the saving plan): Save, Save as and the save status
 // (PG-11.2, PG-11.3), with nothing written anywhere.
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { PreviewDiagram } from "./preview-diagram.svelte.ts";
 import { previewSampleFor } from "./preview-samples.ts";
@@ -13,6 +13,10 @@ function previewSaving(canWriteFiles = true): PreviewSaving {
 }
 
 describe("preview saving", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test("the sample starts saved in this browser 2 minutes ago", () => {
     const saving = previewSaving();
     expect(saving.status).toEqual({
@@ -65,6 +69,54 @@ describe("preview saving", () => {
     await saving.saveAs({ place: "browser", fileName: "Online shop" });
     expect(saving.lastPlace).toBe("browser");
     expect(saving.fileName).toBeNull();
+  });
+
+  test("PG-17.1 the preview autosaves a second after the last change", async () => {
+    vi.useFakeTimers();
+    const saving = previewSaving();
+    saving.noteChange();
+    await vi.advanceTimersByTimeAsync(600);
+    saving.noteChange();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(saving.status.kind).toBe("unsaved");
+    // A second after the second change autosave starts the pretend write, which ends a tick later.
+    await vi.advanceTimersByTimeAsync(500);
+    expect(saving.status).toEqual({
+      kind: "saved",
+      place: "browser",
+      fileName: null,
+      savedAt: now,
+    });
+  });
+
+  test("PG-17.2 turning autosave off leaves the changes unsaved", async () => {
+    vi.useFakeTimers();
+    const saving = previewSaving();
+    expect(saving.isAutosaveOn).toBe(true);
+    saving.noteChange();
+    saving.toggleAutosave();
+    expect(saving.isAutosaveOn).toBe(false);
+    saving.noteChange();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(saving.status.kind).toBe("unsaved");
+    saving.toggleAutosave();
+    expect(saving.isAutosaveOn).toBe(true);
+  });
+
+  test("PG-09.8 Unlink file keeps the diagram in the browser", async () => {
+    const saving = previewSaving();
+    expect(saving.isLinked).toBe(false);
+    expect(saving.unlinkFile()).toBeNull();
+    await saving.saveAs({ place: "device", fileName: "orders" });
+    expect(saving.isLinked).toBe(true);
+    expect(saving.unlinkFile()).toBe("orders.dbts.json");
+    expect(saving.isLinked).toBe(false);
+    expect(saving.status).toEqual({
+      kind: "saved",
+      place: "browser",
+      fileName: null,
+      savedAt: now,
+    });
   });
 
   test("every recorded step, undo and redo raises the preview diagram's change count", () => {

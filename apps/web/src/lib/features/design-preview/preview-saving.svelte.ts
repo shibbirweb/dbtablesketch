@@ -1,6 +1,7 @@
 // The design preview's pretend saving (D3 of the saving plan): Save, Save as and the save status
 // behave as they will on the real editor, so the owner can try every state on /d/online-shop,
 // but nothing is written anywhere. Part 7 puts the same dialog and status on the real editor.
+// Autosave and Unlink file (PG-17, PG-09.8) are simulated too; parts 6 and 9 build them for real.
 import {
   diagramFileName,
   savePlacesFor,
@@ -21,20 +22,27 @@ export class PreviewSaving {
   /** The place Save as used last, selected next time (PG-11.2). */
   lastPlace = $state<SavePlace | null>(null);
   isSaveAsOpen = $state(false);
+  /** Autosave (PG-17.2): on by default; the preview does not remember it. */
+  isAutosaveOn = $state(true);
   readonly places: SavePlace[];
 
   readonly #now: () => string;
   readonly #saveDelayMilliseconds: number;
+  readonly #autosaveDelayMilliseconds: number;
+  #autosaveTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(options: {
     canWriteFiles: boolean;
     /** The current time as ISO 8601. */
     now?: () => string;
     saveDelayMilliseconds?: number;
+    /** How long after the last change autosave saves (PG-17.1). */
+    autosaveDelayMilliseconds?: number;
   }) {
     this.places = savePlacesFor(options.canWriteFiles);
     this.#now = options.now ?? currentTimeIso;
     this.#saveDelayMilliseconds = options.saveDelayMilliseconds ?? 400;
+    this.#autosaveDelayMilliseconds = options.autosaveDelayMilliseconds ?? 1000;
     this.savedAt = timeIsoBefore(this.#now(), twoMinutes);
   }
 
@@ -51,8 +59,51 @@ export class PreviewSaving {
     return { kind: "saved", place: this.place, fileName: this.fileName, savedAt: this.savedAt };
   });
 
+  /** A diagram saved to a file on this device that Save writes too (PG-09.5). */
+  isLinked = $derived(this.place === "device" && this.fileName !== null);
+
+  /** An edit: unsaved changes, and with autosave on a save a moment after the last edit. */
   noteChange(): void {
     this.hasUnsavedChanges = true;
+    if (!this.isAutosaveOn || this.place === null) {
+      return;
+    }
+    this.#clearAutosaveTimer();
+    this.#autosaveTimer = setTimeout(() => {
+      this.#autosaveTimer = null;
+      if (this.isAutosaveOn && this.hasUnsavedChanges && !this.isSaving && this.place !== null) {
+        void this.#pretendWrite();
+      }
+    }, this.#autosaveDelayMilliseconds);
+  }
+
+  /** File > Autosave: turning it off leaves the changes for Save (PG-17.2). */
+  toggleAutosave(): void {
+    this.isAutosaveOn = !this.isAutosaveOn;
+    if (!this.isAutosaveOn) {
+      this.#clearAutosaveTimer();
+    }
+  }
+
+  /**
+   * File > Unlink file (PG-09.8): Save stops writing the file and keeps the diagram in this
+   * browser. Returns the file's name, or null when the diagram was not linked.
+   */
+  unlinkFile(): string | null {
+    if (!this.isLinked) {
+      return null;
+    }
+    const fileName = this.fileName;
+    this.place = "browser";
+    this.fileName = null;
+    return fileName;
+  }
+
+  #clearAutosaveTimer(): void {
+    if (this.#autosaveTimer !== null) {
+      clearTimeout(this.#autosaveTimer);
+      this.#autosaveTimer = null;
+    }
   }
 
   /** The status click and Save: saves to the place, or opens Save as when never saved. */

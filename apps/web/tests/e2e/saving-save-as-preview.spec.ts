@@ -108,6 +108,13 @@ test.describe("Save as on the design preview", () => {
   }) => {
     await openEditor(page);
     await expect(saveStatus(page)).toHaveText("saved 2 minutes ago · in this browser");
+    // Autosave would save a second after the edit.
+    await page
+      .getByRole("navigation", { name: "Menu" })
+      .getByRole("button", { name: "File" })
+      .click();
+    await page.getByRole("menuitemcheckbox", { name: "Autosave" }).click();
+    await page.keyboard.press("Escape");
     await chooseMenuItem(page, "Edit", /^Add table/);
     await expect(saveStatus(page)).toHaveText("unsaved changes · in this browser");
     await saveStatus(page).click();
