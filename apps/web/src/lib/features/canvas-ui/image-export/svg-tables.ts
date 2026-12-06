@@ -12,14 +12,7 @@ import type { KeyIcon } from "../table-card/table-card-model.ts";
 import { columnRowHeight, tableHeaderHeight } from "../table-geometry.ts";
 import { imageTableColor, mixColors, type ImageColors } from "./image-colors.ts";
 import { iconSvg, type IconName } from "./svg-icons.ts";
-import {
-  escapeXml,
-  estimatedTextWidth,
-  formatNumber,
-  svgIdOf,
-  textSvg,
-  truncatedText,
-} from "./svg-text.ts";
+import { escapeXml, textWidth, formatNumber, svgIdOf, textSvg, truncatedText } from "./svg-text.ts";
 
 /** The id of the shadow filter `diagramSvg` defines once, for tables and notes. */
 export const shadowFilterId = "card-shadow";
@@ -40,7 +33,7 @@ const badgeHeight = 14;
 const toggleBox = 16;
 const chevronSize = 14;
 
-/** The drawn height: the header alone when collapsed, otherwise one row per column (at least one). */
+/** The core's height: the header alone when collapsed, otherwise one row per column. */
 export function tableImageHeight(table: Pick<TableRender, "collapsed" | "columns">): number {
   return tableImageHeightOf(table.collapsed, table.columns.length);
 }
@@ -50,7 +43,7 @@ export function tableImageHeightOf(isCollapsed: boolean, columnCount: number): n
   if (isCollapsed) {
     return tableHeaderHeight;
   }
-  return tableHeaderHeight + Math.max(1, columnCount) * columnRowHeight;
+  return tableHeaderHeight + columnCount * columnRowHeight;
 }
 
 const keyIconNames: Record<Exclude<KeyIcon, null>, IconName> = {
@@ -69,7 +62,7 @@ function keyIconColor(keyIcon: Exclude<KeyIcon, null>, colors: ImageColors): str
 
 /** An AI or `=` badge with its left edge at `x`; returns the SVG and the badge's width. */
 function badgeSvg(label: string, x: number, middle: number, colors: ImageColors) {
-  const width = estimatedTextWidth(label, badgeFontSize, "sans") + 8;
+  const width = textWidth(label, badgeFontSize, "sans", 600) + 8;
   const svg = `<rect x="${formatNumber(x)}" y="${formatNumber(middle - badgeHeight / 2)}" width="${formatNumber(width)}" height="${badgeHeight}" rx="3" fill="${colors.muted}"/>${textSvg(label, x + width / 2, middle, { fill: colors.mutedForeground, size: badgeFontSize, font: "sans", weight: 600, anchor: "middle" })}`;
   return { svg, width };
 }
@@ -78,7 +71,7 @@ function badgeSvg(label: string, x: number, middle: number, colors: ImageColors)
  * A path for a box with its own corner radii (horizontal and vertical, as CSS draws a border's
  * inner edge), top corners then bottom corners.
  */
-function roundedBoxPath(
+export function roundedBoxPath(
   box: { left: number; top: number; width: number; height: number },
   top: { horizontal: number; vertical: number },
   bottom: { horizontal: number; vertical: number },
@@ -175,7 +168,7 @@ function headerSvg(table: TableRender, colors: ImageColors): string {
         anchor: "end",
       }),
     );
-    right -= estimatedTextWidth(countText, countFontSize, "mono") + itemGap;
+    right -= textWidth(countText, countFontSize, "mono") + itemGap;
   }
   if (table.has_comment && !table.collapsed) {
     rightItems.push(
@@ -190,7 +183,7 @@ function headerSvg(table: TableRender, colors: ImageColors): string {
     right -= smallIconSize + itemGap;
   }
   const nameLeft = cardBorder + sidePadding;
-  const name = truncatedText(table.name, right - nameLeft, tableFontSize, "mono");
+  const name = truncatedText(table.name, right - nameLeft, tableFontSize, "mono", 600);
   parts.push(
     textSvg(name, nameLeft, middle, {
       fill: colors.cardForeground,
@@ -242,11 +235,13 @@ function rowSvg(
 
   // The type at the right edge, an enum's cut at half the row as the card does.
   const typeRight = tableWidth - cardBorder - sidePadding;
-  const nullableWidth = cardColumn.isNullable ? estimatedTextWidth("?", tableFontSize, "mono") : 0;
+  const nullableWidth = cardColumn.isNullable ? textWidth("?", tableFontSize, "mono") : 0;
+  // `max-w-1/2` of the row's content box, inside the borders and the padding.
+  const typeRoom = (tableWidth - cardBorder * 2 - sidePadding * 2) / 2;
   const typeText = cardColumn.enumValues
-    ? truncatedText(cardColumn.typeText, tableWidth / 2 - nullableWidth, tableFontSize, "mono")
+    ? truncatedText(cardColumn.typeText, typeRoom - nullableWidth, tableFontSize, "mono")
     : cardColumn.typeText;
-  const typeWidth = estimatedTextWidth(typeText, tableFontSize, "mono") + nullableWidth;
+  const typeWidth = textWidth(typeText, tableFontSize, "mono") + nullableWidth;
   const nullableMark = cardColumn.isNullable
     ? `<tspan dominant-baseline="central" fill="${colors.warning}">?</tspan>`
     : "";
@@ -268,12 +263,13 @@ function rowSvg(
   const trailingWidth =
     (cardColumn.hasComment ? smallIconSize + itemGap : 0) +
     badges.reduce(
-      (total, badge) => total + estimatedTextWidth(badge, badgeFontSize, "sans") + 8 + itemGap,
+      (total, badge) => total + textWidth(badge, badgeFontSize, "sans", 600) + 8 + itemGap,
       0,
     );
   const nameLeft = iconLeft + keyIconBox + itemGap;
   const nameRoom = typeRight - typeWidth - itemGap - trailingWidth - nameLeft;
-  const name = truncatedText(cardColumn.name, nameRoom, tableFontSize, "mono");
+  const nameWeight = cardColumn.keyIcon === "primary" ? 600 : 400;
+  const name = truncatedText(cardColumn.name, nameRoom, tableFontSize, "mono", nameWeight);
   parts.push(
     textSvg(name, nameLeft, middle, {
       fill: colors.cardForeground,
@@ -281,7 +277,7 @@ function rowSvg(
       ...(cardColumn.keyIcon === "primary" ? { weight: 600 } : {}),
     }),
   );
-  let left = nameLeft + estimatedTextWidth(name, tableFontSize, "mono") + itemGap;
+  let left = nameLeft + textWidth(name, tableFontSize, "mono", nameWeight) + itemGap;
   if (cardColumn.hasComment) {
     parts.push(
       iconSvg("comment", left, middle - smallIconSize / 2, smallIconSize, colors.mutedForeground),
@@ -316,11 +312,31 @@ export function tableSvg(table: TableRender, colors: ImageColors, isPrint: boole
           rowSvg(column, rowPosition, rowPosition === table.columns.length - 1, table.w, colors),
         )
         .join("");
+  // The border as CSS paints a rounded one: the ring between the card's edge (radius 8) and its
+  // padding edge (radius 7), filled.
+  const borderPath =
+    roundedBoxPath(
+      { left: 0, top: 0, width: table.w, height },
+      { horizontal: cardRadius, vertical: cardRadius },
+      { horizontal: cardRadius, vertical: cardRadius },
+    ) +
+    roundedBoxPath(
+      {
+        left: cardBorder,
+        top: cardBorder,
+        width: table.w - cardBorder * 2,
+        height: height - cardBorder * 2,
+      },
+      { horizontal: cardRadius - cardBorder, vertical: cardRadius - cardBorder },
+      { horizontal: cardRadius - cardBorder, vertical: cardRadius - cardBorder },
+    );
+  // The clip only cuts text at the card's sides; the header's square bottom corners of a table
+  // with no columns are painted over the rounded corner, as on the canvas.
   return [
     `<g data-table="${escapeXml(table.id)}" transform="translate(${formatNumber(table.x)} ${formatNumber(table.y)})">`,
-    `<clipPath id="${clipId}"><rect width="${width}" height="${height}" rx="${cardRadius}"/></clipPath>`,
+    `<clipPath id="${clipId}"><rect width="${width}" height="${height}"/></clipPath>`,
     `<rect width="${width}" height="${height}" rx="${cardRadius}" fill="${colors.card}"${shadow}/>`,
-    `<rect x="0.5" y="0.5" width="${formatNumber(table.w - 1)}" height="${height - 1}" rx="${cardRadius - 0.5}" fill="none" stroke="${colors.border}"/>`,
+    `<path d="${borderPath}" fill="${colors.border}" fill-rule="evenodd"/>`,
     `<g clip-path="url(#${clipId})">${headerSvg(table, colors)}${rows}</g>`,
     "</g>",
   ].join("");

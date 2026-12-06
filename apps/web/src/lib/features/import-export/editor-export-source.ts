@@ -17,6 +17,7 @@ import type {
 import { diagramSvg } from "#lib/features/canvas-ui/image-export/diagram-svg.ts";
 import { readImageColors } from "#lib/features/canvas-ui/image-export/image-colors.ts";
 import { boundsOfEntries, imageSizeOf } from "#lib/features/canvas-ui/image-export/image-size.ts";
+import { canvasTextMeasurer } from "#lib/features/canvas-ui/image-export/svg-text.ts";
 import {
   rasterizeSvg,
   type RasterMediaType,
@@ -155,6 +156,7 @@ export function createEditorExportSource(dependencies: EditorExportDependencies)
       lineLabels: look.lineLabels,
       dialect: session.dialect,
       colors,
+      measureText: canvasTextMeasurer(),
     });
     if (!drawn) {
       throw new Error(labels.emptyScope);

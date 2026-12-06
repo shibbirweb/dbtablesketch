@@ -20,7 +20,13 @@ import { printColors, type ImageColors } from "./image-colors.ts";
 import { groupSvg, noteSvg } from "./svg-groups-notes.ts";
 import { relationshipLabelSvg, relationshipSvg } from "./svg-lines.ts";
 import { shadowFilterId, tableImageHeight, tableSvg } from "./svg-tables.ts";
-import { formatNumber, monoFontStack, sansFontStack } from "./svg-text.ts";
+import {
+  formatNumber,
+  monoFontStack,
+  sansFontStack,
+  withTextMeasurer,
+  type TextMeasurer,
+} from "./svg-text.ts";
 
 export type DiagramSvgOptions = {
   style: "onlineDocs" | "print";
@@ -36,6 +42,8 @@ export type DiagramSvgOptions = {
   lineLabels?: LineLabels;
   /** The diagram's dialect, for the default constraint names of line labels. */
   dialect?: Dialect | "";
+  /** Measures text in the canvas's fonts (`canvasTextMeasurer`); widths are estimated without. */
+  measureText?: TextMeasurer;
 };
 
 export type DiagramSvg = { svg: string; width: number; height: number };
@@ -130,6 +138,10 @@ const shadowFilter = [
 
 /** The scope drawn as one SVG, or null when it holds no table, group or note. */
 export function diagramSvg(render: RenderData[], options: DiagramSvgOptions): DiagramSvg | null {
+  return withTextMeasurer(options.measureText, () => drawDiagramSvg(render, options));
+}
+
+function drawDiagramSvg(render: RenderData[], options: DiagramSvgOptions): DiagramSvg | null {
   const isPrint = options.style === "print";
   const colors = isPrint ? printColors : options.colors;
   const tables = render.filter(

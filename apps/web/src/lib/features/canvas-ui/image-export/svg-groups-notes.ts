@@ -10,15 +10,8 @@ import { noteFontSizeFromCore, noteFontSizes } from "../note-styles.ts";
 import { groupHeaderHeight } from "../table-geometry.ts";
 import { imageNoteColor, imageTableColor, type ImageColors } from "./image-colors.ts";
 import { iconSvg } from "./svg-icons.ts";
-import { shadowFilterId } from "./svg-tables.ts";
-import {
-  escapeXml,
-  estimatedTextWidth,
-  formatNumber,
-  svgIdOf,
-  textSvg,
-  truncatedText,
-} from "./svg-text.ts";
+import { roundedBoxPath, shadowFilterId } from "./svg-tables.ts";
+import { escapeXml, textWidth, formatNumber, svgIdOf, textSvg, truncatedText } from "./svg-text.ts";
 
 const groupRadius = 12;
 const groupBorder = 2;
@@ -26,6 +19,63 @@ const groupFontSize = 12;
 const groupIconSize = 14;
 const groupSidePadding = 12;
 const groupItemGap = 6;
+
+/** The border's dash and gap, the browser's dashes for a 2 px border. */
+const groupDash = 6;
+const groupGap = 4;
+
+/**
+ * The dashes of one straight side `length` long, as `group-region-view.svelte` fills them: a
+ * 6 px dash every tile, the tile stretched so a whole number fits the side plus one gap, so the
+ * side starts and ends with a dash. Offsets from the side's start.
+ */
+function sideDashOffsets(length: number): number[] {
+  const tileCount = Math.max(1, Math.round((length + groupGap) / (groupDash + groupGap)));
+  const tile = (length + groupGap) / tileCount;
+  return Array.from({ length: tileCount }, (_, index) => index * tile);
+}
+
+/**
+ * The region's dashed border at 35% of its color: filled dashes on the straight sides between
+ * the corners, and a dashed quarter ring of the 12 px radius at each corner.
+ */
+function groupBorderSvg(width: number, height: number, color: string): string {
+  const horizontalLength = width - groupRadius * 2;
+  const verticalLength = height - groupRadius * 2;
+  const dashes: string[] = [];
+  for (const offset of sideDashOffsets(horizontalLength)) {
+    const dashWidth = Math.min(groupDash, horizontalLength - offset);
+    const left = formatNumber(groupRadius + offset);
+    for (const top of [0, height - groupBorder]) {
+      dashes.push(
+        `<rect x="${left}" y="${formatNumber(top)}" width="${formatNumber(dashWidth)}" height="${groupBorder}"/>`,
+      );
+    }
+  }
+  for (const offset of sideDashOffsets(verticalLength)) {
+    const dashHeight = Math.min(groupDash, verticalLength - offset);
+    const top = formatNumber(groupRadius + offset);
+    for (const left of [0, width - groupBorder]) {
+      dashes.push(
+        `<rect x="${formatNumber(left)}" y="${top}" width="${groupBorder}" height="${formatNumber(dashHeight)}"/>`,
+      );
+    }
+  }
+  const ringRadius = groupRadius - groupBorder / 2;
+  const right = width - groupBorder / 2;
+  const bottom = height - groupBorder / 2;
+  const edge = groupBorder / 2;
+  const corners = [
+    `M${edge} ${groupRadius}A${ringRadius} ${ringRadius} 0 0 1 ${groupRadius} ${edge}`,
+    `M${formatNumber(width - groupRadius)} ${edge}A${ringRadius} ${ringRadius} 0 0 1 ${formatNumber(right)} ${groupRadius}`,
+    `M${formatNumber(right)} ${formatNumber(height - groupRadius)}A${ringRadius} ${ringRadius} 0 0 1 ${formatNumber(width - groupRadius)} ${formatNumber(bottom)}`,
+    `M${groupRadius} ${formatNumber(bottom)}A${ringRadius} ${ringRadius} 0 0 1 ${edge} ${formatNumber(height - groupRadius)}`,
+  ];
+  return [
+    `<g fill="${color}" fill-opacity="0.35">${dashes.join("")}</g>`,
+    `<path d="${corners.join("")}" fill="none" stroke="${color}" stroke-opacity="0.35" stroke-width="${groupBorder}" stroke-dasharray="${groupDash} ${groupGap}"/>`,
+  ].join("");
+}
 
 export function groupSvg(group: GroupRender, tableCount: number, colors: ImageColors): string {
   const color = imageTableColor(group.color, colors);
@@ -41,14 +91,14 @@ export function groupSvg(group: GroupRender, tableCount: number, colors: ImageCo
   const iconLeft = headerLeft + groupSidePadding;
   const nameLeft = iconLeft + groupIconSize + groupItemGap;
   const countText = String(tableCount);
-  const countWidth = estimatedTextWidth(countText, groupFontSize, "mono");
+  const countWidth = textWidth(countText, groupFontSize, "mono");
   const nameRoom = group.w - groupBorder - groupSidePadding - countWidth - groupItemGap - nameLeft;
-  const name = truncatedText(group.name, nameRoom, groupFontSize, "mono");
-  const countLeft = nameLeft + estimatedTextWidth(name, groupFontSize, "mono") + groupItemGap;
+  const name = truncatedText(group.name, nameRoom, groupFontSize, "mono", 600);
+  const countLeft = nameLeft + textWidth(name, groupFontSize, "mono", 600) + groupItemGap;
   return [
     `<g data-group="${escapeXml(group.id)}" transform="translate(${formatNumber(group.x)} ${formatNumber(group.y)})">`,
     `<rect width="${width}" height="${height}" rx="${groupRadius}" fill="${color}" fill-opacity="0.06"/>`,
-    `<rect x="1" y="1" width="${formatNumber(group.w - 2)}" height="${formatNumber(group.h - 2)}" rx="${groupRadius - 1}" fill="none" stroke="${color}" stroke-opacity="0.35" stroke-width="${groupBorder}" stroke-dasharray="6 4"/>`,
+    groupBorderSvg(group.w, group.h, color),
     `<path d="${headerPath}" fill="${color}" fill-opacity="0.14"/>`,
     iconSvg("folder", iconLeft, headerMiddle - groupIconSize / 2, groupIconSize, color),
     textSvg(name, nameLeft, headerMiddle, {
@@ -77,7 +127,7 @@ function wrappedLines(text: string, maximumWidth: number, fontSize: number): str
     let line = "";
     for (const word of paragraph.split(" ")) {
       const candidate = line === "" ? word : `${line} ${word}`;
-      if (line !== "" && estimatedTextWidth(candidate, fontSize, "sans") > maximumWidth) {
+      if (line !== "" && textWidth(candidate, fontSize, "sans") > maximumWidth) {
         lines.push(line);
         line = word;
       } else {
@@ -87,6 +137,25 @@ function wrappedLines(text: string, maximumWidth: number, fontSize: number): str
     lines.push(line);
   }
   return lines;
+}
+
+/** The note's border as CSS paints it: the ring between its edge (radius 6) and padding edge. */
+function noteBorderPath(width: number, height: number): string {
+  const outer = { horizontal: noteRadius, vertical: noteRadius };
+  const inner = { horizontal: noteRadius - noteBorder, vertical: noteRadius - noteBorder };
+  return (
+    roundedBoxPath({ left: 0, top: 0, width, height }, outer, outer) +
+    roundedBoxPath(
+      {
+        left: noteBorder,
+        top: noteBorder,
+        width: width - noteBorder * 2,
+        height: height - noteBorder * 2,
+      },
+      inner,
+      inner,
+    )
+  );
 }
 
 export function noteSvg(note: NoteRender, colors: ImageColors, isPrint: boolean): string {
@@ -114,12 +183,14 @@ export function noteSvg(note: NoteRender, colors: ImageColors, isPrint: boolean)
     .join("");
   const tapeWidth = 56;
   const tapeHeight = 14;
+  const tapeTop = noteBorder - 8;
   return [
     `<g data-note="${escapeXml(note.id)}" transform="translate(${formatNumber(note.x)} ${formatNumber(note.y)})">`,
     `<clipPath id="${clipId}"><rect x="${textLeft}" y="${textTop}" width="${formatNumber(Math.max(0, note.w - textLeft * 2))}" height="${formatNumber(Math.max(0, note.h - textTop * 2))}"/></clipPath>`,
     `<rect width="${width}" height="${height}" rx="${noteRadius}" fill="${imageNoteColor(note.color, colors)}"${shadow}/>`,
-    `<rect x="0.5" y="0.5" width="${formatNumber(note.w - 1)}" height="${formatNumber(note.h - 1)}" rx="${noteRadius - 0.5}" fill="none" stroke="${colors.noteBorder}"/>`,
-    `<rect x="${formatNumber(note.w / 2 - tapeWidth / 2)}" y="-8" width="${tapeWidth}" height="${tapeHeight}" rx="2" fill="${colors.blueprintSoft}" fill-opacity="0.8" transform="rotate(-2 ${formatNumber(note.w / 2)} -1)"/>`,
+    `<path d="${noteBorderPath(note.w, note.h)}" fill="${colors.noteBorder}" fill-rule="evenodd"/>`,
+    // `-top-2` from the padding box, inside the 1 px border, turned about its own center.
+    `<rect x="${formatNumber(note.w / 2 - tapeWidth / 2)}" y="${tapeTop}" width="${tapeWidth}" height="${tapeHeight}" rx="2" fill="${colors.blueprintSoft}" fill-opacity="0.8" transform="rotate(-2 ${formatNumber(note.w / 2)} ${tapeTop + tapeHeight / 2})"/>`,
     `<g clip-path="url(#${clipId})"${isEmpty ? ' opacity="0.7"' : ""}>${textLines}</g>`,
     "</g>",
   ].join("");

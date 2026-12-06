@@ -24,7 +24,7 @@ import {
 } from "../relationship-ends.ts";
 import { tableHeaderHeight } from "../table-geometry.ts";
 import type { ImageColors } from "./image-colors.ts";
-import { escapeXml, estimatedTextWidth, formatNumber, textSvg } from "./svg-text.ts";
+import { escapeXml, textWidth, formatNumber, textSvg } from "./svg-text.ts";
 import { tableImageHeight } from "./svg-tables.ts";
 
 /** Relationship lines are drawn at 70% (`text-muted-foreground/70`). */
@@ -56,7 +56,7 @@ function routeEndOf(table: TableRender, columnId: Id): RouteEnd {
 
 /** A line label (RL-10.3) centred on the line's middle, as `line-label.svelte` draws it. */
 function lineLabelSvg(text: string, x: number, y: number, colors: ImageColors): string {
-  const width = estimatedTextWidth(text, lineLabelFontSize, "mono") + 10;
+  const width = textWidth(text, lineLabelFontSize, "mono") + 10;
   return [
     `<rect x="${formatNumber(x - width / 2)}" y="${formatNumber(y - lineLabelHeight / 2)}" width="${formatNumber(width)}" height="${lineLabelHeight}" rx="4" fill="${colors.card}" stroke="${colors.border}"/>`,
     textSvg(text, x, y, {

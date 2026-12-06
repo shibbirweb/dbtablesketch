@@ -51,6 +51,7 @@ const iconShapes: Record<IconName, string> = {
 
 /** An icon of `size` units with its top left corner at `x`, `y`, in `color`. */
 export function iconSvg(name: IconName, x: number, y: number, size: number, color: string): string {
-  const scale = size / 24;
-  return `<g transform="translate(${formatNumber(x)} ${formatNumber(y)}) scale(${formatNumber(scale)})" color="${color}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconShapes[name]}</g>`;
+  // Four decimals: 14 / 24 cut to two would draw a 14 px icon 0.1 px small.
+  const scale = Math.round((size / 24) * 10000) / 10000;
+  return `<g transform="translate(${formatNumber(x)} ${formatNumber(y)}) scale(${scale})" color="${color}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconShapes[name]}</g>`;
 }
