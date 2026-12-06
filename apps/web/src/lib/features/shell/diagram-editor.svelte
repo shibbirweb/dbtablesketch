@@ -108,6 +108,7 @@
       session,
       storage: storage.diagrams,
       files: storage.files,
+      fileLinks: storage.fileLinks,
       recoveryDrafts: storage.recoveryDrafts,
     }),
   );
@@ -768,7 +769,7 @@
 {:else}
   <div class="flex h-dvh flex-col overflow-hidden">
     {#if !layout.isPresenting}
-      <EditorTopBar {diagramName} {savedState}>
+      <EditorTopBar {diagramName} {savedState} linkedFile={controller.linkedFile}>
         {#snippet afterViewSwitch()}
           <button
             type="button"

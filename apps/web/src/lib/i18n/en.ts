@@ -72,6 +72,12 @@ export const messages = {
       "This diagram is not saved in this browser any more. It may have been deleted in another tab.",
     failed: "Browser storage did not work this time. Try again, or use Save to file.",
   },
+  linkedFileProblems: {
+    permission_denied:
+      "The browser was not allowed to change the file. Save again and allow it, or use Save to file.",
+    file_missing: "The file was moved or deleted. Use Save to file to save it again.",
+    write_failed: "The file could not be written. Use Save to file to save it somewhere else.",
+  },
   fileOpening: {
     notOpenable: (fileName: string) =>
       `${fileName} is not a file DBTableSketch opens. Open a .dbts.json diagram file or an .sql file.`,
@@ -89,6 +95,7 @@ export const messages = {
       "This diagram is open read-only: it was saved by a newer version of DBTableSketch. Update the app to edit or save it.",
     notSaved: "The diagram was not saved",
     saveToFileInstead: "Save to file",
+    fileNotWritten: (fileName: string) => `Saved in this browser, but ${fileName} was not written`,
     sampleNotSaved:
       "The sample diagram is not saved. Open a diagram file to edit and save your own work.",
     notSavedYet: "not saved in this browser yet",

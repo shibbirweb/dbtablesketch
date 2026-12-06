@@ -1,7 +1,7 @@
 // Open, Save, Save to file, Make a copy, Diagram settings, and undo and redo of the real document
 // for the editor, with the toasts that report how each went (PG-08.1, PG-08.5, PG-09.1, PG-09.2,
-// DM-04.1). When browser storage is full or blocked, the message offers Save to file instead
-// (PG-08.5).
+// DM-04.1, PG-09.6). When browser storage is full or blocked, or a linked file was not written,
+// the message offers Save to file instead (PG-08.5).
 import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
 import { showUndoMessage } from "#lib/features/canvas-ui/undo-message.ts";
@@ -15,6 +15,7 @@ import type { DiagramStorageController } from "./diagram-storage-controller.svel
 import { makeDiagramCopy } from "./make-diagram-copy.ts";
 import { openFileInEditor } from "./open-file-command.ts";
 import type { OpenedFileHandOff } from "./opened-files.ts";
+import { linkedFilePath } from "./save-places.ts";
 
 type CommandOptions = {
   /** Null for the sample diagram, which is never saved. */
@@ -71,7 +72,17 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
       return;
     }
     const result = await controller.save();
-    if (result.ok) {
+    const linkedFile = controller.linkedFile;
+    if (result.ok && result.fileProblem !== null) {
+      // PG-09.6: browser storage is saved, the linked file is not.
+      toast.error(messages.saving.fileNotWritten(linkedFile?.fileName ?? ""), {
+        description: messages.linkedFileProblems[result.fileProblem],
+        duration: storageProblemToastMilliseconds,
+        action: { label: messages.saving.saveToFileInstead, onClick: () => void saveToFile() },
+      });
+    } else if (result.ok && linkedFile) {
+      toast.success(messages.saving.savedToFile(linkedFilePath(linkedFile)));
+    } else if (result.ok) {
       toast.success(messages.saving.savedInBrowser);
     } else if (result.reason === "read_only") {
       toast.error(messages.saving.notSaved, { description: messages.saving.readOnly });

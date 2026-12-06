@@ -5,12 +5,19 @@
 // `FileSystemAccess`, so tests use fakes and the browser's own API is the default.
 import { diagramFileName, fileMimeType, isDiagramFileName } from "@dbtablesketch/file-format";
 
+import { stampOf, type FileLink, type FileStamp } from "./file-links.ts";
+
 /** A file the user opened, with the handle to write back to where the browser gives one. */
 export type OpenedFile = {
   name: string;
   bytes: ArrayBuffer;
   handle: FileSystemFileHandle | null;
+  /** The file's stamp when it was read (PG-09.7); null when the file gave none. */
+  stamp: FileStamp | null;
 };
+
+/** Why a linked file was not written (PG-09.6). */
+export type LinkedFileProblem = "permission_denied" | "file_missing" | "write_failed";
 
 /** How Save to file stored the diagram: written to a file on disk, or downloaded. */
 export type SavedFile =
@@ -105,8 +112,15 @@ export class FileStorage {
     const { bytes, diagramName, handle } = options;
     // Only our own files are written back; a `.sql` file that was opened stays as it is.
     if (handle && isDiagramFileName(handle.name) && (await canWrite(handle))) {
-      await writeFile(handle, bytes);
-      return { method: "file", name: handle.name, handle };
+      try {
+        await writeFile(handle, bytes);
+        return { method: "file", name: handle.name, handle };
+      } catch (error) {
+        // A moved or deleted file is saved again where the user picks (PG-09.6).
+        if (linkedFileProblemOf(error) !== "file_missing") {
+          throw error;
+        }
+      }
     }
     const suggestedName = diagramFileName(diagramName);
     if (this.#access.showSaveFilePicker) {
@@ -135,14 +149,14 @@ export async function openedFileFromFile(
   file: File,
   handle: FileSystemFileHandle | null,
 ): Promise<OpenedFile> {
-  return { name: file.name, bytes: await file.arrayBuffer(), handle };
+  return { name: file.name, bytes: await file.arrayBuffer(), handle, stamp: stampOf(file) };
 }
 
 async function openedFileFromHandle(handle: FileSystemFileHandle): Promise<OpenedFile> {
   return openedFileFromFile(await handle.getFile(), handle);
 }
 
-type PermissionHandle = FileSystemFileHandle & {
+type PermissionHandle = FileSystemHandle & {
   queryPermission?: (descriptor: { mode: "readwrite" }) => Promise<PermissionState>;
   requestPermission?: (descriptor: { mode: "readwrite" }) => Promise<PermissionState>;
 };
@@ -153,10 +167,55 @@ async function canWrite(handle: FileSystemFileHandle): Promise<boolean> {
   if (!permissionHandle.queryPermission || !permissionHandle.requestPermission) {
     return typeof handle.createWritable === "function";
   }
+  return hasWritePermission(permissionHandle);
+}
+
+/** Queries the write permission, then asks for it when it is not granted yet. */
+async function hasWritePermission(permissionHandle: PermissionHandle): Promise<boolean> {
+  if (!permissionHandle.queryPermission || !permissionHandle.requestPermission) {
+    return true;
+  }
   if ((await permissionHandle.queryPermission({ mode: "readwrite" })) === "granted") {
     return true;
   }
   return (await permissionHandle.requestPermission({ mode: "readwrite" })) === "granted";
+}
+
+/**
+ * Asks for write permission on the link's folder, or its file when it has no folder (D9, D10).
+ * Call it first in a click handler, before anything else is awaited (PG-09.9): the browser shows
+ * its permission prompt only during the click.
+ */
+export async function askWritePermission(
+  link: Pick<FileLink, "fileHandle" | "folderHandle">,
+): Promise<boolean> {
+  const permissionHandle = (link.folderHandle ?? link.fileHandle) as PermissionHandle;
+  try {
+    return await hasWritePermission(permissionHandle);
+  } catch {
+    // A request outside a click or on a handle the browser dropped is refused, not thrown on.
+    return false;
+  }
+}
+
+/** Writes the bytes to a linked file and returns the file's stamp after writing. */
+export async function writeLinkedFile(
+  fileHandle: FileSystemFileHandle,
+  bytes: ArrayBuffer,
+): Promise<FileStamp> {
+  await writeFile(fileHandle, bytes);
+  return stampOf(await fileHandle.getFile());
+}
+
+/** The problem an error from writing a linked file stands for. */
+export function linkedFileProblemOf(error: unknown): LinkedFileProblem {
+  if (error instanceof DOMException && error.name === "NotFoundError") {
+    return "file_missing";
+  }
+  if (error instanceof DOMException && error.name === "NotAllowedError") {
+    return "permission_denied";
+  }
+  return "write_failed";
 }
 
 async function writeFile(handle: FileSystemFileHandle, bytes: ArrayBuffer): Promise<void> {

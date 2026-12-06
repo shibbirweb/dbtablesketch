@@ -1,0 +1,138 @@
+// Linked files on the real editor (PG-09.5, PG-09.6, PG-09.9): a .dbts.json file opened from the
+// computer stays linked across reloads, Save writes it as well as browser storage, asking the
+// write permission on the click, and a file that cannot be written still leaves the diagram saved
+// in the browser. The File System Access API is faked with real handles from the origin private
+// file system (device-files.ts), so the app keeps them in IndexedDB as it keeps real ones.
+import { expect, test, type Page } from "@playwright/test";
+
+import { basePath } from "../../playwright.config";
+
+import { hasRecoveryDraft, readSavedDocumentText, savedDocumentText } from "./browser-storage";
+import {
+  deleteDeviceFile,
+  chooseDeviceFile,
+  putDeviceFile,
+  readDeviceFile,
+  refuseFilePermission,
+  useDeviceFiles,
+} from "./device-files";
+import {
+  blogFileText,
+  blogId,
+  chooseFileMenuItem,
+  openBlogFromTheList,
+  renameDiagram,
+  saveInBrowser,
+  withoutFileSystemAccess,
+} from "./diagram-files";
+
+const shopId = "01a2291d-7571-713d-9fe5-38a9bf9a5100";
+
+/** Opens blog.dbts.json from the device with the list's Open file button. */
+async function openLinkedBlog(page: Page): Promise<void> {
+  await useDeviceFiles(page);
+  await page.goto(`${basePath}/`);
+  await putDeviceFile(page, "blog.dbts.json", blogFileText);
+  await chooseDeviceFile(page, "open", "blog.dbts.json");
+  await page.getByRole("button", { name: "Open file" }).click();
+  await expect(page).toHaveURL(new RegExp(`${basePath}/d/${blogId}$`));
+  await expect(page.getByTestId("editor-title")).toHaveText("Blog");
+}
+
+const linkedFileBadge = (page: Page) => page.getByTestId("linked-file");
+
+test.describe("Linked files", () => {
+  test("PG-09.5 a .dbts.json file opened with File > Open stays linked after a reload", async ({
+    page,
+  }) => {
+    await openLinkedBlog(page);
+    await putDeviceFile(page, "shop.dbts.json", savedDocumentText(shopId, "Shop"));
+    await chooseDeviceFile(page, "open", "shop.dbts.json");
+    await chooseFileMenuItem(page, "Open");
+    await expect(page).toHaveURL(new RegExp(`${basePath}/d/${shopId}$`));
+    await expect(page.getByTestId("editor-title")).toHaveText("Shop");
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect(page.getByText("Saved to shop.dbts.json")).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByTestId("editor-title")).toHaveText("Shop");
+    await expect(linkedFileBadge(page)).toHaveText("shop.dbts.json");
+    await renameDiagram(page, "Shop after reload");
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect(page.getByText("Saved to shop.dbts.json")).toBeVisible();
+    expect(await readDeviceFile(page, "shop.dbts.json")).toContain('"name": "Shop after reload"');
+  });
+
+  test("PG-09.6 Mod+S writes the linked file and browser storage", async ({ page }) => {
+    await openLinkedBlog(page);
+    await renameDiagram(page, "Company blog");
+
+    await page.keyboard.press("ControlOrMeta+s");
+
+    await expect(page.getByText("Saved to blog.dbts.json")).toBeVisible();
+    const fileText = await readDeviceFile(page, "blog.dbts.json");
+    expect(fileText).toBe(blogFileText.replace('"name": "Blog"', '"name": "Company blog"'));
+    expect(await readSavedDocumentText(page, blogId)).toBe(fileText);
+    await expect(page.getByTestId("saved-state")).not.toContainText("unsaved changes");
+  });
+
+  test("PG-09.6 a deleted linked file still saves to the browser and offers Save to file", async ({
+    page,
+  }) => {
+    await openLinkedBlog(page);
+    await renameDiagram(page, "Company blog");
+    await deleteDeviceFile(page, "blog.dbts.json");
+
+    await page.keyboard.press("ControlOrMeta+s");
+
+    const message = page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Saved in this browser, but blog.dbts.json was not written" });
+    await expect(message).toBeVisible();
+    await expect(message).toContainText("The file was moved or deleted.");
+    expect(await readSavedDocumentText(page, blogId)).toContain('"name": "Company blog"');
+    await expect(page.getByTestId("saved-state")).toContainText("unsaved changes");
+
+    await chooseDeviceFile(page, "save", "blog again.dbts.json");
+    await message.getByRole("button", { name: "Save to file" }).click();
+    await expect(page.getByText("Saved to blog again.dbts.json")).toBeVisible();
+    expect(await readDeviceFile(page, "blog again.dbts.json")).toContain('"name": "Company blog"');
+    await expect(linkedFileBadge(page)).toHaveText("blog again.dbts.json");
+  });
+
+  test("PG-09.9 a refused permission keeps the recovery draft and the unsaved changes", async ({
+    page,
+  }) => {
+    await openLinkedBlog(page);
+    await renameDiagram(page, "Company blog");
+    // The draft is written about a second after the last change.
+    await expect.poll(() => hasRecoveryDraft(page, blogId)).toBe(true);
+    await refuseFilePermission(page);
+
+    await page.keyboard.press("ControlOrMeta+s");
+
+    await expect(page.getByText("The browser was not allowed to change the file.")).toBeVisible();
+    expect(await readDeviceFile(page, "blog.dbts.json")).toBe(blogFileText);
+    expect(await readSavedDocumentText(page, blogId)).toContain('"name": "Company blog"');
+    expect(await hasRecoveryDraft(page, blogId)).toBe(true);
+    await expect(page.getByTestId("saved-state")).toContainText("unsaved changes");
+  });
+
+  test("PG-09.5 the top bar shows the linked file's name with a file icon", async ({ page }) => {
+    await openLinkedBlog(page);
+    const badge = linkedFileBadge(page);
+    await expect(badge).toHaveText("blog.dbts.json");
+    await expect(badge.locator('[data-icon="file"]')).toBeVisible();
+    await expect(badge.locator('[data-icon="folder"]')).toHaveCount(0);
+  });
+
+  test("PG-09.5 a browser without the File System Access API makes no link", async ({ page }) => {
+    await withoutFileSystemAccess(page);
+    await openBlogFromTheList(page);
+    await expect(linkedFileBadge(page)).toHaveCount(0);
+    await saveInBrowser(page);
+    await page.reload();
+    await expect(page.getByTestId("editor-title")).toHaveText("Blog");
+    await expect(linkedFileBadge(page)).toHaveCount(0);
+  });
+});

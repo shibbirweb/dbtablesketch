@@ -90,3 +90,29 @@ export async function readSavedDocumentText(page: Page, diagramId: string): Prom
     },
   );
 }
+
+/** Whether the page's browser storage holds a recovery draft of the diagram (PG-08.3). */
+export async function hasRecoveryDraft(page: Page, diagramId: string): Promise<boolean> {
+  return page.evaluate(
+    async ({ databaseName, databaseVersion, storeName, diagramId }) => {
+      const database = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open(databaseName, databaseVersion);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const draft = await new Promise<unknown>((resolve, reject) => {
+        const request = database.transaction(storeName).objectStore(storeName).get(diagramId);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      database.close();
+      return draft !== undefined;
+    },
+    {
+      databaseName: browserDatabaseName,
+      databaseVersion: browserDatabaseVersion,
+      storeName: storeNames.recoveryDrafts,
+      diagramId,
+    },
+  );
+}

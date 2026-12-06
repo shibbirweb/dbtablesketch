@@ -82,7 +82,7 @@ The parts run one at a time, in order: 2 and 3 build on 1, 3b on 3, the plan pau
 - [x] Part 3 Dialogs on the preview (2026-12-06)
 - [x] Part 3b Linked folder on the preview (2026-12-06)
 - [x] Part 4 Linked file storage (2026-12-06)
-- [ ] Part 5 Save a linked file
+- [x] Part 5 Save a linked file (2026-12-06)
 - [ ] Part 6 Changed on disk and Unlink
 - [ ] Part 7 Save as and the save status
 - [ ] Part 8 First visit and keeping storage
@@ -109,11 +109,11 @@ The parts run one at a time, in order: 2 and 3 build on 1, 3b on 3, the plan pau
 
 Each part replaces this section when it ends.
 
-- Stopped: part 4 done; part 5 is next.
-- Done: part 4, built as the Code section says. `browser-database.ts` is at `browserDatabaseVersion = 2` with `storeNames.fileLinks` and the version 2 upgrade step. New `apps/web/src/lib/storage/file-links.ts`: types `FileStamp { lastModified, size }` and `FileLink { diagramId, fileHandle, folderHandle (null for an opened file, D10), fileName, stamp (null until read or written once) }`; class `FileLinks` (constructor takes the shared database connection) with `read(diagramId): FileLink | null`, `list(): FileLink[]`, `write(link)`, `updateStamp(diagramId, stamp)` (no-op without a link) and `remove(diagramId)`; functions `stampOf(file)` and `isSameStamp(first, second)`. `BrowserStorage.remove` also deletes the diagram's link in the same transaction. `AppStorage` has `fileLinks: FileLinks`, made in `createBrowserAppStorage` over the shared connection. Nothing uses it yet.
-- Changes from the Code section: none. `storage-context.ts` is the only place that builds an `AppStorage`; the test in `diagram-storage-controller.svelte.test.ts` builds its own controller options, so part 5 adds `fileLinks` there when the controller takes it.
-- For part 5: the controller needs `fileLinks` in its options (`diagram-storage-controller.svelte.ts:36` area, `diagram-editor.svelte:111`), a `LinkedFile` for the top bar from `link.folderHandle?.name ?? null` and `link.fileName` (D9, D10), and `ReplaceFileDialog` before writing over a name already in the folder.
-- Left: parts 5 to 12.
-- Decisions: D1 to D11; none added in part 4.
-- Files: `apps/web/src/lib/storage/browser-database.ts`, `browser-storage.ts`, `browser-storage.test.ts`, `storage-adapter.ts`, `storage-context.ts`, `file-links.ts` (new), `file-links.test.ts` (new). `bunx --bun vitest run src/lib/storage` passes (24 tests), `bun run check` passes. No CHANGELOG line: nothing user-visible yet.
+- Stopped: part 5 done; part 6 is next.
+- Done: part 5, built as the Code section says. `file-storage.ts`: `LinkedFileProblem`, `OpenedFile.stamp` (set by `openedFileFromFile`), `askWritePermission(link)` (folder handle first, else file handle; a thrown request counts as refused), `writeLinkedFile(handle, bytes)` returning the stamp, `linkedFileProblemOf(error)`. The controller has `fileLinks` in its options, `link` (replaces `fileHandle`) and `linkedFile`; `openSaved` reads the link, `openFile` writes it, `save()` asks permission before serializing and returns `{ ok: true, fileProblem }`, keeping the draft and the unsaved mark on a file problem; `saveToFile()` asks permission first and moves the link to the saved file. `create-diagram-commands.ts` toasts `Saved to <path>` for a linked save and `fileNotWritten` with `linkedFileProblems[problem]` and a Save to file button otherwise. The real editor passes `storage.fileLinks` and renders `linkedFile` in `EditorTopBar`.
+- Changes from the Code section: (1) only `.dbts.json` files are linked on open (`isDiagramFileName`), matching PG-09.5 and FileStorage's write-back rule, so a plain `.json` file is not written over. (2) `FileStorage.save` falls through to the save picker when writing back fails with NotFoundError, so the toast's Save to file works on a deleted file. (3) `saveToFile` keeps the link's `folderHandle` when it wrote back to the same handle (D9), so part 7's folder links survive a Save to file. (4) Unit tests use `HandleKeepingFileLinks` (a `FileLinks` subclass over the same fake IndexedDB that keeps the fake handles aside), since fake handles hold functions IndexedDB cannot clone; `fakeFileHandle` takes `permission: "granted" | "asked" | "denied"` ("asked" lets the request be seen in `events`). (5) e2e `useDeviceFiles` makes the open picker throw AbortError when no file was chosen; `hasRecoveryDraft(page, diagramId)` added to `tests/e2e/browser-storage.ts`.
+- For part 6: the changed on disk check goes in `save()` between the permission and the write; `link.stamp` is set on open (from the file) and after every write, `isSameStamp` compares. `controller.link` is the place to clear for Unlink (`fileLinks.remove`).
+- Left: parts 6 to 12.
+- Decisions: D1 to D11; none added in part 5.
+- Files: `apps/web/src/lib/storage/file-storage.ts`, `features/diagrams/diagram-storage-controller.svelte.ts` and its test, `create-diagram-commands.ts`, `sql-file.ts` and its test, `features/shell/diagram-editor.svelte`, `i18n/en.ts`, `tests/e2e/device-files.ts` (new), `tests/e2e/saving-linked-files.spec.ts` (new), `tests/e2e/browser-storage.ts`, `CHANGELOG.md`. Web vitest passes (438 tests), `bun run check` passes; e2e left to CI.
 - Open questions: none.

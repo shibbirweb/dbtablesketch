@@ -49,7 +49,7 @@ describe("readSqlFile", () => {
   test("PG-09.1 an SQL file becomes a diagram file named after it, with a new id and no handle", async () => {
     const starter = sessionStarter();
     const read = await readSqlFile(
-      { name: "shop.sql", bytes: bytesOf(shopSql), handle: null },
+      { name: "shop.sql", bytes: bytesOf(shopSql), handle: null, stamp: null },
       () => starter.startSession(),
     );
     expect(read.file.name).toBe("shop.dbts.json");
@@ -61,7 +61,7 @@ describe("readSqlFile", () => {
     expect(starter.started).toEqual([{ isClosed: true }]);
 
     const readAgain = await readSqlFile(
-      { name: "shop.sql", bytes: bytesOf(shopSql), handle: null },
+      { name: "shop.sql", bytes: bytesOf(shopSql), handle: null, stamp: null },
       () => starter.startSession(),
     );
     expect(readAgain.diagramId).not.toBe(read.diagramId);
@@ -70,7 +70,7 @@ describe("readSqlFile", () => {
   test("PG-09.1 an SQL file's skipped statements come back as warnings", async () => {
     const starter = sessionStarter();
     const read = await readSqlFile(
-      { name: "shop.sql", bytes: bytesOf(shopSql), handle: null },
+      { name: "shop.sql", bytes: bytesOf(shopSql), handle: null, stamp: null },
       () => starter.startSession(),
     );
     expect(read.warnings).toHaveLength(1);
