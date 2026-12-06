@@ -23,6 +23,7 @@ import {
   chooseFileMenuItem,
   openBlogFromTheList,
   renameDiagram,
+  saveAsDialog,
   saveInBrowser,
   withoutFileSystemAccess,
 } from "./diagram-files";
@@ -98,7 +99,7 @@ test.describe("Linked files", () => {
     await expect(page.getByTestId("saved-state")).not.toContainText("unsaved changes");
   });
 
-  test("PG-09.6 a deleted linked file still saves to the browser and offers Save to file", async ({
+  test("PG-09.6 a deleted linked file still saves to the browser and offers Save as", async ({
     page,
   }) => {
     await openLinkedBlog(page);
@@ -115,11 +116,15 @@ test.describe("Linked files", () => {
     expect(await readSavedDocumentText(page, blogId)).toContain('"name": "Company blog"');
     await expect(page.getByTestId("saved-state")).toContainText("unsaved changes");
 
-    await chooseDeviceFile(page, "save", "blog again.dbts.json");
-    await message.getByRole("button", { name: "Save to file" }).click();
-    await expect(page.getByText("Saved to blog again.dbts.json")).toBeVisible();
-    expect(await readDeviceFile(page, "blog again.dbts.json")).toContain('"name": "Company blog"');
-    await expect(linkedFileBadge(page)).toHaveText("blog again.dbts.json");
+    await message.getByRole("button", { name: "Save as..." }).click();
+    const saveAs = saveAsDialog(page);
+    await saveAs.getByLabel("File name").fill("blog again");
+    await saveAs.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Saved to Projects/blog again.dbts.json")).toBeVisible();
+    expect(await readDeviceFile(page, "Projects/blog again.dbts.json")).toContain(
+      '"name": "Company blog"',
+    );
+    await expect(linkedFileBadge(page)).toHaveText("Projects/blog again.dbts.json");
   });
 
   test("PG-09.9 a refused permission keeps the recovery draft and the unsaved changes", async ({

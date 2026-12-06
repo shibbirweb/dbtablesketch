@@ -5,9 +5,17 @@
 import type { Page } from "@playwright/test";
 
 /** The sessionStorage keys the faked pickers read, so a test chooses a file before a click. */
-const chosenPathKeys = { open: "e2e.openFile", save: "e2e.saveFile" } as const;
+const chosenPathKeys = {
+  open: "e2e.openFile",
+  save: "e2e.saveFile",
+  folder: "e2e.folder",
+} as const;
 
-/** Pickers return real handles from the origin private file system, so links can be stored. */
+/**
+ * Pickers return real handles from the origin private file system, so links can be stored. The
+ * folder window of Save as > This device (D9) answers the folder `chooseDeviceFolder` named,
+ * "Projects" unless another was chosen.
+ */
 export async function useDeviceFiles(page: Page): Promise<void> {
   await page.addInitScript((keys) => {
     async function fileHandleAt(path: string, options: { create: boolean }) {
@@ -33,6 +41,16 @@ export async function useDeviceFiles(page: Page): Promise<void> {
       configurable: true,
       value: async (options: { suggestedName: string }) =>
         fileHandleAt(sessionStorage.getItem(keys.save) ?? options.suggestedName, { create: true }),
+    });
+    Object.defineProperty(window, "showDirectoryPicker", {
+      configurable: true,
+      value: async () => {
+        let folder = await navigator.storage.getDirectory();
+        for (const folderName of (sessionStorage.getItem(keys.folder) ?? "Projects").split("/")) {
+          folder = await folder.getDirectoryHandle(folderName, { create: true });
+        }
+        return folder;
+      },
     });
   }, chosenPathKeys);
 }
@@ -115,6 +133,14 @@ export async function chooseDeviceFile(
   await page.evaluate(({ key, path }) => sessionStorage.setItem(key, path), {
     key: chosenPathKeys[kind],
     path,
+  });
+}
+
+/** The folder the next Save as > This device folder window answers (D9). */
+export async function chooseDeviceFolder(page: Page, folderPath: string): Promise<void> {
+  await page.evaluate(({ key, folderPath }) => sessionStorage.setItem(key, folderPath), {
+    key: chosenPathKeys.folder,
+    folderPath,
   });
 }
 

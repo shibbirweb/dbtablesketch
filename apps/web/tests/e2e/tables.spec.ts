@@ -1,18 +1,20 @@
 // Tables on the real canvas, through the core (01-canvas-editor.md, TB): adding, defaults,
 // renaming, colors, comments, duplicating, deleting, the Tables list, resizing and names.
-import { readFileSync } from "node:fs";
-
 import { expect, test, type Page } from "@playwright/test";
 
 import {
   canvasViewport,
-  chooseMenuItem,
   nodePosition,
   nodeWidth,
   tableNode,
   waitForCanvas,
 } from "./canvas-diagrams";
-import { openBlogFromTheList, withoutFileSystemAccess } from "./diagram-files";
+import {
+  downloadWithSaveAs,
+  openBlogFromTheList,
+  saveInBrowser,
+  withoutFileSystemAccess,
+} from "./diagram-files";
 
 async function openBlog(page: Page) {
   await withoutFileSystemAccess(page);
@@ -27,9 +29,7 @@ async function addTable(page: Page) {
 }
 
 async function savedDiagram(page: Page) {
-  const downloading = page.waitForEvent("download");
-  await chooseMenuItem(page, "File", "Save to file");
-  return JSON.parse(readFileSync(await (await downloading).path(), "utf8")) as {
+  return JSON.parse(await downloadWithSaveAs(page)) as {
     schema: {
       tables: { id: string; name: string; color: string | null; comment: string }[];
       relationships: unknown[];
@@ -282,8 +282,8 @@ test.describe("tables", () => {
         .getByRole("list", { name: "Columns of posts" })
         .getByRole("textbox", { name: "Name of column user_id" }),
     ).toBeVisible();
-    await page.keyboard.press("ControlOrMeta+s");
-    await expect(page.getByTestId("saved-state")).toHaveText("saved now");
+    await saveInBrowser(page);
+    await expect(page.getByTestId("saved-state")).toHaveText("saved now · in this browser");
     await page.reload();
     await waitForCanvas(page);
     await expect(posts).toBeVisible();
@@ -307,8 +307,10 @@ test.describe("tables", () => {
     const saved = await savedDiagram(page);
     const usersId = saved.schema.tables.find((table) => table.name === "users")!.id;
     expect(saved.layout.tables[usersId]?.width).toBe(width);
-    await page.keyboard.press("ControlOrMeta+s");
-    await expect(page.getByTestId("saved-state")).toHaveText("saved now");
+    // Download keeps the diagram in this browser too (D4), so the reload opens it.
+    await expect(page.getByTestId("saved-state")).toHaveText(
+      "saved now · in this browser and downloaded",
+    );
     await page.reload();
     await waitForCanvas(page);
     expect(await nodeWidth(tableNode(page, "users"))).toBe(width);

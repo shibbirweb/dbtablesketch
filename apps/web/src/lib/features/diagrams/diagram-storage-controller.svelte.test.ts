@@ -304,6 +304,19 @@ describe("DiagramStorageController", () => {
     expect(controller.hasUnsavedChanges).toBe(true);
   });
 
+  test("PG-08.5 Download still downloads the file when browser storage is blocked", async () => {
+    const blockedBrowser = browser({ storageBlocked: true });
+    const { controller } = await blockedBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    expect(await controller.saveAs({ place: "download", fileName: "Blog" })).toEqual({
+      outcome: "saved",
+      result: { ok: false, reason: "storage", problem: "blocked", downloadedAs: "Blog.dbts.json" },
+    });
+    expect(blockedBrowser.files.downloads).toEqual([
+      { fileName: "Blog.dbts.json", text: blogFileText },
+    ]);
+  });
+
   test("PG-09.2 Save writes back to the opened .dbts.json file where the browser allows it", async () => {
     const thisBrowser = browser({ canWriteFiles: true });
     const { controller } = await thisBrowser.openPage();

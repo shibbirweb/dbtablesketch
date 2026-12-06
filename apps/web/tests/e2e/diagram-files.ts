@@ -30,10 +30,13 @@ export const shopSqlFile = {
   buffer: Buffer.from(shopSqlText),
 };
 
-/** Firefox and Safari have no File System Access API: Open uses a file input, Save to file downloads. */
+/**
+ * Firefox and Safari have no File System Access API: Open uses a file input, and Save as offers
+ * Download in place of This device (PG-11.1).
+ */
 export async function withoutFileSystemAccess(page: Page) {
   await page.addInitScript(() => {
-    for (const name of ["showOpenFilePicker", "showSaveFilePicker"]) {
+    for (const name of ["showOpenFilePicker", "showSaveFilePicker", "showDirectoryPicker"]) {
       Object.defineProperty(window, name, { value: undefined, configurable: true });
     }
   });
@@ -66,9 +69,35 @@ export async function renameDiagram(page: Page, diagramName: string) {
   await expect(page.getByTestId("editor-title")).toHaveText(diagramName);
 }
 
+export const saveAsDialog = (page: Page) => page.getByRole("dialog", { name: "Save as" });
+
+/**
+ * Save (Mod+S) in this browser. A diagram never saved opens Save as first (PG-11.3), where Browser
+ * is chosen.
+ */
 export async function saveInBrowser(page: Page) {
   await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByText("Saved in this browser")).toBeVisible();
+  const savedMessage = page.getByText("Saved in this browser", { exact: true });
+  await expect(savedMessage.or(saveAsDialog(page)).first()).toBeVisible();
+  if (await saveAsDialog(page).isVisible()) {
+    await saveAsDialog(page).getByText("Browser", { exact: true }).click();
+    await saveAsDialog(page).getByRole("button", { name: "Save", exact: true }).click();
+    await expect(saveAsDialog(page)).toBeHidden();
+  }
+  await expect(savedMessage.first()).toBeVisible();
+}
+
+/**
+ * File > Save as... with Download, as in Firefox and Safari (open the page with
+ * `withoutFileSystemAccess`); returns the downloaded file's text. Download then stays the
+ * diagram's save place, kept in the browser too (D4).
+ */
+export async function downloadWithSaveAs(page: Page): Promise<string> {
+  const downloading = page.waitForEvent("download");
+  await chooseFileMenuItem(page, "Save as");
+  await saveAsDialog(page).getByText("Download", { exact: true }).click();
+  await saveAsDialog(page).getByRole("button", { name: "Save", exact: true }).click();
+  return readFileSync(await (await downloading).path(), "utf8");
 }
 
 /** Drops a file on the page the way the browser does, with a DataTransfer holding it. */

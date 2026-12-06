@@ -84,7 +84,7 @@ The parts run one at a time, in order: 2 and 3 build on 1, 3b on 3, the plan pau
 - [x] Part 4 Linked file storage (2026-12-06)
 - [x] Part 5 Save a linked file (2026-12-06)
 - [x] Part 6 Changed on disk and Unlink (2026-12-06)
-- [ ] Part 7 Save as and the save status
+- [x] Part 7 Save as and the save status (2026-12-06)
 - [ ] Part 8 First visit and keeping storage
 - [ ] Part 9 Autosave
 - [ ] Part 10 Open choices
@@ -110,9 +110,12 @@ The parts run one at a time, in order: 2 and 3 build on 1, 3b on 3, the plan pau
 
 Each part replaces this section when it ends.
 
-- Stopped: part 7 after step 3 (committed locally, not pushed). Steps 4 and 5 are left: the e2e tests still choose File > Save to file and read the old status text, so CI would fail until they move.
-- Done so far in part 7: the controller's save place (`savePlace`, `saveStatus`, `downloadFileName`, `saveAs`, `replaceFile`, `cancelReplace`, `replaceQuestion`; `save()` returns `never_saved` for a diagram never saved), `FileStorage.chooseFolder`, `canChooseFolders`, `download`, `hasFileNamed` (`FileStorage.save` and `SavedFile` removed), `SavingPreferences.lastSavePlace`, `DiagramCommands.openSaveAs`, `saveAs`, `replaceFile`, `cancelReplace` (Save to file gone everywhere), `file.saveAs` on the real editor, `SaveAsDialog` and `ReplaceFileDialog` in `diagram-editor.svelte`, the status from `describeSaveStatus` and clickable. Web vitest 450 passing, svelte-check clean.
-- Left: parts 7 (steps 4 and 5) to 12.
+- Stopped: part 7 done; part 8 is next.
+- Done: part 7, built as the Code section says. Controller: `savePlace` (device / download / browser / null), `saveStatus`, `downloadFileName` (kept in the summary, D4), `replaceQuestion`, `saveAs(choice)` returning `SaveAsOutcome`, `replaceFile()`, `cancelReplace()`; `save()` returns `{ ok: false, reason: "never_saved" }` for a diagram never saved, and Save as writes through the private `#write`. `FileStorage`: `canChooseFolders`, `chooseFolder()`, `download()`, `hasFileNamed()`; `FileStorage.save` and `SavedFile` are gone. `SavingPreferences.lastSavePlace`. `DiagramCommands`: `openSaveAs`, `saveAs`, `replaceFile`, `cancelReplace` (no `saveToFile`); `never_saved` opens Save as; problem toasts offer "Save as...". `LayoutState.isSaveAsDialogOpen`, `openSaveAs()`, `closeSaveAs()`. `file.saveAs` (Mod+Shift+S) on the real editor; `diagram-editor.svelte` renders `SaveAsDialog` (places from `canChooseFolders`, last place from its `savingPreferences`) and `ReplaceFileDialog`, and the status from `describeSaveStatus`, clickable.
+- Changes from the Code section: `createDiagramCommands`'s `openSaveAs`, `closeSaveAs`, `rememberSavePlace` are optional, since the preview calls it without a controller and is not changed. `#summary()` adds `downloadFileName` only while it is set, so other summaries keep their shape. With browser storage blocked, Save as > Download still downloads: the storage result carries `downloadedAs` and the toast says "Downloaded X, but this browser did not keep a copy" (new `saving.downloadedWithoutBrowserCopy`), otherwise a private window could save nothing. `useDeviceFiles` had no folder window (the Known facts were wrong): it now fakes `showDirectoryPicker` over the origin private file system, "Projects" unless `chooseDeviceFolder(page, path)` names another. The e2e helper `saveInBrowser` chooses Browser when Save opens Save as; `downloadWithSaveAs` returns the text, `saveAsDialog(page)` is shared. Leave-question tests save once first, since Save there on a never saved diagram opens Save as (the leave is cancelled). `saving-save-as-preview.spec.ts` moved into `saving-save-as.spec.ts` (both pages, plus two real editor tests).
+- For part 8: `SavingPreferences` is created in `diagram-editor.svelte` as `savingPreferences`. A diagram opened from a linked file and not yet in browser storage shows "unsaved changes" (the preview's rule: no `savedAt`). For part 9: the PG-11.3 both-pages test turns Autosave off only on the preview (`if (side === "preview")`); drop the condition once the real File menu has Autosave, and pass `isAutosave` to skip the download (Code section).
+- For the adviser: PG-09.2, PG-09.6 and PG-09.8 still say "Save to file"; their tests now name Save as (`PG-09.2 Save writes back...`, `PG-09.2 Save as > Download...`, `PG-09.6 ... offers Save as`, `PG-09.8 Save as to another file moves the link`).
+- Left: parts 8 to 12.
 - Decisions: D1 to D12.
-- Files: see `git show --stat HEAD`.
+- Files: controller and its test, `create-diagram-commands.ts`, `diagram-commands.ts`, `saving-preferences.svelte.ts` and its test, `storage/file-storage.ts`, `storage-adapter.ts`, `storage-context.ts`, `layout-state.svelte.ts`, `command-registry.ts`, `editor-commands.ts`, `menu-bar.svelte`, `diagram-editor.svelte`, `i18n/en.ts`; e2e `diagram-files.ts`, `device-files.ts`, `saving-save-as.spec.ts` (new), `canvas`, `tables`, `columns`, `relationships`, `indexes`, `open-and-save`, `saving-linked-files`, `unsaved-changes-and-tabs` specs; `CHANGELOG.md`. Web vitest 451 passing, `bun run check` passes; e2e in CI.
 - Open questions: none.

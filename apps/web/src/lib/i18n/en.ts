@@ -91,6 +91,8 @@ export const messages = {
     savedInBrowser: "Saved in this browser",
     savedToFile: (fileName: string) => `Saved to ${fileName}`,
     downloaded: (fileName: string) => `Downloaded ${fileName}`,
+    downloadedWithoutBrowserCopy: (fileName: string) =>
+      `Downloaded ${fileName}, but this browser did not keep a copy`,
     readOnly:
       "This diagram is open read-only: it was saved by a newer version of DBTableSketch. Update the app to edit or save it.",
     notSaved: "The diagram was not saved",

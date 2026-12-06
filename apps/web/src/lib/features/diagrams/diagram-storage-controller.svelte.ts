@@ -56,7 +56,16 @@ export type SaveResult =
   /** The diagram was never saved: nothing is written and the editor opens Save as (PG-11.3). */
   | { ok: false; reason: "never_saved" }
   | { ok: false; reason: "file_changed"; fileName: string }
-  | { ok: false; reason: "storage"; problem: StorageProblem };
+  | {
+      ok: false;
+      reason: "storage";
+      problem: StorageProblem;
+      /**
+       * The file downloaded anyway while Download is the save place, so the work still leaves a
+       * browser that keeps nothing (private windows); absent otherwise.
+       */
+      downloadedAs?: string;
+    };
 
 /** Save as > Save: saved, stopped to ask Replace (D9), or the folder window was cancelled. */
 export type SaveAsOutcome =
@@ -381,6 +390,15 @@ export class DiagramStorageController {
       } catch (error) {
         this.#hasUnwrittenChanges = true;
         this.storageProblem = storageProblemOf(error);
+        if (!link && this.downloadFileName !== null) {
+          this.#files.download(bytes, this.downloadFileName);
+          return {
+            ok: false,
+            reason: "storage",
+            problem: this.storageProblem,
+            downloadedAs: this.downloadFileName,
+          };
+        }
         return { ok: false, reason: "storage", problem: this.storageProblem };
       }
       this.storageProblem = null;

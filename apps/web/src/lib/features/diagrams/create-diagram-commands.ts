@@ -152,6 +152,12 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
       toast.success(messages.saving.savedInBrowser);
     } else if (result.reason === "read_only") {
       toast.error(messages.saving.notSaved, { description: messages.saving.readOnly });
+    } else if (result.downloadedAs !== undefined) {
+      // Download still gave the user the file; only the browser's copy is missing.
+      toast.warning(messages.saving.downloadedWithoutBrowserCopy(result.downloadedAs), {
+        description: messages.storageProblems[result.problem],
+        duration: storageProblemToastMilliseconds,
+      });
     } else {
       toast.error(messages.saving.notSaved, {
         description: messages.storageProblems[result.problem],

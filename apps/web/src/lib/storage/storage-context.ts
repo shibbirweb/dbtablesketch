@@ -16,7 +16,7 @@ export type AppStorage = {
   recoveryDrafts: RecoveryDrafts;
   /** Linked files (PG-09.5). */
   fileLinks: FileLinks;
-  /** Open files and Save to file (PG-09). */
+  /** Open files, the folder Save as writes into, and downloads (PG-09, PG-11). */
   files: FileStorage;
 };
 
