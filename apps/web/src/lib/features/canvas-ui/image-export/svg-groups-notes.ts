@@ -28,15 +28,18 @@ const groupGap = 4;
  * The dashes of one straight side `length` long, as `group-region-view.svelte` fills them: one
  * dash every tile, the tile stretched so a whole number fits the side plus one gap, so the side
  * starts and ends with a dash. The browser draws the gradient tile at a whole number of pixels
- * (rounded up) and scales it to the stretched tile, so a dash is 6 px of that whole tile.
- * Offsets from the side's start, and the dash's length.
+ * (rounded up), with the dash's stop moved to the same share of it, paints each pixel whose
+ * center lies before the stop, and scales the tile to the stretched tile: a dash is 6 or 7 px
+ * of that whole tile. Offsets from the side's start, and the dash's length.
  */
 function sideDashes(length: number): { offsets: number[]; dashLength: number } {
   const tileCount = Math.max(1, Math.round((length + groupGap) / (groupDash + groupGap)));
   const tile = (length + groupGap) / tileCount;
+  const wholeTile = Math.ceil(tile);
+  const paintedPixels = Math.round((groupDash * wholeTile) / tile);
   return {
     offsets: Array.from({ length: tileCount }, (_, index) => index * tile),
-    dashLength: (groupDash * tile) / Math.ceil(tile),
+    dashLength: (paintedPixels * tile) / wholeTile,
   };
 }
 

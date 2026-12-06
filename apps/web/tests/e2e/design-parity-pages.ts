@@ -61,6 +61,9 @@ export const comparisonLevels: ComparisonLevel[] = [
   { name: "25%", zoom: 0.25, zoomOutPresses: 6, isKeysLevel: true, acceptsGroupDifference: false },
 ];
 
+/** A diagram rectangle where up to `pixelLimit` different pixels are accepted. */
+export type AcceptedArea = DiagramRect & { pixelLimit: number };
+
 /**
  * The accepted difference at the 50% level (owner approved, 2026-12-02; 11-ui-architecture.md,
  * Design preview parity): each corner of a group's dashed border, and the folder icon in its
@@ -73,44 +76,95 @@ export const acceptedGroupPixels = 2;
 /** The corner's square, in diagram units: the border's 12 px radius and its 2 px width. */
 const groupCornerSize = 14;
 
-/**
- * The four corner squares and the folder icon's box of every group region the preview draws,
- * in diagram units.
- */
-export async function acceptedGroupAreas(preview: CanvasSide): Promise<DiagramRect[]> {
-  const regions = await preview.page.locator("[data-group-region]").evaluateAll((elements) =>
+/** Every element the selector matches on a side, in diagram units. */
+async function diagramRectsOf(side: CanvasSide, selector: string): Promise<DiagramRect[]> {
+  const boxes = await side.page.locator(selector).evaluateAll((elements) =>
     elements.map((element) => {
       const rect = element.getBoundingClientRect();
       return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
     }),
   );
-  const corners = regions.flatMap((region) => {
-    const left = (region.x - preview.origin.x) / preview.zoom;
-    const top = (region.y - preview.origin.y) / preview.zoom;
-    const right = left + region.width / preview.zoom - groupCornerSize;
-    const bottom = top + region.height / preview.zoom - groupCornerSize;
-    return [
-      { x: left, y: top },
-      { x: right, y: top },
-      { x: left, y: bottom },
-      { x: right, y: bottom },
-    ].map((corner) => ({ ...corner, width: groupCornerSize, height: groupCornerSize }));
-  });
-  const icons = await preview.page
-    .locator("[data-group-region] svg.lucide-folder")
-    .evaluateAll((elements) =>
-      elements.map((element) => {
-        const rect = element.getBoundingClientRect();
-        return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
-      }),
-    );
+  return boxes.map((box) => ({
+    x: (box.x - side.origin.x) / side.zoom,
+    y: (box.y - side.origin.y) / side.zoom,
+    width: box.width / side.zoom,
+    height: box.height / side.zoom,
+  }));
+}
+
+/**
+ * The four corner squares of a rectangle, each reaching `inside` into it and `outside` past its
+ * edges, with up to `pixelLimit` different pixels accepted in each.
+ */
+function cornerSquares(
+  rect: DiagramRect,
+  inside: number,
+  outside: number,
+  pixelLimit: number,
+): AcceptedArea[] {
+  const size = inside + outside;
+  const left = rect.x - outside;
+  const top = rect.y - outside;
+  const right = rect.x + rect.width - inside;
+  const bottom = rect.y + rect.height - inside;
   return [
-    ...corners,
-    ...icons.map((icon) => ({
-      x: (icon.x - preview.origin.x) / preview.zoom,
-      y: (icon.y - preview.origin.y) / preview.zoom,
-      width: icon.width / preview.zoom,
-      height: icon.height / preview.zoom,
+    { x: left, y: top },
+    { x: right, y: top },
+    { x: left, y: bottom },
+    { x: right, y: bottom },
+  ].map((corner) => ({ ...corner, width: size, height: size, pixelLimit }));
+}
+
+/**
+ * The four corner squares and the folder icon's box of every group region the preview draws,
+ * in diagram units.
+ */
+export async function acceptedGroupAreas(preview: CanvasSide): Promise<AcceptedArea[]> {
+  const regions = await diagramRectsOf(preview, "[data-group-region]");
+  const icons = await diagramRectsOf(preview, "[data-group-region] svg.lucide-folder");
+  return [
+    ...regions.flatMap((region) => cornerSquares(region, groupCornerSize, 0, acceptedGroupPixels)),
+    ...icons.map((icon) => ({ ...icon, pixelLimit: acceptedGroupPixels })),
+  ];
+}
+
+/**
+ * The accepted difference of the exported image (EX-07.2, D18 in
+ * docs/plans/tasks/core-handoff/README.md, owner approved 2026-12-06): an SVG cannot copy how
+ * the browser rasterizes a CSS border's rounded corners, a dashed ring and a diagonal stroke,
+ * so each corner square of a table, group and note, and each crow's foot's box, may differ by
+ * up to its count of pixels, set just above the most part 8d measured in CI (7 per table
+ * corner, 10 per group corner, 2 per note corner, 15 per crow's foot). An area over its count
+ * still fails, and every other pixel must match.
+ */
+const acceptedImagePixels = { tableCorner: 8, groupCorner: 12, noteCorner: 3, crowsFoot: 16 };
+/** How far each area reaches into its object (the radius and border) and past its edge. */
+const tableCornerSize = 10;
+const noteCornerSize = 8;
+const areaOutside = 2;
+
+/** Every table, group and note corner square and every crow's foot box the preview draws. */
+export async function acceptedImageAreas(preview: CanvasSide): Promise<AcceptedArea[]> {
+  const tables = await diagramRectsOf(preview, "[data-table-node]");
+  const groups = await diagramRectsOf(preview, "[data-group-region]");
+  const notes = await diagramRectsOf(preview, "[data-note-node]");
+  const crowsFeet = await diagramRectsOf(preview, '[data-marker="many"]');
+  return [
+    ...tables.flatMap((table) =>
+      cornerSquares(table, tableCornerSize, areaOutside, acceptedImagePixels.tableCorner),
+    ),
+    ...groups.flatMap((group) =>
+      cornerSquares(group, groupCornerSize, areaOutside, acceptedImagePixels.groupCorner),
+    ),
+    ...notes.flatMap((note) =>
+      cornerSquares(note, noteCornerSize, areaOutside, acceptedImagePixels.noteCorner),
+    ),
+    ...crowsFeet.map((crowsFoot) => ({
+      x: crowsFoot.x - areaOutside,
+      y: crowsFoot.y - areaOutside,
+      width: crowsFoot.width + areaOutside * 2,
+      height: crowsFoot.height + areaOutside * 2,
+      pixelLimit: acceptedImagePixels.crowsFoot,
     })),
   ];
 }
@@ -534,7 +588,7 @@ export async function compareRect(
   label: string,
   rect: DiagramRect,
   margin = 12,
-  acceptedAreas: DiagramRect[] = [],
+  acceptedAreas: AcceptedArea[] = [],
 ): Promise<Comparison> {
   expect(
     Math.abs(fraction(preview.origin.x) - fraction(real.origin.x)) < 0.02 &&
@@ -553,15 +607,16 @@ export async function compareRect(
     top: Math.floor(preview.origin.y + area.y * preview.zoom) - previewClip.y,
     right: Math.ceil(preview.origin.x + (area.x + area.width) * preview.zoom) - previewClip.x,
     bottom: Math.ceil(preview.origin.y + (area.y + area.height) * preview.zoom) - previewClip.y,
+    pixelLimit: area.pixelLimit,
   }));
   return compareImages(testInfo, label, previewImage, realImage, acceptedPixelAreas);
 }
 
-type PixelArea = { left: number; top: number; right: number; bottom: number };
+type PixelArea = { left: number; top: number; right: number; bottom: number; pixelLimit: number };
 
 /**
- * Takes the different pixels inside the accepted areas out of the difference, at most
- * `acceptedGroupPixels` per area (more there still fails), and returns how many it took.
+ * Takes the different pixels inside the accepted areas out of the difference, at most each
+ * area's `pixelLimit` (more there still fails), and returns how many it took.
  */
 function acceptPixels(difference: PNG, areas: PixelArea[]): number {
   let accepted = 0;
@@ -574,7 +629,7 @@ function acceptPixels(difference: PNG, areas: PixelArea[]): number {
         }
       }
     }
-    if (inArea.length === 0 || inArea.length > acceptedGroupPixels) {
+    if (inArea.length === 0 || inArea.length > area.pixelLimit) {
       continue;
     }
     for (const index of inArea) {
@@ -712,8 +767,9 @@ export const paritySamples: { id: SampleId; name: string }[] = [
 
 /**
  * Each group, note, table and line at a level. At the 50% level the groups' accepted
- * difference (border corners and folder icon) applies (design-parity-pages.ts, `acceptedGroupPixels`), in every object
- * whose picture takes in a corner.
+ * difference (border corners and folder icon) applies (`acceptedGroupPixels`), in every object
+ * whose picture takes in a corner; against the exported image, the image's (corner squares and
+ * crow's feet, `acceptedImageAreas`).
  */
 export async function compareEveryObject(
   testInfo: TestInfo,
@@ -724,7 +780,12 @@ export async function compareEveryObject(
 ): Promise<Comparison[]> {
   const { diagram } = readFixture(sampleId);
   const comparisons: Comparison[] = [];
-  const acceptedAreas = level.acceptsGroupDifference ? await acceptedGroupAreas(preview) : [];
+  const acceptedAreas =
+    compared.name === "image"
+      ? await acceptedImageAreas(preview)
+      : level.acceptsGroupDifference
+        ? await acceptedGroupAreas(preview)
+        : [];
   // The image's page shows nothing but the diagram, so only the preview's canvas is compared.
   const compare = (label: string, rect: DiagramRect, margin: number) =>
     compareRect(

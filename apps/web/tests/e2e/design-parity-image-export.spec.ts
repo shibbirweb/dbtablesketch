@@ -1,7 +1,9 @@
 // The exported image matches the canvas pixel for pixel (EX-07.2; 11-ui-architecture.md, Image
 // export): the real editor's Online docs SVG of each preview sample, light and dark, compared
 // object by object with the design preview at 100% (which the real canvas matches, CV-19.3), as
-// the parity tests compare the real canvas. Only anti-aliased edge pixels may differ.
+// the parity tests compare the real canvas. Only anti-aliased edge pixels may differ, and a few
+// pixels in each table, group and note corner and each crow's foot (D18, `acceptedImageAreas` in
+// design-parity-pages.ts).
 import { test } from "@playwright/test";
 
 import { downloadDiagramSvg, openExportedImage } from "./design-parity-image-pages";
