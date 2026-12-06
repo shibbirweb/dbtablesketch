@@ -4,8 +4,17 @@ import type { Column, Default } from "@dbtablesketch/core-protocol";
 
 import type { SqlColumnContext, SqlDialect } from "./sql-dialect";
 
+/**
+ * A string literal. NUL and Ctrl-Z are written as `\0` and `\Z`, as mysqldump writes them: the
+ * mysql client refuses a raw NUL in a statement (EX-02.2).
+ */
 function quoteText(text: string): string {
-  return `'${text.replaceAll("\\", "\\\\").replaceAll("'", "''")}'`;
+  const escaped = text
+    .replaceAll("\\", "\\\\")
+    .replaceAll("'", "''")
+    .replaceAll("\0", "\\0")
+    .replaceAll("\x1a", "\\Z");
+  return `'${escaped}'`;
 }
 
 /** Defaults MySQL takes without parentheses; other expressions need them (MySQL 8). */
@@ -68,6 +77,15 @@ export const mysqlDialect: SqlDialect = {
     return `${index.kind === "unique" ? "UNIQUE KEY" : "KEY"}${name} (${parts})${using}${comment}`;
   },
   createIndex: () => "",
+  writesIndexPrefixLength: true,
   expressionPart: (expression) => `(${expression})`,
   tableOptions: (table) => (table.comment ? ` COMMENT=${quoteText(table.comment)}` : ""),
+  dropTables: (tableNames) =>
+    [
+      "SET FOREIGN_KEY_CHECKS = 0;",
+      `DROP TABLE IF EXISTS ${tableNames.join(", ")};`,
+      "SET FOREIGN_KEY_CHECKS = 1;",
+    ].join("\n"),
+  dropType: () => null,
+  hasTransactionalDdl: false,
 };

@@ -28,9 +28,10 @@ import type { QualifiedName } from "./token-reader";
 /** A column type as written: the type, plus the name to look up when it is a named enum. */
 export type WrittenColumnType = { type: ColumnType; enumName: QualifiedName | null };
 
-/** An index part before its column is found: a column name or an expression. */
+/** An index part before its column is found: a column name (with a MySQL prefix length) or an expression. */
 export type WrittenIndexPart =
-  { columnName: string; order: "asc" | "desc" } | { expression: string; order: "asc" | "desc" };
+  | { columnName: string; order: "asc" | "desc"; length?: number }
+  | { expression: string; order: "asc" | "desc" };
 
 export type WrittenIndex = {
   name: string | null;
@@ -214,6 +215,10 @@ export class SqlSchemaBuilder {
         );
         continue;
       }
+      if (part.length !== undefined) {
+        parts.push({ column_id: column.id, order: part.order, length: part.length });
+        continue;
+      }
       parts.push({ column_id: column.id, order: part.order });
     }
     if (parts.length === 0) {
@@ -224,13 +229,21 @@ export class SqlSchemaBuilder {
       onlyPart && "column_id" in onlyPart && written.kind !== "index"
         ? imported.table.columns.find((column) => column.id === onlyPart.column_id)
         : undefined;
+    const hasPrefixLength =
+      onlyPart !== null && "column_id" in onlyPart && onlyPart.length !== undefined;
     if (flagColumn && written.kind === "primary") {
       flagColumn.primary_key = true;
       flagColumn.nullable = false;
       return;
     }
     // B-tree is the default method of both dialects, so `USING btree` still makes a flag.
-    if (flagColumn && written.kind === "unique" && (written.method ?? "btree") === "btree") {
+    // A unique key on a column prefix stays an index: the unique flag cannot hold a length.
+    if (
+      flagColumn &&
+      written.kind === "unique" &&
+      !hasPrefixLength &&
+      (written.method ?? "btree") === "btree"
+    ) {
       flagColumn.unique = true;
       return;
     }

@@ -1,6 +1,6 @@
 {
   "format": "dbtablesketch",
-  "format_version": 4,
+  "format_version": 5,
   "id": "01a2291d-7571-715c-b8ca-3223c2c3f6cc",
   "name": "Shop: every field",
   "description": "Uses every field of the format at least once.",
@@ -150,6 +150,20 @@
               }
             ],
             "comment": "Case-insensitive search"
+          },
+          {
+            "id": "01a2291d-7571-7146-9a3e-5c1f0b7d2e48",
+            "name": "customers_name_prefix",
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "01a2291d-7571-7142-926e-4923f6238f2f",
+                "order": "asc",
+                "length": 10
+              }
+            ],
+            "comment": "MySQL prefix length"
           }
         ],
         "checks": [

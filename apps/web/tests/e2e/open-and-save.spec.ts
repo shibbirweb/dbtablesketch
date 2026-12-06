@@ -4,11 +4,15 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { basePath } from "../../playwright.config";
+import { tableNames } from "./canvas-behavior-pages";
 import {
   blogFile,
   blogFileText,
   chooseFileMenuItem,
+  dropFile,
   openBlogFromTheList,
+  shopSqlFile,
+  shopSqlText,
   withoutFileSystemAccess,
 } from "./diagram-files";
 
@@ -18,22 +22,6 @@ async function saveToFileAndRead(page: Page): Promise<{ fileName: string; text: 
   const download = await downloading;
   const path = await download.path();
   return { fileName: download.suggestedFilename(), text: readFileSync(path, "utf8") };
-}
-
-/** Drops a file on the page the way the browser does, with a DataTransfer holding it. */
-async function dropFile(page: Page, file: { name: string; text: string }) {
-  const dataTransfer = await page.evaluateHandle(({ name, text }) => {
-    const transfer = new DataTransfer();
-    transfer.items.add(new File([text], name, { type: "application/json" }));
-    return transfer;
-  }, file);
-  // Until the page has started, nothing listens for the drag yet: enter again until it shows.
-  await expect(async () => {
-    await page.dispatchEvent("body", "dragenter", { dataTransfer });
-    await expect(page.getByTestId("file-drop-target")).toBeVisible({ timeout: 500 });
-  }).toPass();
-  await page.dispatchEvent("body", "dragover", { dataTransfer });
-  await page.dispatchEvent("body", "drop", { dataTransfer });
 }
 
 test.describe("open and save", () => {
@@ -78,6 +66,39 @@ test.describe("open and save", () => {
       text: blogFileText.replace('"name": "Blog"', '"name": "Dropped blog"'),
     });
     await expect(page.getByTestId("editor-title")).toHaveText("Dropped blog");
+  });
+
+  test("PG-09.1 the list's Open button, File > Open and dropping a file open an .sql file as a new diagram", async ({
+    page,
+  }) => {
+    await withoutFileSystemAccess(page);
+    await page.goto(`${basePath}/`);
+    const listChooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Open file" }).click();
+    await (await listChooser).setFiles(shopSqlFile);
+    await expect(page.getByTestId("editor-title")).toHaveText("shop");
+    await expect(tableNames(page).getByText("customers", { exact: true })).toBeVisible();
+    await expect(page.getByRole("contentinfo")).toContainText("3 tables");
+    await expect(page.getByText("Opened shop with 4 warnings")).toBeVisible();
+    await expect(page.getByText("skipped CREATE VIEW")).toBeVisible();
+    await expect(page.getByText("and 1 more")).toBeVisible();
+    const shopUrl = page.url();
+
+    // Save to file writes a new .dbts.json, never over the .sql.
+    const saved = await saveToFileAndRead(page);
+    expect(saved.fileName).toBe("shop.dbts.json");
+    expect((JSON.parse(saved.text) as { name: string }).name).toBe("shop");
+
+    const menuChooser = page.waitForEvent("filechooser");
+    await chooseFileMenuItem(page, "Open");
+    await (await menuChooser).setFiles({ ...shopSqlFile, name: "menu-shop.sql" });
+    await expect(page.getByTestId("editor-title")).toHaveText("menu-shop");
+    // Every SQL file becomes a diagram of its own, with a new id.
+    expect(page.url()).not.toBe(shopUrl);
+
+    await page.goto(`${basePath}/`);
+    await dropFile(page, { name: "dropped-shop.sql", text: shopSqlText });
+    await expect(page.getByTestId("editor-title")).toHaveText("dropped-shop");
   });
 
   test("a file that is not a diagram is refused with the reason", async ({ page }) => {
@@ -158,7 +179,7 @@ test.describe("open and save", () => {
     const first = await saveToFileAndRead(page);
     const second = await saveToFileAndRead(page);
     expect(second.text).toBe(first.text);
-    expect(first.text).toMatch(/^\{\n {2}"format": "dbtablesketch",\n {2}"format_version": 4,\n/);
+    expect(first.text).toMatch(/^\{\n {2}"format": "dbtablesketch",\n {2}"format_version": 5,\n/);
     expect(first.text.endsWith("}\n")).toBe(true);
   });
 

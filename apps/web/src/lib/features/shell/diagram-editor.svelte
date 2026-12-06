@@ -49,6 +49,9 @@
     type PaletteTable,
   } from "#lib/features/canvas-ui/command-palette-entries.ts";
   import CommandPalette from "#lib/features/canvas-ui/command-palette.svelte";
+  import ExportDialog from "#lib/features/canvas-ui/export-dialog/export-dialog.svelte";
+  import ImportDialog from "#lib/features/canvas-ui/import-dialog/import-dialog.svelte";
+  import { ImportFlow } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
   import ShortcutsSheet from "#lib/features/canvas-ui/shortcuts-sheet.svelte";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import DiagramSettingsDialog from "#lib/features/diagrams/diagram-settings-dialog.svelte";
@@ -59,9 +62,10 @@
   import { DiagramTabLock } from "#lib/features/diagrams/diagram-tab-lock.svelte.ts";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
   import LeaveWithoutSavingDialog from "#lib/features/diagrams/leave-without-saving-dialog.svelte";
-  import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
   import { currentTimeIso, describeSavedTime } from "#lib/features/diagrams/saved-time.ts";
+  import { createEditorExportSource } from "#lib/features/import-export/editor-export-source.ts";
+  import { createEditorImportSource } from "#lib/features/import-export/editor-import-source.ts";
   import InspectorPanel from "#lib/features/inspector/inspector-panel.svelte";
   import { dialectChangeIssues } from "#lib/features/issues/dialect-change-issues.ts";
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
@@ -85,6 +89,7 @@
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { useAppStorage } from "#lib/storage/storage-context.ts";
 
+  import { CoreCrashRecovery } from "./core-crash-recovery.ts";
   import DialectMenu from "./dialect-menu.svelte";
   import EditorStatusBar from "./editor-status-bar.svelte";
   import EditorTopBar from "./editor-top-bar.svelte";
@@ -95,7 +100,9 @@
 
   const storage = useAppStorage();
   const handOff = useOpenedFileHandOff();
-  const session = provideCoreSession(new CoreSession(startCoreWorker()));
+  // A crashed core worker restarts with the diagram reopened (CR-02.4).
+  const crashRecovery = new CoreCrashRecovery(startCoreWorker);
+  const session = provideCoreSession(new CoreSession(crashRecovery.client()));
   const controller = provideDiagramStorageController(
     new DiagramStorageController({
       session,
@@ -104,6 +111,12 @@
       recoveryDrafts: storage.recoveryDrafts,
     }),
   );
+  crashRecovery.attach({
+    session,
+    controller,
+    clientVersion: appVersion,
+    onRestored: () => toast(messages.coreCrash.restored),
+  });
   // svelte-ignore state_referenced_locally
   const tabLock = new DiagramTabLock(diagramId);
   // Presenting makes the diagram read-only for every action, the canvas and paste (CV-20.2).
@@ -211,14 +224,16 @@
   let isSettingsOpen = $state(false);
   let isShortcutsSheetOpen = $state(false);
   let isCommandPaletteOpen = $state(false);
+  /** Starts a second core session, for Make a copy and for reading an SQL file. */
+  const startSecondSession = async (): Promise<CoreSession> => {
+    const secondSession = new CoreSession(startCoreWorker());
+    await secondSession.start(appVersion);
+    return secondSession;
+  };
   const diagramCommands = createDiagramCommands({
     controller,
     session,
-    startSession: async () => {
-      const copySession = new CoreSession(startCoreWorker());
-      await copySession.start(appVersion);
-      return copySession;
-    },
+    startSession: startSecondSession,
     diagrams: storage.diagrams,
     files: storage.files,
     handOff,
@@ -229,6 +244,24 @@
     openDiagram: (copyId) => goto(resolve("/d/[id]", { id: copyId })),
     now: currentTimeIso,
   });
+  /** File > Import (IM-01): read and applied by the editor's own core session. */
+  const importFlow = new ImportFlow(createEditorImportSource(session));
+  /** File > Export (EX-01): written by the editor's own core session. */
+  const exportSource = createEditorExportSource({
+    session,
+    index,
+    canvasLook: () => ({ gridStyle: layout.gridStyle, lineLabels: layout.lineLabels }),
+  });
+  const exportGroups = $derived(
+    index.groups.map((group) => ({
+      id: group.id,
+      name: group.name,
+      tableCount: index.tableCountOf(group.id),
+    })),
+  );
+  const exportSelectedTableIds = $derived(
+    selection.selectedIds.filter((id) => index.get(id)?.kind === "table"),
+  );
 
   const commands = provideCommandRegistry(new CommandRegistry());
   const editorCommandList = createEditorCommands({
@@ -582,12 +615,17 @@
     }
   }
 
-  function openDroppedFile(file: OpenedFile | null) {
-    void openFileInEditor(file, {
-      handOff,
-      currentDiagramId: diagramId,
-      openHere: (dropped) => controller.openFile(dropped),
-    });
+  /** A file dropped on the open editor goes to the import dialog, read at once (IM-01.2, D15). */
+  function importDroppedFile(file: OpenedFile | null) {
+    if (!file || layout.isPresenting) {
+      return;
+    }
+    if (!isEditable()) {
+      toast.error(messages.importDialog.readOnlyDiagram);
+      return;
+    }
+    layout.openImport();
+    void importFlow.readFileBytes(file.name, file.bytes);
   }
 
   /** Brings a table into view and selects it (the Issues panel's "Show on canvas"). */
@@ -691,7 +729,7 @@
 />
 <svelte:document onvisibilitychange={flushDraftWhenHidden} />
 
-<FileDropTarget onFile={openDroppedFile} />
+<FileDropTarget onFile={importDroppedFile} dropMessage={messages.importDialog.dropToImport} />
 
 {#if controller.status !== "ready"}
   <main class="flex min-h-dvh flex-col items-center justify-center gap-3 p-6 text-center">
@@ -829,6 +867,31 @@
     <ShortcutsSheet
       isOpen={isShortcutsSheetOpen}
       onOpenChange={(isOpen) => (isShortcutsSheetOpen = isOpen)}
+    />
+    <ExportDialog
+      source={exportSource}
+      {diagramName}
+      tableTotal={session.counts.tables}
+      groups={exportGroups}
+      selectedTableIds={exportSelectedTableIds}
+      formatId={layout.exportFormat}
+      onChooseFormat={(formatId) => layout.chooseExportFormat(formatId)}
+      isOpen={layout.isExportDialogOpen}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) {
+          layout.closeExport();
+        }
+      }}
+    />
+    <ImportDialog
+      flow={importFlow}
+      isOpen={layout.isImportDialogOpen}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) {
+          void importFlow.close();
+          layout.closeImport();
+        }
+      }}
     />
     <CommandPalette
       isOpen={isCommandPaletteOpen}

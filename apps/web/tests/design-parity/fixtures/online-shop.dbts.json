@@ -1,6 +1,6 @@
 {
   "format": "dbtablesketch",
-  "format_version": 4,
+  "format_version": 5,
   "id": "design-parity-online-shop",
   "name": "Online shop",
   "description": "The design preview's sample, for the pixel comparison (CV-19.3).",

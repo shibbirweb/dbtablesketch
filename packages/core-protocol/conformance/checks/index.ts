@@ -7,6 +7,7 @@ import { dialectChecks } from "./dialect-checks";
 import { editingChecks } from "./editing-checks";
 import { envelopeChecks } from "./envelope-checks";
 import { importExportChecks } from "./import-export-checks";
+import { layoutChecks } from "./layout-checks";
 import { operationChecks } from "./operation-checks";
 import { readOnlyChecks } from "./read-only-checks";
 import { sessionChecks } from "./session-checks";
@@ -20,6 +21,7 @@ export const conformanceChecks: ConformanceCheck[] = [
   ...operationChecks,
   ...dialectChecks,
   ...viewingChecks,
+  ...layoutChecks,
   ...validationChecks,
   ...catalogChecks,
   ...clipboardChecks,

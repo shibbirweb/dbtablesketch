@@ -61,6 +61,9 @@ export const comparisonLevels: ComparisonLevel[] = [
   { name: "25%", zoom: 0.25, zoomOutPresses: 6, isKeysLevel: true, acceptsGroupDifference: false },
 ];
 
+/** A diagram rectangle where up to `pixelLimit` different pixels are accepted. */
+export type AcceptedArea = DiagramRect & { pixelLimit: number };
+
 /**
  * The accepted difference at the 50% level (owner approved, 2026-12-02; 11-ui-architecture.md,
  * Design preview parity): each corner of a group's dashed border, and the folder icon in its
@@ -73,45 +76,166 @@ export const acceptedGroupPixels = 2;
 /** The corner's square, in diagram units: the border's 12 px radius and its 2 px width. */
 const groupCornerSize = 14;
 
-/**
- * The four corner squares and the folder icon's box of every group region the preview draws,
- * in diagram units.
- */
-export async function acceptedGroupAreas(preview: CanvasSide): Promise<DiagramRect[]> {
-  const regions = await preview.page.locator("[data-group-region]").evaluateAll((elements) =>
+/** Every element the selector matches on a side, in diagram units. */
+async function diagramRectsOf(side: CanvasSide, selector: string): Promise<DiagramRect[]> {
+  const boxes = await side.page.locator(selector).evaluateAll((elements) =>
     elements.map((element) => {
       const rect = element.getBoundingClientRect();
       return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
     }),
   );
-  const corners = regions.flatMap((region) => {
-    const left = (region.x - preview.origin.x) / preview.zoom;
-    const top = (region.y - preview.origin.y) / preview.zoom;
-    const right = left + region.width / preview.zoom - groupCornerSize;
-    const bottom = top + region.height / preview.zoom - groupCornerSize;
-    return [
-      { x: left, y: top },
-      { x: right, y: top },
-      { x: left, y: bottom },
-      { x: right, y: bottom },
-    ].map((corner) => ({ ...corner, width: groupCornerSize, height: groupCornerSize }));
-  });
-  const icons = await preview.page
-    .locator("[data-group-region] svg.lucide-folder")
-    .evaluateAll((elements) =>
-      elements.map((element) => {
-        const rect = element.getBoundingClientRect();
-        return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
-      }),
-    );
+  return boxes.map((box) => ({
+    x: (box.x - side.origin.x) / side.zoom,
+    y: (box.y - side.origin.y) / side.zoom,
+    width: box.width / side.zoom,
+    height: box.height / side.zoom,
+  }));
+}
+
+/**
+ * The four corner squares of a rectangle, each reaching `inside` into it and `outside` past its
+ * edges, with up to `pixelLimit` different pixels accepted in each.
+ */
+function cornerSquares(
+  rect: DiagramRect,
+  inside: number,
+  outside: number,
+  pixelLimit: number,
+): AcceptedArea[] {
+  const size = inside + outside;
+  const left = rect.x - outside;
+  const top = rect.y - outside;
+  const right = rect.x + rect.width - inside;
+  const bottom = rect.y + rect.height - inside;
   return [
-    ...corners,
-    ...icons.map((icon) => ({
-      x: (icon.x - preview.origin.x) / preview.zoom,
-      y: (icon.y - preview.origin.y) / preview.zoom,
-      width: icon.width / preview.zoom,
-      height: icon.height / preview.zoom,
-    })),
+    { x: left, y: top },
+    { x: right, y: top },
+    { x: left, y: bottom },
+    { x: right, y: bottom },
+  ].map((corner) => ({ ...corner, width: size, height: size, pixelLimit }));
+}
+
+/**
+ * The four corner squares and the folder icon's box of every group region the preview draws,
+ * in diagram units.
+ */
+export async function acceptedGroupAreas(preview: CanvasSide): Promise<AcceptedArea[]> {
+  const regions = await diagramRectsOf(preview, "[data-group-region]");
+  const icons = await diagramRectsOf(preview, "[data-group-region] svg.lucide-folder");
+  return [
+    ...regions.flatMap((region) => cornerSquares(region, groupCornerSize, 0, acceptedGroupPixels)),
+    ...icons.map((icon) => ({ ...icon, pixelLimit: acceptedGroupPixels })),
+  ];
+}
+
+/**
+ * The accepted difference of the exported image (EX-07.2, D18 in
+ * docs/plans/tasks/core-handoff/README.md, owner approved 2026-12-06): an SVG cannot copy how
+ * the browser rasterizes a CSS border's rounded corners, a dashed ring and a diagonal stroke,
+ * so each corner square of a table, group and note, each line-end mark's box (a crow's foot,
+ * an optional end's circle) and each rounded bend of a line may differ by up to its count of
+ * pixels, set just above the most part 8d measured in CI (7 per table corner, 10 per group
+ * corner, 2 per note corner, 15 per crow's foot, 2 per circle, 7 where three or four lines
+ * bend on top of each other). An area over its count still fails, and every other pixel must
+ * match.
+ */
+const acceptedImagePixels = {
+  tableCorner: 8,
+  groupCorner: 12,
+  noteCorner: 3,
+  crowsFoot: 16,
+  optionalCircle: 3,
+  lineBend: 8,
+};
+/** How far each area reaches into its object (the radius and border) and past its edge. */
+const tableCornerSize = 10;
+const noteCornerSize = 8;
+const areaOutside = 2;
+
+/**
+ * The box of every rounded bend of every line the preview draws, in diagram units: a route's
+ * path rounds each corner with a quadratic curve (`L` to where the curve starts, then
+ * `Q corner end`, route-geometry.ts), so a bend's box spans its start, corner and end.
+ */
+async function lineBendRects(preview: CanvasSide): Promise<DiagramRect[]> {
+  const boxes = await preview.page.locator("path.relationship-line").evaluateAll((paths) =>
+    paths.flatMap((path) => {
+      const matrix = (path as SVGPathElement).getScreenCTM();
+      if (!matrix) {
+        return [];
+      }
+      const tokens = (path.getAttribute("d") ?? "").match(/[A-Za-z]|-?\d*\.?\d+(?:e-?\d+)?/g) ?? [];
+      const bends: { x: number; y: number; width: number; height: number }[] = [];
+      let current = { x: 0, y: 0 };
+      let index = 0;
+      const nextNumber = () => Number(tokens[index++]);
+      while (index < tokens.length) {
+        const command = tokens[index++];
+        if (command === "M" || command === "L") {
+          current = { x: nextNumber(), y: nextNumber() };
+        } else if (command === "Q") {
+          const corner = { x: nextNumber(), y: nextNumber() };
+          const end = { x: nextNumber(), y: nextNumber() };
+          const onScreen = [current, corner, end].map((point) =>
+            new DOMPoint(point.x, point.y).matrixTransform(matrix),
+          );
+          const left = Math.min(...onScreen.map((point) => point.x));
+          const top = Math.min(...onScreen.map((point) => point.y));
+          bends.push({
+            x: left,
+            y: top,
+            width: Math.max(...onScreen.map((point) => point.x)) - left,
+            height: Math.max(...onScreen.map((point) => point.y)) - top,
+          });
+          current = end;
+        }
+      }
+      return bends;
+    }),
+  );
+  return boxes.map((box) => ({
+    x: (box.x - preview.origin.x) / preview.zoom,
+    y: (box.y - preview.origin.y) / preview.zoom,
+    width: box.width / preview.zoom,
+    height: box.height / preview.zoom,
+  }));
+}
+
+/** A rectangle grown by `areaOutside` on every side, with up to `pixelLimit` pixels accepted. */
+function grownArea(rect: DiagramRect, pixelLimit: number): AcceptedArea {
+  return {
+    x: rect.x - areaOutside,
+    y: rect.y - areaOutside,
+    width: rect.width + areaOutside * 2,
+    height: rect.height + areaOutside * 2,
+    pixelLimit,
+  };
+}
+
+/**
+ * Every table, group and note corner square, every line-end mark's box and every line bend box
+ * the preview draws.
+ */
+export async function acceptedImageAreas(preview: CanvasSide): Promise<AcceptedArea[]> {
+  const tables = await diagramRectsOf(preview, "[data-table-node]");
+  const groups = await diagramRectsOf(preview, "[data-group-region]");
+  const notes = await diagramRectsOf(preview, "[data-note-node]");
+  const crowsFeet = await diagramRectsOf(preview, '[data-marker="many"]');
+  const optionalCircles = await diagramRectsOf(preview, "[data-optional-mark]");
+  const bends = await lineBendRects(preview);
+  return [
+    ...tables.flatMap((table) =>
+      cornerSquares(table, tableCornerSize, areaOutside, acceptedImagePixels.tableCorner),
+    ),
+    ...groups.flatMap((group) =>
+      cornerSquares(group, groupCornerSize, areaOutside, acceptedImagePixels.groupCorner),
+    ),
+    ...notes.flatMap((note) =>
+      cornerSquares(note, noteCornerSize, areaOutside, acceptedImagePixels.noteCorner),
+    ),
+    ...crowsFeet.map((crowsFoot) => grownArea(crowsFoot, acceptedImagePixels.crowsFoot)),
+    ...optionalCircles.map((circle) => grownArea(circle, acceptedImagePixels.optionalCircle)),
+    ...bends.map((bend) => grownArea(bend, acceptedImagePixels.lineBend)),
   ];
 }
 
@@ -178,7 +302,8 @@ function hiddenStyles(
 /** One canvas, with where the diagram's origin is on screen and its zoom. */
 export type CanvasSide = {
   page: Page;
-  name: "preview" | "real";
+  /** `image` is an exported SVG on a page of its own (EX-07.2, design-parity-image-export.spec.ts). */
+  name: "preview" | "real" | "image";
   zoom: number;
   origin: Point;
   /** The canvas area on screen, to check a clip lies inside it. */
@@ -533,7 +658,7 @@ export async function compareRect(
   label: string,
   rect: DiagramRect,
   margin = 12,
-  acceptedAreas: DiagramRect[] = [],
+  acceptedAreas: AcceptedArea[] = [],
 ): Promise<Comparison> {
   expect(
     Math.abs(fraction(preview.origin.x) - fraction(real.origin.x)) < 0.02 &&
@@ -552,15 +677,16 @@ export async function compareRect(
     top: Math.floor(preview.origin.y + area.y * preview.zoom) - previewClip.y,
     right: Math.ceil(preview.origin.x + (area.x + area.width) * preview.zoom) - previewClip.x,
     bottom: Math.ceil(preview.origin.y + (area.y + area.height) * preview.zoom) - previewClip.y,
+    pixelLimit: area.pixelLimit,
   }));
   return compareImages(testInfo, label, previewImage, realImage, acceptedPixelAreas);
 }
 
-type PixelArea = { left: number; top: number; right: number; bottom: number };
+type PixelArea = { left: number; top: number; right: number; bottom: number; pixelLimit: number };
 
 /**
- * Takes the different pixels inside the accepted areas out of the difference, at most
- * `acceptedGroupPixels` per area (more there still fails), and returns how many it took.
+ * Takes the different pixels inside the accepted areas out of the difference, at most each
+ * area's `pixelLimit` (more there still fails), and returns how many it took.
  */
 function acceptPixels(difference: PNG, areas: PixelArea[]): number {
   let accepted = 0;
@@ -573,7 +699,7 @@ function acceptPixels(difference: PNG, areas: PixelArea[]): number {
         }
       }
     }
-    if (inArea.length === 0 || inArea.length > acceptedGroupPixels) {
+    if (inArea.length === 0 || inArea.length > area.pixelLimit) {
       continue;
     }
     for (const index of inArea) {
@@ -684,4 +810,82 @@ export function expectNoDifferences(comparisons: Comparison[]): void {
     ),
     "objects that differ from the design preview (images attached to the test)",
   ).toEqual([]);
+}
+
+/**
+ * The rectangle cut so that, grown by `margin` screen pixels, it stays on the preview's canvas.
+ * The exported image's page has no toolbar or panels, so a line that runs above the canvas
+ * (a hand-shaped one) is compared only where the preview shows the canvas.
+ */
+function rectOnCanvas(preview: CanvasSide, rect: DiagramRect, margin: number): DiagramRect {
+  const box = preview.canvasBox;
+  const toDiagramX = (screenX: number) => (screenX - preview.origin.x) / preview.zoom;
+  const toDiagramY = (screenY: number) => (screenY - preview.origin.y) / preview.zoom;
+  const inset = (margin + 1) / preview.zoom;
+  const left = Math.max(rect.x, toDiagramX(box.x) + inset);
+  const top = Math.max(rect.y, toDiagramY(box.y) + inset);
+  const right = Math.min(rect.x + rect.width, toDiagramX(box.x + box.width) - inset);
+  const bottom = Math.min(rect.y + rect.height, toDiagramY(box.y + box.height) - inset);
+  return { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+}
+
+/** The two preview samples every pixel comparison runs on. */
+export const paritySamples: { id: SampleId; name: string }[] = [
+  { id: "online-shop", name: "online shop" },
+  { id: "blog", name: "Blog" },
+];
+
+/**
+ * Each group, note, table and line at a level. At the 50% level the groups' accepted
+ * difference (border corners and folder icon) applies (`acceptedGroupPixels`), in every object
+ * whose picture takes in a corner; against the exported image, the image's (corner squares and
+ * crow's feet and line bends, `acceptedImageAreas`).
+ */
+export async function compareEveryObject(
+  testInfo: TestInfo,
+  preview: CanvasSide,
+  compared: CanvasSide,
+  sampleId: SampleId,
+  level: ComparisonLevel,
+): Promise<Comparison[]> {
+  const { diagram } = readFixture(sampleId);
+  const comparisons: Comparison[] = [];
+  const acceptedAreas =
+    compared.name === "image"
+      ? await acceptedImageAreas(preview)
+      : level.acceptsGroupDifference
+        ? await acceptedGroupAreas(preview)
+        : [];
+  // The image's page shows nothing but the diagram, so only the preview's canvas is compared.
+  const compare = (label: string, rect: DiagramRect, margin: number) =>
+    compareRect(
+      testInfo,
+      preview,
+      compared,
+      label,
+      compared.name === "image" ? rectOnCanvas(preview, rect, margin) : rect,
+      margin,
+      acceptedAreas,
+    );
+  // Every group region and note (CV-19.3), as the shared components draw them.
+  for (const group of diagram.schema.groups) {
+    // The preview's own id: the fixture renames a group that shares a table's id.
+    const previewGroupId = group.id.replace(/-group$/, "");
+    const rect = await diagramRectOf(preview, `[data-group-region="${previewGroupId}"]`);
+    comparisons.push(await compare(`group ${group.id}`, rect, 12));
+  }
+  for (const note of diagram.schema.notes) {
+    const rect = await diagramRectOf(preview, `[data-note-node="${note.id}"]`);
+    comparisons.push(await compare(`note ${note.id}`, rect, 12));
+  }
+  for (const table of diagram.schema.tables) {
+    const rect = await previewTableRect(preview, table.id);
+    comparisons.push(await compare(`table ${table.id}`, rect, 12));
+  }
+  for (const relationship of diagram.schema.relationships) {
+    const hitPath = `[data-relationship-hit="${relationship.id}"]`;
+    const rect = await diagramRectOf(preview, hitPath);
+    comparisons.push(await compare(`line ${relationship.id}`, rect, 4));
+  }
+  return comparisons;
 }

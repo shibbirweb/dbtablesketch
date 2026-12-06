@@ -1,12 +1,20 @@
 <script lang="ts">
-  // Dropping a file anywhere on the page opens it (PG-09.1). While a file is dragged over the
-  // window, an outline says that dropping opens it. Text and other drags are left alone.
+  // Dropping a file anywhere on the page hands it to `onFile`: the diagram list opens it
+  // (PG-09.1), an open editor imports it (IM-01.2). While a file is dragged over the window, an
+  // outline says what dropping does. Text and other drags are left alone.
   import FileUpIcon from "@lucide/svelte/icons/file-up";
 
   import { messages } from "#lib/i18n/en.ts";
   import { droppedFile, type OpenedFile } from "#lib/storage/file-storage.ts";
 
-  let { onFile }: { onFile: (file: OpenedFile | null) => void } = $props();
+  let {
+    onFile,
+    dropMessage = messages.fileOpening.dropToOpen,
+  }: {
+    onFile: (file: OpenedFile | null) => void;
+    /** What the outline says while a file is dragged over the window. */
+    dropMessage?: string;
+  } = $props();
 
   /** Nested elements fire enter and leave in pairs; the outline shows while the count is above 0. */
   let dragDepth = $state(0);
@@ -62,7 +70,7 @@
     data-testid="file-drop-target"
   >
     <p class="flex items-center gap-2 font-medium text-blueprint">
-      <FileUpIcon aria-hidden="true" class="size-5" />{messages.fileOpening.dropToOpen}
+      <FileUpIcon aria-hidden="true" class="size-5" />{dropMessage}
     </p>
   </div>
 {/if}

@@ -86,6 +86,8 @@ export class DraftWriter {
   #timer: ReturnType<typeof setTimeout> | null = null;
   /** The diagram the next draft is written for. */
   diagramId: string;
+  /** When this writer last wrote a draft (ISO 8601), or null when it has not yet. */
+  lastWrittenAt: string | null = null;
   #writing: Promise<void> = Promise.resolve();
 
   constructor(options: DraftWriterOptions) {
@@ -135,7 +137,9 @@ export class DraftWriter {
     this.#writing = this.#writing.then(async () => {
       try {
         const bytes = await readDocument();
-        await drafts.write({ diagramId, bytes, writtenAt: now() });
+        const writtenAt = now();
+        await drafts.write({ diagramId, bytes, writtenAt });
+        this.lastWrittenAt = writtenAt;
       } catch (error) {
         onProblem?.(toStorageError(error, "The recovery draft could not be written."));
       }

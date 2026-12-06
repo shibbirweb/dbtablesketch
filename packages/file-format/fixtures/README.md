@@ -10,9 +10,9 @@ output, so reading it and writing it again must give the same bytes.
 
 | Folder | What every file must do |
 | --- | --- |
-| `valid/` | Follow `../schema/dbtablesketch.schema.json` (format version 4), read without warnings and write back byte for byte |
+| `valid/` | Follow `../schema/dbtablesketch.schema.json` (format version 5), read without warnings and write back byte for byte |
 | `upgrade/` | Upgrade to the matching `valid/` file (see below) |
-| `newer/` | Come from a newer format version: `blog-version-5` opens read-only with a warning; `tables-as-map-version-5` changed a known part's shape and cannot be opened |
+| `newer/` | Come from a newer format version: `blog-version-6` opens read-only with a warning; `tables-as-map-version-6` changed a known part's shape and cannot be opened |
 | `invalid/` | Be refused; the tests list the problem code expected for each file |
 
 ## Files
@@ -23,7 +23,7 @@ output, so reading it and writing it again must give the same bytes.
   (schemas, enums, both column type forms, every default kind, identity,
   expression index parts, composite keys, checks, records, all three
   relationship kinds, groups, notes, every layout map, a line with a bend
-  and one shaped by hand)
+  and one shaped by hand, an index part with a MySQL prefix length)
 
 - `upgrade/blog-version-1.dbts.json`: `valid/blog.dbts.json` as format
   version 1 saved it; the shipped steps to version 2 (a relationship layout may
@@ -35,7 +35,12 @@ output, so reading it and writing it again must give the same bytes.
   `valid/blog.dbts.json` byte for byte
 - `upgrade/blog-version-3.dbts.json`: `valid/blog.dbts.json` as format
   version 3 saved it; the shipped step to version 4 (a relationship layout
-  may carry `route`, RL-12) must give `valid/blog.dbts.json` byte for byte
+  may carry `route`, RL-12) and on to the current version must give
+  `valid/blog.dbts.json` byte for byte
+- `upgrade/blog-version-4.dbts.json`: `valid/blog.dbts.json` as format
+  version 4 saved it; the shipped step to version 5 (a column index part may
+  carry `length`, a MySQL prefix length, EX-02.2) must give
+  `valid/blog.dbts.json` byte for byte
 
 ## The synthetic version 0
 

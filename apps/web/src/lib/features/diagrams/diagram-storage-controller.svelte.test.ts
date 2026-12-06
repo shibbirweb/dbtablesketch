@@ -4,8 +4,9 @@ import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, test } from "vitest";
 
 import blogFileText from "../../../../../../packages/file-format/fixtures/valid/blog.dbts.json?raw";
-import newerBlogFileText from "../../../../../../packages/file-format/fixtures/newer/blog-version-5.dbts.json?raw";
+import newerBlogFileText from "../../../../../../packages/file-format/fixtures/newer/blog-version-6.dbts.json?raw";
 import { startCoreWorker } from "#lib/core";
+import { messages } from "#lib/i18n/en.ts";
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
 import { openBrowserDatabase, sharedDatabaseConnection } from "#lib/storage/browser-database.ts";
 import { BrowserStorage } from "#lib/storage/browser-storage.ts";
@@ -101,6 +102,19 @@ function openedFile(
   handle: FileSystemFileHandle | null = null,
 ): OpenedFile {
   return { name, bytes: bytesOf(text), handle };
+}
+
+/**
+ * The core's worker crashed and restarted (CR-02.4), as CoreCrashRecovery does it: the old core
+ * is gone with the document and its undo history, then the controller reopens the diagram.
+ */
+async function crashAndRestartCore(page: {
+  session: CoreSession;
+  controller: DiagramStorageController;
+}): Promise<void> {
+  page.controller.noteCrash();
+  await page.session.restart(startCoreWorker(), "test");
+  await page.controller.reopenAfterCrash();
 }
 
 afterEach(() => {
@@ -229,7 +243,7 @@ describe("DiagramStorageController", () => {
     const [first, second] = thisBrowser.files.downloads.map((download) => download.text);
     expect(second).toBe(first);
     expect(first).toBe(blogFileText);
-    expect(first).toMatch(/^\{\n {2}"format": "dbtablesketch",\n {2}"format_version": 4,\n/);
+    expect(first).toMatch(/^\{\n {2}"format": "dbtablesketch",\n {2}"format_version": 5,\n/);
     expect(first?.endsWith("}\n")).toBe(true);
   });
 
@@ -274,5 +288,80 @@ describe("DiagramStorageController", () => {
     await lastPage.controller.openSaved(blogId);
     expect(lastPage.controller.diagramName).toBe("Company blog");
     expect(lastPage.controller.recoveryDraft).toBeNull();
+  });
+
+  test("CR-02.4 after a crash the diagram reopens from this visit's recovery draft and stays unsaved", async () => {
+    const thisBrowser = browser();
+    const page = await thisBrowser.openPage();
+    await page.controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await page.controller.save();
+
+    thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
+    await page.controller.rename("Company blog");
+    page.controller.noteChange();
+    await page.controller.flushDraft();
+
+    await crashAndRestartCore(page);
+    expect(page.controller.status).toBe("ready");
+    expect(page.controller.diagramName).toBe("Company blog");
+    expect(page.controller.hasUnsavedChanges).toBe(true);
+    expect(page.session.history.canUndo).toBe(false);
+  });
+
+  test("CR-02.4 after a crash with no draft the diagram reopens from the bytes last opened, still unsaved", async () => {
+    const thisBrowser = browser();
+    const page = await thisBrowser.openPage();
+    await page.controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    // A change in the last second before the crash has no draft yet, so it is lost.
+    await page.controller.rename("Company blog");
+
+    await crashAndRestartCore(page);
+    expect(page.controller.status).toBe("ready");
+    expect(page.controller.diagramName).toBe("Blog");
+    expect(page.controller.hasUnsavedChanges).toBe(true);
+    expect(textOf(await page.session.serialize())).toBe(blogFileText);
+  });
+
+  test("CR-02.4 after a crash the diagram reopens from the bytes last saved, with nothing unsaved", async () => {
+    const thisBrowser = browser();
+    const page = await thisBrowser.openPage();
+    await page.controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await page.controller.rename("Company blog");
+    thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
+    await page.controller.save();
+
+    await crashAndRestartCore(page);
+    expect(page.controller.status).toBe("ready");
+    expect(page.controller.diagramName).toBe("Company blog");
+    expect(page.controller.hasUnsavedChanges).toBe(false);
+  });
+
+  test("CR-02.4 a recovery draft from an earlier visit is not used after a crash", async () => {
+    const thisBrowser = browser();
+    const firstPage = await thisBrowser.openPage();
+    await firstPage.controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await firstPage.controller.save();
+    thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
+    await firstPage.controller.rename("Company blog");
+    firstPage.controller.noteChange();
+    await firstPage.controller.flushDraft();
+
+    thisBrowser.clock.time = "2026-11-30T12:10:00.000Z";
+    const nextPage = await thisBrowser.openPage();
+    await nextPage.controller.openSaved(blogId);
+    expect(nextPage.controller.recoveryDraft).not.toBeNull();
+
+    await crashAndRestartCore(nextPage);
+    expect(nextPage.controller.status).toBe("ready");
+    expect(nextPage.controller.diagramName).toBe("Blog");
+    expect(nextPage.controller.hasUnsavedChanges).toBe(false);
+  });
+
+  test("CR-02.4 a core that crashed too often shows the failure screen's message", async () => {
+    const page = await browser().openPage();
+    await page.controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    page.controller.reportCoreStopped();
+    expect(page.controller.status).toBe("failed");
+    expect(page.controller.loadProblem).toBe(messages.coreCrash.stoppedTooOften);
   });
 });

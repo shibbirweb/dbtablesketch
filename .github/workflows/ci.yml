@@ -281,9 +281,62 @@ jobs:
           path: apps/web/test-results/
           retention-days: 1
 
+  # EX-02.2: the exported SQL runs on every supported database. This matrix is the one list of
+  # supported database versions (MySQL LTS, and the oldest and newest supported PostgreSQL
+  # major). Each database runs as a service container; the test feeds the exported SQL to the
+  # container's own client with docker exec.
+  sql:
+    name: sql (${{ matrix.database.name }})
+    needs: changes
+    strategy:
+      fail-fast: false
+      matrix:
+        database:
+          - name: MySQL 8.4
+            dialect: mysql
+            image: mysql:8.4
+            health: --health-cmd "mysqladmin ping --host=127.0.0.1 --user=root --password=root" --health-interval 5s --health-timeout 5s --health-retries 30
+          - name: PostgreSQL 15
+            dialect: postgresql
+            image: postgres:15
+            health: --health-cmd "pg_isready --username=postgres" --health-interval 5s --health-timeout 5s --health-retries 30
+          - name: PostgreSQL 19
+            dialect: postgresql
+            image: postgres:19
+            health: --health-cmd "pg_isready --username=postgres" --health-interval 5s --health-timeout 5s --health-retries 30
+    runs-on: ubuntu-latest
+    services:
+      database:
+        image: ${{ matrix.database.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          POSTGRES_PASSWORD: postgres
+        options: ${{ matrix.database.health }}
+    steps:
+      - if: needs.changes.outputs.js != 'true'
+        run: echo "No JavaScript or TypeScript changes, nothing to run on the databases."
+      - if: needs.changes.outputs.js == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.js == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - if: needs.changes.outputs.js == 'true'
+        run: bun install --frozen-lockfile
+      - if: needs.changes.outputs.js == 'true'
+        name: Exported SQL runs on ${{ matrix.database.name }}
+        working-directory: apps/web
+        run: |
+          bunx --bun svelte-kit sync
+          bunx --bun vitest run src/lib/core/ts-core/export/sql-on-databases.test.ts
+        env:
+          SQL_DATABASE_CONTAINER: ${{ job.services.database.id }}
+          SQL_DATABASE_DIALECT: ${{ matrix.database.dialect }}
+          SQL_DATABASE_NAME: ${{ matrix.database.name }}
+
   passed:
     if: always()
-    needs: [changes, rust, js, docs, pr, version, acceptance, roadmap, e2e, performance]
+    needs: [changes, rust, js, docs, pr, version, acceptance, roadmap, e2e, performance, sql]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

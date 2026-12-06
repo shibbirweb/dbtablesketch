@@ -18,7 +18,6 @@
   import { startCoreWorker } from "#lib/core";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
-  import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
   import { currentTimeIso } from "#lib/features/diagrams/saved-time.ts";
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
@@ -48,9 +47,13 @@
     selectAllTables,
   } from "./editor-actions.ts";
   import { showUndoMessage } from "#lib/features/canvas-ui/undo-message.ts";
+  import ImportDialog from "#lib/features/canvas-ui/import-dialog/import-dialog.svelte";
+  import { ImportFlow } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
 
   import { provideEditorPreviewState, snapStep } from "./editor-preview-state.svelte.ts";
-  import ExportDialog from "./export-dialog.svelte";
+  import ExportDialog from "#lib/features/canvas-ui/export-dialog/export-dialog.svelte";
+  import { createPreviewExportSource } from "./preview-export-source.ts";
+  import { createPreviewImportSource } from "./preview-import-source.ts";
   import ResetPositionsDialog from "./reset-positions-dialog.svelte";
   import CommandPalette from "./command-palette.svelte";
   import ShortcutsDialog from "./shortcuts-dialog.svelte";
@@ -65,14 +68,16 @@
 
   const storage = useAppStorage();
   const handOff = useOpenedFileHandOff();
+  /** Starts a core session, for Make a copy and for reading an SQL file. */
+  const startSecondSession = async (): Promise<CoreSession> => {
+    const secondSession = new CoreSession(startCoreWorker());
+    await secondSession.start(appVersion);
+    return secondSession;
+  };
   const diagramCommands = createDiagramCommands({
     controller: null,
     session: null,
-    startSession: async () => {
-      const copySession = new CoreSession(startCoreWorker());
-      await copySession.start(appVersion);
-      return copySession;
-    },
+    startSession: startSecondSession,
     diagrams: storage.diagrams,
     files: storage.files,
     handOff,
@@ -87,6 +92,17 @@
   const editor = provideEditorPreviewState();
   // svelte-ignore state_referenced_locally
   const diagram = providePreviewDiagram(diagramId);
+  /** File > Import (IM-01): read with a real core, on the preview's current diagram. */
+  /** File > Export (EX-01): the preview writes JSON itself. */
+  const exportSource = createPreviewExportSource(diagram);
+  const exportGroups = $derived(
+    diagram.groups.map((group) => ({
+      id: group.id,
+      name: group.name,
+      tableCount: diagram.tables.filter((table) => table.groupId === group.id).length,
+    })),
+  );
+  const importFlow = new ImportFlow(createPreviewImportSource(diagram, startSecondSession));
   const issues = $derived(diagramIssues(diagram));
 
   // Undo feedback (feature 21): a toast says what undo or redo changed, with the opposite action.
@@ -124,7 +140,7 @@
       shortcut: "Mod+O",
       run: () => void diagramCommands.open(),
     },
-    { id: "file.import", label: labels.import, shortcut: "Mod+I" },
+    { id: "file.import", label: labels.import, shortcut: "Mod+I", run: () => editor.openImport() },
     { id: "file.export", label: labels.export, run: () => editor.openExport() },
     {
       id: "file.save",
@@ -314,8 +330,13 @@
   ];
   commands.register(...previewCommands);
 
-  function openDroppedFile(file: OpenedFile | null) {
-    void openFileInEditor(file, { handOff, currentDiagramId: diagramId });
+  /** A file dropped on the open editor goes to the import dialog, read at once (IM-01.2, D15). */
+  function importDroppedFile(file: OpenedFile | null) {
+    if (!file || editor.isPresenting) {
+      return;
+    }
+    editor.openImport();
+    void importFlow.readFileBytes(file.name, file.bytes);
   }
 
   // Editor shortcuts (02-feature-inventory.md section 11). Canvas keys do nothing while typing
@@ -405,6 +426,11 @@
     if (hasModifier && !event.shiftKey && event.key.toLowerCase() === "e") {
       event.preventDefault();
       editor.openExport();
+      return;
+    }
+    if (hasModifier && !event.shiftKey && event.key.toLowerCase() === "i") {
+      event.preventDefault();
+      editor.openImport();
       return;
     }
     if (hasModifier && event.key === "Enter" && !isTypingNow) {
@@ -553,7 +579,7 @@
 
 <svelte:window onkeydown={handleShortcut} />
 
-<FileDropTarget onFile={openDroppedFile} />
+<FileDropTarget onFile={importDroppedFile} dropMessage={messages.importDialog.dropToImport} />
 
 <div class="flex h-dvh flex-col overflow-hidden">
   {#if !editor.isPresenting}
@@ -612,7 +638,31 @@
     </EditorStatusBar>
   {/if}
 
-  <ExportDialog {diagramName} />
+  <ExportDialog
+    source={exportSource}
+    {diagramName}
+    tableTotal={diagram.tables.length}
+    groups={exportGroups}
+    selectedTableIds={editor.selectedTableIds}
+    formatId={editor.exportFormat}
+    onChooseFormat={(formatId) => editor.chooseExportFormat(formatId)}
+    isOpen={editor.isExportDialogOpen}
+    onOpenChange={(isOpen) => {
+      if (!isOpen) {
+        editor.closeExport();
+      }
+    }}
+  />
+  <ImportDialog
+    flow={importFlow}
+    isOpen={editor.isImportDialogOpen}
+    onOpenChange={(isOpen) => {
+      if (!isOpen) {
+        void importFlow.close();
+        editor.closeImport();
+      }
+    }}
+  />
   <ResetPositionsDialog />
   <ShortcutsDialog />
   <CommandPalette commands={previewCommands} />

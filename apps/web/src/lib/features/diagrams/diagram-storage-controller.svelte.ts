@@ -68,6 +68,15 @@ export class DiagramStorageController {
    * cancels the file picker, so the controller remembers that the changes are still unsaved.
    */
   #hasUnwrittenChanges = $state(false);
+  /**
+   * The newest bytes this visit knows of, from the last open or save, and when they were known:
+   * a crashed core cannot be serialized, so they reopen the diagram (CR-02.4).
+   */
+  #lastKnownBytes: ArrayBuffer | null = null;
+  #lastKnownAt = "";
+  #lastKnownDiagramId: string | null = null;
+  /** Whether the diagram had unsaved changes when the core crashed (the restart clears isDirty). */
+  #wasDirtyAtCrash = false;
 
   constructor(options: ControllerOptions) {
     this.#session = options.session;
@@ -144,6 +153,50 @@ export class DiagramStorageController {
     return this.#draftWriter.flush();
   }
 
+  /** Call when the core crashed, before it restarts: remembers whether changes were unsaved. */
+  noteCrash(): void {
+    this.#wasDirtyAtCrash ||= this.#session.isDirty;
+  }
+
+  /**
+   * After the core restarted (CR-02.4): opens this visit's recovery draft when one was written
+   * after the last open or save, otherwise the bytes last opened or saved. A draft's changes stay
+   * unsaved; otherwise the unsaved state stays as it was. Changes in the last second before the
+   * crash, not yet in a draft, are lost.
+   */
+  async reopenAfterCrash(): Promise<void> {
+    this.#draftWriter.cancel();
+    const diagramId = this.#lastKnownDiagramId;
+    const knownBytes = this.#lastKnownBytes;
+    const hadUnwrittenChanges = this.#hasUnwrittenChanges || this.#wasDirtyAtCrash;
+    const writtenAt = this.#draftWriter.lastWrittenAt;
+    let draft: RecoveryDraft | null = null;
+    if (diagramId && writtenAt && writtenAt > this.#lastKnownAt) {
+      draft = await this.#recoveryDrafts.read(diagramId).catch(() => null);
+    }
+    await this.#open(async () => {
+      if (draft) {
+        await this.#openBytes(draft.bytes);
+        this.#hasUnwrittenChanges = true;
+        return;
+      }
+      if (!knownBytes) {
+        throw new Error(messages.coreCrash.nothingToReopen);
+      }
+      await this.#openBytes(knownBytes);
+      this.#hasUnwrittenChanges = hadUnwrittenChanges;
+    });
+    if (this.status === "ready") {
+      this.#wasDirtyAtCrash = false;
+    }
+  }
+
+  /** The core crashed too often to restart again: the editor shows its failure screen. */
+  reportCoreStopped(): void {
+    this.status = "failed";
+    this.loadProblem = messages.coreCrash.stoppedTooOften;
+  }
+
   /** Opens the recovered changes; they stay unsaved until Save. */
   async restoreRecoveryDraft(): Promise<void> {
     const draft = this.recoveryDraft;
@@ -186,6 +239,7 @@ export class DiagramStorageController {
         return { ok: false, reason: "storage", problem: this.storageProblem };
       }
       this.#hasUnwrittenChanges = false;
+      this.#rememberBytes(bytes, summary.id);
       this.storageProblem = null;
       this.savedAt = summary.savedAt;
       // The saved diagram now holds every change: the draft is no longer needed.
@@ -222,6 +276,7 @@ export class DiagramStorageController {
         return null;
       }
       this.#hasUnwrittenChanges = false;
+      this.#rememberBytes(bytes, this.#session.documentId);
       if (saved.method === "file") {
         this.fileHandle = saved.handle;
       }
@@ -280,6 +335,16 @@ export class DiagramStorageController {
   async #openBytes(bytes: ArrayBuffer, diagramName?: string): Promise<void> {
     await this.#session.open(bytes, undefined, diagramName);
     this.#hasUnwrittenChanges = false;
+    // An SQL file becomes a new diagram with a new id: keep the diagram, not the SQL.
+    const knownBytes =
+      diagramName === undefined ? bytes : await this.#session.serialize({ markSaved: false });
+    this.#rememberBytes(knownBytes, this.#session.documentId);
+  }
+
+  #rememberBytes(bytes: ArrayBuffer, diagramId: string | null): void {
+    this.#lastKnownBytes = bytes;
+    this.#lastKnownAt = this.#now();
+    this.#lastKnownDiagramId = diagramId;
   }
 
   /** The list summary of the open diagram, from the core (`diagram.summary`). */

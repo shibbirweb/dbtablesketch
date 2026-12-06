@@ -79,6 +79,10 @@ export const postgresqlDialect: SqlDialect = {
     const method = index.method ? ` USING ${index.method.toLowerCase()}` : "";
     return `CREATE ${index.kind === "unique" ? "UNIQUE INDEX" : "INDEX"}${name} ON ${tableName}${method} (${parts});`;
   },
+  writesIndexPrefixLength: false,
   expressionPart: (expression) => `(${expression})`,
   tableOptions: () => "",
+  dropTables: (tableNames) => `DROP TABLE IF EXISTS ${tableNames.join(", ")} CASCADE;`,
+  dropType: (typeName) => `DROP TYPE IF EXISTS ${typeName} CASCADE;`,
+  hasTransactionalDdl: true,
 };

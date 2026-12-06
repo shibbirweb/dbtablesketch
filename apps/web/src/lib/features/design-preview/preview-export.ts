@@ -7,6 +7,12 @@ import {
   groupHeaderHeight,
   tableHeight,
 } from "#lib/features/design-preview/canvas/table-geometry.ts";
+import {
+  imageEdgeLimit,
+  imageMegapixelLimit,
+  type ExportScopeChoice,
+  type ImageSize,
+} from "#lib/features/canvas-ui/export-dialog/export-source.ts";
 import type {
   SampleEnum,
   SampleGroup,
@@ -15,8 +21,6 @@ import type {
   SampleTable,
 } from "#lib/features/design-preview/sample-schema.ts";
 
-export type ExportScope = "diagram" | "selection" | "group";
-
 export type DiagramContents = {
   tables: SampleTable[];
   relationships: SampleRelationship[];
@@ -24,20 +28,14 @@ export type DiagramContents = {
   notes: SampleNote[];
 };
 
-/** EX-07.3: images over 25 megapixels or 16,384 px on an edge are refused. */
-export const imageMegapixelLimit = 25;
-export const imageEdgeLimit = 16_384;
 /** Space kept around the exported objects, in diagram units. */
 const imageMargin = 40;
 
-export type ScopeChoice = {
-  scope: ExportScope;
-  selectedTableIds: string[];
-  groupId: string | null;
-};
-
 /** The diagram's objects inside the scope: relationships only between tables in it. */
-export function contentsInScope(diagram: DiagramContents, choice: ScopeChoice): DiagramContents {
+export function contentsInScope(
+  diagram: DiagramContents,
+  choice: ExportScopeChoice,
+): DiagramContents {
   if (choice.scope === "diagram") {
     return diagram;
   }
@@ -57,8 +55,6 @@ export function contentsInScope(diagram: DiagramContents, choice: ScopeChoice): 
     notes: [],
   };
 }
-
-export type ImageSize = { width: number; height: number; isTooLarge: boolean };
 
 /** The exported image's size in pixels at a scale, from the scope's bounds. */
 export function estimateImageSize(contents: DiagramContents, scale: number): ImageSize | null {

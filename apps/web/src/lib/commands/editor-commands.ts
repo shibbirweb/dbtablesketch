@@ -126,6 +126,23 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       run: () => void diagramCommands.open(),
     },
     {
+      id: "file.import",
+      label: labels.import,
+      shortcut: "Mod+I",
+      // As on the preview: Mod+I opens it while a field has focus too (not in a menu or dialog).
+      worksWhileTyping: true,
+      isAvailable: isEditable,
+      run: () => layout.openImport(),
+    },
+    {
+      id: "file.export",
+      label: labels.export,
+      shortcut: "Mod+E",
+      // As on the preview: Mod+E opens it while a field has focus too (not in a menu or dialog).
+      worksWhileTyping: true,
+      run: () => layout.openExport(),
+    },
+    {
       id: "file.save",
       label: labels.save,
       shortcut: "Mod+S",

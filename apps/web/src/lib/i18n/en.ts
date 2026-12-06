@@ -73,9 +73,11 @@ export const messages = {
     failed: "Browser storage did not work this time. Try again, or use Save to file.",
   },
   fileOpening: {
-    sqlNotYet: "SQL files open once SQL import is ready. For now, open a .dbts.json diagram file.",
     notOpenable: (fileName: string) =>
-      `${fileName} is not a file DBTableSketch opens. Open a .dbts.json diagram file.`,
+      `${fileName} is not a file DBTableSketch opens. Open a .dbts.json diagram file or an .sql file.`,
+    openedWithWarnings: (diagramName: string, warningCount: number) =>
+      `Opened ${diagramName} with ${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`,
+    moreWarnings: (count: number) => `and ${count} more`,
     couldNotOpen: "The file could not be opened",
     dropToOpen: "Drop the file to open it",
   },
@@ -110,6 +112,15 @@ export const messages = {
     restore: "Restore changes",
     discard: "Discard",
     restored: "The changes are back. Save to keep them.",
+  },
+  coreCrash: {
+    restored:
+      "The editor stopped and restarted. Your work is restored, but the undo history was lost.",
+    requestStopped: "The editor stopped before it finished this.",
+    nothingToReopen:
+      "The editor stopped and the diagram could not be opened again. Reload the page.",
+    stoppedTooOften:
+      "The editor keeps stopping. Reload the page; unsaved changes come back from the recovery draft.",
   },
   tabLock: {
     label: "Open in another tab",
@@ -798,6 +809,9 @@ export const messages = {
       `About ${width.toLocaleString("en")} by ${height.toLocaleString("en")} px`,
     imageTooLarge:
       "Too large: images are limited to 25 megapixels and 16,384 px per edge. Pick a smaller scale or scope.",
+    imageTooLargeToWrite: "The image is too large. Pick a smaller scale or scope.",
+    imageFormatNotSupported: (formatLabel: string) =>
+      `This browser cannot write ${formatLabel} images. Pick PNG or JPG.`,
     laravelNote: "Foreign key checks are turned off while the migrations run, and on again after.",
     adonisVersion: "AdonisJS version",
     adonisVersions: { v5: "AdonisJS 5", v4: "AdonisJS 4" },
@@ -807,9 +821,69 @@ export const messages = {
       `${formatLabel} export comes with the editor; this design preview cannot write it yet.`,
     jsonPreviewNote:
       "The preview writes the sample's tables, relationships, groups and notes as plain JSON. The .dbts.json file format comes with the editor.",
+    editorNote: "The file is written from the diagram as it is now.",
+    otherDialect: (formatLabel: string, dialectName: string) =>
+      `This diagram is ${dialectName}. Switch its dialect to export ${formatLabel}.`,
+    notInEditorYet: (formatLabel: string) => `${formatLabel} export is not available yet.`,
     download: "Download",
     cancel: "Cancel",
     downloaded: (fileName: string) => `Downloaded ${fileName}`,
+  },
+  importDialog: {
+    title: "Import",
+    description:
+      "Paste SQL or a diagram file, or upload one. Nothing changes until you choose Import.",
+    sourceStep: "1. Source",
+    formatStep: "2. Format",
+    contentsStep: "3. What will be imported",
+    conflictsStep: "4. Name clashes",
+    paste: "Paste text",
+    pasteDetail: "SQL or a .dbts.json file",
+    upload: "Upload a file",
+    uploadDetail: ".sql or .json",
+    pasteLabel: "SQL or diagram file",
+    pastePlaceholder: "CREATE TABLE ...",
+    read: "Read",
+    reading: "Reading...",
+    chooseFile: "Choose file",
+    noFileChosen: "No file chosen",
+    dropToImport: "Drop the file to import it",
+    readOnlyDiagram: "This diagram is read-only, so nothing can be imported into it.",
+    format: "Format",
+    formats: { dbtablesketch: "Diagram file", sql: "SQL" },
+    dialect: "SQL dialect",
+    dialects: { mysql: "MySQL", postgresql: "PostgreSQL" },
+    counts: (stats: {
+      tables: number;
+      columns: number;
+      relationships: number;
+      indexes: number;
+      groups: number;
+      notes: number;
+    }) => {
+      const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+      return [
+        plural(stats.tables, "table"),
+        plural(stats.columns, "column"),
+        plural(stats.relationships, "relationship"),
+        `${stats.indexes} ${stats.indexes === 1 ? "index" : "indexes"}`,
+        ...(stats.groups > 0 ? [plural(stats.groups, "group")] : []),
+        ...(stats.notes > 0 ? [plural(stats.notes, "note")] : []),
+      ].join(", ");
+    },
+    nothingToImport: "Nothing to import: no tables, groups or notes were found.",
+    noLog: "No warnings and no skipped statements.",
+    line: (line: number) => `Line ${line}`,
+    skipped: "Skipped: ",
+    existingTables: (names: string[]) => `These tables already exist: ${names.join(", ")}`,
+    keepBoth: "Keep both",
+    keepBothDetail: "Imported tables get a new name",
+    override: "Override existing",
+    overrideDetail: "Existing tables are replaced",
+    cancel: "Cancel",
+    import: "Import",
+    imported: (tableCount: number) =>
+      `Imported ${tableCount} ${tableCount === 1 ? "table" : "tables"}`,
   },
   canvas: {
     label: "Diagram canvas",

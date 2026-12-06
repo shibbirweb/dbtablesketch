@@ -2,15 +2,12 @@
   // The export dialog (EX-01, 11-ui-architecture.md, Dialogs and flows): the scope first (whole
   // diagram, selected tables or a group), then the format (EX-11), then that format's options,
   // then Download. Opened from File > Export with a format picked, or with the last format used
-  // (Mod+E). In the design preview only JSON downloads; the other formats say they come with the
-  // editor, since their generators belong to the core in Phase 1 (D14).
+  // (Mod+E). It renders props and an `ExportSource`, so the design preview and the real editor
+  // share it: the source says what a page can write and writes it.
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
   import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
-  import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
-  import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
-  import { dialectNames } from "#lib/features/design-preview/preview-dialects.ts";
   import { messages } from "#lib/i18n/en.ts";
 
   import {
@@ -20,22 +17,40 @@
     findExportFormat,
     isExportFormatId,
     type ExportFormat,
+    type ExportFormatId,
   } from "#lib/features/import-export/export-formats.ts";
-  import {
-    contentsInScope,
-    downloadTextFile,
-    estimateImageSize,
-    previewJson,
-    type ExportScope,
-  } from "./preview-export.ts";
+  import type {
+    ExportGroup,
+    ExportScope,
+    ExportScopeChoice,
+    ExportSource,
+  } from "./export-source.ts";
 
-  type Props = { diagramName: string };
+  type Props = {
+    source: ExportSource;
+    diagramName: string;
+    tableTotal: number;
+    groups: ExportGroup[];
+    selectedTableIds: string[];
+    formatId: ExportFormatId;
+    onChooseFormat: (formatId: ExportFormatId) => void;
+    isOpen: boolean;
+    onOpenChange: (isOpen: boolean) => void;
+  };
   type Choice = { value: string; label: string; hint?: string };
 
-  let { diagramName }: Props = $props();
+  let {
+    source,
+    diagramName,
+    tableTotal,
+    groups,
+    selectedTableIds,
+    formatId,
+    onChooseFormat,
+    isOpen,
+    onOpenChange,
+  }: Props = $props();
 
-  const editor = useEditorPreviewState();
-  const diagram = usePreviewDiagram();
   const labels = messages.exportDialog;
 
   let scope = $state<ExportScope>("diagram");
@@ -50,35 +65,30 @@
   let pngBackground = $state("style");
   let svgBackground = $state("transparent");
   let adonisVersion = $state("v5");
+  /** True while a file is written, so Download cannot start a second one (images take a moment). */
+  let isWriting = $state(false);
 
   const scaleFactors: Record<string, number> = { standard: 1.25, large: 2 };
 
-  const format = $derived<ExportFormat>(
-    findExportFormat(editor.exportFormat) ?? exportFormatsIn("sql")[0]!,
+  const format = $derived<ExportFormat>(findExportFormat(formatId) ?? exportFormatsIn("sql")[0]!);
+  const formatLabel = $derived(labels.formats[formatId]);
+  const scopeChoice = $derived<ExportScopeChoice>({ scope, selectedTableIds, groupId });
+  /** Tables in the chosen scope. */
+  const scopeTableCount = $derived(
+    scope === "diagram"
+      ? tableTotal
+      : scope === "selection"
+        ? selectedTableIds.length
+        : (groups.find((group) => group.id === groupId)?.tableCount ?? 0),
   );
-  const formatLabel = $derived(labels.formats[editor.exportFormat]);
-  const selectedTableIds = $derived(editor.selectedTableIds);
-  const contents = $derived(
-    contentsInScope(
-      {
-        tables: diagram.tables,
-        relationships: diagram.relationships,
-        groups: diagram.groups,
-        notes: diagram.notes,
-      },
-      { scope, selectedTableIds, groupId },
-    ),
-  );
-  const isScopeEmpty = $derived(contents.tables.length === 0);
+  const isScopeEmpty = $derived(scopeTableCount === 0);
   const imageSize = $derived(
     format.category === "image" && format.optionsKind !== "svg"
-      ? estimateImageSize(contents, scaleFactors[imageScale] ?? 1.25)
+      ? source.imageSize(scopeChoice, scaleFactors[imageScale] ?? 1.25)
       : null,
   );
   const fileName = $derived(exportFileName(diagramName, format));
-  const canDownload = $derived(
-    format.isDownloadableInPreview && !isScopeEmpty && !imageSize?.isTooLarge,
-  );
+  const canDownload = $derived(source.canWrite(format) && !isScopeEmpty && !imageSize?.isTooLarge);
 
   const scopeChoices = $derived<
     { value: ExportScope; label: string; detail: string; isAvailable: boolean }[]
@@ -86,7 +96,7 @@
     {
       value: "diagram",
       label: labels.scopes.diagram,
-      detail: labels.tableCount(diagram.tables.length),
+      detail: labels.tableCount(tableTotal),
       isAvailable: true,
     },
     {
@@ -101,22 +111,21 @@
     {
       value: "group",
       label: labels.scopes.group,
-      detail:
-        diagram.groups.length > 0 ? labels.groupCount(diagram.groups.length) : labels.noGroups,
-      isAvailable: diagram.groups.length > 0,
+      detail: groups.length > 0 ? labels.groupCount(groups.length) : labels.noGroups,
+      isAvailable: groups.length > 0,
     },
   ]);
 
   // Each time the dialog opens: a scope that is no longer possible falls back to the whole diagram.
   $effect(() => {
-    if (!editor.isExportDialogOpen) {
+    if (!isOpen) {
       return;
     }
     if (scope === "selection" && selectedTableIds.length === 0) {
       scope = "diagram";
     }
-    if (!diagram.groups.some((group) => group.id === groupId)) {
-      groupId = diagram.groups[0]?.id ?? null;
+    if (!groups.some((group) => group.id === groupId)) {
+      groupId = groups[0]?.id ?? null;
     }
     if (scope === "group" && groupId === null) {
       scope = "diagram";
@@ -125,23 +134,40 @@
 
   function chooseFormat(formatId: string) {
     if (isExportFormatId(formatId)) {
-      editor.chooseExportFormat(formatId);
+      onChooseFormat(formatId);
     }
   }
 
-  function download() {
-    if (!canDownload) {
+  async function download() {
+    if (!canDownload || isWriting) {
       return;
     }
-    if (format.id === "json") {
-      downloadTextFile(
+    isWriting = true;
+    try {
+      await source.write({
+        format,
         fileName,
-        previewJson(diagramName, dialectNames[diagram.dialect], contents, diagram.enums),
-        "application/json",
-      );
+        diagramName,
+        scope: scopeChoice,
+        options: {
+          includeDropStatements,
+          includeComments,
+          wrapInTransaction,
+          imageQuality,
+          imageScale: scaleFactors[imageScale] ?? 1.25,
+          imageStyle,
+          pngBackground,
+          svgBackground,
+          adonisVersion,
+        },
+      });
+      toast(labels.downloaded(fileName));
+      onOpenChange(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error));
+    } finally {
+      isWriting = false;
     }
-    toast(labels.downloaded(fileName));
-    editor.closeExport();
   }
 </script>
 
@@ -194,10 +220,10 @@
 {/snippet}
 
 <Dialog.Root
-  open={editor.isExportDialogOpen}
-  onOpenChange={(isOpen) => {
-    if (!isOpen) {
-      editor.closeExport();
+  open={isOpen}
+  onOpenChange={(open) => {
+    if (!open) {
+      onOpenChange(false);
     }
   }}
 >
@@ -237,7 +263,7 @@
             </label>
           {/each}
         </fieldset>
-        {#if scope === "group" && diagram.groups.length > 0}
+        {#if scope === "group" && groups.length > 0}
           <label class="flex flex-wrap items-center gap-2 text-sm">
             <span>{labels.groupPicker}</span>
             <select
@@ -245,11 +271,9 @@
               value={groupId}
               onchange={(event) => (groupId = event.currentTarget.value)}
             >
-              {#each diagram.groups as group (group.id)}
+              {#each groups as group (group.id)}
                 <option value={group.id}>
-                  {group.name} ({labels.tableCount(
-                    diagram.tables.filter((table) => table.groupId === group.id).length,
-                  )})
+                  {group.name} ({labels.tableCount(group.tableCount)})
                 </option>
               {/each}
             </select>
@@ -275,7 +299,7 @@
                       class="sr-only"
                       name="export-format"
                       value={categoryFormat.id}
-                      checked={editor.exportFormat === categoryFormat.id}
+                      checked={formatId === categoryFormat.id}
                       onchange={() => chooseFormat(categoryFormat.id)}
                     />
                     {labels.formats[categoryFormat.id as keyof typeof labels.formats]}
@@ -286,7 +310,7 @@
           {/each}
         </div>
         <p class="text-sm text-muted-foreground" data-export-format-description>
-          {labels.formatDescriptions[editor.exportFormat]}
+          {labels.formatDescriptions[formatId]}
         </p>
       </section>
 
@@ -409,10 +433,8 @@
         <p id="export-download-note" class="text-xs text-muted-foreground">
           {#if isScopeEmpty}
             {labels.emptyScope}
-          {:else if format.isDownloadableInPreview}
-            {labels.jsonPreviewNote}
           {:else}
-            {labels.comesWithEditor(formatLabel)}
+            {source.downloadNote(format, formatLabel)}
           {/if}
         </p>
       </div>
@@ -422,7 +444,11 @@
             <Button variant="outline" {...props}>{labels.cancel}</Button>
           {/snippet}
         </Dialog.Close>
-        <Button disabled={!canDownload} aria-describedby="export-download-note" onclick={download}>
+        <Button
+          disabled={!canDownload || isWriting}
+          aria-describedby="export-download-note"
+          onclick={download}
+        >
           {labels.download}
         </Button>
       </div>

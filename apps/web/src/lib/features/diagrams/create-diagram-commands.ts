@@ -21,7 +21,7 @@ type CommandOptions = {
   controller: DiagramStorageController | null;
   /** The open document's core session; null for the sample diagram. */
   session: CoreSession | null;
-  /** Starts a second core session, for Make a copy. */
+  /** Starts a second core session, for Make a copy and for reading an SQL file. */
   startSession: () => Promise<CoreSession>;
   diagrams: StorageAdapter;
   files: FileStorage;
@@ -91,6 +91,7 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
         handOff,
         currentDiagramId: diagramId,
         openHere: controller ? (chosen) => controller.openFile(chosen) : undefined,
+        startSession: options.startSession,
       });
     } catch (error) {
       toast.error(messages.fileOpening.couldNotOpen, { description: (error as Error).message });

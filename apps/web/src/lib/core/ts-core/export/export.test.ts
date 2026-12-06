@@ -155,6 +155,48 @@ describe("SQL export", () => {
     await expectSameSchemaAfterRoundTrip(postgresqlDump);
   });
 
+  test("EX-02.2 MySQL: NUL and Ctrl-Z in a string are written as escapes and read back the same", async () => {
+    const tokensDump = [
+      "CREATE TABLE `tokens` (",
+      "  `token` binary(4) NOT NULL DEFAULT '\\0\\0\\0\\0',",
+      "  `marker` varchar(10) DEFAULT 'a\\Zb'",
+      ") ENGINE=InnoDB;",
+    ].join("\n");
+    const client = startCore();
+    await client.request("open", { bytes: bytesOf(tokensDump), name: "Tokens" });
+    const { text } = await exportText(client, "sql");
+    expect(text).toContain("  `token` binary(4) NOT NULL DEFAULT '\\0\\0\\0\\0',");
+    expect(text).toContain("  `marker` varchar(10) DEFAULT 'a\\Zb'");
+    expect(text).not.toContain("\0");
+    client.close();
+    await expectSameSchemaAfterRoundTrip(tokensDump);
+  });
+
+  test("EX-02.1 MySQL writes an index part's prefix length and PostgreSQL leaves it out", async () => {
+    const pagesDump = [
+      "CREATE TABLE `pages` (",
+      "  `id` int NOT NULL,",
+      "  `title` varchar(255) NOT NULL,",
+      "  PRIMARY KEY (`id`),",
+      "  KEY `pages_title` (`title`(42),`id` DESC)",
+      ") ENGINE=InnoDB;",
+    ].join("\n");
+    const client = startCore();
+    await client.request("open", { bytes: bytesOf(pagesDump), name: "Pages" });
+    const mysql = await exportText(client, "sql");
+    expect(mysql.text).toContain("KEY `pages_title` (`title`(42), `id` DESC)");
+    const document = await documentOf(client);
+    await client.request("open", {
+      bytes: encodeDocument({ ...document, dialect: "postgresql" }),
+      name: "Pages",
+    });
+    const postgresql = await exportText(client, "sql");
+    expect(postgresql.text).toContain("CREATE INDEX pages_title ON pages (title, id DESC);");
+    expect(postgresql.text).not.toContain("(42)");
+    client.close();
+    await expectSameSchemaAfterRoundTrip(pagesDump);
+  });
+
   test("sample rows are written as INSERT statements when asked", async () => {
     const client = startCore();
     await client.request("new", { name: "Shop", dialect: "postgresql" });
@@ -192,6 +234,97 @@ describe("SQL export", () => {
       .request("export", { format: "sql", scope: "all", options: { include_records: "yes" } })
       .catch((error: CoreRequestError) => error.code);
     expect(wrong).toBe("invalid_request");
+    client.close();
+  });
+
+  test("EX-01.1 SQL export writes DROP statements first when asked", async () => {
+    const client = startCore();
+    await client.request("open", { bytes: bytesOf(postgresqlDump), name: "Shop" });
+    const { text: postgresqlText } = await exportText(client, "sql", "all", {
+      include_drop_statements: true,
+    });
+    const postgresqlDrops = [
+      'DROP TABLE IF EXISTS billing."invoice lines", orders, customers CASCADE;',
+      "DROP TYPE IF EXISTS order_status CASCADE;",
+    ].join("\n");
+    expect(postgresqlText).toContain(postgresqlDrops);
+    expect(postgresqlText.indexOf(postgresqlDrops)).toBeLessThan(
+      postgresqlText.indexOf("CREATE SCHEMA"),
+    );
+    expect((await exportText(client, "sql")).text).not.toContain("DROP");
+
+    await client.request("open", { bytes: bytesOf(mysqlDump), name: "Shop" });
+    const { text: mysqlText } = await exportText(client, "sql", "all", {
+      include_drop_statements: true,
+    });
+    const mysqlDrops = [
+      "SET FOREIGN_KEY_CHECKS = 0;",
+      "DROP TABLE IF EXISTS `order items`, `orders`, `customers`;",
+      "SET FOREIGN_KEY_CHECKS = 1;",
+    ].join("\n");
+    expect(mysqlText).toContain(mysqlDrops);
+    expect(mysqlText.indexOf(mysqlDrops)).toBeLessThan(mysqlText.indexOf("CREATE TABLE"));
+    expect(mysqlText).not.toContain("DROP TYPE");
+    client.close();
+  });
+
+  test("EX-01.1 SQL export leaves comments out when asked", async () => {
+    const client = startCore();
+    for (const dump of [mysqlDump, postgresqlDump]) {
+      await client.request("open", { bytes: bytesOf(dump), name: "Shop" });
+      const withComments = (await exportText(client, "sql", "all", { include_comments: true }))
+        .text;
+      expect(withComments).toContain("People who buy");
+      expect(withComments).toContain("Sign-in address");
+      expect(withComments).toBe((await exportText(client, "sql")).text);
+      const { text } = await exportText(client, "sql", "all", { include_comments: false });
+      expect(text).not.toContain("People who buy");
+      expect(text).not.toContain("Sign-in address");
+      expect(text).not.toMatch(/COMMENT/);
+      expect(text).toContain("CREATE TABLE");
+    }
+    client.close();
+  });
+
+  test("EX-01.1 PostgreSQL SQL export wraps the script in a transaction when asked", async () => {
+    const client = startCore();
+    await client.request("open", { bytes: bytesOf(postgresqlDump), name: "Shop" });
+    const { text } = await exportText(client, "sql", "all", {
+      include_drop_statements: true,
+      wrap_in_transaction: true,
+    });
+    const blocks = text.trimEnd().split("\n\n");
+    expect(blocks[1]).toBe("BEGIN;");
+    expect(blocks[2]).toMatch(/^DROP TABLE IF EXISTS /);
+    expect(blocks.at(-1)).toBe("COMMIT;");
+    expect((await exportText(client, "sql")).text).not.toMatch(/BEGIN;|COMMIT;/);
+    client.close();
+  });
+
+  test("EX-01.1 MySQL SQL export refuses a transaction", async () => {
+    const client = startCore();
+    await client.request("open", { bytes: bytesOf(mysqlDump), name: "Shop" });
+    const refusal = await client
+      .request("export", { format: "sql", scope: "all", options: { wrap_in_transaction: true } })
+      .catch((error: CoreRequestError) => error);
+    expect(refusal).toBeInstanceOf(CoreRequestError);
+    expect((refusal as CoreRequestError).code).toBe("invalid_request");
+    expect((refusal as CoreRequestError).message).toContain(
+      "MySQL cannot run DDL inside a transaction",
+    );
+    client.close();
+  });
+
+  test("SQL export options must be true or false", async () => {
+    const client = startCore();
+    await client.request("open", { bytes: bytesOf(postgresqlDump), name: "Shop" });
+    for (const name of ["include_drop_statements", "include_comments", "wrap_in_transaction"]) {
+      const wrong = await client
+        .request("export", { format: "sql", scope: "all", options: { [name]: "yes" } })
+        .catch((error: CoreRequestError) => error);
+      expect((wrong as CoreRequestError).code).toBe("invalid_request");
+      expect((wrong as CoreRequestError).message).toContain(`${name} must be true or false`);
+    }
     client.close();
   });
 });

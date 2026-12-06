@@ -1,7 +1,9 @@
-// Writes a diagram as SQL DDL (EX-02.1): schemas and enum types first where the dialect has them,
-// then one `CREATE TABLE` per table with its columns, primary key, unique keys, checks, indexes
-// and comments, then the sample rows as `INSERT`s when asked, and the foreign keys last as
-// `ALTER TABLE` statements, so tables may refer to each other in any order.
+// Writes a diagram as SQL DDL (EX-02.1): `BEGIN;` when asked to wrap it in a transaction, then
+// the DROP statements for the tables and enum types when asked, so the script runs again on the
+// same database; schemas and enum types where the dialect has them, then one `CREATE TABLE` per
+// table with its columns, primary key, unique keys, checks, indexes and comments, then the sample
+// rows as `INSERT`s when asked, the foreign keys as `ALTER TABLE` statements, so tables may refer
+// to each other in any order, and `COMMIT;` last when wrapping. Schemas are never dropped.
 import type {
   Column,
   Diagram,
@@ -15,6 +17,14 @@ import type {
 
 import { generatedIndexName, shortenedName } from "../../index-names";
 import type { SqlDialect } from "./sql-dialect";
+
+/** The export dialog's SQL options (09-core-interface.md, Export). */
+export type SqlWriteOptions = {
+  includeRecords: boolean;
+  includeDropStatements: boolean;
+  includeComments: boolean;
+  wrapInTransaction: boolean;
+};
 
 const referentialActionWords = {
   cascade: "CASCADE",
@@ -54,10 +64,19 @@ class SqlWriter {
       .join(", ");
   }
 
-  write(includeRecords: boolean): string {
+  write(options: SqlWriteOptions): string {
     const blocks: string[] = [
       `-- ${this.document.name}\n-- SQL for ${this.document.dialect}, exported from DBTableSketch`,
     ];
+    if (options.wrapInTransaction) {
+      blocks.push("BEGIN;");
+    }
+    if (options.includeDropStatements) {
+      const dropStatements = this.dropStatements();
+      if (dropStatements) {
+        blocks.push(dropStatements);
+      }
+    }
     if (this.sql.hasSchemas && this.document.schema.schemas.length > 0) {
       blocks.push(
         this.document.schema.schemas
@@ -85,7 +104,7 @@ class SqlWriter {
     for (const table of this.document.schema.tables) {
       blocks.push(this.tableStatements(table));
     }
-    if (includeRecords) {
+    if (options.includeRecords) {
       for (const table of this.document.schema.tables) {
         const inserts = this.recordStatements(table);
         if (inserts) {
@@ -99,7 +118,39 @@ class SqlWriter {
     if (foreignKeys.length > 0) {
       blocks.push(foreignKeys.join("\n"));
     }
+    if (options.wrapInTransaction) {
+      blocks.push("COMMIT;");
+    }
     return `${blocks.join("\n\n")}\n`;
+  }
+
+  /** The tables in reverse document order, then every enum type the script creates. */
+  private dropStatements(): string | null {
+    const tables = this.document.schema.tables;
+    const statements: string[] = [];
+    if (tables.length > 0) {
+      const tableNames = [...tables]
+        .reverse()
+        .map((table) => this.qualifiedName(table.schema_id, table.name));
+      statements.push(this.sql.dropTables(tableNames));
+    }
+    if (this.sql.hasEnumTypes) {
+      const typeNames = [
+        ...this.document.schema.enums.map((namedEnum) => this.enumTypeName(namedEnum)),
+        ...tables.flatMap((table) =>
+          table.columns
+            .filter((column) => isInlineEnum(column))
+            .map((column) => this.inlineEnumTypeName(table, column)),
+        ),
+      ];
+      for (const typeName of typeNames) {
+        const dropType = this.sql.dropType(typeName);
+        if (dropType !== null) {
+          statements.push(dropType);
+        }
+      }
+    }
+    return statements.length > 0 ? statements.join("\n") : null;
   }
 
   private enumTypeName(namedEnum: Enum): string {
@@ -178,7 +229,9 @@ class SqlWriter {
         if ("expression" in part) {
           return `${this.sql.expressionPart(part.expression)}${order}`;
         }
-        return `${this.columnNames(table, [part.column_id])}${order}`;
+        const prefixLength =
+          part.length !== undefined && this.sql.writesIndexPrefixLength ? `(${part.length})` : "";
+        return `${this.columnNames(table, [part.column_id])}${prefixLength}${order}`;
       })
       .join(", ");
   }
@@ -286,6 +339,19 @@ function isInlineEnum(
   );
 }
 
-export function writeSql(document: Diagram, sql: SqlDialect, includeRecords: boolean): string {
-  return new SqlWriter(document, sql).write(includeRecords);
+/** A copy of the diagram with every table and column comment left out. */
+function withoutComments(document: Diagram): Diagram {
+  const copy = structuredClone(document);
+  for (const table of copy.schema.tables) {
+    table.comment = "";
+    for (const column of table.columns) {
+      column.comment = "";
+    }
+  }
+  return copy;
+}
+
+export function writeSql(document: Diagram, sql: SqlDialect, options: SqlWriteOptions): string {
+  const written = options.includeComments ? document : withoutComments(document);
+  return new SqlWriter(written, sql).write(options);
 }

@@ -46,6 +46,13 @@
   let diagramToDelete = $state<DiagramSummary | null>(null);
   let isNewDiagramOpen = $state(false);
 
+  /** Starts a short-lived core session, for a new diagram or an SQL file. */
+  async function startSession(): Promise<CoreSession> {
+    const session = new CoreSession(startCoreWorker());
+    await session.start(appVersion);
+    return session;
+  }
+
   onMount(() => {
     void diagramList.load();
     // Keeps "saved 5 minutes ago" current while the page stays open.
@@ -58,11 +65,7 @@
       const diagramId = await createNewDiagram({
         diagramName,
         dialect,
-        startSession: async () => {
-          const session = new CoreSession(startCoreWorker());
-          await session.start(appVersion);
-          return session;
-        },
+        startSession,
         storage: storage.diagrams,
         now: currentTimeIso,
       });
@@ -76,7 +79,7 @@
   }
 
   function openFile(file: OpenedFile | null) {
-    void openFileInEditor(file, { handOff });
+    void openFileInEditor(file, { handOff, startSession });
   }
 
   async function chooseFileToOpen() {

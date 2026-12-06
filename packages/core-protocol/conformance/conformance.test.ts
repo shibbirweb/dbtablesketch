@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 
 import { PROTOCOL_VERSION, type RequestMessage } from "../src/envelope";
-import { runConformance } from "./harness";
+import { conformanceChecks } from "./checks";
+import { missingPhaseOneCoverage, runConformance } from "./harness";
 import { stubCore } from "./stub-core";
 import { type CoreHandler, inProcessTransport } from "./transport";
 
@@ -63,4 +64,13 @@ describe("conformance harness", () => {
     expect(seen[0]?.payload).not.toBe(payload);
     transport.close();
   });
+});
+
+test("CR-05.1 the checks cover every Phase 1 request, operation and error code", () => {
+  expect(missingPhaseOneCoverage()).toEqual({ requests: [], operations: [], errors: [] });
+  // A check that is taken away shows up as missing.
+  const withoutLayout = conformanceChecks.filter(
+    (check) => !check.covers.requests?.includes("layout.auto"),
+  );
+  expect(missingPhaseOneCoverage(withoutLayout).requests).toEqual(["layout.auto"]);
 });

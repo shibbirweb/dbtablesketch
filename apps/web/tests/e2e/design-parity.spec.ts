@@ -3,83 +3,31 @@
 // object by object. Only anti-aliased edge pixels may differ; no baseline image is stored, so the
 // comparison passes on any operating system as long as both sides look the same. What the real
 // canvas cannot draw yet is listed in design-parity-pages.ts and hidden in both.
-import { expect, test, type TestInfo } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import {
   comparisonLevels,
   compareElements,
   compareRect,
   type CanvasSide,
-  type ComparisonLevel,
   type Comparison,
   diagramRectOf,
-  acceptedGroupAreas,
   expectNoDifferences,
   openBoth,
   previewTableRect,
   readFixture,
   type Point,
   parityPageOptions,
-  type SampleId,
   screenPoint,
   themes,
+  compareEveryObject,
+  paritySamples,
 } from "./design-parity-pages";
-
-const samples: { id: SampleId; name: string }[] = [
-  { id: "online-shop", name: "online shop" },
-  { id: "blog", name: "Blog" },
-];
 
 test.use(parityPageOptions);
 test.describe.configure({ mode: "parallel" });
 
-/**
- * Each group, note, table and line at a level. At the 50% level the groups' accepted
- * difference (border corners and folder icon) applies (design-parity-pages.ts, `acceptedGroupPixels`), in every object
- * whose picture takes in a corner.
- */
-async function compareEveryObject(
-  testInfo: TestInfo,
-  preview: CanvasSide,
-  real: CanvasSide,
-  sampleId: SampleId,
-  level: ComparisonLevel,
-): Promise<Comparison[]> {
-  const { diagram } = readFixture(sampleId);
-  const comparisons: Comparison[] = [];
-  const acceptedAreas = level.acceptsGroupDifference ? await acceptedGroupAreas(preview) : [];
-  // Every group region and note (CV-19.3), as the shared components draw them.
-  for (const group of diagram.schema.groups) {
-    // The preview's own id: the fixture renames a group that shares a table's id.
-    const previewGroupId = group.id.replace(/-group$/, "");
-    const rect = await diagramRectOf(preview, `[data-group-region="${previewGroupId}"]`);
-    comparisons.push(
-      await compareRect(testInfo, preview, real, `group ${group.id}`, rect, 12, acceptedAreas),
-    );
-  }
-  for (const note of diagram.schema.notes) {
-    const rect = await diagramRectOf(preview, `[data-note-node="${note.id}"]`);
-    comparisons.push(
-      await compareRect(testInfo, preview, real, `note ${note.id}`, rect, 12, acceptedAreas),
-    );
-  }
-  for (const table of diagram.schema.tables) {
-    const rect = await previewTableRect(preview, table.id);
-    comparisons.push(
-      await compareRect(testInfo, preview, real, `table ${table.id}`, rect, 12, acceptedAreas),
-    );
-  }
-  for (const relationship of diagram.schema.relationships) {
-    const hitPath = `[data-relationship-hit="${relationship.id}"]`;
-    const rect = await diagramRectOf(preview, hitPath);
-    comparisons.push(
-      await compareRect(testInfo, preview, real, `line ${relationship.id}`, rect, 4, acceptedAreas),
-    );
-  }
-  return comparisons;
-}
-
-for (const sample of samples) {
+for (const sample of paritySamples) {
   for (const theme of themes) {
     test(`CV-19.3 every table, group, note and line of the ${sample.name} matches the design preview at 100% in the ${theme} theme`, async ({
       browser,

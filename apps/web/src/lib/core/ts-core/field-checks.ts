@@ -91,11 +91,23 @@ export const isIdentity: FieldCheck = (value) =>
   isFiniteNumber(value.seed) &&
   isFiniteNumber(value.increment);
 
-const isIndexPart: FieldCheck = (value) =>
-  isRecord(value) &&
-  Object.keys(value).length === 2 &&
-  oneOf(["asc", "desc"])(value.order) &&
-  (isNonEmptyText(value.column_id) || isText(value.expression));
+/** A column part (with an optional MySQL prefix length of 1 or more) or an expression part. */
+const isIndexPart: FieldCheck = (value) => {
+  if (!isRecord(value) || !oneOf(["asc", "desc"])(value.order)) {
+    return false;
+  }
+  const keyCount = Object.keys(value).length;
+  if (isText(value.expression)) {
+    return keyCount === 2;
+  }
+  if (!isNonEmptyText(value.column_id)) {
+    return false;
+  }
+  if (value.length === undefined) {
+    return keyCount === 2;
+  }
+  return keyCount === 3 && isWholeNumber(value.length) && (value.length as number) >= 1;
+};
 
 export const isIndex: FieldCheck = (value) =>
   isRecord(value) &&

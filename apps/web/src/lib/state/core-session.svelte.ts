@@ -8,6 +8,7 @@ import type {
   EventPayload,
   Id,
   IndexEntry,
+  InputFormat,
   Operation,
   IssueList,
   ObjectDetail,
@@ -15,6 +16,7 @@ import type {
   RenderData,
   RequestPayload,
   RequestResult,
+  Scope,
   TypeCatalog,
 } from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
@@ -40,8 +42,9 @@ const noCounts: ObjectCounts = { tables: 0, columns: 0, relationships: 0 };
 const noIssues: IssueList = { errors: [], warnings: [] };
 
 export class CoreSession {
-  readonly #client: CoreClient;
-  readonly #stopListening: (() => void)[];
+  #client: CoreClient;
+  #stopListening: (() => void)[];
+  #isClosed = false;
 
   /** What the core supports (`open:dbtablesketch`, `op:table.add`, ...), from `hello`. */
   capabilities = $state.raw<readonly string[]>([]);
@@ -70,33 +73,31 @@ export class CoreSession {
 
   constructor(client: CoreClient) {
     this.#client = client;
-    this.#stopListening = [
-      client.on("changed", (payload) => {
-        for (const listener of this.#changeListeners) {
-          listener(payload);
-        }
-      }),
-      client.on("changed", (payload) => {
-        this.revision = payload.revision;
-        if (payload.counts) {
-          this.counts = payload.counts;
-        }
-      }),
-      client.on("history", (payload) => {
-        this.history = {
-          canUndo: payload.can_undo,
-          canRedo: payload.can_redo,
-          undoLabel: payload.undo_label,
-          redoLabel: payload.redo_label,
-        };
-      }),
-      client.on("dirty", (payload) => {
-        this.isDirty = payload.dirty;
-      }),
-      client.on("issues", (payload) => {
-        this.issues = payload;
-      }),
-    ];
+    this.#stopListening = this.#listenTo(client);
+  }
+
+  /**
+   * After the core crashed (CR-02.4): drops the old core (its waiting requests have failed),
+   * forgets what the UI knew of its document and greets the new core. Opening the diagram again
+   * is the caller's job (DiagramStorageController.reopenAfterCrash).
+   */
+  async restart(client: CoreClient, clientVersion: string): Promise<void> {
+    if (this.#isClosed) {
+      client.close();
+      return;
+    }
+    for (const stopListening of this.#stopListening) {
+      stopListening();
+    }
+    this.#client.close();
+    this.#client = client;
+    this.#stopListening = this.#listenTo(client);
+    this.#pendingEdits.clear();
+    this.documentId = null;
+    this.isDirty = false;
+    this.history = emptyHistory;
+    this.issues = noIssues;
+    await this.start(clientVersion);
   }
 
   /** Greets the core and keeps its capabilities. */
@@ -153,6 +154,51 @@ export class CoreSession {
     });
     this.#pendingEdits.add(applying);
     let applied: RequestResult<"apply">;
+    try {
+      applied = await applying;
+    } finally {
+      this.#pendingEdits.delete(applying);
+    }
+    await this.#refreshSummary();
+    return applied;
+  }
+
+  /**
+   * Reads import input (IM-01, IM-02, IM-04) without changing the document: the detected or
+   * chosen format and dialect, counts, warnings, skipped statements and name clashes. The bytes
+   * are copied first, as for `open`. Throws a CoreRequestError (`parse_error`, `too_large`).
+   */
+  async parseImport(
+    bytes: ArrayBuffer,
+    format?: InputFormat,
+    dialect?: Dialect,
+  ): Promise<RequestResult<"import.parse">> {
+    return this.#client.request("import.parse", {
+      bytes: bytes.slice(0),
+      ...(format === undefined ? {} : { format }),
+      ...(dialect === undefined ? {} : { dialect }),
+    });
+  }
+
+  /** Forgets a reading that will not be applied. */
+  async discardImport(importId: string): Promise<void> {
+    await this.#client.request("import.discard", { import_id: importId });
+  }
+
+  /**
+   * Applies a reading as one undo step (IM-03), keeping both tables or overriding existing ones
+   * on a name clash. Tracked like an `apply`.
+   */
+  async applyImport(
+    importId: string,
+    onConflict: RequestPayload<"import.apply">["on_conflict"],
+  ): Promise<RequestResult<"import.apply">> {
+    const applying = this.#client.request("import.apply", {
+      import_id: importId,
+      on_conflict: onConflict,
+    });
+    this.#pendingEdits.add(applying);
+    let applied: RequestResult<"import.apply">;
     try {
       applied = await applying;
     } finally {
@@ -294,12 +340,62 @@ export class CoreSession {
     return bytes;
   }
 
+  /** Writes the scope in a format (09-core-interface.md, Export): the file's name, type and bytes. */
+  async exportFile(
+    format: RequestPayload<"export">["format"],
+    scope: Scope,
+    options: Record<string, unknown>,
+  ): Promise<RequestResult<"export">> {
+    return this.#client.request("export", { format, scope, options });
+  }
+
+  /**
+   * The scope's render data at the full level, whatever the zoom, with objects outside the view
+   * too, for image export (EX-07.5, 11-ui-architecture.md, Image export).
+   */
+  async renderScope(scope: Scope): Promise<RenderData[]> {
+    const { render } = await this.#client.request("render.get", { scope, detail: "full" });
+    return render;
+  }
+
   /** Stops listening and stops the core. */
   close(): void {
+    this.#isClosed = true;
     for (const stopListening of this.#stopListening) {
       stopListening();
     }
     this.#client.close();
+  }
+
+  /** Feeds this session's state from the core's events; returns the functions that stop it. */
+  #listenTo(client: CoreClient): (() => void)[] {
+    return [
+      client.on("changed", (payload) => {
+        for (const listener of this.#changeListeners) {
+          listener(payload);
+        }
+      }),
+      client.on("changed", (payload) => {
+        this.revision = payload.revision;
+        if (payload.counts) {
+          this.counts = payload.counts;
+        }
+      }),
+      client.on("history", (payload) => {
+        this.history = {
+          canUndo: payload.can_undo,
+          canRedo: payload.can_redo,
+          undoLabel: payload.undo_label,
+          redoLabel: payload.redo_label,
+        };
+      }),
+      client.on("dirty", (payload) => {
+        this.isDirty = payload.dirty;
+      }),
+      client.on("issues", (payload) => {
+        this.issues = payload;
+      }),
+    ];
   }
 
   async #adopt(documentId: string, isReadOnly: boolean, warnings: string[]): Promise<void> {

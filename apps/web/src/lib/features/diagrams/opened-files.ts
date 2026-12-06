@@ -7,7 +7,8 @@ import { messages } from "#lib/i18n/en.ts";
 import { describeDiagramFile } from "#lib/storage/diagram-summary.ts";
 import { isOpenableFileName, type OpenedFile } from "#lib/storage/file-storage.ts";
 
-export type FileCheck = { ok: true; diagramId: string } | { ok: false; message: string };
+/** `diagramId` is null for an SQL file, which has no id until the core reads it (`readSqlFile`). */
+export type FileCheck = { ok: true; diagramId: string | null } | { ok: false; message: string };
 
 /**
  * Whether a file can be opened, and the id of the diagram in it. Our files are recognised by
@@ -15,8 +16,8 @@ export type FileCheck = { ok: true; diagramId: string } | { ok: false; message: 
  */
 export function checkOpenedFile(file: OpenedFile): FileCheck {
   if (file.name.toLowerCase().endsWith(".sql")) {
-    // SQL opens through SQL import (IM-01), which the core does not have yet.
-    return { ok: false, message: messages.fileOpening.sqlNotYet };
+    // An SQL file becomes a new diagram, read by the core first (`readSqlFile`).
+    return { ok: true, diagramId: null };
   }
   try {
     return { ok: true, diagramId: describeDiagramFile(file.bytes).id };

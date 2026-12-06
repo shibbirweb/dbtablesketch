@@ -32,7 +32,7 @@ schemas, check constraints).
 ```json
 {
   "format": "dbtablesketch",
-  "format_version": 4,
+  "format_version": 5,
   "id": "0193b2c4-...",
   "name": "Blog",
   "description": "",
@@ -196,7 +196,13 @@ expression, a number is a number, anything in single quotes is a string.
 | `comment` | string | |
 
 IndexPart: `{ "column_id": "...", "order": "asc" }` or
-`{ "expression": "lower(email)", "order": "desc" }`.
+`{ "expression": "lower(email)", "order": "desc" }`. A column part may
+carry `length` (format version 5, 2026-12-06, EX-02.2):
+`{ "column_id": "...", "order": "asc", "length": 42 }`, a MySQL prefix
+length, the first characters (bytes for binary types) the index reads, a
+whole number of 1 or more. It is optional and MySQL only: the SQL importer
+keeps it (`KEY name (column(42))`), the MySQL exporter writes it back and
+PostgreSQL leaves it out. Files from version 4 open unchanged.
 
 ### Check
 
@@ -485,7 +491,7 @@ compresses about 10x for saving and transfer.
 ```json
 {
   "format": "dbtablesketch",
-  "format_version": 4,
+  "format_version": 5,
   "id": "d1",
   "name": "Blog",
   "description": "",

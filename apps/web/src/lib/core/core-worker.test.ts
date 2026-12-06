@@ -3,7 +3,7 @@
 import { describe, expect, test } from "vitest";
 
 import { conformanceChecks, runConformance } from "@dbtablesketch/core-protocol/conformance";
-import newerBlogFile from "../../../../../packages/file-format/fixtures/newer/blog-version-5.dbts.json?raw";
+import newerBlogFile from "../../../../../packages/file-format/fixtures/newer/blog-version-6.dbts.json?raw";
 
 import { CoreRequestError } from "./core-client";
 import { startCoreWorker } from "./start-core-worker";
@@ -21,6 +21,17 @@ describe("core in a Web Worker", () => {
     expect(results.filter((result) => result.status !== "passed")).toEqual([]);
     expect(results).toHaveLength(conformanceChecks.length);
     // Every check starts its own worker, so the whole suite takes a few seconds.
+  }, 30_000);
+
+  test("CR-05.2 the TypeScript core passes every conformance check in a Web Worker and skips none", async () => {
+    const results = await runConformance(() => workerTransport(startWorker()), {
+      timeoutMilliseconds: 5000,
+    });
+    expect(
+      results.filter((result) => result.status === "skipped").map((result) => result.name),
+    ).toEqual([]);
+    expect(results.filter((result) => result.status === "failed")).toEqual([]);
+    expect(results).toHaveLength(conformanceChecks.length);
   }, 30_000);
 
   test("CR-02.1 file bytes move to the worker and the saved file comes back as bytes", async () => {
