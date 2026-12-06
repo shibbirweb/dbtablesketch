@@ -132,23 +132,94 @@ export async function acceptedGroupAreas(preview: CanvasSide): Promise<AcceptedA
  * The accepted difference of the exported image (EX-07.2, D18 in
  * docs/plans/tasks/core-handoff/README.md, owner approved 2026-12-06): an SVG cannot copy how
  * the browser rasterizes a CSS border's rounded corners, a dashed ring and a diagonal stroke,
- * so each corner square of a table, group and note, and each crow's foot's box, may differ by
- * up to its count of pixels, set just above the most part 8d measured in CI (7 per table
- * corner, 10 per group corner, 2 per note corner, 15 per crow's foot). An area over its count
- * still fails, and every other pixel must match.
+ * so each corner square of a table, group and note, each crow's foot's box and each rounded
+ * bend of a line may differ by up to its count of pixels, set just above the most part 8d
+ * measured in CI (7 per table corner, 10 per group corner, 2 per note corner, 15 per crow's
+ * foot, 7 where three or four lines bend on top of each other). An area over its count still
+ * fails, and every other pixel must match.
  */
-const acceptedImagePixels = { tableCorner: 8, groupCorner: 12, noteCorner: 3, crowsFoot: 16 };
+const acceptedImagePixels = {
+  tableCorner: 8,
+  groupCorner: 12,
+  noteCorner: 3,
+  crowsFoot: 16,
+  lineBend: 8,
+};
 /** How far each area reaches into its object (the radius and border) and past its edge. */
 const tableCornerSize = 10;
 const noteCornerSize = 8;
 const areaOutside = 2;
 
-/** Every table, group and note corner square and every crow's foot box the preview draws. */
+/**
+ * The box of every rounded bend of every line the preview draws, in diagram units: a route's
+ * path rounds each corner with a quadratic curve (`L` to where the curve starts, then
+ * `Q corner end`, route-geometry.ts), so a bend's box spans its start, corner and end.
+ */
+async function lineBendRects(preview: CanvasSide): Promise<DiagramRect[]> {
+  const boxes = await preview.page.locator("path.relationship-line").evaluateAll((paths) =>
+    paths.flatMap((path) => {
+      const matrix = (path as SVGPathElement).getScreenCTM();
+      if (!matrix) {
+        return [];
+      }
+      const tokens = (path.getAttribute("d") ?? "").match(/[A-Za-z]|-?\d*\.?\d+(?:e-?\d+)?/g) ?? [];
+      const bends: { x: number; y: number; width: number; height: number }[] = [];
+      let current = { x: 0, y: 0 };
+      let index = 0;
+      const nextNumber = () => Number(tokens[index++]);
+      while (index < tokens.length) {
+        const command = tokens[index++];
+        if (command === "M" || command === "L") {
+          current = { x: nextNumber(), y: nextNumber() };
+        } else if (command === "Q") {
+          const corner = { x: nextNumber(), y: nextNumber() };
+          const end = { x: nextNumber(), y: nextNumber() };
+          const onScreen = [current, corner, end].map((point) =>
+            new DOMPoint(point.x, point.y).matrixTransform(matrix),
+          );
+          const left = Math.min(...onScreen.map((point) => point.x));
+          const top = Math.min(...onScreen.map((point) => point.y));
+          bends.push({
+            x: left,
+            y: top,
+            width: Math.max(...onScreen.map((point) => point.x)) - left,
+            height: Math.max(...onScreen.map((point) => point.y)) - top,
+          });
+          current = end;
+        }
+      }
+      return bends;
+    }),
+  );
+  return boxes.map((box) => ({
+    x: (box.x - preview.origin.x) / preview.zoom,
+    y: (box.y - preview.origin.y) / preview.zoom,
+    width: box.width / preview.zoom,
+    height: box.height / preview.zoom,
+  }));
+}
+
+/** A rectangle grown by `areaOutside` on every side, with up to `pixelLimit` pixels accepted. */
+function grownArea(rect: DiagramRect, pixelLimit: number): AcceptedArea {
+  return {
+    x: rect.x - areaOutside,
+    y: rect.y - areaOutside,
+    width: rect.width + areaOutside * 2,
+    height: rect.height + areaOutside * 2,
+    pixelLimit,
+  };
+}
+
+/**
+ * Every table, group and note corner square, every crow's foot box and every line bend box the
+ * preview draws.
+ */
 export async function acceptedImageAreas(preview: CanvasSide): Promise<AcceptedArea[]> {
   const tables = await diagramRectsOf(preview, "[data-table-node]");
   const groups = await diagramRectsOf(preview, "[data-group-region]");
   const notes = await diagramRectsOf(preview, "[data-note-node]");
   const crowsFeet = await diagramRectsOf(preview, '[data-marker="many"]');
+  const bends = await lineBendRects(preview);
   return [
     ...tables.flatMap((table) =>
       cornerSquares(table, tableCornerSize, areaOutside, acceptedImagePixels.tableCorner),
@@ -159,13 +230,8 @@ export async function acceptedImageAreas(preview: CanvasSide): Promise<AcceptedA
     ...notes.flatMap((note) =>
       cornerSquares(note, noteCornerSize, areaOutside, acceptedImagePixels.noteCorner),
     ),
-    ...crowsFeet.map((crowsFoot) => ({
-      x: crowsFoot.x - areaOutside,
-      y: crowsFoot.y - areaOutside,
-      width: crowsFoot.width + areaOutside * 2,
-      height: crowsFoot.height + areaOutside * 2,
-      pixelLimit: acceptedImagePixels.crowsFoot,
-    })),
+    ...crowsFeet.map((crowsFoot) => grownArea(crowsFoot, acceptedImagePixels.crowsFoot)),
+    ...bends.map((bend) => grownArea(bend, acceptedImagePixels.lineBend)),
   ];
 }
 
@@ -769,7 +835,7 @@ export const paritySamples: { id: SampleId; name: string }[] = [
  * Each group, note, table and line at a level. At the 50% level the groups' accepted
  * difference (border corners and folder icon) applies (`acceptedGroupPixels`), in every object
  * whose picture takes in a corner; against the exported image, the image's (corner squares and
- * crow's feet, `acceptedImageAreas`).
+ * crow's feet and line bends, `acceptedImageAreas`).
  */
 export async function compareEveryObject(
   testInfo: TestInfo,
