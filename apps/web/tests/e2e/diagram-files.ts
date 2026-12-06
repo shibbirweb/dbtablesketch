@@ -56,6 +56,21 @@ export async function chooseFileMenuItem(page: Page, itemName: string) {
   await page.getByRole("menuitem", { name: itemName }).click();
 }
 
+/** Renames the open diagram through File > Diagram settings: a real, unsaved change. */
+export async function renameDiagram(page: Page, diagramName: string) {
+  await chooseFileMenuItem(page, "Diagram settings");
+  const dialog = page.getByRole("dialog", { name: "Diagram settings" });
+  await dialog.getByRole("textbox", { name: "Name" }).fill(diagramName);
+  await dialog.getByRole("button", { name: "Apply" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId("editor-title")).toHaveText(diagramName);
+}
+
+export async function saveInBrowser(page: Page) {
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.getByText("Saved in this browser")).toBeVisible();
+}
+
 /** Drops a file on the page the way the browser does, with a DataTransfer holding it. */
 export async function dropFile(page: Page, file: { name: string; text: string }) {
   const dataTransfer = await page.evaluateHandle(({ name, text }) => {

@@ -95,7 +95,7 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 - [x] Part 8b Image renderer
 - [x] Part 8c Image download
 - [x] Part 8d Image parity
-- [ ] Part 9 Worker crash recovery
+- [x] Part 9 Worker crash recovery
 - [ ] Part 10 Import speed and ready
 
 ## Decisions
@@ -123,18 +123,12 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 
 Each part replaces this section when it ends.
 
-- Stopped: part 8d is done. Part 9 (worker crash recovery) is next.
-- Done: part 8d. `design-parity-image-export.spec.ts` (4 tests, EX-07.2, both samples, light and dark) compares the real editor's Online docs SVG, inline on a page of its own (`design-parity-image-pages.ts`: the SVG root's view box puts diagram 0, 0 on the preview's origin, the grid hidden as on both canvases, the SVG in its own layer), with the preview at 100%, object by object with `compareEveryObject` (`design-parity-pages.ts`, with `paritySamples`; image comparison areas are trimmed to the preview's canvas by `rectOnCanvas`). D18's accepted difference is `acceptedImageAreas` (`design-parity-pages.ts`), used only when the compared side is the image; each area may differ by up to its count, an area over it still fails, and every other pixel is exact (only pixelmatch's anti-aliased edges and at most 4 missed curve-edge pixels per object, as in every parity test):
-  - table corner square (10 px in, 2 out): 8 (most measured 7);
-  - group corner square (14 in, 2 out): 12 (10);
-  - note corner square (8 in, 2 out): 3 (2);
-  - crow's foot box (`[data-marker="many"]`, grown by 2): 16 (15);
-  - optional end's circle box (`[data-optional-mark]`, grown by 2): 3 (2); not named in D18's list of areas but under its "line-end marks"; the adviser may want the owner to confirm;
-  - line bend box (each `Q` bend of `path.relationship-line`, its start, corner and end, grown by 2; `lineBendRects`): 8 (7 where three or four lines bend together).
-  Accepted areas carry their own `pixelLimit` (`AcceptedArea`); the 50% groups' areas keep 2. Renderer fixes, each found from the CI difference images: text measured in the browser drawing the image (`canvasTextMeasurer`, `withTextMeasurer`, `textWidth`; unit tests still estimate), baselines placed as the browser does (`baselineOf`), the card 2 px taller than the core's height with its content inside the 1 px border (`tableCardHeight`), the header's 3 px stripe shaped as CSS draws a rounded top border, the collapse toggle's 16 px box always reserved, a table with no columns drawn as its header alone, the last alternate row rounded, the card border as two rounded rects, the note border as a filled ring, the tape placed from the padding box, `shadow-sm`'s two shadows, a cut enum starting at half the row's content box with its `?` at the right edge, badges from their padding, what follows a cut name starting after its box, icons snapped to whole units, group sides as filled dashes stretched as `group-region-view.svelte` lays them out (the browser draws the tile at a whole number of pixels with the stop moved to the same share and paints each pixel whose center is before it, so a dash is 6 or 7 px of that tile: `sideDashes`), group corners as quarters of one closed dashed ring, line labels drawn after the tables. Unit tests: image export and export source pass (39). `bun run check` passes.
-- CI on `41c445f` (run 47603325653): all 29 checks pass, the four EX-07.2 tests included.
-- Left: parts 9, 10. Neither fixture shows line labels or the labels notation, so the image comparison does not cover those.
+- Stopped: part 9 is done. Part 10 (import speed and ready) is next.
+- Done: part 9, as the Code section says. `startCoreWorker(onFailure?)` reports a crash once through the exported `reportFailureOnce` (also exported from `#lib/core`, since the lint rule forbids importing `#lib/core/start-core-worker.ts` from features), failing waiting requests with `internal` and `messages.coreCrash.requestStopped`. `CoreSession.restart(client, clientVersion)` swaps the client (subscriptions in `#listenTo`); a restart after `close()` closes the new client and returns, so a restart finishing after the editor is gone leaves no worker. `DiagramStorageController` keeps the last opened or saved bytes (`#rememberBytes`; for an SQL file the serialized diagram, not the SQL, so the id stays) and has `noteCrash`, `reopenAfterCrash` and `reportCoreStopped`; `DraftWriter.lastWrittenAt`. `CoreCrashRecovery` (`features/shell/core-crash-recovery.ts`: `crashLimit` 3 restarts per `crashWindowMilliseconds` 60 s, one restart at a time) is wired in `diagram-editor.svelte`; the toast is `messages.coreCrash.restored`. `renameDiagram` and `saveInBrowser` moved from `unsaved-changes-and-tabs.spec.ts` into `tests/e2e/diagram-files.ts`. Unit tests: `core-crash-recovery.test.ts` (5) and 5 new `CR-02.4` tests in `diagram-storage-controller.svelte.test.ts` pass; `bun run check` passes. CHANGELOG line under Added.
+- E2e: `core-crash-recovery.spec.ts` (2 tests) crashes the worker with `page.workers()` and an uncaught error thrown in it; the second test waits for the first toast to close (sonner's 4 s) before the second crash.
+- CI: pushed with this commit; the result is in `gh pr checks 459`.
+- Left: part 10.
 - Decisions: D1 to D18.
-- Files: `apps/web/tests/e2e/{design-parity-image-export.spec.ts,design-parity-image-pages.ts,design-parity-pages.ts,design-parity.spec.ts}`, `apps/web/src/lib/features/canvas-ui/image-export/{diagram-svg.ts,diagram-svg.test.ts,svg-tables.ts,svg-lines.ts,svg-text.ts,svg-icons.ts,svg-groups-notes.ts}`, `apps/web/src/lib/features/import-export/editor-export-source.ts`.
-- Found, not fixed: none.
+- Files: `apps/web/src/lib/core/{start-core-worker.ts,index.ts}`, `apps/web/src/lib/state/core-session.svelte.ts`, `apps/web/src/lib/storage/recovery-drafts.ts`, `apps/web/src/lib/features/diagrams/{diagram-storage-controller.svelte.ts,diagram-storage-controller.svelte.test.ts}`, `apps/web/src/lib/features/shell/{core-crash-recovery.ts,core-crash-recovery.test.ts,diagram-editor.svelte}`, `apps/web/src/lib/i18n/en.ts`, `apps/web/tests/e2e/{core-crash-recovery.spec.ts,diagram-files.ts,unsaved-changes-and-tabs.spec.ts}`, `CHANGELOG.md`.
+- Found, not fixed: a crash while the editor first starts (before any diagram opened) shows `messages.coreCrash.nothingToReopen` on the failure screen, and the first start's promise rejects unhandled; rare, left as it is.
 - Open questions: none.

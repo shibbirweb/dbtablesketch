@@ -89,6 +89,7 @@
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { useAppStorage } from "#lib/storage/storage-context.ts";
 
+  import { CoreCrashRecovery } from "./core-crash-recovery.ts";
   import DialectMenu from "./dialect-menu.svelte";
   import EditorStatusBar from "./editor-status-bar.svelte";
   import EditorTopBar from "./editor-top-bar.svelte";
@@ -99,7 +100,9 @@
 
   const storage = useAppStorage();
   const handOff = useOpenedFileHandOff();
-  const session = provideCoreSession(new CoreSession(startCoreWorker()));
+  // A crashed core worker restarts with the diagram reopened (CR-02.4).
+  const crashRecovery = new CoreCrashRecovery(startCoreWorker);
+  const session = provideCoreSession(new CoreSession(crashRecovery.client()));
   const controller = provideDiagramStorageController(
     new DiagramStorageController({
       session,
@@ -108,6 +111,12 @@
       recoveryDrafts: storage.recoveryDrafts,
     }),
   );
+  crashRecovery.attach({
+    session,
+    controller,
+    clientVersion: appVersion,
+    onRestored: () => toast(messages.coreCrash.restored),
+  });
   // svelte-ignore state_referenced_locally
   const tabLock = new DiagramTabLock(diagramId);
   // Presenting makes the diagram read-only for every action, the canvas and paste (CV-20.2).

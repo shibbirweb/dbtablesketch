@@ -6,23 +6,10 @@ import {
   blogId,
   chooseFileMenuItem,
   openBlogFromTheList,
+  renameDiagram,
+  saveInBrowser,
   withoutFileSystemAccess,
 } from "./diagram-files";
-
-/** Renames the open diagram through File > Diagram settings: a real, unsaved change. */
-async function renameDiagram(page: Page, diagramName: string) {
-  await chooseFileMenuItem(page, "Diagram settings");
-  const dialog = page.getByRole("dialog", { name: "Diagram settings" });
-  await dialog.getByRole("textbox", { name: "Name" }).fill(diagramName);
-  await dialog.getByRole("button", { name: "Apply" }).click();
-  await expect(dialog).toBeHidden();
-  await expect(page.getByTestId("editor-title")).toHaveText(diagramName);
-}
-
-async function saveInBrowser(page: Page) {
-  await page.keyboard.press("ControlOrMeta+s");
-  await expect(page.getByText("Saved in this browser")).toBeVisible();
-}
 
 test.describe("unsaved changes", () => {
   test("Diagram settings renames the diagram; Save keeps the new name", async ({ page }) => {

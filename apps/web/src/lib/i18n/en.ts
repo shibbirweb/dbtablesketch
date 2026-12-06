@@ -113,6 +113,15 @@ export const messages = {
     discard: "Discard",
     restored: "The changes are back. Save to keep them.",
   },
+  coreCrash: {
+    restored:
+      "The editor stopped and restarted. Your work is restored, but the undo history was lost.",
+    requestStopped: "The editor stopped before it finished this.",
+    nothingToReopen:
+      "The editor stopped and the diagram could not be opened again. Reload the page.",
+    stoppedTooOften:
+      "The editor keeps stopping. Reload the page; unsaved changes come back from the recovery draft.",
+  },
   tabLock: {
     label: "Open in another tab",
     message: "This diagram is open in another tab, so it is read-only here.",

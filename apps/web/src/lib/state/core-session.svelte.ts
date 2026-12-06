@@ -42,8 +42,9 @@ const noCounts: ObjectCounts = { tables: 0, columns: 0, relationships: 0 };
 const noIssues: IssueList = { errors: [], warnings: [] };
 
 export class CoreSession {
-  readonly #client: CoreClient;
-  readonly #stopListening: (() => void)[];
+  #client: CoreClient;
+  #stopListening: (() => void)[];
+  #isClosed = false;
 
   /** What the core supports (`open:dbtablesketch`, `op:table.add`, ...), from `hello`. */
   capabilities = $state.raw<readonly string[]>([]);
@@ -72,33 +73,31 @@ export class CoreSession {
 
   constructor(client: CoreClient) {
     this.#client = client;
-    this.#stopListening = [
-      client.on("changed", (payload) => {
-        for (const listener of this.#changeListeners) {
-          listener(payload);
-        }
-      }),
-      client.on("changed", (payload) => {
-        this.revision = payload.revision;
-        if (payload.counts) {
-          this.counts = payload.counts;
-        }
-      }),
-      client.on("history", (payload) => {
-        this.history = {
-          canUndo: payload.can_undo,
-          canRedo: payload.can_redo,
-          undoLabel: payload.undo_label,
-          redoLabel: payload.redo_label,
-        };
-      }),
-      client.on("dirty", (payload) => {
-        this.isDirty = payload.dirty;
-      }),
-      client.on("issues", (payload) => {
-        this.issues = payload;
-      }),
-    ];
+    this.#stopListening = this.#listenTo(client);
+  }
+
+  /**
+   * After the core crashed (CR-02.4): drops the old core (its waiting requests have failed),
+   * forgets what the UI knew of its document and greets the new core. Opening the diagram again
+   * is the caller's job (DiagramStorageController.reopenAfterCrash).
+   */
+  async restart(client: CoreClient, clientVersion: string): Promise<void> {
+    if (this.#isClosed) {
+      client.close();
+      return;
+    }
+    for (const stopListening of this.#stopListening) {
+      stopListening();
+    }
+    this.#client.close();
+    this.#client = client;
+    this.#stopListening = this.#listenTo(client);
+    this.#pendingEdits.clear();
+    this.documentId = null;
+    this.isDirty = false;
+    this.history = emptyHistory;
+    this.issues = noIssues;
+    await this.start(clientVersion);
   }
 
   /** Greets the core and keeps its capabilities. */
@@ -361,10 +360,42 @@ export class CoreSession {
 
   /** Stops listening and stops the core. */
   close(): void {
+    this.#isClosed = true;
     for (const stopListening of this.#stopListening) {
       stopListening();
     }
     this.#client.close();
+  }
+
+  /** Feeds this session's state from the core's events; returns the functions that stop it. */
+  #listenTo(client: CoreClient): (() => void)[] {
+    return [
+      client.on("changed", (payload) => {
+        for (const listener of this.#changeListeners) {
+          listener(payload);
+        }
+      }),
+      client.on("changed", (payload) => {
+        this.revision = payload.revision;
+        if (payload.counts) {
+          this.counts = payload.counts;
+        }
+      }),
+      client.on("history", (payload) => {
+        this.history = {
+          canUndo: payload.can_undo,
+          canRedo: payload.can_redo,
+          undoLabel: payload.undo_label,
+          redoLabel: payload.redo_label,
+        };
+      }),
+      client.on("dirty", (payload) => {
+        this.isDirty = payload.dirty;
+      }),
+      client.on("issues", (payload) => {
+        this.issues = payload;
+      }),
+    ];
   }
 
   async #adopt(documentId: string, isReadOnly: boolean, warnings: string[]): Promise<void> {
