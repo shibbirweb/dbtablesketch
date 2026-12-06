@@ -93,6 +93,7 @@ test.describe("first visit on the design preview", () => {
       newDiagramPlace: "browser",
       isFirstVisitQuestionOn: true,
       isAutosaveOn: true,
+      lastSavePlace: null,
     });
 
     await openEditor(page);
@@ -156,6 +157,7 @@ test.describe("first visit on the design preview", () => {
       newDiagramPlace: "device",
       isFirstVisitQuestionOn: false,
       isAutosaveOn: true,
+      lastSavePlace: null,
     });
 
     // Back to Decide each time with the question off: the next visit does not ask.
