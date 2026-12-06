@@ -68,7 +68,7 @@ The parts run one at a time, in order: 4 builds on 3; 1, 2 and 5 stand alone but
 ## Status
 
 - [x] Plan drafted 2026-12-06.
-- [x] Part 1 About dialog
+- [x] Part 1 About dialog (2026-12-06)
 - [ ] Part 2 Newer file read-only
 - [ ] Part 3 Prefetch on-demand code
 - [ ] Part 4 Offline feature tour
