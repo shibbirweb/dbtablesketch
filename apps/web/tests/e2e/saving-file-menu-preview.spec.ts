@@ -5,7 +5,7 @@ import { basePath } from "../../playwright.config";
 import type { DiagramSummary } from "../../src/lib/storage/storage-adapter.ts";
 
 import { minutesAgo, saveDiagramsInBrowser } from "./browser-storage";
-import { openBlogFromTheList } from "./diagram-files";
+import { openBlogFromTheList, withoutFileSystemAccess } from "./diagram-files";
 
 // The File menu's open choices, linked file name, Unlink file and Autosave on the design preview
 // (PG-09.8, PG-09.10, PG-17.2; D3 and D7 of the saving plan). The preview pretends to save:
@@ -75,8 +75,13 @@ test.describe("File menu on the design preview", () => {
     await expect(dialog).toContainText("No diagrams are saved in this browser yet.");
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();
+  });
 
-    // The real editor keeps a plain Open item until part 10.
+  test("the real editor's File menu keeps a plain Open item and no Autosave yet", async ({
+    page,
+  }) => {
+    // Opening from the list with a file input, which Playwright can answer.
+    await withoutFileSystemAccess(page);
     await openBlogFromTheList(page);
     await fileMenuButton(page).click();
     await expect(page.getByRole("menuitem", { name: /^Open/ })).not.toHaveAttribute(
