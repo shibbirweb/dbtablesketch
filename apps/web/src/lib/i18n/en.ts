@@ -800,6 +800,9 @@ export const messages = {
       `About ${width.toLocaleString("en")} by ${height.toLocaleString("en")} px`,
     imageTooLarge:
       "Too large: images are limited to 25 megapixels and 16,384 px per edge. Pick a smaller scale or scope.",
+    imageTooLargeToWrite: "The image is too large. Pick a smaller scale or scope.",
+    imageFormatNotSupported: (formatLabel: string) =>
+      `This browser cannot write ${formatLabel} images. Pick PNG or JPG.`,
     laravelNote: "Foreign key checks are turned off while the migrations run, and on again after.",
     adonisVersion: "AdonisJS version",
     adonisVersions: { v5: "AdonisJS 5", v4: "AdonisJS 4" },

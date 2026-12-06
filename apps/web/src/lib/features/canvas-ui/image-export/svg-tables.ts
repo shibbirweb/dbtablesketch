@@ -39,10 +39,15 @@ const badgeHeight = 14;
 
 /** The drawn height: the header alone when collapsed, otherwise one row per column (at least one). */
 export function tableImageHeight(table: Pick<TableRender, "collapsed" | "columns">): number {
-  if (table.collapsed) {
+  return tableImageHeightOf(table.collapsed, table.columns.length);
+}
+
+/** The same height from a column count, as the light index gives it (the image's size, EX-07.3). */
+export function tableImageHeightOf(isCollapsed: boolean, columnCount: number): number {
+  if (isCollapsed) {
     return tableHeaderHeight;
   }
-  return tableHeaderHeight + Math.max(1, table.columns.length) * columnRowHeight;
+  return tableHeaderHeight + Math.max(1, columnCount) * columnRowHeight;
 }
 
 const keyIconNames: Record<Exclude<KeyIcon, null>, IconName> = {

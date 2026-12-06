@@ -137,7 +137,11 @@ test.describe("export dialog", () => {
     };
     expect(json.schema.tables.map((table) => table.name).sort()).toEqual(groupTableNames);
 
+    // The dialog closes after a download; Mod+E while it is still closing would click a leaving
+    // dialog.
+    await expect(dialog).toBeHidden();
     await page.keyboard.press("ControlOrMeta+e");
+    await expect(dialog).toBeVisible();
     await dialog.getByText("DBML", { exact: true }).click();
     await dialog.getByText("A group", { exact: true }).click();
     await groupPicker.selectOption(groupId);

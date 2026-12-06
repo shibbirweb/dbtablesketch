@@ -3,7 +3,12 @@
 
 /** Hands a file's bytes to the browser as a download. */
 export function downloadFile(fileName: string, bytes: ArrayBuffer, mediaType: string): void {
-  const fileUrl = URL.createObjectURL(new Blob([bytes], { type: mediaType }));
+  downloadBlob(fileName, new Blob([bytes], { type: mediaType }));
+}
+
+/** Hands a written file to the browser as a download (images, EX-07). */
+export function downloadBlob(fileName: string, blob: Blob): void {
+  const fileUrl = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = fileUrl;
   link.download = fileName;

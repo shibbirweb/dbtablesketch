@@ -7,8 +7,10 @@ import type {
   ExportOptions,
   ExportScopeChoice,
 } from "#lib/features/canvas-ui/export-dialog/export-source.ts";
+import * as imageColors from "#lib/features/canvas-ui/image-export/image-colors.ts";
 import { messages } from "#lib/i18n/en.ts";
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
+import { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 
 import * as downloads from "./download-file.ts";
 import { createEditorExportSource } from "./editor-export-source.ts";
@@ -16,6 +18,7 @@ import { findExportFormat } from "./export-formats.ts";
 
 /** The every-field fixture's Sales group, holding `customers` and `orders`. */
 const salesGroupId = "01a2291d-7571-7140-82f0-63944edbbcb4";
+const customersTableId = "01a2291d-7571-7147-af92-eaec33cca9fa";
 const ordersTableId = "01a2291d-7571-7152-8817-29b35f7b7c30";
 
 const wholeDiagram: ExportScopeChoice = { scope: "diagram", selectedTableIds: [], groupId: null };
@@ -55,6 +58,33 @@ async function openEveryFieldSession(): Promise<CoreSession> {
   return session;
 }
 
+/** The editor's export source on a session, with its index loaded and the default canvas look. */
+async function editorExportSource(session: CoreSession) {
+  const index = new DiagramIndex();
+  await index.load(session);
+  return createEditorExportSource({
+    session,
+    index,
+    canvasLook: () => ({ gridStyle: "lines", lineLabels: "none" }),
+  });
+}
+
+/** Catches image downloads; returns the files' text (SVG is text). */
+function catchImageDownloads(): Promise<{ fileName: string; text: string; mediaType: string }>[] {
+  const files: Promise<{ fileName: string; text: string; mediaType: string }>[] = [];
+  vi.spyOn(downloads, "downloadBlob").mockImplementation((fileName, blob) => {
+    files.push(blob.text().then((text) => ({ fileName, text, mediaType: blob.type })));
+  });
+  // Unit tests have no DOM to read the theme from.
+  vi.spyOn(imageColors, "readImageColors").mockReturnValue(imageColors.printColors);
+  return files;
+}
+
+/** The ids of the tables an SVG draws. */
+function drawnTableIds(svg: string): string[] {
+  return [...svg.matchAll(/data-table="([^"]+)"/g)].map((match) => match[1]!).sort();
+}
+
 /** Catches downloads instead of handing them to a browser; returns the files' text. */
 function catchDownloads(): { fileName: string; text: string; mediaType: string }[] {
   const files: { fileName: string; text: string; mediaType: string }[] = [];
@@ -73,24 +103,25 @@ afterEach(() => {
 
 describe("editor export source", () => {
   test("EX-01.1 SQL in the diagram's dialect, JSON and DBML can be written", async () => {
-    const source = createEditorExportSource(await openEveryFieldSession());
+    const source = await editorExportSource(await openEveryFieldSession());
 
     expect(source.canWrite(formatNamed("postgresql"))).toBe(true);
     expect(source.canWrite(formatNamed("json"))).toBe(true);
     expect(source.canWrite(formatNamed("dbml"))).toBe(true);
-    expect(source.canWrite(formatNamed("png"))).toBe(false);
+    expect(source.canWrite(formatNamed("png"))).toBe(true);
+    expect(source.canWrite(formatNamed("svg"))).toBe(true);
     expect(source.canWrite(formatNamed("laravelMigrations"))).toBe(false);
     expect(source.downloadNote(formatNamed("postgresql"), "PostgreSQL")).toBe(
       messages.exportDialog.editorNote,
     );
-    expect(source.downloadNote(formatNamed("png"), "PNG")).toBe(
-      messages.exportDialog.notInEditorYet("PNG"),
+    expect(source.downloadNote(formatNamed("png"), "PNG")).toBe(messages.exportDialog.editorNote);
+    expect(source.downloadNote(formatNamed("laravelMigrations"), "Laravel migrations")).toBe(
+      messages.exportDialog.notInEditorYet("Laravel migrations"),
     );
-    expect(source.imageSize(wholeDiagram, 1.25)).toBeNull();
   });
 
   test("SQL in another dialect says to switch the dialect", async () => {
-    const source = createEditorExportSource(await openEveryFieldSession());
+    const source = await editorExportSource(await openEveryFieldSession());
 
     expect(source.canWrite(formatNamed("mysql"))).toBe(false);
     expect(source.canWrite(formatNamed("mariadb"))).toBe(false);
@@ -102,7 +133,7 @@ describe("editor export source", () => {
 
   test("write sends the scope and the SQL options to the core", async () => {
     const session = await openEveryFieldSession();
-    const source = createEditorExportSource(session);
+    const source = await editorExportSource(session);
     const exportFile = vi.spyOn(session, "exportFile");
     const files = catchDownloads();
 
@@ -135,7 +166,7 @@ describe("editor export source", () => {
 
   test("a group scope sends the group's id", async () => {
     const session = await openEveryFieldSession();
-    const source = createEditorExportSource(session);
+    const source = await editorExportSource(session);
     const exportFile = vi.spyOn(session, "exportFile");
     const files = catchDownloads();
 
@@ -153,5 +184,122 @@ describe("editor export source", () => {
       "customers",
       "orders",
     ]);
+  });
+
+  test("EX-07.3 the image size follows the scope and refuses over the limits", async () => {
+    const session = await openEveryFieldSession();
+    const source = await editorExportSource(session);
+    const renderScope = vi.spyOn(session, "renderScope");
+    const files = catchImageDownloads();
+
+    // The fixture's bounds: x -320.5 to 1080, y 20 to 540, with a margin of 40 around.
+    expect(source.imageSize(wholeDiagram, 1.25)).toEqual({
+      width: Math.ceil(1480.5 * 1.25),
+      height: Math.ceil(600 * 1.25),
+      isTooLarge: false,
+    });
+    const selection: ExportScopeChoice = {
+      scope: "selection",
+      selectedTableIds: [ordersTableId],
+      groupId: null,
+    };
+    // orders: 280 wide, a 34 header and seven rows of 26.
+    expect(source.imageSize(selection, 2)).toEqual({
+      width: (280 + 80) * 2,
+      height: (34 + 7 * 26 + 80) * 2,
+      isTooLarge: false,
+    });
+    expect(source.imageSize(wholeDiagram, 12)?.isTooLarge).toBe(true);
+
+    await expect(
+      source.write({
+        format: formatNamed("png"),
+        fileName: "every-field.png",
+        diagramName: "Every field",
+        scope: wholeDiagram,
+        options: { ...defaultOptions, imageScale: 12 },
+      }),
+    ).rejects.toThrow(messages.exportDialog.imageTooLargeToWrite);
+    expect(renderScope).not.toHaveBeenCalled();
+    expect(files).toHaveLength(0);
+
+    // The drawn SVG has the size the dialog showed (SVG is drawn at scale 1).
+    await source.write({
+      format: formatNamed("svg"),
+      fileName: "every-field.svg",
+      diagramName: "Every field",
+      scope: wholeDiagram,
+      options: defaultOptions,
+    });
+    const svg = (await files[0]!).text;
+    const expected = source.imageSize(wholeDiagram, 1)!;
+    expect(svg).toContain(`width="${expected.width}" height="${expected.height}"`);
+  });
+
+  test("EX-01.2 an image of the selection draws only its tables", async () => {
+    const session = await openEveryFieldSession();
+    const source = await editorExportSource(session);
+    const renderScope = vi.spyOn(session, "renderScope");
+    const files = catchImageDownloads();
+
+    await source.write({
+      format: formatNamed("svg"),
+      fileName: "every-field.svg",
+      diagramName: "Every field",
+      scope: { scope: "selection", selectedTableIds: [ordersTableId], groupId: null },
+      options: defaultOptions,
+    });
+
+    expect(renderScope).toHaveBeenCalledWith({ ids: [ordersTableId] });
+    const svg = (await files[0]!).text;
+    expect(drawnTableIds(svg)).toEqual([ordersTableId]);
+    expect(svg).not.toContain("data-group=");
+    expect(svg).not.toContain("data-note=");
+    expect(svg).not.toContain("data-relationship=");
+  });
+
+  test("EX-01.2 an image of a group draws the group and its tables", async () => {
+    const session = await openEveryFieldSession();
+    const source = await editorExportSource(session);
+    const renderScope = vi.spyOn(session, "renderScope");
+    const files = catchImageDownloads();
+
+    await source.write({
+      format: formatNamed("svg"),
+      fileName: "every-field.svg",
+      diagramName: "Every field",
+      scope: { scope: "group", selectedTableIds: [], groupId: salesGroupId },
+      options: defaultOptions,
+    });
+
+    expect(renderScope).toHaveBeenCalledWith({
+      ids: [salesGroupId, customersTableId, ordersTableId],
+    });
+    const svg = (await files[0]!).text;
+    expect(drawnTableIds(svg)).toEqual([customersTableId, ordersTableId].sort());
+    expect(svg).toContain(`data-group="${salesGroupId}"`);
+  });
+
+  test("EX-08.1 SVG downloads the drawn SVG with a transparent or white background", async () => {
+    const source = await editorExportSource(await openEveryFieldSession());
+    const files = catchImageDownloads();
+    const svgRequest = {
+      format: formatNamed("svg"),
+      fileName: "every-field.svg",
+      diagramName: "Every field",
+      scope: wholeDiagram,
+    };
+
+    await source.write({ ...svgRequest, options: defaultOptions });
+    await source.write({ ...svgRequest, options: { ...defaultOptions, svgBackground: "white" } });
+
+    const [transparent, white] = await Promise.all(files);
+    expect(transparent!.fileName).toBe("every-field.svg");
+    expect(transparent!.mediaType).toBe("image/svg+xml");
+    expect(transparent!.text).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+    expect(transparent!.text).not.toContain("data-background");
+    expect(transparent!.text).toContain(">customers<");
+    expect(transparent!.text).not.toContain("@font-face");
+    expect(white!.text).toMatch(/<rect [^>]*fill="#ffffff" data-background=""/);
   });
 });

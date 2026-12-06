@@ -15,6 +15,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 - File > Import (Ctrl/Cmd+I) reads pasted SQL or diagram files, or an uploaded file, into the open diagram: it shows the detected format and SQL dialect (both can be changed), what will be imported and every warning and skipped statement with its line.
 - A file dropped on an open diagram goes to File > Import with the file already read, instead of replacing the diagram; dropping a file on the diagram list still opens it. Tables whose names are already taken are listed, to keep both (the imported ones get a new name) or override the existing ones, and one Undo removes the whole import.
 - File > Export (Ctrl/Cmd+E) on a diagram writes SQL in its dialect, the diagram as JSON (the .dbts.json document) or DBML for the whole diagram, the selected tables or a group, with DROP statements, comments and a transaction (PostgreSQL) as options.
+- File > Export writes images of the whole diagram, the selected tables or a group: WebP, PNG or JPG at two scales and qualities, or SVG with text kept as text, in the Online docs or Print style; images too large to write are refused with a hint.
 
 ### Changed
 

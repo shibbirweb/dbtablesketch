@@ -238,7 +238,11 @@
   /** File > Import (IM-01): read and applied by the editor's own core session. */
   const importFlow = new ImportFlow(createEditorImportSource(session));
   /** File > Export (EX-01): written by the editor's own core session. */
-  const exportSource = createEditorExportSource(session);
+  const exportSource = createEditorExportSource({
+    session,
+    index,
+    canvasLook: () => ({ gridStyle: layout.gridStyle, lineLabels: layout.lineLabels }),
+  });
   const exportGroups = $derived(
     index.groups.map((group) => ({
       id: group.id,

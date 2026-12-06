@@ -65,6 +65,8 @@
   let pngBackground = $state("style");
   let svgBackground = $state("transparent");
   let adonisVersion = $state("v5");
+  /** True while a file is written, so Download cannot start a second one (images take a moment). */
+  let isWriting = $state(false);
 
   const scaleFactors: Record<string, number> = { standard: 1.25, large: 2 };
 
@@ -137,9 +139,10 @@
   }
 
   async function download() {
-    if (!canDownload) {
+    if (!canDownload || isWriting) {
       return;
     }
+    isWriting = true;
     try {
       await source.write({
         format,
@@ -162,6 +165,8 @@
       onOpenChange(false);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error));
+    } finally {
+      isWriting = false;
     }
   }
 </script>
@@ -439,7 +444,11 @@
             <Button variant="outline" {...props}>{labels.cancel}</Button>
           {/snippet}
         </Dialog.Close>
-        <Button disabled={!canDownload} aria-describedby="export-download-note" onclick={download}>
+        <Button
+          disabled={!canDownload || isWriting}
+          aria-describedby="export-download-note"
+          onclick={download}
+        >
           {labels.download}
         </Button>
       </div>
