@@ -37,7 +37,8 @@
     <Dialog.Footer>
       <Button variant="outline" onclick={onCancel}>{labels.cancel}</Button>
       <Button variant="outline" onclick={onOpenFileVersion}>{labels.openFileVersion}</Button>
-      <Button variant="destructive" onclick={onOverwrite}>{labels.overwrite}</Button>
+      <!-- The default style: the destructive one is below 4.5:1 contrast in dark mode. -->
+      <Button onclick={onOverwrite}>{labels.overwrite}</Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>

@@ -134,7 +134,7 @@ test.describe("first visit on the design preview", () => {
     const preferences = preferencesDialog(page);
     await expect(preferences).toContainText("Saved in this browser.");
     await expect(preferences.getByRole("heading", { name: "Saving" })).toBeVisible();
-    const place = preferences.getByLabel("New diagrams are saved");
+    const place = preferences.getByLabel("New diagrams are saved", { exact: true });
     await expect(place).toHaveValue("later");
     await expect(place.locator("option")).toHaveText([
       "On this device",
