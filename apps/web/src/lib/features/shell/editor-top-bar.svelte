@@ -92,7 +92,8 @@
         data-testid="saved-state"
         onclick={onSaveStatusClick}
       >
-        {savedState}{#if saveStatusHint}<span data-save-status-hint> · {saveStatusHint}</span>{/if}
+        {savedState}{#if saveStatusHint}<span data-save-status-hint>{` · ${saveStatusHint}`}</span
+          >{/if}
       </button>
     {:else}
       <span
