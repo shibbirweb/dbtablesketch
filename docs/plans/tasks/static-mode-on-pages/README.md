@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/static-mode-on-pages` | 2026-12-06 |
 | Branch | `feat/static-mode-on-pages` from `origin/develop` at `7867c66`; every part pulls it first | 2026-12-06 |
 | Commits | `<type>:[#N] summary`, `#N` the feature issue of the part (Parts table) | 2026-12-06 |
-| Pull request | opened after this commit (draft; part 5 marks it ready) | 2026-12-06 |
+| Pull request | #489 (draft; part 5 marks it ready) | 2026-12-06 |
 | CI | every part | 2026-12-06 |
 | Issues | features #248 PG-09, #249 PG-10; part sub-issues in the Parts table (label `part`) | 2026-12-06 |
 | Criteria | PG-09.4, PG-10.1 to PG-10.3 in `docs/plans/acceptance/02-diagrams-and-storage.md` | 2026-12-06 |
