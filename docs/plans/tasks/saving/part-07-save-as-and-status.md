@@ -2,7 +2,7 @@
 
 ## Goal
 
-On the real editor, File > Save as (Mod+Shift+S) replaces Save to file and opens part 1's dialog (PG-11.1): This device links the file (parts 5 and 6), Browser saves to browser storage, Download keeps it in the browser and downloads (D4). The place used last is selected next time and saving moves the diagram's save place (PG-11.2). The top bar's status says unsaved or saved and where, and a click saves, or opens Save as for a diagram never saved (PG-11.3). The behavior tests from part 1 run on both pages.
+On the real editor, File > Save as (Mod+Shift+S) replaces Save to file and opens part 1's dialog (PG-11.1): This device asks for a folder and writes the named file in it, asking to Replace an existing one, then links it and shows the folder and file in the top bar (D9, part 3b), Browser saves to browser storage, Download keeps it in the browser and downloads (D4). The place used last is selected next time and saving moves the diagram's save place (PG-11.2). The top bar's status says unsaved or saved and where, and a click saves, or opens Save as for a diagram never saved (PG-11.3). The behavior tests from part 1 run on both pages.
 
 ## Read first
 

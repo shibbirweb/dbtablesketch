@@ -2,7 +2,7 @@
 
 ## Goal
 
-On the real editor, a diagram opened from a `.dbts.json` file or saved with Save to file is linked to it (PG-09.5); Save (Mod+S) on a linked diagram writes browser storage and the file (PG-09.6); the write permission is asked on the click itself, before the diagram is serialized, and the recovery draft stays until the file is written (PG-09.9). A refused permission or a missing file still saves browser storage and says the file was not written, offering Save to file. The changed on disk check and Unlink file come in part 6.
+On the real editor, a diagram opened from a `.dbts.json` file or saved with Save to file is linked to it (PG-09.5); Save (Mod+S) on a linked diagram writes browser storage and the file (PG-09.6); the write permission (on the folder's handle when the link has one, D9) is asked on the click itself, before the diagram is serialized, and the recovery draft stays until the file is written (PG-09.9). A refused permission or a missing file still saves browser storage and says the file was not written, offering Save to file. The changed on disk check and Unlink file come in part 6.
 
 ## Read first
 

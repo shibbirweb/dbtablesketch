@@ -2,7 +2,7 @@
 
 Delivers PROGRESS.md Next up 1 (D20 of `04-decisions.md`): the Save as dialog with This device, Browser and Download (PG-11.1, PG-11.2), the clickable save status (PG-11.3), the first-visit question and a Preferences dialog (PG-11.4), diagrams linked to a file on disk that Save writes too, with permission asked on the click, a check for changes on disk and Unlink file (PG-09.5 to PG-09.9), File > Open offering This device and Browser with this window or a new one (PG-09.10), autosave (PG-17), asking the browser to keep the app's storage (PG-08.8), reopening the last diagram (PG-08.9) and Make a copy into another diagram (DM-04.2). Every new dialog, menu item and status goes into the design preview first and the plan pauses for the owner's approval after part 3 (D20). Not in this plan: install and offline (PG-18), merging changes made elsewhere (PG-19), lock (DM-12), editable images (EX-13), the HTML file (EX-14), cloud storage (D19), static mode on Pages (PG-10).
 
-The work is split into 12 short parts. Run each part in its own new session so the context stays small.
+The work is split into 13 short parts (12 plus 3b). Run each part in its own new session so the context stays small.
 
 ## How to start a part
 
@@ -61,6 +61,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 | 1 | `part-01-save-as-preview.md` | opus | #468 | The Save as dialog (This device, Browser, Download) and the clickable save status, on the preview with a simulated save |
 | 2 | `part-02-file-menu-preview.md` | opus | #469 | The preview's File menu: Open as This device and Browser (a saved diagrams dialog), the this window or new window question, the linked file name, Unlink file and Autosave |
 | 3 | `part-03-dialogs-preview.md` | opus | #470 | On the preview: the first-visit question, the Preferences dialog, the file changed on disk question and the Make a copy dialog; the plan pauses for the owner |
+| 3b | `part-03b-linked-folder-preview.md` | opus | #481 | Save as > This device asks for a folder; the top bar shows the linked folder and file name, the File menu heading too, and a Replace question for a name already in the folder, on the preview; the plan pauses again for the owner (D9) |
 | 4 | `part-04-linked-file-storage.md` | sonnet | #471 | Browser database version 2 with a `fileLinks` store and a `FileLinks` class keeping each diagram's file handle, name and stamp (PG-09.5) |
 | 5 | `part-05-save-linked-file.md` | opus | #472 | Save on a linked diagram writes the file and browser storage, asking write permission on the click before serializing, with the draft kept until written (PG-09.5, PG-09.6, PG-09.9) |
 | 6 | `part-06-changed-on-disk-and-unlink.md` | opus | #473 | The changed on disk check with Overwrite, Open the file's version or Cancel; the file name in the list and File menu; Unlink file (PG-09.7, PG-09.8) |
@@ -71,7 +72,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 | 11 | `part-11-reopen-last-diagram.md` | sonnet | #478 | Opening the app without a diagram link reopens the last diagram; the logo and File > Close still reach the list (PG-08.9) |
 | 12 | `part-12-copy-into-diagram-and-ready.md` | opus | #479 | Make a copy into another diagram with name clashes as in import (DM-04.2); every check green, the pull request ready |
 
-The parts run one at a time, in order: 2 and 3 build on 1, the plan pauses after 3 (D3), 5 and 6 on 4, 7 on 5 and 6, 8 and 9 on 7, 10 on 2 and 7, 12 on 3.
+The parts run one at a time, in order: 2 and 3 build on 1, 3b on 3, the plan pauses after 3b (D3, D9), 5 and 6 on 4, 7 on 5 and 6, 8 and 9 on 7, 10 on 2 and 7, 12 on 3.
 
 ## Status
 
@@ -79,6 +80,7 @@ The parts run one at a time, in order: 2 and 3 build on 1, the plan pauses after
 - [x] Part 1 Save as on the preview (2026-12-06)
 - [x] Part 2 File menu on the preview (2026-12-06)
 - [x] Part 3 Dialogs on the preview (2026-12-06)
+- [ ] Part 3b Linked folder on the preview
 - [ ] Part 4 Linked file storage
 - [ ] Part 5 Save a linked file
 - [ ] Part 6 Changed on disk and Unlink
@@ -99,12 +101,14 @@ The parts run one at a time, in order: 2 and 3 build on 1, the plan pauses after
 - D6 (2026-12-06): the first-visit answer is changed in a new Preferences dialog (File > Preferences in the editor, and a Preferences button on the start page), which holds where new diagrams are saved, whether the first-visit question is asked, and autosave. Reason: the owner's answer (2026-12-06); the app had no settings window.
 - D7 (2026-12-06): File > Open becomes a submenu: This device... (Mod+O, the file picker) and Browser..., a dialog listing the diagrams saved in this browser (name, dialect, tables, saved time, linked file name) with Open. Reason: the owner's answer (2026-12-06).
 - D8 (2026-12-06): Save as offers This device and Browser where the File System Access API exists and Browser and Download elsewhere (PG-11.1: "Download is offered instead"). Reason: the criterion's wording; a linked file already covers what Download gives in Chromium.
+- D9 (2026-12-06): Save as > This device asks for a folder (`showDirectoryPicker`, read and write) and writes the file named in the dialog inside it, asking to Replace when that name is already there; the link keeps the folder's handle and the file name, and the top bar shows the linked folder and file name with a folder icon (`Projects/orders.dbts.json`), as does the File menu heading; the save status then drops its place text. Part 3b puts it on the preview and the plan pauses again for the owner; parts 4, 5 and 7 keep the folder handle. Reason: the owner asked for the full path in the top bar (2026-12-06); browsers never give a page a file's path, and the owner chose the folder over showing the file name only or a typed note. PG-09.8 says so.
+- D10 (2026-12-06, assumed): a file opened with Open > This device or dropped is linked by its file handle alone and shows only its file name with a file icon, since the open picker gives no folder; Save as > This device moves it into a chosen folder. Reason: follows from D9; told to the owner at the part 3b review.
 
 ## Handoff
 
 Each part replaces this section when it ends.
 
-- Stopped: part 3 done. The plan pauses here for the owner's review (D3); part 4 starts only after the adviser records the owner's answer as a Decision.
+- Stopped: part 3 done. The owner's review of parts 1 to 3 asked for the linked file's folder in the top bar (D9): part 3b adds it, then the plan pauses again for the owner (D3); part 4 starts only after the adviser records the owner's answer as a Decision.
 - Done: part 3, built as the Code section says. `SavingPreferences` (`features/diagrams/saving-preferences.svelte.ts`) keeps `newDiagramPlace`, `isFirstVisitQuestionOn`, `isAutosaveOn` under `dbtablesketch.saving-preferences`; four shared dialogs render props (`first-visit-dialog.svelte`, `preferences-dialog.svelte`, `file-changed-dialog.svelte`, `make-copy-dialog.svelte` exporting `MakeCopyChoice`); `CommandId` has `file.preferences` ("Preferences...", after Diagram settings in the File menu). Additions to the Code section: the first-visit dialog ignores clicks outside (only Escape or Decide later decide later); the Make a copy dialog has its own clash card wording (`makeCopyDialog.keepBothDetail` "Copied tables get a new name", `overrideDetail`), since the import dialog's says "Imported tables"; the preview's autosave skips a linked file changed on disk (PG-17.4). The changed file question's Overwrite uses the default button, not `variant="destructive"`: the shared destructive style measured 3.81:1 contrast in dark mode in CI's axe check. File > Autosave on the preview now reads and writes `preferences.isAutosaveOn`, so it is remembered in this browser: `saving-file-menu-preview.spec.ts` uses `setAutosave(page, isOn)` instead of a toggle, and `new-and-copy.spec.ts`'s "sample cannot be copied" test became "the sample diagram's Make a copy opens the copy dialog and writes nothing". Both Playwright configs set `use.storageState` from `tests/e2e/first-visit-answered.ts` (place browser, question off, autosave on); the first-visit tests reset it with `test.use({ storageState: { cookies: [], origins: [] } })`. Unit tests pass locally (`features/diagrams`, `features/design-preview`, `features/shell`, `commands`) and `bun run check` passes.
 - API for parts 6, 8, 9 and 12: `new SavingPreferences(storage?)`, `shouldAskOnFirstVisit`, `answerFirstVisit({ place, isQuestionOff })`, `update(changes)`, `newDiagramPlaceChoices(canWriteFiles)`. Dialog props: `FirstVisitDialog { isOpen, canWriteFiles, onAnswer }` (`data-first-visit-dialog`); `PreferencesDialog { isOpen, onOpenChange, preferences, canWriteFiles }` (`data-preferences-dialog`); `FileChangedDialog { isOpen, fileName, onOverwrite, onOpenFileVersion, onCancel }` (`data-file-changed-dialog`); `MakeCopyDialog { isOpen, onOpenChange, diagramName, diagrams, currentDiagramId, onMakeCopy }` (`data-make-copy-dialog`). `PreviewSaving` gained `isFileChangedOnDisk`, `isFileChangedOpen`, `overwriteChangedFile()`, `openFileVersion()`, `cancelFileChanged()`.
 - Review list for the owner on `/d/online-shop` (parts 1 to 3):
@@ -118,7 +122,7 @@ Each part replaces this section when it ends.
   - File > Preferences...: "New diagrams are saved" (On this device, In this browser, Decide each time), "Ask where new diagrams are saved when the app opens", "Autosave diagrams in the browser or a linked file"; changes apply at once, Done closes. Autosave here and in the File menu stay in step.
   - File changed on disk: open `/d/online-shop?show=file-changed`, Save as to This device, edit, then Save: "The file changed on disk" with Cancel, Open the file's version and Overwrite (the default button style, since the destructive style fails contrast in dark mode).
   - File > Make a copy: "A new diagram" or "Add to a saved diagram" (needs a diagram saved in this browser), then the Diagram list and Keep both or Override existing; it only shows a toast.
-- Left: the owner's review (D3), then parts 4 to 12.
-- Decisions: D1 to D8, none new.
+- Left: part 3b, the owner's review (D3, D9), then parts 4 to 12.
+- Decisions: D1 to D10 (D9 and D10 added by the adviser after the owner's first review).
 - Files: `apps/web/src/lib/features/diagrams/saving-preferences.svelte.ts`, `saving-preferences.svelte.test.ts`, `first-visit-dialog.svelte`, `preferences-dialog.svelte`, `file-changed-dialog.svelte`, `make-copy-dialog.svelte` (new); `apps/web/src/lib/commands/command-registry.ts`; `apps/web/src/lib/features/shell/menu-bar.svelte`; `apps/web/src/lib/features/design-preview/preview-saving.svelte.ts`, `preview-saving.svelte.test.ts`, `preview-editor.svelte`; `apps/web/src/lib/i18n/en.ts`; `apps/web/playwright.config.ts`, `playwright.performance.config.ts`; `apps/web/tests/e2e/first-visit-answered.ts`, `saving-dialogs-preview.spec.ts` (new), `saving-file-menu-preview.spec.ts`, `new-and-copy.spec.ts`. No CHANGELOG line: the real editor did not change.
 - Open questions: none.

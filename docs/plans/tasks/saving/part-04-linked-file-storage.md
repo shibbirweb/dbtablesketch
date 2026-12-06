@@ -2,7 +2,7 @@
 
 ## Goal
 
-A diagram's link to a file survives a reload, a closed tab and an app update (PG-09.5, the storage half): the browser database moves to version 2 with a `fileLinks` store, and a `FileLinks` class reads, writes and removes each diagram's file handle, file name and the file's last known stamp (last modified time and size). No UI change; part 5 uses it.
+A diagram's link to a file survives a reload, a closed tab and an app update (PG-09.5, the storage half): the browser database moves to version 2 with a `fileLinks` store, and a `FileLinks` class reads, writes and removes each diagram's file handle, the folder's handle and name when Save as chose a folder (D9; null for an opened file, D10), the file name and the file's last known stamp (last modified time and size). No UI change; part 5 uses it.
 
 ## Read first
 
