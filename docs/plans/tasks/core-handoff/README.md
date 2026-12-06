@@ -96,7 +96,7 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 - [x] Part 8c Image download
 - [x] Part 8d Image parity
 - [x] Part 9 Worker crash recovery
-- [ ] Part 10 Import speed and ready
+- [x] Part 10 Import speed and ready
 
 ## Decisions
 
@@ -123,9 +123,28 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 
 Each part replaces this section when it ends.
 
-- Stopped: part 10 in progress, step 3. CI on `efb1f20` failed the speed test with one task of 74 ms, then 77 ms. A throwaway CPU profile (`422687d`, removed in the next commit) showed the task was Playwright's own `setInputFiles`: a buffer is sent to the page as base64 and decoded there (`atob`), before the app sees the file. The app's work had no task over 50 ms: `import.parse` 216 ms in the worker, `import.apply` about 455 ms in the worker, the `changed` event (about 984 KB) and the apply reply (about 866 KB) taken in without a long task. The test now hands the file over by its path (written to the test's output folder), as a person choosing it does.
-- Done so far: `apps/web/tests/performance/import-speed.spec.ts` (CR-02.2) and the `import` budget in `performance-budgets.json`. The generated file is 1,049,883 bytes: 673 tables, 20,190 columns, 672 relationships, 673 indexes, no warnings; the TypeScript core parses and applies it in about 0.55 s in process (a throwaway Vitest run, removed).
-- Left: read the `performance` job's result, move any blocking main-thread work if it fails, then every check green, the pull request description and `gh pr ready 459`.
+- Stopped: part 10 is done, the last part. Pull request #459 is ready for review; the adviser merges.
+- Done: part 10. `apps/web/tests/performance/import-speed.spec.ts` (`CR-02.2 the main thread never blocks over 50 ms while the core imports a 1 MB SQL file`) and the `import` budget in `performance-budgets.json` (its `$comment` updated). The generated PostgreSQL file is 1,049,883 bytes: 673 tables, 20,190 columns, 672 relationships, 673 indexes, no warnings. CI: 0 long tasks.
+- No product change was needed. The first run failed with one 74 ms task; a throwaway CPU profile (`422687d`, removed in `9feabe8`) showed it was Playwright's `setInputFiles` decoding a buffer inside the page (`atob`), so the test now uploads the file by its path, as a person choosing it does. Measured in the worker: `import.parse` about 216 ms, `import.apply` about 455 ms; the `changed` event (about 984 KB) and the apply reply (about 866 KB) reach the page without a long task.
+- CI on `9feabe8` (run 47606686374): all 29 checks pass, CodeQL and the three `sql (...)` jobs included. The first try of `performance` failed in `PF-01.5` at 2,000 tables and 15% (tasks of 52 and 53 ms on a slow runner; this part changes no canvas code, and the same scenario had 0 long tasks on `efb1f20` and `422687d`); `gh run rerun --failed` passed with 0 long tasks.
+- Criteria now covered, with their tests, for ticking at the fold:
+  - EX-02.2: `apps/web/src/lib/core/ts-core/export/sql-on-databases.test.ts` (the `sql (...)` jobs), `export.test.ts`, `packages/file-format/src/file-format.test.ts`
+  - CR-05.1: `packages/core-protocol/conformance/conformance.test.ts`; CR-05.2 and CR-02.1: `apps/web/src/lib/core/core-worker.test.ts`
+  - CR-02.2: `apps/web/tests/performance/import-speed.spec.ts`
+  - CR-02.4: `apps/web/tests/e2e/core-crash-recovery.spec.ts`, `features/shell/core-crash-recovery.test.ts`, `features/diagrams/diagram-storage-controller.svelte.test.ts`
+  - PG-09.1: `apps/web/tests/e2e/open-and-save.spec.ts`, `features/diagrams/sql-file.test.ts`, `diagram-storage-controller.svelte.test.ts`
+  - IM-01.1, IM-01.2, IM-02.1, IM-04.1: `apps/web/tests/e2e/import-dialog.spec.ts`, `canvas-ui/import-dialog/import-flow.svelte.test.ts`, `ts-core/import/import.test.ts`
+  - IM-03.1: `import-dialog.spec.ts`, `import-design-preview.spec.ts`, `design-preview/preview-import-source.test.ts`, `import.test.ts`
+  - EX-01.1: `apps/web/tests/e2e/export-dialog.spec.ts`, `import-export/editor-export-source.test.ts`, `export.test.ts`
+  - EX-01.2: `apps/web/tests/e2e/export-images.spec.ts`, `editor-export-source.test.ts`, `export.test.ts`
+  - EX-07.1, EX-07.3, EX-07.5: `export-images.spec.ts`, `canvas-ui/image-export/image-size.test.ts`, `image-export/diagram-svg.test.ts`
+  - EX-07.2: `apps/web/tests/e2e/design-parity-image-export.spec.ts`, `diagram-svg.test.ts`
+  - EX-07.4, CV-02.2 (image export): `diagram-svg.test.ts`; CV-04.3 (image export): `diagram-svg.test.ts`, `canvas-behavior.spec.ts`
+  - EX-08.1: `export-images.spec.ts`, `diagram-svg.test.ts`, `editor-export-source.test.ts`
+- New required checks: `sql (MySQL 8.4)`, `sql (PostgreSQL 15)`, `sql (PostgreSQL 19)` (added in part 1; confirm they are in the ruleset, `sync-required-checks.ts`). The `import-speed.spec.ts` test runs inside the existing `performance` job, so no new job.
+- Pull request #459: description written (summary, criteria with test files, new CI jobs, D13, D15, D17, D18, test plan as plain bullets) and marked ready.
+- Left: the adviser's checks, merge, fold and archive. No CHANGELOG line: this part adds a test and no user-visible change.
 - Decisions: D1 to D18.
-- Files: `apps/web/tests/performance/import-speed.spec.ts`, `performance-budgets.json`.
+- Files: `apps/web/tests/performance/import-speed.spec.ts`, `performance-budgets.json`, this README.
+- Found, not fixed: `import.apply`'s reply is about 866 KB for this file, close to the `changed` event's size; it costs no long task now, but a smaller reply would cut a structured clone. From part 9: a crash while the editor first starts shows `messages.coreCrash.nothingToReopen` and leaves an unhandled rejection.
 - Open questions: none.
