@@ -81,6 +81,7 @@ The parts run one at a time, in order: 4 builds on 3; 1, 2 and 5 stand alone but
 - D3 (2026-12-06): the About dialog is one component in `features/canvas-ui/`, rendered by the preview and the real editor, so both match without a pixel comparison; it shows the version, the channel, the license (AGPL-3.0) and two links, Source code and Documentation, opened in a new tab. No owner review pause: PG-10.3 does not ask for one, and the owner sees the dialog in the pull request. Reason: AGENTS.md (the preview is the reference; shared components in `canvas-ui/`) and PG-10.3's wording.
 - D4 (2026-12-06): the newer-file warning is a banner in the real editor in the style of the tab lock banner (`diagram-editor.svelte`, `read-only-banner`), with the core's warning text; it is not added to the preview, which opens no files. Reason: the preview has no file opening to show it on, and the banner reuses an existing look.
 - D5 (2026-12-06): PG-10.2 is tested in the app's e2e (`apps/web`, the build `vite preview` serves under the base path) with Playwright's `context.setOffline(true)` after the first page load, never by a reload while offline (that is PG-18's service worker). Reason: PG-10.2 says "once the app has loaded", and a reload offline needs install.
+- D6 (2026-12-06): the plan pauses after part 2; the owner continues it later from a fresh adviser session, which starts part 3 (its Code section is written). Reason: the owner's request (2026-12-06).
 
 ## Handoff
 
