@@ -47,7 +47,8 @@ starts: all parts share one branch and its draft pull request, CI runs on
 every part, each part is a sub-issue, and the adviser starts each part's
 session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 
-1. PG-10 static mode on Pages and PG-09.4 end to end. Saving's later
+1. PG-10 static mode on Pages and PG-09.4 end to end (in progress,
+   paused after part 2 by the owner; see Resume here). Saving's later
    items stay for Phase 4b (before 1.0.0): PG-18 install and offline,
    PG-19 merge changes made elsewhere, DM-12 lock, EX-13 editable images,
    EX-14 the HTML file; cloud storage (D19: PG-12 to PG-16) comes after the
@@ -78,6 +79,20 @@ rendering details, D12 memory panel details.
 
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
+
+- Static mode on Pages (2026-12-06, paused after part 2 by the owner;
+  plan `docs/plans/tasks/static-mode-on-pages/` on `feat/static-mode-on-pages`,
+  worktree `worktrees/static-mode-on-pages`, draft #489; feature issues #248
+  PG-09 and #249 PG-10, part issues #484 to #488): 5 parts. Part 1 (Sonnet)
+  added Help > About on both editors (PG-10.3) and part 2 (Opus) the newer
+  file banner (PG-09.4); both passed every check on their first push and
+  their issues are closed. To resume, a fresh adviser session starts part 3
+  (prefetch the app's code and keep the core worker script, PG-10.2; its
+  Code section is written, D6) with
+  `orca-run-part <worktree> static-mode-on-pages 3 opus`, then parts 4
+  (opus) and 5 (sonnet). Left open from part 2: reloading a newer file's
+  tab finds no saved diagram, since a read-only file is never written to
+  browser storage.
 
 - Saving (2026-12-06, #480 merged, plan in `docs/plans/archive/saving/`;
   feature issues #111, #247, #248, #409, #415, part issues #468 to #479
@@ -323,3 +338,6 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   archived in `docs/plans/archive/saving/`; the core handoff bullet moved
   to HISTORY.md. Next up is PG-10 static mode on Pages. The roadmap
   sync's issue hashes for the five saving features followed in #483.
+- 2026-12-06: Static mode on Pages planned (5 parts, #484 to #488, draft
+  #489); parts 1 (About, Sonnet) and 2 (newer file banner) done and green,
+  then paused by the owner; part 3 is next.
