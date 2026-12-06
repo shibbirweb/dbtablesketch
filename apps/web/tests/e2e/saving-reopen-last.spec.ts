@@ -39,17 +39,21 @@ test.describe("reopen the last diagram", () => {
     await expect(page.getByTestId("editor-title")).toHaveText("Shop");
   });
 
-  test("PG-08.9 the logo and File > Close still go to the diagram list", async ({ page }) => {
+  test("PG-08.9 the logo goes to the diagram list", async ({ page }) => {
     await openDiagramFromList(page, "Shop");
 
     await page.getByRole("link", { name: "Back to your diagrams" }).click();
+
     await expect(page).toHaveURL(new RegExp(`${basePath}/$`));
     await expect(savedDiagramList(page)).toBeVisible();
+  });
 
-    await savedDiagramList(page).getByRole("link", { name: "Blog" }).click();
-    await expect(page.getByTestId("editor-title")).toHaveText("Blog");
+  test("PG-08.9 File > Close goes to the diagram list", async ({ page }) => {
+    await openDiagramFromList(page, "Shop");
     await expect(page.getByTestId("saved-state")).toBeVisible();
+
     await chooseFileMenuItem(page, "Close");
+
     await expect(page).toHaveURL(new RegExp(`${basePath}/$`));
     await expect(savedDiagramList(page)).toBeVisible();
   });
