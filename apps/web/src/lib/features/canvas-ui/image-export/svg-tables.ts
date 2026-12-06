@@ -36,6 +36,9 @@ const tableFontSize = 12;
 const countFontSize = 11;
 const badgeFontSize = 9;
 const badgeHeight = 14;
+/** The collapse toggle's `size-4` box and its `size-3.5` chevron. */
+const toggleBox = 16;
+const chevronSize = 14;
 
 /** The drawn height: the header alone when collapsed, otherwise one row per column (at least one). */
 export function tableImageHeight(table: Pick<TableRender, "collapsed" | "columns">): number {
@@ -71,37 +74,97 @@ function badgeSvg(label: string, x: number, middle: number, colors: ImageColors)
   return { svg, width };
 }
 
+/**
+ * A path for a box with its own corner radii (horizontal and vertical, as CSS draws a border's
+ * inner edge), top corners then bottom corners.
+ */
+function roundedBoxPath(
+  box: { left: number; top: number; width: number; height: number },
+  top: { horizontal: number; vertical: number },
+  bottom: { horizontal: number; vertical: number },
+): string {
+  const right = box.left + box.width;
+  const lower = box.top + box.height;
+  const corner = (radius: { horizontal: number; vertical: number }, toX: number, toY: number) =>
+    radius.horizontal > 0 && radius.vertical > 0
+      ? `A${formatNumber(radius.horizontal)} ${formatNumber(radius.vertical)} 0 0 1 ${formatNumber(toX)} ${formatNumber(toY)}`
+      : `L${formatNumber(toX)} ${formatNumber(toY)}`;
+  return [
+    `M${formatNumber(box.left)} ${formatNumber(box.top + top.vertical)}`,
+    corner(top, box.left + top.horizontal, box.top),
+    `H${formatNumber(right - top.horizontal)}`,
+    corner(top, right, box.top + top.vertical),
+    `V${formatNumber(lower - bottom.vertical)}`,
+    corner(bottom, right - bottom.horizontal, lower),
+    `H${formatNumber(box.left + bottom.horizontal)}`,
+    corner(bottom, box.left, lower - bottom.vertical),
+    "Z",
+  ].join("");
+}
+
+/**
+ * The header, in the card's coordinates: a box inside the card's 1 px border with `rounded-t-lg`
+ * (`rounded-lg` when collapsed), its 3 px top border in the table's color (thicker at the
+ * corners, where the border's inner edge curves with radii 8 by 5, as CSS draws it), the tint
+ * under it and a 1 px bottom border when the rows follow.
+ */
 function headerSvg(table: TableRender, colors: ImageColors): string {
   const stripeColor = imageTableColor(table.color, colors);
   const tint = mixColors(stripeColor, colors.card, 0.12);
-  const middle = headerStripe + (tableHeaderHeight - headerStripe) / 2;
+  const bottomBorder = table.collapsed ? 0 : 1;
+  const headerBox = {
+    left: cardBorder,
+    top: cardBorder,
+    width: table.w - cardBorder * 2,
+    height: tableHeaderHeight,
+  };
+  const outerRadius = { horizontal: cardRadius, vertical: cardRadius };
+  const square = { horizontal: 0, vertical: 0 };
+  const bottomRadius = table.collapsed ? outerRadius : square;
+  const innerBox = {
+    left: headerBox.left,
+    top: headerBox.top + headerStripe,
+    width: headerBox.width,
+    height: tableHeaderHeight - headerStripe - bottomBorder,
+  };
+  const innerTopRadius = { horizontal: cardRadius, vertical: cardRadius - headerStripe };
+  const middle = innerBox.top + innerBox.height / 2;
   const parts = [
-    `<rect x="0" y="0" width="${formatNumber(table.w)}" height="${tableHeaderHeight}" fill="${tint}"/>`,
-    `<rect x="0" y="0" width="${formatNumber(table.w)}" height="${headerStripe}" fill="${stripeColor}"/>`,
+    `<path d="${roundedBoxPath(headerBox, outerRadius, bottomRadius)}" fill="${stripeColor}"/>`,
+    `<path d="${roundedBoxPath(innerBox, innerTopRadius, bottomRadius)}" fill="${tint}"/>`,
   ];
   if (!table.collapsed) {
     parts.push(
-      `<rect x="0" y="${tableHeaderHeight - 1}" width="${formatNumber(table.w)}" height="1" fill="${colors.border}"/>`,
+      `<rect x="${cardBorder}" y="${cardBorder + tableHeaderHeight - 1}" width="${formatNumber(headerBox.width)}" height="1" fill="${colors.border}"/>`,
     );
   }
   // The items at the right of the name, laid out from the card's right edge inwards.
+  // The chevron's 16 px box is always there; its icon shows only when the table is collapsed.
   let right = table.w - cardBorder - sidePadding;
   const rightItems: string[] = [];
   if (table.collapsed) {
-    rightItems.push(iconSvg("chevronRight", right - 14, middle - 7, 14, colors.mutedForeground));
-    right -= 16 + itemGap;
+    rightItems.push(
+      iconSvg(
+        "chevronRight",
+        right - toggleBox + (toggleBox - chevronSize) / 2,
+        middle - chevronSize / 2,
+        chevronSize,
+        colors.mutedForeground,
+      ),
+    );
   }
+  right -= toggleBox + itemGap;
   if (table.locked) {
     rightItems.push(
       iconSvg(
         "lock",
-        right - 14,
+        right - toggleBox + (toggleBox - smallIconSize) / 2,
         middle - smallIconSize / 2,
         smallIconSize,
         colors.mutedForeground,
       ),
     );
-    right -= 16 + itemGap;
+    right -= toggleBox + itemGap;
   }
   if (table.collapsed) {
     const countText = messages.columnCount(table.column_count);
@@ -142,16 +205,26 @@ function headerSvg(table: TableRender, colors: ImageColors): string {
 function rowSvg(
   column: ColumnRender,
   rowPosition: number,
+  isLastRow: boolean,
   tableWidth: number,
   colors: ImageColors,
 ): string {
   const cardColumn = cardColumnOf(column);
-  const top = tableHeaderHeight + rowPosition * columnRowHeight;
+  const top = cardBorder + tableHeaderHeight + rowPosition * columnRowHeight;
   const middle = top + columnRowHeight / 2;
   const parts: string[] = [];
   if (rowPosition % 2 === 1) {
+    // Inside the side borders; the last row has `rounded-b-lg`.
+    const rowBox = {
+      left: cardBorder,
+      top,
+      width: tableWidth - cardBorder * 2,
+      height: columnRowHeight,
+    };
+    const square = { horizontal: 0, vertical: 0 };
+    const bottomRadius = isLastRow ? { horizontal: cardRadius, vertical: cardRadius } : square;
     parts.push(
-      `<rect x="0" y="${top}" width="${formatNumber(tableWidth)}" height="${columnRowHeight}" fill="${colors.rowAlternate}"/>`,
+      `<path d="${roundedBoxPath(rowBox, square, bottomRadius)}" fill="${colors.rowAlternate}"/>`,
     );
   }
   const iconLeft = cardBorder + sidePadding;
@@ -223,22 +296,32 @@ function rowSvg(
   return parts.join("");
 }
 
+/**
+ * The card as the canvas draws it: `table.w` wide and 2 px taller than the core's height, since
+ * its 1 px border lies outside the header and rows. The core's height still places the lines.
+ */
+export function tableCardHeight(table: Pick<TableRender, "collapsed" | "columns">): number {
+  return tableImageHeight(table) + cardBorder * 2;
+}
+
 export function tableSvg(table: TableRender, colors: ImageColors, isPrint: boolean): string {
-  const height = tableImageHeight(table);
+  const height = tableCardHeight(table);
   const clipId = svgIdOf("table-clip", table.id);
   const width = formatNumber(table.w);
   const shadow = isPrint ? "" : ` filter="url(#${shadowFilterId})"`;
   const rows = table.collapsed
     ? ""
     : table.columns
-        .map((column, rowPosition) => rowSvg(column, rowPosition, table.w, colors))
+        .map((column, rowPosition) =>
+          rowSvg(column, rowPosition, rowPosition === table.columns.length - 1, table.w, colors),
+        )
         .join("");
   return [
     `<g data-table="${escapeXml(table.id)}" transform="translate(${formatNumber(table.x)} ${formatNumber(table.y)})">`,
     `<clipPath id="${clipId}"><rect width="${width}" height="${height}" rx="${cardRadius}"/></clipPath>`,
     `<rect width="${width}" height="${height}" rx="${cardRadius}" fill="${colors.card}"${shadow}/>`,
-    `<g clip-path="url(#${clipId})">${headerSvg(table, colors)}${rows}</g>`,
     `<rect x="0.5" y="0.5" width="${formatNumber(table.w - 1)}" height="${height - 1}" rx="${cardRadius - 0.5}" fill="none" stroke="${colors.border}"/>`,
+    `<g clip-path="url(#${clipId})">${headerSvg(table, colors)}${rows}</g>`,
     "</g>",
   ].join("");
 }

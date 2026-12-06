@@ -18,7 +18,7 @@ import type {
 import { lineLabelText, type LineLabels } from "../line-label.ts";
 import { printColors, type ImageColors } from "./image-colors.ts";
 import { groupSvg, noteSvg } from "./svg-groups-notes.ts";
-import { relationshipSvg } from "./svg-lines.ts";
+import { relationshipLabelSvg, relationshipSvg } from "./svg-lines.ts";
 import { shadowFilterId, tableImageHeight, tableSvg } from "./svg-tables.ts";
 import { formatNumber, monoFontStack, sansFontStack } from "./svg-text.ts";
 
@@ -113,6 +113,21 @@ function labelTextOf(
   );
 }
 
+/**
+ * Tailwind's `shadow-sm`, which cards and notes have: `0 1px 3px 0` and `0 1px 2px -1px`, both
+ * black at 10%. A CSS blur radius is twice the Gaussian's deviation; the -1 px spread is the
+ * shape eroded by 1 px.
+ */
+const shadowFilter = [
+  `<filter id="${shadowFilterId}" x="-10%" y="-10%" width="120%" height="130%" color-interpolation-filters="sRGB">`,
+  `<feGaussianBlur in="SourceAlpha" stdDeviation="1.5"/><feOffset dy="1" result="wideBlur"/>`,
+  `<feMorphology in="SourceAlpha" operator="erode" radius="1"/><feGaussianBlur stdDeviation="1"/><feOffset dy="1" result="narrowBlur"/>`,
+  `<feFlood flood-color="#000000" flood-opacity="0.1"/><feComposite in2="wideBlur" operator="in" result="wideShadow"/>`,
+  `<feFlood flood-color="#000000" flood-opacity="0.1"/><feComposite in2="narrowBlur" operator="in" result="narrowShadow"/>`,
+  `<feMerge><feMergeNode in="wideShadow"/><feMergeNode in="narrowShadow"/><feMergeNode in="SourceGraphic"/></feMerge>`,
+  "</filter>",
+].join("");
+
 /** The scope drawn as one SVG, or null when it holds no table, group or note. */
 export function diagramSvg(render: RenderData[], options: DiagramSvgOptions): DiagramSvg | null {
   const isPrint = options.style === "print";
@@ -148,9 +163,7 @@ export function diagramSvg(render: RenderData[], options: DiagramSvgOptions): Di
 
   const definitions = [
     `<style>.sans{font-family:${sansFontStack}}.mono{font-family:${monoFontStack}}</style>`,
-    isPrint
-      ? ""
-      : `<filter id="${shadowFilterId}" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#000000" flood-opacity="0.1"/></filter>`,
+    isPrint ? "" : shadowFilter,
     isPrint ? "" : gridDefinitions(options.gridStyle, colors),
   ].join("");
   const fill = backgroundFill(options, colors);
@@ -159,15 +172,14 @@ export function diagramSvg(render: RenderData[], options: DiagramSvgOptions): Di
     isPrint ? "" : gridSvg(options.gridStyle, area),
     ...groups.map((group) => groupSvg(group, tableCounts.get(group.id) ?? 0, colors)),
     ...relationships.map((relationship) =>
-      relationshipSvg(
-        relationship,
-        tablesById,
-        options.notation,
-        colors,
-        labelTextOf(relationship, tablesById, options),
-      ),
+      relationshipSvg(relationship, tablesById, options.notation, colors),
     ),
     ...tables.map((table) => tableSvg(table, colors, isPrint)),
+    // Line labels above the tables, as the canvas draws them (RL-10.3).
+    ...relationships.map((relationship) => {
+      const labelText = labelTextOf(relationship, tablesById, options);
+      return labelText ? relationshipLabelSvg(relationship, tablesById, labelText, colors) : "";
+    }),
     ...notes.map((note) => noteSvg(note, colors, isPrint)),
   ];
   const pixelWidth = Math.ceil(width * options.scale);

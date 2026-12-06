@@ -2,7 +2,8 @@
 // (`canvas/relationship-route.ts`, as `canvas/flow-elements.ts` and the relationship edge feed
 // them) and drawn as `relationship-line.svelte` draws it unselected and not dimmed: the route at
 // 70% of the muted text color, with its ends by the diagram's notation (crow's foot or bar marks
-// with a circle on an optional end, or `1` and `0..*` labels), and its line label if one is shown.
+// with a circle on an optional end, or `1` and `0..*` labels). Its line label, if one is shown,
+// is drawn on its own after the tables.
 import type { Id, RelationshipRender, TableRender } from "@dbtablesketch/core-protocol";
 
 import { columnRowMiddles } from "../../canvas/canvas-geometry.ts";
@@ -66,27 +67,52 @@ function lineLabelSvg(text: string, x: number, y: number, colors: ImageColors): 
   ].join("");
 }
 
-export function relationshipSvg(
+type DrawnRoute = ReturnType<typeof relationshipRoute>;
+
+/** The line's route by the canvas's rules, or null when a table of it is not drawn. */
+function routeOf(
   relationship: RelationshipRender,
   tablesById: Map<Id, TableRender>,
-  notation: "labels" | "crows_foot",
-  colors: ImageColors,
-  /** The line's label when the diagram shows labels (RL-10.3), or null. */
-  labelText: string | null = null,
-): string {
+): DrawnRoute | null {
   const fromTable = tablesById.get(relationship.from.table_id);
   const toTable = tablesById.get(relationship.to.table_id);
   if (!fromTable || !toTable) {
-    return "";
+    return null;
   }
   const from = routeEndOf(fromTable, relationship.from.column_id);
   const to = routeEndOf(toTable, relationship.to.column_id);
   const isSelfReference = fromTable.id === toTable.id;
   // A bent line routes round every table, as on the canvas.
   const obstacles = relationship.bend ? [...tablesById.values()].map(tableBoxOf) : [];
-  const route = relationship.route
+  return relationship.route
     ? manualRelationshipRoute(from, to, isSelfReference, manualRouteOf(relationship.route))
     : relationshipRoute(from, to, isSelfReference, relationship.bend, obstacles);
+}
+
+/** The line's label (RL-10.3) on its middle, drawn after the tables as the canvas does. */
+export function relationshipLabelSvg(
+  relationship: RelationshipRender,
+  tablesById: Map<Id, TableRender>,
+  labelText: string,
+  colors: ImageColors,
+): string {
+  const route = routeOf(relationship, tablesById);
+  if (!route) {
+    return "";
+  }
+  return `<g data-relationship-label="${escapeXml(relationship.id)}">${lineLabelSvg(labelText, route.middle.x, route.middle.y, colors)}</g>`;
+}
+
+export function relationshipSvg(
+  relationship: RelationshipRender,
+  tablesById: Map<Id, TableRender>,
+  notation: "labels" | "crows_foot",
+  colors: ImageColors,
+): string {
+  const route = routeOf(relationship, tablesById);
+  if (!route) {
+    return "";
+  }
   const ends = relationshipEnds(
     relationship.relationship_kind,
     relationship.from_optional,
@@ -118,9 +144,6 @@ export function relationshipSvg(
         );
       }
     }
-  }
-  if (labelText) {
-    parts.push(lineLabelSvg(labelText, route.middle.x, route.middle.y, colors));
   }
   return `<g data-relationship="${escapeXml(relationship.id)}">${parts.join("")}</g>`;
 }

@@ -178,7 +178,8 @@ function hiddenStyles(
 /** One canvas, with where the diagram's origin is on screen and its zoom. */
 export type CanvasSide = {
   page: Page;
-  name: "preview" | "real";
+  /** `image` is an exported SVG on a page of its own (EX-07.2, design-parity-image-export.spec.ts). */
+  name: "preview" | "real" | "image";
   zoom: number;
   origin: Point;
   /** The canvas area on screen, to check a clip lies inside it. */
@@ -684,4 +685,64 @@ export function expectNoDifferences(comparisons: Comparison[]): void {
     ),
     "objects that differ from the design preview (images attached to the test)",
   ).toEqual([]);
+}
+
+/** The two preview samples every pixel comparison runs on. */
+export const paritySamples: { id: SampleId; name: string }[] = [
+  { id: "online-shop", name: "online shop" },
+  { id: "blog", name: "Blog" },
+];
+
+/**
+ * Each group, note, table and line at a level. At the 50% level the groups' accepted
+ * difference (border corners and folder icon) applies (design-parity-pages.ts, `acceptedGroupPixels`), in every object
+ * whose picture takes in a corner.
+ */
+export async function compareEveryObject(
+  testInfo: TestInfo,
+  preview: CanvasSide,
+  compared: CanvasSide,
+  sampleId: SampleId,
+  level: ComparisonLevel,
+): Promise<Comparison[]> {
+  const { diagram } = readFixture(sampleId);
+  const comparisons: Comparison[] = [];
+  const acceptedAreas = level.acceptsGroupDifference ? await acceptedGroupAreas(preview) : [];
+  // Every group region and note (CV-19.3), as the shared components draw them.
+  for (const group of diagram.schema.groups) {
+    // The preview's own id: the fixture renames a group that shares a table's id.
+    const previewGroupId = group.id.replace(/-group$/, "");
+    const rect = await diagramRectOf(preview, `[data-group-region="${previewGroupId}"]`);
+    comparisons.push(
+      await compareRect(testInfo, preview, compared, `group ${group.id}`, rect, 12, acceptedAreas),
+    );
+  }
+  for (const note of diagram.schema.notes) {
+    const rect = await diagramRectOf(preview, `[data-note-node="${note.id}"]`);
+    comparisons.push(
+      await compareRect(testInfo, preview, compared, `note ${note.id}`, rect, 12, acceptedAreas),
+    );
+  }
+  for (const table of diagram.schema.tables) {
+    const rect = await previewTableRect(preview, table.id);
+    comparisons.push(
+      await compareRect(testInfo, preview, compared, `table ${table.id}`, rect, 12, acceptedAreas),
+    );
+  }
+  for (const relationship of diagram.schema.relationships) {
+    const hitPath = `[data-relationship-hit="${relationship.id}"]`;
+    const rect = await diagramRectOf(preview, hitPath);
+    comparisons.push(
+      await compareRect(
+        testInfo,
+        preview,
+        compared,
+        `line ${relationship.id}`,
+        rect,
+        4,
+        acceptedAreas,
+      ),
+    );
+  }
+  return comparisons;
 }
