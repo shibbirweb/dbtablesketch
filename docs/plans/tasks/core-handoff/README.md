@@ -123,7 +123,7 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 
 Each part replaces this section when it ends.
 
-- Stopped: part 10 in progress, step 3. CI on `efb1f20`: the speed test fails, one main-thread task of 74 ms, then 77 ms (budget 50). A throwaway `import-speed-diagnostic.spec.ts` (CPU profile through CDP, worker message timeline) is pushed to find where; it is removed before the part ends.
+- Stopped: part 10 in progress, step 3. CI on `efb1f20` failed the speed test with one task of 74 ms, then 77 ms. A throwaway CPU profile (`422687d`, removed in the next commit) showed the task was Playwright's own `setInputFiles`: a buffer is sent to the page as base64 and decoded there (`atob`), before the app sees the file. The app's work had no task over 50 ms: `import.parse` 216 ms in the worker, `import.apply` about 455 ms in the worker, the `changed` event (about 984 KB) and the apply reply (about 866 KB) taken in without a long task. The test now hands the file over by its path (written to the test's output folder), as a person choosing it does.
 - Done so far: `apps/web/tests/performance/import-speed.spec.ts` (CR-02.2) and the `import` budget in `performance-budgets.json`. The generated file is 1,049,883 bytes: 673 tables, 20,190 columns, 672 relationships, 673 indexes, no warnings; the TypeScript core parses and applies it in about 0.55 s in process (a throwaway Vitest run, removed).
 - Left: read the `performance` job's result, move any blocking main-thread work if it fails, then every check green, the pull request description and `gh pr ready 459`.
 - Decisions: D1 to D18.

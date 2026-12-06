@@ -6,7 +6,7 @@
 // and the editor taking in the change (index, Tables list, status bar). The import may be
 // measured once more, on a fresh page, when it misses. Every attempt's long tasks are attached
 // to the test and printed.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 
@@ -122,8 +122,17 @@ async function tablesInStatusBar(page: Page): Promise<number> {
   return Number(count);
 }
 
-/** Opens the online shop on a fresh page, imports the SQL and returns the long tasks seen. */
-async function importOnce(page: Page, sql: string, importedTableCount: number): Promise<number[]> {
+/**
+ * Opens the online shop on a fresh page, imports the SQL file and returns the long tasks seen.
+ * The file is handed over by its path, as a person choosing it does: a file given to Playwright
+ * as a buffer is decoded inside the page, one task of about 70 ms that is not the app's
+ * (measured with a CPU profile, part 10).
+ */
+async function importOnce(
+  page: Page,
+  sqlFilePath: string,
+  importedTableCount: number,
+): Promise<number[]> {
   await page.addInitScript(installLongTaskRecorder);
   await openSample(page, "real");
   const tablesBefore = await tablesInStatusBar(page);
@@ -137,13 +146,7 @@ async function importOnce(page: Page, sql: string, importedTableCount: number): 
   );
   const fileChooser = page.waitForEvent("filechooser");
   await dialog.getByRole("button", { name: "Choose file" }).click();
-  await (
-    await fileChooser
-  ).setFiles({
-    name: "large-import.sql",
-    mimeType: "application/sql",
-    buffer: Buffer.from(sql),
-  });
+  await (await fileChooser).setFiles(sqlFilePath);
   await expect(dialog.locator("[data-import-counts]")).toContainText(
     `${importedTableCount} tables`,
     { timeout: 60_000 },
@@ -164,6 +167,8 @@ test(`CR-02.2 the main thread never blocks over ${budget.longestTaskMilliseconds
 }, testInfo) => {
   test.setTimeout(240_000);
   const { sql, tableCount: importedTableCount } = generateSql(budget.sqlBytes);
+  const sqlFilePath = testInfo.outputPath("large-import.sql");
+  writeFileSync(sqlFilePath, sql);
 
   const attempts: number[][] = [];
   for (let attempt = 0; attempt < budget.attempts; attempt++) {
@@ -174,7 +179,7 @@ test(`CR-02.2 the main thread never blocks over ${budget.longestTaskMilliseconds
     });
     const page = await context.newPage();
     try {
-      attempts.push(await importOnce(page, sql, importedTableCount));
+      attempts.push(await importOnce(page, sqlFilePath, importedTableCount));
     } finally {
       await context.close();
     }
