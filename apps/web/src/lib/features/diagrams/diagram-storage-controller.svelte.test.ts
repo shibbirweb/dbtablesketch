@@ -11,7 +11,12 @@ import { CoreSession } from "#lib/state/core-session.svelte.ts";
 import { openBrowserDatabase, sharedDatabaseConnection } from "#lib/storage/browser-database.ts";
 import { BrowserStorage } from "#lib/storage/browser-storage.ts";
 import { FileLinks, type FileLink } from "#lib/storage/file-links.ts";
-import { FileStorage, type FileSystemAccess, type OpenedFile } from "#lib/storage/file-storage.ts";
+import {
+  FileStorage,
+  openedFileFromFile,
+  type FileSystemAccess,
+  type OpenedFile,
+} from "#lib/storage/file-storage.ts";
 import { RecoveryDrafts } from "#lib/storage/recovery-drafts.ts";
 
 import { DiagramStorageController } from "./diagram-storage-controller.svelte.ts";
@@ -35,13 +40,17 @@ type FakeHandleOptions = {
   events?: string[];
 };
 
-/** A file handle that keeps what is written to it. */
+/**
+ * A file handle that keeps what is written to it. Its last modified time changes only when the
+ * file is written, here or on disk (`changeOnDisk`), as a browser reports it.
+ */
 function fakeFileHandle(name: string, options: FakeHandleOptions = {}) {
   const writes: string[] = [];
+  const disk = { text: "", lastModified: 1_000 };
   const handle = {
     kind: "file",
     name,
-    getFile: async () => new File([writes.at(-1) ?? ""], name),
+    getFile: async () => new File([disk.text], name, { lastModified: disk.lastModified }),
     createWritable: async () => {
       if (options.isMissing) {
         throw new DOMException("", "NotFoundError");
@@ -54,6 +63,8 @@ function fakeFileHandle(name: string, options: FakeHandleOptions = {}) {
         },
         close: async () => {
           writes.push(written);
+          disk.text = written;
+          disk.lastModified += 1_000;
         },
         abort: async () => undefined,
       };
@@ -65,7 +76,12 @@ function fakeFileHandle(name: string, options: FakeHandleOptions = {}) {
       return options.permission === "denied" ? "denied" : "granted";
     },
   } as unknown as FileSystemFileHandle;
-  return { handle, writes, options };
+  /** Another program writes the file. */
+  function changeOnDisk(text: string): void {
+    disk.text = text;
+    disk.lastModified += 1_000;
+  }
+  return { handle, writes, options, changeOnDisk };
 }
 
 /**
@@ -158,6 +174,16 @@ async function crashAndRestartCore(page: {
   page.controller.noteCrash();
   await page.session.restart(startCoreWorker(), "test");
   await page.controller.reopenAfterCrash();
+}
+
+/** Opens a linked file from the computer, with the stamp the browser reports (PG-09.7). */
+async function openLinkedFile(
+  controller: DiagramStorageController,
+  linked: ReturnType<typeof fakeFileHandle>,
+  text: string,
+): Promise<void> {
+  linked.changeOnDisk(text);
+  await controller.openFile(await openedFileFromFile(await linked.handle.getFile(), linked.handle));
 }
 
 afterEach(() => {
@@ -516,6 +542,134 @@ describe("DiagramStorageController", () => {
     expect(linked.writes).toHaveLength(1);
     expect(await thisBrowser.recoveryDrafts.read(blogId)).toBeNull();
     expect(controller.hasUnsavedChanges).toBe(false);
+  });
+
+  test("PG-09.7 Save asks first when the linked file changed on disk and writes nothing", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller, storage } = await thisBrowser.openPage();
+    const linked = fakeFileHandle("blog.dbts.json");
+    await openLinkedFile(controller, linked, blogFileText);
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await controller.flushDraft();
+    linked.changeOnDisk(blogFileText.replace('"Blog"', '"Blog from elsewhere"'));
+
+    expect(await controller.save()).toEqual({
+      ok: false,
+      reason: "file_changed",
+      fileName: "blog.dbts.json",
+    });
+
+    expect(controller.fileChangedQuestion).toEqual({ fileName: "blog.dbts.json" });
+    expect(linked.writes).toHaveLength(1);
+    expect(textOf(await storage.load(blogId))).toBe(blogFileText);
+    expect(controller.hasUnsavedChanges).toBe(true);
+    expect(await thisBrowser.recoveryDrafts.read(blogId)).not.toBeNull();
+
+    controller.cancelFileChanged();
+    expect(controller.fileChangedQuestion).toBeNull();
+    expect(linked.writes).toHaveLength(1);
+  });
+
+  test("PG-09.7 Overwrite writes the file after the question", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller } = await thisBrowser.openPage();
+    const linked = fakeFileHandle("blog.dbts.json");
+    await openLinkedFile(controller, linked, blogFileText);
+    await controller.rename("Company blog");
+    linked.changeOnDisk("changed elsewhere");
+    expect(await controller.save()).toMatchObject({ ok: false, reason: "file_changed" });
+
+    expect(await controller.overwriteChangedFile()).toEqual({ ok: true, fileProblem: null });
+
+    expect(controller.fileChangedQuestion).toBeNull();
+    expect(linked.writes).toHaveLength(1);
+    expect(linked.writes[0]).toContain('"name": "Company blog"');
+    expect(controller.hasUnsavedChanges).toBe(false);
+    // The written file is the one the app knows now: the next Save does not ask.
+    await controller.rename("Team blog");
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(linked.writes).toHaveLength(2);
+  });
+
+  test("PG-09.7 Open the file's version shows the file's diagram and keeps it in browser storage too", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller, storage } = await thisBrowser.openPage();
+    const linked = fakeFileHandle("blog.dbts.json");
+    await openLinkedFile(controller, linked, blogFileText);
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    await controller.rename("Company blog");
+    const fileVersionText = blogFileText.replace(
+      /"name": "[^"]*"/,
+      '"name": "Blog from elsewhere"',
+    );
+    linked.changeOnDisk(fileVersionText);
+    expect(await controller.save()).toMatchObject({ ok: false, reason: "file_changed" });
+
+    controller.noteChange();
+    await controller.flushDraft();
+    thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
+
+    await controller.openFileVersion();
+
+    expect(controller.status).toBe("ready");
+    expect(controller.fileChangedQuestion).toBeNull();
+    expect(controller.diagramName).toBe("Blog from elsewhere");
+    // As on the design preview: the file's version is saved in the browser too.
+    expect(controller.hasUnsavedChanges).toBe(false);
+    expect(controller.savedAt).toBe("2026-11-30T12:05:00.000Z");
+    expect(textOf(await storage.load(blogId))).toBe(fileVersionText);
+    expect(await thisBrowser.recoveryDrafts.read(blogId)).toBeNull();
+    expect(controller.linkedFile).toEqual({ folderName: null, fileName: "blog.dbts.json" });
+    expect(linked.writes).toHaveLength(1);
+    // The file's version is the one the app knows now: Save writes the file without asking.
+    await controller.rename("Team blog");
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(linked.writes).toHaveLength(2);
+    expect(linked.writes[1]).toContain('"name": "Team blog"');
+  });
+
+  test("PG-09.8 Unlink file stops writing to the file and removes the link", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const firstPage = await thisBrowser.openPage();
+    const linked = fakeFileHandle("blog.dbts.json");
+    await openLinkedFile(firstPage.controller, linked, blogFileText);
+    expect(await firstPage.controller.save()).toEqual({ ok: true, fileProblem: null });
+
+    expect(await firstPage.controller.unlinkFile()).toBe("blog.dbts.json");
+
+    expect(firstPage.controller.link).toBeNull();
+    expect(firstPage.controller.linkedFile).toBeNull();
+    expect(await thisBrowser.fileLinks.list()).toEqual([]);
+    await firstPage.controller.rename("Company blog");
+    expect(await firstPage.controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(linked.writes).toHaveLength(1);
+    expect(await firstPage.controller.unlinkFile()).toBeNull();
+
+    const nextPage = await thisBrowser.openPage();
+    await nextPage.controller.openSaved(blogId);
+    expect(nextPage.controller.diagramName).toBe("Company blog");
+    expect(nextPage.controller.linkedFile).toBeNull();
+  });
+
+  test("PG-09.8 Save to file to another file moves the link", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller } = await thisBrowser.openPage();
+    const first = fakeFileHandle("blog.dbts.json", { isMissing: true });
+    await openLinkedFile(controller, first, blogFileText);
+    // The linked file is gone, so Save to file asks where to save it.
+    expect(await controller.saveToFile()).toMatchObject({
+      method: "file",
+      name: "picked.dbts.json",
+    });
+    expect(controller.linkedFile).toEqual({ folderName: null, fileName: "picked.dbts.json" });
+    expect((await thisBrowser.fileLinks.read(blogId))?.fileName).toBe("picked.dbts.json");
+
+    await controller.rename("Company blog");
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(thisBrowser.files.pickedHandle.writes).toHaveLength(2);
+    expect(thisBrowser.files.pickedHandle.writes[1]).toContain('"name": "Company blog"');
   });
 
   test("an SQL file opened from the computer is never linked", async () => {

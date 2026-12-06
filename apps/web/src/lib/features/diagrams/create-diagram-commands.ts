@@ -1,6 +1,6 @@
 // Open, Save, Save to file, Make a copy, Diagram settings, and undo and redo of the real document
 // for the editor, with the toasts that report how each went (PG-08.1, PG-08.5, PG-09.1, PG-09.2,
-// DM-04.1, PG-09.6). When browser storage is full or blocked, or a linked file was not written,
+// DM-04.1, PG-09.6, PG-09.7, PG-09.8). When browser storage is full or blocked, or a linked file was not written,
 // the message offers Save to file instead (PG-08.5).
 import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
@@ -11,7 +11,7 @@ import type { FileStorage } from "#lib/storage/file-storage.ts";
 import type { StorageAdapter } from "#lib/storage/storage-adapter.ts";
 
 import type { DiagramCommands, DocumentHistory } from "./diagram-commands.ts";
-import type { DiagramStorageController } from "./diagram-storage-controller.svelte.ts";
+import type { DiagramStorageController, SaveResult } from "./diagram-storage-controller.svelte.ts";
 import { makeDiagramCopy } from "./make-diagram-copy.ts";
 import { openFileInEditor } from "./open-file-command.ts";
 import type { OpenedFileHandOff } from "./opened-files.ts";
@@ -71,8 +71,15 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
       toast(messages.saving.sampleNotSaved);
       return;
     }
-    const result = await controller.save();
+    reportSaveResult(controller, await controller.save());
+  }
+
+  /** The toast for a Save; none for a changed file, whose question the editor shows (PG-09.7). */
+  function reportSaveResult(controller: DiagramStorageController, result: SaveResult): void {
     const linkedFile = controller.linkedFile;
+    if (!result.ok && result.reason === "file_changed") {
+      return;
+    }
     if (result.ok && result.fileProblem !== null) {
       // PG-09.6: browser storage is saved, the linked file is not.
       toast.error(messages.saving.fileNotWritten(linkedFile?.fileName ?? ""), {
@@ -92,6 +99,31 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
         duration: storageProblemToastMilliseconds,
         action: { label: messages.saving.saveToFileInstead, onClick: () => void saveToFile() },
       });
+    }
+  }
+
+  async function overwriteChangedFile(): Promise<void> {
+    if (!controller) {
+      return;
+    }
+    reportSaveResult(controller, await controller.overwriteChangedFile());
+  }
+
+  async function openFileVersion(): Promise<void> {
+    const linkedFile = controller?.linkedFile;
+    if (!controller || !linkedFile) {
+      return;
+    }
+    await controller.openFileVersion();
+    if (controller.status === "ready") {
+      toast.success(messages.fileChanged.opened(linkedFilePath(linkedFile)));
+    }
+  }
+
+  async function unlinkFile(): Promise<void> {
+    const path = await controller?.unlinkFile();
+    if (path) {
+      toast(messages.saving.unlinked(path));
     }
   }
 
@@ -175,5 +207,11 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
     },
     // The sample's Save explains that it is not saved, so it stays available there.
     canSave: () => controller === null || (controller.status === "ready" && !isReadOnly()),
+    overwriteChangedFile,
+    openFileVersion,
+    cancelFileChanged: () => controller?.cancelFileChanged(),
+    unlinkFile,
+    isLinked: () => (controller?.link ?? null) !== null,
+    linkedFilePath: () => (controller?.linkedFile ? linkedFilePath(controller.linkedFile) : null),
   };
 }

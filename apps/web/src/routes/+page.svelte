@@ -39,7 +39,7 @@
 
   const storage = useAppStorage();
   const handOff = useOpenedFileHandOff();
-  const diagramList = provideDiagramListState(storage.diagrams);
+  const diagramList = provideDiagramListState(storage.diagrams, storage.fileLinks);
 
   let now = $state(new Date());
   let diagramToRename = $state<DiagramSummary | null>(null);
@@ -203,6 +203,7 @@
                 <SavedDiagramCard
                   {diagram}
                   {now}
+                  linkedFile={diagramList.linkedFilePaths.get(diagram.id) ?? null}
                   onRename={(chosen) => (diagramToRename = chosen)}
                   onDelete={(chosen) => (diagramToDelete = chosen)}
                 />

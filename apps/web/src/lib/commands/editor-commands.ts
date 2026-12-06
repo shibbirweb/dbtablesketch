@@ -119,6 +119,14 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
 
   const commands: EditorCommand[] = [
     {
+      // The File menu's heading on a linked diagram, as on the preview (PG-09.8).
+      id: "file.linkedFile",
+      get label() {
+        return labels.linkedFile(diagramCommands.linkedFilePath() ?? "");
+      },
+      isAvailable: () => diagramCommands.isLinked(),
+    },
+    {
       id: "file.open",
       label: labels.open,
       shortcut: "Mod+O",
@@ -157,6 +165,12 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       worksWhileTyping: true,
       isAvailable: () => diagramCommands.canSave(),
       run: () => void diagramCommands.saveToFile(),
+    },
+    {
+      id: "file.unlinkFile",
+      label: labels.unlinkFile,
+      isAvailable: () => diagramCommands.isLinked() && diagramCommands.canSave(),
+      run: () => void diagramCommands.unlinkFile(),
     },
     {
       id: "file.makeCopy",

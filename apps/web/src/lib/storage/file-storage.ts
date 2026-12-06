@@ -207,6 +207,29 @@ export async function writeLinkedFile(
   return stampOf(await fileHandle.getFile());
 }
 
+/**
+ * The linked file's stamp as the browser reports it now (PG-09.7); null when the file is gone.
+ * Other errors are thrown.
+ */
+export async function readFileStamp(fileHandle: FileSystemFileHandle): Promise<FileStamp | null> {
+  try {
+    return stampOf(await fileHandle.getFile());
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "NotFoundError") {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/** Reads a linked file's bytes and its stamp, for Open the file's version (PG-09.7). */
+export async function readLinkedFile(
+  fileHandle: FileSystemFileHandle,
+): Promise<{ bytes: ArrayBuffer; stamp: FileStamp }> {
+  const file = await fileHandle.getFile();
+  return { bytes: await file.arrayBuffer(), stamp: stampOf(file) };
+}
+
 /** The problem an error from writing a linked file stands for. */
 export function linkedFileProblemOf(error: unknown): LinkedFileProblem {
   if (error instanceof DOMException && error.name === "NotFoundError") {

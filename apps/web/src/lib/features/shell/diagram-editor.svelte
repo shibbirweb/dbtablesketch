@@ -60,6 +60,7 @@
     provideDiagramStorageController,
   } from "#lib/features/diagrams/diagram-storage-controller.svelte.ts";
   import { DiagramTabLock } from "#lib/features/diagrams/diagram-tab-lock.svelte.ts";
+  import FileChangedDialog from "#lib/features/diagrams/file-changed-dialog.svelte";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
   import LeaveWithoutSavingDialog from "#lib/features/diagrams/leave-without-saving-dialog.svelte";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
@@ -908,6 +909,13 @@
         locateTable(tableId);
         canvas.callbacks.editColumn(tableId, columnId);
       }}
+    />
+    <FileChangedDialog
+      isOpen={controller.fileChangedQuestion !== null}
+      fileName={controller.fileChangedQuestion?.fileName ?? ""}
+      onOverwrite={() => void diagramCommands.overwriteChangedFile()}
+      onOpenFileVersion={() => void diagramCommands.openFileVersion()}
+      onCancel={() => diagramCommands.cancelFileChanged()}
     />
     <LeaveWithoutSavingDialog
       isOpen={pendingLeaveUrl !== null}

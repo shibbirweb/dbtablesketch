@@ -19,6 +19,18 @@ export type DiagramCommands = {
   history: DocumentHistory | null;
   /** False while the diagram is read-only or still opening; Save and Save to file are disabled then. */
   canSave: () => boolean;
+  /** Overwrite in the file changed on disk question (PG-09.7): saves without asking again. */
+  overwriteChangedFile: () => Promise<void>;
+  /** Open the file's version in the file changed on disk question (PG-09.7). */
+  openFileVersion: () => Promise<void>;
+  /** Cancel in the file changed on disk question (PG-09.7): nothing is written. */
+  cancelFileChanged: () => void;
+  /** File > Unlink file (PG-09.8): Save stops writing to the file, which stays on disk. */
+  unlinkFile: () => Promise<void>;
+  /** Whether the diagram is linked to a file (PG-09.5); false for the sample. */
+  isLinked: () => boolean;
+  /** The linked folder and file name for the File menu (PG-09.8); null without a link. */
+  linkedFilePath: () => string | null;
 };
 
 export type DocumentHistory = {

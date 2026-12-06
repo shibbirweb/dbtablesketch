@@ -1,7 +1,8 @@
-// Linked files on the real editor (PG-09.5, PG-09.6, PG-09.9): a .dbts.json file opened from the
+// Linked files on the real editor (PG-09.5 to PG-09.9): a .dbts.json file opened from the
 // computer stays linked across reloads, Save writes it as well as browser storage, asking the
 // write permission on the click, and a file that cannot be written still leaves the diagram saved
-// in the browser. The File System Access API is faked with real handles from the origin private
+// in the browser. A file changed on disk is never overwritten without asking, the list and the
+// File menu name the linked file, and File > Unlink file stops writing to it. The File System Access API is faked with real handles from the origin private
 // file system (device-files.ts), so the app keeps them in IndexedDB as it keeps real ones.
 import { expect, test, type Page } from "@playwright/test";
 
@@ -40,6 +41,25 @@ async function openLinkedBlog(page: Page): Promise<void> {
 }
 
 const linkedFileBadge = (page: Page) => page.getByTestId("linked-file");
+const fileChangedQuestion = (page: Page) =>
+  page.getByRole("dialog", { name: "The file changed on disk" });
+const blogChangedElsewhere = blogFileText.replace(
+  '"name": "Blog"',
+  '"name": "Blog from elsewhere"',
+);
+
+/** Opens the linked blog, renames it and changes the file on disk, then presses Save. */
+async function saveOverAChangedFile(page: Page): Promise<void> {
+  await openLinkedBlog(page);
+  await renameDiagram(page, "Company blog");
+  await putDeviceFile(page, "blog.dbts.json", blogChangedElsewhere);
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(fileChangedQuestion(page)).toBeVisible();
+}
+
+/** The linked file name on the blog's card in the diagram list. */
+const blogCardFileName = (page: Page) =>
+  page.locator(`[data-saved-diagram="${blogId}"] [data-linked-file-name]`);
 
 test.describe("Linked files", () => {
   test("PG-09.5 a .dbts.json file opened with File > Open stays linked after a reload", async ({
@@ -126,6 +146,129 @@ test.describe("Linked files", () => {
     await expect(badge).toHaveText("blog.dbts.json");
     await expect(badge.locator('[data-icon="file"]')).toBeVisible();
     await expect(badge.locator('[data-icon="folder"]')).toHaveCount(0);
+  });
+
+  test("PG-09.7 a linked file changed on disk asks before Save writes it", async ({ page }) => {
+    await saveOverAChangedFile(page);
+
+    const question = fileChangedQuestion(page);
+    await expect(question).toContainText(
+      "blog.dbts.json was changed outside DBTableSketch since it was last opened or saved here.",
+    );
+    await expect(question.getByRole("button")).toContainText([
+      "Cancel",
+      "Open the file's version",
+      "Overwrite",
+    ]);
+    expect(await readDeviceFile(page, "blog.dbts.json")).toBe(blogChangedElsewhere);
+    expect(await readSavedDocumentText(page, blogId)).toBeNull();
+
+    await question.getByRole("button", { name: "Overwrite" }).click();
+
+    await expect(question).toBeHidden();
+    await expect(page.getByText("Saved to blog.dbts.json", { exact: true })).toBeVisible();
+    expect(await readDeviceFile(page, "blog.dbts.json")).toContain('"name": "Company blog"');
+    expect(await readSavedDocumentText(page, blogId)).toContain('"name": "Company blog"');
+    await expect(page.getByTestId("saved-state")).not.toContainText("unsaved changes");
+  });
+
+  test("PG-09.7 Cancel keeps the file on disk as it was", async ({ page }) => {
+    await saveOverAChangedFile(page);
+
+    await fileChangedQuestion(page).getByRole("button", { name: "Cancel" }).click();
+
+    await expect(fileChangedQuestion(page)).toBeHidden();
+    expect(await readDeviceFile(page, "blog.dbts.json")).toBe(blogChangedElsewhere);
+    expect(await readSavedDocumentText(page, blogId)).toBeNull();
+    await expect(page.getByTestId("editor-title")).toHaveText("Company blog");
+    await expect(page.getByTestId("saved-state")).toContainText("unsaved changes");
+
+    // Save asks again: the file still changed since the app last read it.
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect(fileChangedQuestion(page)).toBeVisible();
+  });
+
+  test("PG-09.7 Open the file's version shows the diagram on disk", async ({ page }) => {
+    await saveOverAChangedFile(page);
+
+    await fileChangedQuestion(page)
+      .getByRole("button", { name: "Open the file's version" })
+      .click();
+
+    await expect(fileChangedQuestion(page)).toBeHidden();
+    await expect(
+      page.getByText("Opened the version of blog.dbts.json on disk", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByTestId("editor-title")).toHaveText("Blog from elsewhere");
+    await expect(page.getByTestId("saved-state")).not.toContainText("unsaved changes");
+    expect(await readDeviceFile(page, "blog.dbts.json")).toBe(blogChangedElsewhere);
+    expect(await readSavedDocumentText(page, blogId)).toContain('"name": "Blog from elsewhere"');
+  });
+
+  test("PG-09.8 the diagram list and the File menu show the linked file's name", async ({
+    page,
+  }) => {
+    await openLinkedBlog(page);
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect(page.getByText("Saved to blog.dbts.json")).toBeVisible();
+
+    await page
+      .getByRole("navigation", { name: "Menu" })
+      .getByRole("button", { name: "File" })
+      .click();
+    await expect(page.locator("[data-linked-file]")).toHaveText("Linked to blog.dbts.json");
+    await expect(page.getByRole("menuitem", { name: "Unlink file" })).toBeEnabled();
+    await page.keyboard.press("Escape");
+
+    await page.goto(`${basePath}/`);
+    await expect(blogCardFileName(page)).toHaveText("blog.dbts.json");
+    await expect(blogCardFileName(page).locator('[data-icon="file"]')).toBeVisible();
+  });
+
+  test("PG-09.8 File > Unlink file keeps the file and stops writing to it", async ({ page }) => {
+    await openLinkedBlog(page);
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect(page.getByText("Saved to blog.dbts.json")).toBeVisible();
+
+    await chooseFileMenuItem(page, "Unlink file");
+
+    await expect(
+      page.getByText("blog.dbts.json is no longer saved to. The file stays on this device.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(linkedFileBadge(page)).toHaveCount(0);
+    await renameDiagram(page, "Company blog");
+    await saveInBrowser(page);
+    expect(await readDeviceFile(page, "blog.dbts.json")).toBe(blogFileText);
+    expect(await readSavedDocumentText(page, blogId)).toContain('"name": "Company blog"');
+
+    await page.reload();
+    await expect(page.getByTestId("editor-title")).toHaveText("Company blog");
+    await expect(linkedFileBadge(page)).toHaveCount(0);
+    await page.goto(`${basePath}/`);
+    await expect(page.locator(`[data-saved-diagram="${blogId}"]`)).toBeVisible();
+    await expect(blogCardFileName(page)).toHaveCount(0);
+  });
+
+  test("PG-09.8 Firefox and Safari have no linked files: Save writes browser storage", async ({
+    page,
+  }) => {
+    await withoutFileSystemAccess(page);
+    await openBlogFromTheList(page);
+    await page
+      .getByRole("navigation", { name: "Menu" })
+      .getByRole("button", { name: "File" })
+      .click();
+    await expect(page.locator("[data-linked-file]")).toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: "Unlink file" })).toBeDisabled();
+    await page.keyboard.press("Escape");
+
+    await saveInBrowser(page);
+    expect(await readSavedDocumentText(page, blogId)).toContain('"name": "Blog"');
+    await page.goto(`${basePath}/`);
+    await expect(page.locator(`[data-saved-diagram="${blogId}"]`)).toBeVisible();
+    await expect(blogCardFileName(page)).toHaveCount(0);
   });
 
   test("PG-09.5 a browser without the File System Access API makes no link", async ({ page }) => {

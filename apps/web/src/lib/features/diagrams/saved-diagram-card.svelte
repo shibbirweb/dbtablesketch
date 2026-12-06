@@ -1,8 +1,11 @@
 <script lang="ts">
   // One saved diagram on the list (PG-08.2): name, dialect, table count and when it was last
-  // saved, a link into the editor, and an actions menu with Rename and Delete.
+  // saved, the linked folder and file when it has one (PG-09.8), a link into the editor, and an
+  // actions menu with Rename and Delete.
   import DatabaseIcon from "@lucide/svelte/icons/database";
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
+  import FileIcon from "@lucide/svelte/icons/file";
+  import FolderIcon from "@lucide/svelte/icons/folder";
 
   import { resolve } from "$app/paths";
 
@@ -11,16 +14,19 @@
   import { messages } from "#lib/i18n/en.ts";
   import type { DiagramSummary } from "#lib/storage/storage-adapter.ts";
 
+  import { linkedFilePath, type LinkedFile } from "./save-places.ts";
   import { describeSavedTime } from "./saved-time.ts";
 
   type Props = {
     diagram: DiagramSummary;
     now: Date;
+    /** The linked folder and file (PG-09.8); null when the diagram has no link. */
+    linkedFile?: LinkedFile | null;
     onRename: (diagram: DiagramSummary) => void;
     onDelete: (diagram: DiagramSummary) => void;
   };
 
-  let { diagram, now, onRename, onDelete }: Props = $props();
+  let { diagram, now, linkedFile = null, onRename, onDelete }: Props = $props();
 </script>
 
 <article
@@ -48,6 +54,20 @@
         {messages.savedAgo(describeSavedTime(diagram.savedAt, now))}
       </time>
     </p>
+    {#if linkedFile}
+      {@const path = linkedFilePath(linkedFile)}
+      <p
+        class="mt-0.5 flex min-w-0 items-center gap-1 font-mono text-xs text-muted-foreground"
+        data-linked-file-name
+      >
+        {#if linkedFile.folderName === null}
+          <FileIcon aria-hidden="true" class="size-3.5 shrink-0" data-icon="file" />
+        {:else}
+          <FolderIcon aria-hidden="true" class="size-3.5 shrink-0" data-icon="folder" />
+        {/if}
+        <span class="truncate" title={path}>{path}</span>
+      </p>
+    {/if}
   </div>
   <span class="rounded border px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
     {messages.dialectNames[diagram.dialect]}
