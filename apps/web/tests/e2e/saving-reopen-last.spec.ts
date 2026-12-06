@@ -48,6 +48,7 @@ test.describe("reopen the last diagram", () => {
 
     await savedDiagramList(page).getByRole("link", { name: "Blog" }).click();
     await expect(page.getByTestId("editor-title")).toHaveText("Blog");
+    await expect(page.getByTestId("saved-state")).toBeVisible();
     await chooseFileMenuItem(page, "Close");
     await expect(page).toHaveURL(new RegExp(`${basePath}/$`));
     await expect(savedDiagramList(page)).toBeVisible();

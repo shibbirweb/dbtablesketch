@@ -93,6 +93,7 @@ test.describe("first visit on the design preview", () => {
       newDiagramPlace: "browser",
       isFirstVisitQuestionOn: true,
       isAutosaveOn: true,
+      isReopenLastDiagramOn: true,
       lastSavePlace: null,
     });
 
@@ -157,6 +158,7 @@ test.describe("first visit on the design preview", () => {
       newDiagramPlace: "device",
       isFirstVisitQuestionOn: false,
       isAutosaveOn: true,
+      isReopenLastDiagramOn: true,
       lastSavePlace: null,
     });
 

@@ -117,5 +117,5 @@ Each part replaces this section when it ends.
 - For part 12: nothing from part 11 touches Make a copy; the last part marks the pull request ready.
 - Left: part 12.
 - Decisions: D1 to D13.
-- Files: `last-diagram.ts`, `last-diagram.test.ts`, `saving-preferences.svelte.ts` and its test, `shell/diagram-editor.svelte`, `routes/+page.svelte`; e2e `saving-reopen-last.spec.ts` (new), `first-visit-answered.ts`; `CHANGELOG.md`. Web vitest passes, `bun run check` passes. e2e not run locally (CI only); CI: see the part's commit on #480.
+- Files: `last-diagram.ts`, `last-diagram.test.ts`, `saving-preferences.svelte.ts` and its test, `shell/diagram-editor.svelte`, `routes/+page.svelte`; e2e `saving-reopen-last.spec.ts` (new), `first-visit-answered.ts`, the expected stored answers in `saving-first-visit.spec.ts` and `saving-dialogs-preview.spec.ts`; `CHANGELOG.md`. Web vitest passes, `bun run check` passes. e2e not run locally (CI only); CI: see the part's commit on #480.
 - Open questions: none.
