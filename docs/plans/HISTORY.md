@@ -11,6 +11,32 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
 
 ## Finished work
 
+- Core handoff (2026-12-06, #459 merged, plan in
+  `docs/plans/archive/core-handoff/`; feature issues #121, #123, #135,
+  #136, #141, #248, #251, #254, part issues #449 to #458, #460 and #462 to
+  #466): 16 parts (1b, 4b, 7b and 8b to 8d added under way), parts 2 and
+  7 on Sonnet. SQL export runs on MySQL 8.4 and PostgreSQL 15 and 19 in
+  CI (`sql (...)` jobs, now required; file format version 5 keeps index
+  prefix lengths), the export dialog's SQL options in the core (D16),
+  conformance coverage, SQL files open as diagrams, the import dialog
+  (preview first, approved by the owner, D13) and the export dialog on
+  the real editor, a file dropped on an open diagram goes to the import
+  dialog on both pages (D15), image export on the real editor (our own
+  SVG renderer from `render.get`, WebP, PNG, JPG and SVG, system fonts
+  in SVG, D14, D17), checked pixel for pixel against the canvas with an
+  accepted antialiasing difference at corners, line ends and bends
+  (owner, D18), crash recovery of the core's worker (CR-02.4) and a 1 MB
+  import with no main-thread task over 50 ms. 23 criteria ticked
+  (277 / 349). Left open: issue #461 (quoted type names lower-cased on
+  import); a primary key written from an index loses its prefix lengths
+  on export (`write-sql.ts`, no fixture needs it); a crash before the
+  first diagram opens shows "could not be opened again" and leaves an
+  unhandled rejection; `import.apply`'s reply is about as large as the
+  `changed` event (a smaller one would save a structured clone); the
+  export dialog's drop option says "Start each table with DROP TABLE IF
+  EXISTS" though the core writes all drops in one block (the preview's
+  wording).
+
 - Presentation and the command palette (2026-12-06, #445 merged, plan in
   `docs/plans/archive/presentation-and-palette/`; issues #388, #96, parts
   #437 to #446): the first task on the split-plan process. 9 parts (7 split
