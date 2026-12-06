@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/saving` | 2026-12-06 |
 | Branch | `feat/saving` from `origin/develop` at `acba9b1`; every part pulls it first | 2026-12-06 |
 | Commits | `<type>:[#N] summary`, `#N` the feature issue of the part (Parts table) | 2026-12-06 |
-| Pull request | to be opened by the adviser with the plan commit (draft; part 12 marks it ready) | 2026-12-06 |
+| Pull request | #480 (draft; part 12 marks it ready) | 2026-12-06 |
 | CI | every part | 2026-12-06 |
 | Issues | features #111 DM-04, #247 PG-08, #248 PG-09, #409 PG-11, #415 PG-17; part sub-issues in the Parts table (label `part`) | 2026-12-06 |
 | Criteria | DM-04.2, PG-08.8, PG-08.9, PG-09.5 to PG-09.10, PG-11.1 to PG-11.4, PG-17.1 to PG-17.4 in `docs/plans/acceptance/02-diagrams-and-storage.md` | 2026-12-06 |
