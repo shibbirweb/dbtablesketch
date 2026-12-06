@@ -68,7 +68,7 @@ The parts run one at a time, in order: 4 builds on 3; 1, 2 and 5 stand alone but
 ## Status
 
 - [x] Plan drafted 2026-12-06.
-- [ ] Part 1 About dialog
+- [x] Part 1 About dialog
 - [ ] Part 2 Newer file read-only
 - [ ] Part 3 Prefetch on-demand code
 - [ ] Part 4 Offline feature tour
@@ -86,8 +86,8 @@ The parts run one at a time, in order: 4 builds on 3; 1, 2 and 5 stand alone but
 
 Each part replaces this section when it ends.
 
-- Done: plan drafted; nothing built yet.
-- Left: parts 1 to 5, in order.
-- Decisions: D1 to D5.
-- Files: none yet.
+- Done: part 1. `canvas-ui/about-dialog.svelte` (shared), `messages.aboutDialog`, command `help.about` with the option `openAboutDialog` in `editor-commands.ts`, wired in `diagram-editor.svelte` and in the preview (`isAboutDialogOpen` in `editor-preview-state.svelte.ts`, `preview-editor.svelte`), test `apps/web/tests/e2e/help-about.spec.ts` on both sides, CHANGELOG line. `bun run check` passes; e2e runs only in CI.
+- Left: parts 2 to 5, in order.
+- Decisions: none new. The two external links sit inside an `eslint-disable svelte/no-navigation-without-resolve` block (lint rejects plain external hrefs).
+- Files: the ones above.
 - Open questions: none.

@@ -66,6 +66,8 @@ export class EditorPreviewState extends LayoutState {
   tableSearchText = $state("");
   /** Whether the keyboard shortcuts sheet is open (feature 20). */
   isShortcutsDialogOpen = $state(false);
+  /** Whether the About dialog is open (PG-10.3). */
+  isAboutDialogOpen = $state(false);
   /** Whether the Reset all positions confirmation is open. */
   isResetPositionsDialogOpen = $state(false);
   /** Whether a selected group's toolbar (color, Rename, Delete) is open, like the note's. */

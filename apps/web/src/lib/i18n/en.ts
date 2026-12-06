@@ -780,6 +780,16 @@ export const messages = {
   collapseAllCanvasTables: "Collapse every table",
   expandAllCanvasTables: "Expand every table",
   selectSomethingToZoom: "Select tables, a group, a note or a line to zoom to it.",
+  aboutDialog: {
+    title: "About DBTableSketch",
+    description: "An open source database diagram app.",
+    version: "Version",
+    channel: "Channel",
+    license: "License",
+    licenseName: "AGPL-3.0",
+    sourceCode: "Source code",
+    docs: "Documentation",
+  },
   shortcutsSheet: {
     title: "Keyboard shortcuts",
     description: "Canvas keys work when you are not typing in a field.",

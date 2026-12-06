@@ -41,6 +41,8 @@ type Dependencies = {
   closeDiagram: () => void;
   /** Opens the keyboard shortcuts sheet (NV-11.1). */
   openShortcutsSheet: () => void;
+  /** Opens the About dialog (PG-10.3). */
+  openAboutDialog: () => void;
   /** Opens the Preferences dialog (PG-11.4, D6 of the saving plan). */
   openPreferences: () => void;
   /**
@@ -102,6 +104,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     lineTableIds,
     setCommentsShown,
     openShortcutsSheet,
+    openAboutDialog,
     openPreferences,
     openFromDevice,
     openFromBrowser,
@@ -520,6 +523,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       label: labels.docs,
       run: () => window.open(docsUrl, "_blank", "noopener"),
     },
+    { id: "help.about", label: labels.about, run: openAboutDialog },
     {
       id: "canvas.selectTool",
       label: messages.selectTool,

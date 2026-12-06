@@ -53,6 +53,7 @@
   import ExportDialog from "#lib/features/canvas-ui/export-dialog/export-dialog.svelte";
   import ImportDialog from "#lib/features/canvas-ui/import-dialog/import-dialog.svelte";
   import { ImportFlow } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
+  import AboutDialog from "#lib/features/canvas-ui/about-dialog.svelte";
   import ShortcutsSheet from "#lib/features/canvas-ui/shortcuts-sheet.svelte";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import DiagramSettingsDialog from "#lib/features/diagrams/diagram-settings-dialog.svelte";
@@ -256,6 +257,7 @@
   let isFirstVisitOpen = $state(savingPreferences.shouldAskOnFirstVisit);
   let isPreferencesOpen = $state(false);
   let isShortcutsSheetOpen = $state(false);
+  let isAboutDialogOpen = $state(false);
   let isCommandPaletteOpen = $state(false);
   /** Starts a second core session, for Make a copy and for reading an SQL file. */
   const startSecondSession = async (): Promise<CoreSession> => {
@@ -316,6 +318,7 @@
     },
     setCommentsShown: (isShown) => void setCommentsShown(isShown),
     openShortcutsSheet: () => (isShortcutsSheetOpen = true),
+    openAboutDialog: () => (isAboutDialogOpen = true),
     openPreferences: () => (isPreferencesOpen = true),
     openFromDevice,
     openFromBrowser: () => void openFromBrowser(),
@@ -1062,6 +1065,10 @@
     <ShortcutsSheet
       isOpen={isShortcutsSheetOpen}
       onOpenChange={(isOpen) => (isShortcutsSheetOpen = isOpen)}
+    />
+    <AboutDialog
+      isOpen={isAboutDialogOpen}
+      onOpenChange={(isOpen) => (isAboutDialogOpen = isOpen)}
     />
     <ExportDialog
       source={exportSource}
