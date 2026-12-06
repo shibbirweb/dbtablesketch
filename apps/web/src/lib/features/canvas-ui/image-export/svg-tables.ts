@@ -289,7 +289,10 @@ function rowSvg(
       ...(cardColumn.keyIcon === "primary" ? { weight: 600 } : {}),
     }),
   );
-  let left = nameLeft + textWidth(name, tableFontSize, "mono", nameWeight) + itemGap;
+  // A cut name's box fills its room (`truncate`), and what follows starts after the box.
+  const nameBoxWidth =
+    name === cardColumn.name ? textWidth(name, tableFontSize, "mono", nameWeight) : nameRoom;
+  let left = nameLeft + nameBoxWidth + itemGap;
   if (cardColumn.hasComment) {
     parts.push(
       iconSvg("comment", left, middle - smallIconSize / 2, smallIconSize, colors.mutedForeground),
@@ -324,31 +327,17 @@ export function tableSvg(table: TableRender, colors: ImageColors, isPrint: boole
           rowSvg(column, rowPosition, rowPosition === table.columns.length - 1, table.w, colors),
         )
         .join("");
-  // The border as CSS paints a rounded one: the ring between the card's edge (radius 8) and its
-  // padding edge (radius 7), filled.
-  const borderPath =
-    roundedBoxPath(
-      { left: 0, top: 0, width: table.w, height },
-      { horizontal: cardRadius, vertical: cardRadius },
-      { horizontal: cardRadius, vertical: cardRadius },
-    ) +
-    roundedBoxPath(
-      {
-        left: cardBorder,
-        top: cardBorder,
-        width: table.w - cardBorder * 2,
-        height: height - cardBorder * 2,
-      },
-      { horizontal: cardRadius - cardBorder, vertical: cardRadius - cardBorder },
-      { horizontal: cardRadius - cardBorder, vertical: cardRadius - cardBorder },
-    );
+  // The border as CSS paints a rounded one: the card's rounded box in the border color, and its
+  // padding box (radius 7) in the card color over it.
+  const innerWidth = formatNumber(table.w - cardBorder * 2);
+  const innerHeight = height - cardBorder * 2;
   // The clip only cuts text at the card's sides; the header's square bottom corners of a table
   // with no columns are painted over the rounded corner, as on the canvas.
   return [
     `<g data-table="${escapeXml(table.id)}" transform="translate(${formatNumber(table.x)} ${formatNumber(table.y)})">`,
     `<clipPath id="${clipId}"><rect width="${width}" height="${height}"/></clipPath>`,
-    `<rect width="${width}" height="${height}" rx="${cardRadius}" fill="${colors.card}"${shadow}/>`,
-    `<path d="${borderPath}" fill="${colors.border}" fill-rule="evenodd"/>`,
+    `<rect width="${width}" height="${height}" rx="${cardRadius}" fill="${colors.border}"${shadow}/>`,
+    `<rect x="${cardBorder}" y="${cardBorder}" width="${innerWidth}" height="${innerHeight}" rx="${cardRadius - cardBorder}" fill="${colors.card}"/>`,
     `<g clip-path="url(#${clipId})">${headerSvg(table, colors)}${rows}</g>`,
     "</g>",
   ].join("");

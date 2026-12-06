@@ -25,14 +25,19 @@ const groupDash = 6;
 const groupGap = 4;
 
 /**
- * The dashes of one straight side `length` long, as `group-region-view.svelte` fills them: a
- * 6 px dash every tile, the tile stretched so a whole number fits the side plus one gap, so the
- * side starts and ends with a dash. Offsets from the side's start.
+ * The dashes of one straight side `length` long, as `group-region-view.svelte` fills them: one
+ * dash every tile, the tile stretched so a whole number fits the side plus one gap, so the side
+ * starts and ends with a dash. The browser draws the gradient tile at a whole number of pixels
+ * (rounded up) and scales it to the stretched tile, so a dash is 6 px of that whole tile.
+ * Offsets from the side's start, and the dash's length.
  */
-function sideDashOffsets(length: number): number[] {
+function sideDashes(length: number): { offsets: number[]; dashLength: number } {
   const tileCount = Math.max(1, Math.round((length + groupGap) / (groupDash + groupGap)));
   const tile = (length + groupGap) / tileCount;
-  return Array.from({ length: tileCount }, (_, index) => index * tile);
+  return {
+    offsets: Array.from({ length: tileCount }, (_, index) => index * tile),
+    dashLength: (groupDash * tile) / Math.ceil(tile),
+  };
 }
 
 /**
@@ -43,8 +48,9 @@ function groupBorderSvg(width: number, height: number, color: string): string {
   const horizontalLength = width - groupRadius * 2;
   const verticalLength = height - groupRadius * 2;
   const dashes: string[] = [];
-  for (const offset of sideDashOffsets(horizontalLength)) {
-    const dashWidth = Math.min(groupDash, horizontalLength - offset);
+  const horizontalDashes = sideDashes(horizontalLength);
+  for (const offset of horizontalDashes.offsets) {
+    const dashWidth = Math.min(horizontalDashes.dashLength, horizontalLength - offset);
     const left = formatNumber(groupRadius + offset);
     for (const top of [0, height - groupBorder]) {
       dashes.push(
@@ -52,8 +58,9 @@ function groupBorderSvg(width: number, height: number, color: string): string {
       );
     }
   }
-  for (const offset of sideDashOffsets(verticalLength)) {
-    const dashHeight = Math.min(groupDash, verticalLength - offset);
+  const verticalDashes = sideDashes(verticalLength);
+  for (const offset of verticalDashes.offsets) {
+    const dashHeight = Math.min(verticalDashes.dashLength, verticalLength - offset);
     const top = formatNumber(groupRadius + offset);
     for (const left of [0, width - groupBorder]) {
       dashes.push(
@@ -118,7 +125,9 @@ export function groupSvg(group: GroupRender, tableCount: number, colors: ImageCo
   const countWidth = textWidth(countText, groupFontSize, "mono");
   const nameRoom = group.w - groupBorder - groupSidePadding - countWidth - groupItemGap - nameLeft;
   const name = truncatedText(group.name, nameRoom, groupFontSize, "mono", 600);
-  const countLeft = nameLeft + textWidth(name, groupFontSize, "mono", 600) + groupItemGap;
+  // A cut name's box fills its room (`truncate`), and the count starts after the box.
+  const nameBoxWidth = name === group.name ? textWidth(name, groupFontSize, "mono", 600) : nameRoom;
+  const countLeft = nameLeft + nameBoxWidth + groupItemGap;
   return [
     `<g data-group="${escapeXml(group.id)}" transform="translate(${formatNumber(group.x)} ${formatNumber(group.y)})">`,
     `<rect width="${width}" height="${height}" rx="${groupRadius}" fill="${color}" fill-opacity="0.06"/>`,

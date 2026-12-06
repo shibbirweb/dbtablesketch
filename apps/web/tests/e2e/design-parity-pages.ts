@@ -687,6 +687,23 @@ export function expectNoDifferences(comparisons: Comparison[]): void {
   ).toEqual([]);
 }
 
+/**
+ * The rectangle cut so that, grown by `margin` screen pixels, it stays on the preview's canvas.
+ * The exported image's page has no toolbar or panels, so a line that runs above the canvas
+ * (a hand-shaped one) is compared only where the preview shows the canvas.
+ */
+function rectOnCanvas(preview: CanvasSide, rect: DiagramRect, margin: number): DiagramRect {
+  const box = preview.canvasBox;
+  const toDiagramX = (screenX: number) => (screenX - preview.origin.x) / preview.zoom;
+  const toDiagramY = (screenY: number) => (screenY - preview.origin.y) / preview.zoom;
+  const inset = (margin + 1) / preview.zoom;
+  const left = Math.max(rect.x, toDiagramX(box.x) + inset);
+  const top = Math.max(rect.y, toDiagramY(box.y) + inset);
+  const right = Math.min(rect.x + rect.width, toDiagramX(box.x + box.width) - inset);
+  const bottom = Math.min(rect.y + rect.height, toDiagramY(box.y + box.height) - inset);
+  return { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+}
+
 /** The two preview samples every pixel comparison runs on. */
 export const paritySamples: { id: SampleId; name: string }[] = [
   { id: "online-shop", name: "online shop" },
@@ -708,41 +725,36 @@ export async function compareEveryObject(
   const { diagram } = readFixture(sampleId);
   const comparisons: Comparison[] = [];
   const acceptedAreas = level.acceptsGroupDifference ? await acceptedGroupAreas(preview) : [];
+  // The image's page shows nothing but the diagram, so only the preview's canvas is compared.
+  const compare = (label: string, rect: DiagramRect, margin: number) =>
+    compareRect(
+      testInfo,
+      preview,
+      compared,
+      label,
+      compared.name === "image" ? rectOnCanvas(preview, rect, margin) : rect,
+      margin,
+      acceptedAreas,
+    );
   // Every group region and note (CV-19.3), as the shared components draw them.
   for (const group of diagram.schema.groups) {
     // The preview's own id: the fixture renames a group that shares a table's id.
     const previewGroupId = group.id.replace(/-group$/, "");
     const rect = await diagramRectOf(preview, `[data-group-region="${previewGroupId}"]`);
-    comparisons.push(
-      await compareRect(testInfo, preview, compared, `group ${group.id}`, rect, 12, acceptedAreas),
-    );
+    comparisons.push(await compare(`group ${group.id}`, rect, 12));
   }
   for (const note of diagram.schema.notes) {
     const rect = await diagramRectOf(preview, `[data-note-node="${note.id}"]`);
-    comparisons.push(
-      await compareRect(testInfo, preview, compared, `note ${note.id}`, rect, 12, acceptedAreas),
-    );
+    comparisons.push(await compare(`note ${note.id}`, rect, 12));
   }
   for (const table of diagram.schema.tables) {
     const rect = await previewTableRect(preview, table.id);
-    comparisons.push(
-      await compareRect(testInfo, preview, compared, `table ${table.id}`, rect, 12, acceptedAreas),
-    );
+    comparisons.push(await compare(`table ${table.id}`, rect, 12));
   }
   for (const relationship of diagram.schema.relationships) {
     const hitPath = `[data-relationship-hit="${relationship.id}"]`;
     const rect = await diagramRectOf(preview, hitPath);
-    comparisons.push(
-      await compareRect(
-        testInfo,
-        preview,
-        compared,
-        `line ${relationship.id}`,
-        rect,
-        4,
-        acceptedAreas,
-      ),
-    );
+    comparisons.push(await compare(`line ${relationship.id}`, rect, 4));
   }
   return comparisons;
 }
