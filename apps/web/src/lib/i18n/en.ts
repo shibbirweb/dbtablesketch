@@ -48,7 +48,11 @@ export const messages = {
   },
   newDiagramDialog: {
     title: "New diagram",
-    description: "An empty diagram, saved in this browser right away.",
+    descriptions: {
+      device: "An empty diagram, saved as a file in a folder you choose next.",
+      browser: "An empty diagram, saved in this browser right away.",
+      later: "An empty diagram, kept as a recovery draft until you save it.",
+    },
     nameLabel: "Name",
     defaultName: "Untitled diagram",
     dialectLabel: "Database",
@@ -133,6 +137,7 @@ export const messages = {
     inBrowserAndDownloaded: "in this browser and downloaded",
     onThisDevice: "on this device",
     clickToSave: "Save now",
+    clickToAllowFile: "click to let the browser save to the file",
   },
   editorStates: {
     loading: "Opening the diagram...",

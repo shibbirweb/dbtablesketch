@@ -6,55 +6,17 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { basePath } from "../../playwright.config";
 
-import { minutesAgo, readSavedDocumentText, saveDiagramsInBrowser } from "./browser-storage";
-import { sides, type Side } from "./canvas-behavior-pages";
+import { readSavedDocumentText } from "./browser-storage";
+import { sides } from "./canvas-behavior-pages";
 import { putDeviceFile, readDeviceFile, useDeviceFiles } from "./device-files";
 import { saveAsDialog, shopSqlFile, withoutFileSystemAccess } from "./diagram-files";
-
-/** The real editor's diagram, named like the preview's sample and saved in this browser. */
-const savedShopId = "saved-online-shop";
-
-/**
- * Opens the editor and waits for the canvas, so window shortcuts are listened to. The real
- * editor's diagram was saved in this browser 2 minutes ago, as the preview's sample pretends.
- */
-async function openEditor(page: Page, side: Side) {
-  if (side === "preview") {
-    await page.goto(`${basePath}/d/online-shop`);
-  } else {
-    await page.goto(`${basePath}/`);
-    // The list has opened the browser database once it shows what is saved.
-    await expect(
-      page
-        .getByText("No diagrams in this browser yet")
-        .or(page.getByRole("list", { name: "Your diagrams" })),
-    ).toBeVisible();
-    await saveDiagramsInBrowser(page, [
-      {
-        id: savedShopId,
-        name: "Online shop",
-        dialect: "postgresql",
-        tableCount: 2,
-        savedAt: minutesAgo(2),
-      },
-    ]);
-    await page.goto(`${basePath}/d/${savedShopId}`);
-    await expect(page.getByTestId("editor-title")).toHaveText("Online shop");
-  }
-  await expect(page.locator("[data-table-node]").first()).toBeVisible();
-}
-
-const saveStatus = (page: Page) => page.getByTestId("saved-state");
-const fileMenuButton = (page: Page) =>
-  page.getByRole("navigation", { name: "Menu" }).getByRole("button", { name: "File" });
-
-async function chooseMenuItem(page: Page, menuName: string, itemName: RegExp) {
-  await page
-    .getByRole("navigation", { name: "Menu" })
-    .getByRole("button", { name: menuName })
-    .click();
-  await page.getByRole("menuitem", { name: itemName }).click();
-}
+import {
+  chooseMenuItem,
+  fileMenuButton,
+  openSavedShopEditor,
+  saveStatus,
+  savedShopId,
+} from "./saving-editor-pages";
 
 /** The radio card of a save place, by its label. */
 const placeChoice = (page: Page, placeName: string) =>
@@ -70,7 +32,7 @@ for (const side of sides) {
     test(`PG-11.1 File > Save as and Mod+Shift+S open the Save as dialog with the diagram's name (${side})`, async ({
       page,
     }) => {
-      await openEditor(page, side);
+      await openSavedShopEditor(page, side);
       await chooseMenuItem(page, "File", /^Save as/);
       const dialog = saveAsDialog(page);
       await expect(dialog).toBeVisible();
@@ -97,7 +59,7 @@ for (const side of sides) {
       page,
     }) => {
       await withoutFileSystemAccess(page);
-      await openEditor(page, side);
+      await openSavedShopEditor(page, side);
       await page.keyboard.press("ControlOrMeta+Shift+s");
       await expect(saveAsDialog(page)).toBeVisible();
       await expect(placeChoice(page, "This device")).toHaveCount(0);
@@ -115,7 +77,7 @@ for (const side of sides) {
     test(`PG-11.2 the place used last is selected the next time (${side})`, async ({ page }) => {
       // The folder window answers a "Projects" folder on this device (D9).
       await useDeviceFiles(page);
-      await openEditor(page, side);
+      await openSavedShopEditor(page, side);
       await page.keyboard.press("ControlOrMeta+Shift+s");
       const dialog = saveAsDialog(page);
       await choosePlace(page, "Browser");
@@ -142,14 +104,12 @@ for (const side of sides) {
     test(`PG-11.3 an edit shows unsaved changes and a click on the status saves (${side})`, async ({
       page,
     }) => {
-      await openEditor(page, side);
+      await openSavedShopEditor(page, side);
       await expect(saveStatus(page)).toHaveText("saved 2 minutes ago · in this browser");
-      if (side === "preview") {
-        // Autosave would save a second after the edit; the real editor gets it with PG-17.
-        await fileMenuButton(page).click();
-        await page.getByRole("menuitemcheckbox", { name: "Autosave" }).click();
-        await page.keyboard.press("Escape");
-      }
+      // Autosave would save a second after the edit (PG-17.1).
+      await fileMenuButton(page).click();
+      await page.getByRole("menuitemcheckbox", { name: "Autosave" }).click();
+      await page.keyboard.press("Escape");
       await chooseMenuItem(page, "Edit", /^Add table/);
       await expect(saveStatus(page)).toHaveText("unsaved changes · in this browser");
       await saveStatus(page).click();
@@ -162,7 +122,7 @@ for (const side of sides) {
     }) => {
       for (const colorScheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme });
-        await openEditor(page, side);
+        await openSavedShopEditor(page, side);
         await page.keyboard.press("ControlOrMeta+Shift+s");
         await expect(saveAsDialog(page)).toBeVisible();
         const results = await new AxeBuilder({ page }).include("[data-save-as-dialog]").analyze();
@@ -177,7 +137,7 @@ test.describe("Save as on the real editor", () => {
     page,
   }) => {
     await useDeviceFiles(page);
-    await openEditor(page, "real");
+    await openSavedShopEditor(page, "real");
     await putDeviceFile(page, "Projects/shop.dbts.json", "{}");
     await page.keyboard.press("ControlOrMeta+Shift+s");
     const dialog = saveAsDialog(page);

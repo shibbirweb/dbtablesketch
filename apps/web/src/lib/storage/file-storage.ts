@@ -163,7 +163,7 @@ type PermissionHandle = FileSystemHandle & {
 };
 
 /** Queries the write permission, then asks for it when it is not granted yet. */
-async function hasWritePermission(permissionHandle: PermissionHandle): Promise<boolean> {
+async function queryOrRequestWritePermission(permissionHandle: PermissionHandle): Promise<boolean> {
   if (!permissionHandle.queryPermission || !permissionHandle.requestPermission) {
     return true;
   }
@@ -183,9 +183,27 @@ export async function askWritePermission(
 ): Promise<boolean> {
   const permissionHandle = (link.folderHandle ?? link.fileHandle) as PermissionHandle;
   try {
-    return await hasWritePermission(permissionHandle);
+    return await queryOrRequestWritePermission(permissionHandle);
   } catch {
     // A request outside a click or on a handle the browser dropped is refused, not thrown on.
+    return false;
+  }
+}
+
+/**
+ * Whether the browser already lets the app write the link's folder, or its file when it has no
+ * folder. It only queries and never asks (PG-17.3), so autosave can call it outside a click.
+ */
+export async function hasWritePermission(
+  link: Pick<FileLink, "fileHandle" | "folderHandle">,
+): Promise<boolean> {
+  const permissionHandle = (link.folderHandle ?? link.fileHandle) as PermissionHandle;
+  if (!permissionHandle.queryPermission) {
+    return true;
+  }
+  try {
+    return (await permissionHandle.queryPermission({ mode: "readwrite" })) === "granted";
+  } catch {
     return false;
   }
 }

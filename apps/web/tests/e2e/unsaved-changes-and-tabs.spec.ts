@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { basePath } from "../../playwright.config";
+import { appOrigin, basePath } from "../../playwright.config";
 import {
   blogId,
   chooseFileMenuItem,
@@ -10,6 +10,10 @@ import {
   saveInBrowser,
   withoutFileSystemAccess,
 } from "./diagram-files";
+import { autosaveOffStorageState } from "./first-visit-answered";
+
+// Edits stay unsaved until the test saves, as with Autosave off (PG-17.2).
+test.use({ storageState: autosaveOffStorageState(appOrigin) });
 
 test.describe("unsaved changes", () => {
   test("Diagram settings renames the diagram; Save keeps the new name", async ({ page }) => {

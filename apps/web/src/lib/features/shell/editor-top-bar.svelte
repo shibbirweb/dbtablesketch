@@ -26,6 +26,7 @@
     diagramName,
     savedState,
     linkedFile = null,
+    saveStatusHint,
     onSaveStatusClick,
     afterViewSwitch,
   }: {
@@ -33,6 +34,11 @@
     savedState: string;
     /** The file a linked diagram writes, shown between the name and the status (PG-09.8). */
     linkedFile?: LinkedFile | null;
+    /**
+     * Said after the save status, and as its tooltip, when the status asks for a click, for
+     * example while a linked file waits for permission (PG-17.3).
+     */
+    saveStatusHint?: string;
     /** When given, the save status is a button that saves (PG-11.3). */
     onSaveStatusClick?: () => void;
     /** Rendered beside the Canvas / Code / Split switch (the design preview's Present toggle). */
@@ -82,11 +88,11 @@
       <button
         type="button"
         class="hidden rounded px-1 font-mono text-xs whitespace-nowrap text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none lg:inline"
-        title={messages.saveStatus.clickToSave}
+        title={saveStatusHint ?? messages.saveStatus.clickToSave}
         data-testid="saved-state"
         onclick={onSaveStatusClick}
       >
-        {savedState}
+        {savedState}{#if saveStatusHint}<span data-save-status-hint> · {saveStatusHint}</span>{/if}
       </button>
     {:else}
       <span

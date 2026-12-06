@@ -1,7 +1,7 @@
 // The storage controller with the real core in a worker, IndexedDB from fake-indexeddb and fake
 // File System Access handles.
 import { IDBFactory } from "fake-indexeddb";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import blogFileText from "../../../../../../packages/file-format/fixtures/valid/blog.dbts.json?raw";
 import newerBlogFileText from "../../../../../../packages/file-format/fixtures/newer/blog-version-6.dbts.json?raw";
@@ -180,6 +180,8 @@ function browser(
     canWriteFiles?: boolean;
     storageBlocked?: boolean;
     persistence?: StoragePersistence;
+    /** Autosave (PG-17), off unless a test turns it on. */
+    isAutosaveOn?: () => boolean;
   } = {},
 ) {
   const databaseFactory = new IDBFactory();
@@ -208,6 +210,10 @@ function browser(
         recoveryDrafts: new RecoveryDrafts(database),
         now: () => clock.time,
         persistence: options.persistence,
+        isAutosaveOn: options.isAutosaveOn,
+        // Short waits so the tests do not sleep for a second (the timing has its own tests).
+        autosaveQuietMilliseconds: 5,
+        autosaveLongestWaitMilliseconds: 200,
       });
       return { session, storage, controller };
     },
@@ -248,6 +254,11 @@ async function openLinkedFile(
 /** Save as > Browser: the first Save of a diagram opened from elsewhere (PG-11.3). */
 async function saveInBrowser(controller: DiagramStorageController) {
   return controller.saveAs({ place: "browser", fileName: "Blog" });
+}
+
+/** Long enough for a waiting autosave to have run, when a test checks that none did. */
+async function waitLongerThanAutosave(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 100));
 }
 
 const savedWithoutProblems = { outcome: "saved", result: { ok: true, fileProblem: null } };
@@ -953,6 +964,141 @@ describe("DiagramStorageController", () => {
     expect(await saveInBrowser(controller)).toEqual(savedWithoutProblems);
     expect(sqlFile.writes).toEqual([]);
     expect(await thisBrowser.fileLinks.list()).toEqual([]);
+  });
+
+  test("PG-17.1 an edit in a browser diagram saves itself", async () => {
+    const thisBrowser = browser({ isAutosaveOn: () => true });
+    const { controller, storage } = await thisBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await saveInBrowser(controller);
+
+    thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
+    await controller.rename("Company blog");
+    controller.noteChange();
+    expect(controller.saveStatus.kind).toBe("unsaved");
+
+    await vi.waitFor(() => expect(controller.hasUnsavedChanges).toBe(false));
+    expect(textOf(await storage.load(blogId))).toContain('"name": "Company blog"');
+    expect(controller.saveStatus).toEqual({
+      kind: "saved",
+      place: "browser",
+      fileName: null,
+      savedAt: "2026-11-30T12:05:00.000Z",
+    });
+  });
+
+  test("PG-17.2 with autosave off nothing saves by itself", async () => {
+    const autosave = { isOn: false };
+    const thisBrowser = browser({ isAutosaveOn: () => autosave.isOn });
+    const { controller, storage } = await thisBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await saveInBrowser(controller);
+
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await waitLongerThanAutosave();
+    expect(controller.hasUnsavedChanges).toBe(true);
+    expect(textOf(await storage.load(blogId))).toBe(blogFileText);
+
+    // A waiting autosave stops when Autosave is turned off.
+    autosave.isOn = true;
+    controller.noteChange();
+    controller.stopAutosave();
+    await waitLongerThanAutosave();
+    expect(controller.hasUnsavedChanges).toBe(true);
+
+    // Save works by hand as before.
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(textOf(await storage.load(blogId))).toContain('"name": "Company blog"');
+  });
+
+  test("PG-17.3 autosave never requests file permission and still writes browser storage", async () => {
+    const thisBrowser = browser({ canWriteFiles: true, isAutosaveOn: () => true });
+    const { controller, storage } = await thisBrowser.openPage();
+    const events: string[] = [];
+    // As after a reload: the browser forgot the permission and asks again on request.
+    const linked = fakeFileHandle("blog.dbts.json", { permission: "asked", events });
+    await openLinkedFile(controller, linked, blogFileText);
+
+    thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await vi.waitFor(() => expect(controller.savedAt).toBe("2026-11-30T12:05:00.000Z"));
+    expect(textOf(await storage.load(blogId))).toContain('"name": "Company blog"');
+    expect(events).toEqual([]);
+    expect(linked.writes).toEqual([]);
+    expect(controller.isWaitingForFilePermission).toBe(true);
+    expect(controller.hasUnsavedChanges).toBe(true);
+
+    // One click on Save (or the status) asks, writes the file and resumes.
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(events).toEqual(["permission", "write"]);
+    expect(controller.isWaitingForFilePermission).toBe(false);
+    expect(controller.hasUnsavedChanges).toBe(false);
+  });
+
+  test("PG-17.4 autosave skips a linked file changed on disk without asking", async () => {
+    const thisBrowser = browser({ canWriteFiles: true, isAutosaveOn: () => true });
+    const { controller, storage } = await thisBrowser.openPage();
+    const linked = fakeFileHandle("blog.dbts.json");
+    await openLinkedFile(controller, linked, blogFileText);
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    const otherVersion = blogFileText.replace('"Blog"', '"Blog from elsewhere"');
+    linked.changeOnDisk(otherVersion);
+
+    thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await vi.waitFor(() => expect(controller.savedAt).toBe("2026-11-30T12:05:00.000Z"));
+    expect(textOf(await storage.load(blogId))).toContain('"name": "Company blog"');
+    expect(controller.fileChangedQuestion).toBeNull();
+    expect(linked.writes).toHaveLength(1);
+    expect((await linked.handle.getFile()).size).toBe(new Blob([otherVersion]).size);
+    expect(controller.hasUnsavedChanges).toBe(true);
+
+    // Save by hand asks about the changed file, as before.
+    expect(await controller.save()).toMatchObject({ ok: false, reason: "file_changed" });
+    // No autosave runs while the question waits.
+    expect(controller.canAutosave).toBe(false);
+  });
+
+  test("PG-17.4 autosave pauses while the diagram is read-only and is off for a diagram never saved", async () => {
+    const thisBrowser = browser({ isAutosaveOn: () => true });
+    const { controller, session, storage } = await thisBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await controller.rename("Company blog");
+    expect(controller.canAutosave).toBe(false);
+    controller.noteChange();
+    await waitLongerThanAutosave();
+    expect(await storage.list()).toEqual([]);
+
+    await saveInBrowser(controller);
+    await controller.rename("Company blog 2");
+    session.isReadOnly = true;
+    expect(controller.canAutosave).toBe(false);
+    controller.noteChange();
+    await waitLongerThanAutosave();
+    expect(textOf(await storage.load(blogId))).toContain('"name": "Company blog"');
+    expect(textOf(await storage.load(blogId))).not.toContain("Company blog 2");
+
+    session.isReadOnly = false;
+    controller.noteChange();
+    await vi.waitFor(() => expect(controller.hasUnsavedChanges).toBe(false));
+    expect(textOf(await storage.load(blogId))).toContain("Company blog 2");
+  });
+
+  test("PG-17.1 autosave never downloads a Download diagram again", async () => {
+    const thisBrowser = browser({ isAutosaveOn: () => true });
+    const { controller, storage } = await thisBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await controller.saveAs({ place: "download", fileName: "orders" });
+    expect(thisBrowser.files.downloads).toHaveLength(1);
+
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await vi.waitFor(() => expect(controller.hasUnsavedChanges).toBe(false));
+    expect(textOf(await storage.load(blogId))).toContain('"name": "Company blog"');
+    expect(thisBrowser.files.downloads).toHaveLength(1);
   });
 
   test("CR-02.4 a core that crashed too often shows the failure screen's message", async () => {

@@ -158,3 +158,36 @@ export async function refuseFilePermission(page: Page): Promise<void> {
     });
   });
 }
+
+/**
+ * As after a reload in Chrome (PG-17.3): every page load starts with write permission not granted,
+ * so queryPermission answers "prompt" until requestPermission is called, which grants it for the
+ * rest of that page load. Call it before the first page load.
+ */
+export async function askFilePermissionAgain(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const prototype = FileSystemHandle.prototype as unknown as Record<string, unknown>;
+    const requests: string[] = [];
+    Object.assign(window, { filePermissionRequests: requests });
+    Object.defineProperty(prototype, "queryPermission", {
+      configurable: true,
+      value: async () => (requests.length > 0 ? "granted" : "prompt"),
+    });
+    Object.defineProperty(prototype, "requestPermission", {
+      configurable: true,
+      value: async function (this: FileSystemHandle) {
+        requests.push(this.name);
+        return "granted";
+      },
+    });
+  });
+}
+
+/** How often this page load requested file permission (with `askFilePermissionAgain`). */
+export async function filePermissionRequestCount(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      (window as unknown as { filePermissionRequests?: string[] }).filePermissionRequests?.length ??
+      0,
+  );
+}

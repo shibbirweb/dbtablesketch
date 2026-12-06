@@ -6,7 +6,7 @@
 // file system (device-files.ts), so the app keeps them in IndexedDB as it keeps real ones.
 import { expect, test, type Page } from "@playwright/test";
 
-import { basePath } from "../../playwright.config";
+import { appOrigin, basePath } from "../../playwright.config";
 
 import { hasRecoveryDraft, readSavedDocumentText, savedDocumentText } from "./browser-storage";
 import {
@@ -27,6 +27,10 @@ import {
   saveInBrowser,
   withoutFileSystemAccess,
 } from "./diagram-files";
+import { autosaveOffStorageState } from "./first-visit-answered";
+
+// Edits stay unsaved until the test saves, as with Autosave off (PG-17.2).
+test.use({ storageState: autosaveOffStorageState(appOrigin) });
 
 const shopId = "01a2291d-7571-713d-9fe5-38a9bf9a5100";
 

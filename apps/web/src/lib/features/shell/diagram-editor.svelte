@@ -118,6 +118,7 @@
       fileLinks: storage.fileLinks,
       recoveryDrafts: storage.recoveryDrafts,
       persistence: storage.persistence,
+      isAutosaveOn: () => savingPreferences.isAutosaveOn,
     }),
   );
   crashRecovery.attach({
@@ -299,6 +300,10 @@
     setCommentsShown: (isShown) => void setCommentsShown(isShown),
     openShortcutsSheet: () => (isShortcutsSheetOpen = true),
     openPreferences: () => (isPreferencesOpen = true),
+    autosave: {
+      isOn: () => savingPreferences.isAutosaveOn,
+      toggle: () => savingPreferences.update({ isAutosaveOn: !savingPreferences.isAutosaveOn }),
+    },
     closeDiagram: () => void goto(resolve("/")),
     canvas,
     index,
@@ -556,6 +561,7 @@
     tableSearch.stop();
     stopListening();
     tabLock.close();
+    controller.stopAutosave();
     session.close();
   });
 
@@ -565,6 +571,13 @@
       // Reading the revision makes every change run this again.
       void session.revision;
       controller.noteChange();
+    }
+  });
+
+  // Turning Autosave off drops a waiting autosave; the changes wait for Save (PG-17.2).
+  $effect(() => {
+    if (!savingPreferences.isAutosaveOn) {
+      untrack(() => controller.stopAutosave());
     }
   });
 
@@ -783,6 +796,9 @@
         {diagramName}
         {savedState}
         linkedFile={controller.linkedFile}
+        saveStatusHint={controller.isWaitingForFilePermission
+          ? messages.saveStatus.clickToAllowFile
+          : undefined}
         onSaveStatusClick={() => void diagramCommands.save()}
       >
         {#snippet afterViewSwitch()}

@@ -43,6 +43,8 @@ type Dependencies = {
   openShortcutsSheet: () => void;
   /** Opens the Preferences dialog (PG-11.4, D6 of the saving plan). */
   openPreferences: () => void;
+  /** File > Autosave (PG-17.2): whether it is on, and switching it, remembered in this browser. */
+  autosave: { isOn: () => boolean; toggle: () => void };
   /** Shows or hides comments on the canvas, resizing the tables (CO-12.3). */
   setCommentsShown: (isShown: boolean) => void;
   canvas: CanvasState;
@@ -94,6 +96,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     setCommentsShown,
     openShortcutsSheet,
     openPreferences,
+    autosave,
     closeDiagram,
     canvas,
     index,
@@ -168,6 +171,12 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       worksWhileTyping: true,
       isAvailable: () => diagramCommands.canSave(),
       run: () => diagramCommands.openSaveAs(),
+    },
+    {
+      id: "file.autosave",
+      label: labels.autosave,
+      isChecked: () => autosave.isOn(),
+      run: () => autosave.toggle(),
     },
     {
       id: "file.unlinkFile",

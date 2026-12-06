@@ -85,9 +85,7 @@ test.describe("File menu on the design preview", () => {
     await expect(dialog).toBeHidden();
   });
 
-  test("the real editor's File menu keeps a plain Open item and no Autosave yet", async ({
-    page,
-  }) => {
+  test("the real editor's File menu keeps a plain Open item and has Autosave", async ({ page }) => {
     // Opening from the list with a file input, which Playwright can answer.
     await withoutFileSystemAccess(page);
     await openBlogFromTheList(page);
@@ -96,7 +94,10 @@ test.describe("File menu on the design preview", () => {
       "aria-haspopup",
       "menu",
     );
-    await expect(page.getByRole("menuitemcheckbox", { name: "Autosave" })).toHaveCount(0);
+    await expect(page.getByRole("menuitemcheckbox", { name: "Autosave" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
   });
 
   test("PG-09.10 Browser lists the diagrams saved in this browser and opens one", async ({

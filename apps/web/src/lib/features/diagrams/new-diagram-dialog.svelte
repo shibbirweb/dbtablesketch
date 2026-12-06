@@ -1,5 +1,6 @@
 <script lang="ts">
-  // New diagram from the list (DB-01.1): a name and a dialect, MySQL by default.
+  // New diagram from the list (DB-01.1): a name and a dialect, MySQL by default. The description
+  // says where the diagram will be saved (PG-11.4).
   import type { Dialect } from "@dbtablesketch/core-protocol";
 
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
@@ -8,14 +9,17 @@
   import { messages } from "#lib/i18n/en.ts";
 
   import { newDiagramDialects } from "./create-new-diagram.ts";
+  import type { NewDiagramPlace } from "./saving-preferences.svelte.ts";
 
   type Props = {
     isOpen: boolean;
     onClose: () => void;
     onCreate: (diagramName: string, dialect: Dialect) => Promise<void>;
+    /** Where new diagrams are saved; null (not chosen yet) reads as Decide later. */
+    newDiagramPlace: NewDiagramPlace | null;
   };
 
-  let { isOpen, onClose, onCreate }: Props = $props();
+  let { isOpen, onClose, onCreate, newDiagramPlace }: Props = $props();
   const labels = messages.newDiagramDialog;
 
   // Starts fresh each time the dialog opens; typing and picking change it.
@@ -55,7 +59,7 @@
       <Dialog.Header>
         <Dialog.Title>{labels.title}</Dialog.Title>
         <Dialog.Description class="text-sm text-muted-foreground">
-          {labels.description}
+          {labels.descriptions[newDiagramPlace ?? "later"]}
         </Dialog.Description>
       </Dialog.Header>
       <label class="grid gap-1.5">

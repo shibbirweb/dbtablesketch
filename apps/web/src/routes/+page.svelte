@@ -338,6 +338,7 @@
   isOpen={isNewDiagramOpen}
   onClose={() => (isNewDiagramOpen = false)}
   onCreate={createDiagram}
+  newDiagramPlace={newDiagramPlace()}
 />
 <RenameDiagramDialog
   diagram={diagramToRename}
