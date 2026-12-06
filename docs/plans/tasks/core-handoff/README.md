@@ -123,7 +123,7 @@ The parts run one at a time, in order: 1b finishes 1, 4b and 5 build on 4, 6 on 
 
 Each part replaces this section when it ends.
 
-- Stopped: part 10 in progress, step 3 (the speed test is pushed; CI's `performance` job measures it).
+- Stopped: part 10 in progress, step 3. CI on `efb1f20`: the speed test fails, one main-thread task of 74 ms, then 77 ms (budget 50). A throwaway `import-speed-diagnostic.spec.ts` (CPU profile through CDP, worker message timeline) is pushed to find where; it is removed before the part ends.
 - Done so far: `apps/web/tests/performance/import-speed.spec.ts` (CR-02.2) and the `import` budget in `performance-budgets.json`. The generated file is 1,049,883 bytes: 673 tables, 20,190 columns, 672 relationships, 673 indexes, no warnings; the TypeScript core parses and applies it in about 0.55 s in process (a throwaway Vitest run, removed).
 - Left: read the `performance` job's result, move any blocking main-thread work if it fails, then every check green, the pull request description and `gh pr ready 459`.
 - Decisions: D1 to D18.
