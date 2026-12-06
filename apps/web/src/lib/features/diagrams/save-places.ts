@@ -29,20 +29,25 @@ export type SaveStatus =
   | { kind: "unsaved"; place: SavePlace; fileName: string | null }
   | { kind: "saved"; place: SavePlace; fileName: string | null; savedAt: string };
 
-/** "saved 2 minutes ago · in this browser", "unsaved changes · orders.dbts.json", "not saved yet". */
+/**
+ * "saved 2 minutes ago · in this browser", "unsaved changes", "not saved yet". A linked file
+ * (This device with a file name) adds no place: the top bar shows its folder and name (D9).
+ */
 export function describeSaveStatus(status: SaveStatus, now: Date): string {
   const labels = messages.saveStatus;
   if (status.kind === "never_saved") {
     return labels.neverSaved;
   }
-  const placeText = describeSavePlace(status.place, status.fileName);
-  if (status.kind === "saving") {
-    return `${labels.saving} · ${placeText}`;
+  const stateText =
+    status.kind === "saving"
+      ? labels.saving
+      : status.kind === "unsaved"
+        ? labels.unsaved
+        : messages.savedAgo(describeSavedTime(status.savedAt, now));
+  if (status.place === "device" && status.fileName !== null) {
+    return stateText;
   }
-  if (status.kind === "unsaved") {
-    return `${labels.unsaved} · ${placeText}`;
-  }
-  return `${messages.savedAgo(describeSavedTime(status.savedAt, now))} · ${placeText}`;
+  return `${stateText} · ${describeSavePlace(status.place, status.fileName)}`;
 }
 
 /** device: the file name; browser: "in this browser"; download: "in this browser and downloaded". */
@@ -55,6 +60,21 @@ export function describeSavePlace(place: SavePlace, fileName: string | null): st
     return labels.inBrowserAndDownloaded;
   }
   return fileName ?? labels.onThisDevice;
+}
+
+/**
+ * The file a linked diagram writes (PG-09.8, D9 and D10 of the saving plan): the folder chosen in
+ * Save as > This device, or no folder for a file opened from the computer, whose folder browsers
+ * never tell a page.
+ */
+export type LinkedFile = { folderName: string | null; fileName: string };
+
+/** "Projects/orders.dbts.json", or "orders.dbts.json" when the folder is not known. */
+export function linkedFilePath(linkedFile: LinkedFile): string {
+  if (linkedFile.folderName === null) {
+    return linkedFile.fileName;
+  }
+  return `${linkedFile.folderName}/${linkedFile.fileName}`;
 }
 
 /** The extension of a DBTableSketch diagram file. */

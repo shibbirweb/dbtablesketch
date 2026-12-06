@@ -6,6 +6,7 @@ import {
   describeSaveStatus,
   diagramFileName,
   initialSavePlace,
+  linkedFilePath,
   savePlacesFor,
 } from "./save-places.ts";
 
@@ -41,11 +42,44 @@ describe("save status", () => {
       ),
     ).toBe("saved 2 minutes ago · in this browser");
     expect(
-      describeSaveStatus({ kind: "unsaved", place: "device", fileName: "orders.dbts.json" }, now),
-    ).toBe("unsaved changes · orders.dbts.json");
+      describeSaveStatus({ kind: "unsaved", place: "download", fileName: "orders.dbts.json" }, now),
+    ).toBe("unsaved changes · in this browser and downloaded");
     expect(
       describeSaveStatus({ kind: "saving", place: "download", fileName: "orders.dbts.json" }, now),
     ).toBe("saving... · in this browser and downloaded");
+  });
+
+  test("PG-11.3 the status leaves out the place while the top bar shows the linked file", () => {
+    expect(
+      describeSaveStatus(
+        {
+          kind: "saved",
+          place: "device",
+          fileName: "orders.dbts.json",
+          savedAt: "2026-12-06T12:00:00.000Z",
+        },
+        now,
+      ),
+    ).toBe("saved now");
+    expect(
+      describeSaveStatus({ kind: "unsaved", place: "device", fileName: "orders.dbts.json" }, now),
+    ).toBe("unsaved changes");
+    expect(
+      describeSaveStatus({ kind: "saving", place: "device", fileName: "orders.dbts.json" }, now),
+    ).toBe("saving...");
+    // No file name, so no badge: the status still says where.
+    expect(describeSaveStatus({ kind: "unsaved", place: "device", fileName: null }, now)).toBe(
+      "unsaved changes · on this device",
+    );
+  });
+
+  test("PG-09.8 a linked file's path is its folder and file name, or the file name alone", () => {
+    expect(linkedFilePath({ folderName: "Projects", fileName: "orders.dbts.json" })).toBe(
+      "Projects/orders.dbts.json",
+    );
+    expect(linkedFilePath({ folderName: null, fileName: "orders.dbts.json" })).toBe(
+      "orders.dbts.json",
+    );
   });
 
   test("a file on this device without a known name says on this device", () => {

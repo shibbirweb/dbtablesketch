@@ -4,12 +4,32 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { PreviewDiagram } from "./preview-diagram.svelte.ts";
 import { previewSampleFor } from "./preview-samples.ts";
-import { PreviewSaving } from "./preview-saving.svelte.ts";
+import { PreviewSaving, type PreviewFolder } from "./preview-saving.svelte.ts";
 
 const now = "2026-12-06T12:00:00.000Z";
 
 function previewSaving(canWriteFiles = true): PreviewSaving {
   return new PreviewSaving({ canWriteFiles, now: () => now, saveDelayMilliseconds: 0 });
+}
+
+/** A folder window that picks `folderName`, holding `existingFileNames`; null pretends a cancel. */
+function folderWindow(
+  folderName: string | null,
+  existingFileNames: string[] = [],
+): () => Promise<PreviewFolder | null> {
+  return async () =>
+    folderName === null
+      ? null
+      : { name: folderName, hasFile: async (fileName) => existingFileNames.includes(fileName) };
+}
+
+function previewSavingWithFolder(chooseFolder: () => Promise<PreviewFolder | null>): PreviewSaving {
+  return new PreviewSaving({
+    canWriteFiles: true,
+    now: () => now,
+    saveDelayMilliseconds: 0,
+    chooseFolder,
+  });
 }
 
 describe("preview saving", () => {
@@ -69,6 +89,56 @@ describe("preview saving", () => {
     await saving.saveAs({ place: "browser", fileName: "Online shop" });
     expect(saving.lastPlace).toBe("browser");
     expect(saving.fileName).toBeNull();
+  });
+
+  test("the preview's Save as to This device keeps the chosen folder's name", async () => {
+    const saving = previewSavingWithFolder(folderWindow("Projects"));
+    expect(saving.linkedFile).toBeNull();
+    saving.openSaveAs();
+    expect(await saving.saveAs({ place: "device", fileName: "orders" })).toBe("saved");
+    expect(saving.isSaveAsOpen).toBe(false);
+    expect(saving.linkedFile).toEqual({ folderName: "Projects", fileName: "orders.dbts.json" });
+    saving.unlinkFile();
+    expect(saving.folderName).toBeNull();
+    expect(saving.linkedFile).toBeNull();
+  });
+
+  test("the preview asks before replacing a file already in the folder", async () => {
+    const saving = previewSavingWithFolder(folderWindow("Projects", ["orders.dbts.json"]));
+    saving.openSaveAs();
+    expect(await saving.saveAs({ place: "device", fileName: "orders" })).toBe("asking");
+    expect(saving.replaceQuestion).toEqual({
+      fileName: "orders.dbts.json",
+      folderName: "Projects",
+    });
+    expect(saving.place).toBe("browser");
+    expect(saving.isSaveAsOpen).toBe(true);
+
+    saving.cancelReplace();
+    expect(saving.replaceQuestion).toBeNull();
+    expect(saving.place).toBe("browser");
+    expect(saving.isSaveAsOpen).toBe(true);
+
+    expect(await saving.saveAs({ place: "device", fileName: "orders" })).toBe("asking");
+    await saving.replaceFile();
+    expect(saving.replaceQuestion).toBeNull();
+    expect(saving.isSaveAsOpen).toBe(false);
+    expect(saving.linkedFile).toEqual({ folderName: "Projects", fileName: "orders.dbts.json" });
+    expect(saving.status.kind).toBe("saved");
+
+    // Another name is not in the folder: saved without asking.
+    expect(await saving.saveAs({ place: "device", fileName: "shop" })).toBe("saved");
+    expect(saving.replaceQuestion).toBeNull();
+  });
+
+  test("a cancelled folder window leaves the diagram as it was", async () => {
+    const saving = previewSavingWithFolder(folderWindow(null));
+    saving.openSaveAs();
+    saving.noteChange();
+    expect(await saving.saveAs({ place: "device", fileName: "orders" })).toBe("cancelled");
+    expect(saving.isSaveAsOpen).toBe(true);
+    expect(saving.lastPlace).toBeNull();
+    expect(saving.status).toEqual({ kind: "unsaved", place: "browser", fileName: null });
   });
 
   test("PG-17.1 the preview autosaves a second after the last change", async () => {

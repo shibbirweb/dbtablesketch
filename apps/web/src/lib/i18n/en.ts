@@ -110,7 +110,7 @@ export const messages = {
       download: "Download",
     },
     placeHints: {
-      device: "A file on this computer, saved again each time",
+      device: "You pick a folder next; Save writes the file there each time",
       browser: "Kept in this browser's storage",
       download: "Kept in this browser and downloaded as a file",
     },
@@ -210,7 +210,7 @@ export const messages = {
       browser: "Browser",
     },
     placeHints: {
-      device: "A file on this computer; Save writes it",
+      device: "A folder on this computer; Save writes the file there",
       browser: "This browser's storage",
     },
     dontAskAgain: "Don't ask again",
@@ -239,6 +239,20 @@ export const messages = {
     openFileVersion: "Open the file's version",
     overwrite: "Overwrite",
     opened: (fileName: string) => `Opened the version of ${fileName} on disk`,
+  },
+  linkedFile: {
+    label: (path: string) => `Linked file: ${path}`,
+    inFolder: (fileName: string, folderName: string) =>
+      `Save writes ${fileName} in the folder ${folderName} on this computer. Browsers do not show the folder's full path.`,
+    fileOnly: (fileName: string) =>
+      `Save writes ${fileName} on this computer. Browsers do not show where an opened file is; Save as > This device puts it in a folder you choose.`,
+  },
+  replaceFile: {
+    title: (fileName: string) => `Replace ${fileName}?`,
+    description: (folderName: string) =>
+      `A file with this name is already in ${folderName}. Replacing it writes this diagram over it.`,
+    cancel: "Cancel",
+    replace: "Replace",
   },
   makeCopyDialog: {
     title: "Make a copy",

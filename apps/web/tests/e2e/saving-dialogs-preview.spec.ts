@@ -7,6 +7,7 @@ import type { DiagramSummary } from "../../src/lib/storage/storage-adapter.ts";
 import { minutesAgo, saveDiagramsInBrowser } from "./browser-storage";
 import { withoutFileSystemAccess } from "./diagram-files";
 import { firstVisitAnswered } from "./first-visit-answered";
+import { fakeFolderWindow } from "./folder-window";
 
 // The first-visit question, Preferences, the changed file question and the Make a copy dialog on
 // the design preview (PG-11.4, PG-09.7, DM-04.2; D3, D5 and D6 of the saving plan). The preview
@@ -60,12 +61,13 @@ async function storedPreferences(page: Page): Promise<unknown> {
   return storedText === null ? null : JSON.parse(storedText);
 }
 
-/** Save as to a file on this device, so the pretend diagram is linked. */
+/** Save as to a file on this device, so the pretend diagram is linked (needs `fakeFolderWindow`). */
 async function saveAsLinkedFile(page: Page, fileName: string) {
   await page.keyboard.press("ControlOrMeta+Shift+s");
   await saveAsDialog(page).getByLabel("File name").fill(fileName);
   await saveAsDialog(page).getByLabel("File name").press("Enter");
-  await expect(saveStatus(page)).toHaveText(`saved now · ${fileName}.dbts.json`);
+  await expect(saveStatus(page)).toHaveText("saved now");
+  await expect(page.getByTestId("linked-file")).toHaveText(`Projects/${fileName}.dbts.json`);
 }
 
 test.describe("first visit on the design preview", () => {
@@ -200,12 +202,13 @@ test.describe("saving dialogs on the design preview", () => {
   test("PG-09.7 a changed linked file asks Overwrite, Open the file's version or Cancel", async ({
     page,
   }) => {
+    await fakeFolderWindow(page, { folderName: "Projects" });
     await openEditor(page, "?show=file-changed");
     await saveAsLinkedFile(page, "orders");
     await chooseMenuItem(page, "Edit", /^Add table/);
     // Autosave never overwrites the changed file.
     await page.waitForTimeout(1500);
-    await expect(saveStatus(page)).toHaveText("unsaved changes · orders.dbts.json");
+    await expect(saveStatus(page)).toHaveText("unsaved changes");
 
     await page.keyboard.press("ControlOrMeta+s");
     const question = fileChangedDialog(page);
@@ -219,7 +222,7 @@ test.describe("saving dialogs on the design preview", () => {
     ]);
     await question.getByRole("button", { name: "Cancel" }).click();
     await expect(question).toBeHidden();
-    await expect(saveStatus(page)).toHaveText("unsaved changes · orders.dbts.json");
+    await expect(saveStatus(page)).toHaveText("unsaved changes");
 
     await saveStatus(page).click();
     await expect(question).toBeVisible();
@@ -228,7 +231,7 @@ test.describe("saving dialogs on the design preview", () => {
     await expect(
       page.getByText("Opened the version of orders.dbts.json on disk", { exact: true }),
     ).toBeVisible();
-    await expect(saveStatus(page)).toHaveText("saved now · orders.dbts.json");
+    await expect(saveStatus(page)).toHaveText("saved now");
 
     // A fresh preview pretends the change again: Overwrite writes the file.
     await openEditor(page, "?show=file-changed");
@@ -238,7 +241,7 @@ test.describe("saving dialogs on the design preview", () => {
     await fileChangedDialog(page).getByRole("button", { name: "Overwrite" }).click();
     await expect(fileChangedDialog(page)).toBeHidden();
     await expect(page.getByText("Saved to orders.dbts.json", { exact: true })).toBeVisible();
-    await expect(saveStatus(page)).toHaveText("saved now · orders.dbts.json");
+    await expect(saveStatus(page)).toHaveText("saved now");
   });
 
   test("DM-04.2 Make a copy offers a new diagram or a saved one with name clash choices", async ({
@@ -287,6 +290,7 @@ test.describe("saving dialogs on the design preview", () => {
   test("axe finds no accessibility violations in the four saving dialogs in light and dark", async ({
     page,
   }) => {
+    await fakeFolderWindow(page, { folderName: "Projects" });
     // Saved diagrams, so every card of the Make a copy dialog is enabled.
     await openEditorWithSavedDiagrams(page);
     for (const colorScheme of ["light", "dark"] as const) {

@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { basePath } from "../../playwright.config";
 
 import { withoutFileSystemAccess } from "./diagram-files";
+import { fakeFolderWindow } from "./folder-window";
 
 // File > Save as and the clickable save status on the design preview (PG-11.1 to PG-11.3,
 // D3 of the saving plan). The preview pretends to save: nothing is written. The real editor
@@ -82,6 +83,7 @@ test.describe("Save as on the design preview", () => {
   });
 
   test("PG-11.2 the place used last is selected the next time", async ({ page }) => {
+    await fakeFolderWindow(page, { folderName: "Projects" });
     await openEditor(page);
     await page.keyboard.press("ControlOrMeta+Shift+s");
     const dialog = saveAsDialog(page);
@@ -92,7 +94,8 @@ test.describe("Save as on the design preview", () => {
     await dialog.getByLabel("File name").fill("orders");
     await dialog.getByLabel("File name").press("Enter");
     await expect(dialog).toBeHidden();
-    await expect(saveStatus(page)).toHaveText("saved now · orders.dbts.json");
+    await expect(saveStatus(page)).toHaveText("saved now");
+    await expect(page.getByTestId("linked-file")).toHaveText("Projects/orders.dbts.json");
 
     await page.keyboard.press("ControlOrMeta+Shift+s");
     await choosePlace(page, "Browser");

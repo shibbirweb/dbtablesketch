@@ -6,6 +6,7 @@ import type { DiagramSummary } from "../../src/lib/storage/storage-adapter.ts";
 
 import { minutesAgo, saveDiagramsInBrowser } from "./browser-storage";
 import { openBlogFromTheList, withoutFileSystemAccess } from "./diagram-files";
+import { fakeFolderWindow } from "./folder-window";
 
 // The File menu's open choices, linked file name, Unlink file and Autosave on the design preview
 // (PG-09.8, PG-09.10, PG-17.2; D3 and D7 of the saving plan). The preview pretends to save:
@@ -174,6 +175,7 @@ test.describe("File menu on the design preview", () => {
   test("PG-09.8 a linked diagram shows its file name in the File menu and Unlink file removes it", async ({
     page,
   }) => {
+    await fakeFolderWindow(page, { folderName: "Projects" });
     await openEditor(page);
     await fileMenuButton(page).click();
     await expect(page.locator("[data-linked-file]")).toHaveCount(0);
@@ -184,10 +186,12 @@ test.describe("File menu on the design preview", () => {
     const saveAsDialog = page.getByRole("dialog", { name: "Save as" });
     await saveAsDialog.getByLabel("File name").fill("orders");
     await saveAsDialog.getByLabel("File name").press("Enter");
-    await expect(saveStatus(page)).toHaveText("saved now · orders.dbts.json");
+    await expect(saveStatus(page)).toHaveText("saved now");
 
     await fileMenuButton(page).click();
-    await expect(page.locator("[data-linked-file]")).toHaveText("Linked to orders.dbts.json");
+    await expect(page.locator("[data-linked-file]")).toHaveText(
+      "Linked to Projects/orders.dbts.json",
+    );
     await page.getByRole("menuitem", { name: "Unlink file" }).click();
     await expect(
       page.getByText("orders.dbts.json is no longer saved to. The file stays on this device.", {

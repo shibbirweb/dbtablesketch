@@ -33,7 +33,12 @@
   import SavedDiagramsDialog, {
     type SavedDiagramChoice,
   } from "#lib/features/diagrams/saved-diagrams-dialog.svelte";
-  import { describeSaveStatus, type SavePlace } from "#lib/features/diagrams/save-places.ts";
+  import ReplaceFileDialog from "#lib/features/diagrams/replace-file-dialog.svelte";
+  import {
+    describeSaveStatus,
+    linkedFilePath,
+    type SavePlace,
+  } from "#lib/features/diagrams/save-places.ts";
   import { currentTimeIso } from "#lib/features/diagrams/saved-time.ts";
   import {
     SavingPreferences,
@@ -78,6 +83,7 @@
   import ShortcutsDialog from "./shortcuts-dialog.svelte";
   import InspectorPanel from "./inspector/inspector-panel.svelte";
   import { providePreviewDiagram } from "./preview-diagram.svelte.ts";
+  import { choosePreviewFolder } from "./preview-folder.ts";
   import { PreviewSaving } from "./preview-saving.svelte.ts";
   import { dialectNames } from "./preview-dialects.ts";
   import { diagramIssues } from "./preview-issues.ts";
@@ -128,7 +134,8 @@
   /**
    * States the preview cannot reach on its own, for the owner's review (D3 of the saving plan):
    * `?show=first-visit` asks the first-visit question again, `?show=file-changed` pretends a
-   * linked file changed on disk. Read once, when the preview opens.
+   * linked file changed on disk, `?show=opened-file` starts linked to a file opened from the
+   * computer, which has no folder (D10). Read once, when the preview opens.
    */
   const shownOnOpen = page.url.searchParams.get("show");
 
@@ -136,7 +143,13 @@
   const saving = new PreviewSaving({
     canWriteFiles: storage.files.canWriteFiles,
     isFileChangedOnDisk: shownOnOpen === "file-changed",
+    chooseFolder: choosePreviewFolder,
   });
+  if (shownOnOpen === "opened-file") {
+    saving.place = "device";
+    saving.fileName = "orders.dbts.json";
+    saving.folderName = null;
+  }
   /** Where new diagrams are saved and autosave, remembered in this browser (PG-11.4, PG-17.2). */
   const preferences = new SavingPreferences();
   // File > Autosave and Preferences change the same answer (D6).
@@ -175,8 +188,16 @@
   }
 
   async function saveAsFromPreview(choice: { place: SavePlace; fileName: string }) {
-    await saving.saveAs(choice);
-    announceSave(choice.place);
+    // A cancelled folder window or the Replace question leaves Save as open, so no toast yet.
+    if ((await saving.saveAs(choice)) === "saved") {
+      announceSave(choice.place);
+    }
+  }
+
+  /** Replace in the question (D9): the file name already in the folder is taken over. */
+  async function replaceFileFromPreview() {
+    await saving.replaceFile();
+    announceSave("device");
   }
 
   /** Overwrite in the changed file question (PG-09.7): the pretend file takes this version. */
@@ -328,7 +349,7 @@
     {
       id: "file.linkedFile",
       get label() {
-        return labels.linkedFile(saving.fileName ?? "");
+        return labels.linkedFile(saving.linkedFile ? linkedFilePath(saving.linkedFile) : "");
       },
       isAvailable: () => saving.isLinked,
     },
@@ -807,7 +828,12 @@
 
 <div class="flex h-dvh flex-col overflow-hidden">
   {#if !editor.isPresenting}
-    <EditorTopBar {diagramName} {savedState} onSaveStatusClick={() => void saveFromPreview()}>
+    <EditorTopBar
+      {diagramName}
+      {savedState}
+      linkedFile={saving.linkedFile}
+      onSaveStatusClick={() => void saveFromPreview()}
+    >
       {#snippet afterViewSwitch()}
         <button
           type="button"
@@ -929,6 +955,13 @@
     onOverwrite={() => void overwriteChangedFile()}
     onOpenFileVersion={openFileVersion}
     onCancel={() => saving.cancelFileChanged()}
+  />
+  <ReplaceFileDialog
+    isOpen={saving.replaceQuestion !== null}
+    fileName={saving.replaceQuestion?.fileName ?? ""}
+    folderName={saving.replaceQuestion?.folderName ?? ""}
+    onReplace={() => void replaceFileFromPreview()}
+    onCancel={() => saving.cancelReplace()}
   />
   <MakeCopyDialog
     isOpen={isMakeCopyOpen}
