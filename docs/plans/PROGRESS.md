@@ -12,12 +12,12 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: the core handoff, #459); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving next (Next up 1); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: saving, #480); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); PG-10 static mode on Pages and PG-09.4 next (Next up 1); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 153 features accepted, 277 / 349 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 153 features accepted, 294 / 349 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 225 Todo, 108 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -47,33 +47,19 @@ starts: all parts share one branch and its draft pull request, CI runs on
 every part, each part is a sub-issue, and the adviser starts each part's
 session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 
-1. Saving (owner, 2026-12-02 and 2026-12-03, D20): DM-04.2 Make a copy
-   into another diagram (owner, 2026-12-06), PG-08.8 ask the
-   browser to keep the app's storage, PG-08.9 reopen the last diagram,
-   PG-09.5 to PG-09.10 linked files (a diagram opened from or saved to a
-   file stays linked and Save writes it too, in Chrome and Edge; a check
-   for changes made on disk; File > Unlink file; write permission asked
-   on the click; Open in this window or a new one), PG-11 the Save as
-   dialog (This device, Browser, Download), the clickable save status and
-   the first-visit question, PG-17 autosave for browser and linked files.
-   The new dialog, menu items and status go into the design preview first,
-   with the owner's approval. It stays in `lib/storage/` and
-   `features/diagrams/` (and the top bar), so it can run as the second
-   worktree beside a canvas slice. Before 1.0.0 (Phase 4b): PG-18 install
-   and offline, PG-19 merge changes made elsewhere, DM-12 lock, EX-13
-   editable images, EX-14 the HTML file. Cloud storage itself (D19: PG-11 Save as dialog, PG-12 Google
-   Drive, PG-13 OneDrive and SharePoint, PG-14 Dropbox, PG-15 GitHub,
-   PG-16 opt-in) comes after the stable release (Phase 5, owner); before
-   building it the owner registers the app with each provider and adds a
-   privacy policy page, since provider review can take weeks.
-2. PG-10 static mode on Pages and PG-09.4 end to end.
-3. Website tests WS-10 (handoff below). User docs (owner, 2026-12-03):
+1. PG-10 static mode on Pages and PG-09.4 end to end. Saving's later
+   items stay for Phase 4b (before 1.0.0): PG-18 install and offline,
+   PG-19 merge changes made elsewhere, DM-12 lock, EX-13 editable images,
+   EX-14 the HTML file; cloud storage (D19: PG-12 to PG-16) comes after the
+   stable release (Phase 5), once the owner has registered the app with
+   each provider and added a privacy policy page.
+2. Website tests WS-10 (handoff below). User docs (owner, 2026-12-03):
    the pages live today stay as they are; feature worktrees no longer
    change `docs/wiki/` (AGENTS.md, D16), and every feature is written for
    the first stable release (WS-03.4).
-4. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
+3. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
     `12-phase-0.md`.
-5. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+4. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
     the D11 open point (drawing below about 12% zoom). D3, D6 (Phase 1b)
     and D8 (Phase 4) can wait.
 
@@ -93,31 +79,41 @@ rendering details, D12 memory panel details.
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- Core handoff (2026-12-06, #459 merged, plan in
-  `docs/plans/archive/core-handoff/`; feature issues #121, #123, #135,
-  #136, #141, #248, #251, #254, part issues #449 to #458, #460 and #462 to
-  #466): 16 parts (1b, 4b, 7b and 8b to 8d added under way), parts 2 and
-  7 on Sonnet. SQL export runs on MySQL 8.4 and PostgreSQL 15 and 19 in
-  CI (`sql (...)` jobs, now required; file format version 5 keeps index
-  prefix lengths), the export dialog's SQL options in the core (D16),
-  conformance coverage, SQL files open as diagrams, the import dialog
-  (preview first, approved by the owner, D13) and the export dialog on
-  the real editor, a file dropped on an open diagram goes to the import
-  dialog on both pages (D15), image export on the real editor (our own
-  SVG renderer from `render.get`, WebP, PNG, JPG and SVG, system fonts
-  in SVG, D14, D17), checked pixel for pixel against the canvas with an
-  accepted antialiasing difference at corners, line ends and bends
-  (owner, D18), crash recovery of the core's worker (CR-02.4) and a 1 MB
-  import with no main-thread task over 50 ms. 23 criteria ticked
-  (277 / 349). Left open: issue #461 (quoted type names lower-cased on
-  import); a primary key written from an index loses its prefix lengths
-  on export (`write-sql.ts`, no fixture needs it); a crash before the
-  first diagram opens shows "could not be opened again" and leaves an
-  unhandled rejection; `import.apply`'s reply is about as large as the
-  `changed` event (a smaller one would save a structured clone); the
-  export dialog's drop option says "Start each table with DROP TABLE IF
-  EXISTS" though the core writes all drops in one block (the preview's
-  wording).
+- Saving (2026-12-06, #480 merged, plan in `docs/plans/archive/saving/`;
+  feature issues #111, #247, #248, #409, #415, part issues #468 to #479
+  and #481): 13 parts (3b added for the owner's linked folder), parts 4
+  and 11 on Sonnet, both passing their first check. Parts 1 to 3b put
+  every new dialog, menu item and status on the design preview first; the
+  owner approved them (D11) after asking for the linked folder in the top
+  bar (D9: browsers never give a page a file's path, so Save as > This
+  device asks for a folder and shows `folder/file.dbts.json`; a file
+  opened from the computer shows its name only, D10). Built: Save as with
+  This device, Browser or Download (D4: Download keeps a browser copy and
+  downloads on every Save), the clickable save status, the first-visit
+  question and a Preferences dialog (D5, D6), linked files kept in
+  IndexedDB version 2 (`FileLinks`), Save writing the file with the
+  permission asked on the click, the changed on disk question, Unlink
+  file, autosave (1 s quiet, 20 s longest, never asking permission),
+  `navigator.storage.persist()` with the list's note, File > Open as This
+  device and Browser with this window or a new one (a `BroadcastChannel`
+  hands the file to the new tab), Shift+drop opens a new tab, reopening
+  the last diagram (a stored preference the e2e default turns off, D13)
+  and Make a copy into a saved diagram. Save to file is gone; PG-08.5,
+  PG-08.8, PG-09.2, PG-09.5, PG-09.6 and PG-09.8 reworded to Save as. 17
+  criteria ticked (294 / 349). Left open: a real Chromium may block the
+  new tab opened after the file window or a Shift drop as a popup (no
+  user activation left; e2e cannot show it, check by hand); a diagram
+  opened from a linked file and not yet in browser storage shows
+  "unsaved changes" (the preview's rule); with Decide later the first
+  visit question shows on every visit until answered or turned off (the
+  preview's behavior); Make a copy into a linked diagram writes only its
+  browser copy, so its file catches up on its next Save. Still open from
+  the core handoff: issue #461 (quoted type names lower-cased on import);
+  a primary key written from an index loses its prefix lengths on export;
+  a crash before the first diagram opens shows "could not be opened
+  again" and leaves an unhandled rejection; `import.apply`'s reply is
+  about as large as the `changed` event; the export dialog's drop option
+  wording.
 
 - Split-plan process (owner, 2026-12-05, #436): tasks follow the owner's
   split-plan-skill (`.claude/skills/split-plan-skill/`): a plan folder per
@@ -319,3 +315,10 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   (...)` jobs are required checks; 23 criteria ticked (277 / 349); the
   plan archived in `docs/plans/archive/core-handoff/`; the presentation
   bullet moved to HISTORY.md. Next up is saving.
+- 2026-12-06: Saving merged (#480, 13 parts with 3b, 2 on Sonnet): the
+  preview design first, the owner's linked folder (D9) and approval (D11),
+  then Save as, linked files, autosave, open choices, reopening the last
+  diagram and copy into a diagram on the real editor; 17 criteria ticked
+  (294 / 349), six reworded from Save to file to Save as; the plan
+  archived in `docs/plans/archive/saving/`; the core handoff bullet moved
+  to HISTORY.md. Next up is PG-10 static mode on Pages.
