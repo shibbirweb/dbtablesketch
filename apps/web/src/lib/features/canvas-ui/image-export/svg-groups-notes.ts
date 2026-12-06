@@ -69,12 +69,18 @@ function groupBorderSvg(width: number, height: number, color: string): string {
     }
   }
   // Each corner shows a quarter of a dashed ring (`.group-border-corner::before`). The browser
-  // dashes the whole ring as one closed path along its centerline, from its top point clockwise:
-  // 7 dashes of 6 px with the gaps stretched to close it. Each quarter keeps its ring's phase.
+  // dashes the whole ring from its top point clockwise, 7 dashes and gaps closing it, each dash
+  // 6 px along the border's inner edge (radius 10) and cut across the border, so on the
+  // centerline a dash is 6.6 px. Each quarter keeps its ring's phase.
   const ringRadius = groupRadius - groupBorder / 2;
+  const innerEdgeRadius = groupRadius - groupBorder;
   const ringLength = 2 * Math.PI * ringRadius;
   const ringDashCount = 7;
-  const ringGap = (ringLength - ringDashCount * groupDash) / ringDashCount;
+  const ringPeriod = ringLength / ringDashCount;
+  const ringDash = (groupDash * ringRadius) / innerEdgeRadius;
+  const ringGap = ringPeriod - ringDash;
+  // Where the 6 px pattern's dashes end stays put; the longer dash starts earlier.
+  const ringDashStart = ringDash - groupDash;
   const quarterLength = ringLength / 4;
   const right = width - groupBorder / 2;
   const bottom = height - groupBorder / 2;
@@ -100,11 +106,11 @@ function groupBorderSvg(width: number, height: number, color: string): string {
   ];
   const cornerPaths = corners.map(
     (corner) =>
-      `<path d="${corner.path}" stroke-dashoffset="${formatNumber((corner.quarters * quarterLength) % (groupDash + ringGap))}"/>`,
+      `<path d="${corner.path}" stroke-dashoffset="${formatNumber((corner.quarters * quarterLength + ringDashStart) % ringPeriod)}"/>`,
   );
   return [
     `<g fill="${color}" fill-opacity="0.35">${dashes.join("")}</g>`,
-    `<g fill="none" stroke="${color}" stroke-opacity="0.35" stroke-width="${groupBorder}" stroke-dasharray="${groupDash} ${formatNumber(ringGap)}">${cornerPaths.join("")}</g>`,
+    `<g fill="none" stroke="${color}" stroke-opacity="0.35" stroke-width="${groupBorder}" stroke-dasharray="${formatNumber(ringDash)} ${formatNumber(ringGap)}">${cornerPaths.join("")}</g>`,
   ].join("");
 }
 

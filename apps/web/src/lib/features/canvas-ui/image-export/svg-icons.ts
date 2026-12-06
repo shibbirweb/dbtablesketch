@@ -49,9 +49,15 @@ const iconShapes: Record<IconName, string> = {
     '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
 };
 
-/** An icon of `size` units with its top left corner at `x`, `y`, in `color`. */
+/**
+ * An icon of `size` units with its top left corner at `x`, `y`, in `color`. The corner is
+ * rounded to a whole unit, as the browser snaps the canvas's inline SVG icons to whole pixels
+ * (a comment icon after a name of any width).
+ */
 export function iconSvg(name: IconName, x: number, y: number, size: number, color: string): string {
+  const left = Math.round(x);
+  const top = Math.round(y);
   // Four decimals: 14 / 24 cut to two would draw a 14 px icon 0.1 px small.
   const scale = Math.round((size / 24) * 10000) / 10000;
-  return `<g transform="translate(${formatNumber(x)} ${formatNumber(y)}) scale(${scale})" color="${color}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconShapes[name]}</g>`;
+  return `<g transform="translate(${left} ${top}) scale(${scale})" color="${color}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconShapes[name]}</g>`;
 }

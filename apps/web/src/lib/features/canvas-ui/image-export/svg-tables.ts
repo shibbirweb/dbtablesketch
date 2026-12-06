@@ -98,6 +98,33 @@ export function roundedBoxPath(
 }
 
 /**
+ * A rounded box's 3 px top border: its top edge with the card's radius, back along the
+ * border's inner edge, whose corners curve with `innerRadius` and meet the sides where the
+ * outer corners end.
+ */
+function topBorderPath(
+  box: { left: number; top: number; width: number },
+  innerRadius: { horizontal: number; vertical: number },
+): string {
+  const right = box.left + box.width;
+  const sideBottom = box.top + cardRadius;
+  const innerTop = box.top + headerStripe;
+  const outer = formatNumber(cardRadius);
+  const innerHorizontal = formatNumber(innerRadius.horizontal);
+  const innerVertical = formatNumber(innerRadius.vertical);
+  return [
+    `M${formatNumber(box.left)} ${formatNumber(sideBottom)}`,
+    `A${outer} ${outer} 0 0 1 ${formatNumber(box.left + cardRadius)} ${formatNumber(box.top)}`,
+    `H${formatNumber(right - cardRadius)}`,
+    `A${outer} ${outer} 0 0 1 ${formatNumber(right)} ${formatNumber(sideBottom)}`,
+    `A${innerHorizontal} ${innerVertical} 0 0 0 ${formatNumber(right - innerRadius.horizontal)} ${formatNumber(innerTop)}`,
+    `H${formatNumber(box.left + innerRadius.horizontal)}`,
+    `A${innerHorizontal} ${innerVertical} 0 0 0 ${formatNumber(box.left)} ${formatNumber(sideBottom)}`,
+    "Z",
+  ].join("");
+}
+
+/**
  * The header, in the card's coordinates: a box inside the card's 1 px border with `rounded-t-lg`
  * (`rounded-lg` when collapsed), its 3 px top border in the table's color (thicker at the
  * corners, where the border's inner edge curves with radii 8 by 5, as CSS draws it), the tint
@@ -125,8 +152,9 @@ function headerSvg(table: TableRender, colors: ImageColors): string {
   const innerTopRadius = { horizontal: cardRadius, vertical: cardRadius - headerStripe };
   const middle = innerBox.top + innerBox.height / 2;
   const parts = [
-    `<path d="${roundedBoxPath(headerBox, outerRadius, bottomRadius)}" fill="${stripeColor}"/>`,
-    `<path d="${roundedBoxPath(innerBox, innerTopRadius, bottomRadius)}" fill="${tint}"/>`,
+    // As CSS paints it: the tint over the whole rounded header, then the top border over it.
+    `<path d="${roundedBoxPath(headerBox, outerRadius, bottomRadius)}" fill="${tint}"/>`,
+    `<path d="${topBorderPath(headerBox, innerTopRadius)}" fill="${stripeColor}"/>`,
   ];
   if (!table.collapsed) {
     parts.push(
