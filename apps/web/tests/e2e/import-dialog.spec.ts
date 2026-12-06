@@ -73,7 +73,7 @@ async function readPastedSql(page: Page, sql: string) {
 
 test.describe("import dialog", () => {
   for (const side of sides) {
-    test(`${side}: IM-01.1 File > Import opens the import dialog with paste text and upload a file`, async ({
+    test(`IM-01.1 File > Import opens the import dialog with paste text and upload a file (${side})`, async ({
       page,
     }) => {
       await openSample(page, side);
@@ -99,7 +99,7 @@ test.describe("import dialog", () => {
       await expect(dialog).toBeHidden();
     });
 
-    test(`${side}: IM-01.1 an uploaded file is read`, async ({ page }) => {
+    test(`IM-01.1 an uploaded file is read (${side})`, async ({ page }) => {
       await openSample(page, side);
       await page.keyboard.press("ControlOrMeta+i");
       const dialog = importDialog(page);
@@ -122,7 +122,7 @@ test.describe("import dialog", () => {
       );
     });
 
-    test(`${side}: IM-02.1 the detected format and dialect are shown and can be changed`, async ({
+    test(`IM-02.1 the detected format and dialect are shown and can be changed (${side})`, async ({
       page,
     }) => {
       await openSample(page, side);
@@ -146,7 +146,7 @@ test.describe("import dialog", () => {
       await expect(dialog.getByRole("button", { name: "Import", exact: true })).toBeDisabled();
     });
 
-    test(`${side}: IM-04.1 counts and every skipped statement with its line show before Import`, async ({
+    test(`IM-04.1 counts and every skipped statement with its line show before Import (${side})`, async ({
       page,
     }) => {
       await openSample(page, side);
@@ -174,7 +174,7 @@ test.describe("import dialog", () => {
       await expect(tableCount(page)).toContainText(new RegExp(`(^|\\D)${tablesBefore} tables`));
     });
 
-    test(`${side}: IM-03.1 Keep both imports a clashing table under a new name`, async ({
+    test(`IM-03.1 Keep both imports a clashing table under a new name (${side})`, async ({
       page,
     }) => {
       await openSample(page, side);
@@ -193,7 +193,7 @@ test.describe("import dialog", () => {
       await expectTablesInStatusBar(page, tablesBefore + 1);
     });
 
-    test(`${side}: IM-03.1 Override replaces the existing table`, async ({ page }) => {
+    test(`IM-03.1 Override replaces the existing table (${side})`, async ({ page }) => {
       await openSample(page, side);
       await showTablesList(page);
       const tablesBefore = await tablesInStatusBar(page);
@@ -216,7 +216,7 @@ test.describe("import dialog", () => {
       await expect(orders.locator("[data-column-row]")).toContainText("id");
     });
 
-    test(`${side}: IM-03.3 one Undo removes the whole import`, async ({ page }) => {
+    test(`IM-03.3 one Undo removes the whole import (${side})`, async ({ page }) => {
       await openSample(page, side);
       await showTablesList(page);
       const tablesBefore = await tablesInStatusBar(page);
@@ -235,7 +235,7 @@ test.describe("import dialog", () => {
       await expect(tableRows(page, "gift_cards")).toHaveCount(0);
     });
 
-    test(`${side}: IM-01.2 a file dropped on the editor opens the import dialog with the file loaded`, async ({
+    test(`IM-01.2 a file dropped on the editor opens the import dialog with the file loaded (${side})`, async ({
       page,
     }) => {
       await openSample(page, side);

@@ -28,7 +28,7 @@ Phase 1.
 Phase 1.
 
 - [x] CV-02.1 The canvas shows the design preview's blueprint grid by default: a line every 24 px on screen and a stronger one every 120, moving with the view and keeping its size when zooming, as the preview draws it, in the theme's colors (reworded and unticked, owner 2026-12-02: it was a dot grid that scaled with zoom). (#404)
-- [ ] CV-02.2 Image export in the print style has no grid (with EX-07).
+- [x] CV-02.2 Image export in the print style has no grid (with EX-07).
 - [x] CV-02.3 The grid style is a per-user choice between the design preview's blueprint lines and dots, from View and the canvas `...` menu; the choice is remembered, dots scale with zoom and both follow the theme (owner request 2026-12-01; the lines keep the preview's size on screen, owner 2026-12-02). (#426)
 
 ## CV-03 Viewport culling
@@ -45,7 +45,7 @@ Phase 1 (moved from Phase 2, owner 2026-12-01).
 
 - [x] CV-04.1 A minimap docked above the bottom-right canvas controls shows the whole diagram (every table, group and note in its color, from the light index) and the current view as a rectangle; Alt/Option+M or the canvas `...` menu shows or hides it, and the choice is remembered. (#426)
 - [x] CV-04.2 Clicking or dragging in the minimap moves the view there; with 2,000 tables it stays within the PF-01.4 budgets. (#426)
-- [ ] CV-04.3 The minimap follows the app's theme and has an accessible name; it is hidden in image export.
+- [x] CV-04.3 The minimap follows the app's theme and has an accessible name; it is hidden in image export.
 
 ## CV-05 Auto layout and Reset all positions
 

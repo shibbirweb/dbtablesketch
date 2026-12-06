@@ -30,7 +30,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] PG-09.1 File > Open, drag and drop onto the page, and the list's Open button accept `.dbts.json` and `.sql` files (`.dbml` joins with DBML import, IM-09, in Phase 2).
+- [x] PG-09.1 File > Open, drag and drop onto the page, and the list's Open button accept `.dbts.json` and `.sql` files (`.dbml` joins with DBML import, IM-09, in Phase 2).
 - [x] PG-09.2 Save to file writes `.dbts.json` back to the opened file where the File System Access API exists (Chrome, Edge), and downloads a file elsewhere (Firefox, Safari). (#350)
 - [x] PG-09.3 The saved file is pretty-printed with stable key order, so saving an unchanged diagram twice produces identical files. (#350)
 - [ ] PG-09.4 A file with a newer `format_version` than the app knows opens read-only with a warning (with CR-06).
