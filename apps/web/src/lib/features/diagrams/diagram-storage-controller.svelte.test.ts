@@ -18,6 +18,7 @@ import {
   type OpenedFile,
 } from "#lib/storage/file-storage.ts";
 import { RecoveryDrafts } from "#lib/storage/recovery-drafts.ts";
+import { StoragePersistence } from "#lib/storage/storage-persistence.svelte.ts";
 
 import { DiagramStorageController } from "./diagram-storage-controller.svelte.ts";
 
@@ -174,7 +175,13 @@ function fileAccess(options: { canWriteFiles: boolean }) {
 const sessions: CoreSession[] = [];
 
 /** One browser (its IndexedDB); `openPage()` is a fresh page load with its own core. */
-function browser(options: { canWriteFiles?: boolean; storageBlocked?: boolean } = {}) {
+function browser(
+  options: {
+    canWriteFiles?: boolean;
+    storageBlocked?: boolean;
+    persistence?: StoragePersistence;
+  } = {},
+) {
   const databaseFactory = new IDBFactory();
   const files = fileAccess({ canWriteFiles: options.canWriteFiles ?? false });
   const clock = { time: "2026-11-30T12:00:00.000Z" };
@@ -200,6 +207,7 @@ function browser(options: { canWriteFiles?: boolean; storageBlocked?: boolean } 
         fileLinks,
         recoveryDrafts: new RecoveryDrafts(database),
         now: () => clock.time,
+        persistence: options.persistence,
       });
       return { session, storage, controller };
     },
@@ -390,6 +398,29 @@ describe("DiagramStorageController", () => {
       result: { ok: false, reason: "read_only" },
     });
     expect(thisBrowser.files.downloads).toEqual([]);
+  });
+
+  test("PG-08.8 the first browser save asks the browser to keep the app's storage once per page", async () => {
+    let persistCalls = 0;
+    const persistence = new StoragePersistence({
+      storageManager: {
+        persist: async () => {
+          persistCalls += 1;
+          return true;
+        },
+        persisted: async () => false,
+      },
+      memory: null,
+    });
+    const page = await browser({ persistence }).openPage();
+    await page.controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    expect(persistCalls).toBe(0);
+
+    await saveInBrowser(page.controller);
+    await page.controller.save();
+
+    expect(persistCalls).toBe(1);
+    expect(persistence.isRefused).toBe(false);
   });
 
   test("PG-11.1 Save as to This device asks for a folder and links the file in it", async () => {

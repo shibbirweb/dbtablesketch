@@ -10,6 +10,7 @@ import { FileLinks } from "./file-links.ts";
 import { FileStorage } from "./file-storage.ts";
 import { RecoveryDrafts } from "./recovery-drafts.ts";
 import type { StorageAdapter } from "./storage-adapter.ts";
+import { StoragePersistence } from "./storage-persistence.svelte.ts";
 
 export type AppStorage = {
   diagrams: StorageAdapter;
@@ -18,6 +19,8 @@ export type AppStorage = {
   fileLinks: FileLinks;
   /** Open files, the folder Save as writes into, and downloads (PG-09, PG-11). */
   files: FileStorage;
+  /** Asks the browser to keep the app's storage on the first save (PG-08.8). */
+  persistence: StoragePersistence;
 };
 
 const contextKey = Symbol("app-storage");
@@ -30,6 +33,7 @@ export function createBrowserAppStorage(): AppStorage {
     recoveryDrafts: new RecoveryDrafts(database),
     fileLinks: new FileLinks(database),
     files: new FileStorage(),
+    persistence: new StoragePersistence(),
   };
 }
 

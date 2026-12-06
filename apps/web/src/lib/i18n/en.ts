@@ -16,6 +16,8 @@ export const messages = {
   newDiagram: "New diagram",
   openFile: "Open file",
   dropFileHint: "or drop a .dbts.json diagram file anywhere on the page",
+  storageNote:
+    "This browser may clear diagrams saved here when the disk runs low. To keep a copy, use Save as > This device or Download in the editor.",
   tableCount: (count: number) => `${count} ${count === 1 ? "table" : "tables"}`,
   designPreviewBadge: "design preview",
   designPreviewNote: "Design preview with sample data: the editor is being built.",
@@ -224,6 +226,7 @@ export const messages = {
     saveChoice: "Save choice",
   },
   preferences: {
+    open: "Preferences",
     title: "Preferences",
     description: "Saved in this browser.",
     savingHeading: "Saving",

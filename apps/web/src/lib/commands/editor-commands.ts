@@ -41,6 +41,8 @@ type Dependencies = {
   closeDiagram: () => void;
   /** Opens the keyboard shortcuts sheet (NV-11.1). */
   openShortcutsSheet: () => void;
+  /** Opens the Preferences dialog (PG-11.4, D6 of the saving plan). */
+  openPreferences: () => void;
   /** Shows or hides comments on the canvas, resizing the tables (CO-12.3). */
   setCommentsShown: (isShown: boolean) => void;
   canvas: CanvasState;
@@ -91,6 +93,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     lineTableIds,
     setCommentsShown,
     openShortcutsSheet,
+    openPreferences,
     closeDiagram,
     canvas,
     index,
@@ -185,6 +188,11 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       worksWhileTyping: true,
       isAvailable: () => diagramCommands.canSave(),
       run: () => diagramCommands.openSettings(),
+    },
+    {
+      id: "file.preferences",
+      label: labels.preferences,
+      run: openPreferences,
     },
     {
       // No shortcut: Ctrl/Cmd+W closes the browser tab.

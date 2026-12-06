@@ -61,6 +61,8 @@
   } from "#lib/features/diagrams/diagram-storage-controller.svelte.ts";
   import { DiagramTabLock } from "#lib/features/diagrams/diagram-tab-lock.svelte.ts";
   import FileChangedDialog from "#lib/features/diagrams/file-changed-dialog.svelte";
+  import FirstVisitDialog from "#lib/features/diagrams/first-visit-dialog.svelte";
+  import PreferencesDialog from "#lib/features/diagrams/preferences-dialog.svelte";
   import ReplaceFileDialog from "#lib/features/diagrams/replace-file-dialog.svelte";
   import SaveAsDialog from "#lib/features/diagrams/save-as-dialog.svelte";
   import { describeSaveStatus, savePlacesFor } from "#lib/features/diagrams/save-places.ts";
@@ -115,6 +117,7 @@
       files: storage.files,
       fileLinks: storage.fileLinks,
       recoveryDrafts: storage.recoveryDrafts,
+      persistence: storage.persistence,
     }),
   );
   crashRecovery.attach({
@@ -228,8 +231,13 @@
   }
 
   let isSettingsOpen = $state(false);
-  /** The place Save as used last, remembered in this browser (PG-11.2). */
+  /**
+   * The place Save as used last (PG-11.2), where new diagrams are saved and whether the first visit
+   * asks (PG-11.4), remembered in this browser.
+   */
   const savingPreferences = new SavingPreferences();
+  let isFirstVisitOpen = $state(savingPreferences.shouldAskOnFirstVisit);
+  let isPreferencesOpen = $state(false);
   let isShortcutsSheetOpen = $state(false);
   let isCommandPaletteOpen = $state(false);
   /** Starts a second core session, for Make a copy and for reading an SQL file. */
@@ -290,6 +298,7 @@
     },
     setCommentsShown: (isShown) => void setCommentsShown(isShown),
     openShortcutsSheet: () => (isShortcutsSheetOpen = true),
+    openPreferences: () => (isPreferencesOpen = true),
     closeDiagram: () => void goto(resolve("/")),
     canvas,
     index,
@@ -940,6 +949,20 @@
       folderName={controller.replaceQuestion?.folderName ?? ""}
       onReplace={() => void diagramCommands.replaceFile()}
       onCancel={() => diagramCommands.cancelReplace()}
+    />
+    <FirstVisitDialog
+      isOpen={isFirstVisitOpen}
+      canWriteFiles={storage.files.canChooseFolders}
+      onAnswer={(answer) => {
+        savingPreferences.answerFirstVisit(answer);
+        isFirstVisitOpen = false;
+      }}
+    />
+    <PreferencesDialog
+      isOpen={isPreferencesOpen}
+      onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
+      preferences={savingPreferences}
+      canWriteFiles={storage.files.canChooseFolders}
     />
     <LeaveWithoutSavingDialog
       isOpen={pendingLeaveUrl !== null}

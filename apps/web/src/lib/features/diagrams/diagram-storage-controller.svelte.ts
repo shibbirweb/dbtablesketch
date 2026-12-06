@@ -47,6 +47,7 @@ import {
   type StorageAdapter,
   type StorageProblem,
 } from "#lib/storage/storage-adapter.ts";
+import type { StoragePersistence } from "#lib/storage/storage-persistence.svelte.ts";
 
 export type DiagramLoadStatus = "loading" | "ready" | "not_found" | "failed";
 
@@ -85,6 +86,8 @@ type ControllerOptions = {
   draftDelayMilliseconds?: number;
   /** The current time as ISO 8601. */
   now?: () => string;
+  /** Asked to keep the app's storage after the first browser save of the page (PG-08.8). */
+  persistence?: StoragePersistence;
 };
 
 export class DiagramStorageController {
@@ -95,6 +98,7 @@ export class DiagramStorageController {
   readonly #recoveryDrafts: RecoveryDrafts;
   readonly #draftWriter: DraftWriter;
   readonly #now: () => string;
+  readonly #persistence: StoragePersistence | null;
 
   status = $state<DiagramLoadStatus>("loading");
   /** Why the diagram could not be opened, when status is `failed`. */
@@ -150,6 +154,7 @@ export class DiagramStorageController {
     this.#fileLinks = options.fileLinks;
     this.#recoveryDrafts = options.recoveryDrafts;
     this.#now = options.now ?? currentTimeIso;
+    this.#persistence = options.persistence ?? null;
     this.#draftWriter = new DraftWriter({
       diagramId: "",
       drafts: this.#recoveryDrafts,
@@ -403,6 +408,8 @@ export class DiagramStorageController {
       }
       this.storageProblem = null;
       this.savedAt = summary.savedAt;
+      // PG-08.8: the first browser save of the page asks the browser to keep the app's storage.
+      void this.#persistence?.askOnce();
       let fileProblem: LinkedFileProblem | null = null;
       if (link) {
         fileProblem = mayWriteFile ? await this.#writeLinkedFile(link, bytes) : "permission_denied";
