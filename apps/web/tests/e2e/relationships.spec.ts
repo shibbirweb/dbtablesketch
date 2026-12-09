@@ -3,8 +3,9 @@
 // lines on a row, routing and the bend point, and the line notation. What the core stores and
 // SQL writes is proven in src/lib/core/ts-core/relationship-acceptance.test.ts, and the pure
 // drawing rules in src/lib/features/canvas/relationship-drawing.test.ts.
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
+import { centerOf, columnRowOnCanvas, dragFromColumn } from "./canvas-behavior-pages";
 import { chooseMenuItem, openDiagramFile, tableNode } from "./canvas-diagrams";
 import { blogFileText, downloadWithSaveAs } from "./diagram-files";
 
@@ -48,16 +49,6 @@ const edge = (page: Page, relationshipId: string) =>
   page.locator(`[data-relationship-edge="${relationshipId}"]`);
 const popup = (page: Page) => page.getByTestId("relationship-popup");
 const statusBar = (page: Page) => page.getByTestId("status-bar");
-
-function columnRowOnCanvas(page: Page, tableId: string, columnId: string): Locator {
-  return page.locator(`[data-table-node="${tableId}"] [data-column-row="${columnId}"]`);
-}
-
-/** The middle of an element, in page pixels. */
-async function centerOf(locator: Locator): Promise<{ x: number; y: number }> {
-  const box = (await locator.boundingBox())!;
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
 
 /** A point on a line, `share` of the way along it, in page pixels. */
 async function linePoint(page: Page, relationshipId: string, share = 0.5) {
@@ -120,22 +111,6 @@ function isSameRoute(first: number[], second: number[]): boolean {
 async function clickLine(page: Page, relationshipId: string, share = 0.5) {
   const point = await linePoint(page, relationshipId, share);
   await page.mouse.click(point.x, point.y);
-}
-
-/** Drags from a column's connection point (its right handle) to a point. */
-async function dragFromColumn(
-  page: Page,
-  tableId: string,
-  columnId: string,
-  to: { x: number; y: number },
-) {
-  const row = columnRowOnCanvas(page, tableId, columnId);
-  await row.hover();
-  const handle = await centerOf(row.locator(".svelte-flow__handle-right"));
-  await page.mouse.move(handle.x, handle.y);
-  await page.mouse.down();
-  await page.mouse.move(to.x, to.y, { steps: 10 });
-  await page.mouse.up();
 }
 
 test.describe("relationships on the canvas", () => {

@@ -210,3 +210,29 @@ export const groupToggle = (page: Page, groupId: string) =>
   page.locator(`button[data-group-controls="${groupId}"]`);
 export const groupToolbar = (page: Page, groupId: string) =>
   page.locator(`[role="toolbar"][data-group-controls="${groupId}"]`);
+
+export function columnRowOnCanvas(page: Page, tableId: string, columnId: string): Locator {
+  return page.locator(`[data-table-node="${tableId}"] [data-column-row="${columnId}"]`);
+}
+
+/** The middle of an element, in page pixels. */
+export async function centerOf(locator: Locator): Promise<{ x: number; y: number }> {
+  const box = (await locator.boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** Drags from a column's connection point (its right handle) to a point. */
+export async function dragFromColumn(
+  page: Page,
+  tableId: string,
+  columnId: string,
+  to: { x: number; y: number },
+) {
+  const row = columnRowOnCanvas(page, tableId, columnId);
+  await row.hover();
+  const handle = await centerOf(row.locator(".svelte-flow__handle-right"));
+  await page.mouse.move(handle.x, handle.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 10 });
+  await page.mouse.up();
+}
