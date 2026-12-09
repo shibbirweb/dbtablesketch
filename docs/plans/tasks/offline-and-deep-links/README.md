@@ -66,7 +66,7 @@ The parts run one at a time, in order: 2 builds on 1; 3 stands alone but runs la
 
 - [x] Plan drafted 2026-12-09.
 - [x] Part 1 Prefetch on-demand code (2026-12-09)
-- [ ] Part 2 Offline feature tour
+- [x] Part 2 Offline feature tour (2026-12-09)
 - [ ] Part 3 Pages deep links and ready
 
 ## Decisions
@@ -81,8 +81,8 @@ The parts run one at a time, in order: 2 builds on 1; 3 stands alone but runs la
 
 Each part replaces this section when it ends.
 
-- Done: part 2 in progress (2026-12-09): `offline-pages.ts` (`goOfflineAfterPrefetch` now returns the failed request URLs, `isInMemoryUrl`), `offline-feature-tour.spec.ts` (6 tests), `offline-same-origin.spec.ts` (1 test), the 3 part 1 tests now check no request failed; `columnRowOnCanvas`, `centerOf` and `dragFromColumn` moved to `canvas-behavior-pages.ts`. `bun run check` passed; waiting for CI.
-- Left: CI on the new specs; part 3.
+- Done: part 2. `apps/web/tests/e2e/offline-pages.ts` holds `goOfflineAfterPrefetch(page)` (waits for `data-app-code-prefetched`, records every failed request that is not `data:` or `blob:`, then `setOffline(true)`, and returns the live list) and `isInMemoryUrl`. `offline-feature-tour.spec.ts` has 6 PG-10.2 tests on the real editor, offline after load: a line, a group, a column, a table and a note with undo (blog fixture); Save in this browser and open again from the list; Save as Download and dropping a `.dbts.json` and an `.sql` file on the list; the import dialog with pasted SQL; PostgreSQL and PNG export; Present and the command palette. Each ends with no failed request. `offline-same-origin.spec.ts` (PG-10.2) records every request in an online session (new diagram, table, save, SQL export, Help > About, back to the list, open again) and finds none outside the app's origin. The 3 part 1 tests now also check no request failed. `columnRowOnCanvas`, `centerOf` and `dragFromColumn` moved unchanged from `relationships.spec.ts` to `canvas-behavior-pages.ts`. No app code changed: nothing in the tour was fetched on demand after the prefetch. CI on `e1982c0`: every check passed (all 10 PG-10.2 tests, each under 2.5 s); `relationships.spec.ts` RL-09.2 was flaky once in e2e (app 2/3) (a click timeout, passed on retry), not caused by this part: it moved `centerOf` unchanged, and the timeout was on a `locator.click`.
+- Left: part 3 (Pages deep links, PG-10.1, every check, pull request ready).
 - Decisions: none new.
 - Files: `apps/web/tests/e2e/offline-pages.ts`, `offline-feature-tour.spec.ts`, `offline-same-origin.spec.ts`, `offline-after-load.spec.ts`, `canvas-behavior-pages.ts`, `relationships.spec.ts`.
 - Open questions: none.
