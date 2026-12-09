@@ -80,6 +80,7 @@
   import { createPreviewImportSource } from "./preview-import-source.ts";
   import ResetPositionsDialog from "./reset-positions-dialog.svelte";
   import CommandPalette from "./command-palette.svelte";
+  import AboutDialog from "#lib/features/canvas-ui/about-dialog.svelte";
   import ShortcutsDialog from "./shortcuts-dialog.svelte";
   import InspectorPanel from "./inspector/inspector-panel.svelte";
   import { providePreviewDiagram } from "./preview-diagram.svelte.ts";
@@ -567,7 +568,7 @@
       label: labels.docs,
       run: () => window.open(docsUrl, "_blank", "noopener"),
     },
-    { id: "help.about", label: labels.about },
+    { id: "help.about", label: labels.about, run: () => (editor.isAboutDialogOpen = true) },
   ];
   commands.register(...previewCommands);
 
@@ -973,6 +974,10 @@
   />
   <ResetPositionsDialog />
   <ShortcutsDialog />
+  <AboutDialog
+    isOpen={editor.isAboutDialogOpen}
+    onOpenChange={(isOpen) => (editor.isAboutDialogOpen = isOpen)}
+  />
   <CommandPalette commands={previewCommands} />
 
   <p class="sr-only" aria-live="polite">{diagram.announcement}</p>
