@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/offline-and-deep-links` | 2026-12-09 |
 | Branch | `feat/offline-and-deep-links` from `origin/develop` at `f4ed5a0`; every part pulls it first | 2026-12-09 |
 | Commits | `<type>:[#249] summary` (#249 is the PG-10 feature issue) | 2026-12-09 |
-| Pull request | to be filled in (draft; part 3 marks it ready) | 2026-12-09 |
+| Pull request | #496 (draft; part 3 marks it ready) | 2026-12-09 |
 | CI | every part | 2026-12-09 |
 | Issues | feature #249 PG-10; part sub-issues in the Parts table (label `part`) | 2026-12-09 |
 | Criteria | PG-10.1 and PG-10.2 in `docs/plans/acceptance/02-diagrams-and-storage.md` (lines 68 and 69) | 2026-12-09 |
@@ -80,7 +80,7 @@ The parts run one at a time, in order: 2 builds on 1; 3 stands alone but runs la
 
 Each part replaces this section when it ends.
 
-- Done: plan drafted; part 1's Code section written from `f4ed5a0`.
+- Done: plan drafted; part 1's Code section written from `f4ed5a0`; draft pull request #496.
 - Left: parts 1 to 3, in order.
 - Decisions: D1 to D4.
 - Files: this folder.
