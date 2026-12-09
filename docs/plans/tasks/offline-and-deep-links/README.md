@@ -65,7 +65,7 @@ The parts run one at a time, in order: 2 builds on 1; 3 stands alone but runs la
 ## Status
 
 - [x] Plan drafted 2026-12-09.
-- [ ] Part 1 Prefetch on-demand code
+- [x] Part 1 Prefetch on-demand code
 - [ ] Part 2 Offline feature tour
 - [ ] Part 3 Pages deep links and ready
 
@@ -75,13 +75,14 @@ The parts run one at a time, in order: 2 builds on 1; 3 stands alone but runs la
 - D2 (2026-12-09): part 3 runs on Sonnet, parts 1 and 2 on Opus. Reason: part 3 is a spec file that copies the Pages site's existing deep link tests from an exact Code section; parts 1 and 2 touch worker start and offline behavior. Same split as D2 of the archived static mode plan.
 - D3 (2026-12-09): PG-10.2 is tested in the app's e2e (`apps/web`, the build `vite preview` serves under the base path) with Playwright's `context.setOffline(true)` after the first page load, never by a reload while offline (that is PG-18's service worker). Reason: PG-10.2 says "once the app has loaded", and a reload offline needs install (D5 of the archived plan).
 - D4 (2026-12-09): the part issues are new (#493 to #495); the archived plan's #486 to #488 stay closed as moved. Reason: the issue titles name this plan's parts.
+- D5 (2026-12-09, part 1): `startCoreWorker` starts from the kept Blob URL (`keptCoreWorkerScriptUrl()`, null until kept) and otherwise keeps `new Worker(new URL("./core-worker.ts", import.meta.url), ...)`; the `?worker&url` import is used only to fetch the script. The prefetch marks `<html data-app-code-prefetched="true">` when done, and the offline tests wait for it. Reason: under Vitest (Bun) `?worker&url` is a root path (`/src/lib/core/core-worker.ts?worker_file&type=module`) that a Worker cannot load, which failed 4 existing tests; Vite needs the worker options inline. Both forms build to the same single worker file (checked with and without `PUBLIC_BASE_PATH`). Waiting on resource timing entries would race the route preloads.
 
 ## Handoff
 
 Each part replaces this section when it ends.
 
-- Done: plan drafted; part 1's Code section written from `f4ed5a0`; draft pull request #496.
-- Left: parts 1 to 3, in order.
-- Decisions: D1 to D4.
-- Files: this folder.
-- Open questions: none.
+- Done: part 1. `prefetchAppCode()` (`apps/web/src/lib/app-prefetch.ts`) starts from the root layout's `onMount` when the browser is idle: `preloadCode("/")`, `preloadCode("/d/[id]")`, the preview editor's chunk when the build has it, and `keepCoreWorkerScript()` (`apps/web/src/lib/core/core-worker-script.ts`), which fetches the built worker once in production and keeps it as a Blob URL; then it sets `data-app-code-prefetched="true"` on `<html>`. `startCoreWorker` starts from the kept script when there is one (D5). 3 unit tests (`core-worker-script.test.ts`) and 3 e2e tests (`apps/web/tests/e2e/offline-after-load.spec.ts`: new diagram from the list, saved diagram from the list, Make a copy from the editor, each after `setOffline(true)`) name PG-10.2. The built core worker is one IIFE file with no chunk imports (checked). CHANGELOG line added. Local: web vitest 483 passed, `bun run check` passed; CI result in the part's commit checks.
+- Left: part 2 (feature tour offline, the same-origin request check), then part 3.
+- Decisions: D5.
+- Files: `apps/web/src/lib/app-prefetch.ts`, `apps/web/src/lib/core/core-worker-script.ts` and its test, `apps/web/src/lib/core/start-core-worker.ts`, `apps/web/src/lib/core/index.ts`, `apps/web/src/routes/+layout.svelte`, `apps/web/tests/e2e/offline-after-load.spec.ts`, `CHANGELOG.md`.
+- Open questions: none. Part 2 can reuse `goOfflineAfterPrefetch` from the part 1 spec (move it to a helper file if a second spec needs it).

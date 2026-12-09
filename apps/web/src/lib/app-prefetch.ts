@@ -1,0 +1,27 @@
+// Loads the app's on-demand code after start (PG-10.2), so with the network gone once the app
+// has loaded every Phase 1 feature still works. A reload offline needs install (PG-18).
+import { preloadCode } from "$app/navigation";
+
+import { keepCoreWorkerScript } from "#lib/core";
+import { loadPreviewEditor } from "#lib/features/diagrams/sample-diagrams.ts";
+
+export async function prefetchAppCode(): Promise<void> {
+  await Promise.allSettled([
+    preloadCode("/"),
+    preloadCode("/d/[id]"),
+    keepCoreWorkerScript(),
+    loadPreviewEditor?.(),
+  ]);
+  // Marks the page once everything is loaded; the offline end-to-end tests wait for it.
+  document.documentElement.dataset.appCodePrefetched = "true";
+}
+
+/** Starts the prefetch once the browser is idle, so the first page's load is not slowed. */
+export function prefetchAppCodeWhenIdle(): void {
+  const start = () => void prefetchAppCode();
+  if ("requestIdleCallback" in globalThis) {
+    requestIdleCallback(start, { timeout: 2000 });
+  } else {
+    setTimeout(start, 500);
+  }
+}

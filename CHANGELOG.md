@@ -8,6 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
+- Once the app has loaded, it keeps working with the network gone: it loads the rest of its code in the background after start, so the diagram list, a new diagram and opening or copying a saved one still work offline until the page is reloaded.
 - A .dbts.json file saved by a newer version of DBTableSketch opens read-only, with a banner that says why: you can view it, search it and export it, but not change or save it until you update the app.
 - Help > About DBTableSketch shows the version and the release channel, the license, and links to the source code and the documentation.
 - Opening the app without a diagram link (the address with nothing after it) reopens the diagram you had open last; the logo and File > Close still show your diagrams, and a diagram that was deleted opens the list.
