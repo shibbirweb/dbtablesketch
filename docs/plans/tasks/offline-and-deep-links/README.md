@@ -65,7 +65,7 @@ The parts run one at a time, in order: 2 builds on 1; 3 stands alone but runs la
 ## Status
 
 - [x] Plan drafted 2026-12-09.
-- [x] Part 1 Prefetch on-demand code
+- [x] Part 1 Prefetch on-demand code (2026-12-09)
 - [ ] Part 2 Offline feature tour
 - [ ] Part 3 Pages deep links and ready
 
