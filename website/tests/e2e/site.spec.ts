@@ -2,11 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { parseChangelog } from "../../lib/changelog/parse-changelog";
 import { docsPageOrder, sidebarLinkOrder } from "../../lib/docs/docs-page-order";
 import { basePath } from "../../playwright.config";
+import { createDiagramInApp, expectAppAtDeepLinkDiagram, expectPathname } from "./app-deep-links";
 
 const repositoryFolder = join(import.meta.dirname, "..", "..", "..");
 const wikiFolder = join(repositoryFolder, "docs", "wiki");
@@ -17,33 +18,6 @@ function secondLevelHeadings(docsUrlPath: string): string[] {
   const markdown = readFileSync(join(wikiFolder, `${slug === "" ? "index" : slug}.md`), "utf8");
   const withoutCode = markdown.replace(/```[\s\S]*?```/g, "");
   return [...withoutCode.matchAll(/^## (.+)$/gm)].map((match) => (match[1] ?? "").trim());
-}
-
-// Paths, not whole URLs: the live site may answer on another scheme than the one Pages reports
-// (http://shibbir.me redirects to https).
-async function expectPathname(page: Page, pathname: string) {
-  await expect(page).toHaveURL((url) => url.pathname === pathname);
-}
-
-/** The deep link tests open a diagram the test first creates in the app, saved in this browser. */
-const deepLinkDiagramName = "Deep link diagram";
-
-/** Creates a diagram with New diagram and returns its id, the last part of its editor path. */
-async function createDiagramInApp(page: Page): Promise<string> {
-  await page.goto(`${basePath}/app/`);
-  await page.getByRole("button", { name: "New diagram" }).click();
-  const dialog = page.getByRole("dialog", { name: "New diagram" });
-  await dialog.getByRole("textbox", { name: "Name" }).fill(deepLinkDiagramName);
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expectAppAtDeepLinkDiagram(page);
-  const editorPathPrefix = `${basePath}/app/d/`;
-  const pathname = new URL(page.url()).pathname;
-  expect(pathname.startsWith(editorPathPrefix)).toBe(true);
-  return pathname.slice(editorPathPrefix.length);
-}
-
-async function expectAppAtDeepLinkDiagram(page: Page) {
-  await expect(page.getByTestId("editor-title")).toHaveText(deepLinkDiagramName);
 }
 
 test.describe("Pages site", () => {
