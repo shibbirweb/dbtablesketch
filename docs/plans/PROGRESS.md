@@ -12,12 +12,12 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: About and newer files read-only, #489); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489, parts 1 and 2 of the static mode plan, the owner merged there); PG-10.1 and PG-10.2 next in a new plan (Next up 1); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: offline after load and Pages deep links, #496); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests WS-10 next (Next up 1); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 153 features accepted, 296 / 349 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 153 features accepted, 298 / 349 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 224 Todo, 109 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -47,23 +47,13 @@ starts: all parts share one branch and its draft pull request, CI runs on
 every part, each part is a sub-issue, and the adviser starts each part's
 session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 
-1. PG-10.2 offline after load (prefetch the app's code, keep the core
-   worker script) and PG-10.1 tests for the Pages deploy and its deep
-   links, in a new plan that starts from parts 3 to 5 of
-   `docs/plans/archive/static-mode-on-pages/` (part 3's Code section is
-   written; recheck its line numbers). Saving's later
-   items stay for Phase 4b (before 1.0.0): PG-18 install and offline,
-   PG-19 merge changes made elsewhere, DM-12 lock, EX-13 editable images,
-   EX-14 the HTML file; cloud storage (D19: PG-12 to PG-16) comes after the
-   stable release (Phase 5), once the owner has registered the app with
-   each provider and added a privacy policy page.
-2. Website tests WS-10 (handoff below). User docs (owner, 2026-12-03):
+1. Website tests WS-10 (handoff below). User docs (owner, 2026-12-03):
    the pages live today stay as they are; feature worktrees no longer
    change `docs/wiki/` (AGENTS.md, D16), and every feature is written for
    the first stable release (WS-03.4).
-3. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
+2. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
     `12-phase-0.md`.
-4. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+3. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
     the D11 open point (drawing below about 12% zoom). D3, D6 (Phase 1b)
     and D8 (Phase 4) can wait.
 
@@ -83,16 +73,19 @@ rendering details, D12 memory panel details.
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- Static mode on Pages (2026-12-09, #489 merged after part 2 by the
-  owner's choice, D7; plan in `docs/plans/archive/static-mode-on-pages/`;
-  feature issues #248 PG-09 and #249 PG-10, part issues #484 to #488, #486
-  to #488 closed as moved to the new plan): part 1 (Sonnet) added Help >
-  About on both editors from one shared component (PG-10.3), part 2
-  (Opus) the newer file banner (PG-09.4); both passed every check on
-  their first push. PG-09.4 and PG-10.3 ticked (296 / 349). Left open:
-  reloading a newer file's tab finds no saved diagram, since a read-only
-  file is never written to browser storage. Still open from saving (#480):
-  a real Chromium may block the
+- Static mode on Pages done (2026-12-09; #489 and #496 merged, plans in
+  `docs/plans/archive/static-mode-on-pages/` and
+  `docs/plans/archive/offline-and-deep-links/`; PG-09.4 and PG-10.1 to
+  PG-10.3 ticked, 298 / 349). Saving's later items stay for Phase 4b
+  (before 1.0.0): PG-18 install and offline after a reload, PG-19 merge
+  changes made elsewhere, DM-12 lock, EX-13 editable images, EX-14 the
+  HTML file; cloud storage (D19: PG-12 to PG-16) comes after the stable
+  release (Phase 5), once the owner has registered the app with each
+  provider and added a privacy policy page. Left open: reloading a newer
+  file's tab finds no saved diagram, since a read-only file is never
+  written to browser storage; the error page's code (`nodes/1`) is not
+  prefetched, so an error shown offline after load may not draw. Still
+  open from saving (#480): a real Chromium may block the
   new tab opened after the file window or a Shift drop as a popup (no
   user activation left; e2e cannot show it, check by hand); a diagram
   opened from a linked file and not yet in browser storage shows
@@ -245,3 +238,11 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   `docs/plans/archive/static-mode-on-pages/`; PG-10.1 and PG-10.2 go to a
   new plan (Next up 1); the saving bullet and the log lines up to
   2026-12-06 moved to HISTORY.md.
+- 2026-12-09: Offline after load and Pages deep links merged (#496, plan
+  in `docs/plans/archive/offline-and-deep-links/`, part issues #493 to
+  #495): part 1 (Opus) prefetches both routes' code, the preview editor
+  and the core worker's script after start; part 2 (Opus) tours the
+  Phase 1 features offline and checks every request stays on the app's
+  origin (no app fix needed); part 3 (Sonnet) adds the Pages deploy and
+  deep link tests. Every part passed its first check. PG-10.1 and
+  PG-10.2 ticked (298 / 349); website tests WS-10 are Next up 1.

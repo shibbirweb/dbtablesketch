@@ -11,6 +11,19 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
 
 ## Finished work
 
+- Static mode on Pages (2026-12-09, #489 and #496 merged, plans in
+  `docs/plans/archive/static-mode-on-pages/` and
+  `docs/plans/archive/offline-and-deep-links/`; feature issues #248 PG-09
+  and #249 PG-10, part issues #484, #485 and #493 to #495; #486 to #488
+  closed as moved): Help > About on both editors from one shared
+  component (PG-10.3, Sonnet); a file from a newer `format_version` opens
+  read-only with a banner (PG-09.4); after start the app prefetches both
+  routes' code, the preview editor and the core worker's script, kept as
+  a Blob URL (PG-10.2, D5 of the offline plan); offline tour and
+  same-origin e2e tests (10 tests naming PG-10.2) and Pages deploy and
+  deep link tests (`website/tests/e2e/pages-app-deploy.spec.ts`,
+  PG-10.1, Sonnet). The owner chose to merge #489 after its part 2 and
+  continue in a new plan. Every part passed its first check.
 - Saving (2026-12-06, #480 merged, plan in `docs/plans/archive/saving/`;
   feature issues #111, #247, #248, #409, #415, part issues #468 to #479
   and #481): 13 parts (3b added for the owner's linked folder), parts 4
