@@ -47,7 +47,7 @@ test.describe("offline after load", () => {
     await expect(page.getByText("No diagrams in this browser yet")).toBeVisible();
     await saveDiagramsInBrowser(page, [
       {
-        id: "blog",
+        id: "saved-blog",
         name: "Blog",
         dialect: "mysql",
         tableCount: blogTableTotal,
@@ -62,7 +62,7 @@ test.describe("offline after load", () => {
       .getByRole("link", { name: "Blog" })
       .click();
 
-    await expect(page).toHaveURL(new RegExp(`${basePath}/d/blog$`));
+    await expect(page).toHaveURL(new RegExp(`${basePath}/d/saved-blog$`));
     await expect(page.getByTestId("editor-title")).toHaveText("Blog");
     await expect(tableCount(page)).toContainText(new RegExp(`(^|\\D)${blogTableTotal} tables`));
     await expect(page.locator("[data-table-node]").first()).toBeVisible();

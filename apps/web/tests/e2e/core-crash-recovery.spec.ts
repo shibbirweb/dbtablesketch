@@ -20,13 +20,19 @@ test.use({ storageState: autosaveOffStorageState(appOrigin) });
 const restoredMessage =
   "The editor stopped and restarted. Your work is restored, but the undo history was lost.";
 
+/**
+ * Whether a worker is the core: once the app has kept the worker's script (PG-10.2) the core
+ * starts from a Blob URL, the app's only Blob worker.
+ */
+function isCoreWorkerUrl(url: string): boolean {
+  return url.includes("core-worker") || url.startsWith("blob:");
+}
+
 /** The editor's core worker; `other` skips a worker that crashed before. */
 async function coreWorkerOf(page: Page, other?: Worker): Promise<Worker> {
   let coreWorker: Worker | undefined;
   await expect(async () => {
-    coreWorker = page
-      .workers()
-      .find((worker) => worker.url().includes("core-worker") && worker !== other);
+    coreWorker = page.workers().find((worker) => isCoreWorkerUrl(worker.url()) && worker !== other);
     expect(coreWorker).toBeDefined();
   }).toPass();
   return coreWorker!;
