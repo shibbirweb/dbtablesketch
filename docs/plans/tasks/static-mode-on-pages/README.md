@@ -82,13 +82,14 @@ The parts run one at a time, in order: 4 builds on 3; 1, 2 and 5 stand alone but
 - D4 (2026-12-06): the newer-file warning is a banner in the real editor in the style of the tab lock banner (`diagram-editor.svelte`, `read-only-banner`), with the core's warning text; it is not added to the preview, which opens no files. Reason: the preview has no file opening to show it on, and the banner reuses an existing look.
 - D5 (2026-12-06): PG-10.2 is tested in the app's e2e (`apps/web`, the build `vite preview` serves under the base path) with Playwright's `context.setOffline(true)` after the first page load, never by a reload while offline (that is PG-18's service worker). Reason: PG-10.2 says "once the app has loaded", and a reload offline needs install.
 - D6 (2026-12-06): the plan pauses after part 2; the owner continues it later from a fresh adviser session, which starts part 3 (its Code section is written). Reason: the owner's request (2026-12-06).
+- D7 (2026-12-09): the pull request merges after part 2, with PG-09.4 and PG-10.3 done; parts 3 to 5 (PG-10.2 and PG-10.1) are not built here and move to a new plan, which can start from their part files in the archive (part 3's Code section is written). Reason: the owner's choice (2026-12-09), "Merge #489 as it is".
 
 ## Handoff
 
 Each part replaces this section when it ends.
 
 - Done: part 2. `features/diagrams/newer-file-warning.ts` (`newerFileWarning(isReadOnly, warnings)`) with 3 unit tests (`newer-file-warning.test.ts`), `messages.newerFile` in `en.ts`, the banner `data-testid="newer-file-banner"` (an `aside` named "File from a newer version") above the tab lock banner in `diagram-editor.svelte`, e2e `apps/web/tests/e2e/open-newer-file.spec.ts` (3 tests, real editor only), CHANGELOG line. `bun run check` and the unit tests pass; e2e runs in CI (see the part's commit).
-- Left: parts 3 to 5, in order.
+- Left: parts 3 to 5 move to a new plan (D7); this pull request merges with parts 1 and 2.
 - Decisions: none new. Changes from the Code section: the newer blog fixture is PostgreSQL (not MySQL), so the export test uses File > Export > PostgreSQL; its table ids are UUIDs, so the tests count `[data-table-node]` (2) instead of `[data-table-node="users"]`; the toolbar's Table button is disabled while read-only, so the test checks it is disabled and the count stays 2; menu item names end with their shortcut, so Save and Save as match `/^Save(?! as)/` and `/^Save as/`.
 - Left as is (not fixed here): reloading a newer file's tab finds no saved diagram, since a read-only file is never written to browser storage.
 - Files: the ones above.
