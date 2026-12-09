@@ -11,6 +11,41 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
 
 ## Finished work
 
+- Saving (2026-12-06, #480 merged, plan in `docs/plans/archive/saving/`;
+  feature issues #111, #247, #248, #409, #415, part issues #468 to #479
+  and #481): 13 parts (3b added for the owner's linked folder), parts 4
+  and 11 on Sonnet, both passing their first check. Parts 1 to 3b put
+  every new dialog, menu item and status on the design preview first; the
+  owner approved them (D11) after asking for the linked folder in the top
+  bar (D9: browsers never give a page a file's path, so Save as > This
+  device asks for a folder and shows `folder/file.dbts.json`; a file
+  opened from the computer shows its name only, D10). Built: Save as with
+  This device, Browser or Download (D4: Download keeps a browser copy and
+  downloads on every Save), the clickable save status, the first-visit
+  question and a Preferences dialog (D5, D6), linked files kept in
+  IndexedDB version 2 (`FileLinks`), Save writing the file with the
+  permission asked on the click, the changed on disk question, Unlink
+  file, autosave (1 s quiet, 20 s longest, never asking permission),
+  `navigator.storage.persist()` with the list's note, File > Open as This
+  device and Browser with this window or a new one (a `BroadcastChannel`
+  hands the file to the new tab), Shift+drop opens a new tab, reopening
+  the last diagram (a stored preference the e2e default turns off, D13)
+  and Make a copy into a saved diagram. Save to file is gone; PG-08.5,
+  PG-08.8, PG-09.2, PG-09.5, PG-09.6 and PG-09.8 reworded to Save as. 17
+  criteria ticked (294 / 349). Left open: a real Chromium may block the
+  new tab opened after the file window or a Shift drop as a popup (no
+  user activation left; e2e cannot show it, check by hand); a diagram
+  opened from a linked file and not yet in browser storage shows
+  "unsaved changes" (the preview's rule); with Decide later the first
+  visit question shows on every visit until answered or turned off (the
+  preview's behavior); Make a copy into a linked diagram writes only its
+  browser copy, so its file catches up on its next Save. Still open from
+  the core handoff: issue #461 (quoted type names lower-cased on import);
+  a primary key written from an index loses its prefix lengths on export;
+  a crash before the first diagram opens shows "could not be opened
+  again" and leaves an unhandled rejection; `import.apply`'s reply is
+  about as large as the `changed` event; the export dialog's drop option
+  wording.
 - Core handoff (2026-12-06, #459 merged, plan in
   `docs/plans/archive/core-handoff/`; feature issues #121, #123, #135,
   #136, #141, #248, #251, #254, part issues #449 to #458, #460 and #462 to
@@ -1195,3 +1230,82 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
 - 2026-12-03: One branch per task (owner): every part commits and pushes to
   the task's branch and only the last part opens the pull request; the
   adviser starts each part in an Orca terminal tab the owner can watch.
+- 2026-12-04: Groups pan speed merged (#424, 3 parts plus 2b in one
+  branch): the grid on whole pixels and group borders as straight dashed
+  sides with rounded corners (owner, option B); develop's speed check
+  green again. Task file folded and deleted; the groups and notes bullet
+  moved to HISTORY.md.
+- 2026-12-04: Tables and view merged (#426, 15 parts plus 7b and two
+  check fixes on one branch): collapse, locked tables, focus mode, column
+  display, issue badges, search dimming, the dots grid, the minimap,
+  first-run tips and edge scrolling as in the preview on the real canvas;
+  19 criteria ticked (221 / 349), CV-01.4 added; issue #256 reopened. Task
+  file folded and deleted; the groups pan speed bullet moved to
+  HISTORY.md. Next up is lines and layout.
+- 2026-12-04: E2E in CI only (owner): sessions stop running Playwright on
+  the laptop, the e2e job runs as five shards, artifacts are kept 1 day,
+  and each task's pull request opens as a draft so CI checks every part.
+- 2026-12-04: E2E in CI only (#428, owner): five e2e shards at once,
+  never Playwright on the laptop, artifacts kept 1 day, task pull
+  requests open as drafts. Lines and layout merged (#429, 11 parts):
+  line labels, hover, lines shaped by hand, file format version 4, Reset
+  all positions, fit to view as in the preview; 15 criteria ticked
+  (235 / 349). Task file folded and deleted; the tables and view bullet
+  moved to HISTORY.md. Next up is columns and dialects.
+- 2026-12-04: Small e2e files (owner): new e2e tests go in a spec file
+  per feature, never appended to a large one; the parity project takes
+  every `design-parity-*.spec.ts`. Columns and dialects started
+  (`worktrees/columns-and-dialects`, draft #431).
+- 2026-12-04: Small e2e files (#432). Columns and dialects merged (#431,
+  10 parts): attributes, enums on both dialects, the empty enum issue,
+  column templates and the dialect switch, with the owner's attribute,
+  width and conversion decisions applied to the preview too; 14 criteria
+  ticked (244 / 349). Task file folded and deleted; the lines and layout
+  bullet moved to HISTORY.md. Next up is presentation and the command
+  palette.
+- 2026-12-04: Preview fixes merged (#434): the owner's four answers
+  (template ids, note Escape, menu Escape, Shift+1) and the start page's
+  "Design previews" wording. Development paused by the owner for a few
+  days, with GitHub in sync.
+- 2026-12-05: Development resumed (owner). Split-plan process: the
+  owner's split-plan-skill vendored in `.claude/skills/`, plan folders
+  per task, a Model per part (Sonnet trial on mechanical parts), parts
+  fix their own CI failures, a fresh adviser after each fold.
+- 2026-12-05: Split-plan process merged (#436). Plans now move to
+  `docs/plans/archive/` when a task is done, and every part is a sub-issue
+  of its feature issue (owner). Presentation and the command palette
+  started (8 parts, #437 to #444).
+- 2026-12-06: Presentation and the command palette merged (#445, 9 parts,
+  2 on Sonnet): CV-20.1 to CV-20.9 and NV-03.1 ticked (254 / 349); the plan
+  archived in `docs/plans/archive/presentation-and-palette/`; the
+  columns and dialects and preview fixes bullets moved to HISTORY.md.
+  Next up is the core handoff.
+- 2026-12-06: split-plan-skill updated to 1.1.0 in `.claude/skills/`;
+  `tasks/README.md` slimmed to name its delivery mode (with sync, CI on
+  every part, part issues) and keep only this project's steps.
+- 2026-12-06: Core handoff planned in delivery mode (10 parts, #449 to
+  #458): import dialog on the preview first (owner), the export dialog on
+  the real editor (owner), DM-04.2 moved to saving (owner), image export
+  left for a later task; EX-02.2 now names PostgreSQL 15 and 19.
+- 2026-12-06: Core handoff parts 1 to 4b done: SQL export runs on MySQL
+  8.4 and PostgreSQL 15 and 19 (index prefix lengths kept, file format
+  version 5, owner), conformance coverage, SQL files open, the import
+  dialog on the preview (approved by the owner). Issue #461 filed.
+- 2026-12-06: Core handoff merged (#459, 16 parts): image export joined
+  the task (owner, D14), drops on an open diagram go to the import dialog
+  (D15), SVG uses system fonts (D17), the image comparison accepts
+  antialiasing at corners, line ends and bends (D18); the three `sql
+  (...)` jobs are required checks; 23 criteria ticked (277 / 349); the
+  plan archived in `docs/plans/archive/core-handoff/`; the presentation
+  bullet moved to HISTORY.md. Next up is saving.
+- 2026-12-06: Saving merged (#480, 13 parts with 3b, 2 on Sonnet): the
+  preview design first, the owner's linked folder (D9) and approval (D11),
+  then Save as, linked files, autosave, open choices, reopening the last
+  diagram and copy into a diagram on the real editor; 17 criteria ticked
+  (294 / 349), six reworded from Save to file to Save as; the plan
+  archived in `docs/plans/archive/saving/`; the core handoff bullet moved
+  to HISTORY.md. Next up is PG-10 static mode on Pages. The roadmap
+  sync's issue hashes for the five saving features followed in #483.
+- 2026-12-06: Static mode on Pages planned (5 parts, #484 to #488, draft
+  #489); parts 1 (About, Sonnet) and 2 (newer file banner) done and green,
+  then paused by the owner; part 3 is next.

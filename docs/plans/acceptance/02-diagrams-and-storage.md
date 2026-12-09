@@ -33,7 +33,7 @@ Phase 1.
 - [x] PG-09.1 File > Open, drag and drop onto the page, and the list's Open button accept `.dbts.json` and `.sql` files (`.dbml` joins with DBML import, IM-09, in Phase 2).
 - [x] PG-09.2 Save writes `.dbts.json` back to the opened (linked) file where the File System Access API exists (Chrome, Edge), and Save as > Download downloads a file elsewhere (Firefox, Safari). (#350)
 - [x] PG-09.3 The saved file is pretty-printed with stable key order, so saving an unchanged diagram twice produces identical files. (#350)
-- [ ] PG-09.4 A file with a newer `format_version` than the app knows opens read-only with a warning (with CR-06).
+- [x] PG-09.4 A file with a newer `format_version` than the app knows opens read-only with a warning (with CR-06). (#489)
 - [x] PG-09.5 Where the File System Access API exists (Chrome, Edge), a diagram opened from a `.dbts.json` file or saved with Save as > This device is linked to that file: the file handle is kept in browser storage with the diagram, so the link survives a reload, a closed tab and an app update (owner request 2026-12-02). (#480)
 - [x] PG-09.6 Save (Ctrl/Cmd+S) on a linked diagram writes the linked file as well as browser storage, in the PG-09.3 format. The first Save after a reload asks the browser's write permission; if it is refused or the file is gone (moved or deleted), browser storage is still saved and a message says the file was not written and offers Save as. (#480)
 - [x] PG-09.7 Before writing a linked file, Save checks whether the file changed on disk since the app last read or wrote it; if it did, the editor asks to Overwrite, Open the file's version or Cancel, and never overwrites it silently. (#480)
@@ -67,4 +67,4 @@ Phase 1.
 
 - [ ] PG-10.1 The static app is deployed under `/dbtablesketch/app/`; deep links such as `/dbtablesketch/app/d/<id>` load the editor.
 - [ ] PG-10.2 Static mode never calls a server other than its own static files, until the user connects a cloud storage provider (PG-12 to PG-15, after the stable release) or installs the app (PG-18). The app prefetches its on-demand code after start, so with the network blocked once the app has loaded, every Phase 1 feature still works.
-- [ ] PG-10.3 Help > About shows the version and channel and links the source code and docs.
+- [x] PG-10.3 Help > About shows the version and channel and links the source code and docs. (#489)
