@@ -68,7 +68,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 ## Status
 
 - [x] Plan drafted 2026-12-11.
-- [ ] Part 1 Audit
+- [x] Part 1 Audit (2026-12-11: `coverage.md`, 14 rows, Q1 and Q2 for the adviser)
 - [ ] Part 2 Core rules
 - [ ] Part 3 Panel, export and ready
 
@@ -80,10 +80,8 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 ## Handoff
 
-Each part replaces this section when it ends.
-
-- Done: plan drafted.
-- Left: parts 1 to 3.
-- Decisions: D1 to D3.
-- Files: this README and the three part files.
-- Open questions: none.
+- Done: part 1. `coverage.md` has the fourteen rows (twelve EX-12.1 codes, EX-12.2, EX-12.3) checked on `5231a5e` with `path:line` evidence, a Planned in for each gap, and the For part 2 and For part 3 lists. No code changed. Every code has a rule and the core validates after every change (`new`, `open`, `close`, `apply`, undo, redo, `import.apply`, `layout.auto`); no test names EX-12.
+- Left: part 2 (message wording as the preview, table ids in `object_ids` so relationship and missing reference issues locate and badge a table, two missing references, alias-aware type mismatch, twelve unit tests), then part 3 (panel order by table, export dialog after Q1, e2e, CHANGELOG, ready).
+- Decisions: none new. Part 2's list includes small rule design (which table each relationship issue names, item 3 of For part 2), which the adviser may want on Opus (D2 allows it).
+- Files: `coverage.md`, this README.
+- Open questions: Q1 (the export dialog's issue count: the preview has none, so add it to the shared dialog with the owner's approval, or reword EX-12.3; blocks part 3 item 1 only). Q2 (the preview's three extra warnings and four one-click fixes: suggested as a task of its own; parts 2 and 3 do not depend on it).
