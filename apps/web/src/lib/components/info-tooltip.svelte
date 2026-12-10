@@ -1,7 +1,8 @@
 <script lang="ts">
   // An info tooltip that opens on click and keyboard activation, not only on hover (NV-06.1, D4 of
   // the notes export and tooltips plan): hover and keyboard focus open it as the shared tooltip
-  // does; a click (touch included) toggles it; Enter or Space on the focused trigger toggles it;
+  // does; a click (touch included) pins it open, even when hovering opened it the moment before,
+  // and a click on a pinned tooltip closes it; Enter or Space on the focused trigger toggles it;
   // Escape, a click outside and blur close it. A press on the trigger never reaches what holds it,
   // so a click on an icon in a table card does not select or drag the table. It renders props: the
   // caller draws its own trigger and spreads `props` on it, so the design preview and the real
@@ -26,10 +27,27 @@
 
   let isOpen = $state(false);
   /**
-   * Whether the tooltip was open when the current press began, read before the shared tooltip's
+   * Whether a click or the keyboard opened the tooltip, as opposed to hovering. With no hover
+   * delay, the pointer reaching the trigger opens it before the press, so a click toggling the
+   * open state would close what it means to open; a click pins instead. Any close unpins.
+   */
+  let isPinned = false;
+  /**
+   * Whether the tooltip was pinned when the current press began, read before the shared tooltip's
    * own press handler closes it, so the click that ends the press toggles from the right state.
    */
-  let wasOpenAtPress: boolean | null = null;
+  let wasPinnedAtPress: boolean | null = null;
+
+  function setOpen(isOpenNow: boolean) {
+    isOpen = isOpenNow;
+    isPinned = isOpenNow;
+  }
+
+  function handleOpenChange(isOpenNow: boolean) {
+    if (!isOpenNow) {
+      isPinned = false;
+    }
+  }
 
   function runHandler(handler: unknown, event: Event) {
     if (typeof handler === "function") {
@@ -38,7 +56,7 @@
   }
 
   function handlePointerDown(event: PointerEvent, sharedHandler: unknown) {
-    wasOpenAtPress = isOpen;
+    wasPinnedAtPress = isPinned;
     event.stopPropagation();
     // The shared tooltip closes an open tooltip here and cancels a pending hover open, so a
     // hover timer never opens it again after a click closed it.
@@ -48,8 +66,8 @@
   function handleClick(event: MouseEvent, sharedHandler: unknown) {
     event.stopPropagation();
     runHandler(sharedHandler, event);
-    isOpen = !(wasOpenAtPress ?? isOpen);
-    wasOpenAtPress = null;
+    setOpen(!(wasPinnedAtPress ?? isPinned));
+    wasPinnedAtPress = null;
   }
 
   function handleKeyDown(event: KeyboardEvent, sharedHandler: unknown) {
@@ -57,10 +75,10 @@
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       event.stopPropagation();
-      isOpen = !isOpen;
+      setOpen(!isOpen);
     } else if (event.key === "Escape" && isOpen) {
       event.stopPropagation();
-      isOpen = false;
+      setOpen(false);
     }
   }
 
@@ -75,7 +93,7 @@
 </script>
 
 <Tooltip.Provider>
-  <Tooltip.Root bind:open={isOpen}>
+  <Tooltip.Root bind:open={isOpen} onOpenChange={handleOpenChange}>
     <Tooltip.Trigger>
       {#snippet child({ props })}
         {@render trigger({ props: infoTriggerProps(props) })}

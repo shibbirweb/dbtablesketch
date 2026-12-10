@@ -69,7 +69,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11, `coverage.md`; Q1 open for the adviser)
 - [x] Part 2 Fixes and unit tests (2026-12-11, head `4179199`, CI green)
-- [x] Part 3 E2e and ready (2026-12-11, head `955d7e3`, CI green)
+- [x] Part 3 E2e and ready (2026-12-11; reopened after the develop merge `7b5c055`, fixed in `info-tooltip.svelte`: a click pins the tooltip; every check green on the fix commit)
 
 ## Decisions
 
@@ -84,6 +84,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Final summary for the fold.
 
-- Done: part 3. E2e tests: `apps/web/tests/e2e/export-notes.spec.ts` (SN-05.1: an SVG holds every note with its text, a PNG is drawn with a far-right note, an SQL export leaves the notes out) and `navigation-click-tooltips.spec.ts` (NV-06.1 on both pages: the linked file's tooltip on click, Enter and Space; the card's table and column comment icons on click and Enter, a click moves and selects nothing). Shared export helpers moved to `export-images-pages.ts`. CHANGELOG line under Unreleased > Changed. `coverage.md` Result filled for every row. CI green on `955d7e3`.
+- Done: part 3. E2e tests: `apps/web/tests/e2e/export-notes.spec.ts` (SN-05.1: an SVG holds every note with its text, a PNG is drawn with a far-right note, an SQL export leaves the notes out) and `navigation-click-tooltips.spec.ts` (NV-06.1 on both pages: the linked file's tooltip on click, Enter and Space; the card's table and column comment icons on click and Enter, a click moves and selects nothing). Shared export helpers moved to `export-images-pages.ts`. CHANGELOG line under Unreleased > Changed. `coverage.md` Result filled for every row.
+- Fix after reopening: the NV-06.1 e2e tests had failed on `955d7e3` too (on every retry, both pages), not only after the develop merge `7b5c055`; the earlier "CI green" was wrong. Cause: the tooltips open on hover with no delay, so the pointer reaching the trigger opened the tooltip before the press, and the click toggled it shut; a mouse click could never open it. `apps/web/src/lib/components/info-tooltip.svelte` now keeps `isPinned`: a click pins the tooltip open (even when hover opened it), a click on a pinned one closes it, any close (leave, Escape, outside, blur) unpins; Enter and Space still toggle. No test changed.
 - Whole task: SN-05.1 already held in code (unit tests from part 2, e2e now); NV-06.1 needed the shared `InfoTooltip` (D4, D6) on the linked file badge and the card's comment icons. Criteria are not ticked here; the adviser ticks them at the fold.
 - Open questions: none.
