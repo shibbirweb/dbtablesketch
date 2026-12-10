@@ -68,7 +68,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11: `coverage.md`, 10 rows, Q1 and Q2 open for the adviser)
-- [ ] Part 2 Menus and panel
+- [ ] Part 2 Menus and panel (2026-12-11: code pushed, waiting for CI)
 - [ ] Part 3 E2e and ready
 
 ## Decisions
