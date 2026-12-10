@@ -1,0 +1,150 @@
+// Measures the built app's JavaScript against its budgets (PF-03.1; the budgets in
+// performance-budgets.json, PF-03.2). Two sizes, both gzip at level 9 and summed per file:
+//
+// - first load: what the browser fetches before the start page shows. That is every script
+//   `index.html` loads, imports or preloads, plus the start page's own route node (the static
+//   build's `index.html` is the fallback for every route, so it does not name it), followed
+//   through their static imports, since SvelteKit's modulepreload list leaves some out.
+// - total: every `.js` file under `_app/immutable/`, the core worker and lazy chunks included.
+//
+//     (cd apps/web && bunx --bun vite build)
+//     bun scripts/bundle-size.ts   # measures apps/web/build, exits 1 over budget
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+
+export type BundleSizes = {
+  firstLoadGzipBytes: number;
+  totalGzipBytes: number;
+  /** The first load's files, relative to the build folder and sorted. */
+  firstLoadFiles: string[];
+};
+
+export type BundleBudget = {
+  firstLoadGzipBytes: number;
+  totalGzipBytes: number;
+};
+
+const immutableFolder = join("_app", "immutable");
+
+/** Every `_app/immutable/...js` path a text names, as the build folder's relative path. */
+function immutableScriptsNamedIn(text: string): string[] {
+  const scriptPaths = text.match(/[^"'`\s()]*_app\/immutable\/[^"'`\s()]+\.js/g) ?? [];
+  return scriptPaths.map((scriptPath) => scriptPath.slice(scriptPath.indexOf("_app/")));
+}
+
+/** The files a module imports statically (`import ... from "x"`, `import "x"`, `export ... from "x"`). */
+function staticImportsOf(buildFolder: string, scriptPath: string): string[] {
+  const text = readFileSync(join(buildFolder, scriptPath), "utf8");
+  const importPattern = /(?:\bfrom|\bimport)\s*["']([^"']+\.js)["']/g;
+  const imports: string[] = [];
+  for (const [, importSpecifier = ""] of text.matchAll(importPattern)) {
+    const importedPath = relative(
+      buildFolder,
+      join(buildFolder, dirname(scriptPath), importSpecifier),
+    );
+    if (existsSync(join(buildFolder, importedPath))) {
+      imports.push(importedPath);
+    }
+  }
+  return imports;
+}
+
+/**
+ * The start page's route node: the router's dictionary in the app entry maps "/" to its node
+ * number (`"/":[2]`), and the node is `_app/immutable/nodes/<number>.<hash>.js`.
+ */
+function startPageNode(buildFolder: string, firstLoadScripts: string[]): string {
+  const appEntry = firstLoadScripts.find((scriptPath) =>
+    /_app\/immutable\/entry\/app\.[^/]+\.js$/.test(scriptPath),
+  );
+  if (appEntry === undefined) {
+    throw new Error("index.html loads no app entry (_app/immutable/entry/app.*.js)");
+  }
+  const appEntryText = readFileSync(join(buildFolder, appEntry), "utf8");
+  const startRoute = appEntryText.match(/["']\/["']\s*:\s*\[\s*~?(\d+)/);
+  if (startRoute === null) {
+    throw new Error(`${appEntry} has no route for "/" in its dictionary`);
+  }
+  const nodesFolder = join(buildFolder, immutableFolder, "nodes");
+  const nodeFile = readdirSync(nodesFolder).find((fileName) =>
+    fileName.startsWith(`${startRoute[1]}.`),
+  );
+  if (nodeFile === undefined) {
+    throw new Error(`The start page's node ${startRoute[1]} is missing from ${nodesFolder}`);
+  }
+  return join(immutableFolder, "nodes", nodeFile);
+}
+
+function gzipBytes(buildFolder: string, scriptPath: string): number {
+  return Bun.gzipSync(readFileSync(join(buildFolder, scriptPath)), { level: 9 }).length;
+}
+
+/** The first-load and total JavaScript of a static SvelteKit build, gzip. */
+export function bundleSizes(buildFolder: string): BundleSizes {
+  const indexScripts = immutableScriptsNamedIn(
+    readFileSync(join(buildFolder, "index.html"), "utf8"),
+  ).filter((scriptPath) => existsSync(join(buildFolder, scriptPath)));
+  const firstLoad = new Set<string>();
+  const waiting = [...indexScripts, startPageNode(buildFolder, indexScripts)];
+  while (waiting.length > 0) {
+    const scriptPath = waiting.pop() as string;
+    if (!firstLoad.has(scriptPath)) {
+      firstLoad.add(scriptPath);
+      waiting.push(...staticImportsOf(buildFolder, scriptPath));
+    }
+  }
+  const firstLoadFiles = [...firstLoad].sort();
+  const allScripts = readdirSync(join(buildFolder, immutableFolder), { recursive: true })
+    .map((entry) => join(immutableFolder, String(entry)))
+    .filter((scriptPath) => scriptPath.endsWith(".js"));
+  const sum = (scriptPaths: string[]) =>
+    scriptPaths.reduce((bytes, scriptPath) => bytes + gzipBytes(buildFolder, scriptPath), 0);
+  return {
+    firstLoadGzipBytes: sum(firstLoadFiles),
+    totalGzipBytes: sum(allScripts),
+    firstLoadFiles,
+  };
+}
+
+/** One line per budget the sizes exceed; empty within budget. */
+export function bundleProblems(sizes: BundleSizes, budget: BundleBudget): string[] {
+  const problems: string[] = [];
+  if (sizes.firstLoadGzipBytes > budget.firstLoadGzipBytes) {
+    problems.push(
+      `First load: ${sizes.firstLoadGzipBytes} bytes gzip, over its budget of ${budget.firstLoadGzipBytes} bytes`,
+    );
+  }
+  if (sizes.totalGzipBytes > budget.totalGzipBytes) {
+    problems.push(
+      `Total: ${sizes.totalGzipBytes} bytes gzip, over its budget of ${budget.totalGzipBytes} bytes`,
+    );
+  }
+  return problems;
+}
+
+if (import.meta.main) {
+  const repositoryFolder = join(import.meta.dir, "..");
+  const budgets = JSON.parse(
+    readFileSync(join(repositoryFolder, "performance-budgets.json"), "utf8"),
+  ) as { bundle: BundleBudget };
+  const buildFolder = join(repositoryFolder, "apps", "web", "build");
+  if (!existsSync(join(buildFolder, "index.html"))) {
+    console.error(
+      `No app build at ${buildFolder}: run (cd apps/web && bunx --bun vite build) first`,
+    );
+    process.exit(1);
+  }
+  const sizes = bundleSizes(buildFolder);
+  console.log(
+    `First load: ${sizes.firstLoadGzipBytes} bytes gzip (budget ${budgets.bundle.firstLoadGzipBytes})`,
+  );
+  console.log(`  ${sizes.firstLoadFiles.join("\n  ")}`);
+  console.log(
+    `Total: ${sizes.totalGzipBytes} bytes gzip (budget ${budgets.bundle.totalGzipBytes})`,
+  );
+  const problems = bundleProblems(sizes, budgets.bundle);
+  if (problems.length > 0) {
+    console.error(problems.join("\n"));
+    process.exit(1);
+  }
+}

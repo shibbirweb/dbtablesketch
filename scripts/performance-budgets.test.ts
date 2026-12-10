@@ -1,0 +1,71 @@
+import { describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const repositoryRoot = join(import.meta.dir, "..");
+const budgetsFileName = "performance-budgets.json";
+const performanceTestsFolder = join(repositoryRoot, "apps", "web", "tests", "performance");
+
+function readText(file: string): string {
+  return readFileSync(file, "utf8");
+}
+
+/** Every leaf of a budgets object with its path, skipping the `$comment`. */
+function budgetLeaves(value: unknown, path: string): Array<{ path: string; leaf: unknown }> {
+  if (Array.isArray(value)) {
+    return value.flatMap((entry, index) => budgetLeaves(entry, `${path}[${index}]`));
+  }
+  if (value !== null && typeof value === "object") {
+    return Object.entries(value).flatMap(([key, entry]) => {
+      if (key === "$comment") {
+        return [];
+      }
+      return budgetLeaves(entry, path === "" ? key : `${path}.${key}`);
+    });
+  }
+  return [{ path, leaf: value }];
+}
+
+describe("performance budgets file", () => {
+  const budgets = JSON.parse(readText(join(repositoryRoot, budgetsFileName)));
+
+  test("PF-03.2 every budget lives in performance-budgets.json", () => {
+    for (const group of ["canvas", "autoLayout", "import", "bundle"]) {
+      expect(budgets[group]).toBeDefined();
+    }
+    for (const { path, leaf } of budgetLeaves(budgets, "")) {
+      expect(typeof leaf, path).toBe("number");
+      expect(leaf as number, path).toBeGreaterThan(0);
+    }
+  });
+
+  test("PF-03.2 every performance check reads its budgets from performance-budgets.json", () => {
+    const readers = [
+      join(performanceTestsFolder, "canvas-speed-pages.ts"),
+      join(performanceTestsFolder, "import-speed.spec.ts"),
+      join(performanceTestsFolder, "auto-layout-speed.spec.ts"),
+      join(repositoryRoot, "scripts", "bundle-size.ts"),
+    ];
+    for (const reader of readers) {
+      expect(readText(reader), reader).toContain(budgetsFileName);
+    }
+
+    const specFiles = readdirSync(performanceTestsFolder).filter((name) =>
+      name.endsWith(".spec.ts"),
+    );
+    expect(specFiles.length).toBeGreaterThan(0);
+    for (const specFile of specFiles) {
+      const specText = readText(join(performanceTestsFolder, specFile));
+      const readsBudgetsDirectly = specText.includes(budgetsFileName);
+      const readsThroughHelper = [...specText.matchAll(/from "\.\/([^"]+)"/g)].some((match) => {
+        const helperFile = join(performanceTestsFolder, `${match[1]}.ts`);
+        return readText(helperFile).includes(budgetsFileName);
+      });
+      expect(readsBudgetsDirectly || readsThroughHelper, specFile).toBe(true);
+    }
+  });
+
+  test("PF-03.2 WASM size budgets wait for Phase 1b", () => {
+    expect(budgets.$comment).toMatch(/WASM sizes \(Phase 1b\)/);
+  });
+});

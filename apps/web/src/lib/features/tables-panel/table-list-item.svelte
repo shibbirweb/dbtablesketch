@@ -2,8 +2,9 @@
   // A table in the Tables list. Closed, it shows its color, name and column count as the design
   // preview does, with its columns read-only when every table's columns are shown (TB-10.2);
   // clicking it selects the table, opens it here and brings it into view (NV-02.1). Open, it
-  // shows its columns (TB-10.1), a pencil to rename it (TB-03.1) and a menu with its settings,
-  // Duplicate (TB-06) and Delete (TB-07). A new table's name field takes focus with the name
+  // shows its columns (TB-10.1), a pencil to rename it (TB-03.1), a crosshair that selects it
+  // and brings it into view again (CV-08.1) and a menu with its settings, Duplicate (TB-06) and
+  // Delete (TB-07). A new table's name field takes focus with the name
   // selected (TB-02.2). The list measures the row (`measure`), since it draws only rows in view.
   import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
   import CopyIcon from "@lucide/svelte/icons/copy";
@@ -217,6 +218,14 @@
             <PencilIcon aria-hidden="true" class="size-3.5" />
           </button>
         {/if}
+        <button
+          type="button"
+          class={iconButton}
+          aria-label={messages.locateTable(tableName)}
+          onclick={openTable}
+        >
+          <CrosshairIcon aria-hidden="true" class="size-3.5" />
+        </button>
         <DropdownMenu.Root>
           <DropdownMenu.Trigger class={iconButton} aria-label={messages.tableMoreOf(tableName)}>
             <EllipsisVerticalIcon aria-hidden="true" class="size-4" />

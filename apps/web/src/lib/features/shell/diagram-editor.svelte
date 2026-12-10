@@ -69,6 +69,7 @@
   } from "#lib/features/diagrams/file-transfer.ts";
   import FirstVisitDialog from "#lib/features/diagrams/first-visit-dialog.svelte";
   import { rememberLastDiagram } from "#lib/features/diagrams/last-diagram.ts";
+  import { newDiagramAddress } from "#lib/features/diagrams/new-diagram-link.ts";
   import PreferencesDialog from "#lib/features/diagrams/preferences-dialog.svelte";
   import ReplaceFileDialog from "#lib/features/diagrams/replace-file-dialog.svelte";
   import SaveAsDialog from "#lib/features/diagrams/save-as-dialog.svelte";
@@ -363,6 +364,8 @@
       toggle: () => savingPreferences.update({ isAutosaveOn: !savingPreferences.isAutosaveOn }),
     },
     closeDiagram: () => void goto(resolve("/")),
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- the list's address, resolved
+    startNewDiagram: () => void goto(newDiagramAddress(resolve("/"))),
     canvas,
     index,
     layout,
