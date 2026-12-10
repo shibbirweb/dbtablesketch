@@ -69,30 +69,33 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight at the adviser handoff (2026-12-10, evening; the owner asked
-  for a fresh adviser session). Two tasks run in parallel worktrees, each
-  part in its own Orca tab (owner: independent tasks may run at once):
+- In flight (2026-12-10, night; #541, the pr check fold, merged as
+  `f9084ff`). Two tasks run in parallel worktrees, each part in its own
+  Orca tab (owner: independent tasks may run at once):
   - `acceptance-test-results` (`worktrees/acceptance-test-results`,
-    `ci/acceptance-test-results`, draft #536, #514): part 1 (#532) pushed
-    `1e1dad4` "part 1 done"; its tab may still wait for CI. Check it from
-    the plan README, close #532 and its tab, write part 2's Code section
-    (Rust JUnit with cargo-nextest, Sonnet), then part 3 (website
-    reports, Opus, marks #536 ready).
+    `ci/acceptance-test-results`, draft #536, #514): part 1 (#532)
+    checked and closed (a macOS runner was never picked up on its docs
+    commit, not a failure); part 2 (#533, Sonnet, cargo-nextest JUnit,
+    plan D5: the report's file name marks the rust suite) running. Then
+    part 3 (website reports, Opus, marks #536 ready).
   - `dialect-criteria` (`worktrees/dialect-criteria`,
     `feat/dialect-criteria`, draft #540, DB-04 to DB-08, #53 to #57):
-    part 1 (#537) checked and closed; part 2 (#538, Opus) running, tests
-    for DB-04.1, DB-05.2, DB-06.1 and DB-08.1 pushed (`5dd84b3`), the
-    catalog additions (plan D4) next. Then part 3 (`?driver=` link, e2e,
-    Sonnet; its Code section from `coverage.md` "For part 3").
-  - This fold (#541) merges on green; then remove
-    `worktrees/pr-check-dependabot` and its branches. #491 (Dependabot)
-    was asked to rebase: check its `pr` check passes, then merge it on
-    green.
+    parts 1 and 2 (#537, #538) checked and closed; part 3 (#539, Sonnet,
+    `?driver=` link, e2e, CHANGELOG, marks #540 ready; plan D5: `pgsql`,
+    `postgresql`, `mysql`, the link wins over reopening, `isListed`
+    renamed `is_listed`) running.
+  - Dependabot pull requests cannot merge: CodeQL default setup never
+    analyzes their branches, so the required `Analyze (...)` checks never
+    appear. The owner (2026-12-10): redo each as our own pull request.
+    #491 (`actions/setup-node` 7.1.0 to 7.2.0, #310) is redone on
+    `chore/setup-node-7-2-0` (`worktrees/setup-node-bump`) and closed;
+    merge on green, then remove the worktree.
   - Open for the owner: the WS-02 landing page sections (asked, not
     answered); #513 Dependabot security updates (an owner setting). The
     adviser's own choices the owner may change: D3 of the archived low
-    zoom plan (rectangles: click selects, no moves or menus) and D4 of
-    `dialect-criteria` (types beyond the preview's list found when typed).
+    zoom plan (rectangles: click selects, no moves or menus), D4 and D5
+    of `dialect-criteria` (types beyond the preview's list found when
+    typed; the `?driver=` values).
 - The `pr` check accepts Dependabot (2026-12-10; #531 merged, plan in
   `docs/plans/archive/pr-check-dependabot/`, part #530, closes the
   review gap #515): the title is checked with the pull request's author,
@@ -386,3 +389,6 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 - 2026-12-10: The `pr` check fix for Dependabot merged (#531, one Sonnet
   part, #515 closed). Two tasks run in parallel worktrees: the
   acceptance check's test results (#536) and the dialect criteria (#540).
+- 2026-12-10: #541 merged. Dependabot pull requests never get CodeQL's
+  required checks; the owner chose to redo them as our own pull
+  requests, starting with #491 (setup-node 7.2.0).
