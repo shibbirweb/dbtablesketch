@@ -67,7 +67,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 ## Status
 
 - [x] Plan drafted 2026-12-11.
-- [ ] Part 1 Audit
+- [x] Part 1 Audit (2026-12-11, `coverage.md`)
 - [ ] Part 2 Arrange and history
 - [ ] Part 3 E2e and ready
 
@@ -81,8 +81,8 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Done: plan drafted.
-- Left: parts 1 to 3.
-- Decisions: D1 to D3.
-- Files: this README and the part files.
-- Open questions: none.
+- Done: part 1. `coverage.md` has 18 rows (11 for SE-10.1: six aligns, two spreads, three or more, one undo step, locked tables; 7 for SE-04.1: move, edit, add, delete, import, paste, by key on each page), each with `path:line` evidence, the preview's behavior and a Planned in. Checked on `8d0fb28`; `origin/develop` still `91f8589`, no drift.
+- Left: part 2 (unit tests, "For part 2" in `coverage.md`), then part 3 (e2e in two new spec files, "For part 3").
+- Decisions: D1 to D3. Finding: no code gap. Both pages already run every Arrange action from the inspector and the context menu through the shared geometry as one undo step leaving locked tables, and every change kind is one history entry undone and redone by the keys outside fields. Every gap is a missing test: no unit test of `arrange-tables.ts`, of the real Arrange actions or of SE-04.1 in the core; the existing SE-10.1 e2e (`canvas-behavior.spec.ts:469`, `:1660`) covers only three actions from the inspector, and the SE-04.1 e2e (`selection.spec.ts:93`) only the real page and not import or columns.
+- Files: `coverage.md`, this README.
+- Open questions: none. For the adviser: part 3's Code must name the preview's column name field and Add column control for the SE-04.1 column tests (the real ones are in `e2e/columns.spec.ts:94`).
