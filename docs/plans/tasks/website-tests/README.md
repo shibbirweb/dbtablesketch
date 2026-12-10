@@ -59,7 +59,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 |---|---|---|---|---|
 | 1 | `part-01-link-crawler-and-axe-named.md` | sonnet | #498 | The crawler, named WS-10.1, starts from every docs page, `/changelog/`, `/llms.txt` and `/llms-full.txt` and follows the links in the text files too; the axe tests named WS-10.2 |
 | 2 | `part-02-lighthouse-test.md` | opus | #499 | `lighthouse` added, a Playwright project that runs a WS-10.3 test on the landing page after the other tests, the scores CI measured in Handoff |
-| 3 | `part-03-budgets-green-and-ready.md` | opus | #500 | The landing page meets every budget in CI without changing its look; every check green, the pull request ready |
+| 3 | `part-03-budgets-green-and-ready.md` | sonnet | #500 | The landing page meets every budget in CI without changing its look; every check green, the pull request ready |
 
 The parts run one at a time, in order: 3 needs 2's scores; 1 stands alone but runs first on the one branch.
 
@@ -76,6 +76,7 @@ The parts run one at a time, in order: 3 needs 2's scores; 1 stands alone but ru
 - D2 (2026-12-10): WS-10.3 is a Playwright test that runs the `lighthouse` package (13.8.0, Apache-2.0) against Playwright's Chromium over a remote debugging port, not `@lhci/cli` with a `lighthouserc` (the 2026-11-30 handoff's idea). Reason: the acceptance check needs a passing test named `WS-10.3 ...`; a test in the existing `website build` job adds no new CI job or required check; `@lhci/cli` would add its own server, express, inquirer and a second Chrome on top of `lighthouse` itself. `07-site.md` says "Lighthouse budgets in a Playwright test" accordingly.
 - D3 (2026-12-10): Lighthouse runs with its default settings (mobile form factor, simulated throttling), the median of 3 runs per category, in its own Playwright project that depends on the `chromium` project so no other test shares the CPU. Reason: the default is the score people know; the median and the quiet run keep CI noise out of a 90 budget.
 - D4 (2026-12-10): part 1 runs on Sonnet, parts 2 and 3 on Opus. Reason: part 1 renames two tests and extends a loop from an exact Code section; parts 2 and 3 wire a new tool into Playwright and may need performance work judged against the unchanged look.
+- D5 (2026-12-10, adviser after part 2): part 3 runs on Sonnet, not Opus, and changes no landing page code. Reason: part 2 measured every budget met in CI (performance 92, the others 100, the same in all three runs), so part 3 only confirms the checks, writes the pull request description and marks it ready from an exact Code section (D4 named Opus only for performance work).
 
 ## Handoff
 
