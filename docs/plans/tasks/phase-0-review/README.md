@@ -87,7 +87,7 @@ The parts run one at a time, in order: parts 2 and 3 add rows after part 1's; pa
 - [x] Plan drafted 2026-12-10.
 - [x] Part 1 Done-when and runtimes (2026-12-10, R01 to R18)
 - [x] Part 2 Workstreams W1 to W5 (2026-12-10, R19 to R45)
-- [ ] Part 3 Workstreams W6 to W10
+- [x] Part 3 Workstreams W6 to W10 (2026-12-10, R46 to R83)
 - [ ] Part 4 Apply findings
 
 ## Decisions
@@ -101,8 +101,8 @@ The parts run one at a time, in order: parts 2 and 3 add rows after part 1's; pa
 
 Each part replaces this section when it ends.
 
-- Done: part 1 (R01 to R18) and part 2 (2026-12-10, R19 to R45 for `12-phase-0.md:102` to `:261`): 20 holds (R19, R20, R22 to R29, R31, R34 to R36, R39, R41 to R45), 5 drift (R21, R30, R32, R33, R40), 2 gaps: R37 (Playwright and Rust test results never reach the `acceptance` job, so the first Accepted feature with such criteria fails `acceptance.ts --reports`) and R38 (the `pr` check refuses Dependabot pull requests: #491 fails on its `chore:[#310]: ...` title and its `Signed-off-by` trailer). 0 superseded. Next free ID: R46.
-- Left: parts 3 and 4. Part 3: R37 also covers W5 `:253` to `:254`; R35 lists which CI scripts are tested from which test file; #491 (open Dependabot pull request) is the only Dependabot pull request so far. Part 4: R21, R30, R32, R33 and R40 actions contain escaped backticks and pipes (`\``, `\|`); R33 adds two table rows after the `acceptance` row. R38 is a gap only (an issue, no doc edit); the "(verify)" at `12-phase-0.md:189` stays until that issue is fixed.
+- Done: parts 1 to 3 (R01 to R83). Part 3 (2026-12-10, R46 to R83 for `12-phase-0.md:262` to `:525`): 29 holds, 8 drift (R51, R56, R57, R59, R69, R75, R78, R81), 1 superseded (R60), 0 gaps. Next free ID: R84.
+- Left: part 4. All drift and superseded rows of parts 1 to 3 have actions; gap issues are only R37 and R38 (part 2). Notes for part 4: R59 and R69 each hold two edits (joined by "and"); R60 adds one line under the W9 heading; R75 edits `:506`, R16 edits `:88` (same range, two places); R78 replaces a whole table row and R81 a cell (escaped backticks and pipes, `\``, `\|`). R56 mentions an unused i18n string (`editorComingSoon`), no issue. W10 line numbers in the part 3 file were off (W10 starts at `:421`, Website rebuilt `:442`, its settled details `:464`); the rows use the doc's real lines.
 - Decisions: D1 to D4; none new.
-- Files: `docs/plans/tasks/phase-0-review/findings.md`, this README. Local checks: `bun scripts/ci/no-em-dash.ts`, Prettier on the plan folder.
+- Files: `docs/plans/tasks/phase-0-review/findings.md`, this README. Local checks: `bun scripts/ci/no-em-dash.ts`, `bun run format:check`.
 - Open questions: none.
