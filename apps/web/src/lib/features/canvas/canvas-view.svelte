@@ -304,6 +304,12 @@
   $effect(() => {
     const view = flowViewport;
     canvas.zoom = view.zoom;
+    // Until the opened document's view is restored, this is Svelte Flow's first view (0, 0 at
+    // 100%). Saving it would overwrite the diagram's saved view while a large diagram's index is
+    // still loading, and the restore would then read it back.
+    if (!isReady) {
+      return;
+    }
     untrack(() => {
       viewport.update(view);
       requestViewportThrottled();

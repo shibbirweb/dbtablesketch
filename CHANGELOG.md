@@ -49,6 +49,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Fixed
 
+- A very large diagram (thousands of tables) opens where you left it, at the zoom and place you last viewed, instead of at the top-left at 100%.
 - A long MySQL enum or set type no longer pushes the column name out of its row on the canvas.
 - Changing a column's type right after switching on Unsigned or Auto increment clears the attribute when the new type does not take it.
 - Double-clicking a table's corner to fit its width no longer widens the table to a MySQL enum's whole list of values: the type stays cut short with every value in its tooltip, as in the design preview. In the design preview, changing a column's type clears auto increment and unsigned when the new type does not take them, and fitting a MySQL table's width makes room for `unsigned`.
