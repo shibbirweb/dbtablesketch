@@ -68,7 +68,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11, `coverage.md`)
-- [ ] Part 2 Arrange and history
+- [x] Part 2 Arrange and history (2026-12-11, 3 unit test files)
 - [ ] Part 3 E2e and ready
 
 ## Decisions
@@ -82,8 +82,8 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Done: part 1. `coverage.md` has 18 rows (11 for SE-10.1: six aligns, two spreads, three or more, one undo step, locked tables; 7 for SE-04.1: move, edit, add, delete, import, paste, by key on each page), each with `path:line` evidence, the preview's behavior and a Planned in. Checked on `8d0fb28`; `origin/develop` still `91f8589`, no drift.
-- Left: part 2 (unit tests, "For part 2" in `coverage.md`), then part 3 (e2e in two new spec files, "For part 3").
-- Decisions: D1 to D3. Finding: no code gap. Both pages already run every Arrange action from the inspector and the context menu through the shared geometry as one undo step leaving locked tables, and every change kind is one history entry undone and redone by the keys outside fields. Every gap is a missing test: no unit test of `arrange-tables.ts`, of the real Arrange actions or of SE-04.1 in the core; the existing SE-10.1 e2e (`canvas-behavior.spec.ts:469`, `:1660`) covers only three actions from the inspector, and the SE-04.1 e2e (`selection.spec.ts:93`) only the real page and not import or columns.
-- Files: `coverage.md`, this README.
-- Open questions: none. For the adviser: part 3's Code must name the preview's column name field and Add column control for the SE-04.1 column tests (the real ones are in `e2e/columns.spec.ts:94`).
+- Done: part 2. Three new unit test files, all passing, no code changed: `lib/features/canvas-ui/arrange-tables.test.ts` (4 tests: six aligns, equal gaps across and down, fewer than three), `lib/commands/table-actions.svelte.test.ts` (4 tests on the real `alignTables` and `distributeTables` over the core worker: one undo step named "3 tables aligned" or "3 tables spread evenly", undo restores, a locked table stays, two tables change nothing), `lib/core/ts-core/history-acceptance.test.ts` (2 tests: move, table rename, column edit, added table, added column, delete, paste and import each one entry that undo reverses and redo repeats exactly; three changes walked back and forth). `coverage.md` Result is filled for all 17 rows with a unit-test line.
+- Left: part 3 (e2e in `selection-arrange.spec.ts` and `selection-undo-redo.spec.ts`, "For part 3" in `coverage.md`, then `gh pr ready 577`).
+- Decisions: D1 to D4. Finding: no test showed a difference from the criterion, so no code changed and the CHANGELOG needs no line. The locked-table test confirms a locked table counts in the geometry (the others line up with the furthest right edge, not the locked table's).
+- Files: the three test files, `coverage.md`, this README. A fresh worktree needs `bunx --bun svelte-kit sync` in `apps/web` before vitest runs.
+- Open questions: none. For the adviser: part 3's Code still has to name the preview's column name field and Add column control (see the note in the earlier Handoff).
