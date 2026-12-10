@@ -15,3 +15,4 @@ start.
 | [static-mode-on-pages](static-mode-on-pages/README.md) | #489 | PG-09.4, PG-10.3 (parts 3 to 5, PG-10.1 and PG-10.2, moved to a new plan, D7) |
 | [offline-and-deep-links](offline-and-deep-links/README.md) | #496 | PG-10.1, PG-10.2 |
 | [website-tests](website-tests/README.md) | #501 | WS-10.1 to WS-10.3 |
+| [website-live-fix](website-live-fix/README.md) | #505 | none (WS-01.3, PG-10.1 and WS-10.3 pass on the live site again) |
