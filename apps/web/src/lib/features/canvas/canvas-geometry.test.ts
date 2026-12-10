@@ -1,6 +1,14 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, test } from "vitest";
 
-import { gridOffsetOnScreen } from "./canvas-geometry.ts";
+import {
+  countTablesInView,
+  gridOffsetOnScreen,
+  isRectanglesDrawing,
+  rectanglesDrawingBelowZoom,
+  rectanglesDrawingFromTablesInView,
+} from "./canvas-geometry.ts";
 
 describe("gridOffsetOnScreen", () => {
   test("PF-01.5 the grid starts on a whole pixel when the anchor lands between two", () => {
@@ -18,5 +26,44 @@ describe("gridOffsetOnScreen", () => {
     expect(gridOffsetOnScreen(-2770, 0.35, 0, 2)).toBe(-970.5);
     expect(gridOffsetOnScreen(-2770, 0.35, 0.3, 2)).toBe(-970);
     expect(gridOffsetOnScreen(-2770, 0.35, 0, 0)).toBe(-970);
+  });
+});
+
+describe("the rectangles drawing switch", () => {
+  test("PF-01.6 the switch reads the same numbers as the budgets file", () => {
+    const budgets = JSON.parse(
+      readFileSync(new URL("../../../../../../performance-budgets.json", import.meta.url), "utf8"),
+    ) as {
+      canvas: { rectanglesDrawingBelowZoom: number; rectanglesDrawingFromTablesInView: number };
+    };
+    expect(budgets.canvas.rectanglesDrawingBelowZoom).toBe(rectanglesDrawingBelowZoom);
+    expect(budgets.canvas.rectanglesDrawingFromTablesInView).toBe(
+      rectanglesDrawingFromTablesInView,
+    );
+  });
+
+  test("PF-01.6 tables are drawn as rectangles only below 15% with 500 or more in view", () => {
+    expect(isRectanglesDrawing(0.1, 500)).toBe(true);
+    expect(isRectanglesDrawing(0.149, 5000)).toBe(true);
+    expect(isRectanglesDrawing(0.15, 5000)).toBe(false);
+    expect(isRectanglesDrawing(0.35, 5000)).toBe(false);
+    expect(isRectanglesDrawing(0.1, 499)).toBe(false);
+    expect(isRectanglesDrawing(0.1, 17)).toBe(false);
+  });
+
+  test("PF-01.6 counts the tables that meet the view, partly shown ones too", () => {
+    const tables = [
+      { x: 0, y: 0, w: 100, h: 50 },
+      { x: 950, y: 450, w: 100, h: 100 },
+      { x: 1001, y: 0, w: 100, h: 50 },
+      { x: -200, y: -200, w: 100, h: 100 },
+    ];
+    // At 10%, offset by 0, a 100 by 50 px view shows diagram units 0 to 1,000 by 0 to 500.
+    const view = { x: 0, y: 0, zoom: 0.1, width: 100, height: 50 };
+    expect(countTablesInView(tables, view)).toBe(2);
+    // Panned 10 px right on screen: units -100 to 900 across, so the first and the fourth.
+    expect(countTablesInView(tables, { ...view, x: 10, y: 10 })).toBe(2);
+    expect(countTablesInView(tables, { ...view, x: 30, y: 30 })).toBe(2);
+    expect(countTablesInView(tables, { ...view, width: 0 })).toBe(0);
   });
 });

@@ -70,7 +70,7 @@ The parts run one at a time, in order. Part 1 can stop the plan (D5).
 - [x] Plan drafted 2026-12-10.
 - [x] Part 1 Measure (2026-12-10: the saved view bug fixed first, D6; cut-off 15%, 500 tables in view)
 - [x] Part 2 Rectangles layer (2026-12-10: `table-rectangles.ts` with 4 unit tests, `table-rectangles-layer.svelte`, not wired)
-- [ ] Part 3 Switching
+- [ ] Part 3 Switching (2026-12-10: switch, budgets numbers and the layer wired, pushed; waiting for CI)
 - [ ] Part 4 Tests and ready
 
 ## Decisions

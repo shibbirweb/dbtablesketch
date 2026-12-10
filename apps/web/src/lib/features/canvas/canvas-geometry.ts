@@ -26,6 +26,49 @@ export function detailForZoom(zoom: number): Detail {
 }
 
 /**
+ * Below this zoom, with at least `rectanglesDrawingFromTablesInView` tables in view, tables are
+ * drawn as rectangles on one canvas (PF-01.6, measured in the low zoom plan). The same numbers
+ * are in `performance-budgets.json` under `canvas`.
+ */
+export const rectanglesDrawingBelowZoom = 0.15;
+export const rectanglesDrawingFromTablesInView = 500;
+
+export function isRectanglesDrawing(zoom: number, tablesInView: number): boolean {
+  return zoom < rectanglesDrawingBelowZoom && tablesInView >= rectanglesDrawingFromTablesInView;
+}
+
+/** A table's box in diagram units, as the light index holds it. */
+type TableBox = { x: number; y: number; w: number; h: number };
+/** The view as Svelte Flow holds it (offset in screen pixels, zoom) and its size on screen. */
+type ViewOnScreen = { x: number; y: number; zoom: number; width: number; height: number };
+
+/**
+ * How many tables meet the view, as Svelte Flow counts the nodes it mounts (partly shown ones
+ * too): one pass over the light index, no DOM (PF-01.6).
+ */
+export function countTablesInView(tables: readonly TableBox[], view: ViewOnScreen): number {
+  if (view.width <= 0 || view.height <= 0 || view.zoom <= 0) {
+    return 0;
+  }
+  const left = -view.x / view.zoom;
+  const top = -view.y / view.zoom;
+  const right = left + view.width / view.zoom;
+  const bottom = top + view.height / view.zoom;
+  let count = 0;
+  for (const table of tables) {
+    if (
+      table.x <= right &&
+      table.x + table.w >= left &&
+      table.y <= bottom &&
+      table.y + table.h >= top
+    ) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+/**
  * The drawn height: the core's `h`, which is the header only when collapsed, otherwise the header
  * and one row per column (at least one), plus a line per comment while comments are shown
  * (CO-12.3), whatever the level of detail, so a table keeps its size when the level changes.

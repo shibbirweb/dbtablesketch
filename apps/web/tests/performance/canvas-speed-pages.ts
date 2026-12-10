@@ -161,6 +161,18 @@ export async function strokeAlong(
   await page.mouse.up();
 }
 
+/**
+ * The tables drawn: the rectangles the layer drew in its last frame while the tables are drawn
+ * as rectangles (PF-01.6), otherwise the nodes Svelte Flow mounted.
+ */
+async function countDrawnTables(page: Page): Promise<number> {
+  const rectangles = page.getByTestId("table-rectangles");
+  if ((await rectangles.count()) > 0) {
+    return Number((await rectangles.getAttribute("data-drawn-tables")) ?? 0);
+  }
+  return page.locator(".svelte-flow__node").count();
+}
+
 /** Four strokes in a square (left, up, right, down) with the pan tool, 800 ms each. */
 export async function panInASquare(page: Page): Promise<FrameReport> {
   const canvas = (await page.getByTestId("diagram-canvas").boundingBox())!;
@@ -171,7 +183,7 @@ export async function panInASquare(page: Page): Promise<FrameReport> {
     ).canvasFrameRecorder.start(),
   );
   const before = await canvasViewport(page);
-  const drawnTables = await page.locator(".svelte-flow__node").count();
+  const drawnTables = await countDrawnTables(page);
   const drawnLines = await page.locator(".svelte-flow__edge").count();
   await strokeAlong(page, { x: middle.x + 300, y: middle.y }, { x: -600, y: 0 }, 800);
   const firstStrokeMoved = before.x - (await canvasViewport(page)).x;
