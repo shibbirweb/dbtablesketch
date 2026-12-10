@@ -88,7 +88,7 @@ The parts run one at a time, in order: parts 2 and 3 add rows after part 1's; pa
 - [x] Part 1 Done-when and runtimes (2026-12-10, R01 to R18)
 - [x] Part 2 Workstreams W1 to W5 (2026-12-10, R19 to R45)
 - [x] Part 3 Workstreams W6 to W10 (2026-12-10, R46 to R83)
-- [ ] Part 4 Apply findings
+- [x] Part 4 Apply findings (2026-12-10, 83 rows: 58 holds, 21 drift, 1 superseded, 3 gaps)
 
 ## Decisions
 
@@ -101,8 +101,8 @@ The parts run one at a time, in order: parts 2 and 3 add rows after part 1's; pa
 
 Each part replaces this section when it ends.
 
-- Done: parts 1 to 3 (R01 to R83). Part 3 (2026-12-10, R46 to R83 for `12-phase-0.md:262` to `:525`): 29 holds, 8 drift (R51, R56, R57, R59, R69, R75, R78, R81), 1 superseded (R60), 0 gaps. Next free ID: R84.
-- Left: part 4. All drift and superseded rows of parts 1 to 3 have actions; gap issues are only R37 and R38 (part 2). Notes for part 4: R59 and R69 each hold two edits (joined by "and"); R60 adds one line under the W9 heading; R75 edits `:506`, R16 edits `:88` (same range, two places); R78 replaces a whole table row and R81 a cell (escaped backticks and pipes, `\``, `\|`). R56 mentions an unused i18n string (`editorComingSoon`), no issue. W10 line numbers in the part 3 file were off (W10 starts at `:421`, Website rebuilt `:442`, its settled details `:464`); the rows use the doc's real lines.
+- Done: all four parts. Part 4 (2026-12-10): `12-phase-0.md` edited for every drift and superseded row (R07 left for the fold), pointer edits for the gaps, three issues filed (R11 #513, R37 #514, R38 #515), Result filled for R01 to R83, pull request description set and #512 marked ready.
+- Left: the adviser checks CI on the head commit, merges #512 with `--match-head-commit`, then folds the plan: PROGRESS.md Stage row (R07: Phase 1 first beta, Phase 0 done, reviewed 2026-12-10), Resume here, Next up (the three gap issues), update log; moves the plan folder to `docs/plans/archive/phase-0-review/`; closes the part issues.
 - Decisions: D1 to D4; none new.
-- Files: `docs/plans/tasks/phase-0-review/findings.md`, this README. Local checks: `bun scripts/ci/no-em-dash.ts`, `bun run format:check`.
+- Files: `docs/plans/12-phase-0.md`, `docs/plans/tasks/phase-0-review/findings.md`, this README.
 - Open questions: none.
