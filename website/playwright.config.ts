@@ -23,8 +23,10 @@ export default defineConfig({
   // Two browsers at most on a laptop, so parallel worktrees do not overload it; CI uses its default.
   workers: process.env.CI ? undefined : 2,
   retries: process.env.CI ? 1 : 0,
+  // On CI the JUnit file's name places it in the website suite of scripts/acceptance.ts, as
+  // performance-junit.xml does for the app's performance suite.
   reporter: process.env.CI
-    ? [["list"], ["junit", { outputFile: "test-results/e2e-junit.xml" }]]
+    ? [["list"], ["junit", { outputFile: "test-results/website-junit.xml" }]]
     : "list",
   use: {
     baseURL: siteUrl.origin,

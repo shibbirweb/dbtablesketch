@@ -6,6 +6,9 @@
 //     bun scripts/acceptance.ts                  # names, ticks and the README status
 //     bun scripts/acceptance.ts --reports <dir>  # plus "passed in this run" from JUnit XML
 //     bun scripts/acceptance.ts --all            # list every feature, not only started ones
+//     bun scripts/acceptance.ts --reports <dir> --run-results-only
+//         # fail only when an Accepted feature's criterion has no passing test in this run, not on
+//         # doc problems (website.yml, D4: ci.yml's acceptance job checks the docs)
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -186,7 +189,8 @@ function decodeXml(text: string): string {
 /**
  * The suite of a test case, from the report's file name or format: `rust-junit.xml` is the
  * cargo-nextest report (.config/nextest.toml), whose bare integration test names have no `::`;
- * Bun alone writes a `file` attribute on
+ * `website-junit.xml` is the website's Playwright report (website/playwright.config.ts), whose
+ * class names are spec files like the app's; Bun alone writes a `file` attribute on
  * each test case; Playwright's class name is the spec file (`canvas-speed.spec.ts`), from the
  * performance suite when the report is `performance-junit.xml` (playwright.performance.config.ts);
  * Vitest's class name is the test file (`src/file-format.test.ts`); a name with `::` and none
@@ -196,6 +200,9 @@ function resultSuite(attributes: string, name: string, reportFile: string): Test
   const className = decodeXml(/\bclassname="([^"]*)"/.exec(attributes)?.[1] ?? "");
   if (/(^|\/)rust-junit\.xml$/.test(reportFile)) {
     return "rust";
+  }
+  if (/(^|\/)website-junit\.xml$/.test(reportFile)) {
+    return "website";
   }
   if (/\bfile="/.test(attributes)) {
     return "bun";
@@ -289,10 +296,15 @@ export type FeatureReport = {
   criteria: { id: string; ticked: boolean; tests: number; passed: boolean | null }[];
 };
 
-export type CheckResult = { problems: string[]; reports: FeatureReport[] };
+/**
+ * `problems` holds every broken rule; `runProblems` only the ones about this run's results (an
+ * Accepted feature's criterion without a passing test), which are also in `problems`.
+ */
+export type CheckResult = { problems: string[]; runProblems: string[]; reports: FeatureReport[] };
 
 export function checkAcceptance(input: CheckInput): CheckResult {
   const problems: string[] = [];
+  const runProblems: string[] = [];
   const statuses = new Map(input.readme.rows.map((row) => [row.id, row.status]));
   const knownCriteria = new Set(
     input.features.flatMap((feature) => feature.criteria.map((criterion) => criterion.id)),
@@ -321,9 +333,9 @@ export function checkAcceptance(input: CheckInput): CheckResult {
         if (!criterion.ticked) {
           problems.push(`${feature.id} is Accepted but ${criterion.id} is not ticked`);
         } else if (criterion.passed === false) {
-          problems.push(
-            `${feature.id} is Accepted but ${criterion.id} has no passing test in this run`,
-          );
+          const runProblem = `${feature.id} is Accepted but ${criterion.id} has no passing test in this run`;
+          problems.push(runProblem);
+          runProblems.push(runProblem);
         }
       }
     }
@@ -331,7 +343,7 @@ export function checkAcceptance(input: CheckInput): CheckResult {
   });
 
   problems.push(...readmeProblems(input.features, input.readme));
-  return { problems, reports };
+  return { problems, runProblems, reports };
 }
 
 /** The number of results per suite, for the log: `412 bun, 980 vitest, 1,350 playwright`. */
@@ -474,7 +486,7 @@ function main(args: string[]): number {
   if (results) {
     console.log(`Results read: ${resultsPerSuite(results)}`);
   }
-  const { problems, reports } = checkAcceptance({
+  const { problems, runProblems, reports } = checkAcceptance({
     features,
     readme,
     tests: collectTests(),
@@ -498,8 +510,9 @@ function main(args: string[]): number {
     0,
   );
   console.log(`${tested} / ${total} criteria have tests across ${reports.length} features.`);
-  if (problems.length > 0) {
-    console.error(`\nAcceptance problems:\n${problems.join("\n")}`);
+  const reportedProblems = args.includes("--run-results-only") ? runProblems : problems;
+  if (reportedProblems.length > 0) {
+    console.error(`\nAcceptance problems:\n${reportedProblems.join("\n")}`);
     return 1;
   }
   return 0;

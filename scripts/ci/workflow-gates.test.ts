@@ -170,6 +170,7 @@ describe("ci.yml", () => {
       "docs/wiki/getting-started.md",
       "CHANGELOG.md",
       "scripts/build-pages-site.ts",
+      "scripts/acceptance.ts",
     ]) {
       expect(areasFor([file]).website, file).toBe(true);
     }

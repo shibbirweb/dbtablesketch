@@ -215,6 +215,17 @@ describe("reading", () => {
     ).toBe(null);
   });
 
+  test("DR-06.1 a website report is read as the website suite", () => {
+    const xml =
+      '<testsuite name="landing.spec.ts"><testcase name="landing › WS-01.1 the landing page loads" classname="landing.spec.ts" time="0.8" /></testsuite>';
+    expect(
+      junitResults(xml, "website/test-results/website-junit.xml").map((result) => result.suite),
+    ).toEqual(["website"]);
+    expect(
+      junitResults(xml, "apps/web/test-results/e2e-junit.xml").map((result) => result.suite),
+    ).toEqual(["playwright"]);
+  });
+
   test("DR-06.1 a Playwright test in a report counts as passed", () => {
     const [playwrightTest] = typescriptTests(
       "apps/web/tests/e2e/tables-resize.spec.ts",
@@ -371,6 +382,43 @@ describe("rules", () => {
       expect(problems).toEqual([]);
       expect(reports[0]?.criteria.map((criterion) => criterion.passed)).toEqual([true, null]);
     });
+  });
+
+  test("DR-06.2 run results only reports an Accepted feature's failed website test, not doc problems", () => {
+    const websiteTests = typescriptTests(
+      "website/tests/e2e/landing.spec.ts",
+      [
+        '  test("TB-11.1 resizing saves the width", async () => {});',
+        '  test("TB-11.2 width never goes below the content", async () => {});',
+      ].join("\n"),
+    );
+    const results = junitResults(
+      [
+        '<testcase name="TB-11.1 resizing saves the width" classname="landing.spec.ts" />',
+        '<testcase name="TB-11.2 width never goes below the content" classname="landing.spec.ts"><failure message="too narrow" /></testcase>',
+      ].join("\n"),
+      "website/test-results/website-junit.xml",
+    );
+    const featuresWithTickedUntested = parseAcceptanceFile(
+      "01-example.md",
+      acceptanceFile
+        .replace("- [ ] TB-11.2", "- [x] TB-11.2")
+        .replace("- [ ] TB-12.1", "- [x] TB-12.1"),
+    );
+    const { problems, runProblems } = checkAcceptance({
+      features: featuresWithTickedUntested,
+      readme: readmeWith(
+        "Accepted 2026-12-01",
+        "**Accepted: 1 / 2 features, 3 / 3 criteria ticked.**",
+      ),
+      tests: websiteTests,
+      results,
+    });
+    expect(runProblems).toEqual(["TB-11 is Accepted but TB-11.2 has no passing test in this run"]);
+    expect(problems).toEqual([
+      "TB-11 is Accepted but TB-11.2 has no passing test in this run",
+      "TB-12.1 is ticked but no test names it",
+    ]);
   });
 
   test("DR-06.2 an Accepted feature fails when a criterion is not ticked", () => {
