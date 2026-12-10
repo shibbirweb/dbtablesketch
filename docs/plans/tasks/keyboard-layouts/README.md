@@ -67,7 +67,7 @@ The parts run one at a time, in order.
 
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11): `coverage.md` with groups G1 to G7, gaps X1 to X9, the lists for parts 2 and 3, questions Q1 to Q3.
-- [ ] Part 2 Matching and unit tests (in progress: code and tests pushed, waiting for CI)
+- [x] Part 2 Matching and unit tests (2026-12-11): `shortcutMatch` with the four rules (D7 narrows one), key matches before code matches in `runShortcut`, 45 unit tests `NV-09.2 ...`; CI green on `d2ca921`.
 - [ ] Part 3 E2e and ready
 
 ## Decisions
@@ -84,8 +84,8 @@ The parts run one at a time, in order.
 
 Each part replaces this section when it ends.
 
-- Done: part 2 code. `shortcuts.ts` exports `shortcutMatch(event, shortcut): "key" | "code" | "none"` (with `matchesShortcut` as `!== "none"`): `\` falls back to `Backslash` and `IntlBackslash`; the code fallback only when the layout cannot type the key (D7 narrows it to letter and digit shortcuts for non-Latin keys, plus Shift shortcuts for a digit or punctuation key when Shift types a non-letter); Alt matches the letter or the code. `CommandRegistry.runShortcut` takes a command matched by key before one matched by code (`#findShortcutCommand`). 45 unit tests titled `NV-09.2 ...` in `shortcuts.test.ts` (every row of `coverage.md`'s For part 2 table, the D7 rows, `metaKey` cases) and `command-registry.test.ts` (the order rows). `11-ui-architecture.md` Keyboard bullets and `coverage.md` Result updated. Local: `vitest run src/lib/commands` 63 passed, `bun run check` passed. CI on the push: pending.
-- Left: CI on this commit, then tick part 2; part 3 (the six e2e cases in `coverage.md` For part 3).
+- Done: part 2. `shortcuts.ts` exports `shortcutMatch(event, shortcut): "key" | "code" | "none"` (with `matchesShortcut` as `!== "none"`): `\` falls back to `Backslash` and `IntlBackslash`; the code fallback only when the layout cannot type the key (D7 narrows it to letter and digit shortcuts for non-Latin keys, plus Shift shortcuts for a digit or punctuation key when Shift types a non-letter); Alt matches the letter or the code. `CommandRegistry.runShortcut` takes a command matched by key before one matched by code (`#findShortcutCommand`). 45 unit tests titled `NV-09.2 ...` in `shortcuts.test.ts` (every row of `coverage.md`'s For part 2 table, the D7 rows, `metaKey` cases) and `command-registry.test.ts` (the order rows). `11-ui-architecture.md` Keyboard bullets and `coverage.md` Result updated. Local: `vitest run src/lib/commands` 63 passed, `bun run check` passed. CI: all 29 checks passed on `d2ca921` (every e2e shard, so the US-layout shortcut tests still hold).
+- Left: part 3 (the six e2e cases in `coverage.md` For part 3, unchanged by D7: none of them presses `ß`, `´` or `ä`), the CHANGELOG line, the pull request ready.
 - Decisions: D7 added (above).
 - Files: `apps/web/src/lib/commands/shortcuts.ts`, `shortcuts.test.ts`, `command-registry.ts`, `command-registry.test.ts`, `docs/plans/11-ui-architecture.md`, `coverage.md`, this README.
 - Open questions: none.
