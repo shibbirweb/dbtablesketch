@@ -283,13 +283,22 @@ Chrome 158 on a 120 Hz Apple M3, and headless Chromium):
 - Not yet measured: Firefox and Safari, 60 Hz or older laptops, CI runners,
   and edits arriving during a gesture
 
-Status: open. The spike confirmed the approach and the cut-offs; the open
-point is the drawing below about 12% zoom. The import, layout and bundle
-targets wait for the Rust core.
+Drawing below about 12% zoom (decided 2026-12-10, owner): the spike's
+proposal. Below the name-only cut-off, when many tables are in view,
+tables are drawn as plain colored rectangles on one `<canvas>` from the
+light index (like the minimap), and Svelte Flow holds no table nodes.
+The cut-off and the table count that switches it on are measured first
+and kept in the budgets file; diagrams the size of the design preview's
+samples never switch, so the preview and the real canvas stay alike.
+Criterion PF-01.6.
+
+Status: decided 2026-12-10. The spike confirmed the approach and the
+cut-offs, and the owner chose the drawing below about 12% zoom. The
+import, layout and bundle targets wait for the Rust core.
 
 ## D12. Memory and performance monitor
 
-Decided 2026-11-29 (feature); details open.
+Decided 2026-11-29 (feature); details decided 2026-12-10 (owner).
 
 An opt-in panel (off by default, turned on in settings) that shows how much
 the browser is using, so users know how close they are to their limit.
@@ -321,7 +330,16 @@ Limits to keep in mind
 - WASM memory is capped at 4 GB per module with 32-bit WASM; browsers may
   allow less on some devices (verify current limits per browser)
 
-Status: details open
+Where it shows and how it warns (owner, 2026-12-10)
+- When turned on, the status bar shows a short summary (core memory and
+  frame rate); clicking it opens a popover with every metric above. It
+  is not a right panel tab or a canvas overlay. The design preview has no
+  panel, so it is built on the real editor only.
+- Warning: when memory or storage passes 80% of a known limit, the
+  status bar summary turns amber, and one toast per session suggests the
+  simpler view or Save to file.
+
+Status: decided 2026-12-10
 
 ## D13. UI component library (Svelte)
 
