@@ -99,6 +99,6 @@ Phase 1.
 
 Phase 1.
 
-- [ ] EX-12.1 After every change the core reports every error and warning listed in the data model's validation section, each with its object id.
-- [ ] EX-12.2 The Issues panel lists them; clicking one locates the object; tables with issues show a badge.
-- [ ] EX-12.3 The status bar shows the issue count and the export dialog exports a diagram with issues as it is; issues never block editing or saving.
+- [x] EX-12.1 After every change the core reports every error and warning listed in the data model's validation section, each with its object id. (#546)
+- [x] EX-12.2 The Issues panel lists them; clicking one locates the object; tables with issues show a badge. (#546)
+- [x] EX-12.3 The status bar shows the issue count and the export dialog exports a diagram with issues as it is; issues never block editing or saving. (#546)

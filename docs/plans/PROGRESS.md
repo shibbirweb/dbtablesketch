@@ -12,14 +12,14 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 1, the first beta (planning complete 2026-11-29; Phase 0 done, reviewed against its plan 2026-12-10, #512) |
-| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); `website live` green again (#505); Phase 0 reviewed against `12-phase-0.md` (#512: 83 promises, the doc's 22 out-of-date points fixed, 3 gaps filed as #513 to #515); D11 and D12 details decided 2026-12-10 (owner); the memory and performance panel merged (#523: PF-02.1 to PF-02.3); tables drawn as rectangles below 15% zoom on large diagrams merged (#529: PF-01.6, and a large diagram keeps its saved view); the acceptance check reads the Playwright, Rust and website test results merged (#536, review gap #514); the dialect criteria merged (#540: DB-04 to DB-08, a `?driver=` link, every built-in type found when typed); schema issues EX-12 running (#546, Next up 1); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); `website live` green again (#505); Phase 0 reviewed against `12-phase-0.md` (#512: 83 promises, the doc's 22 out-of-date points fixed, 3 gaps filed as #513 to #515); D11 and D12 details decided 2026-12-10 (owner); the memory and performance panel merged (#523: PF-02.1 to PF-02.3); tables drawn as rectangles below 15% zoom on large diagrams merged (#529: PF-01.6, and a large diagram keeps its saved view); the acceptance check reads the Playwright, Rust and website test results merged (#536, review gap #514); the dialect criteria merged (#540: DB-04 to DB-08, a `?driver=` link, every built-in type found when typed); schema issues merged (#546: EX-12, the core's twelve issue codes tested, the Issues panel by table); hosted database dumps (#556, DB-03) and performance budgets (#557, PF-03) running (Next up 1); the Chromium jobs on Ubuntu 24.04 (#549); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 153 features accepted, 312 / 350 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 153 features accepted, 315 / 350 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 193 Todo, 140 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
+| **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 192 Todo, 141 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
 **Next up:**
 
@@ -47,23 +47,17 @@ starts: all parts share one branch and its draft pull request, CI runs on
 every part, each part is a sub-issue, and the adviser starts each part's
 session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 
-1. Schema issues EX-12 (plan `schema-issues`, `worktrees/schema-issues`,
-    `feat/schema-issues`, draft #546, #245, part issues #543 to #545):
-    running. EX-12.3 now follows the preview (plan D4: the count in the
-    status bar, none in the export dialog).
+1. Two tasks running in parallel worktrees (owner, 2026-12-11):
+    `hosted-database-dumps` (DB-03, `worktrees/hosted-database-dumps`,
+    `feat/hosted-database-dumps`, draft #556, #52, parts #550 to #552)
+    and `performance-budgets` (PF-03, `worktrees/performance-budgets`,
+    `feat/performance-budgets`, draft #557, #258, parts #553 to #555).
 2. The design preview's three extra warnings (an `_id` column without a
     relationship, a foreign key without an index, a one-to-one `from`
     column that is not unique) and its one-click fixes, a task of its
-    own after EX-12 (`schema-issues` plan D5): the data model's
-    Validation list and `09-core-interface.md`'s codes first.
-3. CI: the jobs that install Chromium (`e2e`, `performance`,
-    `website build`, `website live`) move to `ubuntu-24.04` (#548,
-    `ci/playwright-ubuntu-24-04`, `worktrees/playwright-ubuntu`): GitHub's
-    `ubuntu-latest` image release `ubuntu26/20261207.23` lacks the fonts
-    Playwright's `--with-deps` installs (apt exit 100). Merge on green,
-    then remove the worktree; back to `ubuntu-latest` once Playwright
-    supports 26.04.
-4. #513 (Dependabot security updates) is an owner setting: the owner
+    own (archived `schema-issues` plan D5): the data model's Validation
+    list and `09-core-interface.md`'s codes first.
+3. #513 (Dependabot security updates) is an owner setting: the owner
     turns it on, the adviser closes the issue. Dependabot pull requests
     are redone as our own (owner, 2026-12-10; CodeQL never analyzes
     their branches).
@@ -84,24 +78,43 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-11): `schema-issues` (#546, EX-12) in
-  `worktrees/schema-issues`: part 1 (#543, the audit, `coverage.md`)
-  checked and closed; part 2 (#544, Opus: messages as the preview,
-  table ids in `object_ids`, two more missing references, alias-aware
-  type mismatch, a unit test per code) running; then part 3 (#545,
-  Opus: panel order, e2e, CHANGELOG, ready). Part 2 restores a rule's
-  old ids if the preview comparison shows a badge the preview lacks.
+- In flight (2026-12-11, night):
+  - `hosted-database-dumps` (#556, DB-03): part 1 (#550, `dump-shapes.md`:
+    all five providers' sample statements already import with the right
+    dialect) checked and closed; part 2 (#551, Opus: five fixtures
+    written from the providers' documentation, plan D3; D4 makes default
+    privileges and publications quiet; D5 names `auth.users` in the
+    missing table warning) running; then part 3 (#552, Sonnet: e2e,
+    CHANGELOG, ready).
+  - `performance-budgets` (#557, PF-03): part 1 (#553, Opus: a PF-03.1
+    test timing a 1 MB SQL import against `import.milliseconds` 1000)
+    running; it stops with the numbers rather than raise a budget. Then
+    part 2 (#554, bundle size) and part 3 (#555, PF-03.2, ready).
   - Open for the owner: the WS-02 landing page sections (asked, not
     answered); #513 Dependabot security updates (an owner setting). The
     adviser's own choices the owner may change: D3 of the archived low
     zoom plan (rectangles: click selects, no moves or menus); D4 and D5
     of the archived `dialect-criteria` (types beyond the preview's list
     found when typed; `?driver=` takes `pgsql`, `postgresql`, `mysql`);
-    D4 of `schema-issues` (EX-12.3 reworded to the preview, no count in
-    the export dialog).
+    D4 and D7 of the archived `schema-issues` (EX-12.3 reworded to the
+    preview, no count in the export dialog; an optional mismatch badges
+    no table, as the preview).
   - Watch: RL-09.2 (`relationships.spec.ts`, dragging a line moves its
     bend point) failed on several branches on 2026-12-10, passing on
-    re-run.
+    re-run; macOS runners not picked up (`rust (macos-latest)` cancelled,
+    re-run).
+- Schema issues done (2026-12-11; #546 merged, plan and `coverage.md` in
+  `docs/plans/archive/schema-issues/`, part issues #543 to #545; EX-12.1
+  to EX-12.3 ticked, 315 / 350). Every one of the twelve issue codes has
+  a unit test; issues name their table in `object_ids` (except
+  `optional_mismatch`, D7, which would badge a table the preview does
+  not), messages follow the preview, `foreign_key_type_mismatch` compares
+  catalog names, `missing_reference` covers an enum's schema and a
+  table's records. The Issues panel lists issues table by table
+  (`order-panel-issues.ts`). EX-12.3 was reworded to the preview (D4):
+  the status bar shows the count, the export dialog has none and never
+  blocks. The Chromium jobs run on `ubuntu-24.04` (#549, #548 closed),
+  since Ubuntu 26.04's image `20261207.23` lacks Playwright's fonts.
 - The acceptance check reads every test result (2026-12-11; #536
   merged, plan in `docs/plans/archive/acceptance-test-results/`, part
   issues #532 to #534, closes the review gap #514): the e2e shards, the
@@ -427,3 +440,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 - 2026-12-11: #547 (the fold) merged. The Chromium jobs move to
   `ubuntu-24.04` (#548), since Ubuntu 26.04's newest image fails
   Playwright's system packages.
+- 2026-12-11: Schema issues merged (#546, parts on Opus; EX-12.1 to
+  EX-12.3 ticked, 315 / 350), the plan archived; the Chromium jobs on
+  Ubuntu 24.04 (#549). Two more tasks started in parallel worktrees at
+  the owner's request: hosted database dumps (#556, DB-03) and
+  performance budgets (#557, PF-03).
