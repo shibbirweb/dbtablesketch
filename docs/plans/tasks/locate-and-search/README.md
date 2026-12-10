@@ -66,7 +66,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 ## Status
 
 - [x] Plan drafted 2026-12-11.
-- [ ] Part 1 Audit
+- [x] Part 1 Audit (2026-12-11, `coverage.md`; Q1 and Q2 open for the adviser before part 2)
 - [ ] Part 2 Locate and search
 - [ ] Part 3 E2e and ready
 
@@ -80,8 +80,8 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Done: plan drafted.
-- Left: parts 1 to 3.
-- Decisions: D1 to D3.
-- Files: this README and the part files.
-- Open questions: none.
+- Done: part 1. `coverage.md` has seven rows (CV-08.1 split into centering and pulse, CV-08.2, NV-07.1 split into opening, tables and columns, fuzzy and locating), checked on `80e734c` with no drift from `9386463`, plus the For part 2 and For part 3 lists. Findings: locating already selects and centers from every source on both pages (180 ms glide on the real canvas, smooth scroll on the preview, both instant under reduced motion), but neither page pulses; Ctrl/Cmd+F already opens the Tables list and focuses its search on both pages, which matches names holding the text (not fuzzy), and clicking a result locates it. The one real gap is the open table's Locate button, which the real Tables list lacks.
+- Left: Q1 and Q2 (below), then parts 2 and 3. Part 2 is small with Q1 option B (only the Locate button).
+- Decisions: none new.
+- Files: `coverage.md`, this README.
+- Open questions: Q1 in `coverage.md`: the pulse is not in the design preview, and the table card is shared, so add it to both pages (owner approves the preview change) or reword CV-08.1 and CV-08.2 to select and center (suggested, as schema-issues D4). Q2: NV-07.1 says fuzzy, but the preview and the ticked NV-07.2 match by substring; reword NV-07.1 (suggested wording in `coverage.md`) and drop "(fuzzy)" from `11-ui-architecture.md:513` and `:519`.
