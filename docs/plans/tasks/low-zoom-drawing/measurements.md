@@ -67,3 +67,17 @@ Flow draws no lines (0 lines in the log).
 The run before it (48536913527 on `768843c`) measured 5,000 tables at 15% as 6.6% dropped, 1 long
 task of 54 ms (nodes, not switched: the cut-off is below 15%); the rectangles rows failed there
 only because the test helper waited for a table node.
+
+## Final: run 48550307128 on `bf0bd5d` (CI passed)
+
+The PF-01.6 speed test (`canvas-low-zoom-speed.spec.ts`) enforces the PF-01.4 budgets at 10%,
+with `"5000": 0.2` for dropped frames. Line: `5000 tables at 10%: 731 tables and 0 lines drawn,
+moved 600 px, 0.0% dropped, 60 fps, 0 long tasks, longest 0 ms, longest frame 17 ms`.
+
+| Tables | Zoom | Drawn tables | Dropped | fps | Long tasks | Longest task | Within budget |
+|---|---|---|---|---|---|---|---|
+| 5,000 | 10% (PF-01.6, rectangles) | 731 | 0.0% | 60 | 0 | 0 ms | yes |
+| 2,000 | 15% (PF-01.4) | 507 | 0.0% | 60 | 0 | 0 ms | yes |
+| 2,000 | 15% (PF-01.5, lasso) | 547 | 0.0% | 60 | 0 | 0 ms | yes |
+| 500 | 15% (PF-01.4) | 360 | 0.0% | 60 | 0 | 0 ms | yes |
+| 500 | 15% (PF-01.5, lasso) | 388 | 0.0% | 60 | 0 | 0 ms | yes |
