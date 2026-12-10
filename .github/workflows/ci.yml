@@ -148,9 +148,12 @@ jobs:
 
   # Runs on every change (W5): any acceptance file, test or README edit can break the rules.
   # It runs the script tests and every package's and app's Vitest suite itself for JUnit
-  # reports; Playwright and Rust reports join once those suites name criteria.
+  # reports, and reads the JUnit reports the e2e shards and the performance job upload, so it
+  # waits for them. A suite whose job was a no-op has no report, and its tests count as not run
+  # (scripts/acceptance.ts, criterionPassed). The Rust report joins in part 2 of the
+  # acceptance-test-results plan.
   acceptance:
-    needs: changes
+    needs: [changes, e2e, performance]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -180,6 +183,13 @@ jobs:
               (cd "$package_folder" && bunx --bun vitest run --reporter=default --reporter=junit --outputFile.junit="$GITHUB_WORKSPACE/test-reports/$package_name.xml")
             fi
           done
+      - name: Playwright reports of the e2e shards and the performance job
+        # Each artifact goes into a folder of its own (no merge-multiple: every shard's report is
+        # e2e-junit.xml). A pattern that matches nothing, when those jobs were no-ops, is no error.
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: junit-*
+          path: test-reports/playwright
       - name: Criteria, their tests and the README status
         run: bun scripts/acceptance.ts --reports test-reports
 
@@ -244,6 +254,15 @@ jobs:
           name: playwright-results-${{ strategy.job-index }}
           path: apps/web/test-results/
           retention-days: 1
+      # The JUnit report for the acceptance job, on every run that ran the tests.
+      - if: always() && needs.changes.outputs.js == 'true'
+        name: JUnit report for the acceptance check
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-e2e-${{ matrix.project }}-${{ strategy.job-index }}
+          path: apps/web/test-results/e2e-junit.xml
+          retention-days: 1
+          if-no-files-found: ignore
 
   # PF-01.4, PF-01.5: scripted pans on 500 and 2,000 tables, and PF-03.1: auto layout of 200
   # tables, against the budgets in performance-budgets.json, on every change to the canvas;
@@ -280,6 +299,15 @@ jobs:
           name: performance-results
           path: apps/web/test-results/
           retention-days: 1
+      # The JUnit report for the acceptance job; its file name marks it as the performance suite.
+      - if: always() && needs.changes.outputs.canvas == 'true'
+        name: JUnit report for the acceptance check
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-performance
+          path: apps/web/test-results/performance-junit.xml
+          retention-days: 1
+          if-no-files-found: ignore
 
   # EX-02.2: the exported SQL runs on every supported database. This matrix is the one list of
   # supported database versions (MySQL LTS, and the oldest and newest supported PostgreSQL

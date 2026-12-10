@@ -79,8 +79,8 @@ The parts run one at a time, in order (all three change `ci.yml` or `scripts/acc
 
 Each part replaces this section when it ends.
 
-- Done: the plan (README and 3 part files), part issues #532 to #534, draft pull request #536.
-- Left: parts 1 to 3.
+- Done: part 1 code (`scripts/acceptance.ts`, its tests, `ci.yml`), local checks pass; waiting for CI on the push before ticking Status.
+- Left: part 1's CI check, then parts 2 and 3.
 - Decisions: D1 to D4.
-- Files: `docs/plans/tasks/acceptance-test-results/`.
+- Files: `scripts/acceptance.ts`, `scripts/acceptance.test.ts`, `.github/workflows/ci.yml`.
 - Open questions: none.
