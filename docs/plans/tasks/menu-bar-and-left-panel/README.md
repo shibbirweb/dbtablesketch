@@ -67,7 +67,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 ## Status
 
 - [x] Plan drafted 2026-12-11.
-- [ ] Part 1 Audit
+- [x] Part 1 Audit (2026-12-11: `coverage.md`, 10 rows, Q1 and Q2 open for the adviser)
 - [ ] Part 2 Menus and panel
 - [ ] Part 3 E2e and ready
 
@@ -81,8 +81,8 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Done: plan drafted.
-- Left: parts 1 to 3.
+- Done: part 1. `coverage.md` has 10 rows (NV-05.1 File, Edit, View, Help; NV-05.2 shortcuts and disabled; NV-01.1 tabs, resize, toggle, remembered) with `path:line` evidence on both pages, checked on `6efcaad` (no drift from `origin/develop` `9386463`). Both pages render the same `menu-bar.svelte` and `left-panel.svelte`; they differ only in the commands they register. Gaps: the real page has no File > New (the preview has it, with no `run`); real Edit > Group and View > Zoom to selection are enabled with nothing selected (the preview disables Group, and Ctrl/Cmd+G must keep its toast, so the menu needs its own rule); small fixes (checkbox items drop a shortcut, Export... has a literal shortcut, the resize drag does not end on `pointercancel`). NV-01.1 needs only e2e tests.
+- Left: part 2 (the "For part 2" list in `coverage.md`, items 1 to 4 now, item 5 after Q1), then part 3 (the "For part 3" list).
 - Decisions: D1 to D3.
-- Files: this README and the part files.
-- Open questions: none.
+- Files: `coverage.md` (new), this README.
+- Open questions: Q1 in `coverage.md`, what File > New does on the real page (suggestion: go to the list page with the New diagram dialog open). Q2, Select all is in the criterion and the real Edit menu but not in the preview's (suggestion: keep it on the real page, test it there only).
