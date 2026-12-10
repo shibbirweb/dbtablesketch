@@ -69,7 +69,7 @@ The parts run one at a time, in order: 2 follows part 1's `dump-shapes.md`, 3 fo
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Dump shapes (2026-12-11)
 - [x] Part 2 Fixtures and importer (2026-12-11)
-- [ ] Part 3 Import dialog and ready
+- [x] Part 3 Import dialog and ready (2026-12-11)
 
 ## Decisions
 
@@ -81,11 +81,10 @@ The parts run one at a time, in order: 2 follows part 1's `dump-shapes.md`, 3 fo
 
 ## Handoff
 
-Each part replaces this section when it ends.
+Final summary for the fold.
 
-- Done: part 2, in `272aeda` (all 29 CI checks passed on it, CodeQL and performance too). Five fixtures written by us (D3) in `apps/web/src/lib/core/ts-core/import/sql/fixtures/hosted-dumps/` (`supabase.sql`, `neon.sql`, `rds-postgresql.sql`, `planetscale.sql`, `rds-mysql.sql`, each a different made-up app) with a `README.md` (provider, dialect, how it was made, documentation followed). `hosted-dumps.test.ts`: `describe.each` over the five, titles `DB-03.1 a <provider> schema dump imports as <PostgreSQL|MySQL>`; dialect detected, hand-counted stats, skipped kinds (view, trigger allowing `OR REPLACE`, function, procedure, policy) and expected warnings, no others. D4: `sessionSetup` makes `ALTER DEFAULT PRIVILEGES`, `CREATE PUBLICATION` and `ALTER PUBLICATION` quiet (test `IM-06.1 default privileges and publications are neither listed nor warned about`). D5: `requireTable` writes `schema.name` when the statement wrote a schema (test `DB-03.1 a reference to a table the dump leaves out names the schema it was written with`). `dump-shapes.md` Result filled for all five.
-- Fixed from the Code section: the existing test at `import.test.ts:546` did not keep passing as the plan expected, since it writes `public.missing`; its expected message is now `refers to table public.missing` (D5 as written).
-- Left: part 3 (the e2e for the import dialog, the CHANGELOG line, the pull request ready).
+- Done: all three parts. Part 3 in `4d29bc5` (all 29 CI checks passed on it, CodeQL too): `apps/web/tests/e2e/import-hosted-dumps.spec.ts` uploads `supabase.sql` (PostgreSQL, 4 tables, 19 columns, 5 relationships, 3 indexes, Import adds 4 tables) and `planetscale.sql` (MySQL, 4 tables, 18 columns, 3 relationships, 3 indexes) to the real editor's import dialog, titles naming DB-03.1; CHANGELOG line under Unreleased Added; `dump-shapes.md` Result for part 3.
+- Whole task: five hosted-dump fixtures with `hosted-dumps.test.ts`, D4 (default privileges and publications import quietly) and D5 (a missing table's warning names its schema) in the importer.
+- Left: the adviser merges #556 once checks pass on the head commit, folds the plan into PROGRESS.md, ticks DB-03.1 (covered by the unit and e2e tests) and archives this folder.
 - Decisions: none new.
-- Files: the fixtures folder, `ts-core/import/hosted-dumps.test.ts`, `ts-core/import/import.test.ts`, `ts-core/import/sql/statement-kinds.ts`, `ts-core/import/sql/sql-schema-builder.ts`, `dump-shapes.md`, this README.
 - Open questions: none.
