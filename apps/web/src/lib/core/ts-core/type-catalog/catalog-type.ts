@@ -14,7 +14,7 @@ export function catalogType(
     aliases?: string[];
     params?: TypeParam[];
     supports?: readonly TypeAttribute[];
-    isListed?: boolean;
+    is_listed?: boolean;
   } = {},
 ): CatalogType {
   return {
@@ -24,18 +24,18 @@ export function catalogType(
     family,
     supports: [...(options.supports ?? [])],
     description,
-    ...(options.isListed === false ? { isListed: false } : {}),
+    ...(options.is_listed === false ? { is_listed: false } : {}),
   };
 }
 
-/** A search only type (`isListed: false`): the picker shows it only when typed text matches it. */
+/** A search only type (`is_listed: false`): the picker shows it only when typed text matches it. */
 export function searchOnlyType(
   name: string,
   family: TypeFamily,
   description: string,
   options: { aliases?: string[]; params?: TypeParam[]; supports?: readonly TypeAttribute[] } = {},
 ): CatalogType {
-  return catalogType(name, family, description, { ...options, isListed: false });
+  return catalogType(name, family, description, { ...options, is_listed: false });
 }
 
 /**

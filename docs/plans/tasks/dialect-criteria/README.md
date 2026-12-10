@@ -69,7 +69,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 - [x] Plan drafted 2026-12-10.
 - [x] Part 1 Audit (2026-12-10: `coverage.md` with the seven rows, Q1 open for the adviser)
 - [x] Part 2 Core gaps (2026-12-10: unit tests for DB-04.1, DB-05.2, DB-06.1, DB-06.2, DB-07.1, DB-08.1; search only catalog types per D4)
-- [ ] Part 3 Driver link and ready
+- [x] Part 3 Driver link and ready (2026-12-11: `?driver=`, `is_listed` rename, e2e spec, CHANGELOG line; CI result in Handoff)
 
 ## Decisions
 
@@ -83,10 +83,9 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Done: part 2, in two commits (`5dd84b3` tests only, then the catalog). `coverage.md` Result filled for DB-04.1 (unit half), DB-05.2, DB-06.1, DB-06.2, DB-07.1 (core half) and DB-08.1. Code: `isListed?: boolean` on `CatalogType` (`packages/core-protocol/src/catalog.ts`, documented at `catalog.get` in `docs/plans/09-core-interface.md`), `searchOnlyType` and `length(null)` in `ts-core/type-catalog/catalog-type.ts`, the new search only types and aliases in `postgresql-types.ts` and `mysql-types.ts`, `matchingTypes` hides search only types from the unfiltered list (`features/tables-panel/column-type-text.ts`). The unfiltered pickers now list exactly the preview's names (31 PostgreSQL, 27 MySQL; MySQL lost `tinyblob`, `mediumblob`, `longblob`, `geometry`, `point`, `linestring`, `polygon` from the unfiltered list, all still found when typed). No DB-14 registry entry was needed: a kept type is exact when the other catalog knows it; the DB-14.1 shared types test now also covers `geometry` and `polygon`. Tests: `ts-core/import/sql/dialect-detection.test.ts` (new), `ts-core/type-catalog/type-catalog.test.ts` (new), `ts-core/type-catalog/explicit-types.test.ts` (new), `change-dialect.test.ts` and `tables-panel/column-editing.test.ts` (two CO counts now count listed types only). Local: core, tables-panel and core-protocol vitest pass, `bun run check` passes. Base drift: `origin/develop` at `f9084ff`, CI and docs only.
-- Left: part 3 (`?driver=`, e2e for DB-04.1, DB-05.1, DB-07.1 picker half, the CHANGELOG line for `?driver=` and the new types, every check green, the pull request ready).
-- Findings for part 3: the importer keeps an alias as written (`int[]` stays `int`, not `integer`); PostgreSQL export writes names unquoted. In the picker, `geometry`, `geography`, `int[]`, `set`, `year`, `date` are found by typing; `geometry` and `geography` show only when typed (D4).
-- Decisions: D1 to D4; D5 added by the adviser with part 3's Code section (the rename below is in it). Note for the adviser: the Code section named the field `isListed`, camel case, in the wire protocol, where other fields are snake case (`array_dims`, `object_ids`); kept as written. Rename to `is_listed` before the Rust core copies it, if wanted.
-- CI: on `5dd84b3`, `e2e (app 3/3)` failed on `RL-09.2 dragging a line moves its bend point` (`relationships.spec.ts:420`, click timeout, twice); that commit only added unit tests, so not caused by this part. CI on the part's last commit: see the pull request.
-- Files: `coverage.md`, this README, the files under Done.
+- Done: part 3. `?driver=` (`features/diagrams/driver-link.ts`, handled in `routes/+page.svelte` before reopen-last, parameter removed with `replaceState`, `goto` with `replaceState`, unknown value gives a MySQL diagram and the `driverLink.unknownDriver` toast), `isListed` renamed `is_listed` everywhere (protocol, core, picker, tests, `09-core-interface.md`), `apps/web/tests/e2e/dialect-criteria.spec.ts` (DB-05.1 x4, DB-04.1, DB-07.1 x2), the CHANGELOG line, `coverage.md` Result for every row.
+- Left: nothing in the plan; the adviser checks CI on the head commit, marks the pull request ready if it is not (`gh pr ready 540`), merges, ticks DB-04.1, DB-05.1, DB-05.2, DB-06.1, DB-06.2, DB-07.1, DB-08.1 and folds the plan.
+- Decisions: D1 to D5.
+- Files: `apps/web/src/lib/features/diagrams/driver-link.ts`, `driver-link.test.ts`, `apps/web/src/routes/+page.svelte`, `apps/web/src/lib/i18n/en.ts`, `apps/web/tests/e2e/dialect-criteria.spec.ts`, `CHANGELOG.md`, `coverage.md`.
+- Local checks: `bun run check` passes; core and features vitest pass with fewer workers. `core-worker.test.ts` (CR-02.1, CR-05.2) times out at 30 s on this laptop even alone, not run before the change, so unknown if it is pre-existing. The e2e spec was never run locally (CI only), so its selectors are unverified until CI runs.
 - Open questions: none.

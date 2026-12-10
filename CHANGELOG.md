@@ -8,6 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
+- A link to `/app/?driver=pgsql` or `?driver=mysql` starts a new diagram for that database, and the type picker now finds every built-in PostgreSQL and MySQL type when you type its name, such as `geography`, `int4range` or `multipolygon`.
 - Zoomed far out on a large diagram (below 15% with 500 or more tables in view), tables are drawn as plain colored rectangles with thin lines between them, so panning stays smooth with thousands of tables; click a rectangle to select its table, double-click to zoom to it, and zoom back in for the full tables.
 - View > Memory and performance shows how much the browser is using: a summary in the status bar (core memory and frame rate) opens the JS heap, device memory, storage, frame rate and diagram size, with "not available in this browser" where the browser does not tell. Past 80% of a known limit the summary turns amber and a message suggests showing names only or saving to a file.
 - Once the app has loaded, it keeps working with the network gone: it loads the rest of its code in the background after start, so the diagram list, a new diagram and opening or copying a saved one still work offline until the page is reloaded.

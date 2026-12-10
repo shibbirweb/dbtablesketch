@@ -207,7 +207,7 @@ function namedEnumType(namedEnum: NamedEnumChoice): CatalogType {
 /**
  * Catalog types and the diagram's named enums matching what was typed, best first: an exact name
  * or alias, then names and aliases that start with it, then those that contain it. Empty text
- * lists every type but the search only ones (`isListed: false`), so the unfiltered list is the
+ * lists every type but the search only ones (`is_listed: false`), so the unfiltered list is the
  * design preview's (decision D4 of the dialect criteria plan).
  */
 export function matchingTypes(
@@ -224,7 +224,7 @@ export function matchingTypes(
   ];
   const search = typeTextParts(typedText).name.toLowerCase();
   if (search === "") {
-    return types.filter(({ catalogType }) => catalogType.isListed !== false);
+    return types.filter(({ catalogType }) => catalogType.is_listed !== false);
   }
   const ranked = types.flatMap(({ catalogType, isNamedEnum }) => {
     const names = [catalogType.name.toLowerCase(), ...catalogType.aliases];

@@ -60,6 +60,10 @@ export const messages = {
     cancel: "Cancel",
     notCreated: "The diagram was not created",
   },
+  driverLink: {
+    unknownDriver: (driver: string) =>
+      `"${driver}" is not a database DBTableSketch knows, so the new diagram uses MySQL.`,
+  },
   deleteDialog: {
     title: (diagramName: string) => `Delete "${diagramName}"?`,
     description:

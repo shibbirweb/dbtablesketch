@@ -72,7 +72,7 @@ describe("type text", () => {
     expect(first?.matchedAlias).toBe("int8");
     expect(matchingTypes(mysql, "jsonb")).toEqual([]);
     expect(matchingTypes(mysql, "").length).toBe(
-      mysql.types.filter((catalogType) => catalogType.isListed !== false).length,
+      mysql.types.filter((catalogType) => catalogType.is_listed !== false).length,
     );
   });
 
@@ -133,7 +133,7 @@ describe("type text", () => {
       { name: "Coupon_Kind", description: "no values yet" },
     ];
     const everything = matchingTypes(postgresql, "", namedEnums);
-    const listedTypes = postgresql.types.filter((catalogType) => catalogType.isListed !== false);
+    const listedTypes = postgresql.types.filter((catalogType) => catalogType.is_listed !== false);
     expect(everything).toHaveLength(listedTypes.length + 2);
     const enumOptions = everything.filter((option) => typeGroupOf(option) === "enums");
     expect(enumOptions.map((option) => option.catalogType.name)).toEqual([
