@@ -130,24 +130,35 @@ type ImportMeasurement = {
   importMilliseconds: number;
 };
 
-/** The page clock when `eventName` next reaches the element, read with `readEventTime`. */
-async function recordEventTime(element: Locator, eventName: string): Promise<void> {
-  await element.evaluate((target, name) => {
-    target.addEventListener(
-      name,
-      () => {
-        (target as unknown as { eventTime: number }).eventTime = performance.now();
-      },
-      { capture: true, once: true },
-    );
-  }, eventName);
+type EventTimes = Record<string, number>;
+
+/**
+ * Keeps the page clock, as `timeName`, when `eventName` next reaches the element. The time is
+ * kept on the window, since the element may be gone (the dialog closed) by the time it is read.
+ */
+async function recordEventTime(element: Locator, eventName: string, timeName: string) {
+  await element.evaluate(
+    (target, { name, key }) => {
+      target.addEventListener(
+        name,
+        () => {
+          const pageWindow = window as unknown as { eventTimes?: EventTimes };
+          pageWindow.eventTimes = { ...pageWindow.eventTimes, [key]: performance.now() };
+        },
+        { capture: true, once: true },
+      );
+    },
+    { name: eventName, key: timeName },
+  );
 }
 
-async function readEventTime(element: Locator): Promise<number> {
-  const eventTime = await element.evaluate(
-    (target) => (target as unknown as { eventTime?: number }).eventTime,
+/** The page clock kept as `timeName` by `recordEventTime`. */
+async function readEventTime(page: Page, timeName: string): Promise<number> {
+  const eventTime = await page.evaluate(
+    (key) => (window as unknown as { eventTimes?: EventTimes }).eventTimes?.[key],
+    timeName,
   );
-  expect(eventTime).toBeDefined();
+  expect(eventTime, `the page kept no time for ${timeName}`).toBeDefined();
   return eventTime!;
 }
 
@@ -199,7 +210,7 @@ async function importOnce(
     (window as unknown as { longTaskRecorder: LongTaskRecorder }).longTaskRecorder.start(),
   );
   const fileInput = dialog.locator("[data-import-file-input]");
-  await recordEventTime(fileInput, "change");
+  await recordEventTime(fileInput, "change", "fileChosen");
   const fileChooser = page.waitForEvent("filechooser");
   await dialog.getByRole("button", { name: "Choose file" }).click();
   await (await fileChooser).setFiles(sqlFilePath);
@@ -208,17 +219,17 @@ async function importOnce(
     "[data-import-counts]",
     new RegExp(`(^|\\D)${importedTableCount} tables`),
   );
-  const fileChosenAt = await readEventTime(fileInput);
+  const fileChosenAt = await readEventTime(page, "fileChosen");
 
   const importButton = dialog.getByRole("button", { name: "Import", exact: true });
-  await recordEventTime(importButton, "click");
+  await recordEventTime(importButton, "click", "importClicked");
   await importButton.click();
   const tablesCountedAt = await timeWhenTextShows(
     page,
     '[data-testid="status-bar"]',
     new RegExp(`(^|\\D)${tablesBefore + importedTableCount} tables`),
   );
-  const importClickedAt = await readEventTime(importButton);
+  const importClickedAt = await readEventTime(page, "importClicked");
   await expect(dialog).toBeHidden({ timeout: 60_000 });
 
   const longTasks = await page.evaluate(() =>
