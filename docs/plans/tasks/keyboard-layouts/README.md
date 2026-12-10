@@ -1,0 +1,87 @@
+# keyboard-layouts Every shortcut works on the US, UK, German and French layouts (NV-09.2)
+
+Delivers NV-09.2 for the 0.1.0 milestone: every shortcut works on the US, UK, German and French keyboard layouts, including Alt/Option shortcuts on macOS and character shortcuts such as `/`, `\`, `=` and `-`. The rule is already decided in `docs/plans/11-ui-architecture.md` (Keyboard, lines 505 to 511): Alt/Option shortcuts match on `event.code`; character shortcuts match on `event.key`, with `event.code` as the fallback when the layout has no such key. The matching lives in `apps/web/src/lib/commands/shortcuts.ts` (tests in `shortcuts.test.ts`), used by both pages through the command registry. NV-09.1 (scopes) is ticked. Independent of the canvas and theme tasks running beside it.
+
+The work is split into 3 short parts. Run each part in its own new session so the context stays small.
+
+## How to start a part
+
+The advisor (the adviser session in the main folder) starts each part in a new session by itself, checks it from these files and moves on until the plan is done.
+
+To start a part by hand, start a new session with one line:
+
+```
+Continue keyboard-layouts part N from docs/plans/tasks/keyboard-layouts/README.md.
+```
+
+The session then:
+
+1. Reads this README (rules, formats, Status, Handoff).
+2. Reads `part-NN-*.md` and only the files that part lists under "Read first".
+3. Does the steps in order, writes results into the shared files, ticks the part in Status and rewrites Handoff.
+4. Stops. It does not start the next part. Its last message starts with `Part N done: <one fact>` or `Part N blocked: <reason>`.
+
+From split-plan-skill a part session needs only its runner checklist, `.claude/skills/split-plan-skill/references/running-a-part.md`.
+
+This plan runs in delivery mode: every session also follows `.claude/skills/split-plan-skill/references/delivery-mode.md`, the section for its role.
+
+## Base
+
+| What | Value | Checked |
+|---|---|---|
+| Worktree | `worktrees/keyboard-layouts` (runs beside the other 0.1.0 tasks; independent, owner 2026-12-11) | 2026-12-11 |
+| Branch | `feat/keyboard-layouts` from `origin/develop` at `bc1e73e`; every part pulls it first | 2026-12-11 |
+| Commits | `<type>:[#102] summary` (NV-09 is #102) | 2026-12-11 |
+| Pull request | (draft, opened by the adviser; part 3 marks it ready) | 2026-12-11 |
+| CI | every part | 2026-12-11 |
+| Issues | #102; part sub-issues #582 to #584 (label `part`) under #102, in the Parts table | 2026-12-11 |
+| Criteria | NV-09.2 in `docs/plans/acceptance/01-canvas-editor.md` (NV-09 at line 810) | 2026-12-11 |
+
+## Rules for every part
+
+- Follow `docs/plans/tasks/README.md`, Every part session (local checks, tests, commits, CI, end report line).
+- Commit only to `feat/keyboard-layouts`, push only to it, after every commit. Never merge, never rewrite history. After each push wait for CI on that commit and fix what this part broke.
+- Never close or edit the part issues; the adviser closes each one once it has checked the part.
+- Shortcuts are the same on both pages (the design preview registers its own commands through the same matcher); the preview's shortcuts are the reference for which keys exist, never changed here.
+- Do not touch `features/canvas/`, `arrange-tables.ts`, the history or the theme files (other tasks change them now).
+- Never run Playwright or the performance suite locally; CI runs them. RL-09.2 and PF-01.5 at 2,000 tables are known near-flakes: re-run them.
+- No em-dash characters in any file.
+
+## Shared result files
+
+| File | Written by | Holds |
+|---|---|---|
+| `coverage.md` | part 1 writes, parts 2 and 3 fill Result | One row per shortcut group (letters, Ctrl/Cmd letters, Shift digits, Alt/Option, character keys `/ \ = - ' ;`, Delete and arrows) with what each layout's key events are (`key`, `code`, modifiers), what the matcher does today, the gap and the part that closes it |
+
+## Parts
+
+| Part | File | Model | Issue | Output |
+|---|---|---|---|---|
+| 1 | `part-01-audit.md` | opus | #582 | `coverage.md`: every registered shortcut on both pages grouped by kind, each layout's `KeyboardEvent` (`key`, `code`) for it on US, UK, German and French (macOS Option included), and whether `shortcuts.ts` matches it today, with the gaps |
+| 2 | `part-02-matching-and-unit-tests.md` | opus | #583 | `shortcuts.ts` matching as `11-ui-architecture.md` decides, with unit tests naming NV-09.2 that feed each layout's events for every shortcut group |
+| 3 | `part-03-e2e-and-ready.md` | sonnet | #584 | E2e tests naming NV-09.2 that dispatch German and French key events (and macOS Option) for a few character and Option shortcuts on both pages, the CHANGELOG line, every check green, the pull request ready |
+
+The parts run one at a time, in order.
+
+## Status
+
+- [x] Plan drafted 2026-12-11.
+- [ ] Part 1 Audit
+- [ ] Part 2 Matching and unit tests
+- [ ] Part 3 E2e and ready
+
+## Decisions
+
+- D1 (2026-12-11): every part commits and pushes to `feat/keyboard-layouts`, CI runs on every part, the adviser opens the draft pull request and the part issues, and merges once every check passes. Reason: delivery mode with sync and the owner's standing merge-on-green permission.
+- D2 (2026-12-11): parts 1 and 2 on Opus, part 3 on Sonnet. Reason: layout key tables and matching rules need care; part 3 is tests from listed steps.
+- D3 (2026-12-11): layouts are tested with recorded `KeyboardEvent` values (`key`, `code`, modifiers) per layout, not by switching the OS layout. Reason: CI runs one layout; the browser hands the app exactly these values.
+
+## Handoff
+
+Each part replaces this section when it ends.
+
+- Done: plan drafted.
+- Left: parts 1 to 3.
+- Decisions: D1 to D3.
+- Files: this README and the part files.
+- Open questions: none.
