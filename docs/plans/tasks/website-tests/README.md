@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/website-tests` | 2026-12-10 |
 | Branch | `feat/website-tests` from `origin/develop` at `ab37718`; every part pulls it first | 2026-12-10 |
 | Commits | `<type>:[#288] summary` (#288 is the WS-10 feature issue) | 2026-12-10 |
-| Pull request | to be opened by the adviser (draft; part 3 marks it ready) | 2026-12-10 |
+| Pull request | #501 (draft; part 3 marks it ready) | 2026-12-10 |
 | CI | every part | 2026-12-10 |
 | Issues | feature #288 WS-10; part sub-issues in the Parts table (label `part`) | 2026-12-10 |
 | Criteria | WS-10.1 to WS-10.3 in `docs/plans/acceptance/08-distribution-website.md` (lines 102 to 104) | 2026-12-10 |
