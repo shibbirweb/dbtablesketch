@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/light-and-dark-theme` (runs beside the other 0.1.0 tasks; independent, owner 2026-12-11) | 2026-12-11 |
 | Branch | `feat/light-and-dark-theme` from `origin/develop` at `91f8589`; every part pulls it first | 2026-12-11 |
 | Commits | `<type>:[#N] summary`, `#N` the feature issue of the criterion the commit serves: TH-01 #259 | 2026-12-11 |
-| Pull request | (draft, opened by the adviser; part 3 marks it ready) | 2026-12-11 |
+| Pull request | #581 (draft; part 3 marks it ready) | 2026-12-11 |
 | CI | every part | 2026-12-11 |
 | Issues | #259; part sub-issues #578 to #580 (label `part`) under #259, in the Parts table | 2026-12-11 |
 | Criteria | TH-01.1, TH-01.2 in `docs/plans/acceptance/07-platform.md` (TH-01 at line 66) | 2026-12-11 |
