@@ -68,6 +68,8 @@ export type RequestMap = {
     payload: Empty;
     result: {
       wasm_memory_bytes: number;
+      /** The TypeScript core's used JS heap in its worker, where the browser tells it (D12, D4). */
+      core_heap_bytes?: number;
       tables: number;
       columns: number;
       relationships: number;

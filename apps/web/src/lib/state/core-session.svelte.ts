@@ -247,6 +247,11 @@ export class CoreSession {
     return () => this.#changeListeners.delete(listener);
   }
 
+  /** The core's size and memory for the memory panel (PF-02.2). */
+  async readStats(): Promise<RequestResult<"stats">> {
+    return this.#client.request("stats", {});
+  }
+
   /** Subscribes to a view rectangle (`viewport.set`) and returns its render data. */
   async setViewport(payload: RequestPayload<"viewport.set">): Promise<RenderData[]> {
     const { render } = await this.#client.request("viewport.set", payload);

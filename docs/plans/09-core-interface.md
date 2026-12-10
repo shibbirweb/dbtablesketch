@@ -81,7 +81,7 @@ Error codes: `invalid_request`, `invalid_op`, `not_found`, `conflict`,
 | `open` | `{ bytes, format?, name? }` (our JSON, SQL, DBML, Rails; detected when omitted; `name` names a diagram made from another format, added 2026-11-30) | `{ document_id, warnings, read_only }` (`read_only` for a file from a newer `format_version`, CR-06.3) |
 | `close` | | |
 | `serialize` | `{ format: "dbtablesketch", mark_saved? }` | `{ bytes }` (pretty JSON, stable key order); `mark_saved` defaults to true, false is for recovery drafts (added 2026-11-30) |
-| `stats` | | `{ wasm_memory_bytes, tables, columns, relationships, revision }` (for the memory panel, D12) |
+| `stats` | | `{ wasm_memory_bytes, core_heap_bytes?, tables, columns, relationships, revision }` (for the memory panel, D12; core_heap_bytes only from the TypeScript core) |
 | `diagram.summary` | | `{ document_id, name, dialect, relationship_style, read_only, tables, columns, relationships, groups, notes }` (for the diagram list and the title bar; added 2026-11-30; `relationship_style`, the line notation the canvas draws, added 2026-12-01, RL-10) |
 | `cancel` | `{ job_id }` | |
 

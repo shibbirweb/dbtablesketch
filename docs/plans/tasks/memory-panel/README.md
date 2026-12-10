@@ -83,8 +83,8 @@ The parts run one at a time, in order: 2 renders what 1 measures, 3 adds to 2's 
 
 Each part replaces this section when it ends.
 
-- Done: the plan (README and 4 part files), part issues #519 to #522, draft pull request #523.
-- Left: parts 1 to 4.
+- Done: part 1 code and tests committed and pushed; waiting for CI on that commit before ticking.
+- Left: part 1 (CI), then parts 2 to 4.
 - Decisions: D1 to D4.
-- Files: `docs/plans/tasks/memory-panel/`.
+- Files: `apps/web/src/lib/state/memory-sources.ts`, `apps/web/src/lib/state/memory-monitor.svelte.ts` and its test, `CoreSession.readStats`, `stats.core_heap_bytes`.
 - Open questions: none.
