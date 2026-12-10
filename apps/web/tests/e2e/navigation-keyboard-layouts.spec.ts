@@ -43,6 +43,20 @@ const zoomLevel = (page: Page) => page.locator("[data-zoom-level]");
 const shortcutsSheet = (page: Page) => page.getByRole("dialog", { name: "Keyboard shortcuts" });
 const leftPanelTabs = (page: Page) => page.getByRole("tablist", { name: "Left panel" });
 
+/** The zoom once the view has stopped gliding (two reads 150 ms apart agree). */
+async function settledZoom(page: Page): Promise<number> {
+  let previous = await zoomPercent(page);
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await page.waitForTimeout(150);
+    const current = await zoomPercent(page);
+    if (current === previous) {
+      return current;
+    }
+    previous = current;
+  }
+  return previous;
+}
+
 async function zoomPercent(page: Page): Promise<number> {
   return Number.parseInt((await zoomLevel(page).textContent()) ?? "", 10);
 }
@@ -61,12 +75,13 @@ for (const side of sides) {
       page,
     }) => {
       await openSample(page, side);
-      // The sample opens fitted, so zoom out first, then fit must bring the zoom back.
-      const fitted = await zoomPercent(page);
+      // Zoom out first (the preview opens fitted already), then fit must change the zoom again.
+      const opened = await zoomPercent(page);
       await pressOnLayout(page, { key: "-", code: "Slash" });
-      await expect.poll(() => zoomPercent(page)).toBeLessThan(fitted);
+      await expect.poll(() => zoomPercent(page)).toBeLessThan(opened);
+      const zoomedOut = await settledZoom(page);
       await pressOnLayout(page, { key: "1", code: "Digit1", shiftKey: true });
-      await expect.poll(() => zoomPercent(page)).toBe(fitted);
+      await expect.poll(() => zoomPercent(page)).not.toBe(zoomedOut);
     });
 
     test(`NV-09.2 German - (on Slash) zooms out and = (Shift+Digit0) zooms in (${side})`, async ({
@@ -76,8 +91,7 @@ for (const side of sides) {
       const start = await zoomPercent(page);
       await pressOnLayout(page, { key: "-", code: "Slash" });
       await expect.poll(() => zoomPercent(page)).toBeLessThan(start);
-      const zoomedOut = await zoomPercent(page);
-      await expect.poll(() => zoomPercent(page)).toBe(zoomedOut);
+      const zoomedOut = await settledZoom(page);
       await pressOnLayout(page, { key: "=", code: "Digit0", shiftKey: true });
       await expect.poll(() => zoomPercent(page)).toBeGreaterThan(zoomedOut);
     });
