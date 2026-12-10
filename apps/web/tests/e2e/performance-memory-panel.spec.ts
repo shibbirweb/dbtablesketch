@@ -5,6 +5,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { openSample } from "./canvas-behavior-pages";
+import { openSavedShopEditor } from "./saving-editor-pages";
 import { generateDiagram, openDiagramFile, waitForCanvas } from "./canvas-diagrams";
 
 const viewMenuButton = (page: Page) =>
@@ -35,7 +36,7 @@ const memoryRow = (page: Page, label: string) =>
 test("PF-02.1 the memory panel is off by default, turned on from View and remembered after a reload", async ({
   page,
 }) => {
-  await openDiagramFile(page, generateDiagram(12));
+  await openSavedShopEditor(page, "real");
   await expect(memorySummary(page)).toHaveCount(0);
 
   await turnOnMemoryPanel(page);
