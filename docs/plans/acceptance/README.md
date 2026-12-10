@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 153 features, 304 / 350 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 153 features, 305 / 350 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -107,8 +107,8 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [CV-01](01-canvas-editor.md#cv-01-infinite-canvas-with-pan-and-zoom) | Infinite canvas with pan and zoom | Phase 1 | 4 | In progress |
 | [CV-02](01-canvas-editor.md#cv-02-grid-background) | Grid background | Phase 1 | 3 | In progress |
 | [CV-03](01-canvas-editor.md#cv-03-viewport-culling) | Viewport culling | Phase 1 | 3 | In progress |
-| [CV-04](01-canvas-editor.md#cv-04-minimap) | Minimap | Phase 1 | 3 | Not started |
-| [CV-05](01-canvas-editor.md#cv-05-auto-layout-and-reset-all-positions) | Auto layout and Reset all positions | Phase 1 | 3 | Not started |
+| [CV-04](01-canvas-editor.md#cv-04-minimap) | Minimap | Phase 1 | 3 | In progress |
+| [CV-05](01-canvas-editor.md#cv-05-auto-layout-and-reset-all-positions) | Auto layout and Reset all positions | Phase 1 | 3 | In progress |
 | [CV-07](01-canvas-editor.md#cv-07-hover-outline) | Hover outline | Phase 1 | 1 | In progress |
 | [CV-08](01-canvas-editor.md#cv-08-locate-highlight) | Locate highlight | Phase 1 | 2 | Not started |
 | [CV-09](01-canvas-editor.md#cv-09-highlight-attached-relationships) | Highlight attached relationships | Phase 1 | 1 | In progress |
@@ -122,11 +122,11 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [CV-17](01-canvas-editor.md#cv-17-fit-zoom-keys-and-space-to-pan) | Fit, zoom keys and Space to pan | Phase 1 | 4 | In progress |
 | [CV-18](01-canvas-editor.md#cv-18-selected-table-to-the-front) | Selected table to the front | Phase 1 | 1 | In progress |
 | [CV-19](01-canvas-editor.md#cv-19-matches-the-design-preview) | Matches the design preview | Phase 1 | 4 | In progress |
-| [CV-20](01-canvas-editor.md#cv-20-presentation-mode) | Presentation mode | Phase 1 | 9 | Not started |
-| [CV-21](01-canvas-editor.md#cv-21-focus-mode) | Focus mode | Phase 1 | 1 | Not started |
-| [CV-22](01-canvas-editor.md#cv-22-column-display) | Column display | Phase 1 | 1 | Not started |
-| [CV-23](01-canvas-editor.md#cv-23-issue-badges-on-tables) | Issue badges on tables | Phase 1 | 1 | Not started |
-| [CV-24](01-canvas-editor.md#cv-24-first-run-tips) | First-run tips | Phase 1 | 1 | Not started |
+| [CV-20](01-canvas-editor.md#cv-20-presentation-mode) | Presentation mode | Phase 1 | 9 | In progress |
+| [CV-21](01-canvas-editor.md#cv-21-focus-mode) | Focus mode | Phase 1 | 1 | In progress |
+| [CV-22](01-canvas-editor.md#cv-22-column-display) | Column display | Phase 1 | 1 | In progress |
+| [CV-23](01-canvas-editor.md#cv-23-issue-badges-on-tables) | Issue badges on tables | Phase 1 | 1 | In progress |
+| [CV-24](01-canvas-editor.md#cv-24-first-run-tips) | First-run tips | Phase 1 | 1 | In progress |
 | [TB-01](01-canvas-editor.md#tb-01-add-a-table) | Add a table | Phase 1 | 3 | In progress |
 | [TB-02](01-canvas-editor.md#tb-02-new-table-defaults) | New table defaults | Phase 1 | 2 | In progress |
 | [TB-03](01-canvas-editor.md#tb-03-rename-a-table) | Rename a table | Phase 1 | 2 | In progress |
@@ -139,8 +139,8 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [TB-10](01-canvas-editor.md#tb-10-expand-and-collapse-in-the-panel) | Expand and collapse in the panel | Phase 1 | 2 | In progress |
 | [TB-11](01-canvas-editor.md#tb-11-resize-a-table) | Resize a table | Phase 1 | 3 | In progress |
 | [TB-12](01-canvas-editor.md#tb-12-default-name-for-an-empty-name) | Default name for an empty name | Phase 1 | 1 | In progress |
-| [TB-13](01-canvas-editor.md#tb-13-collapse-a-table-on-the-canvas) | Collapse a table on the canvas | Phase 1 | 1 | Not started |
-| [TB-14](01-canvas-editor.md#tb-14-locked-tables) | Locked tables | Phase 1 | 1 | Not started |
+| [TB-13](01-canvas-editor.md#tb-13-collapse-a-table-on-the-canvas) | Collapse a table on the canvas | Phase 1 | 1 | In progress |
+| [TB-14](01-canvas-editor.md#tb-14-locked-tables) | Locked tables | Phase 1 | 1 | In progress |
 | [CO-01](01-canvas-editor.md#co-01-add-a-column) | Add a column | Phase 1 | 2 | In progress |
 | [CO-02](01-canvas-editor.md#co-02-inline-column-controls) | Inline column controls | Phase 1 | 3 | In progress |
 | [CO-03](01-canvas-editor.md#co-03-data-type-picker) | Data type picker | Phase 1 | 3 | In progress |
@@ -158,7 +158,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [CO-17](01-canvas-editor.md#co-17-selected-column-highlight) | Selected column highlight | Phase 1 | 1 | In progress |
 | [CO-18](01-canvas-editor.md#co-18-default-lengths-and-default-column-type) | Default lengths and default column type | Phase 1 | 2 | In progress |
 | [CO-19](01-canvas-editor.md#co-19-clipboard-in-text-fields) | Clipboard in text fields | Phase 1 | 1 | In progress |
-| [CO-21](01-canvas-editor.md#co-21-column-templates) | Column templates | Phase 1 | 1 | Not started |
+| [CO-21](01-canvas-editor.md#co-21-column-templates) | Column templates | Phase 1 | 1 | In progress |
 | [DB-01](01-canvas-editor.md#db-01-diagram-dialect) | Diagram dialect | Phase 1 | 1 | In progress |
 | [DB-03](01-canvas-editor.md#db-03-hosted-database-variants) | Hosted database variants | Phase 1 | 1 | Not started |
 | [DB-04](01-canvas-editor.md#db-04-dialect-drives-types-and-parsing) | Dialect drives types and parsing | Phase 1 | 1 | Not started |
@@ -166,7 +166,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [DB-06](01-canvas-editor.md#db-06-type-catalog) | Type catalog | Phase 1 | 2 | Not started |
 | [DB-07](01-canvas-editor.md#db-07-explicit-types) | Explicit types | Phase 1 | 1 | Not started |
 | [DB-08](01-canvas-editor.md#db-08-dialect-detection-hints) | Dialect detection hints | Phase 1 | 1 | Not started |
-| [DB-14](01-canvas-editor.md#db-14-change-the-diagrams-dialect) | Change the diagram's dialect | Phase 1 | 2 | Not started |
+| [DB-14](01-canvas-editor.md#db-14-change-the-diagrams-dialect) | Change the diagram's dialect | Phase 1 | 2 | In progress |
 | [IX-01](01-canvas-editor.md#ix-01-single-column-index-from-the-key-type) | Single-column index from the key type | Phase 1 | 1 | In progress |
 | [IX-02](01-canvas-editor.md#ix-02-composite-index) | Composite index | Phase 1 | 2 | In progress |
 | [IX-03](01-canvas-editor.md#ix-03-index-section) | Index section | Phase 1 | 1 | In progress |
@@ -182,7 +182,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [RL-08](01-canvas-editor.md#rl-08-several-relationships-on-one-column) | Several relationships on one column | Phase 1 | 1 | In progress |
 | [RL-09](01-canvas-editor.md#rl-09-automatic-routing) | Automatic routing | Phase 1 | 2 | In progress |
 | [RL-10](01-canvas-editor.md#rl-10-line-notation) | Line notation | Phase 1 | 3 | In progress |
-| [RL-12](01-canvas-editor.md#rl-12-shape-a-line-by-hand) | Shape a line by hand | Phase 1 | 6 | Not started |
+| [RL-12](01-canvas-editor.md#rl-12-shape-a-line-by-hand) | Shape a line by hand | Phase 1 | 6 | In progress |
 | [GR-01](01-canvas-editor.md#gr-01-create-a-group) | Create a group | Phase 1 | 2 | In progress |
 | [GR-02](01-canvas-editor.md#gr-02-add-and-remove-members) | Add and remove members | Phase 1 | 1 | In progress |
 | [GR-03](01-canvas-editor.md#gr-03-move-and-collapse) | Move and collapse | Phase 1 | 2 | In progress |
@@ -211,34 +211,34 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [SE-11](01-canvas-editor.md#se-11-nudge-with-arrow-keys) | Nudge with arrow keys | Phase 1 | 1 | In progress |
 | [NV-01](01-canvas-editor.md#nv-01-left-panel) | Left panel | Phase 1 | 1 | Not started |
 | [NV-02](01-canvas-editor.md#nv-02-locate-from-the-tables-panel) | Locate from the tables panel | Phase 1 | 4 | In progress |
-| [NV-03](01-canvas-editor.md#nv-03-command-palette) | Command palette | Phase 1 | 1 | Not started |
+| [NV-03](01-canvas-editor.md#nv-03-command-palette) | Command palette | Phase 1 | 1 | In progress |
 | [NV-05](01-canvas-editor.md#nv-05-menu-bar) | Menu bar | Phase 1 | 2 | Not started |
 | [NV-06](01-canvas-editor.md#nv-06-click-tooltips) | Click tooltips | Phase 1 | 1 | Not started |
-| [NV-07](01-canvas-editor.md#nv-07-search) | Search | Phase 1 | 2 | Not started |
+| [NV-07](01-canvas-editor.md#nv-07-search) | Search | Phase 1 | 2 | In progress |
 | [NV-09](01-canvas-editor.md#nv-09-shortcut-scopes) | Shortcut scopes | Phase 1 | 2 | In progress |
 | [NV-11](01-canvas-editor.md#nv-11-keyboard-shortcuts-sheet) | Keyboard shortcuts sheet | Phase 1 | 1 | In progress |
 | [DM-04](02-diagrams-and-storage.md#dm-04-make-a-copy) | Make a copy | Phase 1 | 2 | In progress |
 | [PG-08](02-diagrams-and-storage.md#pg-08-save-to-browser-storage) | Save to browser storage | Phase 1 | 9 | In progress |
 | [PG-09](02-diagrams-and-storage.md#pg-09-open-upload-and-save-to-file) | Open, upload and save to file | Phase 1 | 10 | In progress |
 | [PG-10](02-diagrams-and-storage.md#pg-10-static-mode-on-github-pages) | Static mode on GitHub Pages | Phase 1 | 3 | In progress |
-| [PG-11](02-diagrams-and-storage.md#pg-11-save-as-dialog) | Save as dialog | Phase 1 | 4 | Not started |
-| [PG-17](02-diagrams-and-storage.md#pg-17-autosave-for-browser-and-linked-files) | Autosave for browser and linked files | Phase 1 | 4 | Not started |
-| [IM-01](03-import-export.md#im-01-import-entry-and-sources) | Import entry and sources | Phase 1 | 2 | Not started |
-| [IM-02](03-import-export.md#im-02-format-detection) | Format detection | Phase 1 | 1 | Not started |
+| [PG-11](02-diagrams-and-storage.md#pg-11-save-as-dialog) | Save as dialog | Phase 1 | 4 | In progress |
+| [PG-17](02-diagrams-and-storage.md#pg-17-autosave-for-browser-and-linked-files) | Autosave for browser and linked files | Phase 1 | 4 | In progress |
+| [IM-01](03-import-export.md#im-01-import-entry-and-sources) | Import entry and sources | Phase 1 | 2 | In progress |
+| [IM-02](03-import-export.md#im-02-format-detection) | Format detection | Phase 1 | 1 | In progress |
 | [IM-03](03-import-export.md#im-03-name-clashes-and-undo) | Name clashes and undo | Phase 1 | 3 | In progress |
-| [IM-04](03-import-export.md#im-04-import-log) | Import log | Phase 1 | 1 | Not started |
+| [IM-04](03-import-export.md#im-04-import-log) | Import log | Phase 1 | 1 | In progress |
 | [IM-05](03-import-export.md#im-05-sql-ddl-import) | SQL DDL import | Phase 1 | 6 | In progress |
 | [IM-06](03-import-export.md#im-06-skipped-statements-and-size-limit) | Skipped statements and size limit | Phase 1 | 2 | In progress |
 | [IM-07](03-import-export.md#im-07-importer-edge-cases) | Importer edge cases | Phase 1 | 1 | In progress |
-| [EX-01](03-import-export.md#ex-01-export-dialog-with-scope-first) | Export dialog with scope first | Phase 1 | 2 | Not started |
+| [EX-01](03-import-export.md#ex-01-export-dialog-with-scope-first) | Export dialog with scope first | Phase 1 | 2 | In progress |
 | [EX-02](03-import-export.md#ex-02-sql-ddl-export) | SQL DDL export | Phase 1 | 3 | In progress |
 | [EX-06](03-import-export.md#ex-06-json-export) | JSON export | Phase 1 | 1 | In progress |
-| [EX-07](03-import-export.md#ex-07-image-export) | Image export | Phase 1 | 5 | Not started |
-| [EX-08](03-import-export.md#ex-08-svg-export) | SVG export | Phase 1 | 1 | Not started |
+| [EX-07](03-import-export.md#ex-07-image-export) | Image export | Phase 1 | 5 | In progress |
+| [EX-08](03-import-export.md#ex-08-svg-export) | SVG export | Phase 1 | 1 | In progress |
 | [EX-12](03-import-export.md#ex-12-schema-issue-detection) | Schema issue detection | Phase 1 | 3 | Not started |
 | [CR-01](07-platform.md#cr-01-core-protocol-package) | Core protocol package | Phase 0 | 2 | In progress |
-| [CR-02](07-platform.md#cr-02-temporary-typescript-core) | Temporary TypeScript core | Phase 1 | 4 | Not started |
-| [CR-05](07-platform.md#cr-05-conformance-test-suite) | Conformance test suite | Phase 1 | 2 | Not started |
+| [CR-02](07-platform.md#cr-02-temporary-typescript-core) | Temporary TypeScript core | Phase 1 | 4 | In progress |
+| [CR-05](07-platform.md#cr-05-conformance-test-suite) | Conformance test suite | Phase 1 | 2 | In progress |
 | [CR-06](07-platform.md#cr-06-file-format-and-upgrades) | File format and upgrades | Phase 1 | 3 | In progress |
 | [PF-01](07-platform.md#pf-01-large-diagram-rendering) | Large diagram rendering | Phase 1 | 6 | In progress |
 | [PF-02](07-platform.md#pf-02-memory-and-performance-panel) | Memory and performance panel | Phase 1 | 3 | In progress |
