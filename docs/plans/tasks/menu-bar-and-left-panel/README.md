@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/menu-bar-and-left-panel` (runs beside the other 0.1.0 tasks; independent, owner 2026-12-11: "use multi session with worktree for complete tasks in parallel") | 2026-12-11 |
 | Branch | `feat/menu-bar-and-left-panel` from `origin/develop` at `9386463`; every part pulls it first | 2026-12-11 |
 | Commits | `<type>:[#N] summary`, `#N` the feature issue of the criterion the commit serves: NV-05 #98, NV-01 #94 | 2026-12-11 |
-| Pull request | (draft, opened by the adviser; part 3 marks it ready) | 2026-12-11 |
+| Pull request | #571 (draft; part 3 marks it ready) | 2026-12-11 |
 | CI | every part | 2026-12-11 |
 | Issues | #98, #94; part sub-issues #564 to #566 (label `part`) under #98, in the Parts table | 2026-12-11 |
 | Criteria | NV-05.1, NV-05.2, NV-01.1 in `docs/plans/acceptance/01-canvas-editor.md` (NV-01 at line 769, NV-05 at line 790) | 2026-12-11 |
