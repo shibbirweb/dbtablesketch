@@ -78,6 +78,7 @@ test.describe("a driver link over the last diagram", () => {
 
   test("DB-05.1 a driver link wins over reopening the last diagram", async ({ page }) => {
     await page.goto(`${basePath}/`);
+    await expect(page.getByText("No diagrams in this browser yet")).toBeVisible();
     await saveDiagramsInBrowser(page, [
       { id: "shop", name: "Shop", dialect: "mysql", tableCount: 6, savedAt: minutesAgo(10) },
     ]);
@@ -129,11 +130,16 @@ test.describe("dialect types", () => {
     await openDriverLink(page, "pgsql");
     await addTable(page);
 
-    for (const typeText of ["geometry", "geography", "int[]"]) {
+    // The picker keeps the catalog's name for a type found by its alias: int[] is integer[].
+    for (const [typeText, keptText] of [
+      ["geometry", "geometry"],
+      ["geography", "geography"],
+      ["int[]", "integer[]"],
+    ]) {
       const typeField = await typeInPicker(page, typeText);
       await expect(typeList(page).getByRole("option").first()).toBeVisible();
       await typeField.press("Tab");
-      await expect(typeField).toHaveValue(typeText);
+      await expect(typeField).toHaveValue(keptText);
     }
     await expect(issuesPanel(page)).not.toContainText("unknown");
   });
