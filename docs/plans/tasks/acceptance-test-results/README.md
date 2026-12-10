@@ -66,7 +66,7 @@ The parts run one at a time, in order (all three change `ci.yml` or `scripts/acc
 - [x] Plan drafted 2026-12-10.
 - [x] Part 1 App Playwright reports (2026-12-10)
 - [x] Part 2 Rust reports (2026-12-10)
-- [ ] Part 3 Website reports and ready
+- [x] Part 3 Website reports and ready (2026-12-11)
 
 ## Decisions
 
@@ -81,12 +81,13 @@ The parts run one at a time, in order (all three change `ci.yml` or `scripts/acc
 
 Each part replaces this section when it ends.
 
-- In progress: part 3. Code steps 1 to 8 done (develop merged at `0cf8e8d`, website report `website-junit.xml`, `--run-results-only`, the website build step, `scripts/acceptance.ts` in `websitePatterns`); local tests and `bun run check` pass; waiting for CI.
-- Done: part 2. The Linux `rust` job installs cargo-nextest 0.9.152 (`taiki-e/install-action` v2.90.19), runs `cargo nextest run --locked --profile ci --no-tests=pass` and `cargo test --doc --locked`, and uploads `target/nextest/ci/rust-junit.xml` as `junit-rust` (`.config/nextest.toml`); macOS and Windows keep `cargo test --locked`. `acceptance` needs `[changes, rust, e2e, performance]` and downloads `junit-*` into `test-reports/artifacts/<artifact>/`. `resultSuite` places any report named `rust-junit.xml` in the `rust` suite first (D5); the `::` rule stays as the fallback. Tests: `DR-06.1 a cargo-nextest report is read as the rust suite` and `DR-06.1 a Rust test named by AC passes by its function name`.
-- CI on `a463670`: every check passed. The first run had one e2e failure, `relationships.spec.ts` RL-09.2 (a 30s locator timeout, both attempts), in a canvas test this part does not touch; `gh run rerun --failed` made it green. The `acceptance` log shows `Results read: 812 playwright, 7 performance, 1 rust, 133 bun, 568 vitest`; the `rust (ubuntu-latest)` log shows `junit-rust` uploaded (391 bytes). The real report's attributes were not inspected beyond that, and the one Rust test was read as `rust`.
-- Possible flake for the adviser: RL-09.2 failed twice on one shard of this commit (passed on rerun); worth watching.
-- For part 3: the website workflow (`website.yml`) has its own e2e and gate; `testFileSuite` already gives `website/**/*.spec.ts` the `website` suite and `acceptance` ignores it today since no website report is downloaded (so those tests count as not run, D3). Read `docs/plans/tasks/acceptance-test-results/part-03-website-reports-and-ready.md`.
-- Left: part 3.
-- Decisions: D1 to D5.
-- Files: `.config/nextest.toml`, `.github/workflows/ci.yml`, `scripts/acceptance.ts`, `scripts/acceptance.test.ts`.
+- Done: all 3 parts; the plan is finished and the pull request #536 is ready for the adviser's merge.
+  - Part 1: the app's e2e shards and the performance job upload their JUnit reports on every run (`junit-*` artifacts); `acceptance` in `ci.yml` waits for them and reads them; a named test whose suite did not run counts as not run (D3).
+  - Part 2: the Linux `rust` job runs cargo-nextest (profile `ci`, `.config/nextest.toml`) and uploads `rust-junit.xml` as `junit-rust`; `acceptance` reads it as the `rust` suite (D5).
+  - Part 3: develop merged in (`0cf8e8d`). The website's CI JUnit file is `website/test-results/website-junit.xml`, placed in the `website` suite by its name (`resultSuite`, D6). `checkAcceptance` returns `runProblems` (the "is Accepted but ... has no passing test in this run" lines, still also in `problems`); `acceptance.ts --run-results-only` fails only on those. `website.yml`'s `website build` runs `bun scripts/acceptance.ts --reports website/test-results --run-results-only` after the e2e (`always()` with the website condition, a step condition, no job `if`). `scripts/acceptance.ts` is in `websitePatterns` (`scripts/ci/changes.ts`), tested in WS-01.2's list. Tests: `DR-06.1 a website report is read as the website suite` and `DR-06.2 run results only reports an Accepted feature's failed website test, not doc problems`.
+- CI on `82cc0d6`: all 29 checks passed (CodeQL too) after one rerun: `e2e (parity 1/2)` failed in "Install Chromium for Playwright" (apt exit 100, before any test ran, a runner problem). The `website build` step logs `Results read: 18 website` and all 10 criteria the website tests name passed (PG-10.1, WS-01.1, WS-01.3, WS-03.2, WS-03.3, WS-05.1, WS-05.2, WS-06.1, WS-10.1, WS-10.3); `acceptance` logs `Results read: 812 playwright, 7 performance, 1 rust, 135 bun, 568 vitest`.
+- Left for the adviser: merge #536 once every check on the head commit passes, fold the plan, close #534. No job was added or renamed, so no `sync-required-checks.ts --apply`. Watch RL-09.2 (`relationships.spec.ts`), which failed twice on one shard in part 2's run.
+- Left for the owner: nothing in this plan. Marking a feature Accepted (needs a beta release) is where the new checks start to bite; Dependabot (#513, #515) stays separate.
+- Decisions: D1 to D6.
+- Files: `.config/nextest.toml`, `.github/workflows/ci.yml`, `.github/workflows/website.yml`, `website/playwright.config.ts`, `scripts/acceptance.ts`, `scripts/acceptance.test.ts`, `scripts/ci/changes.ts`, `scripts/ci/workflow-gates.test.ts`.
 - Open questions: none.
