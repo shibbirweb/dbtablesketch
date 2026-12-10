@@ -66,7 +66,7 @@ The parts run one at a time, in order.
 ## Status
 
 - [x] Plan drafted 2026-12-11.
-- [ ] Part 1 Audit
+- [x] Part 1 Audit (2026-12-11): `coverage.md` with groups G1 to G7, gaps X1 to X9, the lists for parts 2 and 3, questions Q1 to Q3.
 - [ ] Part 2 Matching and unit tests
 - [ ] Part 3 E2e and ready
 
@@ -80,8 +80,8 @@ The parts run one at a time, in order.
 
 Each part replaces this section when it ends.
 
-- Done: plan drafted.
-- Left: parts 1 to 3.
-- Decisions: D1 to D3.
-- Files: this README and the part files.
-- Open questions: none.
+- Done: part 1. `coverage.md` lists every shortcut on both pages in seven groups (G1 to G7) with each layout's events, today's result on each page (the real page measured with a throwaway Bun test of `matchesShortcut`, the preview read from its handler) and nine gaps (X1 to X9). Real-page bugs found: DE Ctrl/Cmd+Y undoes (X1), FR Ctrl/Cmd+Q selects all (X2), DE Ctrl/Cmd+- opens the shortcuts sheet (X6), UK printed `\` does not toggle the panel (X7), DE Ctrl/Cmd+Shift+# matches two commands (X8), DE has no panel toggle key (X9), FR Alt + printed M does nothing (X4). No code changed.
+- Left: part 2 (the four matcher changes and the unit test table in `coverage.md`, For part 2; files `shortcuts.ts`, `shortcuts.test.ts`, `command-registry.ts`, `command-registry.test.ts`), then part 3 (the six e2e cases in For part 3).
+- Decisions: none new (D1 to D3). The plan's rule "the design preview registers its own commands through the same matcher" does not hold: the preview matches keys by hand in `preview-editor.svelte` (`handleShortcut`), with its own gaps (Q1).
+- Files: `coverage.md`, this README.
+- Open questions: Q1 (the preview keeps its own gaps unless the owner approves moving it onto `matchesShortcut`; recommended: real page only now, a follow-up for the preview), Q2 (DE Ctrl/Cmd+Shift+#: recommended `Mod+'` wins by printed key, the panel on Ctrl/Cmd+Shift+<), Q3 (FR macOS Option+M stays on the `,` key, as the decided code rule gives; recommended: keep). Part 2's Code depends on Q2; Q1 decides which part 3 cases run on the preview.
