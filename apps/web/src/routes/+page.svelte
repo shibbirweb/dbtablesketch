@@ -38,6 +38,10 @@
     forgetLastDiagram,
     lastDiagramId,
   } from "#lib/features/diagrams/last-diagram.ts";
+  import {
+    asksForNewDiagram,
+    newDiagramSearchParameter,
+  } from "#lib/features/diagrams/new-diagram-link.ts";
   import NewDiagramDialog from "#lib/features/diagrams/new-diagram-dialog.svelte";
   import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
@@ -76,19 +80,34 @@
   // PG-08.9: entering the app at the list reopens the diagram open last; the logo and File > Close
   // reach the list by client navigation, which is never "enter".
   afterNavigate((navigation) => {
-    if (navigation.type !== "enter") {
+    const isEntering = navigation.type === "enter";
+    if (isEntering) {
+      // DB-05.1: a driver link starts a new diagram and wins over reopening the last one.
+      const driverLink = dialectOfDriverLink(page.url);
+      if (driverLink) {
+        void startDiagramFromDriverLink(driverLink);
+        return;
+      }
+    }
+    // NV-05.1: File > New reaches the list by client navigation with `?new`; an address typed
+    // with it enters the app the same way. Either opens the New diagram dialog, not the last one.
+    if (asksForNewDiagram(page.url)) {
+      openNewDiagramFromLink();
       return;
     }
-    // DB-05.1: a driver link starts a new diagram and wins over reopening the last one.
-    const driverLink = dialectOfDriverLink(page.url);
-    if (driverLink) {
-      void startDiagramFromDriverLink(driverLink);
-      return;
-    }
-    if (savingPreferences.isReopenLastDiagramOn) {
+    if (isEntering && savingPreferences.isReopenLastDiagramOn) {
       void reopenLastDiagram();
     }
   });
+
+  function openNewDiagramFromLink() {
+    // The parameter goes first, so a reload or Back does not open the dialog again.
+    const address = new URL(page.url.href);
+    address.searchParams.delete(newDiagramSearchParameter);
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address, already resolved
+    replaceState(address, page.state);
+    isNewDiagramOpen = true;
+  }
 
   async function startDiagramFromDriverLink(driverLink: DriverLink) {
     // The parameter goes first, so a reload or Back never makes a second diagram.

@@ -119,11 +119,14 @@
       id: command.id,
       label: command.label,
       shortcut: command.shortcut,
-      isAvailable: command.isAvailable?.() ?? true,
+      isAvailable: (command.isAvailable?.() ?? true) && (command.isEnabledInMenus?.() ?? true),
       isChecked: command.isChecked?.(),
       run: command.run,
     };
   }
+
+  /** Export...'s shortcut, from the page's command; the preview's has none, so its Mod+E. */
+  const exportShortcut = $derived(commands.find("file.export")?.shortcut ?? "Mod+E");
 
   /** The two choices of File > Open (D7): This device... and Browser... */
   const openChoices = $derived(
@@ -252,7 +255,7 @@
                 <DropdownMenu.Item onSelect={() => openExport()}>
                   {menuLabels.exportWithLastFormat}
                   <DropdownMenu.Shortcut class="font-mono tracking-normal">
-                    {formatShortcut("Mod+E")}
+                    {formatShortcut(exportShortcut)}
                   </DropdownMenu.Shortcut>
                 </DropdownMenu.Item>
                 {#each exportFormatCategories as category (category)}
@@ -277,6 +280,11 @@
               onCheckedChange={() => (item.run ?? showNotBuiltYet)()}
             >
               {item.label}
+              {#if item.shortcut}
+                <DropdownMenu.Shortcut class="font-mono tracking-normal">
+                  {formatShortcut(item.shortcut)}
+                </DropdownMenu.Shortcut>
+              {/if}
             </DropdownMenu.CheckboxItem>
           {:else}
             <DropdownMenu.Item

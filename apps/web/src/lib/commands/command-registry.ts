@@ -92,6 +92,11 @@ export type EditorCommand = {
   isBrowserClipboardKey?: boolean;
   /** Whether the action can run now (a table is selected, the diagram can be saved). */
   isAvailable?: () => boolean;
+  /**
+   * Whether menus enable the item, when that is stricter than `isAvailable`: the key still runs
+   * and says why.
+   */
+  isEnabledInMenus?: () => boolean;
   /** Shown with a check mark in menus (Autosave). */
   isChecked?: () => boolean;
   /** Left out for an action the editor does not run yet; menus then say so. */

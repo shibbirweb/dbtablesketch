@@ -8,6 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
+- File > New diagram (Ctrl+Alt+N) opens the diagram list with the New diagram dialog, and menu items that cannot run yet, such as Group with no table selected, are shown disabled.
 - An open table in the Tables list has a Locate button that selects the table and moves it to the middle of the view.
 - Schema dumps from Supabase, Neon and Amazon RDS (PostgreSQL) and PlanetScale and Amazon RDS (MySQL) import with the right SQL dialect; their extension, policy, grant and publication lines no longer clutter the import log, and a foreign key to a table the dump leaves out (such as `auth.users`) is named with its schema.
 - A link to `/app/?driver=pgsql` or `?driver=mysql` starts a new diagram for that database, and the type picker now finds every built-in PostgreSQL and MySQL type when you type its name, such as `geography`, `int4range` or `multipolygon`.
