@@ -67,7 +67,7 @@ The parts run one at a time, in order (all change `performance-budgets.json`).
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Import time (2026-12-11: 826 ms on CI, budget 1000 ms)
 - [x] Part 2 Bundle size (2026-12-11: first load 188895 B, total 523611 B gzip on CI; budgets 210000 B and 580000 B)
-- [ ] Part 3 One file and ready
+- [x] Part 3 One file and ready (2026-12-11: PF-03.2 tests, every check green on CI)
 
 ## Decisions
 
@@ -79,10 +79,9 @@ The parts run one at a time, in order (all change `performance-budgets.json`).
 
 Each part replaces this section when it ends.
 
-- Done: part 2. `scripts/bundle-size.ts`: `bundleSizes(buildFolder)` returns `firstLoadGzipBytes`, `totalGzipBytes` and `firstLoadFiles` (gzip level 9 per file, summed); `bundleProblems(sizes, budget)` returns one line per budget exceeded; the entry reads `performance-budgets.json`'s `bundle`, measures `apps/web/build`, prints both sizes and the first-load files, exits 1 over budget (or with no build). First load is every `_app/immutable/...js` path `index.html` names (modulepreloads and the inline `import(...)` calls; there is no `<script type="module">`), plus the start page's route node (D3), followed through static imports (`from "x.js"`, `import "x.js"`; dynamic `import(` is not followed). SvelteKit's modulepreload list was not complete (it misses `chunks/B2scwgNE.js`, which `nodes/0` imports for side effects), so following imports is needed. Total is every `.js` under `_app/immutable/`, the core worker included. `scripts/bundle-size.test.ts` has 6 tests named `PF-03.1 ...` on a fake build in a temp folder (first-load files and bytes, total bytes, a missing start route throws, within budget, both budgets exceeded, the budgets file has both numbers). `ci.yml` `js` job has the step "Bundle size against its budget (PF-03.1)" after "Script tests" (a step, no new job, no sync needed). `performance-budgets.json` has `bundle.firstLoadGzipBytes` 210000 and `bundle.totalGzipBytes` 580000, and its `$comment` says what each counts and the rule (measured on CI plus about 10%, rounded up to the next 10 kB), replacing the "added here when they are checked" sentence for bundles (the WASM sentence stays). No CHANGELOG line: CI only.
-- Measured: laptop 188893 B first load (15 files), 523423 B total; CI (`f92065d`, run 48636270289, `js` job) 188895 B and 523611 B. CI's numbers give the same budgets by the rule (207785 to 210000, 575972 to 580000).
-- CI on `f92065d`: every job passed except `rust (macos-latest)`, cancelled because no hosted macOS runner picked it up ("not acquired by Runner of type hosted"), which failed `passed`; not caused by this part (no Rust change). The re-run (`gh run rerun 48636270289 --failed`, attempt 2) was cancelled the same way after 15 minutes in the queue ("capacity constraints" on macOS arm64 runners). If the push of this README hits it again, the adviser re-runs it once runners free up; every other job, `js` (with the new step), `performance`, the e2e shards and CodeQL, passed.
-- Left: part 3 (one-file test for PF-03.2, every check, pull request ready). Part 3's test can read the bundle budgets through `scripts/bundle-size.ts` (its entry reads `budgets.bundle`).
-- Decisions: D3 (first load counts the start page's node).
-- Files: `scripts/bundle-size.ts`, `scripts/bundle-size.test.ts`, `performance-budgets.json`, `.github/workflows/ci.yml`, this README.
+- Done: all 3 parts, final summary for the fold. Part 1: `import.milliseconds` (1000) and a performance test named PF-03.1 that times a 1 MB SQL import from choosing the file to the imported tables in the status bar (826 ms on CI). Part 2: `scripts/bundle-size.ts` measures the built app's JavaScript in gzip (first load 188895 B, total 523611 B on CI; budgets 210000 B and 580000 B), run by a step in the `js` job, with tests naming PF-03.1. Part 3: `scripts/performance-budgets.test.ts` has three tests named PF-03.2 (the file has the four budget groups with positive numbers; every performance spec, the canvas helper and the bundle script read `performance-budgets.json`; the `$comment` says WASM sizes wait for Phase 1b). The `$comment` needed no change.
+- CI on `f39a617`: every check passed (CodeQL, performance, e2e shards, `rust (macos-latest)`, `passed`). No job added or renamed, so no required-check sync. No CHANGELOG line: CI and tests only.
+- Decisions: D1 to D3.
+- Files: `scripts/performance-budgets.test.ts`, this README.
+- Left: the adviser merges pull request #557 (marked ready), folds the plan into `PROGRESS.md` and archives it.
 - Open questions: none.
