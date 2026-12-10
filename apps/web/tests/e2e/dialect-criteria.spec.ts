@@ -131,10 +131,10 @@ test.describe("dialect types", () => {
     await addTable(page);
 
     // The picker keeps the catalog's name for a type found by its alias: int[] is integer[].
-    for (const [typeText, keptText] of [
-      ["geometry", "geometry"],
-      ["geography", "geography"],
-      ["int[]", "integer[]"],
+    for (const { typeText, keptText } of [
+      { typeText: "geometry", keptText: "geometry" },
+      { typeText: "geography", keptText: "geography" },
+      { typeText: "int[]", keptText: "integer[]" },
     ]) {
       const typeField = await typeInPicker(page, typeText);
       await expect(typeList(page).getByRole("option").first()).toBeVisible();
