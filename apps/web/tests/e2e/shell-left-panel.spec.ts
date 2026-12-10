@@ -2,11 +2,19 @@
 // and remembered after a reload. Both pages render the same panel over the same layout state.
 import { expect, test, type Page } from "@playwright/test";
 
-import { boxOf, openSample, sides } from "./canvas-behavior-pages";
+import { boxOf, openSample, sides, type Side } from "./canvas-behavior-pages";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Left panel" });
 const tabList = (page: Page) => page.getByRole("tablist", { name: "Left panel" });
 const resizeHandle = (page: Page) => page.getByRole("separator", { name: "Resize the left panel" });
+// A diagram opened from a file is not kept by a plain reload, so the real page opens it again.
+async function reopen(page: Page, side: Side): Promise<void> {
+  if (side === "preview") {
+    await page.reload();
+  } else {
+    await openSample(page, side);
+  }
+}
 const toggleKeys = "ControlOrMeta+Shift+Backslash";
 
 for (const side of sides) {
@@ -86,7 +94,7 @@ for (const side of sides) {
     await tabList(page).getByRole("tab", { name: "Inspector" }).click();
     await expect(resizeHandle(page)).toHaveAttribute("aria-valuenow", String(startWidth + 48));
 
-    await page.reload();
+    await reopen(page, side);
     await expect(tabList(page)).toBeVisible();
     await expect(resizeHandle(page)).toHaveAttribute("aria-valuenow", String(startWidth + 48));
     await expect(tabList(page).getByRole("tab", { name: "Inspector" })).toHaveAttribute(
@@ -96,7 +104,7 @@ for (const side of sides) {
 
     await page.keyboard.press(toggleKeys);
     await expect(tabList(page)).toHaveCount(0);
-    await page.reload();
+    await reopen(page, side);
     await expect(page.getByTestId("status-bar")).toBeVisible();
     await expect(tabList(page)).toHaveCount(0);
   });

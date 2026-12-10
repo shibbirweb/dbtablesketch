@@ -157,7 +157,8 @@ for (const side of sides) {
     }
     await page.keyboard.press("Escape");
 
-    await page.keyboard.press("Delete");
+    await openMenu(page, "Edit");
+    await menuItem(page, /^Duplicate/).click();
     await openMenu(page, "Edit");
     await expect(menuItem(page, /^Undo/)).toBeEnabled();
     await page.keyboard.press("Escape");
