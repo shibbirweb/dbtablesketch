@@ -18,6 +18,13 @@ test.use({ viewport: { width: 1600, height: 1000 } });
 
 const arrangedTableIds = ["users", "products", "reviews"];
 
+/**
+ * Three tables well inside the view on both pages, wherever any alignment puts them: the real
+ * canvas draws only what is in view, and the open Issues panel narrows it, so a table lined up
+ * with reviews' right edge would leave it.
+ */
+const alignedTableIds = ["user_profiles", "users", "categories"];
+
 const menu = (page: Page) => page.locator("[data-canvas-context-menu]");
 const arrangeGroup = (page: Page) => page.getByRole("group", { name: "Arrange" });
 
@@ -33,11 +40,15 @@ const alignedLines: [string, (box: Box) => number][] = [
   ["Align bottoms", (box) => box.y + box.height],
 ];
 
-/** Selects users, products and reviews with a click and two Shift-clicks. */
-async function selectArrangedTables(page: Page) {
-  await clickHeader(page, "users");
-  await clickHeader(page, "products", ["Shift"]);
-  await clickHeader(page, "reviews", ["Shift"]);
+const notifications = (page: Page) => page.getByRole("region", { name: /^Notifications/ });
+
+/** Selects three tables (users, products and reviews unless named) with a click and two Shift-clicks. */
+async function selectArrangedTables(page: Page, tableIds: string[] = arrangedTableIds) {
+  const [firstTableId = "", ...otherTableIds] = tableIds;
+  await clickHeader(page, firstTableId);
+  for (const tableId of otherTableIds) {
+    await clickHeader(page, tableId, ["Shift"]);
+  }
   await expect(selectedTables(page).getByRole("heading")).toHaveText("3 tables selected");
 }
 
@@ -54,8 +65,12 @@ async function layoutOf(page: Page, tableIds: string[] = arrangedTableIds): Prom
 }
 
 /** How far apart the tables' lines are: 0 when they are all in line. */
-async function lineSpread(page: Page, lineOf: (box: Box) => number): Promise<number> {
-  const values = (await boxesOf(page, arrangedTableIds)).map(lineOf);
+async function lineSpread(
+  page: Page,
+  lineOf: (box: Box) => number,
+  tableIds: string[] = arrangedTableIds,
+): Promise<number> {
+  const values = (await boxesOf(page, tableIds)).map(lineOf);
   return Math.max(...values) - Math.min(...values);
 }
 
@@ -97,19 +112,26 @@ test.describe("arrange selected tables", () => {
     }) => {
       await openSample(page, side);
       for (const [buttonName, lineOf] of alignedLines) {
-        await selectArrangedTables(page);
-        const layoutBefore = await layoutOf(page);
-        expect(await lineSpread(page, lineOf), `${buttonName} before`).toBeGreaterThan(1);
+        await selectArrangedTables(page, alignedTableIds);
+        const layoutBefore = await layoutOf(page, alignedTableIds);
+        expect(
+          await lineSpread(page, lineOf, alignedTableIds),
+          `${buttonName} before`,
+        ).toBeGreaterThan(1);
         await arrangeGroup(page).getByRole("button", { name: buttonName }).click();
         await expect
-          .poll(() => lineSpread(page, lineOf), { message: `${buttonName} lines them up` })
+          .poll(() => lineSpread(page, lineOf, alignedTableIds), {
+            message: `${buttonName} lines them up`,
+          })
           .toBeLessThanOrEqual(1);
         await page.keyboard.press("Escape");
         await page.locator("body").press("ControlOrMeta+z");
         await expect
-          .poll(() => layoutOf(page), { message: `one undo puts back ${buttonName}` })
+          .poll(() => layoutOf(page, alignedTableIds), {
+            message: `one undo puts back ${buttonName}`,
+          })
           .toBe(layoutBefore);
-        await expect(page.getByText("Undone: 3 tables aligned")).toBeVisible();
+        await expect(notifications(page).getByText("Undone: 3 tables aligned")).toBeVisible();
       }
     });
 
@@ -137,7 +159,7 @@ test.describe("arrange selected tables", () => {
       await page.keyboard.press("Escape");
       await page.locator("body").press("ControlOrMeta+z");
       await expect.poll(() => layoutOf(page)).toBe(alignedLayout);
-      await expect(page.getByText("Undone: 3 tables spread evenly")).toBeVisible();
+      await expect(notifications(page).getByText("Undone: 3 tables spread evenly")).toBeVisible();
     });
 
     test(`SE-10.1 equal gaps need three or more tables (${side})`, async ({ page }) => {

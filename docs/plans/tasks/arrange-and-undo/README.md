@@ -83,7 +83,8 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 Each part replaces this section when it ends.
 
 - In progress: part 3. Two new e2e spec files, both pages: `apps/web/tests/e2e/selection-arrange.spec.ts` (4 tests a page: the six Align buttons each one undo step with "Undone: 3 tables aligned"; the context menu's Align middles and Equal gaps down, one undo taking back only the spread; spreading disabled under three tables in the inspector and the menu; a locked table staying) and `apps/web/tests/e2e/selection-undo-redo.spec.ts` (8 tests a page: drag, column rename, Add column, T, Delete, paste, import, Align tops, each undone by Ctrl/Cmd+Z and redone by Ctrl/Cmd+Shift+Z). `coverage.md` Result filled for all 18 rows. `bun run check` passes; CI not read yet.
-- Left: CI on this commit, then tick Status, final Handoff, `gh pr ready 577`.
+- CI on `6af1cba`: every check passed except `e2e (app 3/3)`. Fixed in the next commit: the inspector loop on the real page lost reviews (the real canvas draws only what is in view, and the open Issues panel narrows it), so it now aligns user_profiles, users and categories, which stay in view; and the undo message is read from the Notifications region (the preview also has it in an sr-only live region, a strict mode clash). RL-09.2 failed too, the known near-flake.
+- Left: CI on the fix, then tick Status, final Handoff, `gh pr ready 577`.
 - Decisions: D1 to D4. The locked-table test follows the geometry part 2 confirmed, not the line in "For part 3" item 1: with products locked, Align right edges lines users up with reviews (the furthest right edge) and products stays.
 - Files: the two spec files, `coverage.md`, this README.
 - Open questions: none.
