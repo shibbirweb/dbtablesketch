@@ -484,15 +484,19 @@ Issue codes (settled 2026-11-30, `06-data-model.md`, Validation): errors
 `missing_reference`, `duplicate_table_name` (same schema, names compared
 without case), `duplicate_column_name`, `multiple_primary_keys` (column
 flags plus primary indexes above one), `relationship_column_count`;
-warnings `table_without_primary_key`, `foreign_key_type_mismatch` (type
-names differ), `relationship_target_not_unique`, `optional_mismatch`,
+warnings `table_without_primary_key`, `foreign_key_type_mismatch` (the
+catalog types differ, an alias counting as its type's name, or the array
+dimensions differ; updated 2026-12-11), `relationship_target_not_unique`, `optional_mismatch`,
 `index_name_too_long` (MySQL and MariaDB 64, PostgreSQL 63, SQL Server
 128), `unknown_type` (a column type that is neither in the dialect's
 catalog, by name or alias, nor a named enum; dialects without a catalog are
 not checked; added 2026-12-01, CO-03.3), `enum_without_values` (a column
 whose enum, named or its own MySQL `enum` or `set` list, has no values;
 object ids: the table, the column and a named enum's id; added 2026-12-04,
-CO-09.6). The other catalog rule (attribute
+CO-09.6). Every issue's object ids start with or include the table it
+belongs to (a relationship issue names its `from` table, the `to` table for
+`relationship_target_not_unique`), so the Issues panel locates it and the
+table shows its badge (added 2026-12-11, EX-12.2). The other catalog rule (attribute
 the dialect does not support) joins later. The `apply` result's `issues_changed` says
 whether this change altered them.
 
