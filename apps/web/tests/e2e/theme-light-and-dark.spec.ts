@@ -192,8 +192,9 @@ test.describe("light and dark theme", () => {
   test("TH-01.1 the theme choice is remembered after a reload and on the diagram list", async ({
     page,
   }) => {
+    // A diagram opened from a file is not kept in the browser, so a reload needs the preview.
     await page.emulateMedia({ colorScheme: "dark" });
-    await openDiagramFile(page, generateDiagram(2));
+    await page.goto(`${basePath}/d/online-shop`);
     await expect(html(page)).toHaveClass(/dark/);
 
     await chooseTheme(page, "Light");
@@ -207,7 +208,8 @@ test.describe("light and dark theme", () => {
     await page.goto(`${basePath}/`);
     await expect(html(page)).not.toHaveClass(/dark/);
 
-    await page.goBack();
+    await page.goto(`${basePath}/d/online-shop`);
+    await expect(html(page)).not.toHaveClass(/dark/);
     await chooseTheme(page, "System");
     await page.reload();
     await expect(html(page)).toHaveClass(/dark/);
