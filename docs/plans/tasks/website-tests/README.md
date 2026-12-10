@@ -81,8 +81,8 @@ The parts run one at a time, in order: 3 needs 2's scores; 1 stands alone but ru
 
 Each part replaces this section when it ends.
 
-- Done: part 1. In `website/tests/e2e/site.spec.ts` the crawler test is named `WS-10.1 every page loads ...` (starts from the landing page, every docs page, `/changelog/`, `/llms.txt`, `/llms-full.txt`, follows links in the text files, checks an h1 on each HTML page, still skips crawling inside `/app/`) and the axe tests are named `WS-10.2 axe finds ...`. `bun run check` passes; the website e2e runs only in CI.
-- Left: part 2 (Lighthouse test, WS-10.3), part 3.
+- Done: part 2 code, pushed; waiting for CI to record the scores (part 2 not ticked yet). `lighthouse` 13.8.0 in `website/package.json` devDependencies; `website/playwright.config.ts` exports `siteOrigin` and has two projects, `chromium` (ignores `lighthouse.spec.ts`) and `lighthouse` (only that spec, depends on `chromium`); `website/tests/e2e/landing-page-lighthouse.spec.ts` holds `WS-10.3 the landing page scores at least 90 ...`, which prints `Lighthouse <url>: performance N (runs ...); ...` in the `website build` log. Types used: `Result` from `lighthouse` (the `lhr`).
+- Left: part 2 records the four median scores here once CI ran; part 3.
 - Decisions: D1 to D4, no new ones.
-- Files: `website/tests/e2e/site.spec.ts`. WS-10.1 and WS-10.2 are covered by those tests, for ticking at the fold.
+- Files: `website/package.json`, `bun.lock`, `website/playwright.config.ts`, `website/tests/e2e/landing-page-lighthouse.spec.ts`.
 - Open questions: none.
