@@ -255,6 +255,7 @@ export async function measurePan(
   tableCount: number,
   zoom: number,
   withSelection = false,
+  beforeMeasuring?: (page: Page) => Promise<void>,
 ): Promise<FrameReport> {
   // PF-01.5 uses the design preview's features too: every row of 25 tables is a group (its area
   // hugs the row), a sticky note sits beside every 40th table and the line from every 5th table
@@ -273,6 +274,7 @@ export async function measurePan(
     await page.getByRole("button", { name: "Pan", exact: true }).click();
   }
   await page.waitForTimeout(800);
+  await beforeMeasuring?.(page);
   if (cpuSlowdown > 1) {
     const session = await page.context().newCDPSession(page);
     await session.send("Emulation.setCPUThrottlingRate", { rate: cpuSlowdown });

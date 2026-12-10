@@ -4,7 +4,8 @@
     "longestTaskMilliseconds": 50,
     "droppedFrameShareByTableCount": {
       "500": 0.1,
-      "2000": 0.2
+      "2000": 0.2,
+      "5000": 0.2
     },
     "panZooms": [1, 0.35, 0.15],
     "attemptsPerScenario": 2,

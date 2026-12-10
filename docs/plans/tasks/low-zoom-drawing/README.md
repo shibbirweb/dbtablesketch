@@ -71,7 +71,7 @@ The parts run one at a time, in order. Part 1 can stop the plan (D5).
 - [x] Part 1 Measure (2026-12-10: the saved view bug fixed first, D6; cut-off 15%, 500 tables in view)
 - [x] Part 2 Rectangles layer (2026-12-10: `table-rectangles.ts` with 4 unit tests, `table-rectangles-layer.svelte`, not wired)
 - [x] Part 3 Switching (2026-12-10: below 15% with 500 or more tables in view, no table nodes and the layer draws them; 0 long tasks at 12% and 10% in CI)
-- [ ] Part 4 Tests and ready
+- [x] Part 4 Tests and ready (2026-12-10: PF-01.6 speed test and e2e tests, CHANGELOG line; CI result in Handoff)
 
 ## Decisions
 
@@ -84,13 +84,6 @@ The parts run one at a time, in order. Part 1 can stop the plan (D5).
 
 ## Handoff
 
-Each part replaces this section when it ends.
-
-- Done: part 3, as the Code section names it. `canvas-geometry.ts` has `rectanglesDrawingBelowZoom` (0.15), `rectanglesDrawingFromTablesInView` (500), `isRectanglesDrawing(zoom, tablesInView)` and `countTablesInView(tables, view)` (tables meeting the view, partly shown ones too, as Svelte Flow mounts them); the same two numbers are in `performance-budgets.json` under `canvas` (its `$comment` explains them). 3 new PF-01.6 unit tests in `canvas-geometry.test.ts` (budgets file match, the switch, the count). `canvas-view.svelte`: `screenView` (Svelte Flow's viewport and `viewSize`), `tablesInViewCount`, `isDrawingRectangles` (counts only below 15%), mirrored to `canvas.isDrawingRectangles` (`canvas-state.svelte.ts`); `BuildSource.isDrawingRectangles`, so the switch rebuilds; while it is on, the build passes only groups and notes to `buildFlowElements` (no table nodes, no edges). The layer renders inside the wrapper right after `<SvelteFlow>`, with `index.tables`, the render cache's relationships as lines, `selection.selectedIdSet`, select on click, and select then `commands.run("view.zoomToSelection")` on double-click. While it is on: `handleDoubleClick` adds no table, the lasso does not start (Shift-drag pans), and right-click opens no menu (D3: menus off; the browser menu is prevented too). Keyboard selection and Delete go through the commands, unchanged.
-- Tests changed: `canvas-speed-pages.ts` counts drawn tables from the layer's `data-drawn-tables` when it is shown; `waitForCanvas` (`tests/e2e/canvas-diagrams.ts`) waits for a table node or the rectangles layer; CV-16.1 and CV-16.2 (`canvas.spec.ts`) open their 1,000 tables at 15% instead of 10% (at 10% about 550 tables meet the 1280 by 720 view, so they would be rectangles, with no batches to test).
-- CI: run 48539334031 on `60f672d`, every job passed (CodeQL too). `measurements.md` has the "After part 3" table: 5,000 tables at 12% and 10% and 2,000 at 10% now 0 long tasks, 0.0% dropped; PF-01.4 and PF-01.5 within budgets. One earlier failure on `768843c` besides the helper: `relationships.spec.ts` RL-09.2 (e2e app 3/3) timed out clicking Redo under two toasts ("Undone" and the test's own "Downloaded Blog.dbts.json"); not this part's code (the blog never switches), and it passed on `60f672d`. A flake to watch.
-- For part 4: the rectangles layer is `[data-testid=table-rectangles]` with `data-drawn-tables`; `canvas.isDrawingRectangles` is not in the DOM (add a `data-` attribute on the wrapper if a test needs it). The switch has no hysteresis: a pan that moves the count across 500 at a zoom under 15% switches each time (rebuilding nodes in batches). 5,000 tables at exactly 15% stay nodes and had one 54 ms task in run 48536913527 (0 in 48539334031), as in part 1.
-- Left: part 4.
-- Decisions: none new.
-- Files: `apps/web/src/lib/features/canvas/canvas-geometry.ts`, `canvas-geometry.test.ts`, `canvas-state.svelte.ts`, `canvas-view.svelte`, `performance-budgets.json`, `apps/web/tests/performance/canvas-speed-pages.ts`, `apps/web/tests/e2e/canvas-diagrams.ts`, `apps/web/tests/e2e/canvas.spec.ts`, `measurements.md`.
-- Open questions: none.
+- Done: part 4. `canvas-low-zoom-speed.spec.ts` replaces the measuring spec (5,000 tables at 10%, budget `"5000": 0.2` in `performance-budgets.json`; `measurePan` takes an optional `beforeMeasuring` callback). `canvas-rectangles-drawing.spec.ts` has 4 PF-01.6 tests plus the preview samples test per side and sample. CHANGELOG line added.
+- Left: read CI on the head commit, add the "Final" table to `measurements.md`, write the pull request description and run `gh pr ready 529`.
+- Decisions: none new. Open questions: none.
