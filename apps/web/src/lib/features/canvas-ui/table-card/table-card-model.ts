@@ -38,3 +38,13 @@ export type TableCardTable = {
   isCollapsed: boolean;
   isLocked: boolean;
 };
+
+/**
+ * How much of a table's color its header mixes into the card, in percent (TH-01.2). A palette
+ * color comes as its theme token (`var(--table-blue)`), tuned for both themes: 12%. A color from
+ * elsewhere (an imported file) is drawn as it is: 8%, so a near white or near black one still
+ * leaves the header's text and issue badge at 4.5:1 in either theme.
+ */
+export function tableHeaderTintPercent(color: string): number {
+  return color.startsWith("var(") ? 12 : 8;
+}

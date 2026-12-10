@@ -21,7 +21,11 @@
   import { messages } from "#lib/i18n/en.ts";
 
   import { columnRowHeight, commentLineHeight, tableHeaderHeight } from "../table-geometry.ts";
-  import type { TableCardColumn, TableCardTable } from "./table-card-model.ts";
+  import {
+    tableHeaderTintPercent,
+    type TableCardColumn,
+    type TableCardTable,
+  } from "./table-card-model.ts";
   import type { ResizeEdge } from "./table-width.ts";
 
   type Props = {
@@ -121,10 +125,12 @@
   {/if}
   <div
     aria-hidden="true"
-    class="table-header flex cursor-grab items-center gap-2 border-t-[3px] border-t-(--table-color) bg-[color-mix(in_oklab,var(--table-color)_12%,var(--card))] px-3 active:cursor-grabbing {table.isCollapsed
+    class="table-header flex cursor-grab items-center gap-2 border-t-[3px] border-t-(--table-color) px-3 active:cursor-grabbing {table.isCollapsed
       ? 'rounded-lg'
       : 'rounded-t-lg border-b'}"
-    style="height: {tableHeaderHeight}px;"
+    style="height: {tableHeaderHeight}px; background: color-mix(in oklab, var(--table-color) {tableHeaderTintPercent(
+      table.color,
+    )}%, var(--card));"
   >
     <span class="truncate font-semibold text-foreground" data-testid="table-name">{table.name}</span
     >
