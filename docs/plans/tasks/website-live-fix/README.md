@@ -60,7 +60,7 @@ None: the output is the workflow and test changes. Handoff carries what the advi
 ## Status
 
 - [x] Plan drafted 2026-12-10.
-- [ ] Part 1 Final address and own scripts
+- [x] Part 1 Final address and own scripts
 
 ## Decisions
 
@@ -72,8 +72,8 @@ None: the output is the workflow and test changes. Handoff carries what the advi
 
 Each part replaces this section when it ends.
 
-- Done: the plan, issue #503, part issue #504.
-- Left: part 1.
+- Done: part 1. `website.yml` wait step now has `id: live_site`, writes the final address after redirects to its output, and "Test the live site" uses it; the PG-10.1 script check counts only scripts from `siteOrigin`. Local checks passed (workflow tests, `bun run check`).
+- Left: the adviser checks `website live` on the merge commit after merging (it runs only on `develop` pushes).
 - Decisions: D1 to D3.
-- Files: `docs/plans/tasks/website-live-fix/`.
+- Files: `.github/workflows/website.yml`, `website/tests/e2e/pages-app-deploy.spec.ts`.
 - Open questions: none.
