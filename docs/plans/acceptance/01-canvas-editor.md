@@ -427,7 +427,7 @@ Phase 1 (MySQL and PostgreSQL).
 
 Phase 1.
 
-- [ ] DB-03.1 SQL dumps from Supabase, Neon and RDS (PostgreSQL) and PlanetScale and RDS (MySQL) import with the matching dialect (fixtures in the test suite).
+- [x] DB-03.1 SQL dumps from Supabase, Neon and RDS (PostgreSQL) and PlanetScale and RDS (MySQL) import with the matching dialect (fixtures in the test suite). (#556)
 
 ## DB-04 Dialect drives types and parsing
 

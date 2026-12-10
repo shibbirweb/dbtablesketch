@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 153 features, 315 / 350 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 153 features, 316 / 350 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -160,7 +160,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [CO-19](01-canvas-editor.md#co-19-clipboard-in-text-fields) | Clipboard in text fields | Phase 1 | 1 | In progress |
 | [CO-21](01-canvas-editor.md#co-21-column-templates) | Column templates | Phase 1 | 1 | In progress |
 | [DB-01](01-canvas-editor.md#db-01-diagram-dialect) | Diagram dialect | Phase 1 | 1 | In progress |
-| [DB-03](01-canvas-editor.md#db-03-hosted-database-variants) | Hosted database variants | Phase 1 | 1 | Not started |
+| [DB-03](01-canvas-editor.md#db-03-hosted-database-variants) | Hosted database variants | Phase 1 | 1 | In progress |
 | [DB-04](01-canvas-editor.md#db-04-dialect-drives-types-and-parsing) | Dialect drives types and parsing | Phase 1 | 1 | In progress |
 | [DB-05](01-canvas-editor.md#db-05-dialect-from-the-url-or-the-sql) | Dialect from the URL or the SQL | Phase 1 | 2 | In progress |
 | [DB-06](01-canvas-editor.md#db-06-type-catalog) | Type catalog | Phase 1 | 2 | In progress |
