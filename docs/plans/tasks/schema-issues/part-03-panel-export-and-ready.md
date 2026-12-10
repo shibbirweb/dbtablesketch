@@ -24,7 +24,7 @@ To be written just before this part starts.
 2. Follow the Code section; fill Result in `coverage.md` for the rows this part closes.
 3. Local checks: the part's unit tests and `bun run check` (never Playwright on the laptop).
 4. Commit (`feat:[#245] ...` or `test:[#245] ...`), push, wait for CI on the commit and fix what this part broke.
-5. Tick this part in Status, rewrite Handoff, commit and push; then `gh pr ready <pull request>`.
+5. Tick this part in Status, rewrite Handoff, commit and push; then `gh pr ready 546`.
 
 ## Done when
 

@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/schema-issues` (runs beside the CI and dialect tasks; independent, owner 2026-12-10 and 2026-12-11) | 2026-12-11 |
 | Branch | `feat/schema-issues` from `origin/develop` at `0b3cc88`; every part pulls it first | 2026-12-11 |
 | Commits | `<type>:[#245] summary` (EX-12 is #245) | 2026-12-11 |
-| Pull request | (draft, opened by the adviser; part 3 marks it ready) | 2026-12-11 |
+| Pull request | #546 (draft; part 3 marks it ready) | 2026-12-11 |
 | CI | every part | 2026-12-11 |
 | Issues | #245; part sub-issues #543 to #545 (label `part`) under #245 | 2026-12-11 |
 | Criteria | EX-12.1, EX-12.2, EX-12.3 in `docs/plans/acceptance/03-import-export.md` | 2026-12-11 |
