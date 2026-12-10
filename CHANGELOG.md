@@ -8,6 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
+- View > Memory and performance shows how much the browser is using: a summary in the status bar (core memory and frame rate) opens the JS heap, device memory, storage, frame rate and diagram size, with "not available in this browser" where the browser does not tell. Past 80% of a known limit the summary turns amber and a message suggests showing names only or saving to a file.
 - Once the app has loaded, it keeps working with the network gone: it loads the rest of its code in the background after start, so the diagram list, a new diagram and opening or copying a saved one still work offline until the page is reloaded.
 - A .dbts.json file saved by a newer version of DBTableSketch opens read-only, with a banner that says why: you can view it, search it and export it, but not change or save it until you update the app.
 - Help > About DBTableSketch shows the version and the release channel, the license, and links to the source code and the documentation.

@@ -70,7 +70,7 @@ The parts run one at a time, in order: 2 renders what 1 measures, 3 adds to 2's 
 - [x] Part 1 Metrics (2026-12-10, CI green on `8df9abc`)
 - [x] Part 2 Setting, summary and popover (2026-12-10, CI green on `fb7b69f`)
 - [x] Part 3 Warning (2026-12-10)
-- [ ] Part 4 End-to-end tests and ready
+- [ ] Part 4 End-to-end tests and ready (spec and CHANGELOG pushed, CI pending)
 
 ## Decisions
 
