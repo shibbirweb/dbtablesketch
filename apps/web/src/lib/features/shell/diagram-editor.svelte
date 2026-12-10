@@ -106,6 +106,7 @@
   import { DiagramIndex, provideDiagramIndex } from "#lib/state/diagram-index.svelte.ts";
   import { LayoutState, provideLayoutState } from "#lib/state/layout-state.svelte.ts";
   import { MemoryMonitor, provideMemoryMonitor } from "#lib/state/memory-monitor.svelte.ts";
+  import { passedMemoryLimits, takeSessionWarning } from "#lib/state/memory-warning.ts";
   import { RenderCache } from "#lib/state/render-cache.svelte.ts";
   import { SelectionState, provideSelectionState } from "#lib/state/selection-state.svelte.ts";
   import { TableDetails, provideTableDetails } from "#lib/state/table-details.svelte.ts";
@@ -121,6 +122,7 @@
   import EditorTopBar from "./editor-top-bar.svelte";
   import LeftPanel from "./left-panel.svelte";
   import MemorySummary from "./memory-summary.svelte";
+  import { showMemoryWarning } from "./memory-warning-toast.ts";
 
   // The route re-creates this component for every diagram id ({#key}), so the id is fixed here.
   let { diagramId }: { diagramId: string } = $props();
@@ -173,6 +175,17 @@
         memoryMonitor.stop();
       }
     });
+  });
+  const passedLimits = $derived(
+    layout.isMemoryPanelShown ? passedMemoryLimits(memoryMonitor.snapshot) : [],
+  );
+  $effect(() => {
+    if (passedLimits.length > 0 && takeSessionWarning()) {
+      showMemoryWarning(
+        () => layout.setColumnDisplay("names"),
+        () => layout.openSaveAs(),
+      );
+    }
   });
   const selection = provideSelectionState(new SelectionState());
   // svelte-ignore state_referenced_locally
@@ -1067,7 +1080,7 @@
     </div>
 
     {#snippet memorySummary()}
-      <MemorySummary snapshot={memoryMonitor.snapshot} />
+      <MemorySummary snapshot={memoryMonitor.snapshot} {passedLimits} />
     {/snippet}
     {#if !layout.isPresenting}
       <EditorStatusBar

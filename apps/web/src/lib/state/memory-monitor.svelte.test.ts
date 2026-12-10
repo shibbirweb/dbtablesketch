@@ -78,6 +78,7 @@ describe("MemoryMonitor", () => {
     await monitor.refresh();
     expect(monitor.snapshot).toEqual({
       coreMemoryBytes: 25_000_000,
+      isCoreMemoryWasm: false,
       jsHeap: { usedBytes: 40_000_000, limitBytes: 4_000_000_000 },
       deviceMemoryGigabytes: 8,
       storage: { usedBytes: 1_500_000, quotaBytes: 2_000_000_000 },

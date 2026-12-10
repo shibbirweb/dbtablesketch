@@ -8,26 +8,30 @@
 
   import { messages } from "#lib/i18n/en.ts";
   import type { MemorySnapshot } from "#lib/state/memory-monitor.svelte.ts";
+  import type { MemoryLimit } from "#lib/state/memory-warning.ts";
 
   import { formatBytes } from "./memory-format.ts";
 
   type Props = {
     snapshot: MemorySnapshot;
-    /** Past 80% of a known limit (PF-02.3): the summary turns amber. */
-    isWarning?: boolean;
+    /** The limits past 80% (PF-02.3): the summary and those rows turn amber. */
+    passedLimits?: MemoryLimit[];
   };
 
-  let { snapshot, isWarning = false }: Props = $props();
+  let { snapshot, passedLimits = [] }: Props = $props();
+
+  const isWarning = $derived(passedLimits.length > 0);
 
   const memoryMessages = messages.memory;
 
   const coreMemory = $derived(
     snapshot.coreMemoryBytes === null ? null : formatBytes(snapshot.coreMemoryBytes),
   );
-  const metricRows = $derived<{ label: string; value: string | null }[]>([
-    { label: memoryMessages.coreMemory, value: coreMemory },
+  const metricRows = $derived<{ label: string; value: string | null; limit?: MemoryLimit }[]>([
+    { label: memoryMessages.coreMemory, value: coreMemory, limit: "coreMemory" },
     {
       label: memoryMessages.jsHeap,
+      limit: "jsHeap",
       value:
         snapshot.jsHeap === null
           ? null
@@ -45,6 +49,7 @@
     },
     {
       label: memoryMessages.storage,
+      limit: "storage",
       value:
         snapshot.storage === null
           ? null
@@ -71,6 +76,7 @@
   <Popover.Trigger
     data-testid="memory-summary"
     title={memoryMessages.summaryLabel}
+    data-warning={isWarning ? "true" : undefined}
     class={[
       "flex items-center gap-1 hover:underline",
       isWarning ? "text-warning" : "hover:text-foreground",
@@ -84,10 +90,14 @@
     <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
       {#each metricRows as metricRow (metricRow.label)}
         <dt class="text-muted-foreground">{metricRow.label}</dt>
+        {@const isRowWarning =
+          metricRow.limit !== undefined && passedLimits.includes(metricRow.limit)}
         <dd
+          data-warning={isRowWarning ? "true" : undefined}
           class={[
             "text-right font-mono",
             metricRow.value === null ? "text-muted-foreground italic" : "text-foreground",
+            isRowWarning && "text-warning",
           ]}
         >
           {metricRow.value ?? memoryMessages.notAvailable}

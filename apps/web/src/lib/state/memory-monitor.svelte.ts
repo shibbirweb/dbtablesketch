@@ -13,6 +13,8 @@ import {
 export type MemorySnapshot = {
   /** `stats.wasm_memory_bytes` when above 0 (the Rust core), else `stats.core_heap_bytes`, else null (D4). */
   coreMemoryBytes: number | null;
+  /** True when `coreMemoryBytes` is the Rust core's WASM memory, the only core memory with a known limit (D12). */
+  isCoreMemoryWasm: boolean;
   jsHeap: HeapReading | null;
   deviceMemoryGigabytes: number | null;
   storage: StorageReading | null;
@@ -32,6 +34,7 @@ const contextKey = Symbol("memory-monitor");
 
 const emptySnapshot: MemorySnapshot = {
   coreMemoryBytes: null,
+  isCoreMemoryWasm: false,
   jsHeap: null,
   deviceMemoryGigabytes: null,
   storage: null,
@@ -111,6 +114,7 @@ export class MemoryMonitor {
     const last = this.snapshot;
     this.snapshot = {
       coreMemoryBytes: stats ? coreMemoryOf(stats) : last.coreMemoryBytes,
+      isCoreMemoryWasm: stats ? stats.wasm_memory_bytes > 0 : last.isCoreMemoryWasm,
       jsHeap: this.#sources.readJsHeap(),
       deviceMemoryGigabytes: this.#sources.readDeviceMemoryGigabytes(),
       storage,

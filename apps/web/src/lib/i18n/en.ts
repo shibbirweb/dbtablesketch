@@ -443,6 +443,10 @@ export const messages = {
     usedOf: (used: string, limit: string) => `${used} of ${limit}`,
     gigabytes: (count: number) => `${count} GB`,
     framesPerSecond: (count: number) => `${count} fps`,
+    warning:
+      "The browser is close to its memory or storage limit. A simpler view or saving to a file helps.",
+    saveToFile: "Save to file",
+    simplerView: "Names only",
   },
 
   // Editing in the Tables list
