@@ -24,3 +24,4 @@ start.
 | [dialect-criteria](dialect-criteria/README.md) | #540 | DB-04.1, DB-05.1, DB-05.2, DB-06.1, DB-06.2, DB-07.1, DB-08.1 |
 | [schema-issues](schema-issues/README.md) | #546 | EX-12.1 to EX-12.3 (EX-12.3 reworded to the preview, D4) |
 | [hosted-database-dumps](hosted-database-dumps/README.md) | #556 | DB-03.1 |
+| [performance-budgets](performance-budgets/README.md) | #557 | PF-03.1, PF-03.2 |

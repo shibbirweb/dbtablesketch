@@ -12,14 +12,14 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 1, the first beta (planning complete 2026-11-29; Phase 0 done, reviewed against its plan 2026-12-10, #512) |
-| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); `website live` green again (#505); Phase 0 reviewed against `12-phase-0.md` (#512: 83 promises, the doc's 22 out-of-date points fixed, 3 gaps filed as #513 to #515); D11 and D12 details decided 2026-12-10 (owner); the memory and performance panel merged (#523: PF-02.1 to PF-02.3); tables drawn as rectangles below 15% zoom on large diagrams merged (#529: PF-01.6, and a large diagram keeps its saved view); the acceptance check reads the Playwright, Rust and website test results merged (#536, review gap #514); the dialect criteria merged (#540: DB-04 to DB-08, a `?driver=` link, every built-in type found when typed); schema issues merged (#546: EX-12, the core's twelve issue codes tested, the Issues panel by table); hosted database dumps merged (#556: DB-03, Supabase, Neon, RDS and PlanetScale dumps import with their dialect); performance budgets (#557, PF-03) running (Next up 1); the Chromium jobs on Ubuntu 24.04 (#549); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); `website live` green again (#505); Phase 0 reviewed against `12-phase-0.md` (#512: 83 promises, the doc's 22 out-of-date points fixed, 3 gaps filed as #513 to #515); D11 and D12 details decided 2026-12-10 (owner); the memory and performance panel merged (#523: PF-02.1 to PF-02.3); tables drawn as rectangles below 15% zoom on large diagrams merged (#529: PF-01.6, and a large diagram keeps its saved view); the acceptance check reads the Playwright, Rust and website test results merged (#536, review gap #514); the dialect criteria merged (#540: DB-04 to DB-08, a `?driver=` link, every built-in type found when typed); schema issues merged (#546: EX-12, the core's twelve issue codes tested, the Issues panel by table); hosted database dumps merged (#556: DB-03, Supabase, Neon, RDS and PlanetScale dumps import with their dialect); performance budgets merged (#557: PF-03, a 1 MB SQL import under 1 s and the bundle size checked in CI); locate and search (#570), the menu bar and left panel (#571) and notes export and tooltips (#572) running in parallel (Next up 1); the Chromium jobs on Ubuntu 24.04 (#549); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 153 features accepted, 316 / 350 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 153 features accepted, 318 / 350 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 191 Todo, 142 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
+| **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 190 Todo, 143 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
 **Next up:**
 
@@ -47,9 +47,14 @@ starts: all parts share one branch and its draft pull request, CI runs on
 every part, each part is a sub-issue, and the adviser starts each part's
 session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 
-1. `performance-budgets` (PF-03, `worktrees/performance-budgets`,
-    `feat/performance-budgets`, draft #557, #258, parts #553 to #555):
-    running.
+1. Three tasks for milestone 0.1.0 running in parallel worktrees (owner,
+    2026-12-11: "use multi session with worktree"): `locate-and-search`
+    (CV-08, NV-07.1, draft #570, parts #561 to #563), `menu-bar-and-left-panel`
+    (NV-05, NV-01, draft #571, parts #564 to #566) and
+    `notes-export-and-tooltips` (SN-05, NV-06, draft #572, parts #567 to
+    #569). Still to plan for 0.1.0: TH-04, PF-01, CV-19, TH-01, NV-09,
+    SE-04, SE-10 (canvas ones one at a time); WS-02 waits for the owner;
+    DR-04 last (it publishes `0.1.0-beta.1`).
 2. The design preview's three extra warnings (an `_id` column without a
     relationship, a foreign key without an index, a one-to-one `from`
     column that is not unique) and its one-click fixes, a task of its
@@ -76,13 +81,21 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-11, night):
-  - `performance-budgets` (#557, PF-03): part 1 (#553) checked and
-    closed (a 1 MB SQL import takes 826 ms on CI against
-    `import.milliseconds` 1000: counts 187 ms, apply 639 ms); part 2
-    (#554, Opus: bundle size, first load and total gzip, budgets from
-    CI's numbers plus about 10%, a step in the `js` job) running; then
-    part 3 (#555, Sonnet: PF-03.2, ready).
+- In flight (2026-12-11, night), each part in its own Orca tab:
+  - `locate-and-search` (#570): part 1 (#561) checked; CV-08 and NV-07.1
+    reworded to the preview (plan D4: no pulse; D5: substring search, as
+    NV-07.2); part 2 (#562, Opus: the open table's Locate button)
+    running; then part 3 (#563, Opus: e2e on both pages, ready).
+  - `menu-bar-and-left-panel` (#571): part 1 (#564) checked; part 2
+    (#565, Opus: File > New opens the list's New diagram dialog through
+    `?new` (D4), Group and Zoom to selection disabled in menus with
+    nothing selected, small fixes; Select all stays on the real page,
+    D5) running; then part 3 (#566, Sonnet: e2e, ready).
+  - `notes-export-and-tooltips` (#572): part 1 (#567) checked; the owner
+    chose option A (D4): one shared `InfoTooltip` for the linked file
+    badge and the card's comment icons on both pages (the preview
+    changes too); part 2 (#568, Opus) running; then part 3 (#569,
+    Sonnet: e2e, ready).
   - Open for the owner: the WS-02 landing page sections (asked, not
     answered); #513 Dependabot security updates (an owner setting). The
     adviser's own choices the owner may change: D3 of the archived low
@@ -91,11 +104,24 @@ in [HISTORY.md](HISTORY.md).
     found when typed; `?driver=` takes `pgsql`, `postgresql`, `mysql`);
     D4 and D7 of the archived `schema-issues` (EX-12.3 reworded to the
     preview, no count in the export dialog; an optional mismatch badges
-    no table, as the preview).
+    no table, as the preview); D4 and D5 of `locate-and-search` and
+    `menu-bar-and-left-panel` (see above).
   - Watch: RL-09.2 (`relationships.spec.ts`, dragging a line moves its
     bend point) failed on several branches on 2026-12-10, passing on
-    re-run; macOS runners not picked up (`rust (macos-latest)` cancelled,
-    re-run).
+    re-run; macOS runners often not picked up (`rust (macos-latest)`
+    cancelled four times on 2026-12-11, each re-run; the owner may drop it
+    from the required checks while Rust is small).
+- Performance budgets done (2026-12-11; #557 merged, plan in
+  `docs/plans/archive/performance-budgets/`, part issues #553 to #555;
+  PF-03.1 and PF-03.2 ticked, 318 / 350). A 1 MB SQL import is timed
+  through the import dialog against `import.milliseconds` 1000 (826 ms
+  on CI: counts 187 ms, apply 639 ms); `scripts/bundle-size.ts` checks
+  the built app's JavaScript in the `js` job (gzip first load 188895 B
+  against 210000 B, total 523611 B against 580000 B; plan D3: first load
+  counts the start page's node); `scripts/performance-budgets.test.ts`
+  checks every budget lives in `performance-budgets.json`. GitHub sync
+  checked the same day (no drift; SE-07 closed, CV-06 moved to 0.3.0,
+  #560).
 - Hosted database dumps done (2026-12-11; #556 merged, plan and
   `dump-shapes.md` in `docs/plans/archive/hosted-database-dumps/`, part
   issues #550 to #552; DB-03.1 ticked, 316 / 350). Five fixtures written
@@ -458,3 +484,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   keeps Definition of Done item 9: the 133 features with every
   criterion ticked stay In Progress until `0.1.0-beta.1`, then one fold
   marks them Accepted.
+- 2026-12-11: Performance budgets merged (#557, parts on Opus, Opus,
+  Sonnet; PF-03.1 and PF-03.2 ticked, 318 / 350), the plan archived;
+  CV-06 roadmap fix merged (#560). Three 0.1.0 tasks run in parallel:
+  #570, #571, #572.

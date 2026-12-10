@@ -60,8 +60,8 @@ Phase 1.
 
 Phase 1.
 
-- [ ] PF-03.1 CI measures import time for a 1 MB SQL fixture (under 1 s), auto layout of 200 tables (under 500 ms) and the app's JavaScript bundle size, and fails when a budget is exceeded.
-- [ ] PF-03.2 Budgets live in one config file; WASM size budgets are added in Phase 1b.
+- [x] PF-03.1 CI measures import time for a 1 MB SQL fixture (under 1 s), auto layout of 200 tables (under 500 ms) and the app's JavaScript bundle size, and fails when a budget is exceeded. (#557)
+- [x] PF-03.2 Budgets live in one config file; WASM size budgets are added in Phase 1b. (#557)
 
 ## TH-01 Light and dark theme
 
