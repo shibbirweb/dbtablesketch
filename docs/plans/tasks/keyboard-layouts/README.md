@@ -68,7 +68,7 @@ The parts run one at a time, in order.
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11): `coverage.md` with groups G1 to G7, gaps X1 to X9, the lists for parts 2 and 3, questions Q1 to Q3.
 - [x] Part 2 Matching and unit tests (2026-12-11): `shortcutMatch` with the four rules (D7 narrows one), key matches before code matches in `runShortcut`, 45 unit tests `NV-09.2 ...`; CI green on `d2ca921`.
-- [ ] Part 3 E2e and ready
+- [x] Part 3 E2e and ready (2026-12-11): `navigation-keyboard-layouts.spec.ts` with 8 `NV-09.2` tests (4 on both pages, 2 on the real page only), CHANGELOG line; CI green on `e273a72`.
 
 ## Decisions
 
@@ -84,8 +84,9 @@ The parts run one at a time, in order.
 
 Each part replaces this section when it ends.
 
-- Done: part 2. `shortcuts.ts` exports `shortcutMatch(event, shortcut): "key" | "code" | "none"` (with `matchesShortcut` as `!== "none"`): `\` falls back to `Backslash` and `IntlBackslash`; the code fallback only when the layout cannot type the key (D7 narrows it to letter and digit shortcuts for non-Latin keys, plus Shift shortcuts for a digit or punctuation key when Shift types a non-letter); Alt matches the letter or the code. `CommandRegistry.runShortcut` takes a command matched by key before one matched by code (`#findShortcutCommand`). 45 unit tests titled `NV-09.2 ...` in `shortcuts.test.ts` (every row of `coverage.md`'s For part 2 table, the D7 rows, `metaKey` cases) and `command-registry.test.ts` (the order rows). `11-ui-architecture.md` Keyboard bullets and `coverage.md` Result updated. Local: `vitest run src/lib/commands` 63 passed, `bun run check` passed. CI: all 29 checks passed on `d2ca921` (every e2e shard, so the US-layout shortcut tests still hold).
-- Left: part 3 (the six e2e cases in `coverage.md` For part 3, unchanged by D7: none of them presses `ß`, `´` or `ä`), the CHANGELOG line, the pull request ready.
-- Decisions: D7 added (above).
-- Files: `apps/web/src/lib/commands/shortcuts.ts`, `shortcuts.test.ts`, `command-registry.ts`, `command-registry.test.ts`, `docs/plans/11-ui-architecture.md`, `coverage.md`, this README.
+- Done: part 3, the last part. `apps/web/tests/e2e/navigation-keyboard-layouts.spec.ts` dispatches layout key events (`pressOnLayout`) for the six cases of `coverage.md` (DE Ctrl+Shift+7, FR Shift+1, DE `-` and `=`, macOS Option+M on both pages; DE Ctrl+Y redo with Ctrl+- not opening the sheet, UK Ctrl+Shift+`\` on the real page only). CHANGELOG `### Fixed` line added. All 29 checks passed on `e273a72` (an earlier run failed only on RL-09.2, the known near-flake, and on the fit case, fixed by zooming out first and waiting for the zoom to settle).
+- Summary for the fold: NV-09.2 is covered by `shortcuts.ts` (`shortcutMatch`, key before code, D7), 45 unit tests and 8 e2e tests. Follow-up (needs the owner, D4): move the design preview's `handleShortcut` onto `matchesShortcut` so it loses X3, X4, X5, X7 and X8.
+- Left: the adviser merges once checks are green on the head commit, folds the plan into PROGRESS.md and archives the folder.
+- Decisions: none new.
+- Files: `apps/web/tests/e2e/navigation-keyboard-layouts.spec.ts`, `CHANGELOG.md`, `coverage.md`, this README.
 - Open questions: none.
