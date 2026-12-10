@@ -64,7 +64,7 @@ The parts run one at a time, in order (all three change `ci.yml` or `scripts/acc
 ## Status
 
 - [x] Plan drafted 2026-12-10.
-- [ ] Part 1 App Playwright reports
+- [x] Part 1 App Playwright reports (2026-12-10)
 - [ ] Part 2 Rust reports
 - [ ] Part 3 Website reports and ready
 
@@ -79,8 +79,13 @@ The parts run one at a time, in order (all three change `ci.yml` or `scripts/acc
 
 Each part replaces this section when it ends.
 
-- Done: part 1 code (`scripts/acceptance.ts`, its tests, `ci.yml`), local checks pass; waiting for CI on the push before ticking Status.
-- Left: part 1's CI check, then parts 2 and 3.
+- Done: part 1. The e2e shards upload `junit-e2e-<project>-<job index>` and the performance job `junit-performance` (only the JUnit file, `if: always()` when their area ran); `acceptance` needs `[changes, e2e, performance]` and downloads `junit-*` with `actions/download-artifact` v8.0.2 into `test-reports/playwright/`. CI on `c955e63` passed every check; the `acceptance` log shows six artifacts and `Results read: 812 playwright, 7 performance, 128 bun, 568 vitest`.
+- Suite rule (`scripts/acceptance.ts`): `TestSuite` is `bun | vitest | playwright | performance | website | rust`. A test's suite comes from its file (`testFileSuite`): `.rs` rust; `.spec.ts` under `website/` website, under `/tests/performance/` performance, else playwright; other tests under `scripts/` or `website/` bun; the rest vitest. A result's suite comes from its report (`resultSuite`): a `file` attribute is Bun; a `.spec.ts` class name is Playwright, performance when the report file is `performance-junit.xml`; a `.test.ts` class name is Vitest; a name with `::` and none of these is Rust. `criterionPassed`: true if a test passed, null if no test's suite ran (D3), else false; a result of unknown format counts as every suite having run. Results match only tests of the same suite; Playwright names match `... › title`.
+- Deviations from the Code section: no `merge-multiple` (every shard's report is `e2e-junit.xml`, so merged files would overwrite each other; each artifact gets its own folder); no `continue-on-error` (v8.0.2 does not fail on a pattern that matches nothing, `src/download-artifact.ts` lines 157 to 200); Playwright files are found by `.spec.ts`, not by `tests/` folder, since `apps/web/tests/design-parity/*.test.ts` runs in Vitest; performance and website are suites of their own, since they run on other changes or in another workflow.
+- Docs-only check (D3): covered by the test `DR-06.2 an Accepted feature does not fail when its Playwright suite did not run` and the download step's behavior above; not seen on a docs-only CI run, since a workflow change runs every area.
+- For part 2: the Rust report's test cases get suite `rust` from the `::` rule only when they have no `file` attribute and no `.test.ts`/`.spec.ts` class name; check the real cargo-nextest report and, if its class name or name breaks the rule, tighten `resultSuite` (a report file named like `rust-junit.xml` is the other option). `testPassed` already matches `module::function` by `::<function>`. The log line prints `Results read: <count> <suite>, ...`, so the Rust count shows there.
+- Note: when an e2e shard or performance fails, `acceptance` is skipped (no job-level `if` is allowed); the `passed` gate still fails on the failed job.
+- Left: parts 2 and 3.
 - Decisions: D1 to D4.
 - Files: `scripts/acceptance.ts`, `scripts/acceptance.test.ts`, `.github/workflows/ci.yml`.
 - Open questions: none.
