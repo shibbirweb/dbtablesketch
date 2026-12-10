@@ -12,11 +12,21 @@ E2e tests naming SN-05.1 (an SVG export holds the note; a PNG export is taken wi
 
 ## Known facts
 
-- None yet; the adviser adds them with the Code section.
+- (2026-12-11, adviser) Part 2 (D4, D6): `components/info-tooltip.svelte` serves the linked file badge and the table card's table and column comment icons on both pages. The card icons have no accessible name: find them by `[data-table-comment-icon]` and `[data-column-comment-icon]`, and the tooltip as `[data-slot="tooltip-content"]` inside the same header or row (not portaled). A double-click on a column's comment icon still opens the column (CO-04.2). CO-12.1 and TB-05.1 already read the tooltip by hover.
+- (2026-12-11, adviser) SN-05.1 already holds in code; part 2 added unit tests (SQL in every dialect, the SVG draws every note).
+- (2026-12-11, adviser) PF-01.5's 2,000-table budget missed by 1 to 3 ms once on this branch and passed after; a known near-flake, re-run it, do not change it.
 
 ## Code
 
-To be written just before this part starts.
+Files: `apps/web/tests/e2e/export-notes.spec.ts` and `apps/web/tests/e2e/navigation-click-tooltips.spec.ts` (new), possibly `apps/web/tests/e2e/export-images-pages.ts` (shared helpers moved out of `export-images.spec.ts`), `CHANGELOG.md`, `coverage.md`.
+
+1. The tests exactly as `coverage.md` "For part 3" items 1 and 2 list them, with option A (D4): the three SN-05.1 export tests on the real page, the linked file test on both pages, and the comment icon test on both pages (also check a click on the icon does not select the table, and Tab reaches the icon). Skip the optional memory summary test.
+2. If helpers move to `export-images-pages.ts`, `export-images.spec.ts` imports them and keeps passing unchanged otherwise.
+3. `CHANGELOG.md` under `## [Unreleased]` `### Changed`: "Info tooltips, such as the linked file's and a table's or column's comment icon, now open on click and with Enter or Space, not only on hover."
+4. Fill Result in `coverage.md` for every row.
+5. Push, read `gh pr checks 572`, fix what this part broke. When every check passes: tick Status, rewrite Handoff (a final summary for the fold), commit, push, `gh pr ready 572`.
+
+Local checks: `bun run check` (never Playwright on the laptop).
 
 ## Steps
 
