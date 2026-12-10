@@ -12,11 +12,19 @@ E2e tests naming NV-09.2 that dispatch German and French key events (and macOS O
 
 ## Known facts
 
-- None yet; the adviser adds them with the Code section.
+- (2026-12-11, adviser) Part 2: `shortcutMatch` with the four rules (D7 narrows the code fallback), key matches before code matches in `CommandRegistry.runShortcut`, 45 unit tests; every check passed on `1aa8ed1`. The design preview keeps its own key handling (D4), so the cases it does not pass run on the real page only.
+- (2026-12-11, adviser) Playwright's `keyboard.press` types with a US layout: dispatch `new KeyboardEvent("keydown", { key, code, ctrlKey, shiftKey, altKey, bubbles: true })` on the focused canvas instead (`page.evaluate` or `locator.dispatchEvent`). Helpers: `sides`, `openSample` in `tests/e2e/canvas-behavior-pages.ts`.
 
 ## Code
 
-To be written just before this part starts.
+Files: `apps/web/tests/e2e/navigation-keyboard-layouts.spec.ts` (new), `CHANGELOG.md`, `coverage.md`.
+
+1. The six cases exactly as `coverage.md` "For part 3" lists them, titled `NV-09.2 <layout> <keys> ...`, each test on its own page: cases 1 to 4 on both pages, cases 5 and 6 on the real page only. Put the dispatch in one small helper in the spec (`pressOnLayout(page, { key, code, ctrlKey, shiftKey, altKey })`).
+2. `CHANGELOG.md` under `## [Unreleased]` `### Fixed`: "Shortcuts follow the character printed on your key on UK, German and French keyboards: for example Ctrl+Y no longer undoes on a German keyboard, Ctrl+Q no longer selects all on a French one, and the left panel toggles with the key that prints \ or |."
+3. Fill Result for every row in `coverage.md`.
+4. Push, read the commit's own checks (`gh api repos/shibbirweb/dbtablesketch/commits/<sha>/check-runs`), fix what this part broke. When every check passes: tick Status, rewrite Handoff (a final summary for the fold, including the follow-up: the preview's key handling, D4), commit, push, `gh pr ready 585`.
+
+Local checks: `bun run check` (never Playwright on the laptop).
 
 ## Steps
 
