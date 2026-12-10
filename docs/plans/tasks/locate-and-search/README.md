@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/locate-and-search` (runs beside the other 0.1.0 tasks; independent, owner 2026-12-11: "use multi session with worktree for complete tasks in parallel") | 2026-12-11 |
 | Branch | `feat/locate-and-search` from `origin/develop` at `9386463`; every part pulls it first | 2026-12-11 |
 | Commits | `<type>:[#N] summary`, `#N` the feature issue of the criterion the commit serves: CV-08 #8, NV-07 #100 | 2026-12-11 |
-| Pull request | (draft, opened by the adviser; part 3 marks it ready) | 2026-12-11 |
+| Pull request | #570 (draft; part 3 marks it ready) | 2026-12-11 |
 | CI | every part | 2026-12-11 |
 | Issues | #8, #100; part sub-issues #561 to #563 (label `part`) under #8, in the Parts table | 2026-12-11 |
 | Criteria | CV-08.1, CV-08.2, NV-07.1 in `docs/plans/acceptance/01-canvas-editor.md` (CV-08 at line 64, NV-07 at line 803) | 2026-12-11 |
