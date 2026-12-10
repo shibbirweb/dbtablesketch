@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/acceptance-test-results` (a maintenance worktree; independent tasks may run in parallel, owner 2026-12-10) | 2026-12-10 |
 | Branch | `ci/acceptance-test-results` from `origin/develop` at `976727d`; every part pulls it first | 2026-12-10 |
 | Commits | `ci:[#514] summary` (or `feat:`/`test:` for script changes) | 2026-12-10 |
-| Pull request | opened by the adviser as a draft after the plan commit; part 3 marks it ready | 2026-12-10 |
+| Pull request | #536 (draft; part 3 marks it ready) | 2026-12-10 |
 | CI | every part (a change to a workflow runs every job) | 2026-12-10 |
 | Issues | #514; part sub-issues in the Parts table (label `part`) | 2026-12-10 |
 | Criteria | DR-06.1 and DR-06.2 in `docs/plans/acceptance/08-distribution-website.md` (lines 48 and 49; ticked, their tests in `scripts/acceptance.test.ts` name them) | 2026-12-10 |
@@ -79,7 +79,7 @@ The parts run one at a time, in order (all three change `ci.yml` or `scripts/acc
 
 Each part replaces this section when it ends.
 
-- Done: the plan (README and 3 part files), part issues #532 to #534.
+- Done: the plan (README and 3 part files), part issues #532 to #534, draft pull request #536.
 - Left: parts 1 to 3.
 - Decisions: D1 to D4.
 - Files: `docs/plans/tasks/acceptance-test-results/`.
