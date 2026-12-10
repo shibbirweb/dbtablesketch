@@ -24,7 +24,7 @@ To be written just before this part starts.
 2. Follow the Code section.
 3. Local checks: the tests of the files changed and `bun run check` (never Playwright on the laptop).
 4. Commit (`test:[#258] ...`), push, wait for CI on the commit and fix what this part broke.
-5. Tick this part in Status, rewrite Handoff, commit and push. Then `gh pr ready <pull request>`.
+5. Tick this part in Status, rewrite Handoff, commit and push. Then `gh pr ready 557`.
 
 ## Done when
 

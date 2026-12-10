@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/performance-budgets` (runs beside `schema-issues` and `hosted-database-dumps`; independent, owner 2026-12-11) | 2026-12-11 |
 | Branch | `feat/performance-budgets` from `origin/develop` at `525debd`; every part pulls it first | 2026-12-11 |
 | Commits | `<type>:[#258] summary` (PF-03 is #258) | 2026-12-11 |
-| Pull request | (draft, opened by the adviser; part 3 marks it ready) | 2026-12-11 |
+| Pull request | #557 (draft; part 3 marks it ready) | 2026-12-11 |
 | CI | every part (the performance job runs on changes to the canvas, the core and the performance tests, `scripts/ci/changes.ts` `canvasPatterns`) | 2026-12-11 |
 | Issues | #258; part sub-issues #553 to #555 (label `part`) under #258, in the Parts table | 2026-12-11 |
 | Criteria | PF-03.1 and PF-03.2 in `docs/plans/acceptance/07-platform.md` | 2026-12-11 |
