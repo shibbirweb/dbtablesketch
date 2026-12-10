@@ -207,6 +207,24 @@ describe.each(fixtures)("diagramSvg on the $name diagram", ({ fileText }) => {
     expect(svg.toLowerCase()).not.toContain("watermark");
   });
 
+  test("SN-05.1 the SVG draws every note of the diagram with its text", async () => {
+    const render = await renderFixture(fileText);
+    const notes = render.filter((object) => object.kind === "note");
+    expect(notes.length).toBeGreaterThan(0);
+    for (const options of [onlineDocs, print]) {
+      const svg = svgOf(render, options);
+      const texts = textsOf(svg);
+      for (const note of notes) {
+        expect(svg).toContain(`data-note="${escapeXml(note.id)}"`);
+        const firstWord = note.content.split(/\s+/)[0]!;
+        expect(
+          texts.some((text) => text.startsWith(firstWord)),
+          firstWord,
+        ).toBe(true);
+      }
+    }
+  });
+
   test("CV-04.3 the image has no minimap", async () => {
     const render = await renderFixture(fileText);
     const svg = svgOf(render, onlineDocs);

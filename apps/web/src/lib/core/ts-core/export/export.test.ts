@@ -355,9 +355,9 @@ describe("JSON and DBML export, scope and refusals", () => {
     client.close();
   });
 
-  test("SN-05.1 notes never appear in SQL export, for either dialect", async () => {
+  test("SN-05.1 notes never appear in SQL export, in any dialect that writes SQL", async () => {
     const client = startCore();
-    for (const dialect of ["mysql", "postgresql"] as const) {
+    for (const dialect of ["mysql", "mariadb", "postgresql"] as const) {
       await client.request("open", {
         bytes: encodeDocument({ ...blogDiagramWithGroupAndNote(), dialect }),
       });
