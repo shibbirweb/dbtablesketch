@@ -69,6 +69,30 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
+- In flight at the adviser handoff (2026-12-10, evening; the owner asked
+  for a fresh adviser session). Two tasks run in parallel worktrees, each
+  part in its own Orca tab (owner: independent tasks may run at once):
+  - `acceptance-test-results` (`worktrees/acceptance-test-results`,
+    `ci/acceptance-test-results`, draft #536, #514): part 1 (#532) pushed
+    `1e1dad4` "part 1 done"; its tab may still wait for CI. Check it from
+    the plan README, close #532 and its tab, write part 2's Code section
+    (Rust JUnit with cargo-nextest, Sonnet), then part 3 (website
+    reports, Opus, marks #536 ready).
+  - `dialect-criteria` (`worktrees/dialect-criteria`,
+    `feat/dialect-criteria`, draft #540, DB-04 to DB-08, #53 to #57):
+    part 1 (#537) checked and closed; part 2 (#538, Opus) running, tests
+    for DB-04.1, DB-05.2, DB-06.1 and DB-08.1 pushed (`5dd84b3`), the
+    catalog additions (plan D4) next. Then part 3 (`?driver=` link, e2e,
+    Sonnet; its Code section from `coverage.md` "For part 3").
+  - This fold (#541) merges on green; then remove
+    `worktrees/pr-check-dependabot` and its branches. #491 (Dependabot)
+    was asked to rebase: check its `pr` check passes, then merge it on
+    green.
+  - Open for the owner: the WS-02 landing page sections (asked, not
+    answered); #513 Dependabot security updates (an owner setting). The
+    adviser's own choices the owner may change: D3 of the archived low
+    zoom plan (rectangles: click selects, no moves or menus) and D4 of
+    `dialect-criteria` (types beyond the preview's list found when typed).
 - The `pr` check accepts Dependabot (2026-12-10; #531 merged, plan in
   `docs/plans/archive/pr-check-dependabot/`, part #530, closes the
   review gap #515): the title is checked with the pull request's author,
