@@ -74,6 +74,7 @@ The parts run one at a time, in order (all three change `ci.yml` or `scripts/acc
 - D2 (2026-12-10): parts 1 and 3 run on Opus, part 2 on Sonnet. Reason: 1 and 3 decide how reports flow between jobs and workflows and what "not run" means; 2 wires a known tool from exact steps.
 - D3 (2026-12-10): a criterion's test that is named but whose suite did not run in this change (a no-op shard on a docs-only change) counts as not run (`passed: null`), never as failed; only a test that ran and failed, or a criterion with no test at all, fails an Accepted feature. Reason: no-op jobs must keep docs-only pull requests fast and green, as today.
 - D4 (2026-12-10): the website's e2e stays in `website.yml`; its reports are checked there, by the same `acceptance.ts` limited to the tests that workflow runs, rather than carried across workflows. Reason: artifacts are per workflow run, and `website.yml` has its own gate.
+- D5 (2026-12-10, adviser, part 2's Code section): the Rust report is placed in the `rust` suite by its file name, `rust-junit.xml` (`.config/nextest.toml`), checked before the other rules, as `performance-junit.xml` marks the performance suite. Reason: cargo-nextest names a top-level integration test without `::`, so the `::` rule alone misses it.
 
 ## Handoff
 
@@ -86,6 +87,6 @@ Each part replaces this section when it ends.
 - For part 2: the Rust report's test cases get suite `rust` from the `::` rule only when they have no `file` attribute and no `.test.ts`/`.spec.ts` class name; check the real cargo-nextest report and, if its class name or name breaks the rule, tighten `resultSuite` (a report file named like `rust-junit.xml` is the other option). `testPassed` already matches `module::function` by `::<function>`. The log line prints `Results read: <count> <suite>, ...`, so the Rust count shows there.
 - Note: when an e2e shard or performance fails, `acceptance` is skipped (no job-level `if` is allowed); the `passed` gate still fails on the failed job.
 - Left: parts 2 and 3.
-- Decisions: D1 to D4.
+- Decisions: D1 to D4; D5 added by the adviser with part 2's Code section.
 - Files: `scripts/acceptance.ts`, `scripts/acceptance.test.ts`, `.github/workflows/ci.yml`.
 - Open questions: none.
