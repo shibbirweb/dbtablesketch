@@ -69,7 +69,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11: `coverage.md`, 10 rows, Q1 and Q2 open for the adviser)
 - [x] Part 2 Menus and panel (2026-12-11: File > New, menu-only rules for Group and Zoom to selection, shortcut and resize fixes; CI green on `a81d7c4`)
-- [ ] Part 3 E2e and ready
+- [x] Part 3 E2e and ready (2026-12-11: two spec files, CHANGELOG line, every check green)
 
 ## Decisions
 
@@ -83,4 +83,8 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Part 3 in progress: `shell-menu-bar.spec.ts` and `shell-left-panel.spec.ts` pushed, waiting for CI.
+- Done: part 3. `apps/web/tests/e2e/shell-menu-bar.spec.ts` (File, Edit, View, Help items, shortcuts and disabled rules on both pages; File > New diagram, Select all, Zoom to selection and the read-only diagram on the real page) and `shell-left-panel.spec.ts` (tabs, resize and limits, Ctrl/Cmd+Shift+\ also while typing, width, tab and closed state after a reload; both pages). Test names carry NV-05.1, NV-05.2 and NV-01.1. `coverage.md` Result is filled for every row. CHANGELOG line added under Added.
+- Summary for the fold: the task added File > New diagram (D4), menu-only disabled rules for Group and Zoom to selection (`isEnabledInMenus`), the checkbox-branch shortcut, Export... reading its command's shortcut, and the resize drag ending on pointercancel; the rest of NV-05 and NV-01 already worked and now has tests.
+- Test notes: the real page opens the sample from a file, so a plain reload loses the diagram; the remembered-state test reopens the sample there. In the disabled test, Undo becomes enabled by Edit > Duplicate through the menu (the Delete key after Escape did not reach the canvas).
+- CI: all checks pass on the head commit before the pull request was marked ready.
+- Decisions: D1 to D5, none added. Open questions: none.
