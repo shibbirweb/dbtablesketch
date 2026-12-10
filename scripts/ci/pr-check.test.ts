@@ -63,13 +63,19 @@ describe("attribution", () => {
 describe("pull request", () => {
   test("DR-02.5 a clean pull request passes", () => {
     expect(
-      pullRequestProblems({ title: "ci:[#273] add CI", body: "Summary.", commits: [goodCommit] }),
+      pullRequestProblems({
+        title: "ci:[#273] add CI",
+        author: "someone",
+        body: "Summary.",
+        commits: [goodCommit],
+      }),
     ).toEqual([]);
   });
 
   test("DR-02.5 a bad title, a bad commit or attribution in the description fails", () => {
     const problems = pullRequestProblems({
       title: "Add CI",
+      author: "someone",
       body: "Generated with Claude Code",
       commits: [goodCommit, { ...goodCommit, sha: "fff0000aaa", message: "wip" }],
     });
@@ -83,8 +89,53 @@ describe("pull request", () => {
     const message = "ci:[#273] add CI\n\nCo-Authored-By: Someone <someone@example.com>";
     const problems = pullRequestProblems({
       title: "ci:[#273] add CI",
+      author: "someone",
       body: "",
       commits: [{ ...goodCommit, message }],
+    });
+    expect(problems.length).toBeGreaterThan(0);
+  });
+});
+
+describe("Dependabot pull request", () => {
+  const dependabotTitle =
+    "chore:[#310]: bump actions/setup-node from 7.1.0 to 7.2.0 in the github-actions group";
+  const signOff = "Signed-off-by: dependabot[bot] <support@github.com>";
+  const dependabotMessage = `chore:[#310]: bump the group\n\n${signOff}`;
+
+  test("DR-02.5 a Dependabot pull request's colon title passes only when Dependabot opened it", () => {
+    const base = { body: "", commits: [] };
+    expect(
+      pullRequestProblems({ ...base, title: dependabotTitle, author: "dependabot[bot]" }),
+    ).toEqual([]);
+    const problems = pullRequestProblems({ ...base, title: dependabotTitle, author: "someone" });
+    expect(problems.filter((problem) => problem.startsWith("Title:"))).toHaveLength(1);
+  });
+
+  test("DR-02.5 Dependabot's sign-off passes only on Dependabot's commits", () => {
+    const run = (author: string) =>
+      pullRequestProblems({
+        title: "ci:[#273] add CI",
+        author: "someone",
+        body: "",
+        commits: [{ sha: "abc1234def", author, message: dependabotMessage }],
+      });
+    expect(run("dependabot[bot]")).toEqual([]);
+    expect(run("someone")).not.toEqual([]);
+  });
+
+  test("DR-02.5 a Dependabot commit is still checked for other trailers", () => {
+    const problems = pullRequestProblems({
+      title: "ci:[#273] add CI",
+      author: "someone",
+      body: "",
+      commits: [
+        {
+          sha: "abc1234def",
+          author: "dependabot[bot]",
+          message: `${dependabotMessage}\nCo-Authored-By: Someone <someone@example.com>`,
+        },
+      ],
     });
     expect(problems.length).toBeGreaterThan(0);
   });
