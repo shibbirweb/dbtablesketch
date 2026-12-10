@@ -66,7 +66,13 @@ for (const side of sides) {
       page,
     }) => {
       await openSample(page, side);
+      // The issues panel, open by default, narrows the canvas so the users card's right end (its
+      // comment icons) is clipped on the real editor; reaching a clipped icon scrolls the canvas,
+      // and that scroll closes the tooltip. Closing the panel puts the whole card in view.
+      await page.getByRole("button", { name: "Close the issues panel" }).click();
+      await expect(page.getByRole("complementary", { name: "Issues" })).toBeHidden();
       const users = card(page, "users");
+      await expect(users.locator("[data-table-comment-icon]")).toBeInViewport({ ratio: 1 });
       const before = await users.boundingBox();
 
       const tableIcon = users.locator("[data-table-comment-icon]");
