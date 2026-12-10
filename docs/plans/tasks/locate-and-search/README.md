@@ -68,7 +68,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11, `coverage.md`; Q1 and Q2 open for the adviser before part 2)
 - [x] Part 2 Locate and search (2026-12-11, Locate button in the open table header; CI green on `18294c7`)
-- [ ] Part 3 E2e and ready
+- [x] Part 3 E2e and ready (2026-12-11, `navigation-locate-and-search.spec.ts`; CI green on `3f7722e`, pull request #570 ready)
 
 ## Decisions
 
@@ -82,8 +82,9 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Done so far in part 3: `apps/web/tests/e2e/navigation-locate-and-search.spec.ts` (8 tests per page: CV-08.1 from the list and its search, the Locate button, the Issues panel and the palette; CV-08.2; NV-07.1 opens, matches, locates), the CHANGELOG line, `coverage.md` Result filled. On `340a312` two tests failed in e2e (app 3/3) from their setup (reviews already near the middle on the preview; suppliers no longer drawn on the real page after the view moved); fixed in the next commit, CI pending.
-- Left: CI green on the fix, then tick Status, the final Handoff and `gh pr ready 570`.
+- Done: part 3, and with it the plan. `apps/web/tests/e2e/navigation-locate-and-search.spec.ts` runs 8 tests on each page (preview and real): CV-08.1 from the Tables list row and its search, the open table's Locate button after panning away, the Issues panel's Show on canvas and the command palette (selected, middle within 24 px of the canvas's once still); CV-08.2 (reduced motion emulated: every frame shows the table at its start or end, never between); NV-07.1 opens (from a closed panel on the Inspector tab and from a column's name field), matches (column, name, ignoring case; letters only in order find nothing) and locates. CHANGELOG `### Added` has the Locate button line. `coverage.md` Result is filled for every row. The first push (`340a312`) failed two tests from their setup (reviews already near the middle on the preview; suppliers no longer drawn on the real page after the view moved), fixed in `3f7722e`; all 29 checks passed there, CodeQL, performance and both parity shards included. Pull request #570 is ready, its title and description updated to the reworded criteria.
+- Summary for the fold: CV-08.1, CV-08.2 and NV-07.1 were reworded to the design preview (D4: no pulse; D5: contains matching, not fuzzy) and each now has passing tests naming it on both pages. The only code change is the real open table's Locate button (part 2).
+- Left: for the adviser: check the part, merge #570, fold, tick CV-08.1, CV-08.2 and NV-07.1. Outside this plan: the preview's open table header also has Show comment fields and Show link details buttons that the real header lacks.
 - Decisions: none new.
 - Files: `apps/web/tests/e2e/navigation-locate-and-search.spec.ts`, `CHANGELOG.md`, `coverage.md`, this README.
 - Open questions: none.
