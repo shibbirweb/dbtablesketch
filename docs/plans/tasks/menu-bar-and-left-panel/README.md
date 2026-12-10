@@ -83,15 +83,4 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Done: part 2, in `a81d7c4` (all 29 CI checks pass, parity shards included). `coverage.md` "For part 2" items 1 to 5 as written, Result filled for NV-05.1 File, NV-05.2 shortcuts, NV-05.2 disabled and NV-01.1 resize:
-  - Item 1: the checkbox branch of `features/shell/menu-bar.svelte` shows a shortcut when the item has one.
-  - Item 2: Export... reads `file.export`'s shortcut through `exportShortcut`, falling back to `Mod+E`. The preview's `file.export` has no shortcut, so without the fallback the preview's Export... would lose `Mod+E` and stop matching. This is the one change from the Code section.
-  - Item 3: the resize drag in `left-panel.svelte` also ends on `pointercancel` and `lostpointercapture`.
-  - Item 4: `isEnabledInMenus` on `EditorCommand` (`commands/command-registry.ts`). Only `menu-bar.svelte` reads it. It is set on `edit.group` (a selected table) and on `view.zoomToSelection` (a selection or a line). Keys, the zoom-level menu and the command palette still use `isAvailable`, so Ctrl/Cmd+G and Shift+2 still toast.
-  - Item 5 (D4): `file.new` "New diagram" (`Mod+Alt+N`) comes first in `commands/editor-commands.ts` and runs the new `startNewDiagram` dependency. In `diagram-editor.svelte` that is `goto(newDiagramAddress(resolve("/")))`. On the list page (`routes/+page.svelte`), `afterNavigate` checks `asksForNewDiagram` on every navigation type, after the driver-link check (which still runs only on "enter"), and before reopening the last diagram. It removes `?new` with `replaceState` and sets `isNewDiagramOpen`. The helpers are in the new `features/diagrams/new-diagram-link.ts`.
-  - The real command palette now lists "New diagram" with the other menu commands, after its lead actions.
-- Tests: `commands/command-registry.test.ts` ("NV-05.2 a command enabled by key but not in menus still runs from its shortcut") and `features/diagrams/new-diagram-link.test.ts` (2 tests, NV-05.1).
-- Left: part 3, the "For part 3" list in `coverage.md`. Two notes for its tests: File > New on the real side can also be checked by choosing it and expecting the list page with the "New diagram" dialog open. View > Zoom to selection is disabled with nothing selected, on the real side only (the preview has no such item).
-- Decisions: D1 to D5, none added.
-- Files: `apps/web/src/lib/commands/{command-registry.ts,command-registry.test.ts,editor-commands.ts}`, `apps/web/src/lib/features/shell/{menu-bar.svelte,left-panel.svelte,diagram-editor.svelte}`, `apps/web/src/lib/features/diagrams/{new-diagram-link.ts,new-diagram-link.test.ts}`, `apps/web/src/routes/+page.svelte`, `coverage.md`, this README.
-- Open questions: none.
+- Part 3 in progress: `shell-menu-bar.spec.ts` and `shell-left-panel.spec.ts` pushed, waiting for CI.
