@@ -458,7 +458,11 @@ test.describe("columns", () => {
     await expect(comment).toBeFocused();
     await comment.fill("Where we write");
     await comment.press("Enter");
-    await expect(icon).toHaveAttribute("title", "Where we write");
+    await icon.hover();
+    await expect(
+      canvasRow(page, "users", "email").locator('[data-slot="tooltip-content"]'),
+    ).toHaveText("Where we write");
+    await expect(icon).toHaveAccessibleDescription("Where we write");
     // The Tables list shows the same text on its focusable comment button.
     await expect(
       columnRow(page, "users", "email").getByRole("button", {
