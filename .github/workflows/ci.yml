@@ -109,6 +109,11 @@ jobs:
         name: Script tests
         run: bun run test
       - if: needs.changes.outputs.js == 'true'
+        name: Bundle size against its budget (PF-03.1)
+        run: |
+          (cd apps/web && bunx --bun vite build)
+          bun scripts/bundle-size.ts
+      - if: needs.changes.outputs.js == 'true'
         name: Dependency licenses
         run: bun scripts/ci/licenses.ts
 

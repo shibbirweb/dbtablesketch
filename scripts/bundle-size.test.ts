@@ -1,0 +1,114 @@
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { bundleProblems, bundleSizes } from "./bundle-size";
+
+const scratchFolder = mkdtempSync(join(tmpdir(), "bundle-size-"));
+
+afterAll(() => rmSync(scratchFolder, { recursive: true, force: true }));
+
+/** A small static build: files by their path in the build folder. */
+function writeBuild(buildName: string, builtFiles: Record<string, string>): string {
+  const buildFolder = join(scratchFolder, buildName);
+  for (const [builtPath, text] of Object.entries(builtFiles)) {
+    const file = join(buildFolder, builtPath);
+    mkdirSync(join(file, ".."), { recursive: true });
+    writeFileSync(file, text);
+  }
+  return buildFolder;
+}
+
+function gzipBytesOf(text: string): number {
+  return Bun.gzipSync(Buffer.from(text), { level: 9 }).length;
+}
+
+const startEntry = 'import{a}from"../chunks/shared.js";export const start=a;';
+const appEntry =
+  'import{a}from"../chunks/shared.js";const nodes=[()=>import(`../nodes/0.layout.js`),()=>import(`../nodes/1.page.js`)];const dictionary={"/":[1],"/d/[id]":[2]};export{nodes,dictionary};';
+const sharedChunk = 'import"./side-effect.js";export const a=1;';
+const sideEffectChunk = "globalThis.loaded=true;";
+const layoutNode = "export const layout=1;";
+const startPageNode = 'import{a}from"../chunks/shared.js";export const page=a;';
+const otherPageNode = 'import{lazy}from"../chunks/lazy.js";export const other=lazy;';
+const lazyChunk = "export const lazy=" + "1,".repeat(200) + "1;";
+
+const fakeBuild = {
+  "index.html": [
+    '<link href="/_app/immutable/chunks/shared.js" rel="modulepreload">',
+    '<link href="/_app/immutable/entry/app.page.js" rel="modulepreload">',
+    "<script>",
+    'import("/_app/immutable/entry/start.page.js").then(() => import("/_app/immutable/entry/app.page.js"));',
+    "</script>",
+  ].join("\n"),
+  "_app/immutable/entry/start.page.js": startEntry,
+  "_app/immutable/entry/app.page.js": appEntry,
+  "_app/immutable/chunks/shared.js": sharedChunk,
+  "_app/immutable/chunks/side-effect.js": sideEffectChunk,
+  "_app/immutable/chunks/lazy.js": lazyChunk,
+  "_app/immutable/nodes/0.layout.js": layoutNode,
+  "_app/immutable/nodes/1.page.js": startPageNode,
+  "_app/immutable/nodes/2.page.js": otherPageNode,
+  "_app/immutable/assets/style.css": "body{margin:0}",
+};
+
+describe("bundleSizes", () => {
+  test("PF-03.1 the first load is what index.html loads and preloads, the start page's node and their static imports", () => {
+    const buildFolder = writeBuild("first-load", fakeBuild);
+    const sizes = bundleSizes(buildFolder);
+    expect(sizes.firstLoadFiles).toEqual([
+      "_app/immutable/chunks/shared.js",
+      "_app/immutable/chunks/side-effect.js",
+      "_app/immutable/entry/app.page.js",
+      "_app/immutable/entry/start.page.js",
+      "_app/immutable/nodes/1.page.js",
+    ]);
+    expect(sizes.firstLoadGzipBytes).toBe(
+      [startEntry, appEntry, sharedChunk, sideEffectChunk, startPageNode]
+        .map(gzipBytesOf)
+        .reduce((total, bytes) => total + bytes, 0),
+    );
+  });
+
+  test("PF-03.1 the total is every JavaScript file of the build, gzip", () => {
+    const buildFolder = writeBuild("total", fakeBuild);
+    const allScripts = Object.entries(fakeBuild)
+      .filter(([builtPath]) => builtPath.endsWith(".js"))
+      .map(([, text]) => text);
+    expect(bundleSizes(buildFolder).totalGzipBytes).toBe(
+      allScripts.map(gzipBytesOf).reduce((total, bytes) => total + bytes, 0),
+    );
+  });
+
+  test("PF-03.1 a build whose app entry has no start route fails loudly", () => {
+    const buildFolder = writeBuild("no-start-route", {
+      ...fakeBuild,
+      "_app/immutable/entry/app.page.js": 'const dictionary={"/d/[id]":[2]};',
+    });
+    expect(() => bundleSizes(buildFolder)).toThrow('no route for "/"');
+  });
+});
+
+describe("bundleProblems", () => {
+  const sizes = { firstLoadGzipBytes: 1000, totalGzipBytes: 5000, firstLoadFiles: [] };
+
+  test("PF-03.1 sizes within budget are no problem", () => {
+    expect(bundleProblems(sizes, { firstLoadGzipBytes: 1000, totalGzipBytes: 5000 })).toEqual([]);
+  });
+
+  test("PF-03.1 each budget exceeded is one problem with the measured and budget bytes", () => {
+    expect(bundleProblems(sizes, { firstLoadGzipBytes: 999, totalGzipBytes: 4000 })).toEqual([
+      "First load: 1000 bytes gzip, over its budget of 999 bytes",
+      "Total: 5000 bytes gzip, over its budget of 4000 bytes",
+    ]);
+  });
+});
+
+test("PF-03.1 performance-budgets.json has both bundle budgets", () => {
+  const budgets = JSON.parse(
+    readFileSync(join(import.meta.dir, "..", "performance-budgets.json"), "utf8"),
+  ) as { bundle: Record<string, unknown> };
+  expect(budgets.bundle.firstLoadGzipBytes).toBeNumber();
+  expect(budgets.bundle.totalGzipBytes).toBeNumber();
+});
