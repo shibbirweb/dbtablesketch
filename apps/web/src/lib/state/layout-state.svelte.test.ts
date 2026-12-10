@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { LayoutState } from "./layout-state.svelte.ts";
 
@@ -24,5 +24,34 @@ describe("layout state presentation mode", () => {
     layout.isPresenting = true;
     layout.toggleMinimap();
     expect(new LayoutState().isPresenting).toBe(false);
+  });
+});
+
+describe("layout state memory panel", () => {
+  beforeEach(() => {
+    const storedValues = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => storedValues.get(key) ?? null,
+      setItem: (key: string, value: string) => storedValues.set(key, value),
+      removeItem: (key: string) => storedValues.delete(key),
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test("PF-02.1 the memory panel is off by default", () => {
+    expect(new LayoutState().isMemoryPanelShown).toBe(false);
+  });
+
+  test("PF-02.1 turning the memory panel on is remembered for the next visit", () => {
+    const layout = new LayoutState();
+    layout.toggleMemoryPanel();
+    expect(layout.isMemoryPanelShown).toBe(true);
+    expect(new LayoutState().isMemoryPanelShown).toBe(true);
+
+    layout.toggleMemoryPanel();
+    expect(new LayoutState().isMemoryPanelShown).toBe(false);
   });
 });

@@ -16,6 +16,8 @@
     isDesignPreview?: boolean;
     /** Replaces the dialect badge (the design preview's dialect switch). */
     dialectControl?: Snippet;
+    /** The memory and performance summary (PF-02.1), passed by the real editor only. */
+    memorySummary?: Snippet;
   };
 
   let {
@@ -26,6 +28,7 @@
     warningCount,
     isDesignPreview = false,
     dialectControl,
+    memorySummary,
   }: Props = $props();
   const editor = useLayoutState();
 </script>
@@ -47,9 +50,14 @@
       {messages.designPreviewBadge}
     </span>
   {/if}
+  {#if memorySummary}
+    <div class="ml-auto flex items-center">
+      {@render memorySummary()}
+    </div>
+  {/if}
   <button
     type="button"
-    class="ml-auto flex items-center gap-1 text-warning hover:underline"
+    class={["flex items-center gap-1 text-warning hover:underline", !memorySummary && "ml-auto"]}
     onclick={() => editor.setRightPanelOpen(true)}
   >
     <TriangleAlertIcon aria-hidden="true" class="size-3" />

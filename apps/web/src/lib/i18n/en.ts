@@ -424,6 +424,27 @@ export const messages = {
   statusRelationships: (count: number) => `${count} relationships`,
   statusWarnings: (count: number) => `${count} ${count === 1 ? "warning" : "warnings"}`,
 
+  // The memory and performance panel (PF-02, D12)
+  memory: {
+    summary: (coreMemory: string | null, framesPerSecond: number | null) =>
+      `Core ${coreMemory ?? "n/a"}, ${framesPerSecond === null ? "fps n/a" : `${framesPerSecond} fps`}`,
+    summaryLabel: "Memory and performance: show every metric",
+    title: "Memory and performance",
+    notAvailable: "not available in this browser",
+    coreMemory: "Core memory",
+    jsHeap: "JS heap",
+    deviceMemory: "Device memory",
+    storage: "Storage",
+    frameRate: "Frame rate",
+    tables: "Tables",
+    columns: "Columns",
+    relationships: "Relationships",
+    renderedObjects: "Rendered objects",
+    usedOf: (used: string, limit: string) => `${used} of ${limit}`,
+    gigabytes: (count: number) => `${count} GB`,
+    framesPerSecond: (count: number) => `${count} fps`,
+  },
+
   // Editing in the Tables list
   openTableHint: "open to edit its columns",
   editTable: (tableName: string) => `Edit table ${tableName}`,

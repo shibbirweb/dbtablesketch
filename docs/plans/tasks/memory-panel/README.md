@@ -68,7 +68,7 @@ The parts run one at a time, in order: 2 renders what 1 measures, 3 adds to 2's 
 
 - [x] Plan drafted 2026-12-10.
 - [x] Part 1 Metrics (2026-12-10, CI green on `8df9abc`)
-- [ ] Part 2 Setting, summary and popover
+- [ ] Part 2 Setting, summary and popover (code pushed 2026-12-10, waiting for CI)
 - [ ] Part 3 Warning
 - [ ] Part 4 End-to-end tests and ready
 
