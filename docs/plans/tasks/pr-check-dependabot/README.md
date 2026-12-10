@@ -59,7 +59,7 @@ None: the output is the code and its tests. Handoff carries what the adviser nee
 ## Status
 
 - [x] Plan drafted 2026-12-10.
-- [ ] Part 1 Dependabot title and sign-off
+- [x] Part 1 Dependabot title and sign-off
 
 ## Decisions
 
@@ -70,8 +70,8 @@ None: the output is the code and its tests. Handoff carries what the adviser nee
 
 Each part replaces this section when it ends.
 
-- Done: the plan (README and 1 part file), part issue #530, draft pull request #531.
-- Left: part 1.
+- Done: part 1. `pr-check.ts` checks the title with the pull request's author (`PR_AUTHOR`, set in `ci.yml`) and removes Dependabot's exact sign-off line from `dependabot[bot]` commits before the attribution rules; three DR-02.5 tests added. Local: pr-check and workflow-gates tests, `bun run check` pass. CI on the head commit: every check passed except `rust (macos-latest)`, still queued when last read.
+- Left: the adviser checks the part, closes #530, merges #531, then asks Dependabot to rebase #491.
 - Decisions: D1, D2.
-- Files: `docs/plans/tasks/pr-check-dependabot/`.
+- Files: `scripts/ci/pr-check.ts`, `scripts/ci/pr-check.test.ts`, `.github/workflows/ci.yml`.
 - Open questions: none.
