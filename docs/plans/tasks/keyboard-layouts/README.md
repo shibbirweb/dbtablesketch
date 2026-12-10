@@ -67,7 +67,7 @@ The parts run one at a time, in order.
 
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11): `coverage.md` with groups G1 to G7, gaps X1 to X9, the lists for parts 2 and 3, questions Q1 to Q3.
-- [ ] Part 2 Matching and unit tests
+- [ ] Part 2 Matching and unit tests (in progress: code and tests pushed, waiting for CI)
 - [ ] Part 3 E2e and ready
 
 ## Decisions
@@ -78,13 +78,14 @@ The parts run one at a time, in order.
 - D4 (2026-12-11, adviser, Q1 of `coverage.md`; the owner may change it): part 2 changes the real page's matcher only; the design preview keeps its own `handleShortcut` and its gaps (X3, X4, X5, X7, X8); part 3 runs on both pages only the cases both pass, the rest on the real page. Moving the preview onto `matchesShortcut` is a follow-up task needing the owner's approval (recorded in PROGRESS.md Next up). Reason: the preview is never changed without the owner; the owner asked the adviser not to wait (2026-12-11).
 - D5 (2026-12-11, adviser, Q2): on German, the printed character wins: Ctrl/Cmd+Shift+# (which types `'`) is `Mod+'`, and the left panel toggles with Ctrl/Cmd+Shift+< (the key that prints `|`, `IntlBackslash`). Reason: 11-ui-architecture.md decides character keys follow the printed character.
 - D6 (2026-12-11, adviser, Q3): French macOS Option shortcuts match on `event.code` as decided (Option + the `,` key toggles the minimap); no `getLayoutMap`. Reason: the decided rule, and `getLayoutMap` is Chromium only and asynchronous.
+- D7 (2026-12-11, part 2): the `event.code` fallback for a layout that cannot type the key (non-Latin `event.key`) applies to letter and digit shortcuts only, not to punctuation shortcuts, which narrows `coverage.md` For part 2 step 2. Reason: German types `ß` on `Minus`, a dead accent on `Equal` and `ä` on `Quote`, so the wider rule made `ß` zoom out, `´` zoom in and Ctrl/Cmd+`ä` add an index; punctuation shortcuts still fall back through the Shift rule (FR `µ` for `Mod+Shift+\`). Every row of the For part 2 table still passes.
 
 ## Handoff
 
 Each part replaces this section when it ends.
 
-- Done: part 1. `coverage.md` lists every shortcut on both pages in seven groups (G1 to G7) with each layout's events, today's result on each page (the real page measured with a throwaway Bun test of `matchesShortcut`, the preview read from its handler) and nine gaps (X1 to X9). Real-page bugs found: DE Ctrl/Cmd+Y undoes (X1), FR Ctrl/Cmd+Q selects all (X2), DE Ctrl/Cmd+- opens the shortcuts sheet (X6), UK printed `\` does not toggle the panel (X7), DE Ctrl/Cmd+Shift+# matches two commands (X8), DE has no panel toggle key (X9), FR Alt + printed M does nothing (X4). No code changed.
-- Left: part 2 (the four matcher changes and the unit test table in `coverage.md`, For part 2; files `shortcuts.ts`, `shortcuts.test.ts`, `command-registry.ts`, `command-registry.test.ts`), then part 3 (the six e2e cases in For part 3).
-- Decisions: D1 to D3; D4 to D6 added by the adviser after part 1 (Q1 to Q3, the recommended options). The plan's rule "the design preview registers its own commands through the same matcher" does not hold: the preview matches keys by hand in `preview-editor.svelte` (`handleShortcut`), with its own gaps (Q1).
-- Files: `coverage.md`, this README.
-- Open questions: Q1 (the preview keeps its own gaps unless the owner approves moving it onto `matchesShortcut`; recommended: real page only now, a follow-up for the preview), Q2 (DE Ctrl/Cmd+Shift+#: recommended `Mod+'` wins by printed key, the panel on Ctrl/Cmd+Shift+<), Q3 (FR macOS Option+M stays on the `,` key, as the decided code rule gives; recommended: keep). Part 2's Code depends on Q2; Q1 decides which part 3 cases run on the preview.
+- Done: part 2 code. `shortcuts.ts` exports `shortcutMatch(event, shortcut): "key" | "code" | "none"` (with `matchesShortcut` as `!== "none"`): `\` falls back to `Backslash` and `IntlBackslash`; the code fallback only when the layout cannot type the key (D7 narrows it to letter and digit shortcuts for non-Latin keys, plus Shift shortcuts for a digit or punctuation key when Shift types a non-letter); Alt matches the letter or the code. `CommandRegistry.runShortcut` takes a command matched by key before one matched by code (`#findShortcutCommand`). 45 unit tests titled `NV-09.2 ...` in `shortcuts.test.ts` (every row of `coverage.md`'s For part 2 table, the D7 rows, `metaKey` cases) and `command-registry.test.ts` (the order rows). `11-ui-architecture.md` Keyboard bullets and `coverage.md` Result updated. Local: `vitest run src/lib/commands` 63 passed, `bun run check` passed. CI on the push: pending.
+- Left: CI on this commit, then tick part 2; part 3 (the six e2e cases in `coverage.md` For part 3).
+- Decisions: D7 added (above).
+- Files: `apps/web/src/lib/commands/shortcuts.ts`, `shortcuts.test.ts`, `command-registry.ts`, `command-registry.test.ts`, `docs/plans/11-ui-architecture.md`, `coverage.md`, this README.
+- Open questions: none.
