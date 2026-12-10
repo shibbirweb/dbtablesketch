@@ -68,7 +68,7 @@ The parts run one at a time, in order: 2 to 4 follow part 1's `coverage.md`.
 ## Status
 
 - [x] Plan drafted 2026-12-11.
-- [ ] Part 1 Audit
+- [x] Part 1 Audit (2026-12-11: `coverage.md`; gaps: the name-only level's look (Q1), the Issues panel, PF-01.5's enums, badges and drawings, the CI trigger)
 - [ ] Part 2 Viewport and detail
 - [ ] Part 3 Virtualized lists
 - [ ] Part 4 Speed check and ready
@@ -77,13 +77,17 @@ The parts run one at a time, in order: 2 to 4 follow part 1's `coverage.md`.
 
 - D1 (2026-12-11): every part commits and pushes to `feat/large-diagram-rendering`, CI runs on every part, the adviser opens the draft pull request and the part issues, and merges once every check passes. Reason: delivery mode with sync and the owner's standing merge-on-green permission.
 - D2 (2026-12-11): all parts on Opus; the plan starts with an audit. Reason: canvas speed and preview parity (the owner's rule), and much of PF-01 exists.
+- D3 (2026-12-11, part 1, assumed: the recommended option of Q1 in `coverage.md`; the adviser may ask the owner): below 25% the name-only level draws the preview's Table names only card (the `table-collapsed` node, header height) instead of the compact card; stubs keep the compact card. Reason: the preview has no zoom levels; the keys level already draws its Keys only card, so every level becomes a preview form (the preview wins).
+- D4 (2026-12-11, part 1, assumed, Q2): the Issues panel is windowed with the Tables list's own helpers (`table-list-rows.ts`), generalized, not `virtua`. Reason: no new dependency, and the Tables list already meets PF-01.3 that way.
+- D5 (2026-12-11, part 1, assumed, Q3): presentation drawings come into PF-01.5 as a third scenario per table count, in presentation mode with drawings, panned with the presentation pan tool. Reason: presentation mode is read-only, so it cannot share the lasso scenario.
 
 ## Handoff
 
 Each part replaces this section when it ends.
 
-- Done: plan drafted.
-- Left: parts 1 to 4.
-- Decisions: D1 to D2.
-- Files: this README and the part files.
-- Open questions: none.
+- Done: part 1. `coverage.md` has ten rows (PF-01.1 objects in view and light index, PF-01.2 cut-offs, keys level and name-only level, PF-01.3 Tables list, search results and issue list, PF-01.5 features and trigger) with evidence, the preview's behavior, the gap and the part, plus the lists For part 2, 3 and 4 and Q1 to Q3. No code changed. Checked on `e135e53`, no drift from `f4c3873`.
+- Already met, only tests missing: PF-01.1 (the viewport path and the patched light index), PF-01.2's cut-offs and keys level; PF-01.3's Tables list and search are done and tested (`e2e/tables-list.spec.ts:12`).
+- Left: part 2 (PF-01.1 and PF-01.2 unit tests, the name-only level as the preview's Table names only card, D3), part 3 (the Issues panel windowed, D4, with a many-issues generator option), part 4 (enums, attribute badges and presentation drawings in PF-01.5, D5; `scripts/ci/changes.ts` trigger for `features/shell`, `inspector`, `tables-panel`, `issues`; the e2e spec; CHANGELOG; ready).
+- Decisions: D3 to D5 (assumed, the recommended options of Q1 to Q3).
+- Files: `coverage.md`, this README.
+- Open questions: for the adviser, D3 changes the canvas's look below 25% (the owner may prefer to keep the compact card as an accepted difference, Q1 option b); part 2 should not start D3 if the owner says so.
