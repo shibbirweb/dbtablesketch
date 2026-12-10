@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/dialect-criteria` (runs beside the CI tasks; independent, owner 2026-12-10) | 2026-12-10 |
 | Branch | `feat/dialect-criteria` from `origin/develop` at `e11e18a`; every part pulls it first | 2026-12-10 |
 | Commits | `<type>:[#N] summary`, `#N` the feature issue of the criterion the commit serves: DB-04 #53, DB-05 #54, DB-06 #55, DB-08 #56, DB-07 #57 | 2026-12-10 |
-| Pull request | opened by the adviser as a draft after the plan commit; part 3 marks it ready | 2026-12-10 |
+| Pull request | #540 (draft; part 3 marks it ready) | 2026-12-10 |
 | CI | every part | 2026-12-10 |
 | Issues | #53 to #57; part sub-issues (label `part`) under #53, in the Parts table | 2026-12-10 |
 | Criteria | DB-04.1, DB-05.1, DB-05.2, DB-06.1, DB-06.2, DB-07.1, DB-08.1 in `docs/plans/acceptance/01-canvas-editor.md` (lines 432 to 463) | 2026-12-10 |
@@ -81,7 +81,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Done: the plan (README and 3 part files), part issues #537 to #539.
+- Done: the plan (README and 3 part files), part issues #537 to #539, draft pull request #540.
 - Left: parts 1 to 3. `coverage.md` does not exist yet; part 1 creates it.
 - Decisions: D1 to D3.
 - Files: `docs/plans/tasks/dialect-criteria/`.
