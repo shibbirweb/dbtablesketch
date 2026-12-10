@@ -83,8 +83,9 @@ import SQL and export SQL and images, on GitHub Pages.
   static mode (D20), DM-04 make a copy
 - Import: IM-01 (paste and upload), IM-02 to IM-07 for MySQL and PostgreSQL,
   with a simple built-in layout that places imported tables as one block
-  beside the existing ones (placement for every source, CV-06, stays in
-  Phase 2; the Auto layout command is in Phase 1 as Reset all positions)
+  beside the existing ones (placement for every source stays in Phase 2,
+  listed there; the Auto layout command is in Phase 1 as Reset all
+  positions)
 - Export: EX-01, EX-02, EX-06, EX-07, EX-08 (no watermark)
 - Core: CR-02 temporary TypeScript core in a worker, CR-05 conformance
   tests, CR-06 file format; schema checks EX-12
