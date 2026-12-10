@@ -42,7 +42,7 @@ Files: `scripts/bundle-size.ts` and `scripts/bundle-size.test.ts` (new), `perfor
 
    A step, not a job (no `sync-required-checks.ts`); no job-level `if`.
 
-5. Push; read the `js` job log for the printed sizes on CI (they may differ slightly from the laptop) and record them in Handoff. If CI's sizes exceed the budgets set from the laptop, raise nothing: write both numbers in Handoff and end blocked for the adviser.
+5. Push; read the `js` job log for the printed sizes on CI (they may differ slightly from the laptop) and record them in Handoff. These are the first bundle budgets, so if CI's sizes differ from the laptop's, set the budgets from CI's numbers by the same rule (measured plus about 10%) and say so in Handoff. Later changes never raise them (README rules).
 
 Local checks: `bun test scripts/bundle-size.test.ts scripts/ci/workflow-gates.test.ts`, `bun run check`, and `bun scripts/bundle-size.ts` after a local build.
 
