@@ -12,11 +12,20 @@ E2e tests on both pages naming NV-05.1, NV-05.2 and NV-01.1 from the listed step
 
 ## Known facts
 
-- None yet; the adviser adds them with the Code section.
+- (2026-12-11, adviser) Part 2 added File > New "New diagram" (`Mod+Alt+N`) on the real page, which goes to the list with the New diagram dialog open (`features/diagrams/new-diagram-link.ts`, D4); `isEnabledInMenus` disables Edit > Group with no table selected and View > Zoom to selection with nothing selected (real page; the preview has no Zoom to selection item); Select all stays on the real page only (D5).
+- (2026-12-11, adviser) Patterns: `tests/e2e/help-about.spec.ts` (menus on both pages), `tests/e2e/open-newer-file.spec.ts:51` (a read-only file), `sides`, `openSample`, `clickHeader` in `tests/e2e/canvas-behavior-pages.ts`; shortcut text from `commands/shortcut-format.ts` (`formatShortcut`).
 
 ## Code
 
-To be written just before this part starts.
+Files: `apps/web/tests/e2e/shell-menu-bar.spec.ts` and `apps/web/tests/e2e/shell-left-panel.spec.ts` (new), `CHANGELOG.md`, `coverage.md`.
+
+1. The two spec files exactly as `coverage.md` "For part 3" lists them (seven menu tests, four left panel tests), each test on its own page, on both pages where both have the feature, with these additions from part 2: the File menu test on the real page also chooses "New diagram" and expects the list page with the "New diagram" dialog open; the disabled test on the real page also checks View > Zoom to selection is disabled with nothing selected; Select all is checked on the real page only.
+2. Match shortcut text with a regular expression that accepts either platform's form (`Ctrl+Z` or `⌘Z`), since CI runs Linux.
+3. `CHANGELOG.md` under `## [Unreleased]`: "File > New diagram (Ctrl+Alt+N) opens the diagram list with the New diagram dialog, and menu items that cannot run yet, such as Group with no table selected, are shown disabled." (under `### Added`; adjust the shortcut text to the real one).
+4. Fill Result for every row in `coverage.md`.
+5. Push, read `gh pr checks 571`, fix what this part broke (a test failing because of the app, not the test, is a finding: fix it only if small and within these menus or the panel, else write it in Handoff and end blocked). When every check passes: tick Status, rewrite Handoff (a final summary for the fold), commit, push, `gh pr ready 571`.
+
+Local checks: `bun run check` (never Playwright on the laptop).
 
 ## Steps
 
