@@ -1,0 +1,89 @@
+# schema-issues The schema issue criteria EX-12 checked, finished and tested
+
+Delivers a Phase 1 gap found on 2026-12-11: EX-12 (schema issue detection) has no ticked criterion, although much of it exists: the TypeScript core has rules for all twelve issue codes of `09-core-interface.md` (`apps/web/src/lib/core/ts-core/validation/`), the Issues panel lists issues with a locate button (`features/issues/issues-panel.svelte`), and tables show a badge (CV-23, ticked). This plan checks each criterion against the code first, then fills what is missing and adds tests that name the criteria. Independent of the CI and dialect tasks running beside it (owner, 2026-12-11: "run another worktree for independent feature"). Not in this plan: the attribute rule the dialect does not support (joins later, `09-core-interface.md`), the Rust core's validation, the locate pulse (CV-08).
+
+The work is split into 3 short parts. Run each part in its own new session so the context stays small.
+
+## How to start a part
+
+The advisor (the adviser session in the main folder) starts each part in a new session by itself, checks it from these files and moves on until the plan is done.
+
+To start a part by hand, start a new session with one line:
+
+```
+Continue schema-issues part N from docs/plans/tasks/schema-issues/README.md.
+```
+
+The session then:
+
+1. Reads this README (rules, formats, Status, Handoff).
+2. Reads `part-NN-*.md` and only the files that part lists under "Read first".
+3. Does the steps in order, writes results into the shared files, ticks the part in Status and rewrites Handoff.
+4. Stops. It does not start the next part. Its last message starts with `Part N done: <one fact>` or `Part N blocked: <reason>`.
+
+From split-plan-skill a part session needs only its runner checklist, `.claude/skills/split-plan-skill/references/running-a-part.md`.
+
+This plan runs in delivery mode: every session also follows `.claude/skills/split-plan-skill/references/delivery-mode.md`, the section for its role.
+
+## Base
+
+| What | Value | Checked |
+|---|---|---|
+| Worktree | `worktrees/schema-issues` (runs beside the CI and dialect tasks; independent, owner 2026-12-10 and 2026-12-11) | 2026-12-11 |
+| Branch | `feat/schema-issues` from `origin/develop` at `0b3cc88`; every part pulls it first | 2026-12-11 |
+| Commits | `<type>:[#245] summary` (EX-12 is #245) | 2026-12-11 |
+| Pull request | (draft, opened by the adviser; part 3 marks it ready) | 2026-12-11 |
+| CI | every part | 2026-12-11 |
+| Issues | #245; part sub-issues #543 to #545 (label `part`) under #245 | 2026-12-11 |
+| Criteria | EX-12.1, EX-12.2, EX-12.3 in `docs/plans/acceptance/03-import-export.md` | 2026-12-11 |
+
+The design preview's Issues panel, badges and export dialog (`features/design-preview/`, `preview-issues.ts`) are the reference for how the real editor shows issues; no part changes the preview.
+
+## Rules for every part
+
+- Follow `docs/plans/tasks/README.md`, Every part session (local checks, tests, commits, CI, end report line).
+- Commit only to `feat/schema-issues`, push only to it, after every commit. Never merge, never rewrite history. After each push wait for CI on that commit and fix what this part broke.
+- Never close or edit the part issues; the adviser closes each one once it has checked the part.
+- UI code reaches the core only through `CoreClient` and `CoreSession`; a new validation rule is a new entry in the rule registry (`validation/validation-rule.ts`), never a growing `if` chain (AGENTS.md, Architecture).
+- Where a criterion and the design preview disagree, the preview wins: write it in `coverage.md` for the adviser, do not change the preview.
+- Do not touch the type catalog files (`ts-core/type-catalog/`) or the start page: the `dialect-criteria` task changes them now.
+- No em-dash characters in any file.
+
+## Shared result files
+
+| File | Written by | Holds |
+|---|---|---|
+| `coverage.md` | part 1 writes, parts 2 and 3 fill Result | One row per criterion part (EX-12.1 per issue code, EX-12.2, EX-12.3): `| Criterion | What it asks | What exists (path:line) | Gap | Planned in | Result |`; Gap `none` when the code already meets it and only a test is missing |
+
+## Parts
+
+| Part | File | Model | Issue | Output |
+|---|---|---|---|---|
+| 1 | `part-01-audit.md` | opus | #543 | `coverage.md`: EX-12.1 (each of the twelve codes, with object ids, after every change), EX-12.2 and EX-12.3 against the code and the preview, with the gaps and which part closes each |
+| 2 | `part-02-core-rules.md` | sonnet | #544 | The core's gaps closed and a unit test per issue code naming EX-12.1 (the code, its object ids, reported after a change and cleared after the fix) |
+| 3 | `part-03-panel-export-and-ready.md` | opus | #545 | The Issues panel lists every core issue and locates its object, badges follow, the export dialog shows the count and exports anyway (EX-12.2, EX-12.3), e2e tests on both pages, the CHANGELOG line, every check green, the pull request ready |
+
+The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
+
+## Status
+
+- [x] Plan drafted 2026-12-11.
+- [ ] Part 1 Audit
+- [ ] Part 2 Core rules
+- [ ] Part 3 Panel, export and ready
+
+## Decisions
+
+- D1 (2026-12-11): every part commits and pushes to `feat/schema-issues`, CI runs on every part, the adviser opens the draft pull request and the part issues, and merges once every check passes. Reason: delivery mode with sync and the owner's standing merge-on-green permission.
+- D2 (2026-12-11): parts 1 and 3 run on Opus, part 2 on Sonnet. Reason: the audit and the panel's preview parity need judgment; part 2 writes unit tests from the audit's exact list (the adviser may move it to Opus if the audit finds rule gaps that need design).
+- D3 (2026-12-11): the plan starts with an audit, not with code. Reason: the rules, the panel and the badges exist; tests for what exists are cheaper than rebuilding it (as in `dialect-criteria`).
+
+## Handoff
+
+Each part replaces this section when it ends.
+
+- Done: plan drafted.
+- Left: parts 1 to 3.
+- Decisions: D1 to D3.
+- Files: this README and the three part files.
+- Open questions: none.
