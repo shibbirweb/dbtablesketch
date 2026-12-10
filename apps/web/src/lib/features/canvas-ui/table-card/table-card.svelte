@@ -103,8 +103,6 @@
     { position: "-right-1 -bottom-1", edge: "right", cursor: "nwse-resize" },
   ] as const;
   const handleSides = ["left", "right"] as const;
-  /** Names the card by its label alone, so the comment icons' labels never join its name. */
-  const accessibleLabelId = $props.id();
   const commentIconClass =
     "nodrag flex shrink-0 cursor-pointer rounded focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none";
 </script>
@@ -121,7 +119,6 @@
         aria-label={label}
         class="{commentIconClass} {extraClass}"
         {...{ [dataAttribute]: "" }}
-        ondblclick={(event) => event.stopPropagation()}
       >
         <MessageSquareIcon aria-hidden="true" class="size-3 text-muted-foreground" />
       </span>
@@ -131,7 +128,6 @@
 
 <div
   {...attributes}
-  aria-labelledby={accessibleLabel ? accessibleLabelId : undefined}
   data-table-node={table.id}
   data-dimmed={isDimmed ? "" : undefined}
   data-locked={table.isLocked ? "" : undefined}
@@ -143,7 +139,7 @@
   style="{extraStyle} width: {table.width}px; --table-color: {table.color};"
 >
   {#if accessibleLabel}
-    <span id={accessibleLabelId} class="sr-only">{accessibleLabel}</span>
+    <span class="sr-only">{accessibleLabel}</span>
   {/if}
   <div
     class="table-header flex cursor-grab items-center gap-2 border-t-[3px] border-t-(--table-color) bg-[color-mix(in_oklab,var(--table-color)_12%,var(--card))] px-3 active:cursor-grabbing {table.isCollapsed
