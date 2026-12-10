@@ -65,8 +65,8 @@ Phase 1.
 
 Phase 1.
 
-- [ ] CV-08.1 Locating a table (from the Tables list, its search, the Issues panel or the command palette) selects it, which highlights it, and moves it to the middle of the view. (Reworded 2026-12-11 to the design preview, which has no pulse.)
-- [ ] CV-08.2 With reduced motion on, the view moves at once instead of gliding.
+- [x] CV-08.1 Locating a table (from the Tables list, its search, the Issues panel or the command palette) selects it, which highlights it, and moves it to the middle of the view. (Reworded 2026-12-11 to the design preview, which has no pulse.) (#570)
+- [x] CV-08.2 With reduced motion on, the view moves at once instead of gliding. (#570)
 
 ## CV-09 Highlight attached relationships
 
@@ -770,7 +770,7 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 
 Phase 1.
 
-- [ ] NV-01.1 The left panel has Tables and Inspector tabs, can be resized, and toggles with Ctrl/Cmd+Shift+\; its width and state are remembered.
+- [x] NV-01.1 The left panel has Tables and Inspector tabs, can be resized, and toggles with Ctrl/Cmd+Shift+\; its width and state are remembered. (#571)
 
 ## NV-02 Locate from the tables panel
 
@@ -791,8 +791,8 @@ Phase 1 (moved from Phase 2, owner, 2026-12-02, from the design preview).
 
 Phase 1.
 
-- [ ] NV-05.1 The menu bar has File (New, Open, Import, Export, Save, Save to file, Make a copy, Diagram settings), Edit (undo, redo, clipboard, select all, group, search, delete), View (zoom, fit, snap, fullscreen, panels, theme) and Help (shortcuts, docs, about).
-- [ ] NV-05.2 Every menu item shows its shortcut and is disabled when not available.
+- [x] NV-05.1 The menu bar has File (New, Open, Import, Export, Save, Save to file, Make a copy, Diagram settings), Edit (undo, redo, clipboard, select all, group, search, delete), View (zoom, fit, snap, fullscreen, panels, theme) and Help (shortcuts, docs, about). (#571)
+- [x] NV-05.2 Every menu item shows its shortcut and is disabled when not available. (#571)
 
 ## NV-06 Click tooltips
 
@@ -804,7 +804,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] NV-07.1 Ctrl/Cmd+F opens the Tables list and focuses its search over table and column names (a name holding the typed text, ignoring case, as in NV-07.2); choosing a table in the results locates it. (Reworded 2026-12-11 to the design preview, which does not match fuzzily.)
+- [x] NV-07.1 Ctrl/Cmd+F opens the Tables list and focuses its search over table and column names (a name holding the typed text, ignoring case, as in NV-07.2); choosing a table in the results locates it. (Reworded 2026-12-11 to the design preview, which does not match fuzzily.) (#570)
 - [x] NV-07.2 Typing in the Tables list search also dims the tables on the canvas that do not match by name or column, and highlights the matching columns; clearing it restores them. As in the design preview, a table or column matches when its name holds the typed text, ignoring case (letters only in order do not match). (#426)
 
 ## NV-09 Shortcut scopes
