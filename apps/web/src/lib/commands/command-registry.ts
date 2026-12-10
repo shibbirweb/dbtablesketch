@@ -60,6 +60,7 @@ export type CommandId =
   | "view.expandAllTables"
   | "view.minimap"
   | "view.fullscreen"
+  | "view.memoryPanel"
   | "view.leftPanel"
   | "view.rightPanel"
   | "view.present"

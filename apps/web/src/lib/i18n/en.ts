@@ -344,6 +344,7 @@ export const messages = {
     addIndex: "Add index",
     addNote: "Add note",
     fullscreen: "Fullscreen",
+    memoryPanel: "Memory and performance",
     theme: "Theme",
     keyboardShortcuts: "Keyboard shortcuts",
     docs: "Documentation",

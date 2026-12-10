@@ -512,6 +512,12 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       run: () => layout.setRightPanelOpen(!layout.isRightPanelOpen),
     },
     {
+      id: "view.memoryPanel",
+      label: labels.memoryPanel,
+      isChecked: () => layout.isMemoryPanelShown,
+      run: () => layout.toggleMemoryPanel(),
+    },
+    {
       id: "help.keyboardShortcuts",
       label: labels.keyboardShortcuts,
       shortcut: "Mod+/",
