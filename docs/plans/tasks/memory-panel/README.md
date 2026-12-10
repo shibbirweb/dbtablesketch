@@ -70,7 +70,7 @@ The parts run one at a time, in order: 2 renders what 1 measures, 3 adds to 2's 
 - [x] Part 1 Metrics (2026-12-10, CI green on `8df9abc`)
 - [x] Part 2 Setting, summary and popover (2026-12-10, CI green on `fb7b69f`)
 - [x] Part 3 Warning (2026-12-10)
-- [ ] Part 4 End-to-end tests and ready (spec and CHANGELOG pushed, CI pending)
+- [x] Part 4 End-to-end tests and ready (2026-12-10)
 
 ## Decisions
 
@@ -83,9 +83,9 @@ The parts run one at a time, in order: 2 renders what 1 measures, 3 adds to 2's 
 
 Each part replaces this section when it ends.
 
-- Done: part 3. `passedMemoryLimits(snapshot)` in `apps/web/src/lib/state/memory-warning.ts` returns the limits past 80% (`coreMemory` only when `MemorySnapshot.isCoreMemoryWasm`, against 4 GB; `jsHeap`; `storage`); `takeSessionWarning()` is true once per page life. `diagram-editor.svelte` derives `passedLimits` (empty while the panel is off), passes it to `MemorySummary` (`passedLimits` replaced `isWarning`) and an `$effect` shows `showMemoryWarning` (`memory-warning-toast.ts`, toast id `memory-warning`, 10 s, action "Save to file" opens Save as, cancel button "Names only" sets column display to names). The summary trigger and the warned popover rows carry `data-warning="true"` and `text-warning`. Unit tests in `memory-warning.test.ts`: `PF-02.3 the JS heap passes its limit at 80%`, `PF-02.3 storage passes its quota at 80%`, `PF-02.3 core memory warns only against the WASM limit`, `PF-02.3 a number the browser does not expose never warns`, `PF-02.3 the toast is offered once per session`. Local: vitest on `src/lib` and `bun run check` pass; CI result is for the adviser to read on the head commit.
-- For part 4: an e2e test cannot reach 80% of the real JS heap or storage; to test PF-02.3 it needs a way to fake the sources (for example `page.addInitScript` defining `performance.memory` with a high `usedJSHeapSize`, or `navigator.storage.estimate`). The toast has `data-sonner-toast` and its buttons read "Save to file" and "Names only". No CHANGELOG line yet.
-- Left: part 4.
+- Done: part 4. `apps/web/tests/e2e/performance-memory-panel.spec.ts` has `PF-02.1` (off by default, on from View, remembered after a reload on the saved shop editor), `PF-02.2` (popover rows, Device memory faked as hidden), `PF-02.3` (storage estimate faked at 85%: amber summary, one toast, Names only hides every column row, no second toast) and `PF-02.1` (the design preview has no panel). The CHANGELOG line is under Added. The pull request description is written and `gh pr ready 523` ran. A checked View item keeps the menu open, so the helper presses Escape after it.
+- CI: all checks pass on the head commit. One earlier run failed `relationships.spec.ts` RL-09.2 (not touched by this plan; it passed on the next run).
+- Core memory in CI's Chromium: not recorded (the test accepts a number or "not available in this browser").
+- Left: the adviser merges (`--match-head-commit`), folds the plan into PROGRESS.md and archives it.
 - Decisions: D1 to D4; no new ones.
-- Files: `apps/web/src/lib/state/memory-monitor.svelte.ts` (`isCoreMemoryWasm`), `apps/web/src/lib/state/memory-monitor.svelte.test.ts`, `apps/web/src/lib/state/memory-warning.ts`, `apps/web/src/lib/state/memory-warning.test.ts`, `apps/web/src/lib/features/shell/memory-summary.svelte`, `apps/web/src/lib/features/shell/memory-warning-toast.ts`, `apps/web/src/lib/features/shell/diagram-editor.svelte`, `apps/web/src/lib/i18n/en.ts`.
 - Open questions: none.
