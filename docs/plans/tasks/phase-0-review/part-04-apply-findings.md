@@ -24,7 +24,7 @@ To be written just before this part starts.
 2. Follow the Code section: the edits, then the issues, then Result for every row.
 3. `bun scripts/ci/no-em-dash.ts`, `bun run format:check`, `bun scripts/ci/links.ts` if the edits touch links.
 4. Tick this part in Status and rewrite Handoff, commit, push, wait for every check (CodeQL too) and fix what this part broke.
-5. Write the pull request description (summary: counts by Kind, the gap issues; test plan as plain bullets; `Part of #507`) and run `gh pr ready`.
+5. Write the pull request description (summary: counts by Kind, the gap issues; test plan as plain bullets; `Part of #507`) and run `gh pr ready 512`.
 
 ## Done when
 

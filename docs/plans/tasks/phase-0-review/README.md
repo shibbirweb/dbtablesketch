@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/phase-0-review` | 2026-12-10 |
 | Branch | `docs/phase-0-review` from `origin/develop` at `d8252ae`; every part pulls it first | 2026-12-10 |
 | Commits | `docs:[#507] summary` (#507 is the review issue) | 2026-12-10 |
-| Pull request | to be opened by the adviser (draft; part 4 marks it ready) | 2026-12-10 |
+| Pull request | #512 (draft; part 4 marks it ready) | 2026-12-10 |
 | CI | every part | 2026-12-10 |
 | Issues | #507; part sub-issues in the Parts table (label `part`) | 2026-12-10 |
 | Criteria | none new; the Phase 0 criteria (DR-01 to DR-03, DR-06, DR-07, WS-01, CR-01) are all ticked | 2026-12-10 |
