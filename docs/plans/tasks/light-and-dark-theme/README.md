@@ -69,7 +69,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11)
-- [ ] Part 2 Theme fixes
+- [x] Part 2 Theme fixes (2026-12-11)
 - [ ] Part 3 E2e and ready
 
 ## Decisions
@@ -84,7 +84,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Done: part 2 (CI pending on its commit when this was written). The approved colors (D4): light `--warning` `#975406`, `--destructive` light `#b91c1c` and dark `#fca5a5` (`packages/ui/src/theme.css`), the destructive button's dark tints `/10` and `/20` (`button.svelte`), Print's warning fallback (`image-export/image-colors.ts`). An outside-palette table color's header at 8% (D5) through `tableHeaderTintPercent` (`canvas-ui/table-card/table-card-model.ts`), used by `table-card.svelte` and `image-export/svg-tables.ts`. New `apps/web/src/lib/theme/theme-contrast.test.ts`: 7 `TH-01.2` tests in each theme (tokens on every surface, table headers, imported colors, notes, group headers, destructive tints read from the components, lines), all passing; before the fixes it failed on exactly the audited pairs plus three neighbours (`?` on a highlighted row 4.45, the badge on a black or uncolored header). Field borders unchanged (D4). `coverage.md` Result filled for the 7 rows part 2 owns.
+- Done: part 2, every check green on `3370ab2` (29 pass, the parity shards and the website jobs too; PF-03.1, the 1 MB SQL import, was over its 1000 ms budget once at 1129 ms and passed on a re-run: it failed the same way on `develop` run 48651644762, so it is a runner-speed near-flake, not this change). The approved colors (D4): light `--warning` `#975406`, `--destructive` light `#b91c1c` and dark `#fca5a5` (`packages/ui/src/theme.css`), the destructive button's dark tints `/10` and `/20` (`button.svelte`), Print's warning fallback (`image-export/image-colors.ts`). An outside-palette table color's header at 8% (D5) through `tableHeaderTintPercent` (`canvas-ui/table-card/table-card-model.ts`), used by `table-card.svelte` and `image-export/svg-tables.ts`. New `apps/web/src/lib/theme/theme-contrast.test.ts`: 7 `TH-01.2` tests in each theme (tokens on every surface, table headers, imported colors, notes, group headers, destructive tints read from the components, lines), all passing; before the fixes it failed on exactly the audited pairs plus three neighbours (`?` on a highlighted row 4.45, the badge on a black or uncolored header). Field borders unchanged (D4). `coverage.md` Result filled for the 7 rows part 2 owns.
 - Left: part 3 (e2e for TH-01.1 and axe `color-contrast` per `coverage.md` For part 3; the CHANGELOG line applies, since colors changed; then ready).
 - Decisions: D1 to D4; D5 (outside colors at 8%).
 - Files: `theme.css`, `button.svelte`, `table-card-model.ts`, `table-card.svelte`, `svg-tables.ts`, `image-colors.ts`, `theme-contrast.test.ts`, `coverage.md`, this README.
