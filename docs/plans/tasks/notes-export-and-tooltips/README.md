@@ -67,7 +67,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 ## Status
 
 - [x] Plan drafted 2026-12-11.
-- [ ] Part 1 Audit
+- [x] Part 1 Audit (2026-12-11, `coverage.md`; Q1 open for the adviser)
 - [ ] Part 2 Fixes and unit tests
 - [ ] Part 3 E2e and ready
 
@@ -81,8 +81,8 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Done: plan drafted.
-- Left: parts 1 to 3.
-- Decisions: D1 to D3.
-- Files: this README and the part files.
-- Open questions: none.
+- Done: part 1. `coverage.md` audits SN-05.1 (SVG, PNG, SQL, plus DBML, JSON and scoped images outside the criterion) and NV-06.1 (the linked file badge, the table card's comment icons and markers, the elements that are not info icons, the memory summary) against the code and the design preview, with `path:line` evidence, a "For part 2" list and a "For part 3" list. SN-05.1 is met in code: images draw every note, SQL never writes one, and a unit test named SN-05.1 already covers SQL for MySQL and PostgreSQL (`export.test.ts:358`); only tests are missing (MariaDB in that loop, an SVG unit test, e2e). NV-06.1 is not met: no element opens a tooltip on click or Enter or Space (the linked file badge's Bits tooltip opens on hover and focus and closes on click; the card's comment icons are hover-only native `title`s). No code changed.
+- Left: Q1 answered by the adviser (and the owner, since every info element is shared with the design preview), then part 2 (items 1 and 2 of its list hold whatever Q1 says), then part 3.
+- Decisions: none new (D1 to D3). Suggestion in Q1: option A (linked file badge and the card's comment icons through one shared `InfoTooltip`), which makes part 2 canvas behavior, so Opus instead of Sonnet (D3 allows the move); option B keeps part 2 on Sonnet.
+- Files: `coverage.md` (new), this README.
+- Open questions: Q1 in `coverage.md`: which elements count as NV-06.1's info icons (A, B or C) and whether the owner approves the shared components changing on the design preview too.
