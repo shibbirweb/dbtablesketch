@@ -68,7 +68,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 - [x] Plan drafted 2026-12-10.
 - [x] Part 1 Audit (2026-12-10: `coverage.md` with the seven rows, Q1 open for the adviser)
-- [ ] Part 2 Core gaps
+- [ ] Part 2 Core gaps (in progress: items 1 to 4, the tests, committed; items 5 and 6 next)
 - [ ] Part 3 Driver link and ready
 
 ## Decisions
