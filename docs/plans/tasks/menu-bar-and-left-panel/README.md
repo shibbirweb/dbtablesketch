@@ -76,6 +76,8 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 - D1 (2026-12-11): every part commits and pushes to `feat/menu-bar-and-left-panel`, CI runs on every part, the adviser opens the draft pull request and the part issues, and merges once every check passes. Reason: delivery mode with sync and the owner's standing merge-on-green permission.
 - D2 (2026-12-11): the plan starts with an audit against the code and the design preview, as the dialect and schema issue plans did. Reason: much of the editor is built under other features; tests for what exists are cheaper than rebuilding it.
 - D3 (2026-12-11): parts 1 and 2 run on Opus, part 3 on Sonnet. Reason: the audit and preview parity need judgment; part 3 writes tests from the steps the adviser lists.
+- D4 (2026-12-11, adviser, Q1 of `coverage.md`): File > New on the real page goes to the diagram list with the New diagram dialog open (the list owns where new diagrams are saved, PG-11.4), through a `?new` parameter the list removes with `replaceState`, as the `?driver=` link does (DB-05.1). Reason: one place makes new diagrams; the preview's item has no action to copy.
+- D5 (2026-12-11, adviser, Q2 of `coverage.md`): Edit > Select all stays on the real page (the criterion lists it and it works); it is tested on the real page only. Reason: the preview's menu lacks it but the parity comparisons already pass with it; removing a working command for parity is the owner's call.
 
 ## Handoff
 
@@ -83,6 +85,6 @@ Each part replaces this section when it ends.
 
 - Done: part 1. `coverage.md` has 10 rows (NV-05.1 File, Edit, View, Help; NV-05.2 shortcuts and disabled; NV-01.1 tabs, resize, toggle, remembered) with `path:line` evidence on both pages, checked on `6efcaad` (no drift from `origin/develop` `9386463`). Both pages render the same `menu-bar.svelte` and `left-panel.svelte`; they differ only in the commands they register. Gaps: the real page has no File > New (the preview has it, with no `run`); real Edit > Group and View > Zoom to selection are enabled with nothing selected (the preview disables Group, and Ctrl/Cmd+G must keep its toast, so the menu needs its own rule); small fixes (checkbox items drop a shortcut, Export... has a literal shortcut, the resize drag does not end on `pointercancel`). NV-01.1 needs only e2e tests.
 - Left: part 2 (the "For part 2" list in `coverage.md`, items 1 to 4 now, item 5 after Q1), then part 3 (the "For part 3" list).
-- Decisions: D1 to D3.
+- Decisions: D1 to D3; D4 and D5 added by the adviser after part 1 (Q1, Q2).
 - Files: `coverage.md` (new), this README.
 - Open questions: Q1 in `coverage.md`, what File > New does on the real page (suggestion: go to the list page with the New diagram dialog open). Q2, Select all is in the criterion and the real Edit menu but not in the preview's (suggestion: keep it on the real page, test it there only).
