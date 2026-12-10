@@ -68,7 +68,7 @@ The parts run one at a time, in order. Part 1 can stop the plan (D5).
 ## Status
 
 - [x] Plan drafted 2026-12-10.
-- [ ] Part 1 Measure (blocked 2026-12-10: a 5,000-table diagram opens at 100%, not at its saved view, so the 5,000-table rows measured nothing; see `measurements.md`)
+- [x] Part 1 Measure (2026-12-10: the saved view bug fixed first, D6; cut-off 15%, 500 tables in view)
 - [ ] Part 2 Rectangles layer
 - [ ] Part 3 Switching
 - [ ] Part 4 Tests and ready
@@ -86,9 +86,9 @@ The parts run one at a time, in order. Part 1 can stop the plan (D5).
 
 Each part replaces this section when it ends.
 
-- Done: part 1 steps 1 to 3, blocked at step 3. The speed helpers moved, unchanged, to `apps/web/tests/performance/canvas-speed-pages.ts` (with a shared `describeFrameReport`); `canvas-speed.spec.ts` keeps `checkBudgets` and its tests and titles. `canvas-low-zoom-measure.spec.ts` has the four report-only scenarios, plus two diagnostics the Code section did not name: a line with the view after the pan, and a probe that opens the diagram first and prints the view and the stored view at 0, 2 and 5 s. CI passed on `197738f`, `81659fb` and `80bb07d` (PF-01.4 and PF-01.5 within budgets in all three).
-- Fix (D6, done on `46acc4d`, CI green, the new e2e test passed; the probe then showed every saved view kept, and the probe and view-after line are removed): the cause is the canvas's viewport report effect (`canvas-view.svelte`, near `:304`), which saved Svelte Flow's first view (0, 0, 100%) 300 ms after mount; a 5,000-table index loads slower than that, so the restore read back 0, 0, 100%. The effect now reports nothing until the fresh view effect sets `isReady`. Test `apps/web/tests/e2e/canvas-large-saved-view.spec.ts`, CHANGELOG line under Fixed.
-- Left: the 5,000-table measurements and the proposed cut-off and table count (steps 3 to 5), then parts 2 to 4. Once the saved view is applied for 5,000 tables, re-run this part: the probe should show zoom 0.15, 0.12 and 0.1; then drop the probe and the view-after line (part 4 replaces the file anyway).
-- Decisions: none new.
-- Files: `apps/web/tests/performance/canvas-speed-pages.ts`, `canvas-speed.spec.ts`, `canvas-low-zoom-measure.spec.ts`, `docs/plans/tasks/low-zoom-drawing/measurements.md`.
-- Open questions: the real canvas ignores the saved view when a 5,000-table diagram opens (view x 0, y 0, zoom 1, and the stored view is overwritten with it; 2,000 tables keep theirs), so no 5,000-table scenario was measured (`measurements.md`, Finding). How to go on: (a) fix the restore in the canvas first, as a `fix/*` task or a new part before this one (a user-visible bug: a large diagram loses its saved view), then re-run part 1; or (b) have the measuring spec reach the zoom another way (for example zoom keys or Ctrl+wheel after opening), and leave the bug for a separate fix. 2,000 tables at 10% (821 drawn) is already at or over the 50 ms task budget in all three runs (50, 52, 56 ms).
+- Done: part 1. The speed helpers moved, unchanged, to `apps/web/tests/performance/canvas-speed-pages.ts` (with a shared `describeFrameReport`); `canvas-speed.spec.ts` keeps `checkBudgets` and its tests. `canvas-low-zoom-measure.spec.ts` measures the four scenarios, report only (the temporary probe is removed). D6: a 5,000-table diagram opened at 0, 0, 100% instead of its saved view; the canvas's viewport report effect (`canvas-view.svelte`, near `:304`) saved Svelte Flow's first view before a slow index load finished. It now reports nothing until the fresh view effect sets `isReady` (`46acc4d`), with `apps/web/tests/e2e/canvas-large-saved-view.spec.ts` and a CHANGELOG line under Fixed. `measurements.md` has run 48528974344 on `4c5ff0e` (CI passed, PF-01.4 and PF-01.5 within budgets) and the earlier runs.
+- Proposed (part 3 uses these): the rectangles drawing applies below 15% zoom (zoom under 0.15, so PF-01.4's 15% scenarios keep table nodes) when 500 or more tables are in view. Every 5,000-table miss is a task over 50 ms (61 to 107 ms), never dropped frames (at most 15.1%). Budgets keys for part 3 to add under `canvas` in `performance-budgets.json`: `rectanglesDrawingBelowZoom: 0.15` and `rectanglesDrawingFromTablesInView: 500`.
+- Left: parts 2 to 4.
+- Decisions: D6 (the adviser's, recorded above). No new ones.
+- Files: `apps/web/src/lib/features/canvas/canvas-view.svelte`, `apps/web/tests/e2e/canvas-large-saved-view.spec.ts`, `apps/web/tests/performance/canvas-speed-pages.ts`, `canvas-speed.spec.ts`, `canvas-low-zoom-measure.spec.ts`, `CHANGELOG.md`, `docs/plans/tasks/low-zoom-drawing/measurements.md`.
+- Open questions: none. Note for part 3: the numbers vary between runs (5,000 at 15% was within the budgets in run 48527269477 and over in 48528974344; 2,000 at 10% was over in four of five runs), so PF-01.6 at 10% needs the rectangles drawing to hold the budgets with margin, not just pass once.
