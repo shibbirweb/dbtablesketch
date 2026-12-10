@@ -69,7 +69,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11, `coverage.md`)
 - [x] Part 2 Arrange and history (2026-12-11, 3 unit test files)
-- [ ] Part 3 E2e and ready
+- [x] Part 3 E2e and ready (2026-12-11, 2 e2e spec files, CI green on `3606f9f`)
 
 ## Decisions
 
@@ -82,9 +82,13 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- In progress: part 3. Two new e2e spec files, both pages: `apps/web/tests/e2e/selection-arrange.spec.ts` (4 tests a page: the six Align buttons each one undo step with "Undone: 3 tables aligned"; the context menu's Align middles and Equal gaps down, one undo taking back only the spread; spreading disabled under three tables in the inspector and the menu; a locked table staying) and `apps/web/tests/e2e/selection-undo-redo.spec.ts` (8 tests a page: drag, column rename, Add column, T, Delete, paste, import, Align tops, each undone by Ctrl/Cmd+Z and redone by Ctrl/Cmd+Shift+Z). `coverage.md` Result filled for all 18 rows. `bun run check` passes; CI not read yet.
-- CI on `6af1cba`: every check passed except `e2e (app 3/3)`. Fixed in the next commit: the inspector loop on the real page lost reviews (the real canvas draws only what is in view, and the open Issues panel narrows it), so it now aligns user_profiles, users and categories, which stay in view; and the undo message is read from the Notifications region (the preview also has it in an sr-only live region, a strict mode clash). RL-09.2 failed too, the known near-flake.
-- Left: CI on the fix, then tick Status, final Handoff, `gh pr ready 577`.
-- Decisions: D1 to D4. The locked-table test follows the geometry part 2 confirmed, not the line in "For part 3" item 1: with products locked, Align right edges lines users up with reviews (the furthest right edge) and products stays.
-- Files: the two spec files, `coverage.md`, this README.
+- Done: every part. Final summary for the fold:
+  - No app code changed: the audit (part 1) found both pages already do every SE-10.1 action and SE-04.1 change kind as the preview does; the task added tests only, so CHANGELOG has no line.
+  - Unit tests (part 2): `lib/features/canvas-ui/arrange-tables.test.ts`, `lib/commands/table-actions.svelte.test.ts`, `lib/core/ts-core/history-acceptance.test.ts`.
+  - E2e tests (part 3), both pages: `apps/web/tests/e2e/selection-arrange.spec.ts` (4 tests a page: the six Align buttons in the inspector, each one undo step with "Undone: 3 tables aligned"; the context menu's Align middles and Equal gaps down, one undo taking back only the spread, "Undone: 3 tables spread evenly"; spreading disabled under three tables in the inspector, with its hint, and in the menu; a locked table staying put) and `apps/web/tests/e2e/selection-undo-redo.spec.ts` (8 tests a page: drag, column rename, Add column, T, Delete, paste, import, Align tops, each undone by Ctrl/Cmd+Z and redone by Ctrl/Cmd+Shift+Z).
+  - `coverage.md` Result is filled for all 18 rows. SE-10.1 and SE-04.1 now have unit and e2e tests naming them on both pages; the adviser can tick them.
+  - CI: every check passed on `3606f9f` (e2e shards, parity, performance, CodeQL). The first run (`6af1cba`) failed two of the new tests (fixed, below) and RL-09.2, the known near-flake, which passed on the re-run.
+- Left: the adviser's checks, merge, fold and archive. The pull request is marked ready.
+- Decisions: D1 to D4. Two changes from "For part 3", both because the plan's steps did not work as written: the locked-table test expects users to line up with reviews (the furthest right edge) while locked products stays, since a locked table counts in the line but is not the target; and the inspector loop aligns user_profiles, users and categories instead of users, products and reviews, since on the real page the open Issues panel narrows the view, and the real canvas stops drawing reviews at the view's edge.
+- Files: the two e2e spec files, `coverage.md`, this README.
 - Open questions: none.
