@@ -203,7 +203,6 @@ test.describe("tables", () => {
     await comment.blur();
     // The icon's tooltip is the comment, as in the design preview.
     const commentTrigger = header.locator("[data-table-comment-icon]");
-    await expect(commentTrigger).toHaveAccessibleName("Comment on table users");
     await commentTrigger.hover();
     await expect(header.locator('[data-slot="tooltip-content"]')).toHaveText("People who sign in");
     await comment.fill("People who can sign in");

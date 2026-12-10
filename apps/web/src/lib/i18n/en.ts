@@ -498,7 +498,6 @@ export const messages = {
   addComment: "Add comment",
   editComment: "Edit comment",
   commentOf: (columnName: string) => `Comment on ${columnName}`,
-  tableCommentOf: (tableName: string) => `Comment on table ${tableName}`,
   columnTypes: "Column types",
   columnTypeGroups: {
     numbers: "Numbers",

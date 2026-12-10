@@ -109,14 +109,15 @@
 
 <!-- A comment icon opens its comment on hover, click, Enter and Space (NV-06.1). It is the one
      part of the header and rows that assistive tech reads, so Tab reaches it (D6 of the notes
-     export and tooltips plan); every other part is hidden from it. -->
-{#snippet commentIcon(text: string, label: string, extraClass: string, dataAttribute: string)}
+     export and tooltips plan); every other part is hidden from it. It has no label of its own:
+     the preview's card is a button named by its content, which would take the label in. Focus
+     opens the tooltip, and the comment is then the icon's description. -->
+{#snippet commentIcon(text: string, extraClass: string, dataAttribute: string)}
   <InfoTooltip {text} side="top" contentClass="max-w-72 font-sans">
     {#snippet trigger({ props })}
       <span
         {...props}
         role="note"
-        aria-label={label}
         class="{commentIconClass} {extraClass}"
         {...{ [dataAttribute]: "" }}
       >
@@ -151,12 +152,7 @@
       >{table.name}</span
     >
     {#if hasCommentIcon}
-      {@render commentIcon(
-        table.comment,
-        messages.tableCommentOf(table.name),
-        "ml-auto",
-        "data-table-comment-icon",
-      )}
+      {@render commentIcon(table.comment, "ml-auto", "data-table-comment-icon")}
     {/if}
     {#if table.isCollapsed}
       <span
@@ -291,12 +287,7 @@
         {column.name}
       </span>
       {#if column.hasComment && !showsComments}
-        {@render commentIcon(
-          column.comment,
-          messages.commentOf(column.name),
-          "",
-          "data-column-comment-icon",
-        )}
+        {@render commentIcon(column.comment, "", "data-column-comment-icon")}
       {/if}
       {#if column.isAutoIncrement}
         <span
