@@ -68,7 +68,7 @@ The parts run one at a time, in order. Part 1 can stop the plan (D5).
 ## Status
 
 - [x] Plan drafted 2026-12-10.
-- [ ] Part 1 Measure
+- [ ] Part 1 Measure (blocked 2026-12-10: a 5,000-table diagram opens at 100%, not at its saved view, so the 5,000-table rows measured nothing; see `measurements.md`)
 - [ ] Part 2 Rectangles layer
 - [ ] Part 3 Switching
 - [ ] Part 4 Tests and ready
@@ -85,8 +85,8 @@ The parts run one at a time, in order. Part 1 can stop the plan (D5).
 
 Each part replaces this section when it ends.
 
-- Done: the plan (README and 4 part files), part issues #525 to #528, draft pull request #529; PF-01.6 reworded to 10% (D4).
-- Left: parts 1 to 4. `measurements.md` does not exist yet; part 1 creates it.
-- Decisions: D1 to D5.
-- Files: `docs/plans/tasks/low-zoom-drawing/`, `docs/plans/acceptance/07-platform.md`.
-- Open questions: none.
+- Done: part 1 steps 1 to 3, blocked at step 3. The speed helpers moved, unchanged, to `apps/web/tests/performance/canvas-speed-pages.ts` (with a shared `describeFrameReport`); `canvas-speed.spec.ts` keeps `checkBudgets` and its tests and titles. `canvas-low-zoom-measure.spec.ts` has the four report-only scenarios, plus two diagnostics the Code section did not name: a line with the view after the pan, and a probe that opens the diagram first and prints the view and the stored view at 0, 2 and 5 s. CI passed on `197738f`, `81659fb` and `80bb07d` (PF-01.4 and PF-01.5 within budgets in all three).
+- Left: the 5,000-table measurements and the proposed cut-off and table count (steps 3 to 5), then parts 2 to 4. Once the saved view is applied for 5,000 tables, re-run this part: the probe should show zoom 0.15, 0.12 and 0.1; then drop the probe and the view-after line (part 4 replaces the file anyway).
+- Decisions: none new.
+- Files: `apps/web/tests/performance/canvas-speed-pages.ts`, `canvas-speed.spec.ts`, `canvas-low-zoom-measure.spec.ts`, `docs/plans/tasks/low-zoom-drawing/measurements.md`.
+- Open questions: the real canvas ignores the saved view when a 5,000-table diagram opens (view x 0, y 0, zoom 1, and the stored view is overwritten with it; 2,000 tables keep theirs), so no 5,000-table scenario was measured (`measurements.md`, Finding). How to go on: (a) fix the restore in the canvas first, as a `fix/*` task or a new part before this one (a user-visible bug: a large diagram loses its saved view), then re-run part 1; or (b) have the measuring spec reach the zoom another way (for example zoom keys or Ctrl+wheel after opening), and leave the bug for a separate fix. 2,000 tables at 10% (821 drawn) is already at or over the 50 ms task budget in all three runs (50, 52, 56 ms).
