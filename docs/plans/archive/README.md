@@ -25,3 +25,5 @@ start.
 | [schema-issues](schema-issues/README.md) | #546 | EX-12.1 to EX-12.3 (EX-12.3 reworded to the preview, D4) |
 | [hosted-database-dumps](hosted-database-dumps/README.md) | #556 | DB-03.1 |
 | [performance-budgets](performance-budgets/README.md) | #557 | PF-03.1, PF-03.2 |
+| [locate-and-search](locate-and-search/README.md) | #570 | CV-08.1, CV-08.2, NV-07.1 (reworded to the preview, D4, D5) |
+| [menu-bar-and-left-panel](menu-bar-and-left-panel/README.md) | #571 | NV-05.1, NV-05.2, NV-01.1 |
