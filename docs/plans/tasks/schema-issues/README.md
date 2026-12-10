@@ -60,7 +60,7 @@ The design preview's Issues panel, badges and export dialog (`features/design-pr
 | Part | File | Model | Issue | Output |
 |---|---|---|---|---|
 | 1 | `part-01-audit.md` | opus | #543 | `coverage.md`: EX-12.1 (each of the twelve codes, with object ids, after every change), EX-12.2 and EX-12.3 against the code and the preview, with the gaps and which part closes each |
-| 2 | `part-02-core-rules.md` | sonnet | #544 | The core's gaps closed and a unit test per issue code naming EX-12.1 (the code, its object ids, reported after a change and cleared after the fix) |
+| 2 | `part-02-core-rules.md` | opus | #544 | The core's gaps closed and a unit test per issue code naming EX-12.1 (the code, its object ids, reported after a change and cleared after the fix) |
 | 3 | `part-03-panel-export-and-ready.md` | opus | #545 | The Issues panel lists every core issue and locates its object, badges follow, the export dialog shows the count and exports anyway (EX-12.2, EX-12.3), e2e tests on both pages, the CHANGELOG line, every check green, the pull request ready |
 
 The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
@@ -77,11 +77,14 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 - D1 (2026-12-11): every part commits and pushes to `feat/schema-issues`, CI runs on every part, the adviser opens the draft pull request and the part issues, and merges once every check passes. Reason: delivery mode with sync and the owner's standing merge-on-green permission.
 - D2 (2026-12-11): parts 1 and 3 run on Opus, part 2 on Sonnet. Reason: the audit and the panel's preview parity need judgment; part 2 writes unit tests from the audit's exact list (the adviser may move it to Opus if the audit finds rule gaps that need design).
 - D3 (2026-12-11): the plan starts with an audit, not with code. Reason: the rules, the panel and the badges exist; tests for what exists are cheaper than rebuilding it (as in `dialect-criteria`).
+- D4 (2026-12-11, adviser, Q1 of `coverage.md`): EX-12.3 is reworded to what the design preview does: the status bar shows the issue count, the export dialog exports a diagram with issues as it is (no count in the dialog), and issues never block editing or saving. The shared export dialog is not changed. Reason: the preview wins and is never changed without the owner (AGENTS.md); the owner may later ask for the count in both. Also: issues name their table in `object_ids` as coverage.md's For part 2 item 3 says, unless the preview comparison shows a badge the preview does not have.
+- D5 (2026-12-11, adviser, Q2 of `coverage.md`): the preview's three extra warnings (an `_id` column without a relationship, a foreign key without an index, a one-to-one `from` column that is not unique) and its one-click fixes become a task of their own after this plan, recorded in PROGRESS.md Next up. Reason: EX-12 does not ask for them and they need data model and protocol changes.
+- D6 (2026-12-11, adviser): part 2 runs on Opus, not Sonnet (D2 allowed it). Reason: its table ids change what the badges count, which the preview comparison checks.
 
 ## Handoff
 
 - Done: part 1. `coverage.md` has the fourteen rows (twelve EX-12.1 codes, EX-12.2, EX-12.3) checked on `5231a5e` with `path:line` evidence, a Planned in for each gap, and the For part 2 and For part 3 lists. No code changed. Every code has a rule and the core validates after every change (`new`, `open`, `close`, `apply`, undo, redo, `import.apply`, `layout.auto`); no test names EX-12.
 - Left: part 2 (message wording as the preview, table ids in `object_ids` so relationship and missing reference issues locate and badge a table, two missing references, alias-aware type mismatch, twelve unit tests), then part 3 (panel order by table, export dialog after Q1, e2e, CHANGELOG, ready).
-- Decisions: none new. Part 2's list includes small rule design (which table each relationship issue names, item 3 of For part 2), which the adviser may want on Opus (D2 allows it).
+- Decisions: D4 to D6 added by the adviser after part 1 (Q1, Q2, part 2 on Opus). Part 2's list includes small rule design (which table each relationship issue names, item 3 of For part 2), which the adviser may want on Opus (D2 allows it).
 - Files: `coverage.md`, this README.
 - Open questions: Q1 (the export dialog's issue count: the preview has none, so add it to the shared dialog with the owner's approval, or reword EX-12.3; blocks part 3 item 1 only). Q2 (the preview's three extra warnings and four one-click fixes: suggested as a task of its own; parts 2 and 3 do not depend on it).

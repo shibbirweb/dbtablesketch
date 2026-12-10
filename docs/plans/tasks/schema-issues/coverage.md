@@ -47,7 +47,7 @@ Smallest first. Tests go in `ts-core/validation/validation-rules.test.ts` (new),
 
 ## For part 3
 
-1. After Q1: the export dialog's count on both pages, or nothing if EX-12.3 is reworded.
+1. Q1 is decided (D4): EX-12.3 is reworded; the export dialog does not change. Test that the status bar shows the count and an export of a diagram with issues works.
 2. Order core rows as the preview does (`diagram-editor.svelte:482`): the dialect switch's rows first, then the rest sorted by their table's position in the diagram (light index order), rows without a table last, keeping the core's order inside a table (errors before warnings).
 3. E2e in `apps/web/tests/e2e/issues-schema.spec.ts` (new), each test on both pages where the preview has the case, else on the real page: `EX-12.2 the Issues panel lists a core issue and Show on canvas selects its table` (a table without a primary key), `EX-12.2 a relationship issue locates its table and badges it` (optional mismatch, real page), `EX-12.2 a badge appears with an issue and goes when it is fixed`, `EX-12.3 a diagram with issues still exports` (and, after Q1, shows the count), `EX-12.3 a diagram with issues saves and edits` (real page).
 4. The CHANGELOG line (issues for relationships and missing references now locate their table), every check green, the pull request description, `gh pr ready 546`.
