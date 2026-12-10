@@ -284,11 +284,12 @@ Chrome 158 on a 120 Hz Apple M3, and headless Chromium):
   and edits arriving during a gesture
 
 Drawing below about 12% zoom (decided 2026-12-10, owner): the spike's
-proposal. Below the name-only cut-off, when many tables are in view,
+proposal. Below 15% zoom with 500 or more tables in view (measured on
+the real canvas, 2026-12-10, `docs/plans/archive/low-zoom-drawing/measurements.md`),
 tables are drawn as plain colored rectangles on one `<canvas>` from the
 light index (like the minimap), and Svelte Flow holds no table nodes.
-The cut-off and the table count that switches it on are measured first
-and kept in the budgets file; diagrams the size of the design preview's
+The cut-off and the table count are kept in the budgets file (and
+`canvas-geometry.ts`); built in #529; diagrams the size of the design preview's
 samples never switch, so the preview and the real canvas stay alike.
 Criterion PF-01.6.
 

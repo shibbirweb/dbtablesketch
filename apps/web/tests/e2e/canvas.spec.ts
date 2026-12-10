@@ -675,7 +675,9 @@ test.describe("canvas", () => {
     page,
   }) => {
     const diagram = generateDiagram(1000);
-    await startAtView(page, diagram.id, 0.1);
+    // At 15%, a few hundred tables in view: drawn as nodes, in batches. Lower, with 500 or more
+    // in view, they would be drawn as rectangles on one canvas instead (PF-01.6).
+    await startAtView(page, diagram.id, 0.15);
     await openDiagramFile(page, diagram);
     // The left panel still answers while the canvas fills in.
     await page.getByRole("tab", { name: "Inspector" }).click();
@@ -700,7 +702,9 @@ test.describe("canvas", () => {
       }).observe(document, { childList: true, subtree: true });
     });
     const diagram = generateDiagram(1000);
-    await startAtView(page, diagram.id, 0.1);
+    // At 15%, a few hundred tables in view: drawn as nodes, in batches. Lower, with 500 or more
+    // in view, they would be drawn as rectangles on one canvas instead (PF-01.6).
+    await startAtView(page, diagram.id, 0.15);
     await openDiagramFile(page, diagram);
     expect(
       await page.evaluate(

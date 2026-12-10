@@ -87,7 +87,14 @@
   } from "#lib/features/canvas-ui/note-styles.ts";
   import { tableContentWidth } from "#lib/features/canvas-ui/table-card/table-width.ts";
 
-  import { detailForZoom, gridOffsetOnScreen, snapStep } from "./canvas-geometry.ts";
+  import {
+    countTablesInView,
+    detailForZoom,
+    gridOffsetOnScreen,
+    isRectanglesDrawing,
+    rectanglesDrawingBelowZoom,
+    snapStep,
+  } from "./canvas-geometry.ts";
   import { useCanvasState } from "./canvas-state.svelte.ts";
   import RelationshipEdgeView from "./edges/relationship-edge.svelte";
   import {
@@ -119,6 +126,8 @@
   } from "./relationship-popup-placement.ts";
   import { widthTableOf } from "./table-card-values.ts";
   import { tableColors, tableColorStyle } from "./table-colors.ts";
+  import TableRectanglesLayer from "./table-rectangles-layer.svelte";
+  import type { RectangleLine } from "./table-rectangles.ts";
 
   type Props = {
     session: CoreSession;
@@ -198,6 +207,57 @@
   /** Drawing needs every column's connection point, so the full level only (Anchors). */
   const canDrawRelationships = $derived(areTablesDraggable && detail === "full");
   let viewSize = $state({ width: 0, height: 0 });
+
+  // --- The rectangles drawing (PF-01.6, D11) ---
+
+  /** The view as the rectangles layer draws it: Svelte Flow's viewport and the canvas's size. */
+  const screenView = $derived({
+    x: flowViewport.x,
+    y: flowViewport.y,
+    zoom: flowViewport.zoom,
+    width: viewSize.width,
+    height: viewSize.height,
+  });
+  /** The tables meeting the view, from the light index; one pass, no DOM. */
+  const tablesInViewCount = $derived(countTablesInView(index.tables, screenView));
+  /**
+   * Below the cut-off with many tables in view the tables are rectangles on one canvas and
+   * Svelte Flow holds no table nodes. Above the cut-off the tables are not counted at all.
+   */
+  const isDrawingRectangles = $derived(
+    flowViewport.zoom < rectanglesDrawingBelowZoom &&
+      isRectanglesDrawing(flowViewport.zoom, tablesInViewCount),
+  );
+  /** The lines in the core's last answer, drawn as hairlines between table centres (D3). */
+  const rectangleLines = $derived.by(() => {
+    const lines: RectangleLine[] = [];
+    for (const data of renderCache.objects.values()) {
+      if (data.kind === "relationship") {
+        lines.push({ fromTableId: data.from.table_id, toTableId: data.to.table_id });
+      }
+    }
+    return lines;
+  });
+
+  $effect(() => {
+    canvas.isDrawingRectangles = isDrawingRectangles;
+  });
+
+  let rectanglesLayer = $state<TableRectanglesLayer | null>(null);
+
+  /** The table drawn under a pointer event while the tables are rectangles, or null. */
+  function rectangleTableAt(event: MouseEvent): Id | null {
+    if (!isDrawingRectangles || !rectanglesLayer) {
+      return null;
+    }
+    return rectanglesLayer.tableAtClientPoint(event.clientX, event.clientY);
+  }
+
+  /** A rectangle was double-clicked: select its table and zoom to it, as Zoom to selection (D3). */
+  function zoomToTable(tableId: Id): void {
+    selection.select(tableId);
+    commands.run("view.zoomToSelection");
+  }
 
   // --- Viewport subscription (What is rendered) ---
 
@@ -304,6 +364,12 @@
   $effect(() => {
     const view = flowViewport;
     canvas.zoom = view.zoom;
+    // Until the opened document's view is restored, this is Svelte Flow's first view (0, 0 at
+    // 100%). Saving it would overwrite the diagram's saved view while a large diagram's index is
+    // still loading, and the restore would then read it back.
+    if (!isReady) {
+      return;
+    }
     untrack(() => {
       viewport.update(view);
       requestViewportThrottled();
@@ -324,6 +390,8 @@
     lineLabels: typeof layout.lineLabels;
     dialect: typeof session.dialect;
     localBoxesVersion: number;
+    /** While the tables are rectangles (PF-01.6), only groups and notes are built. */
+    isDrawingRectangles: boolean;
   };
   let builtFrom: BuildSource | null = null;
   let buildContext: BuildContext | null = null;
@@ -338,7 +406,8 @@
       first.columnDisplay === second.columnDisplay &&
       first.lineLabels === second.lineLabels &&
       first.dialect === second.dialect &&
-      first.localBoxesVersion === second.localBoxesVersion
+      first.localBoxesVersion === second.localBoxesVersion &&
+      first.isDrawingRectangles === second.isDrawingRectangles
     );
   }
 
@@ -353,6 +422,7 @@
       lineLabels: layout.lineLabels,
       dialect: session.dialect,
       localBoxesVersion,
+      isDrawingRectangles,
     };
     const selectedIds = selection.selectedIdSet;
     const selectedRelationshipId = selection.selectedRelationshipId;
@@ -374,7 +444,14 @@
         edges = withReplaced(edges, update.edges);
         return;
       }
-      const built = buildFlowElements(source.objects.values(), {
+      // While the tables are rectangles, Svelte Flow holds no table nodes and no lines
+      // (PF-01.6); the next build after the switch makes them again, in batches.
+      const shownObjects = source.isDrawingRectangles
+        ? [...source.objects.values()].filter(
+            (data) => data.kind === "group" || data.kind === "note",
+          )
+        : source.objects.values();
+      const built = buildFlowElements(shownObjects, {
         detail: source.level,
         selectedIds,
         selectedRelationshipId,
@@ -1566,6 +1643,7 @@
     if (
       !event.shiftKey ||
       event.button !== 0 ||
+      isDrawingRectangles ||
       isSpaceHeld ||
       canvas.tool === "pan" ||
       !target.closest(".svelte-flow__pane") ||
@@ -1647,6 +1725,17 @@
    */
   function handleDoubleClick(event: MouseEvent) {
     const target = event.target as Element;
+    // In the rectangles drawing a double-click on a rectangle zooms to its table (D3) and adds
+    // no table.
+    if (isDrawingRectangles) {
+      const rectangleTableId = target.closest(".svelte-flow__pane")
+        ? rectangleTableAt(event)
+        : null;
+      if (rectangleTableId !== null) {
+        zoomToTable(rectangleTableId);
+      }
+      return;
+    }
     if (
       layout.isPresenting ||
       !actions.isEditable ||
@@ -1717,6 +1806,10 @@
       return;
     }
     event.preventDefault();
+    // The rectangles drawing offers no menus until the view is back above the cut-off (D3).
+    if (isDrawingRectangles) {
+      return;
+    }
     const tableNode = element.closest<HTMLElement>(
       ".svelte-flow__node-table, .svelte-flow__node-table-keys, .svelte-flow__node-table-collapsed, .svelte-flow__node-table-compact",
     );
@@ -2158,6 +2251,14 @@
     }}
     onnodeclick={handleNodeClick}
     onpaneclick={({ event }) => {
+      // In the rectangles drawing a click on a rectangle selects its table (D3). It is read
+      // here, from the pane's own click, since this handler would clear a selection made by
+      // any other click listener.
+      const rectangleTableId = rectangleTableAt(event);
+      if (rectangleTableId !== null) {
+        selection.select(rectangleTableId);
+        return;
+      }
       if (!event.shiftKey) {
         selection.clear();
       }
@@ -2221,6 +2322,19 @@
       </ViewportPortal>
     {/if}
   </SvelteFlow>
+
+  <!-- The rectangles drawing (PF-01.6, D3): over the pane, in the same box, taking no pointer
+       events, so a drag pans beneath; a click selects a table, a double-click zooms to it (the
+       pane's click and the canvas's double-click hit-test through the layer). -->
+  {#if isDrawingRectangles}
+    <TableRectanglesLayer
+      bind:this={rectanglesLayer}
+      tables={index.tables}
+      lines={rectangleLines}
+      view={screenView}
+      selectedTableIds={selection.selectedIdSet}
+    />
+  {/if}
 
   {#if selection.selectedRelationshipId && popupLayout}
     <RelationshipPopup

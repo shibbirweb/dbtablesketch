@@ -8,6 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
+- Zoomed far out on a large diagram (below 15% with 500 or more tables in view), tables are drawn as plain colored rectangles with thin lines between them, so panning stays smooth with thousands of tables; click a rectangle to select its table, double-click to zoom to it, and zoom back in for the full tables.
 - View > Memory and performance shows how much the browser is using: a summary in the status bar (core memory and frame rate) opens the JS heap, device memory, storage, frame rate and diagram size, with "not available in this browser" where the browser does not tell. Past 80% of a known limit the summary turns amber and a message suggests showing names only or saving to a file.
 - Once the app has loaded, it keeps working with the network gone: it loads the rest of its code in the background after start, so the diagram list, a new diagram and opening or copying a saved one still work offline until the page is reloaded.
 - A .dbts.json file saved by a newer version of DBTableSketch opens read-only, with a banner that says why: you can view it, search it and export it, but not change or save it until you update the app.
@@ -49,6 +50,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Fixed
 
+- A very large diagram (thousands of tables) opens where you left it, at the zoom and place you last viewed, instead of at the top-left at 100%.
 - A long MySQL enum or set type no longer pushes the column name out of its row on the canvas.
 - Changing a column's type right after switching on Unsigned or Auto increment clears the attribute when the new type does not take it.
 - Double-clicking a table's corner to fit its width no longer widens the table to a MySQL enum's whole list of values: the type stays cut short with every value in its tooltip, as in the design preview. In the design preview, changing a column's type clears auto increment and unsigned when the new type does not take them, and fitting a MySQL table's width makes room for `unsigned`.
