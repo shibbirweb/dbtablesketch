@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/hosted-database-dumps` (runs beside `schema-issues` and `performance-budgets`; independent, owner 2026-12-11) | 2026-12-11 |
 | Branch | `feat/hosted-database-dumps` from `origin/develop` at `525debd`; every part pulls it first | 2026-12-11 |
 | Commits | `<type>:[#52] summary` (DB-03 is #52) | 2026-12-11 |
-| Pull request | (draft, opened by the adviser; part 3 marks it ready) | 2026-12-11 |
+| Pull request | #556 (draft; part 3 marks it ready) | 2026-12-11 |
 | CI | every part | 2026-12-11 |
 | Issues | #52; part sub-issues #550 to #552 (label `part`) under #52, in the Parts table | 2026-12-11 |
 | Criteria | DB-03.1 in `docs/plans/acceptance/01-canvas-editor.md` | 2026-12-11 |
