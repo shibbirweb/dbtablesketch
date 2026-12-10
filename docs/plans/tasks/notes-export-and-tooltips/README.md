@@ -78,6 +78,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 - D3 (2026-12-11): part 1 on Opus, parts 2 and 3 on Sonnet. Reason: both criteria are small; once the audit lists the exact gaps, the fixes and tests are mechanical (the adviser may move part 2 to Opus if the audit finds a design question).
 - D4 (2026-12-11, owner, Q1 of `coverage.md`, option A): one shared `InfoTooltip` for the linked file badge and the table card's table and column comment icons, on both pages; the owner approves these shared components changing on the design preview too. The `AI`, `=` and enum markers keep their native `title`. Behavior: hover opens as today, a click or Enter/Space on focus toggles, Escape, a click outside or blur closes; a click on an icon never selects or drags its table.
 - D5 (2026-12-11, adviser): part 2 runs on Opus, not Sonnet (D3 allowed it). Reason: D4 puts focus and clicks inside a canvas node, and the parity comparisons must stay green.
+- D6 (2026-12-11, adviser, Q2 of `coverage.md`, option A): the card's comment icons are reachable by Tab: `aria-hidden` moves from the header and rows onto their other children, so only the comment icons (with their labels) are exposed, and the editor's axe tests stay clean. Reason: NV-06.1 asks for keyboard activation, which option B (click only) would not give; the change is invisible, so it stays within D4's approval. The card's look and the parity comparisons must not change.
 
 ## Handoff
 
