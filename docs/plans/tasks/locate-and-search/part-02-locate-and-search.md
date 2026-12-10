@@ -12,11 +12,19 @@ The gaps from `coverage.md` closed as the design preview does them: the locate p
 
 ## Known facts
 
-- None yet; the adviser adds them with the Code section.
+- (2026-12-11, adviser) Part 1 found locating already selects and centers from every source on both pages (a 180 ms glide on the real canvas, instant under reduced motion), and Ctrl/Cmd+F already opens the Tables list search; D4 and D5 reword CV-08 and NV-07.1 to that, so no pulse and no fuzzy matching are built.
+- (2026-12-11, adviser) The one gap: the design preview's open table has a Locate button (`features/design-preview/tables-panel/table-list-item.svelte:224` to `:229`: a `CrosshairIcon` button with `class={iconButton}` and `aria-label={messages.locateTable(tableName)}`, between rename and the more menu); the real `features/tables-panel/table-list-item.svelte` has rename at `:209` to `:218` and the more menu at `:220`, and no Locate button.
 
 ## Code
 
-To be written just before this part starts.
+Files: `apps/web/src/lib/features/tables-panel/table-list-item.svelte` (and whatever passes it a locate callback), `coverage.md`.
+
+1. Add the Locate button to the real open table header exactly as the preview's (same icon, class, label, order), calling the editor's existing locate path (select and center, without closing the table): reuse `locateTable` from `features/shell/diagram-editor.svelte:864` through the Tables list's props or context, as the list's row click already locates; do not add a second locate implementation.
+2. If the list already has a pure helper this touches, add a Vitest test titled `CV-08.1 ...`; otherwise leave the tests to part 3 (e2e).
+3. Fill Result for the CV-08.1 Locate button row in `coverage.md`.
+4. The design-parity comparisons (CV-19.4) cover the open table header: after the push, check `e2e (parity ...)`; the button must make the real header match the preview, never the reverse.
+
+Local checks: `bun run check`, and the tables-panel Vitest tests (`cd apps/web && bunx --bun vitest run src/lib/features/tables-panel`).
 
 ## Steps
 

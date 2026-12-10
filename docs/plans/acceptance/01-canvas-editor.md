@@ -65,8 +65,8 @@ Phase 1.
 
 Phase 1.
 
-- [ ] CV-08.1 Locating an object (from the tables panel, search or the Issues panel) centers it in view and pulses a highlight for about one second; the command palette joins in Phase 2.
-- [ ] CV-08.2 With reduced motion on, the highlight shows without animation.
+- [ ] CV-08.1 Locating a table (from the Tables list, its search, the Issues panel or the command palette) selects it, which highlights it, and moves it to the middle of the view. (Reworded 2026-12-11 to the design preview, which has no pulse.)
+- [ ] CV-08.2 With reduced motion on, the view moves at once instead of gliding.
 
 ## CV-09 Highlight attached relationships
 
@@ -804,7 +804,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] NV-07.1 Ctrl/Cmd+F opens search over tables and columns with fuzzy matching; choosing a result locates it.
+- [ ] NV-07.1 Ctrl/Cmd+F opens the Tables list and focuses its search over table and column names (a name holding the typed text, ignoring case, as in NV-07.2); choosing a table in the results locates it. (Reworded 2026-12-11 to the design preview, which does not match fuzzily.)
 - [x] NV-07.2 Typing in the Tables list search also dims the tables on the canvas that do not match by name or column, and highlights the matching columns; clearing it restores them. As in the design preview, a table or column matches when its name holds the typed text, ignoring case (letters only in order do not match). (#426)
 
 ## NV-09 Shortcut scopes
