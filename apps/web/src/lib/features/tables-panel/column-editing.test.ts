@@ -5,6 +5,8 @@ import type { Column, Table, TypeCatalog } from "@dbtablesketch/core-protocol";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import { startCoreWorker, type CoreClient } from "#lib/core";
+import { mysqlTypes as previewMysqlTypes } from "#lib/features/design-preview/mysql-types.ts";
+import { postgresqlTypes as previewPostgresqlTypes } from "#lib/features/design-preview/postgresql-types.ts";
 
 import { columnKeyType, keyTypeOperations } from "./column-keys.ts";
 import {
@@ -69,7 +71,28 @@ describe("type text", () => {
     expect(first?.catalogType.name).toBe("bigint");
     expect(first?.matchedAlias).toBe("int8");
     expect(matchingTypes(mysql, "jsonb")).toEqual([]);
-    expect(matchingTypes(mysql, "").length).toBe(mysql.types.length);
+    expect(matchingTypes(mysql, "").length).toBe(
+      mysql.types.filter((catalogType) => catalogType.is_listed !== false).length,
+    );
+  });
+
+  test("DB-06.2 the unfiltered picker lists the design preview's types, search only types show when typed", () => {
+    const listedNames = (catalog: TypeCatalog) =>
+      matchingTypes(catalog, "").map(({ catalogType }) => catalogType.name);
+    expect(new Set(listedNames(postgresql))).toEqual(
+      new Set(previewPostgresqlTypes.map((type) => type.name)),
+    );
+    expect(new Set(listedNames(mysql))).toEqual(
+      new Set(previewMysqlTypes.map((type) => type.name)),
+    );
+    const firstFound = (catalog: TypeCatalog, typedText: string) =>
+      matchingTypes(catalog, typedText)[0]?.catalogType.name;
+    expect(firstFound(postgresql, "geometry")).toBe("geometry");
+    expect(firstFound(postgresql, "geog")).toBe("geography");
+    expect(firstFound(postgresql, "bit varying")).toBe("varbit");
+    expect(firstFound(postgresql, "int8")).toBe("bigint");
+    expect(firstFound(mysql, "longblob")).toBe("longblob");
+    expect(firstFound(mysql, "geomcollection")).toBe("geometrycollection");
   });
 
   test("CO-03.2 params typed with the type become numbers in params", () => {
@@ -110,7 +133,8 @@ describe("type text", () => {
       { name: "Coupon_Kind", description: "no values yet" },
     ];
     const everything = matchingTypes(postgresql, "", namedEnums);
-    expect(everything).toHaveLength(postgresql.types.length + 2);
+    const listedTypes = postgresql.types.filter((catalogType) => catalogType.is_listed !== false);
+    expect(everything).toHaveLength(listedTypes.length + 2);
     const enumOptions = everything.filter((option) => typeGroupOf(option) === "enums");
     expect(enumOptions.map((option) => option.catalogType.name)).toEqual([
       "fulfillment_status",

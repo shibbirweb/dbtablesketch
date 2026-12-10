@@ -12,8 +12,9 @@
   import type { Dialect } from "@dbtablesketch/core-protocol";
   import { onMount } from "svelte";
 
-  import { afterNavigate, goto } from "$app/navigation";
+  import { afterNavigate, goto, replaceState } from "$app/navigation";
   import { resolve } from "$app/paths";
+  import { page } from "$app/state";
 
   import { ThemeToggle } from "@dbtablesketch/ui/components/theme/index.js";
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
@@ -25,6 +26,11 @@
   import { createNewDiagram } from "#lib/features/diagrams/create-new-diagram.ts";
   import DeleteDiagramDialog from "#lib/features/diagrams/delete-diagram-dialog.svelte";
   import { provideDiagramListState } from "#lib/features/diagrams/diagram-list-state.svelte.ts";
+  import {
+    dialectOfDriverLink,
+    driverSearchParameter,
+    type DriverLink,
+  } from "#lib/features/diagrams/driver-link.ts";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
   import FirstVisitDialog from "#lib/features/diagrams/first-visit-dialog.svelte";
   import {
@@ -70,11 +76,36 @@
   // PG-08.9: entering the app at the list reopens the diagram open last; the logo and File > Close
   // reach the list by client navigation, which is never "enter".
   afterNavigate((navigation) => {
-    if (navigation.type !== "enter" || !savingPreferences.isReopenLastDiagramOn) {
+    if (navigation.type !== "enter") {
       return;
     }
-    void reopenLastDiagram();
+    // DB-05.1: a driver link starts a new diagram and wins over reopening the last one.
+    const driverLink = dialectOfDriverLink(page.url);
+    if (driverLink) {
+      void startDiagramFromDriverLink(driverLink);
+      return;
+    }
+    if (savingPreferences.isReopenLastDiagramOn) {
+      void reopenLastDiagram();
+    }
   });
+
+  async function startDiagramFromDriverLink(driverLink: DriverLink) {
+    // The parameter goes first, so a reload or Back never makes a second diagram.
+    const address = new URL(page.url.href);
+    address.searchParams.delete(driverSearchParameter);
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address, already resolved
+    replaceState(address, page.state);
+    if (!driverLink.isKnown) {
+      toast.info(messages.driverLink.unknownDriver(driverLink.driver));
+    }
+    // "This device" needs a folder window, which needs a click: a link saves it for later.
+    const place = newDiagramPlace() === "device" ? "later" : newDiagramPlace();
+    await saveNewDiagram(
+      { diagramName: messages.newDiagramDialog.defaultName, dialect: driverLink.dialect, place },
+      { replaceState: true },
+    );
+  }
 
   async function reopenLastDiagram() {
     await diagramList.load();
@@ -159,12 +190,15 @@
     });
   }
 
-  async function saveNewDiagram(choice: {
-    diagramName: string;
-    dialect: Dialect;
-    place: NewDiagramPlace;
-    folder?: { handle: FileSystemDirectoryHandle; fileName: string };
-  }) {
+  async function saveNewDiagram(
+    choice: {
+      diagramName: string;
+      dialect: Dialect;
+      place: NewDiagramPlace;
+      folder?: { handle: FileSystemDirectoryHandle; fileName: string };
+    },
+    { replaceState: shouldReplaceEntry = false } = {},
+  ) {
     try {
       const { diagramId, unsavedFile } = await createNewDiagram({
         ...choice,
@@ -179,7 +213,7 @@
         handOff.put(diagramId, unsavedFile);
       }
       isNewDiagramOpen = false;
-      await goto(resolve("/d/[id]", { id: diagramId }));
+      await goto(resolve("/d/[id]", { id: diagramId }), { replaceState: shouldReplaceEntry });
     } catch (error) {
       toast.error(messages.newDiagramDialog.notCreated, {
         description: (error as Error).message,

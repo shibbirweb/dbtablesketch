@@ -172,14 +172,18 @@ describe("dialect.change", () => {
       named("date"),
       named("bigint"),
       named("point"),
+      named("geometry"),
+      named("polygon"),
     ];
     const unknown = named("wallet_kind", ["x"]);
     for (const [from, to] of [
       ["postgresql", "mysql"],
       ["mysql", "postgresql"],
     ] as const) {
-      const { types } = await convertTypes(from, to, [...shared, unknown]);
+      const { types, applied } = await convertTypes(from, to, [...shared, unknown]);
       expect(types).toEqual([...shared, unknown]);
+      // Only the unknown type is reported: the spatial types both catalogs know are exact.
+      expect(applied.dialect_change?.columns_without_exact_match).toHaveLength(1);
     }
   });
 
@@ -383,5 +387,51 @@ describe("dialect.change", () => {
         ).toBeDefined();
       }
     }
+  });
+});
+
+describe("the diagram's dialect drives types and parsing", () => {
+  const signlessSql = "CREATE TABLE plain (id int PRIMARY KEY, name varchar(50) NOT NULL);";
+
+  /** What follows the diagram's dialect: its catalog, a type's attributes and the SQL reader. */
+  async function dialectDriven(client: CoreClient) {
+    const { dialect } = await client.request("diagram.summary", {});
+    const catalog = await client.request("catalog.get", { dialect });
+    const typeNames = catalog.types.map((type) => type.name);
+    const integerType = catalog.types.find((type) => type.family === "integer")!;
+    const parsed = await client.request("import.parse", {
+      bytes: new TextEncoder().encode(signlessSql).buffer as ArrayBuffer,
+    });
+    await client.request("import.discard", { import_id: parsed.import_id });
+    return {
+      dialect,
+      hasMediumint: typeNames.includes("mediumint"),
+      hasJsonb: typeNames.includes("jsonb"),
+      integerSupports: integerType.supports,
+      parsedAs: parsed.dialect,
+    };
+  }
+
+  test("DB-04.1 switching the diagram's dialect changes its catalog, a type's attributes and how sign-less SQL is read", async () => {
+    const client = new CoreClient(
+      inProcessTransport(createTypescriptCore({ appVersion: "9.9.9", now: fixedClock })),
+    );
+    await client.request("new", { name: "Shop", dialect: "mysql" });
+    expect(await dialectDriven(client)).toEqual({
+      dialect: "mysql",
+      hasMediumint: true,
+      hasJsonb: false,
+      integerSupports: ["unsigned", "auto_increment"],
+      parsedAs: "mysql",
+    });
+    await changeDialect(client, "postgresql");
+    expect(await dialectDriven(client)).toEqual({
+      dialect: "postgresql",
+      hasMediumint: false,
+      hasJsonb: true,
+      integerSupports: ["auto_increment", "array"],
+      parsedAs: "postgresql",
+    });
+    client.close();
   });
 });
