@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/notes-export-and-tooltips` (runs beside the other 0.1.0 tasks; independent, owner 2026-12-11: "use multi session with worktree for complete tasks in parallel") | 2026-12-11 |
 | Branch | `feat/notes-export-and-tooltips` from `origin/develop` at `9386463`; every part pulls it first | 2026-12-11 |
 | Commits | `<type>:[#N] summary`, `#N` the feature issue of the criterion the commit serves: SN-05 #84, NV-06 #99 | 2026-12-11 |
-| Pull request | (draft, opened by the adviser; part 3 marks it ready) | 2026-12-11 |
+| Pull request | #572 (draft; part 3 marks it ready) | 2026-12-11 |
 | CI | every part | 2026-12-11 |
 | Issues | #84, #99; part sub-issues #567 to #569 (label `part`) under #84, in the Parts table | 2026-12-11 |
 | Criteria | SN-05.1, NV-06.1 in `docs/plans/acceptance/01-canvas-editor.md` (SN-05 at line 679, NV-06 at line 797) | 2026-12-11 |
