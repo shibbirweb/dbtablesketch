@@ -8,6 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
+- An open table in the Tables list has a Locate button that selects the table and moves it to the middle of the view.
 - Schema dumps from Supabase, Neon and Amazon RDS (PostgreSQL) and PlanetScale and Amazon RDS (MySQL) import with the right SQL dialect; their extension, policy, grant and publication lines no longer clutter the import log, and a foreign key to a table the dump leaves out (such as `auth.users`) is named with its schema.
 - A link to `/app/?driver=pgsql` or `?driver=mysql` starts a new diagram for that database, and the type picker now finds every built-in PostgreSQL and MySQL type when you type its name, such as `geography`, `int4range` or `multipolygon`.
 - Zoomed far out on a large diagram (below 15% with 500 or more tables in view), tables are drawn as plain colored rectangles with thin lines between them, so panning stays smooth with thousands of tables; click a rectangle to select its table, double-click to zoom to it, and zoom back in for the full tables.
