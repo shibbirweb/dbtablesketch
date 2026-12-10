@@ -36,7 +36,7 @@ What differs from a plain `pg_dump --schema-only`:
 
 Dialect signs left after the `--` lines are deleted: `"uuid"` (`UUID`), `timestamp with time zone`, `OWNER TO`, `search_path`, `CREATE TYPE`, `::` casts; detected as PostgreSQL.
 
-Result (part 2): not yet.
+Result (part 2): `supabase.sql` (a notes app: 4 tables, 19 columns, 5 relationships, 3 indexes). Detected as PostgreSQL. Listed as skipped: 1 function, 1 `CREATE OR REPLACE TRIGGER`, 2 policies. Quiet: the 12 `ALTER DEFAULT PRIVILEGES` and both `ALTER PUBLICATION` lines (D4). One warning: `Foreign key on members refers to table auth.users, which is not defined; it was not imported` (D5).
 
 ## Neon (PostgreSQL)
 
@@ -54,7 +54,7 @@ What differs from a plain `pg_dump --schema-only`:
 
 Nothing else is Neon specific: the `neon` extension is not installed by default (verify), and the database is usually `neondb`, which a schema dump does not name. The fixture is plain `pg_dump` 18 output with the header comments, `\restrict` lines, `neondb_owner` owners and the two `cloud_admin` lines.
 
-Result (part 2): not yet.
+Result (part 2): `neon.sql` (an events app: 3 tables, 14 columns, 3 relationships, 3 indexes). Detected as PostgreSQL. Nothing listed as skipped (the two `cloud_admin` default privilege lines are quiet, D4), no warnings.
 
 ## RDS PostgreSQL
 
@@ -70,7 +70,7 @@ What differs from a plain `pg_dump --schema-only`:
 | Schema-qualified extension types | `location public.geography(Point,4326)`, `area public.geometry(Polygon,4326)`, `USING gist (location)` | parsed: `geography` and `geometry` with their params (catalog entries from DB-07.1), index method `gist` | none |
 | Identity columns | `ALTER TABLE public.stores ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (...)` | parsed (auto increment) | none |
 
-Result (part 2): not yet.
+Result (part 2): `rds-postgresql.sql` (store delivery zones: 3 tables, 14 columns, 2 relationships, 3 indexes). Detected as PostgreSQL. Listed as skipped: 1 view. No warnings.
 
 ## PlanetScale (MySQL)
 
@@ -87,7 +87,7 @@ What differs from a plain `mysqldump --no-data`:
 | Views (`-schema-view.sql`, if joined in) | ``CREATE ALGORITHM=UNDEFINED DEFINER=`<user>`@`%` SQL SECURITY DEFINER VIEW `paid_orders` AS select ...;`` | skipped | none; the view's file name and definer form (verify) |
 | Vitess sequence tables (sharded keyspaces only) | a table with `comment 'vitess_sequence'` (verify) | would be parsed as a table | none; out of scope (sharded), not in the fixture |
 
-Result (part 2): not yet.
+Result (part 2): `planetscale.sql` (a shop: 4 tables, 18 columns, 3 relationships, 3 indexes, foreign keys from `order_items` to the later `orders` and `products`). Detected as MySQL. Nothing skipped, no warnings.
 
 ## RDS MySQL
 
@@ -106,7 +106,7 @@ What differs from a plain `mysqldump --no-data` (the real-dumps fixtures, made w
 
 RDS's own `mysql.rds_*` procedures live in the `mysql` schema, which `--databases <database>` does not dump.
 
-Result (part 2): not yet.
+Result (part 2): `rds-mysql.sql` (a clinic: 3 tables, 15 columns, 2 relationships, 2 indexes). Detected as MySQL. Listed as skipped: the view twice (stand-in and final view), 1 trigger, 1 procedure. Two warnings: `ON UPDATE CURRENT_TIMESTAMP is not kept`.
 
 ## Q1 for the adviser: default privileges and publications
 

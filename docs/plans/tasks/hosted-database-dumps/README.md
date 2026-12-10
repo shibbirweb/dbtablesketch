@@ -83,8 +83,8 @@ The parts run one at a time, in order: 2 follows part 1's `dump-shapes.md`, 3 fo
 
 Each part replaces this section when it ends.
 
-- Done: part 1. `dump-shapes.md` has the five provider sections (how each dump is made, the extra statements with examples, what the importer does with each today, a Result line per provider for part 2), the For part 2 and For part 3 lists and the sources. Every sample statement was run through `sqlImporter.parse` in a throwaway script outside the repository: all five detect the right dialect and import with no error. Only two kinds are listed as skipped that look like noise (`ALTER DEFAULT PRIVILEGES`, `ALTER PUBLICATION ... ADD TABLE`), and Supabase's foreign key to `auth.users` gives a warning naming only `users`. No code changed.
-- Left: part 2 (five fixtures, the two small importer changes, `hosted-dumps.test.ts`), then part 3.
-- Decisions: D4 and D5 added by the adviser after part 1 (Q1, Q2).
-- Files: `dump-shapes.md`, this README.
-- Open questions: Q1 (make `ALTER DEFAULT PRIVILEGES`, `CREATE PUBLICATION` and `ALTER PUBLICATION` quiet, keep `CREATE POLICY` listed) and Q2 (name the schema in the missing table warning, `auth.users`) in `dump-shapes.md`; part 2 plans both as written unless the adviser says otherwise.
+- Done: part 2 code, waiting for CI on its first commit (Status ticked once CI passes).
+- Left: CI on the commit, then tick part 2 and write the final Handoff; part 3.
+- Decisions: none new.
+- Files: `apps/web/src/lib/core/ts-core/import/sql/fixtures/hosted-dumps/` (five `.sql` files and `README.md`), `hosted-dumps.test.ts`, `import.test.ts`, `sql/statement-kinds.ts`, `sql/sql-schema-builder.ts`, `dump-shapes.md`.
+- Open questions: none.

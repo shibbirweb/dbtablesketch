@@ -543,8 +543,43 @@ describe("importer edge cases", () => {
       {
         line: 7,
         message:
-          "Index missing_idx refers to table missing, which is not defined; it was not imported",
+          "Index missing_idx refers to table public.missing, which is not defined; it was not imported",
       },
+    ]);
+  });
+
+  test("IM-06.1 default privileges and publications are neither listed nor warned about", async () => {
+    const sql = [
+      'CREATE TABLE "public"."posts" ("id" bigint NOT NULL);',
+      'ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "anon";',
+      "ALTER DEFAULT PRIVILEGES FOR ROLE cloud_admin IN SCHEMA public",
+      "  GRANT ALL ON SEQUENCES TO neon_superuser WITH GRANT OPTION;",
+      `CREATE PUBLICATION "supabase_realtime" WITH (publish = 'insert, update, delete');`,
+      'ALTER PUBLICATION "supabase_realtime" OWNER TO "postgres";',
+      'ALTER PUBLICATION "supabase_realtime" ADD TABLE ONLY "public"."posts";',
+      'CREATE POLICY "Anyone can read posts" ON "public"."posts" FOR SELECT USING (true);',
+    ].join("\n");
+    const { parsed, document } = await importSql(sql, "postgresql");
+    expect(document.schema.tables.map((owned) => owned.name)).toEqual(["posts"]);
+    // A policy is part of the schema the diagram cannot hold, so it is still listed.
+    expect(parsed.skipped.map((skipped) => skipped.line)).toEqual([8]);
+    expect(parsed.skipped[0]!.statement).toMatch(/^CREATE POLICY /);
+    expect(parsed.warnings).toEqual([]);
+  });
+
+  test("DB-03.1 a reference to a table the dump leaves out names the schema it was written with", async () => {
+    const sql = [
+      'CREATE TABLE "public"."profiles" ("id" "uuid" NOT NULL, "inviter_id" "uuid");',
+      'ALTER TABLE ONLY "public"."profiles"',
+      '  ADD CONSTRAINT "profiles_id_fkey" FOREIGN KEY ("id") REFERENCES "auth"."users"("id");',
+      'ALTER TABLE ONLY "public"."profiles"',
+      '  ADD CONSTRAINT "profiles_inviter_fkey" FOREIGN KEY ("inviter_id") REFERENCES "inviters"("id");',
+    ].join("\n");
+    const { parsed, document } = await importSql(sql, "postgresql");
+    expect(document.schema.relationships).toEqual([]);
+    expect(parsed.warnings.map((warning) => warning.message)).toEqual([
+      expect.stringMatching(/ refers to table auth\.users, which is not defined; /),
+      expect.stringMatching(/ refers to table inviters, which is not defined; /),
     ]);
   });
 
