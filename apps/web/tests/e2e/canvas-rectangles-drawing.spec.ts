@@ -79,7 +79,8 @@ test("PF-01.6 a click on a rectangle selects its table and a double-click zooms 
   const box = await rectangles(page).boundingBox();
   const point = { x: (box?.x ?? 0) + view.x + 12, y: (box?.y ?? 0) + view.y + 4 };
   await page.mouse.click(point.x, point.y);
-  await expect(page.getByRole("region", { name: "Selected tables" })).toContainText("table_0001");
+  await page.getByRole("tab", { name: "Inspector" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Inspector" })).toContainText("table_0001");
 
   await page.mouse.dblclick(point.x, point.y);
   await expect.poll(async () => (await canvasViewport(page)).zoom).toBeGreaterThanOrEqual(0.45);
