@@ -71,7 +71,7 @@ The parts run one at a time, in order. Part 1 can stop the plan (D5).
 - [x] Part 1 Measure (2026-12-10: the saved view bug fixed first, D6; cut-off 15%, 500 tables in view)
 - [x] Part 2 Rectangles layer (2026-12-10: `table-rectangles.ts` with 4 unit tests, `table-rectangles-layer.svelte`, not wired)
 - [x] Part 3 Switching (2026-12-10: below 15% with 500 or more tables in view, no table nodes and the layer draws them; 0 long tasks at 12% and 10% in CI)
-- [x] Part 4 Tests and ready (2026-12-10: PF-01.6 speed test and e2e tests, CHANGELOG line; CI result in Handoff)
+- [ ] Part 4 Tests and ready (2026-12-10: blocked on the e2e click test, see Handoff)
 
 ## Decisions
 
@@ -84,6 +84,7 @@ The parts run one at a time, in order. Part 1 can stop the plan (D5).
 
 ## Handoff
 
-- Done: part 4. `canvas-low-zoom-speed.spec.ts` replaces the measuring spec (5,000 tables at 10%, budget `"5000": 0.2` in `performance-budgets.json`; `measurePan` takes an optional `beforeMeasuring` callback). `canvas-rectangles-drawing.spec.ts` has 4 PF-01.6 tests plus the preview samples test per side and sample. CHANGELOG line added.
-- Left: read CI on the head commit, add the "Final" table to `measurements.md`, write the pull request description and run `gh pr ready 529`.
+- Done: `canvas-low-zoom-speed.spec.ts` (replaces the measuring spec; 5,000 tables at 10%, budget `"5000": 0.2`; `measurePan` takes an optional `beforeMeasuring` callback) passes in CI: 731 tables drawn, 0.0% dropped, 0 long tasks. `canvas-rectangles-drawing.spec.ts`: 3 switch tests and the preview samples tests pass; CHANGELOG line added. The e2e tests use a 1600 by 1000 view and find nodes by `[data-table-node]` (names are hidden at 10%).
+- Blocked: `PF-01.6 a click on a rectangle selects its table and a double-click zooms to it` fails in CI on `46cd675` (e2e app 2/3, also on `7b236bf` and `dd3c348`): after `page.mouse.click` on table_0001 (saved view 300, 200 at 10%) the Inspector tab says "Select a table on the canvas". Tried: Inspector tab opened first, table moved clear of the canvas corners, `pointerdown` read in the capture phase (`table-rectangles-layer.svelte`, kept, harmless). Not tried: reading the click point from the layer's own geometry (`data-drawn-tables` rectangles), checking whether `selection.select` reaches the Inspector from the layer, or whether another element covers the pane there. This may be a real bug in part 3's click handling (`tableAtEvent` needs the target inside `.svelte-flow__pane`).
+- Left: fix or find that, then the "Final" table in `measurements.md` (run 48548307676 has the performance line), the pull request description, `gh pr ready 529`. Shard 3/3 flakes (RL-09.2, PG-09.8) passed on re-run.
 - Decisions: none new. Open questions: none.
