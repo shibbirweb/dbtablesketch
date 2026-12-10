@@ -11,8 +11,8 @@ Format copied from our SendMock project.
 
 | | |
 | --- | --- |
-| **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); `website live` green again (#505); the Phase 0 review next (Next up 1); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Stage** | Phase 1, the first beta (planning complete 2026-11-29; Phase 0 done, reviewed against its plan 2026-12-10, #512) |
+| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); `website live` green again (#505); Phase 0 reviewed against `12-phase-0.md` (#512: 83 promises, the doc's 22 out-of-date points fixed, 3 gaps filed as #513 to #515); the D12 and D11 details next (Next up 1); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -47,11 +47,14 @@ starts: all parts share one branch and its draft pull request, CI runs on
 every part, each part is a sub-issue, and the adviser starts each part's
 session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 
-1. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
-    `12-phase-0.md`.
-2. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+1. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
     the D11 open point (drawing below about 12% zoom). D3, D6 (Phase 1b)
     and D8 (Phase 4) can wait.
+2. The Phase 0 review's gaps (the owner picks which to plan): #513 turn
+    on Dependabot security updates (an owner setting); #514 feed
+    Playwright and Rust test results to the acceptance check (needed
+    before the first feature with such criteria is Accepted); #515 the
+    `pr` check refuses Dependabot pull requests (#491 is stuck on it).
 
 ## Decisions so far
 
@@ -69,6 +72,19 @@ rendering details, D12 memory panel details.
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
+- Phase 0 review done (2026-12-10; #512 merged, plan and `findings.md` in
+  `docs/plans/archive/phase-0-review/`, issue #507, part issues #508 to
+  #511): 83 promises of `12-phase-0.md` checked against the repository
+  and GitHub's live settings: 58 hold, 21 drifted and 1 was superseded
+  (all edited in `12-phase-0.md`, whose Status now says done), 3 gaps
+  filed (#513 to #515, Next up 2). No code or setting changed and no
+  feature was marked Accepted (Definition of Done item 9 needs a beta).
+  AGENTS.md's "Current phase: Phase 0" heading is out of date too (left
+  for the owner). The `performance` job on `develop` failed once on
+  `d8252ae` (PF-01.4 panning at 2,000 tables, a long-task budget; re-run).
+  Parts 1 to 3 ran on Opus, part 4 on Sonnet; every part passed its
+  first check (part 1's session stopped once on a lost API connection
+  and finished after a message in the same tab).
 - Website tests done (2026-12-10; #501 merged, plan in
   `docs/plans/archive/website-tests/`, part issues #498 to #500; WS-10.1
   to WS-10.3 ticked, 301 / 349). The link crawler starts from every docs
@@ -279,3 +295,9 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   live job tests the final `https` address and the PG-10.1 script check
   ignores scripts from other hosts. Green on `706a0cf`; the first live
   Lighthouse run scored 100 in all four. The Phase 0 review is Next up 1.
+- 2026-12-10: Phase 0 review merged (#512, plan in
+  `docs/plans/archive/phase-0-review/`, part issues #508 to #511): parts
+  1 to 3 (Opus) checked `12-phase-0.md` in three slices (R01 to R83),
+  part 4 (Sonnet) brought the doc up to date and filed the gaps #513,
+  #514 and #515. Stage row now Phase 1. The D12 and D11 details are Next
+  up 1, the review's gaps Next up 2.
