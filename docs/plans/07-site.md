@@ -29,7 +29,7 @@ and work like SendMock's. The app stays Svelte.
 | Icons | Lucide (`lucide-react`) | same | |
 | Hosting | GitHub Pages via Actions (`upload-pages-artifact`, `deploy-pages`) | same | https://shibbirweb.github.io/dbtablesketch/, dbtablesketch.com later |
 | Diagrams in docs | Mermaid | same | |
-| Tests | Playwright (pages, links, versioned builds), axe accessibility checks, Lighthouse CI | same | |
+| Tests | Playwright (pages, links, versioned builds), axe accessibility checks, Lighthouse budgets in a Playwright test (WS-10.3) | same | |
 
 ## Site map
 
