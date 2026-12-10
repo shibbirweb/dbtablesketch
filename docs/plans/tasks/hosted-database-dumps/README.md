@@ -67,7 +67,7 @@ The parts run one at a time, in order: 2 follows part 1's `dump-shapes.md`, 3 fo
 ## Status
 
 - [x] Plan drafted 2026-12-11.
-- [ ] Part 1 Dump shapes
+- [x] Part 1 Dump shapes (2026-12-11)
 - [ ] Part 2 Fixtures and importer
 - [ ] Part 3 Import dialog and ready
 
@@ -81,8 +81,8 @@ The parts run one at a time, in order: 2 follows part 1's `dump-shapes.md`, 3 fo
 
 Each part replaces this section when it ends.
 
-- Done: plan drafted.
-- Left: parts 1 to 3.
-- Decisions: D1 to D3.
-- Files: this README and the part files.
-- Open questions: none.
+- Done: part 1. `dump-shapes.md` has the five provider sections (how each dump is made, the extra statements with examples, what the importer does with each today, a Result line per provider for part 2), the For part 2 and For part 3 lists and the sources. Every sample statement was run through `sqlImporter.parse` in a throwaway script outside the repository: all five detect the right dialect and import with no error. Only two kinds are listed as skipped that look like noise (`ALTER DEFAULT PRIVILEGES`, `ALTER PUBLICATION ... ADD TABLE`), and Supabase's foreign key to `auth.users` gives a warning naming only `users`. No code changed.
+- Left: part 2 (five fixtures, the two small importer changes, `hosted-dumps.test.ts`), then part 3.
+- Decisions: none new.
+- Files: `dump-shapes.md`, this README.
+- Open questions: Q1 (make `ALTER DEFAULT PRIVILEGES`, `CREATE PUBLICATION` and `ALTER PUBLICATION` quiet, keep `CREATE POLICY` listed) and Q2 (name the schema in the missing table warning, `auth.users`) in `dump-shapes.md`; part 2 plans both as written unless the adviser says otherwise.
