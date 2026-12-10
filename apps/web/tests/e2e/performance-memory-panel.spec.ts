@@ -18,6 +18,10 @@ const warningToast = (page: Page) =>
 async function turnOnMemoryPanel(page: Page): Promise<void> {
   await viewMenuButton(page).click();
   await memoryPanelItem(page).click();
+  // A checked item keeps the menu open: it shows the new state, then Escape closes the menu.
+  await expect(memoryPanelItem(page)).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
+  await expect(memoryPanelItem(page)).toBeHidden();
   await expect(memorySummary(page)).toBeVisible();
 }
 
@@ -35,9 +39,6 @@ test("PF-02.1 the memory panel is off by default, turned on from View and rememb
   await expect(memorySummary(page)).toHaveCount(0);
 
   await turnOnMemoryPanel(page);
-  await viewMenuButton(page).click();
-  await expect(memoryPanelItem(page)).toHaveAttribute("aria-checked", "true");
-  await page.keyboard.press("Escape");
 
   await page.reload();
   await waitForCanvas(page);
