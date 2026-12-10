@@ -48,3 +48,22 @@ default. Fixed in `46acc4d`; test `apps/web/tests/e2e/canvas-large-saved-view.sp
 - Table count: 500 tables in view. The lowest count of drawn tables in a failing scenario is 507
   (5,000 tables at 15%), rounded down to a hundred. The design preview's samples (17 tables or
   fewer) stay far under it.
+
+## After part 3: run 48539334031 on `60f672d` (CI passed)
+
+Below 15% with 500 or more tables in view the tables are now drawn as rectangles on one canvas;
+"Drawn tables" there is the layer's `data-drawn-tables` (the rectangles meeting the view), and Svelte
+Flow draws no lines (0 lines in the log).
+
+| Tables | Zoom | Drawn tables | Dropped | fps | Long tasks | Longest task | Within budget |
+|---|---|---|---|---|---|---|---|
+| 5,000 | 15% (nodes) | 507 | 0.5% | 60 | 0 | 0 ms | yes |
+| 5,000 | 12% (rectangles) | 612 | 0.0% | 60 | 0 | 0 ms | yes |
+| 5,000 | 10% (rectangles) | 731 | 0.0% | 60 | 0 | 0 ms | yes |
+| 2,000 | 10% (rectangles) | 731 | 0.0% | 60 | 0 | 0 ms | yes |
+| 2,000 | 15% (PF-01.4) | 507 | 0.0% | 60 | 0 | 0 ms | yes |
+| 2,000 | 15% (PF-01.5, lasso) | 547 | 0.0% | 60 | 0 | 0 ms | yes |
+
+The run before it (48536913527 on `768843c`) measured 5,000 tables at 15% as 6.6% dropped, 1 long
+task of 54 ms (nodes, not switched: the cut-off is below 15%); the rectangles rows failed there
+only because the test helper waited for a table node.
