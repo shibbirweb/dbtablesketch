@@ -69,7 +69,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11, `coverage.md`; Q1 open for the adviser)
 - [x] Part 2 Fixes and unit tests (2026-12-11, head `4179199`, CI green)
-- [x] Part 3 E2e and ready (2026-12-11; reopened after the develop merge `7b5c055`, fixed in `info-tooltip.svelte`: a click pins the tooltip; every check green on the fix commit)
+- [ ] Part 3 E2e and ready (reopened again 2026-12-11 by the adviser: on `7eb04bd` the comment icon test still fails on the real editor; see Handoff)
 
 ## Decisions
 
@@ -83,6 +83,8 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 ## Handoff
 
 Final summary for the fold.
+
+- Reopened again by the adviser (2026-12-11, read first): CI on `7eb04bd` (the pin fix) is not green. `e2e (app 2/3)`: `navigation-click-tooltips.spec.ts:65` "NV-06.1 a comment icon on a table card opens its comment on click and on Enter" fails on the real editor only, on both tries (`toContainText`, element not found: `[data-slot="tooltip-content"]` never appears); the preview's run and the linked file test now pass. So the real editor's card differs: look at how the real canvas node wraps the card (`features/canvas/nodes/table-node.svelte`, Svelte Flow's node handlers, `nodrag`, pointer capture, the node's own click and selection) against the preview's canvas, and fix it in this task's code (`info-tooltip.svelte` or the card's icon) so a click opens it on both pages. `performance` failed on PF-01.5 at 2,000 tables (the known near-flake: re-run, do not change). Verify the result on the commit's own checks (`gh api repos/shibbirweb/dbtablesketch/commits/<sha>/check-runs`) before writing that CI is green; the last two reports said green before CI had finished.
 
 - Done: part 3. E2e tests: `apps/web/tests/e2e/export-notes.spec.ts` (SN-05.1: an SVG holds every note with its text, a PNG is drawn with a far-right note, an SQL export leaves the notes out) and `navigation-click-tooltips.spec.ts` (NV-06.1 on both pages: the linked file's tooltip on click, Enter and Space; the card's table and column comment icons on click and Enter, a click moves and selects nothing). Shared export helpers moved to `export-images-pages.ts`. CHANGELOG line under Unreleased > Changed. `coverage.md` Result filled for every row.
 - Fix after reopening: the NV-06.1 e2e tests had failed on `955d7e3` too (on every retry, both pages), not only after the develop merge `7b5c055`; the earlier "CI green" was wrong. Cause: the tooltips open on hover with no delay, so the pointer reaching the trigger opened the tooltip before the press, and the click toggled it shut; a mouse click could never open it. `apps/web/src/lib/components/info-tooltip.svelte` now keeps `isPinned`: a click pins the tooltip open (even when hover opened it), a click on a pinned one closes it, any close (leave, Escape, outside, blur) unpins; Enter and Space still toggle. No test changed.
