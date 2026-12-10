@@ -138,6 +138,8 @@ Test `ts-core/import/hosted-dumps.test.ts`, shaped like `real-dumps.test.ts` (on
 
 The e2e opens `supabase.sql` in the import dialog (the most provider-specific of the five: quoted identifiers, policies, the `auth.users` foreign key) and checks that the dialect shown is PostgreSQL and that the tables arrive on the canvas. If the dialog shows a per-dialect choice, `planetscale.sql` is the MySQL counterpart for a second test.
 
+Result (part 3): `apps/web/tests/e2e/import-hosted-dumps.spec.ts` uploads `supabase.sql` to the real editor's import dialog (PostgreSQL, 4 tables, 19 columns, 5 relationships, 3 indexes, then Import adds 4 tables) and `planetscale.sql` (MySQL, 4 tables, 18 columns, 3 relationships, 3 indexes), titles naming DB-03.1.
+
 ## Sources
 
 - Supabase CLI reference, `supabase db dump`: https://supabase.com/docs/reference/cli/supabase-db-dump (read 2026-12-11)
