@@ -52,9 +52,9 @@ Phase 1.
 
 Phase 1.
 
-- [ ] PF-02.1 The panel is off by default and turned on in settings; the choice is remembered. When on, the status bar shows a short summary (core memory and frame rate), and clicking it opens a popover with every metric (D12, owner 2026-12-10).
-- [ ] PF-02.2 It shows diagram size counts, frame rate, storage used and quota, and core memory; JS heap and device memory only where the browser exposes them, otherwise "not available in this browser".
-- [ ] PF-02.3 When memory or storage passes 80% of a known limit, the status bar summary turns amber and one toast per session suggests the simpler view or Save to file (D12, owner 2026-12-10).
+- [x] PF-02.1 The panel is off by default and turned on in settings; the choice is remembered. When on, the status bar shows a short summary (core memory and frame rate), and clicking it opens a popover with every metric (D12, owner 2026-12-10). (#523)
+- [x] PF-02.2 It shows diagram size counts, frame rate, storage used and quota, and core memory; JS heap and device memory only where the browser exposes them, otherwise "not available in this browser". (#523)
+- [x] PF-02.3 When memory or storage passes 80% of a known limit, the status bar summary turns amber and one toast per session suggests the simpler view or Save to file (D12, owner 2026-12-10). (#523)
 
 ## PF-03 Performance budgets in CI
 

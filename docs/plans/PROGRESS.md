@@ -12,14 +12,14 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 1, the first beta (planning complete 2026-11-29; Phase 0 done, reviewed against its plan 2026-12-10, #512) |
-| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); `website live` green again (#505); Phase 0 reviewed against `12-phase-0.md` (#512: 83 promises, the doc's 22 out-of-date points fixed, 3 gaps filed as #513 to #515); D11 and D12 details decided 2026-12-10 (owner), the memory panel next (Next up 1); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); `website live` green again (#505); Phase 0 reviewed against `12-phase-0.md` (#512: 83 promises, the doc's 22 out-of-date points fixed, 3 gaps filed as #513 to #515); D11 and D12 details decided 2026-12-10 (owner); the memory and performance panel merged (#523: PF-02.1 to PF-02.3); the drawing below about 12% zoom next (Next up 1); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 153 features accepted, 301 / 350 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 153 features accepted, 304 / 350 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 223 Todo, 110 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
+| **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 222 Todo, 111 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
 **Next up:**
 
@@ -47,13 +47,10 @@ starts: all parts share one branch and its draft pull request, CI runs on
 every part, each part is a sub-issue, and the adviser starts each part's
 session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 
-1. PF-02 memory and performance panel (#257; D12 details decided
-    2026-12-10: a status bar summary that opens a popover, an amber
-    summary and one toast per session past 80% of a known limit).
-2. PF-01.6 drawing below about 12% zoom (#256, D11 decided 2026-12-10):
+1. PF-01.6 drawing below about 12% zoom (#256, D11 decided 2026-12-10):
     plain colored rectangles on one `<canvas>` when many tables are in
     view; measure the cut-off and the table count first.
-3. The Phase 0 review's gaps the owner chose to plan (2026-12-10), each a
+2. The Phase 0 review's gaps the owner chose to plan (2026-12-10), each a
     maintenance task: #515 the `pr` check refuses Dependabot pull
     requests (#491 is stuck on it); #514 feed Playwright and Rust test
     results to the acceptance check (before the first feature with such
@@ -76,6 +73,19 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
+- Memory and performance panel done (2026-12-10; #523 merged, plan in
+  `docs/plans/archive/memory-panel/`, part issues #519 to #522; PF-02.1 to
+  PF-02.3 ticked, 304 / 350). View > Memory and performance (a checked
+  item, remembered with the layout, plan D3) puts a summary in the real
+  editor's status bar that opens a popover with every D12 metric; the
+  design preview has none. Core memory is `stats.wasm_memory_bytes` once
+  the Rust core reports it, until then the TypeScript core's worker heap
+  (`core_heap_bytes`, plan D4; whether CI's Chromium gives it in a
+  worker is not recorded yet, verify). Past 80% of the JS heap limit, the
+  storage quota or 4 GB of WASM memory the summary turns amber and one
+  toast per page offers Save to file or Names only. Parts 1 and 2 on Opus,
+  3 and 4 on Sonnet; every part passed its first check (RL-09.2 flaked
+  once on part 4's first push).
 - D11 and D12 decided (2026-12-10, owner, `04-decisions.md`): the memory
   panel is a status bar summary with a popover, warning with an amber
   summary and one toast per session (PF-02.1 and PF-02.3 reworded); below
@@ -313,3 +323,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   owner: the memory panel (Next up 1) and the drawing below about 12% zoom
   (PF-01.6 added, Next up 2); the owner chose to plan the review gaps #515
   and #514 (Next up 3) and turns #513 on themselves.
+- 2026-12-10: Memory and performance panel merged (#523, plan in
+  `docs/plans/archive/memory-panel/`, part issues #519 to #522): part 1
+  (Opus) the metrics, part 2 (Opus) the View setting, status bar summary
+  and popover, part 3 (Sonnet) the 80% warning, part 4 (Sonnet) the e2e
+  tests. PF-02.1 to PF-02.3 ticked (304 / 350). PF-01.6 is Next up 1.
