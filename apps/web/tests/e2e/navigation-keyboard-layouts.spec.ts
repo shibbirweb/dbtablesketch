@@ -61,9 +61,12 @@ for (const side of sides) {
       page,
     }) => {
       await openSample(page, side);
-      const before = await zoomPercent(page);
+      // The sample opens fitted, so zoom out first, then fit must bring the zoom back.
+      const fitted = await zoomPercent(page);
+      await pressOnLayout(page, { key: "-", code: "Slash" });
+      await expect.poll(() => zoomPercent(page)).toBeLessThan(fitted);
       await pressOnLayout(page, { key: "1", code: "Digit1", shiftKey: true });
-      await expect.poll(() => zoomPercent(page)).not.toBe(before);
+      await expect.poll(() => zoomPercent(page)).toBe(fitted);
     });
 
     test(`NV-09.2 German - (on Slash) zooms out and = (Shift+Digit0) zooms in (${side})`, async ({
