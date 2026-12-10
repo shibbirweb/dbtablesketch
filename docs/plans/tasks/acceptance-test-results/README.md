@@ -65,7 +65,7 @@ The parts run one at a time, in order (all three change `ci.yml` or `scripts/acc
 
 - [x] Plan drafted 2026-12-10.
 - [x] Part 1 App Playwright reports (2026-12-10)
-- [ ] Part 2 Rust reports
+- [ ] Part 2 Rust reports (code pushed, CI result in Handoff)
 - [ ] Part 3 Website reports and ready
 
 ## Decisions

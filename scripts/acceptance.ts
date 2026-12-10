@@ -184,7 +184,9 @@ function decodeXml(text: string): string {
 }
 
 /**
- * The suite of a test case, from the report's format: Bun alone writes a `file` attribute on
+ * The suite of a test case, from the report's file name or format: `rust-junit.xml` is the
+ * cargo-nextest report (.config/nextest.toml), whose bare integration test names have no `::`;
+ * Bun alone writes a `file` attribute on
  * each test case; Playwright's class name is the spec file (`canvas-speed.spec.ts`), from the
  * performance suite when the report is `performance-junit.xml` (playwright.performance.config.ts);
  * Vitest's class name is the test file (`src/file-format.test.ts`); a name with `::` and none
@@ -192,6 +194,9 @@ function decodeXml(text: string): string {
  */
 function resultSuite(attributes: string, name: string, reportFile: string): TestSuite | undefined {
   const className = decodeXml(/\bclassname="([^"]*)"/.exec(attributes)?.[1] ?? "");
+  if (/(^|\/)rust-junit\.xml$/.test(reportFile)) {
+    return "rust";
+  }
   if (/\bfile="/.test(attributes)) {
     return "bun";
   }

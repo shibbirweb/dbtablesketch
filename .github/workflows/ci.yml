@@ -67,8 +67,26 @@ jobs:
         run: cargo fmt --all --check
       - if: needs.changes.outputs.rust == 'true'
         run: cargo clippy --all-targets --locked -- -D warnings
-      - if: needs.changes.outputs.rust == 'true'
+      - if: needs.changes.outputs.rust == 'true' && matrix.os != 'ubuntu-latest'
         run: cargo test --locked
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        with:
+          tool: cargo-nextest@0.9.152
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: Tests with a JUnit report (cargo-nextest), and the doctests
+        run: |
+          cargo nextest run --locked --profile ci --no-tests=pass
+          cargo test --doc --locked
+      # The JUnit report for the acceptance job; its file name marks it as the rust suite.
+      - if: always() && needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: JUnit report for the acceptance check
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-rust
+          path: target/nextest/ci/rust-junit.xml
+          retention-days: 1
+          if-no-files-found: ignore
 
   js:
     needs: changes
@@ -148,12 +166,11 @@ jobs:
 
   # Runs on every change (W5): any acceptance file, test or README edit can break the rules.
   # It runs the script tests and every package's and app's Vitest suite itself for JUnit
-  # reports, and reads the JUnit reports the e2e shards and the performance job upload, so it
-  # waits for them. A suite whose job was a no-op has no report, and its tests count as not run
-  # (scripts/acceptance.ts, criterionPassed). The Rust report joins in part 2 of the
-  # acceptance-test-results plan.
+  # reports, and reads the JUnit reports the e2e shards, the performance job and the Linux rust
+  # job upload, so it waits for them. A suite whose job was a no-op has no report, and its tests
+  # count as not run (scripts/acceptance.ts, criterionPassed).
   acceptance:
-    needs: [changes, e2e, performance]
+    needs: [changes, rust, e2e, performance]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -183,13 +200,13 @@ jobs:
               (cd "$package_folder" && bunx --bun vitest run --reporter=default --reporter=junit --outputFile.junit="$GITHUB_WORKSPACE/test-reports/$package_name.xml")
             fi
           done
-      - name: Playwright reports of the e2e shards and the performance job
+      - name: Reports of the e2e shards, the performance job and the Linux rust job
         # Each artifact goes into a folder of its own (no merge-multiple: every shard's report is
         # e2e-junit.xml). A pattern that matches nothing, when those jobs were no-ops, is no error.
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: junit-*
-          path: test-reports/playwright
+          path: test-reports/artifacts
       - name: Criteria, their tests and the README status
         run: bun scripts/acceptance.ts --reports test-reports
 

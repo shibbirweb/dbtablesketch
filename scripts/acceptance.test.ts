@@ -9,6 +9,7 @@ import {
   type ReadmeStatus,
   rustTests,
   testFileSuite,
+  type TestResult,
   testPassed,
   typescriptTests,
 } from "./acceptance";
@@ -171,6 +172,47 @@ describe("reading", () => {
         junitResults(rustReport, "test-reports/rust.xml"),
       ].map((results) => results[0]?.suite),
     ).toEqual(["bun", "vitest", "playwright", "performance", "rust"]);
+  });
+
+  test("DR-06.1 a cargo-nextest report is read as the rust suite", () => {
+    const xml = [
+      '<testcase name="tests::version_is_semver" classname="dbtablesketch-core" time="0.001" />',
+      '<testcase name="opens_a_file" classname="dbtablesketch-core::import" time="0.002" />',
+    ].join("\n");
+    expect(
+      junitResults(xml, "test-reports/artifacts/junit-rust/rust-junit.xml").map(
+        (result) => result.suite,
+      ),
+    ).toEqual(["rust", "rust"]);
+  });
+
+  test("DR-06.1 a Rust test named by AC passes by its function name", () => {
+    const integrationTestSource = ["// AC: TB-11.1", "fn opens_a_file() {}"].join("\n");
+    const rustFeatures = features.slice(0, 1);
+    const check = (results: TestResult[]) =>
+      checkAcceptance({
+        features: rustFeatures,
+        readme: readmeWith("In progress"),
+        tests: rustTests("crates/dbtablesketch-core/tests/import.rs", integrationTestSource),
+        results,
+      }).reports[0]?.criteria[0]?.passed;
+    const reportPath = "test-reports/artifacts/junit-rust/rust-junit.xml";
+    expect(
+      check(junitResults('<testcase name="opens_a_file" classname="core::import" />', reportPath)),
+    ).toBe(true);
+    expect(
+      check(
+        junitResults(
+          '<testcase name="opens_a_file" classname="core::import"><failure /></testcase>',
+          reportPath,
+        ),
+      ),
+    ).toBe(false);
+    expect(
+      check(
+        junitResults('<testcase name="a" classname="src/a.test.ts" />', "test-reports/web.xml"),
+      ),
+    ).toBe(null);
   });
 
   test("DR-06.1 a Playwright test in a report counts as passed", () => {

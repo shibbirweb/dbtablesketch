@@ -1,0 +1,7 @@
+# The ci profile writes a JUnit report for the acceptance check (W3, W5):
+# target/nextest/ci/rust-junit.xml. Its file name places it in the rust suite.
+[profile.ci]
+fail-fast = false
+
+[profile.ci.junit]
+path = "rust-junit.xml"
