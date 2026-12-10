@@ -69,8 +69,8 @@ test("PF-01.6 a click on a rectangle selects its table and a double-click zooms 
 }) => {
   test.setTimeout(120_000);
   const diagram = generateDiagram(2000);
-  // The view puts the first table 100 px from the canvas's top left.
-  const view = { x: 100, y: 100, zoom: 0.1 };
+  // The view puts the first table well clear of the toolbars in the canvas's corners.
+  const view = { x: 300, y: 200, zoom: 0.1 };
   await saveView(page, diagram.id, view);
   await openDiagramFile(page, diagram);
   await expect(rectangles(page)).toBeVisible();
