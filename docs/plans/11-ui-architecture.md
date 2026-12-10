@@ -510,13 +510,13 @@ core, except the live position of a node during and right after a gesture
     `event.code` as the fallback when the layout has no such key (verify
     per layout in tests: US, UK, German, French)
 - Ctrl/Cmd+F focuses the search box of the Tables panel, which searches
-  tables and columns through the core's `search` (fuzzy) and locates the
+  tables and columns by a name holding the typed text and locates the
   chosen result (NV-07); the command palette (Ctrl/Cmd+K) also jumps to any
   table or column
 - Help > Keyboard shortcuts and Ctrl/Cmd+/ list them from the registry
   (always in sync, NV-11)
 - The command palette (Ctrl/Cmd+K, Phase 1 since 2026-12-02) searches
-  commands and, through the core's `search`, tables and columns (fuzzy)
+  commands and, through the core's `search`, tables and columns
 
 ## Dialogs and flows
 
