@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/arrange-and-undo` (runs beside the other 0.1.0 tasks; independent, owner 2026-12-11) | 2026-12-11 |
 | Branch | `feat/arrange-and-undo` from `origin/develop` at `91f8589`; every part pulls it first | 2026-12-11 |
 | Commits | `<type>:[#N] summary`, `#N` the feature issue of the criterion the commit serves: SE-10 #399, SE-04 #88 | 2026-12-11 |
-| Pull request | (draft, opened by the adviser; part 3 marks it ready) | 2026-12-11 |
+| Pull request | #577 (draft; part 3 marks it ready) | 2026-12-11 |
 | CI | every part | 2026-12-11 |
 | Issues | #399, #88; part sub-issues #574 to #576 (label `part`) under #399, in the Parts table | 2026-12-11 |
 | Criteria | SE-10.1, SE-04.1 in `docs/plans/acceptance/01-canvas-editor.md` (SE-04 at line 711, SE-10 at line 755) | 2026-12-11 |
