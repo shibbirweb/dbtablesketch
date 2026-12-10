@@ -82,8 +82,8 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Done: part 2. Three new unit test files, all passing, no code changed: `lib/features/canvas-ui/arrange-tables.test.ts` (4 tests: six aligns, equal gaps across and down, fewer than three), `lib/commands/table-actions.svelte.test.ts` (4 tests on the real `alignTables` and `distributeTables` over the core worker: one undo step named "3 tables aligned" or "3 tables spread evenly", undo restores, a locked table stays, two tables change nothing), `lib/core/ts-core/history-acceptance.test.ts` (2 tests: move, table rename, column edit, added table, added column, delete, paste and import each one entry that undo reverses and redo repeats exactly; three changes walked back and forth). `coverage.md` Result is filled for all 17 rows with a unit-test line.
-- Left: part 3 (e2e in `selection-arrange.spec.ts` and `selection-undo-redo.spec.ts`, "For part 3" in `coverage.md`, then `gh pr ready 577`).
-- Decisions: D1 to D4. Finding: no test showed a difference from the criterion, so no code changed and the CHANGELOG needs no line. The locked-table test confirms a locked table counts in the geometry (the others line up with the furthest right edge, not the locked table's).
-- Files: the three test files, `coverage.md`, this README. A fresh worktree needs `bunx --bun svelte-kit sync` in `apps/web` before vitest runs.
-- Open questions: none. For the adviser: part 3's Code still has to name the preview's column name field and Add column control (see the note in the earlier Handoff).
+- In progress: part 3. Two new e2e spec files, both pages: `apps/web/tests/e2e/selection-arrange.spec.ts` (4 tests a page: the six Align buttons each one undo step with "Undone: 3 tables aligned"; the context menu's Align middles and Equal gaps down, one undo taking back only the spread; spreading disabled under three tables in the inspector and the menu; a locked table staying) and `apps/web/tests/e2e/selection-undo-redo.spec.ts` (8 tests a page: drag, column rename, Add column, T, Delete, paste, import, Align tops, each undone by Ctrl/Cmd+Z and redone by Ctrl/Cmd+Shift+Z). `coverage.md` Result filled for all 18 rows. `bun run check` passes; CI not read yet.
+- Left: CI on this commit, then tick Status, final Handoff, `gh pr ready 577`.
+- Decisions: D1 to D4. The locked-table test follows the geometry part 2 confirmed, not the line in "For part 3" item 1: with products locked, Align right edges lines users up with reviews (the furthest right edge) and products stays.
+- Files: the two spec files, `coverage.md`, this README.
+- Open questions: none.
