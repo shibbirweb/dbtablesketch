@@ -69,7 +69,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 - [x] Plan drafted 2026-12-10.
 - [x] Part 1 Audit (2026-12-10: `coverage.md` with the seven rows, Q1 open for the adviser)
 - [x] Part 2 Core gaps (2026-12-10: unit tests for DB-04.1, DB-05.2, DB-06.1, DB-06.2, DB-07.1, DB-08.1; search only catalog types per D4)
-- [x] Part 3 Driver link and ready (2026-12-11: `?driver=`, `is_listed` rename, e2e spec, CHANGELOG line; CI result in Handoff)
+- [x] Part 3 Driver link and ready (2026-12-11: `?driver=`, `is_listed` rename, e2e spec, CHANGELOG line)
 
 ## Decisions
 
@@ -87,5 +87,5 @@ Each part replaces this section when it ends.
 - Left: nothing in the plan; the adviser checks CI on the head commit, marks the pull request ready if it is not (`gh pr ready 540`), merges, ticks DB-04.1, DB-05.1, DB-05.2, DB-06.1, DB-06.2, DB-07.1, DB-08.1 and folds the plan.
 - Decisions: D1 to D5.
 - Files: `apps/web/src/lib/features/diagrams/driver-link.ts`, `driver-link.test.ts`, `apps/web/src/routes/+page.svelte`, `apps/web/src/lib/i18n/en.ts`, `apps/web/tests/e2e/dialect-criteria.spec.ts`, `CHANGELOG.md`, `coverage.md`.
-- Local checks: `bun run check` passes; core and features vitest pass with fewer workers. `core-worker.test.ts` (CR-02.1, CR-05.2) times out at 30 s on this laptop even alone, not run before the change, so unknown if it is pre-existing. The e2e spec was never run locally (CI only), so its selectors are unverified until CI runs.
+- Local checks: `bun run check` passes; core and features vitest pass with fewer workers. `core-worker.test.ts` (CR-02.1, CR-05.2) times out at 30 s on this laptop even alone, not run before the change, so unknown if it is pre-existing. The e2e spec ran in CI only; it passes on `f8f68eb` after two test fixes (a race on adding the first table, the picker keeping `integer[]` for `int[]`). CI on the head commit: every check passed.
 - Open questions: none.
