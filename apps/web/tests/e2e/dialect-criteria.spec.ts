@@ -23,10 +23,18 @@ async function openDriverLink(page: Page, driver: string) {
   await expect(page).toHaveURL(new RegExp(`${basePath}/d/[^/?]+$`));
 }
 
-/** Adds a table with T; its name field has focus and the table is open in the Tables list. */
+/**
+ * Adds a table with T; its name field has focus and the table is open in the Tables list. The
+ * editor of a new diagram loads in the background, so the key is pressed again until it works.
+ */
 async function addTable(page: Page) {
-  await page.locator("body").press("t");
-  await expect(page.getByRole("textbox", { name: "Name", exact: true })).toBeFocused();
+  await expect(page.getByTestId("editor-title")).toBeVisible();
+  await expect(async () => {
+    await page.locator("body").press("t");
+    await expect(page.getByRole("textbox", { name: "Name", exact: true })).toBeFocused({
+      timeout: 1000,
+    });
+  }).toPass({ timeout: 15_000 });
   await expect(columnTypeField(page)).toBeVisible();
 }
 
