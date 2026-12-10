@@ -191,9 +191,10 @@ export class SqlSchemaBuilder {
   requireTable(name: QualifiedName, line: number, what: string): ImportedTable | undefined {
     const imported = this.findTable(name);
     if (!imported) {
+      const writtenName = name.schema ? `${name.schema}.${name.name}` : name.name;
       this.warn(
         line,
-        `${what} refers to table ${name.name}, which is not defined; it was not imported`,
+        `${what} refers to table ${writtenName}, which is not defined; it was not imported`,
       );
     }
     return imported;

@@ -369,7 +369,12 @@ const dropTable: StatementKind = {
   },
 };
 
-/** Statements that only set up the session, permissions or partitions: nothing to import or to list. */
+/**
+ * Statements that only set up the session, permissions, replication or partitions: nothing to
+ * import or to list. Permissions include `GRANT`, `REVOKE`, `OWNER TO` and
+ * `ALTER DEFAULT PRIVILEGES`; replication is `CREATE PUBLICATION` and `ALTER PUBLICATION`, which
+ * hosted dumps such as Supabase's write (DB-03.1).
+ */
 const sessionSetup: StatementKind = {
   name: "session setup",
   matches: (reader) =>
@@ -397,6 +402,9 @@ const sessionSetup: StatementKind = {
     createsObject(reader, ["SCHEMA"]) ||
     reader.isWord("ALTER", "SEQUENCE") ||
     reader.isWord("ALTER", "DATABASE") ||
+    reader.isWord("ALTER", "DEFAULT", "PRIVILEGES") ||
+    createsObject(reader, ["PUBLICATION"]) ||
+    reader.isWord("ALTER", "PUBLICATION") ||
     // pg_dump attaches each partition's index to the partitioned table's index; both are imported.
     (reader.isWord("ALTER", "INDEX") &&
       reader.tokens.some(
