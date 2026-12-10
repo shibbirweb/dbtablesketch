@@ -20,6 +20,9 @@ import {
 import { runOperations } from "../run-operations";
 import type { RequestHandlers } from "./request-handler";
 
+/** `performance.memory` is Chromium only and not in the standard types. */
+type PerformanceWithMemory = Performance & { memory?: { usedJSHeapSize: number } };
+
 const fileProblemErrors: Record<FileProblemCode, ErrorCode> = {
   not_json: "parse_error",
   not_a_diagram: "unsupported",
@@ -151,9 +154,14 @@ export const sessionRequests: RequestHandlers = {
   stats: (_payload, state) => {
     const { document } = state.requireDocument();
     const tables = document.schema.tables;
+    // The worker's used JS heap stands in for the core's memory where the browser tells it
+    // (Chromium only, D12 and memory-panel D4).
+    const heap = (globalThis.performance as PerformanceWithMemory | undefined)?.memory
+      ?.usedJSHeapSize;
     return {
       // The TypeScript core has no WASM memory; the Rust core reports its linear memory here.
       wasm_memory_bytes: 0,
+      ...(heap === undefined ? {} : { core_heap_bytes: heap }),
       tables: tables.length,
       columns: tables.reduce((sum, table) => sum + table.columns.length, 0),
       relationships: document.schema.relationships.length,

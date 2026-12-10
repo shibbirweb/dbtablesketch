@@ -32,6 +32,7 @@ type RememberedLayout = {
   isSnapToGridOn: boolean;
   gridStyle: GridStyle;
   areCanvasTipsHidden: boolean;
+  isMemoryPanelShown: boolean;
   exportFormat: ExportFormatId;
 };
 
@@ -83,6 +84,11 @@ export class LayoutState {
   isRelationshipPopupExpanded = $state(false);
   /** Whether a selected note shows its color, size and delete toolbar (SN-02, SN-03). */
   isNoteToolbarShown = $state(false);
+  /**
+   * The memory and performance summary in the status bar (PF-02.1, D3): off by default, turned
+   * on from View > Memory and performance, remembered with the layout.
+   */
+  isMemoryPanelShown = $state(false);
   /** Whether the export dialog is open (EX-01). */
   isExportDialogOpen = $state(false);
   /** Whether the import dialog is open (IM-01). */
@@ -131,6 +137,7 @@ export class LayoutState {
     this.isSnapToGridOn = rememberedLayout.isSnapToGridOn ?? true;
     this.gridStyle = rememberedLayout.gridStyle === "dots" ? "dots" : "lines";
     this.areCanvasTipsHidden = rememberedLayout.areCanvasTipsHidden === true;
+    this.isMemoryPanelShown = rememberedLayout.isMemoryPanelShown ?? false;
     this.exportFormat = isExportFormatId(rememberedLayout.exportFormat)
       ? rememberedLayout.exportFormat
       : defaultExportFormatId;
@@ -173,6 +180,11 @@ export class LayoutState {
 
   toggleNoteToolbar() {
     this.isNoteToolbarShown = !this.isNoteToolbarShown;
+    this.rememberLayout();
+  }
+
+  toggleMemoryPanel() {
+    this.isMemoryPanelShown = !this.isMemoryPanelShown;
     this.rememberLayout();
   }
 
@@ -296,6 +308,7 @@ export class LayoutState {
       isSnapToGridOn: this.isSnapToGridOn,
       gridStyle: this.gridStyle,
       areCanvasTipsHidden: this.areCanvasTipsHidden,
+      isMemoryPanelShown: this.isMemoryPanelShown,
       exportFormat: this.exportFormat,
     };
     try {

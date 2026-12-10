@@ -98,6 +98,7 @@
       "view.expandAllTables",
       "view.minimap",
       "view.fullscreen",
+      "view.memoryPanel",
       "|",
       "view.leftPanel",
       "view.rightPanel",

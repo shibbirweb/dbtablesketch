@@ -105,6 +105,8 @@
   import { DiagramEnums, provideDiagramEnums } from "#lib/state/diagram-enums.svelte.ts";
   import { DiagramIndex, provideDiagramIndex } from "#lib/state/diagram-index.svelte.ts";
   import { LayoutState, provideLayoutState } from "#lib/state/layout-state.svelte.ts";
+  import { MemoryMonitor, provideMemoryMonitor } from "#lib/state/memory-monitor.svelte.ts";
+  import { passedMemoryLimits, takeSessionWarning } from "#lib/state/memory-warning.ts";
   import { RenderCache } from "#lib/state/render-cache.svelte.ts";
   import { SelectionState, provideSelectionState } from "#lib/state/selection-state.svelte.ts";
   import { TableDetails, provideTableDetails } from "#lib/state/table-details.svelte.ts";
@@ -119,6 +121,8 @@
   import EditorStatusBar from "./editor-status-bar.svelte";
   import EditorTopBar from "./editor-top-bar.svelte";
   import LeftPanel from "./left-panel.svelte";
+  import MemorySummary from "./memory-summary.svelte";
+  import { showMemoryWarning } from "./memory-warning-toast.ts";
 
   // The route re-creates this component for every diagram id ({#key}), so the id is fixed here.
   let { diagramId }: { diagramId: string } = $props();
@@ -155,6 +159,34 @@
   const layout = provideLayoutState(new LayoutState());
   const index = provideDiagramIndex(new DiagramIndex());
   const renderCache = new RenderCache();
+  // The memory panel (PF-02, D12) measures only while it is shown and a diagram is open.
+  const memoryMonitor = provideMemoryMonitor(
+    new MemoryMonitor(
+      () => session.readStats(),
+      () => renderCache.objects.size,
+    ),
+  );
+  $effect(() => {
+    const isMeasuring = layout.isMemoryPanelShown && session.documentId !== null;
+    untrack(() => {
+      if (isMeasuring) {
+        memoryMonitor.start();
+      } else {
+        memoryMonitor.stop();
+      }
+    });
+  });
+  const passedLimits = $derived(
+    layout.isMemoryPanelShown ? passedMemoryLimits(memoryMonitor.snapshot) : [],
+  );
+  $effect(() => {
+    if (passedLimits.length > 0 && takeSessionWarning()) {
+      showMemoryWarning(
+        () => layout.setColumnDisplay("names"),
+        () => layout.openSaveAs(),
+      );
+    }
+  });
   const selection = provideSelectionState(new SelectionState());
   // svelte-ignore state_referenced_locally
   const viewport = provideViewportState(new ViewportState(diagramId));
@@ -603,6 +635,7 @@
   });
 
   onDestroy(() => {
+    memoryMonitor.stop();
     tableSearch.stop();
     stopListening();
     tabLock.close();
@@ -1046,6 +1079,9 @@
       {/if}
     </div>
 
+    {#snippet memorySummary()}
+      <MemorySummary snapshot={memoryMonitor.snapshot} {passedLimits} />
+    {/snippet}
     {#if !layout.isPresenting}
       <EditorStatusBar
         dialect={messages.dialectNames[controller.dialect as Dialect] ?? controller.dialect}
@@ -1053,6 +1089,7 @@
         columnCount={session.counts.columns}
         relationshipCount={session.counts.relationships}
         warningCount={issues.length}
+        memorySummary={layout.isMemoryPanelShown ? memorySummary : undefined}
       >
         {#snippet dialectControl()}
           {#if dialectActions.canChangeDialect}
