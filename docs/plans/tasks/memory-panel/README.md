@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/memory-panel` | 2026-12-10 |
 | Branch | `feat/memory-panel` from `origin/develop` at `be8318a`; every part pulls it first | 2026-12-10 |
 | Commits | `<type>:[#257] summary` (#257 is the PF-02 feature issue) | 2026-12-10 |
-| Pull request | opened by the adviser as a draft after the plan commit; part 4 marks it ready | 2026-12-10 |
+| Pull request | #523 (draft; part 4 marks it ready) | 2026-12-10 |
 | CI | every part | 2026-12-10 |
 | Issues | feature #257 PF-02; part sub-issues in the Parts table (label `part`) | 2026-12-10 |
 | Criteria | PF-02.1 to PF-02.3 in `docs/plans/acceptance/07-platform.md` (lines 54 to 56); D12 in `docs/plans/04-decisions.md` (the "Where it shows and how it warns" block) | 2026-12-10 |
@@ -83,7 +83,7 @@ The parts run one at a time, in order: 2 renders what 1 measures, 3 adds to 2's 
 
 Each part replaces this section when it ends.
 
-- Done: the plan (README and 4 part files), part issues #519 to #522.
+- Done: the plan (README and 4 part files), part issues #519 to #522, draft pull request #523.
 - Left: parts 1 to 4.
 - Decisions: D1 to D4.
 - Files: `docs/plans/tasks/memory-panel/`.
