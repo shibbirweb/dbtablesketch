@@ -1,7 +1,7 @@
 // PG-10.1: the static app is deployed under /dbtablesketch/app/, and deep links to /dbtablesketch/app/d/<id> load the editor, served the way GitHub Pages serves it (or the live site with SITE_URL).
 import { expect, test } from "@playwright/test";
 
-import { basePath } from "../../playwright.config";
+import { basePath, siteOrigin } from "../../playwright.config";
 import { createDiagramInApp, expectAppAtDeepLinkDiagram, expectPathname } from "./app-deep-links";
 
 test.describe("the app on Pages", () => {
@@ -10,8 +10,10 @@ test.describe("the app on Pages", () => {
   }) => {
     const scriptPaths: string[] = [];
     page.on("request", (request) => {
-      if (request.resourceType() === "script") {
-        scriptPaths.push(new URL(request.url()).pathname);
+      const requestUrl = new URL(request.url());
+      // Scripts the host adds from elsewhere (the custom domain's analytics) are not the app's code.
+      if (request.resourceType() === "script" && requestUrl.origin === siteOrigin) {
+        scriptPaths.push(requestUrl.pathname);
       }
     });
     await page.goto(`${basePath}/app/`);
