@@ -59,7 +59,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Part | File | Model | Issue | Output |
 |---|---|---|---|---|
 | 1 | `part-01-audit.md` | opus | #574 | `coverage.md`: SE-10.1 (each align and space action, from the inspector and the context menu, one undo step, locked tables) and SE-04.1 (each change kind: move, edit, add, delete, import, paste, undo and redo by key) against the code and the preview, with the gaps |
-| 2 | `part-02-arrange-and-history.md` | opus | #575 | The gaps closed as the preview does them, with unit tests naming SE-10.1 and SE-04.1 (arrange geometry, one history step per action, every change kind recorded) |
+| 2 | `part-02-arrange-and-history.md` | sonnet | #575 | The gaps closed as the preview does them, with unit tests naming SE-10.1 and SE-04.1 (arrange geometry, one history step per action, every change kind recorded) |
 | 3 | `part-03-e2e-and-ready.md` | opus | #576 | E2e tests on both pages naming SE-10.1 and SE-04.1, the CHANGELOG line if users see a change, every check green, the pull request ready |
 
 The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
@@ -76,6 +76,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 - D1 (2026-12-11): every part commits and pushes to `feat/arrange-and-undo`, CI runs on every part, the adviser opens the draft pull request and the part issues, and merges once every check passes. Reason: delivery mode with sync and the owner's standing merge-on-green permission.
 - D2 (2026-12-11): the plan starts with an audit against the code and the design preview. Reason: much of the editor is built under other features; tests for what exists are cheaper than rebuilding it.
 - D3 (2026-12-11): all three parts run on Opus. Reason: canvas behavior and preview parity.
+- D4 (2026-12-11, adviser, after part 1): part 2 runs on Sonnet. Reason: part 1 found no code gap; part 2 writes unit tests from `coverage.md`'s exact list and changes code only if a test shows a difference (then it stops and reports, rather than designing a fix).
 
 ## Handoff
 

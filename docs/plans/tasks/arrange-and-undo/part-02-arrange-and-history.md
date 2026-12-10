@@ -12,11 +12,17 @@ The gaps from `coverage.md` closed as the design preview does them, with unit te
 
 ## Known facts
 
-- None yet; the adviser adds them with the Code section.
+- (2026-12-11, adviser) Part 1: no code gap. Both pages run every Arrange action from the inspector and the context menu through `features/canvas-ui/arrange-tables.ts` as one undo step leaving locked tables, and every change kind is one history entry undone and redone by the keys. Missing: unit tests of `arrange-tables.ts`, of the real Arrange actions (`commands/table-actions.svelte.ts`) and of SE-04.1 in the core.
 
 ## Code
 
-To be written just before this part starts.
+Files: `apps/web/src/lib/features/canvas-ui/arrange-tables.test.ts`, `apps/web/src/lib/commands/table-actions.svelte.test.ts`, `apps/web/src/lib/core/ts-core/history-acceptance.test.ts` (all new), `coverage.md`.
+
+1. The three test files exactly as `coverage.md` "For part 2" items 1 to 3 list them, with the patterns named there (`auto-layout.test.ts`, `column-actions.svelte.test.ts:25` to `:54`, `table-acceptance.test.ts:19` to `:31`, `import.test.ts:653`). One commit per file.
+2. If a test shows the code differs from what the criterion and the preview say, do not redesign: keep the failing test out of the commit, write what differs in Handoff and end with `Part 2 blocked: <what>` (D4).
+3. Fill Result in `coverage.md` for the rows these tests close.
+
+Local checks: `cd apps/web && bunx --bun vitest run src/lib/features/canvas-ui/arrange-tables.test.ts src/lib/commands/table-actions.svelte.test.ts src/lib/core/ts-core/history-acceptance.test.ts`, `bun run check`.
 
 ## Steps
 
