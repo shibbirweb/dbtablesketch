@@ -451,3 +451,10 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 - 2026-12-11: Hosted database dumps merged (#556, parts on Opus, Opus,
   Sonnet; DB-03.1 ticked, 316 / 350), the plan archived. Performance
   budgets part 1 passed (826 ms import against 1000 ms); part 2 runs.
+- 2026-12-11: GitHub sync checked (`sync.ts --dry-run`: 338 issues, no
+  drift). Fixed: SE-07 (Dropped) closed as not planned like TB-08 and
+  GR-08; CV-06 moved to Phase 2 and 0.3.0 (the Phase 1 import bullet
+  named it in passing, so the roadmap read it as Phase 1). The owner
+  keeps Definition of Done item 9: the 133 features with every
+  criterion ticked stay In Progress until `0.1.0-beta.1`, then one fold
+  marks them Accepted.
