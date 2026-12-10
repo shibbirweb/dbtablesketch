@@ -69,7 +69,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11: `coverage.md`, 14 rows, Q1 and Q2 for the adviser)
-- [ ] Part 2 Core rules (in progress 2026-12-11: items 1 to 6 committed, waiting for CI)
+- [ ] Part 2 Core rules (in progress 2026-12-11: items 1 to 6 committed, `optional_mismatch` ids restored after CV-19.4, waiting for CI)
 - [ ] Part 3 Panel, export and ready
 
 ## Decisions
@@ -83,7 +83,9 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 ## Handoff
 
-- In progress: part 2. Items 1 to 6 of coverage.md's For part 2 are committed: the rules (messages, table ids, the two new missing references, `canonicalTypeName`) and `ts-core/validation/validation-rules.test.ts` (19 tests, every EX-12.1 code plus the dialect change, SQLite and EX-12.3 core tests). coverage.md has a Result on every row. Waiting for CI on the tests commit.
+- In progress: part 2. Items 1 to 6 of coverage.md's For part 2 are committed: the rules (messages, table ids, the two new missing references, `canonicalTypeName`) and `ts-core/validation/validation-rules.test.ts` (19 tests, every EX-12.1 code plus the dialect change, SQLite and EX-12.3 core tests). coverage.md has a Result on every row. CI on `f20407c` failed CV-19.4 "a hovered and a selected table" (12 pixels on the online shop's selected `products`), so `optional_mismatch` is back to `[relationship, from columns]`; waiting for CI on that fix.
+- For the adviser: `optional_mismatch` names no table. With the `from` table, the online shop's `products` (`products.category_id` is not nullable, the relationship optional) gets a badge the design preview does not draw; the badge is hidden in the comparison, but its presence changes the selected header by 12 pixels (CV-19.4, `design-parity.spec.ts:73`). Part 3's planned e2e "a relationship issue locates its table and badges it (optional mismatch)" should use `foreign_key_type_mismatch` instead, or the owner decides whether the preview gets this badge.
+- Not this part: RL-09.2 (`relationships.spec.ts:420`, the Redo click times out) failed in `e2e (app 3/3)` on `f20407c` and fails the same way on `feat/dialect-criteria` (run 48614115253), which has none of these changes.
 - Left: CI on the head commit, then the Status tick; then part 3.
 - Decisions: D1 to D6.
 - Files: `ts-core/validation/error-rules.ts`, `ts-core/validation/warning-rules.ts`, `ts-core/validation/validation-rules.test.ts`, `docs/plans/09-core-interface.md`, `coverage.md`, this README.

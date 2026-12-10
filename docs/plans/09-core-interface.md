@@ -495,7 +495,8 @@ whose enum, named or its own MySQL `enum` or `set` list, has no values;
 object ids: the table, the column and a named enum's id; added 2026-12-04,
 CO-09.6). Every issue's object ids start with or include the table it
 belongs to (a relationship issue names its `from` table, the `to` table for
-`relationship_target_not_unique`), so the Issues panel locates it and the
+`relationship_target_not_unique`; `optional_mismatch` names no table yet,
+since the design preview draws no badge for it), so the Issues panel locates it and the
 table shows its badge (added 2026-12-11, EX-12.2). The other catalog rule (attribute
 the dialect does not support) joins later. The `apply` result's `issues_changed` says
 whether this change altered them.

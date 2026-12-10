@@ -346,7 +346,7 @@ describe("relationship_target_not_unique", () => {
 });
 
 describe("optional_mismatch", () => {
-  test("EX-12.1 optional_mismatch is reported with the relationship, the from table and its columns and cleared by making the relationship required", async () => {
+  test("EX-12.1 optional_mismatch is reported with the relationship and its from columns and cleared by making the relationship required", async () => {
     const core = await openedCore(blogIn());
     const found = await issuesAfterChange(core, "optional_mismatch", [
       { op: "column.update", id: "c-posts-user", set: { nullable: false } },
@@ -356,7 +356,7 @@ describe("optional_mismatch", () => {
         code: "optional_mismatch",
         message:
           "Relationship user_posts is optional, but its foreign key in posts is not nullable",
-        object_ids: ["r-user-posts", "t-posts", "c-posts-user"],
+        object_ids: ["r-user-posts", "c-posts-user"],
       },
     ]);
     await expectClearedBy(core, "optional_mismatch", [

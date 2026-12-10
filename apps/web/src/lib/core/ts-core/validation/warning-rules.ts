@@ -127,7 +127,9 @@ function optionalMismatch(document: Diagram): Issue[] {
         message: relationship.from_optional
           ? `Relationship ${relationship.name ?? relationship.id} is optional, but its foreign key in ${from.table.name} is not nullable`
           : `Relationship ${relationship.name ?? relationship.id} is required, but its foreign key in ${from.table.name} is nullable`,
-        object_ids: [relationship.id, from.table.id, ...from.columns.map((column) => column.id)],
+        // No table yet: the online shop's products would get a badge the design preview does not
+        // draw, which changes its selected header (CV-19.4).
+        object_ids: [relationship.id, ...from.columns.map((column) => column.id)],
       },
     ];
   });
