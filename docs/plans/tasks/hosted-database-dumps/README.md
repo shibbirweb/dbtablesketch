@@ -76,6 +76,8 @@ The parts run one at a time, in order: 2 follows part 1's `dump-shapes.md`, 3 fo
 - D1 (2026-12-11): every part commits and pushes to `feat/hosted-database-dumps`, CI runs on every part, the adviser opens the draft pull request and the part issues, and merges once every check passes. Reason: delivery mode with sync and the owner's standing merge-on-green permission.
 - D2 (2026-12-11): parts 1 and 2 run on Opus, part 3 on Sonnet. Reason: reading provider docs and the importer's parsing need judgment; part 3 is a test from listed steps and the release steps.
 - D3 (2026-12-11): the fixtures are written by us, modeled on each provider's documented dump commands and output, not taken from real accounts. Reason: the project has no accounts on these hosts, real dumps carry provider and customer details, and the real-dumps folder already covers plain tool output; each fixture's README says how it was made and which documentation it follows.
+- D4 (2026-12-11, adviser, Q1 of `dump-shapes.md`): `ALTER DEFAULT PRIVILEGES`, `CREATE PUBLICATION` and `ALTER PUBLICATION` import quietly, as `GRANT`, `REVOKE` and `OWNER TO` do; `CREATE POLICY` stays listed as skipped. Reason: they say nothing about the schema, while a policy is part of it.
+- D5 (2026-12-11, adviser, Q2 of `dump-shapes.md`): a reference to a table the dump leaves out (Supabase's `auth.users`) keeps its warning and names the schema when the statement wrote one; no placeholder table. Reason: the dump does not describe that table.
 
 ## Handoff
 
@@ -83,6 +85,6 @@ Each part replaces this section when it ends.
 
 - Done: part 1. `dump-shapes.md` has the five provider sections (how each dump is made, the extra statements with examples, what the importer does with each today, a Result line per provider for part 2), the For part 2 and For part 3 lists and the sources. Every sample statement was run through `sqlImporter.parse` in a throwaway script outside the repository: all five detect the right dialect and import with no error. Only two kinds are listed as skipped that look like noise (`ALTER DEFAULT PRIVILEGES`, `ALTER PUBLICATION ... ADD TABLE`), and Supabase's foreign key to `auth.users` gives a warning naming only `users`. No code changed.
 - Left: part 2 (five fixtures, the two small importer changes, `hosted-dumps.test.ts`), then part 3.
-- Decisions: none new.
+- Decisions: D4 and D5 added by the adviser after part 1 (Q1, Q2).
 - Files: `dump-shapes.md`, this README.
 - Open questions: Q1 (make `ALTER DEFAULT PRIVILEGES`, `CREATE PUBLICATION` and `ALTER PUBLICATION` quiet, keep `CREATE POLICY` listed) and Q2 (name the schema in the missing table warning, `auth.users`) in `dump-shapes.md`; part 2 plans both as written unless the adviser says otherwise.
