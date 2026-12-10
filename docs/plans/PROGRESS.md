@@ -48,11 +48,9 @@ every part, each part is a sub-issue, and the adviser starts each part's
 session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 
 1. The Phase 0 review's gaps the owner chose to plan (2026-12-10), each a
-    maintenance task: #515 the `pr` check refuses Dependabot pull
-    requests (#491 is stuck on it; plan `pr-check-dependabot`, #531, part
-    1 running); #514 feed Playwright and Rust test
+    maintenance task: #514 feed Playwright and Rust test
     results to the acceptance check (before the first feature with such
-    criteria is Accepted). #513 (Dependabot security updates) is an owner
+    criteria is Accepted; plan `acceptance-test-results`, #536, running). #513 (Dependabot security updates) is an owner
     setting: the owner turns it on, the adviser closes the issue.
 D3, D6 (Phase 1b) and D8 (Phase 4) can wait.
 
@@ -71,6 +69,15 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
+- The `pr` check accepts Dependabot (2026-12-10; #531 merged, plan in
+  `docs/plans/archive/pr-check-dependabot/`, part #530, closes the
+  review gap #515): the title is checked with the pull request's author,
+  and only Dependabot's own `Signed-off-by: dependabot[bot]` line is
+  dropped from its commits before the trailer rules. #491 was asked to
+  rebase so its checks run again. Running in parallel (owner,
+  2026-12-10): `acceptance-test-results` (#536, #514) and
+  `dialect-criteria` (#540, DB-04 to DB-08; plan D4 keeps the picker's
+  unfiltered list the preview's, extra types found when typed).
 - Low zoom drawing done (2026-12-10; #529 merged, plan and
   `measurements.md` in `docs/plans/archive/low-zoom-drawing/`, part issues
   #525 to #528; PF-01.6 ticked, 305 / 350). Measured on the real canvas
@@ -352,3 +359,6 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   updated to 15% and 500 tables. The review gaps are Next up 1; the
   owner allows independent tasks in parallel worktrees (2026-12-10). 24
   features with ticked criteria set from Not started to In progress.
+- 2026-12-10: The `pr` check fix for Dependabot merged (#531, one Sonnet
+  part, #515 closed). Two tasks run in parallel worktrees: the
+  acceptance check's test results (#536) and the dialect criteria (#540).

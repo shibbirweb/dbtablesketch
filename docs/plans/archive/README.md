@@ -19,3 +19,4 @@ start.
 | [phase-0-review](phase-0-review/README.md) | #512 | none (Phase 0 reviewed: `12-phase-0.md` brought up to date, gaps filed as #513 to #515) |
 | [memory-panel](memory-panel/README.md) | #523 | PF-02.1 to PF-02.3 |
 | [low-zoom-drawing](low-zoom-drawing/README.md) | #529 | PF-01.6 (and the saved view fix on large diagrams) |
+| [pr-check-dependabot](pr-check-dependabot/README.md) | #531 | none (DR-02.5 tests added; review gap #515) |
