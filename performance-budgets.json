@@ -1,5 +1,5 @@
 {
-  "$comment": "Performance budgets checked in CI, all in one file (PF-03.2, 11-ui-architecture.md, Performance rules). canvas: PF-01.4 and PF-01.5, scripted pans on generated diagrams in headless Chromium with Playwright tracing off; each scenario may be measured once more when it misses a budget; rectanglesDrawingBelowZoom and rectanglesDrawingFromTablesInView (PF-01.6): below that zoom, with at least that many tables in view, the canvas draws the tables as rectangles on one canvas (the same numbers as canvas-geometry.ts, checked by a unit test). autoLayout: PF-03.1, Reset all positions on a generated diagram, timed from the layout.auto request to the core's answer in the built app; may be measured once more when it misses. import: CR-02.2, a generated 1 MiB PostgreSQL file imported through the real editor's import dialog, with no main-thread task over 50 ms from choosing the file until the status bar counts the imported tables; may be measured once more, on a fresh page, when it misses. Bundle size budgets (PF-03.1) and WASM sizes (Phase 1b) are added here when they are checked.",
+  "$comment": "Performance budgets checked in CI, all in one file (PF-03.2, 11-ui-architecture.md, Performance rules). canvas: PF-01.4 and PF-01.5, scripted pans on generated diagrams in headless Chromium with Playwright tracing off; each scenario may be measured once more when it misses a budget; rectanglesDrawingBelowZoom and rectanglesDrawingFromTablesInView (PF-01.6): below that zoom, with at least that many tables in view, the canvas draws the tables as rectangles on one canvas (the same numbers as canvas-geometry.ts, checked by a unit test). autoLayout: PF-03.1, Reset all positions on a generated diagram, timed from the layout.auto request to the core's answer in the built app; may be measured once more when it misses. import: CR-02.2, a generated 1 MiB PostgreSQL file imported through the real editor's import dialog, with no main-thread task over 50 ms from choosing the file until the status bar counts the imported tables; may be measured once more, on a fresh page, when it misses; milliseconds: PF-03.1, the same import timed in the page from choosing the file until the dialog shows the counts, plus from clicking Import until the status bar counts the imported tables (the person's own click between them is not counted); may be measured once more, on a fresh page, when it misses. Bundle size budgets (PF-03.1) and WASM sizes (Phase 1b) are added here when they are checked.",
   "canvas": {
     "longestTaskMilliseconds": 50,
     "droppedFrameShareByTableCount": {
@@ -20,6 +20,7 @@
   "import": {
     "sqlBytes": 1048576,
     "longestTaskMilliseconds": 50,
+    "milliseconds": 1000,
     "attempts": 2
   }
 }
