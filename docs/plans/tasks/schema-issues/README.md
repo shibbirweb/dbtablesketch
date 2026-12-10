@@ -69,7 +69,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11: `coverage.md`, 14 rows, Q1 and Q2 for the adviser)
-- [ ] Part 2 Core rules (in progress 2026-12-11: items 1 to 5 committed, item 6 tests next)
+- [ ] Part 2 Core rules (in progress 2026-12-11: items 1 to 6 committed, waiting for CI)
 - [ ] Part 3 Panel, export and ready
 
 ## Decisions
@@ -83,8 +83,8 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 ## Handoff
 
-- In progress: part 2. Items 1 to 5 of coverage.md's For part 2 are committed (messages, table ids in `object_ids`, the enum schema and records checks, the alias-aware type comparison in `canonicalTypeName`) with the `09-core-interface.md` sentence. Item 6 (`validation-rules.test.ts`) is next.
-- Left: part 2 item 6 and its coverage.md Results, then part 3.
+- In progress: part 2. Items 1 to 6 of coverage.md's For part 2 are committed: the rules (messages, table ids, the two new missing references, `canonicalTypeName`) and `ts-core/validation/validation-rules.test.ts` (19 tests, every EX-12.1 code plus the dialect change, SQLite and EX-12.3 core tests). coverage.md has a Result on every row. Waiting for CI on the tests commit.
+- Left: CI on the head commit, then the Status tick; then part 3.
 - Decisions: D1 to D6.
-- Files: `ts-core/validation/error-rules.ts`, `ts-core/validation/warning-rules.ts`, `docs/plans/09-core-interface.md`, this README.
+- Files: `ts-core/validation/error-rules.ts`, `ts-core/validation/warning-rules.ts`, `ts-core/validation/validation-rules.test.ts`, `docs/plans/09-core-interface.md`, `coverage.md`, this README.
 - Open questions: none new.
