@@ -67,7 +67,7 @@ The parts run one at a time, in order: 3 needs 2's scores; 1 stands alone but ru
 
 - [x] Plan drafted 2026-12-10.
 - [x] Part 1 Link crawler and axe named
-- [ ] Part 2 Lighthouse test
+- [x] Part 2 Lighthouse test
 - [ ] Part 3 Budgets green and ready
 
 ## Decisions
@@ -81,8 +81,8 @@ The parts run one at a time, in order: 3 needs 2's scores; 1 stands alone but ru
 
 Each part replaces this section when it ends.
 
-- Done: part 2 code, pushed; waiting for CI to record the scores (part 2 not ticked yet). `lighthouse` 13.8.0 in `website/package.json` devDependencies; `website/playwright.config.ts` exports `siteOrigin` and has two projects, `chromium` (ignores `lighthouse.spec.ts`) and `lighthouse` (only that spec, depends on `chromium`); `website/tests/e2e/landing-page-lighthouse.spec.ts` holds `WS-10.3 the landing page scores at least 90 ...`, which prints `Lighthouse <url>: performance N (runs ...); ...` in the `website build` log. Types used: `Result` from `lighthouse` (the `lhr`).
-- Left: part 2 records the four median scores here once CI ran; part 3.
+- Done: part 2 (`18e1168`). `lighthouse` 13.8.0 in `website/package.json` devDependencies; `website/playwright.config.ts` exports `siteOrigin` and has two projects, `chromium` (ignores `lighthouse.spec.ts`) and `lighthouse` (only that spec, depends on `chromium`); `website/tests/e2e/landing-page-lighthouse.spec.ts` holds `WS-10.3 the landing page scores at least 90 ...`. Types used: `Result` from `lighthouse` (the `lhr`), as the Code section suggested. It passed in `website build` (run 48456847494, job 148847219555, 16.8s) with these medians on `http://127.0.0.1:4174/dbtablesketch/`: performance 92 (runs 92, 92, 92), accessibility 100, best practices 100, SEO 100 (each 100 in all three runs). No category was below 90, so no costliest audits were printed. Every check on `18e1168` passed.
+- Left: part 3. Every budget already holds in CI; performance has 2 points of margin, so part 3 mainly confirms it stays green on its own run, then runs every check, writes the pull request description and marks #501 ready. The `website live` job on the pull request did not print a Lighthouse line (it does not run the site tests against a pull request); after the merge it runs the same project against the live site.
 - Decisions: D1 to D4, no new ones.
-- Files: `website/package.json`, `bun.lock`, `website/playwright.config.ts`, `website/tests/e2e/landing-page-lighthouse.spec.ts`.
+- Files: `website/package.json`, `bun.lock`, `website/playwright.config.ts`, `website/tests/e2e/landing-page-lighthouse.spec.ts`. WS-10.3 is covered by that test, for ticking at the fold.
 - Open questions: none.
