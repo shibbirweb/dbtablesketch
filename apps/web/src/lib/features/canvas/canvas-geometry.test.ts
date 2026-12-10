@@ -4,11 +4,27 @@ import { describe, expect, test } from "vitest";
 
 import {
   countTablesInView,
+  detailForZoom,
+  fullDetailZoom,
   gridOffsetOnScreen,
   isRectanglesDrawing,
+  keysDetailZoom,
   rectanglesDrawingBelowZoom,
   rectanglesDrawingFromTablesInView,
 } from "./canvas-geometry.ts";
+
+describe("detailForZoom", () => {
+  test("PF-01.2 the level of detail is full from 50%, keys from 25% and name only below", () => {
+    expect(fullDetailZoom).toBe(0.5);
+    expect(keysDetailZoom).toBe(0.25);
+    expect(detailForZoom(1)).toBe("full");
+    expect(detailForZoom(0.5)).toBe("full");
+    expect(detailForZoom(0.49)).toBe("keys");
+    expect(detailForZoom(0.25)).toBe("keys");
+    expect(detailForZoom(0.24)).toBe("compact");
+    expect(detailForZoom(0.1)).toBe("compact");
+  });
+});
 
 describe("gridOffsetOnScreen", () => {
   test("PF-01.5 the grid starts on a whole pixel when the anchor lands between two", () => {

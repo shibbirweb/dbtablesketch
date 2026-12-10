@@ -119,6 +119,30 @@ describe("buildFlowElements", () => {
     expect(collapsed.handles).toHaveLength(2);
   });
 
+  test("PF-01.2 the keys level keeps only the key columns, at the height of the header and those rows", () => {
+    // The core's keys answer: the key columns only, `h` still the full table's height.
+    const keysAnswer = table("posts", 0, { h: 34 + 3 * 26, column_count: 3 });
+    const keysNode = buildFlowElements([keysAnswer], options({ detail: "keys" })).nodes[0]!;
+    expect(keysNode).toMatchObject({ type: "table-keys", height: 34 + 2 * 26 + 2 });
+    expect(
+      (keysNode.data as { table: TableRender }).table.columns.map((column) => column.id),
+    ).toEqual(["posts-id", "posts-ref"]);
+    expect(keysNode.handles!.map((handle) => handle.id)).toEqual([
+      "table-left",
+      "table-right",
+      "posts-id-left",
+      "posts-id-right",
+      "posts-ref-left",
+      "posts-ref-right",
+    ]);
+    // The same height as the design preview's Keys only card of the full table (CV-22).
+    const bodyColumn = { ...keysAnswer.columns[0]!, id: "posts-body", primary_key: false };
+    const fullTable = { ...keysAnswer, columns: [...keysAnswer.columns, bodyColumn] };
+    const keysOnlyNode = buildFlowElements([fullTable], options({ columnDisplay: "keys" }))
+      .nodes[0]!;
+    expect(keysOnlyNode.height).toBe(keysNode.height);
+  });
+
   test("CV-03.3 a line to a stub, drawn as a compact table, ends on its table handle at every level", () => {
     for (const detail of ["full", "keys", "compact"] as const) {
       const { edges } = buildFlowElements(

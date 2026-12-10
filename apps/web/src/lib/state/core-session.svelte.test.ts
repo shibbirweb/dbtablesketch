@@ -3,9 +3,10 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import blogFileText from "../../../../../packages/file-format/fixtures/valid/blog.dbts.json?raw";
 import newerBlogFileText from "../../../../../packages/file-format/fixtures/newer/blog-version-6.dbts.json?raw";
-import { CoreRequestError, startCoreWorker } from "#lib/core";
+import { CoreRequestError, newObjectId, startCoreWorker } from "#lib/core";
 
 import { CoreSession } from "./core-session.svelte.ts";
+import { DiagramIndex } from "./diagram-index.svelte.ts";
 
 function bytesOf(text: string): ArrayBuffer {
   return new TextEncoder().encode(text).buffer as ArrayBuffer;
@@ -91,5 +92,42 @@ describe("CoreSession", () => {
     expect(session.documentId).toBe(documentId);
     expect(session.counts).toEqual({ tables: 0, columns: 0, relationships: 0 });
     expect(session.isDirty).toBe(false);
+  });
+
+  test("PF-01.1 the light index is asked for once on open and then patched by every change, undo and redo", async () => {
+    const client = startCoreWorker();
+    const sendRequest = client.request.bind(client);
+    let indexRequests = 0;
+    client.request = ((type, payload) => {
+      if (type === "index.get") {
+        indexRequests += 1;
+      }
+      return sendRequest(type, payload);
+    }) as typeof client.request;
+    const session = new CoreSession(client);
+    sessions.push(session);
+    await session.start("test");
+    const index = new DiagramIndex();
+    session.onChange((change) => index.applyChange(change));
+
+    await session.open(bytesOf(blogFileText));
+    await index.load(session);
+    const tagsId = newObjectId();
+    await session.apply("Add table", [
+      { op: "table.add", table: { id: tagsId, name: "tags" }, position: { x: 900, y: 0 } },
+    ]);
+    await session.apply("Rename table", [
+      { op: "table.update", id: tagsId, set: { name: "labels" } },
+    ]);
+    await session.apply("Move table", [
+      { op: "layout.move", moves: [{ id: tagsId, x: 1200, y: 300 }] },
+    ]);
+    await session.undo();
+    await session.redo();
+
+    expect(indexRequests).toBe(1);
+    expect(index.get(tagsId)).toMatchObject({ name: "labels", x: 1200, y: 300 });
+    const freshEntries = await session.objectIndex();
+    expect(index.entries).toEqual(new Map(freshEntries.map((entry) => [entry.id, entry])));
   });
 });
