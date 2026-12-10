@@ -69,7 +69,7 @@ The parts run one at a time, in order: 2 to 4 follow part 1's `coverage.md`.
 
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11: `coverage.md`; gaps: the name-only level's look (Q1), the Issues panel, PF-01.5's enums, badges and drawings, the CI trigger)
-- [ ] Part 2 Viewport and detail (in progress: unit tests for PF-01.1 and PF-01.2 committed; the name-only level (D3) next)
+- [ ] Part 2 Viewport and detail (in progress: unit tests and the name-only level (D3) committed; CI next)
 - [ ] Part 3 Virtualized lists
 - [ ] Part 4 Speed check and ready
 
@@ -85,7 +85,7 @@ The parts run one at a time, in order: 2 to 4 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- In progress (part 2): Code steps 1 done (four unit tests naming PF-01.1 and PF-01.2, `coverage.md` Result filled for their rows); step 2 (D3, the name-only level) next. Part 1's handoff below still holds.
+- In progress (part 2): Code steps 1 and 2 done (four unit tests naming PF-01.1 and PF-01.2; the name-only level as the header card, D3, with its unit test; `coverage.md` Result filled); step 3 (CI on the commit) next. Part 1's handoff below still holds.
 - Done: part 1. `coverage.md` has ten rows (PF-01.1 objects in view and light index, PF-01.2 cut-offs, keys level and name-only level, PF-01.3 Tables list, search results and issue list, PF-01.5 features and trigger) with evidence, the preview's behavior, the gap and the part, plus the lists For part 2, 3 and 4 and Q1 to Q3. No code changed. Checked on `e135e53`, no drift from `f4c3873`.
 - Already met, only tests missing: PF-01.1 (the viewport path and the patched light index), PF-01.2's cut-offs and keys level; PF-01.3's Tables list and search are done and tested (`e2e/tables-list.spec.ts:12`).
 - Left: part 2 (PF-01.1 and PF-01.2 unit tests, the name-only level as the preview's Table names only card, D3), part 3 (the Issues panel windowed, D4, with a many-issues generator option), part 4 (enums, attribute badges and presentation drawings in PF-01.5, D5; `scripts/ci/changes.ts` trigger for `features/shell`, `inspector`, `tables-panel`, `issues`; the e2e spec; CHANGELOG; ready).

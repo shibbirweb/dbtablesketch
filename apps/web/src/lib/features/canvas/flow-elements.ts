@@ -1,7 +1,8 @@
 // The canvas adapter (11-ui-architecture.md, What is rendered, Anchors and Performance rules): the
 // core's render data in, Svelte Flow nodes and edges out.
-// - the node type follows the level of detail (`table`, `table-keys`, `table-compact`) and a
-//   collapsed table's header-only `table-collapsed`; stubs are compact
+// - the node type follows the level of detail (`table`, `table-keys`, and below 25% the
+//   header-only `table-collapsed`, the design preview's Table names only card, D3) and a
+//   collapsed table's `table-collapsed`; stubs are compact
 // - the column display (CV-22) draws key columns only, or every table as its header alone, as
 //   the design preview does; a line to a column not drawn meets the table where the preview's
 //   line does: its first row's middle, or its header when no rows are drawn
@@ -84,19 +85,26 @@ export type CanvasNode =
   TableNode | Node<GroupNodeData, "group-region"> | Node<NoteNodeData, "sticky-note">;
 export type RelationshipEdge = Edge<RelationshipEdgeData, "relationship">;
 
+/**
+ * The node type for each level of detail (PF-01.2): every level is a form the design preview
+ * draws, so the name-only level below 25% is its Table names only card, the header alone (D3).
+ */
 const nodeTypeForDetail: Record<Detail, TableNodeType> = {
   full: "table",
   keys: "table-keys",
-  compact: "table-compact",
+  compact: "table-collapsed",
 };
 
-/** The node type; Table names only (CV-22) draws every table as its header, like a collapsed one. */
+/**
+ * The node type; Table names only (CV-22) draws every table as its header, like a collapsed one.
+ * A stub, the far end of a line to a table outside the view, is not a level: it stays compact.
+ */
 export function tableNodeType(
   table: TableRender,
   detail: Detail,
   columnDisplay: ColumnDisplay = "all",
 ): TableNodeType {
-  if (table.stub || detail === "compact") {
+  if (table.stub) {
     return "table-compact";
   }
   return table.collapsed || columnDisplay === "names"

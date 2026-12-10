@@ -34,6 +34,7 @@
   import type { RenderCache } from "#lib/state/render-cache.svelte.ts";
   import { useViewportState } from "#lib/state/viewport-state.svelte.ts";
 
+  import { detailForZoom } from "./canvas-geometry.ts";
   import CanvasControls from "./canvas-controls.svelte";
   import CanvasView from "./canvas-view.svelte";
   import { groupRegionFor } from "./flow-elements.ts";
@@ -55,8 +56,11 @@
 
   // The minimap's shapes, from the light index, as the design preview's minimap has them: every
   // table at its full size in its color, every group's region and the minimap's bounds from the
-  // tables as the column display draws them (CV-22: key columns only, or the header alone), and
-  // every note (a note color from another file is drawn yellow, the default, as on the canvas).
+  // tables as the column display draws them (CV-22: key columns only, or the header alone) or the
+  // name-only level below 25% does (the header alone, PF-01.2, D3), and every note (a note color
+  // from another file is drawn yellow, the default, as on the canvas).
+  /** Only flips at the cut-off, so a zoom within one level does not rebuild the boxes. */
+  const isNameOnlyLevel = $derived(viewport.zoom > 0 && detailForZoom(viewport.zoom) === "compact");
   const drawnTableBoxes = $derived(
     new Map(
       index.tables.map((table) => [
@@ -66,7 +70,7 @@
           y: table.y,
           w: table.w,
           h:
-            layout.columnDisplay === "names"
+            layout.columnDisplay === "names" || isNameOnlyLevel
               ? tableHeaderHeight
               : layout.columnDisplay === "keys"
                 ? table.keys_h

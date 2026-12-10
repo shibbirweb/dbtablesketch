@@ -106,10 +106,10 @@ describe("buildFlowElements", () => {
   test("the node type follows the level of detail; stubs and collapsed tables have table handles only", () => {
     const keys = buildFlowElements([table("users", 0)], options({ detail: "keys" })).nodes[0]!;
     expect(keys.type).toBe("table-keys");
-    const compact = buildFlowElements([table("users", 0)], options({ detail: "compact" }))
+    const nameOnly = buildFlowElements([table("users", 0)], options({ detail: "compact" }))
       .nodes[0]!;
-    expect(compact.type).toBe("table-compact");
-    expect(compact.handles).toHaveLength(2);
+    expect(nameOnly.type).toBe("table-collapsed");
+    expect(nameOnly.handles).toHaveLength(2);
     const stub = buildFlowElements([table("users", 0, { stub: true, columns: [] })], options())
       .nodes[0]!;
     expect(stub).toMatchObject({ type: "table-compact", draggable: false, selectable: false });
@@ -141,6 +141,38 @@ describe("buildFlowElements", () => {
     const keysOnlyNode = buildFlowElements([fullTable], options({ columnDisplay: "keys" }))
       .nodes[0]!;
     expect(keysOnlyNode.height).toBe(keysNode.height);
+  });
+
+  test("PF-01.2 below 25% every table is drawn as its header with its name, as the preview's Table names only", () => {
+    // The core's name-only answer: no columns, `h` still the full table's height.
+    const nameOnlyAnswer = (id: string, x: number) =>
+      table(id, x, { columns: [], h: 34 + 2 * 26, column_count: 2 });
+    const render = [nameOnlyAnswer("posts", 600), nameOnlyAnswer("users", 0), line];
+    const nameOnlyLevel = buildFlowElements(render, options({ detail: "compact" }));
+    const namesOnlyDisplay = buildFlowElements(
+      [table("posts", 600), table("users", 0), line],
+      options({ columnDisplay: "names" }),
+    );
+    for (const node of nameOnlyLevel.nodes) {
+      const tableId = node.id;
+      expect(node).toMatchObject({ type: "table-collapsed", width: 240, height: 34 + 2 });
+      expect((node.data as { table: TableRender }).table.name).toBe(tableId);
+      expect(node.handles!.map((handle) => handle.id)).toEqual(["table-left", "table-right"]);
+      const sameTable = namesOnlyDisplay.nodes.find((candidate) => candidate.id === tableId)!;
+      expect(node.height).toBe(sameTable.height);
+      expect(node.handles).toEqual(sameTable.handles);
+    }
+    // Lines meet the header's middle, as under Table names only (CV-12.2).
+    expect(nameOnlyLevel.edges[0]).toMatchObject({
+      sourceHandle: "table-left",
+      targetHandle: "table-right",
+    });
+    expect(nameOnlyLevel.edges[0]!.data).toMatchObject({
+      fromRowMiddle: 34 / 2,
+      toRowMiddle: 34 / 2,
+      fromHeight: 34,
+      toHeight: 34,
+    });
   });
 
   test("CV-03.3 a line to a stub, drawn as a compact table, ends on its table handle at every level", () => {
