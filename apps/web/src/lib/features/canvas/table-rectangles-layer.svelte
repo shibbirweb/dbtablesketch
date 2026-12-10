@@ -134,11 +134,12 @@
         onZoomToTable?.(tableId);
       }
     };
-    container.addEventListener("pointerdown", handlePointerDown);
+    // Capture phase: the pane may stop the press from bubbling, and a click is told from a pan by it.
+    container.addEventListener("pointerdown", handlePointerDown, true);
     container.addEventListener("click", handleClick);
     container.addEventListener("dblclick", handleDoubleClick);
     return () => {
-      container.removeEventListener("pointerdown", handlePointerDown);
+      container.removeEventListener("pointerdown", handlePointerDown, true);
       container.removeEventListener("click", handleClick);
       container.removeEventListener("dblclick", handleDoubleClick);
     };
