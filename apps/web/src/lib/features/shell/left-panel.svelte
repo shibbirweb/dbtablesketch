@@ -114,6 +114,8 @@
     onpointerdown={startResize}
     onpointermove={moveResize}
     onpointerup={() => (resizeStart = null)}
+    onpointercancel={() => (resizeStart = null)}
+    onlostpointercapture={() => (resizeStart = null)}
     onkeydown={resizeWithKeyboard}
   ></div>
 </aside>

@@ -39,6 +39,11 @@ type Dependencies = {
    * when there are unsaved changes (PG-08.7).
    */
   closeDiagram: () => void;
+  /**
+   * File > New (NV-05.1, D4 of the menu bar plan): the diagram list with the New diagram dialog
+   * open, reached like `closeDiagram`, so the leave guard asks first.
+   */
+  startNewDiagram: () => void;
   /** Opens the keyboard shortcuts sheet (NV-11.1). */
   openShortcutsSheet: () => void;
   /** Opens the About dialog (PG-10.3). */
@@ -110,6 +115,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     openFromBrowser,
     autosave,
     closeDiagram,
+    startNewDiagram,
     canvas,
     index,
     layout,
@@ -136,6 +142,13 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
   const history = diagramCommands.history;
 
   const commands: EditorCommand[] = [
+    {
+      // First in File, with the preview's label and shortcut (NV-05.1).
+      id: "file.new",
+      label: labels.newDiagram,
+      shortcut: "Mod+Alt+N",
+      run: startNewDiagram,
+    },
     {
       // The File menu's heading on a linked diagram, as on the preview (PG-09.8).
       id: "file.linkedFile",
@@ -283,6 +296,8 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       label: labels.group,
       shortcut: "Mod+G",
       isAvailable: isEditable,
+      // The menu item waits for a table, as the preview's; Ctrl/Cmd+G with none still says why.
+      isEnabledInMenus: () => selectedTableIds().length > 0,
       run: () => void groupSelectedTables(),
     },
     {
@@ -434,6 +449,8 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       id: "view.zoomToSelection",
       label: messages.zoomToSelection,
       shortcut: "Shift+2",
+      // The menu item waits for a selection; Shift+2 and the zoom menu with none still say why.
+      isEnabledInMenus: () => selectionZoomIds(selection, lineTableIds).length > 0,
       run: () => {
         const bounds = index.boundsOf(selectionZoomIds(selection, lineTableIds));
         if (bounds) {

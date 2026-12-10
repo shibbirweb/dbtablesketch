@@ -8,6 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
+- File > New diagram (Ctrl+Alt+N) opens the diagram list with the New diagram dialog, and menu items that cannot run yet, such as Group with no table selected, are shown disabled.
 - An open table in the Tables list has a Locate button that selects the table and moves it to the middle of the view.
 - Schema dumps from Supabase, Neon and Amazon RDS (PostgreSQL) and PlanetScale and Amazon RDS (MySQL) import with the right SQL dialect; their extension, policy, grant and publication lines no longer clutter the import log, and a foreign key to a table the dump leaves out (such as `auth.users`) is named with its schema.
 - A link to `/app/?driver=pgsql` or `?driver=mysql` starts a new diagram for that database, and the type picker now finds every built-in PostgreSQL and MySQL type when you type its name, such as `geography`, `int4range` or `multipolygon`.
@@ -37,6 +38,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 ### Changed
 
 - Warning and delete colors are easier to read in both themes, and tables with an imported color outside the palette get a lighter header tint.
+- Info tooltips, such as the linked file's and a table's or column's comment icon, now open on click and with Enter or Space, not only on hover.
 - The Online shop and Blog cards on the start page are now under Design previews, each with a Preview badge: they are demos of the full editor as it is being designed and show features that are not built yet. Create your own diagram for what the editor can do today.
 - New diagrams draw relationship ends with crow's foot markers, as the design preview does; labels (`1`, `0..*`) are still in File > Diagram settings.
 - The Table button and T add a table in the middle of the view, and each table's header has a chevron (also in its right-click menu and the Inspector's Collapsed on the canvas) that collapses it to its header.
