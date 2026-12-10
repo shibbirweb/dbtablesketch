@@ -46,7 +46,7 @@ Phase 1.
 - [ ] PF-01.3 The tables panel, search results and issue list are virtualized: with 5,000 tables the panel keeps fewer than 100 rows in the DOM.
 - [x] PF-01.4 A scripted pan and zoom in headless Chromium in CI stays within the dropped-frame and long-task budgets (no main-thread task over 50 ms; dropped-frame share set in the budgets file) with 500 and 2,000 tables. The budgets are tuned by SPIKE-01 so they stand for the D11 targets (60 fps at 500 tables, at least 30 fps at 2,000), which CI runners without a GPU cannot measure directly. (#402)
 - [ ] PF-01.5 The PF-01.4 check runs on every pull request that changes the canvas, with the design preview's features in use (several selected tables, groups, hand-shaped lines, enum and attribute badges, presentation drawings), and stays within the same budgets at 500 and 2,000 tables (owner, 2026-12-02: stable and fast).
-- [ ] PF-01.6 Below the name-only cut-off (about 12% zoom), when more tables are in view than the budgets file sets, the canvas draws tables as plain colored rectangles on one `<canvas>` from the light index, with no table nodes in Svelte Flow; a scripted pan and zoom with 5,000 tables at 10% and 5% stays within the PF-01.4 budgets, and the design preview's samples never switch (D11, owner 2026-12-10).
+- [ ] PF-01.6 Below the name-only cut-off (about 12% zoom), when more tables are in view than the budgets file sets, the canvas draws tables as plain colored rectangles on one `<canvas>` from the light index, with no table nodes in Svelte Flow; a scripted pan with 5,000 tables at the lowest zoom, 10% (CV-01.2), stays within the PF-01.4 budgets, and the design preview's samples never switch (D11, owner 2026-12-10).
 
 ## PF-02 Memory and performance panel
 
