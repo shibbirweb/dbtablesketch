@@ -243,6 +243,16 @@
     canvas.isDrawingRectangles = isDrawingRectangles;
   });
 
+  let rectanglesLayer = $state<TableRectanglesLayer | null>(null);
+
+  /** The table drawn under a pointer event while the tables are rectangles, or null. */
+  function rectangleTableAt(event: MouseEvent): Id | null {
+    if (!isDrawingRectangles || !rectanglesLayer) {
+      return null;
+    }
+    return rectanglesLayer.tableAtClientPoint(event.clientX, event.clientY);
+  }
+
   /** A rectangle was double-clicked: select its table and zoom to it, as Zoom to selection (D3). */
   function zoomToTable(tableId: Id): void {
     selection.select(tableId);
@@ -1715,9 +1725,19 @@
    */
   function handleDoubleClick(event: MouseEvent) {
     const target = event.target as Element;
+    // In the rectangles drawing a double-click on a rectangle zooms to its table (D3) and adds
+    // no table.
+    if (isDrawingRectangles) {
+      const rectangleTableId = target.closest(".svelte-flow__pane")
+        ? rectangleTableAt(event)
+        : null;
+      if (rectangleTableId !== null) {
+        zoomToTable(rectangleTableId);
+      }
+      return;
+    }
     if (
       layout.isPresenting ||
-      isDrawingRectangles ||
       !actions.isEditable ||
       !target.closest(".svelte-flow__pane") ||
       target.closest(".svelte-flow__node, .svelte-flow__edge, [data-relationship-grip]")
@@ -2231,6 +2251,14 @@
     }}
     onnodeclick={handleNodeClick}
     onpaneclick={({ event }) => {
+      // In the rectangles drawing a click on a rectangle selects its table (D3). It is read
+      // here, from the pane's own click, since this handler would clear a selection made by
+      // any other click listener.
+      const rectangleTableId = rectangleTableAt(event);
+      if (rectangleTableId !== null) {
+        selection.select(rectangleTableId);
+        return;
+      }
       if (!event.shiftKey) {
         selection.clear();
       }
@@ -2296,15 +2324,15 @@
   </SvelteFlow>
 
   <!-- The rectangles drawing (PF-01.6, D3): over the pane, in the same box, taking no pointer
-       events, so a drag pans beneath; a click selects a table, a double-click zooms to it. -->
+       events, so a drag pans beneath; a click selects a table, a double-click zooms to it (the
+       pane's click and the canvas's double-click hit-test through the layer). -->
   {#if isDrawingRectangles}
     <TableRectanglesLayer
+      bind:this={rectanglesLayer}
       tables={index.tables}
       lines={rectangleLines}
       view={screenView}
       selectedTableIds={selection.selectedIdSet}
-      onSelectTable={(tableId) => selection.select(tableId)}
-      onZoomToTable={zoomToTable}
     />
   {/if}
 

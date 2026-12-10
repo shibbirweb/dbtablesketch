@@ -3,10 +3,10 @@
   // with many tables in view, the tables in view are drawn as plain colored rectangles on one
   // <canvas>, and the relationships as hairlines between table centres, from the light index.
   // The canvas covers the same box as the Svelte Flow viewport (absolute, inset 0, inside the
-  // same container) and takes no pointer events, so a drag still pans the viewport beneath; a
-  // click or double-click on the pane is read from a listener on the canvas's parent element and
-  // hit-tested here. Drawing waits for the next animation frame after any change, one frame at a
-  // time. Geometry lives in `table-rectangles.ts`.
+  // same container) and takes no pointer events, so a drag still pans the viewport beneath; the
+  // canvas view hit-tests a click or double-click on the pane with `tableAtClientPoint`. Drawing
+  // waits for the next animation frame after any change, one frame at a time. Geometry lives in
+  // `table-rectangles.ts`.
   import type { Id, IndexEntry } from "@dbtablesketch/core-protocol";
 
   import { tableColorStyle } from "./table-colors.ts";
@@ -25,11 +25,9 @@
     lines: readonly RectangleLine[];
     view: ScreenView;
     selectedTableIds: ReadonlySet<Id>;
-    onSelectTable?(tableId: Id): void;
-    onZoomToTable?(tableId: Id): void;
   };
 
-  let { tables, lines, view, selectedTableIds, onSelectTable, onZoomToTable }: Props = $props();
+  let { tables, lines, view, selectedTableIds }: Props = $props();
 
   /** How much of a table's color the rectangle takes over the card color, as in the minimap. */
   const tableColorShare = 55;
@@ -37,8 +35,6 @@
   const lineOpacity = 0.7;
   const lineWidth = 1;
   const selectionWidth = 2;
-  /** A pointer that moved further than this between press and release panned; no click. */
-  const clickSlop = 4;
 
   type DrawInputs = {
     tables: readonly RectangleTable[];
@@ -106,53 +102,19 @@
     return () => observer.disconnect();
   });
 
-  // Clicks and double-clicks on the pane, from the parent, since the canvas takes no pointer
-  // events (so the pane beneath still pans).
-  $effect(() => {
-    const container = canvasElement?.parentElement;
-    if (!container) {
-      return;
-    }
-    let pressX = 0;
-    let pressY = 0;
-    const handlePointerDown = (event: PointerEvent) => {
-      pressX = event.clientX;
-      pressY = event.clientY;
-    };
-    const handleClick = (event: MouseEvent) => {
-      if (Math.hypot(event.clientX - pressX, event.clientY - pressY) > clickSlop) {
-        return;
-      }
-      const tableId = tableAtEvent(event);
-      if (tableId !== null) {
-        onSelectTable?.(tableId);
-      }
-    };
-    const handleDoubleClick = (event: MouseEvent) => {
-      const tableId = tableAtEvent(event);
-      if (tableId !== null) {
-        onZoomToTable?.(tableId);
-      }
-    };
-    // Capture phase: the pane may stop the press from bubbling, and a click is told from a pan by it.
-    container.addEventListener("pointerdown", handlePointerDown, true);
-    container.addEventListener("click", handleClick);
-    container.addEventListener("dblclick", handleDoubleClick);
-    return () => {
-      container.removeEventListener("pointerdown", handlePointerDown, true);
-      container.removeEventListener("click", handleClick);
-      container.removeEventListener("dblclick", handleDoubleClick);
-    };
-  });
-
-  /** The table under a pointer event on the pane, or null (elsewhere, or off every table). */
-  function tableAtEvent(event: MouseEvent): Id | null {
-    const target = event.target as Element | null;
-    if (!canvasElement || !drawnView || !target?.closest(".svelte-flow__pane")) {
+  /**
+   * The table drawn under a screen point (client coordinates), or null. The canvas takes no
+   * pointer events, so the canvas view hit-tests here from the pane's own click and from its
+   * double-click: the pane's click handler clears the selection, and Svelte runs it at the
+   * document root after any listener on an element, so a click handled anywhere else would be
+   * undone by it.
+   */
+  export function tableAtClientPoint(clientX: number, clientY: number): Id | null {
+    if (!canvasElement || !drawnView) {
       return null;
     }
     const box = canvasElement.getBoundingClientRect();
-    return tableAtPoint(drawnTables, drawnView, event.clientX - box.left, event.clientY - box.top);
+    return tableAtPoint(drawnTables, drawnView, clientX - box.left, clientY - box.top);
   }
 
   /** A CSS color (a theme token, a hex) as a color the 2D context reads, resolved once a theme. */
