@@ -75,6 +75,7 @@ The parts run one at a time, in order (all three change `ci.yml` or `scripts/acc
 - D3 (2026-12-10): a criterion's test that is named but whose suite did not run in this change (a no-op shard on a docs-only change) counts as not run (`passed: null`), never as failed; only a test that ran and failed, or a criterion with no test at all, fails an Accepted feature. Reason: no-op jobs must keep docs-only pull requests fast and green, as today.
 - D4 (2026-12-10): the website's e2e stays in `website.yml`; its reports are checked there, by the same `acceptance.ts` limited to the tests that workflow runs, rather than carried across workflows. Reason: artifacts are per workflow run, and `website.yml` has its own gate.
 - D5 (2026-12-10, adviser, part 2's Code section): the Rust report is placed in the `rust` suite by its file name, `rust-junit.xml` (`.config/nextest.toml`), checked before the other rules, as `performance-junit.xml` marks the performance suite. Reason: cargo-nextest names a top-level integration test without `::`, so the `::` rule alone misses it.
+- D6 (2026-12-11, adviser, part 3's Code section): the website's JUnit file becomes `website-junit.xml`, placed in the `website` suite by its name (as D5), and the website build runs `acceptance.ts --run-results-only`, which fails only on an Accepted feature's criterion without a passing test in this run; the doc checks stay with `ci.yml`'s `acceptance` job. Reason: a doc problem must not fail the site build twice, and the website report shares the app's `.spec.ts` class names.
 
 ## Handoff
 
