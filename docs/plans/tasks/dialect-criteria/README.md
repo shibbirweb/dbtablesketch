@@ -68,7 +68,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 - [x] Plan drafted 2026-12-10.
 - [x] Part 1 Audit (2026-12-10: `coverage.md` with the seven rows, Q1 open for the adviser)
-- [ ] Part 2 Core gaps (in progress: items 1 to 4, the tests, committed; items 5 and 6 next)
+- [x] Part 2 Core gaps (2026-12-10: unit tests for DB-04.1, DB-05.2, DB-06.1, DB-06.2, DB-07.1, DB-08.1; search only catalog types per D4)
 - [ ] Part 3 Driver link and ready
 
 ## Decisions
@@ -82,9 +82,10 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Done: part 1. `coverage.md` has the seven rows (DB-04.1 to DB-08.1) with evidence, gaps and Planned in, a "For part 2" and a "For part 3" list, Q1 and the sources (PostgreSQL 19 chapter 8, MySQL 9.7 chapter 13). No code changed. Base drift: `origin/develop` moved `e11e18a` to `b7fc66f`, docs only, no source change.
-- Left: part 2 (core gaps and unit tests, its list in `coverage.md`), then part 3 (`?driver=`, e2e, CHANGELOG, ready).
-- Findings: DB-04.1, DB-05.2, DB-06.1 and DB-08.1 are built and need only tests; DB-05.1 is not built (part 3); DB-06.2 lacks 13 PostgreSQL Table 8.1 types plus `jsonpath`, ranges and multiranges, and 5 MySQL types (`multipoint`, `multilinestring`, `multipolygon`, `geometrycollection`, `vector`); DB-07.1 lacks PostgreSQL `geometry` and `geography` in the catalog.
-- Decisions: D1 to D3, none new.
-- Files: `docs/plans/tasks/dialect-criteria/coverage.md`, this README.
-- Open questions: Q1 in `coverage.md`: the PostgreSQL picker equals the design preview's list and a pixel test compares it page by page, so adding about 30 types (DB-06.2, DB-07.1) would break preview parity. Suggested: catalog types beyond the preview's list are shown in the picker only when the typed text matches them; or the owner approves adding them to the preview. Part 2's catalog additions (its steps 5 and 6) wait for this; its steps 1 to 4 do not.
+- Done: part 2, in two commits (`5dd84b3` tests only, then the catalog). `coverage.md` Result filled for DB-04.1 (unit half), DB-05.2, DB-06.1, DB-06.2, DB-07.1 (core half) and DB-08.1. Code: `isListed?: boolean` on `CatalogType` (`packages/core-protocol/src/catalog.ts`, documented at `catalog.get` in `docs/plans/09-core-interface.md`), `searchOnlyType` and `length(null)` in `ts-core/type-catalog/catalog-type.ts`, the new search only types and aliases in `postgresql-types.ts` and `mysql-types.ts`, `matchingTypes` hides search only types from the unfiltered list (`features/tables-panel/column-type-text.ts`). The unfiltered pickers now list exactly the preview's names (31 PostgreSQL, 27 MySQL; MySQL lost `tinyblob`, `mediumblob`, `longblob`, `geometry`, `point`, `linestring`, `polygon` from the unfiltered list, all still found when typed). No DB-14 registry entry was needed: a kept type is exact when the other catalog knows it; the DB-14.1 shared types test now also covers `geometry` and `polygon`. Tests: `ts-core/import/sql/dialect-detection.test.ts` (new), `ts-core/type-catalog/type-catalog.test.ts` (new), `ts-core/type-catalog/explicit-types.test.ts` (new), `change-dialect.test.ts` and `tables-panel/column-editing.test.ts` (two CO counts now count listed types only). Local: core, tables-panel and core-protocol vitest pass, `bun run check` passes. Base drift: `origin/develop` at `f9084ff`, CI and docs only.
+- Left: part 3 (`?driver=`, e2e for DB-04.1, DB-05.1, DB-07.1 picker half, the CHANGELOG line for `?driver=` and the new types, every check green, the pull request ready).
+- Findings for part 3: the importer keeps an alias as written (`int[]` stays `int`, not `integer`); PostgreSQL export writes names unquoted. In the picker, `geometry`, `geography`, `int[]`, `set`, `year`, `date` are found by typing; `geometry` and `geography` show only when typed (D4).
+- Decisions: D1 to D4, none new. Note for the adviser: the Code section named the field `isListed`, camel case, in the wire protocol, where other fields are snake case (`array_dims`, `object_ids`); kept as written. Rename to `is_listed` before the Rust core copies it, if wanted.
+- CI: on `5dd84b3`, `e2e (app 3/3)` failed on `RL-09.2 dragging a line moves its bend point` (`relationships.spec.ts:420`, click timeout, twice); that commit only added unit tests, so not caused by this part. CI on the part's last commit: see the pull request.
+- Files: `coverage.md`, this README, the files under Done.
+- Open questions: none.

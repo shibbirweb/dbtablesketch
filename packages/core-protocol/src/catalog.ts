@@ -41,6 +41,11 @@ export type CatalogType = {
   supports: TypeAttribute[];
   /** A short English description for the picker. */
   description: string;
+  /**
+   * False for a search only type: the type picker shows it only when the typed text matches its
+   * name or an alias, so the unfiltered list stays the design preview's. Left out means listed.
+   */
+  isListed?: boolean;
 };
 
 export type TypeCatalog = {

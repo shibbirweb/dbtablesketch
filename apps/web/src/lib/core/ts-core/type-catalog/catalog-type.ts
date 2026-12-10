@@ -14,6 +14,7 @@ export function catalogType(
     aliases?: string[];
     params?: TypeParam[];
     supports?: readonly TypeAttribute[];
+    isListed?: boolean;
   } = {},
 ): CatalogType {
   return {
@@ -23,11 +24,25 @@ export function catalogType(
     family,
     supports: [...(options.supports ?? [])],
     description,
+    ...(options.isListed === false ? { isListed: false } : {}),
   };
 }
 
-/** One length parameter with its default (`varchar(255)`, `char(1)`, CO-18.1). */
-export function length(defaultLength: number, isRequired = false): TypeParam[] {
+/** A search only type (`isListed: false`): the picker shows it only when typed text matches it. */
+export function searchOnlyType(
+  name: string,
+  family: TypeFamily,
+  description: string,
+  options: { aliases?: string[]; params?: TypeParam[]; supports?: readonly TypeAttribute[] } = {},
+): CatalogType {
+  return catalogType(name, family, description, { ...options, isListed: false });
+}
+
+/**
+ * One length parameter with its default (`varchar(255)`, `char(1)`, CO-18.1); null when the type
+ * has no default length (`varbit` without one has no limit).
+ */
+export function length(defaultLength: number | null, isRequired = false): TypeParam[] {
   return [{ name: "length", required: isRequired, default: defaultLength }];
 }
 

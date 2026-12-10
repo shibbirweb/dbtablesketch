@@ -172,14 +172,18 @@ describe("dialect.change", () => {
       named("date"),
       named("bigint"),
       named("point"),
+      named("geometry"),
+      named("polygon"),
     ];
     const unknown = named("wallet_kind", ["x"]);
     for (const [from, to] of [
       ["postgresql", "mysql"],
       ["mysql", "postgresql"],
     ] as const) {
-      const { types } = await convertTypes(from, to, [...shared, unknown]);
+      const { types, applied } = await convertTypes(from, to, [...shared, unknown]);
       expect(types).toEqual([...shared, unknown]);
+      // Only the unknown type is reported: the spatial types both catalogs know are exact.
+      expect(applied.dialect_change?.columns_without_exact_match).toHaveLength(1);
     }
   });
 
