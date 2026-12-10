@@ -69,7 +69,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11, `coverage.md`; Q1 open for the adviser)
 - [x] Part 2 Fixes and unit tests (2026-12-11, head `4179199`, CI green)
-- [ ] Part 3 E2e and ready
+- [x] Part 3 E2e and ready (2026-12-11, head `955d7e3`, CI green)
 
 ## Decisions
 
@@ -82,12 +82,8 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 ## Handoff
 
-Each part replaces this section when it ends.
+Final summary for the fold.
 
-- Done: part 2, items 1 to 5 of `coverage.md` "For part 2" (option A, D4 and D6). SN-05.1 unit tests (`566d6cd`): MariaDB in the SQL loop, test renamed (`core/ts-core/export/export.test.ts:358`); "SN-05.1 the SVG draws every note of the diagram with its text" in `features/canvas-ui/image-export/diagram-svg.test.ts`. Shared `components/info-tooltip.svelte` (`ad9f362`): hover and focus open as before; click, touch, Enter and Space toggle; Escape, a click outside and blur close; pointerdown and click stop propagation; it lets the shared tooltip's own pointerdown run first so a pending hover open never reopens it after a click. Used by `features/diagrams/linked-file-badge.svelte` and by the table card's table and column comment icons (`features/canvas-ui/table-card/table-card.svelte`, snippet `commentIcon`, `side="top"`, `max-w-72 font-sans`), on both pages. The card's `aria-hidden` moved from the header and row containers onto their other children, so only the comment icons are exposed and Tab reaches them (D6). CI green on the head `4179199` (CI with e2e, parity and performance, and Website).
-- Deviations from the Code section: (1) the comment icons have no `aria-label` and `messages.tableCommentOf` was not added: the preview's card is `role="button"` named by its content, so the labels joined its name ("Table users, ... Comment on table users ...", failing `editor-design-preview.spec.ts:129`), and an explicit name on the card (`aria-labelledby`) fails axe's `label-content-name-mismatch`. Focus opens the tooltip, and the comment is then the icon's accessible description (Bits sets `aria-describedby` while open). (2) The icon does not stop `dblclick`: CO-04.2 double-clicks a row's middle, where `orders.total_cents`'s icon sits, to open the column. (3) Handlers are composed by hand, not with `mergeProps`: `bits-ui` is not a dependency of `apps/web`. (4) `role="note"` on the icons (as on the linked file badge): a focusable element with a widget role inside the preview's button card would fail axe's `nested-interactive`; `note` does not.
-- Tests changed for the new tooltip: CO-12.1 (`apps/web/tests/e2e/columns.spec.ts:446`) and TB-05.1 (`apps/web/tests/e2e/tables.spec.ts:193`) hover the icon and read `[data-slot="tooltip-content"]` instead of the old `title`.
-- Left: part 3. Its tests find the card icons by `[data-table-comment-icon]` and `[data-column-comment-icon]` (no accessible name), and the tooltip as `[data-slot="tooltip-content"]` inside the same header or row (not portaled). The PF-01.5 2,000-table budget missed by 1 to 3 ms once on `8b812a6` (no comments in those diagrams) and passed on the next two runs.
-- Decisions: D1 to D6; no new ones.
-- Files: `apps/web/src/lib/components/info-tooltip.svelte` (new), `apps/web/src/lib/features/diagrams/linked-file-badge.svelte`, `apps/web/src/lib/features/canvas-ui/table-card/table-card.svelte`, the two unit test files, `columns.spec.ts`, `tables.spec.ts`, `coverage.md` (Result filled for SN-05.1 SVG and SQL and both NV-06.1 rows).
+- Done: part 3. E2e tests: `apps/web/tests/e2e/export-notes.spec.ts` (SN-05.1: an SVG holds every note with its text, a PNG is drawn with a far-right note, an SQL export leaves the notes out) and `navigation-click-tooltips.spec.ts` (NV-06.1 on both pages: the linked file's tooltip on click, Enter and Space; the card's table and column comment icons on click and Enter, a click moves and selects nothing). Shared export helpers moved to `export-images-pages.ts`. CHANGELOG line under Unreleased > Changed. `coverage.md` Result filled for every row. CI green on `955d7e3`.
+- Whole task: SN-05.1 already held in code (unit tests from part 2, e2e now); NV-06.1 needed the shared `InfoTooltip` (D4, D6) on the linked file badge and the card's comment icons. Criteria are not ticked here; the adviser ticks them at the fold.
 - Open questions: none.
