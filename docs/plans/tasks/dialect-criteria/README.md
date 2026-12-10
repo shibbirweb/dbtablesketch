@@ -67,7 +67,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 ## Status
 
 - [x] Plan drafted 2026-12-10.
-- [ ] Part 1 Audit
+- [x] Part 1 Audit (2026-12-10: `coverage.md` with the seven rows, Q1 open for the adviser)
 - [ ] Part 2 Core gaps
 - [ ] Part 3 Driver link and ready
 
@@ -81,8 +81,9 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Done: the plan (README and 3 part files), part issues #537 to #539, draft pull request #540.
-- Left: parts 1 to 3. `coverage.md` does not exist yet; part 1 creates it.
-- Decisions: D1 to D3.
-- Files: `docs/plans/tasks/dialect-criteria/`.
-- Open questions: none.
+- Done: part 1. `coverage.md` has the seven rows (DB-04.1 to DB-08.1) with evidence, gaps and Planned in, a "For part 2" and a "For part 3" list, Q1 and the sources (PostgreSQL 19 chapter 8, MySQL 9.7 chapter 13). No code changed. Base drift: `origin/develop` moved `e11e18a` to `b7fc66f`, docs only, no source change.
+- Left: part 2 (core gaps and unit tests, its list in `coverage.md`), then part 3 (`?driver=`, e2e, CHANGELOG, ready).
+- Findings: DB-04.1, DB-05.2, DB-06.1 and DB-08.1 are built and need only tests; DB-05.1 is not built (part 3); DB-06.2 lacks 13 PostgreSQL Table 8.1 types plus `jsonpath`, ranges and multiranges, and 5 MySQL types (`multipoint`, `multilinestring`, `multipolygon`, `geometrycollection`, `vector`); DB-07.1 lacks PostgreSQL `geometry` and `geography` in the catalog.
+- Decisions: D1 to D3, none new.
+- Files: `docs/plans/tasks/dialect-criteria/coverage.md`, this README.
+- Open questions: Q1 in `coverage.md`: the PostgreSQL picker equals the design preview's list and a pixel test compares it page by page, so adding about 30 types (DB-06.2, DB-07.1) would break preview parity. Suggested: catalog types beyond the preview's list are shown in the picker only when the typed text matches them; or the owner approves adding them to the preview. Part 2's catalog additions (its steps 5 and 6) wait for this; its steps 1 to 4 do not.
