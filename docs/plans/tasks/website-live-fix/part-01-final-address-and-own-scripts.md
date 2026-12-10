@@ -56,8 +56,8 @@
 
 1. `git pull` on `fix/website-live-fix`.
 2. Follow the Code section; run the local checks.
-3. Tick this part in Status and rewrite Handoff, commit (`fix:[#503] test the live site at its final address and only its own scripts`), push, wait for every check (`gh pr checks <n> --watch`, CodeQL too) and fix what this part broke.
-4. Write the pull request description (summary: the two causes from D3 and the two fixes; test plan as plain bullets, including "website live passes on the merge commit (checked by the adviser after the merge)"; `Part of #503`, not `Closes`), then `gh pr ready <n>`.
+3. Tick this part in Status and rewrite Handoff, commit (`fix:[#503] test the live site at its final address and only its own scripts`), push, wait for every check (`gh pr checks 505 --watch`, CodeQL too) and fix what this part broke.
+4. Write the pull request description (summary: the two causes from D3 and the two fixes; test plan as plain bullets, including "website live passes on the merge commit (checked by the adviser after the merge)"; `Part of #503`, not `Closes`), then `gh pr ready 505`.
 
 ## Done when
 

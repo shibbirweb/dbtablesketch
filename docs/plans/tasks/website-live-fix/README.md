@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/website-live-fix` | 2026-12-10 |
 | Branch | `fix/website-live-fix` from `origin/develop` at `56b02b8`; every part pulls it first | 2026-12-10 |
 | Commits | `<type>:[#503] summary` (#503 is the issue) | 2026-12-10 |
-| Pull request | to be opened by the adviser (draft; part 1 marks it ready) | 2026-12-10 |
+| Pull request | #505 (draft; part 1 marks it ready) | 2026-12-10 |
 | CI | every part | 2026-12-10 |
 | Issues | #503; part sub-issue in the Parts table (label `part`) | 2026-12-10 |
 | Criteria | none new; the fix makes WS-01.3, PG-10.1 and WS-10.3 pass on the live site | 2026-12-10 |
