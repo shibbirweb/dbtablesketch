@@ -242,7 +242,8 @@ jobs:
           - { project: app, shard: 3/3 }
           - { project: parity, shard: 1/2 }
           - { project: parity, shard: 2/2 }
-    runs-on: ubuntu-latest
+    # ubuntu-24.04, not ubuntu-latest (26.04): Playwright's --with-deps fonts are missing there (#548).
+    runs-on: ubuntu-24.04
     steps:
       - if: needs.changes.outputs.js != 'true'
         run: echo "No JavaScript or TypeScript changes, nothing to test end to end."
@@ -287,7 +288,8 @@ jobs:
   # Playwright tracing off.
   performance:
     needs: changes
-    runs-on: ubuntu-latest
+    # ubuntu-24.04, not ubuntu-latest (26.04): Playwright's --with-deps fonts are missing there (#548).
+    runs-on: ubuntu-24.04
     steps:
       - if: needs.changes.outputs.canvas != 'true'
         run: echo "No canvas changes, nothing to measure."
