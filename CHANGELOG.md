@@ -55,6 +55,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Fixed
 
+- Shortcuts follow the character printed on your key on UK, German and French keyboards: for example Ctrl+Y no longer undoes on a German keyboard, Ctrl+Q no longer selects all on a French one, and the left panel toggles with the key that prints \ or |.
 - A very large diagram (thousands of tables) opens where you left it, at the zoom and place you last viewed, instead of at the top-left at 100%.
 - A long MySQL enum or set type no longer pushes the column name out of its row on the canvas.
 - Changing a column's type right after switching on Unsigned or Auto increment clears the attribute when the new type does not take it.

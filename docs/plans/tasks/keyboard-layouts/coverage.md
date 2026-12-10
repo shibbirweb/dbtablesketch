@@ -199,6 +199,8 @@ Each case dispatches a `keydown` on the canvas (`new KeyboardEvent("keydown", { 
 5. DE `Ctrl+Y` after an undo: `y` / `KeyZ`, Ctrl redoes (the undone table comes back), and DE `Ctrl+-`: `-` / `Slash`, Ctrl does not open the shortcuts sheet. Real page only (the preview passes the first half by hand).
 6. UK `Ctrl+Shift+\`: `|` / `IntlBackslash`, Ctrl, Shift toggles the left panel. Real page only (X7 on the preview).
 
+Result (part 3, 2026-12-11): all six cases are in `apps/web/tests/e2e/navigation-keyboard-layouts.spec.ts` as `NV-09.2 ...` tests; 1 to 4 on both pages, 5 and 6 on the real page only (G2, G4, G5, G6 end to end).
+
 ## Questions
 
 - Q1 (for the owner, through the adviser): the preview matches keys by hand and has its own layout gaps: X3 (FR `Ctrl/Cmd+à`), X4, X5 (`Mod+Alt+N` has no key handler), X7 (UK printed `\`) and X8 (DE `Ctrl/Cmd+Shift+#` toggles the panel, so `Mod+'` is unreachable on DE). The rules say the preview is never changed without the owner. Recommended: part 2 changes the real page's matcher only; part 3 runs the cases both pages pass on both pages and the rest on the real page only (as listed above); a follow-up with the owner's approval moves the preview's `handleShortcut` onto `matchesShortcut`, so both pages match keys the same way.
