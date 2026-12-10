@@ -38,6 +38,24 @@ async function openThemeSubmenu(page: Page) {
   await page.getByRole("menuitem", { name: "Theme" }).click();
 }
 
+/** Picks a theme in View > Theme and makes sure the menu is closed afterwards. */
+async function chooseTheme(page: Page, choiceName: "System" | "Light" | "Dark") {
+  await openThemeSubmenu(page);
+  await page.getByRole("menuitemradio", { name: choiceName }).click();
+  await closeThemeSubmenu(page);
+}
+
+/** Closes View > Theme after it was only opened to read it. */
+async function closeThemeSubmenu(page: Page) {
+  const viewButton = page.getByRole("button", { name: "View", exact: true });
+  await expect(async () => {
+    if ((await viewButton.getAttribute("aria-expanded")) === "true") {
+      await page.keyboard.press("Escape");
+    }
+    await expect(viewButton).toHaveAttribute("aria-expanded", "false", { timeout: 500 });
+  }).toPass();
+}
+
 async function expectNoContrastViolations(page: Page, state: string) {
   const results = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
   expect(results.violations, `${state}: ${JSON.stringify(results.violations, null, 2)}`).toEqual(
@@ -156,15 +174,16 @@ test.describe("light and dark theme", () => {
       await expect(choices.nth(0)).toBeChecked();
 
       await page.getByRole("menuitemradio", { name: "Light" }).click();
+      await closeThemeSubmenu(page);
       await expect(html(page)).not.toHaveClass(/dark/);
 
       await openThemeSubmenu(page);
       await expect(page.getByRole("menuitemradio", { name: "Light" })).toBeChecked();
       await page.getByRole("menuitemradio", { name: "Dark" }).click();
+      await closeThemeSubmenu(page);
       await expect(html(page)).toHaveClass(/dark/);
 
-      await openThemeSubmenu(page);
-      await page.getByRole("menuitemradio", { name: "System" }).click();
+      await chooseTheme(page, "System");
       await page.emulateMedia({ colorScheme: "light" });
       await expect(html(page)).not.toHaveClass(/dark/);
     });
@@ -177,21 +196,19 @@ test.describe("light and dark theme", () => {
     await openDiagramFile(page, generateDiagram(2));
     await expect(html(page)).toHaveClass(/dark/);
 
-    await openThemeSubmenu(page);
-    await page.getByRole("menuitemradio", { name: "Light" }).click();
+    await chooseTheme(page, "Light");
     await expect(html(page)).not.toHaveClass(/dark/);
     await page.reload();
     await expect(html(page)).not.toHaveClass(/dark/);
     await openThemeSubmenu(page);
     await expect(page.getByRole("menuitemradio", { name: "Light" })).toBeChecked();
-    await page.keyboard.press("Escape");
+    await closeThemeSubmenu(page);
 
     await page.goto(`${basePath}/`);
     await expect(html(page)).not.toHaveClass(/dark/);
 
     await page.goBack();
-    await openThemeSubmenu(page);
-    await page.getByRole("menuitemradio", { name: "System" }).click();
+    await chooseTheme(page, "System");
     await page.reload();
     await expect(html(page)).toHaveClass(/dark/);
   });
@@ -253,12 +270,13 @@ test.describe("light and dark theme", () => {
       await openThemeSubmenu(page);
       await expect(page.getByRole("menuitemradio", { name: "Dark" })).toBeVisible();
       await expectNoContrastViolations(page, `${colorScheme} View > Theme`);
-      await page.keyboard.press("Escape");
+      await closeThemeSubmenu(page);
     });
 
     test(`TH-01.2 the diagram list's dialogs pass contrast in ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
       await page.goto(`${basePath}/`);
+      await expect(page.getByText("No diagrams in this browser yet")).toBeVisible();
       await saveDiagramsInBrowser(page, [
         { id: "blog", name: "Blog", dialect: "postgresql", tableCount: 3, savedAt: minutesAgo(5) },
       ]);
