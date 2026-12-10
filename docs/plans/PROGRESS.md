@@ -79,8 +79,7 @@ in [HISTORY.md](HISTORY.md).
   (all edited in `12-phase-0.md`, whose Status now says done), 3 gaps
   filed (#513 to #515, Next up 2). No code or setting changed and no
   feature was marked Accepted (Definition of Done item 9 needs a beta).
-  AGENTS.md's "Current phase: Phase 0" heading is out of date too (left
-  for the owner). The `performance` job on `develop` failed once on
+  AGENTS.md's Current phase section now says Phase 1 (#517). The `performance` job on `develop` failed once on
   `d8252ae` (PF-01.4 panning at 2,000 tables, a long-task budget; re-run).
   Parts 1 to 3 ran on Opus, part 4 on Sonnet; every part passed its
   first check (part 1's session stopped once on a lost API connection
@@ -301,3 +300,6 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   part 4 (Sonnet) brought the doc up to date and filed the gaps #513,
   #514 and #515. Stage row now Phase 1. The D12 and D11 details are Next
   up 1, the review's gaps Next up 2.
+- 2026-12-10: AGENTS.md's Current phase section says Phase 1, the
+  single-user editor in static mode (owner's approval after the Phase 0
+  review).

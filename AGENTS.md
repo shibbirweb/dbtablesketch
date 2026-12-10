@@ -49,11 +49,14 @@ https://github.com/shibbirweb/dbtablesketch (naming details in decision D9).
   never a growing `match`. Add an abstraction only when a second real use or
   a test needs it.
 
-## Current phase: Phase 0, repository setup
+## Current phase: Phase 1, single-user editor in static mode
 
-- Planning was declared complete on 2026-11-29. Phase 0 follows
-  `docs/plans/12-phase-0.md`, one workstream per pull request; read a
-  feature's acceptance criteria before starting it.
+- Planning was declared complete on 2026-11-29. Phase 0 (repository
+  setup, `docs/plans/12-phase-0.md`) is done and was reviewed against its
+  plan on 2026-12-10. Phase 1 builds the static mode editor for the first
+  beta, `0.1.0-beta.1` (`docs/plans/03-feature-scope.md`), one task per
+  plan folder (see Small parts, one session each); read a feature's
+  acceptance criteria before starting it.
 - All planning docs live in `docs/plans/` as numbered markdown files, indexed
   in `docs/plans/README.md`. Update the index when adding a doc.
 - Mark unverified facts as (verify) and list sources at the end of each
