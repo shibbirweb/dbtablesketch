@@ -69,7 +69,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11: `coverage.md`, 14 rows, Q1 and Q2 for the adviser)
-- [ ] Part 2 Core rules (in progress 2026-12-11: items 1 to 6 committed, `optional_mismatch` ids restored after CV-19.4, waiting for CI)
+- [x] Part 2 Core rules (2026-12-11: twelve codes tested in `validation-rules.test.ts`, CI green on `afdba3f`; `optional_mismatch` names no table, see Handoff)
 - [ ] Part 3 Panel, export and ready
 
 ## Decisions
@@ -83,10 +83,10 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 ## Handoff
 
-- In progress: part 2. Items 1 to 6 of coverage.md's For part 2 are committed: the rules (messages, table ids, the two new missing references, `canonicalTypeName`) and `ts-core/validation/validation-rules.test.ts` (19 tests, every EX-12.1 code plus the dialect change, SQLite and EX-12.3 core tests). coverage.md has a Result on every row. CI on `f20407c` failed CV-19.4 "a hovered and a selected table" (12 pixels on the online shop's selected `products`), so `optional_mismatch` is back to `[relationship, from columns]`; waiting for CI on that fix.
-- For the adviser: `optional_mismatch` names no table. With the `from` table, the online shop's `products` (`products.category_id` is not nullable, the relationship optional) gets a badge the design preview does not draw; the badge is hidden in the comparison, but its presence changes the selected header by 12 pixels (CV-19.4, `design-parity.spec.ts:73`). Part 3's planned e2e "a relationship issue locates its table and badges it (optional mismatch)" should use `foreign_key_type_mismatch` instead, or the owner decides whether the preview gets this badge.
-- Not this part: RL-09.2 (`relationships.spec.ts:420`, the Redo click times out) failed in `e2e (app 3/3)` on `f20407c` and fails the same way on `feat/dialect-criteria` (run 48614115253), which has none of these changes.
-- Left: CI on the head commit, then the Status tick; then part 3.
-- Decisions: D1 to D6.
+- Done: part 2. coverage.md's For part 2 items 1 to 6: `table_without_primary_key` worded as the preview, the duplicate name messages name the first object's own name, table ids in `object_ids` (missing references of columns, indexes and relationships, `relationship_column_count`, `foreign_key_type_mismatch` and `relationship_target_not_unique`), `missing_reference` also checks an enum's `schema_id` and a table's `records.columns`, `foreign_key_type_mismatch` compares `canonicalTypeName` (alias to catalog name, array dimensions). `09-core-interface.md` has the sentence on table ids. `ts-core/validation/validation-rules.test.ts`: 19 tests, one or more per code titled `EX-12.1 <code> ...` (reported through `issues_changed`, the `issues` event and `validate`; cleared by the fix), plus the MySQL to PostgreSQL index name and undo, SQLite `unknown_type`, and `EX-12.3 apply and an SQL export still succeed on a document with errors`. Every coverage.md row has a Result. All 29 checks passed on `afdba3f`.
+- For the adviser: `optional_mismatch` names no table (deviation from item 3, as the Code section says to do). With the `from` table, the online shop's `products` (`products.category_id` not nullable, the relationship optional) got a badge the design preview does not draw; the badge is hidden in the comparison, but it still changed the selected header by 12 pixels, so CV-19.4 "a hovered and a selected table" failed on `f20407c` (`design-parity.spec.ts:73`). Part 3's planned e2e "a relationship issue locates its table and badges it (optional mismatch, real page)" should use `foreign_key_type_mismatch` instead, unless the owner decides the preview gets this badge.
+- Not this part: RL-09.2 (`relationships.spec.ts:420`, the Redo click times out) failed in `e2e (app 3/3)` on `f20407c` and fails the same way on `feat/dialect-criteria` (run 48614115253), which has none of these changes; it passed on `afdba3f`, so it looks flaky.
+- Left: part 3 (panel order by table, e2e in `issues-schema.spec.ts`, CHANGELOG, every check, `gh pr ready 546`).
+- Decisions: D1 to D6; no new ones.
 - Files: `ts-core/validation/error-rules.ts`, `ts-core/validation/warning-rules.ts`, `ts-core/validation/validation-rules.test.ts`, `docs/plans/09-core-interface.md`, `coverage.md`, this README.
-- Open questions: none new.
+- Open questions: whether the preview should badge an optional mismatch (see For the adviser); part 3 does not depend on it if it uses another relationship issue.
