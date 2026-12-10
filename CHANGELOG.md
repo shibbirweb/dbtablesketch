@@ -48,6 +48,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 - Fit to view, Shift+1, zoom to selection and opening a diagram now frame the diagram as the design preview does: a little more room above and below than at the sides, the diagram sitting slightly high, and never zoomed out below 45%, so table names stay readable; a larger diagram is shown in the middle and the rest is a pan away.
 - The dialect in the status bar is a menu, as in the design preview: pick PostgreSQL or MySQL to switch the diagram. Each column type becomes the other dialect's nearest type, `now()` and `CURRENT_TIMESTAMP` follow, MySQL enum and set values become a PostgreSQL enum type per column and back, and the whole switch is one undo step. Every column whose type had no exact match (uuid to char(36), timestamptz to datetime) is listed in the Issues panel with its old and new type.
 - A column type your database does not know is listed in the Issues panel worded as in the design preview, with the type as you wrote it: "users.email uses citext, which is not a MySQL type; it is kept as a custom type".
+- The Issues panel lists a diagram's issues table by table, as the design preview does, and issues about relationships, foreign keys whose type differs from the column they point to, and references to missing objects now take you to their table with Show on canvas and add to its badge. "users has no primary key" and the duplicate name warnings are worded with the table's or column's own name.
 
 ### Fixed
 

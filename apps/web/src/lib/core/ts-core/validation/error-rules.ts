@@ -1,5 +1,5 @@
 // Errors: the document is inconsistent (06-data-model.md, Validation).
-import type { Diagram, Id, Issue } from "@dbtablesketch/core-protocol";
+import type { Column, Diagram, Id, Issue, Table } from "@dbtablesketch/core-protocol";
 
 import { collectObjectIds } from "../document-lookup";
 import { nameKey, type ValidationRule } from "./validation-rule";
@@ -7,84 +7,104 @@ import { nameKey, type ValidationRule } from "./validation-rule";
 function missingReferences(document: Diagram): Issue[] {
   const ids = collectObjectIds(document);
   const issues: Issue[] = [];
-  const report = (ownerId: Id, missingId: Id, what: string) =>
+  // The ids start with the table the owner belongs to, when there is one, so the panel can locate
+  // the issue and the table shows its badge.
+  const report = (objectIds: Id[], missingId: Id, what: string) =>
     issues.push({
       code: "missing_reference",
       message: `${what} points to ${missingId}, which does not exist`,
-      object_ids: [ownerId],
+      object_ids: objectIds,
     });
+  for (const namedEnum of document.schema.enums) {
+    if (namedEnum.schema_id && ids.get(namedEnum.schema_id) !== "schema") {
+      report([namedEnum.id], namedEnum.schema_id, `Enum ${namedEnum.name}'s schema`);
+    }
+  }
   for (const table of document.schema.tables) {
     if (table.schema_id && ids.get(table.schema_id) !== "schema") {
-      report(table.id, table.schema_id, `Table ${table.name}'s schema`);
+      report([table.id], table.schema_id, `Table ${table.name}'s schema`);
     }
     if (table.group_id && ids.get(table.group_id) !== "group") {
-      report(table.id, table.group_id, `Table ${table.name}'s group`);
+      report([table.id], table.group_id, `Table ${table.name}'s group`);
     }
     const columnIds = new Set(table.columns.map((column) => column.id));
     for (const column of table.columns) {
       if ("enum_id" in column.type && ids.get(column.type.enum_id) !== "enum") {
-        report(column.id, column.type.enum_id, `Column ${table.name}.${column.name}'s enum`);
+        report(
+          [table.id, column.id],
+          column.type.enum_id,
+          `Column ${table.name}.${column.name}'s enum`,
+        );
       }
     }
     for (const index of table.indexes) {
       for (const part of index.parts) {
         if ("column_id" in part && !columnIds.has(part.column_id)) {
-          report(index.id, part.column_id, `An index of table ${table.name}`);
+          report([table.id, index.id], part.column_id, `An index of table ${table.name}`);
         }
+      }
+    }
+    for (const columnId of table.records?.columns ?? []) {
+      if (!columnIds.has(columnId)) {
+        report([table.id], columnId, `Table ${table.name}'s records`);
       }
     }
   }
   for (const relationship of document.schema.relationships) {
+    const endTableIds = [relationship.from.table_id, relationship.to.table_id].filter(
+      (tableId) => ids.get(tableId) === "table",
+    );
+    const relationshipIds = [relationship.id, ...new Set(endTableIds)];
     for (const end of [relationship.from, relationship.to]) {
       const table = document.schema.tables.find((candidate) => candidate.id === end.table_id);
       if (!table) {
-        report(relationship.id, end.table_id, "A relationship");
+        report(relationshipIds, end.table_id, "A relationship");
         continue;
       }
       for (const columnId of end.column_ids) {
         if (!table.columns.some((column) => column.id === columnId)) {
-          report(relationship.id, columnId, "A relationship");
+          report(relationshipIds, columnId, "A relationship");
         }
       }
     }
   }
   for (const note of document.schema.notes) {
     if (note.group_id && ids.get(note.group_id) !== "group") {
-      report(note.id, note.group_id, "A note's group");
+      report([note.id], note.group_id, "A note's group");
     }
   }
   return issues;
 }
 
 function duplicateTableNames(document: Diagram): Issue[] {
-  const byName = new Map<string, Id[]>();
+  const byName = new Map<string, Table[]>();
   for (const table of document.schema.tables) {
     const key = `${table.schema_id ?? ""}\u0000${nameKey(table.name)}`;
-    byName.set(key, [...(byName.get(key) ?? []), table.id]);
+    byName.set(key, [...(byName.get(key) ?? []), table]);
   }
-  return [...byName.entries()]
-    .filter(([, tableIds]) => tableIds.length > 1)
-    .map(([key, tableIds]) => ({
+  return [...byName.values()]
+    .filter((tables) => tables.length > 1)
+    .map((tables) => ({
       code: "duplicate_table_name",
-      message: `${tableIds.length} tables are named ${key.split("\u0000")[1]}`,
-      object_ids: tableIds,
+      message: `${tables.length} tables are named ${tables[0]!.name}`,
+      object_ids: tables.map((table) => table.id),
     }));
 }
 
 function duplicateColumnNames(document: Diagram): Issue[] {
   const issues: Issue[] = [];
   for (const table of document.schema.tables) {
-    const byName = new Map<string, Id[]>();
+    const byName = new Map<string, Column[]>();
     for (const column of table.columns) {
       const key = nameKey(column.name);
-      byName.set(key, [...(byName.get(key) ?? []), column.id]);
+      byName.set(key, [...(byName.get(key) ?? []), column]);
     }
-    for (const [name, columnIds] of byName) {
-      if (columnIds.length > 1) {
+    for (const columns of byName.values()) {
+      if (columns.length > 1) {
         issues.push({
           code: "duplicate_column_name",
-          message: `Table ${table.name} has ${columnIds.length} columns named ${name}`,
-          object_ids: [table.id, ...columnIds],
+          message: `Table ${table.name} has ${columns.length} columns named ${columns[0]!.name}`,
+          object_ids: [table.id, ...columns.map((column) => column.id)],
         });
       }
     }
@@ -112,6 +132,7 @@ function multiplePrimaryKeys(document: Diagram): Issue[] {
 }
 
 function relationshipColumnCounts(document: Diagram): Issue[] {
+  const tableIds = new Set(document.schema.tables.map((table) => table.id));
   return document.schema.relationships
     .filter(
       (relationship) => relationship.from.column_ids.length !== relationship.to.column_ids.length,
@@ -119,7 +140,9 @@ function relationshipColumnCounts(document: Diagram): Issue[] {
     .map((relationship) => ({
       code: "relationship_column_count",
       message: `Relationship ${relationship.name ?? relationship.id} links ${relationship.from.column_ids.length} columns to ${relationship.to.column_ids.length}`,
-      object_ids: [relationship.id],
+      object_ids: tableIds.has(relationship.from.table_id)
+        ? [relationship.id, relationship.from.table_id]
+        : [relationship.id],
     }));
 }
 

@@ -11,7 +11,7 @@ import type {
 
 import { columnTypeText } from "../column-type-text";
 import { findCatalogType, hasTypeCatalog, isKnownType } from "../type-catalog";
-import type { ValidationRule } from "./validation-rule";
+import { nameKey, type ValidationRule } from "./validation-rule";
 
 /** The longest identifier each dialect accepts; SQLite has no limit. */
 const identifierLimits: Record<Dialect, number | null> = {
@@ -31,7 +31,7 @@ function tableWithoutPrimaryKey(document: Diagram): Issue[] {
     )
     .map((table) => ({
       code: "table_without_primary_key",
-      message: `Table ${table.name} has no primary key`,
+      message: `${table.name} has no primary key`,
       object_ids: [table.id],
     }));
 }
@@ -54,22 +54,35 @@ function resolveEnds(document: Diagram) {
   });
 }
 
-function typeKey(type: ColumnType): string {
-  return "enum_id" in type ? `enum:${type.enum_id}` : type.name.toLowerCase();
+/**
+ * The type a column means, for comparing a foreign key with its target: the catalog's name for a
+ * name or an alias (`int` is PostgreSQL's `integer`), the name itself for a custom type, a named
+ * enum by its id, each with its array dimensions.
+ */
+function canonicalTypeName(dialect: Dialect, column: Column): string {
+  const type = column.type;
+  const name =
+    "enum_id" in type
+      ? `enum:${type.enum_id}`
+      : (findCatalogType(dialect, type.name)?.name ?? nameKey(type.name));
+  return `${name}${"[]".repeat(type.array_dims)}`;
 }
 
 function foreignKeyTypeMismatch(document: Diagram): Issue[] {
   return resolveEnds(document).flatMap(({ relationship, from, to }) =>
     from.columns.flatMap((column, position) => {
       const target = to.columns[position];
-      if (!target || typeKey(column.type) === typeKey(target.type)) {
+      if (
+        !target ||
+        canonicalTypeName(document.dialect, column) === canonicalTypeName(document.dialect, target)
+      ) {
         return [];
       }
       return [
         {
           code: "foreign_key_type_mismatch",
           message: `${from.table.name}.${column.name} and ${to.table.name}.${target.name} have different types`,
-          object_ids: [relationship.id, column.id, target.id],
+          object_ids: [relationship.id, from.table.id, column.id, target.id],
         },
       ];
     }),
@@ -98,7 +111,7 @@ function targetNotUnique(document: Diagram): Issue[] {
     .map(({ relationship, to }) => ({
       code: "relationship_target_not_unique",
       message: `Relationship ${relationship.name ?? relationship.id} points to columns of ${to.table.name} that are not a primary key or unique`,
-      object_ids: [relationship.id, ...to.columns.map((column) => column.id)],
+      object_ids: [relationship.id, to.table.id, ...to.columns.map((column) => column.id)],
     }));
 }
 
@@ -114,6 +127,8 @@ function optionalMismatch(document: Diagram): Issue[] {
         message: relationship.from_optional
           ? `Relationship ${relationship.name ?? relationship.id} is optional, but its foreign key in ${from.table.name} is not nullable`
           : `Relationship ${relationship.name ?? relationship.id} is required, but its foreign key in ${from.table.name} is nullable`,
+        // No table yet: the online shop's products would get a badge the design preview does not
+        // draw, which changes its selected header (CV-19.4).
         object_ids: [relationship.id, ...from.columns.map((column) => column.id)],
       },
     ];
