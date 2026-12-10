@@ -86,7 +86,7 @@ The parts run one at a time, in order: parts 2 and 3 add rows after part 1's; pa
 
 - [x] Plan drafted 2026-12-10.
 - [x] Part 1 Done-when and runtimes (2026-12-10, R01 to R18)
-- [ ] Part 2 Workstreams W1 to W5
+- [x] Part 2 Workstreams W1 to W5 (2026-12-10, R19 to R45)
 - [ ] Part 3 Workstreams W6 to W10
 - [ ] Part 4 Apply findings
 
@@ -101,8 +101,8 @@ The parts run one at a time, in order: parts 2 and 3 add rows after part 1's; pa
 
 Each part replaces this section when it ends.
 
-- Done: part 1 (2026-12-10). `findings.md` created with R01 to R18 for `12-phase-0.md:1` to `:101`: 9 holds (R02, R03, R05, R06, R08, R09, R10, R13, R15), 8 drift (R01, R04, R07, R12, R14, R16, R17, R18; R07 is `adviser:`, for the fold), 1 gap (R11, Dependabot security updates are off), 0 superseded. Next free ID: R19.
-- Left: parts 2, 3 and 4. Part 3: `12-phase-0.md:506` has the same "DR-07.1 to DR-07.3" range as R16 (DR-07.4 added in #360). Part 4: R04, R12, R16 and R17 actions contain backticks or pipes escaped for the table (`\``, `\|`); unescape them when editing the doc. R15 lists every workstream pull request, which parts 2 and 3 can reuse.
+- Done: part 1 (R01 to R18) and part 2 (2026-12-10, R19 to R45 for `12-phase-0.md:102` to `:261`): 20 holds (R19, R20, R22 to R29, R31, R34 to R36, R39, R41 to R45), 5 drift (R21, R30, R32, R33, R40), 2 gaps: R37 (Playwright and Rust test results never reach the `acceptance` job, so the first Accepted feature with such criteria fails `acceptance.ts --reports`) and R38 (the `pr` check refuses Dependabot pull requests: #491 fails on its `chore:[#310]: ...` title and its `Signed-off-by` trailer). 0 superseded. Next free ID: R46.
+- Left: parts 3 and 4. Part 3: R37 also covers W5 `:253` to `:254`; R35 lists which CI scripts are tested from which test file; #491 (open Dependabot pull request) is the only Dependabot pull request so far. Part 4: R21, R30, R32, R33 and R40 actions contain escaped backticks and pipes (`\``, `\|`); R33 adds two table rows after the `acceptance` row. R38 is a gap only (an issue, no doc edit); the "(verify)" at `12-phase-0.md:189` stays until that issue is fixed.
 - Decisions: D1 to D4; none new.
-- Files: `docs/plans/tasks/phase-0-review/findings.md`, this README.
+- Files: `docs/plans/tasks/phase-0-review/findings.md`, this README. Local checks: `bun scripts/ci/no-em-dash.ts`, Prettier on the plan folder.
 - Open questions: none.
