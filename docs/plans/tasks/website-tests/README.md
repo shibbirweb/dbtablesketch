@@ -66,7 +66,7 @@ The parts run one at a time, in order: 3 needs 2's scores; 1 stands alone but ru
 ## Status
 
 - [x] Plan drafted 2026-12-10.
-- [ ] Part 1 Link crawler and axe named
+- [x] Part 1 Link crawler and axe named
 - [ ] Part 2 Lighthouse test
 - [ ] Part 3 Budgets green and ready
 
@@ -81,8 +81,8 @@ The parts run one at a time, in order: 3 needs 2's scores; 1 stands alone but ru
 
 Each part replaces this section when it ends.
 
-- Done: the plan (README and 3 part files), part issues #498 to #500 under #288.
-- Left: parts 1 to 3.
-- Decisions: D1 to D4.
-- Files: `docs/plans/tasks/website-tests/`, `docs/plans/07-site.md` (Tests row).
+- Done: part 1. In `website/tests/e2e/site.spec.ts` the crawler test is named `WS-10.1 every page loads ...` (starts from the landing page, every docs page, `/changelog/`, `/llms.txt`, `/llms-full.txt`, follows links in the text files, checks an h1 on each HTML page, still skips crawling inside `/app/`) and the axe tests are named `WS-10.2 axe finds ...`. `bun run check` passes; the website e2e runs only in CI.
+- Left: part 2 (Lighthouse test, WS-10.3), part 3.
+- Decisions: D1 to D4, no new ones.
+- Files: `website/tests/e2e/site.spec.ts`. WS-10.1 and WS-10.2 are covered by those tests, for ticking at the fold.
 - Open questions: none.

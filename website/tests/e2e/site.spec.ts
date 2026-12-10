@@ -222,9 +222,18 @@ test.describe("Pages site", () => {
     expect(new URL(page.url()).pathname).toBe(`${basePath}/no-such-page/`);
   });
 
-  test("every internal link resolves", async ({ page, request }) => {
+  test("WS-10.1 every page loads under the base path and every internal link resolves", async ({
+    page,
+    request,
+  }) => {
     const visited = new Set<string>();
-    const queue = [`${basePath}/`];
+    const queue = [
+      `${basePath}/`,
+      ...docsPageOrder(wikiFolder).map((docsPath) => `${basePath}${docsPath}`),
+      `${basePath}/changelog/`,
+      `${basePath}/llms.txt`,
+      `${basePath}/llms-full.txt`,
+    ];
     while (queue.length > 0) {
       const path = queue.shift() ?? "";
       if (visited.has(path)) {
@@ -236,7 +245,22 @@ test.describe("Pages site", () => {
       if (path.startsWith(`${basePath}/app/`)) {
         continue;
       }
+      if (path.endsWith(".txt")) {
+        const markdownLinks = [...(await response.text()).matchAll(/\]\((\/[^)\s]+)\)/g)];
+        for (const markdownLink of markdownLinks) {
+          // The targets are absolute paths; drop any # part.
+          const linkedPath = (markdownLink[1] ?? "").split("#")[0] ?? "";
+          if (linkedPath.startsWith(`${basePath}/`)) {
+            queue.push(linkedPath);
+          }
+        }
+        continue;
+      }
       await page.goto(path);
+      await expect(
+        page.getByRole("heading", { level: 1 }).first(),
+        `${path} has no h1`,
+      ).toBeVisible();
       const hrefs = await page
         .locator("a[href]")
         .evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));
@@ -254,12 +278,17 @@ test.describe("Pages site", () => {
         `${basePath}/docs/getting-started/`,
         `${basePath}/changelog/`,
         `${basePath}/app/`,
+        `${basePath}/llms.txt`,
+        `${basePath}/llms-full.txt`,
       ]),
     );
+    for (const docsPath of docsPageOrder(wikiFolder)) {
+      expect(visited.has(`${basePath}${docsPath}`), `${docsPath} was not visited`).toBe(true);
+    }
   });
 
   for (const pagePath of ["/", "/docs/", "/changelog/"]) {
-    test(`axe finds no accessibility violations on ${pagePath} in light and dark`, async ({
+    test(`WS-10.2 axe finds no accessibility violations on ${pagePath} in light and dark`, async ({
       page,
     }) => {
       for (const colorScheme of ["light", "dark"] as const) {
