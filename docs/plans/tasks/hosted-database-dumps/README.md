@@ -68,7 +68,7 @@ The parts run one at a time, in order: 2 follows part 1's `dump-shapes.md`, 3 fo
 
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Dump shapes (2026-12-11)
-- [ ] Part 2 Fixtures and importer
+- [x] Part 2 Fixtures and importer (2026-12-11)
 - [ ] Part 3 Import dialog and ready
 
 ## Decisions
@@ -83,8 +83,9 @@ The parts run one at a time, in order: 2 follows part 1's `dump-shapes.md`, 3 fo
 
 Each part replaces this section when it ends.
 
-- Done: part 2 code, waiting for CI on its first commit (Status ticked once CI passes).
-- Left: CI on the commit, then tick part 2 and write the final Handoff; part 3.
+- Done: part 2, in `272aeda` (all 29 CI checks passed on it, CodeQL and performance too). Five fixtures written by us (D3) in `apps/web/src/lib/core/ts-core/import/sql/fixtures/hosted-dumps/` (`supabase.sql`, `neon.sql`, `rds-postgresql.sql`, `planetscale.sql`, `rds-mysql.sql`, each a different made-up app) with a `README.md` (provider, dialect, how it was made, documentation followed). `hosted-dumps.test.ts`: `describe.each` over the five, titles `DB-03.1 a <provider> schema dump imports as <PostgreSQL|MySQL>`; dialect detected, hand-counted stats, skipped kinds (view, trigger allowing `OR REPLACE`, function, procedure, policy) and expected warnings, no others. D4: `sessionSetup` makes `ALTER DEFAULT PRIVILEGES`, `CREATE PUBLICATION` and `ALTER PUBLICATION` quiet (test `IM-06.1 default privileges and publications are neither listed nor warned about`). D5: `requireTable` writes `schema.name` when the statement wrote a schema (test `DB-03.1 a reference to a table the dump leaves out names the schema it was written with`). `dump-shapes.md` Result filled for all five.
+- Fixed from the Code section: the existing test at `import.test.ts:546` did not keep passing as the plan expected, since it writes `public.missing`; its expected message is now `refers to table public.missing` (D5 as written).
+- Left: part 3 (the e2e for the import dialog, the CHANGELOG line, the pull request ready).
 - Decisions: none new.
-- Files: `apps/web/src/lib/core/ts-core/import/sql/fixtures/hosted-dumps/` (five `.sql` files and `README.md`), `hosted-dumps.test.ts`, `import.test.ts`, `sql/statement-kinds.ts`, `sql/sql-schema-builder.ts`, `dump-shapes.md`.
+- Files: the fixtures folder, `ts-core/import/hosted-dumps.test.ts`, `ts-core/import/import.test.ts`, `ts-core/import/sql/statement-kinds.ts`, `ts-core/import/sql/sql-schema-builder.ts`, `dump-shapes.md`, this README.
 - Open questions: none.
