@@ -94,6 +94,7 @@
   import InspectorPanel from "#lib/features/inspector/inspector-panel.svelte";
   import { dialectChangeIssues } from "#lib/features/issues/dialect-change-issues.ts";
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
+  import { orderPanelIssues } from "#lib/features/issues/order-panel-issues.ts";
   import type { PanelIssue } from "#lib/features/issues/panel-issue.ts";
   import {
     ExpandedTables,
@@ -476,8 +477,9 @@
   );
 
   /**
-   * The core's issues, each pointed at the first table it names (EX-12), after the last dialect
-   * switch's columns without an exact match (DB-14.2), as the design preview lists them.
+   * The core's issues, each pointed at the first table it names and listed table by table
+   * (EX-12.2), after the last dialect switch's columns without an exact match (DB-14.2), as the
+   * design preview lists them.
    */
   const issues = $derived.by((): PanelIssue[] => {
     const entries = index.entries;
@@ -503,7 +505,11 @@
         tableName: table?.name,
       };
     });
-    return [...switchIssues, ...coreIssues];
+    return orderPanelIssues(
+      switchIssues,
+      coreIssues,
+      index.tables.map((table) => table.id),
+    );
   });
 
   // The core's events keep the light index, the render cache, the panels and the selection current.

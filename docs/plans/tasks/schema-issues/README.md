@@ -70,7 +70,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11: `coverage.md`, 14 rows, Q1 and Q2 for the adviser)
 - [x] Part 2 Core rules (2026-12-11: twelve codes tested in `validation-rules.test.ts`, CI green on `afdba3f`; `optional_mismatch` names no table, see Handoff)
-- [ ] Part 3 Panel, export and ready
+- [ ] Part 3 Panel, export and ready (2026-12-11: panel order, e2e and CHANGELOG pushed, waiting for CI)
 
 ## Decisions
 
