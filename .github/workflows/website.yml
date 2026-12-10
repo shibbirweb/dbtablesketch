@@ -65,7 +65,8 @@ jobs:
   build:
     name: website build
     needs: changes
-    runs-on: ubuntu-latest
+    # ubuntu-24.04, not ubuntu-latest (26.04): Playwright's --with-deps fonts are missing there (#548).
+    runs-on: ubuntu-24.04
     steps:
       - if: needs.changes.outputs.website != 'true'
         run: echo "No changes to the site, nothing to build."
@@ -132,7 +133,8 @@ jobs:
   live:
     name: website live
     needs: [changes, deploy]
-    runs-on: ubuntu-latest
+    # ubuntu-24.04, not ubuntu-latest (26.04): Playwright's --with-deps fonts are missing there (#548).
+    runs-on: ubuntu-24.04
     steps:
       - if: needs.changes.outputs.is_deploy != 'true'
         run: echo "Nothing was deployed, nothing to test live."

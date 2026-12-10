@@ -190,6 +190,23 @@ describe("ci.yml", () => {
     );
     expect(runs.some((run) => run.startsWith("cargo test"))).toBe(true);
   });
+
+  // Ubuntu 26.04 (ubuntu-latest) lacks fonts Playwright's --with-deps installs (#548).
+  test("every job that installs Chromium with its system packages runs on Ubuntu 24.04", () => {
+    const chromiumJobs = workflows.flatMap(([file, workflow]) =>
+      Object.entries(
+        workflow.jobs as Record<string, { "runs-on"?: string; steps?: { run?: string }[] }>,
+      )
+        .filter(([, job]) =>
+          (job.steps ?? []).some((step) => step.run?.includes("playwright install --with-deps")),
+        )
+        .map(([jobName, job]) => ({ job: `${file} ${jobName}`, runner: job["runs-on"] })),
+    );
+    expect(chromiumJobs.length).toBe(4);
+    for (const chromiumJob of chromiumJobs) {
+      expect(chromiumJob.runner, chromiumJob.job).toBe("ubuntu-24.04");
+    }
+  });
 });
 
 describe("gate", () => {

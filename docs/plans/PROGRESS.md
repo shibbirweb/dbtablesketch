@@ -56,13 +56,13 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     column that is not unique) and its one-click fixes, a task of its
     own after EX-12 (`schema-issues` plan D5): the data model's
     Validation list and `09-core-interface.md`'s codes first.
-3. CI: GitHub's `ubuntu-latest` is Ubuntu 26.04, and its image release
-    `20261207.23` fails Playwright's `install --with-deps` (apt exit 100,
-    "Unable to locate package fonts-unifont" and others; the older
-    `20261129.15` passes). Seen three times on 2026-12-10 and 2026-12-11,
-    each fixed by a re-run so far. A maintenance task: pin the jobs that
-    install Chromium to `ubuntu-24.04`, or install the browser without
-    `--with-deps`, before the new image reaches every runner.
+3. CI: the jobs that install Chromium (`e2e`, `performance`,
+    `website build`, `website live`) move to `ubuntu-24.04` (#548,
+    `ci/playwright-ubuntu-24-04`, `worktrees/playwright-ubuntu`): GitHub's
+    `ubuntu-latest` image release `ubuntu26/20261207.23` lacks the fonts
+    Playwright's `--with-deps` installs (apt exit 100). Merge on green,
+    then remove the worktree; back to `ubuntu-latest` once Playwright
+    supports 26.04.
 4. #513 (Dependabot security updates) is an owner setting: the owner
     turns it on, the adviser closes the issue. Dependabot pull requests
     are redone as our own (owner, 2026-12-10; CodeQL never analyzes
@@ -101,7 +101,7 @@ in [HISTORY.md](HISTORY.md).
     the export dialog).
   - Watch: RL-09.2 (`relationships.spec.ts`, dragging a line moves its
     bend point) failed on several branches on 2026-12-10, passing on
-    re-run; the Ubuntu 26.04 Chromium install (Next up 3).
+    re-run.
 - The acceptance check reads every test result (2026-12-11; #536
   merged, plan in `docs/plans/archive/acceptance-test-results/`, part
   issues #532 to #534, closes the review gap #514): the e2e shards, the
@@ -424,3 +424,6 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   312 / 350); both plans archived. Schema issues EX-12 (#546) started in
   a third worktree at the owner's request; the preview's extra
   warnings and the Ubuntu 26.04 Chromium install are Next up 2 and 3.
+- 2026-12-11: #547 (the fold) merged. The Chromium jobs move to
+  `ubuntu-24.04` (#548), since Ubuntu 26.04's newest image fails
+  Playwright's system packages.
