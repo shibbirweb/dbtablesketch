@@ -69,7 +69,7 @@ The parts run one at a time, in order. Part 1 can stop the plan (D5).
 
 - [x] Plan drafted 2026-12-10.
 - [x] Part 1 Measure (2026-12-10: the saved view bug fixed first, D6; cut-off 15%, 500 tables in view)
-- [ ] Part 2 Rectangles layer
+- [x] Part 2 Rectangles layer (2026-12-10: `table-rectangles.ts` with 4 unit tests, `table-rectangles-layer.svelte`, not wired)
 - [ ] Part 3 Switching
 - [ ] Part 4 Tests and ready
 
@@ -86,9 +86,9 @@ The parts run one at a time, in order. Part 1 can stop the plan (D5).
 
 Each part replaces this section when it ends.
 
-- Done: part 1. The speed helpers moved, unchanged, to `apps/web/tests/performance/canvas-speed-pages.ts` (with a shared `describeFrameReport`); `canvas-speed.spec.ts` keeps `checkBudgets` and its tests. `canvas-low-zoom-measure.spec.ts` measures the four scenarios, report only (the temporary probe is removed). D6: a 5,000-table diagram opened at 0, 0, 100% instead of its saved view; the canvas's viewport report effect (`canvas-view.svelte`, near `:304`) saved Svelte Flow's first view before a slow index load finished. It now reports nothing until the fresh view effect sets `isReady` (`46acc4d`), with `apps/web/tests/e2e/canvas-large-saved-view.spec.ts` and a CHANGELOG line under Fixed. `measurements.md` has run 48528974344 on `4c5ff0e` (CI passed, PF-01.4 and PF-01.5 within budgets) and the earlier runs.
-- Proposed (part 3 uses these): the rectangles drawing applies below 15% zoom (zoom under 0.15, so PF-01.4's 15% scenarios keep table nodes) when 500 or more tables are in view. Every 5,000-table miss is a task over 50 ms (61 to 107 ms), never dropped frames (at most 15.1%). Budgets keys for part 3 to add under `canvas` in `performance-budgets.json`: `rectanglesDrawingBelowZoom: 0.15` and `rectanglesDrawingFromTablesInView: 500`.
-- Left: parts 2 to 4.
-- Decisions: D6 (the adviser's, recorded above). No new ones.
-- Files: `apps/web/src/lib/features/canvas/canvas-view.svelte`, `apps/web/tests/e2e/canvas-large-saved-view.spec.ts`, `apps/web/tests/performance/canvas-speed-pages.ts`, `canvas-speed.spec.ts`, `canvas-low-zoom-measure.spec.ts`, `CHANGELOG.md`, `docs/plans/tasks/low-zoom-drawing/measurements.md`.
-- Open questions: none. Note for part 3: the numbers vary between runs (5,000 at 15% was within the budgets in run 48527269477 and over in 48528974344; 2,000 at 10% was over in four of five runs), so PF-01.6 at 10% needs the rectangles drawing to hold the budgets with margin, not just pass once.
+- Done: part 2, as the Code section names it. `apps/web/src/lib/features/canvas/table-rectangles.ts` (pure: `tablesInView`, `screenRectangle`, `tableAtPoint`, `lineEnds`, types `RectangleTable`, `ScreenView`, `RectangleLine`) with 4 passing PF-01.6 unit tests in `table-rectangles.test.ts`. `table-rectangles-layer.svelte` takes the props the Code section lists and draws on one `<canvas data-testid="table-rectangles" aria-hidden="true">` (absolute, inset 0, `pointer-events-none`), one animation frame per change: hairlines (1 px, `--muted-foreground` at 0.7 alpha, between table centres) under the tables, then each table in view in index order as `color-mix(in oklab, <tableColorStyle> 55%, var(--card))` (the minimap's mix), then a 2 px `--blueprint` outline on selected tables. `data-drawn-tables` holds the count drawn in the last frame. Colors resolve once per CSS value through a hidden probe `<span>` read back from a 1x1 canvas pixel (so `oklab(...)` works), and again when `<html>`'s `class` changes. Not wired into `diagram-canvas.svelte` or `canvas-view.svelte`.
+- Pointer (for part 3): the canvas takes no pointer events, so a drag pans Svelte Flow's pane beneath. `click` and `dblclick` are read from listeners the layer adds to its canvas's parent element and only count when the target is inside `.svelte-flow__pane` (the pattern `canvas-view.svelte` uses); a click whose pointer moved more than 4 px since `pointerdown` is a pan and is ignored. The hit test uses the last frame's tables and view, with the point relative to the canvas's box. So part 3 must place the layer inside an element that also contains the Svelte Flow pane and covers the same box as the viewport (the `view` x, y are relative to that box). Part 3 also needs: the pane's own click clears the selection before the layer's listener selects (bubble order: pane first), so check selection ends as the clicked table; `canvas-view.svelte` has `ondblclick={handleDoubleClick}` on its wrapper (near `:2122`) that must not add a table while the rectangles drawing is on.
+- Left: parts 3 and 4.
+- Decisions: none new.
+- Files: `apps/web/src/lib/features/canvas/table-rectangles.ts`, `table-rectangles.test.ts`, `table-rectangles-layer.svelte`.
+- Open questions: none. CI passed on `6e6107d` (run 48532691280, every job and CodeQL; PF-01.4 and PF-01.5 within budgets, as nothing renders the layer yet).
