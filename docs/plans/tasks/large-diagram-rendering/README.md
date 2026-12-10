@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/large-diagram-rendering` (the canvas task; runs beside the theme and keyboard tasks; independent, owner 2026-12-11) | 2026-12-11 |
 | Branch | `feat/large-diagram-rendering` from `origin/develop` at `f4c3873`; every part pulls it first | 2026-12-11 |
 | Commits | `<type>:[#256] summary` (PF-01 is #256) | 2026-12-11 |
-| Pull request | (draft, opened by the adviser; part 4 marks it ready) | 2026-12-11 |
+| Pull request | #591 (draft; part 4 marks it ready) | 2026-12-11 |
 | CI | every part (the performance job runs on canvas changes) | 2026-12-11 |
 | Issues | #256; part sub-issues #587 to #590 (label `part`) under #256, in the Parts table | 2026-12-11 |
 | Criteria | PF-01.1, PF-01.2, PF-01.3, PF-01.5 in `docs/plans/acceptance/07-platform.md` (PF-01 at line 40) | 2026-12-11 |
