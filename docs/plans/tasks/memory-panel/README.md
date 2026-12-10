@@ -67,7 +67,7 @@ The parts run one at a time, in order: 2 renders what 1 measures, 3 adds to 2's 
 ## Status
 
 - [x] Plan drafted 2026-12-10.
-- [ ] Part 1 Metrics
+- [x] Part 1 Metrics (2026-12-10, CI green on `8df9abc`)
 - [ ] Part 2 Setting, summary and popover
 - [ ] Part 3 Warning
 - [ ] Part 4 End-to-end tests and ready
@@ -83,8 +83,10 @@ The parts run one at a time, in order: 2 renders what 1 measures, 3 adds to 2's 
 
 Each part replaces this section when it ends.
 
-- Done: part 1 code and tests committed and pushed; waiting for CI on that commit before ticking.
-- Left: part 1 (CI), then parts 2 to 4.
-- Decisions: D1 to D4.
-- Files: `apps/web/src/lib/state/memory-sources.ts`, `apps/web/src/lib/state/memory-monitor.svelte.ts` and its test, `CoreSession.readStats`, `stats.core_heap_bytes`.
+- Done: part 1. `MemoryMonitor` in `apps/web/src/lib/state/memory-monitor.svelte.ts` with 6 passing PF-02.2 unit tests (the five planned plus "a failed stats request keeps the last core numbers"); every check, e2e and CodeQL green on `8df9abc`.
+- Public names for part 2: `new MemoryMonitor(readStats, countRenderedObjects, sources = browserMemorySources)`; `snapshot` (`$state.raw<MemorySnapshot>`: `coreMemoryBytes`, `jsHeap { usedBytes, limitBytes }`, `deviceMemoryGigabytes`, `storage { usedBytes, quotaBytes }`, `framesPerSecond`, `tables`, `columns`, `relationships`, `renderedObjects`; a browser number it cannot read is `null`); `isStarted`; `start()` (idempotent, resets `framesPerSecond` to null), `stop()` (keeps the snapshot), `refresh()`; `refreshMilliseconds = 2000`; `provideMemoryMonitor`, `useMemoryMonitor`. `CoreSession.readStats()` wraps `stats`. Types `HeapReading`, `StorageReading`, `MemorySources` and `browserMemorySources` are in `memory-sources.ts`.
+- Notes for part 2: `stats` throws before a document is open; the monitor then keeps its last core numbers (0 and null at first), so starting it early is safe. `refresh()` works without `start()`. `browserMemorySources` uses `window.setInterval`, so create the monitor only in the browser (the editor component is fine).
+- Left: parts 2 to 4.
+- Decisions: D1 to D4; no new ones.
+- Files: `apps/web/src/lib/state/memory-sources.ts`, `apps/web/src/lib/state/memory-monitor.svelte.ts`, `apps/web/src/lib/state/memory-monitor.svelte.test.ts`, `apps/web/src/lib/state/core-session.svelte.ts` (`readStats`), `apps/web/src/lib/core/ts-core/requests/session-requests.ts` (`core_heap_bytes`), `packages/core-protocol/src/requests.ts`, `docs/plans/09-core-interface.md`.
 - Open questions: none.
