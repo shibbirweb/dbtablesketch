@@ -140,7 +140,6 @@ for (const side of sides) {
       await expectOffMiddle(page, "coupons");
       await clickTableRow(page, "coupons");
       await expectSelectedInMiddle(page, "coupons");
-      await expect(card(page, "suppliers")).not.toHaveClass(/ring-2/);
     });
 
     test(`CV-08.1 the open table's Locate button selects it and moves it back to the middle of the view (${side})`, async ({
@@ -179,6 +178,10 @@ for (const side of sides) {
         hasText: "reviews has no primary key",
       });
       await expect(reviewsIssue).toHaveCount(1);
+      // Suppliers first, far from reviews, so reviews starts well off the middle on both pages.
+      await page.getByRole("tab", { name: "Tables" }).click();
+      await clickTableRow(page, "suppliers");
+      await expectSelectedInMiddle(page, "suppliers");
       await expectOffMiddle(page, "reviews");
       await reviewsIssue.getByRole("button", { name: "Show on canvas: reviews" }).click();
       await expectSelectedInMiddle(page, "reviews");

@@ -82,8 +82,8 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Done: part 2. The real open table header has the Locate button as the design preview's (`apps/web/src/lib/features/tables-panel/table-list-item.svelte:221` to `:228`: `CrosshairIcon`, `iconButton`, `messages.locateTable(tableName)`, after rename and before the more menu, shown while renaming as in the preview), running the row's existing `openTable` (select, keep open, `viewport.centerOn`), so no second locate path. No pure helper changed, so no Vitest test; part 3 tests it in e2e. `coverage.md` Result filled for CV-08.1 centers, CV-08.1 pulse (D4) and NV-07.1 fuzzy (D5). `bun run check` and the tables-panel Vitest tests (29) pass; CI passed on `18294c7`, every job including both parity shards and CodeQL.
-- Left: part 3 (e2e for CV-08.1, including the new Locate button, CV-08.2 and NV-07.1 per `coverage.md` For part 3; the CHANGELOG line for the Locate button; the pull request ready).
+- Done so far in part 3: `apps/web/tests/e2e/navigation-locate-and-search.spec.ts` (8 tests per page: CV-08.1 from the list and its search, the Locate button, the Issues panel and the palette; CV-08.2; NV-07.1 opens, matches, locates), the CHANGELOG line, `coverage.md` Result filled. On `340a312` two tests failed in e2e (app 3/3) from their setup (reviews already near the middle on the preview; suppliers no longer drawn on the real page after the view moved); fixed in the next commit, CI pending.
+- Left: CI green on the fix, then tick Status, the final Handoff and `gh pr ready 570`.
 - Decisions: none new.
-- Files: `apps/web/src/lib/features/tables-panel/table-list-item.svelte`, `coverage.md`, this README.
-- Open questions: none. Note for the adviser: the preview's open table header also has Show comment fields and Show link details buttons that the real header lacks; outside this plan.
+- Files: `apps/web/tests/e2e/navigation-locate-and-search.spec.ts`, `CHANGELOG.md`, `coverage.md`, this README.
+- Open questions: none.
