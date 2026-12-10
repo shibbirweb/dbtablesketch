@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/low-zoom-drawing` | 2026-12-10 |
 | Branch | `feat/low-zoom-drawing` from `origin/develop` at `976727d`; every part pulls it first | 2026-12-10 |
 | Commits | `<type>:[#256] summary` (#256 is the PF-01 feature issue) | 2026-12-10 |
-| Pull request | opened by the adviser as a draft after the plan commit; part 4 marks it ready | 2026-12-10 |
+| Pull request | #529 (draft; part 4 marks it ready) | 2026-12-10 |
 | CI | every part; the `performance` job runs on every change under `apps/web/src/lib/features/canvas*`, `state`, `core` and `tests/performance` (`scripts/ci/changes.ts:41`) | 2026-12-10 |
 | Issues | feature #256 PF-01; part sub-issues in the Parts table (label `part`) | 2026-12-10 |
 | Criteria | PF-01.6 in `docs/plans/acceptance/07-platform.md` (line 49); D11 in `docs/plans/04-decisions.md` ("Drawing below about 12% zoom") | 2026-12-10 |
@@ -85,7 +85,7 @@ The parts run one at a time, in order. Part 1 can stop the plan (D5).
 
 Each part replaces this section when it ends.
 
-- Done: the plan (README and 4 part files), part issues #525 to #528; PF-01.6 reworded to 10% (D4).
+- Done: the plan (README and 4 part files), part issues #525 to #528, draft pull request #529; PF-01.6 reworded to 10% (D4).
 - Left: parts 1 to 4. `measurements.md` does not exist yet; part 1 creates it.
 - Decisions: D1 to D5.
 - Files: `docs/plans/tasks/low-zoom-drawing/`, `docs/plans/acceptance/07-platform.md`.
