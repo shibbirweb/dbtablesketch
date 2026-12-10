@@ -433,33 +433,33 @@ Phase 1.
 
 Phase 1.
 
-- [ ] DB-04.1 The type picker, attributes and import parser all follow the diagram dialect; switching the fixture dialect changes all three.
+- [x] DB-04.1 The type picker, attributes and import parser all follow the diagram dialect; switching the fixture dialect changes all three. (#540)
 
 ## DB-05 Dialect from the URL or the SQL
 
 Phase 1.
 
-- [ ] DB-05.1 Opening `/app/?driver=pgsql` starts a new PostgreSQL diagram and `driver=mysql` a MySQL one; an unknown value falls back to MySQL with a notice. (With `#ddl=` links in Phase 2, PG-04, the same parameter sets the import dialect.)
-- [ ] DB-05.2 When SQL is imported or opened without a chosen dialect, the dialect is detected from the SQL (DB-08) and defaults to MySQL.
+- [x] DB-05.1 Opening `/app/?driver=pgsql` starts a new PostgreSQL diagram and `driver=mysql` a MySQL one; an unknown value falls back to MySQL with a notice. (With `#ddl=` links in Phase 2, PG-04, the same parameter sets the import dialect.) (#540)
+- [x] DB-05.2 When SQL is imported or opened without a chosen dialect, the dialect is detected from the SQL (DB-08) and defaults to MySQL. (#540)
 
 ## DB-06 Type catalog
 
 Phase 1.
 
-- [ ] DB-06.1 The core holds a type catalog per dialect: name, aliases, params with defaults, family and supported attributes.
-- [ ] DB-06.2 The catalog covers every type PostgreSQL and MySQL document as built in (tested against a list per dialect).
+- [x] DB-06.1 The core holds a type catalog per dialect: name, aliases, params with defaults, family and supported attributes. (#540)
+- [x] DB-06.2 The catalog covers every type PostgreSQL and MySQL document as built in (tested against a list per dialect). (#540)
 
 ## DB-07 Explicit types
 
 Phase 1.
 
-- [ ] DB-07.1 `geometry` and `geography` (PostgreSQL), `SET`, `YEAR` and `DATE` (MySQL) and PostgreSQL arrays work in the picker, import and export.
+- [x] DB-07.1 `geometry` and `geography` (PostgreSQL), `SET`, `YEAR` and `DATE` (MySQL) and PostgreSQL arrays work in the picker, import and export. (#540)
 
 ## DB-08 Dialect detection hints
 
 Phase 1.
 
-- [ ] DB-08.1 SQL using `SERIAL`, `JSONB` or `::` casts is detected as PostgreSQL; backtick-quoted names, `AUTO_INCREMENT` or `ENGINE=` as MySQL.
+- [x] DB-08.1 SQL using `SERIAL`, `JSONB` or `::` casts is detected as PostgreSQL; backtick-quoted names, `AUTO_INCREMENT` or `ENGINE=` as MySQL. (#540)
 
 ## DB-14 Change the diagram's dialect
 

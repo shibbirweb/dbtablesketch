@@ -20,3 +20,5 @@ start.
 | [memory-panel](memory-panel/README.md) | #523 | PF-02.1 to PF-02.3 |
 | [low-zoom-drawing](low-zoom-drawing/README.md) | #529 | PF-01.6 (and the saved view fix on large diagrams) |
 | [pr-check-dependabot](pr-check-dependabot/README.md) | #531 | none (DR-02.5 tests added; review gap #515) |
+| [acceptance-test-results](acceptance-test-results/README.md) | #536 | none (DR-06 tests added; review gap #514) |
+| [dialect-criteria](dialect-criteria/README.md) | #540 | DB-04.1, DB-05.1, DB-05.2, DB-06.1, DB-06.2, DB-07.1, DB-08.1 |
