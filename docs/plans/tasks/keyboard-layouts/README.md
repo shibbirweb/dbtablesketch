@@ -42,7 +42,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Follow `docs/plans/tasks/README.md`, Every part session (local checks, tests, commits, CI, end report line).
 - Commit only to `feat/keyboard-layouts`, push only to it, after every commit. Never merge, never rewrite history. After each push wait for CI on that commit and fix what this part broke.
 - Never close or edit the part issues; the adviser closes each one once it has checked the part.
-- Shortcuts are the same on both pages (the design preview registers its own commands through the same matcher); the preview's shortcuts are the reference for which keys exist, never changed here.
+- The design preview matches keys by hand (`preview-editor.svelte` `handleShortcut`), not through `shortcuts.ts`; it is not changed here (D4). Its shortcuts are the reference for which keys exist.
 - Do not touch `features/canvas/`, `arrange-tables.ts`, the history or the theme files (other tasks change them now).
 - Never run Playwright or the performance suite locally; CI runs them. RL-09.2 and PF-01.5 at 2,000 tables are known near-flakes: re-run them.
 - No em-dash characters in any file.
@@ -75,6 +75,9 @@ The parts run one at a time, in order.
 - D1 (2026-12-11): every part commits and pushes to `feat/keyboard-layouts`, CI runs on every part, the adviser opens the draft pull request and the part issues, and merges once every check passes. Reason: delivery mode with sync and the owner's standing merge-on-green permission.
 - D2 (2026-12-11): parts 1 and 2 on Opus, part 3 on Sonnet. Reason: layout key tables and matching rules need care; part 3 is tests from listed steps.
 - D3 (2026-12-11): layouts are tested with recorded `KeyboardEvent` values (`key`, `code`, modifiers) per layout, not by switching the OS layout. Reason: CI runs one layout; the browser hands the app exactly these values.
+- D4 (2026-12-11, adviser, Q1 of `coverage.md`; the owner may change it): part 2 changes the real page's matcher only; the design preview keeps its own `handleShortcut` and its gaps (X3, X4, X5, X7, X8); part 3 runs on both pages only the cases both pass, the rest on the real page. Moving the preview onto `matchesShortcut` is a follow-up task needing the owner's approval (recorded in PROGRESS.md Next up). Reason: the preview is never changed without the owner; the owner asked the adviser not to wait (2026-12-11).
+- D5 (2026-12-11, adviser, Q2): on German, the printed character wins: Ctrl/Cmd+Shift+# (which types `'`) is `Mod+'`, and the left panel toggles with Ctrl/Cmd+Shift+< (the key that prints `|`, `IntlBackslash`). Reason: 11-ui-architecture.md decides character keys follow the printed character.
+- D6 (2026-12-11, adviser, Q3): French macOS Option shortcuts match on `event.code` as decided (Option + the `,` key toggles the minimap); no `getLayoutMap`. Reason: the decided rule, and `getLayoutMap` is Chromium only and asynchronous.
 
 ## Handoff
 
@@ -82,6 +85,6 @@ Each part replaces this section when it ends.
 
 - Done: part 1. `coverage.md` lists every shortcut on both pages in seven groups (G1 to G7) with each layout's events, today's result on each page (the real page measured with a throwaway Bun test of `matchesShortcut`, the preview read from its handler) and nine gaps (X1 to X9). Real-page bugs found: DE Ctrl/Cmd+Y undoes (X1), FR Ctrl/Cmd+Q selects all (X2), DE Ctrl/Cmd+- opens the shortcuts sheet (X6), UK printed `\` does not toggle the panel (X7), DE Ctrl/Cmd+Shift+# matches two commands (X8), DE has no panel toggle key (X9), FR Alt + printed M does nothing (X4). No code changed.
 - Left: part 2 (the four matcher changes and the unit test table in `coverage.md`, For part 2; files `shortcuts.ts`, `shortcuts.test.ts`, `command-registry.ts`, `command-registry.test.ts`), then part 3 (the six e2e cases in For part 3).
-- Decisions: none new (D1 to D3). The plan's rule "the design preview registers its own commands through the same matcher" does not hold: the preview matches keys by hand in `preview-editor.svelte` (`handleShortcut`), with its own gaps (Q1).
+- Decisions: D1 to D3; D4 to D6 added by the adviser after part 1 (Q1 to Q3, the recommended options). The plan's rule "the design preview registers its own commands through the same matcher" does not hold: the preview matches keys by hand in `preview-editor.svelte` (`handleShortcut`), with its own gaps (Q1).
 - Files: `coverage.md`, this README.
 - Open questions: Q1 (the preview keeps its own gaps unless the owner approves moving it onto `matchesShortcut`; recommended: real page only now, a follow-up for the preview), Q2 (DE Ctrl/Cmd+Shift+#: recommended `Mod+'` wins by printed key, the panel on Ctrl/Cmd+Shift+<), Q3 (FR macOS Option+M stays on the `,` key, as the decided code rule gives; recommended: keep). Part 2's Code depends on Q2; Q1 decides which part 3 cases run on the preview.
