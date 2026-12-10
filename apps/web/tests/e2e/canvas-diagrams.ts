@@ -226,9 +226,14 @@ export async function openDiagramFile(page: Page, diagram: GeneratedDiagram, nam
   await waitForCanvas(page);
 }
 
-/** Waits until the canvas has drawn its tables and the view stopped gliding. */
+/**
+ * Waits until the canvas has drawn its tables (as nodes, or as rectangles on one canvas below
+ * the cut-off with many tables in view, PF-01.6) and the view stopped gliding.
+ */
 export async function waitForCanvas(page: Page) {
-  await expect(page.locator(".svelte-flow__node").first()).toBeVisible();
+  await expect(
+    page.locator(".svelte-flow__node, [data-testid=table-rectangles]").first(),
+  ).toBeVisible();
   await expect(page.getByTestId("drawing-progress")).toHaveCount(0);
   await page.waitForTimeout(300);
 }

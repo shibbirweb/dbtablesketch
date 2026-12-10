@@ -173,6 +173,11 @@ export class CanvasState {
 
   /** The canvas zoom, for sizes that stay the same on screen (resize edges, dots). */
   zoom = $state(1);
+  /**
+   * Whether the tables are drawn as rectangles on one canvas (PF-01.6): below the cut-off zoom
+   * with many tables in view, Svelte Flow then holds no table nodes. Set by the canvas.
+   */
+  isDrawingRectangles = $state(false);
   /** How many issues name each table, for the badge in its header (CV-23.1). */
   issueCountByTable = $state.raw<Readonly<Record<Id, number>>>({});
   /** Whether the document can be edited here (not read-only, not edited in another tab). */
