@@ -21,7 +21,8 @@ const rustPatterns = [
 const notJsPatterns = [/\.md$/, /^LICENSE$/];
 
 // Everything the GitHub Pages site is built from (website.yml): the website, the app and the
-// packages it uses, the user docs, the changelog, the build script and the shared setup.
+// packages it uses, the user docs, the changelog, the build script, the acceptance check its
+// build runs against the website's test results, and the shared setup.
 const websitePatterns = [
   /^website\//,
   /^apps\//,
@@ -29,6 +30,7 @@ const websitePatterns = [
   /^docs\/wiki\//,
   /^CHANGELOG\.md$/,
   /^scripts\/build-pages-site\.ts$/,
+  /^scripts\/acceptance\.ts$/,
   /^package\.json$/,
   /^bun\.lock$/,
   /^tsconfig\.base\.json$/,

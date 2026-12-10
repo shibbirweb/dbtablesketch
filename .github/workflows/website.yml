@@ -91,6 +91,11 @@ jobs:
         run: bun run test:e2e
         env:
           PUBLIC_APP_CHANNEL: ${{ needs.changes.outputs.is_deploy == 'true' && 'beta' || 'dev' }}
+      # D4 of the acceptance-test-results plan: the website's own e2e results, checked here since
+      # artifacts stay in their workflow run; ci.yml's acceptance job checks the docs.
+      - if: always() && needs.changes.outputs.website == 'true'
+        name: Acceptance criteria against the website's test results
+        run: bun scripts/acceptance.ts --reports website/test-results --run-results-only
       - if: failure() && needs.changes.outputs.website == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
