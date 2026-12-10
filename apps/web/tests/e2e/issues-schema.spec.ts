@@ -153,7 +153,7 @@ test.describe("schema issues on the real page", () => {
     expect(savedText).toContain('"reviews"');
 
     // Editing goes on after the save.
-    await typeColumnType(page, "users", "users.phone", "text");
+    await typeColumnType(page, "users", "users.name", "text");
     await expect(issueAbout(page, "reviews has no primary key")).toHaveCount(1);
   });
 });
