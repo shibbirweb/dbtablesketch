@@ -65,7 +65,7 @@ The parts run one at a time, in order (all change `performance-budgets.json`).
 ## Status
 
 - [x] Plan drafted 2026-12-11.
-- [ ] Part 1 Import time
+- [x] Part 1 Import time (2026-12-11: 826 ms on CI, budget 1000 ms)
 - [ ] Part 2 Bundle size
 - [ ] Part 3 One file and ready
 
@@ -78,8 +78,10 @@ The parts run one at a time, in order (all change `performance-budgets.json`).
 
 Each part replaces this section when it ends.
 
-- Done: plan drafted.
-- Left: parts 1 to 3.
-- Decisions: D1 to D2.
-- Files: this README and the part files.
+- Done: part 1. `performance-budgets.json` has `import.milliseconds` 1000 and its `$comment` says what it times. `apps/web/tests/performance/import-speed.spec.ts` has a second test, `PF-03.1 importing a 1 MB SQL file takes under 1000 ms` (its own attempts loop, a fresh context per attempt, stops at the first within budget, prints and attaches every attempt). `importOnce` now returns `ImportMeasurement` (`longTasks`, `countsMilliseconds`, `applyMilliseconds`, `importMilliseconds`); the CR-02.2 test is unchanged apart from reading `.longTasks`. Timing is in the page clock: `recordEventTime` puts a once listener on the file input (`[data-import-file-input]`, change) and the Import button (click) and keeps the time on `window.eventTimes` (read by `readEventTime`), and `timeWhenTextShows` is a `waitForFunction` polled every frame that returns `performance.now()` when the counts, then the status bar, show the expected text. Two names were added beside the Code section's `importMilliseconds`: `countsMilliseconds` and `applyMilliseconds`, so the log shows where the time goes.
+- Measured on CI (commit `cf4a947`, run 48631473501, `ubuntu` runner): 1049883 bytes, 673 tables, imported in 826 ms on the first attempt (counts 187 ms, apply 639 ms); CR-02.2 still 0 long tasks. The `performance` job took 2 min 56 s (8 tests, 1.9 min in Playwright), well under 4 minutes. The margin is about 170 ms, mostly in apply (the editor taking in 673 tables); if it turns flaky, the second attempt is there, and the apply span is where to look.
+- Fixed on the way: the first push (`6d79e3e`) kept the event times on the elements; the dialog had closed by the time the Import button's time was read, so `locator.evaluate` waited until the test timeout. `cf4a947` keeps them on the window.
+- Left: part 2 (bundle size), then part 3.
+- Decisions: D1 to D2; none new.
+- Files: `performance-budgets.json`, `apps/web/tests/performance/import-speed.spec.ts`, this README.
 - Open questions: none.
