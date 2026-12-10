@@ -12,11 +12,21 @@ The gaps from `coverage.md` closed from its exact list (info icons open on click
 
 ## Known facts
 
-- None yet; the adviser adds them with the Code section.
+- (2026-12-11, adviser) Part 1: SN-05.1 is met in code (images draw every note, SQL never writes one; `ts-core/export/export.test.ts:358` already names SN-05.1 for MySQL and PostgreSQL); only tests are missing. NV-06.1 is not met: the linked file badge's Bits tooltip opens on hover and focus and closes on click; the card's comment icons are hover-only native `title`s.
+- (2026-12-11, owner, D4) Option A: the linked file badge and the table card's comment icons get one shared `InfoTooltip`, on both pages; the owner approves the design preview changing with them. Markers (`AI`, `=`, enum) keep `title`.
+- (2026-12-11, adviser) The issue badge in the card already stops a click from selecting or dragging its table (`features/canvas-ui/table-card/table-card.svelte:143` to `:157`, `nodrag` and `stopPropagation`): copy that.
 
 ## Code
 
-To be written just before this part starts.
+Files: `core/ts-core/export/export.test.ts`, `features/canvas-ui/image-export/diagram-svg.test.ts`, `components/info-tooltip.svelte` (new), `features/diagrams/linked-file-badge.svelte`, `features/canvas-ui/table-card/table-card.svelte`, `i18n/en.ts` (if a label is missing).
+
+Do `coverage.md` "For part 2" items 1 to 5 exactly as written there (option A: not item 6). Commit the two SN-05.1 test items first (items 1 and 2), then the tooltip (items 3 to 5), so a failed CI run points at one of them.
+
+- Item 3's behavior is D4's, the same everywhere; the trigger keeps a visible focus ring only on `focus-visible`, so the parity pixels do not move.
+- Item 5: after the push, read the `e2e (parity ...)` shards: the cards must look the same as before on both pages (the change is behavior, not look). If a comparison fails on looks, fix the look, never the comparison.
+- Fill Result for the SN-05.1 rows and the NV-06.1 rows closed.
+
+Local checks: `cd apps/web && bunx --bun vitest run src/lib/core/ts-core/export src/lib/features/canvas-ui/image-export`, `bun run check`.
 
 ## Steps
 

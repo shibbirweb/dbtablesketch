@@ -59,7 +59,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Part | File | Model | Issue | Output |
 |---|---|---|---|---|
 | 1 | `part-01-audit.md` | opus | #567 | `coverage.md`: SN-05.1 (notes in PNG and SVG exports, absent from SQL) and NV-06.1 (every info icon in the UI, how it opens today) against the code and the design preview, with the gaps |
-| 2 | `part-02-fixes-and-unit-tests.md` | sonnet | #568 | The gaps closed from the audit's exact list (one shared info tooltip behavior if the icons differ), unit tests naming SN-05.1 for the SQL exporter |
+| 2 | `part-02-fixes-and-unit-tests.md` | opus | #568 | The gaps closed from the audit's exact list (one shared info tooltip behavior if the icons differ), unit tests naming SN-05.1 for the SQL exporter |
 | 3 | `part-03-e2e-and-ready.md` | sonnet | #569 | E2e tests naming SN-05.1 (an SVG export holds the note, a PNG export is taken with notes shown) and NV-06.1 (click and keyboard open a tooltip), the CHANGELOG line, every check green, the pull request ready |
 
 The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
@@ -76,6 +76,8 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 - D1 (2026-12-11): every part commits and pushes to `feat/notes-export-and-tooltips`, CI runs on every part, the adviser opens the draft pull request and the part issues, and merges once every check passes. Reason: delivery mode with sync and the owner's standing merge-on-green permission.
 - D2 (2026-12-11): the plan starts with an audit against the code and the design preview, as the dialect and schema issue plans did. Reason: much of the editor is built under other features; tests for what exists are cheaper than rebuilding it.
 - D3 (2026-12-11): part 1 on Opus, parts 2 and 3 on Sonnet. Reason: both criteria are small; once the audit lists the exact gaps, the fixes and tests are mechanical (the adviser may move part 2 to Opus if the audit finds a design question).
+- D4 (2026-12-11, owner, Q1 of `coverage.md`, option A): one shared `InfoTooltip` for the linked file badge and the table card's table and column comment icons, on both pages; the owner approves these shared components changing on the design preview too. The `AI`, `=` and enum markers keep their native `title`. Behavior: hover opens as today, a click or Enter/Space on focus toggles, Escape, a click outside or blur closes; a click on an icon never selects or drags its table.
+- D5 (2026-12-11, adviser): part 2 runs on Opus, not Sonnet (D3 allowed it). Reason: D4 puts focus and clicks inside a canvas node, and the parity comparisons must stay green.
 
 ## Handoff
 
@@ -83,6 +85,6 @@ Each part replaces this section when it ends.
 
 - Done: part 1. `coverage.md` audits SN-05.1 (SVG, PNG, SQL, plus DBML, JSON and scoped images outside the criterion) and NV-06.1 (the linked file badge, the table card's comment icons and markers, the elements that are not info icons, the memory summary) against the code and the design preview, with `path:line` evidence, a "For part 2" list and a "For part 3" list. SN-05.1 is met in code: images draw every note, SQL never writes one, and a unit test named SN-05.1 already covers SQL for MySQL and PostgreSQL (`export.test.ts:358`); only tests are missing (MariaDB in that loop, an SVG unit test, e2e). NV-06.1 is not met: no element opens a tooltip on click or Enter or Space (the linked file badge's Bits tooltip opens on hover and focus and closes on click; the card's comment icons are hover-only native `title`s). No code changed.
 - Left: Q1 answered by the adviser (and the owner, since every info element is shared with the design preview), then part 2 (items 1 and 2 of its list hold whatever Q1 says), then part 3.
-- Decisions: none new (D1 to D3). Suggestion in Q1: option A (linked file badge and the card's comment icons through one shared `InfoTooltip`), which makes part 2 canvas behavior, so Opus instead of Sonnet (D3 allows the move); option B keeps part 2 on Sonnet.
+- Decisions: D1 to D3; D4 (owner, option A) and D5 (part 2 on Opus) added after part 1. Suggestion in Q1: option A (linked file badge and the card's comment icons through one shared `InfoTooltip`), which makes part 2 canvas behavior, so Opus instead of Sonnet (D3 allows the move); option B keeps part 2 on Sonnet.
 - Files: `coverage.md` (new), this README.
 - Open questions: Q1 in `coverage.md`: which elements count as NV-06.1's info icons (A, B or C) and whether the owner approves the shared components changing on the design preview too.
