@@ -14,3 +14,4 @@ start.
 | [saving](saving/README.md) | #480 | DM-04.2, PG-08.8, PG-08.9, PG-09.5 to PG-09.10, PG-11.1 to PG-11.4, PG-17.1 to PG-17.4 |
 | [static-mode-on-pages](static-mode-on-pages/README.md) | #489 | PG-09.4, PG-10.3 (parts 3 to 5, PG-10.1 and PG-10.2, moved to a new plan, D7) |
 | [offline-and-deep-links](offline-and-deep-links/README.md) | #496 | PG-10.1, PG-10.2 |
+| [website-tests](website-tests/README.md) | #501 | WS-10.1 to WS-10.3 |

@@ -5,21 +5,21 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-10
 
 ## Current position
 
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: offline after load and Pages deep links, #496); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests WS-10 next (Next up 1); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); the Phase 0 review next (Next up 1); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 153 features accepted, 298 / 349 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 153 features accepted, 301 / 349 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 224 Todo, 109 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
+| **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 223 Todo, 110 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
 **Next up:**
 
@@ -47,13 +47,9 @@ starts: all parts share one branch and its draft pull request, CI runs on
 every part, each part is a sub-issue, and the adviser starts each part's
 session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 
-1. Website tests WS-10 (handoff below). User docs (owner, 2026-12-03):
-   the pages live today stay as they are; feature worktrees no longer
-   change `docs/wiki/` (AGENTS.md, D16), and every feature is written for
-   the first stable release (WS-03.4).
-2. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
+1. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
     `12-phase-0.md`.
-3. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+2. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
     the D11 open point (drawing below about 12% zoom). D3, D6 (Phase 1b)
     and D8 (Phase 4) can wait.
 
@@ -73,6 +69,17 @@ rendering details, D12 memory panel details.
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
+- Website tests done (2026-12-10; #501 merged, plan in
+  `docs/plans/archive/website-tests/`, part issues #498 to #500; WS-10.1
+  to WS-10.3 ticked, 301 / 349). The link crawler starts from every docs
+  page, `/changelog/`, `/llms.txt` and `/llms-full.txt`; a Playwright test
+  runs Lighthouse (the `lighthouse` package, not Lighthouse CI) three times
+  on the landing page with default mobile settings in its own project
+  after the other site tests: performance 92, the rest 100. Watch the
+  first `website live` run after the merge (the live site's first
+  Lighthouse run; 2 points of margin on performance). User docs stay as
+  they are until 1.0.0 (WS-03.4). #288 reopened after the pull request's
+  "Closes" closed it (features stay open until accepted).
 - Static mode on Pages done (2026-12-09; #489 and #496 merged, plans in
   `docs/plans/archive/static-mode-on-pages/` and
   `docs/plans/archive/offline-and-deep-links/`; PG-09.4 and PG-10.1 to
@@ -246,3 +253,11 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   origin (no app fix needed); part 3 (Sonnet) adds the Pages deploy and
   deep link tests. Every part passed its first check. PG-10.1 and
   PG-10.2 ticked (298 / 349); website tests WS-10 are Next up 1.
+- 2026-12-10: Website tests merged (#501, plan in
+  `docs/plans/archive/website-tests/`, part issues #498 to #500): part 1
+  (Sonnet) names the link crawler WS-10.1, now starting from every page,
+  and the axe tests WS-10.2; part 2 (Opus) adds the WS-10.3 Lighthouse
+  test (D2: `lighthouse` in a Playwright project, no new CI job);
+  part 3 (Sonnet, D5) found every budget met and marked the pull request
+  ready. Every part passed its first check. WS-10.1 to WS-10.3 ticked
+  (301 / 349); the Phase 0 review is Next up 1.

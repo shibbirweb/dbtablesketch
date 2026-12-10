@@ -99,6 +99,6 @@ Phase 1.
 
 Phase 1.
 
-- [ ] WS-10.1 Playwright checks every page loads under the base path and every internal link resolves.
-- [ ] WS-10.2 axe finds no violations on the landing page and a docs page.
-- [ ] WS-10.3 Lighthouse CI budgets (performance, accessibility, best practices, SEO at least 90) pass for the landing page.
+- [x] WS-10.1 Playwright checks every page loads under the base path and every internal link resolves. (#501)
+- [x] WS-10.2 axe finds no violations on the landing page and a docs page. (#501)
+- [x] WS-10.3 Lighthouse CI budgets (performance, accessibility, best practices, SEO at least 90) pass for the landing page. (#501)
