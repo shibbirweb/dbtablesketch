@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/keyboard-layouts` (runs beside the other 0.1.0 tasks; independent, owner 2026-12-11) | 2026-12-11 |
 | Branch | `feat/keyboard-layouts` from `origin/develop` at `bc1e73e`; every part pulls it first | 2026-12-11 |
 | Commits | `<type>:[#102] summary` (NV-09 is #102) | 2026-12-11 |
-| Pull request | (draft, opened by the adviser; part 3 marks it ready) | 2026-12-11 |
+| Pull request | #585 (draft; part 3 marks it ready) | 2026-12-11 |
 | CI | every part | 2026-12-11 |
 | Issues | #102; part sub-issues #582 to #584 (label `part`) under #102, in the Parts table | 2026-12-11 |
 | Criteria | NV-09.2 in `docs/plans/acceptance/01-canvas-editor.md` (NV-09 at line 810) | 2026-12-11 |
