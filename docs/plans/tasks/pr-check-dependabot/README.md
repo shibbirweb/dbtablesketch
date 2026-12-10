@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/pr-check-dependabot` (a maintenance worktree beside the low zoom feature) | 2026-12-10 |
 | Branch | `ci/pr-check-dependabot` from `origin/develop` at `976727d`; the part pulls it first | 2026-12-10 |
 | Commits | `ci:[#515] summary` | 2026-12-10 |
-| Pull request | opened by the adviser as a draft after the plan commit; part 1 marks it ready | 2026-12-10 |
+| Pull request | #531 (draft; part 1 marks it ready) | 2026-12-10 |
 | CI | every part (a change to `ci.yml` runs every job) | 2026-12-10 |
 | Issues | #515; part sub-issue #530 (label `part`) | 2026-12-10 |
 | Criteria | DR-02.5 in `docs/plans/acceptance/08-distribution-website.md` (the `pr` check; its tests are `scripts/ci/pr-check.test.ts`, already ticked) | 2026-12-10 |
@@ -70,7 +70,7 @@ None: the output is the code and its tests. Handoff carries what the adviser nee
 
 Each part replaces this section when it ends.
 
-- Done: the plan (README and 1 part file), part issue #530.
+- Done: the plan (README and 1 part file), part issue #530, draft pull request #531.
 - Left: part 1.
 - Decisions: D1, D2.
 - Files: `docs/plans/tasks/pr-check-dependabot/`.
