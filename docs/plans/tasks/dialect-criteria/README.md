@@ -76,6 +76,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 - D1 (2026-12-10): every part commits and pushes to `feat/dialect-criteria`, CI runs on every part, the adviser opens the draft pull request and the part issues, and merges once every check passes. Reason: delivery mode with sync and the owner's standing merge-on-green permission.
 - D2 (2026-12-10): parts 1 and 2 run on Opus, part 3 on Sonnet. Reason: the audit and the core's type rules need judgment; part 3 is a URL parameter and tests from listed steps.
 - D3 (2026-12-10): the plan starts with an audit, not with code. Reason: much of DB-04 to DB-08 seems built under other features (IM-02, DB-14, CO-03); tests for what exists are cheaper than rebuilding it.
+- D4 (2026-12-10, adviser, Q1 of `coverage.md`): catalog types beyond the design preview's PostgreSQL list (and any new MySQL ones) are marked search only (`isListed: false` on `CatalogType`, optional, default listed): the picker shows them only when the typed text matches them, so its unfiltered list, and `design-parity-postgresql-enums.spec.ts`, stay the preview's, while the core knows every built-in type (DB-06.2) and `geometry` and `geography` are found when typed without `unknown_type` (DB-07.1). The preview is not changed. Reason: the preview wins and is never changed without the owner (AGENTS.md); this keeps it as it is. The owner may later ask for the types in the preview's list too.
 
 ## Handoff
 
