@@ -68,7 +68,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 ## Status
 
 - [x] Plan drafted 2026-12-11.
-- [ ] Part 1 Audit
+- [x] Part 1 Audit (2026-12-11)
 - [ ] Part 2 Theme fixes
 - [ ] Part 3 E2e and ready
 
@@ -82,8 +82,8 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Done: plan drafted.
-- Left: parts 1 to 3.
-- Decisions: D1 to D3.
-- Files: this README and the part files.
-- Open questions: none.
+- Done: part 1. `coverage.md` has 11 rows (3 for TH-01.1, 8 for TH-01.2) checked on `2116de6`, no source drift from `91f8589`. TH-01.1 is already met on every page (mode-watcher defaults to System and stores the choice; View > Theme with System, Light, Dark is in the shared menu bar of both editor pages): only tests are missing. TH-01.2: 298 palette pairs computed in both themes; the failing ones are the light `--warning` on tinted surfaces (issue badge on five table headers 4.27 to 4.45, the nullable `?` on a selected row 4.16), `--destructive` on its own tint (dark 3.95 at rest and focused, hovered dark 3.30 and light 4.07), an imported near white table color in dark (4.45), and field borders under 3:1 (not text). Notes, groups, lines and every other text pass. No code changed.
+- Left: part 2 (unit test of every pair, then the fixes the owner approves), part 3 (e2e for TH-01.1 and axe color-contrast on every color and the dialogs and menus not yet checked in dark, then ready).
+- Decisions: none new (D1 to D3).
+- Files: `coverage.md` (rows, Q1 to Q3, For part 2, For part 3), this README.
+- Open questions: Q1 (a darker light `--warning`, `#975406`), Q2 (`--destructive` light `#b91c1c`, dark `#fca5a5`, the button's dark tints `/10` and `/20`) and Q3 (field borders: keep TH-01.2 to text contrast, suggested, or a stronger `--input`) in `coverage.md`; Q1 and Q2 change how the design preview looks, so part 2 needs the owner's answers before those fixes. Part 2's step 4 (an imported color's header at 10%) needs no answer.
