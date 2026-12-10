@@ -65,7 +65,7 @@ The parts run one at a time, in order (all three change `ci.yml` or `scripts/acc
 
 - [x] Plan drafted 2026-12-10.
 - [x] Part 1 App Playwright reports (2026-12-10)
-- [ ] Part 2 Rust reports (code pushed, CI result in Handoff)
+- [x] Part 2 Rust reports (2026-12-10)
 - [ ] Part 3 Website reports and ready
 
 ## Decisions
@@ -80,13 +80,11 @@ The parts run one at a time, in order (all three change `ci.yml` or `scripts/acc
 
 Each part replaces this section when it ends.
 
-- Done: part 1. The e2e shards upload `junit-e2e-<project>-<job index>` and the performance job `junit-performance` (only the JUnit file, `if: always()` when their area ran); `acceptance` needs `[changes, e2e, performance]` and downloads `junit-*` with `actions/download-artifact` v8.0.2 into `test-reports/playwright/`. CI on `c955e63` passed every check; the `acceptance` log shows six artifacts and `Results read: 812 playwright, 7 performance, 128 bun, 568 vitest`.
-- Suite rule (`scripts/acceptance.ts`): `TestSuite` is `bun | vitest | playwright | performance | website | rust`. A test's suite comes from its file (`testFileSuite`): `.rs` rust; `.spec.ts` under `website/` website, under `/tests/performance/` performance, else playwright; other tests under `scripts/` or `website/` bun; the rest vitest. A result's suite comes from its report (`resultSuite`): a `file` attribute is Bun; a `.spec.ts` class name is Playwright, performance when the report file is `performance-junit.xml`; a `.test.ts` class name is Vitest; a name with `::` and none of these is Rust. `criterionPassed`: true if a test passed, null if no test's suite ran (D3), else false; a result of unknown format counts as every suite having run. Results match only tests of the same suite; Playwright names match `... › title`.
-- Deviations from the Code section: no `merge-multiple` (every shard's report is `e2e-junit.xml`, so merged files would overwrite each other; each artifact gets its own folder); no `continue-on-error` (v8.0.2 does not fail on a pattern that matches nothing, `src/download-artifact.ts` lines 157 to 200); Playwright files are found by `.spec.ts`, not by `tests/` folder, since `apps/web/tests/design-parity/*.test.ts` runs in Vitest; performance and website are suites of their own, since they run on other changes or in another workflow.
-- Docs-only check (D3): covered by the test `DR-06.2 an Accepted feature does not fail when its Playwright suite did not run` and the download step's behavior above; not seen on a docs-only CI run, since a workflow change runs every area.
-- For part 2: the Rust report's test cases get suite `rust` from the `::` rule only when they have no `file` attribute and no `.test.ts`/`.spec.ts` class name; check the real cargo-nextest report and, if its class name or name breaks the rule, tighten `resultSuite` (a report file named like `rust-junit.xml` is the other option). `testPassed` already matches `module::function` by `::<function>`. The log line prints `Results read: <count> <suite>, ...`, so the Rust count shows there.
-- Note: when an e2e shard or performance fails, `acceptance` is skipped (no job-level `if` is allowed); the `passed` gate still fails on the failed job.
-- Left: parts 2 and 3.
-- Decisions: D1 to D4; D5 added by the adviser with part 2's Code section.
-- Files: `scripts/acceptance.ts`, `scripts/acceptance.test.ts`, `.github/workflows/ci.yml`.
+- Done: part 2. The Linux `rust` job installs cargo-nextest 0.9.152 (`taiki-e/install-action` v2.90.19), runs `cargo nextest run --locked --profile ci --no-tests=pass` and `cargo test --doc --locked`, and uploads `target/nextest/ci/rust-junit.xml` as `junit-rust` (`.config/nextest.toml`); macOS and Windows keep `cargo test --locked`. `acceptance` needs `[changes, rust, e2e, performance]` and downloads `junit-*` into `test-reports/artifacts/<artifact>/`. `resultSuite` places any report named `rust-junit.xml` in the `rust` suite first (D5); the `::` rule stays as the fallback. Tests: `DR-06.1 a cargo-nextest report is read as the rust suite` and `DR-06.1 a Rust test named by AC passes by its function name`.
+- CI on `a463670`: every check passed. The first run had one e2e failure, `relationships.spec.ts` RL-09.2 (a 30s locator timeout, both attempts), in a canvas test this part does not touch; `gh run rerun --failed` made it green. The `acceptance` log shows `Results read: 812 playwright, 7 performance, 1 rust, 133 bun, 568 vitest`; the `rust (ubuntu-latest)` log shows `junit-rust` uploaded (391 bytes). The real report's attributes were not inspected beyond that, and the one Rust test was read as `rust`.
+- Possible flake for the adviser: RL-09.2 failed twice on one shard of this commit (passed on rerun); worth watching.
+- For part 3: the website workflow (`website.yml`) has its own e2e and gate; `testFileSuite` already gives `website/**/*.spec.ts` the `website` suite and `acceptance` ignores it today since no website report is downloaded (so those tests count as not run, D3). Read `docs/plans/tasks/acceptance-test-results/part-03-website-reports-and-ready.md`.
+- Left: part 3.
+- Decisions: D1 to D5.
+- Files: `.config/nextest.toml`, `.github/workflows/ci.yml`, `scripts/acceptance.ts`, `scripts/acceptance.test.ts`.
 - Open questions: none.
