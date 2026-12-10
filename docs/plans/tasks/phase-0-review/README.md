@@ -85,7 +85,7 @@ The parts run one at a time, in order: parts 2 and 3 add rows after part 1's; pa
 ## Status
 
 - [x] Plan drafted 2026-12-10.
-- [ ] Part 1 Done-when and runtimes
+- [x] Part 1 Done-when and runtimes (2026-12-10, R01 to R18)
 - [ ] Part 2 Workstreams W1 to W5
 - [ ] Part 3 Workstreams W6 to W10
 - [ ] Part 4 Apply findings
@@ -101,8 +101,8 @@ The parts run one at a time, in order: parts 2 and 3 add rows after part 1's; pa
 
 Each part replaces this section when it ends.
 
-- Done: the plan (README and 4 part files), issue #507, part issues #508 to #511.
-- Left: parts 1 to 4. `findings.md` does not exist yet; part 1 creates it with the table header.
-- Decisions: D1 to D4.
-- Files: `docs/plans/tasks/phase-0-review/`.
+- Done: part 1 (2026-12-10). `findings.md` created with R01 to R18 for `12-phase-0.md:1` to `:101`: 9 holds (R02, R03, R05, R06, R08, R09, R10, R13, R15), 8 drift (R01, R04, R07, R12, R14, R16, R17, R18; R07 is `adviser:`, for the fold), 1 gap (R11, Dependabot security updates are off), 0 superseded. Next free ID: R19.
+- Left: parts 2, 3 and 4. Part 3: `12-phase-0.md:506` has the same "DR-07.1 to DR-07.3" range as R16 (DR-07.4 added in #360). Part 4: R04, R12, R16 and R17 actions contain backticks or pipes escaped for the table (`\``, `\|`); unescape them when editing the doc. R15 lists every workstream pull request, which parts 2 and 3 can reuse.
+- Decisions: D1 to D4; none new.
+- Files: `docs/plans/tasks/phase-0-review/findings.md`, this README.
 - Open questions: none.
