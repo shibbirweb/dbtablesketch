@@ -67,7 +67,7 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11, `coverage.md`; Q1 and Q2 open for the adviser before part 2)
-- [ ] Part 2 Locate and search
+- [x] Part 2 Locate and search (2026-12-11, Locate button in the open table header; CI green on `18294c7`)
 - [ ] Part 3 E2e and ready
 
 ## Decisions
@@ -82,8 +82,8 @@ The parts run one at a time, in order: 2 and 3 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Done: part 2 code. The real open table header has the Locate button as the design preview's (`apps/web/src/lib/features/tables-panel/table-list-item.svelte:221` to `:228`: `CrosshairIcon`, `iconButton`, `messages.locateTable(tableName)`, after rename and before the more menu, shown while renaming as in the preview), running the row's existing `openTable` (select, keep open, `viewport.centerOn`), so no second locate path. No pure helper changed, so no Vitest test; part 3 tests it in e2e. `coverage.md` Result filled for CV-08.1 centers, CV-08.1 pulse (D4) and NV-07.1 fuzzy (D5). `bun run check` and the tables-panel Vitest tests (29) pass. Waiting for CI on the push.
-- Left: CI on this commit, then part 3.
+- Done: part 2. The real open table header has the Locate button as the design preview's (`apps/web/src/lib/features/tables-panel/table-list-item.svelte:221` to `:228`: `CrosshairIcon`, `iconButton`, `messages.locateTable(tableName)`, after rename and before the more menu, shown while renaming as in the preview), running the row's existing `openTable` (select, keep open, `viewport.centerOn`), so no second locate path. No pure helper changed, so no Vitest test; part 3 tests it in e2e. `coverage.md` Result filled for CV-08.1 centers, CV-08.1 pulse (D4) and NV-07.1 fuzzy (D5). `bun run check` and the tables-panel Vitest tests (29) pass; CI passed on `18294c7`, every job including both parity shards and CodeQL.
+- Left: part 3 (e2e for CV-08.1, including the new Locate button, CV-08.2 and NV-07.1 per `coverage.md` For part 3; the CHANGELOG line for the Locate button; the pull request ready).
 - Decisions: none new.
 - Files: `apps/web/src/lib/features/tables-panel/table-list-item.svelte`, `coverage.md`, this README.
 - Open questions: none. Note for the adviser: the preview's open table header also has Show comment fields and Show link details buttons that the real header lacks; outside this plan.
