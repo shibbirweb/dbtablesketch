@@ -12,12 +12,12 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 1, the first beta (planning complete 2026-11-29; Phase 0 done, reviewed against its plan 2026-12-10, #512) |
-| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); `website live` green again (#505); Phase 0 reviewed against `12-phase-0.md` (#512: 83 promises, the doc's 22 out-of-date points fixed, 3 gaps filed as #513 to #515); the D12 and D11 details next (Next up 1); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); `website live` green again (#505); Phase 0 reviewed against `12-phase-0.md` (#512: 83 promises, the doc's 22 out-of-date points fixed, 3 gaps filed as #513 to #515); D11 and D12 details decided 2026-12-10 (owner), the memory panel next (Next up 1); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 153 features accepted, 301 / 349 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 153 features accepted, 301 / 350 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 223 Todo, 110 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -47,31 +47,40 @@ starts: all parts share one branch and its draft pull request, CI runs on
 every part, each part is a sub-issue, and the adviser starts each part's
 session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 
-1. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
-    the D11 open point (drawing below about 12% zoom). D3, D6 (Phase 1b)
-    and D8 (Phase 4) can wait.
-2. The Phase 0 review's gaps (the owner picks which to plan): #513 turn
-    on Dependabot security updates (an owner setting); #514 feed
-    Playwright and Rust test results to the acceptance check (needed
-    before the first feature with such criteria is Accepted); #515 the
-    `pr` check refuses Dependabot pull requests (#491 is stuck on it).
+1. PF-02 memory and performance panel (#257; D12 details decided
+    2026-12-10: a status bar summary that opens a popover, an amber
+    summary and one toast per session past 80% of a known limit).
+2. PF-01.6 drawing below about 12% zoom (#256, D11 decided 2026-12-10):
+    plain colored rectangles on one `<canvas>` when many tables are in
+    view; measure the cut-off and the table count first.
+3. The Phase 0 review's gaps the owner chose to plan (2026-12-10), each a
+    maintenance task: #515 the `pr` check refuses Dependabot pull
+    requests (#491 is stuck on it); #514 feed Playwright and Rust test
+    results to the acceptance check (before the first feature with such
+    criteria is Accepted). #513 (Dependabot security updates) is an owner
+    setting: the owner turns it on, the adviser closes the issue.
+D3, D6 (Phase 1b) and D8 (Phase 4) can wait.
 
 ## Decisions so far
 
 See [04-decisions.md](04-decisions.md). Decided: Rust backend (D2), all
 features free (D2a), AGPL-3.0 (D1), shared Rust core as WASM (D4), Svelte 5 +
 Svelte Flow (D5), name DBTableSketch (D9), static and server modes (D10),
-storage model (D7), memory panel (D12), shadcn-svelte (D13), UI first
+storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026-12-10), shadcn-svelte (D13), UI first
 (D14), cloud storage in static mode (D19), saving in static mode (D20), code mode in Phase 2 (D15), website following SendMock in Svelte
 (D16), architecture (D17), Bun (D18), releases following SendMock
-(`08-releases.md`). Open: D3 crates, D6 app database, D8 AI provider, D11
-rendering details, D12 memory panel details.
+(`08-releases.md`). Open: D3 crates, D6 app database, D8 AI provider.
 
 ## Resume here
 
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
+- D11 and D12 decided (2026-12-10, owner, `04-decisions.md`): the memory
+  panel is a status bar summary with a popover, warning with an amber
+  summary and one toast per session (PF-02.1 and PF-02.3 reworded); below
+  about 12% zoom, many tables are drawn on one `<canvas>` (PF-01.6 added,
+  350 criteria). AGENTS.md says Phase 1 (#517).
 - Phase 0 review done (2026-12-10; #512 merged, plan and `findings.md` in
   `docs/plans/archive/phase-0-review/`, issue #507, part issues #508 to
   #511): 83 promises of `12-phase-0.md` checked against the repository
@@ -300,6 +309,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   part 4 (Sonnet) brought the doc up to date and filed the gaps #513,
   #514 and #515. Stage row now Phase 1. The D12 and D11 details are Next
   up 1, the review's gaps Next up 2.
-- 2026-12-10: AGENTS.md's Current phase section says Phase 1, the
-  single-user editor in static mode (owner's approval after the Phase 0
-  review).
+- 2026-12-10: AGENTS.md says Phase 1 (#517). D11 and D12 decided by the
+  owner: the memory panel (Next up 1) and the drawing below about 12% zoom
+  (PF-01.6 added, Next up 2); the owner chose to plan the review gaps #515
+  and #514 (Next up 3) and turns #513 on themselves.
