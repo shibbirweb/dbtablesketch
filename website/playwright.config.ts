@@ -14,6 +14,9 @@ const siteUrl = new URL(liveSiteUrl ?? `http://127.0.0.1:${port}/dbtablesketch/`
 /** The site's base path, without a trailing slash: "/dbtablesketch". */
 export const basePath = siteUrl.pathname.replace(/\/+$/, "");
 
+/** The site's origin: "http://127.0.0.1:4174" locally, the Pages host with SITE_URL. */
+export const siteOrigin = siteUrl.origin;
+
 export default defineConfig({
   testDir: "tests/e2e",
   forbidOnly: Boolean(process.env.CI),
@@ -29,7 +32,19 @@ export default defineConfig({
     // The app's first-visit question (PG-11.4) is answered, so it never covers the app's pages.
     storageState: answeredStorageState(siteUrl.origin),
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"] },
+      testIgnore: /lighthouse\.spec\.ts$/,
+    },
+    // WS-10.3 runs alone after every other test, so no other browser shares the CPU (D3).
+    {
+      name: "lighthouse",
+      testMatch: /lighthouse\.spec\.ts$/,
+      dependencies: ["chromium"],
+    },
+  ],
   webServer: liveSiteUrl
     ? undefined
     : {
