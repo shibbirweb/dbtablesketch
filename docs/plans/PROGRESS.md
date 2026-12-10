@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 0, repository setup (planning complete 2026-11-29) |
-| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); the Phase 0 review next (Next up 1); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); fixing `website live` next (Next up 1); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -47,9 +47,12 @@ starts: all parts share one branch and its draft pull request, CI runs on
 every part, each part is a sub-issue, and the adviser starts each part's
 session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 
-1. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
+1. Fix `website live` (red on every push to `develop` since #480,
+   2026-12-06; Resume here, Website tests). A `fix/*` task with its own
+   plan.
+2. Phase 0 criteria are all ticked (25 / 25): review Phase 0 against
     `12-phase-0.md`.
-2. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
+3. Settle the D12 memory panel details (needed for PF-02 in Phase 1) and
     the D11 open point (drawing below about 12% zoom). D3, D6 (Phase 1b)
     and D8 (Phase 4) can wait.
 
@@ -75,9 +78,18 @@ in [HISTORY.md](HISTORY.md).
   page, `/changelog/`, `/llms.txt` and `/llms-full.txt`; a Playwright test
   runs Lighthouse (the `lighthouse` package, not Lighthouse CI) three times
   on the landing page with default mobile settings in its own project
-  after the other site tests: performance 92, the rest 100. Watch the
-  first `website live` run after the merge (the live site's first
-  Lighthouse run; 2 points of margin on performance). User docs stay as
+  after the other site tests: performance 92, the rest 100 (2 points of
+  margin on performance). `website live` has failed on every push to
+  `develop` since saving merged (#480, run on `25071ff`, 2026-12-06; the
+  last green run was `acba9b1`), unnoticed because pushes to `develop`
+  are not gated: the WS-01.3 deep link tests time out on the live site
+  only (pull request builds pass; the deploy builds with
+  `PUBLIC_APP_CHANNEL=beta`, pull requests with `dev`, a likely lead), and
+  since #496 the PG-10.1 script test also fails there because the custom
+  domain's Cloudflare injects `/beacon.min.js/...` (Web Analytics), a
+  script outside `/dbtablesketch/app/`. So the live Lighthouse run has
+  not run yet (its project waits for the `chromium` tests); run 48460414298
+  on `1800c32`. Next up 1. User docs stay as
   they are until 1.0.0 (WS-03.4). #288 reopened after the pull request's
   "Closes" closed it (features stay open until accepted).
 - Static mode on Pages done (2026-12-09; #489 and #496 merged, plans in
@@ -260,4 +272,6 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   test (D2: `lighthouse` in a Playwright project, no new CI job);
   part 3 (Sonnet, D5) found every budget met and marked the pull request
   ready. Every part passed its first check. WS-10.1 to WS-10.3 ticked
-  (301 / 349); the Phase 0 review is Next up 1.
+  (301 / 349). `website live` found red on `develop` since #480 (WS-01.3
+  deep links on the live site, and the Cloudflare beacon in PG-10.1's
+  script check); fixing it is Next up 1.
