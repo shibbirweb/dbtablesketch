@@ -493,11 +493,28 @@ async function countDrawnTables(page: Page): Promise<number> {
   return page.locator(".svelte-flow__node").count();
 }
 
-/** The elements and text nodes Svelte Flow has mounted for tables and for lines. */
+/**
+ * The lines drawn: the edges Svelte Flow mounted plus the paths the plain lines layer drew
+ * (PF-01.4, D5 of the steady pan plan), so it counts the same lines whichever draws them.
+ */
+async function countDrawnLines(page: Page): Promise<number> {
+  const plainLines = page.getByTestId("plain-lines");
+  const plainLineCount =
+    (await plainLines.count()) > 0
+      ? Number((await plainLines.getAttribute("data-drawn-lines")) ?? 0)
+      : 0;
+  return (await page.locator(".svelte-flow__edge").count()) + plainLineCount;
+}
+
+/**
+ * The elements and text nodes mounted for tables and for lines (Svelte Flow's edges and the
+ * plain lines layer's paths).
+ */
 async function countDrawnElements(page: Page): Promise<DrawnElements> {
   return page.evaluate(() => {
     const tables = document.querySelector(".svelte-flow__nodes");
     const lines = document.querySelector(".svelte-flow__edges");
+    const plainLines = document.querySelector("[data-testid=plain-lines]");
     let tableTextNodes = 0;
     if (tables) {
       const walker = document.createTreeWalker(tables, NodeFilter.SHOW_TEXT);
@@ -508,7 +525,9 @@ async function countDrawnElements(page: Page): Promise<DrawnElements> {
     return {
       tableElements: tables?.querySelectorAll("*").length ?? 0,
       tableTextNodes,
-      lineElements: lines?.querySelectorAll("*").length ?? 0,
+      lineElements:
+        (lines?.querySelectorAll("*").length ?? 0) +
+        (plainLines?.querySelectorAll("*").length ?? 0),
     };
   });
 }
@@ -526,7 +545,7 @@ export async function panInASquare(page: Page): Promise<FrameReport> {
   );
   const before = await canvasViewport(page);
   const drawnTables = await countDrawnTables(page);
-  const drawnLines = await page.locator(".svelte-flow__edge").count();
+  const drawnLines = await countDrawnLines(page);
   await strokeAlong(page, { x: middle.x + 300, y: middle.y }, { x: -600, y: 0 }, 800);
   const firstStrokeMoved = before.x - (await canvasViewport(page)).x;
   await strokeAlong(page, { x: middle.x, y: middle.y + 200 }, { x: 0, y: -400 }, 800);

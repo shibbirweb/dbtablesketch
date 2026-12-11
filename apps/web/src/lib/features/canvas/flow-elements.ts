@@ -19,6 +19,9 @@
 // - a line carries its label (RL-10.3) and its ends at every level, as the design preview draws
 //   them, its label being its kind or its constraint name; below 25% (the compact level) it does
 //   not take the pointer, and from 500 lines built it is drawn without them (PF-01.5)
+// - there, a line that is not highlighted and whose tables no gesture holds is a plain line, one
+//   path on the plain lines layer, not a Svelte Flow edge (PF-01.4): the same route and stroke
+//   at a fraction of the work, and Svelte Flow no longer mounts the far tables of lines in view
 import type {
   Detail,
   Dialect,
@@ -38,7 +41,13 @@ import { groupHeaderHeight, groupPadding } from "#lib/features/canvas-ui/table-g
 import { messages } from "#lib/i18n/en.ts";
 import type { ColumnDisplay } from "#lib/state/layout-state.svelte.ts";
 
-import type { Box } from "./relationship-route.ts";
+import {
+  manualRelationshipRoute,
+  manualRouteOf,
+  relationshipRoute,
+  type Box,
+  type RouteEnd,
+} from "./relationship-route.ts";
 
 import {
   areLineEndsDrawn,
@@ -89,6 +98,22 @@ export type RelationshipEdgeData = {
   obstacles: Box[];
   /** The line's label by its middle (RL-10.3), or null when lines are not labelled. */
   label: string | null;
+};
+
+/**
+ * A line drawn as one path on the plain lines layer (PF-01.4): below 25% from 500 lines built a
+ * line has no ends, no label and takes no pointer, so one that is not highlighted (CV-09) and
+ * whose tables no gesture holds needs nothing a Svelte Flow edge gives. Its route is the edge's.
+ */
+export type PlainLine = {
+  id: Id;
+  relationship: RelationshipRender;
+  from: RouteEnd;
+  to: RouteEnd;
+  /** The tables in view, which a bent line's route keeps clear of (RL-09.2), as the edge's. */
+  obstacles: Box[];
+  /** A box the route stays inside, so the layer draws only the lines near the view. */
+  bounds: Box;
 };
 
 export type TableNode = Node<TableNodeData, TableNodeType>;
@@ -275,16 +300,23 @@ export type BuildOptions = SelectionOptions & {
   localBoxes: ReadonlyMap<string, { x: number; y: number; width?: number }>;
   previousNodes: Reused<CanvasNode>;
   previousEdges: Reused<RelationshipEdge>;
+  /** The previous build's plain lines (PF-01.4); none on a first build. */
+  previousPlainLines?: Reused<PlainLine>;
 };
 
 /**
  * What a build worked out once for every table and line, kept so a change of selection builds
  * again only the tables it changed and the lines touching them (PF-01.5).
  */
-export type BuildContext = Omit<BuildOptions, "previousNodes" | "previousEdges"> & {
+export type BuildContext = Omit<
+  BuildOptions,
+  "previousNodes" | "previousEdges" | "previousPlainLines"
+> & {
   settingsKey: string;
   isPickable: boolean;
   showsEnds: boolean;
+  /** Whether plain lines go to the plain lines layer: below 25%, without ends (PF-01.4). */
+  drawsPlainLines: boolean;
   style: RelationshipStyle;
   tableById: ReadonlyMap<Id, TableRender>;
   relationshipById: ReadonlyMap<Id, RelationshipRender>;
@@ -307,8 +339,11 @@ export type BuildContext = Omit<BuildOptions, "previousNodes" | "previousEdges">
 export type BuiltElements = {
   nodes: CanvasNode[];
   edges: RelationshipEdge[];
+  /** The lines drawn on the plain lines layer, not as edges (PF-01.4). */
+  plainLines: PlainLine[];
   reusableNodes: Reused<CanvasNode>;
   reusableEdges: Reused<RelationshipEdge>;
+  reusablePlainLines: Reused<PlainLine>;
   context: BuildContext;
 };
 
@@ -422,6 +457,141 @@ function relationshipLabel(relationship: RelationshipRender, context: BuildConte
   );
 }
 
+/** Where a line meets its table: the drawn row's middle, the first row's, or the header's. */
+function rowMiddleOf(context: BuildContext, end: { table_id: Id; column_id: Id }): number {
+  return (
+    context.rowMiddles.get(`${end.table_id}|${end.column_id}`) ??
+    context.hiddenColumnRowMiddles.get(end.table_id) ??
+    tableHeaderHeight / 2
+  );
+}
+
+/** Whether a line is drawn highlighted: selected, or touching a selected table (CV-09). */
+function isLineHighlighted(relationship: RelationshipRender, context: BuildContext): boolean {
+  return (
+    context.selectedRelationshipId === relationship.id ||
+    context.selectedIds.has(relationship.from.table_id) ||
+    context.selectedIds.has(relationship.to.table_id)
+  );
+}
+
+/**
+ * Whether a line is a plain line (PF-01.4): below 25% without ends, not highlighted, and with
+ * neither table held by a gesture, whose table moves live (a group's tables, CV-01).
+ */
+function isPlainLine(relationship: RelationshipRender, context: BuildContext): boolean {
+  return (
+    context.drawsPlainLines &&
+    !isLineHighlighted(relationship, context) &&
+    !context.localBoxes.has(relationship.from.table_id) &&
+    !context.localBoxes.has(relationship.to.table_id)
+  );
+}
+
+/** A table's box as its line routes from it: where its node is, at its drawn width and height. */
+function routeBoxOf(context: BuildContext, tableId: Id): Box {
+  const table = context.tableById.get(tableId)!;
+  const localBox = context.localBoxes.get(tableId);
+  const left = localBox?.x ?? table.x;
+  const top = localBox?.y ?? table.y;
+  return {
+    left,
+    right: left + context.tableWidths.get(tableId)!,
+    top,
+    bottom: top + context.tableHeights.get(tableId)!,
+  };
+}
+
+/**
+ * How far a route may run outside its two tables' boxes and its bend or stored runs: the
+ * straight run out of a table and a self-reference's reach (`relationship-route.ts`), rounded up.
+ */
+const routeReach = 64;
+
+/** A box every point of the line's route lies in, from its tables, bend and stored runs. */
+function plainLineBounds(relationship: RelationshipRender, from: Box, to: Box): Box {
+  const bendX = Math.abs(relationship.bend?.dx ?? 0);
+  const bendY = Math.abs(relationship.bend?.dy ?? 0);
+  const runXs = relationship.route?.vertical_xs ?? [];
+  const runYs = relationship.route?.horizontal_ys ?? [];
+  return {
+    left: Math.min(from.left, to.left, ...runXs) - routeReach - bendX,
+    right: Math.max(from.right, to.right, ...runXs) + routeReach + bendX,
+    top: Math.min(from.top, to.top, ...runYs) - routeReach - bendY,
+    bottom: Math.max(from.bottom, to.bottom, ...runYs) + routeReach + bendY,
+  };
+}
+
+/** A plain line, the previous object while what it is drawn from is the same. */
+function plainLineFor(
+  relationship: RelationshipRender,
+  context: BuildContext,
+  previousPlainLines: Reused<PlainLine>,
+  reusablePlainLines: Reused<PlainLine>,
+): PlainLine {
+  const fromBox = routeBoxOf(context, relationship.from.table_id);
+  const toBox = routeBoxOf(context, relationship.to.table_id);
+  const fromRowMiddle = rowMiddleOf(context, relationship.from);
+  const toRowMiddle = rowMiddleOf(context, relationship.to);
+  // As the edge: a bent line routes round the tables, so it is built again with them.
+  const obstacles = relationship.bend ? context.tableBoxes : [];
+  const lineKey = [
+    fromBox.left,
+    fromBox.right,
+    fromBox.top,
+    fromBox.bottom,
+    toBox.left,
+    toBox.right,
+    toBox.top,
+    toBox.bottom,
+    fromRowMiddle,
+    toRowMiddle,
+  ].join("|");
+  const previous = previousPlainLines.get(relationship.id);
+  const previousKey = previous?.data as
+    { relationship: RelationshipRender; lineKey: string } | undefined;
+  const plainLine: PlainLine =
+    previousKey &&
+    previousKey.relationship === relationship &&
+    previousKey.lineKey === lineKey &&
+    obstacles.length === 0
+      ? previous!.element
+      : {
+          id: relationship.id,
+          relationship,
+          from: { box: fromBox, rowY: fromBox.top + fromRowMiddle },
+          to: { box: toBox, rowY: toBox.top + toRowMiddle },
+          obstacles,
+          bounds: plainLineBounds(relationship, fromBox, toBox),
+        };
+  reusablePlainLines.set(relationship.id, {
+    data: { relationship, lineKey },
+    element: plainLine,
+  });
+  return plainLine;
+}
+
+/** Each plain line's path, worked out when the layer first draws it. */
+const plainLinePaths = new WeakMap<PlainLine, string>();
+
+/**
+ * A plain line's SVG path: the route its edge would draw (`relationship-edge.svelte`), through
+ * its bend or its stored runs, worked out once per line object and only for lines drawn.
+ */
+export function plainLinePath(plainLine: PlainLine): string {
+  const known = plainLinePaths.get(plainLine);
+  if (known !== undefined) {
+    return known;
+  }
+  const { relationship, from, to, obstacles } = plainLine;
+  const isSelfReference = relationship.from.table_id === relationship.to.table_id;
+  const path = relationship.route
+    ? manualRelationshipRoute(from, to, isSelfReference, manualRouteOf(relationship.route)).path
+    : relationshipRoute(from, to, isSelfReference, relationship.bend ?? null, obstacles).path;
+  plainLinePaths.set(plainLine, path);
+  return path;
+}
+
 /** A line's edge, the previous object while what it is drawn from is the same. */
 function relationshipEdgeFor(
   relationship: RelationshipRender,
@@ -431,24 +601,17 @@ function relationshipEdgeFor(
 ): RelationshipEdge {
   const anchorOf = (end: { table_id: Id; column_id: Id }) =>
     context.drawnColumnIds.get(end.table_id)?.has(end.column_id) ? end.column_id : "table";
-  const rowMiddleOf = (end: { table_id: Id; column_id: Id }) =>
-    context.rowMiddles.get(`${end.table_id}|${end.column_id}`) ??
-    context.hiddenColumnRowMiddles.get(end.table_id) ??
-    tableHeaderHeight / 2;
   const fromCenter = context.tableCenters.get(relationship.from.table_id)!;
   const toCenter = context.tableCenters.get(relationship.to.table_id)!;
   const isLeftToRight = fromCenter <= toCenter;
   const sourceHandle = `${anchorOf(relationship.from)}-${isLeftToRight ? "right" : "left"}`;
   const targetHandle = `${anchorOf(relationship.to)}-${isLeftToRight ? "left" : "right"}`;
   const isSelected = context.selectedRelationshipId === relationship.id;
-  const isHighlighted =
-    isSelected ||
-    context.selectedIds.has(relationship.from.table_id) ||
-    context.selectedIds.has(relationship.to.table_id);
+  const isHighlighted = isLineHighlighted(relationship, context);
   const fromWidth = context.tableWidths.get(relationship.from.table_id)!;
   const toWidth = context.tableWidths.get(relationship.to.table_id)!;
-  const fromRowMiddle = rowMiddleOf(relationship.from);
-  const toRowMiddle = rowMiddleOf(relationship.to);
+  const fromRowMiddle = rowMiddleOf(context, relationship.from);
+  const toRowMiddle = rowMiddleOf(context, relationship.to);
   const fromHeight = context.tableHeights.get(relationship.from.table_id)!;
   const toHeight = context.tableHeights.get(relationship.to.table_id)!;
   // A bent line routes round the tables; the selected hand-shaped line needs them for Tidy line.
@@ -698,14 +861,16 @@ export function buildFlowElements(
       }
     }
   }
-  const { previousNodes, previousEdges, ...buildSettings } = options;
+  const { previousNodes, previousEdges, previousPlainLines, ...buildSettings } = options;
+  const showsEnds = areLineEndsDrawn(options.detail, drawnRelationships.length);
   const context: BuildContext = {
     ...buildSettings,
     areCommentsShown,
     columnDisplay,
     settingsKey,
     isPickable: options.detail !== "compact",
-    showsEnds: areLineEndsDrawn(options.detail, drawnRelationships.length),
+    showsEnds,
+    drawsPlainLines: options.detail === "compact" && !showsEnds,
     style: options.relationshipStyle ?? "labels",
     tableById,
     relationshipById,
@@ -753,11 +918,19 @@ export function buildFlowElements(
   }
 
   const edges: RelationshipEdge[] = [];
+  const plainLines: PlainLine[] = [];
   const reusableEdges: Reused<RelationshipEdge> = new Map();
+  const reusablePlainLines: Reused<PlainLine> = new Map();
   for (const relationship of drawnRelationships) {
-    edges.push(relationshipEdgeFor(relationship, context, previousEdges, reusableEdges));
+    if (isPlainLine(relationship, context)) {
+      plainLines.push(
+        plainLineFor(relationship, context, previousPlainLines ?? new Map(), reusablePlainLines),
+      );
+    } else {
+      edges.push(relationshipEdgeFor(relationship, context, previousEdges, reusableEdges));
+    }
   }
-  return { nodes, edges, reusableNodes, reusableEdges, context };
+  return { nodes, edges, plainLines, reusableNodes, reusableEdges, reusablePlainLines, context };
 }
 
 export type SelectionUpdate = {
@@ -765,6 +938,12 @@ export type SelectionUpdate = {
   nodes: CanvasNode[];
   /** The lines touching those tables, and the line selected before or now, that changed. */
   edges: RelationshipEdge[];
+  /** Of those, the plain lines that changed or became plain (PF-01.4). */
+  plainLines: PlainLine[];
+  /** The lines that were edges and are plain lines now. */
+  removedEdgeIds: ReadonlySet<Id>;
+  /** The lines that were plain lines and are edges now (highlighted). */
+  removedPlainLineIds: ReadonlySet<Id>;
   context: BuildContext;
 };
 
@@ -775,7 +954,7 @@ export type SelectionUpdate = {
  * over 2,000 tables stays within the long-task budget. The reusable maps are updated in place.
  */
 export function updateSelection(
-  built: Pick<BuiltElements, "reusableNodes" | "reusableEdges" | "context">,
+  built: Pick<BuiltElements, "reusableNodes" | "reusableEdges" | "reusablePlainLines" | "context">,
   selection: SelectionOptions,
 ): SelectionUpdate {
   const previous = built.context;
@@ -817,10 +996,32 @@ export function updateSelection(
     }
   }
   const edges: RelationshipEdge[] = [];
+  const plainLines: PlainLine[] = [];
+  const removedEdgeIds = new Set<Id>();
+  const removedPlainLineIds = new Set<Id>();
   for (const relationshipId of relationshipIds) {
     const relationship = previous.relationshipById.get(relationshipId);
     if (!relationship) {
       continue;
+    }
+    if (isPlainLine(relationship, context)) {
+      const before = built.reusablePlainLines.get(relationshipId)?.element;
+      if (built.reusableEdges.delete(relationshipId)) {
+        removedEdgeIds.add(relationshipId);
+      }
+      const plainLine = plainLineFor(
+        relationship,
+        context,
+        built.reusablePlainLines,
+        built.reusablePlainLines,
+      );
+      if (plainLine !== before) {
+        plainLines.push(plainLine);
+      }
+      continue;
+    }
+    if (built.reusablePlainLines.delete(relationshipId)) {
+      removedPlainLineIds.add(relationshipId);
     }
     const before = built.reusableEdges.get(relationshipId)?.element;
     const edge = relationshipEdgeFor(
@@ -833,5 +1034,5 @@ export function updateSelection(
       edges.push(edge);
     }
   }
-  return { nodes, edges, context };
+  return { nodes, edges, plainLines, removedEdgeIds, removedPlainLineIds, context };
 }

@@ -111,6 +111,7 @@
     type CanvasNode,
     type GroupNodeData,
     type GroupSource,
+    type PlainLine,
     type RelationshipEdge,
   } from "./flow-elements.ts";
   import GroupRegionNode from "./nodes/group-region-node.svelte";
@@ -118,6 +119,7 @@
   import TableCollapsedNode from "./nodes/table-collapsed-node.svelte";
   import TableCompactNode from "./nodes/table-compact-node.svelte";
   import TableNodeView from "./nodes/table-node.svelte";
+  import PlainLinesLayer from "./plain-lines-layer.svelte";
   import { areLinked, type LinkEnd } from "./relationship-kinds.ts";
   import RelationshipPopup from "./relationship-popup.svelte";
   import { storedRouteOf } from "./relationship-route.ts";
@@ -176,11 +178,14 @@
   let container = $state<HTMLDivElement | null>(null);
   let nodes = $state.raw<CanvasNode[]>([]);
   let edges = $state.raw<RelationshipEdge[]>([]);
+  /** The lines drawn on the plain lines layer, not as edges (PF-01.4). */
+  let plainLines = $state.raw<PlainLine[]>([]);
   let flowViewport = $state<Viewport>({ x: 0, y: 0, zoom: 1 });
   let isSpaceHeld = $state(false);
   let isReady = $state(false);
   let reusableNodes: BuiltElements["reusableNodes"] = new Map();
   let reusableEdges: BuiltElements["reusableEdges"] = new Map();
+  let reusablePlainLines: BuiltElements["reusablePlainLines"] = new Map();
   /** Positions and widths a gesture gave, kept until the core has them (Interaction rules). */
   // Not reactive on purpose: `localBoxesVersion` says when to rebuild.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -440,12 +445,14 @@
         canvas.drawingProgress === null
       ) {
         const update = updateSelection(
-          { reusableNodes, reusableEdges, context: buildContext },
+          { reusableNodes, reusableEdges, reusablePlainLines, context: buildContext },
           { selectedIds, selectedRelationshipId },
         );
         buildContext = update.context;
         nodes = withReplaced(nodes, update.nodes);
-        edges = withReplaced(edges, update.edges);
+        // A line a selection highlights leaves the plain lines layer for an edge, and back.
+        edges = withChanged(edges, update.edges, update.removedEdgeIds);
+        plainLines = withChanged(plainLines, update.plainLines, update.removedPlainLineIds);
         return;
       }
       // While the tables are rectangles, Svelte Flow holds no table nodes and no lines
@@ -469,12 +476,14 @@
         localBoxes,
         previousNodes: reusableNodes,
         previousEdges: reusableEdges,
+        previousPlainLines: reusablePlainLines,
       });
       reusableNodes = built.reusableNodes;
       reusableEdges = built.reusableEdges;
+      reusablePlainLines = built.reusablePlainLines;
       builtFrom = source;
       buildContext = built.context;
-      showInBatches(built.nodes, built.edges);
+      showInBatches(built.nodes, built.edges, built.plainLines);
     });
   });
 
@@ -550,6 +559,39 @@
     return replaced;
   }
 
+  /**
+   * The list with these elements put in place of the ones with their ids, new ones last, and the
+   * removed ones taken out.
+   */
+  function withChanged<Element extends { id: string }>(
+    list: Element[],
+    changes: readonly Element[],
+    removedIds: ReadonlySet<string>,
+  ): Element[] {
+    if (removedIds.size === 0) {
+      let positions = shownPositions.get(list);
+      if (!positions) {
+        positions = new Map(list.map((element, position) => [element.id, position]));
+        shownPositions.set(list, positions);
+      }
+      const shown = positions;
+      if (changes.every((element) => shown.has(element.id))) {
+        return withReplaced(list, changes);
+      }
+    }
+    // A plain map for this one call.
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    const changedById = new Map(changes.map((element) => [element.id, element]));
+    const kept = list
+      .filter((element) => !removedIds.has(element.id))
+      .map((element) => {
+        const changed = changedById.get(element.id);
+        changedById.delete(element.id);
+        return changed ?? element;
+      });
+    return [...kept, ...changedById.values()];
+  }
+
   /** Whether two lists hold the same objects in the same order. */
   function isSameList<Element>(first: readonly Element[], second: readonly Element[]): boolean {
     return (
@@ -578,9 +620,14 @@
    * Hands the nodes to Svelte Flow. When many are new (opening a big diagram, zooming far out),
    * they are added a batch per frame so the page keeps responding, with a progress note (CV-16).
    */
-  function showInBatches(builtNodes: CanvasNode[], builtEdges: RelationshipEdge[]): void {
+  function showInBatches(
+    builtNodes: CanvasNode[],
+    builtEdges: RelationshipEdge[],
+    builtPlainLines: PlainLine[],
+  ): void {
     const generation = ++drawGeneration;
     const allEdges = inStableOrder(builtEdges, edges);
+    const allPlainLines = inStableOrder(builtPlainLines, plainLines);
     const shownPositions = new Map(nodes.map((node, position) => [node.id, position]));
     // A node a drag holds (a table or note Svelte Flow drags, a group's tables, a resized box)
     // stays while edge scrolling takes the view past what the core sent around its saved place
@@ -610,6 +657,9 @@
       if (!isSameList(allEdges, edges)) {
         edges = allEdges;
       }
+      if (!isSameList(allPlainLines, plainLines)) {
+        plainLines = allPlainLines;
+      }
       canvas.drawingProgress = null;
       return;
     }
@@ -623,6 +673,11 @@
       const partialIds = new Set(partial.map((node) => node.id));
       nodes = partial;
       edges = allEdges.filter((edge) => partialIds.has(edge.source) && partialIds.has(edge.target));
+      plainLines = allPlainLines.filter(
+        (plainLine) =>
+          partialIds.has(plainLine.relationship.from.table_id) &&
+          partialIds.has(plainLine.relationship.to.table_id),
+      );
       canvas.drawingProgress = drawn < added.length ? { drawn, total: added.length } : null;
       if (drawn < added.length) {
         requestAnimationFrame(drawBatch);
@@ -1014,6 +1069,9 @@
           hasMoved = true;
           container?.setPointerCapture(pointerId);
           scrollAtEdgeDuring(moveEvent, moveGroupTo);
+          moveGroupTo(moveEvent);
+          showLinesOfHeldTablesAsEdges(starts.keys());
+          return;
         }
         moveGroupTo(moveEvent);
       },
@@ -1022,6 +1080,24 @@
         void finishGroupMove(starts, hasMoved);
       },
     );
+  }
+
+  /**
+   * Lines to tables a gesture moves live (a group's tables, held in `localBoxes`) follow them as
+   * edges, so the plain lines among them are built again as edges once, when the gesture starts.
+   */
+  function showLinesOfHeldTablesAsEdges(tableIds: Iterable<Id>): void {
+    const context = buildContext;
+    if (!context?.drawsPlainLines) {
+      return;
+    }
+    for (const tableId of tableIds) {
+      const relationshipIds = context.relationshipIdsByTable.get(tableId) ?? [];
+      if (relationshipIds.some((relationshipId) => reusablePlainLines.has(relationshipId))) {
+        localBoxesVersion += 1;
+        return;
+      }
+    }
   }
 
   async function finishGroupMove(
@@ -2181,6 +2257,7 @@
       lastRequest = null;
       reusableNodes = new Map();
       reusableEdges = new Map();
+      reusablePlainLines = new Map();
       isReady = true;
       const saved = viewport.restore();
       if (saved) {
@@ -2313,6 +2390,11 @@
     onnodedrag={handleDrag}
     onnodedragstop={handleDragStop}
   >
+    <!-- The plain lines (PF-01.4): below 25% from 500 lines, the lines without ends that are not
+         highlighted, one path each in Svelte Flow's back layer under the edges and tables. -->
+    {#if plainLines.length > 0}
+      <PlainLinesLayer {plainLines} view={screenView} />
+    {/if}
     <!-- Snap guides and the lasso in the view's own zoomed layer, as the design preview draws
          them in its scaled one, above every table (also the selected ones Svelte Flow lifts to
          z-index 1000). -->
