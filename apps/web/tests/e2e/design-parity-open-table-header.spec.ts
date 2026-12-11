@@ -127,10 +127,11 @@ for (const theme of themes) {
     await close();
   });
 
-  // F36 in docs/plans/tasks/canvas-pixel-parity/coverage.md: the real index rows (a kind, the
+  // F36 in docs/plans/archive/canvas-pixel-parity/coverage.md: the real index rows (a kind, the
   // columns, a name field and a grip, IX-02 to IX-05) are not the preview's (the columns, Unique
-  // and Delete); the adviser decides (Q5).
-  test.fixme(`CV-19.4 the open table's index list matches the design preview in the ${theme} theme`, async ({
+  // and Delete). D7 of that plan keeps them as a recorded difference, which CV-19.4 names, so this
+  // comparison stays off until the owner asks for one side to change.
+  test.fixme(`the open table's index list matches the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);
