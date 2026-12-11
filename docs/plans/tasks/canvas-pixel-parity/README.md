@@ -70,7 +70,7 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11, `coverage.md`)
 - [x] Part 2 Open table header (2026-12-11, F34 in `coverage.md`)
-- [ ] Part 3 Missing states
+- [ ] Part 3 Missing states (in progress: helpers moved)
 - [ ] Part 4 Remaining states
 - [ ] Part 5 Ready
 

@@ -953,3 +953,28 @@ export async function compareEveryObject(
   }
   return comparisons;
 }
+
+/**
+ * Turns the comparison's style off or back on: it hides the canvas controls, so it is off while
+ * the canvas `...` menu is used.
+ */
+export function setComparisonStyleOff(side: CanvasSide, isOff: boolean) {
+  return side.page.evaluate((turnOff) => {
+    for (const style of document.querySelectorAll("style")) {
+      if (style.textContent?.includes("visibility: hidden !important")) {
+        style.disabled = turnOff;
+      }
+    }
+  }, isOff);
+}
+
+/** A point on a line, as a share of its length, in diagram units (from the preview's path). */
+export async function pointOnLine(preview: CanvasSide, relationshipId: string, share: number) {
+  return preview.page
+    .locator(`[data-relationship-hit="${relationshipId}"]`)
+    .evaluate((element, wantedShare) => {
+      const path = element as SVGPathElement;
+      const point = path.getPointAtLength(path.getTotalLength() * wantedShare);
+      return { x: point.x, y: point.y };
+    }, share);
+}

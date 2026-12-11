@@ -22,6 +22,8 @@ import {
   themes,
   compareEveryObject,
   paritySamples,
+  pointOnLine,
+  setComparisonStyleOff,
 } from "./design-parity-pages";
 
 test.use(parityPageOptions);
@@ -466,20 +468,6 @@ for (const theme of themes) {
 }
 
 /**
- * Turns the comparison's style off or back on: it hides the canvas controls, so it is off while
- * the canvas `...` menu is used.
- */
-function setComparisonStyleOff(side: CanvasSide, isOff: boolean) {
-  return side.page.evaluate((turnOff) => {
-    for (const style of document.querySelectorAll("style")) {
-      if (style.textContent?.includes("visibility: hidden !important")) {
-        style.disabled = turnOff;
-      }
-    }
-  }, isOff);
-}
-
-/**
  * Picks a column display (CV-22.1), line labels (RL-10.3) or a grid (CV-02.3) in the canvas
  * `...` menu.
  */
@@ -601,17 +589,6 @@ for (const level of comparisonLevels.slice(0, 2)) {
       await close();
     });
   }
-}
-
-/** A point on a line, as a share of its length, in diagram units (from the preview's path). */
-async function pointOnLine(preview: CanvasSide, relationshipId: string, share: number) {
-  return preview.page
-    .locator(`[data-relationship-hit="${relationshipId}"]`)
-    .evaluate((element, wantedShare) => {
-      const path = element as SVGPathElement;
-      const point = path.getPointAtLength(path.getTotalLength() * wantedShare);
-      return { x: point.x, y: point.y };
-    }, share);
 }
 
 for (const theme of themes) {
