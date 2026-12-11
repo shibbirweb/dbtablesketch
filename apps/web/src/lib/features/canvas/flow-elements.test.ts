@@ -4,7 +4,12 @@
 import type { RelationshipRender, TableRender } from "@dbtablesketch/core-protocol";
 import { describe, expect, test } from "vitest";
 
-import { buildFlowElements, updateSelection, type BuildOptions } from "./flow-elements.ts";
+import {
+  buildFlowElements,
+  tableAccessibleLabel,
+  updateSelection,
+  type BuildOptions,
+} from "./flow-elements.ts";
 
 function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRender {
   return {
@@ -537,11 +542,10 @@ describe("canvas object names", () => {
       table("users", 0, { column_count: 6, relationship_count: 2 }),
       table("posts", 400, { column_count: 1, relationship_count: 1 }),
     ];
-    const expectedLabels = {
-      users: "Table users, 6 columns, 2 relationships",
-      posts: "Table posts, 1 column, 1 relationship",
-    };
-    // Every level draws its own node type; the name and the role are the same on each.
+    expect(tableAccessibleLabel(tables[0]!)).toBe("Table users, 6 columns, 2 relationships");
+    expect(tableAccessibleLabel(tables[1]!)).toBe("Table posts, 1 column, 1 relationship");
+    // Every level draws its own node type; each is a button, pressed while selected, named by
+    // its content (the card's hidden label), so no aria-label holds less than the card shows.
     for (const detail of ["full", "keys", "compact"] as const) {
       const { nodes } = buildFlowElements(
         tables,
@@ -549,19 +553,16 @@ describe("canvas object names", () => {
       );
       for (const node of nodes) {
         expect(node.ariaRole).toBe("button");
-        expect(node.ariaLabel).toBe(expectedLabels[node.id as keyof typeof expectedLabels]);
+        expect(node.ariaLabel).toBeUndefined();
         expect(node.domAttributes?.["aria-pressed"]).toBe(node.id === "users");
       }
     }
-    const collapsed = buildFlowElements(
-      [table("users", 0, { collapsed: true, h: 34, column_count: 6, relationship_count: 2 })],
-      options(),
-    ).nodes[0]!;
-    expect(collapsed).toMatchObject({
-      type: "table-collapsed",
-      ariaRole: "button",
-      ariaLabel: expectedLabels.users,
-    });
+    const collapsed = buildFlowElements([table("users", 0, { collapsed: true, h: 34 })], options())
+      .nodes[0]!;
+    expect(collapsed).toMatchObject({ type: "table-collapsed", ariaRole: "button" });
     expect(collapsed.domAttributes?.["aria-pressed"]).toBe(false);
+    const stub = buildFlowElements([table("users", 0, { stub: true, columns: [] })], options())
+      .nodes[0]!;
+    expect(stub).toMatchObject({ type: "table-compact", ariaRole: "button" });
   });
 });
