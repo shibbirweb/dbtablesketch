@@ -2,19 +2,21 @@
   // A table in the Tables list. Closed, it shows its color, name and column count as the design
   // preview does, with its columns read-only when every table's columns are shown (TB-10.2);
   // clicking it selects the table, opens it here and brings it into view (NV-02.1). Open, it
-  // shows its columns (TB-10.1), a pencil to rename it (TB-03.1), a crosshair that selects it
-  // and brings it into view again (CV-08.1) and a menu with its settings, Duplicate (TB-06) and
-  // Delete (TB-07). A new table's name field takes focus with the name
+  // shows its columns (TB-10.1), a pencil to rename it (TB-03.1), Show comment fields (CO-12.4),
+  // its link count with Show link details (RL-08.2), a crosshair that selects it and brings it
+  // into view again (CV-08.1) and a menu with its settings, Duplicate (TB-06) and Delete (TB-07). A new table's name field takes focus with the name
   // selected (TB-02.2). The list measures the row (`measure`), since it draws only rows in view.
   import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
   import CopyIcon from "@lucide/svelte/icons/copy";
   import CrosshairIcon from "@lucide/svelte/icons/crosshair";
   import EllipsisVerticalIcon from "@lucide/svelte/icons/ellipsis-vertical";
   import KeyRoundIcon from "@lucide/svelte/icons/key-round";
+  import LinkIcon from "@lucide/svelte/icons/link";
+  import MessageSquareTextIcon from "@lucide/svelte/icons/message-square-text";
   import PencilIcon from "@lucide/svelte/icons/pencil";
   import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
-  import type { IndexEntry } from "@dbtablesketch/core-protocol";
+  import type { Id, IndexEntry, RelationshipRender } from "@dbtablesketch/core-protocol";
   import type { Attachment } from "svelte/attachments";
   import { tick } from "svelte";
 
@@ -23,6 +25,7 @@
   import { useTableActions } from "#lib/commands/table-actions.svelte.ts";
   import { tableColorStyle } from "#lib/features/canvas/table-colors.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { useCoreSession } from "#lib/state/core-session.svelte.ts";
   import { useDiagramEnums } from "#lib/state/diagram-enums.svelte.ts";
   import { useDiagramIndex } from "#lib/state/diagram-index.svelte.ts";
   import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
@@ -32,9 +35,9 @@
 
   import { useIndexActions } from "#lib/commands/index-actions.svelte.ts";
 
+  import { foreignKeyColumnIdsOf, linkCountOfTable } from "./attached-links.ts";
   import ColumnList from "./column-list.svelte";
   import { typeText } from "./column-type-text.ts";
-  import IndexList from "./index-list.svelte";
   import { useExpandedTables } from "./expanded-tables.svelte.ts";
 
   let {
@@ -60,6 +63,7 @@
   const index = useDiagramIndex();
   const layout = useLayoutState();
   const selection = useSelectionState();
+  const session = useCoreSession();
   const viewport = useViewportState();
 
   const isExpanded = $derived(expandedTables.isExpanded(tableId));
@@ -68,6 +72,32 @@
   let nameField = $state<HTMLInputElement | null>(null);
   let isRenaming = $state(false);
   let isRenameCancelled = false;
+  /** Every relationship's ends, read while the table is open. */
+  let relationships = $state.raw<RelationshipRender[]>([]);
+  /** Relationships that touch the open table, for its Show link details button (RL-08.2). */
+  const linkCount = $derived(linkCountOfTable(tableId, relationships));
+  /** The open table's foreign keys, marked with a link in their name fields as in the preview. */
+  const foreignKeyColumnIds = $derived<ReadonlySet<Id>>(foreignKeyColumnIdsOf(relationships));
+
+  // The open table reads the relationships again after every change to the diagram.
+  $effect(() => {
+    if (!isExpanded) {
+      return;
+    }
+    void session.revision;
+    let isCurrent = true;
+    void session
+      .relationshipEnds()
+      .catch(() => [])
+      .then((relationshipEnds) => {
+        if (isCurrent) {
+          relationships = relationshipEnds;
+        }
+      });
+    return () => {
+      isCurrent = false;
+    };
+  });
 
   // Add index (Ctrl/Cmd+') opens the new index row here (IX-04.1).
   $effect(() => {
@@ -176,7 +206,7 @@
     {/if}
   {:else}
     <section class="pb-3" aria-label={messages.editTable(tableName)}>
-      <div class="flex items-center gap-1 py-1.5 pr-2 pl-3">
+      <div class="flex items-center gap-1 py-1.5 pr-2 pl-4">
         {#if isRenaming}
           <input
             bind:this={nameField}
@@ -220,6 +250,29 @@
         {/if}
         <button
           type="button"
+          class="{iconButton} aria-pressed:bg-blueprint-soft aria-pressed:text-blueprint"
+          aria-pressed={layout.areCommentFieldsShown}
+          aria-label={messages.showCommentFields}
+          title={messages.showCommentFields}
+          onclick={() => layout.toggleCommentFields()}
+        >
+          <MessageSquareTextIcon aria-hidden="true" class="size-3.5" />
+        </button>
+        {#if linkCount > 0}
+          <button
+            type="button"
+            class="{iconButton} w-auto gap-0.5 px-1 aria-pressed:bg-blueprint-soft aria-pressed:text-blueprint"
+            aria-pressed={layout.isLinkDetailsShown}
+            aria-label={messages.showLinkDetails(linkCount)}
+            title={messages.showLinkDetails(linkCount)}
+            onclick={() => layout.toggleLinkDetails()}
+          >
+            <LinkIcon aria-hidden="true" class="size-3.5" />
+            <span class="font-mono text-[11px]">{linkCount}</span>
+          </button>
+        {/if}
+        <button
+          type="button"
           class={iconButton}
           aria-label={messages.locateTable(tableName)}
           onclick={openTable}
@@ -258,8 +311,7 @@
       </div>
 
       {#if table}
-        <ColumnList {table} />
-        <IndexList {table} />
+        <ColumnList {table} {foreignKeyColumnIds} />
       {/if}
     </section>
   {/if}

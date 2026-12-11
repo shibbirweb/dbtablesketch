@@ -15,7 +15,7 @@ test.use(parityPageOptions);
 test.describe.configure({ mode: "parallel" });
 
 for (const theme of themes) {
-  test(`CO-09.4 a long MySQL enum on the canvas matches the design preview in the ${theme} theme`, async ({
+  test(`CO-09.4 and CV-19.4 a long MySQL enum on the canvas matches the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);

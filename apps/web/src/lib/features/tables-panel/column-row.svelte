@@ -12,7 +12,9 @@
   // (one undo step) when the field is left, not on every keystroke. The grip at the row's left
   // edge drags the column to a new place (CO-13.1); Alt+ArrowUp and Alt+ArrowDown anywhere in
   // the row, or the arrow keys on the grip, move it one place (CO-13.2). Focusing the row
-  // highlights the column here and on the canvas (CO-17).
+  // highlights the column here and on the canvas (CO-17). With Show comment fields on, every
+  // row shows its comment field (CO-12.4); with Show link details on, a column that is a line's
+  // end shows its links as pills that open the relationship (RL-08.2).
   import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
   import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
   import CircleDashedIcon from "@lucide/svelte/icons/circle-dashed";
@@ -61,6 +63,8 @@
     column: Column;
     columnPosition: number;
     dialectName: string;
+    /** Whether a line starts at this column, marked with a link in its name field. */
+    isForeignKey?: boolean;
     /** Whether this row is being dragged, whether any row of the list is, and how far this row
      * has moved from its place (following the pointer, or moved aside, CO-13.3). */
     isDragged: boolean;
@@ -74,6 +78,7 @@
     column,
     columnPosition,
     dialectName,
+    isForeignKey = false,
     isDragged,
     isDragging,
     shiftY,
@@ -97,7 +102,10 @@
   let isLinkDialogOpen = $state(false);
   /** The attributes row (CO-04.2), opened by its toggle on the row or from the ... menu. */
   let areAttributesOpen = $state(false);
-  /** The column's links, read when its `...` menu opens, each with an Edit link item (TH-04.1). */
+  /**
+   * The column's links, read when its `...` menu opens, each with an Edit link item (TH-04.1),
+   * and while Show link details is on, for its link pills (RL-08.2).
+   */
   let attachedLinks = $state.raw<AttachedLink[]>([]);
   /** Edit link was chosen: the closing menu leaves focus to the relationship popup. */
   let isPopupTakingFocus = false;
@@ -273,6 +281,23 @@
     }
   }
 
+  // While Show link details is on, the pills follow every change to the diagram (RL-08.2).
+  $effect(() => {
+    if (!layout.isLinkDetailsShown) {
+      return;
+    }
+    void session.revision;
+    let isCurrent = true;
+    void attachedLinksOf(session, table, column).then((links) => {
+      if (isCurrent) {
+        attachedLinks = links;
+      }
+    });
+    return () => {
+      isCurrent = false;
+    };
+  });
+
   // The row listens for the move keys from any of its controls (they bubble up to it).
   $effect(() => {
     const row = rowElement;
@@ -298,8 +323,10 @@
   const keyIconClass = "size-3.5";
   const fieldClass =
     "h-8 min-w-0 rounded-md border bg-background px-2 font-mono text-[12.5px] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none disabled:opacity-60";
-  const iconButton =
-    "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40";
+  const iconButtonLook =
+    "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none";
+  /** A button that cannot be used in a read-only diagram looks dimmed. */
+  const iconButton = `${iconButtonLook} disabled:pointer-events-none disabled:opacity-40`;
 </script>
 
 {#snippet keyIcon(shownKeyType: ColumnKeyType)}
@@ -343,12 +370,19 @@
       <GripVerticalIcon aria-hidden="true" class="size-3.5" />
     </button>
     <div class="relative min-w-0 flex-[11]">
+      {#if isForeignKey}
+        <LinkIcon
+          aria-hidden="true"
+          class="pointer-events-none absolute top-1/2 left-2 size-3 -translate-y-1/2 text-blueprint"
+        />
+      {/if}
       <input
         bind:this={nameField}
         data-column-name={column.id}
-        class="{fieldClass} w-full {column.comment ? 'pr-7' : ''} {keyType === 'primary'
-          ? 'font-semibold'
-          : ''}"
+        class="{fieldClass} w-full {isForeignKey ? 'pl-6' : ''} {column.comment &&
+        !layout.areCommentFieldsShown
+          ? 'pr-7'
+          : ''} {keyType === 'primary' ? 'font-semibold' : ''}"
         value={column.name}
         spellcheck="false"
         autocomplete="off"
@@ -357,7 +391,7 @@
         onchange={(event) => void saveName(event.currentTarget)}
         onkeydown={handleNameKeyDown}
       />
-      {#if column.comment}
+      {#if column.comment && !layout.areCommentFieldsShown}
         <button
           type="button"
           class="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
@@ -388,9 +422,13 @@
       }}
       onEnter={(withModifier) => void moveOnFromType(withModifier)}
     />
+    <!-- A primary key is never nullable: its ? is disabled but drawn as the design preview draws
+         it, undimmed; only a read-only diagram dims it. -->
     <button
       type="button"
-      class="{iconButton} font-mono text-sm font-semibold aria-pressed:bg-warning/15 aria-pressed:text-warning"
+      class="{actions.isEditable
+        ? iconButtonLook
+        : iconButton} font-mono text-sm font-semibold aria-pressed:bg-warning/15 aria-pressed:text-warning"
       aria-pressed={column.nullable}
       aria-label={messages.columnNullableOf(column.name)}
       title={messages.nullableToggleHint}
@@ -550,17 +588,63 @@
   {#if isLinkDialogOpen}
     <LinkColumnDialog {table} {column} onClose={() => (isLinkDialogOpen = false)} />
   {/if}
-  {#if isEditingComment}
+  {#if isEditingComment || layout.areCommentFieldsShown}
     <ColumnCommentField
       bind:this={commentField}
       columnId={column.id}
       columnName={column.name}
       comment={column.comment}
-      placeholder={messages.commentOf(column.name)}
+      placeholder={layout.areCommentFieldsShown
+        ? messages.addCommentPlaceholder
+        : messages.commentOf(column.name)}
       nextColumnId={table.columns[columnPosition + 1]?.id}
       isDisabled={!actions.isEditable}
       onSave={(comment) => void actions.setComment(table, column, comment)}
       onLeave={() => (isEditingComment = false)}
     />
+  {/if}
+  {#if layout.isLinkDetailsShown && attachedLinks.length > 0}
+    <ul class="mt-1 mb-1.5 ml-1 flex flex-wrap gap-1" aria-label={messages.linksOf(column.name)}>
+      {#each attachedLinks as attachedLink (attachedLink.relationshipId)}
+        <li>
+          <button
+            type="button"
+            title={messages.editLinkTo(attachedLink.otherLabel)}
+            onclick={() => editLink(attachedLink.relationshipId)}
+            class="inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 font-mono text-[11px] hover:border-blueprint/60 hover:bg-blueprint-soft focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none {attachedLink.isFromThisColumn
+              ? 'border-blueprint/35 bg-blueprint-soft/50 text-foreground'
+              : 'border-border bg-background text-muted-foreground'}"
+          >
+            <span class="sr-only">{messages.editLinkPrefix}</span>
+            <span aria-hidden="true" class={attachedLink.isFromThisColumn ? "text-blueprint" : ""}>
+              {attachedLink.isFromThisColumn ? "→" : "←"}
+            </span>
+            <span>{attachedLink.otherLabel}</span>
+            <span class="rounded bg-blueprint px-1 font-semibold text-primary-foreground">
+              {attachedLink.kindFromThisSide}
+            </span>
+            {#if attachedLink.isOptional}
+              <span class="rounded border border-warning px-1 text-foreground">
+                {messages.optionalEnd}
+              </span>
+            {/if}
+            {#if attachedLink.onDelete}
+              <span class="text-muted-foreground">
+                {messages.onDeleteShort}<span class="text-foreground"
+                  >{messages.referentialActions[attachedLink.onDelete]}</span
+                >
+              </span>
+            {/if}
+            {#if attachedLink.onUpdate}
+              <span class="text-muted-foreground">
+                {messages.onUpdateShort}<span class="text-foreground"
+                  >{messages.referentialActions[attachedLink.onUpdate]}</span
+                >
+              </span>
+            {/if}
+          </button>
+        </li>
+      {/each}
+    </ul>
   {/if}
 </li>

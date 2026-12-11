@@ -294,13 +294,12 @@ export async function acceptedImageAreas(preview: CanvasSide): Promise<AcceptedA
 }
 
 /**
- * What the real canvas cannot draw yet is hidden in both, each until its slice
- * (PROGRESS.md Next up): the grid (compared by the audit, not per object), issue badges
- * (CV-23.1: the preview's own issue rules count differently from the core's; one badge both
- * count alike is compared in its own test), locked tables (TB-14), and the canvas overlays
- * (toolbar, controls, minimap), which are not compared here (the minimap is compared in its own
- * test, CV-04.1; the presentation bar, shown only while presenting, in its own, CV-20.1).
- * Hand-shaped lines (RL-12) are drawn and compared on both.
+ * What the styles hide in both pages: the grid (compared by the whole-canvas audit, not per
+ * object), issue badges (CV-23.1: each page counts issues by its own rules, so one badge both
+ * count alike is compared in its own test), the canvas toolbar and controls (compared in
+ * design-parity-canvas-controls.spec.ts) and the real minimap (compared in its own test,
+ * CV-04.1; the presentation bar, shown only while presenting, in its own, CV-20.1). Locked
+ * tables (TB-14.1) and hand-shaped lines (RL-12) are drawn and compared on both.
  * Animations and transitions are off in both, and the text caret is hidden. Each table and note
  * (and at 100% each line's SVG) gets its own layer in both, so both rasterize it alike (a note
  * otherwise lands in a shared layer on one page and not the other, and on Linux its text then
@@ -570,6 +569,48 @@ export async function openRealEditor(
     level.zoom,
   );
   return { page, name: "real", zoom: level.zoom, origin, canvasBox };
+}
+
+/**
+ * The side measured again after its view changed by itself (presenting fits the diagram to the
+ * view, CV-20.1): where the diagram's origin is now, the zoom, read from the scale of the first
+ * table's ancestors (the preview's board, the real canvas's viewport), and the canvas area.
+ */
+export async function remeasureSide(side: CanvasSide, sampleId: SampleId): Promise<CanvasSide> {
+  const { diagram } = readFixture(sampleId);
+  const firstTable = diagram.schema.tables[0]!;
+  const tableSelector =
+    side.name === "preview"
+      ? `[data-table-node="${firstTable.id}"]`
+      : `.svelte-flow__node[data-id="${firstTable.id}"] [data-table-node]`;
+  const zoom = await side.page
+    .locator(tableSelector)
+    .first()
+    .evaluate((element) => {
+      let scale = 1;
+      for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
+        const transform = getComputedStyle(ancestor).transform;
+        if (transform && transform !== "none") {
+          scale *= new DOMMatrixReadOnly(transform).a;
+        }
+      }
+      return scale;
+    });
+  const canvasSelector =
+    side.name === "preview" ? ".blueprint-grid" : '[data-testid="diagram-canvas"]';
+  const canvasBox = (await side.page.locator(canvasSelector).boundingBox())!;
+  const origin = await measureOrigin(
+    side.page,
+    tableSelector,
+    diagram.layout.tables[firstTable.id]!,
+    zoom,
+  );
+  return {
+    ...side,
+    zoom,
+    origin,
+    canvasBox: { x: canvasBox.x, y: canvasBox.y, width: canvasBox.width, height: canvasBox.height },
+  };
 }
 
 /**
@@ -952,4 +993,40 @@ export async function compareEveryObject(
     comparisons.push(await compare(`line ${relationship.id}`, rect, 4));
   }
   return comparisons;
+}
+
+/**
+ * Turns the comparison's style off or back on: it hides the canvas controls, so it is off while
+ * the canvas `...` menu is used.
+ */
+export function setComparisonStyleOff(side: CanvasSide, isOff: boolean) {
+  return side.page.evaluate((turnOff) => {
+    for (const style of document.querySelectorAll("style")) {
+      if (style.textContent?.includes("visibility: hidden !important")) {
+        style.disabled = turnOff;
+      }
+    }
+  }, isOff);
+}
+
+/** A point on a line, as a share of its length, in diagram units (from the preview's path). */
+export async function pointOnLine(preview: CanvasSide, relationshipId: string, share: number) {
+  return preview.page
+    .locator(`[data-relationship-hit="${relationshipId}"]`)
+    .evaluate((element, wantedShare) => {
+      const path = element as SVGPathElement;
+      const point = path.getPointAtLength(path.getTotalLength() * wantedShare);
+      return { x: point.x, y: point.y };
+    }, share);
+}
+
+/** A point on a table's header, on either canvas, in screen pixels. */
+export async function headerPoint(side: CanvasSide, tableId: string) {
+  const rect = await diagramRectOf(
+    side,
+    side.name === "preview"
+      ? `[data-table-node="${tableId}"]`
+      : `.svelte-flow__node[data-id="${tableId}"] [data-table-node]`,
+  );
+  return screenPoint(side, { x: rect.x + rect.width / 2, y: rect.y + 17 });
 }

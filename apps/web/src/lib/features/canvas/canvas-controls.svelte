@@ -131,13 +131,6 @@
           {formatShortcut("Shift+2")}
         </DropdownMenu.Shortcut>
       </DropdownMenu.Item>
-      <DropdownMenu.Separator />
-      <DropdownMenu.Item
-        disabled={!canvas.isEditable}
-        onSelect={() => (layout.isResetPositionsDialogOpen = true)}
-      >
-        {messages.resetAllPositions}…
-      </DropdownMenu.Item>
     </DropdownMenu.Content>
   </DropdownMenu.Root>
   <button

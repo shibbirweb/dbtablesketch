@@ -21,7 +21,10 @@ import {
   screenPoint,
   themes,
   compareEveryObject,
+  headerPoint,
   paritySamples,
+  pointOnLine,
+  setComparisonStyleOff,
 } from "./design-parity-pages";
 
 test.use(parityPageOptions);
@@ -56,17 +59,6 @@ for (const sample of paritySamples) {
       });
     }
   }
-}
-
-/** A table whose header both canvases can be pointed at: the first one of the sample. */
-async function headerPoint(side: CanvasSide, tableId: string) {
-  const rect = await diagramRectOf(
-    side,
-    side.name === "preview"
-      ? `[data-table-node="${tableId}"]`
-      : `.svelte-flow__node[data-id="${tableId}"] [data-table-node]`,
-  );
-  return screenPoint(side, { x: rect.x + rect.width / 2, y: rect.y + 17 });
 }
 
 for (const theme of themes) {
@@ -115,7 +107,7 @@ for (const theme of themes) {
 }
 
 for (const theme of themes) {
-  test(`TB-13.1 a collapsed table and the lines meeting its header match the design preview in the ${theme} theme`, async ({
+  test(`TB-13.1 and CV-19.4 a collapsed table and the lines meeting its header match the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);
@@ -158,7 +150,7 @@ for (const theme of themes) {
 }
 
 for (const theme of themes) {
-  test(`TB-14.1 a locked table with its lock icon matches the design preview in the ${theme} theme`, async ({
+  test(`TB-14.1 and CV-19.4 a locked table with its lock icon matches the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);
@@ -295,7 +287,7 @@ for (const display of ["Keys only", "Table names only"] as const) {
 }
 
 for (const theme of themes) {
-  test(`CV-23.1 a table with an issue badge matches the design preview in the ${theme} theme`, async ({
+  test(`CV-23.1 and CV-19.4 a table with an issue badge matches the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);
@@ -466,20 +458,6 @@ for (const theme of themes) {
 }
 
 /**
- * Turns the comparison's style off or back on: it hides the canvas controls, so it is off while
- * the canvas `...` menu is used.
- */
-function setComparisonStyleOff(side: CanvasSide, isOff: boolean) {
-  return side.page.evaluate((turnOff) => {
-    for (const style of document.querySelectorAll("style")) {
-      if (style.textContent?.includes("visibility: hidden !important")) {
-        style.disabled = turnOff;
-      }
-    }
-  }, isOff);
-}
-
-/**
  * Picks a column display (CV-22.1), line labels (RL-10.3) or a grid (CV-02.3) in the canvas
  * `...` menu.
  */
@@ -603,17 +581,6 @@ for (const level of comparisonLevels.slice(0, 2)) {
   }
 }
 
-/** A point on a line, as a share of its length, in diagram units (from the preview's path). */
-async function pointOnLine(preview: CanvasSide, relationshipId: string, share: number) {
-  return preview.page
-    .locator(`[data-relationship-hit="${relationshipId}"]`)
-    .evaluate((element, wantedShare) => {
-      const path = element as SVGPathElement;
-      const point = path.getPointAtLength(path.getTotalLength() * wantedShare);
-      return { x: point.x, y: point.y };
-    }, share);
-}
-
 for (const theme of themes) {
   test(`CV-19.4 a selected line with its popup, collapsed and expanded, and its handles matches the design preview in the ${theme} theme`, async ({
     browser,
@@ -690,7 +657,7 @@ for (const theme of themes) {
 }
 
 for (const theme of themes) {
-  test(`RL-04.3 a hovered line, its two columns and its tooltip match the design preview in the ${theme} theme`, async ({
+  test(`RL-04.3 and CV-19.4 a hovered line, its two columns and its tooltip match the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);
@@ -730,7 +697,7 @@ for (const theme of themes) {
 const contextMenu = "[data-canvas-context-menu]";
 
 for (const theme of themes) {
-  test(`RL-12.5 a hand-shaped line's expanded popup and right-click menu, with Tidy line and Reset line, match the design preview in the ${theme} theme`, async ({
+  test(`RL-12.5 and CV-19.4 a hand-shaped line's expanded popup and right-click menu, with Tidy line and Reset line, match the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);

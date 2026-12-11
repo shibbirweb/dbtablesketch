@@ -23,7 +23,7 @@ async function moveAway(side: CanvasSide) {
 }
 
 for (const theme of themes) {
-  test(`CO-04.3 the blog's AI and = badges and unsigned types match the design preview in the ${theme} theme`, async ({
+  test(`CO-04.3 and CV-19.4 the blog's AI and = badges and unsigned types match the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);
@@ -42,7 +42,7 @@ for (const theme of themes) {
     await close();
   });
 
-  test(`CO-04.3 a default and identity set in the Tables list show the same = and AI badges as the design preview in the ${theme} theme`, async ({
+  test(`CO-04.3 and CV-19.4 a default and identity set in the Tables list show the same = and AI badges as the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);
