@@ -15,6 +15,11 @@ export const issueListPadding = 8;
 export const estimatedIssueRowHeight = 66;
 /** The rows drawn beyond the view on each side, so a quick scroll shows no gap. */
 export const issueOverscanRows = 6;
+/**
+ * Up to this many issues every card is drawn, as before the window: a diagram's usual issues stay
+ * in the page whole (find in page, scrolling one into view), and still fewer than 100 rows.
+ */
+export const issuesDrawnWhole = 80;
 
 export type IssueWindow = {
   /** The first issue drawn. */
@@ -42,6 +47,9 @@ export function issueWindow(
   viewHeight: number,
 ): IssueWindow {
   const issueCount = offsets.length - 1;
+  if (issueCount <= issuesDrawnWhole) {
+    return { start: 0, end: issueCount, spaceAbove: 0, spaceBelow: 0 };
+  }
   const { start, end } = visibleRows(
     offsets,
     Math.max(0, scrollTop - issueListPadding),

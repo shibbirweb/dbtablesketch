@@ -6,6 +6,7 @@ import {
   issueOffsets,
   issueRowGap,
   issueWindow,
+  issuesDrawnWhole,
 } from "./issues-window.ts";
 import type { PanelIssue } from "./panel-issue.ts";
 
@@ -56,10 +57,20 @@ describe("the Issues panel's window", () => {
     }
   });
 
-  test("PF-01.3 a short list of issues draws every card with no spacer, as before", () => {
-    const issues = Array.from({ length: 4 }, (_unused, position) => warning(position));
-    const drawn = issueWindow(issueOffsets(issues, heightOf), 0, 600);
-    expect(drawn).toEqual({ start: 0, end: 4, spaceAbove: 0, spaceBelow: 0 });
+  test("PF-01.3 up to 80 issues every card is drawn with no spacer, as before, and more are windowed", () => {
+    const issues = Array.from({ length: issuesDrawnWhole }, (_unused, position) =>
+      warning(position),
+    );
+    const whole = issueWindow(issueOffsets(issues, heightOf), 0, 300);
+    expect(whole).toEqual({ start: 0, end: issuesDrawnWhole, spaceAbove: 0, spaceBelow: 0 });
+    const windowed = issueWindow(
+      issueOffsets([...issues, warning(issuesDrawnWhole)], heightOf),
+      0,
+      300,
+    );
+    expect(windowed.start).toBe(0);
+    expect(windowed.end).toBeLessThan(issuesDrawnWhole);
+    expect(windowed.spaceBelow).toBeGreaterThan(0);
   });
 
   test("PF-01.3 scrolled to the end, the last issue is drawn and nothing is left below it", () => {

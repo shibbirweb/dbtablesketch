@@ -33,8 +33,9 @@
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const measuredHeights = new Map<string, number>();
   let heightsVersion = $state(0);
-  /** The last height measured, the estimate for cards not drawn yet. */
+  /** The average height measured, the estimate for cards not drawn yet. */
   let typicalIssueHeight = estimatedIssueRowHeight;
+  let measuredHeightTotal = 0;
 
   const offsets = $derived.by(() => {
     void heightsVersion;
@@ -59,13 +60,15 @@
             if (height === 0) {
               continue;
             }
-            if (measuredHeights.get(issueId) !== height) {
+            const previousHeight = measuredHeights.get(issueId);
+            if (previousHeight !== height) {
+              measuredHeightTotal += height - (previousHeight ?? 0);
               measuredHeights.set(issueId, height);
               hasChanged = true;
             }
-            typicalIssueHeight = height;
           }
           if (hasChanged) {
+            typicalIssueHeight = measuredHeightTotal / measuredHeights.size;
             heightsVersion += 1;
           }
         });

@@ -38,11 +38,14 @@ test("PF-01.3 with 5,000 issues the Issues panel keeps fewer than 100 rows in th
   ).toBeVisible();
   expect(await rowsInPage(page)).toBeLessThan(100);
 
-  // Scrolling to the end draws the last issue, still fewer than 100 rows.
-  await list.evaluate((element) => (element.scrollTop = element.scrollHeight));
+  // Scrolling to the end draws the last issue, still fewer than 100 rows (the cards drawn on
+  // the way are measured, so the end can move once: scroll again until it holds).
   const lastIssue = list.locator("li[data-issue-id]").last();
-  await expect(lastIssue).toContainText("table_5000");
-  await expect(lastIssue).toBeInViewport();
+  await expect(async () => {
+    await list.evaluate((element) => (element.scrollTop = element.scrollHeight));
+    await expect(lastIssue).toContainText("table_5000", { timeout: 1000 });
+    await expect(lastIssue).toBeInViewport({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   expect(await rowsInPage(page)).toBeLessThan(100);
 
   // Its Show on canvas brings the table, far from the first view, onto the canvas, selected.
