@@ -241,21 +241,22 @@ test.describe("axe on every screen", () => {
     );
   });
 
-  test("TH-04.4 the Leave without saving dialog", async ({ page }) => {
-    await withoutFileSystemAccess(page);
-    await openBlogFromTheList(page);
-    await saveInBrowser(page);
-    await renameDiagram(page, "Company blog");
-    await inBothThemes(page, () =>
-      checkDialog(
+  for (const colorScheme of colorSchemes) {
+    test(`TH-04.4 the Leave without saving dialog (${colorScheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await withoutFileSystemAccess(page);
+      await openBlogFromTheList(page);
+      await saveInBrowser(page);
+      await renameDiagram(page, "Company blog");
+      await checkDialog(
         page,
         "Save changes before leaving?",
         () => page.getByRole("link", { name: "Back to your diagrams" }).click(),
         "the Leave without saving dialog",
         "Cancel",
-      ),
-    );
-  });
+      );
+    });
+  }
 
   test("TH-04.4 a read-only tab", async ({ page, context }) => {
     await withoutFileSystemAccess(page);
