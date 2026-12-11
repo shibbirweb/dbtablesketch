@@ -69,7 +69,7 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11, `coverage.md`)
-- [ ] Part 2 Open table header
+- [x] Part 2 Open table header (2026-12-11, F34 in `coverage.md`)
 - [ ] Part 3 Missing states
 - [ ] Part 4 Remaining states
 - [ ] Part 5 Ready
@@ -85,8 +85,8 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 
 ## Handoff
 
-- Done: part 2 in progress (2026-12-11). The open table header buttons, comment fields, link pills and the foreign key icon in the name field are built on the real Tables list, with unit tests, the behavior spec `tables-list-open-table-header.spec.ts` and the comparison `design-parity-open-table-header.spec.ts`; CI on `bdd7e9f` passed everything but the comparison's column list (12 pixels: the real `?` on the primary key was dimmed, the preview's is not); the fix keeps the dim only for a read-only diagram, waiting for CI on it.
-- Left: part 2's CI check and `coverage.md` F34 Result; then parts 3 to 5.
-- Decisions: D1 to D6; none new.
-- Files: `apps/web/src/lib/features/tables-panel/` (`attached-links.ts` and its test, `table-list-item.svelte`, `column-list.svelte`, `column-row.svelte`), the two e2e specs, `CHANGELOG.md`, this README.
+- Done: part 2. The real open table header has Show comment fields (`MessageSquareTextIcon`, `aria-pressed` from `layout.areCommentFieldsShown`) and, on a table with lines, the link count with Show link details (`layout.isLinkDetailsShown`), copied from the preview's markup (`features/tables-panel/table-list-item.svelte`); the count comes from `session.relationshipEnds()`, read again on every `session.revision` while the table is open. `column-row.svelte` shows `ColumnCommentField` under every column while comment fields are on (placeholder "Add a comment", no row comment button, no `pr-7`) and the preview's link pills while link details are on (a click runs the Edit link to path). `attached-links.ts` gained `cardinalityFromSide`, `linkCountOfTable`, `foreignKeyColumnIdsOf` and the new `AttachedLink` fields, with 11 Vitest tests. Parity fixes the comparison found: the header's `pl-3` is now the preview's `pl-4`, a foreign key's name field shows the preview's link icon (`isForeignKey`, passed through `column-list.svelte`), and the primary key's disabled `?` is drawn undimmed as on the preview (dimmed only in a read-only diagram). CI: 29 of 29 checks on `0e3a6f6`, both parity shards included.
+- Left: parts 3 to 5. Not compared in part 2: the rest of the open table section (Templates, Add index, Add column and the index list), where the source differs from the preview (`column-list.svelte` `mt-2` against the preview's `mt-3`, the Add index button's classes, the index list placed after the buttons); the adviser may give it to part 3 or 4.
+- Decisions: D1 to D6; none new. Notes on the Code section: `cardinalityFromSide` reads many to many as N:N (the preview draws no such line, so it never shows one); `foreignKeyColumnIdsOf` and the `isForeignKey` prop were added beyond the Code section because the comparison needs the preview's foreign key icon; RL-08.2's "remembered" is checked inside "RL-08.2 Show link details shows each column's links with their kind and actions".
+- Files: `apps/web/src/lib/features/tables-panel/` (`attached-links.ts`, `attached-links.test.ts`, `table-list-item.svelte`, `column-list.svelte`, `column-row.svelte`), `apps/web/tests/e2e/tables-list-open-table-header.spec.ts`, `apps/web/tests/e2e/design-parity-open-table-header.spec.ts`, `CHANGELOG.md`, `coverage.md`, this README.
 - Open questions: none.
