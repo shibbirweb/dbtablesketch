@@ -69,7 +69,7 @@ The parts run one at a time, in order.
 - [x] Plan drafted 2026-12-12.
 - [x] Part 1 Core warnings
 - [x] Part 2 Issue fixes
-- [ ] Part 3 Link suggestion
+- [x] Part 3 Link suggestion
 - [ ] Part 4 Parity and ready
 
 ## Decisions
@@ -84,8 +84,8 @@ The parts run one at a time, in order.
 
 ## Handoff
 
-- Done: part 2. `apps/web/src/lib/features/issues/issue-fixes.ts`: a registry keyed by issue code (`table_without_primary_key` "Add an id primary key", `id_column_without_relationship` "Link to `<table>.<column>`", `foreign_key_without_index` "Add an index", `one_to_one_not_unique` "Make it unique"), each `apply` reading the table through `session.objectDetail` and sending one undoable change; labels in `i18n/en.ts` `issueFixes`. `features/shell/diagram-editor.svelte`: `issueFixContext` and a `fix` getter on each core issue, built only for the rows the windowed panel draws and only while the diagram can be edited (D7, P2). `RelationshipActions.link` takes `isSelected = true`; the fix passes false (D7). Tests: 8 Vitest `EX-12.5` in `issue-fixes.test.ts`, 4 Playwright `EX-12.5` on both pages in `tests/e2e/issues-fixes.spec.ts`, helpers moved to `tests/e2e/issues-pages.ts`. Commits `67a3c0b`, `f6497d4`, `00af493` and this one. CI on `00af493`: 29 of 29 check runs success (performance on its re-run, findings P2).
-- Left: parts 3 and 4. Part 3 can read the target column's name the same way, only for the rows it draws (`details.table(target)`), never in a mapping over every issue (P2: the speed diagrams have about 570 unlinked `parent_id` columns).
-- Decisions: D7 (Link to selects nothing; fixes only while editable).
-- Files: the above; `findings.md` X1 to X4 Results, P2, Tests and comparisons (part 2).
+- Done: part 3. `apps/web/src/lib/features/tables-panel/link-suggestions.ts` (`suggestedLinksByColumn`, the column id to `suggested_link` map from the warnings, no details read) with 2 Vitest `RL-01.3`; `column-list.svelte` derives it from `session.issues.warnings` and passes each row `suggestedLink`; `column-row.svelte` draws the design preview's "Link to `<table>.<column>`?" button at the end of its `<li>` (the preview's classes, `LinkIcon` `size-3`, `messages.suggestLink`) while the diagram is editable. `issues/issue-fixes.ts` now exports `suggestedLinkLabel` and `linkToSuggestedTarget` (`isSelected` false, D7), which the Issues panel's "Link to" fix and the row share. Tests: `tests/e2e/tables-link-suggestion.spec.ts` (1 `RL-01.3` on both pages), `tests/e2e/design-parity-link-suggestion.spec.ts` (`RL-01.3 and CV-19.4`, light and dark, the reviews.user_id row). Commits `3c7cee9`, `2dfda10`, `71f8cd7` (the behavior test opens reviews at 100% instead of zoom to fit, where the real canvas draws no column rows) and this one. CI on `71f8cd7`: 29 of 29 check runs success (P3).
+- Left: part 4 (parity of the badges and the Issues panel on both samples, the CHANGELOG line, every check green, the pull request ready). The CHANGELOG line can name the suggestion too.
+- Decisions: none new; the Code section held as written (only the shared helpers were named `suggestedLinkLabel` and `linkToSuggestedTarget`).
+- Files: the above; `findings.md` S1 Result, P3, Tests and comparisons (part 3). `performance-budgets.json` and `canvas-diagrams.ts` unchanged against `origin/develop` (D5).
 - Open questions: none.
