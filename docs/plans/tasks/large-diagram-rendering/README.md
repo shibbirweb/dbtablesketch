@@ -2,7 +2,7 @@
 
 Delivers PF-01.1, PF-01.2, PF-01.3 and PF-01.5 for the 0.1.0 milestone: the UI renders only objects in view from the viewport subscription and patches the light index after open; three levels of detail switch at about 50% and 25% zoom (full tables, name plus key columns, name only); the tables panel, search results and issue list are virtualized (fewer than 100 rows in the DOM with 5,000 tables); the PF-01.4 speed check runs with the design preview's features in use and stays within budget at 500 and 2,000 tables. Much exists: PF-01.4 and PF-01.6 are ticked (`apps/web/tests/performance/`, the rectangles layer below 15%), the canvas has a name-only cut-off, the Tables list builds rows in `features/tables-panel/table-list-rows.ts`, and `canvas-speed.spec.ts` already has a PF-01.5 scenario (a lasso, 2,000 tables in groups with notes and hand-shaped lines). The canvas task of this batch: no other canvas task runs beside it.
 
-The work is split into 4 short parts. Run each part in its own new session so the context stays small.
+The work is split into 5 short parts. Run each part in its own new session so the context stays small.
 
 ## How to start a part
 
@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/large-diagram-rendering` (the canvas task; runs beside the theme and keyboard tasks; independent, owner 2026-12-11) | 2026-12-11 |
 | Branch | `feat/large-diagram-rendering` from `origin/develop` at `f4c3873`; every part pulls it first | 2026-12-11 |
 | Commits | `<type>:[#256] summary` (PF-01 is #256) | 2026-12-11 |
-| Pull request | #591 (draft; part 4 marks it ready) | 2026-12-11 |
+| Pull request | #591 (draft; part 5 marks it ready) | 2026-12-11 |
 | CI | every part (the performance job runs on canvas changes) | 2026-12-11 |
 | Issues | #256; part sub-issues #587 to #590 (label `part`) under #256, in the Parts table | 2026-12-11 |
 | Criteria | PF-01.1, PF-01.2, PF-01.3, PF-01.5 in `docs/plans/acceptance/07-platform.md` (PF-01 at line 40) | 2026-12-11 |
@@ -62,6 +62,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | 2 | `part-02-viewport-and-detail.md` | opus | #588 | PF-01.1 and PF-01.2 gaps closed as the preview does them, with unit tests naming them |
 | 3 | `part-03-virtualized-lists.md` | opus | #589 | PF-01.3: the tables panel, search results and issue list keep fewer than 100 rows in the DOM with 5,000 tables, with tests naming it |
 | 4 | `part-04-speed-check-and-ready.md` | opus | #590 | PF-01.5's scenario with every preview feature the criterion lists, e2e tests naming PF-01.1 to PF-01.3, the CHANGELOG line if users see a change, every check green, the pull request ready |
+| 5 | `part-05-cheap-line-ends-and-ready.md` | opus | #606 | D8's line ends and labels below 25% made cheap, so the 2,000 table PF-01.5 scenarios keep the 50 ms long-task budget at 15%, re-measured on CI; the pull request ready |
 
 The parts run one at a time, in order: 2 to 4 follow part 1's `coverage.md`.
 
@@ -71,7 +72,8 @@ The parts run one at a time, in order: 2 to 4 follow part 1's `coverage.md`.
 - [x] Part 1 Audit (2026-12-11: `coverage.md`; gaps: the name-only level's look (Q1), the Issues panel, PF-01.5's enums, badges and drawings, the CI trigger)
 - [x] Part 2 Viewport and detail (2026-12-11: unit tests naming PF-01.1 and PF-01.2; below 25% every table is the header card (D3); CI green on `a49e31c`, performance and parity too)
 - [x] Part 3 Virtualized lists (2026-12-11: above 80 issues the Issues panel draws only the cards in view (D4, D7), through the window shared with the Tables list; unit and e2e tests naming PF-01.3; CI green on `7f4dfaf`, performance and parity too)
-- [ ] Part 4 Speed check and ready (2026-12-11: blocked: D8 makes the 2,000 table PF-01.5 scenarios miss the 50 ms long-task budget at 15%; see Handoff)
+- [x] Part 4 Speed check and ready (2026-12-11: everything but the speed of D8's line ends at 2,000 tables, which moves to part 5 by D10)
+- [ ] Part 5 Cheap line ends and ready
 
 ## Decisions
 
@@ -84,6 +86,8 @@ The parts run one at a time, in order: 2 to 4 follow part 1's `coverage.md`.
 - D7 (2026-12-11, part 3): the Issues panel draws every card up to 80 issues and windows longer lists (`issuesDrawnWhole`, `features/issues/issues-window.ts`). Reason: windowing every list broke DB-14.2 (real, preview and its parity comparison), which count all 40 or more issues of the online shop in MySQL and scroll a far one into view; a diagram's usual issues stay whole (find in page works) and a list of 80 is still under PF-01.3's 100 rows.
 - D8 (2026-12-11, part 4, the recommended option, the preview wins): below 25% every line keeps its ends and label, as the preview's Table names only draws them, and only its hit area stays left out (`isPickable`, the PF-01.4 speed choice). Reason: the parity comparison at 10% (first run on `1b2d6de`) differed from the preview only where lines meet the tables: the real canvas left out the line ends at the name-only level (`showsEnds`, a rule from when that level drew its own compact card). No criterion asked for it, and D3 made the level the preview's form.
 - D9 (2026-12-11, part 4, assumed: the recommended option; the adviser may ask the owner, as for the owner-approved group corners at 50%): at the name-only level, where two or more lines end on one table, up to 2 pixels may differ in a square of 3 px each way at each side of its header (`acceptedLineEndPixels`, `acceptedSharedLineEndAreas` in `e2e/design-parity-pages.ts`). Reason: after D8, CI on `db87077` left 1 or 2 pixels per object in the online shop, all at the point where three lines meet on `orders`'s header (preview (173,188,195), real (170,182,190)): the preview draws every line in one SVG and the real canvas each line in its own, so Chrome blends the overlapping 70% strokes with different rounding; the Blog matched exactly. The other options: give the real canvas one SVG for every line (a large change to the edges, out of this task), or leave the comparison red.
+- D10 (2026-12-11, adviser, part 4's options, (a) recommended): keep D8 (the preview wins) and add part 5 on Opus to make the name-only line ends and labels cheap (for example every line's end markers and end labels below 25% drawn as one shared SVG path or one canvas layer, or labels left out when the lines in view pass a count, as PF-01.6 does for tables), then re-measure; no budget is raised. Reason: preview parity and the speed budgets both hold; revert D8 only if part 5 cannot reach the budget, and then the owner decides.
+- D11 (2026-12-11, adviser): D9 is accepted (2 pixels allowed where two or more lines end on one table at the name-only level). The owner may change it.
 
 ## Handoff
 
