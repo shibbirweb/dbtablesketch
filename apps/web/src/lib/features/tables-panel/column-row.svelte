@@ -99,6 +99,8 @@
   let areAttributesOpen = $state(false);
   /** The column's links, read when its `...` menu opens, each with an Edit link item (TH-04.1). */
   let attachedLinks = $state.raw<AttachedLink[]>([]);
+  /** Edit link was chosen: the closing menu leaves focus to the relationship popup. */
+  let isPopupTakingFocus = false;
   /** The type change saving now, if any, so Enter in the type can wait for it. */
   let typeChange: Promise<unknown> | null = null;
 
@@ -215,6 +217,7 @@
     }
     selection.selectRelationship(relationshipId);
     layout.isRelationshipPopupFocusWanted = true;
+    isPopupTakingFocus = true;
   }
 
   /** Opens the comment field under the row and focuses it (CO-12). */
@@ -440,7 +443,16 @@
       <DropdownMenu.Trigger class={iconButton} aria-label={messages.columnMoreOf(column.name)}>
         <EllipsisIcon aria-hidden="true" class="size-4" />
       </DropdownMenu.Trigger>
-      <DropdownMenu.Content class="w-60" align="end">
+      <DropdownMenu.Content
+        class="w-60"
+        align="end"
+        onCloseAutoFocus={(event) => {
+          if (isPopupTakingFocus) {
+            isPopupTakingFocus = false;
+            event.preventDefault();
+          }
+        }}
+      >
         <DropdownMenu.Item
           disabled={!actions.isEditable}
           onSelect={() => (isLinkDialogOpen = true)}
