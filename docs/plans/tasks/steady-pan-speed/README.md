@@ -70,7 +70,7 @@ The parts run one at a time, in order. The adviser may move candidates between p
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Measure (2026-12-11: `findings.md` F1 to F15, candidates C1 to C9, Q1 and Q2)
 - [x] Part 2 Cheaper tables (2026-12-11: C5, C2, C4, C3 kept, C6 not applied; F17)
-- [ ] Part 3 Cheaper lines
+- [x] Part 3 Cheaper lines (2026-12-11: C1 and C8 kept, C7 not needed; no long task at 2,000 tables on either runner)
 - [ ] Part 4 Steady
 
 ## Decisions
@@ -83,10 +83,9 @@ The parts run one at a time, in order. The adviser may move candidates between p
 
 ## Handoff
 
-- In progress: part 3. C1 kept (`6ecf041`, `findings.md` C1 Result): no long task on the first run; the re-run on a slower runner missed lasso 2,000 at 15% with a 51 ms task. C8 (`_prevVisible` in the `initial-store` hunk of `patches/@xyflow%2Fsvelte@2.0.3.patch`) committed, measuring on CI.
-- Done: part 2 (C5, C2, C4, C3 kept, C6 not applied; F17).
-- Left: part 3 (measure C1, then C7, C8 only if still needed), part 4.
-- Decisions: D1 to D5; none new.
-- Files: see part 2's commits and `findings.md`; part 3 so far: `apps/web/src/lib/features/canvas/plain-lines-layer.svelte` (new), `canvas-view.svelte`, `flow-elements.ts`, `flow-elements.test.ts`, `apps/web/tests/e2e/canvas-plain-lines.spec.ts` (new), `apps/web/tests/performance/canvas-speed-pages.ts`.
+- Done: part 3. C1 (`6ecf041`, `findings.md` C1): below 25% from 500 lines built, a line that is not highlighted and whose tables no gesture holds is a `PlainLine` (`flow-elements.ts`; `plainLinePath` gives the edge's route, worked out when first drawn) drawn by `plain-lines-layer.svelte` as one path in Svelte Flow's back layer, only near the view; a selected line, a selected table's lines and the lines of a group being moved stay edges (`updateSelection` moves lines both ways; `showLinesOfHeldTablesAsEdges` in `canvas-view.svelte` for the group move). 1.0 element a line, 448/498/826 tables mounted at 2,000 tables at 15% (507/547/829). C8 (`739cc71`, `findings.md` C8): Svelte Flow's `visible` gives the same object when the same nodes and edges are visible. On `739cc71`, at 2,000 tables at 15%: first run 0.5% (pan), 1.8% (lasso), 0.5% (presenting) dropped, 29 of 29 green; re-run on a slower runner 8.8%, 15.9%, 5.8%, every PF-01.4 and PF-01.5 test passed, no long task. C7 not needed. The e2e shards (new `canvas-plain-lines.spec.ts`) and both parity shards passed on both commits.
+- Left: part 4.
+- Decisions: D1 to D5; none new. D5 is in `canvas-speed-pages.ts` (`countDrawnLines`: edges plus the layer's `data-drawn-lines`; `countDrawnElements` counts the layer's paths under the lines).
+- Files: `apps/web/src/lib/features/canvas/plain-lines-layer.svelte` (new), `canvas-view.svelte` (`plainLines`, `reusablePlainLines`, `withChanged`, `showLinesOfHeldTablesAsEdges`, the layer in `SvelteFlow`), `flow-elements.ts` (`PlainLine`, `plainLineFor`, `plainLinePath`, `isPlainLine`, `drawsPlainLines`, `SelectionUpdate` with `plainLines`, `removedEdgeIds`, `removedPlainLineIds`), `flow-elements.test.ts` (5 new PF-01.5 tests, the 500 line test updated), `apps/web/tests/e2e/canvas-plain-lines.spec.ts` (new), `apps/web/tests/performance/canvas-speed-pages.ts`, `patches/@xyflow%2Fsvelte@2.0.3.patch` (the `initial-store` hunk: `hasSameEntries`, `_prevVisible`), `findings.md`.
 - Open questions: none.
-- Known: the untraced runs vary by runner more than C2 or C3 save, so judge part 3's changes on the 35% control lines too.
+- Known: the re-run of the `performance` job on `739cc71` (job 150140646239) failed only PF-03.1 import (1,067 and 1,083 ms against 1,000 ms) on a slow runner; part 3 does not touch import and the first run passed it. The slow runner's lasso pan at 2,000 tables at 15% is at 15.9% of a 20% dropped budget, its one long frame 54 ms of render and style and layout (no script, so not a long task); part 4 measures three runs. No CHANGELOG line yet (part 4 writes it). `bun patch --commit` adds a `.bun-tag-*` file entry to the patch; it was taken out by hand.
