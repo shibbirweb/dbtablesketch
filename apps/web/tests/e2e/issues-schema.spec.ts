@@ -9,29 +9,16 @@ import { expect, test, type Download, type Page } from "@playwright/test";
 
 import { card, openSample, sides } from "./canvas-behavior-pages";
 import { downloadWithSaveAs } from "./diagram-files";
+import {
+  issueAbout,
+  issueBadge,
+  issuesPanel,
+  openIssuesPanel,
+  statusIssueCount,
+  undo,
+} from "./issues-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
-
-const issuesPanel = (page: Page) => page.getByRole("complementary", { name: "Issues" });
-
-const issueAbout = (page: Page, message: string) =>
-  issuesPanel(page).locator("li", { hasText: message });
-
-const issueBadge = (page: Page, tableId: string) =>
-  card(page, tableId).locator(`[data-issue-badge="${tableId}"]`);
-
-/** The status bar's issue count, which opens the Issues panel. */
-const statusIssueCount = (page: Page) =>
-  page.getByTestId("status-bar").getByRole("button", { name: /^\d+ warnings?$/ });
-
-/** Opens the Issues panel when it is closed. */
-async function openIssuesPanel(page: Page) {
-  const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
-  if ((await issuesToggle.getAttribute("aria-pressed")) !== "true") {
-    await issuesToggle.click();
-  }
-  await expect(issuesPanel(page)).toBeVisible();
-}
 
 /** Types a column's type in the Tables list and leaves the field, which keeps the text. */
 async function typeColumnType(page: Page, tableId: string, columnId: string, typeText: string) {
@@ -43,12 +30,6 @@ async function typeColumnType(page: Page, tableId: string, columnId: string, typ
   await expect(
     card(page, tableId).locator(`[data-column-row="${columnId}"]`).getByTestId("column-type"),
   ).toHaveText(typeText);
-}
-
-/** Undoes the last change with the keyboard, from outside any field. */
-async function undo(page: Page) {
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await page.keyboard.press("ControlOrMeta+z");
 }
 
 for (const side of sides) {
