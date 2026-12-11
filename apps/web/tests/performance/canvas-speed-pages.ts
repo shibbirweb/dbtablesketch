@@ -226,6 +226,7 @@ const traceCategories = [
   "v8",
   "blink.gc",
   "disabled-by-default-v8.gc",
+  "disabled-by-default-devtools.timeline.invalidationTracking",
 ];
 
 type TraceEvent = {
@@ -235,7 +236,12 @@ type TraceEvent = {
   dur?: number;
   pid: number;
   tid: number;
-  args?: { name?: string };
+  args?: {
+    name?: string;
+    elementCount?: number;
+    beginData?: { dirtyObjects?: number; totalObjects?: number };
+    data?: { reason?: string; nodeName?: string; invalidationSet?: unknown };
+  };
 };
 
 /**
@@ -256,7 +262,21 @@ export function longestTaskWorkOf(traceEvents: TraceEvent[]): string[] {
     .filter((event) => event.name === "RunTask" || event.name === "ThreadControllerImpl::RunTask")
     .sort((first, second) => second.dur! - first.dur!)
     .slice(0, 2);
-  return longestTasks.flatMap((longest) => workInTask(onMain, longest));
+  const invalidationCounts = new Map<string, number>();
+  for (const event of traceEvents) {
+    if (event.name.endsWith("InvalidationTracking") && event.args?.data) {
+      const key = `${event.name.replace("InvalidationTracking", "")} ${event.args.data.reason ?? ""} ${event.args.data.nodeName ?? ""}`;
+      invalidationCounts.set(key, (invalidationCounts.get(key) ?? 0) + 1);
+    }
+  }
+  const invalidations = [...invalidationCounts]
+    .sort((first, second) => second[1] - first[1])
+    .slice(0, 6)
+    .map(([key, count]) => `${key} x${count}`);
+  return [
+    ...longestTasks.flatMap((longest) => workInTask(onMain, longest)),
+    `invalidations: ${invalidations.join(", ") || "none"}`,
+  ];
 }
 
 /** The task's length, then the 8 kinds of work with the most self time in it. */
@@ -295,7 +315,18 @@ function workInTask(onMain: TraceEvent[], longest: TraceEvent): string[] {
     .sort((first, second) => second[1] - first[1])
     .slice(0, 8)
     .map(([name, microseconds]) => `${name} ${(microseconds / 1000).toFixed(1)} ms`);
-  return [`task ${(longest.dur! / 1000).toFixed(1)} ms`, ...work];
+  const styledElements = inside
+    .filter((event) => event.name === "UpdateLayoutTree")
+    .reduce((total, event) => total + (event.args?.elementCount ?? 0), 0);
+  const layouts = inside
+    .filter((event) => event.name === "Layout" && event.args?.beginData)
+    .map(
+      (event) => `${event.args!.beginData!.dirtyObjects}/${event.args!.beginData!.totalObjects}`,
+    );
+  return [
+    `task ${(longest.dur! / 1000).toFixed(1)} ms (styled ${styledElements} elements, layout dirty/total ${layouts.join(" ") || "none"})`,
+    ...work,
+  ];
 }
 
 /** From this zoom the canvas draws every column (PF-01.2, `canvas-geometry.ts`). */
