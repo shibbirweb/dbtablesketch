@@ -28,6 +28,12 @@ for (const sample of paritySamples) {
       test.setTimeout(120_000);
       const level = comparisonLevels[0]!;
       const { preview, real, close } = await openBoth(browser, sample.id, theme, level);
+      // The image shows the schema, not the editor's issues, so the preview's badges are left
+      // out of this comparison.
+      await preview.page.addStyleTag({
+        content: "[data-issue-badge] { display: none !important; }",
+      });
+      await preview.page.waitForTimeout(150);
       const svg = await downloadDiagramSvg(real);
       const { image, close: closeImage } = await openExportedImage(browser, theme, svg, preview);
       expectNoDifferences(await compareEveryObject(testInfo, preview, image, sample.id, level));

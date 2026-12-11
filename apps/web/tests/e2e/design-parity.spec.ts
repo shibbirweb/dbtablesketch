@@ -297,8 +297,8 @@ for (const theme of themes) {
       theme,
       comparisonLevels[0]!,
     );
-    // Each page counts issues by its own rules, so the comparison hides every badge; a type
-    // neither page knows gives users one issue on both, and only its badge is shown.
+    // users has no issue on either page until a type neither page knows gives it one, so its
+    // badge appears with a count of 1 on both.
     const tableId = "users";
     const columnId = "users.email";
     for (const side of [preview, real]) {
@@ -307,9 +307,6 @@ for (const theme of themes) {
       const typeField = side.page.locator(`[data-column-type="${columnId}"]`);
       await typeField.fill("geopoint");
       await typeField.press("Enter");
-      await side.page.addStyleTag({
-        content: `[data-table-node="${tableId}"] [data-issue-badge="${tableId}"] { display: flex !important; }`,
-      });
       const badge = table.locator(`[data-issue-badge="${tableId}"]`);
       await expect(badge).toHaveText("1");
       await expect(badge).toBeVisible();

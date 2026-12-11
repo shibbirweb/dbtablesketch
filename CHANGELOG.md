@@ -8,6 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
+- The Issues panel also warns about a column that looks like a foreign key but has no relationship, a foreign key without an index and a one-to-one link whose column is not unique, and offers one-click fixes: Add an id primary key, Link to, Add an index and Make it unique, each undone in one step. An open table in the Tables list suggests the link under such a column.
 - Every action works from the keyboard: Tab moves between tables on the canvas and pans to tables out of view, Enter opens a table in the Tables list, Shift+Enter adds it to the selection, Alt+Left and Alt+Right change a table's width, F6 moves between the top bar, panels, canvas and status bar, Escape then Tab leaves the canvas, a column's menu opens each of its links, and screen readers hear every change and its undo.
 - File > New diagram (Ctrl+Alt+N) opens the diagram list with the New diagram dialog, and menu items that cannot run yet, such as Group with no table selected, are shown disabled.
 - An open table in the Tables list has a Locate button that selects the table and moves it to the middle of the view.
