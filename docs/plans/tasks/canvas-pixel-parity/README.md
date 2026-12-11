@@ -82,6 +82,7 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 - D4 (2026-12-11, adviser, Q2, recommended): the preview's link suggestion under a column ("Link to ...") stays out of this plan, as #615 (a criterion, the real feature and a comparison of its own).
 - D5 (2026-12-11, adviser, Q3, recommended): the Color submenu compares the 6 colors both pages have, one element each; the real menu's extra colors stay the accepted difference.
 - D6 (2026-12-11, adviser, Q4, recommended): the CV-19.4 states run on the online shop only; the levels of detail and the enums and badges keep running on both samples.
+- D7 (2026-12-11, adviser, Q5, recommended, for the owner): the real index rows (kind, columns, name, grip, `...`; IX-02 to IX-05) stay as they are, a recorded difference from the preview's simpler rows (columns, Unique, Delete); the index list comparison stays `test.fixme` (`design-parity-open-table-header.spec.ts`). The owner may accept it, bring the preview up to the real rows, or ask for the real rows redrawn.
 
 ## Handoff
 
@@ -89,4 +90,4 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 - Left: parts 4 and 5. The index list (F36) is `test.fixme` (`design-parity-open-table-header.spec.ts:133`, on `reviews`) pending Q5. CI: every e2e shard passed on `4e8b307`; `performance` failed once on PF-01.5 at 2,000 tables presenting (a listed near-flake, no presenting or drawing code changed) and was re-run; read the head commit's checks before closing the part.
 - Decisions: D1 to D6; none new. Notes: the Color submenu items are `menuitem`, not `menuitemradio` as part 1 wrote; the button row test's title drops "index list" because `orders` has none on either side.
 - Files: `apps/web/tests/e2e/` (`design-parity-pages.ts`, `design-parity.spec.ts`, `design-parity-hand-shaped-line.spec.ts`, `design-parity-context-submenus.spec.ts`, `design-parity-canvas-controls.spec.ts`, `design-parity-open-table-header.spec.ts`), `apps/web/src/lib/features/canvas/canvas-controls.svelte`, `apps/web/src/lib/features/tables-panel/` (`column-list.svelte`, `table-list-item.svelte`), `CHANGELOG.md`, `coverage.md`, this README.
-- Open questions: Q5 in `coverage.md`: the real index rows (kind, columns, name, grip, `...`; IX-02 to IX-05) are a different design from the preview's (columns, Unique, Delete). Recommended: an accepted difference, the comparison stays `test.fixme` (or the owner brings the preview up to the real rows); other option: redraw the real rows as the preview's in part 4.
+- Open questions: none; Q5 taken as D7 by the adviser (2026-12-11), for the owner. Part 3 checked by the adviser (29 of 29 checks on `a018090`, #611 closed); part 4 (#612) has its Code section (2026-12-11).
