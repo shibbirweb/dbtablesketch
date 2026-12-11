@@ -67,7 +67,7 @@ The parts run one at a time, in order; part 2 starts only after #591 (PF-01) mer
 ## Status
 
 - [x] Plan drafted 2026-12-11.
-- [ ] Part 1 Audit
+- [x] Part 1 Audit (2026-12-11: `coverage.md`, 22 rows, lists for parts 2 to 5, Q1 to Q6)
 - [ ] Part 2 Reach and regions
 - [ ] Part 3 Canvas keys
 - [ ] Part 4 Names and announcements
@@ -83,8 +83,8 @@ The parts run one at a time, in order; part 2 starts only after #591 (PF-01) mer
 
 Each part replaces this section when it ends.
 
-- Done: plan drafted.
-- Left: parts 1 to 5.
-- Decisions: D1 to D3.
-- Files: this README and the part files.
-- Open questions: none.
+- Done: part 1. `coverage.md` checks TH-04.1 to TH-04.5 and the WCAG 1.4.11 outlines (theme D4) against the real editor and the design preview, 22 rows with `path:line` evidence, a Planned in for every gap, and the For part 2 to For part 5 lists (files, names, tests). Checked on `08bddfc`; `origin/develop` still `bacc6da` (no drift). Nothing run in a browser: rows marked (verify) need the part's e2e test. Main gaps: the real canvas has no keyboard select (Enter, Space), no Tab order beyond the drawn nodes and no pan on focus (Svelte Flow's keyboard is off and off-screen tables are not in the DOM); unnamed, ringless Tab stops on group and note node wrappers; no F6, no Escape to the canvas region, and the canvas help text is never read; no keyboard way to open an existing relationship (the preview's column menu has Edit link to ...); real announcements cover only add and delete; axe misses Diagram settings and Link column and several dialogs in dark.
+- Left: parts 2 to 5, after #591 (PF-01) merges and `develop` is merged in; line numbers in `features/canvas/` will move, so parts re-find them.
+- Decisions: D1 to D3; none added. Q1 to Q6 in `coverage.md` each carry a recommended option for the adviser (Q1 Enter opens the Tables list as the preview, reword; Q2 the same keyboard behavior on both pages through shared helpers; Q3 lines stay unfocusable, reword TH-04.3; Q4 Shift+Enter toggles a table in the selection; Q5 Alt+arrows change a table's width; Q6 outlines and ring contrast out of this task, a follow-up for the owner).
+- Files: `coverage.md` (new), this README.
+- Open questions: Q1 to Q6 in `coverage.md` (the adviser takes the recommended options and writes them as Decisions before part 2's Code section).
