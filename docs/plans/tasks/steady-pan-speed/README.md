@@ -69,7 +69,7 @@ The parts run one at a time, in order. The adviser may move candidates between p
 
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Measure (2026-12-11: `findings.md` F1 to F15, candidates C1 to C9, Q1 and Q2)
-- [ ] Part 2 Cheaper tables (in progress 2026-12-11: F17 profiled the lasso release; C5, C2 and C4 kept, C3 pushed for measurement)
+- [x] Part 2 Cheaper tables (2026-12-11: C5, C2, C4, C3 kept, C6 not applied; F17)
 - [ ] Part 3 Cheaper lines
 - [ ] Part 4 Steady
 
@@ -83,8 +83,9 @@ The parts run one at a time, in order. The adviser may move candidates between p
 
 ## Handoff
 
-- In progress: part 2. The lasso release profile (`e2c169d`, run 48806988638) is F17 in `findings.md`: the release was one Svelte flush removing and re-inserting every touched card's selection marks. C5 (`CanvasState.releaseLasso`, `canvas-view.svelte` `finish`) keeps the lasso's tables touched until the selection reached their nodes; the profile is off again in CI. C5 measured on `bcc9158`: lasso frame 17 ms, the performance job and every e2e shard passed. C2 (`table-card.svelte`, the collapsed form as the `collapsedContent` snippet) kept: 4.0 text nodes a table, parity green, frames within noise. C4 (the drag patch: `XYDrag` built on the node's first `pointerover`) kept: at 2,000 tables at 15% 2 to 5% dropped and no long task, every check green on `42da1a6`. C3 (the collapsed node named by its `ariaLabel`, no hidden label in the collapsed card) is pushed for measurement and axe, then C6.
-- Left: the rest of part 2, then parts 3 and 4.
+- Done: part 2. F17 (`findings.md`): the lasso release was one Svelte flush that removed and re-inserted every touched card's selection marks, since the lasso set was cleared in the same update as the selection. Kept, each measured untraced at 15% on CI: C5 (`8f18e0a`, `bcc9158`: `CanvasState.releaseLasso` clears the lasso after the selection reached the nodes; the lasso frame 17 ms, was 59 ms), C2 (`8d89f00`: the collapsed card is the `collapsedContent` snippet with no text between its tags and a plain chevron-right `svg`; 16.0 to 4.0 text nodes a table), C4 (`42da1a6`: the patched `drag` action builds `XYDrag` on the node's first `pointerover`; 2,000 tables at 15%: 3.2% pan, 5.4% lasso, 2.2% presenting, no long task, against 8 to 17% before), C3 (`dde36ec`: a collapsed node is named by its `ariaLabel`, its card has no hidden label; 8.0 elements and 3.0 text nodes a table; axe green). C6 not applied (reason in its Result). The parity shards and every e2e shard passed on `dde36ec`.
+- Left: part 3 (C1, then C7, C8 only if still needed), part 4.
 - Decisions: D1 to D5; none new.
-- Files: `findings.md`, `apps/web/tests/performance/canvas-speed-pages.ts` (`busiestFunctionsOf`, `lassoReleaseWork`), `apps/web/src/lib/features/canvas/canvas-state.svelte.ts`, `canvas-state.svelte.test.ts`, `canvas-view.svelte`.
+- Files: `findings.md`, `apps/web/tests/performance/canvas-speed-pages.ts` (`busiestFunctionsOf`, `lassoReleaseWork`, behind `CANVAS_PROFILE=1`; the profile is off in CI again since `625e7bb`), `apps/web/src/lib/features/canvas/canvas-state.svelte.ts` (`releaseLasso`), `canvas-state.svelte.test.ts` (new, 2 PF-01.5 tests), `canvas-view.svelte` (`finish` of the lasso), `features/canvas-ui/table-card/table-card.svelte` (`collapsedContent`, `selectionMarks`, `issueBadge`, `lockBadge` snippets, `headerStyle`), `features/canvas/nodes/table-collapsed-node.svelte`, `flow-elements.ts` and `flow-elements.test.ts` (TH-04.3 now expects the collapsed node's `ariaLabel`), `patches/@xyflow%2Fsvelte@2.0.3.patch` (the `dist/actions/drag/index.js` hunk).
 - Open questions: none.
+- Known: the untraced runs vary by runner more than C2 or C3 save (the re-run of `8d89f00`, job 150078752171, was slower everywhere, 35% included), so judge part 3's changes on the 35% control lines too. The `ci:` commit `625e7bb` did not stage this README (the progress rule); the commits after it do.
