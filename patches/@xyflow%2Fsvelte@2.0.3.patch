@@ -1,3 +1,114 @@
+diff --git a/dist/actions/drag/index.js b/dist/actions/drag/index.js
+index e817dd72c1910baea09829fc4dbda15531753cc1..065bbb663c2933d4ef5fcdd1f0203c4a8e53530b 100644
+--- a/dist/actions/drag/index.js
++++ b/dist/actions/drag/index.js
+@@ -1,40 +1,52 @@
+ import { XYDrag } from '@xyflow/system';
+ export default function drag(domNode, params) {
+     const { store, onDrag, onDragStart, onDragStop, onNodeMouseDown } = params;
+-    const dragInstance = XYDrag({
+-        onDrag,
+-        onDragStart,
+-        onDragStop,
+-        onNodeMouseDown,
+-        getStoreItems: () => {
+-            const { snapGrid, viewport } = store;
+-            return {
+-                nodes: store.nodes,
+-                nodeLookup: store.nodeLookup,
+-                edges: store.edges,
+-                nodeExtent: store.nodeExtent,
+-                snapGrid: snapGrid ? snapGrid : [0, 0],
+-                snapToGrid: !!snapGrid,
+-                nodeOrigin: store.nodeOrigin,
+-                multiSelectionActive: store.multiselectionKeyPressed,
+-                domNode: store.domNode,
+-                transform: [viewport.x, viewport.y, viewport.zoom],
+-                autoPanOnNodeDrag: store.autoPanOnNodeDrag,
+-                nodesDraggable: store.nodesDraggable,
+-                selectNodesOnDrag: store.selectNodesOnDrag,
+-                nodeDragThreshold: store.nodeDragThreshold,
+-                unselectNodesAndEdges: store.unselectNodesAndEdges,
+-                updateNodePositions: store.updateNodePositions,
+-                onSelectionDrag: store.onselectiondrag,
+-                onSelectionDragStart: store.onselectiondragstart,
+-                onSelectionDragStop: store.onselectiondragstop,
+-                panBy: store.panBy
+-            };
+-        }
+-    });
++    // DBTableSketch patch (PF-01.4): the drag behavior (d3-drag, its listeners and the node's
++    // inline styles) is built when a pointer first comes over the node, not when the node mounts,
++    // so the hundreds of nodes a pan mounts at a low zoom build none. A pointer is always over a
++    // node (`pointerover`) before it presses it, with a mouse, a pen or a touch.
++    let dragInstance = null;
++    let latestParams = params;
++    function buildDragInstance() {
++        return XYDrag({
++            onDrag,
++            onDragStart,
++            onDragStop,
++            onNodeMouseDown,
++            getStoreItems: () => {
++                const { snapGrid, viewport } = store;
++                return {
++                    nodes: store.nodes,
++                    nodeLookup: store.nodeLookup,
++                    edges: store.edges,
++                    nodeExtent: store.nodeExtent,
++                    snapGrid: snapGrid ? snapGrid : [0, 0],
++                    snapToGrid: !!snapGrid,
++                    nodeOrigin: store.nodeOrigin,
++                    multiSelectionActive: store.multiselectionKeyPressed,
++                    domNode: store.domNode,
++                    transform: [viewport.x, viewport.y, viewport.zoom],
++                    autoPanOnNodeDrag: store.autoPanOnNodeDrag,
++                    nodesDraggable: store.nodesDraggable,
++                    selectNodesOnDrag: store.selectNodesOnDrag,
++                    nodeDragThreshold: store.nodeDragThreshold,
++                    unselectNodesAndEdges: store.unselectNodesAndEdges,
++                    updateNodePositions: store.updateNodePositions,
++                    onSelectionDrag: store.onselectiondrag,
++                    onSelectionDragStart: store.onselectiondragstart,
++                    onSelectionDragStop: store.onselectiondragstop,
++                    panBy: store.panBy
++                };
++            }
++        });
++    }
+     function updateDrag(domNode, params) {
++        latestParams = params;
+         if (params.disabled) {
+-            dragInstance.destroy();
++            dragInstance?.destroy();
++            return;
++        }
++        if (!dragInstance) {
+             return;
+         }
+         dragInstance.update({
+@@ -45,13 +57,20 @@ export default function drag(domNode, params) {
+             isSelectable: params.isSelectable
+         });
+     }
++    function onPointerOver() {
++        domNode.removeEventListener('pointerover', onPointerOver);
++        dragInstance = buildDragInstance();
++        updateDrag(domNode, latestParams);
++    }
++    domNode.addEventListener('pointerover', onPointerOver);
+     updateDrag(domNode, params);
+     return {
+         update(params) {
+             updateDrag(domNode, params);
+         },
+         destroy() {
+-            dragInstance.destroy();
++            domNode.removeEventListener('pointerover', onPointerOver);
++            dragInstance?.destroy();
+         }
+     };
+ }
 diff --git a/dist/store/initial-store.svelte.js b/dist/store/initial-store.svelte.js
 index 09ef666d3522feebdf8d54ab3dfd6f4aee8ef576..d8b57517f5aa76dc6e38302041211ec798934672 100644
 --- a/dist/store/initial-store.svelte.js
