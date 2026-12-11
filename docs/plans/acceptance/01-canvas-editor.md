@@ -144,7 +144,7 @@ Phase 1 (owner, 2026-12-02). The design preview (`/d/online-shop`) is the refere
 
 - [x] CV-19.1 Column connection points look like the preview's: round dots with a ring in the card color, 10px on screen at every zoom, shown on hover, on the selected table and while drawing a relationship; the table handles beside the header are never shown. (#402)
 - [x] CV-19.2 A selected table looks like the preview's: the blue border and soft ring with a small square mark at each corner, and no second hover outline on top; a hovered table shows the preview's hover (CV-07.1: a stronger shadow and its connection dots). (#402)
-- [ ] CV-19.3 Pixel perfect (owner, 2026-12-02): both design preview samples, the grown 17-table online shop (PostgreSQL) and the Blog (MySQL), each opened in the real editor from a fixture with the same tables, columns, colors, positions, groups, notes and lines, look the same as the preview: element screenshots of each table, group, note and line, taken from both in the same test run in the light and dark themes, differ in no pixel apart from anti-aliased edge pixels. It runs in CI on every pull request, with no stored baseline images.
+- [x] CV-19.3 Pixel perfect (owner, 2026-12-02): both design preview samples, the grown 17-table online shop (PostgreSQL) and the Blog (MySQL), each opened in the real editor from a fixture with the same tables, columns, colors, positions, groups, notes and lines, look the same as the preview: element screenshots of each table, group, note and line, taken from both in the same test run in the light and dark themes, differ in no pixel apart from anti-aliased edge pixels. It runs in CI on every pull request, with no stored baseline images. (#614)
 - [ ] CV-19.4 The same comparison covers the states the preview has: a hovered and a selected table, several selected tables and the lasso while drawn, a selected group with its toolbar, a selected and a hovered line with its handles and popup, a hand-shaped line, enum columns and attribute badges on both dialects, a collapsed and a locked table, issue badges, the context menus, the 50% and 25% levels of detail, and presentation mode with drawings; each preview feature added later gets its comparison when the real canvas builds it.
 
 ## CV-20 Presentation mode
@@ -368,7 +368,7 @@ Phase 1.
 - [x] CO-12.1 A column comment shows a comment icon on the canvas row and its text on hover or focus. (#369)
 - [x] CO-12.2 SQL export writes column comments for MySQL and PostgreSQL. (#369)
 - [x] CO-12.3 A canvas control and View > Show comments show every column comment under its row and the table comment under its header on the canvas (owner request 2026-11-30); lines and group regions follow the taller tables, and the choice is remembered. (#421)
-- [ ] CO-12.4 The open table's header in the Tables list has Show comment fields, which shows a comment field under every column, as the design preview; the choice is remembered (added 2026-12-11, CV-19 Q1).
+- [x] CO-12.4 The open table's header in the Tables list has Show comment fields, which shows a comment field under every column, as the design preview; the choice is remembered (added 2026-12-11, CV-19 Q1). (#614)
 
 ## CO-13 Reorder columns
 
@@ -556,7 +556,7 @@ Phase 1.
 Phase 1.
 
 - [x] RL-08.1 Several relationships on one column meet at the middle of its row, as the design preview draws them (owner, 2026-12-02; until then their ends fanned out), and each line keeps a part of its own that a click selects. (#402)
-- [ ] RL-08.2 The open table's header in the Tables list shows its link count, and Show link details shows under each column the links it is an end of (direction, the other end, the kind, optional, on delete and on update), as the design preview; a click opens the relationship, and the choice is remembered (added 2026-12-11, CV-19 Q1).
+- [x] RL-08.2 The open table's header in the Tables list shows its link count, and Show link details shows under each column the links it is an end of (direction, the other end, the kind, optional, on delete and on update), as the design preview; a click opens the relationship, and the choice is remembered (added 2026-12-11, CV-19 Q1). (#614)
 
 ## RL-09 Automatic routing
 
