@@ -34,3 +34,4 @@ start.
 | [release-workflows](release-workflows/README.md) | #598 | DR-04.1, DR-04.3, DR-04.4 (DR-04.2 after the owner's first beta) |
 | [large-diagram-rendering](large-diagram-rendering/README.md) | #591 | PF-01.1, PF-01.2, PF-01.3, PF-01.5 |
 | [keyboard-and-screen-readers](keyboard-and-screen-readers/README.md) | #604 | TH-04.1 to TH-04.5 |
+| [canvas-pixel-parity](canvas-pixel-parity/README.md) | #614 | CV-19.3, CO-12.4, RL-08.2 (CV-19.4 waits for the owner on D7, the index rows; the 2,000 table pan speed fix is #617) |

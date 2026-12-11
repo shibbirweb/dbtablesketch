@@ -74,7 +74,7 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 - [x] Part 3 Missing states (2026-12-11, C9, C17, F30, F33, F36 in `coverage.md`; Q5 open)
 - [x] Part 4 Remaining states (2026-12-11, C18, C19, F5 in `coverage.md`)
 - [x] Part 5 Ready (2026-12-11, titles name CV-19.4, stale texts corrected)
-- [ ] Part 6 Steady speed at 2,000 tables (blocked 2026-12-11: cause found, no small fix held; Q6 in Handoff)
+- [ ] Part 6 Steady speed at 2,000 tables (blocked 2026-12-11: cause found, no small fix held; Q6 decided by D10, the fix is #617)
 
 ## Decisions
 
@@ -87,6 +87,8 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 - D7 (2026-12-11, adviser, Q5, recommended, for the owner): the real index rows (kind, columns, name, grip, `...`; IX-02 to IX-05) stay as they are, a recorded difference from the preview's simpler rows (columns, Unique, Delete); the index list comparison stays `test.fixme` (`design-parity-open-table-header.spec.ts`). The owner may accept it, bring the preview up to the real rows, or ask for the real rows redrawn.
 - D8 (2026-12-11, owner): part 6 added on this branch, on Opus. Reason: the required `performance` job failed 5 times on part 5's head (`0d768a0`, titles and docs only), the last two on PF-01.5 at 2,000 tables at 15% with 1 or 2 tasks of 53 to 100 ms against 50 ms; the owner chose to fix it here (find the cause, remove it, never raise a budget) before #614 merges. Part 6 is now the last part and marks the pull request ready.
 - D9 (2026-12-11, part 6): the cause is found, and no small change removed it, so the app is left as it was (the same as `67afc5a`, which passed) and the fix goes to the adviser (Q6). Found: the long tasks are input and render frames in which Svelte Flow (`onlyRenderVisibleElements`) mounts or unmounts the tables and lines crossing the view's edge (a row of 25 tables and their lines at 15%), on top of a 30 to 45 ms frame at 800 tables (script, then paint 10 to 16 ms, layer update 6 to 10 ms, style and layout 7 to 9 ms), plus garbage collection from the same churn; only inserted and removed elements are restyled (`coverage.md` P1). Tried on CI and reverted, each worse: the viewport as a layer of its own while panning (`7ea790f`), mounting ahead with a wider margin kept (`4a5b325`, also failed PF-01.1 and CV-03.1), and mounting at most 12 new nodes and lines a frame (`a5ea4b4`, 33 to 40% dropped). Kept: the attribution in `canvas-speed-pages.ts` (long animation frames on every run; the `CANVAS_PROFILE=1` trace, off in CI). No budget or scenario changed.
+
+- D10 (2026-12-11, adviser, Q6): option (a). #614 merged once a performance run on its head passed (one re-run of the 500 tables presenting near-miss), with no budget changed; the cost of each mounted table and line at the name-only level is a task of its own, #617. Reason: the cause needs changes to the shared `canvas-ui` components the preview parity depends on, so it needs its own plan, and the app is the same as `67afc5a`, which passed.
 
 ## Handoff
 
