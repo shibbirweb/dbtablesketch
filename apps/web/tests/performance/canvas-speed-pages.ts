@@ -25,6 +25,11 @@ export type FrameReport = {
   /** Tables and lines drawn when the pan started, and how far the first stroke moved the view. */
   drawnTables?: number;
   drawnLines?: number;
+  /**
+   * The DOM under Svelte Flow's tables and lines when the pan started: what each mounted table
+   * and line costs to insert, style, lay out and paint.
+   */
+  drawnElements?: DrawnElements;
   firstStrokeMoved?: number;
   frameCount: number;
   framesPerSecond: number;
@@ -47,6 +52,13 @@ export type FrameReport = {
    * task of the measured pan and the work with the most self time in it, from a browser trace.
    */
   longestTaskWork?: string[];
+};
+
+/** Elements and text nodes under Svelte Flow's tables (`.svelte-flow__nodes`) and lines. */
+export type DrawnElements = {
+  tableElements: number;
+  tableTextNodes: number;
+  lineElements: number;
 };
 
 /** A script that ran in a long animation frame, as the browser attributes it. */
@@ -273,8 +285,21 @@ export function longestTaskWorkOf(traceEvents: TraceEvent[]): string[] {
     .sort((first, second) => second[1] - first[1])
     .slice(0, 6)
     .map(([key, count]) => `${key} x${count}`);
+  // The pan's typical frame, to tell the work of every frame from the mounting in the longest:
+  // the middle one of the tasks over 8 ms (input and render frames), by length.
+  const frameTasks = onMain
+    .filter(
+      (event) =>
+        (event.name === "RunTask" || event.name === "ThreadControllerImpl::RunTask") &&
+        event.dur! > 8_000,
+    )
+    .sort((first, second) => first.dur! - second.dur!);
+  const typicalTask = frameTasks[Math.floor(frameTasks.length / 2)];
   return [
     ...longestTasks.flatMap((longest) => workInTask(onMain, longest)),
+    ...(typicalTask
+      ? [`typical of ${frameTasks.length} tasks over 8 ms:`, ...workInTask(onMain, typicalTask)]
+      : []),
     `invalidations: ${invalidations.join(", ") || "none"}`,
   ];
 }
@@ -379,10 +404,32 @@ async function countDrawnTables(page: Page): Promise<number> {
   return page.locator(".svelte-flow__node").count();
 }
 
+/** The elements and text nodes Svelte Flow has mounted for tables and for lines. */
+async function countDrawnElements(page: Page): Promise<DrawnElements> {
+  return page.evaluate(() => {
+    const tables = document.querySelector(".svelte-flow__nodes");
+    const lines = document.querySelector(".svelte-flow__edges");
+    let tableTextNodes = 0;
+    if (tables) {
+      const walker = document.createTreeWalker(tables, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        tableTextNodes += 1;
+      }
+    }
+    return {
+      tableElements: tables?.querySelectorAll("*").length ?? 0,
+      tableTextNodes,
+      lineElements: lines?.querySelectorAll("*").length ?? 0,
+    };
+  });
+}
+
 /** Four strokes in a square (left, up, right, down) with the pan tool, 800 ms each. */
 export async function panInASquare(page: Page): Promise<FrameReport> {
   const canvas = (await page.getByTestId("diagram-canvas").boundingBox())!;
   const middle = { x: canvas.x + canvas.width / 2, y: canvas.y + canvas.height / 2 };
+  // Counted before the recording starts, so the count is not measured.
+  const drawnElements = await countDrawnElements(page);
   await page.evaluate(() =>
     (
       window as unknown as { canvasFrameRecorder: { start: () => void } }
@@ -402,7 +449,7 @@ export async function panInASquare(page: Page): Promise<FrameReport> {
       window as unknown as { canvasFrameRecorder: { stop: () => FrameReport } }
     ).canvasFrameRecorder.stop(),
   );
-  return { ...report, drawnTables, drawnLines, firstStrokeMoved };
+  return { ...report, drawnTables, drawnLines, drawnElements, firstStrokeMoved };
 }
 
 /**
@@ -604,5 +651,8 @@ function describeLongestFrame(report: FrameReport): string {
 
 /** The one-line summary of a pan measurement that the speed tests print and attach. */
 export function describeFrameReport(report: FrameReport): string {
-  return `${report.drawnTables} tables and ${report.drawnLines} lines drawn, moved ${report.firstStrokeMoved?.toFixed(0)} px, ${(report.droppedFrameShare * 100).toFixed(1)}% dropped, ${report.framesPerSecond.toFixed(0)} fps, ${report.longTaskCount} long tasks, longest ${report.longestTaskMilliseconds.toFixed(0)} ms, longest frame ${report.longestFrameMilliseconds.toFixed(0)} ms${report.lassoLongestFrameMilliseconds === undefined ? "" : ` (lasso ${report.lassoLongestFrameMilliseconds.toFixed(0)} ms)`}${report.drawnDrawings === undefined ? "" : `, ${report.drawnDrawings} drawings`}${describeLongestFrame(report)}${report.longestTaskWork ? `, longest task: ${report.longestTaskWork.join(" | ")}` : ""}`;
+  const elements = report.drawnElements
+    ? ` (${report.drawnElements.tableElements} elements and ${report.drawnElements.tableTextNodes} text nodes under the tables, ${report.drawnElements.lineElements} elements under the lines)`
+    : "";
+  return `${report.drawnTables} tables and ${report.drawnLines} lines drawn${elements}, moved ${report.firstStrokeMoved?.toFixed(0)} px, ${(report.droppedFrameShare * 100).toFixed(1)}% dropped, ${report.framesPerSecond.toFixed(0)} fps, ${report.longTaskCount} long tasks, longest ${report.longestTaskMilliseconds.toFixed(0)} ms, longest frame ${report.longestFrameMilliseconds.toFixed(0)} ms${report.lassoLongestFrameMilliseconds === undefined ? "" : ` (lasso ${report.lassoLongestFrameMilliseconds.toFixed(0)} ms)`}${report.drawnDrawings === undefined ? "" : `, ${report.drawnDrawings} drawings`}${describeLongestFrame(report)}${report.longestTaskWork ? `, longest task: ${report.longestTaskWork.join(" | ")}` : ""}`;
 }
