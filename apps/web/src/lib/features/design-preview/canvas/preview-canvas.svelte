@@ -30,6 +30,7 @@
     type ColumnEnd,
     usePreviewDiagram,
   } from "#lib/features/design-preview/preview-diagram.svelte.ts";
+  import { leaveRegionOnTab } from "#lib/features/shell/focus-outside-region.ts";
   import { messages } from "#lib/i18n/en.ts";
 
   import CanvasContextMenu, { type ContextMenuTarget } from "./canvas-context-menu.svelte";
@@ -1924,12 +1925,18 @@
   onkeyup={(event) => trackSpaceKey(event, false)}
 />
 
+<!-- The region takes Tab only while F6 or Escape has focused it (TH-04.5). -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
   bind:this={canvasSection}
   aria-label={messages.canvasLabel}
+  aria-describedby="canvas-help"
   data-editor-region="canvas"
   class="relative min-h-0 min-w-0 flex-1 bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+  onkeydown={leaveRegionOnTab}
 >
+  <!-- Read with the region (TH-04.5), as on the real canvas. -->
+  <p id="canvas-help" class="sr-only">{messages.canvas.help}</p>
   <!-- The grid (CV-02.3): the blueprint lines scroll with the board as its background; the
        shared dot grid, which scales with zoom, lies behind the view. -->
   {#if editor.gridStyle === "dots"}

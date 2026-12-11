@@ -48,6 +48,7 @@
   import EditorStatusBar from "#lib/features/shell/editor-status-bar.svelte";
   import EditorTopBar from "#lib/features/shell/editor-top-bar.svelte";
   import LeftPanel from "#lib/features/shell/left-panel.svelte";
+  import { focusCanvasRegionFromInside } from "#lib/features/shell/focus-outside-region.ts";
   import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { CoreSession } from "#lib/state/core-session.svelte.ts";
@@ -795,6 +796,8 @@
         } else {
           editor.select(null);
         }
+        // From inside the canvas, Escape also focuses the canvas region (TH-04.5).
+        focusCanvasRegionFromInside();
       },
       F2: () => {
         if (editor.selection?.kind === "group") {

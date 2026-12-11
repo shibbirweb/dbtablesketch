@@ -58,6 +58,11 @@ export function focusRegion(region: HTMLElement): void {
       return;
     }
   }
+  focusRegionItself(region);
+}
+
+/** Focuses the region element, which takes focus for as long as it keeps it. */
+export function focusRegionItself(region: HTMLElement): void {
   if (!region.hasAttribute("tabindex")) {
     region.setAttribute("tabindex", "-1");
     region.addEventListener("blur", () => region.removeAttribute("tabindex"), { once: true });

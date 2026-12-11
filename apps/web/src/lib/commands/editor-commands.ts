@@ -8,6 +8,7 @@ import { docsUrl } from "#lib/app-info.ts";
 import { snapStep } from "#lib/features/canvas/canvas-geometry.ts";
 import type { CanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
 import type { DiagramCommands } from "#lib/features/diagrams/diagram-commands.ts";
+import { focusCanvasRegionFromInside } from "#lib/features/shell/focus-outside-region.ts";
 import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
@@ -582,7 +583,11 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       id: "canvas.clearSelection",
       label: messages.canvas.clearSelection,
       shortcut: "Escape",
-      run: () => selection.clear(),
+      run: () => {
+        selection.clear();
+        // From inside the canvas, Escape also focuses the canvas region (TH-04.5).
+        focusCanvasRegionFromInside();
+      },
     },
   ];
   // Arrow keys move the selected tables one grid step, four with Shift (SE-11.1).
