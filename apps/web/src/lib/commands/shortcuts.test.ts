@@ -89,7 +89,7 @@ type LayoutCase = {
   isMatch: boolean;
 };
 
-// Recorded key events per layout (docs/plans/tasks/keyboard-layouts/coverage.md): `key` is the
+// Recorded key events per layout (docs/plans/archive/keyboard-layouts/coverage.md): `key` is the
 // character the layout types, `code` the key's US position. Mod is Ctrl on Windows and Linux,
 // Cmd (`metaKey`) on macOS.
 const layoutCases: LayoutCase[] = [
