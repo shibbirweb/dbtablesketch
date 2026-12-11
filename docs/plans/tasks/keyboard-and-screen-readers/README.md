@@ -1,0 +1,90 @@
+# keyboard-and-screen-readers Keyboard and screen reader support (TH-04)
+
+Delivers TH-04.1 to TH-04.5 for the 0.1.0 milestone: every action is reachable by keyboard with visible focus; on the canvas Tab moves between tables (panning to ones out of view), arrow keys move the selected table one grid step (Shift larger) as one undo step per run, Enter opens it in the inspector; canvas objects have accessible names and actions are announced; axe finds no violations on the diagram list, the editor and every dialog; focus is never trapped (Escape returns to the canvas region, F6 and Shift+F6 cycle the regions). Parts of this exist: nudge (SE-11, arrow keys move selected tables), the card's role and name on the preview, axe on several screens (`app-shell.spec.ts`, `theme-light-and-dark.spec.ts` and others), the `InfoTooltip` reachable by Tab (NV-06). Field and card outlines (WCAG 1.4.11) were left here by TH-01.2 (theme D4). The audit (part 1) runs beside the PF-01 canvas task; parts 2 to 5 change the canvas and start only after `large-diagram-rendering` (#591) merges, so two canvas tasks never run at once.
+
+The work is split into 5 short parts. Run each part in its own new session so the context stays small.
+
+## How to start a part
+
+The advisor (the adviser session in the main folder) starts each part in a new session by itself, checks it from these files and moves on until the plan is done.
+
+To start a part by hand, start a new session with one line:
+
+```
+Continue keyboard-and-screen-readers part N from docs/plans/tasks/keyboard-and-screen-readers/README.md.
+```
+
+The session then:
+
+1. Reads this README (rules, formats, Status, Handoff).
+2. Reads `part-NN-*.md` and only the files that part lists under "Read first".
+3. Does the steps in order, writes results into the shared files, ticks the part in Status and rewrites Handoff.
+4. Stops. It does not start the next part. Its last message starts with `Part N done: <one fact>` or `Part N blocked: <reason>`.
+
+From split-plan-skill a part session needs only its runner checklist, `.claude/skills/split-plan-skill/references/running-a-part.md`.
+
+This plan runs in delivery mode: every session also follows `.claude/skills/split-plan-skill/references/delivery-mode.md`, the section for its role.
+
+## Base
+
+| What | Value | Checked |
+|---|---|---|
+| Worktree | `worktrees/keyboard-and-screen-readers` (a canvas task; part 1 runs beside PF-01, parts 2 to 5 after #591 merges; owner 2026-12-11) | 2026-12-11 |
+| Branch | `feat/keyboard-and-screen-readers` from `origin/develop` at `bacc6da`; every part pulls it first; the adviser merges `develop` in before part 2 | 2026-12-11 |
+| Commits | `<type>:[#262] summary` (TH-04 is #262) | 2026-12-11 |
+| Pull request | (draft, opened by the adviser; part 5 marks it ready) | 2026-12-11 |
+| CI | every part | 2026-12-11 |
+| Issues | #262; part sub-issues #599 to #603 (label `part`) under #262, in the Parts table | 2026-12-11 |
+| Criteria | TH-04.1 to TH-04.5 in `docs/plans/acceptance/07-platform.md` (TH-04 at line 74) | 2026-12-11 |
+
+## Rules for every part
+
+- Follow `docs/plans/tasks/README.md`, Every part session (local checks, tests, commits, CI, end report line).
+- Commit only to `feat/keyboard-and-screen-readers`, push only to it, after every commit. Never merge, never rewrite history. After each push wait for CI on that commit and fix what this part broke; read the commit's own checks (`gh api repos/shibbirweb/dbtablesketch/commits/<sha>/check-runs`) before writing that CI is green.
+- Never close or edit the part issues; the adviser closes each one once it has checked the part.
+- The design preview (`/d/online-shop`) is the reference: the real editor matches it in look and behavior; where a criterion and the preview disagree, the preview wins: write it in `coverage.md` with a recommended option (the adviser takes it), never change the preview's look without the owner. Invisible accessibility changes to shared components (roles, names, focus order, `aria-*`) are allowed on both pages when the parity comparisons stay green (owner's approval of such changes for NV-06, D6 of the archived `notes-export-and-tooltips`).
+- Never run Playwright or the performance suite locally; CI runs them. RL-09.2, PF-01.5 at 2,000 tables and PF-03.1 are known near-flakes: re-run them.
+- No em-dash characters in any file.
+
+## Shared result files
+
+| File | Written by | Holds |
+|---|---|---|
+| `coverage.md` | part 1 writes, parts 2 to 5 fill Result | One row per criterion part (each screen and dialog for TH-04.1 and TH-04.4, each canvas key for TH-04.2, each object kind and action for TH-04.3, each region for TH-04.5): `| Criterion | What it asks | What exists (path:line) | What the design preview does | Gap | Planned in | Result |` |
+
+## Parts
+
+| Part | File | Model | Issue | Output |
+|---|---|---|---|---|
+| 1 | `part-01-audit.md` | opus | #599 | `coverage.md`: TH-04.1 to TH-04.5 against the code and the preview on both pages (keyboard reach and focus per screen and dialog, the canvas keys, names and announcements, axe per screen and dialog, regions and traps), with the gaps and the lists for parts 2 to 5 |
+| 2 | `part-02-reach-and-regions.md` | opus | #600 | TH-04.1 and TH-04.5: every action reachable by keyboard with visible focus, no trap, Escape to the canvas region, F6 and Shift+F6 cycling the regions, with tests |
+| 3 | `part-03-canvas-keys.md` | opus | #601 | TH-04.2: Tab between tables (panning to ones out of view), arrows one grid step (Shift larger) as one undo step per run, Enter to the inspector, with tests |
+| 4 | `part-04-names-and-announcements.md` | opus | #602 | TH-04.3: accessible names for canvas objects and announced actions (a live region), with tests |
+| 5 | `part-05-axe-and-ready.md` | sonnet | #603 | TH-04.4: axe with every rule on the list, the editor and every dialog in both themes, the CHANGELOG line, every check green, the pull request ready |
+
+The parts run one at a time, in order; part 2 starts only after #591 (PF-01) merges and `develop` is merged into this branch.
+
+## Status
+
+- [x] Plan drafted 2026-12-11.
+- [ ] Part 1 Audit
+- [ ] Part 2 Reach and regions
+- [ ] Part 3 Canvas keys
+- [ ] Part 4 Names and announcements
+- [ ] Part 5 Axe and ready
+
+## Decisions
+
+- D1 (2026-12-11): every part commits and pushes to `feat/keyboard-and-screen-readers`, CI runs on every part, the adviser opens the draft pull request and the part issues, and merges once every check passes. Reason: delivery mode with sync and the owner's standing merge-on-green permission.
+- D2 (2026-12-11): parts 1 to 4 on Opus, part 5 on Sonnet; the plan starts with an audit. Reason: canvas behavior, focus and screen reader semantics need care; part 5 is axe tests from listed screens.
+- D3 (2026-12-11): parts 2 to 5 wait for #591 (PF-01) to merge. Reason: both change the canvas; one canvas task at a time (AGENTS.md, memory).
+
+## Handoff
+
+Each part replaces this section when it ends.
+
+- Done: plan drafted.
+- Left: parts 1 to 5.
+- Decisions: D1 to D3.
+- Files: this README and the part files.
+- Open questions: none.
