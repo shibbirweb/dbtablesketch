@@ -10,7 +10,12 @@ import { card, clickHeader, openSample, sides } from "./canvas-behavior-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
-/** What has focus: its region, whether it is the region itself, and whether a ring shows. */
+/**
+ * What has focus: its region, whether it is the region itself, and whether focus shows. A stop
+ * shows focus when it matches `:focus-visible` and its look, or its `::before` or `::after`
+ * look, differs from its look without focus (a ring, an outline, a background, a border), read
+ * with transitions off (`withoutTransitions`). A region itself shows its outline.
+ */
 type FocusStop = {
   description: string;
   region: string | null;
@@ -27,9 +32,32 @@ async function focusStop(page: Page): Promise<FocusStop | null> {
       return null;
     }
     const region = focused.closest<HTMLElement>("[data-editor-region]");
+    const isRegionItself = region === focused;
     const style = getComputedStyle(focused);
     const hasOutline = style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0;
-    const hasRing = style.boxShadow !== "none";
+    const lookOf = (element: HTMLElement) =>
+      [null, "::before", "::after"]
+        .map((pseudoElement) => {
+          const look = getComputedStyle(element, pseudoElement);
+          return [
+            look.outlineStyle,
+            look.outlineWidth,
+            look.outlineColor,
+            look.boxShadow,
+            look.backgroundColor,
+            look.borderColor,
+          ].join(" ");
+        })
+        .join(" | ");
+    let looksFocused = hasOutline;
+    if (!isRegionItself) {
+      // A region gives up its tabindex when it loses focus, so only other stops are compared.
+      const focusedLook = lookOf(focused);
+      focused.blur();
+      const unfocusedLook = lookOf(focused);
+      focused.focus({ preventScroll: true });
+      looksFocused = focusedLook !== unfocusedLook;
+    }
     const name =
       focused.getAttribute("aria-label") ??
       focused.getAttribute("title") ??
@@ -38,14 +66,21 @@ async function focusStop(page: Page): Promise<FocusStop | null> {
     return {
       description: `${focused.tagName.toLowerCase()}[role=${focused.getAttribute("role") ?? ""}] "${name}"`,
       region: region?.dataset.editorRegion ?? null,
-      isRegionItself: region === focused,
+      isRegionItself,
       isCanvasObject:
         focused.closest(
           ".svelte-flow__node, [data-table-node], [data-note-node], [data-group-region]",
         ) !== null,
       isInCanvasToolbar: focused.closest('[role=toolbar][aria-label="Canvas tools"]') !== null,
-      hasFocusIndicator: focused.matches(":focus-visible") && (hasOutline || hasRing),
+      hasFocusIndicator: focused.matches(":focus-visible") && looksFocused,
     };
+  });
+}
+
+/** Turns transitions off, so a focus ring is read at once. */
+async function withoutTransitions(page: Page) {
+  await page.addStyleTag({
+    content: "*, *::before, *::after { transition: none !important; animation: none !important; }",
   });
 }
 
@@ -86,6 +121,7 @@ test.describe("keyboard reach on the diagram list", () => {
     ]);
     await page.reload();
     await expect(page.getByRole("list", { name: "Your diagrams" })).toBeVisible();
+    await withoutTransitions(page);
     await blurFocus(page);
 
     const reached: string[] = [];
@@ -114,6 +150,7 @@ for (const side of sides) {
       page,
     }) => {
       await openSample(page, side);
+      await withoutTransitions(page);
       await blurFocus(page);
 
       const regionsReached = new Set<string>();
