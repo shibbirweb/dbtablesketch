@@ -2,7 +2,7 @@
 // real editor: Tab and Shift+Tab move between tables in reading order (top to bottom, then left
 // to right) and pan to a table out of view, the first table's Shift+Tab leaves the tables
 // backward, arrows move a table reached by Tab, Enter opens it in the Tables list and
-// Shift+Enter adds it to the selection.
+// Shift+Enter adds it to the selection. A table's comment icons are Tab stops right after it.
 //
 // The online shop's tables in reading order: payments, coupons; user_profiles, users, orders,
 // order_items; audit_events; categories, products, reviews, archived_orders; shipment_events,
@@ -77,6 +77,23 @@ async function closeIssuesPanel(page: Page) {
   await expect(page.getByRole("complementary", { name: "Issues" })).toHaveCount(0);
 }
 
+/** The table whose comment icon has focus, or null. */
+async function focusedCommentIconTableId(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    const focused = document.activeElement;
+    if (!focused?.matches("[data-table-comment-icon], [data-column-comment-icon]")) {
+      return null;
+    }
+    return focused.closest<HTMLElement>("[data-table-node]")?.dataset.tableNode ?? null;
+  });
+}
+
+/** Tab to the next of a table's own comment icons (its table's first, then its columns'). */
+async function tabToCommentIcon(page: Page, tableId: string) {
+  await page.keyboard.press("Tab");
+  await expect.poll(() => focusedCommentIconTableId(page)).toBe(tableId);
+}
+
 async function pressAndExpectTable(page: Page, key: string, tableId: string) {
   await page.keyboard.press(key);
   await expect.poll(() => focusedTableId(page)).toBe(tableId);
@@ -96,13 +113,20 @@ for (const side of sides) {
       await openSample(page, side);
       await closeIssuesPanel(page);
       await focusTable(page, "users");
+      // A table's comment icons (users: the table's and email's) come right after it.
+      await tabToCommentIcon(page, "users");
+      await tabToCommentIcon(page, "users");
       await pressAndExpectTable(page, "Tab", "orders");
+      await tabToCommentIcon(page, "orders");
+      await tabToCommentIcon(page, "orders");
       await pressAndExpectTable(page, "Tab", "order_items");
       // The next row starts at its left-most table.
       await pressAndExpectTable(page, "Tab", "audit_events");
       await pressAndExpectTable(page, "Shift+Tab", "order_items");
 
-      await focusTable(page, "products");
+      await focusTable(page, "categories");
+      await pressAndExpectTable(page, "Tab", "products");
+      await tabToCommentIcon(page, "products");
       await pressAndExpectTable(page, "Tab", "reviews");
       expect(await isInsideCanvas(page, "archived_orders")).toBe(false);
       await pressAndExpectTable(page, "Tab", "archived_orders");
@@ -136,59 +160,59 @@ for (const side of sides) {
       page,
     }) => {
       await openSample(page, side);
-      await focusTable(page, "users");
-      await pressAndExpectTable(page, "Tab", "orders");
+      await focusTable(page, "categories");
+      await pressAndExpectTable(page, "Tab", "products");
       await page.keyboard.press("Enter");
-      await expect(card(page, "orders")).toHaveClass(/ring-2/);
-      const before = await boxOf(card(page, "orders"));
+      await expect(card(page, "products")).toHaveClass(/ring-2/);
+      const before = await boxOf(card(page, "products"));
 
       await page.keyboard.press("ArrowRight");
       await expect
-        .poll(async () => (await boxOf(card(page, "orders"))).x - before.x)
+        .poll(async () => (await boxOf(card(page, "products"))).x - before.x)
         .toBeCloseTo(12, 0);
       await page.keyboard.press("Shift+ArrowDown");
       await expect
-        .poll(async () => (await boxOf(card(page, "orders"))).y - before.y)
+        .poll(async () => (await boxOf(card(page, "products"))).y - before.y)
         .toBeCloseTo(48, 0);
-      expect(await focusedTableId(page)).toBe("orders");
+      expect(await focusedTableId(page)).toBe("products");
 
       await page.keyboard.press("ControlOrMeta+z");
       await expect
-        .poll(async () => JSON.stringify(await boxOf(card(page, "orders"))))
+        .poll(async () => JSON.stringify(await boxOf(card(page, "products"))))
         .toBe(JSON.stringify(before));
     });
 
     test(`TH-04.2 Enter opens the focused table in the Tables list (${side})`, async ({ page }) => {
       await openSample(page, side);
-      await focusTable(page, "users");
-      await pressAndExpectTable(page, "Tab", "orders");
+      await focusTable(page, "categories");
+      await pressAndExpectTable(page, "Tab", "products");
       await page.keyboard.press("Enter");
 
-      await expect(card(page, "orders")).toHaveClass(/ring-2/);
-      await expect(openTableInList(page, "orders")).toBeVisible();
+      await expect(card(page, "products")).toHaveClass(/ring-2/);
+      await expect(openTableInList(page, "products")).toBeVisible();
       // Focus stays on the table, so the arrows and Tab go on from it.
-      expect(await focusedTableId(page)).toBe("orders");
+      expect(await focusedTableId(page)).toBe("products");
     });
 
     test(`TH-04.2 Shift+Enter adds a focused table to the selection (${side})`, async ({
       page,
     }) => {
       await openSample(page, side);
-      await focusTable(page, "users");
+      await focusTable(page, "categories");
       await page.keyboard.press("Enter");
-      await expect(card(page, "users")).toHaveClass(/ring-2/);
-      await pressAndExpectTable(page, "Tab", "orders");
+      await expect(card(page, "categories")).toHaveClass(/ring-2/);
+      await pressAndExpectTable(page, "Tab", "products");
       await page.keyboard.press("Shift+Enter");
 
       await expect(selectedTables(page).getByRole("heading")).toHaveText("2 tables selected");
-      await expect(card(page, "users")).toHaveClass(/ring-2/);
-      await expect(card(page, "orders")).toHaveClass(/ring-2/);
+      await expect(card(page, "categories")).toHaveClass(/ring-2/);
+      await expect(card(page, "products")).toHaveClass(/ring-2/);
 
       // Shift+Space takes it out again.
       await page.keyboard.press("Shift+Space");
       await expect(selectedTables(page)).toHaveCount(0);
-      await expect(card(page, "orders")).not.toHaveClass(/ring-2/);
-      await expect(card(page, "users")).toHaveClass(/ring-2/);
+      await expect(card(page, "products")).not.toHaveClass(/ring-2/);
+      await expect(card(page, "categories")).toHaveClass(/ring-2/);
     });
   });
 }
