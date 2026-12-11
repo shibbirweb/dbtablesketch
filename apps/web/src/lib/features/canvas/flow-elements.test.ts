@@ -480,3 +480,53 @@ describe("buildFlowElements", () => {
     }
   });
 });
+
+describe("canvas Tab stops", () => {
+  function indexEntry(id: string, kind: "table" | "group", groupId: string | null) {
+    return {
+      id,
+      kind,
+      name: id,
+      x: 0,
+      y: 0,
+      w: 240,
+      h: 86,
+      group_id: groupId,
+      color: null,
+      collapsed: false,
+      locked: false,
+      column_count: kind === "table" ? 2 : 0,
+      keys_h: kind === "table" ? 60 : 0,
+    };
+  }
+
+  test("TH-04.1 group and note nodes are not Tab stops of their own", () => {
+    const note = {
+      kind: "note" as const,
+      id: "note",
+      content: "Remember the index",
+      color: "yellow",
+      font_size: "m" as const,
+      x: 400,
+      y: 0,
+      w: 200,
+      h: 120,
+    };
+    const { nodes } = buildFlowElements(
+      [table("users", 0, { group_id: "accounts" }), note],
+      options({
+        groups: [
+          {
+            group: indexEntry("accounts", "group", null),
+            tables: [indexEntry("users", "table", "accounts")],
+          },
+        ],
+      }),
+    );
+    const focusableByType = new Map(nodes.map((node) => [node.type, node.focusable]));
+    expect(focusableByType.get("group-region")).toBe(false);
+    expect(focusableByType.get("sticky-note")).toBe(false);
+    // Tables stay Tab stops, named by their label.
+    expect(focusableByType.get("table")).not.toBe(false);
+  });
+});

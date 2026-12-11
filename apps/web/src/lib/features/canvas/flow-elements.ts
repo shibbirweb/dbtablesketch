@@ -589,6 +589,8 @@ function groupNodeFor(
     data: { group, width: region.w },
     draggable: false,
     selectable: false,
+    // The group header button inside is the Tab stop (TH-04.1); the wrapper has no name or ring.
+    focusable: false,
     zIndex: -1,
   }));
 }
@@ -729,6 +731,8 @@ export function buildFlowElements(
         data: { note },
         // Dragged by Svelte Flow like a table (its `nodesDraggable`); selected by its own press.
         selectable: false,
+        // The note button inside is the Tab stop (TH-04.1); the wrapper has no name or ring.
+        focusable: false,
       })),
     );
   }
