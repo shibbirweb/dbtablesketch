@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/canvas-pixel-parity` (a canvas task; the only feature worktree) | 2026-12-11 |
 | Branch | `feat/canvas-pixel-parity` from `origin/develop` at `2a6fa68`; every part pulls it first | 2026-12-11 |
 | Commits | `<type>:[#384] summary` (CV-19 is #384) | 2026-12-11 |
-| Pull request | `<pull request>` (draft; part 5 marks it ready) | 2026-12-11 |
+| Pull request | #614 (draft; part 5 marks it ready) | 2026-12-11 |
 | CI | every part | 2026-12-11 |
 | Issues | #384; part sub-issues #609 to #613 (label `part`) under #384, in the Parts table | 2026-12-11 |
 | Criteria | CV-19.3 and CV-19.4 in `docs/plans/acceptance/01-canvas-editor.md` (CV-19 at line 141); the parity rules in `docs/plans/11-ui-architecture.md`, Design preview parity | 2026-12-11 |
