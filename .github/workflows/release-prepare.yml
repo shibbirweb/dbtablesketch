@@ -1,0 +1,131 @@
+# Prepare release (docs/plans/08-releases.md, Workflows; DR-04.1, DR-04.4). Run by hand on
+# develop. It refuses while CI on develop's head is not green, a code scanning alert is open or
+# a release is in progress; otherwise it writes the next version into every version copy and
+# opens `chore:[REL-N] release <version>` from `release/v<version>` into develop, with the
+# release notes (the [Unreleased] section for a beta) word for word as its description.
+# Merging that pull request lets Publish beta (or, for a stable, Promote stable) take over.
+#
+# `dry_run` (the default) only prints the version, the notes and the pull request plan.
+#
+# A pull request opened with the workflow's own token starts no workflow, so CI would not run
+# on it. With the optional RELEASE_TOKEN secret (a fine-grained token for this repository:
+# Contents and Pull requests, read and write) it does; without it, close and reopen the pull
+# request once to start CI.
+#
+# Follows the gate rules (scripts/ci/workflow-gates.ts): no job-level if, a `passed` gate.
+# The logic lives in scripts/release/ and scripts/version.ts.
+name: Prepare release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Kind of release (docs/plans/08-releases.md, Bump choices)
+        type: choice
+        options: [beta, patch, minor, major, stable]
+      dry_run:
+        description: Only print the version and the release notes
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: release-prepare
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  prepare:
+    name: prepare release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+      security-events: read
+    steps:
+      - name: Only from develop
+        run: |
+          if [ "$GIT_REF" != "refs/heads/develop" ]; then
+            echo "::error::Prepare release runs only on develop, not $GIT_REF"
+            exit 1
+          fi
+        env:
+          GIT_REF: ${{ github.ref }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      # DR-04.4: runs in the dry run too, so a dry run shows whether a real run would be refused.
+      - name: Refuse while CI is not green, a code scanning alert is open or a release is in progress
+        run: bun scripts/release/release.ts readiness
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Write the version and ready the changelog
+        id: version
+        run: |
+          version="$(bun scripts/version.ts bump "$BUMP")"
+          # bun.lock records each workspace's version.
+          bun install --lockfile-only
+          bun scripts/version.ts changelog
+          bun scripts/release/release.ts release-body "$version" > "$RUNNER_TEMP/release-notes.md"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+        env:
+          BUMP: ${{ inputs.bump }}
+      # The whole dry run: the version, the notes, the pull request plan and the changed files.
+      # The plan refuses notes past the pull request description limit, never cuts them.
+      - name: Print the version, the release notes and the pull request
+        id: print
+        run: |
+          {
+            echo "## $VERSION"
+            echo
+            cat "$RUNNER_TEMP/release-notes.md"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          bun scripts/release/release.ts release-pull-request "$VERSION"
+          git diff --stat
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+      - if: ${{ !inputs.dry_run }}
+        name: Open the release pull request
+        run: |
+          git config user.name "MD. Shibbir Ahmed"
+          git config user.email "shibbirweb@gmail.com"
+          git switch --create "$HEAD_BRANCH"
+          git commit --all --message "$TITLE"
+          git push "https://x-access-token:${GH_TOKEN}@${GITHUB_SERVER_URL#https://}/${GITHUB_REPOSITORY}.git" "$HEAD_BRANCH"
+          pull_request_url="$(gh pr create --base "$BASE_BRANCH" --head "$HEAD_BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/release-notes.md")"
+          echo "Opened $pull_request_url" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$HAS_RELEASE_TOKEN" != "true" ]; then
+            echo "::notice::No RELEASE_TOKEN secret, so CI did not start: close and reopen $pull_request_url to start CI"
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN != '' }}
+          TITLE: ${{ steps.print.outputs.title }}
+          BASE_BRANCH: ${{ steps.print.outputs.base }}
+          HEAD_BRANCH: ${{ steps.print.outputs.head }}
+
+  passed:
+    name: prepare release passed
+    if: always()
+    needs: [prepare]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun scripts/ci/gate.ts
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}

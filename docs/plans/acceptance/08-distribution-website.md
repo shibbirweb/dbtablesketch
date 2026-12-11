@@ -36,10 +36,10 @@ Phase 0.
 
 Phase 1 (first beta).
 
-- [ ] DR-04.1 Prepare release with `bump: minor` on `develop` opens `chore:[REL-N] release 0.1.0-beta.1` with the `[Unreleased]` section as its description; `dry_run` only prints the version and notes.
+- [x] DR-04.1 Prepare release with `bump: minor` on `develop` opens `chore:[REL-N] release 0.1.0-beta.1` with the `[Unreleased]` section as its description; `dry_run` only prints the version and notes. (#598)
 - [ ] DR-04.2 Merging that pull request publishes a GitHub pre-release `v0.1.0-beta.1` whose body is the `[Unreleased]` section word for word.
-- [ ] DR-04.3 The stable promote and stable publish workflows exist and are tested with a dry run (no stable is published in Phase 1).
-- [ ] DR-04.4 Releases are refused while CI is red or a code scanning alert is open.
+- [x] DR-04.3 The stable promote and stable publish workflows exist and are tested with a dry run (no stable is published in Phase 1). (#598)
+- [x] DR-04.4 Releases are refused while CI is red or a code scanning alert is open. (#598)
 
 ## DR-06 Acceptance check
 

@@ -54,10 +54,26 @@ export function generateDiagram(
      * of the one before. Tables that start a row keep the automatic route.
      */
     handShapedLineEvery?: number;
+    /**
+     * Leaves the primary key flag off every this many tables' `id` column, so the core warns
+     * `table_without_primary_key` for each (1: every table, for a long Issues panel, PF-01.3).
+     */
+    withoutPrimaryKeysEvery?: number;
+    /**
+     * Gives every this many tables a `status` column of a named enum of its own (`status_0001`
+     * and up, three values), so the cards show enum types (PF-01.5).
+     */
+    enumEvery?: number;
+    /**
+     * Gives every this many tables the attribute badges (PF-01.5): an auto-increment `id` (AI), a
+     * default on `name` (=) and a unique `code` column.
+     */
+    badgeEvery?: number;
   } = {},
 ): GeneratedDiagram {
   const tables = [];
   const relationships = [];
+  const enums = [];
   const layout: Record<
     string,
     { x: number; y: number; width: number; collapsed: boolean; locked: boolean }
@@ -66,15 +82,42 @@ export function generateDiagram(
   const parentColumn = (number: number) => generatedId(3, number);
   for (let number = 0; number < tableCount; number++) {
     const tableId = generatedId(1, number);
-    const columns = [column(idColumn(number), "id", { primary_key: true })];
+    const hasPrimaryKey =
+      !options.withoutPrimaryKeysEvery || number % options.withoutPrimaryKeysEvery !== 0;
+    const hasBadges = options.badgeEvery !== undefined && number % options.badgeEvery === 0;
+    const columns = [
+      column(idColumn(number), "id", { primary_key: hasPrimaryKey, auto_increment: hasBadges }),
+    ];
     if (number > 0) {
       columns.push(column(parentColumn(number), "parent_id", { nullable: true }));
     }
     columns.push(
       column(generatedId(4, number), "name", {
         type: { name: "varchar", params: [120], array_dims: 0 },
+        default: hasBadges ? { kind: "string", value: "untitled" } : null,
       }),
     );
+    if (hasBadges) {
+      columns.push(
+        column(generatedId(9, number), "code", {
+          type: { name: "varchar", params: [40], array_dims: 0 },
+          unique: true,
+        }),
+      );
+    }
+    if (options.enumEvery !== undefined && number % options.enumEvery === 0) {
+      const enumId = generatedId(10, number);
+      enums.push({
+        id: enumId,
+        schema_id: null,
+        name: `status_${String(number + 1).padStart(4, "0")}`,
+        values: ["draft", "active", "archived"].map((name) => ({ name, comment: "" })),
+        comment: "",
+      });
+      columns.push(
+        column(generatedId(11, number), "status", { type: { enum_id: enumId, array_dims: 0 } }),
+      );
+    }
     const groupId = options.groupSize
       ? generatedId(7, Math.floor(number / options.groupSize))
       : null;
@@ -193,7 +236,7 @@ export function generateDiagram(
       autosave_seconds: null,
       relationship_style: "labels",
     },
-    schema: { schemas: [], enums: [], tables, relationships, groups, notes },
+    schema: { schemas: [], enums, tables, relationships, groups, notes },
     layout: {
       tables: layout,
       groups: groupLayout,

@@ -1,6 +1,8 @@
 // The rectangles drawing (PF-01.6, D11): below the name-only cut-off with many tables in view,
 // tables are plain colored rectangles on one <canvas>. Pure geometry, so it is tested without a browser.
-import type { Id } from "@dbtablesketch/core-protocol";
+import type { Id, IndexEntry } from "@dbtablesketch/core-protocol";
+
+import { tableHeaderHeight } from "#lib/features/canvas-ui/table-geometry.ts";
 
 export type RectangleTable = { id: Id; x: number; y: number; w: number; h: number; color: string };
 export type ScreenView = { x: number; y: number; zoom: number; width: number; height: number };
@@ -10,6 +12,18 @@ export type LineEnds = { fromX: number; fromY: number; toX: number; toY: number 
 
 /** The smallest a rectangle is drawn, in CSS pixels, so a far-out table never disappears. */
 const smallestScreenSize = 1;
+
+/**
+ * A table's rectangle in diagram coordinates. Rectangles are drawn only below 15%, always at the
+ * name-only level, where every table is its header card (PF-01.2, D3, D6 of the large diagram
+ * plan), so each rectangle is the header's box and crossing 15% keeps the same shapes.
+ */
+export function nameOnlyRectangle(
+  entry: Pick<IndexEntry, "id" | "x" | "y" | "w">,
+  color: string,
+): RectangleTable {
+  return { id: entry.id, x: entry.x, y: entry.y, w: entry.w, h: tableHeaderHeight, color };
+}
 
 /** The tables whose rectangle meets the view, in index order. */
 export function tablesInView(

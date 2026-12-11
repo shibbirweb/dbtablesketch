@@ -5,6 +5,9 @@
 // measured once drawn or estimated until then.
 import type { Id, IndexEntry } from "@dbtablesketch/core-protocol";
 
+// The window itself is shared with the Issues panel.
+export { rowAt, rowOffsets, visibleRows } from "#lib/features/shell/virtual-window.ts";
+
 export type GroupRow = {
   kind: "group";
   key: string;
@@ -100,56 +103,6 @@ export function buildListRows(
     });
   });
   return rows;
-}
-
-/**
- * Where each row starts, from the top of the list: `offsets[n]` is row n's top and the last
- * entry is the list's whole height.
- */
-export function rowOffsets(rows: readonly ListRow[], heightOf: (row: ListRow) => number): number[] {
-  const offsets = new Array<number>(rows.length + 1);
-  offsets[0] = 0;
-  for (let position = 0; position < rows.length; position++) {
-    offsets[position + 1] = offsets[position]! + heightOf(rows[position]!);
-  }
-  return offsets;
-}
-
-/** The row at a distance from the top of the list (the last row below the end). */
-export function rowAt(offsets: readonly number[], distance: number): number {
-  let low = 0;
-  let high = offsets.length - 2;
-  while (low < high) {
-    const middle = Math.ceil((low + high) / 2);
-    if (offsets[middle]! <= distance) {
-      low = middle;
-    } else {
-      high = middle - 1;
-    }
-  }
-  return Math.max(0, low);
-}
-
-/**
- * The rows to draw for a scroll position: those in view and `overscan` more on each side, as
- * `[start, end)`.
- */
-export function visibleRows(
-  offsets: readonly number[],
-  scrollTop: number,
-  viewHeight: number,
-  overscan: number,
-): { start: number; end: number } {
-  const rowCount = offsets.length - 1;
-  if (rowCount <= 0) {
-    return { start: 0, end: 0 };
-  }
-  const first = rowAt(offsets, scrollTop);
-  const last = rowAt(offsets, scrollTop + Math.max(viewHeight, 1));
-  return {
-    start: Math.max(0, first - overscan),
-    end: Math.min(rowCount, last + overscan + 1),
-  };
 }
 
 /** The folder header row of a table row's group, for drawing it pinned above its tables. */

@@ -106,10 +106,10 @@ describe("buildFlowElements", () => {
   test("the node type follows the level of detail; stubs and collapsed tables have table handles only", () => {
     const keys = buildFlowElements([table("users", 0)], options({ detail: "keys" })).nodes[0]!;
     expect(keys.type).toBe("table-keys");
-    const compact = buildFlowElements([table("users", 0)], options({ detail: "compact" }))
+    const nameOnly = buildFlowElements([table("users", 0)], options({ detail: "compact" }))
       .nodes[0]!;
-    expect(compact.type).toBe("table-compact");
-    expect(compact.handles).toHaveLength(2);
+    expect(nameOnly.type).toBe("table-collapsed");
+    expect(nameOnly.handles).toHaveLength(2);
     const stub = buildFlowElements([table("users", 0, { stub: true, columns: [] })], options())
       .nodes[0]!;
     expect(stub).toMatchObject({ type: "table-compact", draggable: false, selectable: false });
@@ -117,6 +117,62 @@ describe("buildFlowElements", () => {
       .nodes[0]!;
     expect(collapsed).toMatchObject({ type: "table-collapsed", height: 34 + 2 });
     expect(collapsed.handles).toHaveLength(2);
+  });
+
+  test("PF-01.2 the keys level keeps only the key columns, at the height of the header and those rows", () => {
+    // The core's keys answer: the key columns only, `h` still the full table's height.
+    const keysAnswer = table("posts", 0, { h: 34 + 3 * 26, column_count: 3 });
+    const keysNode = buildFlowElements([keysAnswer], options({ detail: "keys" })).nodes[0]!;
+    expect(keysNode).toMatchObject({ type: "table-keys", height: 34 + 2 * 26 + 2 });
+    expect(
+      (keysNode.data as { table: TableRender }).table.columns.map((column) => column.id),
+    ).toEqual(["posts-id", "posts-ref"]);
+    expect(keysNode.handles!.map((handle) => handle.id)).toEqual([
+      "table-left",
+      "table-right",
+      "posts-id-left",
+      "posts-id-right",
+      "posts-ref-left",
+      "posts-ref-right",
+    ]);
+    // The same height as the design preview's Keys only card of the full table (CV-22).
+    const bodyColumn = { ...keysAnswer.columns[0]!, id: "posts-body", primary_key: false };
+    const fullTable = { ...keysAnswer, columns: [...keysAnswer.columns, bodyColumn] };
+    const keysOnlyNode = buildFlowElements([fullTable], options({ columnDisplay: "keys" }))
+      .nodes[0]!;
+    expect(keysOnlyNode.height).toBe(keysNode.height);
+  });
+
+  test("PF-01.2 below 25% every table is drawn as its header with its name, as the preview's Table names only", () => {
+    // The core's name-only answer: no columns, `h` still the full table's height.
+    const nameOnlyAnswer = (id: string, x: number) =>
+      table(id, x, { columns: [], h: 34 + 2 * 26, column_count: 2 });
+    const render = [nameOnlyAnswer("posts", 600), nameOnlyAnswer("users", 0), line];
+    const nameOnlyLevel = buildFlowElements(render, options({ detail: "compact" }));
+    const namesOnlyDisplay = buildFlowElements(
+      [table("posts", 600), table("users", 0), line],
+      options({ columnDisplay: "names" }),
+    );
+    for (const node of nameOnlyLevel.nodes) {
+      const tableId = node.id;
+      expect(node).toMatchObject({ type: "table-collapsed", width: 240, height: 34 + 2 });
+      expect((node.data as { table: TableRender }).table.name).toBe(tableId);
+      expect(node.handles!.map((handle) => handle.id)).toEqual(["table-left", "table-right"]);
+      const sameTable = namesOnlyDisplay.nodes.find((candidate) => candidate.id === tableId)!;
+      expect(node.height).toBe(sameTable.height);
+      expect(node.handles).toEqual(sameTable.handles);
+    }
+    // Lines meet the header's middle, as under Table names only (CV-12.2).
+    expect(nameOnlyLevel.edges[0]).toMatchObject({
+      sourceHandle: "table-left",
+      targetHandle: "table-right",
+    });
+    expect(nameOnlyLevel.edges[0]!.data).toMatchObject({
+      fromRowMiddle: 34 / 2,
+      toRowMiddle: 34 / 2,
+      fromHeight: 34,
+      toHeight: 34,
+    });
   });
 
   test("CV-03.3 a line to a stub, drawn as a compact table, ends on its table handle at every level", () => {
@@ -131,7 +187,7 @@ describe("buildFlowElements", () => {
     }
   });
 
-  test("RL-10.3 a line carries its label above the compact level, and a new one when it changes", () => {
+  test("RL-10.3 a line carries its label at every level, and a new one when it changes", () => {
     const render = [table("posts", 600), table("users", 0), line];
     expect(buildFlowElements(render, options()).edges[0]!.data!.label).toBeNull();
     const kind = buildFlowElements(render, options({ lineLabels: "kind" }));
@@ -153,8 +209,49 @@ describe("buildFlowElements", () => {
     expect(named.edges[0]!.data!.label).toBe("posts_author");
     for (const detail of ["keys", "compact"] as const) {
       const built = buildFlowElements(render, options({ detail, lineLabels: "kind" }));
-      expect(built.edges[0]!.data!.label).toBe(detail === "keys" ? "N:1" : null);
+      expect(built.edges[0]!.data!.label).toBe("N:1");
     }
+  });
+
+  test("PF-01.2 below 25% a line keeps its ends and label, as the preview's Table names only, and takes no pointer", () => {
+    const render = [table("posts", 600), table("users", 0), line];
+    const nameOnly = buildFlowElements(render, options({ detail: "compact", lineLabels: "kind" }));
+    expect(nameOnly.edges[0]!.data).toMatchObject({
+      label: "N:1",
+      isPickable: false,
+      showsEnds: true,
+    });
+    const keys = buildFlowElements(render, options({ detail: "keys", lineLabels: "kind" }));
+    expect(keys.edges[0]!.data).toMatchObject({ label: "N:1", isPickable: true, showsEnds: true });
+  });
+
+  test("PF-01.5 below 25% lines are drawn without their ends and labels from 500 lines built", () => {
+    const linesBuilt = (count: number) => [
+      table("users", 0),
+      ...Array.from({ length: count }, (_, position) => table(`posts${position}`, 600)),
+      ...Array.from({ length: count }, (_, position) => ({
+        ...line,
+        id: `line${position}`,
+        from: { table_id: `posts${position}`, column_id: `posts${position}-ref` },
+      })),
+    ];
+    const many = linesBuilt(500);
+    const nameOnly = buildFlowElements(many, options({ detail: "compact", lineLabels: "kind" }));
+    expect(nameOnly.edges).toHaveLength(500);
+    expect(nameOnly.edges.every((edge) => !edge.data!.showsEnds && edge.data!.label === null)).toBe(
+      true,
+    );
+    const keys = buildFlowElements(many, options({ detail: "keys", lineLabels: "kind" }));
+    expect(keys.edges.every((edge) => edge.data!.showsEnds && edge.data!.label === "N:1")).toBe(
+      true,
+    );
+    const fewer = buildFlowElements(
+      linesBuilt(499),
+      options({ detail: "compact", lineLabels: "kind" }),
+    );
+    expect(fewer.edges.every((edge) => edge.data!.showsEnds && edge.data!.label === "N:1")).toBe(
+      true,
+    );
   });
 
   test("CV-12.2 a collapsed table's lines end on its header handles", () => {

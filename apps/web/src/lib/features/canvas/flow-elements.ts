@@ -1,7 +1,8 @@
 // The canvas adapter (11-ui-architecture.md, What is rendered, Anchors and Performance rules): the
 // core's render data in, Svelte Flow nodes and edges out.
-// - the node type follows the level of detail (`table`, `table-keys`, `table-compact`) and a
-//   collapsed table's header-only `table-collapsed`; stubs are compact
+// - the node type follows the level of detail (`table`, `table-keys`, and below 25% the
+//   header-only `table-collapsed`, the design preview's Table names only card, D3) and a
+//   collapsed table's `table-collapsed`; stubs are compact
 // - the column display (CV-22) draws key columns only, or every table as its header alone, as
 //   the design preview does; a line to a column not drawn meets the table where the preview's
 //   line does: its first row's middle, or its header when no rows are drawn
@@ -15,7 +16,9 @@
 // - a group's region is its own node behind the tables, hugging all its tables (from the light
 //   index for tables not drawn), as the design preview draws it; groups are not parent nodes
 // - notes are nodes Svelte Flow drags like tables
-// - a line carries its label (RL-10.3) above the compact level: its kind or its constraint name
+// - a line carries its label (RL-10.3) and its ends at every level, as the design preview draws
+//   them, its label being its kind or its constraint name; below 25% (the compact level) it does
+//   not take the pointer, and from 500 lines built it is drawn without them (PF-01.5)
 import type {
   Detail,
   Dialect,
@@ -38,6 +41,7 @@ import type { ColumnDisplay } from "#lib/state/layout-state.svelte.ts";
 import type { Box } from "./relationship-route.ts";
 
 import {
+  areLineEndsDrawn,
   columnRowHeight,
   columnRowMiddles,
   commentLineHeight,
@@ -56,7 +60,15 @@ export type GroupNodeData = { group: IndexEntry; width: number };
 export type NoteNodeData = { note: NoteRender };
 export type RelationshipEdgeData = {
   relationship: RelationshipRender;
-  /** Labels or markers at the ends, above the compact level (RL-10). */
+  /**
+   * Whether the line takes the pointer: above the compact level only, so the level with the most
+   * lines draws one path less for each (PF-01.4).
+   */
+  isPickable: boolean;
+  /**
+   * Whether its ends (RL-10) and label (RL-10.3) are drawn: at every level, as the design
+   * preview draws them, but below 25% only while fewer than 500 lines are built (PF-01.5).
+   */
   showsEnds: boolean;
   style: RelationshipStyle;
   isSelected: boolean;
@@ -84,19 +96,26 @@ export type CanvasNode =
   TableNode | Node<GroupNodeData, "group-region"> | Node<NoteNodeData, "sticky-note">;
 export type RelationshipEdge = Edge<RelationshipEdgeData, "relationship">;
 
+/**
+ * The node type for each level of detail (PF-01.2): every level is a form the design preview
+ * draws, so the name-only level below 25% is its Table names only card, the header alone (D3).
+ */
 const nodeTypeForDetail: Record<Detail, TableNodeType> = {
   full: "table",
   keys: "table-keys",
-  compact: "table-compact",
+  compact: "table-collapsed",
 };
 
-/** The node type; Table names only (CV-22) draws every table as its header, like a collapsed one. */
+/**
+ * The node type; Table names only (CV-22) draws every table as its header, like a collapsed one.
+ * A stub, the far end of a line to a table outside the view, is not a level: it stays compact.
+ */
 export function tableNodeType(
   table: TableRender,
   detail: Detail,
   columnDisplay: ColumnDisplay = "all",
 ): TableNodeType {
-  if (table.stub || detail === "compact") {
+  if (table.stub) {
     return "table-compact";
   }
   return table.collapsed || columnDisplay === "names"
@@ -264,6 +283,7 @@ export type BuildOptions = SelectionOptions & {
  */
 export type BuildContext = Omit<BuildOptions, "previousNodes" | "previousEdges"> & {
   settingsKey: string;
+  isPickable: boolean;
   showsEnds: boolean;
   style: RelationshipStyle;
   tableById: ReadonlyMap<Id, TableRender>;
@@ -364,8 +384,9 @@ function tableNodeFor(
 }
 
 /**
- * A line's label (RL-10.3), named from its foreign key end's table and column. Lines are not
- * labelled at the compact level, where their ends are not drawn either and tables have no rows.
+ * A line's label (RL-10.3), named from its foreign key end's table and column, at every level:
+ * at the name-only level too, as the design preview's Table names only (PF-01.2, D8), unless the
+ * lines there are too many to draw with their ends (PF-01.5).
  */
 function relationshipLabel(relationship: RelationshipRender, context: BuildContext): string | null {
   const lineLabels = context.lineLabels ?? "none";
@@ -418,12 +439,13 @@ function relationshipEdgeFor(
   // A bent line routes round the tables; the selected hand-shaped line needs them for Tidy line.
   const obstacles =
     relationship.bend || (isSelected && relationship.route) ? context.tableBoxes : [];
-  const { showsEnds, style } = context;
+  const { isPickable, showsEnds, style } = context;
   const label = relationshipLabel(relationship, context);
   const edgeKey = [
     label,
     sourceHandle,
     targetHandle,
+    isPickable,
     showsEnds,
     style,
     isSelected,
@@ -453,6 +475,7 @@ function relationshipEdgeFor(
           targetHandle,
           data: {
             relationship,
+            isPickable,
             showsEnds,
             style,
             isSelected,
@@ -664,7 +687,8 @@ export function buildFlowElements(
     areCommentsShown,
     columnDisplay,
     settingsKey,
-    showsEnds: options.detail !== "compact",
+    isPickable: options.detail !== "compact",
+    showsEnds: areLineEndsDrawn(options.detail, drawnRelationships.length),
     style: options.relationshipStyle ?? "labels",
     tableById,
     relationshipById,

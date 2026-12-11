@@ -1,0 +1,107 @@
+# Promote stable (docs/plans/08-releases.md, Workflows; DR-04.3). Runs when CI finishes on
+# develop. When develop carries a stable version with no tag (a merged stable release pull
+# request from Prepare release) and CI passed on that push, it opens the develop into main pull
+# request `chore:[REL-N] promote <version> to main`, unless one is already open. Merging it
+# with a merge commit runs CI on main, and Publish stable takes over. Any other version opens
+# nothing, so every push and every re-run is safe.
+#
+# Run by hand (workflow_dispatch) it is a dry run: it prints the decision and the pull request
+# plan and opens nothing. No stable is published in Phase 1.
+#
+# A pull request opened with the workflow's own token starts no workflow, so CI would not run
+# on it. With the optional RELEASE_TOKEN secret (a fine-grained token for this repository:
+# Contents and Pull requests, read and write) it does; without it, close and reopen the pull
+# request once to start CI.
+#
+# workflow_run runs this file from the default branch (develop), never from a pull request.
+# Follows the gate rules (scripts/ci/workflow-gates.ts): no job-level if, a `passed` gate.
+# The logic lives in scripts/release/ and scripts/version.ts.
+name: Promote stable
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [develop]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-publish
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  promote:
+    name: promote stable
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      # Only a CI run that passed on a push opens the pull request; a run by hand is a dry run.
+      - name: Promote only after CI passed on a push
+        id: trigger
+        run: bun scripts/release/release.ts publish-trigger
+        env:
+          CI_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          CI_EVENT: ${{ github.event.workflow_run.event }}
+      - name: Is there a stable to promote?
+        id: decision
+        run: bun scripts/release/release.ts decide stable-promote
+      - if: ${{ steps.decision.outputs.should_act == 'true' }}
+        name: Print the pull request
+        id: print
+        run: bun scripts/release/release.ts promote-pull-request "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          VERSION: ${{ steps.decision.outputs.version }}
+      - if: ${{ steps.trigger.outputs.is_publish == 'true' && steps.decision.outputs.should_act == 'true' }}
+        name: Open the pull request into main (merge commit, never squash)
+        run: |
+          open_pull_request="$(gh pr list --base "$BASE_BRANCH" --head "$HEAD_BRANCH" --state open --json url --jq '.[0].url')"
+          if [ -n "$open_pull_request" ]; then
+            echo "A $HEAD_BRANCH into $BASE_BRANCH pull request is already open: $open_pull_request"
+            exit 0
+          fi
+          pull_request_url="$(gh pr create --base "$BASE_BRANCH" --head "$HEAD_BRANCH" --title "$TITLE" \
+            --body "Merge with a merge commit, never squash, so main and develop share history. Merging publishes $VERSION.")"
+          echo "Opened $pull_request_url" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$HAS_RELEASE_TOKEN" != "true" ]; then
+            echo "::notice::No RELEASE_TOKEN secret, so CI did not start: close and reopen $pull_request_url to start CI"
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          GH_REPO: ${{ github.repository }}
+          HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN != '' }}
+          VERSION: ${{ steps.decision.outputs.version }}
+          TITLE: ${{ steps.print.outputs.title }}
+          BASE_BRANCH: ${{ steps.print.outputs.base }}
+          HEAD_BRANCH: ${{ steps.print.outputs.head }}
+
+  passed:
+    name: promote stable passed
+    if: always()
+    needs: [promote]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun scripts/ci/gate.ts
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}

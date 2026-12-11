@@ -150,6 +150,9 @@ describe("ci.yml", () => {
       "apps/web/tests/performance/canvas-speed.spec.ts",
       "apps/web/src/lib/features/canvas-ui/auto-layout.ts",
       "apps/web/tests/performance/auto-layout-speed.spec.ts",
+      "apps/web/src/lib/features/shell/diagram-editor.svelte",
+      "apps/web/src/lib/features/shell/virtual-window.ts",
+      "apps/web/src/lib/features/issues/issues-panel.svelte",
     ]) {
       expect(areasFor([file]).canvas, file).toBe(true);
     }

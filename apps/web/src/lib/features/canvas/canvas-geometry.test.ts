@@ -3,12 +3,30 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
 import {
+  areLineEndsDrawn,
   countTablesInView,
+  detailForZoom,
+  fullDetailZoom,
   gridOffsetOnScreen,
   isRectanglesDrawing,
+  keysDetailZoom,
+  lineEndsLeftOutFromLinesDrawn,
   rectanglesDrawingBelowZoom,
   rectanglesDrawingFromTablesInView,
 } from "./canvas-geometry.ts";
+
+describe("detailForZoom", () => {
+  test("PF-01.2 the level of detail is full from 50%, keys from 25% and name only below", () => {
+    expect(fullDetailZoom).toBe(0.5);
+    expect(keysDetailZoom).toBe(0.25);
+    expect(detailForZoom(1)).toBe("full");
+    expect(detailForZoom(0.5)).toBe("full");
+    expect(detailForZoom(0.49)).toBe("keys");
+    expect(detailForZoom(0.25)).toBe("keys");
+    expect(detailForZoom(0.24)).toBe("compact");
+    expect(detailForZoom(0.1)).toBe("compact");
+  });
+});
 
 describe("gridOffsetOnScreen", () => {
   test("PF-01.5 the grid starts on a whole pixel when the anchor lands between two", () => {
@@ -26,6 +44,24 @@ describe("gridOffsetOnScreen", () => {
     expect(gridOffsetOnScreen(-2770, 0.35, 0, 2)).toBe(-970.5);
     expect(gridOffsetOnScreen(-2770, 0.35, 0.3, 2)).toBe(-970);
     expect(gridOffsetOnScreen(-2770, 0.35, 0, 0)).toBe(-970);
+  });
+});
+
+describe("the line ends switch", () => {
+  test("PF-01.5 the switch reads the same number as the budgets file", () => {
+    const budgets = JSON.parse(
+      readFileSync(new URL("../../../../../../performance-budgets.json", import.meta.url), "utf8"),
+    ) as { canvas: { lineEndsLeftOutFromLinesDrawn: number } };
+    expect(budgets.canvas.lineEndsLeftOutFromLinesDrawn).toBe(lineEndsLeftOutFromLinesDrawn);
+  });
+
+  test("PF-01.5 lines keep their ends at every level, below 25% only under 500 lines built", () => {
+    expect(areLineEndsDrawn("compact", 499)).toBe(true);
+    expect(areLineEndsDrawn("compact", 17)).toBe(true);
+    expect(areLineEndsDrawn("compact", 500)).toBe(false);
+    expect(areLineEndsDrawn("compact", 5000)).toBe(false);
+    expect(areLineEndsDrawn("keys", 5000)).toBe(true);
+    expect(areLineEndsDrawn("full", 5000)).toBe(true);
   });
 });
 

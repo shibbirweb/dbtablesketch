@@ -1,6 +1,7 @@
 // Shared helpers for the canvas speed tests (PF-01.4, PF-01.5 and the low zoom measurements,
 // D11): the budgets from performance-budgets.json, the frame and long-task recorder, the saved
-// view, the pan strokes and the lasso, and the summary line every speed test prints.
+// view, the pan strokes, the lasso, the presentation with drawings, and the summary line every
+// speed test prints.
 import { readFileSync } from "node:fs";
 
 import { expect, type Page } from "@playwright/test";
@@ -34,7 +35,16 @@ export type FrameReport = {
   longestFrameMilliseconds: number;
   /** PF-01.5: the longest gap between frames while the lasso was drawn and released. */
   lassoLongestFrameMilliseconds?: number;
+  /** PF-01.5: the presentation drawings on the canvas while it was panned. */
+  drawnDrawings?: number;
 };
+
+/**
+ * What a speed test does: `pan` pans with the pan tool (PF-01.4); `lasso` and `presentation` use
+ * the design preview's features (PF-01.5): a lasso selection before the pan, or presenting with
+ * drawings and panning with the presentation's Pan tool.
+ */
+export type PanScenario = "pan" | "lasso" | "presentation";
 
 /**
  * Records every animation frame and every long task (over 50 ms) between start and stop, in the
@@ -125,6 +135,9 @@ export async function measureRefresh(page: Page): Promise<void> {
 }
 
 export const cpuSlowdown = Number(process.env.CANVAS_CPU_SLOWDOWN ?? 1);
+
+/** From this zoom the canvas draws every column (PF-01.2, `canvas-geometry.ts`). */
+const fullDetailZoom = 0.5;
 
 export const gridColumns = 25;
 export const cellWidth = 360;
@@ -250,19 +263,82 @@ export async function lassoThenPan(page: Page): Promise<FrameReport> {
   };
 }
 
+/** Waits until the view stops moving (a glide such as the fit when presenting starts). */
+async function waitForStillView(page: Page) {
+  let last = await canvasViewport(page);
+  await expect
+    .poll(async () => {
+      const now = await canvasViewport(page);
+      const isStill = now.x === last.x && now.y === last.y && now.zoom === last.zoom;
+      last = now;
+      return isStill;
+    })
+    .toBe(true);
+}
+
+/** Drags from a point by (dx, dy) in small steps, like a hand drawing a stroke. */
+async function dragBy(page: Page, from: { x: number; y: number }, dx: number, dy: number) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + dx / 2, from.y + dy / 2, { steps: 8 });
+  await page.mouse.move(from.x + dx, from.y + dy, { steps: 8 });
+  await page.mouse.up();
+}
+
+/**
+ * PF-01.5 (D5): presents (which fits the diagram), zooms to the measured zoom with Ctrl and the
+ * wheel around the middle of the view, draws three pen strokes, an arrow and a box there, then
+ * picks the presentation's Pan tool, so the pan runs with the drawings on the canvas. The
+ * presentation is read-only, so it has its own scenario beside the lasso.
+ */
+async function presentWithDrawings(page: Page, zoom: number): Promise<number> {
+  await page.getByRole("button", { name: "Present", exact: true }).click();
+  const presentationBar = page.getByRole("toolbar", { name: "Presentation tools" });
+  await expect(presentationBar).toBeVisible();
+  await waitForStillView(page);
+  const canvas = (await page.getByTestId("diagram-canvas").boundingBox())!;
+  const middle = { x: canvas.x + canvas.width / 2, y: canvas.y + canvas.height / 2 };
+  // Ctrl and the wheel scale the zoom by exp(-deltaY / 100) (canvas-view.svelte, handleWheel).
+  // The aim is a hair above the zoom, so 15% never rounds below the rectangles cut-off (PF-01.6).
+  const fittedZoom = (await canvasViewport(page)).zoom;
+  await page.mouse.move(middle.x, middle.y);
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, 100 * Math.log(fittedZoom / (zoom * 1.001)));
+  await page.keyboard.up("Control");
+  await waitForStillView(page);
+  expect((await canvasViewport(page)).zoom).toBeCloseTo(zoom, 2);
+  const pickTool = (name: string) =>
+    presentationBar.getByRole("radio", { name, exact: true }).click();
+  await pickTool("Pen");
+  for (const offset of [-120, -60, 0]) {
+    await dragBy(page, { x: middle.x - 200, y: middle.y + offset }, 160, 40);
+  }
+  await pickTool("Arrow");
+  await dragBy(page, { x: middle.x + 40, y: middle.y - 120 }, 140, 80);
+  await pickTool("Box");
+  await dragBy(page, { x: middle.x + 40, y: middle.y + 20 }, 160, 90);
+  const drawings = page.locator("[data-presentation-drawings] [data-drawing]");
+  await expect(drawings).toHaveCount(5);
+  await pickTool("Pan");
+  return drawings.count();
+}
+
 export async function measurePan(
   page: Page,
   tableCount: number,
   zoom: number,
-  withSelection = false,
+  scenario: PanScenario = "pan",
   beforeMeasuring?: (page: Page) => Promise<void>,
 ): Promise<FrameReport> {
   // PF-01.5 uses the design preview's features too: every row of 25 tables is a group (its area
-  // hugs the row), a sticky note sits beside every 40th table and the line from every 5th table
-  // is shaped by hand (RL-12).
+  // hugs the row), a sticky note sits beside every 40th table, the line from every 5th table is
+  // shaped by hand (RL-12), every 3rd table has an enum column and every 4th the AI, = and
+  // unique badges.
   const diagram = generateDiagram(tableCount, {
     farLinks: [tableCount - 1, tableCount / 2],
-    ...(withSelection ? { groupSize: 25, noteEvery: 40, handShapedLineEvery: 5 } : {}),
+    ...(scenario === "pan"
+      ? {}
+      : { groupSize: 25, noteEvery: 40, handShapedLineEvery: 5, enumEvery: 3, badgeEvery: 4 }),
   });
   await page.addInitScript(installFrameRecorder);
   await saveViewAt(page, diagram.id, tableCount, zoom);
@@ -270,9 +346,21 @@ export async function measurePan(
   // CV-04.2: the minimap is shown, with every table, while the view moves.
   await expect(page.getByRole("img", { name: "Minimap" })).toBeVisible();
   await expect(page.locator("[data-minimap-table]")).toHaveCount(tableCount);
-  if (!withSelection) {
+  if (scenario === "pan") {
     await page.getByRole("button", { name: "Pan", exact: true }).click();
   }
+  if (scenario !== "pan" && zoom >= fullDetailZoom) {
+    // The design preview's features are drawn at full detail: enum types and attribute badges.
+    await expect(page.locator("[data-auto-increment]").first()).toBeVisible();
+    await expect(
+      page
+        .getByTestId("column-type")
+        .filter({ hasText: /status_\d{4}/ })
+        .first(),
+    ).toBeVisible();
+  }
+  const drawnDrawings =
+    scenario === "presentation" ? await presentWithDrawings(page, zoom) : undefined;
   await page.waitForTimeout(800);
   await beforeMeasuring?.(page);
   if (cpuSlowdown > 1) {
@@ -280,10 +368,13 @@ export async function measurePan(
     await session.send("Emulation.setCPUThrottlingRate", { rate: cpuSlowdown });
   }
   await measureRefresh(page);
-  return withSelection ? lassoThenPan(page) : panInASquare(page);
+  if (scenario === "lasso") {
+    return lassoThenPan(page);
+  }
+  return { ...(await panInASquare(page)), drawnDrawings };
 }
 
 /** The one-line summary of a pan measurement that the speed tests print and attach. */
 export function describeFrameReport(report: FrameReport): string {
-  return `${report.drawnTables} tables and ${report.drawnLines} lines drawn, moved ${report.firstStrokeMoved?.toFixed(0)} px, ${(report.droppedFrameShare * 100).toFixed(1)}% dropped, ${report.framesPerSecond.toFixed(0)} fps, ${report.longTaskCount} long tasks, longest ${report.longestTaskMilliseconds.toFixed(0)} ms, longest frame ${report.longestFrameMilliseconds.toFixed(0)} ms${report.lassoLongestFrameMilliseconds === undefined ? "" : ` (lasso ${report.lassoLongestFrameMilliseconds.toFixed(0)} ms)`}`;
+  return `${report.drawnTables} tables and ${report.drawnLines} lines drawn, moved ${report.firstStrokeMoved?.toFixed(0)} px, ${(report.droppedFrameShare * 100).toFixed(1)}% dropped, ${report.framesPerSecond.toFixed(0)} fps, ${report.longTaskCount} long tasks, longest ${report.longestTaskMilliseconds.toFixed(0)} ms, longest frame ${report.longestFrameMilliseconds.toFixed(0)} ms${report.lassoLongestFrameMilliseconds === undefined ? "" : ` (lasso ${report.lassoLongestFrameMilliseconds.toFixed(0)} ms)`}${report.drawnDrawings === undefined ? "" : `, ${report.drawnDrawings} drawings`}`;
 }

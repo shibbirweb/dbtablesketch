@@ -75,9 +75,10 @@ test("PF-01.6 a click on a rectangle selects its table and a double-click zooms 
   await openDiagramFile(page, diagram);
   await expect(rectangles(page)).toBeVisible();
 
-  // table_0001 sits at 0, 0 and is 240 wide: 24 px on screen, so 12 px in is on it.
+  // table_0001 sits at 0, 0 and is 240 wide: 24 px on screen, so 12 px in is on it. Below 15%
+  // each rectangle is the table's 34 px header (D6), 3.4 px high, so 2 px down is on it.
   const box = await rectangles(page).boundingBox();
-  const point = { x: (box?.x ?? 0) + view.x + 12, y: (box?.y ?? 0) + view.y + 4 };
+  const point = { x: (box?.x ?? 0) + view.x + 12, y: (box?.y ?? 0) + view.y + 2 };
   await page.mouse.click(point.x, point.y);
   await page.getByRole("tab", { name: "Inspector" }).click();
   await expect(page.getByRole("tabpanel", { name: "Inspector" })).toContainText("table_0001");

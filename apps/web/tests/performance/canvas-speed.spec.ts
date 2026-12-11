@@ -11,14 +11,20 @@
 
 import { expect, test, type Browser, type TestInfo } from "@playwright/test";
 
-import { budgets, describeFrameReport, measurePan, type FrameReport } from "./canvas-speed-pages";
+import {
+  budgets,
+  describeFrameReport,
+  measurePan,
+  type FrameReport,
+  type PanScenario,
+} from "./canvas-speed-pages";
 
 /** Measures every zoom in the budgets file, each scenario once more when it misses. */
 async function checkBudgets(
   browser: Browser,
   testInfo: TestInfo,
   tableCount: number,
-  withSelection: boolean,
+  scenario: PanScenario,
 ): Promise<void> {
   const droppedBudget = budgets.droppedFrameShareByTableCount[String(tableCount)]!;
   const failures: string[] = [];
@@ -28,7 +34,7 @@ async function checkBudgets(
     for (let attempt = 0; attempt < budgets.attemptsPerScenario && !isWithin; attempt++) {
       const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
       const page = await context.newPage();
-      const report = await measurePan(page, tableCount, zoom, withSelection);
+      const report = await measurePan(page, tableCount, zoom, scenario);
       await context.close();
       attempts.push(report);
       // The measurement is real: the view moved with the pointer and the tables were drawn.
@@ -61,12 +67,18 @@ for (const tableCount of [500, 2000]) {
   test(`PF-01.4 panning ${tableCount.toLocaleString("en")} tables at ${panZoomList} stays within the frame and long-task budgets`, async ({
     browser,
   }, testInfo) => {
-    await checkBudgets(browser, testInfo, tableCount, false);
+    await checkBudgets(browser, testInfo, tableCount, "pan");
   });
 
-  test(`PF-01.5 a lasso selecting several tables, then panning ${tableCount.toLocaleString("en")} tables in groups with notes and hand-shaped lines, with them selected, at ${panZoomList}, stays within the same budgets`, async ({
+  test(`PF-01.5 a lasso selecting several tables, then panning ${tableCount.toLocaleString("en")} tables in groups with notes, hand-shaped lines, enums and attribute badges, with them selected, at ${panZoomList}, stays within the same budgets`, async ({
     browser,
   }, testInfo) => {
-    await checkBudgets(browser, testInfo, tableCount, true);
+    await checkBudgets(browser, testInfo, tableCount, "lasso");
+  });
+
+  test(`PF-01.5 presenting ${tableCount.toLocaleString("en")} tables in groups with notes, hand-shaped lines, enums and attribute badges, drawing on them and panning with the presentation's Pan tool at ${panZoomList} stays within the same budgets`, async ({
+    browser,
+  }, testInfo) => {
+    await checkBudgets(browser, testInfo, tableCount, "presentation");
   });
 }

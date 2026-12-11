@@ -18,7 +18,7 @@ test("PF-01.6 panning 5,000 tables at 10% draws them as rectangles and stays wit
   for (let attempt = 0; attempt < budgets.attemptsPerScenario && !isWithin; attempt++) {
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
     const page = await context.newPage();
-    const report = await measurePan(page, tableCount, zoom, false, async (openedPage) => {
+    const report = await measurePan(page, tableCount, zoom, "pan", async (openedPage) => {
       // The tables are rectangles on one canvas, and Svelte Flow holds no table node.
       const layer = openedPage.getByTestId("table-rectangles");
       await expect(layer).toBeVisible();
