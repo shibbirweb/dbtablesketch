@@ -68,7 +68,7 @@ The parts run one at a time, in order. The adviser may move candidates between p
 ## Status
 
 - [x] Plan drafted 2026-12-11.
-- [ ] Part 1 Measure
+- [ ] Part 1 Measure (diagnosis run done, trace off; findings next)
 - [ ] Part 2 Cheaper tables
 - [ ] Part 3 Cheaper lines
 - [ ] Part 4 Steady
@@ -81,9 +81,9 @@ The parts run one at a time, in order. The adviser may move candidates between p
 
 ## Handoff
 
-- Done: the plan (adviser). Nothing built yet.
-- Left: parts 1 to 4; next is part 1, `part-01-measure.md`.
-- Decisions: D1 to D3.
-- Files: this README, the part files, `findings.md` (header only).
-- Open questions: none.
-- Known: the archived `docs/plans/archive/canvas-pixel-parity/` README D9, D10 and `coverage.md` P1 hold part 6's evidence and the three fixes that were worse; `docs/plans/archive/large-diagram-rendering/` D3, D8, D12 hold how the name-only level is drawn today. `canvas-speed-pages.ts` prints each long animation frame's scripts on every run, and with `CANVAS_PROFILE=1` a browser trace of the two longest tasks of each pan (off in CI).
+- Done: part 1. `findings.md` holds what each name-only table (9 elements, 16 text nodes, 13 of them spaces between the card's blocks; F1 to F3, F11) and each line below 25% (4 elements, 3 components, an SVG root each; F4 to F6) costs, the base frame (F7 to F9, F13), the Tables list check (F10: no work during a pan) and one diagnosis run (`e8fee69`, run 48800417510, job 150036710292): the long tasks are half script (42 to 50 ms) then Paint (12 to 19), style, Layerize and layout (F12); the lasso release at 15% is a 95 to 127 ms script task of its own (F14), which alone fails PF-01.5 lasso at 500 tables. Candidates C1 to C9 ranked, with the lists For part 2 and For part 3. `canvas-speed-pages.ts` now prints the elements and text nodes under the tables and lines (counted before the recording starts) and, with `CANVAS_PROFILE=1` only, the work of the pan's typical frame. The trace is off again in CI.
+- Left: part 2 (C5 the lasso release first, then C2, C3, C4, C6), part 3 (C1, then C7, C8), part 4.
+- Decisions: D1 to D3; none new.
+- Files: `findings.md`, `apps/web/tests/performance/canvas-speed-pages.ts` (`DrawnElements`, `countDrawnElements`, the typical task in `longestTaskWorkOf`), `.github/workflows/ci.yml` (on in `e8fee69`, off again).
+- Open questions: Q1 (part 2, the shared card's collapsed form; recommended (a)) and Q2 (part 3, counting the plain lines; recommended (a)) in `findings.md`.
+- Known: the `performance` job fails on the head commit as on `develop` (PF-01.4 2,000 tables, PF-01.5 lasso 500 and 2,000, PF-01.5 presenting 2,000, all at 15%; F15); that is what this task fixes. Every other check passed on `e8fee69`. A pan diagram's far links make Svelte Flow mount tables off the screen at both ends of every line crossing the view (F7, C1).
