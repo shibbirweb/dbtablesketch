@@ -368,6 +368,7 @@ Phase 1.
 - [x] CO-12.1 A column comment shows a comment icon on the canvas row and its text on hover or focus. (#369)
 - [x] CO-12.2 SQL export writes column comments for MySQL and PostgreSQL. (#369)
 - [x] CO-12.3 A canvas control and View > Show comments show every column comment under its row and the table comment under its header on the canvas (owner request 2026-11-30); lines and group regions follow the taller tables, and the choice is remembered. (#421)
+- [ ] CO-12.4 The open table's header in the Tables list has Show comment fields, which shows a comment field under every column, as the design preview; the choice is remembered (added 2026-12-11, CV-19 Q1).
 
 ## CO-13 Reorder columns
 
@@ -555,6 +556,7 @@ Phase 1.
 Phase 1.
 
 - [x] RL-08.1 Several relationships on one column meet at the middle of its row, as the design preview draws them (owner, 2026-12-02; until then their ends fanned out), and each line keeps a part of its own that a click selects. (#402)
+- [ ] RL-08.2 The open table's header in the Tables list shows its link count, and Show link details shows under each column the links it is an end of (direction, the other end, the kind, optional, on delete and on update), as the design preview; a click opens the relationship, and the choice is remembered (added 2026-12-11, CV-19 Q1).
 
 ## RL-09 Automatic routing
 

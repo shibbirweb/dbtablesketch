@@ -78,6 +78,10 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 
 - D1 (2026-12-11): every part commits and pushes to `feat/canvas-pixel-parity`, CI runs on every part, the adviser opens the draft pull request and the part issues, and merges once every check passes. Reason: delivery mode with sync and the owner's standing merge-on-green permission.
 - D2 (2026-12-11): parts 1 to 4 on Opus, part 5 on Sonnet; the plan starts with an audit. Reason: pixel parity and the canvas states need care; part 5 is titles, the changelog and checks.
+- D3 (2026-12-11, adviser, Q1, recommended): the open table header buttons get criteria of their own, CO-12.4 (Show comment fields) and RL-08.2 (link count and Show link details), added to `docs/plans/acceptance/01-canvas-editor.md`; part 2's tests name them, and its comparison names CV-19.4. The owner may change it.
+- D4 (2026-12-11, adviser, Q2, recommended): the preview's link suggestion under a column ("Link to ...") stays out of this plan, as #615 (a criterion, the real feature and a comparison of its own).
+- D5 (2026-12-11, adviser, Q3, recommended): the Color submenu compares the 6 colors both pages have, one element each; the real menu's extra colors stay the accepted difference.
+- D6 (2026-12-11, adviser, Q4, recommended): the CV-19.4 states run on the online shop only; the levels of detail and the enums and badges keep running on both samples.
 
 ## Handoff
 
@@ -85,4 +89,4 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 - Left: parts 2 to 5, from the lists For part 2 to For part 5 in `coverage.md`.
 - Decisions: D1 and D2; none new.
 - Files: `coverage.md`, this README.
-- Open questions (in `coverage.md`, each with a recommended option): Q1 criteria IDs for the two header buttons before part 2 (recommended CO-12.4 and RL-08.2); Q2 the preview's link suggestion, not built (recommended: out of this plan, an issue of its own); Q3 the Color submenu's 12 against 6 colors (recommended: compare the 6 shared items); Q4 the states on the online shop only (recommended: keep).
+- Open questions: none; Q1 to Q4 taken as D3 to D6 by the adviser (2026-12-11).
