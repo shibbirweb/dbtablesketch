@@ -12,11 +12,19 @@ The publish workflow (a merged release pull request publishes the pre-release wi
 
 ## Known facts
 
-- None yet; the adviser adds them with the Code section.
+- (2026-12-11, adviser) Part 2 built Prepare release (`release-prepare.yml`, `scripts/release/release-decisions.ts`, `github-api.ts`, `release.ts`, 14 tests); every check passed on `ab741c8`. `release.ts` throws `ReleaseRefused` for refusals and prefixes other errors with `release.ts:`; reuse `readTagNames`, `readRepositoryFile`, `writeStepOutputs`. Steps after `id: print` carry `if: ${{ !inputs.dry_run }}`.
+- (2026-12-11, adviser) `release-design.md` Workflows 2 to 4 (Publish beta, Promote stable, Publish stable) and its "For part 3" list; D6 (`RELEASE_TOKEN`, optional) still waits on the owner.
 
 ## Code
 
-To be written just before this part starts.
+Files: `scripts/release/release-decisions.ts`, `scripts/release/release.ts`, `scripts/release/release-decisions.test.ts`, `.github/workflows/beta-publish.yml`, `stable-promote.yml`, `stable-publish.yml` (new), `release-design.md` (Result).
+
+1. Exactly as `release-design.md` "For part 3" lists them, the workflows per Workflows 2 to 4, each with its `passed` gate, least permissions, actions pinned as in `release-prepare.yml`, and a `dry_run` input (default `true`) on the two stable workflows.
+2. Tests named `DR-04.2 ...` (the publication decision; the body checked word for word against the `[Unreleased]` section) and `DR-04.3 ...` (the stable decisions, the promote plan), on fixed inputs.
+3. Never run a workflow, push a tag or create a release (README rules).
+4. Fill Result in `release-design.md` for Workflows 2 to 4.
+
+Local checks: `bun test scripts/release scripts/ci/workflow-gates.test.ts`, `bun run check`, `bun scripts/ci/no-em-dash.ts`.
 
 ## Steps
 
