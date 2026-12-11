@@ -22,7 +22,7 @@
   import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
 
   import { useCanvasState } from "../canvas-state.svelte.ts";
-  import { drawsComments, type TableNode } from "../flow-elements.ts";
+  import { drawsComments, tableAccessibleLabel, type TableNode } from "../flow-elements.ts";
   import { cardColumnOf, cardTableOf } from "../table-card-values.ts";
   import { startTableResize } from "../table-resize.ts";
 
@@ -80,6 +80,7 @@
 {/snippet}
 
 <TableCard
+  accessibleLabel={tableAccessibleLabel(table)}
   table={cardTableOf(table, width ?? table.w)}
   columns={cardColumns}
   isSelected={isDrawnSelected}
