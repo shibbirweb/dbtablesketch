@@ -38,7 +38,6 @@
   import { foreignKeyColumnIdsOf, linkCountOfTable } from "./attached-links.ts";
   import ColumnList from "./column-list.svelte";
   import { typeText } from "./column-type-text.ts";
-  import IndexList from "./index-list.svelte";
   import { useExpandedTables } from "./expanded-tables.svelte.ts";
 
   let {
@@ -313,7 +312,6 @@
 
       {#if table}
         <ColumnList {table} {foreignKeyColumnIds} />
-        <IndexList {table} />
       {/if}
     </section>
   {/if}

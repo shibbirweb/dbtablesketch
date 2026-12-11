@@ -2,7 +2,9 @@
   // The columns of a table open in the Tables list (CO-02): one editable row per column and Add
   // column (CO-01.1) below them. While a column is dragged by its grip, the other rows move aside
   // to open the slot where it will land (CO-13.1, CO-13.3); dropping it is one `column.move`, so
-  // one undo step. The Templates menu beside it adds common column sets (CO-21.1).
+  // one undo step. The index section (IX-03.1) sits between the columns and the buttons, as in
+  // the design preview. The Templates menu beside them adds common column sets (CO-21.1).
+  import ListTreeIcon from "@lucide/svelte/icons/list-tree";
   import PlusIcon from "@lucide/svelte/icons/plus";
   import type { Dialect, Id, Table } from "@dbtablesketch/core-protocol";
 
@@ -14,6 +16,7 @@
 
   import ColumnRow from "./column-row.svelte";
   import ColumnTemplatesMenu from "./column-templates-menu.svelte";
+  import IndexList from "./index-list.svelte";
   import { RowReorderDrag } from "./row-reorder-drag.svelte.ts";
 
   let {
@@ -75,7 +78,9 @@
   {/if}
 </ul>
 
-<div class="mt-2 flex flex-wrap items-center justify-end gap-2 pr-2 pl-4">
+<IndexList {table} />
+
+<div class="mt-3 flex flex-wrap items-center justify-end gap-2 pr-2 pl-4">
   <ColumnTemplatesMenu
     tableName={table.name}
     isDisabled={!actions.isEditable}
@@ -83,12 +88,12 @@
   />
   <button
     type="button"
-    class="inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-sm font-medium hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
+    class="inline-flex h-8 items-center gap-1.5 rounded-md border bg-background px-3 text-sm hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
     title="{messages.indexEditing.addIndexTo(table.name)} ({formatShortcut("Mod+'")})"
     disabled={!indexActions.isEditable || table.columns.length < 2}
     onclick={() => indexActions.openDraft(table.id)}
   >
-    <PlusIcon aria-hidden="true" class="size-3.5" />{messages.addIndex}
+    <ListTreeIcon aria-hidden="true" class="size-3.5" />{messages.addIndex}
   </button>
   <button
     type="button"
