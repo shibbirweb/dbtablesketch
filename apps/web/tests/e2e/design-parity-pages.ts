@@ -978,3 +978,14 @@ export async function pointOnLine(preview: CanvasSide, relationshipId: string, s
       return { x: point.x, y: point.y };
     }, share);
 }
+
+/** A point on a table's header, on either canvas, in screen pixels. */
+export async function headerPoint(side: CanvasSide, tableId: string) {
+  const rect = await diagramRectOf(
+    side,
+    side.name === "preview"
+      ? `[data-table-node="${tableId}"]`
+      : `.svelte-flow__node[data-id="${tableId}"] [data-table-node]`,
+  );
+  return screenPoint(side, { x: rect.x + rect.width / 2, y: rect.y + 17 });
+}

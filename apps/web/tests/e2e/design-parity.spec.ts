@@ -21,6 +21,7 @@ import {
   screenPoint,
   themes,
   compareEveryObject,
+  headerPoint,
   paritySamples,
   pointOnLine,
   setComparisonStyleOff,
@@ -58,17 +59,6 @@ for (const sample of paritySamples) {
       });
     }
   }
-}
-
-/** A table whose header both canvases can be pointed at: the first one of the sample. */
-async function headerPoint(side: CanvasSide, tableId: string) {
-  const rect = await diagramRectOf(
-    side,
-    side.name === "preview"
-      ? `[data-table-node="${tableId}"]`
-      : `.svelte-flow__node[data-id="${tableId}"] [data-table-node]`,
-  );
-  return screenPoint(side, { x: rect.x + rect.width / 2, y: rect.y + 17 });
 }
 
 for (const theme of themes) {
