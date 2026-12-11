@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/release-workflows` (a CI task beside the canvas task; independent, owner 2026-12-11) | 2026-12-11 |
 | Branch | `ci/release-workflows` from `origin/develop` at `19a7488`; every part pulls it first | 2026-12-11 |
 | Commits | `ci:[#275] summary` (or `feat:`/`test:` for scripts; DR-04 is #275) | 2026-12-11 |
-| Pull request | (draft, opened by the adviser; part 4 marks it ready) | 2026-12-11 |
+| Pull request | #598 (draft; part 4 marks it ready) | 2026-12-11 |
 | CI | every part (a workflow change runs every job) | 2026-12-11 |
 | Issues | #275; part sub-issues #594 to #597 (label `part`) under #275, in the Parts table | 2026-12-11 |
 | Criteria | DR-04.1 to DR-04.4 in `docs/plans/acceptance/08-distribution-website.md` (DR-04 at line 35) | 2026-12-11 |
