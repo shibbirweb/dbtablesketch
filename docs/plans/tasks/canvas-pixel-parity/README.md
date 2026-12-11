@@ -91,6 +91,7 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 ## Handoff
 
 - Done (part 6, partly): step 1, the attribution: `canvas-speed-pages.ts` records every animation frame over 50 ms with its scripts on every run (`a521413`), and with `CANVAS_PROFILE=1` a browser trace of the two longest tasks of each pan, with the elements restyled and the style invalidations (`650aba7`, `f45899c`; off in CI). Step 2: the cause is found (D9, `coverage.md` P1); three fixes were measured on CI and reverted, each worse. The app, patches, budgets and CI are the same as `67afc5a` (`git diff 67afc5a -- apps/web/src patches performance-budgets.json .github` is empty).
+- CI on `3952ee1` (run 48786765614): 26 of 29 check runs passed; `performance` failed (PF-01.5 lasso and presenting at 2,000 tables, presenting at 500 tables, all at 15%, 1 to 6 long tasks of 54 to 89 ms: the problem Q6 is about), `e2e (app 3/3)` failed on RL-09.2 (a known near-flake, the app is unchanged from `67afc5a`), and so `passed`. The failed jobs were re-run once (`gh run rerun --failed`); this part did not wait for that re-run.
 - Left: steps 2 to 5. Not done: the three green performance runs, `coverage.md` P1 runs, the CHANGELOG line (no user-visible change) and `gh pr ready 614`.
 - Decisions: D9.
 - Files: `apps/web/tests/performance/canvas-speed-pages.ts`, `coverage.md` (P1), this README.
