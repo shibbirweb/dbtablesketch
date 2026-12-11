@@ -349,6 +349,24 @@ export class PreviewDiagram {
     }
   }
 
+  /**
+   * Alt+ArrowLeft and Alt+ArrowRight (TH-04.1, D8): a table one step narrower or wider, never below
+   * `minimumWidth`; presses a moment apart are one undo step, as nudges are.
+   */
+  stepTableWidth(tableId: string, deltaWidth: number, minimumWidth: number) {
+    const table = this.table(tableId);
+    if (!table || table.isLocked) {
+      return;
+    }
+    const width = Math.max(minimumWidth, Math.round(table.width + deltaWidth));
+    if (width === table.width) {
+      return;
+    }
+    this.nudge(`width:${tableId}`, "Table resized", () => {
+      table.width = width;
+    });
+  }
+
   /** Double-click a table's corner: the width that fits its name, columns and types. */
   fitTableWidth(tableId: string, width: number) {
     const table = this.table(tableId);

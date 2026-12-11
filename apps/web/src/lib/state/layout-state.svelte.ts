@@ -82,6 +82,11 @@ export class LayoutState {
   areCommentFieldsShown = $state(false);
   /** Whether the relationship popup shows every option or only the kind (RL-03). */
   isRelationshipPopupExpanded = $state(false);
+  /**
+   * Set when a column's "Edit link to ..." opens the relationship popup from the keyboard
+   * (TH-04.1): the popup focuses its selected kind once it shows, then clears it. Not remembered.
+   */
+  isRelationshipPopupFocusWanted = $state(false);
   /** Whether a selected note shows its color, size and delete toolbar (SN-02, SN-03). */
   isNoteToolbarShown = $state(false);
   /**

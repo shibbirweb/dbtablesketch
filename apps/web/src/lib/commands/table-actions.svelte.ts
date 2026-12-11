@@ -44,8 +44,6 @@ type Dependencies = {
 export class TableActions {
   /** A table whose name field in the Tables list should take focus with its text selected. */
   tableNameToFocus = $state<Id | null>(null);
-  /** An announcement for screen readers after an action ("Table users added"). */
-  announcement = $state("");
   readonly #dependencies: Dependencies;
 
   constructor(dependencies: Dependencies) {
@@ -83,7 +81,7 @@ export class TableActions {
     selection.lastEditedTableId = tableId;
     layout.showLeftPanelTab("tables");
     this.tableNameToFocus = tableId;
-    this.announcement = messages.tableEditing.added(tableName);
+    this.#dependencies.session.announcer.say(messages.tableEditing.added(tableName));
     return tableId;
   }
 
@@ -186,7 +184,7 @@ export class TableActions {
     );
     if (isDeleted) {
       selection.forget(tables);
-      this.announcement = messages.tableEditing.deleted(names.join(", "));
+      this.#dependencies.session.announcer.say(messages.tableEditing.deleted(names.join(", ")));
     }
   }
 
@@ -326,6 +324,54 @@ export class TableActions {
       });
     }
     return this.#apply(labels.resize, operations, tableId);
+  }
+
+  #lastWidthStep: { tableId: Id; time: number; mergeKey: string } | null = null;
+  /** The width the steps still on their way give each table, so the next press starts there. */
+  // Bookkeeping, never rendered.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  readonly #widthTargets = new Map<Id, number>();
+  /** Width steps run one after another, as nudges do. */
+  #widthQueue: Promise<unknown> = Promise.resolve();
+
+  /**
+   * Alt+ArrowLeft and Alt+ArrowRight (TH-04.1, D8): a table one step narrower or wider, never
+   * below `minimumWidth`; a locked table keeps its size, as in the design preview. Presses on the
+   * same table less than 0.8 s apart share a merge key, so they are one undo step, as nudges are.
+   */
+  async stepTableWidth(tableId: Id, deltaWidth: number, minimumWidth: number): Promise<boolean> {
+    const entry = this.#dependencies.index.get(tableId);
+    if (entry?.kind !== "table" || entry.locked) {
+      return false;
+    }
+    const from = this.#widthTargets.get(tableId) ?? entry.w;
+    const width = Math.max(minimumWidth, Math.round(from + deltaWidth));
+    if (width === from) {
+      return false;
+    }
+    const now = Date.now();
+    const last = this.#lastWidthStep;
+    const mergeKey =
+      last && last.tableId === tableId && now - last.time < nudgeBurstMilliseconds
+        ? last.mergeKey
+        : `width:${now}`;
+    this.#lastWidthStep = { tableId, time: now, mergeKey };
+    this.#widthTargets.set(tableId, width);
+    const resizing = this.#widthQueue.then(() =>
+      applyEdit(
+        this.#dependencies,
+        labels.resize,
+        [{ op: "layout.resize", id: tableId, width }],
+        tableId,
+        mergeKey,
+      ),
+    );
+    this.#widthQueue = resizing;
+    const isResized = await resizing;
+    if (this.#widthQueue === resizing) {
+      this.#widthTargets.clear();
+    }
+    return isResized;
   }
 
   /** Double-clicking a corner fits the width to the widest row (TB-11.4). */

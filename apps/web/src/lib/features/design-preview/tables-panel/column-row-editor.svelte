@@ -139,7 +139,10 @@
     editor.locateTable(table.id);
     editor.select({ kind: "relationship", id: relationshipId });
     editor.isRelationshipPopupFocusWanted = true;
+    isPopupTakingFocus = true;
   }
+  /** Edit link was chosen: the closing menu leaves focus to the relationship popup (TH-04.1). */
+  let isPopupTakingFocus = false;
   /** Columns this one can point at: the key columns of every table (the same table too). */
   const linkTargets = $derived(
     diagram.tables.flatMap((targetTable) =>
@@ -394,7 +397,16 @@
       <DropdownMenu.Trigger class={iconButton} aria-label={messages.columnMoreOf(column.name)}>
         <EllipsisIcon aria-hidden="true" class="size-4" />
       </DropdownMenu.Trigger>
-      <DropdownMenu.Content class="w-60" align="end">
+      <DropdownMenu.Content
+        class="w-60"
+        align="end"
+        onCloseAutoFocus={(event) => {
+          if (isPopupTakingFocus) {
+            isPopupTakingFocus = false;
+            event.preventDefault();
+          }
+        }}
+      >
         <DropdownMenu.Sub>
           <DropdownMenu.SubTrigger>
             <LinkIcon aria-hidden="true" />{messages.linkTo}

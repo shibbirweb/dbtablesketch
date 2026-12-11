@@ -30,6 +30,8 @@
     onConnectionStart: (event: PointerEvent, tableId: string, columnId: string) => void;
     onColumnDoubleClick: (tableId: string, columnId: string) => void;
     onSelectWithKeyboard: (tableId: string) => void;
+    /** Shift+Enter and Shift+Space add the table to the selection or take it out (TH-04.2, D7). */
+    onToggleWithKeyboard: (tableId: string) => void;
     /** Double-clicking the table shows it in the Tables list, opening its group (feature 15). */
     onTableDoubleClick: (tableId: string) => void;
     /** A corner or the header's side edge of the selected table starts resizing its width. */
@@ -63,6 +65,7 @@
     onConnectionStart,
     onColumnDoubleClick,
     onSelectWithKeyboard,
+    onToggleWithKeyboard,
     onTableDoubleClick,
     onResizeStart,
     onFitWidth,
@@ -163,7 +166,11 @@
     onkeydown: (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        onSelectWithKeyboard(table.id);
+        if (event.shiftKey) {
+          onToggleWithKeyboard(table.id);
+        } else {
+          onSelectWithKeyboard(table.id);
+        }
       }
     },
   }}

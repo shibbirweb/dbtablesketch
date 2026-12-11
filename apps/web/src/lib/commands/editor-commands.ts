@@ -8,6 +8,8 @@ import { docsUrl } from "#lib/app-info.ts";
 import { snapStep } from "#lib/features/canvas/canvas-geometry.ts";
 import type { CanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
 import type { DiagramCommands } from "#lib/features/diagrams/diagram-commands.ts";
+import { focusCanvasRegionFromInside } from "#lib/features/shell/focus-outside-region.ts";
+import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 import type { LayoutState } from "#lib/state/layout-state.svelte.ts";
@@ -528,6 +530,24 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       label: messages.toggleRightPanel,
       run: () => layout.setRightPanelOpen(!layout.isRightPanelOpen),
     },
+    // F6 and Shift+F6 move between the top bar, the panels, the canvas and the status bar
+    // (TH-04.5), from text fields too.
+    {
+      id: "view.nextRegion",
+      label: messages.canvas.nextRegion,
+      shortcut: "F6",
+      worksWhileTyping: true,
+      isAvailable: () => !layout.isPresenting,
+      run: () => focusNextRegion(1),
+    },
+    {
+      id: "view.previousRegion",
+      label: messages.canvas.previousRegion,
+      shortcut: "Shift+F6",
+      worksWhileTyping: true,
+      isAvailable: () => !layout.isPresenting,
+      run: () => focusNextRegion(-1),
+    },
     {
       id: "view.memoryPanel",
       label: labels.memoryPanel,
@@ -563,7 +583,11 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       id: "canvas.clearSelection",
       label: messages.canvas.clearSelection,
       shortcut: "Escape",
-      run: () => selection.clear(),
+      run: () => {
+        selection.clear();
+        // From inside the canvas, Escape also focuses the canvas region (TH-04.5).
+        focusCanvasRegionFromInside();
+      },
     },
   ];
   // Arrow keys move the selected tables one grid step, four with Shift (SE-11.1).
@@ -601,6 +625,34 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       });
     }
   }
+  // Alt+ArrowLeft and Alt+ArrowRight narrow and widen the one selected table a grid step,
+  // Alt+Shift+ArrowRight fits it to its content (TH-04.1, D8), as in the design preview.
+  const selectedTableId = () => {
+    const tableIds = selectedTableIds();
+    return tableIds.length === 1 ? tableIds[0] : undefined;
+  };
+  const widthCommands = [
+    ["canvas.narrowTable", messages.canvas.narrowTable, "Alt+ArrowLeft", -snapStep],
+    ["canvas.widenTable", messages.canvas.widenTable, "Alt+ArrowRight", snapStep],
+  ] as const;
+  for (const [commandId, label, shortcut, deltaWidth] of widthCommands) {
+    commands.push({
+      id: commandId,
+      label,
+      shortcut,
+      isCanvasKey: true,
+      isAvailable: () => isEditable() && selectedTableId() !== undefined,
+      run: () => canvas.callbacks.stepTableWidth(selectedTableId()!, deltaWidth),
+    });
+  }
+  commands.push({
+    id: "canvas.fitTableWidth",
+    label: messages.canvas.fitTableWidth,
+    shortcut: "Alt+Shift+ArrowRight",
+    isCanvasKey: true,
+    isAvailable: () => isEditable() && selectedTableId() !== undefined,
+    run: () => canvas.callbacks.fitTableWidth(selectedTableId()!),
+  });
   if (canGoFullscreen()) {
     commands.push({
       id: "view.fullscreen",

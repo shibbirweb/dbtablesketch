@@ -68,6 +68,7 @@
   } from "#lib/features/canvas-ui/canvas-context-menu-view.svelte";
   import { lassoBox, tablesInLasso } from "#lib/features/canvas-ui/lasso.ts";
   import DotGrid from "#lib/features/canvas-ui/dot-grid.svelte";
+  import { handleCanvasKeyboard } from "./canvas-keyboard.ts";
   import PresentationLayer from "#lib/features/canvas-ui/presentation/presentation-layer.svelte";
   import PresentationTextField from "#lib/features/canvas-ui/presentation/presentation-text-field.svelte";
   import type {
@@ -85,7 +86,10 @@
     type NoteColorName,
     type NoteResizeHandle,
   } from "#lib/features/canvas-ui/note-styles.ts";
-  import { tableContentWidth } from "#lib/features/canvas-ui/table-card/table-width.ts";
+  import {
+    tableContentWidth,
+    tableMinimumWidthFor,
+  } from "#lib/features/canvas-ui/table-card/table-width.ts";
 
   import {
     countTablesInView,
@@ -870,9 +874,18 @@
     }
   }
 
+  /** Alt+ArrowLeft and Alt+ArrowRight (TH-04.1, D8): one step narrower or wider. */
+  function stepTableWidth(tableId: Id, deltaWidth: number): void {
+    const table = tableRenderOf(tableId);
+    if (table) {
+      void actions.stepTableWidth(tableId, deltaWidth, tableMinimumWidthFor(table));
+    }
+  }
+
   canvas.callbacks.showTableBox = showTableBox;
   canvas.callbacks.resizeTable = resizeTable;
   canvas.callbacks.fitTableWidth = fitTableWidth;
+  canvas.callbacks.stepTableWidth = stepTableWidth;
 
   // --- Groups and notes: moving a group, selecting and resizing a note (GR-03.1, SN-04) ---
 
@@ -2089,9 +2102,36 @@
   // --- Hold Space to pan (CV-17.3) ---
 
   function handleKeyDown(event: KeyboardEvent) {
-    if (event.code === "Space" && !isTyping(event.target) && !event.repeat) {
+    if (
+      event.code === "Space" &&
+      !isTyping(event.target) &&
+      !isOnFocusStop(event.target) &&
+      !event.repeat
+    ) {
       isSpaceHeld = true;
     }
+  }
+
+  /** Space on a table, button or note selects or presses it, as on the preview (TH-04.2). */
+  function isOnFocusStop(target: EventTarget | null): boolean {
+    return (
+      target instanceof Element &&
+      target.closest(".svelte-flow__node, button, [role=button]") !== null
+    );
+  }
+
+  // --- Keys on and between tables (TH-04.2) ---
+
+  function handleTableKeys(event: KeyboardEvent) {
+    handleCanvasKeyboard(event, {
+      root: container!,
+      tables: () => index.tables,
+      viewRect: () => viewport.viewRect(),
+      centerOn: (box) => viewport.centerOn(box),
+      select: (tableId) => selection.select(tableId),
+      toggle: (tableId) => selection.toggle(tableId),
+      revealTableInList: (tableId) => canvas.callbacks.revealTableInList(tableId),
+    });
   }
 
   function handleKeyUp(event: KeyboardEvent) {
@@ -2117,8 +2157,12 @@
       setViewport: (next, duration) =>
         void flow.setViewport(next, duration > 0 ? { duration } : undefined),
     });
+    // The whole page, so Tab into the tables from the left panel or the canvas tools starts at
+    // the first (or last) table in reading order.
+    document.addEventListener("keydown", handleTableKeys, { capture: true });
     return () => {
       element.removeEventListener("wheel", handleWheel, { capture: true });
+      document.removeEventListener("keydown", handleTableKeys, { capture: true });
       resizeObserver.disconnect();
       viewport.attach(null);
     };

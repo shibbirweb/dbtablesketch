@@ -30,6 +30,7 @@
     type ColumnEnd,
     usePreviewDiagram,
   } from "#lib/features/design-preview/preview-diagram.svelte.ts";
+  import { leaveRegionOnTab } from "#lib/features/shell/focus-outside-region.ts";
   import { messages } from "#lib/i18n/en.ts";
 
   import CanvasContextMenu, { type ContextMenuTarget } from "./canvas-context-menu.svelte";
@@ -91,6 +92,11 @@
   } from "./table-geometry.ts";
   import RelationshipPopup from "./relationship-popup.svelte";
   import TableNode from "./table-node.svelte";
+  import {
+    canvasTabOrder,
+    canvasTabRowTolerance,
+  } from "#lib/features/canvas-ui/canvas-tab-order.ts";
+  import { tableKeyStep } from "#lib/features/canvas-ui/canvas-table-keys.ts";
 
   type Point = { x: number; y: number };
   type Gesture =
@@ -1915,20 +1921,75 @@
     isSpaceHeld = isDown;
   }
 
+  // --- Tab between tables (TH-04.2): reading order, as on the real canvas ---
+
+  /**
+   * The page's keydown (capture), so Tab into the tables from any stop before or after them
+   * starts at the first (or last) table in reading order. A region itself keeps its own Tab
+   * (TH-04.5); Enter and Space are the card's own (`table-node.svelte`).
+   */
+  function handleTableKeys(event: KeyboardEvent) {
+    if (event.target instanceof Element && event.target.matches("[data-editor-region]")) {
+      return;
+    }
+    const step = tableKeyStep(event, {
+      tableStopOf: (element) => element.closest<HTMLElement>("[data-table-node]"),
+      tableIdOf: (tableStop) => tableStop.dataset.tableNode ?? "",
+      tabOrder: () => canvasTabOrder(diagram.tables, canvasTabRowTolerance),
+    });
+    if (step?.kind === "focus-table") {
+      event.preventDefault();
+      focusTableCard(step.tableId);
+    } else if (step?.kind === "focus-element") {
+      event.preventDefault();
+      step.element.focus();
+    }
+  }
+
+  /** Focuses a table's card, first bringing it to the middle of the view as Locate does. */
+  function focusTableCard(tableId: string) {
+    const table = tablesById.get(tableId);
+    const tableCard = canvasSection?.querySelector<HTMLElement>(
+      `[data-table-node="${CSS.escape(tableId)}"]`,
+    );
+    if (!table || !tableCard) {
+      return;
+    }
+    const height = tableHeight(table, editor.areCommentsShown);
+    const isInView =
+      table.x >= viewRectangle.x &&
+      table.y >= viewRectangle.y &&
+      table.x + table.width <= viewRectangle.x + viewRectangle.width &&
+      table.y + height <= viewRectangle.y + viewRectangle.height;
+    if (!isInView) {
+      centerOn(table.x + table.width / 2, table.y + height / 2, true);
+    }
+    tableCard.focus({ preventScroll: true });
+  }
+
   const toolbarButton =
     "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none";
 </script>
+
+<svelte:document onkeydowncapture={handleTableKeys} />
 
 <svelte:window
   onkeydown={(event) => trackSpaceKey(event, true)}
   onkeyup={(event) => trackSpaceKey(event, false)}
 />
 
+<!-- The region takes Tab only while F6 or Escape has focused it (TH-04.5). -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
   bind:this={canvasSection}
   aria-label={messages.canvasLabel}
-  class="relative min-h-0 min-w-0 flex-1 bg-canvas"
+  aria-describedby="canvas-help"
+  data-editor-region="canvas"
+  class="relative min-h-0 min-w-0 flex-1 bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+  onkeydown={leaveRegionOnTab}
 >
+  <!-- Read with the region (TH-04.5), as on the real canvas. -->
+  <p id="canvas-help" class="sr-only">{messages.canvas.help}</p>
   <!-- The grid (CV-02.3): the blueprint lines scroll with the board as its background; the
        shared dot grid, which scales with zoom, lies behind the view. -->
   {#if editor.gridStyle === "dots"}
@@ -2126,6 +2187,7 @@
                 editor.selectTable(tableId);
                 editor.showLeftPanelTab("tables");
               }}
+              onToggleWithKeyboard={(tableId) => editor.toggleTableSelection(tableId)}
             />
           {/each}
 
@@ -2153,6 +2215,7 @@
               }}
               onTextChange={(noteId, text) => diagram.setNoteText(noteId, text)}
               onEditingDone={() => (editor.noteToEdit = null)}
+              onSelectWithKeyboard={(noteId) => editor.select({ kind: "note", id: noteId })}
             />
           {/each}
 

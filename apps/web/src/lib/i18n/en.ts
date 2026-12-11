@@ -841,6 +841,7 @@ export const messages = {
           ["Space", "Hold and drag to pan"],
           ["H or V", "Hand or select tool"],
           ["Alt+M", "Show or hide the minimap"],
+          ["F6", "Move between the bars, panels and canvas (Shift+F6 back)"],
         ],
       },
       {
@@ -851,6 +852,7 @@ export const messages = {
           ["Mod+A", "Select every table"],
           ["Escape", "Clear the selection"],
           ["←", "Move the selection (Shift moves further)"],
+          ["Alt+→", "Widen the selected table (Alt+← narrows, Alt+Shift+→ fits)"],
         ],
       },
       {
@@ -1085,6 +1087,11 @@ export const messages = {
     clearSelection: "Clear the selection",
     nudgeSelection: (arrowKey: string, isFar: boolean) =>
       `Move the selection ${arrowKey.replace("Arrow", "").toLowerCase()}${isFar ? " four steps" : ""}`,
+    nextRegion: "Move to the next region",
+    previousRegion: "Move to the previous region",
+    narrowTable: "Narrow the selected table",
+    widenTable: "Widen the selected table",
+    fitTableWidth: "Fit the selected table to its content",
   },
   tablesPanel: {
     noTables: "No tables yet. Press T or Table to add one.",

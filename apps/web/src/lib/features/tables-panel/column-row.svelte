@@ -2,7 +2,8 @@
   // One column of the table open in the Tables list (CO-02.1): name and type fields, the
   // nullable toggle (`?`, as on the canvas), the key type, the attributes toggle that opens the
   // attributes row as in the design preview (CO-04.2) and a `...` menu with Link to (a
-  // relationship drawn by keyboard, RL-01), the comment field (CO-12), the attributes row,
+  // relationship drawn by keyboard, RL-01), Edit link to ... for each of its links (the popup
+  // opened by keyboard, TH-04.1), the comment field (CO-12), the attributes row,
   // moving (CO-13.2), adding a column below and deleting (CO-14). An enum or set column shows
   // its values row under it (CO-09.3); on PostgreSQL the values and the name are its named
   // enum's, shared by every column using it (CO-09.5). Keyboard: Enter in the name moves to the
@@ -23,9 +24,10 @@
   import ListTreeIcon from "@lucide/svelte/icons/list-tree";
   import MessageSquareIcon from "@lucide/svelte/icons/message-square";
   import PlusIcon from "@lucide/svelte/icons/plus";
+  import Settings2Icon from "@lucide/svelte/icons/settings-2";
   import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
-  import type { Column, Table } from "@dbtablesketch/core-protocol";
+  import type { Column, Id, Table } from "@dbtablesketch/core-protocol";
   import { tick } from "svelte";
 
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
@@ -33,11 +35,16 @@
   import { useColumnActions } from "#lib/commands/column-actions.svelte.ts";
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { useCoreSession } from "#lib/state/core-session.svelte.ts";
   import { useDiagramEnums } from "#lib/state/diagram-enums.svelte.ts";
+  import { useDiagramIndex } from "#lib/state/diagram-index.svelte.ts";
+  import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
   import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
   import { useTableDetails } from "#lib/state/table-details.svelte.ts";
   import { useTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
+  import { useViewportState } from "#lib/state/viewport-state.svelte.ts";
 
+  import { attachedLinksOf, type AttachedLink } from "./attached-links.ts";
   import { columnAttributeSummary } from "./column-attribute-summary.ts";
   import ColumnAttributesRow from "./column-attributes-row.svelte";
   import ColumnAttributesToggle from "./column-attributes-toggle.svelte";
@@ -78,6 +85,10 @@
   const selection = useSelectionState();
   const catalog = useTypeCatalog();
   const namedEnums = useDiagramEnums();
+  const session = useCoreSession();
+  const index = useDiagramIndex();
+  const layout = useLayoutState();
+  const viewport = useViewportState();
 
   let rowElement = $state<HTMLLIElement | null>(null);
   let nameField = $state<HTMLInputElement | null>(null);
@@ -86,6 +97,10 @@
   let isLinkDialogOpen = $state(false);
   /** The attributes row (CO-04.2), opened by its toggle on the row or from the ... menu. */
   let areAttributesOpen = $state(false);
+  /** The column's links, read when its `...` menu opens, each with an Edit link item (TH-04.1). */
+  let attachedLinks = $state.raw<AttachedLink[]>([]);
+  /** Edit link was chosen: the closing menu leaves focus to the relationship popup. */
+  let isPopupTakingFocus = false;
   /** The type change saving now, if any, so Enter in the type can wait for it. */
   let typeChange: Promise<unknown> | null = null;
 
@@ -184,6 +199,25 @@
     } else {
       focusField(column.id, "type");
     }
+  }
+
+  /** Reads the column's links for the menu when it opens. */
+  async function loadAttachedLinks() {
+    attachedLinks = await attachedLinksOf(session, table, column);
+  }
+
+  /**
+   * Shows the table on the canvas, then selects the link, which opens its popup in focus, as the
+   * design preview's Edit link does (TH-04.1).
+   */
+  function editLink(relationshipId: Id) {
+    const entry = index.get(table.id);
+    if (entry) {
+      viewport.centerOn(entry);
+    }
+    selection.selectRelationship(relationshipId);
+    layout.isRelationshipPopupFocusWanted = true;
+    isPopupTakingFocus = true;
   }
 
   /** Opens the comment field under the row and focuses it (CO-12). */
@@ -399,17 +433,37 @@
       isOpen={areAttributesOpen}
       onToggle={() => (areAttributesOpen = !areAttributesOpen)}
     />
-    <DropdownMenu.Root>
+    <DropdownMenu.Root
+      onOpenChange={(isOpen) => {
+        if (isOpen) {
+          void loadAttachedLinks();
+        }
+      }}
+    >
       <DropdownMenu.Trigger class={iconButton} aria-label={messages.columnMoreOf(column.name)}>
         <EllipsisIcon aria-hidden="true" class="size-4" />
       </DropdownMenu.Trigger>
-      <DropdownMenu.Content class="w-60" align="end">
+      <DropdownMenu.Content
+        class="w-60"
+        align="end"
+        onCloseAutoFocus={(event) => {
+          if (isPopupTakingFocus) {
+            isPopupTakingFocus = false;
+            event.preventDefault();
+          }
+        }}
+      >
         <DropdownMenu.Item
           disabled={!actions.isEditable}
           onSelect={() => (isLinkDialogOpen = true)}
         >
           <LinkIcon aria-hidden="true" />{messages.linkTo}…
         </DropdownMenu.Item>
+        {#each attachedLinks as attachedLink (attachedLink.relationshipId)}
+          <DropdownMenu.Item onSelect={() => editLink(attachedLink.relationshipId)}>
+            <Settings2Icon aria-hidden="true" />{messages.editLinkTo(attachedLink.otherLabel)}
+          </DropdownMenu.Item>
+        {/each}
         <DropdownMenu.Item onSelect={startEditingComment}>
           <MessageSquareIcon aria-hidden="true" />{column.comment
             ? messages.editComment

@@ -120,7 +120,7 @@ test.describe("diagram list", () => {
     await expect(page.getByTestId("editor-title")).toHaveText("Online shop");
   });
 
-  test("axe finds no accessibility violations on a filled list and its dialogs, in light and dark", async ({
+  test("TH-04.4 axe finds no accessibility violations on a filled list and its dialogs, in light and dark", async ({
     page,
   }) => {
     await openListWithDiagrams(page, [

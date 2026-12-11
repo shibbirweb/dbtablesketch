@@ -12,6 +12,7 @@
 
   import { useIndexActions } from "#lib/commands/index-actions.svelte.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { useAnnouncer } from "#lib/state/announcer.svelte.ts";
 
   import { indexColumnIds, indexKinds, indexLabel, type IndexKind } from "./index-section.ts";
 
@@ -38,6 +39,7 @@
   }: Props = $props();
 
   const actions = useIndexActions();
+  const announcer = useAnnouncer();
   const labels = messages.indexEditing;
   const shownName = $derived(indexLabel(table, index));
   const columnIds = $derived(indexColumnIds(index));
@@ -56,7 +58,7 @@
     }
     const isMoved = await actions.moveIndex(table, index, target);
     if (isMoved) {
-      actions.announcement = labels.movedTo(shownName, target + 1, listedCount);
+      announcer.say(labels.movedTo(shownName, target + 1, listedCount));
     }
   }
 

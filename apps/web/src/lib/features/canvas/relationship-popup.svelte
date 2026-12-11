@@ -151,10 +151,24 @@
   function close() {
     selection.clear();
   }
+
+  let popupElement = $state<HTMLDivElement | null>(null);
+
+  // Opened from the keyboard (a column's Edit link, TH-04.1): focus goes to the selected kind, as
+  // in the design preview (`design-preview/canvas/relationship-popup.svelte`).
+  $effect(() => {
+    if (layout.isRelationshipPopupFocusWanted && popupElement) {
+      layout.isRelationshipPopupFocusWanted = false;
+      requestAnimationFrame(() =>
+        popupElement?.querySelector<HTMLElement>("[role=radio][aria-checked=true]")?.focus(),
+      );
+    }
+  });
 </script>
 
 {#if relationship && leftLabel && rightLabel}
   <RelationshipPopupView
+    bind:element={popupElement}
     leftEnd={leftLabel}
     rightEnd={rightLabel}
     {cardinality}

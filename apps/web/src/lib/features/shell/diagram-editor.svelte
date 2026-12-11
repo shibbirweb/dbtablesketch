@@ -103,6 +103,7 @@
   } from "#lib/features/tables-panel/expanded-tables.svelte.ts";
   import TablesPanel from "#lib/features/tables-panel/tables-panel.svelte";
   import { messages } from "#lib/i18n/en.ts";
+  import { Announcer, setAnnouncerContext } from "#lib/state/announcer.svelte.ts";
   import { CoreSession, provideCoreSession } from "#lib/state/core-session.svelte.ts";
   import { DiagramEnums, provideDiagramEnums } from "#lib/state/diagram-enums.svelte.ts";
   import { DiagramIndex, provideDiagramIndex } from "#lib/state/diagram-index.svelte.ts";
@@ -133,7 +134,9 @@
   const handOff = useOpenedFileHandOff();
   // A crashed core worker restarts with the diagram reopened (CR-02.4).
   const crashRecovery = new CoreCrashRecovery(startCoreWorker);
-  const session = provideCoreSession(new CoreSession(crashRecovery.client()));
+  // One live region says every change, undo and redo (TH-04.3).
+  const announcer = setAnnouncerContext(new Announcer());
+  const session = provideCoreSession(new CoreSession(crashRecovery.client(), announcer));
   const controller = provideDiagramStorageController(
     new DiagramStorageController({
       session,
@@ -253,6 +256,7 @@
       showTableBox: () => {},
       resizeTable: async () => {},
       fitTableWidth: () => {},
+      stepTableWidth: () => {},
       editColumn: (tableId, columnId) => {
         selection.select(tableId);
         layout.showLeftPanelTab("tables");
@@ -1081,7 +1085,8 @@
       {#if layout.isRightPanelOpen && !layout.isPresenting}
         <aside
           aria-label={messages.issues}
-          class="w-72 shrink-0 border-l bg-card max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:w-[min(85vw,300px)] max-lg:shadow-xl"
+          data-editor-region="issues"
+          class="w-72 shrink-0 border-l bg-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:w-[min(85vw,300px)] max-lg:shadow-xl"
         >
           <IssuesPanel {issues} onLocateTable={locateTable} />
         </aside>
@@ -1246,9 +1251,6 @@
       onSaveAndLeave={saveAndLeave}
     />
 
-    <p class="sr-only" aria-live="polite">{actions.announcement}</p>
-    <p class="sr-only" aria-live="polite">{columnActions.announcement}</p>
-    <p class="sr-only" aria-live="polite">{relationshipActions.announcement}</p>
-    <p class="sr-only" aria-live="polite">{indexActions.announcement}</p>
+    <p class="sr-only" aria-live="polite">{announcer.message}</p>
   </div>
 {/if}

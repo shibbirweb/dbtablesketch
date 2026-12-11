@@ -47,6 +47,9 @@ export type CommandId =
   | "canvas.nudgeRightFar"
   | "canvas.nudgeUpFar"
   | "canvas.nudgeDownFar"
+  | "canvas.narrowTable"
+  | "canvas.widenTable"
+  | "canvas.fitTableWidth"
   | "view.zoomIn"
   | "view.zoomOut"
   | "view.resetZoom"
@@ -63,6 +66,8 @@ export type CommandId =
   | "view.memoryPanel"
   | "view.leftPanel"
   | "view.rightPanel"
+  | "view.nextRegion"
+  | "view.previousRegion"
   | "view.present"
   | "help.keyboardShortcuts"
   | "help.docs"
@@ -180,13 +185,17 @@ export class CommandRegistry {
   }
 }
 
-/** Whether a key press reaches the canvas: nothing in particular has focus, or the canvas does. */
+/**
+ * Whether a key press reaches the canvas: nothing in particular has focus, or the canvas does,
+ * including the canvas region itself (F6 and Escape focus it, TH-04.5).
+ */
 function isOnCanvas(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return true;
   }
   return (
     target === document.body ||
+    target.matches("[data-editor-region=canvas]") ||
     target.closest("[data-testid=diagram-canvas]") !== null ||
     target.closest("[data-canvas-area]") !== null
   );

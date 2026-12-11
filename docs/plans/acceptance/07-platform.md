@@ -76,7 +76,7 @@ Phase 1.
 Phase 1.
 
 - [ ] TH-04.1 Every action is reachable by keyboard; focus is always visible.
-- [ ] TH-04.2 On the canvas, Tab moves between tables (including tables outside the view, which the view pans to), arrow keys move the selected table one grid step (Shift for larger steps) as one undo step per run, and Enter opens it in the inspector.
-- [ ] TH-04.3 Canvas objects have accessible names ("Table users, 6 columns, 2 relationships") and actions are announced ("Column email added").
+- [ ] TH-04.2 On the canvas, Tab moves between tables (including tables outside the view, which the view pans to), arrow keys move the selected table one grid step (Shift for larger steps) as one undo step per run, and Enter opens it in the Tables list (reworded 2026-12-11 to the design preview).
+- [ ] TH-04.3 Tables, groups and notes on the canvas have accessible names ("Table users, 6 columns, 2 relationships"; lines are reached through their column, reworded 2026-12-11) and actions are announced ("Column email added").
 - [ ] TH-04.4 axe finds no violations on the diagram list, the editor and every dialog.
 - [ ] TH-04.5 Focus is never trapped: Escape returns focus to the canvas region and the next Tab leaves it; F6 and Shift+F6 cycle between the top bar, panels, canvas and status bar.

@@ -58,7 +58,8 @@
 
 <aside
   aria-label={messages.leftPanelTabs}
-  class="relative flex h-full shrink-0 flex-col border-r bg-card max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-20 max-md:w-[min(85vw,340px)]! max-md:shadow-xl"
+  data-editor-region="left-panel"
+  class="relative flex h-full shrink-0 flex-col border-r bg-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-20 max-md:w-[min(85vw,340px)]! max-md:shadow-xl"
   style="width: {editor.leftPanelWidth}px;"
 >
   <div

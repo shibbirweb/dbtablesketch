@@ -4,7 +4,12 @@
 import type { RelationshipRender, TableRender } from "@dbtablesketch/core-protocol";
 import { describe, expect, test } from "vitest";
 
-import { buildFlowElements, updateSelection, type BuildOptions } from "./flow-elements.ts";
+import {
+  buildFlowElements,
+  tableAccessibleLabel,
+  updateSelection,
+  type BuildOptions,
+} from "./flow-elements.ts";
 
 function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRender {
   return {
@@ -478,5 +483,86 @@ describe("buildFlowElements", () => {
     for (const edge of update.edges) {
       expect(edge).toEqual(full.edges.find((fullEdge) => fullEdge.id === edge.id));
     }
+  });
+});
+
+describe("canvas Tab stops", () => {
+  function indexEntry(id: string, kind: "table" | "group", groupId: string | null) {
+    return {
+      id,
+      kind,
+      name: id,
+      x: 0,
+      y: 0,
+      w: 240,
+      h: 86,
+      group_id: groupId,
+      color: null,
+      collapsed: false,
+      locked: false,
+      column_count: kind === "table" ? 2 : 0,
+      keys_h: kind === "table" ? 60 : 0,
+    };
+  }
+
+  test("TH-04.1 group and note nodes are not Tab stops of their own", () => {
+    const note = {
+      kind: "note" as const,
+      id: "note",
+      content: "Remember the index",
+      color: "yellow",
+      font_size: "m" as const,
+      x: 400,
+      y: 0,
+      w: 200,
+      h: 120,
+    };
+    const { nodes } = buildFlowElements(
+      [table("users", 0, { group_id: "accounts" }), note],
+      options({
+        groups: [
+          {
+            group: indexEntry("accounts", "group", null),
+            tables: [indexEntry("users", "table", "accounts")],
+          },
+        ],
+      }),
+    );
+    const focusableByType = new Map(nodes.map((node) => [node.type, node.focusable]));
+    expect(focusableByType.get("group-region")).toBe(false);
+    expect(focusableByType.get("sticky-note")).toBe(false);
+    // Tables stay Tab stops, named by their label.
+    expect(focusableByType.get("table")).not.toBe(false);
+  });
+});
+
+describe("canvas object names", () => {
+  test("TH-04.3 table nodes are buttons named by name, column count and relationship count", () => {
+    const tables = [
+      table("users", 0, { column_count: 6, relationship_count: 2 }),
+      table("posts", 400, { column_count: 1, relationship_count: 1 }),
+    ];
+    expect(tableAccessibleLabel(tables[0]!)).toBe("Table users, 6 columns, 2 relationships");
+    expect(tableAccessibleLabel(tables[1]!)).toBe("Table posts, 1 column, 1 relationship");
+    // Every level draws its own node type; each is a button, pressed while selected, named by
+    // its content (the card's hidden label), so no aria-label holds less than the card shows.
+    for (const detail of ["full", "keys", "compact"] as const) {
+      const { nodes } = buildFlowElements(
+        tables,
+        options({ detail, selectedIds: new Set(["users"]) }),
+      );
+      for (const node of nodes) {
+        expect(node.ariaRole).toBe("button");
+        expect(node.ariaLabel).toBeUndefined();
+        expect(node.domAttributes?.["aria-pressed"]).toBe(node.id === "users");
+      }
+    }
+    const collapsed = buildFlowElements([table("users", 0, { collapsed: true, h: 34 })], options())
+      .nodes[0]!;
+    expect(collapsed).toMatchObject({ type: "table-collapsed", ariaRole: "button" });
+    expect(collapsed.domAttributes?.["aria-pressed"]).toBe(false);
+    const stub = buildFlowElements([table("users", 0, { stub: true, columns: [] })], options())
+      .nodes[0]!;
+    expect(stub).toMatchObject({ type: "table-compact", ariaRole: "button" });
   });
 });

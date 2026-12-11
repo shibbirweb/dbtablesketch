@@ -12,6 +12,7 @@ import type {
   Operation,
   IssueList,
   ObjectDetail,
+  RelationshipRender,
   RelationshipStyle,
   RenderData,
   RequestPayload,
@@ -22,6 +23,9 @@ import type {
 import { getContext, setContext } from "svelte";
 
 import type { CoreClient } from "#lib/core";
+import { messages } from "#lib/i18n/en.ts";
+
+import { Announcer } from "./announcer.svelte.ts";
 
 export type ObjectCounts = { tables: number; columns: number; relationships: number };
 
@@ -70,9 +74,14 @@ export class CoreSession {
   readonly #changeListeners = new Set<(change: EventPayload<"changed">) => void>();
   /** Edits sent and not answered yet: undo and redo wait for them, so they undo the latest. */
   readonly #pendingEdits = new Set<Promise<unknown>>();
+  /** Says every change, undo and redo to screen readers (TH-04.3). */
+  readonly announcer: Announcer;
+  /** The merge key of the run said last: a run of merged changes (a nudge) is said once. */
+  #lastAnnouncedMergeKey: string | null = null;
 
-  constructor(client: CoreClient) {
+  constructor(client: CoreClient, announcer: Announcer = new Announcer()) {
     this.#client = client;
+    this.announcer = announcer;
     this.#stopListening = this.#listenTo(client);
   }
 
@@ -160,6 +169,7 @@ export class CoreSession {
       this.#pendingEdits.delete(applying);
     }
     await this.#refreshSummary();
+    this.#announceChange(label, mergeKey);
     return applied;
   }
 
@@ -205,6 +215,11 @@ export class CoreSession {
       this.#pendingEdits.delete(applying);
     }
     await this.#refreshSummary();
+    // The core names the step ("Import"); its history event has come in by now.
+    const importLabel = this.history.undoLabel;
+    if (importLabel !== null) {
+      this.#announceChange(importLabel, null);
+    }
     return applied;
   }
 
@@ -225,6 +240,7 @@ export class CoreSession {
       this.#pendingEdits.delete(layingOut);
     }
     await this.#refreshSummary();
+    this.#announceChange(label, null);
   }
 
   hasPendingEdits(): boolean {
@@ -298,16 +314,36 @@ export class CoreSession {
   }
 
   // A rename, its undo or redo: the name follows the core, never the UI's guess.
+  // Said as the design preview does: "Undone: <label>" and "Redone: <label>".
   async undo(): Promise<void> {
     await this.whenEditsSettle();
+    const label = this.history.undoLabel;
     await this.#client.request("undo", {});
     await this.#refreshSummary();
+    this.#lastAnnouncedMergeKey = null;
+    if (label !== null) {
+      this.announcer.say(messages.undoFeedback.undone(label));
+    }
   }
 
   async redo(): Promise<void> {
     await this.whenEditsSettle();
+    const label = this.history.redoLabel;
     await this.#client.request("redo", {});
     await this.#refreshSummary();
+    this.#lastAnnouncedMergeKey = null;
+    if (label !== null) {
+      this.announcer.say(messages.undoFeedback.redone(label));
+    }
+  }
+
+  /** Says a change by its undo label, once for a run of changes sharing a merge key. */
+  #announceChange(label: string, mergeKey: string | null): void {
+    const isSameRun = mergeKey !== null && mergeKey === this.#lastAnnouncedMergeKey;
+    this.#lastAnnouncedMergeKey = mergeKey;
+    if (!isSameRun) {
+      this.announcer.say(label);
+    }
   }
 
   /** The open diagram's name, dialect, read-only flag and counts. */
@@ -361,6 +397,18 @@ export class CoreSession {
   async renderScope(scope: Scope): Promise<RenderData[]> {
     const { render } = await this.#client.request("render.get", { scope, detail: "full" });
     return render;
+  }
+
+  /**
+   * Every relationship with its two ends, from the whole diagram's render data at the compact
+   * level (names and colors only), so a column's links are found wherever its tables are.
+   */
+  async relationshipEnds(): Promise<RelationshipRender[]> {
+    const { render } = await this.#client.request("render.get", {
+      scope: "all",
+      detail: "compact",
+    });
+    return render.filter((data): data is RelationshipRender => data.kind === "relationship");
   }
 
   /** Stops listening and stops the core. */

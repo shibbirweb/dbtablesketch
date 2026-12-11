@@ -1,0 +1,270 @@
+// TH-04.4: axe, with every default rule, finds no violations on the diagram list, the editor
+// (both pages, in several states) and every dialog, in light and dark.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+import { basePath } from "../../playwright.config";
+import { minutesAgo, saveDiagramsInBrowser } from "./browser-storage";
+import { card, openSample, sides } from "./canvas-behavior-pages";
+import {
+  blogId,
+  openBlogFromTheList,
+  renameDiagram,
+  saveInBrowser,
+  withoutFileSystemAccess,
+} from "./diagram-files";
+
+const colorSchemes = ["light", "dark"] as const;
+
+async function expectNoAxeViolations(page: Page, where: string) {
+  // A menu that is only closing sits outside a landmark and would be flagged.
+  await expect(page.locator("[data-bits-floating-content-wrapper]")).toHaveCount(0);
+  const colorScheme = (await page.locator("html").getAttribute("class"))?.includes("dark")
+    ? "dark"
+    : "light";
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(
+    results.violations,
+    `${where} (${colorScheme}): ${JSON.stringify(results.violations, null, 2)}`,
+  ).toEqual([]);
+}
+
+/** Runs the steps in light, then dark. */
+async function inBothThemes(page: Page, steps: () => Promise<void>) {
+  for (const colorScheme of colorSchemes) {
+    await page.emulateMedia({ colorScheme });
+    await steps();
+  }
+}
+
+/** Opens a dialog on the editor, checks it and closes it; `open` is how the dialog is opened. */
+async function checkDialog(
+  page: Page,
+  dialogName: string | RegExp,
+  open: () => Promise<void>,
+  where: string,
+  closeButtonName?: string,
+) {
+  await open();
+  await expect(page.getByRole("dialog", { name: dialogName })).toBeVisible();
+  await expectNoAxeViolations(page, where);
+  if (closeButtonName) {
+    await page
+      .getByRole("dialog", { name: dialogName })
+      .getByRole("button", { name: closeButtonName })
+      .click();
+  } else {
+    await page.keyboard.press("Escape");
+  }
+  await expect(page.getByRole("dialog", { name: dialogName })).toHaveCount(0);
+}
+
+async function openFileMenuItem(page: Page, itemName: string | RegExp) {
+  await page
+    .getByRole("navigation", { name: "Menu" })
+    .getByRole("button", { name: "File" })
+    .click();
+  await page.getByRole("menuitem", { name: itemName }).click();
+}
+
+async function openColumnMenuItem(page: Page, itemName: string | RegExp) {
+  await card(page, "orders").locator('[data-column-row="orders.user_id"]').dblclick();
+  await page
+    .getByRole("tabpanel", { name: "Tables" })
+    .getByRole("button", { name: "More actions for column user_id" })
+    .click();
+  await page.getByRole("menuitem", { name: itemName }).click();
+}
+
+test.describe("axe on every screen", () => {
+  test("TH-04.4 the diagram list", async ({ page }) => {
+    await page.goto(`${basePath}/`);
+    await expect(page.getByText("No diagrams in this browser yet")).toBeVisible();
+    await saveDiagramsInBrowser(page, [
+      { id: "blog", name: "Blog", dialect: "postgresql", tableCount: 3, savedAt: minutesAgo(5) },
+      { id: "shop", name: "Shop", dialect: "mysql", tableCount: 12, savedAt: minutesAgo(90) },
+    ]);
+    await page.reload();
+    await expect(
+      page.getByRole("list", { name: "Your diagrams" }).getByRole("article"),
+    ).toHaveCount(2);
+    await inBothThemes(page, () => expectNoAxeViolations(page, "the diagram list"));
+  });
+
+  for (const side of sides) {
+    test(`TH-04.4 the editor on both pages: plain, a selected table, comments shown, the Issues panel open, the relationship popup (${side})`, async ({
+      page,
+    }) => {
+      // Ten axe runs on a full editor take longer than the default 30 seconds.
+      test.setTimeout(120_000);
+      await openSample(page, side);
+      await inBothThemes(page, () => expectNoAxeViolations(page, `the editor, ${side}`));
+
+      await card(page, "users")
+        .locator(".table-header")
+        .click({ position: { x: 40, y: 12 } });
+      await inBothThemes(page, () => expectNoAxeViolations(page, `a selected table, ${side}`));
+
+      const commentsToggle = page.getByRole("button", { name: /^Show comments/ });
+      await commentsToggle.click();
+      await expect(card(page, "users").locator("[data-table-comment]")).toBeVisible();
+      await inBothThemes(page, () => expectNoAxeViolations(page, `comments shown, ${side}`));
+      await commentsToggle.click();
+
+      const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
+      if ((await issuesToggle.getAttribute("aria-pressed")) !== "true") {
+        await issuesToggle.click();
+      }
+      await expect(page.getByRole("complementary", { name: "Issues" })).toBeVisible();
+      await inBothThemes(page, () => expectNoAxeViolations(page, `the Issues panel, ${side}`));
+
+      await openColumnMenuItem(page, "Edit link to users.id");
+      await expect(page.getByRole("dialog", { name: /^Relationship between/ })).toBeVisible();
+      await inBothThemes(page, () =>
+        expectNoAxeViolations(page, `the relationship popup, ${side}`),
+      );
+    });
+
+    test(`TH-04.4 presentation mode (${side})`, async ({ page }) => {
+      await openSample(page, side);
+      await page.getByRole("button", { name: "Present", exact: true }).click();
+      await expect(page.getByRole("toolbar", { name: "Presentation tools" })).toBeVisible();
+      await inBothThemes(page, () => expectNoAxeViolations(page, `presentation mode, ${side}`));
+    });
+
+    test(`TH-04.4 the keyboard shortcuts sheet and the command palette (${side})`, async ({
+      page,
+    }) => {
+      await openSample(page, side);
+      await inBothThemes(page, async () => {
+        await checkDialog(
+          page,
+          "Keyboard shortcuts",
+          () => page.keyboard.press("ControlOrMeta+/"),
+          `the shortcuts sheet, ${side}`,
+        );
+        await checkDialog(
+          page,
+          "Command palette",
+          () => page.keyboard.press("ControlOrMeta+k"),
+          `the command palette, ${side}`,
+        );
+      });
+    });
+
+    test(`TH-04.4 the About dialog (${side})`, async ({ page }) => {
+      await openSample(page, side);
+      await inBothThemes(page, () =>
+        checkDialog(
+          page,
+          "About DBTableSketch",
+          async () => {
+            await page.getByRole("button", { name: "Help", exact: true }).click();
+            await page.getByRole("menuitem", { name: "About DBTableSketch" }).click();
+          },
+          `the About dialog, ${side}`,
+        ),
+      );
+    });
+  }
+
+  // The preview has no Diagram settings dialog and links columns inline in the Tables list.
+  test("TH-04.4 the Diagram settings dialog", async ({ page }) => {
+    await openSample(page, "real");
+    await inBothThemes(page, () =>
+      checkDialog(
+        page,
+        "Diagram settings",
+        () => openFileMenuItem(page, /^Diagram settings/),
+        "the Diagram settings dialog",
+      ),
+    );
+  });
+
+  test("TH-04.4 the Link column dialog", async ({ page }) => {
+    await openSample(page, "real");
+    await inBothThemes(page, () =>
+      checkDialog(
+        page,
+        /^Link/,
+        () => openColumnMenuItem(page, /^Link to/),
+        "the Link column dialog",
+      ),
+    );
+  });
+
+  test("TH-04.4 the Reset all positions dialog", async ({ page }) => {
+    await openSample(page, "preview");
+    await inBothThemes(page, () =>
+      checkDialog(
+        page,
+        "Are you sure you want to reset all positions?",
+        async () => {
+          await page.getByRole("button", { name: "More canvas options" }).click();
+          await page.getByRole("menuitem", { name: /^Reset all positions/ }).click();
+        },
+        "the Reset all positions dialog",
+      ),
+    );
+  });
+
+  test("TH-04.4 the New diagram dialog", async ({ page }) => {
+    await page.goto(`${basePath}/`);
+    await expect(page.getByRole("heading", { level: 1, name: "Your diagrams" })).toBeVisible();
+    await inBothThemes(page, () =>
+      checkDialog(
+        page,
+        "New diagram",
+        () => page.getByRole("button", { name: "New diagram" }).click(),
+        "the New diagram dialog",
+      ),
+    );
+  });
+
+  test("TH-04.4 the Delete diagram dialog", async ({ page }) => {
+    await page.goto(`${basePath}/`);
+    await expect(page.getByText("No diagrams in this browser yet")).toBeVisible();
+    await saveDiagramsInBrowser(page, [
+      { id: "blog", name: "Blog", dialect: "postgresql", tableCount: 3, savedAt: minutesAgo(5) },
+    ]);
+    await page.reload();
+    await inBothThemes(page, () =>
+      checkDialog(
+        page,
+        'Delete "Blog"?',
+        async () => {
+          await page.getByRole("button", { name: "Actions for Blog" }).click();
+          await page.getByRole("menuitem", { name: "Delete" }).click();
+        },
+        "the Delete diagram dialog",
+      ),
+    );
+  });
+
+  for (const colorScheme of colorSchemes) {
+    test(`TH-04.4 the Leave without saving dialog (${colorScheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await withoutFileSystemAccess(page);
+      await openBlogFromTheList(page);
+      await saveInBrowser(page);
+      await renameDiagram(page, "Company blog");
+      await checkDialog(
+        page,
+        "Save changes before leaving?",
+        () => page.getByRole("link", { name: "Back to your diagrams" }).click(),
+        "the Leave without saving dialog",
+        "Cancel",
+      );
+    });
+  }
+
+  test("TH-04.4 a read-only tab", async ({ page, context }) => {
+    await withoutFileSystemAccess(page);
+    await openBlogFromTheList(page);
+    await saveInBrowser(page);
+    const secondTab = await context.newPage();
+    await secondTab.goto(`${basePath}/d/${blogId}`);
+    await expect(secondTab.getByTestId("read-only-banner")).toContainText("read-only here");
+    await inBothThemes(secondTab, () => expectNoAxeViolations(secondTab, "a read-only tab"));
+  });
+});

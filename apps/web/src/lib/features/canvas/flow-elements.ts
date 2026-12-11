@@ -329,6 +329,14 @@ function reuse<Element>(
   return element;
 }
 
+/**
+ * What a screen reader calls a table on the canvas, at every level: "Table users, 6 columns,
+ * 2 relationships" (TH-04.3), the design preview's name.
+ */
+export function tableAccessibleLabel(table: TableRender): string {
+  return messages.tableNodeLabel(table.name, table.column_count, table.relationship_count);
+}
+
 /** A table's node, the previous object while its render data, selection and settings are the same. */
 function tableNodeFor(
   table: TableRender,
@@ -372,11 +380,15 @@ function tableNodeFor(
         ...(table.stub || table.locked ? { draggable: false } : {}),
         selectable: !table.stub,
         deletable: false,
-        ariaLabel: messages.tableNodeLabel(
-          table.name,
-          table.column_count,
-          table.relationship_count,
-        ),
+        // A button that is pressed while selected, as the design preview's card (TH-04.3), at
+        // every level; Svelte Flow's "node" role description is dropped so it reads as a button.
+        // Like the preview's, it is named by its content (the card's hidden label,
+        // `tableAccessibleLabel`), so the name holds the text it shows.
+        ariaRole: "button",
+        domAttributes: {
+          "aria-pressed": isSelected,
+          "aria-roledescription": undefined,
+        },
       };
   // A node built from a local box is never reused: the next build takes the core's box.
   reusableNodes.set(table.id, { data: localBox ? {} : reuseKey, element: node });
@@ -589,6 +601,8 @@ function groupNodeFor(
     data: { group, width: region.w },
     draggable: false,
     selectable: false,
+    // The group header button inside is the Tab stop (TH-04.1); the wrapper has no name or ring.
+    focusable: false,
     zIndex: -1,
   }));
 }
@@ -729,6 +743,8 @@ export function buildFlowElements(
         data: { note },
         // Dragged by Svelte Flow like a table (its `nodesDraggable`); selected by its own press.
         selectable: false,
+        // The note button inside is the Tab stop (TH-04.1); the wrapper has no name or ring.
+        focusable: false,
       })),
     );
   }

@@ -22,7 +22,7 @@
   import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
 
   import { useCanvasState } from "../canvas-state.svelte.ts";
-  import { drawsComments, type TableNode } from "../flow-elements.ts";
+  import { drawsComments, tableAccessibleLabel, type TableNode } from "../flow-elements.ts";
   import { cardColumnOf, cardTableOf } from "../table-card-values.ts";
   import { startTableResize } from "../table-resize.ts";
 
@@ -44,6 +44,18 @@
    */
   const hasHandleComponents = $derived(type === "table");
   const handlePositions = { left: Position.Left, right: Position.Right } as const;
+  /**
+   * Svelte Flow draws a handle as a "Handle" button with tabindex -1; inside the table's button
+   * that is a control in a control and adds "Handle" to the table's name (TH-04.3, axe
+   * nested-interactive). The dots are for the pointer only; the keyboard links a column with
+   * its Edit link to (part 2 of TH-04), so they are hidden from assistive tech.
+   */
+  const handleOutOfAccessibilityTree = {
+    role: undefined,
+    "aria-label": undefined,
+    tabindex: undefined,
+    "aria-hidden": "true",
+  } as const;
 
   function startResize(event: PointerEvent, edge: ResizeEdge) {
     startTableResize(event, edge, canvas, {
@@ -60,6 +72,7 @@
     type="source"
     position={handlePositions[side]}
     id="{column.id}-{side}"
+    {...handleOutOfAccessibilityTree}
     class="column-dot {canvas.isConnecting || isDrawnSelected
       ? 'opacity-100'
       : 'opacity-0 group-hover/table:opacity-100'}"
@@ -67,6 +80,7 @@
 {/snippet}
 
 <TableCard
+  accessibleLabel={tableAccessibleLabel(table)}
   table={cardTableOf(table, width ?? table.w)}
   columns={cardColumns}
   isSelected={isDrawnSelected}
@@ -98,6 +112,7 @@
         type="source"
         position={handlePositions[side]}
         id="table-{side}"
+        {...handleOutOfAccessibilityTree}
         class="table-anchor"
         isConnectable={false}
         style="top: 17px;"

@@ -51,7 +51,10 @@
     "rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none aria-pressed:text-blueprint";
 </script>
 
-<header class="flex h-11 shrink-0 items-center gap-1 border-b bg-card px-1.5 sm:gap-2 sm:px-2">
+<header
+  data-editor-region="top-bar"
+  class="flex h-11 shrink-0 items-center gap-1 border-b bg-card px-1.5 sm:gap-2 sm:px-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+>
   <Tooltip.Provider>
     <Tooltip.Root>
       <Tooltip.Trigger>

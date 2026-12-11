@@ -222,7 +222,7 @@ test.describe("open and save", () => {
     ).toBeVisible();
   });
 
-  test("axe finds no accessibility violations on an opened diagram and the not-found page, in light and dark", async ({
+  test("TH-04.4 axe finds no accessibility violations on an opened diagram and the not-found page, in light and dark", async ({
     page,
   }) => {
     await withoutFileSystemAccess(page);

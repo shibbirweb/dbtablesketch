@@ -5,6 +5,7 @@ import blogFileText from "../../../../../packages/file-format/fixtures/valid/blo
 import newerBlogFileText from "../../../../../packages/file-format/fixtures/newer/blog-version-6.dbts.json?raw";
 import { CoreRequestError, newObjectId, startCoreWorker } from "#lib/core";
 
+import { Announcer } from "./announcer.svelte.ts";
 import { CoreSession } from "./core-session.svelte.ts";
 import { DiagramIndex } from "./diagram-index.svelte.ts";
 
@@ -129,5 +130,91 @@ describe("CoreSession", () => {
     expect(index.get(tagsId)).toMatchObject({ name: "labels", x: 1200, y: 300 });
     const freshEntries = await session.objectIndex();
     expect(index.entries).toEqual(new Map(freshEntries.map((entry) => [entry.id, entry])));
+  });
+});
+
+describe("CoreSession announcements", () => {
+  /** An announcer that keeps every message it is asked to say, in order. */
+  class RecordingAnnouncer extends Announcer {
+    said: string[] = [];
+
+    override say(message: string): void {
+      this.said.push(message);
+      super.say(message);
+    }
+  }
+
+  async function announcingSession(): Promise<{
+    session: CoreSession;
+    announcer: RecordingAnnouncer;
+    tableId: string;
+  }> {
+    const announcer = new RecordingAnnouncer();
+    const session = new CoreSession(startCoreWorker(), announcer);
+    sessions.push(session);
+    await session.start("test");
+    await session.open(bytesOf(blogFileText));
+    const tableId = newObjectId();
+    await session.apply("Table tags added", [
+      { op: "table.add", table: { id: tableId, name: "tags" }, position: { x: 900, y: 0 } },
+    ]);
+    announcer.said = [];
+    return { session, announcer, tableId };
+  }
+
+  test("TH-04.3 an applied change is announced by its undo label", async () => {
+    const { session, announcer, tableId } = await announcingSession();
+    await session.apply("Rename table tags to labels", [
+      { op: "table.update", id: tableId, set: { name: "labels" } },
+    ]);
+    expect(announcer.said).toEqual(["Rename table tags to labels"]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(announcer.message).toBe("Rename table tags to labels");
+  });
+
+  test("TH-04.3 a nudge run is announced once", async () => {
+    const { session, announcer, tableId } = await announcingSession();
+    for (const x of [912, 924, 936]) {
+      await session.apply(
+        "Move table tags",
+        [{ op: "layout.move", moves: [{ id: tableId, x, y: 0 }] }],
+        "nudge:1",
+      );
+    }
+    expect(announcer.said).toEqual(["Move table tags"]);
+    // A new run says it again, and so does any change between two runs.
+    await session.apply(
+      "Move table tags",
+      [{ op: "layout.move", moves: [{ id: tableId, x: 948, y: 0 }] }],
+      "nudge:2",
+    );
+    await session.apply("Rename table tags to labels", [
+      { op: "table.update", id: tableId, set: { name: "labels" } },
+    ]);
+    await session.apply(
+      "Move table labels",
+      [{ op: "layout.move", moves: [{ id: tableId, x: 960, y: 0 }] }],
+      "nudge:2",
+    );
+    expect(announcer.said).toEqual([
+      "Move table tags",
+      "Move table tags",
+      "Rename table tags to labels",
+      "Move table labels",
+    ]);
+  });
+
+  test("TH-04.3 undo and redo are announced", async () => {
+    const { session, announcer, tableId } = await announcingSession();
+    await session.apply("Rename table tags to labels", [
+      { op: "table.update", id: tableId, set: { name: "labels" } },
+    ]);
+    await session.undo();
+    await session.redo();
+    expect(announcer.said).toEqual([
+      "Rename table tags to labels",
+      "Undone: Rename table tags to labels",
+      "Redone: Rename table tags to labels",
+    ]);
   });
 });

@@ -1,7 +1,7 @@
 <script lang="ts">
   // A sticky note (SN-01 to SN-04), the shared note (`canvas-ui/sticky-note.svelte`, the design
   // preview's): its text on its color with a strip of tape across the top. Pressing it selects it
-  // and Svelte Flow drags it; double-clicking it or Enter opens it for writing; a selected note
+  // and Svelte Flow drags it; double-clicking it or Enter opens it for writing, Space selects it; a selected note
   // shows its resize handles and the toggle that opens its toolbar (color, text size, Delete).
   import type { Node, NodeProps } from "@xyflow/svelte";
 
@@ -64,4 +64,5 @@
     selection.clear();
   }}
   onEditingDone={() => (canvas.noteToEdit = null)}
+  onSelectWithKeyboard={(noteId) => canvas.callbacks.selectNote(noteId)}
 />

@@ -35,7 +35,8 @@
 
 <footer
   data-testid="status-bar"
-  class="flex h-7 shrink-0 items-center gap-4 border-t bg-card px-3 font-mono text-[11px] text-muted-foreground"
+  data-editor-region="status-bar"
+  class="flex h-7 shrink-0 items-center gap-4 border-t bg-card px-3 font-mono text-[11px] text-muted-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
 >
   {#if dialectControl}
     {@render dialectControl()}
