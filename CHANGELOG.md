@@ -37,6 +37,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Changed
 
+- Warning and delete colors are easier to read in both themes, and tables with an imported color outside the palette get a lighter header tint.
 - Info tooltips, such as the linked file's and a table's or column's comment icon, now open on click and with Enter or Space, not only on hover.
 - The Online shop and Blog cards on the start page are now under Design previews, each with a Preview badge: they are demos of the full editor as it is being designed and show features that are not built yet. Create your own diagram for what the editor can do today.
 - New diagrams draw relationship ends with crow's foot markers, as the design preview does; labels (`1`, `0..*`) are still in File > Diagram settings.
