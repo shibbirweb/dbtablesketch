@@ -216,9 +216,42 @@ describe("buildFlowElements", () => {
   test("PF-01.2 below 25% a line keeps its ends and label, as the preview's Table names only, and takes no pointer", () => {
     const render = [table("posts", 600), table("users", 0), line];
     const nameOnly = buildFlowElements(render, options({ detail: "compact", lineLabels: "kind" }));
-    expect(nameOnly.edges[0]!.data).toMatchObject({ label: "N:1", isPickable: false });
+    expect(nameOnly.edges[0]!.data).toMatchObject({
+      label: "N:1",
+      isPickable: false,
+      showsEnds: true,
+    });
     const keys = buildFlowElements(render, options({ detail: "keys", lineLabels: "kind" }));
-    expect(keys.edges[0]!.data).toMatchObject({ label: "N:1", isPickable: true });
+    expect(keys.edges[0]!.data).toMatchObject({ label: "N:1", isPickable: true, showsEnds: true });
+  });
+
+  test("PF-01.5 below 25% lines are drawn without their ends and labels from 500 lines built", () => {
+    const linesBuilt = (count: number) => [
+      table("users", 0),
+      ...Array.from({ length: count }, (_, position) => table(`posts${position}`, 600)),
+      ...Array.from({ length: count }, (_, position) => ({
+        ...line,
+        id: `line${position}`,
+        from: { table_id: `posts${position}`, column_id: `posts${position}-ref` },
+      })),
+    ];
+    const many = linesBuilt(500);
+    const nameOnly = buildFlowElements(many, options({ detail: "compact", lineLabels: "kind" }));
+    expect(nameOnly.edges).toHaveLength(500);
+    expect(nameOnly.edges.every((edge) => !edge.data!.showsEnds && edge.data!.label === null)).toBe(
+      true,
+    );
+    const keys = buildFlowElements(many, options({ detail: "keys", lineLabels: "kind" }));
+    expect(keys.edges.every((edge) => edge.data!.showsEnds && edge.data!.label === "N:1")).toBe(
+      true,
+    );
+    const fewer = buildFlowElements(
+      linesBuilt(499),
+      options({ detail: "compact", lineLabels: "kind" }),
+    );
+    expect(fewer.edges.every((edge) => edge.data!.showsEnds && edge.data!.label === "N:1")).toBe(
+      true,
+    );
   });
 
   test("CV-12.2 a collapsed table's lines end on its header handles", () => {

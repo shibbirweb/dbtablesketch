@@ -16,8 +16,9 @@
 // - a group's region is its own node behind the tables, hugging all its tables (from the light
 //   index for tables not drawn), as the design preview draws it; groups are not parent nodes
 // - notes are nodes Svelte Flow drags like tables
-// - a line carries its label (RL-10.3) at every level, as the design preview draws it: its kind
-//   or its constraint name; below 25% (the compact level) it does not take the pointer
+// - a line carries its label (RL-10.3) and its ends at every level, as the design preview draws
+//   them, its label being its kind or its constraint name; below 25% (the compact level) it does
+//   not take the pointer, and from 500 lines built it is drawn without them (PF-01.5)
 import type {
   Detail,
   Dialect,
@@ -40,6 +41,7 @@ import type { ColumnDisplay } from "#lib/state/layout-state.svelte.ts";
 import type { Box } from "./relationship-route.ts";
 
 import {
+  areLineEndsDrawn,
   columnRowHeight,
   columnRowMiddles,
   commentLineHeight,
@@ -60,9 +62,14 @@ export type RelationshipEdgeData = {
   relationship: RelationshipRender;
   /**
    * Whether the line takes the pointer: above the compact level only, so the level with the most
-   * lines draws one path less for each (PF-01.4). Its ends and label are drawn at every level.
+   * lines draws one path less for each (PF-01.4).
    */
   isPickable: boolean;
+  /**
+   * Whether its ends (RL-10) and label (RL-10.3) are drawn: at every level, as the design
+   * preview draws them, but below 25% only while fewer than 500 lines are built (PF-01.5).
+   */
+  showsEnds: boolean;
   style: RelationshipStyle;
   isSelected: boolean;
   /** Selected, or touching a selected table (CV-09). */
@@ -277,6 +284,7 @@ export type BuildOptions = SelectionOptions & {
 export type BuildContext = Omit<BuildOptions, "previousNodes" | "previousEdges"> & {
   settingsKey: string;
   isPickable: boolean;
+  showsEnds: boolean;
   style: RelationshipStyle;
   tableById: ReadonlyMap<Id, TableRender>;
   relationshipById: ReadonlyMap<Id, RelationshipRender>;
@@ -377,11 +385,12 @@ function tableNodeFor(
 
 /**
  * A line's label (RL-10.3), named from its foreign key end's table and column, at every level:
- * at the name-only level too, as the design preview's Table names only (PF-01.2, D8).
+ * at the name-only level too, as the design preview's Table names only (PF-01.2, D8), unless the
+ * lines there are too many to draw with their ends (PF-01.5).
  */
 function relationshipLabel(relationship: RelationshipRender, context: BuildContext): string | null {
   const lineLabels = context.lineLabels ?? "none";
-  if (lineLabels === "none") {
+  if (lineLabels === "none" || !context.showsEnds) {
     return null;
   }
   const fromTable = context.tableById.get(relationship.from.table_id);
@@ -430,13 +439,14 @@ function relationshipEdgeFor(
   // A bent line routes round the tables; the selected hand-shaped line needs them for Tidy line.
   const obstacles =
     relationship.bend || (isSelected && relationship.route) ? context.tableBoxes : [];
-  const { isPickable, style } = context;
+  const { isPickable, showsEnds, style } = context;
   const label = relationshipLabel(relationship, context);
   const edgeKey = [
     label,
     sourceHandle,
     targetHandle,
     isPickable,
+    showsEnds,
     style,
     isSelected,
     isHighlighted,
@@ -466,6 +476,7 @@ function relationshipEdgeFor(
           data: {
             relationship,
             isPickable,
+            showsEnds,
             style,
             isSelected,
             isHighlighted,
@@ -677,6 +688,7 @@ export function buildFlowElements(
     columnDisplay,
     settingsKey,
     isPickable: options.detail !== "compact",
+    showsEnds: areLineEndsDrawn(options.detail, drawnRelationships.length),
     style: options.relationshipStyle ?? "labels",
     tableById,
     relationshipById,
