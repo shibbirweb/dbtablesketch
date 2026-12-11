@@ -67,7 +67,7 @@ The parts run one at a time, in order.
 ## Status
 
 - [x] Plan drafted 2026-12-12.
-- [ ] Part 1 Core warnings (D5 round 1: the lean issue badge pushed, CI measuring)
+- [x] Part 1 Core warnings
 - [ ] Part 2 Issue fixes
 - [ ] Part 3 Link suggestion
 - [ ] Part 4 Parity and ready
@@ -83,10 +83,8 @@ The parts run one at a time, in order.
 
 ## Handoff
 
-- Done (part 1, blocked at Steps 3, CI): the three rules in `apps/web/src/lib/core/ts-core/validation/warning-rules.ts` (`idColumnWithoutRelationship`, `foreignKeyWithoutIndex`, `oneToOneNotUnique`, registered after `enum_without_values`) with the preview's messages and object ids; `SuggestedLink` and `Issue.suggested_link?` in `packages/core-protocol/src/events.ts`; 13 Vitest tests named EX-12.4 in `validation/preview-warnings.test.ts` (both samples give exactly the preview's messages for the three codes); the conformance check "EX-12.4 validate warns about ..." in `packages/core-protocol/conformance/checks/validation-checks.ts` (passes on the TypeScript core, blog fixture unchanged); the codes in `docs/plans/06-data-model.md` (Validation) and `docs/plans/09-core-interface.md` (the `issues` event row and Issue codes); `findings.md` with W1 to W3, X1 to X4, S1, For part 2, For part 3, Q1 to Q3. Commits `83bf33b`, `ad829d3`. Local: web Vitest 696 passed, core-protocol 9 passed, `bun run check` and no-em-dash clean.
-- Fixed while doing it: the preview's key type counts every column of a composite primary key as primary (`keyTypeOf`, `preview-objects.ts` 109) and a one-column unique index as unique, so the rules read keys that way (`isPrimaryKeyColumn`, `isUniqueColumn`); otherwise the blog listed post_media.media_id and post_tags.tag_id and the shop supplier_warehouses.supplier_id, which the preview does not. This answers the part file's question on a unique index for one-to-one (Q2).
-- CI on `ad829d3`: 29 check runs, 26 success, `acceptance` skipped, `performance` and `passed` failed. Every e2e shard (app 1 to 3, parity 1 and 2) passes, so no e2e expectation changed. The performance failure is this part's: see Q3 in `findings.md` (PF-01.4, PF-01.5 at 2,000 tables and PF-03.1, from about 2,000 and 672 new `foreign_key_without_index` badges on the generated diagrams). Nothing was changed for it yet; budgets untouched. The handoff commit after `ad829d3` is docs only, so its performance job runs no tests: read `ad829d3`'s.
-- Left: Q3's answer, then the fix it picks, CI green on the head commit, tick part 1. Then parts 2 to 4.
-- Decisions: D1 to D4 (no new one).
-- Files: the above, `findings.md`.
-- Open questions: Q3 (blocks part 1; recommended (a)); Q1 (for part 2, recommended: follow the preview's `uuid`).
+- Done: part 1. The three rules in `apps/web/src/lib/core/ts-core/validation/warning-rules.ts` (`idColumnWithoutRelationship`, `foreignKeyWithoutIndex`, `oneToOneNotUnique`, registered after `enum_without_values`) with the preview's messages and object ids, reading keys as the preview's key type (`isPrimaryKeyColumn`, `isUniqueColumn`: each column of a composite primary key is primary, a one-column unique index is unique); `SuggestedLink` and `Issue.suggested_link?` in `packages/core-protocol/src/events.ts`; 13 Vitest tests named EX-12.4 in `validation/preview-warnings.test.ts` (both samples give exactly the preview's messages for the three codes and the shop's suggested links its "Link to" labels); the conformance check "EX-12.4 validate warns about ..." in `validation-checks.ts` (blog fixture unchanged); the codes in `docs/plans/06-data-model.md` and `docs/plans/09-core-interface.md`; `findings.md` (W1 to W3, X1 to X4, S1, P1, For part 2, For part 3, Q1 to Q3). The issue badge in the shared `TableCard` drawn lean (D5, P1), which brought the performance job back within every budget. Commits `83bf33b`, `ad829d3`, `6498c72`, `b48e629` and this one. CI on `b48e629`: 29 of 29 check runs success.
+- Left: parts 2 to 4. The real canvas now shows the preview's badges on both samples (new on the shop: customer_loyalty_program_memberships, order_items, payments; on the blog: page_views, post_revisions); no e2e expectation changed.
+- Decisions: D5 (the speed fixtures stay; the badge is made cheap) and D6 (`uuid` for "Add an id primary key", for part 2).
+- Files: the above; part 2 starts from `findings.md`, For part 2.
+- Open questions: none.
