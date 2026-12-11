@@ -112,25 +112,45 @@ for (const side of sides) {
     }) => {
       await openSample(page, side);
       await closeIssuesPanel(page);
+      // At 100% (the preview opens fitted to the view), so the diagram is wider than the view.
+      await page.keyboard.press("ControlOrMeta+0");
+      await expect.poll(async () => Math.round((await boxOf(card(page, "users"))).width)).toBe(240);
       await focusTable(page, "users");
-      // A table's comment icons (users: the table's and email's) come right after it.
-      await tabToCommentIcon(page, "users");
-      await tabToCommentIcon(page, "users");
-      await pressAndExpectTable(page, "Tab", "orders");
-      await tabToCommentIcon(page, "orders");
-      await tabToCommentIcon(page, "orders");
-      await pressAndExpectTable(page, "Tab", "order_items");
-      // The next row starts at its left-most table.
-      await pressAndExpectTable(page, "Tab", "audit_events");
-      await pressAndExpectTable(page, "Shift+Tab", "order_items");
 
-      await focusTable(page, "categories");
-      await pressAndExpectTable(page, "Tab", "products");
-      await tabToCommentIcon(page, "products");
-      await pressAndExpectTable(page, "Tab", "reviews");
-      expect(await isInsideCanvas(page, "archived_orders")).toBe(false);
-      await pressAndExpectTable(page, "Tab", "archived_orders");
-      await expect.poll(() => isInsideCanvas(page, "archived_orders")).toBe(true);
+      // From users to the last table: rows top to bottom, each left to right, a table's comment
+      // icons right after it (users: the table's and email's), each table wholly in view once
+      // it has focus, and at least one out of view before.
+      const tablesFromUsers: [tableId: string, commentIconCount: number][] = [
+        ["users", 2],
+        ["orders", 2],
+        ["order_items", 0],
+        ["audit_events", 1],
+        ["categories", 0],
+        ["products", 1],
+        ["reviews", 0],
+        ["archived_orders", 1],
+        ["shipment_events", 0],
+        ["shipments", 1],
+        ["warehouses", 0],
+        ["supplier_warehouses", 1],
+        ["suppliers", 0],
+        ["customer_loyalty_program_memberships", 0],
+      ];
+      const pannedTo: string[] = [];
+      for (let position = 0; position < tablesFromUsers.length - 1; position += 1) {
+        const [tableId, commentIconCount] = tablesFromUsers[position]!;
+        const [nextTableId] = tablesFromUsers[position + 1]!;
+        for (let icon = 0; icon < commentIconCount; icon += 1) {
+          await tabToCommentIcon(page, tableId);
+        }
+        if (!(await isInsideCanvas(page, nextTableId))) {
+          pannedTo.push(nextTableId);
+        }
+        await pressAndExpectTable(page, "Tab", nextTableId);
+        await expect.poll(() => isInsideCanvas(page, nextTableId)).toBe(true);
+      }
+      expect(pannedTo.length).toBeGreaterThan(0);
+      await pressAndExpectTable(page, "Shift+Tab", "suppliers");
     });
 
     test(`TH-04.2 Shift+Tab from the first table leaves the canvas backward (${side})`, async ({
@@ -165,14 +185,16 @@ for (const side of sides) {
       await page.keyboard.press("Enter");
       await expect(card(page, "products")).toHaveClass(/ring-2/);
       const before = await boxOf(card(page, "products"));
+      // Screen pixels per diagram unit: products is 250 units wide (the preview opens fitted).
+      const scale = before.width / 250;
 
       await page.keyboard.press("ArrowRight");
       await expect
-        .poll(async () => (await boxOf(card(page, "products"))).x - before.x)
+        .poll(async () => ((await boxOf(card(page, "products"))).x - before.x) / scale)
         .toBeCloseTo(12, 0);
       await page.keyboard.press("Shift+ArrowDown");
       await expect
-        .poll(async () => (await boxOf(card(page, "products"))).y - before.y)
+        .poll(async () => ((await boxOf(card(page, "products"))).y - before.y) / scale)
         .toBeCloseTo(48, 0);
       expect(await focusedTableId(page)).toBe("products");
 
