@@ -272,11 +272,17 @@ storage.
   popup (compared as an element, and its place beside the line)
 - Left out of the per-object comparison (hidden in both pages, listed in
   `design-parity-pages.ts`): the grid (compared by the whole-canvas audit),
-  issue badges (each page counts issues by its own rules, CV-23.1), locked
-  tables (TB-14), line labels (RL-10.3), hand-shaped lines and a selected
-  line's segment and corner handles (RL-12), and the canvas toolbar,
-  controls and minimap. Groups, notes, the collapse chevron, attribute
-  badges and MySQL `unsigned` are compared
+  issue badges (each page counts issues by its own rules, CV-23.1), and the
+  canvas toolbar, controls and minimap (each compared in its own test).
+  Locked tables, hand-shaped lines, groups, notes, the collapse chevron,
+  attribute badges and MySQL `unsigned` are compared
+- More states, each in a spec of its own: `design-parity-open-table-header.spec.ts`,
+  `design-parity-hand-shaped-line.spec.ts`, `design-parity-context-submenus.spec.ts`,
+  `design-parity-canvas-controls.spec.ts` and
+  `design-parity-presentation-drawings.spec.ts`
+- Recorded difference (D7, for the owner): the real index rows (kind,
+  columns, name, grip, `...`; IX-02 to IX-05) differ from the preview's
+  simpler rows (columns, Unique, Delete); their comparison stays `test.fixme`
 - Accepted differences (owner approved): the real canvas keeps 12 table
   colors (TB-04) where the preview's menus offer 6 (2026-12-02); the color
   menus differ by those items and are compared on what both have. At the

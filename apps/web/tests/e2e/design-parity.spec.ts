@@ -107,7 +107,7 @@ for (const theme of themes) {
 }
 
 for (const theme of themes) {
-  test(`TB-13.1 a collapsed table and the lines meeting its header match the design preview in the ${theme} theme`, async ({
+  test(`TB-13.1 and CV-19.4 a collapsed table and the lines meeting its header match the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);
@@ -150,7 +150,7 @@ for (const theme of themes) {
 }
 
 for (const theme of themes) {
-  test(`TB-14.1 a locked table with its lock icon matches the design preview in the ${theme} theme`, async ({
+  test(`TB-14.1 and CV-19.4 a locked table with its lock icon matches the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);
@@ -287,7 +287,7 @@ for (const display of ["Keys only", "Table names only"] as const) {
 }
 
 for (const theme of themes) {
-  test(`CV-23.1 a table with an issue badge matches the design preview in the ${theme} theme`, async ({
+  test(`CV-23.1 and CV-19.4 a table with an issue badge matches the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);
@@ -657,7 +657,7 @@ for (const theme of themes) {
 }
 
 for (const theme of themes) {
-  test(`RL-04.3 a hovered line, its two columns and its tooltip match the design preview in the ${theme} theme`, async ({
+  test(`RL-04.3 and CV-19.4 a hovered line, its two columns and its tooltip match the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);
@@ -697,7 +697,7 @@ for (const theme of themes) {
 const contextMenu = "[data-canvas-context-menu]";
 
 for (const theme of themes) {
-  test(`RL-12.5 a hand-shaped line's expanded popup and right-click menu, with Tidy line and Reset line, match the design preview in the ${theme} theme`, async ({
+  test(`RL-12.5 and CV-19.4 a hand-shaped line's expanded popup and right-click menu, with Tidy line and Reset line, match the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);

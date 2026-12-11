@@ -294,13 +294,12 @@ export async function acceptedImageAreas(preview: CanvasSide): Promise<AcceptedA
 }
 
 /**
- * What the real canvas cannot draw yet is hidden in both, each until its slice
- * (PROGRESS.md Next up): the grid (compared by the audit, not per object), issue badges
- * (CV-23.1: the preview's own issue rules count differently from the core's; one badge both
- * count alike is compared in its own test), locked tables (TB-14), and the canvas overlays
- * (toolbar, controls, minimap), which are not compared here (the minimap is compared in its own
- * test, CV-04.1; the presentation bar, shown only while presenting, in its own, CV-20.1).
- * Hand-shaped lines (RL-12) are drawn and compared on both.
+ * What the styles hide in both pages: the grid (compared by the whole-canvas audit, not per
+ * object), issue badges (CV-23.1: each page counts issues by its own rules, so one badge both
+ * count alike is compared in its own test), the canvas toolbar and controls (compared in
+ * design-parity-canvas-controls.spec.ts) and the real minimap (compared in its own test,
+ * CV-04.1; the presentation bar, shown only while presenting, in its own, CV-20.1). Locked
+ * tables (TB-14.1) and hand-shaped lines (RL-12) are drawn and compared on both.
  * Animations and transitions are off in both, and the text caret is hidden. Each table and note
  * (and at 100% each line's SVG) gets its own layer in both, so both rasterize it alike (a note
  * otherwise lands in a shared layer on one page and not the other, and on Linux its text then

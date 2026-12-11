@@ -20,7 +20,7 @@ const commandPalette = '[role="dialog"]';
 const modifier = process.platform === "darwin" ? "Meta" : "Control";
 
 for (const theme of themes) {
-  test(`CV-20.1 the presentation bar matches the design preview in the ${theme} theme`, async ({
+  test(`CV-20.1 and CV-19.4 the presentation bar matches the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);

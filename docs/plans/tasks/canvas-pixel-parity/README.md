@@ -72,7 +72,7 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 - [x] Part 2 Open table header (2026-12-11, F34 in `coverage.md`)
 - [x] Part 3 Missing states (2026-12-11, C9, C17, F30, F33, F36 in `coverage.md`; Q5 open)
 - [x] Part 4 Remaining states (2026-12-11, C18, C19, F5 in `coverage.md`)
-- [ ] Part 5 Ready
+- [x] Part 5 Ready (2026-12-11, titles name CV-19.4, stale texts corrected)
 
 ## Decisions
 
@@ -86,8 +86,8 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 
 ## Handoff
 
-- Done: part 4. `e2e/design-parity-presentation-drawings.spec.ts`, online shop (D6), both themes, each test passing in the parity shards on `196fccc` (4 of 4): C18 every table, group, note and line while presenting (`:230`), and C19 a red thin pen, a blue thick highlighter, a blue thin arrow, a red thick box and a red large text over and around `orders`, the area compared with `compareRect` margin 8 (`:249`). New exported helper `remeasureSide(side, sampleId)` in `design-parity-pages.ts` (origin, zoom from the table's ancestors' scale, canvas box). Beside the Code section: the spec has its own `alignWithPreview`, which pans the real view with trackpad wheel deltas (CV-01.3, fractions of a pixel too) onto the preview's origin, since presenting fits each page on its own and only Ctrl/Cmd+0 was planned (both pages present at 100%, so Ctrl/Cmd+0 is only a fallback); both sides switch to the Pan tool before measuring, so no laser dot is drawn. The laser is left out: its fade runs on a timer with reduced motion too (C19 in `coverage.md`). No real canvas change was needed and users notice nothing, so no CHANGELOG line.
-- Left: part 5 (titles naming CV-19.3 and CV-19.4, the stale texts, every check, the pull request ready; its list is in `coverage.md`, For part 5; add `design-parity-presentation-drawings.spec.ts` to the Design preview parity list of states). The index list (F36) stays `test.fixme` (`design-parity-open-table-header.spec.ts:133`, D7). CI: all 29 check runs on `196fccc` passed (read from the commit's check runs).
+- Done: part 5. The tests for TB-13.1, TB-14.1, CV-23.1, RL-04.3, RL-12.5, CO-04.3 (2), CO-09.3, CO-09.4, CO-09.5 and CV-20.1 now name `CV-19.4` after their own ID (titles only). The left-out comment in `design-parity-pages.ts` and `11-ui-architecture.md` (Design preview parity) now say what `hiddenStyles` hides, list the five new spec files and record D7. `bun scripts/acceptance.ts` and `bun run check` pass.
+- Left: the adviser checks CI on the head commit (29 check runs), writes the pull request description, runs `gh pr ready 614` and merges. The index list (F36) stays `test.fixme` (D7).
 - Decisions: D1 to D7; none new.
-- Files: `apps/web/tests/e2e/design-parity-pages.ts`, `apps/web/tests/e2e/design-parity-presentation-drawings.spec.ts`, `coverage.md`, this README.
-- Open questions: none. Part 4 checked by the adviser (29 of 29 checks on `67afc5a`, #612 closed); part 5 (#613) has its Code section (2026-12-11).
+- Files: six `design-parity*.spec.ts` files, `design-parity-pages.ts`, `docs/plans/11-ui-architecture.md`, `coverage.md`, this README.
+- Open questions: none.
