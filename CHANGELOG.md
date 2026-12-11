@@ -39,6 +39,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Changed
 
+- The zoom menu in the canvas controls lists only the zoom steps, Fit to view and Zoom to selection, as in the design preview; Reset all positions stays in the canvas options menu (`...`).
 - Zoomed out below 25%, tables show as name-only header cards and lines keep their end markers and labels, the same as Table names only (with 500 or more lines around the view they are drawn without them, so panning stays smooth), and the Issues panel stays quick with thousands of issues.
 - Warning and delete colors are easier to read in both themes, and tables with an imported color outside the palette get a lighter header tint.
 - Info tooltips, such as the linked file's and a table's or column's comment icon, now open on click and with Enter or Space, not only on hover.
