@@ -36,3 +36,4 @@ start.
 | [keyboard-and-screen-readers](keyboard-and-screen-readers/README.md) | #604 | TH-04.1 to TH-04.5 |
 | [canvas-pixel-parity](canvas-pixel-parity/README.md) | #614 | CV-19.3, CO-12.4, RL-08.2; CV-19.4 in #625 (D7 taken, the index rows a recorded difference); the 2,000 table pan speed fix is #617 |
 | [steady-pan-speed](steady-pan-speed/README.md) | #623 | none new: PF-01.4 and PF-01.5 (ticked before) pass three runs in a row with no task over 50 ms (#617) |
+| [preview-warnings](preview-warnings/README.md) | #630 | EX-12.4, EX-12.5, RL-01.3 (#615; Q4, the online shop's `optional_mismatch`, for the owner) |
