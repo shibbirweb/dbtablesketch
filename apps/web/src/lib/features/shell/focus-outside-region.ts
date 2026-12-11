@@ -40,7 +40,8 @@ function regionPositionOf(region: HTMLElement, element: HTMLElement): RegionPosi
     : "before";
 }
 
-function pageTabbables(): HTMLElement[] {
+/** Every focus stop on the page Tab reaches, in document order. */
+export function pageTabbables(): HTMLElement[] {
   return [...document.querySelectorAll<HTMLElement>(tabbableSelector)].filter(
     (element) =>
       element.tabIndex >= 0 &&

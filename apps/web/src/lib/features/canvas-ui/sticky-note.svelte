@@ -43,6 +43,8 @@
     onFontSizeChange: (noteId: string, fontSize: NoteFontSize) => void;
     onDelete: (noteId: string) => void;
     onEditingDone: () => void;
+    /** Space selects the note, so its toolbar is a Tab away (TH-04.1, TH-04.2). */
+    onSelectWithKeyboard: (noteId: string) => void;
     /** Whether the toolbar is open; a toggle by the note's corner opens and closes it. */
     isToolbarShown: boolean;
     onToggleToolbar: () => void;
@@ -67,6 +69,7 @@
     onFontSizeChange,
     onDelete,
     onEditingDone,
+    onSelectWithKeyboard,
     isToolbarShown,
     onToggleToolbar,
   }: Props = $props();
@@ -157,6 +160,9 @@
       if (!isEditing && event.key === "Enter") {
         event.preventDefault();
         void edit();
+      } else if (!isEditing && event.key === " ") {
+        event.preventDefault();
+        onSelectWithKeyboard(id);
       }
     },
   }}
