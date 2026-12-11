@@ -83,7 +83,7 @@ The parts run one at a time, in order. The adviser may move candidates between p
 
 ## Handoff
 
-- In progress: part 3. C1 committed (the plain lines layer, `plain-lines-layer.svelte`; `flow-elements.ts` `PlainLine`, `plainLinePath`; `canvas-speed-pages.ts` `countDrawnLines`, D5), measuring on CI. Part 2's handoff below still holds.
+- In progress: part 3. C1 kept (`6ecf041`, `findings.md` C1 Result): no long task on the first run; the re-run on a slower runner missed lasso 2,000 at 15% with a 51 ms task. C8 (`_prevVisible` in the `initial-store` hunk of `patches/@xyflow%2Fsvelte@2.0.3.patch`) committed, measuring on CI.
 - Done: part 2 (C5, C2, C4, C3 kept, C6 not applied; F17).
 - Left: part 3 (measure C1, then C7, C8 only if still needed), part 4.
 - Decisions: D1 to D5; none new.

@@ -110,10 +110,43 @@ index e817dd72c1910baea09829fc4dbda15531753cc1..065bbb663c2933d4ef5fcdd1f0203c4a
      };
  }
 diff --git a/dist/store/initial-store.svelte.js b/dist/store/initial-store.svelte.js
-index 09ef666d3522feebdf8d54ab3dfd6f4aee8ef576..d8b57517f5aa76dc6e38302041211ec798934672 100644
+index 09ef666d3522feebdf8d54ab3dfd6f4aee8ef576..2ade6fe204476021588ceaab21966d70a09cdb15 100644
 --- a/dist/store/initial-store.svelte.js
 +++ b/dist/store/initial-store.svelte.js
-@@ -215,6 +215,17 @@ export function getInitialStore(signals) {
+@@ -33,6 +33,21 @@ _nodesInitialized, fitView, fitViewOptions, minZoom = 0.5, maxZoom = 2, initialV
+         return initialViewport ?? { x: 0, y: 0, zoom: 1 };
+     }
+ }
++// DBTableSketch patch (PF-01.4): whether two maps hold the same objects under the same keys,
++// in the same order.
++function hasSameEntries(first, second) {
++    if (first.size !== second.size) {
++        return false;
++    }
++    const secondEntries = second.entries();
++    for (const [key, value] of first) {
++        const next = secondEntries.next().value;
++        if (!next || next[0] !== key || next[1] !== value) {
++            return false;
++        }
++    }
++    return true;
++}
+ export function getInitialStore(signals) {
+     let latestFitViewId = 0;
+     // We use a class here, because Svelte adds getters & setter for us.
+@@ -185,6 +200,10 @@ export function getInitialStore(signals) {
+         connectionLookup = new Map();
+         edgeLookup = new Map();
+         _prevVisibleEdges = new Map();
++        // DBTableSketch patch (PF-01.4): the last visible elements, kept so a pan step that
++        // brings no node or edge in or out gives the same object and the renderers' keyed each
++        // blocks do not compare every mounted node and edge again.
++        _prevVisible = null;
+         visible = $derived.by(() => {
+             const { 
+             // We need to access this._nodes to trigger on changes
+@@ -215,16 +234,35 @@ export function getInitialStore(signals) {
                      width,
                      height
                  });
@@ -131,3 +164,22 @@ index 09ef666d3522feebdf8d54ab3dfd6f4aee8ef576..d8b57517f5aa76dc6e38302041211ec7
              }
              else {
                  visibleNodes = this.nodeLookup;
+                 visibleEdges = getLayoutedEdges(options);
+             }
++            const previousVisible = this._prevVisible;
++            if (previousVisible &&
++                hasSameEntries(previousVisible.nodes, visibleNodes) &&
++                hasSameEntries(previousVisible.edges, visibleEdges)) {
++                this._prevVisibleEdges = previousVisible.edges;
++                return previousVisible;
++            }
+             this._prevVisibleEdges = visibleEdges;
+-            return {
++            this._prevVisible = {
+                 nodes: visibleNodes,
+                 edges: visibleEdges
+             };
++            return this._prevVisible;
+         });
+         nodesDraggable = $derived(signals.props.nodesDraggable ?? true);
+         nodesConnectable = $derived(signals.props.nodesConnectable ?? true);
