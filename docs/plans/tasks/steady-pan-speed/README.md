@@ -71,7 +71,7 @@ The parts run one at a time, in order. The adviser may move candidates between p
 - [x] Part 1 Measure (2026-12-11: `findings.md` F1 to F15, candidates C1 to C9, Q1 and Q2)
 - [x] Part 2 Cheaper tables (2026-12-11: C5, C2, C4, C3 kept, C6 not applied; F17)
 - [x] Part 3 Cheaper lines (2026-12-11: C1 and C8 kept; C7 not applied, its cause gone after them, F18)
-- [ ] Part 4 Steady
+- [ ] Part 4 Steady (2026-12-11: CHANGELOG line written; three runs in progress)
 
 ## Decisions
 
@@ -89,4 +89,4 @@ The parts run one at a time, in order. The adviser may move candidates between p
 - Decisions: D1 to D5; none new. D5 is in `canvas-speed-pages.ts` (`countDrawnLines`: edges plus the layer's `data-drawn-lines`; `countDrawnElements` counts the layer's paths under the lines).
 - Files: `apps/web/src/lib/features/canvas/plain-lines-layer.svelte` (new), `canvas-view.svelte` (`plainLines`, `reusablePlainLines`, `withChanged`, `showLinesOfHeldTablesAsEdges`, the layer in `SvelteFlow`), `flow-elements.ts` (`PlainLine`, `plainLineFor`, `plainLinePath`, `isPlainLine`, `drawsPlainLines`, `SelectionUpdate` with `plainLines`, `removedEdgeIds`, `removedPlainLineIds`), `flow-elements.test.ts` (5 new PF-01.5 tests, the 500 line test updated), `apps/web/tests/e2e/canvas-plain-lines.spec.ts` (new), `apps/web/tests/performance/canvas-speed-pages.ts`, `patches/@xyflow%2Fsvelte@2.0.3.patch` (the `initial-store` hunk: `hasSameEntries`, `_prevVisible`), `findings.md` (F18, C7, For part 3).
 - Open questions: none.
-- Known: `bun patch --commit` adds a `.bun-tag-*` file entry to the patch; take it out by hand. The `website build` job on `e812133` failed installing (exit code 100) and was re-run. No CHANGELOG line yet (part 4 writes it).
+- Known: `bun patch --commit` adds a `.bun-tag-*` file entry to the patch; take it out by hand. The `website build` job on `e812133` failed installing (exit code 100) and was re-run. The CHANGELOG line is under Unreleased, Changed (part 4).
