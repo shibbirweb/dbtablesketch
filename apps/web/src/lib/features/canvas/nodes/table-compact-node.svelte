@@ -9,7 +9,7 @@
 
   import { tableHeight } from "../canvas-geometry.ts";
   import { useCanvasState } from "../canvas-state.svelte.ts";
-  import { tableAccessibleLabel, type TableNode } from "../flow-elements.ts";
+  import type { TableNode } from "../flow-elements.ts";
   import { tableColorStyle } from "../table-colors.ts";
 
   let { data, selected, width }: NodeProps<TableNode> = $props();
@@ -29,11 +29,7 @@
   )}px; --table-color: {tableColorStyle(table.color)};"
   data-table-node={table.id}
 >
-  <span class="sr-only">{tableAccessibleLabel(table)}</span>
-  <div
-    aria-hidden="true"
-    class="truncate px-3 pt-2 font-mono text-[28px] font-semibold text-foreground"
-  >
+  <div class="truncate px-3 pt-2 font-mono text-[28px] font-semibold text-foreground">
     {table.name}
   </div>
 </div>

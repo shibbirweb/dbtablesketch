@@ -382,9 +382,11 @@ function tableNodeFor(
         deletable: false,
         // A button that is pressed while selected, as the design preview's card (TH-04.3), at
         // every level; Svelte Flow's "node" role description is dropped so it reads as a button.
-        // Like the preview's, it is named by its content (the card's hidden label,
-        // `tableAccessibleLabel`), so the name holds the text it shows.
+        // The name is the node's label, built once with the node: everything the card shows is
+        // hidden from assistive tech (its handles too, table-node.svelte), so it holds no text
+        // the label leaves out, and no card mounts a hidden label of its own while panning.
         ariaRole: "button",
+        ariaLabel: tableAccessibleLabel(table),
         domAttributes: {
           "aria-pressed": isSelected,
           "aria-roledescription": undefined,

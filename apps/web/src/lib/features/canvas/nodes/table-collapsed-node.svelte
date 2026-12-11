@@ -11,7 +11,7 @@
   import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
 
   import { useCanvasState } from "../canvas-state.svelte.ts";
-  import { tableAccessibleLabel, type TableNode } from "../flow-elements.ts";
+  import type { TableNode } from "../flow-elements.ts";
   import { cardTableOf } from "../table-card-values.ts";
   import { startTableResize } from "../table-resize.ts";
 
@@ -26,7 +26,6 @@
 </script>
 
 <TableCard
-  accessibleLabel={tableAccessibleLabel(table)}
   table={{ ...cardTableOf(table, width ?? table.w), isCollapsed: true }}
   columns={[]}
   isSelected={isDrawnSelected}
