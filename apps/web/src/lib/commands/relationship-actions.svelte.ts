@@ -35,8 +35,6 @@ type Dependencies = {
 };
 
 export class RelationshipActions {
-  /** An announcement for screen readers after an action ("Relationship added ..."). */
-  announcement = $state("");
   readonly #dependencies: Dependencies;
 
   constructor(dependencies: Dependencies) {
@@ -91,7 +89,9 @@ export class RelationshipActions {
       return null;
     }
     this.#dependencies.selection.selectRelationship(relationshipId);
-    this.announcement = messages.relationshipEditing.added(names.source, names.target);
+    this.#dependencies.session.announcer.say(
+      messages.relationshipEditing.added(names.source, names.target),
+    );
     return relationshipId;
   }
 
@@ -145,7 +145,7 @@ export class RelationshipActions {
     ]);
     if (isDeleted) {
       this.#dependencies.selection.forget([relationshipId]);
-      this.announcement = messages.relationshipEditing.deleted;
+      this.#dependencies.session.announcer.say(messages.relationshipEditing.deleted);
     }
     return isDeleted;
   }

@@ -36,8 +36,6 @@ type Dependencies = {
 export class IndexActions {
   /** The table whose Add index row is open, waiting for its columns and type (IX-02.1). */
   draftTableId = $state<Id | null>(null);
-  /** An announcement for screen readers after an action ("Index added ..."). */
-  announcement = $state("");
   readonly #dependencies: Dependencies;
 
   constructor(dependencies: Dependencies) {
@@ -106,7 +104,7 @@ export class IndexActions {
     );
     if (isAdded) {
       this.closeDraft();
-      this.announcement = messages.indexEditing.added(table.name);
+      this.#dependencies.session.announcer.say(messages.indexEditing.added(table.name));
     }
     return isAdded;
   }
@@ -173,7 +171,7 @@ export class IndexActions {
       table.id,
     );
     if (isDeleted) {
-      this.announcement = messages.indexEditing.deleted(table.name);
+      this.#dependencies.session.announcer.say(messages.indexEditing.deleted(table.name));
     }
   }
 }

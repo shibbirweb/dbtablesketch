@@ -44,8 +44,6 @@ type Dependencies = {
 export class TableActions {
   /** A table whose name field in the Tables list should take focus with its text selected. */
   tableNameToFocus = $state<Id | null>(null);
-  /** An announcement for screen readers after an action ("Table users added"). */
-  announcement = $state("");
   readonly #dependencies: Dependencies;
 
   constructor(dependencies: Dependencies) {
@@ -83,7 +81,7 @@ export class TableActions {
     selection.lastEditedTableId = tableId;
     layout.showLeftPanelTab("tables");
     this.tableNameToFocus = tableId;
-    this.announcement = messages.tableEditing.added(tableName);
+    this.#dependencies.session.announcer.say(messages.tableEditing.added(tableName));
     return tableId;
   }
 
@@ -186,7 +184,7 @@ export class TableActions {
     );
     if (isDeleted) {
       selection.forget(tables);
-      this.announcement = messages.tableEditing.deleted(names.join(", "));
+      this.#dependencies.session.announcer.say(messages.tableEditing.deleted(names.join(", ")));
     }
   }
 

@@ -72,8 +72,6 @@ function nameKey(name: string): string {
 export class ColumnActions {
   /** A column whose name field in the Tables list should take focus with its text selected. */
   columnNameToFocus = $state<Id | null>(null);
-  /** An announcement for screen readers after an action ("Column email added"). */
-  announcement = $state("");
   readonly #dependencies: Dependencies;
 
   constructor(dependencies: Dependencies) {
@@ -137,7 +135,7 @@ export class ColumnActions {
     }
     this.#dependencies.selection.selectColumn(tableId, columnId);
     this.columnNameToFocus = columnId;
-    this.announcement = messages.columnEditing.added(columnName, table.name);
+    this.#dependencies.session.announcer.say(messages.columnEditing.added(columnName, table.name));
     return columnId;
   }
 
@@ -205,7 +203,7 @@ export class ColumnActions {
     if (!isAdded) {
       return 0;
     }
-    this.announcement = label;
+    this.#dependencies.session.announcer.say(label);
     return newColumns.length;
   }
 
@@ -454,11 +452,8 @@ export class ColumnActions {
       table.id,
     );
     if (isMoved) {
-      this.announcement = messages.columnMovedTo(
-        column.name,
-        table.name,
-        target + 1,
-        table.columns.length,
+      this.#dependencies.session.announcer.say(
+        messages.columnMovedTo(column.name, table.name, target + 1, table.columns.length),
       );
     }
     return isMoved;
@@ -473,7 +468,9 @@ export class ColumnActions {
     );
     if (isDeleted) {
       this.#dependencies.selection.forget([column.id]);
-      this.announcement = messages.columnEditing.deleted(column.name, table.name);
+      this.#dependencies.session.announcer.say(
+        messages.columnEditing.deleted(column.name, table.name),
+      );
     }
   }
 }

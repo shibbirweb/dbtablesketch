@@ -530,3 +530,38 @@ describe("canvas Tab stops", () => {
     expect(focusableByType.get("table")).not.toBe(false);
   });
 });
+
+describe("canvas object names", () => {
+  test("TH-04.3 table nodes are buttons named by name, column count and relationship count", () => {
+    const tables = [
+      table("users", 0, { column_count: 6, relationship_count: 2 }),
+      table("posts", 400, { column_count: 1, relationship_count: 1 }),
+    ];
+    const expectedLabels = {
+      users: "Table users, 6 columns, 2 relationships",
+      posts: "Table posts, 1 column, 1 relationship",
+    };
+    // Every level draws its own node type; the name and the role are the same on each.
+    for (const detail of ["full", "keys", "compact"] as const) {
+      const { nodes } = buildFlowElements(
+        tables,
+        options({ detail, selectedIds: new Set(["users"]) }),
+      );
+      for (const node of nodes) {
+        expect(node.ariaRole).toBe("button");
+        expect(node.ariaLabel).toBe(expectedLabels[node.id as keyof typeof expectedLabels]);
+        expect(node.domAttributes?.["aria-pressed"]).toBe(node.id === "users");
+      }
+    }
+    const collapsed = buildFlowElements(
+      [table("users", 0, { collapsed: true, h: 34, column_count: 6, relationship_count: 2 })],
+      options(),
+    ).nodes[0]!;
+    expect(collapsed).toMatchObject({
+      type: "table-collapsed",
+      ariaRole: "button",
+      ariaLabel: expectedLabels.users,
+    });
+    expect(collapsed.domAttributes?.["aria-pressed"]).toBe(false);
+  });
+});

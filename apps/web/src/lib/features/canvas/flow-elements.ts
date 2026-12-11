@@ -372,11 +372,18 @@ function tableNodeFor(
         ...(table.stub || table.locked ? { draggable: false } : {}),
         selectable: !table.stub,
         deletable: false,
+        // A button that is pressed while selected, as the design preview's card (TH-04.3), at
+        // every level; Svelte Flow's "node" role description is dropped so it reads as a button.
+        ariaRole: "button",
         ariaLabel: messages.tableNodeLabel(
           table.name,
           table.column_count,
           table.relationship_count,
         ),
+        domAttributes: {
+          "aria-pressed": isSelected,
+          "aria-roledescription": undefined,
+        },
       };
   // A node built from a local box is never reused: the next build takes the core's box.
   reusableNodes.set(table.id, { data: localBox ? {} : reuseKey, element: node });

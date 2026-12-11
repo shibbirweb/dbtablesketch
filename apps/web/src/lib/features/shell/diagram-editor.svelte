@@ -103,6 +103,7 @@
   } from "#lib/features/tables-panel/expanded-tables.svelte.ts";
   import TablesPanel from "#lib/features/tables-panel/tables-panel.svelte";
   import { messages } from "#lib/i18n/en.ts";
+  import { Announcer, setAnnouncerContext } from "#lib/state/announcer.svelte.ts";
   import { CoreSession, provideCoreSession } from "#lib/state/core-session.svelte.ts";
   import { DiagramEnums, provideDiagramEnums } from "#lib/state/diagram-enums.svelte.ts";
   import { DiagramIndex, provideDiagramIndex } from "#lib/state/diagram-index.svelte.ts";
@@ -133,7 +134,9 @@
   const handOff = useOpenedFileHandOff();
   // A crashed core worker restarts with the diagram reopened (CR-02.4).
   const crashRecovery = new CoreCrashRecovery(startCoreWorker);
-  const session = provideCoreSession(new CoreSession(crashRecovery.client()));
+  // One live region says every change, undo and redo (TH-04.3).
+  const announcer = setAnnouncerContext(new Announcer());
+  const session = provideCoreSession(new CoreSession(crashRecovery.client(), announcer));
   const controller = provideDiagramStorageController(
     new DiagramStorageController({
       session,
@@ -1248,9 +1251,6 @@
       onSaveAndLeave={saveAndLeave}
     />
 
-    <p class="sr-only" aria-live="polite">{actions.announcement}</p>
-    <p class="sr-only" aria-live="polite">{columnActions.announcement}</p>
-    <p class="sr-only" aria-live="polite">{relationshipActions.announcement}</p>
-    <p class="sr-only" aria-live="polite">{indexActions.announcement}</p>
+    <p class="sr-only" aria-live="polite">{announcer.message}</p>
   </div>
 {/if}
