@@ -4,7 +4,7 @@
 // end at (RL-04), and the callbacks nodes and edges call. Created by the canvas and provided to
 // its nodes and edges.
 import type { Id, RelationshipRoute } from "@dbtablesketch/core-protocol";
-import { getContext, setContext } from "svelte";
+import { getContext, setContext, tick } from "svelte";
 
 import type { ScreenPointer } from "#lib/features/canvas-ui/edge-scroll.ts";
 import type { HoveredLine } from "#lib/features/canvas-ui/line-hover.ts";
@@ -151,6 +151,24 @@ export class CanvasState {
   set lassoTableIds(tableIds: ReadonlySet<Id>) {
     this.#lassoTableIds = tableIds;
     this.#lassoFlags.replace(tableIds);
+  }
+
+  /**
+   * Ends a drawn lasso: selects the tables it touches through `select`, and keeps them drawn as
+   * touched until that selection has reached their nodes, after the current update. Cleared in
+   * the same update, every card would drop its selected look and draw it again within one task,
+   * hundreds of them at a low zoom (PF-01.5).
+   */
+  releaseLasso(select: (tableIds: Id[]) => void): void {
+    const releasedTableIds = this.#lassoTableIds;
+    select([...releasedTableIds]);
+    void tick().then(() => {
+      if (this.#lassoTableIds === releasedTableIds) {
+        // Replaced whole, as every lasso step replaces it.
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity
+        this.lassoTableIds = new Set();
+      }
+    });
   }
 
   /** Whether the lasso being drawn touches this table; reactive per table. */

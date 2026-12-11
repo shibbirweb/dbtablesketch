@@ -6,10 +6,13 @@ import { describe, expect, test } from "vitest";
 
 import {
   buildFlowElements,
+  plainLinePath,
   tableAccessibleLabel,
   updateSelection,
   type BuildOptions,
+  type RelationshipEdge,
 } from "./flow-elements.ts";
+import { manualRelationshipRoute, manualRouteOf, relationshipRoute } from "./relationship-route.ts";
 
 function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRender {
   return {
@@ -241,8 +244,13 @@ describe("buildFlowElements", () => {
       })),
     ];
     const many = linesBuilt(500);
-    const nameOnly = buildFlowElements(many, options({ detail: "compact", lineLabels: "kind" }));
-    expect(nameOnly.edges).toHaveLength(500);
+    // A table selected, so its line stays an edge (the others are plain lines, PF-01.4).
+    const nameOnly = buildFlowElements(
+      many,
+      options({ detail: "compact", lineLabels: "kind", selectedIds: new Set(["posts0"]) }),
+    );
+    expect(nameOnly.edges).toHaveLength(1);
+    expect(nameOnly.plainLines).toHaveLength(499);
     expect(nameOnly.edges.every((edge) => !edge.data!.showsEnds && edge.data!.label === null)).toBe(
       true,
     );
@@ -486,6 +494,162 @@ describe("buildFlowElements", () => {
   });
 });
 
+describe("plain lines (PF-01.4)", () => {
+  /** 500 lines from posts tables in a column at x 600 to users at x 0, below 25%. */
+  function manyLines(count = 500, extra: Partial<RelationshipRender> = {}) {
+    return [
+      table("users", 0),
+      ...Array.from({ length: count }, (_, position) =>
+        table(`posts${position}`, 600, { y: position * 120 }),
+      ),
+      ...Array.from({ length: count }, (_, position) => ({
+        ...line,
+        ...extra,
+        id: `line${position}`,
+        from: { table_id: `posts${position}`, column_id: `posts${position}-ref` },
+      })),
+    ];
+  }
+
+  /** The path `relationship-edge.svelte` draws for an edge, from its nodes and data. */
+  function edgePath(edge: RelationshipEdge, built: ReturnType<typeof buildFlowElements>): string {
+    const nodeOf = (id: string) => built.nodes.find((node) => node.id === id)!;
+    const data = edge.data!;
+    const from = nodeOf(edge.source);
+    const to = nodeOf(edge.target);
+    const fromBox = {
+      left: from.position.x,
+      right: from.position.x + (from.width ?? data.fromWidth),
+      top: from.position.y,
+      bottom: from.position.y + data.fromHeight,
+    };
+    const toBox = {
+      left: to.position.x,
+      right: to.position.x + (to.width ?? data.toWidth),
+      top: to.position.y,
+      bottom: to.position.y + data.toHeight,
+    };
+    const fromEnd = { box: fromBox, rowY: fromBox.top + data.fromRowMiddle };
+    const toEnd = { box: toBox, rowY: toBox.top + data.toRowMiddle };
+    const isSelfReference = edge.source === edge.target;
+    const relationship = data.relationship;
+    return relationship.route
+      ? manualRelationshipRoute(fromEnd, toEnd, isSelfReference, manualRouteOf(relationship.route))
+          .path
+      : relationshipRoute(
+          fromEnd,
+          toEnd,
+          isSelfReference,
+          relationship.bend ?? null,
+          data.obstacles,
+        ).path;
+  }
+
+  test("PF-01.5 below 25% from 500 lines a plain line goes to the plain lines layer with its edge's path and no edge", () => {
+    for (const extra of [
+      {},
+      { bend: { dx: 120, dy: -300 } },
+      {
+        route: { from_side: "left", to_side: "right", vertical_xs: [420], horizontal_ys: [] },
+      },
+    ] as Partial<RelationshipRender>[]) {
+      const render = manyLines(500, extra);
+      const plain = buildFlowElements(render, options({ detail: "compact" }));
+      expect(plain.edges).toHaveLength(0);
+      expect(plain.plainLines.map((plainLine) => plainLine.id)).toEqual(
+        Array.from({ length: 500 }, (_, position) => `line${position}`),
+      );
+      // The same line as an edge (its table selected) is drawn along the same path.
+      const asEdges = buildFlowElements(
+        render,
+        options({ detail: "compact", selectedIds: new Set(["posts7", "posts300"]) }),
+      );
+      for (const id of ["line7", "line300"]) {
+        const edge = asEdges.edges.find((builtEdge) => builtEdge.id === id)!;
+        const plainLine = plain.plainLines.find((builtLine) => builtLine.id === id)!;
+        expect(plainLinePath(plainLine)).toBe(edgePath(edge, asEdges));
+      }
+    }
+  });
+
+  test("PF-01.5 a plain line's bounds hold its whole route, bent or shaped by hand", () => {
+    for (const extra of [
+      { bend: { dx: -900, dy: 700 } },
+      {
+        route: { from_side: "right", to_side: "left", vertical_xs: [1500], horizontal_ys: [-800] },
+      },
+    ] as Partial<RelationshipRender>[]) {
+      const built = buildFlowElements(manyLines(500, extra), options({ detail: "compact" }));
+      for (const plainLine of built.plainLines.slice(0, 20)) {
+        const { bounds } = plainLine;
+        const numbers = plainLinePath(plainLine)
+          .match(/-?[\d.]+/g)!
+          .map(Number);
+        for (let position = 0; position < numbers.length; position += 2) {
+          expect(numbers[position]!).toBeGreaterThanOrEqual(bounds.left);
+          expect(numbers[position]!).toBeLessThanOrEqual(bounds.right);
+          expect(numbers[position + 1]!).toBeGreaterThanOrEqual(bounds.top);
+          expect(numbers[position + 1]!).toBeLessThanOrEqual(bounds.bottom);
+        }
+      }
+    }
+  });
+
+  test("PF-01.5 a selected line, the lines of a selected table and lines to a held table stay edges", () => {
+    const built = buildFlowElements(
+      manyLines(),
+      options({
+        detail: "compact",
+        selectedIds: new Set(["posts3"]),
+        selectedRelationshipId: "line5",
+        localBoxes: new Map([["posts9", { x: 640, y: 1080 }]]),
+      }),
+    );
+    expect(built.edges.map((edge) => edge.id).sort()).toEqual(["line3", "line5", "line9"]);
+    expect(built.plainLines).toHaveLength(497);
+  });
+
+  test("PF-01.5 at 25% and above, or under 500 lines, every line is an edge as before", () => {
+    const keys = buildFlowElements(manyLines(), options({ detail: "keys" }));
+    expect(keys.edges).toHaveLength(500);
+    expect(keys.plainLines).toHaveLength(0);
+    const fewer = buildFlowElements(manyLines(499), options({ detail: "compact" }));
+    expect(fewer.edges).toHaveLength(499);
+    expect(fewer.plainLines).toHaveLength(0);
+  });
+
+  test("PF-01.5 unchanged plain lines are reused; a selection moves a line to the edges and back", () => {
+    const render = manyLines();
+    const first = buildFlowElements(render, options({ detail: "compact" }));
+    const second = buildFlowElements(
+      render,
+      options({ detail: "compact", previousPlainLines: first.reusablePlainLines }),
+    );
+    expect(second.plainLines[42]).toBe(first.plainLines[42]);
+
+    const selected = updateSelection(second, { selectedIds: new Set(["posts4"]) });
+    expect(selected.edges.map((edge) => edge.id)).toEqual(["line4"]);
+    expect([...selected.removedPlainLineIds]).toEqual(["line4"]);
+    expect(selected.plainLines).toHaveLength(0);
+    const fullSelected = buildFlowElements(
+      render,
+      options({ detail: "compact", selectedIds: new Set(["posts4"]) }),
+    );
+    expect(selected.edges[0]).toEqual(fullSelected.edges[0]);
+
+    const cleared = updateSelection(
+      { ...second, context: selected.context },
+      { selectedIds: new Set() },
+    );
+    expect(cleared.edges).toHaveLength(0);
+    expect([...cleared.removedEdgeIds]).toEqual(["line4"]);
+    expect(cleared.plainLines.map((plainLine) => plainLine.id)).toEqual(["line4"]);
+    expect(plainLinePath(cleared.plainLines[0]!)).toBe(
+      plainLinePath(first.plainLines.find((plainLine) => plainLine.id === "line4")!),
+    );
+  });
+});
+
 describe("canvas Tab stops", () => {
   function indexEntry(id: string, kind: "table" | "group", groupId: string | null) {
     return {
@@ -545,7 +709,8 @@ describe("canvas object names", () => {
     expect(tableAccessibleLabel(tables[0]!)).toBe("Table users, 6 columns, 2 relationships");
     expect(tableAccessibleLabel(tables[1]!)).toBe("Table posts, 1 column, 1 relationship");
     // Every level draws its own node type; each is a button, pressed while selected, named by
-    // its content (the card's hidden label), so no aria-label holds less than the card shows.
+    // its content (the card's hidden label), so no aria-label holds less than the card shows;
+    // the name-only level (`compact`) draws collapsed cards, named by the node's own label.
     for (const detail of ["full", "keys", "compact"] as const) {
       const { nodes } = buildFlowElements(
         tables,
@@ -553,13 +718,23 @@ describe("canvas object names", () => {
       );
       for (const node of nodes) {
         expect(node.ariaRole).toBe("button");
-        expect(node.ariaLabel).toBeUndefined();
+        expect(node.ariaLabel).toBe(
+          detail === "compact"
+            ? tableAccessibleLabel(tables.find(({ id }) => id === node.id)!)
+            : undefined,
+        );
         expect(node.domAttributes?.["aria-pressed"]).toBe(node.id === "users");
       }
     }
     const collapsed = buildFlowElements([table("users", 0, { collapsed: true, h: 34 })], options())
       .nodes[0]!;
-    expect(collapsed).toMatchObject({ type: "table-collapsed", ariaRole: "button" });
+    // The collapsed card shows the name and column count only, both in the node's own label,
+    // which stands for the card's hidden one (PF-01.4).
+    expect(collapsed).toMatchObject({
+      type: "table-collapsed",
+      ariaRole: "button",
+      ariaLabel: "Table users, 2 columns, 1 relationship",
+    });
     expect(collapsed.domAttributes?.["aria-pressed"]).toBe(false);
     const stub = buildFlowElements([table("users", 0, { stub: true, columns: [] })], options())
       .nodes[0]!;

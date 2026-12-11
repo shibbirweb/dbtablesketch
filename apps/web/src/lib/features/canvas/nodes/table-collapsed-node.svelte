@@ -3,7 +3,8 @@
   // every table at the name-only level below 25% (PF-01.2, D3): the shared table card's header
   // only, rounded all round, with its column count, as the design preview draws it (CV-19). Every relationship end attaches to the two table handles it is given (CV-12.2); it
   // has no handle components, like the compact node. Double-clicking it opens it in the Tables
-  // list (NV-02.3). Selected, it resizes its width like the full node (TB-11.3).
+  // list (NV-02.3). Selected, it resizes its width like the full node (TB-11.3). Its node carries
+  // its accessible name (`ariaLabel` in `flow-elements.ts`), so the card has no hidden label.
   import type { NodeProps } from "@xyflow/svelte";
 
   import TableCard from "#lib/features/canvas-ui/table-card/table-card.svelte";
@@ -11,7 +12,7 @@
   import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
 
   import { useCanvasState } from "../canvas-state.svelte.ts";
-  import { tableAccessibleLabel, type TableNode } from "../flow-elements.ts";
+  import type { TableNode } from "../flow-elements.ts";
   import { cardTableOf } from "../table-card-values.ts";
   import { startTableResize } from "../table-resize.ts";
 
@@ -26,7 +27,6 @@
 </script>
 
 <TableCard
-  accessibleLabel={tableAccessibleLabel(table)}
   table={{ ...cardTableOf(table, width ?? table.w), isCollapsed: true }}
   columns={[]}
   isSelected={isDrawnSelected}

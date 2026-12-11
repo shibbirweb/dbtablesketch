@@ -107,6 +107,18 @@
     { position: "-right-1 -bottom-1", edge: "right", cursor: "nwse-resize" },
   ] as const;
   const handleSides = ["left", "right"] as const;
+  const headerStyle = $derived(
+    `height: ${tableHeaderHeight}px; background: color-mix(in oklab, var(--table-color) ${tableHeaderTintPercent(table.color)}%, var(--card));`,
+  );
+
+  function stopPropagation(event: Event) {
+    event.stopPropagation();
+  }
+
+  function toggleCollapsed(event: MouseEvent) {
+    event.stopPropagation();
+    onToggleCollapsed?.();
+  }
   const commentIconClass =
     "nodrag flex shrink-0 cursor-pointer rounded focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none";
 </script>
@@ -131,6 +143,121 @@
   </InfoTooltip>
 {/snippet}
 
+<!-- Pointer only, like the chevron: the Issues panel and the Inspector are the keyboard ways. -->
+{#snippet issueBadge()}
+  <span
+    aria-hidden="true"
+    data-issue-badge={table.id}
+    title={messages.tableIssueBadge(issueCount)}
+    class="nodrag flex shrink-0 cursor-pointer items-center gap-0.5 rounded px-0.5 text-[10px] text-warning hover:bg-accent {hasCommentIcon
+      ? ''
+      : 'ml-auto'}"
+    onpointerdown={(event) => event.stopPropagation()}
+    onclick={(event) => {
+      event.stopPropagation();
+      onIssueClick?.();
+    }}
+  >
+    <TriangleAlertIcon class="size-3" />{issueCount}
+  </span>
+{/snippet}
+
+{#snippet lockBadge()}
+  <span
+    aria-hidden="true"
+    data-lock-badge={table.id}
+    title={messages.lockedTableHint}
+    class="nodrag flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground {issueCount >
+      0 || hasCommentIcon
+      ? ''
+      : 'ml-auto'}"
+    onpointerdown={(event) => event.stopPropagation()}
+    onclick={(event) => {
+      event.stopPropagation();
+      onToggleLocked?.();
+    }}
+  >
+    <LockIcon class="size-3" />
+  </span>
+{/snippet}
+
+{#snippet selectionMarks()}
+  {#if canResize}
+    {#each handleSides as edge (edge)}
+      <!-- Pointer-only: the header's side edges resize the width (the rows' edges hold the
+           connection dots). -->
+      <span
+        aria-hidden="true"
+        data-table-resize-edge={edge}
+        class="nodrag absolute top-0 cursor-ew-resize"
+        style="{edge}: {-3 / zoom}px; width: {6 / zoom}px; height: {tableHeaderHeight}px;"
+        onpointerdown={(event) => onResizeStart?.(event, edge)}
+        ondblclick={(event) => {
+          event.stopPropagation();
+          onFitWidth?.();
+        }}
+      ></span>
+    {/each}
+  {/if}
+  {#each corners as corner (corner.position)}
+    <span
+      aria-hidden="true"
+      data-table-corner-mark
+      data-table-resize-corner={canResize ? corner.edge : undefined}
+      title={canResize ? messages.resizeTableWidth : undefined}
+      class="nodrag absolute size-2 rounded-[2px] border border-blueprint bg-card {canResize
+        ? "before:absolute before:-inset-1.5 before:content-['']"
+        : 'pointer-events-none'} {corner.position}"
+      style={canResize ? `cursor: ${corner.cursor};` : undefined}
+      onpointerdown={canResize ? (event) => onResizeStart?.(event, corner.edge) : undefined}
+      ondblclick={canResize
+        ? (event) => {
+            event.stopPropagation();
+            onFitWidth?.();
+          }
+        : undefined}
+    ></span>
+  {/each}
+{/snippet}
+
+<!-- The collapsed form, every table at the name-only level (PF-01.4): the header only, its tags
+     edge to edge so no text node stands between them, and the chevron pointing right as a plain
+     icon, the expanded card's chevron turned -90 degrees without a transform of its own. A canvas
+     mounts hundreds of these while it pans, so every node left out counts. -->
+<!-- prettier-ignore -->
+{#snippet collapsedContent()}{#if accessibleLabel}<span class="sr-only">{accessibleLabel}</span
+  >{/if}<div
+    class="table-header flex cursor-grab items-center gap-2 rounded-lg border-t-[3px] border-t-(--table-color) px-3 active:cursor-grabbing"
+    style={headerStyle}
+  ><span aria-hidden="true" class="truncate font-semibold text-foreground" data-testid="table-name"
+      >{table.name}</span
+    ><span aria-hidden="true" class="ml-auto shrink-0 text-[11px] text-muted-foreground" data-collapsed-count
+      >{messages.columnCount(table.columnCount)}</span
+    >{#if issueCount > 0}{@render issueBadge()}{/if}{#if showsLockBadge}{@render lockBadge()}{/if}{#if onToggleCollapsed}<span
+        aria-hidden="true"
+        data-collapse-toggle={table.id}
+        title={messages.expandTable}
+        class="nodrag flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+        onpointerdown={stopPropagation}
+        ondblclick={stopPropagation}
+        onclick={toggleCollapsed}
+      ><svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          class="lucide-icon lucide lucide-chevron-right size-3.5"
+        ><path d="m9 18 6-6-6-6" /></svg
+      ></span
+    >{/if}</div
+  >{@render children?.()}{#if isSelected && !table.isLocked}{@render selectionMarks()}{/if}{/snippet}
+
 <div
   {...attributes}
   data-table-node={table.id}
@@ -143,255 +270,175 @@
     : ''} {extraClass}"
   style="{extraStyle} width: {table.width}px; --table-color: {table.color};"
 >
-  {#if accessibleLabel}
-    <span class="sr-only">{accessibleLabel}</span>
-  {/if}
-  <div
-    class="table-header flex cursor-grab items-center gap-2 border-t-[3px] border-t-(--table-color) px-3 active:cursor-grabbing {table.isCollapsed
-      ? 'rounded-lg'
-      : 'rounded-t-lg border-b'}"
-    style="height: {tableHeaderHeight}px; background: color-mix(in oklab, var(--table-color) {tableHeaderTintPercent(
-      table.color,
-    )}%, var(--card));"
-  >
-    <span aria-hidden="true" class="truncate font-semibold text-foreground" data-testid="table-name"
-      >{table.name}</span
+  {#if table.isCollapsed}
+    {@render collapsedContent()}
+  {:else}
+    {#if accessibleLabel}
+      <span class="sr-only">{accessibleLabel}</span>
+    {/if}
+    <div
+      class="table-header flex cursor-grab items-center gap-2 rounded-t-lg border-t-[3px] border-b border-t-(--table-color) px-3 active:cursor-grabbing"
+      style={headerStyle}
     >
-    {#if hasCommentIcon}
-      {@render commentIcon(table.comment, "ml-auto", "data-table-comment-icon")}
-    {/if}
-    {#if table.isCollapsed}
       <span
         aria-hidden="true"
-        class="ml-auto shrink-0 text-[11px] text-muted-foreground"
-        data-collapsed-count
+        class="truncate font-semibold text-foreground"
+        data-testid="table-name">{table.name}</span
       >
-        {messages.columnCount(table.columnCount)}
-      </span>
-    {/if}
-    <!-- Pointer only, like the chevron: the Issues panel and the Inspector are the keyboard
-           ways. -->
-    {#if issueCount > 0}
-      <span
-        aria-hidden="true"
-        data-issue-badge={table.id}
-        title={messages.tableIssueBadge(issueCount)}
-        class="nodrag flex shrink-0 cursor-pointer items-center gap-0.5 rounded px-0.5 text-[10px] text-warning hover:bg-accent {hasCommentIcon
-          ? ''
-          : 'ml-auto'}"
-        onpointerdown={(event) => event.stopPropagation()}
-        onclick={(event) => {
-          event.stopPropagation();
-          onIssueClick?.();
-        }}
-      >
-        <TriangleAlertIcon class="size-3" />{issueCount}
-      </span>
-    {/if}
-    {#if showsLockBadge}
-      <span
-        aria-hidden="true"
-        data-lock-badge={table.id}
-        title={messages.lockedTableHint}
-        class="nodrag flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground {issueCount >
-          0 || hasCommentIcon
-          ? ''
-          : 'ml-auto'}"
-        onpointerdown={(event) => event.stopPropagation()}
-        onclick={(event) => {
-          event.stopPropagation();
-          onToggleLocked?.();
-        }}
-      >
-        <LockIcon class="size-3" />
-      </span>
-    {/if}
-    <!-- Pointer only: the chevron collapses or expands the table (TB-13); the Inspector and
+      {#if hasCommentIcon}
+        {@render commentIcon(table.comment, "ml-auto", "data-table-comment-icon")}
+      {/if}
+      {#if issueCount > 0}
+        {@render issueBadge()}
+      {/if}
+      {#if showsLockBadge}
+        {@render lockBadge()}
+      {/if}
+      <!-- Pointer only: the chevron collapses or expands the table (TB-13); the Inspector and
            the right-click menu are the other ways. -->
-    {#if onToggleCollapsed}
-      <span
-        aria-hidden="true"
-        data-collapse-toggle={table.id}
-        title={table.isCollapsed ? messages.expandTable : messages.collapseTable}
-        class="nodrag flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground {table.isCollapsed ||
-        isSelected
-          ? ''
-          : 'opacity-0 group-hover/table:opacity-100'} {hasCommentIcon ||
-        table.isCollapsed ||
-        issueCount > 0 ||
-        table.isLocked
-          ? ''
-          : 'ml-auto'}"
-        onpointerdown={(event) => event.stopPropagation()}
-        ondblclick={(event) => event.stopPropagation()}
-        onclick={(event) => {
-          event.stopPropagation();
-          onToggleCollapsed();
-        }}
-      >
-        <ChevronDownIcon
-          class="size-3.5 transition-transform {table.isCollapsed ? '-rotate-90' : ''}"
-        />
-      </span>
-    {/if}
-  </div>
-  {#if showsComments && table.comment}
-    <div
-      aria-hidden="true"
-      title={table.comment}
-      class="truncate border-b px-3 font-sans text-[11px] leading-[18px] text-muted-foreground italic"
-      style="height: {commentLineHeight}px;"
-      data-table-comment
-    >
-      {table.comment}
-    </div>
-  {/if}
-  {#each table.isCollapsed ? [] : columns as column, rowPosition (column.id)}
-    {@const isLastRow = rowPosition === columns.length - 1}
-    {@const hasCommentLine = showsComments && column.comment !== ""}
-    <!-- Rows are hidden from assistive tech (the card's label names the table), all but their
-         comment icon; the Tables list is the accessible way to read, edit and link columns. -->
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <div
-      data-column-row={column.id}
-      data-table-id={table.id}
-      onclick={onColumnClick ? () => onColumnClick(column.id) : undefined}
-      ondblclick={onColumnDoubleClick
-        ? (event) => {
-            event.stopPropagation();
-            onColumnDoubleClick(column.id);
-          }
-        : undefined}
-      class="relative flex items-center gap-2 px-3 {rowPosition % 2 === 1
-        ? 'bg-row-alternate'
-        : ''} {isLastRow && !hasCommentLine ? 'rounded-b-lg' : ''} {highlightedColumnIds.has(
-        column.id,
-      )
-        ? 'is-relationship-end bg-blueprint-soft/70'
-        : ''} {connectionTargetColumnId === column.id
-        ? 'bg-blueprint-soft outline-2 -outline-offset-2 outline-blueprint'
-        : ''} {selectedColumnId === column.id
-        ? 'bg-blueprint-soft outline-1 -outline-offset-1 outline-blueprint/60'
-        : ''}"
-      style="height: {columnRowHeight}px;"
-    >
-      <span aria-hidden="true" class="flex w-3.5 shrink-0 justify-center">
-        {#if column.keyIcon === "primary"}
-          <KeyRoundIcon class="size-3 text-key" data-key-icon="primary" />
-        {:else if column.keyIcon === "foreign"}
-          <LinkIcon class="size-3 text-blueprint" data-key-icon="foreign" />
-        {:else if column.keyIcon === "unique"}
-          <FingerprintIcon class="size-3 text-muted-foreground" data-key-icon="unique" />
-        {:else if column.keyIcon === "index"}
-          <ListTreeIcon class="size-3 text-muted-foreground" data-key-icon="index" />
-        {/if}
-      </span>
-      <span
-        aria-hidden="true"
-        class="truncate text-foreground {column.keyIcon === 'primary' ? 'font-semibold' : ''}"
-      >
-        {column.name}
-      </span>
-      {#if column.hasComment && !showsComments}
-        {@render commentIcon(column.comment, "", "data-column-comment-icon")}
-      {/if}
-      {#if column.isAutoIncrement}
+      {#if onToggleCollapsed}
         <span
           aria-hidden="true"
-          data-auto-increment
-          class="shrink-0 rounded-[3px] bg-muted px-1 font-sans text-[9px] leading-[14px] font-semibold text-muted-foreground"
-          title={messages.columnAttributes.autoIncrementBadge}>AI</span
+          data-collapse-toggle={table.id}
+          title={messages.collapseTable}
+          class="nodrag flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground {isSelected
+            ? ''
+            : 'opacity-0 group-hover/table:opacity-100'} {hasCommentIcon ||
+          issueCount > 0 ||
+          table.isLocked
+            ? ''
+            : 'ml-auto'}"
+          onpointerdown={stopPropagation}
+          ondblclick={stopPropagation}
+          onclick={toggleCollapsed}
         >
-      {/if}
-      {#if column.defaultValue}
-        <!-- Just a marker, so the column name keeps its room; the tooltip has the value. -->
-        <span
-          aria-hidden="true"
-          data-default-value
-          class="shrink-0 rounded-[3px] bg-muted px-1 font-sans text-[9px] leading-[14px] font-semibold text-muted-foreground"
-          title={messages.columnAttributes.defaultBadge(column.defaultValue)}>=</span
-        >
-      {/if}
-      {#if column.enumValues}
-        <!-- An enum's type can be long: it is cut short, with every value in the tooltip. -->
-        <span
-          aria-hidden="true"
-          class="ml-auto flex max-w-1/2 min-w-0 shrink-0 text-muted-foreground"
-          title={messages.enumValuesTooltip(column.enumTypeName ?? "", column.enumValues)}
-          data-testid="column-type"
-        >
-          <span class="truncate">{column.typeText}</span>{#if column.isNullable}<span
-              class="text-warning">?</span
-            >{/if}
-        </span>
-      {:else}
-        <span
-          aria-hidden="true"
-          class="ml-auto shrink-0 text-muted-foreground"
-          data-testid="column-type"
-        >
-          {column.typeText}{#if column.isNullable}<span class="text-warning">?</span>{/if}
+          <ChevronDownIcon class="size-3.5" />
         </span>
       {/if}
-      {#if connectionDot}
-        {#each handleSides as handleSide (handleSide)}
-          {@render connectionDot(column, handleSide)}
-        {/each}
-      {/if}
     </div>
-    {#if hasCommentLine}
+    {#if showsComments && table.comment}
       <div
         aria-hidden="true"
-        title={column.comment}
-        class="truncate pr-3 pl-[2.375rem] font-sans text-[11px] leading-[16px] text-muted-foreground italic {rowPosition %
-          2 ===
-        1
-          ? 'bg-row-alternate'
-          : ''} {isLastRow ? 'rounded-b-lg' : ''}"
+        title={table.comment}
+        class="truncate border-b px-3 font-sans text-[11px] leading-[18px] text-muted-foreground italic"
         style="height: {commentLineHeight}px;"
-        data-column-comment-line
+        data-table-comment
       >
-        {column.comment}
+        {table.comment}
       </div>
     {/if}
-  {/each}
-  {@render children?.()}
-  {#if isSelected && !table.isLocked}
-    {#if canResize}
-      {#each handleSides as edge (edge)}
-        <!-- Pointer-only: the header's side edges resize the width (the rows' edges hold the
-             connection dots). -->
-        <span
-          aria-hidden="true"
-          data-table-resize-edge={edge}
-          class="nodrag absolute top-0 cursor-ew-resize"
-          style="{edge}: {-3 / zoom}px; width: {6 / zoom}px; height: {tableHeaderHeight}px;"
-          onpointerdown={(event) => onResizeStart?.(event, edge)}
-          ondblclick={(event) => {
-            event.stopPropagation();
-            onFitWidth?.();
-          }}
-        ></span>
-      {/each}
-    {/if}
-    {#each corners as corner (corner.position)}
-      <span
-        aria-hidden="true"
-        data-table-corner-mark
-        data-table-resize-corner={canResize ? corner.edge : undefined}
-        title={canResize ? messages.resizeTableWidth : undefined}
-        class="nodrag absolute size-2 rounded-[2px] border border-blueprint bg-card {canResize
-          ? "before:absolute before:-inset-1.5 before:content-['']"
-          : 'pointer-events-none'} {corner.position}"
-        style={canResize ? `cursor: ${corner.cursor};` : undefined}
-        onpointerdown={canResize ? (event) => onResizeStart?.(event, corner.edge) : undefined}
-        ondblclick={canResize
+    {#each columns as column, rowPosition (column.id)}
+      {@const isLastRow = rowPosition === columns.length - 1}
+      {@const hasCommentLine = showsComments && column.comment !== ""}
+      <!-- Rows are hidden from assistive tech (the card's label names the table), all but their
+         comment icon; the Tables list is the accessible way to read, edit and link columns. -->
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <div
+        data-column-row={column.id}
+        data-table-id={table.id}
+        onclick={onColumnClick ? () => onColumnClick(column.id) : undefined}
+        ondblclick={onColumnDoubleClick
           ? (event) => {
               event.stopPropagation();
-              onFitWidth?.();
+              onColumnDoubleClick(column.id);
             }
           : undefined}
-      ></span>
+        class="relative flex items-center gap-2 px-3 {rowPosition % 2 === 1
+          ? 'bg-row-alternate'
+          : ''} {isLastRow && !hasCommentLine ? 'rounded-b-lg' : ''} {highlightedColumnIds.has(
+          column.id,
+        )
+          ? 'is-relationship-end bg-blueprint-soft/70'
+          : ''} {connectionTargetColumnId === column.id
+          ? 'bg-blueprint-soft outline-2 -outline-offset-2 outline-blueprint'
+          : ''} {selectedColumnId === column.id
+          ? 'bg-blueprint-soft outline-1 -outline-offset-1 outline-blueprint/60'
+          : ''}"
+        style="height: {columnRowHeight}px;"
+      >
+        <span aria-hidden="true" class="flex w-3.5 shrink-0 justify-center">
+          {#if column.keyIcon === "primary"}
+            <KeyRoundIcon class="size-3 text-key" data-key-icon="primary" />
+          {:else if column.keyIcon === "foreign"}
+            <LinkIcon class="size-3 text-blueprint" data-key-icon="foreign" />
+          {:else if column.keyIcon === "unique"}
+            <FingerprintIcon class="size-3 text-muted-foreground" data-key-icon="unique" />
+          {:else if column.keyIcon === "index"}
+            <ListTreeIcon class="size-3 text-muted-foreground" data-key-icon="index" />
+          {/if}
+        </span>
+        <span
+          aria-hidden="true"
+          class="truncate text-foreground {column.keyIcon === 'primary' ? 'font-semibold' : ''}"
+        >
+          {column.name}
+        </span>
+        {#if column.hasComment && !showsComments}
+          {@render commentIcon(column.comment, "", "data-column-comment-icon")}
+        {/if}
+        {#if column.isAutoIncrement}
+          <span
+            aria-hidden="true"
+            data-auto-increment
+            class="shrink-0 rounded-[3px] bg-muted px-1 font-sans text-[9px] leading-[14px] font-semibold text-muted-foreground"
+            title={messages.columnAttributes.autoIncrementBadge}>AI</span
+          >
+        {/if}
+        {#if column.defaultValue}
+          <!-- Just a marker, so the column name keeps its room; the tooltip has the value. -->
+          <span
+            aria-hidden="true"
+            data-default-value
+            class="shrink-0 rounded-[3px] bg-muted px-1 font-sans text-[9px] leading-[14px] font-semibold text-muted-foreground"
+            title={messages.columnAttributes.defaultBadge(column.defaultValue)}>=</span
+          >
+        {/if}
+        {#if column.enumValues}
+          <!-- An enum's type can be long: it is cut short, with every value in the tooltip. -->
+          <span
+            aria-hidden="true"
+            class="ml-auto flex max-w-1/2 min-w-0 shrink-0 text-muted-foreground"
+            title={messages.enumValuesTooltip(column.enumTypeName ?? "", column.enumValues)}
+            data-testid="column-type"
+          >
+            <span class="truncate">{column.typeText}</span>{#if column.isNullable}<span
+                class="text-warning">?</span
+              >{/if}
+          </span>
+        {:else}
+          <span
+            aria-hidden="true"
+            class="ml-auto shrink-0 text-muted-foreground"
+            data-testid="column-type"
+          >
+            {column.typeText}{#if column.isNullable}<span class="text-warning">?</span>{/if}
+          </span>
+        {/if}
+        {#if connectionDot}
+          {#each handleSides as handleSide (handleSide)}
+            {@render connectionDot(column, handleSide)}
+          {/each}
+        {/if}
+      </div>
+      {#if hasCommentLine}
+        <div
+          aria-hidden="true"
+          title={column.comment}
+          class="truncate pr-3 pl-[2.375rem] font-sans text-[11px] leading-[16px] text-muted-foreground italic {rowPosition %
+            2 ===
+          1
+            ? 'bg-row-alternate'
+            : ''} {isLastRow ? 'rounded-b-lg' : ''}"
+          style="height: {commentLineHeight}px;"
+          data-column-comment-line
+        >
+          {column.comment}
+        </div>
+      {/if}
     {/each}
+    {@render children?.()}
+    {#if isSelected && !table.isLocked}
+      {@render selectionMarks()}
+    {/if}
   {/if}
 </div>

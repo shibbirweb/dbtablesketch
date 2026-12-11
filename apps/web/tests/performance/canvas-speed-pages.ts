@@ -25,6 +25,11 @@ export type FrameReport = {
   /** Tables and lines drawn when the pan started, and how far the first stroke moved the view. */
   drawnTables?: number;
   drawnLines?: number;
+  /**
+   * The DOM under Svelte Flow's tables and lines when the pan started: what each mounted table
+   * and line costs to insert, style, lay out and paint.
+   */
+  drawnElements?: DrawnElements;
   firstStrokeMoved?: number;
   frameCount: number;
   framesPerSecond: number;
@@ -47,6 +52,18 @@ export type FrameReport = {
    * task of the measured pan and the work with the most self time in it, from a browser trace.
    */
   longestTaskWork?: string[];
+  /**
+   * With CANVAS_PROFILE=1 only, PF-01.5 lasso: the functions with the most self and total time
+   * in the busiest 150 ms of the lasso (its release), from a sampling CPU profile.
+   */
+  lassoReleaseWork?: string[];
+};
+
+/** Elements and text nodes under Svelte Flow's tables (`.svelte-flow__nodes`) and lines. */
+export type DrawnElements = {
+  tableElements: number;
+  tableTextNodes: number;
+  lineElements: number;
 };
 
 /** A script that ran in a long animation frame, as the browser attributes it. */
@@ -273,8 +290,21 @@ export function longestTaskWorkOf(traceEvents: TraceEvent[]): string[] {
     .sort((first, second) => second[1] - first[1])
     .slice(0, 6)
     .map(([key, count]) => `${key} x${count}`);
+  // The pan's typical frame, to tell the work of every frame from the mounting in the longest:
+  // the middle one of the tasks over 8 ms (input and render frames), by length.
+  const frameTasks = onMain
+    .filter(
+      (event) =>
+        (event.name === "RunTask" || event.name === "ThreadControllerImpl::RunTask") &&
+        event.dur! > 8_000,
+    )
+    .sort((first, second) => first.dur! - second.dur!);
+  const typicalTask = frameTasks[Math.floor(frameTasks.length / 2)];
   return [
     ...longestTasks.flatMap((longest) => workInTask(onMain, longest)),
+    ...(typicalTask
+      ? [`typical of ${frameTasks.length} tasks over 8 ms:`, ...workInTask(onMain, typicalTask)]
+      : []),
     `invalidations: ${invalidations.join(", ") || "none"}`,
   ];
 }
@@ -329,6 +359,90 @@ function workInTask(onMain: TraceEvent[], longest: TraceEvent): string[] {
   ];
 }
 
+type CpuProfile = {
+  nodes: {
+    id: number;
+    children?: number[];
+    callFrame: { functionName: string; url: string; lineNumber: number; columnNumber: number };
+  }[];
+  samples: number[];
+  timeDeltas: number[];
+};
+
+/**
+ * The 10 functions with the most self time and the 10 with the most total time (their own and
+ * their callees') in the busiest 150 ms of a CPU profile (the window with the least idle time),
+ * each as `name file:line:column milliseconds`.
+ */
+export function busiestFunctionsOf(profile: CpuProfile): string[] {
+  const nodeById = new Map(profile.nodes.map((node) => [node.id, node]));
+  const parentById = new Map<number, number>();
+  for (const node of profile.nodes) {
+    for (const childId of node.children ?? []) {
+      parentById.set(childId, node.id);
+    }
+  }
+  const sampleTimes: number[] = [];
+  let time = 0;
+  for (const delta of profile.timeDeltas) {
+    time += delta;
+    sampleTimes.push(time);
+  }
+  const selfTimes = sampleTimes.map((sampleTime, position) =>
+    position + 1 < sampleTimes.length ? sampleTimes[position + 1]! - sampleTime : 0,
+  );
+  const isIdle = (position: number) =>
+    nodeById.get(profile.samples[position]!)?.callFrame.functionName === "(idle)";
+  const windowMicroseconds = 150_000;
+  let busiest = { start: 0, end: 0, busyTime: -1 };
+  let windowStart = 0;
+  let busyTime = 0;
+  for (let position = 0; position < sampleTimes.length; position++) {
+    busyTime += isIdle(position) ? 0 : selfTimes[position]!;
+    while (sampleTimes[position]! - sampleTimes[windowStart]! > windowMicroseconds) {
+      busyTime -= isIdle(windowStart) ? 0 : selfTimes[windowStart]!;
+      windowStart += 1;
+    }
+    if (busyTime > busiest.busyTime) {
+      busiest = { start: windowStart, end: position, busyTime };
+    }
+  }
+  const nameOf = (nodeId: number) => {
+    const frame = nodeById.get(nodeId)!.callFrame;
+    return `${frame.functionName || "(anonymous)"} ${frame.url.split("/").pop() ?? ""}:${frame.lineNumber}:${frame.columnNumber}`;
+  };
+  const selfTimeByFunction = new Map<string, number>();
+  const totalTimeByFunction = new Map<string, number>();
+  for (let position = busiest.start; position <= busiest.end; position++) {
+    const nodeId = profile.samples[position]!;
+    if (isIdle(position)) {
+      continue;
+    }
+    const sampleTime = selfTimes[position]!;
+    const selfName = nameOf(nodeId);
+    selfTimeByFunction.set(selfName, (selfTimeByFunction.get(selfName) ?? 0) + sampleTime);
+    const namesOnStack = new Set<string>();
+    for (let stackId: number | undefined = nodeId; stackId !== undefined;) {
+      namesOnStack.add(nameOf(stackId));
+      stackId = parentById.get(stackId);
+    }
+    for (const name of namesOnStack) {
+      totalTimeByFunction.set(name, (totalTimeByFunction.get(name) ?? 0) + sampleTime);
+    }
+  }
+  const topTen = (timeByFunction: Map<string, number>) =>
+    [...timeByFunction]
+      .sort((first, second) => second[1] - first[1])
+      .slice(0, 10)
+      .map(([name, microseconds]) => `${name} ${(microseconds / 1000).toFixed(1)} ms`);
+  return [
+    `busy ${(busiest.busyTime / 1000).toFixed(1)} ms, self:`,
+    ...topTen(selfTimeByFunction),
+    "total:",
+    ...topTen(totalTimeByFunction),
+  ];
+}
+
 /** From this zoom the canvas draws every column (PF-01.2, `canvas-geometry.ts`). */
 const fullDetailZoom = 0.5;
 
@@ -379,10 +493,51 @@ async function countDrawnTables(page: Page): Promise<number> {
   return page.locator(".svelte-flow__node").count();
 }
 
+/**
+ * The lines drawn: the edges Svelte Flow mounted plus the paths the plain lines layer drew
+ * (PF-01.4, D5 of the steady pan plan), so it counts the same lines whichever draws them.
+ */
+async function countDrawnLines(page: Page): Promise<number> {
+  const plainLines = page.getByTestId("plain-lines");
+  const plainLineCount =
+    (await plainLines.count()) > 0
+      ? Number((await plainLines.getAttribute("data-drawn-lines")) ?? 0)
+      : 0;
+  return (await page.locator(".svelte-flow__edge").count()) + plainLineCount;
+}
+
+/**
+ * The elements and text nodes mounted for tables and for lines (Svelte Flow's edges and the
+ * plain lines layer's paths).
+ */
+async function countDrawnElements(page: Page): Promise<DrawnElements> {
+  return page.evaluate(() => {
+    const tables = document.querySelector(".svelte-flow__nodes");
+    const lines = document.querySelector(".svelte-flow__edges");
+    const plainLines = document.querySelector("[data-testid=plain-lines]");
+    let tableTextNodes = 0;
+    if (tables) {
+      const walker = document.createTreeWalker(tables, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        tableTextNodes += 1;
+      }
+    }
+    return {
+      tableElements: tables?.querySelectorAll("*").length ?? 0,
+      tableTextNodes,
+      lineElements:
+        (lines?.querySelectorAll("*").length ?? 0) +
+        (plainLines?.querySelectorAll("*").length ?? 0),
+    };
+  });
+}
+
 /** Four strokes in a square (left, up, right, down) with the pan tool, 800 ms each. */
 export async function panInASquare(page: Page): Promise<FrameReport> {
   const canvas = (await page.getByTestId("diagram-canvas").boundingBox())!;
   const middle = { x: canvas.x + canvas.width / 2, y: canvas.y + canvas.height / 2 };
+  // Counted before the recording starts, so the count is not measured.
+  const drawnElements = await countDrawnElements(page);
   await page.evaluate(() =>
     (
       window as unknown as { canvasFrameRecorder: { start: () => void } }
@@ -390,7 +545,7 @@ export async function panInASquare(page: Page): Promise<FrameReport> {
   );
   const before = await canvasViewport(page);
   const drawnTables = await countDrawnTables(page);
-  const drawnLines = await page.locator(".svelte-flow__edge").count();
+  const drawnLines = await countDrawnLines(page);
   await strokeAlong(page, { x: middle.x + 300, y: middle.y }, { x: -600, y: 0 }, 800);
   const firstStrokeMoved = before.x - (await canvasViewport(page)).x;
   await strokeAlong(page, { x: middle.x, y: middle.y + 200 }, { x: 0, y: -400 }, 800);
@@ -402,7 +557,7 @@ export async function panInASquare(page: Page): Promise<FrameReport> {
       window as unknown as { canvasFrameRecorder: { stop: () => FrameReport } }
     ).canvasFrameRecorder.stop(),
   );
-  return { ...report, drawnTables, drawnLines, firstStrokeMoved };
+  return { ...report, drawnTables, drawnLines, drawnElements, firstStrokeMoved };
 }
 
 /**
@@ -426,6 +581,12 @@ export async function lassoThenPan(page: Page): Promise<FrameReport> {
     { x: canvas.x, y: canvas.y, width: canvas.width, height: canvas.height },
   );
   expect(start, "an empty spot to start the lasso").not.toBeNull();
+  const profiler = isProfiling ? await page.context().newCDPSession(page) : null;
+  if (profiler) {
+    await profiler.send("Profiler.enable");
+    await profiler.send("Profiler.setSamplingInterval", { interval: 200 });
+    await profiler.send("Profiler.start");
+  }
   await page.evaluate(() =>
     (
       window as unknown as { canvasFrameRecorder: { start: () => void } }
@@ -440,9 +601,24 @@ export async function lassoThenPan(page: Page): Promise<FrameReport> {
       window as unknown as { canvasFrameRecorder: { stop: () => FrameReport } }
     ).canvasFrameRecorder.stop(),
   );
+  let lassoReleaseWork: string[] | undefined;
+  if (profiler) {
+    const { profile } = (await profiler.send("Profiler.stop")) as { profile: CpuProfile };
+    lassoReleaseWork = busiestFunctionsOf(profile);
+  }
   const selectedCount = await page.locator(".svelte-flow__node.selected").count();
   expect(selectedCount, "the lasso selected several tables").toBeGreaterThan(1);
   await page.getByRole("button", { name: "Pan", exact: true }).click();
+  // Picking the Pan tool restyles every mounted table (they stop being draggable). The plain pan
+  // picks it before measuring, so here too that frame renders before the pan is measured (D6 of
+  // the steady pan plan): the measured pan is the same strokes, without the tool switch.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  await page.waitForTimeout(200);
   const panReport = await panInASquare(page);
   return {
     ...panReport,
@@ -454,6 +630,7 @@ export async function lassoThenPan(page: Page): Promise<FrameReport> {
     ),
     lassoLongestFrameMilliseconds: lassoReport.longestFrameMilliseconds,
     longFrames: [...lassoReport.longFrames, ...panReport.longFrames],
+    lassoReleaseWork,
   };
 }
 
@@ -604,5 +781,8 @@ function describeLongestFrame(report: FrameReport): string {
 
 /** The one-line summary of a pan measurement that the speed tests print and attach. */
 export function describeFrameReport(report: FrameReport): string {
-  return `${report.drawnTables} tables and ${report.drawnLines} lines drawn, moved ${report.firstStrokeMoved?.toFixed(0)} px, ${(report.droppedFrameShare * 100).toFixed(1)}% dropped, ${report.framesPerSecond.toFixed(0)} fps, ${report.longTaskCount} long tasks, longest ${report.longestTaskMilliseconds.toFixed(0)} ms, longest frame ${report.longestFrameMilliseconds.toFixed(0)} ms${report.lassoLongestFrameMilliseconds === undefined ? "" : ` (lasso ${report.lassoLongestFrameMilliseconds.toFixed(0)} ms)`}${report.drawnDrawings === undefined ? "" : `, ${report.drawnDrawings} drawings`}${describeLongestFrame(report)}${report.longestTaskWork ? `, longest task: ${report.longestTaskWork.join(" | ")}` : ""}`;
+  const elements = report.drawnElements
+    ? ` (${report.drawnElements.tableElements} elements and ${report.drawnElements.tableTextNodes} text nodes under the tables, ${report.drawnElements.lineElements} elements under the lines)`
+    : "";
+  return `${report.drawnTables} tables and ${report.drawnLines} lines drawn${elements}, moved ${report.firstStrokeMoved?.toFixed(0)} px, ${(report.droppedFrameShare * 100).toFixed(1)}% dropped, ${report.framesPerSecond.toFixed(0)} fps, ${report.longTaskCount} long tasks, longest ${report.longestTaskMilliseconds.toFixed(0)} ms, longest frame ${report.longestFrameMilliseconds.toFixed(0)} ms${report.lassoLongestFrameMilliseconds === undefined ? "" : ` (lasso ${report.lassoLongestFrameMilliseconds.toFixed(0)} ms)`}${report.drawnDrawings === undefined ? "" : `, ${report.drawnDrawings} drawings`}${describeLongestFrame(report)}${report.longestTaskWork ? `, longest task: ${report.longestTaskWork.join(" | ")}` : ""}${report.lassoReleaseWork ? `, lasso release: ${report.lassoReleaseWork.join(" | ")}` : ""}`;
 }
