@@ -1717,11 +1717,13 @@
       if (container?.hasPointerCapture(pointerId)) {
         container.releasePointerCapture(pointerId);
       }
-      if (lasso?.hasMoved) {
-        selection.selectMany([...canvas.lassoTableIds]);
-      }
+      const hasLassoMoved = lasso?.hasMoved === true;
       lasso = null;
-      canvas.lassoTableIds = new Set();
+      if (hasLassoMoved) {
+        canvas.releaseLasso((tableIds) => selection.selectMany(tableIds));
+      } else {
+        canvas.lassoTableIds = new Set();
+      }
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", finish);

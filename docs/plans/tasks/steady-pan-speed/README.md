@@ -69,7 +69,7 @@ The parts run one at a time, in order. The adviser may move candidates between p
 
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Measure (2026-12-11: `findings.md` F1 to F15, candidates C1 to C9, Q1 and Q2)
-- [ ] Part 2 Cheaper tables
+- [ ] Part 2 Cheaper tables (in progress 2026-12-11: F17 profiled the lasso release; C5 pushed for measurement)
 - [ ] Part 3 Cheaper lines
 - [ ] Part 4 Steady
 
@@ -83,9 +83,8 @@ The parts run one at a time, in order. The adviser may move candidates between p
 
 ## Handoff
 
-- Done: part 1. `findings.md` holds what each name-only table (9 elements, 16 text nodes, 13 of them spaces between the card's blocks; F1 to F3, F11) and each line below 25% (4 elements, 3 components, an SVG root each; F4 to F6) costs, the base frame (F7 to F9, F13), the Tables list check (F10: no work during a pan) and one diagnosis run (`e8fee69`, run 48800417510, job 150036710292): the long tasks are half script (42 to 50 ms) then Paint (12 to 19), style, Layerize and layout (F12); the lasso release at 15% is a 95 to 127 ms script task of its own (F14), which alone fails PF-01.5 lasso at 500 tables. Candidates C1 to C9 ranked, with the lists For part 2 and For part 3. `canvas-speed-pages.ts` now prints the elements and text nodes under the tables and lines (counted before the recording starts) and, with `CANVAS_PROFILE=1` only, the work of the pan's typical frame. The trace is off again in CI.
-- Left: part 2 (C5 the lasso release first, then C2, C3, C4, C6), part 3 (C1, then C7, C8), part 4.
-- Decisions: D1 to D3; none new.
-- Files: `findings.md`, `apps/web/tests/performance/canvas-speed-pages.ts` (`DrawnElements`, `countDrawnElements`, the typical task in `longestTaskWorkOf`), `.github/workflows/ci.yml` (on in `e8fee69`, off again).
-- Open questions: Q1 (part 2, the shared card's collapsed form; recommended (a)) and Q2 (part 3, counting the plain lines; recommended (a)) in `findings.md`.
-- Known: the trace roughly doubles the long tasks (F16). Untraced on the head commit `6a8ffac` (run 48802702941) the `performance` job fails only PF-01.5 lasso 2,000 (15%: 17.6% dropped, 3 tasks up to 59 ms) and PF-01.5 presenting 2,000 (15%: 11.5%, 2 tasks up to 57 ms); PF-01.4 2,000 passed there (10.5%, no long tasks) but failed on `develop`'s runs, so the margin is small. Those misses are what this task fixes; the other 28 check runs on `6a8ffac` passed (the `passed` gate fails with `performance`). A pan diagram's far links make Svelte Flow mount tables off the screen at both ends of every line crossing the view (F7, C1).
+- In progress: part 2. The lasso release profile (`e2c169d`, run 48806988638) is F17 in `findings.md`: the release was one Svelte flush removing and re-inserting every touched card's selection marks. C5 (`CanvasState.releaseLasso`, `canvas-view.svelte` `finish`) keeps the lasso's tables touched until the selection reached their nodes; the profile is off again in CI. C2 (`table-card.svelte` collapsed snippet) and C4 (the drag patch) are written locally, next to measure, then C3 and C6.
+- Left: the rest of part 2, then parts 3 and 4.
+- Decisions: D1 to D5; none new.
+- Files: `findings.md`, `apps/web/tests/performance/canvas-speed-pages.ts` (`busiestFunctionsOf`, `lassoReleaseWork`), `apps/web/src/lib/features/canvas/canvas-state.svelte.ts`, `canvas-state.svelte.test.ts`, `canvas-view.svelte`.
+- Open questions: none.
