@@ -42,6 +42,11 @@ export type FrameReport = {
    * that ran in it, so a long task names its cause. Measurement only: no pass rule reads it.
    */
   longFrames: LongAnimationFrame[];
+  /**
+   * With CANVAS_PROFILE=1 only (a diagnosis, never in the budget runs): the functions that took
+   * the most time in the busiest 50 ms of the measured pan, from a sampling CPU profile.
+   */
+  busiestFunctions?: string[];
 };
 
 /** A script that ran in a long animation frame, as the browser attributes it. */
@@ -211,6 +216,64 @@ export async function measureRefresh(page: Page): Promise<void> {
 }
 
 export const cpuSlowdown = Number(process.env.CANVAS_CPU_SLOWDOWN ?? 1);
+
+/** CANVAS_PROFILE=1 records a CPU profile of each measured pan, to find what a long task runs. */
+const isProfiling = process.env.CANVAS_PROFILE === "1";
+
+type CpuProfile = {
+  nodes: {
+    id: number;
+    callFrame: { functionName: string; url: string; lineNumber: number; columnNumber: number };
+  }[];
+  samples: number[];
+  timeDeltas: number[];
+};
+
+/**
+ * The 8 functions with the most self time in the busiest 50 ms of a CPU profile (the window with
+ * the least idle time), each as `name file:line:column milliseconds`.
+ */
+export function busiestFunctionsOf(profile: CpuProfile): string[] {
+  const frameOf = new Map(profile.nodes.map((node) => [node.id, node.callFrame]));
+  const sampleTimes: number[] = [];
+  let time = 0;
+  for (const delta of profile.timeDeltas) {
+    time += delta;
+    sampleTimes.push(time);
+  }
+  const selfTimes = sampleTimes.map((sampleTime, position) =>
+    position + 1 < sampleTimes.length ? sampleTimes[position + 1]! - sampleTime : 0,
+  );
+  const isIdle = (position: number) =>
+    frameOf.get(profile.samples[position]!)?.functionName === "(idle)";
+  const windowMicroseconds = 50_000;
+  let busiest = { start: 0, end: 0, busyTime: -1 };
+  let windowStart = 0;
+  let busyTime = 0;
+  for (let position = 0; position < sampleTimes.length; position++) {
+    busyTime += isIdle(position) ? 0 : selfTimes[position]!;
+    while (sampleTimes[position]! - sampleTimes[windowStart]! > windowMicroseconds) {
+      busyTime -= isIdle(windowStart) ? 0 : selfTimes[windowStart]!;
+      windowStart += 1;
+    }
+    if (busyTime > busiest.busyTime) {
+      busiest = { start: windowStart, end: position, busyTime };
+    }
+  }
+  const timeByFunction = new Map<string, number>();
+  for (let position = busiest.start; position <= busiest.end; position++) {
+    const frame = frameOf.get(profile.samples[position]!);
+    if (!frame || frame.functionName === "(idle)") {
+      continue;
+    }
+    const name = `${frame.functionName || "(anonymous)"} ${frame.url.split("/").pop() ?? ""}:${frame.lineNumber}:${frame.columnNumber}`;
+    timeByFunction.set(name, (timeByFunction.get(name) ?? 0) + selfTimes[position]!);
+  }
+  return [...timeByFunction]
+    .sort((first, second) => second[1] - first[1])
+    .slice(0, 8)
+    .map(([name, microseconds]) => `${name} ${(microseconds / 1000).toFixed(1)} ms`);
+}
 
 /** From this zoom the canvas draws every column (PF-01.2, `canvas-geometry.ts`). */
 const fullDetailZoom = 0.5;
@@ -445,10 +508,21 @@ export async function measurePan(
     await session.send("Emulation.setCPUThrottlingRate", { rate: cpuSlowdown });
   }
   await measureRefresh(page);
-  if (scenario === "lasso") {
-    return lassoThenPan(page);
+  const profiler = isProfiling ? await page.context().newCDPSession(page) : null;
+  if (profiler) {
+    await profiler.send("Profiler.enable");
+    await profiler.send("Profiler.setSamplingInterval", { interval: 250 });
+    await profiler.send("Profiler.start");
   }
-  return { ...(await panInASquare(page)), drawnDrawings };
+  const report =
+    scenario === "lasso"
+      ? await lassoThenPan(page)
+      : { ...(await panInASquare(page)), drawnDrawings };
+  if (profiler) {
+    const { profile } = (await profiler.send("Profiler.stop")) as { profile: CpuProfile };
+    report.busiestFunctions = busiestFunctionsOf(profile);
+  }
+  return report;
 }
 
 /**
@@ -476,5 +550,5 @@ function describeLongestFrame(report: FrameReport): string {
 
 /** The one-line summary of a pan measurement that the speed tests print and attach. */
 export function describeFrameReport(report: FrameReport): string {
-  return `${report.drawnTables} tables and ${report.drawnLines} lines drawn, moved ${report.firstStrokeMoved?.toFixed(0)} px, ${(report.droppedFrameShare * 100).toFixed(1)}% dropped, ${report.framesPerSecond.toFixed(0)} fps, ${report.longTaskCount} long tasks, longest ${report.longestTaskMilliseconds.toFixed(0)} ms, longest frame ${report.longestFrameMilliseconds.toFixed(0)} ms${report.lassoLongestFrameMilliseconds === undefined ? "" : ` (lasso ${report.lassoLongestFrameMilliseconds.toFixed(0)} ms)`}${report.drawnDrawings === undefined ? "" : `, ${report.drawnDrawings} drawings`}${describeLongestFrame(report)}`;
+  return `${report.drawnTables} tables and ${report.drawnLines} lines drawn, moved ${report.firstStrokeMoved?.toFixed(0)} px, ${(report.droppedFrameShare * 100).toFixed(1)}% dropped, ${report.framesPerSecond.toFixed(0)} fps, ${report.longTaskCount} long tasks, longest ${report.longestTaskMilliseconds.toFixed(0)} ms, longest frame ${report.longestFrameMilliseconds.toFixed(0)} ms${report.lassoLongestFrameMilliseconds === undefined ? "" : ` (lasso ${report.lassoLongestFrameMilliseconds.toFixed(0)} ms)`}${report.drawnDrawings === undefined ? "" : `, ${report.drawnDrawings} drawings`}${describeLongestFrame(report)}${report.busiestFunctions ? `, busiest 50 ms: ${report.busiestFunctions.join(" | ")}` : ""}`;
 }
