@@ -516,8 +516,7 @@
       ...session.issues.errors.map((issue) => ({ issue, severity: "error" as const })),
       ...session.issues.warnings.map((issue) => ({ issue, severity: "warning" as const })),
     ];
-    const canFix = isEditable();
-    const coreIssues = listed.map(({ issue, severity }, position) => {
+    const coreIssues = listed.map(({ issue, severity }, position): PanelIssue => {
       const table = issue.object_ids
         .map((objectId) => entries.get(objectId))
         .find((entry) => entry?.kind === "table");
@@ -527,7 +526,11 @@
         message: issue.message,
         tableId: table?.id,
         tableName: table?.name,
-        fix: canFix ? issueFix(issue, issueFixContext) : undefined,
+        // Built when the panel draws the row (it draws only the rows in view, PF-01.3), so a
+        // diagram with thousands of issues never reads their tables' details here (EX-12.5).
+        get fix() {
+          return isEditable() ? issueFix(issue, issueFixContext) : undefined;
+        },
       };
     });
     return orderPanelIssues(

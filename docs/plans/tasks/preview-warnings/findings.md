@@ -37,6 +37,7 @@ What the design preview (`/d/online-shop`) shows for each extra warning, its fix
   - 2,000 tables at 15%: 4,928 elements and 1,793 text nodes, 0.5% dropped, 0 long tasks (was 24.3%, 1 long task of 77 ms); PF-01.5 lasso 1.4% (was 26.6%); presentation 0.0% (was 15.9%); at 35% every scenario 0.0% (presentation was 10.0% with 54 ms tasks).
   - 1 MB SQL import: 719 ms (counts 190 ms, apply 529 ms), first attempt (was 1,177 then 1,012 ms, apply 894 and 732 ms; develop 688 to 818 ms, apply 486 to 607 ms).
   - No second round was needed; nothing was reverted.
+- P2 (part 2, commit `f6497d4`, run 48868753799, job 150279553906): with the fixes built in the editor's `issues` mapping, PF-01.5 (lasso and presentation, 2,000 tables at 15%) failed: 26.5% and 23.8% dropped, long tasks of 56 to 64 ms (PF-01.4 and the import passed; import 971 ms). Cause: the generated diagrams have about 570 unlinked `parent_id` columns, each an `id_column_without_relationship` issue, and the "Link to" label read the target table's detail from `TableDetails`, so hundreds of fetches landed during the pan and each re-ran the mapping of every issue. Fix: the panel issue's `fix` is a getter, built only for the rows the windowed panel draws (none while it is closed), so the mapping reads no details.
 
 ## Questions
 

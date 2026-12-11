@@ -9,5 +9,6 @@ export type PanelIssue = {
   /** The table the issue is about; the panel offers to show it on the canvas. */
   tableId?: string;
   tableName?: string;
+  /** Read only for the rows the panel draws, so an editor may build it then (a getter). */
   fix?: IssueFix;
 };

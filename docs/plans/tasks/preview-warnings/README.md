@@ -84,6 +84,6 @@ The parts run one at a time, in order.
 
 ## Handoff
 
-- In progress: part 2. Done so far: `features/issues/issue-fixes.ts` (the registry), `issue-fixes.test.ts` (8 tests named EX-12.5), the editor wiring (commit `67a3c0b`), `tests/e2e/issues-fixes.spec.ts` (4 tests on both pages) with the panel helpers moved to `tests/e2e/issues-pages.ts`. Left: CI on the pushed commits, `findings.md` Results for X1 to X4, Status.
+- In progress: part 2. Done so far: `features/issues/issue-fixes.ts` (the registry), `issue-fixes.test.ts` (8 tests named EX-12.5), the editor wiring (commit `67a3c0b`), `tests/e2e/issues-fixes.spec.ts` (4 tests on both pages) with the panel helpers moved to `tests/e2e/issues-pages.ts`. The performance job failed on `f6497d4` (findings P2); the fix builds each fix only for the rows the panel draws (a `fix` getter in the editor's mapping). Left: CI on that fix, `findings.md` Results for X1 to X4, Status.
 - Decisions: D7.
 - Open questions: none.
