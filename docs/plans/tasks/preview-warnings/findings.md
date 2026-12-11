@@ -51,6 +51,22 @@ What the design preview (`/d/online-shop`) shows for each extra warning, its fix
 - `apps/web/tests/e2e/tables-link-suggestion.spec.ts`, 1 test named `RL-01.3` in the `sides` loop (online shop at 100%): reviews.user_id shows "Link to users.id?" (reviews.product_id shows none), a click adds one line, opens no popup and the suggestion goes; one undo removes the line and brings it back. The first push zoomed to fit (Shift+1), where the real canvas draws no column rows, so the double-click timed out on the real page; fixed in `71f8cd7`.
 - `apps/web/tests/e2e/design-parity-link-suggestion.spec.ts`, titles `RL-01.3 and CV-19.4 ...`, light and dark: the `[data-column-editor="reviews.user_id"]` row with its suggestion on both pages, pixel for pixel (both parity shards passed on `2dfda10`).
 
+## Tests and comparisons (part 4)
+
+- `apps/web/tests/e2e/design-parity-pages.ts`: the comparison styles no longer hide every issue badge on both pages, only `badgesCountedByOnePageOnly` (the online shop's products, D8, Q4), so every CV-19.3 table comparison on both samples includes the badges as each page draws them. CV-23.1 (`design-parity.spec.ts`) shows users' badge without a forced style. `design-parity-image-export.spec.ts` hides the preview's badges, since the exported image draws none.
+- `apps/web/tests/e2e/design-parity-issues-panel.spec.ts`, 4 tests titled `EX-12.4 and CV-19.4 ...` (both samples, light and dark): each entry both pages list (eight online shop, four blog), with its fix button, pixel for pixel. Every issue on both samples was compared first with a throwaway Vitest (the core's `validateDocument` against `diagramIssues`): all match but the real core's optional_mismatch on products (Q4).
+- On `5439134` (run 48882352898) all 29 check runs passed; parity 1/2 ran the four panel tests, 56 passed in each parity shard.
+
+## Three runs (part 4)
+
+Head commit `5439134` (CI run 48882352898), the `performance` job each time; 2,000 tables at 15% as dropped share, long tasks, longest frame.
+
+- Run 1 (job 150327399265): 10 passed, every scenario on its first attempt. Pan 448 tables, 2.3%, no long task, longest frame 34 ms; lasso 498 tables, 4.9%, no long task, 33 ms (lasso 33 ms); presenting 826 tables, 2.7%, no long task, 50 ms. 500 tables: no long task in any scenario (0.0% to 0.5% dropped). 1 MB SQL: 783 ms (counts 202 ms, apply 582 ms), no long task.
+- Run 2 (job 150334217727): 10 passed, every scenario on its first attempt. Pan 448 tables, 0.5%, no long task, longest frame 33 ms; lasso 498 tables, 2.7%, no long task, 34 ms (lasso 17 ms); presenting 826 tables, 2.3%, no long task, 50 ms. 500 tables: no long task in any scenario (0.0% dropped at 15%). 1 MB SQL: 731 ms (counts 173 ms, apply 558 ms), no long task.
+- Run 3 (job 150338457955): 10 passed, every scenario on its first attempt. Pan 448 tables, 0.9%, no long task, longest frame 33 ms; lasso 498 tables, 4.5%, no long task, 33 ms (lasso 17 ms); presenting 826 tables, 1.8%, no long task, 50 ms. 500 tables: no long task in any scenario (0.0% dropped at 15%). 1 MB SQL: 771 ms (counts 197 ms, apply 574 ms), no long task. All 29 check runs on `5439134` passed after the third run.
+
+So on `5439134` the `performance` job passed three runs with every scenario on its first attempt and no long task in any of the 19 measured lines; the dropped share at 2,000 tables at 15% was 0.5 to 2.3% (pan), 2.7 to 4.9% (lasso) and 1.8 to 2.7% (presenting), against a 20% budget, and the 1 MB SQL import took 731 to 783 ms against 1,000 ms. No fix was needed.
+
 ## Questions
 
 - Q1 (2026-12-12, answered: D6, `uuid` as the preview): the preview's "Add an id primary key" always adds type `uuid`, whatever the dialect (on MySQL the preview then lists it as a custom type). Recommended: do the same on the real editor (the preview wins, CV-19); a dialect-aware default type would need the owner's approval to change the preview too.

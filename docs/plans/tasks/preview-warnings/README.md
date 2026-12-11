@@ -70,7 +70,7 @@ The parts run one at a time, in order.
 - [x] Part 1 Core warnings
 - [x] Part 2 Issue fixes
 - [x] Part 3 Link suggestion
-- [ ] Part 4 Parity and ready
+- [x] Part 4 Parity and ready
 
 ## Decisions
 
@@ -85,8 +85,8 @@ The parts run one at a time, in order.
 
 ## Handoff
 
-- Done: part 4 in progress (stopped after step 3 of its Code: badges shown in the comparisons, the Issues panel comparison, the CHANGELOG line). `apps/web/tests/e2e/design-parity-pages.ts` no longer hides every `[data-issue-badge]`, only `badgesCountedByOnePageOnly` (the online shop's products, D8); CV-23.1 (`design-parity.spec.ts`) shows users' badge without a forced style; `design-parity-image-export.spec.ts` hides the preview's badges (the image draws none); new `design-parity-issues-panel.spec.ts` (`EX-12.4 and CV-19.4 ...`, both samples, light and dark, entry by entry); CHANGELOG line under Unreleased, Added.
-- Left: CI on this commit (both parity shards), then three runs of the `performance` job (findings "Three runs"), the pull request description and `gh pr ready 630`.
-- Decisions: D8 (the products badge and the entry by entry panel comparison, Q4).
-- Files: the above; `findings.md` Q4.
-- Open questions: Q4 for the owner (whether the preview gains the optional relationship warning).
+- Done: part 4, so every part. `apps/web/tests/e2e/design-parity-pages.ts` no longer hides every `[data-issue-badge]`, only `badgesCountedByOnePageOnly` (the online shop's products, D8, Q4), so every table comparison on both samples includes the badges; CV-23.1 (`design-parity.spec.ts`) shows users' badge without a forced style; `design-parity-image-export.spec.ts` hides the preview's badges (the exported image draws none); new `design-parity-issues-panel.spec.ts` (4 tests `EX-12.4 and CV-19.4 ...`, both samples, light and dark, entry by entry with the fix buttons); CHANGELOG line under Unreleased, Added. On `5439134` all 29 check runs passed (both parity shards, 56 passed each) and the `performance` job passed three runs (jobs 150327399265, 150334217727, 150338457955), every scenario on its first attempt, no long task (findings "Three runs"). This commit (Status, Handoff, findings) runs CI once more; the pull request description is `~/prefetch/dbtablesketch/preview-warnings/pr-body.md`, and #630 is marked ready once that run is green.
+- Left: the adviser's checks and merge, the fold, and Q4 for the owner.
+- Decisions: D8 (the products badge left out and the Issues panel compared entry by entry, Q4).
+- Files: the above; `findings.md` Tests and comparisons (part 4), Three runs (part 4), Q4. `performance-budgets.json` and `canvas-diagrams.ts` unchanged against `origin/develop` (D5).
+- Open questions: Q4 (should the design preview also warn about an optional relationship whose column is not nullable, as the core does under EX-12.1? Recommended: the owner decides; until then only the products badge is left out of the comparisons).
