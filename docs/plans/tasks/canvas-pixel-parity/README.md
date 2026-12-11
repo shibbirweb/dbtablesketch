@@ -68,7 +68,7 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 ## Status
 
 - [x] Plan drafted 2026-12-11.
-- [ ] Part 1 Audit
+- [x] Part 1 Audit (2026-12-11, `coverage.md`)
 - [ ] Part 2 Open table header
 - [ ] Part 3 Missing states
 - [ ] Part 4 Remaining states
@@ -81,10 +81,8 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 
 ## Handoff
 
-Each part replaces this section when it ends.
-
-- Done: the plan.
-- Left: parts 1 to 5.
-- Decisions: D1 and D2.
-- Files: this README and the five part files.
-- Open questions: none.
+- Done: part 1. `coverage.md` lists CV-19.3 (C1, C2) and every CV-19.4 state (C3 to C20) against the existing comparisons, with spec:line and title, and the 35 preview features built since #386 (F1 to F35). Rows carry a stable Id column (C and F) in front of the README's columns, and the feature table has a Feature column instead of Criterion and State. What `compareEveryObject` leaves out: nothing of the fixtures (the Blog's Media group is compared); `hiddenStyles` hides the grid, every issue badge, the canvas toolbar and controls and the real minimap, each compared elsewhere except the toolbar and controls. Real gaps: the open table header buttons (F34, part 2); a selected hand-shaped line with its handles (C9), the context submenus Move to group, Arrange and Color (C17), the canvas toolbar, controls, zoom menu and `...` menu (F30, F33), all part 3; the presenting canvas and its drawings (C18, C19), part 4. Stale text: the left-out list in `e2e/design-parity-pages.ts:297` and in `11-ui-architecture.md` still names locked tables, line labels and hand-shaped lines as hidden (part 5 corrects it). Nothing was run in a browser; (verify) marks what CI must confirm.
+- Left: parts 2 to 5, from the lists For part 2 to For part 5 in `coverage.md`.
+- Decisions: D1 and D2; none new.
+- Files: `coverage.md`, this README.
+- Open questions (in `coverage.md`, each with a recommended option): Q1 criteria IDs for the two header buttons before part 2 (recommended CO-12.4 and RL-08.2); Q2 the preview's link suggestion, not built (recommended: out of this plan, an issue of its own); Q3 the Color submenu's 12 against 6 colors (recommended: compare the 6 shared items); Q4 the states on the online shop only (recommended: keep).
