@@ -15,6 +15,7 @@
     type RectangleTable,
     type ScreenView,
     lineEnds,
+    nameOnlyRectangle,
     screenRectangle,
     tableAtPoint,
     tablesInView,
@@ -50,14 +51,7 @@
   let themeVersion = $state(0);
 
   const rectangleTables = $derived(
-    tables.map((entry): RectangleTable => ({
-      id: entry.id,
-      x: entry.x,
-      y: entry.y,
-      w: entry.w,
-      h: entry.h,
-      color: tableColorStyle(entry.color),
-    })),
+    tables.map((entry) => nameOnlyRectangle(entry, tableColorStyle(entry.color))),
   );
   const tablesById = $derived(new Map(rectangleTables.map((table) => [table.id, table])));
 

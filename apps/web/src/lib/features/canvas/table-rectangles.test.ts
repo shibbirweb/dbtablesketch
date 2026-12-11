@@ -1,9 +1,12 @@
 import { describe, expect, test } from "vitest";
 
+import { tableHeaderHeight } from "#lib/features/canvas-ui/table-geometry.ts";
+
 import {
   type RectangleTable,
   type ScreenView,
   lineEnds,
+  nameOnlyRectangle,
   screenRectangle,
   tableAtPoint,
   tablesInView,
@@ -73,5 +76,17 @@ describe("table rectangles", () => {
     });
     expect(lineEnds({ fromTableId: "orders", toTableId: "gone" }, tablesById, view)).toBeNull();
     expect(lineEnds({ fromTableId: "gone", toTableId: "orders" }, tablesById, view)).toBeNull();
+  });
+
+  test("PF-01.2 below 15% each rectangle is the table's header box, as the name-only level draws it", () => {
+    const rectangle = nameOnlyRectangle({ id: "orders", x: 400, y: 300, w: 240 }, "#2563eb");
+    expect(rectangle).toEqual({
+      id: "orders",
+      x: 400,
+      y: 300,
+      w: 240,
+      h: tableHeaderHeight,
+      color: "#2563eb",
+    });
   });
 });

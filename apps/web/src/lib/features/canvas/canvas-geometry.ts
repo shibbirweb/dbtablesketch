@@ -37,6 +37,21 @@ export function isRectanglesDrawing(zoom: number, tablesInView: number): boolean
   return zoom < rectanglesDrawingBelowZoom && tablesInView >= rectanglesDrawingFromTablesInView;
 }
 
+/**
+ * Below 25% (the name-only level) a line keeps its ends (crow's foot marks or labels) and its
+ * label, as the design preview's Table names only draws them (PF-01.2, D8), while the canvas
+ * builds fewer lines than this around the view; from this many they are drawn without them, as
+ * the tables become rectangles from 500 in view (PF-01.6), since every end is two to four more
+ * shapes per line to mount while a large view pans (PF-01.5). The same number is in
+ * `performance-budgets.json` under `canvas`.
+ */
+export const lineEndsLeftOutFromLinesDrawn = 500;
+
+/** Whether lines are drawn with their ends and labels at this level and line count. */
+export function areLineEndsDrawn(detail: Detail, linesDrawn: number): boolean {
+  return detail !== "compact" || linesDrawn < lineEndsLeftOutFromLinesDrawn;
+}
+
 /** A table's box in diagram units, as the light index holds it. */
 type TableBox = { x: number; y: number; w: number; h: number };
 /** The view as Svelte Flow holds it (offset in screen pixels, zoom) and its size on screen. */

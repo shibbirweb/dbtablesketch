@@ -39,10 +39,13 @@ const websitePatterns = [
 
 // What the speed checks measure (PF-01.4, PF-01.5, and PF-03.1's auto layout): the canvas and
 // everything it draws through (state, the core, the protocol, the shared canvas parts with the
-// layout, the shared UI and theme), the dependencies, the build, the budgets and the checks.
+// layout, the shared UI and theme), the editor that holds it (its shell, with the shared list
+// window) and the Issues panel beside it, the dependencies, the build, the budgets and the checks.
 const canvasPatterns = [
   /^apps\/web\/src\/lib\/features\/canvas\//,
   /^apps\/web\/src\/lib\/features\/canvas-ui\//,
+  /^apps\/web\/src\/lib\/features\/shell\//,
+  /^apps\/web\/src\/lib\/features\/issues\//,
   /^apps\/web\/src\/lib\/state\//,
   /^apps\/web\/src\/lib\/core\//,
   /^apps\/web\/src\/app\.css$/,

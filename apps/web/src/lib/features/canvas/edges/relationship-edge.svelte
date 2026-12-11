@@ -3,9 +3,10 @@
   // is ours (relationship-route.ts): right angles with rounded corners from where the two tables
   // are now (their nodes' positions and our row geometry, as the design preview computes it, not
   // the handles Svelte Flow measures), so it follows a table live while it is dragged, through
-  // the bend point when the line was dragged. The ends show the diagram's notation above the compact level: labels or
-  // crow's foot markers. A highlighted line (its table is selected, CV-09) is drawn stronger; a
-  // selected one is dashed, the dashes running from the foreign key to the referenced column
+  // the bend point when the line was dragged. The ends show the diagram's notation at every
+  // level, as the design preview draws them: labels or crow's foot markers; below 25% they are
+  // left out from 500 lines built (PF-01.5). A highlighted line (its table is selected, CV-09) is
+  // drawn stronger; a selected one is dashed, the dashes running from the foreign key to the referenced column
   // (still with reduced motion), with a grip at its bend point and a handle on each segment and
   // corner (RL-12.1), as the design preview draws it; a line shaped by hand (RL-12) is drawn
   // through its stored runs and has no grip.
@@ -452,7 +453,7 @@
            relationships (a column's Link to and the Tables list). Below 25% zoom (the compact
            level) lines are not picked, so it is left out there: one path less per line where
            the most lines are drawn (PF-01.4). -->
-      {#if data.showsEnds}
+      {#if data.isPickable}
         <path
           d={route.path}
           class="relationship-hit-area nopan"

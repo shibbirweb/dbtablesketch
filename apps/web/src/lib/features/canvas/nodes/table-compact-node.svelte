@@ -1,7 +1,7 @@
 <script lang="ts">
-  // A table at the lowest level of detail (`table-compact`, below 25% zoom): its name and color
-  // only, at its full size so it keeps its place (11-ui-architecture.md, What is rendered). Also
-  // the far end of a line to a table outside the view (a stub). Focus mode dims it as it dims
+  // The far end of a line to a table outside the view (a stub, `table-compact`): its name and
+  // color only, at its full size so it keeps its place (11-ui-architecture.md, What is rendered).
+  // The name-only level below 25% draws the header card instead (PF-01.2, D3). Focus mode dims it as it dims
   // the full card (CV-21). It has no handle components: lines take their ends from the handles
   // the node is given (flow-elements.ts; Svelte Flow keeps them when it finds none in the page,
   // patches/@xyflow%2Fsystem), so it mounts fast (PF-01.4).
