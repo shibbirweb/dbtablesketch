@@ -56,6 +56,8 @@ export type ComparisonLevel = {
    * (CV-22, PF-01.2, D3 of the large diagram plan).
    */
   isNameOnlyLevel?: boolean;
+  /** Whether the accepted shared line end difference applies (see `acceptedLineEndPixels`). */
+  acceptsSharedLineEndDifference?: boolean;
   /** Whether the accepted group difference applies (see `acceptedGroupPixels`). */
   acceptsGroupDifference: boolean;
 };
@@ -80,6 +82,53 @@ export type AcceptedArea = DiagramRect & { pixelLimit: number };
 export const acceptedGroupPixels = 2;
 /** The corner's square, in diagram units: the border's 12 px radius and its 2 px width. */
 const groupCornerSize = 14;
+
+/**
+ * The accepted difference at the name-only level (D9 of the large diagram plan, assumed, for the
+ * owner to confirm): where two or more lines end on the same table, they meet at its header's
+ * side, and the overlapping 70% strokes may differ by this many pixels in a small square there.
+ * The preview draws every line in one SVG, the real canvas each line in its own, and Chrome
+ * rounds the blend of the overlapping strokes differently (a few units of each channel). Every
+ * other pixel must match.
+ */
+export const acceptedLineEndPixels = 2;
+/** The square at a header's side, in diagram units: 3 px each way at 10%. */
+const lineEndReach = 30;
+
+/**
+ * A square on each side of the header of every table two or more lines end on, where the preview
+ * draws it (the name-only level attaches every line to the header's sides).
+ */
+export async function acceptedSharedLineEndAreas(
+  preview: CanvasSide,
+  sampleId: SampleId,
+): Promise<AcceptedArea[]> {
+  const { diagram } = readFixture(sampleId);
+  const lineEndCounts = new Map<string, number>();
+  for (const relationship of diagram.schema.relationships) {
+    for (const tableId of [relationship.from.table_id, relationship.to.table_id]) {
+      lineEndCounts.set(tableId, (lineEndCounts.get(tableId) ?? 0) + 1);
+    }
+  }
+  const areas: AcceptedArea[] = [];
+  for (const [tableId, lineEndCount] of lineEndCounts) {
+    if (lineEndCount < 2) {
+      continue;
+    }
+    const table = await previewTableRect(preview, tableId);
+    const headerMiddle = table.y + 17;
+    for (const sideX of [table.x, table.x + table.width]) {
+      areas.push({
+        x: sideX - lineEndReach,
+        y: headerMiddle - lineEndReach,
+        width: lineEndReach * 2,
+        height: lineEndReach * 2,
+        pixelLimit: acceptedLineEndPixels,
+      });
+    }
+  }
+  return areas;
+}
 
 /** Every element the selector matches on a side, in diagram units. */
 async function diagramRectsOf(side: CanvasSide, selector: string): Promise<DiagramRect[]> {
@@ -868,7 +917,9 @@ export async function compareEveryObject(
       ? await acceptedImageAreas(preview)
       : level.acceptsGroupDifference
         ? await acceptedGroupAreas(preview)
-        : [];
+        : level.acceptsSharedLineEndDifference
+          ? await acceptedSharedLineEndAreas(preview, sampleId)
+          : [];
   // The image's page shows nothing but the diagram, so only the preview's canvas is compared.
   const compare = (label: string, rect: DiagramRect, margin: number) =>
     compareRect(

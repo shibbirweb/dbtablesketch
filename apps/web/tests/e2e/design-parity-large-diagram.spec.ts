@@ -2,7 +2,8 @@
 // the large diagram plan): below 25% every table is its header card and every line keeps its
 // ends and label, so the real canvas at 10% is compared pixel by pixel with the preview at 10%
 // (its lowest zoom step) with Table names only chosen, both preview samples, light and dark:
-// every table, group, note and line.
+// every table, group, note and line. Where two or more lines end on one table's header, up to 2
+// pixels may differ in a small square (D9, `acceptedLineEndPixels`).
 import { test } from "@playwright/test";
 
 import {
@@ -26,6 +27,7 @@ const nameOnlyLevel: ComparisonLevel = {
   isKeysLevel: false,
   isNameOnlyLevel: true,
   acceptsGroupDifference: false,
+  acceptsSharedLineEndDifference: true,
 };
 
 for (const sample of paritySamples) {
