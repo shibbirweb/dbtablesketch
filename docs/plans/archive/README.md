@@ -31,3 +31,4 @@ start.
 | [arrange-and-undo](arrange-and-undo/README.md) | #577 | SE-10.1, SE-04.1 (tests only) |
 | [light-and-dark-theme](light-and-dark-theme/README.md) | #581 | TH-01.1, TH-01.2 (owner-approved colors, D4; text contrast, borders left for TH-04) |
 | [keyboard-layouts](keyboard-layouts/README.md) | #585 | NV-09.2 (the real page; the preview follow-up, D4) |
+| [release-workflows](release-workflows/README.md) | #598 | DR-04.1, DR-04.3, DR-04.4 (DR-04.2 after the owner's first beta) |
