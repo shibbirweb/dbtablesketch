@@ -4,7 +4,7 @@
 // one change, selecting nothing, and the suggestion goes; one undo brings it back.
 import { expect, test, type Page } from "@playwright/test";
 
-import { card, lines, openSample, sides, waitUntilStill } from "./canvas-behavior-pages";
+import { card, lines, openSample, sides } from "./canvas-behavior-pages";
 import { undo } from "./issues-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -23,9 +23,8 @@ for (const side of sides) {
     test(`RL-01.3 an unlinked _id column suggests its link, a click links it, and undo brings the suggestion back (${side})`, async ({
       page,
     }) => {
+      // Both pages open at 100%, where the reviews card draws its rows.
       await openSample(page, side);
-      await page.keyboard.press("Shift+1");
-      await waitUntilStill(card(page, "users"));
       await card(page, "reviews").locator('[data-column-row="reviews.rating"]').dblclick();
       await expect(userIdRow(page)).toBeVisible();
       await expect(suggestion(page)).toBeVisible();
