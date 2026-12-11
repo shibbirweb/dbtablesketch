@@ -90,4 +90,4 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 - Left: part 5 (titles naming CV-19.3 and CV-19.4, the stale texts, every check, the pull request ready; its list is in `coverage.md`, For part 5; add `design-parity-presentation-drawings.spec.ts` to the Design preview parity list of states). The index list (F36) stays `test.fixme` (`design-parity-open-table-header.spec.ts:133`, D7). CI: all 29 check runs on `196fccc` passed (read from the commit's check runs).
 - Decisions: D1 to D7; none new.
 - Files: `apps/web/tests/e2e/design-parity-pages.ts`, `apps/web/tests/e2e/design-parity-presentation-drawings.spec.ts`, `coverage.md`, this README.
-- Open questions: none.
+- Open questions: none. Part 4 checked by the adviser (29 of 29 checks on `67afc5a`, #612 closed); part 5 (#613) has its Code section (2026-12-11).
