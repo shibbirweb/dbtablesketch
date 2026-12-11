@@ -131,29 +131,31 @@
         onkeydown={handleKeyDown}
       />
     </label>
-    <ul
-      id="link-column-matches"
-      role="listbox"
-      aria-label={labels.linkSearchLabel}
-      class="max-h-64 overflow-auto"
-    >
-      {#each matches as match, position (match.columnId)}
-        <li
-          id="link-match-{match.columnId}"
-          role="option"
-          aria-selected={position === activePosition}
-          class="cursor-pointer rounded-md px-2 py-1.5 font-mono text-sm aria-selected:bg-accent"
-          onpointerenter={() => (activePosition = position)}
-          onclick={() => void pick(match)}
-          onkeydown={handleKeyDown}
-        >
-          {match.label}
-        </li>
-      {:else}
-        <li class="px-2 py-1.5 text-sm text-muted-foreground">
-          {query.trim() === "" ? labels.linkSearchHint : labels.noLinkMatches}
-        </li>
-      {/each}
-    </ul>
+    {#if matches.length > 0}
+      <ul
+        id="link-column-matches"
+        role="listbox"
+        aria-label={labels.linkSearchLabel}
+        class="max-h-64 overflow-auto"
+      >
+        {#each matches as match, position (match.columnId)}
+          <li
+            id="link-match-{match.columnId}"
+            role="option"
+            aria-selected={position === activePosition}
+            class="cursor-pointer rounded-md px-2 py-1.5 font-mono text-sm aria-selected:bg-accent"
+            onpointerenter={() => (activePosition = position)}
+            onclick={() => void pick(match)}
+            onkeydown={handleKeyDown}
+          >
+            {match.label}
+          </li>
+        {/each}
+      </ul>
+    {:else}
+      <p class="px-2 py-1.5 text-sm text-muted-foreground">
+        {query.trim() === "" ? labels.linkSearchHint : labels.noLinkMatches}
+      </p>
+    {/if}
   </Dialog.Content>
 </Dialog.Root>

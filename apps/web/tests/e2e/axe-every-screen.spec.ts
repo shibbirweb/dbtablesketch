@@ -95,10 +95,11 @@ test.describe("axe on every screen", () => {
         .click({ position: { x: 40, y: 12 } });
       await inBothThemes(page, () => expectNoAxeViolations(page, `a selected table, ${side}`));
 
-      await page.getByRole("button", { name: /^Show comments/ }).click();
+      const commentsToggle = page.getByRole("button", { name: /^Show comments/ });
+      await commentsToggle.click();
       await expect(card(page, "users").locator("[data-table-comment]")).toBeVisible();
       await inBothThemes(page, () => expectNoAxeViolations(page, `comments shown, ${side}`));
-      await page.getByRole("button", { name: /^Hide comments/ }).click();
+      await commentsToggle.click();
 
       const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
       if ((await issuesToggle.getAttribute("aria-pressed")) !== "true") {
@@ -155,31 +156,32 @@ test.describe("axe on every screen", () => {
         ),
       );
     });
-
-    test(`TH-04.4 the Diagram settings dialog (${side})`, async ({ page }) => {
-      await openSample(page, side);
-      await inBothThemes(page, () =>
-        checkDialog(
-          page,
-          "Diagram settings",
-          () => openFileMenuItem(page, /^Diagram settings/),
-          `the Diagram settings dialog, ${side}`,
-        ),
-      );
-    });
-
-    test(`TH-04.4 the Link column dialog (${side})`, async ({ page }) => {
-      await openSample(page, side);
-      await inBothThemes(page, () =>
-        checkDialog(
-          page,
-          /^Link/,
-          () => openColumnMenuItem(page, /^Link to/),
-          `the Link column dialog, ${side}`,
-        ),
-      );
-    });
   }
+
+  // The preview has no Diagram settings dialog and links columns inline in the Tables list.
+  test("TH-04.4 the Diagram settings dialog", async ({ page }) => {
+    await openSample(page, "real");
+    await inBothThemes(page, () =>
+      checkDialog(
+        page,
+        "Diagram settings",
+        () => openFileMenuItem(page, /^Diagram settings/),
+        "the Diagram settings dialog",
+      ),
+    );
+  });
+
+  test("TH-04.4 the Link column dialog", async ({ page }) => {
+    await openSample(page, "real");
+    await inBothThemes(page, () =>
+      checkDialog(
+        page,
+        /^Link/,
+        () => openColumnMenuItem(page, /^Link to/),
+        "the Link column dialog",
+      ),
+    );
+  });
 
   test("TH-04.4 the Reset all positions dialog", async ({ page }) => {
     await openSample(page, "preview");
