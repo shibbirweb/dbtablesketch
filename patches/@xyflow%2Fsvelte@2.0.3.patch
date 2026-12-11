@@ -1,22 +1,122 @@
+diff --git a/node_modules/@xyflow/svelte/.bun-tag-70bc43f7da4010d3 b/.bun-tag-70bc43f7da4010d3
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 diff --git a/dist/store/initial-store.svelte.js b/dist/store/initial-store.svelte.js
-index 09ef666d3522feebdf8d54ab3dfd6f4aee8ef576..d8b57517f5aa76dc6e38302041211ec798934672 100644
+index 09ef666d3522feebdf8d54ab3dfd6f4aee8ef576..93c5fa590d62aca7fcc42b12f12956431d03a438 100644
 --- a/dist/store/initial-store.svelte.js
 +++ b/dist/store/initial-store.svelte.js
-@@ -215,6 +215,17 @@ export function getInitialStore(signals) {
+@@ -185,6 +185,12 @@ export function getInitialStore(signals) {
+         connectionLookup = new Map();
+         edgeLookup = new Map();
+         _prevVisibleEdges = new Map();
++        // DBTableSketch patch (PF-01.4): what was shown last, and a tick that shows the rest of
++        // the elements that came into view, a few a frame.
++        _shownNodeIds = new Set();
++        _shownEdgeIds = new Set();
++        _isShowingMore = false;
++        _showMoreTick = $state(0);
+         visible = $derived.by(() => {
+             const { 
+             // We need to access this._nodes to trigger on changes
+@@ -192,6 +198,7 @@ export function getInitialStore(signals) {
+             nodes, _edges: edges, _prevVisibleEdges: previousEdges, nodeLookup, connectionMode, onerror, onlyRenderVisibleElements, defaultEdgeOptions, zIndexMode } = this;
+             let visibleNodes;
+             let visibleEdges;
++            let edgesForReuse;
+             const options = {
+                 edges,
+                 defaultEdgeOptions,
+@@ -205,22 +212,89 @@ export function getInitialStore(signals) {
+             if (onlyRenderVisibleElements) {
+                 // We only subscribe to viewport, width, height if onlyRenderVisibleElements is true
+                 const { viewport, width, height } = this;
++                void this._showMoreTick;
+                 const transform = [viewport.x, viewport.y, viewport.zoom];
+-                visibleNodes = getVisibleNodes(nodeLookup, transform, width, height);
+-                visibleEdges = getLayoutedEdges({
++                const nodesInView = getVisibleNodes(nodeLookup, transform, width, height);
++                const edgeEnds = new Map();
++                const edgesInView = getLayoutedEdges({
+                     ...options,
+                     onlyRenderVisible: true,
+-                    visibleNodes,
++                    visibleNodes: edgeEnds,
+                     transform,
                      width,
                      height
                  });
-+                // DBTableSketch patch (PF-01.4): the ends of visible edges were appended to the
-+                // visible nodes, so a node that panned into view changed its place in the list
-+                // and the keyed each block moved hundreds of mounted nodes in one frame. The
-+                // visible nodes are kept in the store's order instead.
-+                const visibleInStoreOrder = new Map();
++                // DBTableSketch patch (PF-01.4): a node or edge was mounted the step it met the
++                // view, so on a large diagram zoomed out a row of tables and their lines crossing
++                // the edge was mounted in one frame (long tasks of 50 to 70 ms at 2,000 tables
++                // and 15%). A pan step now mounts at most 12 new nodes and 12 new edges, and the
++                // rest in the next frames; a step that brings more than 60 at once (opening, a
++                // zoom, a jump) shows them all, as before. What leaves the view is unmounted at
++                // once. The ends of a shown edge are shown with it, as before.
++                const shownPerFrame = 12;
++                const jumpCount = 60;
++                let isMoreToShow = false;
++                const countNew = (ids, shownIds) => {
++                    let count = 0;
++                    for (const id of ids) {
++                        if (!shownIds.has(id)) {
++                            count += 1;
++                        }
++                    }
++                    return count;
++                };
++                const isNodeJump = countNew(nodesInView.keys(), this._shownNodeIds) > jumpCount;
++                const isEdgeJump = countNew(edgesInView.keys(), this._shownEdgeIds) > jumpCount;
++                const shownNodeIds = new Set();
++                let newNodes = 0;
++                for (const id of nodesInView.keys()) {
++                    if (!isNodeJump && !this._shownNodeIds.has(id)) {
++                        if (newNodes >= shownPerFrame) {
++                            isMoreToShow = true;
++                            continue;
++                        }
++                        newNodes += 1;
++                    }
++                    shownNodeIds.add(id);
++                }
++                visibleEdges = new Map();
++                let newEdges = 0;
++                for (const [id, edge] of edgesInView) {
++                    if (!isEdgeJump && !this._shownEdgeIds.has(id)) {
++                        if (newEdges >= shownPerFrame) {
++                            isMoreToShow = true;
++                            continue;
++                        }
++                        newEdges += 1;
++                    }
++                    visibleEdges.set(id, edge);
++                    shownNodeIds.add(edge.source);
++                    shownNodeIds.add(edge.target);
++                }
++                // The visible nodes keep the store's order: a node coming into view never moves
++                // the mounted ones in the keyed each block (PF-01.4).
++                visibleNodes = new Map();
 +                for (const [id, node] of nodeLookup) {
-+                    if (visibleNodes.has(id)) {
-+                        visibleInStoreOrder.set(id, node);
++                    if (shownNodeIds.has(id) && !node.hidden) {
++                        visibleNodes.set(id, node);
 +                    }
 +                }
-+                visibleNodes = visibleInStoreOrder;
++                this._shownNodeIds = new Set(visibleNodes.keys());
++                this._shownEdgeIds = new Set(visibleEdges.keys());
++                edgesForReuse = edgesInView;
++                if (isMoreToShow && !this._isShowingMore) {
++                    this._isShowingMore = true;
++                    requestAnimationFrame(() => {
++                        this._isShowingMore = false;
++                        this._showMoreTick += 1;
++                    });
++                }
              }
              else {
                  visibleNodes = this.nodeLookup;
+                 visibleEdges = getLayoutedEdges(options);
+             }
+-            this._prevVisibleEdges = visibleEdges;
++            this._prevVisibleEdges = edgesForReuse ?? visibleEdges;
+             return {
+                 nodes: visibleNodes,
+                 edges: visibleEdges
