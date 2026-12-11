@@ -58,6 +58,7 @@
   import PresentationIcon from "@lucide/svelte/icons/presentation";
 
   import PreviewCanvas from "./canvas/preview-canvas.svelte";
+  import { tableContentWidth, tableMinimumWidthFor } from "./canvas/table-geometry.ts";
   import {
     addColumnToSelectedTable,
     addIndexToSelectedTable,
@@ -748,6 +749,10 @@
       editor.toggleMinimap();
       return;
     }
+    if (event.altKey && !hasModifier && isWidthKey(event)) {
+      changeSelectedTableWidth(event);
+      return;
+    }
     if (hasModifier || event.altKey) {
       return;
     }
@@ -776,6 +781,35 @@
       return;
     }
     runCanvasKey(event);
+  }
+
+  function isWidthKey(event: KeyboardEvent): boolean {
+    return event.key === "ArrowLeft" || event.key === "ArrowRight";
+  }
+
+  /**
+   * Alt+ArrowLeft and Alt+ArrowRight narrow and widen the selected table a grid step,
+   * Alt+Shift+ArrowRight fits it to its content (TH-04.1, D8), on the canvas or the page only.
+   */
+  function changeSelectedTableWidth(event: KeyboardEvent) {
+    const target = event.target;
+    const isOnCanvas =
+      !(target instanceof HTMLElement) ||
+      target === document.body ||
+      target.closest("[data-editor-region=canvas]") !== null;
+    const table = editor.selectedTableId ? diagram.table(editor.selectedTableId) : undefined;
+    if (!isOnCanvas || !table) {
+      return;
+    }
+    event.preventDefault();
+    if (event.shiftKey) {
+      if (event.key === "ArrowRight") {
+        diagram.fitTableWidth(table.id, tableContentWidth(table, diagram.dialect === "mysql"));
+      }
+      return;
+    }
+    const deltaWidth = event.key === "ArrowRight" ? snapStep : -snapStep;
+    diagram.stepTableWidth(table.id, deltaWidth, tableMinimumWidthFor(table));
   }
 
   function runCanvasKey(event: KeyboardEvent) {

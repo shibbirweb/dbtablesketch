@@ -253,6 +253,7 @@
       showTableBox: () => {},
       resizeTable: async () => {},
       fitTableWidth: () => {},
+      stepTableWidth: () => {},
       editColumn: (tableId, columnId) => {
         selection.select(tableId);
         layout.showLeftPanelTab("tables");

@@ -85,7 +85,10 @@
     type NoteColorName,
     type NoteResizeHandle,
   } from "#lib/features/canvas-ui/note-styles.ts";
-  import { tableContentWidth } from "#lib/features/canvas-ui/table-card/table-width.ts";
+  import {
+    tableContentWidth,
+    tableMinimumWidthFor,
+  } from "#lib/features/canvas-ui/table-card/table-width.ts";
 
   import {
     countTablesInView,
@@ -870,9 +873,18 @@
     }
   }
 
+  /** Alt+ArrowLeft and Alt+ArrowRight (TH-04.1, D8): one step narrower or wider. */
+  function stepTableWidth(tableId: Id, deltaWidth: number): void {
+    const table = tableRenderOf(tableId);
+    if (table) {
+      void actions.stepTableWidth(tableId, deltaWidth, tableMinimumWidthFor(table));
+    }
+  }
+
   canvas.callbacks.showTableBox = showTableBox;
   canvas.callbacks.resizeTable = resizeTable;
   canvas.callbacks.fitTableWidth = fitTableWidth;
+  canvas.callbacks.stepTableWidth = stepTableWidth;
 
   // --- Groups and notes: moving a group, selecting and resizing a note (GR-03.1, SN-04) ---
 

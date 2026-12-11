@@ -146,3 +146,37 @@ describe("arrange tables on the real actions", () => {
     expect(session.history.undoLabel).toBe(labelBefore);
   });
 });
+
+describe("table width by keyboard on the real actions", () => {
+  test("TH-04.1 Alt+arrow steps change a table's width, a run of them is one undo step", async () => {
+    const { session, actions, thirdId, boxes } = await openThreeTables();
+    const before = (await boxes()).get(thirdId)!;
+    const undoLabelBefore = session.history.undoLabel;
+
+    await Promise.all([
+      actions.stepTableWidth(thirdId, 12, 100),
+      actions.stepTableWidth(thirdId, 12, 100),
+      actions.stepTableWidth(thirdId, 12, 100),
+    ]);
+    expect((await boxes()).get(thirdId)!.w).toBe(before.w + 36);
+    expect(session.history.undoLabel).toBe("Table resized");
+
+    await session.undo();
+    expect((await boxes()).get(thirdId)!.w).toBe(before.w);
+    expect(session.history.undoLabel).toBe(undoLabelBefore);
+  });
+
+  test("TH-04.1 a table never narrows below its minimum width, and a locked one keeps its width", async () => {
+    const { actions, tableIds, thirdId, boxes } = await openThreeTables();
+    const before = (await boxes()).get(thirdId)!;
+    expect(await actions.stepTableWidth(thirdId, -before.w, before.w - 12)).toBe(true);
+    expect((await boxes()).get(thirdId)!.w).toBe(before.w - 12);
+    expect(await actions.stepTableWidth(thirdId, -12, before.w - 12)).toBe(false);
+
+    const lockedId = tableIds[0]!;
+    await actions.setTablesLocked([lockedId], true);
+    const lockedWidth = (await boxes()).get(lockedId)!.w;
+    expect(await actions.stepTableWidth(lockedId, 12, 100)).toBe(false);
+    expect((await boxes()).get(lockedId)!.w).toBe(lockedWidth);
+  });
+});

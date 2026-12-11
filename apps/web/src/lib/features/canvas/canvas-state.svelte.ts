@@ -39,6 +39,8 @@ export type CanvasCallbacks = {
   toggleTableLocked: (tableId: Id) => void;
   /** A corner or header edge was double-clicked: fit the width to the widest row (TB-11.4). */
   fitTableWidth: (tableId: Id) => void;
+  /** Alt+ArrowLeft or Alt+ArrowRight (TH-04.1, D8): one step narrower or wider. */
+  stepTableWidth: (tableId: Id, deltaWidth: number) => void;
   selectColumn: (tableId: Id, columnId: Id) => void;
   selectRelationship: (relationshipId: Id) => void;
   /** A line was dragged (RL-09.2): its new bend point, or null to reset it. */
