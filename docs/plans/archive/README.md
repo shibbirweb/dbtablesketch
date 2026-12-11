@@ -27,3 +27,7 @@ start.
 | [performance-budgets](performance-budgets/README.md) | #557 | PF-03.1, PF-03.2 |
 | [locate-and-search](locate-and-search/README.md) | #570 | CV-08.1, CV-08.2, NV-07.1 (reworded to the preview, D4, D5) |
 | [menu-bar-and-left-panel](menu-bar-and-left-panel/README.md) | #571 | NV-05.1, NV-05.2, NV-01.1 |
+| [notes-export-and-tooltips](notes-export-and-tooltips/README.md) | #572 | SN-05.1, NV-06.1 (option A, the shared InfoTooltip, D4) |
+| [arrange-and-undo](arrange-and-undo/README.md) | #577 | SE-10.1, SE-04.1 (tests only) |
+| [light-and-dark-theme](light-and-dark-theme/README.md) | #581 | TH-01.1, TH-01.2 (owner-approved colors, D4; text contrast, borders left for TH-04) |
+| [keyboard-layouts](keyboard-layouts/README.md) | #585 | NV-09.2 (the real page; the preview follow-up, D4) |

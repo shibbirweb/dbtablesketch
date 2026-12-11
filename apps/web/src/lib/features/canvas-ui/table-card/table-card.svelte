@@ -18,10 +18,15 @@
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
 
+  import InfoTooltip from "#lib/components/info-tooltip.svelte";
   import { messages } from "#lib/i18n/en.ts";
 
   import { columnRowHeight, commentLineHeight, tableHeaderHeight } from "../table-geometry.ts";
-  import type { TableCardColumn, TableCardTable } from "./table-card-model.ts";
+  import {
+    tableHeaderTintPercent,
+    type TableCardColumn,
+    type TableCardTable,
+  } from "./table-card-model.ts";
   import type { ResizeEdge } from "./table-width.ts";
 
   type Props = {
@@ -102,7 +107,29 @@
     { position: "-right-1 -bottom-1", edge: "right", cursor: "nwse-resize" },
   ] as const;
   const handleSides = ["left", "right"] as const;
+  const commentIconClass =
+    "nodrag flex shrink-0 cursor-pointer rounded focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none";
 </script>
+
+<!-- A comment icon opens its comment on hover, click, Enter and Space (NV-06.1). It is the one
+     part of the header and rows that assistive tech reads, so Tab reaches it (D6 of the notes
+     export and tooltips plan); every other part is hidden from it. It has no label of its own:
+     the preview's card is a button named by its content, which would take the label in. Focus
+     opens the tooltip, and the comment is then the icon's description. -->
+{#snippet commentIcon(text: string, extraClass: string, dataAttribute: string)}
+  <InfoTooltip {text} side="top" contentClass="max-w-72 font-sans">
+    {#snippet trigger({ props })}
+      <span
+        {...props}
+        role="note"
+        class="{commentIconClass} {extraClass}"
+        {...{ [dataAttribute]: "" }}
+      >
+        <MessageSquareIcon aria-hidden="true" class="size-3 text-muted-foreground" />
+      </span>
+    {/snippet}
+  </InfoTooltip>
+{/snippet}
 
 <div
   {...attributes}
@@ -120,29 +147,33 @@
     <span class="sr-only">{accessibleLabel}</span>
   {/if}
   <div
-    aria-hidden="true"
-    class="table-header flex cursor-grab items-center gap-2 border-t-[3px] border-t-(--table-color) bg-[color-mix(in_oklab,var(--table-color)_12%,var(--card))] px-3 active:cursor-grabbing {table.isCollapsed
+    class="table-header flex cursor-grab items-center gap-2 border-t-[3px] border-t-(--table-color) px-3 active:cursor-grabbing {table.isCollapsed
       ? 'rounded-lg'
       : 'rounded-t-lg border-b'}"
-    style="height: {tableHeaderHeight}px;"
+    style="height: {tableHeaderHeight}px; background: color-mix(in oklab, var(--table-color) {tableHeaderTintPercent(
+      table.color,
+    )}%, var(--card));"
   >
-    <span class="truncate font-semibold text-foreground" data-testid="table-name">{table.name}</span
+    <span aria-hidden="true" class="truncate font-semibold text-foreground" data-testid="table-name"
+      >{table.name}</span
     >
     {#if hasCommentIcon}
-      <span class="ml-auto flex shrink-0" title={table.comment}>
-        <MessageSquareIcon class="size-3 text-muted-foreground" />
-      </span>
+      {@render commentIcon(table.comment, "ml-auto", "data-table-comment-icon")}
     {/if}
     {#if table.isCollapsed}
-      <span class="ml-auto shrink-0 text-[11px] text-muted-foreground" data-collapsed-count>
+      <span
+        aria-hidden="true"
+        class="ml-auto shrink-0 text-[11px] text-muted-foreground"
+        data-collapsed-count
+      >
         {messages.columnCount(table.columnCount)}
       </span>
     {/if}
     <!-- Pointer only, like the chevron: the Issues panel and the Inspector are the keyboard
            ways. -->
     {#if issueCount > 0}
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <span
+        aria-hidden="true"
         data-issue-badge={table.id}
         title={messages.tableIssueBadge(issueCount)}
         class="nodrag flex shrink-0 cursor-pointer items-center gap-0.5 rounded px-0.5 text-[10px] text-warning hover:bg-accent {hasCommentIcon
@@ -158,8 +189,8 @@
       </span>
     {/if}
     {#if showsLockBadge}
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <span
+        aria-hidden="true"
         data-lock-badge={table.id}
         title={messages.lockedTableHint}
         class="nodrag flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground {issueCount >
@@ -178,8 +209,8 @@
     <!-- Pointer only: the chevron collapses or expands the table (TB-13); the Inspector and
            the right-click menu are the other ways. -->
     {#if onToggleCollapsed}
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <span
+        aria-hidden="true"
         data-collapse-toggle={table.id}
         title={table.isCollapsed ? messages.expandTable : messages.collapseTable}
         class="nodrag flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground {table.isCollapsed ||
@@ -218,10 +249,10 @@
   {#each table.isCollapsed ? [] : columns as column, rowPosition (column.id)}
     {@const isLastRow = rowPosition === columns.length - 1}
     {@const hasCommentLine = showsComments && column.comment !== ""}
-    <!-- Rows are hidden from assistive tech (the card's label names the table); the Tables list
-         is the accessible way to read, edit and link columns. -->
+    <!-- Rows are hidden from assistive tech (the card's label names the table), all but their
+         comment icon; the Tables list is the accessible way to read, edit and link columns. -->
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div
-      aria-hidden="true"
       data-column-row={column.id}
       data-table-id={table.id}
       onclick={onColumnClick ? () => onColumnClick(column.id) : undefined}
@@ -244,7 +275,7 @@
         : ''}"
       style="height: {columnRowHeight}px;"
     >
-      <span class="flex w-3.5 shrink-0 justify-center">
+      <span aria-hidden="true" class="flex w-3.5 shrink-0 justify-center">
         {#if column.keyIcon === "primary"}
           <KeyRoundIcon class="size-3 text-key" data-key-icon="primary" />
         {:else if column.keyIcon === "foreign"}
@@ -255,16 +286,18 @@
           <ListTreeIcon class="size-3 text-muted-foreground" data-key-icon="index" />
         {/if}
       </span>
-      <span class="truncate text-foreground {column.keyIcon === 'primary' ? 'font-semibold' : ''}">
+      <span
+        aria-hidden="true"
+        class="truncate text-foreground {column.keyIcon === 'primary' ? 'font-semibold' : ''}"
+      >
         {column.name}
       </span>
       {#if column.hasComment && !showsComments}
-        <span class="flex shrink-0" title={column.comment} data-column-comment-icon>
-          <MessageSquareIcon class="size-3 text-muted-foreground" />
-        </span>
+        {@render commentIcon(column.comment, "", "data-column-comment-icon")}
       {/if}
       {#if column.isAutoIncrement}
         <span
+          aria-hidden="true"
           data-auto-increment
           class="shrink-0 rounded-[3px] bg-muted px-1 font-sans text-[9px] leading-[14px] font-semibold text-muted-foreground"
           title={messages.columnAttributes.autoIncrementBadge}>AI</span
@@ -273,6 +306,7 @@
       {#if column.defaultValue}
         <!-- Just a marker, so the column name keeps its room; the tooltip has the value. -->
         <span
+          aria-hidden="true"
           data-default-value
           class="shrink-0 rounded-[3px] bg-muted px-1 font-sans text-[9px] leading-[14px] font-semibold text-muted-foreground"
           title={messages.columnAttributes.defaultBadge(column.defaultValue)}>=</span
@@ -281,6 +315,7 @@
       {#if column.enumValues}
         <!-- An enum's type can be long: it is cut short, with every value in the tooltip. -->
         <span
+          aria-hidden="true"
           class="ml-auto flex max-w-1/2 min-w-0 shrink-0 text-muted-foreground"
           title={messages.enumValuesTooltip(column.enumTypeName ?? "", column.enumValues)}
           data-testid="column-type"
@@ -290,7 +325,11 @@
             >{/if}
         </span>
       {:else}
-        <span class="ml-auto shrink-0 text-muted-foreground" data-testid="column-type">
+        <span
+          aria-hidden="true"
+          class="ml-auto shrink-0 text-muted-foreground"
+          data-testid="column-type"
+        >
           {column.typeText}{#if column.isNullable}<span class="text-warning">?</span>{/if}
         </span>
       {/if}

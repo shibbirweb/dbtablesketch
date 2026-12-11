@@ -38,6 +38,8 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 ### Changed
 
 - Zoomed out below 25%, tables show as name-only header cards, the same as Table names only, and the Issues panel stays quick with thousands of issues.
+- Warning and delete colors are easier to read in both themes, and tables with an imported color outside the palette get a lighter header tint.
+- Info tooltips, such as the linked file's and a table's or column's comment icon, now open on click and with Enter or Space, not only on hover.
 - The Online shop and Blog cards on the start page are now under Design previews, each with a Preview badge: they are demos of the full editor as it is being designed and show features that are not built yet. Create your own diagram for what the editor can do today.
 - New diagrams draw relationship ends with crow's foot markers, as the design preview does; labels (`1`, `0..*`) are still in File > Diagram settings.
 - The Table button and T add a table in the middle of the view, and each table's header has a chevron (also in its right-click menu and the Inspector's Collapsed on the canvas) that collapses it to its header.
@@ -56,6 +58,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Fixed
 
+- Shortcuts follow the character printed on your key on UK, German and French keyboards: for example Ctrl+Y no longer undoes on a German keyboard, Ctrl+Q no longer selects all on a French one, and the left panel toggles with the key that prints \ or |.
 - A very large diagram (thousands of tables) opens where you left it, at the zoom and place you last viewed, instead of at the top-left at 100%.
 - A long MySQL enum or set type no longer pushes the column name out of its row on the canvas.
 - Changing a column's type right after switching on Unsigned or Auto increment clears the attribute when the new type does not take it.

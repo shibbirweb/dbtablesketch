@@ -680,7 +680,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] SN-05.1 Notes appear in image and SVG exports and never in SQL export.
+- [x] SN-05.1 Notes appear in image and SVG exports and never in SQL export. (#572)
 
 ## Selection, clipboard and history
 
@@ -712,7 +712,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] SE-04.1 Every change (move, edit, add, delete, import, paste) can be undone with Ctrl/Cmd+Z and redone with Ctrl/Cmd+Shift+Z.
+- [x] SE-04.1 Every change (move, edit, add, delete, import, paste) can be undone with Ctrl/Cmd+Z and redone with Ctrl/Cmd+Shift+Z. (#577)
 - [x] SE-04.2 An edit in a text field is one undo step when it commits (Enter or leaving the field); a drag is one undo step; a run of arrow-key nudges is one undo step. (#421)
 - [x] SE-04.3 The Edit menu shows the next undo and redo by name, in the design preview's wording ("Undo Column email added to users", owner 2026-12-02). (#404)
 - [x] SE-04.4 Undo and redo show a message naming what changed ("Undone: Table users moved") with the opposite action as its button. (#404)
@@ -756,7 +756,7 @@ Phase 1.
 
 Phase 1 (owner, 2026-12-02, from the design preview).
 
-- [ ] SE-10.1 With several tables selected, Arrange (inspector and context menu) aligns their left edges, centers, right edges, tops, middles or bottoms, or spaces three or more evenly across or down, as one undo step; locked tables stay.
+- [x] SE-10.1 With several tables selected, Arrange (inspector and context menu) aligns their left edges, centers, right edges, tops, middles or bottoms, or spaces three or more evenly across or down, as one undo step; locked tables stay. (#577)
 
 ## SE-11 Nudge with arrow keys
 
@@ -798,7 +798,7 @@ Phase 1.
 
 Phase 1.
 
-- [ ] NV-06.1 Info icons open their tooltip on click and keyboard activation, not only on hover.
+- [x] NV-06.1 Info icons open their tooltip on click and keyboard activation, not only on hover. (#572)
 
 ## NV-07 Search
 
@@ -812,7 +812,7 @@ Phase 1.
 Phase 1.
 
 - [x] NV-09.1 Canvas shortcuts (`T`, `N`, Delete, Ctrl/Cmd+A and others) do nothing while focus is in a text input, the inspector fields or a dialog. (#404)
-- [ ] NV-09.2 Every shortcut works on the US, UK, German and French keyboard layouts, including Alt/Option shortcuts on macOS and character shortcuts such as `/`, `\`, `=` and `-`.
+- [x] NV-09.2 Every shortcut works on the US, UK, German and French keyboard layouts, including Alt/Option shortcuts on macOS and character shortcuts such as `/`, `\`, `=` and `-`. (#585)
 
 ## NV-11 Keyboard shortcuts sheet
 

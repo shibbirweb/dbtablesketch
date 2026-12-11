@@ -12,14 +12,14 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 1, the first beta (planning complete 2026-11-29; Phase 0 done, reviewed against its plan 2026-12-10, #512) |
-| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); `website live` green again (#505); Phase 0 reviewed against `12-phase-0.md` (#512: 83 promises, the doc's 22 out-of-date points fixed, 3 gaps filed as #513 to #515); D11 and D12 details decided 2026-12-10 (owner); the memory and performance panel merged (#523: PF-02.1 to PF-02.3); tables drawn as rectangles below 15% zoom on large diagrams merged (#529: PF-01.6, and a large diagram keeps its saved view); the acceptance check reads the Playwright, Rust and website test results merged (#536, review gap #514); the dialect criteria merged (#540: DB-04 to DB-08, a `?driver=` link, every built-in type found when typed); schema issues merged (#546: EX-12, the core's twelve issue codes tested, the Issues panel by table); hosted database dumps merged (#556: DB-03, Supabase, Neon, RDS and PlanetScale dumps import with their dialect); performance budgets merged (#557: PF-03, a 1 MB SQL import under 1 s and the bundle size checked in CI); locate and search merged (#570: CV-08, NV-07.1, reworded to the preview), the menu bar and left panel merged (#571: NV-05, NV-01.1, File > New diagram); notes export and tooltips (#572), arrange and undo (#577), the light and dark theme (#581) and keyboard layouts (#585) running in parallel (Next up 1); the Chromium jobs on Ubuntu 24.04 (#549); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); `website live` green again (#505); Phase 0 reviewed against `12-phase-0.md` (#512: 83 promises, the doc's 22 out-of-date points fixed, 3 gaps filed as #513 to #515); D11 and D12 details decided 2026-12-10 (owner); the memory and performance panel merged (#523: PF-02.1 to PF-02.3); tables drawn as rectangles below 15% zoom on large diagrams merged (#529: PF-01.6, and a large diagram keeps its saved view); the acceptance check reads the Playwright, Rust and website test results merged (#536, review gap #514); the dialect criteria merged (#540: DB-04 to DB-08, a `?driver=` link, every built-in type found when typed); schema issues merged (#546: EX-12, the core's twelve issue codes tested, the Issues panel by table); hosted database dumps merged (#556: DB-03, Supabase, Neon, RDS and PlanetScale dumps import with their dialect); performance budgets merged (#557: PF-03, a 1 MB SQL import under 1 s and the bundle size checked in CI); locate and search merged (#570: CV-08, NV-07.1, reworded to the preview), the menu bar and left panel merged (#571: NV-05, NV-01.1, File > New diagram); notes export and tooltips merged (#572: SN-05, NV-06, a shared `InfoTooltip` on both pages), arrange and undo merged (#577: SE-10, SE-04, tests only); the light and dark theme merged (#581: TH-01, the warning and destructive colors the owner approved), keyboard layouts merged (#585: NV-09.2, shortcuts follow the printed character); large diagram rendering (#591, PF-01) running (Next up 1); the Chromium jobs on Ubuntu 24.04 (#549); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 153 features accepted, 324 / 350 criteria ticked (Phase 0 and Phase 1 criteria written) |
+| **Feature acceptance** | 0 / 153 features accepted, 331 / 350 criteria ticked (Phase 0 and Phase 1 criteria written) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 187 Todo, 146 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
+| **Roadmap** | 338 issues (328 features, 10 tasks) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 186 Todo, 147 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
 **Next up:**
 
@@ -47,19 +47,18 @@ starts: all parts share one branch and its draft pull request, CI runs on
 every part, each part is a sub-issue, and the adviser starts each part's
 session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 
-1. Milestone 0.1.0 tasks running in parallel worktrees (owner,
-    2026-12-11: "use multi session with worktree", "do not wait for me"):
-    `notes-export-and-tooltips` (SN-05, NV-06, #572: part 3 fixing the
-    click tooltip on the real editor's card), `arrange-and-undo` (SE-10,
-    SE-04, #577, the canvas task), `light-and-dark-theme` (TH-01, #581)
-    and `keyboard-layouts` (NV-09.2, #585). Still to plan for 0.1.0:
-    PF-01, TH-04, CV-19 (canvas, one at a time, after `arrange-and-undo`);
-    WS-02 stays deferred by the owner (its planned sections describe
-    features not built yet, against "only what works today"); DR-04 last
-    (it publishes `0.1.0-beta.1`). Follow-ups: the preview's open table
-    header buttons the real one lacks (Show comment fields, Show link
-    details; CV-19), and moving the preview's key handling onto
-    `matchesShortcut` (`keyboard-layouts` D4, needs the owner).
+1. Milestone 0.1.0, what is left (owner, 2026-12-11: parallel worktrees,
+    "do not wait for me"): `large-diagram-rendering` (PF-01, #591, the
+    canvas task) running; then TH-04 (keyboard and screen readers) and
+    CV-19 (pixel parity), canvas, one at a time after PF-01; DR-04's
+    workflows can be built beside them (publishing `0.1.0-beta.1` is the
+    last step). WS-02 stays deferred by the owner (its planned sections
+    describe features not built yet, against "only what works today").
+    Follow-ups: the preview's open table header buttons the real one
+    lacks (Show comment fields, Show link details; CV-19); moving the
+    preview's key handling onto `matchesShortcut` (`keyboard-layouts` D4,
+    needs the owner); axe in both themes for Leave without saving, a
+    read-only tab, Link column and Diagram settings (TH-04).
 2. The design preview's three extra warnings (an `_id` column without a
     relationship, a foreign key without an index, a one-to-one `from`
     column that is not unique) and its one-click fixes, a task of its
@@ -89,23 +88,10 @@ in [HISTORY.md](HISTORY.md).
 - In flight (2026-12-11, night), each part in its own Orca tab; the
   adviser answers part questions itself with the recommended option and
   records it (owner, "do not wait for me"):
-  - `notes-export-and-tooltips` (#572): parts 1 and 2 checked; the owner
-    chose option A (D4, the shared `InfoTooltip` on both pages), D6 makes
-    the card's comment icons reachable by Tab; part 3 (e2e) reopened twice:
-    a click toggled the hover-opened tooltip shut (fixed: a click pins
-    it), and the comment icon still fails on the real editor's card
-    (third session running). The part's earlier "CI green" was wrong.
-  - `arrange-and-undo` (#577): no code gap; part 2 added unit tests
-    (Sonnet, D4); part 3 (e2e on both pages, Opus) running.
-  - `light-and-dark-theme` (#581): TH-01.1 already met; the owner approved
-    `--warning` light `#975406` and `--destructive` light `#b91c1c`, dark
-    `#fca5a5` with softer dark button tints (D4); TH-01.2 reworded to text
-    contrast, field outlines left for TH-04; part 2 (Opus) running.
-  - `keyboard-layouts` (#585): part 1 found real-page layout bugs (DE
-    Ctrl/Cmd+Y undoes, FR Ctrl/Cmd+Q selects all, UK `\`, DE `#`);
-    D4 to D6 (adviser): the real page's matcher only, DE printed `'` wins
-    and the panel moves to Ctrl/Cmd+Shift+<, FR macOS Option keeps the
-    code rule; part 2 (Opus) running.
+  - `large-diagram-rendering` (#591, PF-01): part 1 (#587) checked (much
+    already met; D3 to D5 taken as recommended: the name-only level as
+    the preview's Table names only card, the Issues panel windowed,
+    enums, badges and drawings in PF-01.5); part 2 (#588, Opus) running.
   - Open for the owner: the WS-02 landing page sections (asked, not
     answered); #513 Dependabot security updates (an owner setting). The
     adviser's own choices the owner may change: D3 of the archived low
@@ -121,6 +107,31 @@ in [HISTORY.md](HISTORY.md).
     re-run; macOS runners often not picked up (`rust (macos-latest)`
     cancelled four times on 2026-12-11, each re-run; the owner may drop it
     from the required checks while Rust is small).
+- The light and dark theme, and keyboard layouts done (2026-12-11; #581
+  and #585 merged, plans in `docs/plans/archive/light-and-dark-theme/`
+  and `docs/plans/archive/keyboard-layouts/`; TH-01.1, TH-01.2, NV-09.2
+  ticked, 331 / 350). The owner approved light `--warning` `#975406` and
+  `--destructive` light `#b91c1c`, dark `#fca5a5` with softer dark button
+  tints (theme D4; the preview and website changed with them); TH-01.2
+  covers text contrast and meaningful icons and lines, field outlines left
+  for TH-04; imported table colors tint headers at 8% (theme D5); a unit
+  test checks every palette pair. Shortcuts follow the printed character
+  on UK, German and French layouts (`shortcutMatch`, key matches before
+  code matches; DE Ctrl/Cmd+Y no longer undoes, FR Ctrl/Cmd+Q no longer
+  selects all, the panel toggles with the key printing `\` or `|`); the
+  design preview keeps its own key handling (keyboard D4, follow-up).
+- Notes export and tooltips, and arrange and undo done (2026-12-11; #572
+  and #577 merged, plans in `docs/plans/archive/notes-export-and-tooltips/`
+  and `docs/plans/archive/arrange-and-undo/`; SN-05.1, NV-06.1, SE-04.1,
+  SE-10.1 ticked, 328 / 350). Notes were already in image exports and
+  out of SQL (tests added). The linked file badge and the card's table
+  and column comment icons open on click, Enter and Space through one
+  shared `InfoTooltip` on both pages (owner chose option A, D4; the card's
+  `aria-hidden` moved so Tab reaches the icons, D6); a click pins the
+  tooltip so a hover-opened one does not toggle shut. Arrange and undo
+  needed no code: unit and e2e tests on both pages. Lesson: a part's
+  "CI green" claim was wrong twice; the adviser reads the commit's own
+  check runs before merging.
 - Locate and search, and the menu bar and left panel done (2026-12-11;
   #570 and #571 merged, plans in `docs/plans/archive/locate-and-search/`
   and `docs/plans/archive/menu-bar-and-left-panel/`; CV-08.1, CV-08.2,
@@ -513,3 +524,10 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   (#571) merged; CV-08.1, CV-08.2, NV-07.1, NV-05.1, NV-05.2, NV-01.1
   ticked (324 / 350); both plans archived. Running: #572, #577, #581,
   #585.
+- 2026-12-11: Notes export and tooltips (#572) and arrange and undo (#577)
+  merged; SN-05.1, NV-06.1, SE-04.1, SE-10.1 ticked (328 / 350); both
+  plans archived. The theme (#581) and keyboard layouts (#585) are done
+  and merging; PF-01 (#591) runs.
+- 2026-12-11: The light and dark theme (#581) and keyboard layouts (#585)
+  merged; TH-01.1, TH-01.2, NV-09.2 ticked (331 / 350); both plans
+  archived. PF-01 (#591) runs.

@@ -8,7 +8,8 @@ import type { ColumnRender, TableRender } from "@dbtablesketch/core-protocol";
 import { messages } from "#lib/i18n/en.ts";
 
 import { cardColumnOf } from "../../canvas/table-card-values.ts";
-import type { KeyIcon } from "../table-card/table-card-model.ts";
+import { tableColorStyle } from "../../canvas/table-colors.ts";
+import { tableHeaderTintPercent, type KeyIcon } from "../table-card/table-card-model.ts";
 import { columnRowHeight, tableHeaderHeight } from "../table-geometry.ts";
 import { imageTableColor, mixColors, type ImageColors } from "./image-colors.ts";
 import { iconSvg, type IconName } from "./svg-icons.ts";
@@ -105,7 +106,9 @@ export function roundedBoxPath(
  */
 function headerSvg(table: TableRender, colors: ImageColors): string {
   const stripeColor = imageTableColor(table.color, colors);
-  const tint = mixColors(stripeColor, colors.card, 0.12);
+  // The share the canvas mixes for the same color (`table-card.svelte`).
+  const tintShare = tableHeaderTintPercent(tableColorStyle(table.color)) / 100;
+  const tint = mixColors(stripeColor, colors.card, tintShare);
   const bottomBorder = table.collapsed ? 0 : 1;
   const headerBox = {
     left: cardBorder,

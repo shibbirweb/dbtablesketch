@@ -502,13 +502,28 @@ core, except the live position of a node during and right after a gesture
   in an input or the code editor (NV-09, CO-19)
 - Shortcuts follow the table in `02-feature-inventory.md` section 11, with
   Ctrl on Windows and Linux and Cmd on macOS
-- Key matching works on every keyboard layout:
-  - Shortcuts with Alt/Option match on `event.code`, because Option changes
-    the typed character on macOS (Option+M types "µ")
-  - Character shortcuts (`/`, `\`, `'`, `;`, `=`, `-`) match on `event.key`,
-    so they follow the character printed on the user's key, with
-    `event.code` as the fallback when the layout has no such key (verify
-    per layout in tests: US, UK, German, French)
+- Key matching works on every keyboard layout (NV-09.2, tested with
+  recorded US, UK, German and French key events in `shortcuts.test.ts`):
+  - Shortcuts with Alt/Option match on the letter or on `event.code`,
+    because Option changes the typed character on macOS (Option+M types
+    "µ") while Alt does not on Windows and Linux (French Alt + printed M)
+  - Letters and character shortcuts (`/`, `\`, `'`, `;`, `=`, `-`) match on
+    `event.key`, so they follow the character printed on the user's key,
+    with `event.code` as the fallback only when the layout has no such key:
+    a letter or digit shortcut when the layout types a non-Latin character
+    there (French `à` on the 0 key), or a Shift shortcut for a digit or
+    punctuation key when Shift types another character that is not a letter
+    (US Shift+1 types "!"). A Latin letter or punctuation the layout typed
+    never falls back, so German Ctrl+Y is redo and German Ctrl+- does nothing
+  - `\` sits on two codes, `Backslash` and `IntlBackslash` (the ISO key left
+    of Z, where UK prints `\`)
+  - A match on the typed character wins over a match on the position across
+    all commands: German Ctrl/Cmd+Shift+# types `'` and adds an index, and
+    German toggles the left panel with Ctrl/Cmd+Shift+< (the key that
+    prints `|`)
+  - The design preview matches its keys by hand and keeps its own layout
+    gaps until the owner approves moving it onto the same matcher (D4 of
+    the keyboard-layouts plan)
 - Ctrl/Cmd+F focuses the search box of the Tables panel, which searches
   tables and columns by a name holding the typed text and locates the
   chosen result (NV-07); the command palette (Ctrl/Cmd+K) also jumps to any

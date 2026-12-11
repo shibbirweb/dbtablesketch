@@ -88,7 +88,7 @@ The parts run one at a time, in order: 2 to 4 follow part 1's `coverage.md`.
 Each part replaces this section when it ends.
 
 - Done: part 4 so far (not finished): PF-01.5 enums and attribute badges in the generator (`enumEvery`, `badgeEvery`) and a presentation scenario with drawings (D5) in `performance/canvas-speed.spec.ts`; the rectangles below 15% at header height (D6, `nameOnlyRectangle` in `features/canvas/table-rectangles.ts`); `features/shell/` and `features/issues/` in the CI `canvasPatterns`; e2e `e2e/canvas-large-diagram.spec.ts` (PF-01.1 to PF-01.3) and `e2e/design-parity-large-diagram.spec.ts` (PF-01.2 at 10%); the CHANGELOG line. Local checks pass.
-- Left: CI on the pushed commit, fixes, the final Handoff, `gh pr ready 591`.
+- Left: CI on the merge of `develop` (the pull request conflicted in CHANGELOG.md, so CI and Website never ran on `028a3d2`; the conflict kept both sides' lines), fixes, the final Handoff, `gh pr ready 591`. `coverage.md` Result is filled for this part's rows.
 - Decisions: none new.
 - Files: see the part's commit.
 - Open questions: none.

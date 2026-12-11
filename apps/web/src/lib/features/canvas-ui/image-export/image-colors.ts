@@ -49,7 +49,7 @@ export const printColors: ImageColors = {
   line: "#1d4ed8",
   lineMuted: "#46546b",
   key: "#a3530a",
-  warning: "#a15c07",
+  warning: "#975406",
   rowAlternate: "#f3f7fd",
   blueprintSoft: "#dbe7fb",
   noteBorder: "rgb(43 34 8 / 0.18)",
