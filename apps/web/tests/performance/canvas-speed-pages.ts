@@ -37,6 +37,33 @@ export type FrameReport = {
   lassoLongestFrameMilliseconds?: number;
   /** PF-01.5: the presentation drawings on the canvas while it was panned. */
   drawnDrawings?: number;
+  /**
+   * Every animation frame over 50 ms (Chromium's Long Animation Frames API), with the scripts
+   * that ran in it, so a long task names its cause. Measurement only: no pass rule reads it.
+   */
+  longFrames: LongAnimationFrame[];
+};
+
+/** A script that ran in a long animation frame, as the browser attributes it. */
+export type LongFrameScript = {
+  sourceURL: string;
+  sourceFunctionName: string;
+  sourceCharPosition: number;
+  invoker: string;
+  invokerType: string;
+  duration: number;
+  forcedStyleAndLayoutDuration: number;
+};
+
+/** An animation frame over 50 ms: how long it took, how long it blocked, and its scripts. */
+export type LongAnimationFrame = {
+  duration: number;
+  blockingDuration: number;
+  /** The time from the frame's render start (rAF callbacks, style, layout, paint) to its end. */
+  renderDuration: number;
+  /** The time from the frame's style and layout start to its end. */
+  styleAndLayoutDuration: number;
+  scripts: LongFrameScript[];
 };
 
 /**
@@ -56,12 +83,52 @@ export function installFrameRecorder() {
     refresh: 1000 / 60,
     frameTimes: [] as number[],
     longTasks: [] as number[],
+    longFrames: [] as LongAnimationFrame[],
     isRecording: false,
     startedAt: 0,
     observer: null as PerformanceObserver | null,
+    frameObserver: null as PerformanceObserver | null,
+    keepLongFrames(entries: PerformanceEntryList) {
+      type FrameTiming = PerformanceEntry & {
+        blockingDuration: number;
+        renderStart: number;
+        styleAndLayoutStart: number;
+        scripts: (PerformanceEntry & {
+          sourceURL: string;
+          sourceFunctionName: string;
+          sourceCharPosition: number;
+          invoker: string;
+          invokerType: string;
+          forcedStyleAndLayoutDuration: number;
+        })[];
+      };
+      for (const entry of entries as FrameTiming[]) {
+        if (entry.duration <= 50) {
+          continue;
+        }
+        const end = entry.startTime + entry.duration;
+        this.longFrames.push({
+          duration: entry.duration,
+          blockingDuration: entry.blockingDuration,
+          renderDuration: entry.renderStart > 0 ? end - entry.renderStart : 0,
+          styleAndLayoutDuration:
+            entry.styleAndLayoutStart > 0 ? end - entry.styleAndLayoutStart : 0,
+          scripts: entry.scripts.map((script) => ({
+            sourceURL: script.sourceURL,
+            sourceFunctionName: script.sourceFunctionName,
+            sourceCharPosition: script.sourceCharPosition,
+            invoker: script.invoker,
+            invokerType: script.invokerType,
+            duration: script.duration,
+            forcedStyleAndLayoutDuration: script.forcedStyleAndLayoutDuration,
+          })),
+        });
+      }
+    },
     start() {
       this.frameTimes = [];
       this.longTasks = [];
+      this.longFrames = [];
       this.isRecording = true;
       this.startedAt = performance.now();
       this.observer = new PerformanceObserver((list) => {
@@ -70,6 +137,12 @@ export function installFrameRecorder() {
         }
       });
       this.observer.observe({ type: "longtask", buffered: false });
+      if (PerformanceObserver.supportedEntryTypes.includes("long-animation-frame")) {
+        this.frameObserver = new PerformanceObserver((list) =>
+          this.keepLongFrames(list.getEntries()),
+        );
+        this.frameObserver.observe({ type: "long-animation-frame", buffered: false });
+      }
       const step = (time: number) => {
         if (this.isRecording) {
           this.frameTimes.push(time);
@@ -84,6 +157,8 @@ export function installFrameRecorder() {
         this.longTasks.push(entry.duration);
       }
       this.observer?.disconnect();
+      this.keepLongFrames(this.frameObserver?.takeRecords() ?? []);
+      this.frameObserver?.disconnect();
       const duration = performance.now() - this.startedAt;
       const intervals = this.frameTimes
         .slice(1)
@@ -101,6 +176,7 @@ export function installFrameRecorder() {
         longTaskCount: this.longTasks.length,
         longestTaskMilliseconds: Math.max(0, ...this.longTasks),
         longestFrameMilliseconds: Math.max(0, ...intervals),
+        longFrames: this.longFrames,
       };
     },
   };
@@ -260,6 +336,7 @@ export async function lassoThenPan(page: Page): Promise<FrameReport> {
       lassoReport.longestTaskMilliseconds,
     ),
     lassoLongestFrameMilliseconds: lassoReport.longestFrameMilliseconds,
+    longFrames: [...lassoReport.longFrames, ...panReport.longFrames],
   };
 }
 
@@ -374,7 +451,30 @@ export async function measurePan(
   return { ...(await panInASquare(page)), drawnDrawings };
 }
 
+/**
+ * The longest animation frame over 50 ms and its 3 longest scripts, or nothing when there was
+ * none: where a long task came from.
+ */
+function describeLongestFrame(report: FrameReport): string {
+  const longest = report.longFrames.reduce<LongAnimationFrame | undefined>(
+    (found, frame) => (found === undefined || frame.duration > found.duration ? frame : found),
+    undefined,
+  );
+  if (longest === undefined) {
+    return "";
+  }
+  const scripts = [...longest.scripts]
+    .sort((first, second) => second.duration - first.duration)
+    .slice(0, 3)
+    .map(
+      (script) =>
+        `${script.invoker} ${script.sourceFunctionName || "(anonymous)"} at ${script.sourceURL.split("/").pop()}:${script.sourceCharPosition} ${script.duration.toFixed(0)} ms (forced layout ${script.forcedStyleAndLayoutDuration.toFixed(0)} ms)`,
+    )
+    .join(" | ");
+  return `, ${report.longFrames.length} long frames, longest ${longest.duration.toFixed(0)} ms (blocking ${longest.blockingDuration.toFixed(0)} ms, render ${longest.renderDuration.toFixed(0)} ms, style and layout ${longest.styleAndLayoutDuration.toFixed(0)} ms): ${scripts || "no scripts"}`;
+}
+
 /** The one-line summary of a pan measurement that the speed tests print and attach. */
 export function describeFrameReport(report: FrameReport): string {
-  return `${report.drawnTables} tables and ${report.drawnLines} lines drawn, moved ${report.firstStrokeMoved?.toFixed(0)} px, ${(report.droppedFrameShare * 100).toFixed(1)}% dropped, ${report.framesPerSecond.toFixed(0)} fps, ${report.longTaskCount} long tasks, longest ${report.longestTaskMilliseconds.toFixed(0)} ms, longest frame ${report.longestFrameMilliseconds.toFixed(0)} ms${report.lassoLongestFrameMilliseconds === undefined ? "" : ` (lasso ${report.lassoLongestFrameMilliseconds.toFixed(0)} ms)`}${report.drawnDrawings === undefined ? "" : `, ${report.drawnDrawings} drawings`}`;
+  return `${report.drawnTables} tables and ${report.drawnLines} lines drawn, moved ${report.firstStrokeMoved?.toFixed(0)} px, ${(report.droppedFrameShare * 100).toFixed(1)}% dropped, ${report.framesPerSecond.toFixed(0)} fps, ${report.longTaskCount} long tasks, longest ${report.longestTaskMilliseconds.toFixed(0)} ms, longest frame ${report.longestFrameMilliseconds.toFixed(0)} ms${report.lassoLongestFrameMilliseconds === undefined ? "" : ` (lasso ${report.lassoLongestFrameMilliseconds.toFixed(0)} ms)`}${report.drawnDrawings === undefined ? "" : `, ${report.drawnDrawings} drawings`}${describeLongestFrame(report)}`;
 }
