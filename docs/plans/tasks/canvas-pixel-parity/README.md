@@ -2,7 +2,7 @@
 
 Delivers CV-19.3 and CV-19.4 for the 0.1.0 milestone: both preview samples (the 17-table online shop on PostgreSQL and the Blog on MySQL), opened in the real editor from fixtures, look the same as the preview in element screenshots of every table, group, note and line, light and dark, with only anti-aliased edge pixels differing (CV-19.3); and the same comparison covers every state the preview has (CV-19.4: hover and selection, several tables and the lasso, a selected group, a selected and a hovered line with its handles and popup, a hand-shaped line, enums and badges on both dialects, collapsed and locked tables, issue badges, context menus, the 50% and 25% levels, presentation with drawings, and each preview feature the real canvas has built since). Much of it exists: `apps/web/tests/e2e/design-parity.spec.ts` and the `design-parity-*.spec.ts` files compare both samples at 100% and at the levels of detail, and many states under CV-19.4 and other criteria' IDs. The audit (part 1) finds what is still missing or differs, including the preview's open table header buttons (Show comment fields, Show link details) the real Tables list lacks.
 
-The work is split into 5 short parts. Run each part in its own new session so the context stays small.
+The work is split into 6 short parts. Run each part in its own new session so the context stays small.
 
 ## How to start a part
 
@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/canvas-pixel-parity` (a canvas task; the only feature worktree) | 2026-12-11 |
 | Branch | `feat/canvas-pixel-parity` from `origin/develop` at `2a6fa68`; every part pulls it first | 2026-12-11 |
 | Commits | `<type>:[#384] summary` (CV-19 is #384) | 2026-12-11 |
-| Pull request | #614 (draft; part 5 marks it ready) | 2026-12-11 |
+| Pull request | #614 (draft; part 6 marks it ready, D8) | 2026-12-11 |
 | CI | every part | 2026-12-11 |
 | Issues | #384; part sub-issues #609 to #613 (label `part`) under #384, in the Parts table | 2026-12-11 |
 | Criteria | CV-19.3 and CV-19.4 in `docs/plans/acceptance/01-canvas-editor.md` (CV-19 at line 141); the parity rules in `docs/plans/11-ui-architecture.md`, Design preview parity | 2026-12-11 |
@@ -62,6 +62,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | 3 | `part-03-missing-states.md` | opus | #611 | The CV-19.4 states and preview features part 1 lists as without a comparison (first half), each with a comparison, and the real canvas fixed where they differ |
 | 4 | `part-04-remaining-states.md` | opus | #612 | The rest of part 1's list, the same way, so every CV-19.4 state has a comparison |
 | 5 | `part-05-ready.md` | sonnet | #613 | Test titles naming CV-19.3 and CV-19.4 where they cover them, the CHANGELOG line if users notice a change, every check green, the pull request ready |
+| 6 | `part-06-steady-speed.md` | opus | #616 | PF-01.4 and PF-01.5 at 2,000 tables pass on every CI run with no task over 50 ms (the cause found with long animation frame attribution and removed, no budget raised), every check green, the pull request ready |
 
 The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the adviser may move items between them in their Code sections.
 
@@ -73,6 +74,7 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 - [x] Part 3 Missing states (2026-12-11, C9, C17, F30, F33, F36 in `coverage.md`; Q5 open)
 - [x] Part 4 Remaining states (2026-12-11, C18, C19, F5 in `coverage.md`)
 - [x] Part 5 Ready (2026-12-11, titles name CV-19.4, stale texts corrected)
+- [ ] Part 6 Steady speed at 2,000 tables
 
 ## Decisions
 
@@ -83,11 +85,12 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 - D5 (2026-12-11, adviser, Q3, recommended): the Color submenu compares the 6 colors both pages have, one element each; the real menu's extra colors stay the accepted difference.
 - D6 (2026-12-11, adviser, Q4, recommended): the CV-19.4 states run on the online shop only; the levels of detail and the enums and badges keep running on both samples.
 - D7 (2026-12-11, adviser, Q5, recommended, for the owner): the real index rows (kind, columns, name, grip, `...`; IX-02 to IX-05) stay as they are, a recorded difference from the preview's simpler rows (columns, Unique, Delete); the index list comparison stays `test.fixme` (`design-parity-open-table-header.spec.ts`). The owner may accept it, bring the preview up to the real rows, or ask for the real rows redrawn.
+- D8 (2026-12-11, owner): part 6 added on this branch, on Opus. Reason: the required `performance` job failed 5 times on part 5's head (`0d768a0`, titles and docs only), the last two on PF-01.5 at 2,000 tables at 15% with 1 or 2 tasks of 53 to 100 ms against 50 ms; the owner chose to fix it here (find the cause, remove it, never raise a budget) before #614 merges. Part 6 is now the last part and marks the pull request ready.
 
 ## Handoff
 
 - Done: part 5. The tests for TB-13.1, TB-14.1, CV-23.1, RL-04.3, RL-12.5, CO-04.3 (2), CO-09.3, CO-09.4, CO-09.5 and CV-20.1 now name `CV-19.4` after their own ID (titles only). The left-out comment in `design-parity-pages.ts` and `11-ui-architecture.md` (Design preview parity) now say what `hiddenStyles` hides, list the five new spec files and record D7. `bun scripts/acceptance.ts` and `bun run check` pass.
-- Left: the adviser checks CI on the head commit (29 check runs), writes the pull request description, runs `gh pr ready 614` and merges. The index list (F36) stays `test.fixme` (D7).
+- Left: part 6 (#616, D8): the 2,000 table speed check, then every check green and `gh pr ready 614`. Part 5 checked by the adviser (#613 closed); its head `0d768a0` had 26 of 29 checks green, `performance` (and so `passed`) failed on 5 attempts. The pull request description is written (adviser, 2026-12-11). The index list (F36) stays `test.fixme` (D7).
 - Decisions: D1 to D7; none new.
 - Files: six `design-parity*.spec.ts` files, `design-parity-pages.ts`, `docs/plans/11-ui-architecture.md`, `coverage.md`, this README.
 - Open questions: none.
