@@ -8,6 +8,7 @@ import { docsUrl } from "#lib/app-info.ts";
 import { snapStep } from "#lib/features/canvas/canvas-geometry.ts";
 import type { CanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
 import type { DiagramCommands } from "#lib/features/diagrams/diagram-commands.ts";
+import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 import type { LayoutState } from "#lib/state/layout-state.svelte.ts";
@@ -527,6 +528,24 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       id: "view.rightPanel",
       label: messages.toggleRightPanel,
       run: () => layout.setRightPanelOpen(!layout.isRightPanelOpen),
+    },
+    // F6 and Shift+F6 move between the top bar, the panels, the canvas and the status bar
+    // (TH-04.5), from text fields too.
+    {
+      id: "view.nextRegion",
+      label: messages.canvas.nextRegion,
+      shortcut: "F6",
+      worksWhileTyping: true,
+      isAvailable: () => !layout.isPresenting,
+      run: () => focusNextRegion(1),
+    },
+    {
+      id: "view.previousRegion",
+      label: messages.canvas.previousRegion,
+      shortcut: "Shift+F6",
+      worksWhileTyping: true,
+      isAvailable: () => !layout.isPresenting,
+      run: () => focusNextRegion(-1),
     },
     {
       id: "view.memoryPanel",

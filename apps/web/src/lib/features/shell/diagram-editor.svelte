@@ -1081,7 +1081,8 @@
       {#if layout.isRightPanelOpen && !layout.isPresenting}
         <aside
           aria-label={messages.issues}
-          class="w-72 shrink-0 border-l bg-card max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:w-[min(85vw,300px)] max-lg:shadow-xl"
+          data-editor-region="issues"
+          class="w-72 shrink-0 border-l bg-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:w-[min(85vw,300px)] max-lg:shadow-xl"
         >
           <IssuesPanel {issues} onLocateTable={locateTable} />
         </aside>

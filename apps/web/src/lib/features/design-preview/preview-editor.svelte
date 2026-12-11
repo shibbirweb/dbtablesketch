@@ -48,6 +48,7 @@
   import EditorStatusBar from "#lib/features/shell/editor-status-bar.svelte";
   import EditorTopBar from "#lib/features/shell/editor-top-bar.svelte";
   import LeftPanel from "#lib/features/shell/left-panel.svelte";
+  import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { CoreSession } from "#lib/state/core-session.svelte.ts";
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
@@ -629,6 +630,12 @@
     if (isInMenuOrDialog(event.target)) {
       return;
     }
+    // F6 and Shift+F6 move between the regions (TH-04.5), from text fields too.
+    if (event.key === "F6" && !hasModifier && !event.altKey) {
+      event.preventDefault();
+      focusNextRegion(event.shiftKey ? -1 : 1);
+      return;
+    }
     // Open, Save and Save as work while typing too.
     if (hasModifier && !event.altKey && event.key.toLowerCase() === "s") {
       event.preventDefault();
@@ -867,7 +874,8 @@
     {#if editor.isRightPanelOpen && !editor.isPresenting}
       <aside
         aria-label={messages.issues}
-        class="w-72 shrink-0 border-l bg-card max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:w-[min(85vw,300px)] max-lg:shadow-xl"
+        data-editor-region="issues"
+        class="w-72 shrink-0 border-l bg-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:w-[min(85vw,300px)] max-lg:shadow-xl"
       >
         <IssuesPanel {issues} onLocateTable={(tableId) => editor.locateTable(tableId)} />
       </aside>

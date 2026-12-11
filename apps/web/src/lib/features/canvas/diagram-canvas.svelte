@@ -162,7 +162,11 @@
     "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40 aria-pressed:bg-blueprint-soft aria-pressed:text-blueprint";
 </script>
 
-<section aria-label={messages.canvas.label} class="relative min-h-0 min-w-0 flex-1 bg-canvas">
+<section
+  aria-label={messages.canvas.label}
+  data-editor-region="canvas"
+  class="relative min-h-0 min-w-0 flex-1 bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+>
   <svelte:boundary>
     <SvelteFlowProvider>
       <CanvasView {session} {index} {renderCache} {documentVersion} />

@@ -1927,7 +1927,8 @@
 <section
   bind:this={canvasSection}
   aria-label={messages.canvasLabel}
-  class="relative min-h-0 min-w-0 flex-1 bg-canvas"
+  data-editor-region="canvas"
+  class="relative min-h-0 min-w-0 flex-1 bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
 >
   <!-- The grid (CV-02.3): the blueprint lines scroll with the board as its background; the
        shared dot grid, which scales with zoom, lies behind the view. -->
