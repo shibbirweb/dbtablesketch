@@ -69,7 +69,7 @@ The parts run one at a time, in order. The adviser may move candidates between p
 
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Measure (2026-12-11: `findings.md` F1 to F15, candidates C1 to C9, Q1 and Q2)
-- [ ] Part 2 Cheaper tables (in progress 2026-12-11: F17 profiled the lasso release; C5 and C2 kept, C4 pushed for measurement)
+- [ ] Part 2 Cheaper tables (in progress 2026-12-11: F17 profiled the lasso release; C5, C2 and C4 kept, C3 pushed for measurement)
 - [ ] Part 3 Cheaper lines
 - [ ] Part 4 Steady
 
@@ -83,7 +83,7 @@ The parts run one at a time, in order. The adviser may move candidates between p
 
 ## Handoff
 
-- In progress: part 2. The lasso release profile (`e2c169d`, run 48806988638) is F17 in `findings.md`: the release was one Svelte flush removing and re-inserting every touched card's selection marks. C5 (`CanvasState.releaseLasso`, `canvas-view.svelte` `finish`) keeps the lasso's tables touched until the selection reached their nodes; the profile is off again in CI. C5 measured on `bcc9158`: lasso frame 17 ms, the performance job and every e2e shard passed. C2 (`table-card.svelte`, the collapsed form as the `collapsedContent` snippet) kept: 4.0 text nodes a table, parity green, frames within noise. C4 (the drag patch: `XYDrag` built on the node's first `pointerover`) is pushed for measurement, then C3 and C6.
+- In progress: part 2. The lasso release profile (`e2c169d`, run 48806988638) is F17 in `findings.md`: the release was one Svelte flush removing and re-inserting every touched card's selection marks. C5 (`CanvasState.releaseLasso`, `canvas-view.svelte` `finish`) keeps the lasso's tables touched until the selection reached their nodes; the profile is off again in CI. C5 measured on `bcc9158`: lasso frame 17 ms, the performance job and every e2e shard passed. C2 (`table-card.svelte`, the collapsed form as the `collapsedContent` snippet) kept: 4.0 text nodes a table, parity green, frames within noise. C4 (the drag patch: `XYDrag` built on the node's first `pointerover`) kept: at 2,000 tables at 15% 2 to 5% dropped and no long task, every check green on `42da1a6`. C3 (the collapsed node named by its `ariaLabel`, no hidden label in the collapsed card) is pushed for measurement and axe, then C6.
 - Left: the rest of part 2, then parts 3 and 4.
 - Decisions: D1 to D5; none new.
 - Files: `findings.md`, `apps/web/tests/performance/canvas-speed-pages.ts` (`busiestFunctionsOf`, `lassoReleaseWork`), `apps/web/src/lib/features/canvas/canvas-state.svelte.ts`, `canvas-state.svelte.test.ts`, `canvas-view.svelte`.

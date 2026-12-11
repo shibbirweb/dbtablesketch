@@ -545,7 +545,8 @@ describe("canvas object names", () => {
     expect(tableAccessibleLabel(tables[0]!)).toBe("Table users, 6 columns, 2 relationships");
     expect(tableAccessibleLabel(tables[1]!)).toBe("Table posts, 1 column, 1 relationship");
     // Every level draws its own node type; each is a button, pressed while selected, named by
-    // its content (the card's hidden label), so no aria-label holds less than the card shows.
+    // its content (the card's hidden label), so no aria-label holds less than the card shows;
+    // the name-only level (`compact`) draws collapsed cards, named by the node's own label.
     for (const detail of ["full", "keys", "compact"] as const) {
       const { nodes } = buildFlowElements(
         tables,
@@ -553,13 +554,23 @@ describe("canvas object names", () => {
       );
       for (const node of nodes) {
         expect(node.ariaRole).toBe("button");
-        expect(node.ariaLabel).toBeUndefined();
+        expect(node.ariaLabel).toBe(
+          detail === "compact"
+            ? tableAccessibleLabel(tables.find(({ id }) => id === node.id)!)
+            : undefined,
+        );
         expect(node.domAttributes?.["aria-pressed"]).toBe(node.id === "users");
       }
     }
     const collapsed = buildFlowElements([table("users", 0, { collapsed: true, h: 34 })], options())
       .nodes[0]!;
-    expect(collapsed).toMatchObject({ type: "table-collapsed", ariaRole: "button" });
+    // The collapsed card shows the name and column count only, both in the node's own label,
+    // which stands for the card's hidden one (PF-01.4).
+    expect(collapsed).toMatchObject({
+      type: "table-collapsed",
+      ariaRole: "button",
+      ariaLabel: "Table users, 2 columns, 1 relationship",
+    });
     expect(collapsed.domAttributes?.["aria-pressed"]).toBe(false);
     const stub = buildFlowElements([table("users", 0, { stub: true, columns: [] })], options())
       .nodes[0]!;
