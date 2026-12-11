@@ -8,6 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
+- Every action works from the keyboard: Tab moves between tables on the canvas and pans to tables out of view, Enter opens a table in the Tables list, Shift+Enter adds it to the selection, Alt+Left and Alt+Right change a table's width, F6 moves between the top bar, panels, canvas and status bar, Escape then Tab leaves the canvas, a column's menu opens each of its links, and screen readers hear every change and its undo.
 - File > New diagram (Ctrl+Alt+N) opens the diagram list with the New diagram dialog, and menu items that cannot run yet, such as Group with no table selected, are shown disabled.
 - An open table in the Tables list has a Locate button that selects the table and moves it to the middle of the view.
 - Schema dumps from Supabase, Neon and Amazon RDS (PostgreSQL) and PlanetScale and Amazon RDS (MySQL) import with the right SQL dialect; their extension, policy, grant and publication lines no longer clutter the import log, and a foreign key to a table the dump leaves out (such as `auth.users`) is named with its schema.

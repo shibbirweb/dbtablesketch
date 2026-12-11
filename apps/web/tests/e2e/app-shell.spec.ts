@@ -25,7 +25,7 @@ test.describe("app shell", () => {
     await expect(html).not.toHaveClass(/dark/);
   });
 
-  test("axe finds no accessibility violations on the diagram list and the editor in light and dark", async ({
+  test("TH-04.4 axe finds no accessibility violations on the diagram list and the editor in light and dark", async ({
     page,
   }) => {
     for (const colorScheme of ["light", "dark"] as const) {
