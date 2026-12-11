@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/keyboard-and-screen-readers` (a canvas task; part 1 runs beside PF-01, parts 2 to 5 after #591 merges; owner 2026-12-11) | 2026-12-11 |
 | Branch | `feat/keyboard-and-screen-readers` from `origin/develop` at `bacc6da`; every part pulls it first; the adviser merges `develop` in before part 2 | 2026-12-11 |
 | Commits | `<type>:[#262] summary` (TH-04 is #262) | 2026-12-11 |
-| Pull request | (draft, opened by the adviser; part 5 marks it ready) | 2026-12-11 |
+| Pull request | #604 (draft; part 5 marks it ready) | 2026-12-11 |
 | CI | every part | 2026-12-11 |
 | Issues | #262; part sub-issues #599 to #603 (label `part`) under #262, in the Parts table | 2026-12-11 |
 | Criteria | TH-04.1 to TH-04.5 in `docs/plans/acceptance/07-platform.md` (TH-04 at line 74) | 2026-12-11 |
