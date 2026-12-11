@@ -12,6 +12,7 @@ import type {
   Operation,
   IssueList,
   ObjectDetail,
+  RelationshipRender,
   RelationshipStyle,
   RenderData,
   RequestPayload,
@@ -361,6 +362,18 @@ export class CoreSession {
   async renderScope(scope: Scope): Promise<RenderData[]> {
     const { render } = await this.#client.request("render.get", { scope, detail: "full" });
     return render;
+  }
+
+  /**
+   * Every relationship with its two ends, from the whole diagram's render data at the compact
+   * level (names and colors only), so a column's links are found wherever its tables are.
+   */
+  async relationshipEnds(): Promise<RelationshipRender[]> {
+    const { render } = await this.#client.request("render.get", {
+      scope: "all",
+      detail: "compact",
+    });
+    return render.filter((data): data is RelationshipRender => data.kind === "relationship");
   }
 
   /** Stops listening and stops the core. */
