@@ -99,7 +99,6 @@
     rectanglesDrawingBelowZoom,
     snapStep,
   } from "./canvas-geometry.ts";
-  import { PanLayer } from "./pan-layer.ts";
   import { useCanvasState } from "./canvas-state.svelte.ts";
   import RelationshipEdgeView from "./edges/relationship-edge.svelte";
   import {
@@ -380,39 +379,6 @@
       requestViewportThrottled();
     });
   });
-
-  // --- A pan moves one layer (PF-01.4) ---
-
-  const panLayer = new PanLayer();
-  /** Svelte Flow's viewport has `will-change: transform` for the current pan. */
-  let isViewportLayered = false;
-
-  /**
-   * Svelte Flow's viewport (every table, note, group and line) is a layer of its own while the
-   * view pans at one zoom (`pan-layer.ts`): with 2,000 tables at 15% painting them and updating
-   * the layers took 20 to 27 ms a step. It is set on the element itself, so no other style is
-   * computed again.
-   */
-  function setViewportLayered(isLayered: boolean) {
-    const element = container?.querySelector<HTMLElement>(".svelte-flow__viewport");
-    if (!element || isLayered === isViewportLayered) {
-      return;
-    }
-    isViewportLayered = isLayered;
-    element.style.willChange = isLayered ? "transform" : "";
-  }
-
-  function handleMoveStart(event: unknown, view: Viewport) {
-    panLayer.start(view.zoom);
-  }
-
-  function handleMove(event: unknown, view: Viewport) {
-    setViewportLayered(panLayer.isLayeredAfterMove(view.zoom));
-  }
-
-  function handleMoveEnd() {
-    setViewportLayered(false);
-  }
 
   // --- Nodes and edges from the render cache (Performance rules) ---
 
@@ -2318,9 +2284,6 @@
     connectionLineType={ConnectionLineType.Straight}
     onconnectstart={handleConnectStart}
     onconnectend={handleConnectEnd}
-    onmovestart={handleMoveStart}
-    onmove={handleMove}
-    onmoveend={handleMoveEnd}
     zoomOnScroll={false}
     zoomOnDoubleClick={false}
     panOnScroll={false}
