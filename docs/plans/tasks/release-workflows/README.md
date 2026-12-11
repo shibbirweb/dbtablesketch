@@ -69,7 +69,7 @@ The parts run one at a time, in order.
 
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Design (2026-12-11, `release-design.md`)
-- [ ] Part 2 Prepare release
+- [x] Part 2 Prepare release (2026-12-11, `release-prepare.yml`, `scripts/release/`)
 - [ ] Part 3 Publish and stable
 - [ ] Part 4 Checks and ready
 
@@ -88,7 +88,7 @@ The parts run one at a time, in order.
 
 Each part replaces this section when it ends.
 
-- Done: part 2 (CI pending on its first commit; ticked once green). `.github/workflows/release-prepare.yml` (Prepare release: `bump`, `dry_run` default `true`, jobs `prepare` and `passed`, `permissions: {}` at the top), `scripts/release/release-decisions.ts` (`findNextReleaseNumber`, `planReleasePullRequest`, `ReleaseReadiness`, `findReleaseBlockers`, `findUnpublishedVersion`, `readReleaseBody`, `pullRequestBodyLimit`, `releaseBodyProblem`), `scripts/release/github-api.ts` (`fetchGitHubJson`, `fetchCiConclusion`, `fetchOpenReleasePullRequestNumbers`, `fetchCodeScanningAlerts`), `scripts/release/release.ts` (`readiness`, `release-number`, `release-body <version>`, `release-pull-request <version>`), 14 tests in `release-decisions.test.ts` (DR-04.1 and DR-04.4). Result for Workflow 1 filled in `release-design.md`.
+- Done: part 2. CI green on `48e0112` (29 checks, CodeQL too; `performance` first missed PF-03.1 at 1138 ms against 1000 ms for the 1 MB SQL import, a slow runner since this part changed no app code and develop passes it, and passed on a re-run). `.github/workflows/release-prepare.yml` (Prepare release: `bump`, `dry_run` default `true`, jobs `prepare` and `passed`, `permissions: {}` at the top), `scripts/release/release-decisions.ts` (`findNextReleaseNumber`, `planReleasePullRequest`, `ReleaseReadiness`, `findReleaseBlockers`, `findUnpublishedVersion`, `readReleaseBody`, `pullRequestBodyLimit`, `releaseBodyProblem`), `scripts/release/github-api.ts` (`fetchGitHubJson`, `fetchCiConclusion`, `fetchOpenReleasePullRequestNumbers`, `fetchCodeScanningAlerts`), `scripts/release/release.ts` (`readiness`, `release-number`, `release-body <version>`, `release-pull-request <version>`), 14 tests in `release-decisions.test.ts` (DR-04.1 and DR-04.4). Result for Workflow 1 filled in `release-design.md`.
 - Left: part 3 (Publish beta, Promote stable, Publish stable: adds `decidePublication`, `findReleaseBodyDifferences`, `planPromotePullRequest` and the `decide`, `code-scanning`, `check-release-body`, `promote-pull-request` commands to the files above), part 4 (workflow tests, docs, ready).
 - Decisions: none new. Changes from the design, recorded in its Result: design steps 6 and 7 are one `print` step (no `dry_run` condition; the dry run also shows the title and the body size refusal), so part 4 tests that every step after `id: print` has `if: ${{ !inputs.dry_run }}`; `releaseBodyProblem` also refuses empty notes; checkout has `persist-credentials: false` and the open step pushes with an `x-access-token` URL; the CI runs query adds `event=push`. The gate rules needed no change.
 - Files: `.github/workflows/release-prepare.yml`, `scripts/release/*.ts`, `release-design.md`, this README.
