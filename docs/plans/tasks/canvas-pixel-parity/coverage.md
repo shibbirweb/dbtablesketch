@@ -74,6 +74,12 @@ Every feature in the #386 list (`docs/plans/PROGRESS.md`, Design preview bullet)
 
 Preview features the real canvas has not built (no comparison is due until it does, CV-19.4 "when the real canvas builds it"): the link suggestion under a column in the Tables list ("Link to ...", `design-preview/tables-panel/column-row-editor.svelte:543`, `suggestedLinkTarget`), Q2.
 
+## Speed at 2,000 tables (part 6, D8)
+
+| Id | Criterion | Scenario | Measured today | What differs | Planned in | Result |
+|---|---|---|---|---|---|---|
+| P1 | PF-01.4, PF-01.5 | 2,000 tables at 15%: pan, lasso then pan, presenting with drawings (`apps/web/tests/performance/canvas-speed.spec.ts`) | Attribution run on `a521413` (job 149949511362, failed): every long animation frame over 50 ms (57 to 64 ms) is mostly one `DOMWindow.onmousemove` script, 17 to 45 ms, at `nodes/3.*.js:64233`, which is d3-selection's listener wrapper, so d3-zoom's pan step on `window` and every reactive update it starts (Svelte Flow's viewport, its visible nodes and lines, our effects), plus in some frames the core's answer (`Worker.onmessage`, 14 to 20 ms). Forced layout 0 to 1 ms, style and layout 1 to 12 ms. The same run also missed 500 tables presenting at 15% (533 tables and 501 lines, one 66 to 70 ms task, a 44 to 45 ms `onmousemove`), so the cause is not only the 2,000 table count. | A pan step now and then takes 40 ms or more in script | 6 | (in progress) |
+
 ## For part 2 (F34: open table header)
 
 What the preview does (`design-preview/tables-panel/table-list-item.svelte`):
