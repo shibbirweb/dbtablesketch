@@ -323,8 +323,10 @@
   const keyIconClass = "size-3.5";
   const fieldClass =
     "h-8 min-w-0 rounded-md border bg-background px-2 font-mono text-[12.5px] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none disabled:opacity-60";
-  const iconButton =
-    "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40";
+  const iconButtonLook =
+    "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none";
+  /** A button that cannot be used in a read-only diagram looks dimmed. */
+  const iconButton = `${iconButtonLook} disabled:pointer-events-none disabled:opacity-40`;
 </script>
 
 {#snippet keyIcon(shownKeyType: ColumnKeyType)}
@@ -420,9 +422,13 @@
       }}
       onEnter={(withModifier) => void moveOnFromType(withModifier)}
     />
+    <!-- A primary key is never nullable: its ? is disabled but drawn as the design preview draws
+         it, undimmed; only a read-only diagram dims it. -->
     <button
       type="button"
-      class="{iconButton} font-mono text-sm font-semibold aria-pressed:bg-warning/15 aria-pressed:text-warning"
+      class="{actions.isEditable
+        ? iconButtonLook
+        : iconButton} font-mono text-sm font-semibold aria-pressed:bg-warning/15 aria-pressed:text-warning"
       aria-pressed={column.nullable}
       aria-label={messages.columnNullableOf(column.name)}
       title={messages.nullableToggleHint}

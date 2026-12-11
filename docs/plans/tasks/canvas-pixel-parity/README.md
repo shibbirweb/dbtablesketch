@@ -85,7 +85,7 @@ The parts run one at a time, in order. Parts 3 and 4 split part 1's list; the ad
 
 ## Handoff
 
-- Done: part 2 in progress (2026-12-11). The open table header buttons, comment fields, link pills and the foreign key icon in the name field are built on the real Tables list, with unit tests, the behavior spec `tables-list-open-table-header.spec.ts` and the comparison `design-parity-open-table-header.spec.ts`; waiting for CI on the first push.
+- Done: part 2 in progress (2026-12-11). The open table header buttons, comment fields, link pills and the foreign key icon in the name field are built on the real Tables list, with unit tests, the behavior spec `tables-list-open-table-header.spec.ts` and the comparison `design-parity-open-table-header.spec.ts`; CI on `bdd7e9f` passed everything but the comparison's column list (12 pixels: the real `?` on the primary key was dimmed, the preview's is not); the fix keeps the dim only for a read-only diagram, waiting for CI on it.
 - Left: part 2's CI check and `coverage.md` F34 Result; then parts 3 to 5.
 - Decisions: D1 to D6; none new.
 - Files: `apps/web/src/lib/features/tables-panel/` (`attached-links.ts` and its test, `table-list-item.svelte`, `column-list.svelte`, `column-row.svelte`), the two e2e specs, `CHANGELOG.md`, this README.
