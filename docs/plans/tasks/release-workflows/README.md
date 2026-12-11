@@ -68,7 +68,7 @@ The parts run one at a time, in order.
 ## Status
 
 - [x] Plan drafted 2026-12-11.
-- [ ] Part 1 Design
+- [x] Part 1 Design (2026-12-11, `release-design.md`)
 - [ ] Part 2 Prepare release
 - [ ] Part 3 Publish and stable
 - [ ] Part 4 Checks and ready
@@ -78,13 +78,18 @@ The parts run one at a time, in order.
 - D1 (2026-12-11): every part commits and pushes to `ci/release-workflows`, CI runs on every part, the adviser opens the draft pull request and the part issues, and merges once every check passes. Reason: delivery mode with sync and the owner's standing merge-on-green permission.
 - D2 (2026-12-11): parts 1 to 3 on Opus, part 4 on Sonnet. Reason: workflow design, permissions and refusal rules need care; part 4 is tests and docs from listed steps.
 - D3 (2026-12-11): workflow_dispatch workflows can only be run from the default branch once merged, so this plan proves them with script tests and a dry run the adviser starts after the merge (DR-04.1's `dry_run`, DR-04.3's dry runs); DR-04.2 is ticked after the owner's first beta. Reason: no release may be published from a branch or by a part session.
+- D4 (2026-12-11, part 1): the workflow files and the release branch follow `08-releases.md`: `release-prepare.yml`, `beta-publish.yml`, `stable-promote.yml`, `stable-publish.yml`, and the branch `release/vX.Y.Z[-beta.N]`, not the `prepare-release.yml` in the Parts table or the `chore/release-*` in part 1's Code. Reason: the design doc names them, as SendMock does.
+- D5 (2026-12-11, part 1): REL-N is one more than the number of `v*` tags (REL-1 for the first beta). Reason: no extra state, the same on every re-run, proven in SendMock; `pr-check.ts` already accepts `[REL-n]`.
+- D6 (2026-12-11, part 1, assumed; Q1 in `release-design.md`): an optional `RELEASE_TOKEN` secret opens the release and promote pull requests so CI starts; without it the workflow falls back to `github.token` and prints a notice to close and reopen the pull request. Reason: a pull request opened with `GITHUB_TOKEN` starts no workflow; same as SendMock; the owner can add the token later.
+- D7 (2026-12-11, part 1, assumed; Q2): Prepare release refuses when the notes pass the 65,536 character pull request body limit, never cutting them. Reason: the body must be the section word for word; it is 34,262 characters today.
+- D8 (2026-12-11, part 1, assumed; Q3): open Dependabot pull requests do not block a release. Reason: DR-04.4 names only CI and code scanning, and Dependabot pull requests here are redone as `chore/*` pull requests and closed.
 
 ## Handoff
 
 Each part replaces this section when it ends.
 
-- Done: plan drafted.
-- Left: parts 1 to 4.
-- Decisions: D1 to D3.
-- Files: this README and the part files.
-- Open questions: none.
+- Done: part 1. `release-design.md` describes the four workflows step by step (Prepare release, Publish beta, Promote stable, Publish stable): triggers, inputs, permissions per job, the `version.ts` and `scripts/release/release.ts` commands each runs, REL-N, the `dry_run` short-circuit, the refusals (CI not `success` on the head, open code scanning alerts fail closed, a release in progress) and the gate-rule changes from SendMock, each mapped to DR-04.1 to DR-04.4 (Criteria map), with the lists for parts 2, 3 and 4. No code changed.
+- Left: part 2 (Prepare release: `release-prepare.yml`, `scripts/release/` with `release-decisions.ts`, `github-api.ts`, `release.ts` and tests), part 3 (the three publish and stable workflows), part 4 (workflow tests, docs, ready).
+- Decisions: D4 (file and branch names from `08-releases.md`), D5 (REL-N from the tag count), D6 to D8 assumed from Q1 to Q3 with the recommended option; the owner can overrule them before part 2.
+- Files: `release-design.md`, this README.
+- Open questions: Q1 to Q3 in `release-design.md` were taken as D6 to D8; the owner may want to confirm D6 (whether to create `RELEASE_TOKEN`). Note for part 2: the bump step also runs `bun install --lockfile-only`, since `bun.lock` records each workspace's version (checked: `--frozen-lockfile` passes without it, a plain `bun install` would rewrite it).
