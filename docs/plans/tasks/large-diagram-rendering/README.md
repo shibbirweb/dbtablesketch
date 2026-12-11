@@ -73,7 +73,7 @@ The parts run one at a time, in order: 2 to 4 follow part 1's `coverage.md`.
 - [x] Part 2 Viewport and detail (2026-12-11: unit tests naming PF-01.1 and PF-01.2; below 25% every table is the header card (D3); CI green on `a49e31c`, performance and parity too)
 - [x] Part 3 Virtualized lists (2026-12-11: above 80 issues the Issues panel draws only the cards in view (D4, D7), through the window shared with the Tables list; unit and e2e tests naming PF-01.3; CI green on `7f4dfaf`, performance and parity too)
 - [x] Part 4 Speed check and ready (2026-12-11: everything but the speed of D8's line ends at 2,000 tables, which moves to part 5 by D10)
-- [ ] Part 5 Cheap line ends and ready
+- [x] Part 5 Cheap line ends and ready (2026-12-11: below 25% lines keep their ends and labels under 500 lines built (D12); the 2,000 table PF-01.5 scenarios at 15% within budget on CI on `672e4e4`; every check green; the pull request ready)
 
 ## Decisions
 
@@ -94,9 +94,10 @@ The parts run one at a time, in order: 2 to 4 follow part 1's `coverage.md`.
 
 Each part replaces this section when it ends.
 
-- Done: part 5 so far, not ticked. D12: below 25% lines keep their ends and labels while fewer than 500 lines are built (`lineEndsLeftOutFromLinesDrawn`, `areLineEndsDrawn` in `canvas-geometry.ts`, the same number in `performance-budgets.json` with a unit test; `showsEnds` back on the edge data in `flow-elements.ts` and passed to the line in `edges/relationship-edge.svelte`; the label follows it); unit tests "PF-01.5 below 25% lines are drawn without their ends and labels from 500 lines built" (`flow-elements.test.ts`) and "the line ends switch" (`canvas-geometry.test.ts`); the CHANGELOG line says so. Vitest (canvas) and `bun run check` pass locally.
-- Finding (step 1, from CI's numbers; no local profiling, Playwright never runs on the laptop): the only change between `1b2d6de` (no long tasks at 15%) and `149251c` (57 to 76 ms) in the line drawing is D8's ends: the session's notation is crow's foot (`core-session.svelte.ts:67`), so each line mounts two mark paths and a circle per optional end, as it enters the view while panning and when the lasso restyles the lines of the selected tables.
-- Left: CI on this commit (the `performance` job's 2,000 table PF-01.5 numbers at 15%), then coverage.md Result for PF-01.5, Status, Handoff, `gh pr ready 591`.
-- Decisions: D12.
-- Files: `apps/web/src/lib/features/canvas/{canvas-geometry.ts,canvas-geometry.test.ts,flow-elements.ts,flow-elements.test.ts,edges/relationship-edge.svelte}`, `performance-budgets.json` (one count added, no budget changed), `CHANGELOG.md`, this README.
+- Done: every part. Final summary for the fold: PF-01.1 (viewport subscription, the light index patched after open), PF-01.2 (full from 50%, keys from 25%, the preview's Table names only card below, D3; lines keep their ends and labels below 25%, D8, under 500 lines built, D12), PF-01.3 (the Tables list and, above 80 issues, the Issues panel draw only the rows in view, D4, D7) and PF-01.5 (lasso and presentation scenarios with groups, notes, hand-shaped lines, enums, badges and drawings, D5) have unit and e2e tests naming them; the rectangles below 15% are drawn at header height (D6); the name-only parity comparison `e2e/design-parity-large-diagram.spec.ts` passes with D9 (accepted, D11). Part 5: `lineEndsLeftOutFromLinesDrawn` (500) and `areLineEndsDrawn` in `canvas-geometry.ts`, the same number in `performance-budgets.json` (no budget changed) with a unit test, `showsEnds` on the edge data (`flow-elements.ts`, `edges/relationship-edge.svelte`), the label following it; the CHANGELOG line says so.
+- Finding (part 5, step 1, from CI's numbers; no local profiling): the cost was D8's crow's foot ends (the session's default notation, `core-session.svelte.ts:67`): two mark paths and a circle per optional end for every line entering the view or restyled by the lasso.
+- Measured on CI on `672e4e4` (every check green, performance, parity, CodeQL included): 2,000 tables at 15%: PF-01.4 pan 0.9% dropped, no long tasks; lasso 3.6% dropped, no long tasks (18.7% and 57 ms before part 5); presentation 1.8% with one 51 ms task, then 2.3% and no long tasks on the second attempt (the spec allows two; before D8 it had one 59 ms task on its first attempt too, so it stays a near-flake). Every 500 table scenario 0.0% dropped.
+- Left: for the adviser: check, close #606, merge #591 once every check on the head commit passes, fold, archive. The pull request is marked ready.
+- Decisions: D12 (part 5).
+- Files: `apps/web/src/lib/features/canvas/{canvas-geometry.ts,canvas-geometry.test.ts,flow-elements.ts,flow-elements.test.ts,edges/relationship-edge.svelte}`, `performance-budgets.json`, `CHANGELOG.md`, `coverage.md`, this README.
 - Open questions: none.
