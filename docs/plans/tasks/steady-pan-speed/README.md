@@ -68,7 +68,7 @@ The parts run one at a time, in order. The adviser may move candidates between p
 ## Status
 
 - [x] Plan drafted 2026-12-11.
-- [ ] Part 1 Measure (diagnosis run done, trace off; findings next)
+- [x] Part 1 Measure (2026-12-11: `findings.md` F1 to F15, candidates C1 to C9, Q1 and Q2)
 - [ ] Part 2 Cheaper tables
 - [ ] Part 3 Cheaper lines
 - [ ] Part 4 Steady
