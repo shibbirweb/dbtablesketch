@@ -4,7 +4,7 @@
 // `isAvailable` and getter labels read runes, so menus built from them stay current.
 import { getContext, setContext } from "svelte";
 
-import { isInMenuOrDialog, isTyping, matchesShortcut } from "./shortcuts.ts";
+import { isInMenuOrDialog, isTyping, shortcutMatch, type ShortcutMatch } from "./shortcuts.ts";
 
 export type CommandId =
   | "file.new"
@@ -139,28 +139,44 @@ export class CommandRegistry {
     if (isInMenuOrDialog(event.target)) {
       return false;
     }
-    const isTypingNow = isTyping(event.target);
-    for (const command of this.#commands.values()) {
-      const shortcuts = [command.shortcut, ...(command.extraShortcuts ?? [])];
-      if (!shortcuts.some((shortcut) => shortcut && matchesShortcut(event, shortcut))) {
-        continue;
-      }
-      if (isTypingNow && !command.worksWhileTyping) {
-        return false;
-      }
-      if (command.isBrowserClipboardKey) {
-        return false;
-      }
-      if (command.isCanvasKey && !isOnCanvas(event.target)) {
-        return false;
-      }
-      event.preventDefault();
-      if (command.run && (command.isAvailable?.() ?? true)) {
-        command.run();
-      }
-      return true;
+    const command = this.#findShortcutCommand(event);
+    if (!command) {
+      return false;
     }
-    return false;
+    if (isTyping(event.target) && !command.worksWhileTyping) {
+      return false;
+    }
+    if (command.isBrowserClipboardKey) {
+      return false;
+    }
+    if (command.isCanvasKey && !isOnCanvas(event.target)) {
+      return false;
+    }
+    event.preventDefault();
+    if (command.run && (command.isAvailable?.() ?? true)) {
+      command.run();
+    }
+    return true;
+  }
+
+  /**
+   * The first command whose shortcut the key press matches by its typed character, or else the
+   * first one it matches by the key's position, so the printed character wins on every layout
+   * (NV-09.2: German Ctrl+Shift+# types ' and adds an index, not toggles the left panel).
+   */
+  #findShortcutCommand(event: KeyboardEvent): EditorCommand | undefined {
+    const matchKinds: ShortcutMatch[] = ["key", "code"];
+    for (const matchKind of matchKinds) {
+      for (const command of this.#commands.values()) {
+        const shortcuts = [command.shortcut, ...(command.extraShortcuts ?? [])];
+        if (
+          shortcuts.some((shortcut) => shortcut && shortcutMatch(event, shortcut) === matchKind)
+        ) {
+          return command;
+        }
+      }
+    }
+    return undefined;
   }
 }
 
