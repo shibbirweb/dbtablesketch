@@ -573,6 +573,48 @@ export async function openRealEditor(
 }
 
 /**
+ * The side measured again after its view changed by itself (presenting fits the diagram to the
+ * view, CV-20.1): where the diagram's origin is now, the zoom, read from the scale of the first
+ * table's ancestors (the preview's board, the real canvas's viewport), and the canvas area.
+ */
+export async function remeasureSide(side: CanvasSide, sampleId: SampleId): Promise<CanvasSide> {
+  const { diagram } = readFixture(sampleId);
+  const firstTable = diagram.schema.tables[0]!;
+  const tableSelector =
+    side.name === "preview"
+      ? `[data-table-node="${firstTable.id}"]`
+      : `.svelte-flow__node[data-id="${firstTable.id}"] [data-table-node]`;
+  const zoom = await side.page
+    .locator(tableSelector)
+    .first()
+    .evaluate((element) => {
+      let scale = 1;
+      for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
+        const transform = getComputedStyle(ancestor).transform;
+        if (transform && transform !== "none") {
+          scale *= new DOMMatrixReadOnly(transform).a;
+        }
+      }
+      return scale;
+    });
+  const canvasSelector =
+    side.name === "preview" ? ".blueprint-grid" : '[data-testid="diagram-canvas"]';
+  const canvasBox = (await side.page.locator(canvasSelector).boundingBox())!;
+  const origin = await measureOrigin(
+    side.page,
+    tableSelector,
+    diagram.layout.tables[firstTable.id]!,
+    zoom,
+  );
+  return {
+    ...side,
+    zoom,
+    origin,
+    canvasBox: { x: canvasBox.x, y: canvasBox.y, width: canvasBox.width, height: canvasBox.height },
+  };
+}
+
+/**
  * Screenshots an element on each side (the relationship popup, which each canvas places by its
  * own rules) and counts the pixels that differ, as `compareRect` does; elements of different
  * sizes differ in every pixel.
