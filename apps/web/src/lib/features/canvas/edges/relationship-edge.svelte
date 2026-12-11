@@ -437,7 +437,6 @@
     toEnd={route.toEnd}
     {ends}
     notation={data.style}
-    showsEnds={data.showsEnds}
     isSelected={data.isSelected}
     {isHighlighted}
     {isDimmed}
@@ -452,7 +451,7 @@
            relationships (a column's Link to and the Tables list). Below 25% zoom (the compact
            level) lines are not picked, so it is left out there: one path less per line where
            the most lines are drawn (PF-01.4). -->
-      {#if data.showsEnds}
+      {#if data.isPickable}
         <path
           d={route.path}
           class="relationship-hit-area nopan"

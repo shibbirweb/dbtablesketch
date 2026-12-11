@@ -37,7 +37,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Changed
 
-- Zoomed out below 25%, tables show as name-only header cards, the same as Table names only, and the Issues panel stays quick with thousands of issues.
+- Zoomed out below 25%, tables show as name-only header cards and lines keep their end markers and labels, the same as Table names only, and the Issues panel stays quick with thousands of issues.
 - Warning and delete colors are easier to read in both themes, and tables with an imported color outside the palette get a lighter header tint.
 - Info tooltips, such as the linked file's and a table's or column's comment icon, now open on click and with Enter or Space, not only on hover.
 - The Online shop and Blog cards on the start page are now under Design previews, each with a Preview badge: they are demos of the full editor as it is being designed and show features that are not built yet. Create your own diagram for what the editor can do today.

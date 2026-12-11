@@ -187,7 +187,7 @@ describe("buildFlowElements", () => {
     }
   });
 
-  test("RL-10.3 a line carries its label above the compact level, and a new one when it changes", () => {
+  test("RL-10.3 a line carries its label at every level, and a new one when it changes", () => {
     const render = [table("posts", 600), table("users", 0), line];
     expect(buildFlowElements(render, options()).edges[0]!.data!.label).toBeNull();
     const kind = buildFlowElements(render, options({ lineLabels: "kind" }));
@@ -209,8 +209,16 @@ describe("buildFlowElements", () => {
     expect(named.edges[0]!.data!.label).toBe("posts_author");
     for (const detail of ["keys", "compact"] as const) {
       const built = buildFlowElements(render, options({ detail, lineLabels: "kind" }));
-      expect(built.edges[0]!.data!.label).toBe(detail === "keys" ? "N:1" : null);
+      expect(built.edges[0]!.data!.label).toBe("N:1");
     }
+  });
+
+  test("PF-01.2 below 25% a line keeps its ends and label, as the preview's Table names only, and takes no pointer", () => {
+    const render = [table("posts", 600), table("users", 0), line];
+    const nameOnly = buildFlowElements(render, options({ detail: "compact", lineLabels: "kind" }));
+    expect(nameOnly.edges[0]!.data).toMatchObject({ label: "N:1", isPickable: false });
+    const keys = buildFlowElements(render, options({ detail: "keys", lineLabels: "kind" }));
+    expect(keys.edges[0]!.data).toMatchObject({ label: "N:1", isPickable: true });
   });
 
   test("CV-12.2 a collapsed table's lines end on its header handles", () => {

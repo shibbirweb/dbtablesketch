@@ -82,13 +82,14 @@ The parts run one at a time, in order: 2 to 4 follow part 1's `coverage.md`.
 - D5 (2026-12-11, part 1, assumed, Q3): presentation drawings come into PF-01.5 as a third scenario per table count, in presentation mode with drawings, panned with the presentation pan tool. Reason: presentation mode is read-only, so it cannot share the lasso scenario.
 - D6 (2026-12-11, adviser, part 2's open question): at the name-only level the rectangles layer below 15% (PF-01.6, `table-rectangles-layer.svelte`, fed `index.tables` in `canvas-view.svelte`) draws each table at the header height, so crossing 15% keeps the same shapes; done in part 4. Reason: the recommended option; the design preview never switches to rectangles, so the real canvas keeps its header form across the cut-off.
 - D7 (2026-12-11, part 3): the Issues panel draws every card up to 80 issues and windows longer lists (`issuesDrawnWhole`, `features/issues/issues-window.ts`). Reason: windowing every list broke DB-14.2 (real, preview and its parity comparison), which count all 40 or more issues of the online shop in MySQL and scroll a far one into view; a diagram's usual issues stay whole (find in page works) and a list of 80 is still under PF-01.3's 100 rows.
+- D8 (2026-12-11, part 4, the recommended option, the preview wins): below 25% every line keeps its ends and label, as the preview's Table names only draws them, and only its hit area stays left out (`isPickable`, the PF-01.4 speed choice). Reason: the parity comparison at 10% (first run on `1b2d6de`) differed from the preview only where lines meet the tables: the real canvas left out the line ends at the name-only level (`showsEnds`, a rule from when that level drew its own compact card). No criterion asked for it, and D3 made the level the preview's form.
 
 ## Handoff
 
 Each part replaces this section when it ends.
 
 - Done: part 4 so far (not finished): PF-01.5 enums and attribute badges in the generator (`enumEvery`, `badgeEvery`) and a presentation scenario with drawings (D5) in `performance/canvas-speed.spec.ts`; the rectangles below 15% at header height (D6, `nameOnlyRectangle` in `features/canvas/table-rectangles.ts`); `features/shell/` and `features/issues/` in the CI `canvasPatterns`; e2e `e2e/canvas-large-diagram.spec.ts` (PF-01.1 to PF-01.3) and `e2e/design-parity-large-diagram.spec.ts` (PF-01.2 at 10%); the CHANGELOG line. Local checks pass.
-- Left: CI on the merge of `develop` (the pull request conflicted in CHANGELOG.md, so CI and Website never ran on `028a3d2`; the conflict kept both sides' lines), fixes, the final Handoff, `gh pr ready 591`. `coverage.md` Result is filled for this part's rows.
+- Left: CI on the D8 commit (CI on `1b2d6de`: every check passed but parity 1/2, where the new name-only comparison differed at the line ends, now fixed by D8; performance passed with the presentation scenario), the final Handoff, `gh pr ready 591`. `coverage.md` Result is filled for this part's rows.
 - Decisions: none new.
 - Files: see the part's commit.
 - Open questions: none.
