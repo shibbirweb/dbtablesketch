@@ -51,6 +51,11 @@ export type ComparisonLevel = {
   zoomOutPresses: number;
   /** The real keys level (below 50%) is compared with the preview's Keys only display (CV-22). */
   isKeysLevel: boolean;
+  /**
+   * The real name-only level (below 25%) is compared with the preview's Table names only display
+   * (CV-22, PF-01.2, D3 of the large diagram plan).
+   */
+  isNameOnlyLevel?: boolean;
   /** Whether the accepted group difference applies (see `acceptedGroupPixels`). */
   acceptsGroupDifference: boolean;
 };
@@ -397,9 +402,11 @@ export async function openPreview(
   await page.goto(`${basePath}/d/${sampleId}`);
   await expect(page.locator("[data-table-node]")).toHaveCount(diagram.schema.tables.length);
   await closeIssuesPanel(page);
-  if (level.isKeysLevel) {
+  if (level.isKeysLevel || level.isNameOnlyLevel) {
     await page.getByRole("button", { name: "More canvas options" }).click();
-    await page.getByRole("menuitemradio", { name: "Keys only" }).click();
+    await page
+      .getByRole("menuitemradio", { name: level.isKeysLevel ? "Keys only" : "Table names only" })
+      .click();
     await page.keyboard.press("Escape");
   }
   await page.locator("body").click({ position: { x: 1, y: 1 } });
@@ -429,7 +436,13 @@ export async function openPreview(
   await waitForFonts(page);
   await nextFrames(page);
   await page.addStyleTag({
-    content: hiddenStyles(sampleId, diagram, "preview", level.zoom, level.isKeysLevel),
+    content: hiddenStyles(
+      sampleId,
+      diagram,
+      "preview",
+      level.zoom,
+      level.isKeysLevel || level.isNameOnlyLevel,
+    ),
   });
   await nextFrames(page);
   await repaintDiagram(page);
