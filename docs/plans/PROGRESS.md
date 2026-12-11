@@ -5,14 +5,14 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-12-11
+**Last updated:** 2026-12-12
 
 ## Current position
 
 | | |
 | --- | --- |
 | **Stage** | Phase 1, the first beta (planning complete 2026-11-29; Phase 0 done, reviewed against its plan 2026-12-10, #512) |
-| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); `website live` green again (#505); Phase 0 reviewed against `12-phase-0.md` (#512: 83 promises, the doc's 22 out-of-date points fixed, 3 gaps filed as #513 to #515); D11 and D12 details decided 2026-12-10 (owner); the memory and performance panel merged (#523: PF-02.1 to PF-02.3); tables drawn as rectangles below 15% zoom on large diagrams merged (#529: PF-01.6, and a large diagram keeps its saved view); the acceptance check reads the Playwright, Rust and website test results merged (#536, review gap #514); the dialect criteria merged (#540: DB-04 to DB-08, a `?driver=` link, every built-in type found when typed); schema issues merged (#546: EX-12, the core's twelve issue codes tested, the Issues panel by table); hosted database dumps merged (#556: DB-03, Supabase, Neon, RDS and PlanetScale dumps import with their dialect); performance budgets merged (#557: PF-03, a 1 MB SQL import under 1 s and the bundle size checked in CI); locate and search merged (#570: CV-08, NV-07.1, reworded to the preview), the menu bar and left panel merged (#571: NV-05, NV-01.1, File > New diagram); notes export and tooltips merged (#572: SN-05, NV-06, a shared `InfoTooltip` on both pages), arrange and undo merged (#577: SE-10, SE-04, tests only); the light and dark theme merged (#581: TH-01, the warning and destructive colors the owner approved), keyboard layouts merged (#585: NV-09.2, shortcuts follow the printed character); the release workflows merged (#598: DR-04.1, DR-04.3, DR-04.4; Prepare release, Publish beta, Promote stable, Publish stable, dry runs checked); large diagram rendering merged (#591: PF-01.1, PF-01.2, PF-01.3, PF-01.5; the preview's Table names only card below 25%, the Issues panel windowed, line ends under 500 lines); keyboard and screen readers merged (#604: TH-04.1 to TH-04.5; Tab between tables with a pan, Enter opens the Tables list, F6 between regions, named tables, one live region for every change, axe on every screen and dialog in both themes); canvas pixel parity merged (#614: CV-19.3, CO-12.4, RL-08.2; the open table's Show comment fields and Show link details; CV-19.4 waits for the owner on D7, the index rows); #617 (steady pan at 2,000 tables) next, one part session at a time (owner, 2026-12-11) (Next up 1); the Chromium jobs on Ubuntu 24.04 (#549); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); `website live` green again (#505); Phase 0 reviewed against `12-phase-0.md` (#512: 83 promises, the doc's 22 out-of-date points fixed, 3 gaps filed as #513 to #515); D11 and D12 details decided 2026-12-10 (owner); the memory and performance panel merged (#523: PF-02.1 to PF-02.3); tables drawn as rectangles below 15% zoom on large diagrams merged (#529: PF-01.6, and a large diagram keeps its saved view); the acceptance check reads the Playwright, Rust and website test results merged (#536, review gap #514); the dialect criteria merged (#540: DB-04 to DB-08, a `?driver=` link, every built-in type found when typed); schema issues merged (#546: EX-12, the core's twelve issue codes tested, the Issues panel by table); hosted database dumps merged (#556: DB-03, Supabase, Neon, RDS and PlanetScale dumps import with their dialect); performance budgets merged (#557: PF-03, a 1 MB SQL import under 1 s and the bundle size checked in CI); locate and search merged (#570: CV-08, NV-07.1, reworded to the preview), the menu bar and left panel merged (#571: NV-05, NV-01.1, File > New diagram); notes export and tooltips merged (#572: SN-05, NV-06, a shared `InfoTooltip` on both pages), arrange and undo merged (#577: SE-10, SE-04, tests only); the light and dark theme merged (#581: TH-01, the warning and destructive colors the owner approved), keyboard layouts merged (#585: NV-09.2, shortcuts follow the printed character); the release workflows merged (#598: DR-04.1, DR-04.3, DR-04.4; Prepare release, Publish beta, Promote stable, Publish stable, dry runs checked); large diagram rendering merged (#591: PF-01.1, PF-01.2, PF-01.3, PF-01.5; the preview's Table names only card below 25%, the Issues panel windowed, line ends under 500 lines); keyboard and screen readers merged (#604: TH-04.1 to TH-04.5; Tab between tables with a pan, Enter opens the Tables list, F6 between regions, named tables, one live region for every change, axe on every screen and dialog in both themes); canvas pixel parity merged (#614: CV-19.3, CO-12.4, RL-08.2; the open table's Show comment fields and Show link details; CV-19.4 waits for the owner on D7, the index rows); a steady pan at 2,000 tables merged (#617, #623: PF-01.4 and PF-01.5 pass three runs in a row with no task over 50 ms, no budget raised); CV-19.4 (D7) next, one part session at a time (owner, 2026-12-11) (Next up 1); the Chromium jobs on Ubuntu 24.04 (#549); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -47,37 +47,38 @@ starts: all parts share one branch and its draft pull request, CI runs on
 every part, each part is a sub-issue, and the adviser starts each part's
 session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 
-1. Milestone 0.1.0, what is left, one part session at a time (owner,
-    2026-12-11 latest: "maintain single session"; the adviser answers part
-    questions with the recommended option, "do not wait for me"):
-    #617, a steady pan at 2,000 tables at 15% (PF-01.4 and PF-01.5 miss
-    on some CI runs: the row of tables and lines crossing the view's edge
-    is mounted in one frame; lower the cost of each mounted name-only card
-    and line, keeping preview parity, never raising a budget; archived
-    `canvas-pixel-parity` D9, D10, `coverage.md` P1). Then #615 (the
-    preview's link suggestion under a column, needs a criterion first).
-    CV-19.4 waits for the owner on D7 of the archived `canvas-pixel-parity`
-    (the real index rows are richer than the preview's; keep them, or
-    copy the preview). The first beta (DR-04.2) is the owner's step:
-    optional `RELEASE_TOKEN` secret, Prepare release with `dry_run`, then
-    `bump: minor`, merge the release pull request; then the
-    accept-after-beta fold. WS-02 stays deferred by the owner.
-    Follow-ups: PF-03.1's 1 MB import near-misses (1129 and 1138 ms
-    against 1000 ms; make it faster or measure it steadier, never raise a
-    budget); on the real page Tab has no table to enter from when none is
-    drawn, and notes and group headers keep page order among the tables
-    (TH-04 part 3, for the owner if wanted); the preview's key handling
-    onto `matchesShortcut` (needs the owner); field outlines and focus
-    ring contrast, WCAG 1.4.11 (TH-04 D9, needs the owner).
+1. Milestone 0.1.0, what is left, one task after another in the same
+    adviser session (owner, 2026-12-11 latest: "do not wait for me.
+    continue one by one. until complete the 0.1.0"; the adviser answers
+    part questions with the recommended option). CV-19.4 first: D7 of the
+    archived `canvas-pixel-parity` taken with its recommended option (the
+    real index rows stay, a recorded difference from the preview; the
+    owner may change it), then check that every state CV-19.4 lists has a
+    comparison and tick it. Then #615 (the preview's link suggestion under
+    a column, needs a criterion first), item 2, and PF-03.1's 1 MB import
+    near-misses (1067 to 1138 ms against 1000 ms; make it faster or
+    measure it steadier, never raise a budget). WS-02 (the landing page)
+    was deferred by the owner: the adviser brings a recommendation at the
+    end. The first beta (DR-04.2) is the owner's step: optional
+    `RELEASE_TOKEN` secret, Prepare release with `dry_run`, then `bump:
+    minor`, merge the release pull request; then the accept-after-beta
+    fold. Follow-ups for the owner if wanted: on the real page Tab has no
+    table to enter from when none is drawn, and notes and group headers
+    keep page order among the tables (TH-04 part 3); the preview's key
+    handling onto `matchesShortcut`; field outlines and focus ring
+    contrast, WCAG 1.4.11 (TH-04 D9); picking the Pan tool with about 500
+    tables mounted costs one frame of up to about 43 ms of style and
+    layout on a slow runner (archived `steady-pan-speed` F19; not a pan,
+    no criterion measures it).
 2. The design preview's three extra warnings (an `_id` column without a
     relationship, a foreign key without an index, a one-to-one `from`
     column that is not unique) and its one-click fixes, a task of its
     own (archived `schema-issues` plan D5): the data model's Validation
     list and `09-core-interface.md`'s codes first.
-3. #513 (Dependabot security updates) is an owner setting: the owner
-    turns it on, the adviser closes the issue. Dependabot pull requests
-    are redone as our own (owner, 2026-12-10; CodeQL never analyzes
-    their branches).
+3. #513 (Dependabot security updates) moved to milestone 1.0.0: the
+    owner turns it on after the 1.0.0 release (owner, 2026-12-11).
+    Dependabot pull requests are redone as our own (owner, 2026-12-10;
+    CodeQL never analyzes their branches).
 D3, D6 (Phase 1b) and D8 (Phase 4) can wait.
 
 ## Decisions so far
@@ -95,12 +96,13 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-11, night): one part session at a time (owner, latest).
-  - #617 (steady pan at 2,000 tables) next: the adviser writes its plan
-    folder, a `feat/*` branch, a draft pull request, parts one at a time.
-  - Open for the owner: D7 of the archived `canvas-pixel-parity` (the
-    index rows, CV-19.4 unticked until then); the WS-02 landing page sections (asked, not
-    answered); #513 Dependabot security updates (an owner setting). The
+- In flight (2026-12-12): one task after another in this adviser session
+  until 0.1.0 is done (owner, 2026-12-11).
+  - CV-19.4 next: D7 taken with its recommended option, then a small
+    `docs/*` or `test/*` change to tick it (Next up 1).
+  - Open for the owner: the WS-02 landing page sections (asked, not
+    answered); #513 Dependabot security updates (milestone 1.0.0, turned
+    on after that release). The
     adviser's own choices the owner may change: D3 of the archived low
     zoom plan (rectangles: click selects, no moves or menus); D4 and D5
     of the archived `dialect-criteria` (types beyond the preview's list
@@ -114,6 +116,19 @@ in [HISTORY.md](HISTORY.md).
     re-run; macOS runners often not picked up (`rust (macos-latest)`
     cancelled four times on 2026-12-11, each re-run; the owner may drop it
     from the required checks while Rust is small).
+- Steady pan at 2,000 tables done (2026-12-12; #623 merged for #617,
+  plan and `findings.md` in `docs/plans/archive/steady-pan-speed/`, part
+  issues #619 to #622; no new criteria, PF-01.4 and PF-01.5 were ticked).
+  Below 25% the name-only card is the collapsed form of `TableCard` with
+  fewer text nodes and no hidden label (D4), the lasso releases its
+  selection in one step, Svelte Flow's drag builds on first pointer over
+  (`patches/@xyflow%2Fsvelte@2.0.3.patch`), and plain lines are drawn as
+  paths on one layer (`plain-lines-layer.svelte`, `data-drawn-lines`,
+  D5); a pan step that brings nothing new reuses the same element lists.
+  The lasso speed scenario measures the pan after the Pan tool's frame,
+  as the plain pan does (D6). Three performance runs on `c312e2c`: every
+  scenario on its first attempt, no task over 50 ms, 0.0 to 6.3% dropped
+  at 2,000 tables at 15%; `performance-budgets.json` unchanged.
 - Canvas pixel parity done (2026-12-11; #614 merged, plan and
   `coverage.md` in `docs/plans/archive/canvas-pixel-parity/`, part issues
   #609 to #613 and #616; CV-19.3, CO-12.4, RL-08.2 ticked, 346 / 352).
@@ -342,33 +357,6 @@ in [HISTORY.md](HISTORY.md).
   choice). Run 48465322118 on `706a0cf`: every live test passed, Lighthouse
   100 in all four. The adviser now checks the `develop` run after each
   merge.
-- Static mode on Pages done (2026-12-09; #489 and #496 merged, plans in
-  `docs/plans/archive/static-mode-on-pages/` and
-  `docs/plans/archive/offline-and-deep-links/`; PG-09.4 and PG-10.1 to
-  PG-10.3 ticked, 298 / 349). Saving's later items stay for Phase 4b
-  (before 1.0.0): PG-18 install and offline after a reload, PG-19 merge
-  changes made elsewhere, DM-12 lock, EX-13 editable images, EX-14 the
-  HTML file; cloud storage (D19: PG-12 to PG-16) comes after the stable
-  release (Phase 5), once the owner has registered the app with each
-  provider and added a privacy policy page. Left open: reloading a newer
-  file's tab finds no saved diagram, since a read-only file is never
-  written to browser storage; the error page's code (`nodes/1`) is not
-  prefetched, so an error shown offline after load may not draw. Still
-  open from saving (#480): a real Chromium may block the
-  new tab opened after the file window or a Shift drop as a popup (no
-  user activation left; e2e cannot show it, check by hand); a diagram
-  opened from a linked file and not yet in browser storage shows
-  "unsaved changes" (the preview's rule); with Decide later the first
-  visit question shows on every visit until answered or turned off (the
-  preview's behavior); Make a copy into a linked diagram writes only its
-  browser copy, so its file catches up on its next Save. Still open from
-  the core handoff: issue #461 (quoted type names lower-cased on import);
-  a primary key written from an index loses its prefix lengths on export;
-  a crash before the first diagram opens shows "could not be opened
-  again" and leaves an unhandled rejection; `import.apply`'s reply is
-  about as large as the `changed` event; the export dialog's drop option
-  wording.
-
 - Split-plan process (owner, 2026-12-05, #436): tasks follow the owner's
   split-plan-skill (`.claude/skills/split-plan-skill/`): a plan folder per
   task, a Model per part (Sonnet only for mechanical parts), every part a
@@ -501,20 +489,6 @@ in [HISTORY.md](HISTORY.md).
 
 Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 
-- 2026-12-09: Static mode on Pages merged after part 2 (#489, the
-  owner's choice): Help > About (PG-10.3) and newer files read-only
-  (PG-09.4) ticked (296 / 349); the plan archived in
-  `docs/plans/archive/static-mode-on-pages/`; PG-10.1 and PG-10.2 go to a
-  new plan (Next up 1); the saving bullet and the log lines up to
-  2026-12-06 moved to HISTORY.md.
-- 2026-12-09: Offline after load and Pages deep links merged (#496, plan
-  in `docs/plans/archive/offline-and-deep-links/`, part issues #493 to
-  #495): part 1 (Opus) prefetches both routes' code, the preview editor
-  and the core worker's script after start; part 2 (Opus) tours the
-  Phase 1 features offline and checks every request stays on the app's
-  origin (no app fix needed); part 3 (Sonnet) adds the Pages deploy and
-  deep link tests. Every part passed its first check. PG-10.1 and
-  PG-10.2 ticked (298 / 349); website tests WS-10 are Next up 1.
 - 2026-12-10: Website tests merged (#501, plan in
   `docs/plans/archive/website-tests/`, part issues #498 to #500): part 1
   (Sonnet) names the link crawler WS-10.1, now starting from every page,
@@ -617,3 +591,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   found; Q6 decided with the recommended option (D10): merged after one
   re-run of the performance job, the fix is #617. CV-19.4 waits for the
   owner on D7. #617 next.
+- 2026-12-12: A steady pan at 2,000 tables merged (#623 for #617, four
+  parts on Opus; no new criteria, 346 / 352); the plan archived. Three
+  performance runs on the head passed with no task over 50 ms and no
+  budget raised. #513 moved to 1.0.0 (owner). The 2026-12-09 bullet and
+  log lines moved to HISTORY.md. CV-19.4 (D7) next.

@@ -11,6 +11,33 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
 
 ## Finished work
 
+- Static mode on Pages done (2026-12-09; #489 and #496 merged, plans in
+  `docs/plans/archive/static-mode-on-pages/` and
+  `docs/plans/archive/offline-and-deep-links/`; PG-09.4 and PG-10.1 to
+  PG-10.3 ticked, 298 / 349). Saving's later items stay for Phase 4b
+  (before 1.0.0): PG-18 install and offline after a reload, PG-19 merge
+  changes made elsewhere, DM-12 lock, EX-13 editable images, EX-14 the
+  HTML file; cloud storage (D19: PG-12 to PG-16) comes after the stable
+  release (Phase 5), once the owner has registered the app with each
+  provider and added a privacy policy page. Left open: reloading a newer
+  file's tab finds no saved diagram, since a read-only file is never
+  written to browser storage; the error page's code (`nodes/1`) is not
+  prefetched, so an error shown offline after load may not draw. Still
+  open from saving (#480): a real Chromium may block the
+  new tab opened after the file window or a Shift drop as a popup (no
+  user activation left; e2e cannot show it, check by hand); a diagram
+  opened from a linked file and not yet in browser storage shows
+  "unsaved changes" (the preview's rule); with Decide later the first
+  visit question shows on every visit until answered or turned off (the
+  preview's behavior); Make a copy into a linked diagram writes only its
+  browser copy, so its file catches up on its next Save. Still open from
+  the core handoff: issue #461 (quoted type names lower-cased on import);
+  a primary key written from an index loses its prefix lengths on export;
+  a crash before the first diagram opens shows "could not be opened
+  again" and leaves an unhandled rejection; `import.apply`'s reply is
+  about as large as the `changed` event; the export dialog's drop option
+  wording.
+
 - Static mode on Pages (2026-12-09, #489 and #496 merged, plans in
   `docs/plans/archive/static-mode-on-pages/` and
   `docs/plans/archive/offline-and-deep-links/`; feature issues #248 PG-09
@@ -1322,3 +1349,17 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
 - 2026-12-06: Static mode on Pages planned (5 parts, #484 to #488, draft
   #489); parts 1 (About, Sonnet) and 2 (newer file banner) done and green,
   then paused by the owner; part 3 is next.
+- 2026-12-09: Static mode on Pages merged after part 2 (#489, the
+  owner's choice): Help > About (PG-10.3) and newer files read-only
+  (PG-09.4) ticked (296 / 349); the plan archived in
+  `docs/plans/archive/static-mode-on-pages/`; PG-10.1 and PG-10.2 go to a
+  new plan (Next up 1); the saving bullet and the log lines up to
+  2026-12-06 moved to HISTORY.md.
+- 2026-12-09: Offline after load and Pages deep links merged (#496, plan
+  in `docs/plans/archive/offline-and-deep-links/`, part issues #493 to
+  #495): part 1 (Opus) prefetches both routes' code, the preview editor
+  and the core worker's script after start; part 2 (Opus) tours the
+  Phase 1 features offline and checks every request stays on the app's
+  origin (no app fix needed); part 3 (Sonnet) adds the Pages deploy and
+  deep link tests. Every part passed its first check. PG-10.1 and
+  PG-10.2 ticked (298 / 349); website tests WS-10 are Next up 1.
