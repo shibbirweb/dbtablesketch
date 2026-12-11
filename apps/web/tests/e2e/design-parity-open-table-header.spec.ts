@@ -83,7 +83,7 @@ for (const theme of themes) {
 const buttonRow = `${openTable} > div:last-child`;
 
 for (const theme of themes) {
-  test(`CV-19.4 the open table's Templates, Add column, Add index and index list match the design preview in the ${theme} theme`, async ({
+  test(`CV-19.4 the open table's Templates, Add index and Add column below its columns match the design preview in the ${theme} theme`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000);
