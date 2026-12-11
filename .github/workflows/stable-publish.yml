@@ -1,0 +1,121 @@
+# Publish stable (docs/plans/08-releases.md, Workflows; DR-04.3, DR-04.4). Runs when CI finishes
+# on main. When main carries a stable version with no tag (a merged promote pull request from
+# Promote stable) and CI passed on that push, it publishes the GitHub release `v<version>` on
+# that commit, marked latest, with the version's dated changelog section word for word as its
+# body, then checks the published body against the section. Any other version, or a tag that
+# already exists, publishes nothing, so every push and every re-run is safe. An open code
+# scanning alert on main holds the release back.
+#
+# Run by hand (workflow_dispatch) it is a dry run: it prints the decision and the notes and
+# publishes nothing. No stable is published in Phase 1; nothing is attached to the release
+# until release.yml (Phase 1b).
+#
+# workflow_run runs this file from the default branch (develop), never from a pull request.
+# Follows the gate rules (scripts/ci/workflow-gates.ts): no job-level if, a `passed` gate.
+# The logic lives in scripts/release/ and scripts/version.ts.
+name: Publish stable
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-publish
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    name: publish stable
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      security-events: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      # DR-04.4: only a CI run that passed on a push publishes; a run by hand is a dry run.
+      - name: Publish only after CI passed on a push
+        id: trigger
+        run: bun scripts/release/release.ts publish-trigger
+        env:
+          CI_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          CI_EVENT: ${{ github.event.workflow_run.event }}
+      - name: Is there a stable to publish?
+        id: decision
+        run: bun scripts/release/release.ts decide stable-publish
+      # DR-04.4: runs in the dry run too, so a dry run shows whether a real run would be refused.
+      - if: ${{ steps.decision.outputs.should_act == 'true' }}
+        name: Refuse while a code scanning alert is open on main
+        run: bun scripts/release/release.ts code-scanning main
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - if: ${{ steps.decision.outputs.should_act == 'true' }}
+        name: Print the release notes
+        id: print
+        run: |
+          bun scripts/release/release.ts release-body "$VERSION" > "$RUNNER_TEMP/release-notes.md"
+          {
+            echo "## $TAG_NAME"
+            echo
+            cat "$RUNNER_TEMP/release-notes.md"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          VERSION: ${{ steps.decision.outputs.version }}
+          TAG_NAME: ${{ steps.decision.outputs.tag_name }}
+      - if: ${{ steps.trigger.outputs.is_publish == 'true' && steps.decision.outputs.should_act == 'true' }}
+        name: Publish the release, marked latest
+        run: |
+          if gh release view "$TAG_NAME" > /dev/null 2>&1; then
+            echo "$TAG_NAME is already published."
+          else
+            gh release create "$TAG_NAME" --latest --target "$COMMIT_SHA" \
+              --title "DBTableSketch $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.decision.outputs.version }}
+          TAG_NAME: ${{ steps.decision.outputs.tag_name }}
+          COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+      # The published body is the version's dated changelog section word for word.
+      - if: ${{ steps.trigger.outputs.is_publish == 'true' && steps.decision.outputs.should_act == 'true' }}
+        name: Check the published body word for word
+        run: |
+          gh release view "$TAG_NAME" --json body --jq .body > "$RUNNER_TEMP/published-body.md"
+          bun scripts/release/release.ts check-release-body "$VERSION" "$RUNNER_TEMP/published-body.md"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.decision.outputs.version }}
+          TAG_NAME: ${{ steps.decision.outputs.tag_name }}
+
+  passed:
+    name: publish stable passed
+    if: always()
+    needs: [publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun scripts/ci/gate.ts
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}

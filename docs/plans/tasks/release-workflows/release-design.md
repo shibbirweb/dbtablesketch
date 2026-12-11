@@ -244,7 +244,33 @@ Steps of `publish`:
    "$RUNNER_TEMP/published-body.md"` fails listing each differing line (SendMock's
    `findReleaseBodyDifferences`: compares after normalizing line ends and trailing spaces).
 
-Result: (part 3)
+Result: (part 3, 2026-12-11) `.github/workflows/beta-publish.yml`, with
+`decidePublication`, `decidePublishRun`, `findCodeScanningBlockers` and
+`findReleaseBodyDifferences` in `release-decisions.ts` and the commands `publish-trigger`,
+`decide`, `code-scanning <branch>` and `check-release-body <version> <file>` in `release.ts`;
+tests named DR-04.2 (5) and DR-04.4 (4) in `release-decisions.test.ts`. Differences from the
+steps above:
+
+- Checkout and setup Bun come first, then step 1 (`id: trigger`) runs
+  `release.ts publish-trigger`: the pure `decidePublishRun` reads `GITHUB_EVENT_NAME`,
+  `CI_CONCLUSION` and `CI_EVENT` (the last two from `github.event.workflow_run`) and writes
+  `is_publish`, so the publish gate is unit tested (DR-04.4) instead of a shell condition.
+  Part 4's workflow test: the publish and body check steps have
+  `if: ${{ steps.trigger.outputs.is_publish == 'true' && steps.decision.outputs.should_act == 'true' }}`.
+- `findCodeScanningBlockers` was taken out of `findReleaseBlockers`, so Prepare release and
+  the publish workflows word code scanning refusals the same way.
+- The code scanning and notes steps (`id: print`) run when `should_act`, in the dry run too.
+- `decide` always writes `should_act`, `version` and `tag_name` (empty when not acting), and
+  `decidePublication` returns `{ shouldAct: false, reason }` for a text that is no version.
+- `gh` gets `GH_REPO` as well as `GH_TOKEN`; checkout has `persist-credentials: false`.
+- No `bun install`: `scripts/release/` and `scripts/version.ts` import only Node built-ins.
+- No `dry_run` input (D9): a run by hand is always the dry run.
+- Checked by hand on 2026-12-11: `decide` for each workflow on `0.0.0` prints "No release has
+  been prepared yet"; `publish-trigger` prints the dry run and the failed CI reasons;
+  `check-release-body 0.1.0-beta.1` passes on `release-body`'s own output and lists the
+  added line after one more line; read-only `code-scanning develop` and `code-scanning main`
+  report no open alert. `actionlint` passes on the four release workflows.
+
 
 ## Workflow 3: Promote stable (`stable-promote.yml`)
 
@@ -274,7 +300,16 @@ Steps of `promote`:
 
 No stable is published in Phase 1 (DR-04.3); the dry run proves the decision and the plan.
 
-Result: (part 3)
+Result: (part 3, 2026-12-11) `.github/workflows/stable-promote.yml`, with
+`planPromotePullRequest` in `release-decisions.ts` (refuses a beta version) and
+`promote-pull-request <version>` in `release.ts` (prints the plan as JSON and writes `title`,
+`base`, `head` to `$GITHUB_OUTPUT`); tests named DR-04.3 (4). Differences: the same
+`publish-trigger` step as Publish beta (step 1); the plan is printed by a step `id: print`
+when `should_act`, and the open step takes its title and branches from it and also gets the
+`RELEASE_TOKEN` notice that Prepare release prints. No `dry_run` input (D9). Checked by hand:
+`promote-pull-request 0.1.0` prints
+`{"title":"chore:[REL-1] promote 0.1.0 to main","base":"main","head":"develop"}`.
+
 
 ## Workflow 4: Publish stable (`stable-publish.yml`)
 
@@ -291,7 +326,11 @@ code scanning check reading alerts on `refs/heads/main`, the body from
 
 No stable is published in Phase 1 (DR-04.3).
 
-Result: (part 3)
+Result: (part 3, 2026-12-11) `.github/workflows/stable-publish.yml`, Publish beta's file with
+`decide stable-publish`, `code-scanning main`, `--latest` in place of `--prerelease`, and
+`branches: [main]`; the notes come from the same `release-body` command, which reads the dated
+section for a stable version. The DR-04.3 tests cover its decision. No `dry_run` input (D9).
+
 
 ## Criteria map
 

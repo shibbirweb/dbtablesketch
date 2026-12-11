@@ -1,7 +1,7 @@
 // What the release workflows decide, as pure functions with no I/O
 // (docs/plans/08-releases.md, Workflows; docs/plans/tasks/release-workflows/release-design.md).
 // `release.ts` reads the repository and GitHub, then asks these functions what to do.
-import { parseVersion, releaseNotes } from "../version";
+import { formatVersion, parseVersion, releaseNotes } from "../version";
 
 /** A pull request a release workflow opens. */
 export type ReleasePullRequest = { title: string; base: string; head: string };
@@ -47,6 +47,26 @@ export function planReleasePullRequest(version: string, releaseNumber: number): 
   };
 }
 
+/**
+ * Why open code scanning alerts hold a release back, empty when none is open. Alerts that
+ * could not be read refuse too, never read as "no alerts" (DR-04.4).
+ */
+export function findCodeScanningBlockers(
+  codeScanningAlerts: string[],
+  codeScanningProblem: string | null,
+): string[] {
+  const blockers: string[] = [];
+  if (codeScanningProblem !== null) {
+    blockers.push(
+      `Code scanning alerts could not be read (${codeScanningProblem}); a release needs proof that none is open`,
+    );
+  }
+  for (const alert of codeScanningAlerts) {
+    blockers.push(`Code scanning alert open: ${alert}`);
+  }
+  return blockers;
+}
+
 /** Every reason a release may not be prepared now, empty when it may (DR-04.4). */
 export function findReleaseBlockers(readiness: ReleaseReadiness): string[] {
   const blockers: string[] = [];
@@ -57,14 +77,9 @@ export function findReleaseBlockers(readiness: ReleaseReadiness): string[] {
       `CI on this commit is ${readiness.ciConclusion}; a release needs a passing CI run`,
     );
   }
-  if (readiness.codeScanningProblem !== null) {
-    blockers.push(
-      `Code scanning alerts could not be read (${readiness.codeScanningProblem}); a release needs proof that none is open`,
-    );
-  }
-  for (const alert of readiness.codeScanningAlerts) {
-    blockers.push(`Code scanning alert open: ${alert}`);
-  }
+  blockers.push(
+    ...findCodeScanningBlockers(readiness.codeScanningAlerts, readiness.codeScanningProblem),
+  );
   for (const pullRequestNumber of readiness.openReleasePullRequestNumbers) {
     blockers.push(`Release pull request #${pullRequestNumber} is still open`);
   }
@@ -111,4 +126,134 @@ export function releaseBodyProblem(body: string): string | null {
     return `The release notes are ${body.length} characters, past the ${pullRequestBodyLimit} character pull request description limit`;
   }
   return null;
+}
+
+/** The workflows that act on the version in the code once CI passed on it. */
+export type PublicationWorkflow = "beta-publish" | "stable-promote" | "stable-publish";
+
+export const publicationWorkflows: PublicationWorkflow[] = [
+  "beta-publish",
+  "stable-promote",
+  "stable-publish",
+];
+
+/** What a publication workflow does for the version in the code. */
+export type PublicationDecision =
+  { shouldAct: true; version: string; tagName: string } | { shouldAct: false; reason: string };
+
+/**
+ * Whether a publication workflow has work to do: Publish beta for an untagged beta version,
+ * Promote stable and Publish stable for an untagged stable version (DR-04.2, DR-04.3). A
+ * version that is already tagged needs nothing, so every push and every re-run is safe.
+ */
+export function decidePublication(
+  publicationWorkflow: PublicationWorkflow,
+  versionInCode: string,
+  existingTagNames: string[],
+): PublicationDecision {
+  const parsedVersion = parseVersion(versionInCode);
+  if (parsedVersion === null) {
+    return { shouldAct: false, reason: `${versionInCode} is not a version` };
+  }
+  const version = formatVersion(parsedVersion);
+  if (version === "0.0.0") {
+    return { shouldAct: false, reason: "No release has been prepared yet; run Prepare release" };
+  }
+  const tagName = `v${version}`;
+  if (existingTagNames.includes(tagName)) {
+    return { shouldAct: false, reason: `${tagName} is already published` };
+  }
+  const isBeta = parsedVersion.beta !== null;
+  const isWorkflowForBetas = publicationWorkflow === "beta-publish";
+  if (isBeta !== isWorkflowForBetas) {
+    return {
+      shouldAct: false,
+      reason: `${version} is ${isBeta ? "a beta" : "a stable"} version; ${publicationWorkflow} leaves it alone`,
+    };
+  }
+  return { shouldAct: true, version, tagName };
+}
+
+/** The run that started a publication workflow: its event and the CI run it followed. */
+export type PublicationTrigger = {
+  /** `workflow_run` after CI, `workflow_dispatch` for a dry run by hand. */
+  eventName: string;
+  /** The CI run's conclusion, empty when not started by CI. */
+  ciConclusion: string;
+  /** The event CI ran for (`push`, `pull_request`), empty when not started by CI. */
+  ciEvent: string;
+};
+
+/**
+ * Whether this run may publish or open a pull request: only after CI passed on a push. Any
+ * other CI conclusion holds the release back (DR-04.4), and a run by hand is a dry run.
+ */
+export function decidePublishRun(trigger: PublicationTrigger): {
+  isPublish: boolean;
+  reason: string;
+} {
+  if (trigger.eventName !== "workflow_run") {
+    return {
+      isPublish: false,
+      reason: `Dry run: started by ${trigger.eventName}, so nothing is published`,
+    };
+  }
+  if (trigger.ciConclusion !== "success") {
+    return {
+      isPublish: false,
+      reason: `CI on this commit is ${trigger.ciConclusion || "unknown"}; nothing is published until CI passes`,
+    };
+  }
+  if (trigger.ciEvent !== "push") {
+    return {
+      isPublish: false,
+      reason: `CI ran for ${trigger.ciEvent || "an unknown event"}, not a push; nothing is published`,
+    };
+  }
+  return { isPublish: true, reason: "CI passed on a push" };
+}
+
+function normalizedBodyLines(body: string): string[] {
+  return body
+    .replaceAll("\r\n", "\n")
+    .trim()
+    .split("\n")
+    .map((line) => line.trimEnd());
+}
+
+/**
+ * Where a published release body differs from its changelog section, line by line, empty
+ * when it is word for word (DR-04.2). Line ends and trailing spaces are not counted.
+ */
+export function findReleaseBodyDifferences(expectedBody: string, publishedBody: string): string[] {
+  const expectedLines = normalizedBodyLines(expectedBody);
+  const publishedLines = normalizedBodyLines(publishedBody);
+  const lineCount = Math.max(expectedLines.length, publishedLines.length);
+  const differences: string[] = [];
+  for (let lineIndex = 0; lineIndex < lineCount; lineIndex += 1) {
+    const expectedLine = expectedLines[lineIndex] ?? "(no line)";
+    const publishedLine = publishedLines[lineIndex] ?? "(no line)";
+    if (expectedLine !== publishedLine) {
+      differences.push(
+        `line ${lineIndex + 1}: expected "${expectedLine}", published "${publishedLine}"`,
+      );
+    }
+  }
+  return differences;
+}
+
+/** The develop into main pull request Promote stable opens for a stable version (DR-04.3). */
+export function planPromotePullRequest(version: string, releaseNumber: number): ReleasePullRequest {
+  const parsedVersion = parseVersion(version);
+  if (parsedVersion === null) {
+    throw new Error(`${version} is not a version`);
+  }
+  if (parsedVersion.beta !== null) {
+    throw new Error(`${version} is a beta; only a stable version is promoted to main`);
+  }
+  return {
+    title: `chore:[REL-${releaseNumber}] promote ${version} to main`,
+    base: "main",
+    head: "develop",
+  };
 }

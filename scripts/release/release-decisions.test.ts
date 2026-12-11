@@ -1,9 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  decidePublication,
+  decidePublishRun,
+  findCodeScanningBlockers,
   findNextReleaseNumber,
   findReleaseBlockers,
+  findReleaseBodyDifferences,
   findUnpublishedVersion,
+  planPromotePullRequest,
   planReleasePullRequest,
   pullRequestBodyLimit,
   readReleaseBody,
@@ -165,5 +170,149 @@ describe("Prepare release: refusals", () => {
     expect(findUnpublishedVersion("0.1.0-beta.1", [])).toBe("0.1.0-beta.1");
     expect(findUnpublishedVersion("0.1.0-beta.1", ["v0.1.0-beta.1"])).toBeNull();
     expect(findUnpublishedVersion("0.1.0", ["v0.1.0-beta.1"])).toBe("0.1.0");
+  });
+});
+
+describe("Publish beta: the pre-release", () => {
+  test("DR-04.2 a merged beta version without its tag is published as v0.1.0-beta.1", () => {
+    expect(decidePublication("beta-publish", "0.1.0-beta.1", [])).toEqual({
+      shouldAct: true,
+      version: "0.1.0-beta.1",
+      tagName: "v0.1.0-beta.1",
+    });
+  });
+
+  test("DR-04.2 nothing is published for 0.0.0, a stable version or a beta already tagged", () => {
+    expect(decidePublication("beta-publish", "0.0.0", [])).toEqual({
+      shouldAct: false,
+      reason: "No release has been prepared yet; run Prepare release",
+    });
+    expect(decidePublication("beta-publish", "0.1.0", [])).toEqual({
+      shouldAct: false,
+      reason: "0.1.0 is a stable version; beta-publish leaves it alone",
+    });
+    expect(decidePublication("beta-publish", "0.1.0-beta.1", ["v0.1.0-beta.1"])).toEqual({
+      shouldAct: false,
+      reason: "v0.1.0-beta.1 is already published",
+    });
+    expect(decidePublication("beta-publish", "next", [])).toEqual({
+      shouldAct: false,
+      reason: "next is not a version",
+    });
+  });
+
+  test("DR-04.2 the pre-release body is the [Unreleased] section word for word", () => {
+    const releaseBody = readReleaseBody(changelog, "0.1.0-beta.1");
+    expect(releaseBody).toBe(unreleasedSection);
+    expect(findReleaseBodyDifferences(releaseBody, `${unreleasedSection}\n`)).toEqual([]);
+  });
+
+  test("DR-04.2 a published body that differs from the section is reported line by line", () => {
+    const publishedBody = unreleasedSection.replace("- DBML code mode.", "- DBML code.");
+    expect(findReleaseBodyDifferences(unreleasedSection, publishedBody)).toEqual([
+      'line 4: expected "- DBML code mode.", published "- DBML code."',
+    ]);
+    expect(findReleaseBodyDifferences(unreleasedSection, "### Added")).toHaveLength(7);
+    expect(
+      findReleaseBodyDifferences(unreleasedSection, `${unreleasedSection}\n\n- Extra line.`),
+    ).toEqual([
+      'line 9: expected "(no line)", published ""',
+      'line 10: expected "(no line)", published "- Extra line."',
+    ]);
+  });
+
+  test("DR-04.2 line ends and trailing spaces are not differences", () => {
+    const publishedBody = `${unreleasedSection.replaceAll("\n", "  \r\n")}\r\n\r\n`;
+    expect(findReleaseBodyDifferences(unreleasedSection, publishedBody)).toEqual([]);
+  });
+});
+
+describe("Promote stable and Publish stable", () => {
+  test("DR-04.3 an untagged stable version on develop is promoted, and on main published", () => {
+    for (const publicationWorkflow of ["stable-promote", "stable-publish"] as const) {
+      expect(decidePublication(publicationWorkflow, "0.1.0", ["v0.1.0-beta.1"])).toEqual({
+        shouldAct: true,
+        version: "0.1.0",
+        tagName: "v0.1.0",
+      });
+    }
+  });
+
+  test("DR-04.3 the stable workflows leave 0.0.0, betas and tagged stables alone", () => {
+    for (const publicationWorkflow of ["stable-promote", "stable-publish"] as const) {
+      expect(decidePublication(publicationWorkflow, "0.0.0", []).shouldAct).toBe(false);
+      expect(decidePublication(publicationWorkflow, "0.1.0-beta.1", [])).toEqual({
+        shouldAct: false,
+        reason: `0.1.0-beta.1 is a beta version; ${publicationWorkflow} leaves it alone`,
+      });
+      expect(decidePublication(publicationWorkflow, "0.1.0", ["v0.1.0"])).toEqual({
+        shouldAct: false,
+        reason: "v0.1.0 is already published",
+      });
+    }
+  });
+
+  test("DR-04.3 the promote pull request goes from develop into main", () => {
+    expect(planPromotePullRequest("0.1.0", 4)).toEqual({
+      title: "chore:[REL-4] promote 0.1.0 to main",
+      base: "main",
+      head: "develop",
+    });
+    expect(() => planPromotePullRequest("0.1.0-beta.2", 4)).toThrow(
+      "0.1.0-beta.2 is a beta; only a stable version is promoted to main",
+    );
+    expect(() => planPromotePullRequest("next", 4)).toThrow("next is not a version");
+  });
+
+  test("DR-04.3 a run by hand is a dry run: it never publishes or opens a pull request", () => {
+    expect(
+      decidePublishRun({ eventName: "workflow_dispatch", ciConclusion: "", ciEvent: "" }),
+    ).toEqual({
+      isPublish: false,
+      reason: "Dry run: started by workflow_dispatch, so nothing is published",
+    });
+  });
+});
+
+describe("Publish workflows: refusals", () => {
+  test("DR-04.4 only a CI run that passed on a push publishes", () => {
+    expect(
+      decidePublishRun({ eventName: "workflow_run", ciConclusion: "success", ciEvent: "push" }),
+    ).toEqual({ isPublish: true, reason: "CI passed on a push" });
+  });
+
+  test("DR-04.4 CI that failed, was cancelled or timed out never publishes", () => {
+    for (const ciConclusion of ["failure", "cancelled", "timed_out", "skipped", ""]) {
+      expect(
+        decidePublishRun({ eventName: "workflow_run", ciConclusion, ciEvent: "push" }).isPublish,
+      ).toBe(false);
+    }
+    expect(
+      decidePublishRun({ eventName: "workflow_run", ciConclusion: "failure", ciEvent: "push" })
+        .reason,
+    ).toBe("CI on this commit is failure; nothing is published until CI passes");
+  });
+
+  test("DR-04.4 CI that passed on a pull request does not publish", () => {
+    expect(
+      decidePublishRun({
+        eventName: "workflow_run",
+        ciConclusion: "success",
+        ciEvent: "pull_request",
+      }),
+    ).toEqual({
+      isPublish: false,
+      reason: "CI ran for pull_request, not a push; nothing is published",
+    });
+  });
+
+  test("DR-04.4 an open code scanning alert, or alerts that cannot be read, hold the publish back", () => {
+    expect(findCodeScanningBlockers([], null)).toEqual([]);
+    expect(findCodeScanningBlockers(["#7 js/xss (high) in apps/web/src/main.ts"], null)).toEqual([
+      "Code scanning alert open: #7 js/xss (high) in apps/web/src/main.ts",
+    ]);
+    expect(findCodeScanningBlockers([], "GitHub answered 500 for /code-scanning/alerts")).toEqual([
+      "Code scanning alerts could not be read (GitHub answered 500 for /code-scanning/alerts); a release needs proof that none is open",
+    ]);
   });
 });
