@@ -4,7 +4,7 @@
   // to open the slot where it will land (CO-13.1, CO-13.3); dropping it is one `column.move`, so
   // one undo step. The Templates menu beside it adds common column sets (CO-21.1).
   import PlusIcon from "@lucide/svelte/icons/plus";
-  import type { Dialect, Table } from "@dbtablesketch/core-protocol";
+  import type { Dialect, Id, Table } from "@dbtablesketch/core-protocol";
 
   import { useColumnActions } from "#lib/commands/column-actions.svelte.ts";
   import { useIndexActions } from "#lib/commands/index-actions.svelte.ts";
@@ -16,7 +16,14 @@
   import ColumnTemplatesMenu from "./column-templates-menu.svelte";
   import { RowReorderDrag } from "./row-reorder-drag.svelte.ts";
 
-  let { table }: { table: Table } = $props();
+  let {
+    table,
+    foreignKeyColumnIds = new Set(),
+  }: {
+    table: Table;
+    /** The columns that are a line's foreign key end, marked in their name fields. */
+    foreignKeyColumnIds?: ReadonlySet<Id>;
+  } = $props();
 
   const actions = useColumnActions();
   const indexActions = useIndexActions();
@@ -45,6 +52,7 @@
       {column}
       {columnPosition}
       {dialectName}
+      isForeignKey={foreignKeyColumnIds.has(column.id)}
       isDragged={columnDrag.rowId === column.id}
       isDragging={columnDrag.rowId !== null}
       shiftY={columnDrag.shiftOf(columnPosition, column.id)}
