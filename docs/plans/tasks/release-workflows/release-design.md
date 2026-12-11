@@ -160,7 +160,32 @@ Steps of `prepare`, in order:
    a notice: "Close and reopen pull request #n to start CI" (a reopen by a person starts the
    `pull_request` workflows).
 
-Result: (part 2)
+Result: (part 2, 2026-12-11) `.github/workflows/release-prepare.yml` and
+`scripts/release/release-decisions.ts`, `github-api.ts`, `release.ts`, with 14 tests in
+`release-decisions.test.ts` (7 named DR-04.1, 7 named DR-04.4). The workflow follows the
+steps above, with these differences:
+
+- Steps 6 and 7 are one step, `print` (no `dry_run` condition): it prints the version and
+  notes, then runs `release.ts release-pull-request`, which prints the plan as JSON, writes
+  `title`, `base`, `head` to `$GITHUB_OUTPUT` and refuses notes past 65,536 characters. So
+  the dry run also shows the pull request title and whether the body would be refused, and
+  every step after `print` (only "Open the release pull request") has
+  `if: ${{ !inputs.dry_run }}`. Part 4's test: every step after the step with `id: print`.
+- `releaseBodyProblem` also refuses empty notes (a stable with an empty `[Unreleased]`).
+- Checkout uses `persist-credentials: false` and the default token; the open step pushes with
+  `https://x-access-token:$GH_TOKEN@...` (`GH_TOKEN` is `RELEASE_TOKEN` or `github.token`),
+  so no token is left in `.git/config` while `bun install` runs.
+- CI is read with `event=push` added to the runs query (the push run on develop's head).
+  A failed CI or pull request lookup fails the readiness command (fails closed, like code
+  scanning).
+- Checked by hand on 2026-12-11 with read-only calls: readiness on develop `19a7488` passes;
+  on develop's head while CI ran it refuses with "CI on this commit is in_progress"; on an
+  unknown commit "CI has not run on this commit". `release-pull-request 0.1.0-beta.1` prints
+  `{"title":"chore:[REL-1] release 0.1.0-beta.1","base":"develop","head":"release/v0.1.0-beta.1"}`;
+  the notes are 34,262 characters. A trial `bump minor` plus `bun install --lockfile-only`
+  changed only the nine version copies and `bun.lock` (reverted).
+- The gate rules needed no change for `workflow_dispatch` (`workflow-gates.test.ts` passes
+  over the new file); `actionlint` passes.
 
 ## Workflow 2: Publish beta (`beta-publish.yml`)
 
