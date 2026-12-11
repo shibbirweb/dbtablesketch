@@ -1,5 +1,5 @@
 // What the release workflows decide, as pure functions with no I/O
-// (docs/plans/08-releases.md, Workflows; docs/plans/tasks/release-workflows/release-design.md).
+// (docs/plans/08-releases.md, Workflows; docs/plans/archive/release-workflows/release-design.md).
 // `release.ts` reads the repository and GitHub, then asks these functions what to do.
 import { formatVersion, parseVersion, releaseNotes } from "../version";
 
