@@ -71,7 +71,7 @@ The parts run one at a time, in order.
 - [x] Part 1 Design (2026-12-11, `release-design.md`)
 - [x] Part 2 Prepare release (2026-12-11, `release-prepare.yml`, `scripts/release/`)
 - [x] Part 3 Publish and stable (2026-12-11, `beta-publish.yml`, `stable-promote.yml`, `stable-publish.yml`)
-- [ ] Part 4 Checks and ready
+- [x] Part 4 Checks and ready (2026-12-11, `scripts/release/release-workflows.test.ts`, `08-releases.md` Workflows)
 
 ## Decisions
 
@@ -87,10 +87,11 @@ The parts run one at a time, in order.
 
 ## Handoff
 
-Each part replaces this section when it ends.
+Final summary for the fold. The plan is done; the pull request (#598) is ready.
 
-- Done: part 3. CI green on `d543175` (29 checks, CodeQL and performance too). `.github/workflows/beta-publish.yml` (Publish beta: `publish` and `passed`), `stable-promote.yml` (Promote stable: `promote` and `passed`), `stable-publish.yml` (Publish stable: `publish` and `passed`), each triggered by `workflow_run` of CI (develop, develop, main) plus `workflow_dispatch` as the dry run, `permissions: {}` at the top, concurrency group `release-publish`. `release-decisions.ts` adds `findCodeScanningBlockers` (taken out of `findReleaseBlockers`), `PublicationWorkflow`, `publicationWorkflows`, `PublicationDecision`, `decidePublication`, `PublicationTrigger`, `decidePublishRun`, `findReleaseBodyDifferences`, `planPromotePullRequest`; `release.ts` adds `publish-trigger`, `decide <workflow>`, `code-scanning <branch>`, `check-release-body <version> <file>`, `promote-pull-request <version>`. 13 new tests (27 in `release-decisions.test.ts`): DR-04.2 (5), DR-04.3 (4), DR-04.4 (4). Result filled for Workflows 2 to 4 in `release-design.md`.
-- Left: part 4 (workflow tests, docs, ready).
-- Decisions: D9 (no `dry_run` input on the stable workflows; a run by hand is always the dry run). Changes from the design, in its Results: the publish gate is `release.ts publish-trigger` (step `id: trigger`, after checkout and setup Bun), writing `is_publish` from `decidePublishRun`, so part 4's YAML test checks that the publish, body check and open pull request steps have `if: ${{ steps.trigger.outputs.is_publish == 'true' && steps.decision.outputs.should_act == 'true' }}` and that the trigger step passes `CI_CONCLUSION` and `CI_EVENT` from `github.event.workflow_run`, rather than parsing a shell condition. The code scanning and print steps run when `should_act` only (dry run too). Publish beta uses `--prerelease`, Publish stable `--latest`. No `bun install` in these workflows (the scripts import only Node built-ins).
-- Files: `.github/workflows/beta-publish.yml`, `stable-promote.yml`, `stable-publish.yml`, `scripts/release/release-decisions.ts`, `release.ts`, `release-decisions.test.ts`, `release-design.md`, this README.
-- Open questions: none new; D6 (`RELEASE_TOKEN`) still waits on the owner. The new workflows run only on `workflow_run` and `workflow_dispatch`, so they add no pull request check and `sync-required-checks.ts` has nothing to apply.
+- Done: all 4 parts. Part 1 `release-design.md`. Part 2 `release-prepare.yml` (Prepare release, `bump` and `dry_run` default true) with `scripts/version.ts` and `scripts/release/` (`release.ts`, `release-decisions.ts`, `github-api.ts`). Part 3 `beta-publish.yml`, `stable-promote.yml`, `stable-publish.yml` (run after CI on develop, develop, main; by hand is always a dry run, D9). Part 4 `scripts/release/release-workflows.test.ts` (14 YAML tests: pinned SHAs, empty top-level permissions and per-job permissions, dry run conditions, readiness before writes, publish conditions, `--prerelease` and `--latest`, concurrency, `passed` gates) and the `08-releases.md` Workflows table as built. 55 tests pass over `scripts/release` and `workflow-gates.test.ts`; no CHANGELOG line (CI only).
+- Left for the owner, first beta: set the optional `RELEASE_TOKEN` secret (fine-grained, this repository, Contents and Pull requests read and write) or plan to close and reopen the release pull request once so CI starts; run Prepare release on develop with `dry_run` and read the summary; run it with `bump: minor` and `dry_run` off; merge the release pull request with a merge commit; check the pre-release `v0.1.0-beta.1` body against `[Unreleased]` (Publish beta also checks it word for word). Then tick DR-04.2.
+- Left for the adviser after the merge (D3): start Prepare release with `dry_run` on develop, and Promote stable and Publish stable by hand (dry runs); check they print and publish nothing; tick DR-04.1, DR-04.3 and DR-04.4 per the accept-after-beta rule.
+- Decisions: none new (D4 to D9 stand). D6 (`RELEASE_TOKEN`) still waits on the owner.
+- Files: `.github/workflows/release-prepare.yml`, `beta-publish.yml`, `stable-promote.yml`, `stable-publish.yml`, `scripts/release/`, `scripts/version.ts`, `docs/plans/08-releases.md`, `release-design.md`, this README.
+- Open questions: none. No job was added to `ci.yml`, so `sync-required-checks.ts` has nothing to apply.
