@@ -32,3 +32,4 @@ start.
 | [light-and-dark-theme](light-and-dark-theme/README.md) | #581 | TH-01.1, TH-01.2 (owner-approved colors, D4; text contrast, borders left for TH-04) |
 | [keyboard-layouts](keyboard-layouts/README.md) | #585 | NV-09.2 (the real page; the preview follow-up, D4) |
 | [release-workflows](release-workflows/README.md) | #598 | DR-04.1, DR-04.3, DR-04.4 (DR-04.2 after the owner's first beta) |
+| [large-diagram-rendering](large-diagram-rendering/README.md) | #591 | PF-01.1, PF-01.2, PF-01.3, PF-01.5 |
