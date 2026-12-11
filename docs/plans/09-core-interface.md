@@ -368,7 +368,7 @@ Viewing details (settled 2026-11-30, while building the TypeScript core):
 | --- | --- | --- |
 | `changed` | `{ revision, ids: [every object the change touched, visible or not], upserted: [render data of changed objects in the view rectangle], index: [index entries that changed], removed: [ids], schema_changed: bool, counts?: { tables, columns, relationships } }` (`counts` when `schema_changed`) | redraw, minimap, side panel refresh (by `ids`), status bar counts |
 | `history` | `{ can_undo, can_redo, undo_label, redo_label }` | Edit menu, shortcuts |
-| `issues` | `{ errors: [...], warnings: [...] }`, each `{ code, message, object_ids }` (debounced; sent on `new` and `open`, then whenever they change) | issue list, badges on tables |
+| `issues` | `{ errors: [...], warnings: [...] }`, each `{ code, message, object_ids, suggested_link? }` (`suggested_link`, `{ table_id, column_id }`, only on `id_column_without_relationship`, added 2026-12-12, EX-12.4; debounced; sent on `new` and `open`, then whenever they change) | issue list, badges on tables |
 | `dirty` | `{ dirty, since_revision }` | Save button state, autosave, leave-page warning |
 | `progress` | `{ job_id, label, done, total }` | import, auto layout, export of big diagrams |
 | `log` | `{ level, message }` | debug panel (development builds) |
@@ -493,7 +493,13 @@ catalog, by name or alias, nor a named enum; dialects without a catalog are
 not checked; added 2026-12-01, CO-03.3), `enum_without_values` (a column
 whose enum, named or its own MySQL `enum` or `set` list, has no values;
 object ids: the table, the column and a named enum's id; added 2026-12-04,
-CO-09.6). Every issue's object ids start with or include the table it
+CO-09.6), and the design preview's three (added 2026-12-12, EX-12.4,
+worded as its Issues panel): `id_column_without_relationship` (object ids:
+the table and the column; `suggested_link: { table_id, column_id }` names
+the primary key column the "Link to" fix links it to, a field no other code
+sets), `foreign_key_without_index` (the table and the column) and
+`one_to_one_not_unique` (the `from` table, its column and the
+relationship). Every issue's object ids start with or include the table it
 belongs to (a relationship issue names its `from` table, the `to` table for
 `relationship_target_not_unique`; `optional_mismatch` names no table yet,
 since the design preview draws no badge for it), so the Issues panel locates it and the

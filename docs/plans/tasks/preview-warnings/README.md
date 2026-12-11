@@ -67,7 +67,7 @@ The parts run one at a time, in order.
 ## Status
 
 - [x] Plan drafted 2026-12-12.
-- [ ] Part 1 Core warnings (rules, tests and conformance committed; docs and findings next; CI not read yet)
+- [ ] Part 1 Core warnings (rules, tests, conformance, docs and findings committed; waiting for CI)
 - [ ] Part 2 Issue fixes
 - [ ] Part 3 Link suggestion
 - [ ] Part 4 Parity and ready

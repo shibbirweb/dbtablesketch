@@ -406,6 +406,18 @@ Warnings (valid, but probably a mistake)
 - Index name longer than the dialect allows
 - An enum with no values yet, once for each column that uses it (a named
   enum no column uses is not listed)
+- A `<name>_id` column with no relationship and no primary key, when a
+  table it most likely points at has a primary key: another table named
+  `<name>`, `<name>s`, `<name>es` or `<name>` with a final `y` as `ies` (the
+  first in table order), or the same table for `parent_id`; the issue
+  carries that key column as its suggested link (added 2026-12-12, EX-12.4)
+- A foreign key column (the `from` column of a relationship) without an
+  index: not a primary key or a part of the primary index, not unique, and
+  the first part of no index; listed once per column (added 2026-12-12,
+  EX-12.4)
+- A one-to-one relationship whose first `from` column is not unique: not a
+  primary key or a part of the primary index, not flagged unique, and not
+  the only column of a unique index (added 2026-12-12, EX-12.4)
 
 ## Mapping to other formats
 
