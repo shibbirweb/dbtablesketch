@@ -12,11 +12,18 @@ PF-01.3: the tables panel, search results and issue list keep fewer than 100 row
 
 ## Known facts
 
-- None yet; the adviser adds them with the Code section.
+- (2026-12-11, adviser) Part 1: the Tables list and its search are virtualized and tested (`e2e/tables-list.spec.ts:12`, rows from `features/tables-panel/table-list-rows.ts:109` to `:154`: `rowOffsets`, `rowAt`, `visibleRows`); the Issues panel (`features/issues/issues-panel.svelte`, shared by both pages, ordered by `order-panel-issues.ts`) draws every row. D4 (recommended): window it with the same helpers.
 
 ## Code
 
-To be written just before this part starts.
+Files: `apps/web/tests/e2e/canvas-diagrams.ts`, `apps/web/src/lib/features/issues/issues-panel.svelte`, a shared window helper (`features/shell/virtual-window.ts`, or `table-list-rows.ts`'s functions made generic), `features/issues/issues-window.test.ts`, `apps/web/tests/e2e/issues-panel-large.spec.ts`, `coverage.md`.
+
+1. `coverage.md` "For part 3" items 1 to 4 as written there. When the Tables list's helpers move into a shared file, the Tables list keeps its behavior and its tests unchanged (run them).
+2. The panel looks the same on both pages (the parity shards compare it): same classes, the spacers invisible; `aria-live` stays on the list.
+3. Fill Result in `coverage.md` for the PF-01.3 issue list row.
+4. After the push, read the commit's own checks: both parity shards, the e2e shards and `performance`.
+
+Local checks: `cd apps/web && bunx --bun vitest run src/lib/features/issues src/lib/features/tables-panel src/lib/features/shell`, `bun run check`.
 
 ## Steps
 

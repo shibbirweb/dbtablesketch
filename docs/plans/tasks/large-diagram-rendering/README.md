@@ -80,6 +80,7 @@ The parts run one at a time, in order: 2 to 4 follow part 1's `coverage.md`.
 - D3 (2026-12-11, part 1, assumed: the recommended option of Q1 in `coverage.md`; the adviser may ask the owner): below 25% the name-only level draws the preview's Table names only card (the `table-collapsed` node, header height) instead of the compact card; stubs keep the compact card. Reason: the preview has no zoom levels; the keys level already draws its Keys only card, so every level becomes a preview form (the preview wins).
 - D4 (2026-12-11, part 1, assumed, Q2): the Issues panel is windowed with the Tables list's own helpers (`table-list-rows.ts`), generalized, not `virtua`. Reason: no new dependency, and the Tables list already meets PF-01.3 that way.
 - D5 (2026-12-11, part 1, assumed, Q3): presentation drawings come into PF-01.5 as a third scenario per table count, in presentation mode with drawings, panned with the presentation pan tool. Reason: presentation mode is read-only, so it cannot share the lasso scenario.
+- D6 (2026-12-11, adviser, part 2's open question): at the name-only level the rectangles layer below 15% (PF-01.6, `table-rectangles-layer.svelte`, fed `index.tables` in `canvas-view.svelte`) draws each table at the header height, so crossing 15% keeps the same shapes; done in part 4. Reason: the recommended option; the design preview never switches to rectangles, so the real canvas keeps its header form across the cut-off.
 
 ## Handoff
 
