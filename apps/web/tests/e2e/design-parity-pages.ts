@@ -295,8 +295,9 @@ export async function acceptedImageAreas(preview: CanvasSide): Promise<AcceptedA
 
 /**
  * What the styles hide in both pages: the grid (compared by the whole-canvas audit, not per
- * object), issue badges (CV-23.1: each page counts issues by its own rules, so one badge both
- * count alike is compared in its own test), the canvas toolbar and controls (compared in
+ * object), the issue badge of a table only one page counts an issue on
+ * (`badgesCountedByOnePageOnly`; every other badge is compared as each page draws it, EX-12.4),
+ * the canvas toolbar and controls (compared in
  * design-parity-canvas-controls.spec.ts) and the real minimap (compared in its own test,
  * CV-04.1; the presentation bar, shown only while presenting, in its own, CV-20.1). Locked
  * tables (TB-14.1) and hand-shaped lines (RL-12) are drawn and compared on both.
@@ -322,6 +323,16 @@ export async function acceptedImageAreas(preview: CanvasSide): Promise<AcceptedA
  * antialiased; a transparent outline keeps the layer's corner in the same place whatever the
  * lines are (the real canvas gives each line its own layer).
  */
+/**
+ * Tables whose issue badge only one page draws, so the comparisons hide it on both. The online
+ * shop's products.category_id is not nullable while its line to categories is optional: the real
+ * core warns about it (optional_mismatch, EX-12.1) and the design preview has no such rule.
+ */
+const badgesCountedByOnePageOnly: Record<SampleId, string[]> = {
+  "online-shop": ["products"],
+  blog: [],
+};
+
 function hiddenStyles(
   sampleId: SampleId,
   diagram: FixtureDiagram,
@@ -329,8 +340,12 @@ function hiddenStyles(
   zoom: number,
   isKeysLevel = false,
 ) {
+  const hiddenBadges = badgesCountedByOnePageOnly[sampleId]
+    .map((tableId) => `[data-issue-badge="${tableId}"] { display: none !important; }`)
+    .join("\n");
   const common = `
     *, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }
+    ${hiddenBadges}
     [data-table-node], [data-note-node] { will-change: transform; }
     ${zoom === 1 ? "svg:has(path) { will-change: transform; }" : ""}
     ${zoom < 1 ? "[data-group-header] { filter: opacity(1); }" : ""}
@@ -339,7 +354,6 @@ function hiddenStyles(
   if (side === "preview") {
     return `${common}
       .blueprint-grid { background-image: none !important; }
-      [data-issue-badge] { display: none !important; }
       section [role="toolbar"]:not([data-group-controls]):not([data-note-controls]):not([data-presentation-bar]), section .absolute.right-3.bottom-3 { visibility: hidden !important; }
       ${isKeysLevel ? "[data-connection-handle] { display: none !important; }" : ""}
       ${zoom === 1 ? "svg:has([data-relationship-hit]) { outline: 200px solid transparent; }" : ""}
@@ -347,7 +361,6 @@ function hiddenStyles(
   }
   return `${common}
     .blueprint-grid { background-image: none !important; }
-    [data-issue-badge] { display: none !important; }
     [data-testid="diagram-canvas"] ~ [role="toolbar"]:not([data-presentation-bar]), section [role="toolbar"]:not([data-group-controls]):not([data-note-controls]):not([data-presentation-bar]), [data-minimap] { visibility: hidden !important; }
   `;
 }

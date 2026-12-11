@@ -423,6 +423,16 @@ export const messages = {
   issueCount: (count: number) => `${count} ${count === 1 ? "issue" : "issues"}`,
   showOnCanvas: "Show on canvas",
   showTableOnCanvas: (tableName: string) => `Show on canvas: ${tableName}`,
+  // The Issues panel's one-click fixes and their undo labels, as the design preview words them
+  // (EX-12.5).
+  issueFixes: {
+    addPrimaryKey: "Add an id primary key",
+    linkTo: (columnLabel: string) => `Link to ${columnLabel}`,
+    addIndex: "Add an index",
+    makeUnique: "Make it unique",
+    primaryKeyAdded: (columnName: string, tableName: string) =>
+      `Primary key ${columnName} added to ${tableName}`,
+  },
   statusTables: (count: number) => `${count} tables`,
   statusColumns: (count: number) => `${count} columns`,
   statusRelationships: (count: number) => `${count} relationships`,

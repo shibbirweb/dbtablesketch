@@ -4,7 +4,16 @@ import type { Id } from "./model";
 import type { IndexEntry, RenderData } from "./render";
 import type { TextChange } from "./requests";
 
-export type Issue = { code: string; message: string; object_ids: Id[] };
+/** The key column an unlinked `<name>_id` column most likely points at (EX-12.4). */
+export type SuggestedLink = { table_id: Id; column_id: Id };
+
+export type Issue = {
+  code: string;
+  message: string;
+  object_ids: Id[];
+  /** Set only on `id_column_without_relationship`: the column the "Link to" fix links it to. */
+  suggested_link?: SuggestedLink;
+};
 export type IssueList = { errors: Issue[]; warnings: Issue[] };
 
 export type EventMap = {

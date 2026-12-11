@@ -17,6 +17,7 @@
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import { appVersion } from "#lib/app-info.ts";
+  import { applyEdit } from "#lib/commands/apply-edit.ts";
   import {
     ClipboardActions,
     provideClipboardActions,
@@ -40,7 +41,7 @@
     provideRelationshipActions,
   } from "#lib/commands/relationship-actions.svelte.ts";
   import { TableActions, provideTableActions } from "#lib/commands/table-actions.svelte.ts";
-  import { startCoreWorker } from "#lib/core";
+  import { newObjectId, startCoreWorker } from "#lib/core";
   import { CanvasState, provideCanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
   import DiagramCanvas from "#lib/features/canvas/diagram-canvas.svelte";
   import {
@@ -94,6 +95,7 @@
   import { createEditorImportSource } from "#lib/features/import-export/editor-import-source.ts";
   import InspectorPanel from "#lib/features/inspector/inspector-panel.svelte";
   import { dialectChangeIssues } from "#lib/features/issues/dialect-change-issues.ts";
+  import { issueFix, type IssueFixContext } from "#lib/features/issues/issue-fixes.ts";
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
   import { orderPanelIssues } from "#lib/features/issues/order-panel-issues.ts";
   import type { PanelIssue } from "#lib/features/issues/panel-issue.ts";
@@ -215,6 +217,20 @@
     new RelationshipActions({ session, selection, isEditable }),
   );
   const dialectActions = new DialectActions({ session, isEditable });
+  // What the Issues panel's one-click fixes read and send (EX-12.5): names from the light index,
+  // details through the session, each fix one undoable change.
+  const issueFixContext: IssueFixContext = {
+    tableName: (tableId) => index.get(tableId)?.name,
+    loadedTable: (tableId) => details.table(tableId),
+    tableDetail: async (tableId) => {
+      const detail = await session.objectDetail(tableId).catch(() => null);
+      return detail?.kind === "table" ? detail.table : null;
+    },
+    applyOperations: (label, operations, editedTableId) =>
+      applyEdit({ session, selection, isEditable }, label, operations, editedTableId),
+    newId: () => newObjectId(),
+    link: (source, target, names) => relationshipActions.link(source, target, names, false, false),
+  };
   const notesAndGroups = provideNoteAndGroupActions(
     new NoteAndGroupActions({ session, index, selection, isEditable }),
   );
@@ -500,7 +516,7 @@
       ...session.issues.errors.map((issue) => ({ issue, severity: "error" as const })),
       ...session.issues.warnings.map((issue) => ({ issue, severity: "warning" as const })),
     ];
-    const coreIssues = listed.map(({ issue, severity }, position) => {
+    const coreIssues = listed.map(({ issue, severity }, position): PanelIssue => {
       const table = issue.object_ids
         .map((objectId) => entries.get(objectId))
         .find((entry) => entry?.kind === "table");
@@ -510,6 +526,11 @@
         message: issue.message,
         tableId: table?.id,
         tableName: table?.name,
+        // Built when the panel draws the row (it draws only the rows in view, PF-01.3), so a
+        // diagram with thousands of issues never reads their tables' details here (EX-12.5).
+        get fix() {
+          return isEditable() ? issueFix(issue, issueFixContext) : undefined;
+        },
       };
     });
     return orderPanelIssues(

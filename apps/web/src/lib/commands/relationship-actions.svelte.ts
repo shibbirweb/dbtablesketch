@@ -58,13 +58,16 @@ export class RelationshipActions {
   /**
    * Links two columns (RL-01.1): the end that is not a primary key holds the foreign key when the
    * other is one, otherwise the source does. The same column, or columns linked already, make
-   * nothing (RL-01.2). The new line is selected, so its popup opens. Returns its id.
+   * nothing (RL-01.2). The new line is selected, so its popup opens, unless `isSelected` is false
+   * (the Issues panel's Link to fix, EX-12.5, which selects nothing in the design preview).
+   * Returns its id.
    */
   async link(
     source: LinkEnd,
     target: LinkEnd,
     names: { source: string; target: string },
     isAlreadyLinked: boolean,
+    isSelected = true,
   ): Promise<Id | null> {
     if (isAlreadyLinked) {
       toast(messages.alreadyLinked);
@@ -88,7 +91,9 @@ export class RelationshipActions {
     if (!isAdded) {
       return null;
     }
-    this.#dependencies.selection.selectRelationship(relationshipId);
+    if (isSelected) {
+      this.#dependencies.selection.selectRelationship(relationshipId);
+    }
     this.#dependencies.session.announcer.say(
       messages.relationshipEditing.added(names.source, names.target),
     );

@@ -12,11 +12,13 @@
   import { useIndexActions } from "#lib/commands/index-actions.svelte.ts";
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { useCoreSession } from "#lib/state/core-session.svelte.ts";
   import { useTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
 
   import ColumnRow from "./column-row.svelte";
   import ColumnTemplatesMenu from "./column-templates-menu.svelte";
   import IndexList from "./index-list.svelte";
+  import { suggestedLinksByColumn } from "./link-suggestions.ts";
   import { RowReorderDrag } from "./row-reorder-drag.svelte.ts";
 
   let {
@@ -31,6 +33,9 @@
   const actions = useColumnActions();
   const indexActions = useIndexActions();
   const catalog = useTypeCatalog();
+  const session = useCoreSession();
+  /** The link the core suggests for each unlinked `<name>_id` column (RL-01.3). */
+  const suggestedLinks = $derived(suggestedLinksByColumn(session.issues.warnings));
   const dialectName = $derived(
     catalog.catalog ? messages.dialectNames[catalog.catalog.dialect as Dialect] : "",
   );
@@ -56,6 +61,7 @@
       {columnPosition}
       {dialectName}
       isForeignKey={foreignKeyColumnIds.has(column.id)}
+      suggestedLink={suggestedLinks.get(column.id)}
       isDragged={columnDrag.rowId === column.id}
       isDragging={columnDrag.rowId !== null}
       shiftY={columnDrag.shiftOf(columnPosition, column.id)}

@@ -510,6 +510,7 @@ Phase 1.
 
 - [x] RL-01.1 Dragging from a column's connection point to a column of another table, or another column of the same table (a self-reference such as `parent_id`), creates a relationship between exactly those columns. (#380)
 - [x] RL-01.2 Dropping on empty canvas or on the same column creates nothing. (#380)
+- [ ] RL-01.3 In the Tables list, a column the core reports as looking like a foreign key (EX-12.4) shows the design preview's "Link to `<table>.<column>`?" suggestion under it; a click creates that relationship as one undoable change, and the suggestion goes away (added 2026-12-12, #615).
 
 ## RL-02 Relationship kinds
 

@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 153 features, 347 / 352 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 153 features, 347 / 355 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0 and Phase 1; later phases get theirs before they start.
 
@@ -172,7 +172,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [IX-03](01-canvas-editor.md#ix-03-index-section) | Index section | Phase 1 | 1 | In progress |
 | [IX-04](01-canvas-editor.md#ix-04-add-index-to-the-right-table) | Add index to the right table | Phase 1 | 1 | In progress |
 | [IX-05](01-canvas-editor.md#ix-05-long-index-names) | Long index names | Phase 1 | 1 | In progress |
-| [RL-01](01-canvas-editor.md#rl-01-draw-a-relationship) | Draw a relationship | Phase 1 | 2 | In progress |
+| [RL-01](01-canvas-editor.md#rl-01-draw-a-relationship) | Draw a relationship | Phase 1 | 3 | In progress |
 | [RL-02](01-canvas-editor.md#rl-02-relationship-kinds) | Relationship kinds | Phase 1 | 1 | In progress |
 | [RL-03](01-canvas-editor.md#rl-03-relationship-popup) | Relationship popup | Phase 1 | 2 | In progress |
 | [RL-04](01-canvas-editor.md#rl-04-selected-relationship) | Selected relationship | Phase 1 | 3 | In progress |
@@ -235,7 +235,7 @@ Criteria exist for Phase 0 and Phase 1; later phases get theirs before they star
 | [EX-06](03-import-export.md#ex-06-json-export) | JSON export | Phase 1 | 1 | In progress |
 | [EX-07](03-import-export.md#ex-07-image-export) | Image export | Phase 1 | 5 | In progress |
 | [EX-08](03-import-export.md#ex-08-svg-export) | SVG export | Phase 1 | 1 | In progress |
-| [EX-12](03-import-export.md#ex-12-schema-issue-detection) | Schema issue detection | Phase 1 | 3 | In progress |
+| [EX-12](03-import-export.md#ex-12-schema-issue-detection) | Schema issue detection | Phase 1 | 5 | In progress |
 | [CR-01](07-platform.md#cr-01-core-protocol-package) | Core protocol package | Phase 0 | 2 | In progress |
 | [CR-02](07-platform.md#cr-02-temporary-typescript-core) | Temporary TypeScript core | Phase 1 | 4 | In progress |
 | [CR-05](07-platform.md#cr-05-conformance-test-suite) | Conformance test suite | Phase 1 | 2 | In progress |

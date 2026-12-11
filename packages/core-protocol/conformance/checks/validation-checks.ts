@@ -100,4 +100,82 @@ export const validationChecks: ConformanceCheck[] = [
       );
     },
   },
+  {
+    name: "EX-12.4 validate warns about a one-to-one key that is not unique, a foreign key without an index and an unlinked <name>_id column with its suggested link",
+    requires: [
+      "open",
+      "open:dbtablesketch",
+      "validate",
+      "apply",
+      "undo",
+      "op:relationship.update",
+      "op:index.delete",
+      "op:relationship.delete",
+    ],
+    covers: {
+      requests: ["validate", "apply", "undo"],
+      operations: ["relationship.update", "index.delete", "relationship.delete"],
+    },
+    async run(session) {
+      // The blog is clean: posts.user_id has a relationship and an index.
+      await session.call("open", { bytes: encodeDocument(blogDiagram()) });
+
+      await session.call("apply", {
+        label: "Make it one-to-one",
+        merge_key: null,
+        ops: [{ op: "relationship.update", id: "r-user-posts", set: { kind: "one_to_one" } }],
+      });
+      const oneToOne = (await session.call("validate", {})).warnings.find(
+        (issue) => issue.code === "one_to_one_not_unique",
+      );
+      expect(
+        oneToOne?.message === "posts.user_id is one-to-one but not unique" &&
+          oneToOne.object_ids[0] === "t-posts" &&
+          oneToOne.object_ids.includes("c-posts-user") &&
+          oneToOne.object_ids.includes("r-user-posts"),
+        `no one_to_one_not_unique on posts.user_id: ${JSON.stringify(oneToOne)}`,
+      );
+
+      await session.call("apply", {
+        label: "Delete index",
+        merge_key: null,
+        ops: [{ op: "index.delete", id: "i-posts-user" }],
+      });
+      const withoutIndex = (await session.call("validate", {})).warnings.find(
+        (issue) => issue.code === "foreign_key_without_index",
+      );
+      expect(
+        withoutIndex?.message === "posts.user_id is a foreign key without an index" &&
+          withoutIndex.object_ids[0] === "t-posts" &&
+          withoutIndex.object_ids.includes("c-posts-user"),
+        `no foreign_key_without_index on posts.user_id: ${JSON.stringify(withoutIndex)}`,
+      );
+
+      await session.call("apply", {
+        label: "Delete relationship",
+        merge_key: null,
+        ops: [{ op: "relationship.delete", id: "r-user-posts" }],
+      });
+      const unlinked = (await session.call("validate", {})).warnings.find(
+        (issue) => issue.code === "id_column_without_relationship",
+      );
+      expect(
+        unlinked?.message === "posts.user_id looks like a foreign key but has no relationship" &&
+          unlinked.object_ids[0] === "t-posts" &&
+          unlinked.object_ids.includes("c-posts-user") &&
+          unlinked.suggested_link?.table_id === "t-users" &&
+          unlinked.suggested_link.column_id === "c-users-id",
+        `no id_column_without_relationship linking posts.user_id to users.id: ${JSON.stringify(unlinked)}`,
+      );
+
+      await session.call("undo", {});
+      await session.call("undo", {});
+      await session.call("undo", {});
+      const restored = await session.call("validate", {});
+      expect(
+        restored.errors.length === 0 && restored.warnings.length === 0,
+        `undo did not clear the warnings: ${JSON.stringify(restored)}`,
+      );
+    },
+  },
 ];

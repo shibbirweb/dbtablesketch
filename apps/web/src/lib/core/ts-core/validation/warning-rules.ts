@@ -212,6 +212,140 @@ function enumWithoutValues(document: Diagram): Issue[] {
   );
 }
 
+/**
+ * A primary key column as the design preview's key type reads it (`keyTypeOf`): flagged, or any
+ * part of the table's primary index, so each column of a composite primary key counts.
+ */
+function isPrimaryKeyColumn(table: Table, column: Column): boolean {
+  return (
+    column.primary_key ||
+    table.indexes.some(
+      (index) =>
+        index.kind === "primary" &&
+        index.parts.some((part) => "column_id" in part && part.column_id === column.id),
+    )
+  );
+}
+
+/** A primary key, a unique column or the only column of a unique index (the preview's key type). */
+function isUniqueColumn(table: Table, column: Column): boolean {
+  return (
+    isPrimaryKeyColumn(table, column) ||
+    column.unique ||
+    table.indexes.some(
+      (index) =>
+        index.kind === "unique" &&
+        index.parts.length === 1 &&
+        "column_id" in index.parts[0]! &&
+        index.parts[0].column_id === column.id,
+    )
+  );
+}
+
+/** Every column that is the `from` end of a relationship: the diagram's foreign key columns. */
+function foreignKeyColumnIds(document: Diagram): Set<string> {
+  return new Set(
+    document.schema.relationships.flatMap((relationship) => relationship.from.column_ids),
+  );
+}
+
+/**
+ * The key column a `<name>_id` column most likely points at, as the design preview finds it
+ * (`suggestedLinkTarget`): the primary key of the first other table named `<name>`, `<name>s`,
+ * `<name>es` or `<name>` with a final `y` as `ies`, or of the same table for `parent_id`.
+ */
+function suggestedLinkTarget(
+  document: Diagram,
+  table: Table,
+  column: Column,
+  linkedColumnIds: Set<string>,
+): { table: Table; column: Column } | undefined {
+  const match = /^(.+)_id$/.exec(column.name);
+  if (!match || isPrimaryKeyColumn(table, column) || linkedColumnIds.has(column.id)) {
+    return undefined;
+  }
+  const baseName = match[1] ?? "";
+  const candidateNames = [baseName, `${baseName}s`, `${baseName}es`, baseName.replace(/y$/, "ies")];
+  // `parent_id` is the usual self-reference (a tree of categories, comments, ...).
+  const targetTable =
+    baseName === "parent"
+      ? table
+      : document.schema.tables.find(
+          (candidate) => candidate.id !== table.id && candidateNames.includes(candidate.name),
+        );
+  const targetColumn = targetTable?.columns.find((candidate) =>
+    isPrimaryKeyColumn(targetTable, candidate),
+  );
+  return targetTable && targetColumn ? { table: targetTable, column: targetColumn } : undefined;
+}
+
+/** A `<name>_id` column with no relationship whose target the preview would link it to (EX-12.4). */
+function idColumnWithoutRelationship(document: Diagram): Issue[] {
+  const linkedColumnIds = foreignKeyColumnIds(document);
+  return document.schema.tables.flatMap((table) =>
+    table.columns.flatMap((column) => {
+      const target = suggestedLinkTarget(document, table, column, linkedColumnIds);
+      if (!target) {
+        return [];
+      }
+      return [
+        {
+          code: "id_column_without_relationship",
+          message: `${table.name}.${column.name} looks like a foreign key but has no relationship`,
+          object_ids: [table.id, column.id],
+          suggested_link: { table_id: target.table.id, column_id: target.column.id },
+        },
+      ];
+    }),
+  );
+}
+
+/** A column is indexed when it is a primary key, unique, or the first part of an index. */
+function isIndexed(table: Table, column: Column): boolean {
+  if (isUniqueColumn(table, column)) {
+    return true;
+  }
+  return table.indexes.some((index) => {
+    const firstPart = index.parts[0];
+    return firstPart !== undefined && "column_id" in firstPart && firstPart.column_id === column.id;
+  });
+}
+
+/** A foreign key column that no index starts with, listed once per column (EX-12.4). */
+function foreignKeyWithoutIndex(document: Diagram): Issue[] {
+  const linkedColumnIds = foreignKeyColumnIds(document);
+  return document.schema.tables.flatMap((table) =>
+    table.columns
+      .filter((column) => linkedColumnIds.has(column.id) && !isIndexed(table, column))
+      .map((column) => ({
+        code: "foreign_key_without_index",
+        message: `${table.name}.${column.name} is a foreign key without an index`,
+        object_ids: [table.id, column.id],
+      })),
+  );
+}
+
+/**
+ * A one-to-one relationship whose `from` column is neither a primary key nor unique, as the design
+ * preview checks it: by the column's key type, so a unique index of that column alone counts and
+ * one of several columns does not (EX-12.4).
+ */
+function oneToOneNotUnique(document: Diagram): Issue[] {
+  return resolveEnds(document).flatMap(({ relationship, from }) => {
+    const column = from.columns[0];
+    if (relationship.kind !== "one_to_one" || !column || isUniqueColumn(from.table, column)) {
+      return [];
+    }
+    return [
+      {
+        code: "one_to_one_not_unique",
+        message: `${from.table.name}.${column.name} is one-to-one but not unique`,
+        object_ids: [from.table.id, column.id, relationship.id],
+      },
+    ];
+  });
+}
+
 export const warningRules: ValidationRule[] = [
   { code: "table_without_primary_key", severity: "warning", check: tableWithoutPrimaryKey },
   { code: "foreign_key_type_mismatch", severity: "warning", check: foreignKeyTypeMismatch },
@@ -220,4 +354,11 @@ export const warningRules: ValidationRule[] = [
   { code: "index_name_too_long", severity: "warning", check: indexNameTooLong },
   { code: "unknown_type", severity: "warning", check: unknownType },
   { code: "enum_without_values", severity: "warning", check: enumWithoutValues },
+  {
+    code: "id_column_without_relationship",
+    severity: "warning",
+    check: idColumnWithoutRelationship,
+  },
+  { code: "foreign_key_without_index", severity: "warning", check: foreignKeyWithoutIndex },
+  { code: "one_to_one_not_unique", severity: "warning", check: oneToOneNotUnique },
 ];

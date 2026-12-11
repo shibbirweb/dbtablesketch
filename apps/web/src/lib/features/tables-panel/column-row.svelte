@@ -14,7 +14,9 @@
   // the row, or the arrow keys on the grip, move it one place (CO-13.2). Focusing the row
   // highlights the column here and on the canvas (CO-17). With Show comment fields on, every
   // row shows its comment field (CO-12.4); with Show link details on, a column that is a line's
-  // end shows its links as pills that open the relationship (RL-08.2).
+  // end shows its links as pills that open the relationship (RL-08.2). An unlinked `<name>_id`
+  // column the core reports shows the design preview's "Link to <table>.<column>?" under it, which
+  // links it as one undo step (RL-01.3).
   import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
   import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
   import CircleDashedIcon from "@lucide/svelte/icons/circle-dashed";
@@ -29,13 +31,15 @@
   import Settings2Icon from "@lucide/svelte/icons/settings-2";
   import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
-  import type { Column, Id, Table } from "@dbtablesketch/core-protocol";
+  import type { Column, Id, SuggestedLink, Table } from "@dbtablesketch/core-protocol";
   import { tick } from "svelte";
 
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
 
   import { useColumnActions } from "#lib/commands/column-actions.svelte.ts";
+  import { useRelationshipActions } from "#lib/commands/relationship-actions.svelte.ts";
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
+  import { linkToSuggestedTarget, suggestedLinkLabel } from "#lib/features/issues/issue-fixes.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { useCoreSession } from "#lib/state/core-session.svelte.ts";
   import { useDiagramEnums } from "#lib/state/diagram-enums.svelte.ts";
@@ -65,6 +69,8 @@
     dialectName: string;
     /** Whether a line starts at this column, marked with a link in its name field. */
     isForeignKey?: boolean;
+    /** The column the core suggests linking this one to (RL-01.3), if any. */
+    suggestedLink?: SuggestedLink | undefined;
     /** Whether this row is being dragged, whether any row of the list is, and how far this row
      * has moved from its place (following the pointer, or moved aside, CO-13.3). */
     isDragged: boolean;
@@ -79,6 +85,7 @@
     columnPosition,
     dialectName,
     isForeignKey = false,
+    suggestedLink,
     isDragged,
     isDragging,
     shiftY,
@@ -86,6 +93,7 @@
   }: Props = $props();
 
   const actions = useColumnActions();
+  const relationshipActions = useRelationshipActions();
   const details = useTableDetails();
   const selection = useSelectionState();
   const catalog = useTypeCatalog();
@@ -113,6 +121,30 @@
   let typeChange: Promise<unknown> | null = null;
 
   const keyType = $derived(columnKeyType(table, column));
+  /**
+   * The suggested target as "<table>.<column>" while the diagram can be edited, read for this
+   * row only (a large diagram has hundreds of suggestions, P2).
+   */
+  const linkSuggestionLabel = $derived(
+    suggestedLink && actions.isEditable
+      ? suggestedLinkLabel(suggestedLink, {
+          tableName: (tableId) => index.get(tableId)?.name,
+          loadedTable: (tableId) => details.table(tableId),
+        })
+      : undefined,
+  );
+
+  /** Links the column to its suggestion and selects nothing, as the design preview. */
+  function linkToSuggestion(target: SuggestedLink) {
+    void linkToSuggestedTarget({ tableId: table.id, columnId: column.id }, target, {
+      tableDetail: async (tableId) => {
+        const detail = await session.objectDetail(tableId).catch(() => null);
+        return detail?.kind === "table" ? detail.table : null;
+      },
+      link: (source, linkTarget, names) =>
+        relationshipActions.link(source, linkTarget, names, false, false),
+    });
+  }
   const isSelected = $derived(selection.selectedColumnId === column.id);
   const isLast = $derived(columnPosition === table.columns.length - 1);
 
@@ -646,5 +678,15 @@
         </li>
       {/each}
     </ul>
+  {/if}
+  {#if suggestedLink && linkSuggestionLabel}
+    {@const target = suggestedLink}
+    <button
+      type="button"
+      class="mt-0.5 mb-1 ml-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[11.5px] text-blueprint hover:bg-blueprint-soft"
+      onclick={() => linkToSuggestion(target)}
+    >
+      <LinkIcon aria-hidden="true" class="size-3" />{messages.suggestLink(linkSuggestionLabel)}
+    </button>
   {/if}
 </li>
