@@ -69,7 +69,7 @@ The parts run one at a time, in order. The adviser may move candidates between p
 
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Measure (2026-12-11: `findings.md` F1 to F15, candidates C1 to C9, Q1 and Q2)
-- [ ] Part 2 Cheaper tables (in progress 2026-12-11: F17 profiled the lasso release; C5 pushed for measurement)
+- [ ] Part 2 Cheaper tables (in progress 2026-12-11: F17 profiled the lasso release; C5 pushed for measurement, lint fixed)
 - [ ] Part 3 Cheaper lines
 - [ ] Part 4 Steady
 

@@ -164,6 +164,8 @@ export class CanvasState {
     select([...releasedTableIds]);
     void tick().then(() => {
       if (this.#lassoTableIds === releasedTableIds) {
+        // Replaced whole, as every lasso step replaces it.
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity
         this.lassoTableIds = new Set();
       }
     });
