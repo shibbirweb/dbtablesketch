@@ -67,7 +67,7 @@ The parts run one at a time, in order.
 ## Status
 
 - [x] Plan drafted 2026-12-12.
-- [ ] Part 1 Core warnings (blocked on Q3 in findings.md: the performance job fails; everything else is done and green)
+- [ ] Part 1 Core warnings (D5 round 1: the lean issue badge pushed, CI measuring)
 - [ ] Part 2 Issue fixes
 - [ ] Part 3 Link suggestion
 - [ ] Part 4 Parity and ready
@@ -78,6 +78,8 @@ The parts run one at a time, in order.
 - D2 (2026-12-12, adviser): #615 (the link suggestion) and PROGRESS.md Next up item 2 (the three extra warnings and the fixes, archived `schema-issues` D5) are one task. Reason: the suggestion and the `_id` warning are the same rule in the preview (`suggestedLinkTarget`), so the core's issue feeds both.
 - D3 (2026-12-12, adviser, the owner may change it): the criteria EX-12.4, EX-12.5 and RL-01.3 are written from the preview by the adviser in this plan's first commit. Reason: a feature is complete only when every criterion has a test; the preview is the reference.
 - D4 (2026-12-12, adviser, the owner may change it): the codes are `id_column_without_relationship`, `foreign_key_without_index` and `one_to_one_not_unique`; the first one's issue carries `suggested_link: { table_id, column_id }` (an optional field on the protocol's `Issue`, set only for that code), which the Issues panel's fix and the Tables list's suggestion read. Reason: the target is the core's rule, not the UI's; an optional field keeps every other issue as it is.
+- D5 (2026-12-12, adviser, Q3, option (b); the owner may change it): the generated speed diagrams and the 1 MB SQL stay as they are, since a real PostgreSQL dump often has no index on its foreign keys, so a badge on most tables is a real case the budgets must hold for; `performance-budgets.json` and the fixtures never change. Part 1 makes the cost small: the issue badge drawn as the design preview draws it at every level, with the fewest elements and no whitespace text nodes (as steady-pan-speed D4 did for the collapsed card), its pixels and the parity shards kept; the import's growth with 672 issues found by measurement and removed; each change measured on CI from the performance job's lines, one that does not help reverted, each recorded in `findings.md` with its commit and run id. If two rounds of measured fixes still miss a budget, part 1 stops blocked with the numbers.
+- D6 (2026-12-12, adviser, Q1): "Add an id primary key" adds a `uuid` column on every dialect, as the design preview does. Reason: the preview wins (CV-19); a dialect-aware type would change the preview, which needs the owner.
 
 ## Handoff
 

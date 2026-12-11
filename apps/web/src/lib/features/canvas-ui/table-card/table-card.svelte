@@ -14,7 +14,6 @@
   import ListTreeIcon from "@lucide/svelte/icons/list-tree";
   import LockIcon from "@lucide/svelte/icons/lock";
   import MessageSquareIcon from "@lucide/svelte/icons/message-square";
-  import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
 
@@ -115,6 +114,11 @@
     event.stopPropagation();
   }
 
+  function openIssues(event: MouseEvent) {
+    event.stopPropagation();
+    onIssueClick?.();
+  }
+
   function toggleCollapsed(event: MouseEvent) {
     event.stopPropagation();
     onToggleCollapsed?.();
@@ -143,24 +147,35 @@
   </InfoTooltip>
 {/snippet}
 
-<!-- Pointer only, like the chevron: the Issues panel and the Inspector are the keyboard ways. -->
-{#snippet issueBadge()}
-  <span
+<!-- Pointer only, like the chevron: the Issues panel and the Inspector are the keyboard ways.
+     A canvas mounts a badge on every table with an issue while it pans (a dump with no index on
+     its foreign keys badges most tables), so the badge is one span, its tags edge to edge so no
+     whitespace text node stands between them, and the warning icon drawn inline as one path: the
+     icon component's three paths joined, which draw the same pixels since they do not overlap. -->
+<!-- prettier-ignore -->
+{#snippet issueBadge()}<span
     aria-hidden="true"
     data-issue-badge={table.id}
     title={messages.tableIssueBadge(issueCount)}
     class="nodrag flex shrink-0 cursor-pointer items-center gap-0.5 rounded px-0.5 text-[10px] text-warning hover:bg-accent {hasCommentIcon
       ? ''
       : 'ml-auto'}"
-    onpointerdown={(event) => event.stopPropagation()}
-    onclick={(event) => {
-      event.stopPropagation();
-      onIssueClick?.();
-    }}
-  >
-    <TriangleAlertIcon class="size-3" />{issueCount}
-  </span>
-{/snippet}
+    onpointerdown={stopPropagation}
+    onclick={openIssues}
+  ><svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      class="lucide-icon lucide lucide-triangle-exclamation-point size-3"
+    ><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01" /></svg
+    >{issueCount}</span
+  >{/snippet}
 
 {#snippet lockBadge()}
   <span
