@@ -70,7 +70,7 @@ The parts run one at a time, in order: 2 to 4 follow part 1's `coverage.md`.
 - [x] Plan drafted 2026-12-11.
 - [x] Part 1 Audit (2026-12-11: `coverage.md`; gaps: the name-only level's look (Q1), the Issues panel, PF-01.5's enums, badges and drawings, the CI trigger)
 - [x] Part 2 Viewport and detail (2026-12-11: unit tests naming PF-01.1 and PF-01.2; below 25% every table is the header card (D3); CI green on `a49e31c`, performance and parity too)
-- [ ] Part 3 Virtualized lists
+- [ ] Part 3 Virtualized lists (2026-12-11: the Issues panel windowed and tested, pushed; waiting for CI)
 - [ ] Part 4 Speed check and ready
 
 ## Decisions

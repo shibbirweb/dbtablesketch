@@ -54,6 +54,11 @@ export function generateDiagram(
      * of the one before. Tables that start a row keep the automatic route.
      */
     handShapedLineEvery?: number;
+    /**
+     * Leaves the primary key flag off every this many tables' `id` column, so the core warns
+     * `table_without_primary_key` for each (1: every table, for a long Issues panel, PF-01.3).
+     */
+    withoutPrimaryKeysEvery?: number;
   } = {},
 ): GeneratedDiagram {
   const tables = [];
@@ -66,7 +71,9 @@ export function generateDiagram(
   const parentColumn = (number: number) => generatedId(3, number);
   for (let number = 0; number < tableCount; number++) {
     const tableId = generatedId(1, number);
-    const columns = [column(idColumn(number), "id", { primary_key: true })];
+    const hasPrimaryKey =
+      !options.withoutPrimaryKeysEvery || number % options.withoutPrimaryKeysEvery !== 0;
+    const columns = [column(idColumn(number), "id", { primary_key: hasPrimaryKey })];
     if (number > 0) {
       columns.push(column(parentColumn(number), "parent_id", { nullable: true }));
     }
