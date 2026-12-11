@@ -68,7 +68,7 @@ The parts run one at a time, in order.
 
 - [x] Plan drafted 2026-12-12.
 - [x] Part 1 Core warnings
-- [ ] Part 2 Issue fixes
+- [x] Part 2 Issue fixes
 - [ ] Part 3 Link suggestion
 - [ ] Part 4 Parity and ready
 
@@ -84,6 +84,8 @@ The parts run one at a time, in order.
 
 ## Handoff
 
-- In progress: part 2. Done so far: `features/issues/issue-fixes.ts` (the registry), `issue-fixes.test.ts` (8 tests named EX-12.5), the editor wiring (commit `67a3c0b`), `tests/e2e/issues-fixes.spec.ts` (4 tests on both pages) with the panel helpers moved to `tests/e2e/issues-pages.ts`. The performance job failed on `f6497d4` (findings P2); the fix builds each fix only for the rows the panel draws (a `fix` getter in the editor's mapping). Left: CI on that fix, `findings.md` Results for X1 to X4, Status.
-- Decisions: D7.
+- Done: part 2. `apps/web/src/lib/features/issues/issue-fixes.ts`: a registry keyed by issue code (`table_without_primary_key` "Add an id primary key", `id_column_without_relationship` "Link to `<table>.<column>`", `foreign_key_without_index` "Add an index", `one_to_one_not_unique` "Make it unique"), each `apply` reading the table through `session.objectDetail` and sending one undoable change; labels in `i18n/en.ts` `issueFixes`. `features/shell/diagram-editor.svelte`: `issueFixContext` and a `fix` getter on each core issue, built only for the rows the windowed panel draws and only while the diagram can be edited (D7, P2). `RelationshipActions.link` takes `isSelected = true`; the fix passes false (D7). Tests: 8 Vitest `EX-12.5` in `issue-fixes.test.ts`, 4 Playwright `EX-12.5` on both pages in `tests/e2e/issues-fixes.spec.ts`, helpers moved to `tests/e2e/issues-pages.ts`. Commits `67a3c0b`, `f6497d4`, `00af493` and this one. CI on `00af493`: 29 of 29 check runs success (performance on its re-run, findings P2).
+- Left: parts 3 and 4. Part 3 can read the target column's name the same way, only for the rows it draws (`details.table(target)`), never in a mapping over every issue (P2: the speed diagrams have about 570 unlinked `parent_id` columns).
+- Decisions: D7 (Link to selects nothing; fixes only while editable).
+- Files: the above; `findings.md` X1 to X4 Results, P2, Tests and comparisons (part 2).
 - Open questions: none.
