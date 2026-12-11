@@ -39,7 +39,6 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Changed
 
-- Panning a large diagram zoomed out is smoother: tables and lines just outside the view are drawn ahead, a few at a time, and stay drawn while you pan back and forth.
 - In an open table in the Tables list, the indexes come right after the columns, above Templates, Add index and Add column, and Add index has the index icon, as in the design preview.
 - The zoom menu in the canvas controls lists only the zoom steps, Fit to view and Zoom to selection, as in the design preview; Reset all positions stays in the canvas options menu (`...`).
 - Zoomed out below 25%, tables show as name-only header cards and lines keep their end markers and labels, the same as Table names only (with 500 or more lines around the view they are drawn without them, so panning stays smooth), and the Issues panel stays quick with thousands of issues.

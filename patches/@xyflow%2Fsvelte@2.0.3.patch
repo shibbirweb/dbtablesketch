@@ -1,169 +1,22 @@
-diff --git a/node_modules/@xyflow/svelte/.bun-tag-70bc43f7da4010d3 b/.bun-tag-70bc43f7da4010d3
-new file mode 100644
-index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 diff --git a/dist/store/initial-store.svelte.js b/dist/store/initial-store.svelte.js
-index 09ef666d3522feebdf8d54ab3dfd6f4aee8ef576..fb6020c346653d69369a084c951c6e6b68169566 100644
+index 09ef666d3522feebdf8d54ab3dfd6f4aee8ef576..d8b57517f5aa76dc6e38302041211ec798934672 100644
 --- a/dist/store/initial-store.svelte.js
 +++ b/dist/store/initial-store.svelte.js
-@@ -1,5 +1,5 @@
- /* eslint-disable svelte/prefer-svelte-reactivity */
--import { infiniteExtent, SelectionMode, ConnectionMode, createDevWarn, adoptUserNodes, getViewportForBounds, updateConnectionLookup, initialConnection, mergeAriaLabelConfig, defaultFitViewPadding, EdgeChangeset, NodeChangeset, getInternalNodesBounds, createMarkerIds, pointToRendererPoint, fitViewport } from '@xyflow/system';
-+import { isEdgeVisible, infiniteExtent, SelectionMode, ConnectionMode, createDevWarn, adoptUserNodes, getViewportForBounds, updateConnectionLookup, initialConnection, mergeAriaLabelConfig, defaultFitViewPadding, EdgeChangeset, NodeChangeset, getInternalNodesBounds, createMarkerIds, pointToRendererPoint, fitViewport } from '@xyflow/system';
- import { untrack } from 'svelte';
- const devWarn = createDevWarn('Svelte Flow', 'https://svelteflow.dev/');
- import DefaultNode from '../components/nodes/DefaultNode.svelte';
-@@ -185,6 +185,12 @@ export function getInitialStore(signals) {
-         connectionLookup = new Map();
-         edgeLookup = new Map();
-         _prevVisibleEdges = new Map();
-+        // DBTableSketch patch (PF-01.4): what was shown last, and a tick that shows the next few
-+        // elements near the view once a frame until every one is shown.
-+        _shownNodeIds = new Set();
-+        _shownEdgeIds = new Set();
-+        _isShowingMore = false;
-+        _showMoreTick = $state(0);
-         visible = $derived.by(() => {
-             const { 
-             // We need to access this._nodes to trigger on changes
-@@ -192,6 +198,7 @@ export function getInitialStore(signals) {
-             nodes, _edges: edges, _prevVisibleEdges: previousEdges, nodeLookup, connectionMode, onerror, onlyRenderVisibleElements, defaultEdgeOptions, zIndexMode } = this;
-             let visibleNodes;
-             let visibleEdges;
-+            let edgesForReuse;
-             const options = {
-                 edges,
-                 defaultEdgeOptions,
-@@ -205,22 +212,126 @@ export function getInitialStore(signals) {
-             if (onlyRenderVisibleElements) {
-                 // We only subscribe to viewport, width, height if onlyRenderVisibleElements is true
-                 const { viewport, width, height } = this;
-+                void this._showMoreTick;
-+                // DBTableSketch patch (PF-01.4): nodes and edges were mounted the step they met
-+                // the view and unmounted the step they left it, so on a large diagram zoomed out
-+                // a row of tables and their lines crossing the edge was mounted or unmounted in
-+                // one frame (long tasks of 50 to 70 ms at 2,000 tables and 15%). Now everything
-+                // in the view is shown at once as before; what lies just around it (a fifth of
-+                // the view on each side) is shown ahead, a few a frame; and what is shown stays
-+                // until it leaves a wider margin (0.45 of the view), so panning back and forth
-+                // mounts nothing again. Nodes stay in the store's order, so a node coming into
-+                // view never moves the mounted ones in the keyed each block.
-                 const transform = [viewport.x, viewport.y, viewport.zoom];
--                visibleNodes = getVisibleNodes(nodeLookup, transform, width, height);
--                visibleEdges = getLayoutedEdges({
-+                const areaAround = (share) => {
-+                    const marginX = width * share;
-+                    const marginY = height * share;
-+                    return {
-+                        transform: [viewport.x + marginX, viewport.y + marginY, viewport.zoom],
-+                        width: width + 2 * marginX,
-+                        height: height + 2 * marginY
-+                    };
-+                };
-+                const aheadArea = areaAround(0.2);
-+                const keptArea = areaAround(0.45);
-+                const shownAheadPerFrame = 12;
-+                // Where a node meets the view: 0 in it, 1 ahead, 2 kept, 3 further. A node not yet
-+                // measured, dragged or without a size counts as in view, as in getNodesInside.
-+                const viewLeft = -viewport.x / viewport.zoom;
-+                const viewTop = -viewport.y / viewport.zoom;
-+                const viewWidth = width / viewport.zoom;
-+                const viewHeight = height / viewport.zoom;
-+                const meetsArea = (x, y, nodeWidth, nodeHeight, share) => {
-+                    const marginX = viewWidth * share;
-+                    const marginY = viewHeight * share;
-+                    return (x < viewLeft + viewWidth + marginX &&
-+                        x + nodeWidth > viewLeft - marginX &&
-+                        y < viewTop + viewHeight + marginY &&
-+                        y + nodeHeight > viewTop - marginY);
-+                };
-+                const placeOf = (node) => {
-+                    const nodeWidth = node.measured.width ?? node.width ?? node.initialWidth ?? 0;
-+                    const nodeHeight = node.measured.height ?? node.height ?? node.initialHeight ?? 0;
-+                    if (!node.internals.handleBounds || node.dragging || nodeWidth * nodeHeight === 0) {
-+                        return 0;
-+                    }
-+                    const { x, y } = node.internals.positionAbsolute;
-+                    if (meetsArea(x, y, nodeWidth, nodeHeight, 0)) {
-+                        return 0;
-+                    }
-+                    if (meetsArea(x, y, nodeWidth, nodeHeight, 0.2)) {
-+                        return 1;
-+                    }
-+                    return meetsArea(x, y, nodeWidth, nodeHeight, 0.45) ? 2 : 3;
-+                };
-+                const edgesKept = getLayoutedEdges({
-                     ...options,
-                     onlyRenderVisible: true,
--                    visibleNodes,
--                    transform,
--                    width,
--                    height
-+                    visibleNodes: new Map(),
-+                    transform: keptArea.transform,
-+                    width: keptArea.width,
-+                    height: keptArea.height
+@@ -215,6 +215,17 @@ export function getInitialStore(signals) {
+                     width,
+                     height
                  });
-+                let shownAhead = 0;
-+                let isMoreAhead = false;
-+                visibleEdges = new Map();
-+                const edgeEndIds = new Set();
-+                for (const [id, edge] of edgesKept) {
-+                    const ends = { sourceNode: edge.sourceNode, targetNode: edge.targetNode };
-+                    let isShown = this._shownEdgeIds.has(id) || isEdgeVisible({ ...ends, transform, width, height });
-+                    if (!isShown && isEdgeVisible({ ...ends, ...aheadArea })) {
-+                        isShown = shownAhead < shownAheadPerFrame;
-+                        if (isShown) {
-+                            shownAhead += 1;
-+                        }
-+                        else {
-+                            isMoreAhead = true;
-+                        }
-+                    }
-+                    if (isShown) {
-+                        visibleEdges.set(id, edge);
-+                        edgeEndIds.add(edge.source);
-+                        edgeEndIds.add(edge.target);
-+                    }
-+                }
-+                visibleNodes = new Map();
++                // DBTableSketch patch (PF-01.4): the ends of visible edges were appended to the
++                // visible nodes, so a node that panned into view changed its place in the list
++                // and the keyed each block moved hundreds of mounted nodes in one frame. The
++                // visible nodes are kept in the store's order instead.
++                const visibleInStoreOrder = new Map();
 +                for (const [id, node] of nodeLookup) {
-+                    if (node.hidden) {
-+                        continue;
-+                    }
-+                    const place = placeOf(node);
-+                    let isShown = place === 0 ||
-+                        edgeEndIds.has(id) ||
-+                        (place <= 2 && this._shownNodeIds.has(id));
-+                    if (!isShown && place === 1) {
-+                        isShown = shownAhead < shownAheadPerFrame;
-+                        if (isShown) {
-+                            shownAhead += 1;
-+                        }
-+                        else {
-+                            isMoreAhead = true;
-+                        }
-+                    }
-+                    if (isShown) {
-+                        visibleNodes.set(id, node);
++                    if (visibleNodes.has(id)) {
++                        visibleInStoreOrder.set(id, node);
 +                    }
 +                }
-+                edgesForReuse = edgesKept;
-+                this._shownNodeIds = new Set(visibleNodes.keys());
-+                this._shownEdgeIds = new Set(visibleEdges.keys());
-+                if (isMoreAhead && !this._isShowingMore) {
-+                    this._isShowingMore = true;
-+                    requestAnimationFrame(() => {
-+                        this._isShowingMore = false;
-+                        this._showMoreTick += 1;
-+                    });
-+                }
++                visibleNodes = visibleInStoreOrder;
              }
              else {
                  visibleNodes = this.nodeLookup;
-                 visibleEdges = getLayoutedEdges(options);
-             }
--            this._prevVisibleEdges = visibleEdges;
-+            this._prevVisibleEdges = edgesForReuse ?? visibleEdges;
-             return {
-                 nodes: visibleNodes,
-                 edges: visibleEdges
