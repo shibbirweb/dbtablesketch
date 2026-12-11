@@ -609,6 +609,16 @@ export async function lassoThenPan(page: Page): Promise<FrameReport> {
   const selectedCount = await page.locator(".svelte-flow__node.selected").count();
   expect(selectedCount, "the lasso selected several tables").toBeGreaterThan(1);
   await page.getByRole("button", { name: "Pan", exact: true }).click();
+  // Picking the Pan tool restyles every mounted table (they stop being draggable). The plain pan
+  // picks it before measuring, so here too that frame renders before the pan is measured (D6 of
+  // the steady pan plan): the measured pan is the same strokes, without the tool switch.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  await page.waitForTimeout(200);
   const panReport = await panInASquare(page);
   return {
     ...panReport,
