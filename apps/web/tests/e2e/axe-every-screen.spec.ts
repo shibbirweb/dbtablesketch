@@ -43,11 +43,19 @@ async function checkDialog(
   dialogName: string | RegExp,
   open: () => Promise<void>,
   where: string,
+  closeButtonName?: string,
 ) {
   await open();
   await expect(page.getByRole("dialog", { name: dialogName })).toBeVisible();
   await expectNoAxeViolations(page, where);
-  await page.keyboard.press("Escape");
+  if (closeButtonName) {
+    await page
+      .getByRole("dialog", { name: dialogName })
+      .getByRole("button", { name: closeButtonName })
+      .click();
+  } else {
+    await page.keyboard.press("Escape");
+  }
   await expect(page.getByRole("dialog", { name: dialogName })).toHaveCount(0);
 }
 
@@ -87,6 +95,8 @@ test.describe("axe on every screen", () => {
     test(`TH-04.4 the editor on both pages: plain, a selected table, comments shown, the Issues panel open, the relationship popup (${side})`, async ({
       page,
     }) => {
+      // Ten axe runs on a full editor take longer than the default 30 seconds.
+      test.setTimeout(120_000);
       await openSample(page, side);
       await inBothThemes(page, () => expectNoAxeViolations(page, `the editor, ${side}`));
 
@@ -242,6 +252,7 @@ test.describe("axe on every screen", () => {
         "Save changes before leaving?",
         () => page.getByRole("link", { name: "Back to your diagrams" }).click(),
         "the Leave without saving dialog",
+        "Cancel",
       ),
     );
   });
