@@ -3,7 +3,14 @@
 // growing `switch`. A builder only names the fix, at once, from what the editor already holds;
 // its `apply` reads the table's detail through the session and sends existing protocol
 // operations as one undoable change (D14), so the UI never touches the model.
-import type { Column, Id, Issue, Operation, Table } from "@dbtablesketch/core-protocol";
+import type {
+  Column,
+  Id,
+  Issue,
+  Operation,
+  SuggestedLink,
+  Table,
+} from "@dbtablesketch/core-protocol";
 
 import type { LinkEnd } from "#lib/features/canvas/relationship-kinds.ts";
 import { keyTypeOperations, type ColumnKeyType } from "#lib/features/tables-panel/column-keys.ts";
@@ -110,11 +117,15 @@ const addPrimaryKey: IssueFixBuilder = (issue, context) => {
   };
 };
 
-const linkToSuggestedColumn: IssueFixBuilder = (issue, context) => {
-  const suggestedLink = issue.suggested_link;
-  if (!suggestedLink) {
-    return undefined;
-  }
+/**
+ * The suggested target as "<table>.<column>", from the light index and a detail the editor
+ * already holds, or undefined until both are there (shared by the Issues panel's fix and the
+ * Tables list's suggestion, RL-01.3).
+ */
+export function suggestedLinkLabel(
+  suggestedLink: SuggestedLink,
+  context: Pick<IssueFixContext, "tableName" | "loadedTable">,
+): string | undefined {
   const targetTableName = context.tableName(suggestedLink.table_id);
   const targetColumnName = context
     .loadedTable(suggestedLink.table_id)
@@ -122,30 +133,48 @@ const linkToSuggestedColumn: IssueFixBuilder = (issue, context) => {
   if (targetTableName === undefined || targetColumnName === undefined) {
     return undefined;
   }
-  const targetLabel = `${targetTableName}.${targetColumnName}`;
+  return `${targetTableName}.${targetColumnName}`;
+}
+
+/**
+ * Links a column to its suggested target as one undo step, reading both tables' current details
+ * first, and selects nothing, as the design preview's `linkColumns` (D7). Shared by the Issues
+ * panel's fix and the Tables list's suggestion (RL-01.3).
+ */
+export async function linkToSuggestedTarget(
+  source: { tableId: Id; columnId: Id },
+  suggestedLink: SuggestedLink,
+  context: Pick<IssueFixContext, "tableDetail" | "link">,
+): Promise<void> {
+  const [sourceTable, targetTable] = await Promise.all([
+    context.tableDetail(source.tableId),
+    context.tableDetail(suggestedLink.table_id),
+  ]);
+  const sourceColumn = sourceTable?.columns.find((column) => column.id === source.columnId);
+  const targetColumn = targetTable?.columns.find((column) => column.id === suggestedLink.column_id);
+  if (!sourceTable || !sourceColumn || !targetTable || !targetColumn) {
+    return;
+  }
+  await context.link(linkEndOf(sourceTable, sourceColumn), linkEndOf(targetTable, targetColumn), {
+    source: `${sourceTable.name}.${sourceColumn.name}`,
+    target: `${targetTable.name}.${targetColumn.name}`,
+  });
+}
+
+const linkToSuggestedColumn: IssueFixBuilder = (issue, context) => {
+  const suggestedLink = issue.suggested_link;
+  const [tableId, columnId] = issue.object_ids;
+  if (!suggestedLink || !tableId || !columnId) {
+    return undefined;
+  }
+  const targetLabel = suggestedLinkLabel(suggestedLink, context);
+  if (targetLabel === undefined) {
+    return undefined;
+  }
   return {
     label: fixMessages.linkTo(targetLabel),
     apply: () => {
-      void (async () => {
-        const [source, targetTable] = await Promise.all([
-          tableAndColumnOf(issue, context),
-          context.tableDetail(suggestedLink.table_id),
-        ]);
-        const targetColumn = targetTable?.columns.find(
-          (column) => column.id === suggestedLink.column_id,
-        );
-        if (!source || !targetTable || !targetColumn) {
-          return;
-        }
-        await context.link(
-          linkEndOf(source.table, source.column),
-          linkEndOf(targetTable, targetColumn),
-          {
-            source: `${source.table.name}.${source.column.name}`,
-            target: `${targetTable.name}.${targetColumn.name}`,
-          },
-        );
-      })();
+      void linkToSuggestedTarget({ tableId, columnId }, suggestedLink, context);
     },
   };
 };
