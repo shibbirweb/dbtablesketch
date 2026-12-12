@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 360 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12) |
+| **Feature acceptance** | 0 / 175 features accepted, 362 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 184 Todo, 149 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -106,7 +106,11 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     SQL, sqlparser pinned `=0.64.0` with a CI check; the reader reads
     sqlparser's tokens, D3 reworded; all 13 SQL fixtures give the
     TypeScript payload; CR-03.5, CR-03.6, CR-03.12; 107 of 116 checks
-    pass natively). Next: exports and `clipboard.copy` (CR-03.7, CR-03.8), the catalog,
+    pass natively). Export merged (#686: `export` with scope and
+    options, JSON, DBML and SQL for MySQL and PostgreSQL, `clipboard.copy`;
+    CR-03.7 and CR-03.8 proved byte for byte on shared fixtures in
+    `packages/core-protocol/fixtures/export/`; 114 of 116 checks pass
+    natively). Next: the catalog,
     `layout.auto` (CR-03.10) and `ts-rs` (CR-03.13); CR-03.3 is ticked
     when no check is skipped. Then CR-04, then SV-01 onward. The writer
     should refuse a document that breaks the schema as `writeDiagramFile`
@@ -134,7 +138,16 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-13): nothing. SQL import merged and folded (#681
+- In flight (2026-12-13): nothing. Export merged and folded (#686 for
+  #252, part issues #683 to #685, all on Opus; plan in
+  `archive/rust-core-export/`, choices in its D1 to D6: exporters always
+  built, outside the `import` feature; `clipboard.copy` JSON sorts layout
+  maps by id where TypeScript keeps the document's order (D4, no
+  criterion asks for those bytes); import fixtures' diagrams as SQL
+  export cases). Next: CR-03's last task, `catalog.get`, `layout.auto`
+  (CR-03.10, then CR-03.3 with no check skipped) and `ts-rs` types
+  (CR-03.13), planned as `rust-core-catalog-layout-types` (Next up 2).
+- SQL import merged and folded (#681
   for #252, part issues #677 to #680, all on Opus; plan in
   `archive/rust-core-import/`, choices in its D1 to D12: import jobs
   advanced in 20 ms slices by `Core::run_pending_work`, the splitter a
@@ -142,9 +155,7 @@ in [HISTORY.md](HISTORY.md).
   whole payload compared on shared fixtures in
   `packages/core-protocol/fixtures/sql-import/`, a `conformance` cargo
   profile for the harness). The fold moved the `// AC:` markers above
-  the import tests, where `scripts/acceptance.ts` reads them. Next:
-  CR-03's exports and `clipboard.copy` task (Next up 2; 9 checks still
-  skipped: export 3, clipboard 4, catalog 1, auto layout 1).
+  the import tests, where `scripts/acceptance.ts` reads them.
 - The Rust core's session and editing
   merged and folded (#670 for #252, part issues #665 to #669, all on
   Opus; plan in `archive/rust-core-editing/`, choices in its D1 to D15:
@@ -737,3 +748,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   360 / 537; 107 of 116 conformance checks pass natively; D3 reworded
   (a reader over sqlparser's tokens); the plan archived. CR-03's exports
   and `clipboard.copy` task next.
+- 2026-12-13: The Rust core exports SQL, JSON and DBML and copies to the
+  clipboard (#686 for #252, three parts on Opus): CR-03.7 and CR-03.8
+  ticked, 362 / 537; 114 of 116 conformance checks pass natively (the
+  other 2 need `catalog.get` and `layout.auto`); the plan archived.
+  CR-03's last task (catalog, auto layout, `ts-rs`) next.
