@@ -102,7 +102,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Local: `bun run check`, `bun run test` (whole workspace), `cargo test --locked` (also `-p dbtablesketch-core --features typescript`, 353 tests), clippy both ways, `cargo fmt --check`, the generation check (141 files match), the conformance harness (1 pass, `passing-checks.txt` unchanged), `bun scripts/acceptance.ts` (CR-03 13 of 13); `cargo clean` ran.
 - CI on 162f235 (the part's code head): all 29 checks pass, `rust` on all three systems with the generation step, `performance` (PF-01.5 passed), every e2e shard, CodeQL and `acceptance`.
 - What part 6 repeats for `requests.ts`: the same derive line and attribute patterns (parts 4 and 5); `Scope`, `Detail`, `Rect`, `IndexEntry`, `RenderData`, `TypeCatalog`, `IssueList`, `TextChange` and `Operation` are generated already, so request payloads reference them. Names taken in `generated/`: every name above and in part 4's list. Keep `RequestMap`-style derived maps and runtime lists (`requestTypes`) with `Exact` checks, as `events.ts` and `envelope.ts` now do.
-- Left: part 6. In progress: its proof is committed (request types in `src/protocol/request_types.rs`, generated, `packages/core-protocol/src/generated-requests.test.ts`); the swap, the Rust test and the docs follow.
+- Left: part 6. In progress: its proof (f4208f3) and the swap of `requests.ts` are committed; the Rust test and the docs follow.
 - Decisions: D1 to D12.
 - Files: the Rust files above, `packages/core-protocol/src/generated/` (35 new files), `render.ts`, `catalog.ts`, `events.ts`, `envelope.ts`, `requests.ts`, `index.ts`, this README.
 - Pull request: #693 (draft).
