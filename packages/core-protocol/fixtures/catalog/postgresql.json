@@ -1,0 +1,709 @@
+{
+ "dialect": "postgresql",
+ "types": [
+  {
+   "name": "smallint",
+   "aliases": [
+    "int2"
+   ],
+   "params": [],
+   "family": "integer",
+   "supports": [
+    "auto_increment",
+    "array"
+   ],
+   "description": "2-byte integer"
+  },
+  {
+   "name": "integer",
+   "aliases": [
+    "int",
+    "int4"
+   ],
+   "params": [],
+   "family": "integer",
+   "supports": [
+    "auto_increment",
+    "array"
+   ],
+   "description": "4-byte integer"
+  },
+  {
+   "name": "bigint",
+   "aliases": [
+    "int8"
+   ],
+   "params": [],
+   "family": "integer",
+   "supports": [
+    "auto_increment",
+    "array"
+   ],
+   "description": "8-byte integer"
+  },
+  {
+   "name": "decimal",
+   "aliases": [
+    "numeric"
+   ],
+   "params": [
+    {
+     "name": "precision",
+     "required": false,
+     "default": 10
+    },
+    {
+     "name": "scale",
+     "required": false,
+     "default": 2
+    }
+   ],
+   "family": "decimal",
+   "supports": [
+    "array"
+   ],
+   "description": "exact number with fixed digits"
+  },
+  {
+   "name": "real",
+   "aliases": [
+    "float4"
+   ],
+   "params": [],
+   "family": "float",
+   "supports": [
+    "array"
+   ],
+   "description": "4-byte floating point"
+  },
+  {
+   "name": "double precision",
+   "aliases": [
+    "float8",
+    "double",
+    "float"
+   ],
+   "params": [],
+   "family": "float",
+   "supports": [
+    "array"
+   ],
+   "description": "8-byte floating point"
+  },
+  {
+   "name": "smallserial",
+   "aliases": [
+    "serial2"
+   ],
+   "params": [],
+   "family": "integer",
+   "supports": [],
+   "description": "auto 2-byte integer"
+  },
+  {
+   "name": "serial",
+   "aliases": [
+    "serial4"
+   ],
+   "params": [],
+   "family": "integer",
+   "supports": [],
+   "description": "auto 4-byte integer"
+  },
+  {
+   "name": "bigserial",
+   "aliases": [
+    "serial8"
+   ],
+   "params": [],
+   "family": "integer",
+   "supports": [],
+   "description": "auto 8-byte integer"
+  },
+  {
+   "name": "money",
+   "aliases": [],
+   "params": [],
+   "family": "decimal",
+   "supports": [
+    "array"
+   ],
+   "description": "currency amount"
+  },
+  {
+   "name": "varchar",
+   "aliases": [
+    "character varying"
+   ],
+   "params": [
+    {
+     "name": "length",
+     "required": false,
+     "default": 255
+    }
+   ],
+   "family": "string",
+   "supports": [
+    "array"
+   ],
+   "description": "variable length, with a limit"
+  },
+  {
+   "name": "char",
+   "aliases": [
+    "character",
+    "bpchar"
+   ],
+   "params": [
+    {
+     "name": "length",
+     "required": false,
+     "default": 1
+    }
+   ],
+   "family": "string",
+   "supports": [
+    "array"
+   ],
+   "description": "fixed length, padded"
+  },
+  {
+   "name": "text",
+   "aliases": [],
+   "params": [],
+   "family": "text",
+   "supports": [
+    "array"
+   ],
+   "description": "variable length, no limit"
+  },
+  {
+   "name": "date",
+   "aliases": [],
+   "params": [],
+   "family": "date_time",
+   "supports": [
+    "array"
+   ],
+   "description": "calendar date"
+  },
+  {
+   "name": "time",
+   "aliases": [
+    "time without time zone"
+   ],
+   "params": [],
+   "family": "date_time",
+   "supports": [
+    "array"
+   ],
+   "description": "time of day"
+  },
+  {
+   "name": "timetz",
+   "aliases": [
+    "time with time zone"
+   ],
+   "params": [],
+   "family": "date_time",
+   "supports": [
+    "array"
+   ],
+   "description": "time of day with time zone"
+  },
+  {
+   "name": "timestamp",
+   "aliases": [
+    "timestamp without time zone"
+   ],
+   "params": [],
+   "family": "date_time",
+   "supports": [
+    "array"
+   ],
+   "description": "date and time"
+  },
+  {
+   "name": "timestamptz",
+   "aliases": [
+    "timestamp with time zone"
+   ],
+   "params": [],
+   "family": "date_time",
+   "supports": [
+    "array"
+   ],
+   "description": "date and time with time zone"
+  },
+  {
+   "name": "interval",
+   "aliases": [],
+   "params": [],
+   "family": "date_time",
+   "supports": [
+    "array"
+   ],
+   "description": "time span"
+  },
+  {
+   "name": "boolean",
+   "aliases": [
+    "bool"
+   ],
+   "params": [],
+   "family": "boolean",
+   "supports": [
+    "array"
+   ],
+   "description": "true or false"
+  },
+  {
+   "name": "uuid",
+   "aliases": [],
+   "params": [],
+   "family": "uuid",
+   "supports": [
+    "array"
+   ],
+   "description": "universally unique id"
+  },
+  {
+   "name": "jsonb",
+   "aliases": [],
+   "params": [],
+   "family": "json",
+   "supports": [
+    "array"
+   ],
+   "description": "binary JSON, indexable"
+  },
+  {
+   "name": "json",
+   "aliases": [],
+   "params": [],
+   "family": "json",
+   "supports": [
+    "array"
+   ],
+   "description": "JSON text"
+  },
+  {
+   "name": "bytea",
+   "aliases": [],
+   "params": [],
+   "family": "binary",
+   "supports": [
+    "array"
+   ],
+   "description": "binary data"
+  },
+  {
+   "name": "inet",
+   "aliases": [],
+   "params": [],
+   "family": "network",
+   "supports": [
+    "array"
+   ],
+   "description": "IP address"
+  },
+  {
+   "name": "cidr",
+   "aliases": [],
+   "params": [],
+   "family": "network",
+   "supports": [
+    "array"
+   ],
+   "description": "IP network"
+  },
+  {
+   "name": "macaddr",
+   "aliases": [],
+   "params": [],
+   "family": "network",
+   "supports": [
+    "array"
+   ],
+   "description": "MAC address"
+  },
+  {
+   "name": "xml",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "XML document"
+  },
+  {
+   "name": "tsvector",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "full-text search document"
+  },
+  {
+   "name": "point",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [
+    "array"
+   ],
+   "description": "a point on a plane"
+  },
+  {
+   "name": "bit",
+   "aliases": [],
+   "params": [
+    {
+     "name": "length",
+     "required": false,
+     "default": 1
+    }
+   ],
+   "family": "binary",
+   "supports": [
+    "array"
+   ],
+   "description": "fixed length bit string",
+   "is_listed": false
+  },
+  {
+   "name": "varbit",
+   "aliases": [
+    "bit varying"
+   ],
+   "params": [
+    {
+     "name": "length",
+     "required": false,
+     "default": null
+    }
+   ],
+   "family": "binary",
+   "supports": [
+    "array"
+   ],
+   "description": "variable length bit string",
+   "is_listed": false
+  },
+  {
+   "name": "line",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [
+    "array"
+   ],
+   "description": "an infinite line on a plane",
+   "is_listed": false
+  },
+  {
+   "name": "lseg",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [
+    "array"
+   ],
+   "description": "a line segment on a plane",
+   "is_listed": false
+  },
+  {
+   "name": "box",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [
+    "array"
+   ],
+   "description": "a rectangular box on a plane",
+   "is_listed": false
+  },
+  {
+   "name": "path",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [
+    "array"
+   ],
+   "description": "a geometric path on a plane",
+   "is_listed": false
+  },
+  {
+   "name": "polygon",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [
+    "array"
+   ],
+   "description": "a closed geometric path on a plane",
+   "is_listed": false
+  },
+  {
+   "name": "circle",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [
+    "array"
+   ],
+   "description": "a circle on a plane",
+   "is_listed": false
+  },
+  {
+   "name": "geometry",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [
+    "array"
+   ],
+   "description": "PostGIS shape on a plane",
+   "is_listed": false
+  },
+  {
+   "name": "geography",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [
+    "array"
+   ],
+   "description": "PostGIS shape on the earth",
+   "is_listed": false
+  },
+  {
+   "name": "macaddr8",
+   "aliases": [],
+   "params": [],
+   "family": "network",
+   "supports": [
+    "array"
+   ],
+   "description": "MAC address, EUI-64 format",
+   "is_listed": false
+  },
+  {
+   "name": "tsquery",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "full-text search query",
+   "is_listed": false
+  },
+  {
+   "name": "jsonpath",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "SQL/JSON path expression",
+   "is_listed": false
+  },
+  {
+   "name": "pg_lsn",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "log sequence number",
+   "is_listed": false
+  },
+  {
+   "name": "pg_snapshot",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "transaction id snapshot",
+   "is_listed": false
+  },
+  {
+   "name": "txid_snapshot",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "transaction id snapshot, deprecated",
+   "is_listed": false
+  },
+  {
+   "name": "int4range",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "range of integer",
+   "is_listed": false
+  },
+  {
+   "name": "int8range",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "range of bigint",
+   "is_listed": false
+  },
+  {
+   "name": "numrange",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "range of numeric",
+   "is_listed": false
+  },
+  {
+   "name": "tsrange",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "range of timestamp",
+   "is_listed": false
+  },
+  {
+   "name": "tstzrange",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "range of timestamptz",
+   "is_listed": false
+  },
+  {
+   "name": "daterange",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "range of date",
+   "is_listed": false
+  },
+  {
+   "name": "int4multirange",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "list of integer ranges",
+   "is_listed": false
+  },
+  {
+   "name": "int8multirange",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "list of bigint ranges",
+   "is_listed": false
+  },
+  {
+   "name": "nummultirange",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "list of numeric ranges",
+   "is_listed": false
+  },
+  {
+   "name": "tsmultirange",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "list of timestamp ranges",
+   "is_listed": false
+  },
+  {
+   "name": "tstzmultirange",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "list of timestamptz ranges",
+   "is_listed": false
+  },
+  {
+   "name": "datemultirange",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [
+    "array"
+   ],
+   "description": "list of date ranges",
+   "is_listed": false
+  },
+  {
+   "name": "enum",
+   "aliases": [],
+   "params": [],
+   "family": "enum",
+   "supports": [
+    "values",
+    "array"
+   ],
+   "description": "a new named list of values, shared by the columns that pick it"
+  }
+ ],
+ "functions": [
+  "now",
+  "current_timestamp",
+  "current_date",
+  "current_time",
+  "localtime",
+  "localtimestamp",
+  "clock_timestamp",
+  "statement_timestamp",
+  "transaction_timestamp",
+  "gen_random_uuid",
+  "uuid_generate_v4",
+  "uuid_generate_v1",
+  "nextval"
+ ]
+}

@@ -1,0 +1,452 @@
+{
+ "dialect": "mariadb",
+ "types": [
+  {
+   "name": "tinyint",
+   "aliases": [
+    "int1"
+   ],
+   "params": [],
+   "family": "integer",
+   "supports": [
+    "unsigned",
+    "auto_increment"
+   ],
+   "description": "1-byte integer"
+  },
+  {
+   "name": "smallint",
+   "aliases": [
+    "int2"
+   ],
+   "params": [],
+   "family": "integer",
+   "supports": [
+    "unsigned",
+    "auto_increment"
+   ],
+   "description": "2-byte integer"
+  },
+  {
+   "name": "mediumint",
+   "aliases": [
+    "int3",
+    "middleint"
+   ],
+   "params": [],
+   "family": "integer",
+   "supports": [
+    "unsigned",
+    "auto_increment"
+   ],
+   "description": "3-byte integer"
+  },
+  {
+   "name": "int",
+   "aliases": [
+    "integer",
+    "int4"
+   ],
+   "params": [],
+   "family": "integer",
+   "supports": [
+    "unsigned",
+    "auto_increment"
+   ],
+   "description": "4-byte integer"
+  },
+  {
+   "name": "bigint",
+   "aliases": [
+    "int8"
+   ],
+   "params": [],
+   "family": "integer",
+   "supports": [
+    "unsigned",
+    "auto_increment"
+   ],
+   "description": "8-byte integer"
+  },
+  {
+   "name": "decimal",
+   "aliases": [
+    "numeric",
+    "dec",
+    "fixed"
+   ],
+   "params": [
+    {
+     "name": "precision",
+     "required": false,
+     "default": 10
+    },
+    {
+     "name": "scale",
+     "required": false,
+     "default": 2
+    }
+   ],
+   "family": "decimal",
+   "supports": [
+    "unsigned"
+   ],
+   "description": "exact number with fixed digits"
+  },
+  {
+   "name": "float",
+   "aliases": [
+    "float4"
+   ],
+   "params": [],
+   "family": "float",
+   "supports": [
+    "unsigned"
+   ],
+   "description": "4-byte floating point"
+  },
+  {
+   "name": "double",
+   "aliases": [
+    "double precision",
+    "real",
+    "float8"
+   ],
+   "params": [],
+   "family": "float",
+   "supports": [
+    "unsigned"
+   ],
+   "description": "8-byte floating point"
+  },
+  {
+   "name": "bit",
+   "aliases": [],
+   "params": [
+    {
+     "name": "length",
+     "required": false,
+     "default": 1
+    }
+   ],
+   "family": "integer",
+   "supports": [],
+   "description": "bit field"
+  },
+  {
+   "name": "boolean",
+   "aliases": [
+    "bool"
+   ],
+   "params": [],
+   "family": "boolean",
+   "supports": [],
+   "description": "true or false, stored as tinyint(1)"
+  },
+  {
+   "name": "varchar",
+   "aliases": [
+    "character varying",
+    "nvarchar",
+    "national varchar",
+    "nchar varchar"
+   ],
+   "params": [
+    {
+     "name": "length",
+     "required": true,
+     "default": 255
+    }
+   ],
+   "family": "string",
+   "supports": [],
+   "description": "variable length, with a limit"
+  },
+  {
+   "name": "char",
+   "aliases": [
+    "character",
+    "nchar",
+    "national char"
+   ],
+   "params": [
+    {
+     "name": "length",
+     "required": false,
+     "default": 1
+    }
+   ],
+   "family": "string",
+   "supports": [],
+   "description": "fixed length, padded"
+  },
+  {
+   "name": "tinytext",
+   "aliases": [],
+   "params": [],
+   "family": "text",
+   "supports": [],
+   "description": "text up to 255 bytes"
+  },
+  {
+   "name": "text",
+   "aliases": [],
+   "params": [],
+   "family": "text",
+   "supports": [],
+   "description": "text up to 64 KB"
+  },
+  {
+   "name": "mediumtext",
+   "aliases": [
+    "long varchar"
+   ],
+   "params": [],
+   "family": "text",
+   "supports": [],
+   "description": "text up to 16 MB"
+  },
+  {
+   "name": "longtext",
+   "aliases": [],
+   "params": [],
+   "family": "text",
+   "supports": [],
+   "description": "text up to 4 GB"
+  },
+  {
+   "name": "binary",
+   "aliases": [],
+   "params": [
+    {
+     "name": "length",
+     "required": false,
+     "default": 1
+    }
+   ],
+   "family": "binary",
+   "supports": [],
+   "description": "fixed length bytes"
+  },
+  {
+   "name": "varbinary",
+   "aliases": [],
+   "params": [
+    {
+     "name": "length",
+     "required": true,
+     "default": 255
+    }
+   ],
+   "family": "binary",
+   "supports": [],
+   "description": "variable length bytes, with a limit"
+  },
+  {
+   "name": "tinyblob",
+   "aliases": [],
+   "params": [],
+   "family": "binary",
+   "supports": [],
+   "description": "bytes up to 255",
+   "is_listed": false
+  },
+  {
+   "name": "blob",
+   "aliases": [],
+   "params": [],
+   "family": "binary",
+   "supports": [],
+   "description": "bytes up to 64 KB"
+  },
+  {
+   "name": "mediumblob",
+   "aliases": [
+    "long varbinary"
+   ],
+   "params": [],
+   "family": "binary",
+   "supports": [],
+   "description": "bytes up to 16 MB",
+   "is_listed": false
+  },
+  {
+   "name": "longblob",
+   "aliases": [],
+   "params": [],
+   "family": "binary",
+   "supports": [],
+   "description": "bytes up to 4 GB",
+   "is_listed": false
+  },
+  {
+   "name": "enum",
+   "aliases": [],
+   "params": [],
+   "family": "enum",
+   "supports": [
+    "values"
+   ],
+   "description": "one value from a list"
+  },
+  {
+   "name": "set",
+   "aliases": [],
+   "params": [],
+   "family": "set",
+   "supports": [
+    "values"
+   ],
+   "description": "any values from a list"
+  },
+  {
+   "name": "date",
+   "aliases": [],
+   "params": [],
+   "family": "date_time",
+   "supports": [],
+   "description": "calendar date"
+  },
+  {
+   "name": "datetime",
+   "aliases": [],
+   "params": [],
+   "family": "date_time",
+   "supports": [],
+   "description": "date and time"
+  },
+  {
+   "name": "timestamp",
+   "aliases": [],
+   "params": [],
+   "family": "date_time",
+   "supports": [],
+   "description": "date and time, stored as UTC"
+  },
+  {
+   "name": "time",
+   "aliases": [],
+   "params": [],
+   "family": "date_time",
+   "supports": [],
+   "description": "time of day"
+  },
+  {
+   "name": "year",
+   "aliases": [],
+   "params": [],
+   "family": "date_time",
+   "supports": [],
+   "description": "year"
+  },
+  {
+   "name": "json",
+   "aliases": [],
+   "params": [],
+   "family": "json",
+   "supports": [],
+   "description": "JSON document"
+  },
+  {
+   "name": "geometry",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [],
+   "description": "any shape",
+   "is_listed": false
+  },
+  {
+   "name": "point",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [],
+   "description": "a point",
+   "is_listed": false
+  },
+  {
+   "name": "linestring",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [],
+   "description": "a line",
+   "is_listed": false
+  },
+  {
+   "name": "polygon",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [],
+   "description": "a polygon",
+   "is_listed": false
+  },
+  {
+   "name": "multipoint",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [],
+   "description": "a collection of points",
+   "is_listed": false
+  },
+  {
+   "name": "multilinestring",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [],
+   "description": "a collection of lines",
+   "is_listed": false
+  },
+  {
+   "name": "multipolygon",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [],
+   "description": "a collection of polygons",
+   "is_listed": false
+  },
+  {
+   "name": "geometrycollection",
+   "aliases": [
+    "geomcollection"
+   ],
+   "params": [],
+   "family": "spatial",
+   "supports": [],
+   "description": "a collection of any shapes",
+   "is_listed": false
+  },
+  {
+   "name": "vector",
+   "aliases": [],
+   "params": [
+    {
+     "name": "length",
+     "required": false,
+     "default": 2048
+    }
+   ],
+   "family": "other",
+   "supports": [],
+   "description": "list of 4-byte floats, for embeddings (MySQL 9)",
+   "is_listed": false
+  }
+ ],
+ "functions": [
+  "current_timestamp",
+  "now",
+  "current_date",
+  "curdate",
+  "current_time",
+  "curtime",
+  "localtime",
+  "localtimestamp",
+  "utc_timestamp",
+  "uuid"
+ ]
+}

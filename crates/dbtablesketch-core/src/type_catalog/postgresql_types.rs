@@ -139,3 +139,21 @@ pub static POSTGRESQL_TYPES: &[Type] = &[
     )
     .supports(VALUES_AND_ARRAY),
 ];
+
+/// Functions a PostgreSQL default value may call, lowercase and without parentheses: a default
+/// naming one is an expression (CO-05.1).
+pub static POSTGRESQL_FUNCTIONS: &[&str] = &[
+    "now",
+    "current_timestamp",
+    "current_date",
+    "current_time",
+    "localtime",
+    "localtimestamp",
+    "clock_timestamp",
+    "statement_timestamp",
+    "transaction_timestamp",
+    "gen_random_uuid",
+    "uuid_generate_v4",
+    "uuid_generate_v1",
+    "nextval",
+];

@@ -45,5 +45,8 @@ packages/core-protocol/fixtures/sql-import/
 # Export answers, written by export-fixtures.test.ts exactly as the export request returns them.
 packages/core-protocol/fixtures/export/
 
+# Catalogs, written by catalog-fixtures.test.ts exactly as typeCatalog returns them.
+packages/core-protocol/fixtures/catalog/
+
 # The split-plan-skill, vendored as its installer copies it (update with the installer, never by hand).
 .claude/skills/

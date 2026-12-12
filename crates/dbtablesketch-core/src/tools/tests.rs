@@ -1,5 +1,5 @@
-//! `clipboard.copy` on the file format fixtures, checked against what the TypeScript core answers
-//! (`tool-requests.ts`, `clipboard.ts`, `write-dbml.ts`).
+//! `catalog.get`, and `clipboard.copy` on the file format fixtures, checked against what the
+//! TypeScript core answers (`tool-requests.ts`, `type-catalog/`, `clipboard.ts`, `write-dbml.ts`).
 
 use serde_json::{Value, json};
 
@@ -166,4 +166,86 @@ fn a_read_only_diagram_copies_too() {
     let mut session = ClipboardSession::with_file(NEWER_DIAGRAM_FILE);
     let (json_text, _) = session.copy(json!([USERS_TABLE_ID]));
     assert!(json_text.contains(r#""name":"users""#), "{json_text}");
+}
+
+fn catalog_answer(session: &mut ClipboardSession, payload: Value) -> Value {
+    session.send("catalog.get", payload)
+}
+
+#[test]
+fn catalog_get_refuses_a_dialect_it_does_not_know() {
+    let mut session = ClipboardSession::without_document();
+    for payload in [
+        json!({ "dialect": "oracle" }),
+        json!({ "dialect": "MySQL" }),
+        json!({ "dialect": 1 }),
+        json!({}),
+    ] {
+        let response = catalog_answer(&mut session, payload);
+        assert_eq!(
+            response["error"],
+            json!({
+                "code": "invalid_request",
+                "message": "dialect must be one of mysql, mariadb, postgresql, sqlserver, sqlite",
+            })
+        );
+    }
+}
+
+#[test]
+fn catalog_get_needs_no_document_and_mariadb_reads_mysql() {
+    let mut session = ClipboardSession::without_document();
+    let mysql = catalog_answer(&mut session, json!({ "dialect": "mysql" }));
+    let mariadb = catalog_answer(&mut session, json!({ "dialect": "mariadb" }));
+    assert_eq!(mysql["ok"], json!(true), "{mysql}");
+    assert_eq!(mariadb["result"]["dialect"], json!("mariadb"));
+    assert_eq!(mariadb["result"]["types"], mysql["result"]["types"]);
+    assert_eq!(mariadb["result"]["functions"], mysql["result"]["functions"]);
+    assert_eq!(mysql["result"]["functions"][0], json!("current_timestamp"));
+}
+
+#[test]
+fn catalog_get_writes_types_as_the_typescript_core_does() {
+    let mut session = ClipboardSession::without_document();
+    let postgresql = catalog_answer(&mut session, json!({ "dialect": "postgresql" }));
+    let types = postgresql["result"]["types"]
+        .as_array()
+        .expect("a list of types");
+    let varchar = types
+        .iter()
+        .find(|catalog_type| catalog_type["name"] == json!("varchar"))
+        .expect("varchar");
+    assert_eq!(
+        as_written(varchar),
+        json!({
+            "name": "varchar",
+            "aliases": ["character varying"],
+            "params": [{ "name": "length", "required": false, "default": 255 }],
+            "family": "string",
+            "supports": ["array"],
+            "description": "variable length, with a limit",
+        })
+    );
+    let search_only = types
+        .iter()
+        .filter(|catalog_type| catalog_type.get("is_listed").is_some())
+        .collect::<Vec<_>>();
+    assert!(!search_only.is_empty());
+    assert!(
+        search_only
+            .iter()
+            .all(|catalog_type| catalog_type["is_listed"] == json!(false))
+    );
+}
+
+#[test]
+fn catalog_get_gives_empty_lists_for_sql_server_and_sqlite() {
+    let mut session = ClipboardSession::without_document();
+    for dialect in ["sqlserver", "sqlite"] {
+        let response = catalog_answer(&mut session, json!({ "dialect": dialect }));
+        assert_eq!(
+            response["result"],
+            json!({ "dialect": dialect, "types": [], "functions": [] })
+        );
+    }
 }

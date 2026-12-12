@@ -19,6 +19,7 @@ another protocol version is refused with invalid_request
 apply announces changed, history and dirty before its response, one revision per change
 apply without operations fails with invalid_request
 batches with the same merge_key are one undo step
+catalog.get lists a dialect's types with aliases, params, families and attributes, and its default functions, without a document
 check.add adds a check to a column; undo restores the diagram and redo applies it again
 check.delete deletes a column check; undo restores the diagram and redo applies it again
 check.update changes a check's expression; undo restores the diagram and redo applies it again

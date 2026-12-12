@@ -111,3 +111,18 @@ pub static MYSQL_TYPES: &[Type] = &[
     )
     .params(&VECTOR_LENGTH),
 ];
+
+/// Functions a MySQL default value may call, lowercase and without parentheses: a default naming
+/// one is an expression (CO-05.1).
+pub static MYSQL_FUNCTIONS: &[&str] = &[
+    "current_timestamp",
+    "now",
+    "current_date",
+    "curdate",
+    "current_time",
+    "curtime",
+    "localtime",
+    "localtimestamp",
+    "utc_timestamp",
+    "uuid",
+];

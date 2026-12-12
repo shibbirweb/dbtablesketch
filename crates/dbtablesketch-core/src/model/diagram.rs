@@ -21,6 +21,15 @@ pub enum Dialect {
 }
 
 impl Dialect {
+    /// Every dialect, in the order the protocol lists them.
+    pub const ALL: [Self; 5] = [
+        Self::Mysql,
+        Self::Mariadb,
+        Self::Postgresql,
+        Self::Sqlserver,
+        Self::Sqlite,
+    ];
+
     /// The dialect's name in messages, such as `PostgreSQL`.
     pub fn display_name(self) -> &'static str {
         match self {
