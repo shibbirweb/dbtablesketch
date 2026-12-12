@@ -1,0 +1,13 @@
+[package]
+name = "sqlparser-coverage"
+version = "0.0.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+# An empty workspace table keeps this spike out of the repository's Cargo
+# workspace, so `cargo test` at the root and CI never build it.
+[workspace]
+
+[dependencies]
+sqlparser = "=0.64.0"
