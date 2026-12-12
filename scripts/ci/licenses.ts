@@ -1,6 +1,6 @@
 // Fails when an installed JavaScript package has a license that is not AGPL-compatible
 // (AGENTS.md: only AGPL-compatible dependencies). Exceptions need a reason in
-// license-exceptions.json. Rust crates get cargo-deny once they have dependencies (Phase 1b).
+// license-exceptions.json. Rust crates are checked with the same list by crate-licenses.ts.
 //
 //     bun scripts/ci/licenses.ts
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
@@ -34,17 +34,43 @@ export const allowedLicenses = new Set([
   "AGPL-3.0-or-later",
 ]);
 
+/** Splits an SPDX expression on a keyword (`OR`, `AND`) outside parentheses. */
+function splitOutsideParentheses(expression: string, keyword: "OR" | "AND"): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  const separator = ` ${keyword} `;
+  for (let index = 0; index < expression.length; index += 1) {
+    const character = expression[index];
+    if (character === "(") {
+      depth += 1;
+    } else if (character === ")") {
+      depth -= 1;
+    } else if (
+      depth === 0 &&
+      expression.slice(index, index + separator.length).toUpperCase() === separator
+    ) {
+      parts.push(expression.slice(start, index));
+      start = index + separator.length;
+    }
+  }
+  parts.push(expression.slice(start));
+  return parts;
+}
+
 /** Whether an SPDX expression is acceptable: `OR` needs one allowed side, `AND` needs both. */
 export function isAllowed(expression: string): boolean {
-  const trimmed = expression
-    .trim()
-    .replace(/^\((.*)\)$/, "$1")
-    .trim();
-  if (/\s+OR\s+/i.test(trimmed)) {
-    return trimmed.split(/\s+OR\s+/i).some(isAllowed);
+  const trimmed = expression.trim();
+  const orParts = splitOutsideParentheses(trimmed, "OR");
+  if (orParts.length > 1) {
+    return orParts.some(isAllowed);
   }
-  if (/\s+AND\s+/i.test(trimmed)) {
-    return trimmed.split(/\s+AND\s+/i).every(isAllowed);
+  const andParts = splitOutsideParentheses(trimmed, "AND");
+  if (andParts.length > 1) {
+    return andParts.every(isAllowed);
+  }
+  if (trimmed.startsWith("(") && trimmed.endsWith(")")) {
+    return isAllowed(trimmed.slice(1, -1));
   }
   return allowedLicenses.has(trimmed.replace(/\+$/, "-or-later"));
 }

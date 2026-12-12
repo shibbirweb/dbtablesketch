@@ -139,6 +139,17 @@ describe("ci.yml", () => {
     });
   });
 
+  test("CR-03.11 the file format's schema and fixtures run Rust and JavaScript checks", () => {
+    for (const file of [
+      "packages/file-format/schema/dbtablesketch.schema.json",
+      "packages/file-format/fixtures/valid/blog.dbts.json",
+    ]) {
+      expect(areasFor([file]).rust, file).toBe(true);
+      expect(areasFor([file]).js, file).toBe(true);
+    }
+    expect(areasFor(["packages/file-format/src/read.ts"]).rust).toBe(false);
+  });
+
   test("DR-02.1 the canvas speed check runs on every change to the canvas and what it draws through", () => {
     for (const file of [
       "apps/web/src/lib/features/canvas/canvas-view.svelte",
