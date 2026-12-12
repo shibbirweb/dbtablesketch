@@ -35,6 +35,9 @@ Each part adds a row.
 |---|---|---|---|
 | 1 | Facts | `website/lib/landing/product-facts.ts` | `website/lib/landing/product-facts.test.ts`, 8 `WS-02.3` tests |
 | 1 | Hero (Open the app only, D7) | `website/components/landing/hero-section.tsx` | `website/tests/e2e/landing-page.spec.ts`, `WS-02.1 the hero opens the app` (no "Self-host" and no "GitHub Pages" on the page); `site.spec.ts` WS-01.1 updated to the new heading |
+| 2 | How it works (`#how-it-works`): `import_formats` and `export_formats` tables from `importFormats` and `exportFormats` (`data-format-list`, one `li` per fact with `data-import-format` or `data-export-format`), the editor card between them, dashed lines that move by transform only and stand still under reduced motion (`format-flow-line` in `global.css`) | `website/components/landing/how-it-works-section.tsx` | `landing-page.spec.ts`, `WS-02.1 how it works lists every import and export format` |
+| 2 | Two ways to design (`#two-ways`): a canvas figure (`users` and `orders` table cards) or a `dump.sql` figure (`CREATE TABLE ... REFERENCES`, captioned with `sqlImportDatabases`); no code mode | `website/components/landing/two-ways-section.tsx` | `landing-page.spec.ts`, `WS-02.1 two ways to design shows the canvas and a SQL dump` |
+| 2 | Works with (`#works-with`): text badges for `supportedDatabases` (`data-database-list`, one `li` per database with `data-database`), the hosted dumps (`hostedDatabases`) and the file format names (import and export names, each once); static, no marquee, no logos | `website/components/landing/works-with-section.tsx` | `landing-page.spec.ts`, `WS-02.1 works with lists the databases as text badges` (no `img`, no `svg` without `aria-hidden`, no SQL Server or SQLite) |
 
 ## Lighthouse
 

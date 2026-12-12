@@ -124,6 +124,60 @@
   }
 }
 
+/* How it works (components/landing/how-it-works-section.tsx): dashed lines carry the formats
+   into the editor and out again, across on wide screens and down on narrow ones. The dashes
+   sit on a pseudo-element one dash longer than the line, which slides by one dash, so the
+   motion is a transform only; with reduced motion on the lines stand still. */
+@keyframes format-flow-across {
+  to {
+    transform: translateX(12px);
+  }
+}
+
+@keyframes format-flow-down {
+  to {
+    transform: translateY(12px);
+  }
+}
+
+.format-flow-line {
+  position: relative;
+  overflow: hidden;
+}
+
+.format-flow-line::before {
+  content: "";
+  position: absolute;
+}
+
+.format-flow-line-across::before {
+  inset: 0 0 0 -12px;
+  background-image: linear-gradient(90deg, var(--blueprint) 50%, transparent 50%);
+  background-size: 12px 100%;
+}
+
+.format-flow-line-down::before {
+  inset: -12px 0 0 0;
+  background-image: linear-gradient(var(--blueprint) 50%, transparent 50%);
+  background-size: 100% 12px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .format-flow-line-across::before {
+    animation: format-flow-across 0.8s linear infinite;
+  }
+
+  .format-flow-line-down::before {
+    animation: format-flow-down 0.8s linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .format-flow-line::before {
+    animation: none;
+  }
+}
+
 /* The footer wordmark (components/footer-wordmark.tsx): the name drawn with relationship lines.
    DB in the site's ink (black or white), Table in blueprint blue, Sketch in graphite pencil. At rest it is fully
    drawn in soft ink; on hover bright ink re-traces each stroke in turn (pathLength 1, 40ms
