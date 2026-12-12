@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use dbtablesketch_core::file_format::{read_current_document, write_document};
+use dbtablesketch_core::file_format::{read_document, write_document};
 use serde_json::Value;
 
 fn valid_fixture_paths() -> Vec<PathBuf> {
@@ -33,8 +33,15 @@ fn every_valid_fixture_round_trips() {
         let fixture_name = path.file_name().unwrap().to_string_lossy().into_owned();
         let fixture_text = fs::read_to_string(&path).expect("a fixture is UTF-8 text");
 
-        let diagram = read_current_document(&fixture_text)
+        let read_result = read_document(fixture_text.as_bytes())
             .unwrap_or_else(|problem| panic!("{fixture_name} reads: {problem}"));
+        assert!(
+            !read_result.is_read_only
+                && read_result.upgraded_from.is_none()
+                && read_result.warnings.is_empty(),
+            "{fixture_name} reads as the current version, without warnings"
+        );
+        let diagram = read_result.diagram;
         let written_text = write_document(&diagram);
 
         let fixture_value: Value = serde_json::from_str(&fixture_text).unwrap();
