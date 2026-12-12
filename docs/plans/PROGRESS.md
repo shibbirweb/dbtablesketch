@@ -93,11 +93,19 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     and file format merged (#663: CR-03.1, CR-03.2, CR-03.11; serde
     model, reader with upgrades, newer files read-only, a small schema
     checker, CI checks for I/O crates, a WebAssembly build and crate
-    licenses). Next: operations and the conformance suite natively
-    (CR-03.3; the writer should refuse a document that breaks the schema
-    as `writeDiagramFile` does), then validation, SQL import with the
-    #306 splitter and reader, exports, search and layout, `ts-rs`
-    (CR-03.13); then CR-04, then SV-01 onward. Owner points from #307 (adviser's defaults
+    licenses). The session and editing task merged (#670: the protocol
+    envelope, session requests, all 48 operations with undo and redo; a
+    native harness runs the conformance suite in the Ubuntu `rust` job,
+    84 of 116 checks pass, none fail, and `passing-checks.txt` may only
+    grow). Next: viewing, search and validation (`viewport.set`,
+    `render.get`, `index.get`, `object.get`, `view.set`, `search`,
+    `validate` with the `issues` event; CR-03.4, CR-03.9), then SQL
+    import with the #306 splitter and reader (CR-03.5, CR-03.6, CR-03.12),
+    exports and `clipboard.copy` (CR-03.7, CR-03.8), the catalog,
+    `layout.auto` (CR-03.10) and `ts-rs` (CR-03.13); CR-03.3 is ticked
+    when no check is skipped. Then CR-04, then SV-01 onward. The writer
+    should refuse a document that breaks the schema as `writeDiagramFile`
+    does. Owner points from #307 (adviser's defaults
     meanwhile): the DBML parser lives where code mode runs (D15); brotli
     through a Cloudflare rule not tried (gzip assumed).
 3. #513 (Dependabot security updates) moved to milestone 1.0.0: the
@@ -121,14 +129,21 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-12): nothing. The Rust core's model and file
+- In flight (2026-12-12): nothing. The Rust core's session and editing
+  merged and folded (#670 for #252, part issues #665 to #669, all on
+  Opus; plan in `archive/rust-core-editing/`, choices in its D1 to D15:
+  a harness crate over standard input and output, bytes as
+  `{ "$bytes": ... }` inside the core and base64 only on the pipe, the
+  caller passes the time in, undo records old values as the TypeScript
+  recorder does, the full MySQL and PostgreSQL type catalog ported).
+  Next: CR-03's viewing, search and validation task (Next up 2).
+- The Rust core's model and file
   format merged and folded (#663 for #252, part issues #660 to #662;
   plan in `archive/rust-core-model/`; adviser's and parts' choices in
   its README D1 to D9: numbers as `f64` written as `JSON.stringify`
   does, a small JSON Schema checker instead of a schema crate, newer
   files pruned to known parts, crate licenses through the JavaScript
-  allow list instead of cargo-deny). Next: CR-03's operations task (Next
-  up 2). Part sessions twice stopped on auto mode: a glob path outside
+  allow list instead of cargo-deny). Part sessions twice stopped on auto mode: a glob path outside
   the worktree (a prompt only a person can answer; the tab was restarted)
   and a deliberate bad dependency (sent the tab another way).
 - The Phase 1b criteria merged and folded (#658, #659; part issues #651
@@ -734,3 +749,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   #252, three parts: two on Opus, one on Sonnet): CR-03.1, CR-03.2 and
   CR-03.11 ticked, 355 / 537; the plan archived. CR-03's operations task
   next.
+- 2026-12-12: The Rust core's session and editing merged (#670 for #252,
+  five parts on Opus): every operation with undo and redo, the native
+  conformance harness in CI (84 of 116 checks pass, none fail); no
+  criterion ticked (CR-03.3 waits for no skipped check); the plan
+  archived. CR-03's viewing, search and validation task next.
