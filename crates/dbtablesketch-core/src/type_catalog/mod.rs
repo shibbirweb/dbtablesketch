@@ -44,6 +44,7 @@ static CATALOGS: &[DialectCatalog] = &[
 /// A dialect's whole catalog as `catalog.get` answers it (`TypeCatalog`), in the TypeScript
 /// field order.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 pub struct TypeCatalog {
     /// The dialect the catalog is for.
     pub dialect: Dialect,

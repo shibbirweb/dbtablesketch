@@ -101,6 +101,7 @@ pub fn note_index_name(content: &str) -> String {
 
 /// What an index entry is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
 pub enum IndexEntryKind {
     /// A table.
@@ -113,6 +114,7 @@ pub enum IndexEntryKind {
 
 /// One object of the light index (`IndexEntry` in `packages/core-protocol`).
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 pub struct IndexEntry {
     /// The object's id.
     pub id: Id,

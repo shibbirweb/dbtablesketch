@@ -16,7 +16,7 @@ use serde_json::{Map, Value, json};
 
 use crate::core::CoreEnvironment;
 use crate::model::Id;
-use crate::protocol::{CoreFailure, ErrorCode};
+use crate::protocol::{CoreFailure, ErrorCode, ProgressEvent};
 use crate::session::CoreState;
 
 /// How long a job works before it reports progress and lets other messages in.
@@ -106,7 +106,12 @@ impl RunningJob {
     fn announce_progress(&self, state: &mut CoreState, done: u64, total: u64) {
         state.emit(
             "progress",
-            &json!({ "job_id": self.id, "label": self.label, "done": done, "total": total }),
+            &ProgressEvent {
+                job_id: &self.id,
+                label: &self.label,
+                done,
+                total,
+            },
         );
     }
 

@@ -2,7 +2,7 @@
 //! `type` and `payload`; responses echo `id` with `ok` and either `revision` and `result` or
 //! `error`; events carry `event`, `revision` and `payload`.
 
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use super::errors::CoreFailure;
 
@@ -57,17 +57,11 @@ pub fn success_message(request_id: &Value, revision: u64, result: Value) -> Valu
 
 /// A failed response to request `request_id`; `details` is left out when there are none.
 pub fn failure_message(request_id: &Value, failure: &CoreFailure) -> Value {
-    let mut error = Map::new();
-    error.insert("code".into(), json!(failure.code));
-    error.insert("message".into(), json!(failure.message));
-    if let Some(details) = &failure.details {
-        error.insert("details".into(), Value::Object(details.clone()));
-    }
     json!({
         "v": PROTOCOL_VERSION,
         "id": request_id,
         "ok": false,
-        "error": error,
+        "error": failure,
     })
 }
 

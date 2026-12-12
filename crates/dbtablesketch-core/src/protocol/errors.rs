@@ -6,6 +6,7 @@ use serde_json::{Map, Value};
 
 /// The ten error codes (`errorCodes` in `envelope.ts`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
 pub enum ErrorCode {
     /// A malformed request, an unknown request type or another protocol version.
@@ -30,15 +31,18 @@ pub enum ErrorCode {
     Internal,
 }
 
-/// A request that fails on purpose. Handlers return it; the dispatcher turns it into a failed
-/// response.
-#[derive(Debug, Clone, PartialEq)]
+/// A request that fails on purpose. Handlers return it; the dispatcher writes it as the failed
+/// response's `error` (`ProtocolError` in `envelope.ts`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 pub struct CoreFailure {
     /// The protocol error code.
     pub code: ErrorCode,
     /// One sentence for people.
     pub message: String,
     /// Details for the UI, left out of the response when `None`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "typescript", ts(optional, type = "Record<string, unknown>"))]
     pub details: Option<Map<String, Value>>,
 }
 

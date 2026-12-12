@@ -6,6 +6,7 @@ use serde::Serialize;
 
 /// What kind of value a type holds (`TypeFamily`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
 pub enum TypeFamily {
     /// Whole numbers.
@@ -42,6 +43,7 @@ pub enum TypeFamily {
 
 /// A column setting a type accepts (`TypeAttribute`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
 pub enum TypeAttribute {
     /// `unsigned`.
@@ -58,6 +60,7 @@ pub enum TypeAttribute {
 
 /// A type parameter; `default` is filled in when the type is picked without one (CO-18.1).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 pub struct TypeParam {
     /// The parameter's name, such as `length`.
     pub name: &'static str,
@@ -69,6 +72,7 @@ pub struct TypeParam {
 
 /// One type of a dialect's catalog (`CatalogType`).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 pub struct CatalogType {
     /// The name the core stores and exports: `varchar`, `bigint`, `double precision`.
     pub name: &'static str,
@@ -85,6 +89,7 @@ pub struct CatalogType {
     /// False for a search only type: the picker shows it only when typed text matches it.
     /// Written only when false, as the TypeScript core leaves it out for a listed type.
     #[serde(skip_serializing_if = "is_listed_type")]
+    #[cfg_attr(feature = "typescript", ts(optional, type = "boolean"))]
     pub is_listed: bool,
 }
 

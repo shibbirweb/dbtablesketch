@@ -6,6 +6,7 @@ mod bytes;
 mod capabilities;
 mod envelope;
 mod errors;
+mod event_types;
 mod javascript_text;
 mod palette;
 
@@ -15,5 +16,9 @@ pub use envelope::{
     PROTOCOL_VERSION, REQUEST_TYPES, event_message, failure_message, success_message,
 };
 pub use errors::{CoreFailure, ErrorCode};
+pub use event_types::{
+    DbmlDiagnostic, DbmlDiagnosticsEvent, DbmlEditsEvent, LogEvent, LogLevel, ProgressEvent,
+    TextChange,
+};
 pub use javascript_text::javascript_text;
 pub use palette::{TABLE_COLOR_PALETTE, next_table_color};

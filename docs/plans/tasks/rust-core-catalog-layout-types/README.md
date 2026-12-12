@@ -75,7 +75,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - [x] Part 2 layout.auto (CR-03.10, CR-03.3) (2026-12-13)
 - [x] Part 3 ts-rs setup and model types (CR-03.13) (2026-12-13)
 - [x] Part 4 Operation types (2026-12-13)
-- [ ] Part 5 Render, catalog, event and envelope types
+- [ ] Part 5 Render, catalog, event and envelope types (in progress: the Rust types generated and proven `Exact`; the swap next)
 - [ ] Part 6 Request types, the pull request ready
 
 ## Decisions

@@ -13,8 +13,8 @@ use crate::ids::new_uuid_v7;
 use crate::import::IMPORT_REQUESTS;
 use crate::jobs::SliceOutcome;
 use crate::protocol::{
-    CoreFailure, ErrorCode, PROTOCOL_VERSION, REQUEST_TYPES, core_capabilities, event_message,
-    failure_message, javascript_text, success_message,
+    CoreFailure, ErrorCode, LogEvent, LogLevel, PROTOCOL_VERSION, REQUEST_TYPES, core_capabilities,
+    event_message, failure_message, javascript_text, success_message,
 };
 use crate::session::{CoreState, SESSION_REQUESTS};
 use crate::timestamps::iso_timestamp;
@@ -113,7 +113,11 @@ impl Core {
             return vec![event_message(
                 "log",
                 self.state.revision,
-                json!({ "level": "error", "message": "Dropped a message without a request id" }),
+                serde_json::to_value(LogEvent {
+                    level: LogLevel::Error,
+                    message: "Dropped a message without a request id".to_string(),
+                })
+                .unwrap_or(Value::Null),
             )];
         };
         let result = self.dispatch(message, environment);
