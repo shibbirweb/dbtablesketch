@@ -1,6 +1,6 @@
 //! What the core reports in `hello` (`09-core-interface.md`, Session requests): every supported
-//! request by its name, `op:<name>` per supported operation, and `open:<format>` and
-//! `serialize:<format>` per format. The conformance suite skips a check unless every capability
+//! request by its name, `op:<name>` per supported operation, and `open:<format>`,
+//! `serialize:<format>` and `import:<format>` per format. The conformance suite skips a check unless every capability
 //! it needs is listed, so the list holds only what the core really implements.
 
 use crate::core::supported_request_types;
@@ -11,6 +11,18 @@ pub const OPEN_FORMATS: [&str; 1] = ["dbtablesketch"];
 
 /// The formats `serialize` writes.
 pub const SERIALIZE_FORMATS: [&str; 1] = ["dbtablesketch"];
+
+/// `import:<format>` per importer; none without the `import` feature.
+fn import_formats() -> Vec<String> {
+    #[cfg(feature = "import")]
+    let formats = crate::import::IMPORTERS
+        .iter()
+        .map(|importer| format!("import:{}", importer.format()))
+        .collect();
+    #[cfg(not(feature = "import"))]
+    let formats = Vec::new();
+    formats
+}
 
 /// The capabilities, in the TypeScript core's order: requests, operations, then formats.
 pub fn core_capabilities() -> Vec<String> {
@@ -26,6 +38,7 @@ pub fn core_capabilities() -> Vec<String> {
         .chain(operations)
         .chain(open_formats)
         .chain(serialize_formats)
+        .chain(import_formats())
         .collect()
 }
 
@@ -38,7 +51,9 @@ mod tests {
     #[test]
     fn every_capability_is_a_known_request_or_a_format() {
         for capability in core_capabilities() {
-            let is_format = capability.starts_with("open:") || capability.starts_with("serialize:");
+            let is_format = ["open:", "serialize:", "import:"]
+                .iter()
+                .any(|prefix| capability.starts_with(prefix));
             let is_operation = capability
                 .strip_prefix("op:")
                 .is_some_and(|name| OPERATION_TYPES.contains(&name));
@@ -69,11 +84,29 @@ mod tests {
             "op:column.move",
             "open:dbtablesketch",
             "serialize:dbtablesketch",
+            #[cfg(feature = "import")]
+            "import.parse",
+            #[cfg(feature = "import")]
+            "import:dbtablesketch",
         ] {
             assert!(
                 capabilities.iter().any(|capability| capability == expected),
                 "{expected} is missing"
             );
         }
+    }
+}
+
+#[cfg(all(test, not(feature = "import")))]
+mod without_import_tests {
+    use super::*;
+
+    #[test]
+    fn reports_no_import_capability_without_the_import_feature() {
+        assert!(
+            core_capabilities()
+                .iter()
+                .all(|capability| !capability.starts_with("import"))
+        );
     }
 }

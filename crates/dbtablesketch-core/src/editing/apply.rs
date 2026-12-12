@@ -150,18 +150,20 @@ fn require_operations(value: Option<&Value>) -> Result<&Vec<Value>, CoreFailure>
     Ok(operations)
 }
 
-/// The step `apply_as_one_step` added: whether the issues changed and what a `dialect.change`
-/// in it did.
+/// The step `apply_as_one_step` added: whether the issues changed, what a `dialect.change` in it
+/// did and the ids it made.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppliedStep {
+    /// Ids the core made for new objects, in order (the `import.apply` result's `created_ids`).
+    pub created_ids: Vec<Id>,
     /// `issues_changed` of the `apply` result.
     pub issues_changed: bool,
     /// `dialect_change` of the `apply` result, left out when the batch changed no dialect.
     pub dialect_change: Option<DialectChangeReport>,
 }
 
-/// Runs the operations as one undo step and announces the change. `apply` and, later, the
-/// requests that edit through operations (`layout.auto`) share it.
+/// Runs the operations as one undo step and announces the change. `apply`, `import.apply` and,
+/// later, the other requests that edit through operations (`layout.auto`) share it.
 pub fn apply_as_one_step(
     state: &mut CoreState,
     environment: &mut dyn CoreEnvironment,
@@ -174,6 +176,7 @@ pub fn apply_as_one_step(
     let touched = batch.change.touched().to_vec();
     let schema_changed = batch.change.is_schema_changed();
     let dialect_change = batch.change.dialect_change().cloned();
+    let created_ids = batch.created_ids.clone();
     state.history.record(HistoryEntry {
         label: label.to_string(),
         merge_key,
@@ -185,6 +188,7 @@ pub fn apply_as_one_step(
     });
     let issues_changed = state.commit_change(&touched, schema_changed, environment);
     Ok(AppliedStep {
+        created_ids,
         issues_changed,
         dialect_change,
     })

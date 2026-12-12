@@ -3,10 +3,17 @@
 //! time, and writes each message the core sends back as one line to standard output, flushing
 //! after each. File bytes travel on the pipe as `{ "$bytes": "<base64>" }`; the core's own marker
 //! holds a list of byte values, and this binary converts between the two.
+//!
+//! While a job runs (an import), the binary hands the core every message already waiting and
+//! otherwise calls `run_pending_work`, so a `cancel` that arrives mid-parse reaches the core
+//! between two slices of the job. Standard input is read on a thread of its own for that, since
+//! reading it blocks.
 
 use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
 use std::io::{self, BufRead, Write};
+use std::sync::mpsc::{self, Receiver, TryRecvError};
+use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use base64::Engine;
@@ -73,6 +80,49 @@ fn encode_bytes(value: &mut Value) {
     }
 }
 
+/// Writes each message as one line and flushes after each.
+fn write_messages(output: &mut impl Write, messages: Vec<Value>) -> io::Result<()> {
+    for mut outgoing in messages {
+        encode_bytes(&mut outgoing);
+        serde_json::to_writer(&mut *output, &outgoing)?;
+        output.write_all(b"\n")?;
+        output.flush()?;
+    }
+    Ok(())
+}
+
+/// Reads standard input line by line on a thread of its own; the receiver ends when the input
+/// does.
+fn read_input_lines() -> Receiver<io::Result<String>> {
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        for line in io::stdin().lock().lines() {
+            if sender.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    receiver
+}
+
+/// The next input line: one already waiting while a job runs (`None` when none is), otherwise
+/// the next one to arrive. `Ok(None)` with no job running means the input ended.
+fn next_input_line(
+    input_lines: &Receiver<io::Result<String>>,
+    is_job_running: bool,
+) -> io::Result<Option<String>> {
+    if is_job_running {
+        return match input_lines.try_recv() {
+            Ok(line) => line.map(Some),
+            Err(TryRecvError::Empty | TryRecvError::Disconnected) => Ok(None),
+        };
+    }
+    match input_lines.recv() {
+        Ok(line) => line.map(Some),
+        Err(_) => Ok(None),
+    }
+}
+
 fn main() -> io::Result<()> {
     let mut core = Core::new(dbtablesketch_core::VERSION);
     let mut environment = SystemEnvironment {
@@ -80,22 +130,24 @@ fn main() -> io::Result<()> {
         counter: 0,
     };
     let mut output = io::stdout().lock();
-    for line in io::stdin().lock().lines() {
-        let line = line?;
+    let input_lines = read_input_lines();
+    loop {
+        let is_job_running = core.has_pending_work();
+        let Some(line) = next_input_line(&input_lines, is_job_running)? else {
+            if !is_job_running {
+                return Ok(());
+            }
+            write_messages(&mut output, core.run_pending_work(&mut environment))?;
+            continue;
+        };
         if line.trim().is_empty() {
             continue;
         }
         // A line that is not JSON reaches the core as null, which it logs and drops.
         let mut message = serde_json::from_str(&line).unwrap_or(Value::Null);
         decode_bytes(&mut message);
-        for mut outgoing in core.handle_message(&message, &mut environment) {
-            encode_bytes(&mut outgoing);
-            serde_json::to_writer(&mut output, &outgoing)?;
-            output.write_all(b"\n")?;
-            output.flush()?;
-        }
+        write_messages(&mut output, core.handle_message(&message, &mut environment))?;
     }
-    Ok(())
 }
 
 #[cfg(test)]

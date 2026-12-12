@@ -67,7 +67,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-12.
-- [ ] Part 1 Import requests, jobs and JSON import
+- [x] Part 1 Import requests, jobs and JSON import (2026-12-12: 104 checks pass natively, 3 new)
 - [ ] Part 2 Statement splitter and sqlparser pin (CR-03.12)
 - [ ] Part 3 SQL tables and columns
 - [ ] Part 4 SQL keys, open of SQL and the 13 fixtures (CR-03.5, CR-03.6)
@@ -77,12 +77,15 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D1 (2026-12-12, adviser): import is one task of four parts: requests and jobs first (the JSON importer proves them), then the SQL splitter, then the reader in two halves. Reason: the TypeScript importer is about 2,500 lines; each half of the reader is a session's work.
 - D2 (2026-12-12, adviser): the import code is behind an `import` cargo feature from the start. Reason: D11 builds `core.wasm` without the parsers and `import.wasm` with them; a feature now avoids moving code in CR-04.
 - D3 (2026-12-12, adviser): every part on Opus. Reason: parser behavior and equal payloads are subtle.
+- D4 (2026-12-12, part 1): a job is state on the core, advanced in slices. A handler that starts one calls `CoreState::start_job` (which announces the first `progress`) and returns `Ok(Value::Null)`; `Core::handle_message` then holds the response back and keeps the job in `CoreState::jobs` with its request id. `Core::has_pending_work` and `Core::run_pending_work(environment)` advance the oldest job by one slice of about 20 ms (`jobs::WORK_MILLISECONDS_PER_SLICE`, the caller's clock): a `progress` event, or the last `progress` (`done` equal to `total`) and the response. A cancelled job, or one whose diagram `new`, `open` or `close` replaced (`CoreState::session_number`), fails with `cancelled` at the start of its next slice. The harness reads standard input on a thread and calls `run_pending_work` whenever no message is waiting; the WASM wrapper (CR-04) will drive the same two calls from the worker's event loop. Reason: the core stays synchronous and pure, and a `cancel` reaches it between slices.
 
 ## Handoff
 
-- Done: the plan, four part issues under #252, the worktree on `feat/rust-core-import`.
-- Left: parts 1 to 4.
-- Decisions: D1 to D3.
-- Files: this folder.
+- Done: part 1. `crates/dbtablesketch-core/src/import/` (behind the `import` cargo feature, on by default): `mod.rs` with the `Importer` trait (`format`, `detects`, `start(ImportInput) -> Box<dyn ImportParse>`), `ImportParse::advance(&mut WorkSlice) -> Result<ImportStep, CoreFailure>` (`ImportStep::Working { done, total }` or `Finished(Box<ParsedImport>)`), `ParsedImport` (format, dialect, typed `SchemaSection` and `Layout`, warnings, skipped; `clipboard_text()` for `objects.paste`, `stats()`), the registry `IMPORTERS` (`JsonImporter` only) and `LARGEST_IMPORT_BYTES`; `json_importer.rs`; `parse_import.rs` (`text_of`, `check_import_request`, `start_import_parse` with an `ImportCompletion` closure that answers the request, warnings and skipped sorted by line, stable); `import_requests.rs` (`IMPORT_REQUESTS`); `tests.rs` (12 tests). `src/jobs.rs` (D4), `cancel` stops a running job, `CoreState` has `session_number`, `jobs` and `imports` (cleared by `replace_document`), `AppliedStep.created_ids`, `Dialect::display_name()`, `import:<format>` capabilities. Harness loop in `crates/dbtablesketch-core-harness/src/main.rs`. 104 checks in `passing-checks.txt` (3 new: JSON parse and keep_both, discard, too_large).
+- Not passing yet, and why: the override check needs `clipboard.copy` (a later task); the cancel check needs `import:sql` (part 2 should make it pass); the read-only check needs `export`.
+- Left: parts 2 to 4.
+- For part 2: the SQL importer is a new type in `IMPORTERS` after `JsonImporter`. Its `start` returns an `ImportParse` that keeps its own position (statement index); `advance` reads statements until `slice.is_used_up()` (check it between statements) and returns `ImportStep::Working { done: statements read, total: statement count }`, then `Finished`. The dialect rules (requested, detected, else `ImportInput::diagram_dialect`; another dialect is `unsupported`) belong to the SQL importer; the diagram-dialect warning is already added by `import.parse`. `open` of SQL (part 4) calls `check_import_request` and `start_import_parse` with `diagram_dialect: None` and a completion that builds the new diagram; `FIRST_IMPORT_POSITION` is ready for it.
+- Decisions: D1 to D4.
+- Files: this folder, `crates/dbtablesketch-core/`, `crates/dbtablesketch-core-harness/`, `.github/workflows/ci.yml`.
 - Pull request: #681 (draft).
 - Open questions: none.

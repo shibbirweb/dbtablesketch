@@ -221,13 +221,21 @@ fn diagram_summary_request(
     }))
 }
 
-/// No request runs as a job in this core yet (imports will), so there is never a job to stop.
+/// Stops a running job (an import): its request fails with `cancelled`. A finished or unknown
+/// job id fails with `not_found`.
 fn cancel_request(
     payload: &Map<String, Value>,
-    _state: &mut CoreState,
+    state: &mut CoreState,
     _environment: &mut dyn CoreEnvironment,
 ) -> Result<Value, CoreFailure> {
     let job_id = payload.get("job_id");
+    if let Some(job) = job_id
+        .and_then(Value::as_str)
+        .and_then(|job_id| state.running_job_mut(job_id))
+    {
+        job.cancel();
+        return Ok(json!({}));
+    }
     let mut details = Map::new();
     if let Some(job_id) = job_id {
         details.insert("job_id".to_string(), job_id.clone());

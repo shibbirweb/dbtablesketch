@@ -24,6 +24,7 @@ use serde_json::{Map, Value};
 use crate::protocol::CoreFailure;
 
 pub use operation_context::{ChangeTracker, OperationContext};
+pub use table_operations::require_position;
 
 /// One operation of `apply`'s `ops`.
 pub trait Operation: Sync {
