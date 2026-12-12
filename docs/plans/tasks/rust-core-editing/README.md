@@ -101,5 +101,5 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Decisions: D13.
 - Files: `crates/dbtablesketch-core/src/{document_lookup.rs,field_checks.rs}`, `src/operations/{mod.rs,delete_objects.rs,relationship_operations.rs,group_operations.rs,note_operations.rs}`, `src/editing/tests.rs`, `crates/dbtablesketch-core-harness/passing-checks.txt`.
 - Pull request: #670 (draft).
-- CI on the part 4 commit: pending (written before the push; the next commit records it).
+- CI on `3deb429`: all 29 check runs pass on the first run, including the three `rust` jobs (CR-03.3 in the Ubuntu job: 67 checks, none failing), `performance` and CodeQL.
 - Open questions: none. No TypeScript core bug found.
