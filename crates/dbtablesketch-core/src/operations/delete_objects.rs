@@ -1,17 +1,20 @@
 //! Deleting objects, shared by the `*.delete` operations and, later, `objects.delete`
 //! (`delete-objects.ts` in the TypeScript core). Each delete also removes what depends on the
 //! object (`09-core-interface.md`, Operations): a table's relationships and layout, a column's
-//! index parts, relationships and sample data. A schema's tables and enums move to the default
-//! schema; an enum that columns still use is not deleted.
+//! index parts, relationships and sample data, a note's layout, a group's layout and, when asked,
+//! its members. A schema's tables and enums move to the default schema; an enum that columns
+//! still use is not deleted.
 
 use serde_json::{Map, Value, json};
 
 use super::OperationContext;
 use crate::document_lookup::{
-    ids_in_table, owned_ids, require_check, require_column, require_enum, require_index,
-    require_schema,
+    find_table_position, ids_in_table, owned_ids, require_check, require_column, require_enum,
+    require_index, require_note, require_relationship, require_schema,
 };
-use crate::model::{ColumnType, Diagram, Id, Index, IndexPart, Records, Relationship, Table};
+use crate::model::{
+    ColumnType, Diagram, Group, Id, Index, IndexPart, Note, Records, Relationship, Table,
+};
 use crate::protocol::{CoreFailure, ErrorCode};
 
 fn tables(document: &mut Diagram) -> &mut Vec<Table> {
@@ -40,6 +43,16 @@ pub fn remove_relationship(context: &mut OperationContext<'_>, position: usize) 
     );
     context.change.touch(touched.iter().map(String::as_str));
     context.change.mark_schema_changed();
+}
+
+/// Deletes the relationship an operation names (`deleteRelationship`).
+pub fn delete_relationship(
+    context: &mut OperationContext<'_>,
+    relationship_id: Option<&Value>,
+) -> Result<(), CoreFailure> {
+    let position = require_relationship(context.document, relationship_id)?;
+    remove_relationship(context, position);
+    Ok(())
 }
 
 /// Removes the relationships that `uses` picks, last first so earlier positions stay valid.
@@ -274,6 +287,122 @@ pub fn delete_enum(
         enum_position,
     );
     context.change.touch([enum_id.as_str()]);
+    context.change.mark_schema_changed();
+    Ok(())
+}
+
+fn notes(document: &mut Diagram) -> &mut Vec<Note> {
+    &mut document.schema.notes
+}
+
+fn groups(document: &mut Diagram) -> &mut Vec<Group> {
+    &mut document.schema.groups
+}
+
+/// Deletes a note with its layout entry (`deleteNote`). Notes are not part of the schema, so
+/// the batch does not count as a schema change for it.
+pub fn delete_note(
+    context: &mut OperationContext<'_>,
+    note_id: Option<&Value>,
+) -> Result<(), CoreFailure> {
+    let position = require_note(context.document, note_id)?;
+    let note = &context.document.schema.notes[position];
+    let note_id = note.id.clone();
+    let group_id = note.group_id.clone();
+    context
+        .recorder
+        .remove_at(context.document, notes, position);
+    context.recorder.remove_entry(
+        context.document,
+        |document| &mut document.layout.notes,
+        &note_id,
+    );
+    context.change.touch([note_id.as_str()]);
+    context.change.touch(group_id.as_deref());
+    Ok(())
+}
+
+/// What happens to a group's members when it is deleted (`group.delete`'s `members`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GroupMembers {
+    /// The members stay and leave the group.
+    Keep,
+    /// The members are deleted with the group.
+    Delete,
+}
+
+/// Deletes the group at `group_position` with its layout entry; its members leave the group,
+/// or are deleted with it (`deleteGroup`).
+pub fn delete_group(
+    context: &mut OperationContext<'_>,
+    group_position: usize,
+    members: GroupMembers,
+) -> Result<(), CoreFailure> {
+    let group_id = context.document.schema.groups[group_position].id.clone();
+    let is_member = |member_group_id: &Option<Id>| member_group_id.as_deref() == Some(&group_id);
+    let member_table_ids: Vec<Id> = context
+        .document
+        .schema
+        .tables
+        .iter()
+        .filter(|table| is_member(&table.group_id))
+        .map(|table| table.id.clone())
+        .collect();
+    let member_note_ids: Vec<Id> = context
+        .document
+        .schema
+        .notes
+        .iter()
+        .filter(|note| is_member(&note.group_id))
+        .map(|note| note.id.clone())
+        .collect();
+    for table_id in &member_table_ids {
+        let Some(table_position) = find_table_position(context.document, table_id) else {
+            continue;
+        };
+        match members {
+            GroupMembers::Delete => delete_table(context, table_position),
+            GroupMembers::Keep => {
+                context.recorder.replace(
+                    context.document,
+                    move |document| &mut document.schema.tables[table_position].group_id,
+                    None,
+                );
+                context.change.touch([table_id.as_str()]);
+            }
+        }
+    }
+    for note_id in &member_note_ids {
+        match members {
+            GroupMembers::Delete => delete_note(context, Some(&json!(note_id)))?,
+            GroupMembers::Keep => {
+                let Some(note_position) = context
+                    .document
+                    .schema
+                    .notes
+                    .iter()
+                    .position(|note| note.id == *note_id)
+                else {
+                    continue;
+                };
+                context.recorder.replace(
+                    context.document,
+                    move |document| &mut document.schema.notes[note_position].group_id,
+                    None,
+                );
+                context.change.touch([note_id.as_str()]);
+            }
+        }
+    }
+    context.recorder.remove_entry(
+        context.document,
+        |document| &mut document.layout.groups,
+        &group_id,
+    );
+    context
+        .recorder
+        .remove_at(context.document, groups, group_position);
+    context.change.touch([group_id.as_str()]);
     context.change.mark_schema_changed();
     Ok(())
 }

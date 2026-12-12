@@ -6,9 +6,12 @@
 mod column_operations;
 mod delete_objects;
 mod diagram_operations;
+mod group_operations;
 mod index_operations;
+mod note_operations;
 mod operation_context;
 mod primary_key;
+mod relationship_operations;
 mod schema_operations;
 mod table_operations;
 
@@ -58,6 +61,18 @@ pub static OPERATIONS: &[&dyn Operation] = &[
     &index_operations::CheckAdd,
     &index_operations::CheckUpdate,
     &index_operations::CheckDelete,
+    &relationship_operations::RelationshipAdd,
+    &relationship_operations::RelationshipUpdate,
+    &relationship_operations::RelationshipSwap,
+    &relationship_operations::RelationshipDelete,
+    &group_operations::GroupAdd,
+    &group_operations::GroupUpdate,
+    &group_operations::GroupDelete,
+    &group_operations::GroupSetMembers,
+    &group_operations::GroupMove,
+    &note_operations::NoteAdd,
+    &note_operations::NoteUpdate,
+    &note_operations::NoteDelete,
 ];
 
 /// The registered operation with this name, if this core supports it.

@@ -37,6 +37,24 @@ pub enum ObjectKind {
     Note,
 }
 
+impl ObjectKind {
+    /// The kind's name in messages, as the TypeScript core writes it (`ObjectKindInDocument`).
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Diagram => "diagram",
+            Self::Schema => "schema",
+            Self::Enum => "enum",
+            Self::Table => "table",
+            Self::Column => "column",
+            Self::Index => "index",
+            Self::Check => "check",
+            Self::Relationship => "relationship",
+            Self::Group => "group",
+            Self::Note => "note",
+        }
+    }
+}
+
 /// Every id in the document with the kind of object it names.
 pub fn collect_object_ids(document: &Diagram) -> HashMap<&str, ObjectKind> {
     let mut ids = HashMap::from([(document.id.as_str(), ObjectKind::Diagram)]);
@@ -384,4 +402,48 @@ pub fn require_enum(document: &Diagram, enum_id: Option<&Value>) -> Result<usize
                 .position(|named_enum| named_enum.id == enum_id)
         })
         .ok_or_else(|| not_found("Enum", enum_id))
+}
+
+/// The position of the relationship an operation names; `not_found` when there is none
+/// (`requireRelationship`).
+pub fn require_relationship(
+    document: &Diagram,
+    relationship_id: Option<&Value>,
+) -> Result<usize, CoreFailure> {
+    id_text(relationship_id)
+        .and_then(|relationship_id| {
+            document
+                .schema
+                .relationships
+                .iter()
+                .position(|relationship| relationship.id == relationship_id)
+        })
+        .ok_or_else(|| not_found("Relationship", relationship_id))
+}
+
+/// The position of the group an operation names; `not_found` when there is none
+/// (`requireGroup` in `group-operations.ts`).
+pub fn require_group(document: &Diagram, group_id: Option<&Value>) -> Result<usize, CoreFailure> {
+    id_text(group_id)
+        .and_then(|group_id| {
+            document
+                .schema
+                .groups
+                .iter()
+                .position(|group| group.id == group_id)
+        })
+        .ok_or_else(|| not_found("Group", group_id))
+}
+
+/// The position of the note an operation names; `not_found` when there is none.
+pub fn require_note(document: &Diagram, note_id: Option<&Value>) -> Result<usize, CoreFailure> {
+    id_text(note_id)
+        .and_then(|note_id| {
+            document
+                .schema
+                .notes
+                .iter()
+                .position(|note| note.id == note_id)
+        })
+        .ok_or_else(|| not_found("Note", note_id))
 }

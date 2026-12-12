@@ -50,6 +50,50 @@ pub const INDEX_FIELD_CHECKS: [(&str, FieldCheck); 5] = [
 pub const CHECK_FIELD_CHECKS: [(&str, FieldCheck); 2] =
     [("name", is_text_or_null), ("expression", Value::is_string)];
 
+/// The fields `relationship.update` can set (`relationshipFieldChecks`).
+pub const RELATIONSHIP_FIELD_CHECKS: [(&str, FieldCheck); 8] = [
+    ("kind", is_relationship_kind),
+    ("from_optional", Value::is_boolean),
+    ("to_optional", Value::is_boolean),
+    ("on_delete", is_referential_action_or_null),
+    ("on_update", is_referential_action_or_null),
+    ("name", is_text_or_null),
+    ("color", is_color_or_null),
+    ("comment", Value::is_string),
+];
+
+/// The fields of a new relationship (`buildRelationship` in `defaults.ts`): the editable ones,
+/// its id and its two ends.
+pub const NEW_RELATIONSHIP_FIELD_CHECKS: [(&str, FieldCheck); 11] = [
+    ("id", is_non_empty_text),
+    ("kind", is_relationship_kind),
+    ("from_optional", Value::is_boolean),
+    ("to_optional", Value::is_boolean),
+    ("on_delete", is_referential_action_or_null),
+    ("on_update", is_referential_action_or_null),
+    ("name", is_text_or_null),
+    ("color", is_color_or_null),
+    ("comment", Value::is_string),
+    ("from", is_relationship_end),
+    ("to", is_relationship_end),
+];
+
+/// The fields of a group (`groupFieldChecks`), for `group.add` and `group.update`.
+pub const GROUP_FIELD_CHECKS: [(&str, FieldCheck); 3] = [
+    ("name", Value::is_string),
+    ("color", is_color_or_null),
+    ("comment", Value::is_string),
+];
+
+/// The fields of a note (`noteFieldChecks`), for `note.add` and `note.update`.
+pub const NOTE_FIELD_CHECKS: [(&str, FieldCheck); 5] = [
+    ("name", is_text_or_null),
+    ("content", Value::is_string),
+    ("color", is_non_empty_text),
+    ("font_size", is_font_size),
+    ("group_id", is_non_empty_text_or_null),
+];
+
 /// The fields `table.update` can set (`tableFieldChecks`).
 pub const TABLE_FIELD_CHECKS: [(&str, FieldCheck); 5] = [
     ("name", Value::is_string),
@@ -205,6 +249,35 @@ fn is_enum_value_list(value: &Value) -> bool {
     value
         .as_array()
         .is_some_and(|values| values.iter().all(is_enum_value))
+}
+
+fn is_relationship_kind(value: &Value) -> bool {
+    matches!(
+        value.as_str(),
+        Some("many_to_one" | "one_to_one" | "many_to_many")
+    )
+}
+
+fn is_referential_action_or_null(value: &Value) -> bool {
+    value.is_null()
+        || matches!(
+            value.as_str(),
+            Some("cascade" | "restrict" | "set_null" | "set_default" | "no_action")
+        )
+}
+
+/// One end of a new relationship: a table id and at least one column id
+/// (`relationshipEndCheck` in `defaults.ts`).
+fn is_relationship_end(value: &Value) -> bool {
+    key_count(value) == Some(2)
+        && is_non_empty_text(&value["table_id"])
+        && value["column_ids"].as_array().is_some_and(|column_ids| {
+            !column_ids.is_empty() && column_ids.iter().all(is_non_empty_text)
+        })
+}
+
+fn is_font_size(value: &Value) -> bool {
+    matches!(value.as_str(), Some("s" | "m" | "l" | "xl"))
 }
 
 fn is_index_kind(value: &Value) -> bool {

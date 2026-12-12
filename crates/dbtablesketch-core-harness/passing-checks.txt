@@ -27,6 +27,12 @@ diagram.update renames the diagram; undo restores the diagram and redo applies i
 enum.add adds an enum with its values; undo restores the diagram and redo applies it again
 enum.delete deletes an unused enum; undo restores the diagram and redo applies it again
 enum.update changes an enum's values; undo restores the diagram and redo applies it again
+group.add adds a group around its members; undo restores the diagram and redo applies it again
+group.delete deletes a group and keeps its members; undo restores the diagram and redo applies it again
+group.delete deletes a group with its members; undo restores the diagram and redo applies it again
+group.move moves a group to another place in the list of groups; undo restores the diagram and redo applies it again
+group.set_members replaces a group's members; undo restores the diagram and redo applies it again
+group.update recolors and renames a group; undo restores the diagram and redo applies it again
 hello answers with the protocol version, the core kind and its capabilities
 index.add adds an index; undo restores the diagram and redo applies it again
 index.delete deletes an index; undo restores the diagram and redo applies it again
@@ -35,9 +41,16 @@ index.update makes an index unique and names it; undo restores the diagram and r
 new refuses an unknown dialect with invalid_request
 new starts an empty diagram in our file format with the dialect's defaults
 new without settings draws lines with crow's foot ends, as the design preview does (RL-10)
+note.add adds a note at a position, filling defaults; undo restores the diagram and redo applies it again
+note.delete deletes a note and its layout; undo restores the diagram and redo applies it again
+note.update changes a note's text and size; undo restores the diagram and redo applies it again
 open reads our file, and saving it twice gives the same bytes
 open refuses a diagram file that breaks the format with parse_error
 open refuses bytes that are not JSON with parse_error
+relationship.add adds a relationship, filling defaults; undo restores the diagram and redo applies it again
+relationship.delete deletes a relationship; undo restores the diagram and redo applies it again
+relationship.swap swaps the ends of a relationship; undo restores the diagram and redo applies it again
+relationship.update changes a relationship's actions; undo restores the diagram and redo applies it again
 requests that need a diagram fail with no_document before new or open
 responses carry the protocol version, the request id and a revision
 schema.add adds a schema; undo restores the diagram and redo applies it again

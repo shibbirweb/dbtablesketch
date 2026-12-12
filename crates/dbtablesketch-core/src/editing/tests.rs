@@ -46,25 +46,13 @@ impl EditingSession {
                 }],
                 "records": { "columns": ["c-posts-id", "c-posts-user"], "rows": [[1, 2], [3, 4]] },
             }, "position": { "x": 300, "y": 0 } },
-        ]));
-        session.document_mut_relationship();
-        session
-    }
-
-    /// Adds the posts to users relationship straight into the document, since relationship
-    /// operations come in a later part.
-    fn document_mut_relationship(&mut self) {
-        let open = self.core_state().open.as_mut().expect("a document");
-        open.diagram.schema.relationships.push(
-            serde_json::from_value(json!({
-                "id": "r-posts-user", "name": null, "kind": "many_to_one",
+            { "op": "relationship.add", "relationship": {
+                "id": "r-posts-user", "kind": "many_to_one",
                 "from": { "table_id": "t-posts", "column_ids": ["c-posts-user"] },
                 "to": { "table_id": "t-users", "column_ids": ["c-users-id"] },
-                "from_optional": false, "to_optional": false,
-                "on_delete": null, "on_update": null, "color": null, "comment": "",
-            }))
-            .expect("a relationship"),
-        );
+            } },
+        ]));
+        session
     }
 
     fn core_state(&mut self) -> &mut crate::session::CoreState {
@@ -125,10 +113,14 @@ fn a_failing_operation_rolls_the_batch_back_and_names_its_position() {
 #[test]
 fn a_known_operation_without_a_registered_type_is_unsupported() {
     let mut session = EditingSession::new();
-    let response = session.apply(json!([{ "op": "note.add", "note": { "id": "n-1" } }]));
+    let response =
+        session.apply(json!([{ "op": "layout.lock", "ids": ["t-users"], "locked": true }]));
     let error = error_of(&response);
     assert_eq!(error["code"], json!("unsupported"));
-    assert_eq!(error["details"], json!({ "op": "note.add", "op_index": 0 }));
+    assert_eq!(
+        error["details"],
+        json!({ "op": "layout.lock", "op_index": 0 })
+    );
 }
 
 #[test]
@@ -401,4 +393,185 @@ fn values_on_a_column_become_a_named_enum_numbered_past_taken_names() {
     assert_eq!(report[0]["column_id"], json!("c-users-email"));
     assert_eq!(report[0]["old_type"], json!("set"));
     assert_eq!(report[0]["new_type"], json!("users_email_2"));
+}
+
+#[test]
+fn groups_are_placed_around_their_members_and_take_members_from_other_groups() {
+    let mut session = EditingSession::new();
+    let both = session.apply(json!([{ "op": "group.add",
+        "group": { "id": "g-all", "name": "All" }, "member_ids": ["t-users", "t-posts"] }]));
+    assert_eq!(both["ok"], json!(true), "{both}");
+    // users at 0, 0 and posts at 300, 0, each 240 wide and 86 high, with 40 around them.
+    assert_eq!(
+        session.document()["layout"]["groups"]["g-all"],
+        json!({ "x": -40.0, "y": -40.0, "width": 620.0, "height": 166.0, "collapsed": false })
+    );
+    let messages = session.send(
+        "apply",
+        json!({ "label": "Group", "merge_key": null, "ops": [{ "op": "group.add",
+            "group": { "id": "g-posts", "name": "Posts", "color": "#22c55e" },
+            "member_ids": ["t-posts"] }] }),
+    );
+    assert_eq!(
+        messages[0]["payload"]["ids"],
+        json!(["g-all", "t-posts", "g-posts"])
+    );
+    let document = session.document();
+    assert_eq!(document["schema"]["tables"][0]["group_id"], json!("g-all"));
+    assert_eq!(
+        document["schema"]["tables"][1]["group_id"],
+        json!("g-posts")
+    );
+    assert_eq!(
+        document["schema"]["groups"][1],
+        json!({ "id": "g-posts", "name": "Posts", "color": "#22c55e", "comment": "" })
+    );
+    session.apply(
+        json!([{ "op": "group.add", "group": { "id": "g-empty", "name": "Empty" },
+        "member_ids": [] }]),
+    );
+    assert_eq!(
+        session.document()["layout"]["groups"]["g-empty"],
+        json!({ "x": 0.0, "y": 0.0, "width": 400.0, "height": 300.0, "collapsed": false })
+    );
+
+    let failures = [
+        (
+            json!({ "op": "group.add", "group": { "id": "g-x", "name": "X" }, "member_ids": "t-users" }),
+            "invalid_op",
+            "member_ids must be a list of table and note ids",
+        ),
+        (
+            json!({ "op": "group.add", "group": { "id": "g-x", "name": "X" }, "member_ids": ["c-users-id"] }),
+            "invalid_op",
+            "Only tables and notes join groups, not a column",
+        ),
+        (
+            json!({ "op": "group.set_members", "id": "g-all", "member_ids": [7] }),
+            "not_found",
+            "Object 7 does not exist",
+        ),
+        (
+            json!({ "op": "group.add", "group": { "id": "g-x" }, "member_ids": [] }),
+            "invalid_op",
+            "group.add: a new group needs a name",
+        ),
+        (
+            json!({ "op": "group.move", "id": "g-all", "index": 3 }),
+            "invalid_op",
+            "group.move: index must be a whole number from 0 to 2",
+        ),
+        (
+            json!({ "op": "group.delete", "id": "g-all", "members": "all" }),
+            "invalid_op",
+            r#"group.delete: members must be "keep_members" or "delete_members""#,
+        ),
+    ];
+    for (operation, code, message) in failures {
+        let response = session.apply(json!([operation]));
+        let error = error_of(&response);
+        assert_eq!(error["code"], json!(code), "{operation}");
+        assert_eq!(error["message"], json!(message), "{operation}");
+    }
+}
+
+#[test]
+fn deleting_a_group_with_its_members_takes_their_relationships_and_notes_and_undo_restores_them() {
+    let mut session = EditingSession::new();
+    let set_up = session.apply(json!([
+        { "op": "group.add", "group": { "id": "g-posts", "name": "Posts" }, "member_ids": ["t-posts"] },
+        { "op": "note.add", "note": { "id": "n-todo", "content": "Todo", "group_id": "g-posts" } },
+    ]));
+    assert_eq!(set_up["ok"], json!(true), "{set_up}");
+    let before = session.document();
+    let messages = session.send(
+        "apply",
+        json!({ "label": "Delete", "merge_key": null,
+            "ops": [{ "op": "group.delete", "id": "g-posts", "members": "delete_members" }] }),
+    );
+    assert_eq!(
+        messages[0]["payload"]["removed"],
+        json!([
+            "r-posts-user",
+            "t-posts",
+            "c-posts-id",
+            "c-posts-user",
+            "i-posts-both",
+            "g-posts",
+            "n-todo"
+        ])
+    );
+    let after = session.document();
+    assert_eq!(after["schema"]["tables"].as_array().map(Vec::len), Some(1));
+    assert_eq!(after["schema"]["relationships"], json!([]));
+    assert_eq!(after["schema"]["notes"], json!([]));
+    assert_eq!(after["schema"]["groups"], json!([]));
+    assert_eq!(after["layout"]["notes"], json!({}));
+    assert_eq!(after["layout"]["groups"], json!({}));
+    session.send("undo", json!({}));
+    let restored = session.document();
+    assert_eq!(restored["schema"], before["schema"]);
+    assert_eq!(restored["layout"], before["layout"]);
+}
+
+#[test]
+fn relationship_and_note_failures_read_as_the_typescript_core_writes_them() {
+    let mut session = EditingSession::new();
+    let foreign_column = session.apply(json!([{ "op": "relationship.add", "relationship": {
+        "id": "r-2", "kind": "many_to_one",
+        "from": { "table_id": "t-posts", "column_ids": ["c-posts-user"] },
+        "to": { "table_id": "t-users", "column_ids": ["c-posts-id"] },
+    } }]));
+    let error = error_of(&foreign_column);
+    assert_eq!(error["code"], json!("not_found"));
+    assert_eq!(
+        error["message"],
+        json!("Column c-posts-id of the to end is not a column of table t-users")
+    );
+    assert_eq!(
+        error["details"],
+        json!({ "id": "c-posts-id", "table_id": "t-users", "op_index": 0 })
+    );
+    let no_kind = session.apply(json!([{ "op": "relationship.add", "relationship": {
+        "id": "r-2",
+        "from": { "table_id": "t-posts", "column_ids": ["c-posts-user"] },
+        "to": { "table_id": "t-users", "column_ids": ["c-users-id"] },
+    } }]));
+    assert_eq!(
+        error_of(&no_kind)["message"],
+        json!("relationship.add: a new relationship needs id, kind, from and to")
+    );
+
+    let swapped = session.apply(json!([
+        { "op": "relationship.update", "id": "r-posts-user", "set": { "from_optional": true } },
+        { "op": "relationship.swap", "id": "r-posts-user" },
+    ]));
+    assert_eq!(swapped["ok"], json!(true), "{swapped}");
+    let relationship = &session.document()["schema"]["relationships"][0];
+    assert_eq!(relationship["from"]["table_id"], json!("t-users"));
+    assert_eq!(relationship["to"]["table_id"], json!("t-posts"));
+    assert_eq!(relationship["from_optional"], json!(false));
+    assert_eq!(relationship["to_optional"], json!(true));
+
+    let no_group = session.apply(json!([{ "op": "note.add",
+        "note": { "id": "n-1", "group_id": "g-none" } }]));
+    let error = error_of(&no_group);
+    assert_eq!(error["code"], json!("not_found"));
+    assert_eq!(error["message"], json!("Group g-none does not exist"));
+    let no_id = session.apply(json!([{ "op": "note.add", "note": { "content": "Hi" } }]));
+    assert_eq!(
+        error_of(&no_id)["message"],
+        json!("note.add: a new note needs an id")
+    );
+    let added = session.apply(json!([{ "op": "note.add", "note": { "id": "n-1" } }]));
+    assert_eq!(added["ok"], json!(true), "{added}");
+    let document = session.document();
+    assert_eq!(
+        document["schema"]["notes"][0],
+        json!({ "id": "n-1", "name": null, "content": "", "color": "yellow", "font_size": "m", "group_id": null })
+    );
+    assert_eq!(
+        document["layout"]["notes"]["n-1"],
+        json!({ "x": 0.0, "y": 0.0, "width": 220.0, "height": 140.0 })
+    );
 }
