@@ -1,0 +1,25 @@
+[package]
+name = "core-module"
+version = "0.0.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+# An empty workspace table keeps this spike out of the repository's Cargo
+# workspace, so `cargo test` at the root and CI never build it.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# Step 0 is no feature: `handle_message` returns its input. Each step turns on
+# the one before it, so one crate builds every step.
+steps-open = []
+steps-search = ["steps-open"]
+steps-export = ["steps-search"]
+
+[dependencies]
+wasm-bindgen = "=0.2.130"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -18,6 +18,12 @@ sizes.
   `origin/spike/sqlparser-coverage`) on sqlparser 0.64.0, behind one
   wasm-bindgen function, `import_sql(text, dialect_name)`, which returns a
   JSON summary. Its `native-timing` binary runs the same function natively.
+- `core-module/`: the `core.wasm` stand-in (part 2). The protocol's model
+  types with serde derive, the message envelope and one wasm-bindgen
+  function, `handle_message(message_json)`, built in steps by Cargo
+  features: none (returns its input), `steps-open` (`open`, `serialize`,
+  `stats`), `steps-search` (`search`) and `steps-export` (PostgreSQL
+  `export`).
 
 ## Tools
 
@@ -47,3 +53,16 @@ cd spikes/wasm-bundle-size/import-module && cargo clean
 
 Both scripts rewrite `results/import-module.md` from what they saved in
 `import-module/pkg/` (`build-sizes.json`, `import-timing.json`).
+
+For the core module (part 2):
+
+```sh
+bun spikes/wasm-bundle-size/measure-core-module.ts       # steps 0 to 3, sizes, checks, twiggy
+bun spikes/wasm-bundle-size/measure-typescript-core.ts   # the TypeScript counterparts, the estimate
+cd spikes/wasm-bundle-size/core-module && cargo clean
+```
+
+Both rewrite `results/core-module.md` from what they saved in
+`core-module/pkg/` (`core-sizes.json`, `typescript-sizes.json`). The
+shared helpers (tools, wasm-opt flags, gzip and brotli sizes) are in
+`measure-tools.ts`.

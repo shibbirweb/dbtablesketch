@@ -7,9 +7,7 @@
 // `~/prefetch/dbtablesketch/wasm-bundle-size/tools/` (see this folder's README).
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
-import { brotliCompressSync, constants as zlibConstants } from "node:zlib";
 
 import {
   type BuildSize,
@@ -20,31 +18,22 @@ import {
   packageFolder,
   writeImportModuleReport,
 } from "./import-module-report.ts";
+import {
+  brotliBytes,
+  gzipBytes,
+  lockedVersion,
+  runCommand,
+  secondsSince,
+  smallestProfileEnvironment,
+  toolVersion,
+  twiggyPath,
+  wasmBindgenPath,
+  wasmFeatureFlags,
+  wasmOptPath,
+  wasmOptVersion,
+} from "./measure-tools.ts";
 
-export const toolsFolder = join(
-  homedir(),
-  "prefetch",
-  "dbtablesketch",
-  "wasm-bundle-size",
-  "tools",
-);
-const wasmBindgenPath = join(toolsFolder, "bin", "wasm-bindgen");
-const twiggyPath = join(toolsFolder, "bin", "twiggy");
-const wasmOptPath = join(toolsFolder, "binaryen", "node_modules", "binaryen", "bin", "wasm-opt");
 const moduleFileName = "import_module_bg.wasm";
-/**
- * The features rustc 1.100 enables for `wasm32-unknown-unknown` by default (`rustc --print cfg`);
- * wasm-bindgen drops the target features section, so wasm-opt is told them.
- */
-const wasmFeatureFlags = [
-  "--enable-bulk-memory",
-  "--enable-bulk-memory-opt",
-  "--enable-multivalue",
-  "--enable-mutable-globals",
-  "--enable-nontrapping-float-to-int",
-  "--enable-reference-types",
-  "--enable-sign-ext",
-];
 const glueFileName = "import_module.js";
 
 interface BuildSetting {
@@ -105,33 +94,7 @@ const namedBuildB: BuildSetting = {
 };
 
 function run(command: string[], environment: Record<string, string> = {}): string {
-  const result = Bun.spawnSync(command, {
-    cwd: crateFolder,
-    env: { ...process.env, ...environment },
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-  if (result.exitCode !== 0) {
-    throw new Error(`${command.join(" ")} failed:\n${result.stderr.toString().slice(-4000)}`);
-  }
-  return result.stdout.toString();
-}
-
-function secondsSince(started: number): number {
-  return (performance.now() - started) / 1000;
-}
-
-function gzipBytes(bytes: Uint8Array<ArrayBuffer>): number {
-  return Bun.gzipSync(bytes, { level: 9 }).length;
-}
-
-function brotliBytes(bytes: Uint8Array<ArrayBuffer>): number {
-  return brotliCompressSync(bytes, {
-    params: {
-      [zlibConstants.BROTLI_PARAM_QUALITY]: 11,
-      [zlibConstants.BROTLI_PARAM_SIZE_HINT]: bytes.length,
-    },
-  }).length;
+  return runCommand(command, crateFolder, environment);
 }
 
 /** Builds one setting into `pkg/<build>` and returns its timings. */
@@ -158,13 +121,7 @@ function buildModule(setting: BuildSetting): {
     cargoCommand.push("--no-default-features");
   }
   const cargoStarted = performance.now();
-  run(cargoCommand, {
-    CARGO_PROFILE_RELEASE_OPT_LEVEL: setting.optimizationLevel,
-    CARGO_PROFILE_RELEASE_LTO: "true",
-    CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "1",
-    CARGO_PROFILE_RELEASE_PANIC: "abort",
-    CARGO_PROFILE_RELEASE_STRIP: setting.keepsNames ? "false" : "true",
-  });
+  run(cargoCommand, smallestProfileEnvironment(setting.optimizationLevel, setting.keepsNames));
   const cargoSeconds = secondsSince(cargoStarted);
 
   const builtModule = join(targetFolder, "wasm32-unknown-unknown", "release", "import_module.wasm");
@@ -244,18 +201,15 @@ function twiggyTopRetained(): TwiggyItem[] | string {
 }
 
 function toolVersions(): Record<string, string> {
-  const firstLine = (command: string[]) => run(command).trim().split("\n")[0];
-  const lockFile = readFileSync(join(crateFolder, "Cargo.lock"), "utf8");
-  const lockedVersion = (crateName: string) =>
-    lockFile.match(new RegExp(`name = "${crateName}"\\nversion = "([^"]+)"`))?.[1] ?? "not locked";
+  const lockFilePath = join(crateFolder, "Cargo.lock");
   return {
-    rustc: firstLine(["rustc", "--version"]),
+    rustc: toolVersion(["rustc", "--version"], crateFolder),
     "Rust target": "wasm32-unknown-unknown",
-    "wasm-bindgen (crate and CLI)": `${lockedVersion("wasm-bindgen")}, CLI ${firstLine([wasmBindgenPath, "--version"])}`,
-    "wasm-opt": `${firstLine(["bun", wasmOptPath, "--version"])} (npm binaryen ${JSON.parse(readFileSync(join(toolsFolder, "binaryen", "node_modules", "binaryen", "package.json"), "utf8")).version}, run as \`bun node_modules/binaryen/bin/wasm-opt\`)`,
-    twiggy: firstLine([twiggyPath, "--version"]),
-    sqlparser: lockedVersion("sqlparser"),
-    serde_json: lockedVersion("serde_json"),
+    "wasm-bindgen (crate and CLI)": `${lockedVersion(lockFilePath, "wasm-bindgen")}, CLI ${toolVersion([wasmBindgenPath, "--version"], crateFolder)}`,
+    "wasm-opt": wasmOptVersion(crateFolder),
+    twiggy: toolVersion([twiggyPath, "--version"], crateFolder),
+    sqlparser: lockedVersion(lockFilePath, "sqlparser"),
+    serde_json: lockedVersion(lockFilePath, "serde_json"),
     Bun: Bun.version,
   };
 }
