@@ -140,10 +140,10 @@ fn first_difference(path: &str, actual: &Value, expected: &Value) -> Option<Stri
     }
 }
 
+// AC: CR-03.5
+// AC: CR-03.6
 #[test]
 fn every_sql_fixture_imports_into_the_typescript_payload() {
-    // AC: CR-03.5
-    // AC: CR-03.6
     let fixture_paths = fixture_paths();
     assert_eq!(fixture_paths.len(), 13, "the 13 SQL fixtures");
     let fixture_folder = repository_folder("apps/web/src/lib/core/ts-core/import/sql/fixtures");

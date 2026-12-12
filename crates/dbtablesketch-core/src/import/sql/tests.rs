@@ -399,9 +399,9 @@ fn a_dropped_table_is_left_out_and_a_redefined_one_keeps_the_later_definition() 
     );
 }
 
+// AC: CR-03.6
 #[test]
 fn cr_03_6_a_statement_sqlparser_cannot_parse_is_a_warning_and_a_skipped_entry() {
-    // AC: CR-03.6
     let imported = import_json(
         "CREATE TABLE a (id int);\nCREATE TABLE b (id int,, name text);\nINSERT INTO a VALUES (1);\nCREATE TABLE c (id int);",
         Dialect::Mysql,
