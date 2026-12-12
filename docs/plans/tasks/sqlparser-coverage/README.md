@@ -66,7 +66,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 - [x] Plan drafted 2026-12-12.
 - [x] Part 1 Parse every dump (2026-12-12)
-- [ ] Part 2 Extraction against the catalog counts (spike code committed, findings next)
+- [x] Part 2 Extraction against the catalog counts (2026-12-12)
 - [ ] Part 3 Recommendation for D3
 
 ## Decisions

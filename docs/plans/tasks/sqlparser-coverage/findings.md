@@ -61,3 +61,52 @@ So 8 of the 318 failures lose something a diagram shows: 6 identity column defin
 - PostgreSQL dollar-quoted bodies (`$$ ... $$`, `$tag$ ... $tag$`): the tokenizer reads each as one string token, with no tokenizer failure in any dump, and every PostgreSQL `CREATE FUNCTION` parses.
 - `COPY ... FROM stdin` data: the 0.64.0 tokenizer captures the rows up to `\.` as one `CopyData` token and the shop dump's `COPY` parses. The splitter keeps the data with its statement.
 - psql meta commands (`\restrict <key>`): not SQL; the tokenizer reads a `\` token and the parser fails, which is what stops every recent `pg_dump` output as a whole file. The splitter treats each such line as its own statement (decision D5 in the README).
+
+## Extraction (part 2)
+
+sqlparser 0.64.0, one run on 2026-12-12. `src/extraction.rs` walks the statements that parsed (part 1) and keeps, per dump, the tables by qualified name (without PostgreSQL's `public`), their columns, keys, indexes and comments, the foreign keys and the enum types, then applies the model's index counting rule (a one-column primary key or B-tree unique key without a prefix length is a column flag, not an index; a second index with the same kind and parts is not added). The TypeScript importer's counts come from `typescript-counts.ts`, which calls `sqlImporter.parse` on the same 13 fixtures (`results/typescript-counts.json`). Copied from `spikes/sqlparser-coverage/results/extraction.md`, which also lists the differing names. Each cell is sqlparser / TypeScript importer / catalog, or sqlparser / TypeScript importer for the last four columns; **bold** marks a sqlparser number that differs from a reference.
+
+| Dump | Dialect | Tables | Columns | Relationships | Indexes | Table comments | Column comments | Enums | Enum columns |
+|---|---|---|---|---|---|---|---|---|---|
+| online shop (`shop-mysql.sql`) | mysql | 3 / 3 / n/a | 17 / 17 / n/a | 2 / 2 / n/a | 3 / 3 / n/a | 1 / 1 | 1 / 1 | 0 / 0 | 1 / 1 |
+| online shop (`shop-postgresql.sql`) | postgresql | 3 / 3 / n/a | 15 / 15 / n/a | 2 / 2 / n/a | 4 / 4 / n/a | 1 / 1 | 1 / 1 | 1 / 1 | 0 / 0 |
+| PlanetScale (`hosted-dumps/planetscale.sql`) | mysql | 4 / 4 / 4 | 18 / 18 / 18 | 3 / 3 / 3 | 3 / 3 / 3 | 0 / 0 | 0 / 0 | 0 / 0 | 1 / 1 |
+| RDS MySQL (`hosted-dumps/rds-mysql.sql`) | mysql | 3 / 3 / 3 | 15 / 15 / 15 | 2 / 2 / 2 | 2 / 2 / 2 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Neon (`hosted-dumps/neon.sql`) | postgresql | 3 / 3 / 3 | 14 / 14 / 14 | 3 / 3 / 3 | 3 / 3 / 3 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| RDS PostgreSQL (`hosted-dumps/rds-postgresql.sql`) | postgresql | 3 / 3 / 3 | 14 / 14 / 14 | 2 / 2 / 2 | 3 / 3 / 3 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Supabase (`hosted-dumps/supabase.sql`) | postgresql | 4 / 4 / 4 | 19 / 19 / 19 | 5 / 5 / 5 | 3 / 3 / 3 | 0 / 0 | 0 / 0 | 1 / 1 | 0 / 0 |
+| Sakila (`real-dumps/sakila/mysql.sql`) | mysql | 16 / 16 / 16 | 90 / 90 / 90 | 22 / 22 / 22 | 27 / 27 / 27 | 0 / 0 | 0 / 0 | 0 / 0 | 1 / 1 |
+| Chinook (`real-dumps/chinook/mysql.sql`) | mysql | 11 / 11 / 11 | 64 / 64 / 64 | 11 / 11 / 11 | 12 / 12 / 12 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| MediaWiki (`real-dumps/mediawiki/mysql.sql`) | mysql | 66 / 66 / 66 | 400 / 400 / 400 | 0 / 0 / 0 | 146 / 146 / 146 | 0 / 0 | 0 / 0 | 0 / 0 | 8 / 8 |
+| Pagila (`real-dumps/pagila/postgresql.sql`) | postgresql | **69** / 70 / 70 | **461** / 476 / 476 | **31** / 36 / 36 | **135** / 140 / 140 | 0 / 0 | 0 / 0 | 1 / 1 | 0 / 0 |
+| Chinook (`real-dumps/chinook/postgresql.sql`) | postgresql | 11 / 11 / 11 | 64 / 64 / 64 | 11 / 11 / 11 | 12 / 12 / 12 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| AdventureWorks (`real-dumps/adventureworks/postgresql.sql`) | postgresql | 68 / 68 / 68 | 456 / 456 / 456 | 89 / 89 / 89 | 23 / 23 / 23 | 68 / 68 | 359 / 359 | 0 / 0 | 0 / 0 |
+
+### Differences and their reasons
+
+Every difference is in Pagila, and every one comes from a part 1 parse failure:
+
+- **1 table, 15 columns** (`film`): the `CREATE TABLE public.film` statement does not parse (its PostgreSQL 18 virtual generated column `length_hours ... GENERATED ALWAYS AS (...)` without `STORED`), so the whole table and its 15 columns are lost. Reason: parse failure from part 1.
+- **5 relationships**: the 2 foreign keys from `film` (`language_id` and `original_language_id` to `language`) and the 3 to it (from `film_actor`, `film_category`, `inventory`). Their `ALTER TABLE ... ADD CONSTRAINT ... FOREIGN KEY` statements parse; the extraction drops them because `film` is not there. So the one failed `CREATE TABLE` costs all 5 foreign keys that touch the table. Reason: parse failure from part 1.
+- **5 indexes**: 4 on `film` (`fulltext`, `language_id`, `original_language_id`, `title`; their `CREATE INDEX` statements parse, the table is missing; `film`'s one-column primary key is a flag and would not count) and the unique index `payment (uuid, payment_date)`, whose `CREATE UNIQUE INDEX ... ON ONLY public.payment` does not parse. Reason: parse failures from part 1.
+
+Not differences, listed in `extraction.md` under Unresolved references because both importers drop them the same way:
+
+- Supabase: the foreign key from `members` to `auth.users`, a table in a schema the Supabase CLI leaves out of the dump (the TypeScript importer warns and drops it too, and the catalog count of 5 leaves it out).
+- Pagila (`rental_by_category`) and AdventureWorks (`person.vstateprovincecountryregion`, `production.vproductanddescription`): unique indexes on materialized views, which neither importer turns into tables. In Pagila these sit next to the `film` references above.
+- The 6 identity columns part 1 found failing (`ALTER TABLE ... ADD GENERATED ... AS IDENTITY (SEQUENCE NAME ...)`) change no count here: the columns come from `CREATE TABLE`, only their identity (auto increment) flag is lost. Part 3 lists it as a gap.
+
+No statement kind the extraction reads is missing, no counting rule differs, and there is no case where sqlparser reads a dump correctly and the TypeScript importer does not: on every dump without a parse failure that matters, the names (not only the counts) of tables, columns, relationships, indexes, commented tables and commented columns are the same on both sides. The enum counts agree too: PostgreSQL `CREATE TYPE ... AS ENUM` types are the payload's `enums`, and MySQL `ENUM(...)` columns (counted apart, decision D8) are inline column types on both sides.
+
+### AST shapes for part 3
+
+Values a diagram needs that the 0.64.0 AST holds in a shape a Rust core has to work around:
+
+- MySQL index prefix lengths (`KEY (title(10))`) parse as a function call `Expr::Function` named after the column with one number argument, not as a column with a length. The reader has to know the table's columns to tell a prefix from an expression index. MediaWiki has 11 such indexes.
+- Expression index parts come back only as sqlparser's own printing (`lower((email)::TEXT)`, keywords in upper case), not as written. Keeping the expression as the dump wrote it needs the statement's span and the source text.
+- The MySQL table comment (`COMMENT='...'` after the column list) is a `SqlOption::Comment` among `CreateTable.table_options`, not `CreateTable.comment`.
+- A column comment (`COMMENT ON COLUMN schema.table.column`) is one `ObjectName`; the reader splits the last part off as the column.
+- Foreign keys reach the table they point at only by name, and `pg_dump` writes them after every table, so a Rust core resolves them at the end, as the TypeScript importer's builder does; an unknown target is a warning, not a parse error.
+- `TableConstraint` has `PrimaryKeyUsingIndex` and `UniqueUsingIndex` (a key built on a named index), which name no columns; none of the 13 dumps writes one.
+
+On all four counts (tables, columns, relationships, indexes), 12 of the 13 dumps match the TypeScript importer, and 10 of the 11 with catalog counts match the catalog; the one that matches neither is Pagila, short by the `film` table and the `ON ONLY` unique index that do not parse.
