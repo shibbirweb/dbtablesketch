@@ -1,7 +1,5 @@
 import {
   ArrowLeftRightIcon,
-  ArrowRightIcon,
-  CheckIcon,
   FileJsonIcon,
   GaugeIcon,
   HardDriveIcon,
@@ -74,11 +72,11 @@ function ImportAndExportScene() {
           </span>
         ))}
       </div>
-      <ArrowRightIcon className="size-4 rotate-90 text-blueprint sm:rotate-0" />
+      <span className="inline-block rotate-90 text-blueprint sm:rotate-0">&rarr;</span>
       <span className="rounded-md border-2 border-blueprint bg-fd-card px-3 py-1 font-mono text-xs font-semibold">
         diagram
       </span>
-      <ArrowRightIcon className="size-4 rotate-90 text-blueprint sm:rotate-0" />
+      <span className="inline-block rotate-90 text-blueprint sm:rotate-0">&rarr;</span>
       <div className="flex max-w-56 flex-wrap justify-center gap-1.5">
         {exportFormats.map((format) => (
           <span key={format.id} className={chipClassName}>
@@ -96,7 +94,7 @@ function SavingScene() {
       <FileJsonIcon className="size-4 shrink-0 text-blueprint" />
       <span className="truncate text-fd-foreground">diagram.dbts.json</span>
       <span className="ml-auto flex items-center gap-1 text-fd-muted-foreground">
-        <CheckIcon className="size-3 text-blueprint" />
+        <span className="text-blueprint">&#10003;</span>
         saved
       </span>
     </div>
@@ -120,17 +118,7 @@ function SchemaChecksScene() {
 function LargeDiagramsScene() {
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className="grid grid-cols-12 gap-0.5">
-        {Array.from({ length: 48 }, (_, tableIndex) => (
-          <span
-            key={tableIndex}
-            className={cn(
-              "h-2 w-3 rounded-[1px] border border-blueprint/50 bg-blueprint-soft",
-              tableIndex % 7 === 3 && "bg-blueprint/40",
-            )}
-          />
-        ))}
-      </div>
+      <div className="many-tables-pattern h-[46px] w-[166px]" />
       <span className="font-mono text-[11px] text-fd-muted-foreground">2,000 tables</span>
     </div>
   );

@@ -178,6 +178,18 @@
   }
 }
 
+/* Features, Large diagrams (components/landing/features-section.tsx): rows of tiny tables
+   drawn by one element's background, so the page carries no markup per table. Each table is
+   12 by 8 pixels; `space` spreads them evenly over the element. */
+.many-tables-pattern {
+  background-image: linear-gradient(
+    color-mix(in oklab, var(--blueprint) 40%, transparent),
+    color-mix(in oklab, var(--blueprint) 40%, transparent)
+  );
+  background-size: 12px 8px;
+  background-repeat: space;
+}
+
 /* Quick start (components/landing/quick-start-section.tsx): the caret after the last command
    blinks by opacity only; with reduced motion on it stays lit. */
 @keyframes terminal-caret-blink {
