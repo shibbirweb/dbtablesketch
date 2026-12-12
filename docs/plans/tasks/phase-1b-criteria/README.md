@@ -82,7 +82,7 @@ None beyond the acceptance files and the decision docs each part names. Handoff 
 - [x] Part 4 AC-01, AC-02, DM-03, DM-05, DM-08 (2026-12-12: DM-03.1 to DM-03.7, DM-05.1 to DM-05.7, DM-08.1 to DM-08.5, AC-01.1 to AC-01.8, AC-02.1 to AC-02.5)
 - [x] Part 5 DM-01, DM-07, DM-10, DM-11 (2026-12-12: DM-01.1 to DM-01.8, DM-07.1 to DM-07.6, DM-10.1 to DM-10.4, DM-11.1 to DM-11.5, and SV-06.12 to SV-06.14)
 - [x] Part 6 DR-05, WS-07 and Self-host (2026-12-12: DR-05.1 to DR-05.9, WS-07.1 to WS-07.8, WS-02.4)
-- [ ] Part 7 Status table, counts, ready
+- [x] Part 7 Status table, counts, ready (2026-12-12: WS-02.4 moved to WS-07.9, DM-11.6 added, status line 0 / 175 features, 352 / 537 criteria)
 
 ## Decisions
 
@@ -130,10 +130,10 @@ None beyond the acceptance files and the decision docs each part names. Handoff 
 
 ## Handoff
 
-- Done: parts 1 to 6. Part 6: `docs/plans/acceptance/08-distribution-website.md` has `## DR-05 Release build` (DR-05.1 to DR-05.9) between DR-04 and DR-06, `## WS-07 Download page` (WS-07.1 to WS-07.8) between WS-06 and WS-10, and WS-02.4 (Self-host button, Docker and Binaries tabs), all unticked, with Later lines (code signing and other channels before 1.0, `/next/download/` with WS-04, the self-hosting docs link with WS-03.4). `acceptance/README.md` has the DR-05 and WS-07 rows (`Phase 1b`, `Not started`), WS-02's row at 4 criteria, and the status line reads 0 / 175 features, 352 / 536 criteria. `07-site.md` gained a Download page paragraph and a Deploys line; `08-releases.md`'s `release.yml` row names the targets, manifest, attestations and the website rebuild.
-- Left: part 7. It also updates the sentence under the status line, which still names only Phase 0 and Phase 1. Note for the adviser: WS-02 (with WS-02.4) and WS-05 (with WS-05.2) are Phase 1 features holding a Phase 1b criterion, so neither can be Accepted at `0.1.0-beta.1`. Not covered by any criterion yet: DM-04.2 (append into another diagram) on the server build; DM-11.4 covers only the copy into a new diagram.
-- Decisions: D1 to D4 (plan), D5 to D8 (part 1), D9 to D15 (part 2), D16 to D21 (part 3), D22 to D28 (part 4), D29 to D34 (part 5), D35 to D39 (part 6).
-- Criteria added: part 1, 25 (CR-03: 13, CR-04: 12); part 2, 41 (SV-01: 12, SV-02: 9, SV-03: 6, SV-04: 14); part 3, 39 (SV-04: 1, SV-05: 8, SV-06: 11, SV-07: 8, SV-08: 8, SV-09: 3); part 4, 32 (DM-03: 7, DM-05: 7, DM-08: 5, AC-01: 8, AC-02: 5); part 5, 26 (DM-01: 8, DM-07: 6, DM-10: 4, DM-11: 5, SV-06: 3); part 6, 18 (DR-05: 9, WS-07: 8, WS-02: 1). Total 181 new criteria, 518 to 536 in part 6.
-- Files: part 6 changed `docs/plans/acceptance/08-distribution-website.md`, `docs/plans/acceptance/README.md`, `docs/plans/07-site.md`, `docs/plans/08-releases.md`, this README.
+- Done: parts 1 to 7. Part 7 moved WS-02.4 to WS-07.9 (D40) and added DM-11.6 (D41), set the status rows (WS-02: 3, WS-07: 9, DM-11: 6), the count line (0 / 175 features, 352 / 537 criteria) and the sentence under it (Phase 0, Phase 1 and Phase 1b). `bun scripts/acceptance.ts`, `plan.ts --check`, `no-em-dash.ts`, `links.ts` and the plan validator pass locally.
+- Left: the pull request description and `gh pr ready 658` once CI on the head commit passes (29 check runs).
+- Decisions: D1 to D41 (D40 and D41 by the adviser).
+- Criteria added: 181 in parts 1 to 6, less WS-02.4 moved, plus DM-11.6: 182 new criteria in all (part 7 adds DM-11.6 and WS-07.9, and drops WS-02.4), 355 criteria before this task and 537 after.
+- Files: `docs/plans/acceptance/08-distribution-website.md`, `02-diagrams-and-storage.md`, `README.md`, this README.
 - Pull request: #658 (draft).
 - Open questions: none.

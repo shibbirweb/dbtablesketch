@@ -96,6 +96,7 @@ Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.
 - [ ] DM-11.3 The card's menu holds Open, Open in a new tab, Edit (DM-08.1), Make a copy (DM-11.4) and Delete (DM-01.5), in that order, from the menu button and from a right-click on the card.
 - [ ] DM-11.4 Make a copy in the card's menu, and File > Make a copy in the editor on the server build, create a new diagram on the server (SV-06.1) with the same content, new ids and the name "Copy of <name>", as DM-04.1; from the card the dashboard shows the copy and stays, and from the editor the copy opens.
 - [ ] DM-11.5 Each card is one link named for screen readers with its name, dialect, table count and edited time ("orders, MySQL, 7 tables, edited 5 minutes ago"); Tab reaches each card's link, star and menu button in order with focus visible, the menu opens with Enter or Shift+F10 and works with the arrow keys, and axe finds no violations on the dashboard, its first-use state and its dialogs (as TH-04.4).
+- [ ] DM-11.6 On the server build, Make a copy can instead append the content into another of the user's server diagrams, chosen from a list of their diagrams; name clashes follow IM-03 (keep both or override), and the target diagram is saved through SV-06 as one new revision, as DM-04.2 does for local diagrams.
 
 Later: the Public or Private badge (Phase 2, DM-09 and SH-01). Later: a read-only state when access lapses (Phase 3, TM-03).
 

@@ -88,7 +88,6 @@ Phase 1.
 - [x] WS-02.1 The landing page has the sections in `07-site.md` (hero with Open the app and Self-host, how it works, two ways to design, quick start, works with, features, numbers, open source, footer), each describing only what works in the release it ships with (for 0.1.0, `07-site.md` Landing page for the first beta: the hero has Open the app only, no Self-host button until the Docker image ships in Phase 1b, and the landing page does not mention the GitHub Pages copy (owner, 2026-12-12: Self-host means the Docker image with every feature, on the user's own machine or server); the two ways are drawing and importing; the quick start has one Browser tab). (#636)
 - [x] WS-02.2 Animations respect reduced motion, and the page has no tracking. (#636)
 - [x] WS-02.3 The numbers section's counts come from the same source as the sections or pages they link to, and a test checks that source against the app's own lists (for 0.1.0: databases, import formats and export formats; keyboard shortcuts join with their generated docs page). (#636)
-- [ ] WS-02.4 Once a release has a Docker image (the release `/download/` shows, WS-07.2; Phase 1b, with DR-05), the hero has a Self-host button next to Open the app that opens `/download/`, and the quick start gains a Docker tab with WS-07.3's command from the same source and a Binaries tab that links `/download/`; a test builds the site with and without such a release and finds both, or neither and no link to `/download/` anywhere (WS-02.1 stays true for 0.1.0).
 
 ## WS-03 Docs pages with search
 
@@ -124,6 +123,7 @@ Phase 1b. Plan: [07-site.md](../07-site.md#site-map) (`/download/`, Download pag
 - [ ] WS-07.6 A published release updates the page: once DR-05.7 has uploaded the assets, `release.yml` starts `website.yml` on `develop` (a workflow test reads the step), so `/download/` shows the new release with no new commit.
 - [ ] WS-07.7 The page carries the Install with AI prompt of WS-05.2, read from the same source file as the getting started page; a test checks the two are the same text and that every command in the prompt appears on `/download/`.
 - [ ] WS-07.8 axe finds no violations on `/download/`, and the WS-10.1 link check covers it.
+- [ ] WS-07.9 Once a release has a Docker image (the release `/download/` shows, WS-07.2), the landing page's hero has a Self-host button next to Open the app that opens `/download/`, and its quick start gains a Docker tab with WS-07.3's command from the same source and a Binaries tab that links `/download/`; a test builds the site with and without such a release and finds both, or neither and no link to `/download/` anywhere (WS-02.1 stays true for 0.1.0).
 
 Later: the beta's own download page on `/next/download/` (with versioned docs, WS-04). Later: a link to the self-hosting docs page (first stable release, WS-03.4). Later: more install channels, Homebrew, Scoop, `.deb` and `.rpm` (before 1.0, `08-releases.md`).
 
