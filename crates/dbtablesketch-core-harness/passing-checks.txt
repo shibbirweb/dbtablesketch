@@ -1,0 +1,13 @@
+an unknown request type is refused with invalid_request
+another protocol version is refused with invalid_request
+close ends the session, so later requests fail with no_document
+concurrent requests are answered with their own ids
+hello answers with the protocol version, the core kind and its capabilities
+new refuses an unknown dialect with invalid_request
+new starts an empty diagram in our file format with the dialect's defaults
+new without settings draws lines with crow's foot ends, as the design preview does (RL-10)
+open reads our file, and saving it twice gives the same bytes
+open refuses a diagram file that breaks the format with parse_error
+open refuses bytes that are not JSON with parse_error
+responses carry the protocol version, the request id and a revision
+stats counts tables, columns and relationships
