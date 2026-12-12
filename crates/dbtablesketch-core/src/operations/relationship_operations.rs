@@ -25,7 +25,10 @@ fn relationship_at(position: usize) -> impl Fn(&mut Diagram) -> &mut Relationshi
 
 /// A full relationship from a new relationship's fields; `id`, `kind`, `from` and `to` are
 /// required (`buildRelationship` in `defaults.ts`).
-fn build_relationship(fields: Option<&Value>, place: &str) -> Result<Relationship, CoreFailure> {
+pub fn build_relationship(
+    fields: Option<&Value>,
+    place: &str,
+) -> Result<Relationship, CoreFailure> {
     let Some(given) = fields.and_then(Value::as_object) else {
         return Err(CoreFailure::new(
             ErrorCode::InvalidOp,

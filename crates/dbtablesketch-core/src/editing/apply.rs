@@ -9,7 +9,9 @@ use super::history::HistoryEntry;
 use crate::core::{CoreEnvironment, RequestHandler};
 use crate::dialect_conversion::DialectChangeReport;
 use crate::model::{Diagram, Id};
-use crate::operations::{ChangeTracker, OPERATION_TYPES, OperationContext, find_operation};
+use crate::operations::{
+    ChangeTracker, OPERATION_TYPES, OPERATIONS, Operation, OperationContext, find_operation_in,
+};
 use crate::protocol::{CoreFailure, ErrorCode};
 use crate::session::CoreState;
 
@@ -40,6 +42,18 @@ pub fn run_operations(
     make_id: &mut dyn FnMut() -> Id,
     replay_ids: &[Id],
 ) -> Result<BatchResult, CoreFailure> {
+    run_operations_with(OPERATIONS, document, operations, make_id, replay_ids)
+}
+
+/// `run_operations` with the operation types of `registry`, so a test can reach an operation
+/// of the protocol that has no registered type (every one has one in `OPERATIONS`).
+pub(super) fn run_operations_with(
+    registry: &[&dyn Operation],
+    document: &mut Diagram,
+    operations: &[Value],
+    make_id: &mut dyn FnMut() -> Id,
+    replay_ids: &[Id],
+) -> Result<BatchResult, CoreFailure> {
     let mut recorder = ChangeRecorder::new();
     let mut change = ChangeTracker::new();
     let mut created_ids: Vec<Id> = Vec::new();
@@ -59,7 +73,7 @@ pub fn run_operations(
             change: &mut change,
             new_id: &mut new_id,
         };
-        if let Err(failure) = run_operation(operation, &mut context) {
+        if let Err(failure) = run_operation(registry, operation, &mut context) {
             outcome = Err(with_operation_position(failure, position));
             break;
         }
@@ -76,11 +90,15 @@ pub fn run_operations(
 }
 
 /// Runs one operation through its registered type; an operation without one is `unsupported`.
-fn run_operation(operation: &Value, context: &mut OperationContext<'_>) -> Result<(), CoreFailure> {
+fn run_operation(
+    registry: &[&dyn Operation],
+    operation: &Value,
+    context: &mut OperationContext<'_>,
+) -> Result<(), CoreFailure> {
     let no_fields = Map::new();
     let fields = operation.as_object().unwrap_or(&no_fields);
     let name = fields.get("op").and_then(Value::as_str).unwrap_or_default();
-    let Some(handler) = find_operation(name) else {
+    let Some(handler) = find_operation_in(registry, name) else {
         return Err(CoreFailure::with_details(
             ErrorCode::Unsupported,
             format!("This core does not support the {name} operation yet"),

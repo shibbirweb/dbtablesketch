@@ -3,14 +3,18 @@
 //! `apply` and the capabilities in `hello` read. A new operation is a new type in its group's
 //! file and one line in the list, never a branch in a growing `match` (AGENTS.md, Architecture).
 
+mod bulk_operations;
 mod column_operations;
 mod delete_objects;
 mod diagram_operations;
 mod group_operations;
 mod index_operations;
+mod layout_operations;
 mod note_operations;
 mod operation_context;
+mod paste_operations;
 mod primary_key;
+mod records_operations;
 mod relationship_operations;
 mod schema_operations;
 mod table_operations;
@@ -73,11 +77,26 @@ pub static OPERATIONS: &[&dyn Operation] = &[
     &note_operations::NoteAdd,
     &note_operations::NoteUpdate,
     &note_operations::NoteDelete,
+    &records_operations::RecordsSet,
+    &records_operations::RecordsUpdateCells,
+    &layout_operations::LayoutMove,
+    &layout_operations::LayoutResize,
+    &layout_operations::LayoutCollapse,
+    &layout_operations::LayoutBend,
+    &layout_operations::LayoutRoute,
+    &layout_operations::LayoutFlow,
+    &layout_operations::LayoutLock,
+    &bulk_operations::ObjectsDelete,
+    &bulk_operations::ObjectsRecolor,
+    &paste_operations::ObjectsPaste,
 ];
 
-/// The registered operation with this name, if this core supports it.
-pub fn find_operation(name: &str) -> Option<&'static dyn Operation> {
-    OPERATIONS
+/// The operation with this name in `registry` (`OPERATIONS` for this core), if it has one.
+pub fn find_operation_in<'registry>(
+    registry: &[&'registry dyn Operation],
+    name: &str,
+) -> Option<&'registry dyn Operation> {
+    registry
         .iter()
         .copied()
         .find(|operation| operation.name() == name)
@@ -139,6 +158,41 @@ pub const OPERATION_TYPES: [&str; 48] = [
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The protocol's `operationTypes`, read from its TypeScript source.
+    fn protocol_operation_types() -> Vec<&'static str> {
+        let source = include_str!("../../../../packages/core-protocol/src/operations.ts");
+        let list_start = source
+            .find("export const operationTypes = [")
+            .expect("operations.ts has operationTypes");
+        let list = &source[list_start..];
+        let list = &list[list.find('[').expect("a list") + 1..list.find(']').expect("its end")];
+        list.split(',')
+            .map(|entry| entry.trim().trim_matches('"'))
+            .filter(|entry| !entry.is_empty())
+            .collect()
+    }
+
+    #[test]
+    fn the_operation_names_match_the_protocol_list_in_order() {
+        assert_eq!(OPERATION_TYPES.to_vec(), protocol_operation_types());
+    }
+
+    #[test]
+    fn every_protocol_operation_has_a_registered_type_and_is_in_hello() {
+        let capabilities = crate::protocol::core_capabilities();
+        for name in protocol_operation_types() {
+            assert!(
+                find_operation_in(OPERATIONS, name).is_some(),
+                "{name} has no registered type"
+            );
+            assert!(
+                capabilities.contains(&format!("op:{name}")),
+                "hello does not list op:{name}"
+            );
+        }
+        assert_eq!(OPERATIONS.len(), OPERATION_TYPES.len());
+    }
 
     #[test]
     fn every_registered_operation_is_a_protocol_operation_and_listed_once() {

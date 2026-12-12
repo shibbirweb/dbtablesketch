@@ -4,6 +4,7 @@
 //! layout live here (decision D17). It never depends on the server or on
 //! browser APIs, so the same code runs in the server and as WASM.
 
+pub mod clipboard;
 pub mod column_type_text;
 pub mod core;
 pub mod defaults;

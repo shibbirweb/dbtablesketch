@@ -4,8 +4,12 @@
 
 use serde_json::{Value, json};
 
+use super::apply::run_operations_with;
 use crate::Core;
 use crate::core::tests::FixedEnvironment;
+use crate::defaults::{NewDiagram, new_diagram};
+use crate::model::Dialect;
+use crate::protocol::ErrorCode;
 
 /// A core with a new PostgreSQL diagram and a `users` table (`id`, `email`) and a `posts`
 /// table (`id`, `user_id`) with an index on `user_id`, a relationship and sample data.
@@ -112,15 +116,32 @@ fn a_failing_operation_rolls_the_batch_back_and_names_its_position() {
 
 #[test]
 fn a_known_operation_without_a_registered_type_is_unsupported() {
-    let mut session = EditingSession::new();
-    let response =
-        session.apply(json!([{ "op": "layout.lock", "ids": ["t-users"], "locked": true }]));
-    let error = error_of(&response);
-    assert_eq!(error["code"], json!("unsupported"));
+    // Every protocol operation is registered in `OPERATIONS`, so an empty registry stands in for
+    // a core that does not support one.
+    let settings = serde_json::Map::new();
+    let mut document = new_diagram(NewDiagram {
+        id: "d-blog".to_string(),
+        name: "Blog".to_string(),
+        dialect: Dialect::Postgresql,
+        settings: &settings,
+        now: "2026-12-12T00:00:00.000Z".to_string(),
+        app_version: "9.9.9".to_string(),
+    })
+    .expect("a new diagram");
+    let before = document.clone();
+    let operations = [json!({ "op": "layout.lock", "ids": ["t-users"], "locked": true })];
+    let failure = run_operations_with(&[], &mut document, &operations, &mut || unreachable!(), &[])
+        .expect_err("no registered type");
+    assert_eq!(failure.code, ErrorCode::Unsupported);
     assert_eq!(
-        error["details"],
+        failure.message,
+        "This core does not support the layout.lock operation yet"
+    );
+    assert_eq!(
+        Value::Object(failure.details.unwrap_or_default()),
         json!({ "op": "layout.lock", "op_index": 0 })
     );
+    assert_eq!(document, before);
 }
 
 #[test]
@@ -574,4 +595,305 @@ fn relationship_and_note_failures_read_as_the_typescript_core_writes_them() {
         document["layout"]["notes"]["n-1"],
         json!({ "x": 0.0, "y": 0.0, "width": 220.0, "height": 140.0 })
     );
+}
+
+#[test]
+fn layout_changes_are_not_schema_changes_and_refuse_what_an_object_cannot_do() {
+    let mut session = EditingSession::new();
+    session.apply(json!([
+        { "op": "note.add", "note": { "id": "n-todo", "content": "Todo" } },
+    ]));
+    let messages = session.send(
+        "apply",
+        json!({ "label": "Move", "merge_key": null, "ops": [
+            { "op": "layout.move", "moves": [{ "id": "t-users", "x": 5, "y": 6 }, { "id": "n-todo", "x": 7, "y": 8 }] },
+            { "op": "layout.resize", "id": "n-todo", "width": 300, "height": 200 },
+            { "op": "layout.collapse", "ids": ["t-users"], "collapsed": true },
+            { "op": "layout.lock", "ids": ["t-users"], "locked": true },
+        ] }),
+    );
+    assert_eq!(messages[0]["event"], json!("changed"));
+    assert_eq!(messages[0]["payload"]["schema_changed"], json!(false));
+    let layout = session.document()["layout"].clone();
+    assert_eq!(
+        layout["tables"]["t-users"],
+        json!({ "x": 5.0, "y": 6.0, "width": 240.0, "collapsed": true, "locked": true })
+    );
+    assert_eq!(
+        layout["notes"]["n-todo"],
+        json!({ "x": 7.0, "y": 8.0, "width": 300.0, "height": 200.0 })
+    );
+    let failures = [
+        (
+            json!({ "op": "layout.resize", "id": "t-users", "width": 300, "height": 10 }),
+            "A table's height comes from its columns",
+            json!({ "id": "t-users", "op_index": 0 }),
+        ),
+        (
+            json!({ "op": "layout.resize", "id": "n-todo", "width": 0 }),
+            "width must be a number above 0",
+            json!({ "field": "width", "op_index": 0 }),
+        ),
+        (
+            json!({ "op": "layout.collapse", "ids": ["n-todo"], "collapsed": true }),
+            "A note cannot be collapsed",
+            json!({ "id": "n-todo", "op_index": 0 }),
+        ),
+        (
+            json!({ "op": "layout.lock", "ids": ["n-todo"], "locked": true }),
+            "Only tables can be locked, not a note",
+            json!({ "id": "n-todo", "op_index": 0 }),
+        ),
+        (
+            json!({ "op": "layout.move", "moves": [{ "id": "c-users-id", "x": 0, "y": 0 }] }),
+            "A column has no position or size of its own",
+            json!({ "id": "c-users-id", "op_index": 0 }),
+        ),
+        (
+            json!({ "op": "layout.move", "moves": [{ "x": 0, "y": 0 }] }),
+            "Object undefined does not exist",
+            json!({ "op_index": 0 }),
+        ),
+    ];
+    for (operation, message, details) in failures {
+        let response = session.apply(json!([operation]));
+        let error = error_of(&response);
+        assert_eq!(error["message"], json!(message));
+        assert_eq!(error["details"], details);
+    }
+}
+
+#[test]
+fn a_line_has_a_bend_or_a_route_and_keeps_a_reversed_flow_when_reset() {
+    let mut session = EditingSession::new();
+    let line = |session: &mut EditingSession| {
+        session.document()["layout"]["relationships"]["r-posts-user"].clone()
+    };
+    let route = json!({ "from_side": "left", "to_side": "right", "vertical_xs": [2.5, -2.5], "horizontal_ys": [10.4] });
+    session.apply(json!([
+        { "op": "layout.bend", "id": "r-posts-user", "bend": { "dx": 1, "dy": 2 } },
+        { "op": "layout.route", "id": "r-posts-user", "route": route },
+    ]));
+    // Halves round up as JavaScript's Math.round does.
+    assert_eq!(
+        line(&mut session),
+        json!({ "route": { "from_side": "left", "to_side": "right", "vertical_xs": [3.0, -2.0], "horizontal_ys": [10.0] } })
+    );
+    session.apply(json!([
+        { "op": "layout.flow", "id": "r-posts-user", "reversed": true },
+        { "op": "layout.bend", "id": "r-posts-user", "bend": null },
+    ]));
+    assert_eq!(line(&mut session), json!({ "flow_reversed": true }));
+    session.apply(json!([{ "op": "layout.flow", "id": "r-posts-user", "reversed": false }]));
+    assert_eq!(line(&mut session), Value::Null);
+    let response = session.apply(json!([
+        { "op": "layout.route", "id": "r-posts-user", "route": { "from_side": "up", "to_side": "left", "vertical_xs": [], "horizontal_ys": [] } },
+    ]));
+    assert_eq!(
+        error_of(&response)["message"],
+        json!(
+            "layout.route: route must be null or from_side and to_side (left or right), vertical_xs and one fewer horizontal_ys"
+        )
+    );
+}
+
+#[test]
+fn objects_delete_and_recolor_take_mixed_ids_and_refuse_what_cannot_change() {
+    let mut session = EditingSession::new();
+    session.apply(json!([
+        { "op": "note.add", "note": { "id": "n-todo", "content": "Todo" } },
+    ]));
+    let recolored = session.apply(json!([
+        { "op": "objects.recolor", "ids": ["t-users", "r-posts-user"], "color": "#ef4444" },
+        { "op": "objects.recolor", "ids": ["n-todo"], "color": "blue" },
+    ]));
+    assert_eq!(recolored["ok"], json!(true), "{recolored}");
+    let document = session.document();
+    assert_eq!(document["schema"]["tables"][0]["color"], json!("#ef4444"));
+    assert_eq!(
+        document["schema"]["relationships"][0]["color"],
+        json!("#ef4444")
+    );
+    assert_eq!(document["schema"]["notes"][0]["color"], json!("blue"));
+    let failures = [
+        (
+            json!({ "op": "objects.recolor", "ids": ["i-posts-both"], "color": null }),
+            "A index has no color",
+        ),
+        (
+            json!({ "op": "objects.recolor", "ids": ["t-users"], "color": "red" }),
+            "Tables, groups and relationships take a hex color or null",
+        ),
+        (
+            json!({ "op": "objects.delete", "ids": ["t-users", "d-missing"] }),
+            "Object d-missing does not exist",
+        ),
+        (
+            json!({ "op": "objects.delete", "ids": [] }),
+            "ids must be a list of at least one id",
+        ),
+    ];
+    for (operation, message) in failures {
+        let response = session.apply(json!([operation]));
+        assert_eq!(error_of(&response)["message"], json!(message));
+    }
+    let diagram_id = session.document()["id"].clone();
+    let response =
+        session.apply(json!([{ "op": "objects.delete", "ids": ["t-posts", diagram_id] }]));
+    assert_eq!(
+        error_of(&response)["message"],
+        json!("A diagram cannot be deleted")
+    );
+    assert_eq!(
+        session.document()["schema"]["tables"]
+            .as_array()
+            .map(Vec::len),
+        Some(2)
+    );
+    let before = session.document();
+    let messages = session.send(
+        "apply",
+        json!({ "label": "Delete", "merge_key": null,
+            "ops": [{ "op": "objects.delete", "ids": ["t-posts", "c-posts-user", "r-posts-user", "n-todo"] }] }),
+    );
+    assert_eq!(
+        messages[0]["payload"]["removed"],
+        json!([
+            "r-posts-user",
+            "t-posts",
+            "c-posts-id",
+            "c-posts-user",
+            "i-posts-both",
+            "n-todo"
+        ])
+    );
+    session.send("undo", json!({}));
+    assert_eq!(session.document()["schema"], before["schema"]);
+    assert_eq!(session.document()["layout"], before["layout"]);
+}
+
+#[test]
+fn records_update_cells_names_a_missing_row_or_column() {
+    let mut session = EditingSession::new();
+    let changed = session.apply(json!([
+        { "op": "records.update_cells", "table_id": "t-posts", "cells": [{ "row": 1, "column_id": "c-posts-user", "value": { "expression": "now()" } }] },
+    ]));
+    assert_eq!(changed["ok"], json!(true), "{changed}");
+    assert_eq!(
+        session.document()["schema"]["tables"][1]["records"]["rows"][1],
+        json!([3.0, { "expression": "now()" }])
+    );
+    let failures = [
+        (
+            json!({ "op": "records.update_cells", "table_id": "t-posts", "cells": [{ "row": 2, "column_id": "c-posts-id", "value": 1 }] }),
+            "Row 2 does not exist",
+            json!({ "row": 2, "op_index": 0 }),
+        ),
+        (
+            json!({ "op": "records.update_cells", "table_id": "t-posts", "cells": [{ "row": 0, "value": 1 }] }),
+            "Column undefined has no sample data",
+            json!({ "op_index": 0 }),
+        ),
+        (
+            json!({ "op": "records.update_cells", "table_id": "t-users", "cells": [] }),
+            "Table t-users has no sample data to change",
+            json!({ "op_index": 0 }),
+        ),
+        (
+            json!({ "op": "records.set", "table_id": "t-users", "records": { "columns": ["c-users-id", "c-users-id"], "rows": [] } }),
+            "records name a column more than once",
+            json!({ "op_index": 0 }),
+        ),
+        (
+            json!({ "op": "records.set", "table_id": "t-users", "records": { "columns": ["c-users-id"], "rows": [[1, 2]] } }),
+            "Row 0 has 2 values for 1 columns",
+            json!({ "row": 0, "op_index": 0 }),
+        ),
+        (
+            json!({ "op": "records.set", "table_id": "t-users", "records": { "columns": ["c-posts-id"], "rows": [] } }),
+            "Column c-posts-id is not in table t-users",
+            json!({ "id": "c-posts-id", "op_index": 0 }),
+        ),
+    ];
+    for (operation, message, details) in failures {
+        let response = session.apply(json!([operation]));
+        let error = error_of(&response);
+        assert_eq!(error["message"], json!(message));
+        assert_eq!(error["details"], details);
+    }
+}
+
+#[test]
+fn a_paste_makes_new_ids_joins_schemas_by_name_and_places_the_copies_at_the_position() {
+    let mut session = EditingSession::new();
+    let text = json!({ "name": "text", "params": [], "array_dims": 0 });
+    let payload = json!({
+        "format": "dbtablesketch-clipboard",
+        "format_version": 1,
+        "dialect": "postgresql",
+        "schema": {
+            "schemas": [{ "id": "s-copied", "name": "Sales", "comment": "" }],
+            "enums": [{ "id": "e-copied", "schema_id": "s-copied", "name": "status", "values": [], "comment": "" }],
+            "tables": [{
+                "id": "t-copied", "name": "users", "schema_id": null, "group_id": "g-copied",
+                "columns": [
+                    { "id": "c-copied-id", "name": "id", "type": text },
+                    { "id": "c-copied-status", "name": "status", "type": { "enum_id": "e-copied", "array_dims": 0 } },
+                ],
+                "indexes": [{ "id": "i-copied", "name": null, "kind": "index", "method": null,
+                    "parts": [{ "column_id": "c-copied-status", "order": "asc" }], "comment": "" }],
+                "records": { "columns": ["c-copied-id"], "rows": [["a"]] },
+            }],
+            "relationships": [],
+            "groups": [{ "id": "g-copied", "name": "People", "color": null, "comment": "" }],
+            "notes": [{ "id": "n-copied", "name": null, "content": "Hi", "color": "blue", "font_size": "s", "group_id": "g-copied" }],
+        },
+        "layout": {
+            "tables": { "t-copied": { "x": 100, "y": 50, "width": 260, "collapsed": false, "locked": true } },
+            "groups": { "g-copied": { "x": 80, "y": 30, "width": 400, "height": 300, "collapsed": false } },
+            "notes": {},
+            "relationships": {},
+        },
+    });
+    let before = session.document();
+    let response = session.apply(json!([
+        { "op": "objects.paste", "json": payload.to_string(), "position": { "x": 0, "y": 0 }, "name_copies": true },
+    ]));
+    assert_eq!(response["ok"], json!(true), "{response}");
+    let after = session.document();
+    let schema = &after["schema"];
+    let table = &schema["tables"][2];
+    assert_eq!(table["name"], json!("users_copy"));
+    assert_ne!(table["id"], json!("t-copied"));
+    let new_group_id = &schema["groups"][0]["id"];
+    assert_ne!(new_group_id, &json!("g-copied"));
+    assert_eq!(&table["group_id"], new_group_id);
+    assert_eq!(&schema["notes"][0]["group_id"], new_group_id);
+    let new_enum_id = &schema["enums"][0]["id"];
+    assert_eq!(
+        &schema["enums"][0]["schema_id"],
+        &schema["schemas"][0]["id"]
+    );
+    assert_eq!(&table["columns"][1]["type"]["enum_id"], new_enum_id);
+    assert_eq!(
+        &table["indexes"][0]["parts"][0]["column_id"],
+        &table["columns"][1]["id"]
+    );
+    assert_eq!(&table["records"]["columns"][0], &table["columns"][0]["id"]);
+    let table_id = table["id"].as_str().expect("an id").to_string();
+    assert_eq!(
+        after["layout"]["tables"][&table_id],
+        json!({ "x": 20.0, "y": 20.0, "width": 260.0, "collapsed": false, "locked": false })
+    );
+    let group_id = new_group_id.as_str().expect("an id");
+    assert_eq!(after["layout"]["groups"][group_id]["x"], json!(0.0));
+    session.send("undo", json!({}));
+    assert_eq!(session.document()["schema"], before["schema"]);
+    assert_eq!(session.document()["layout"], before["layout"]);
+    session.send("redo", json!({}));
+    assert_eq!(session.document()["schema"], after["schema"]);
+    let refused = session.apply(json!([
+        { "op": "objects.paste", "json": "{\"tables\": []}", "position": { "x": 0, "y": 0 } },
+    ]));
+    assert_eq!(error_of(&refused)["code"], json!("invalid_op"));
 }

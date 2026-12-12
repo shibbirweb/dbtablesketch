@@ -381,7 +381,7 @@ fn is_index_list(value: &Value) -> bool {
 }
 
 /// One cell of a sample record: null, text, a finite number, a boolean or `{ expression }`.
-fn is_record_value(value: &Value) -> bool {
+pub fn is_record_value(value: &Value) -> bool {
     value.is_null()
         || value.is_string()
         || is_finite_number(value)

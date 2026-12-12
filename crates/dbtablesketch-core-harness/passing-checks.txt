@@ -1,6 +1,7 @@
 DB-14.2 dialect.change converts types, defaults and enums both ways, reports columns without an exact match and is one undo step
 IX-02.2 a second primary key definition in a table fails with conflict and changes nothing
 a batch is all or nothing: a failing operation takes back the ones before it
+a layout change is not a schema change, and a deleted object is listed in removed
 a new change after undo clears redo, and history labels name the next steps
 a new table without a color takes the default table color: auto gives the next palette color in turn
 a newer format_version opens read-only with a warning; apply, undo, redo and serialize fail with unsupported
@@ -11,6 +12,7 @@ an unknown request type is refused with invalid_request
 another protocol version is refused with invalid_request
 apply announces changed, history and dirty before its response, one revision per change
 apply without operations fails with invalid_request
+batches with the same merge_key are one undo step
 check.add adds a check to a column; undo restores the diagram and redo applies it again
 check.delete deletes a column check; undo restores the diagram and redo applies it again
 check.update changes a check's expression; undo restores the diagram and redo applies it again
@@ -38,15 +40,30 @@ index.add adds an index; undo restores the diagram and redo applies it again
 index.delete deletes an index; undo restores the diagram and redo applies it again
 index.move moves an index to another position; undo restores the diagram and redo applies it again
 index.update makes an index unique and names it; undo restores the diagram and redo applies it again
+layout.bend sets a relationship line's bend point (RL-09.2); undo restores the diagram and redo applies it again
+layout.collapse collapses tables; undo restores the diagram and redo applies it again
+layout.flow puts the flow back; an entry left with nothing is removed (RL-04.2); undo restores the diagram and redo applies it again
+layout.flow reverses a relationship line's flow and keeps its bend (RL-04.2); undo restores the diagram and redo applies it again
+layout.lock locks tables in place (TB-14); undo restores the diagram and redo applies it again
+layout.lock unlocks a table and leaves the others locked (TB-14); undo restores the diagram and redo applies it again
+layout.move moves tables; undo restores the diagram and redo applies it again
+layout.resize changes a table's width; undo restores the diagram and redo applies it again
+layout.route shapes a relationship line by hand and removes its bend (RL-12); undo restores the diagram and redo applies it again
+layout.route with null puts the line back on its automatic route (RL-12.6); undo restores the diagram and redo applies it again
 new refuses an unknown dialect with invalid_request
 new starts an empty diagram in our file format with the dialect's defaults
 new without settings draws lines with crow's foot ends, as the design preview does (RL-10)
 note.add adds a note at a position, filling defaults; undo restores the diagram and redo applies it again
 note.delete deletes a note and its layout; undo restores the diagram and redo applies it again
 note.update changes a note's text and size; undo restores the diagram and redo applies it again
+objects.delete deletes a mixed selection, skipping what an earlier delete already removed; undo restores the diagram and redo applies it again
+objects.paste refuses JSON that is not a clipboard payload with invalid_op
+objects.recolor recolors tables, groups and relationships; undo restores the diagram and redo applies it again
 open reads our file, and saving it twice gives the same bytes
 open refuses a diagram file that breaks the format with parse_error
 open refuses bytes that are not JSON with parse_error
+records.set sets a table's sample data; undo restores the diagram and redo applies it again
+records.update_cells changes sample data cells; undo restores the diagram and redo applies it again
 relationship.add adds a relationship, filling defaults; undo restores the diagram and redo applies it again
 relationship.delete deletes a relationship; undo restores the diagram and redo applies it again
 relationship.swap swaps the ends of a relationship; undo restores the diagram and redo applies it again

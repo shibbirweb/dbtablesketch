@@ -54,6 +54,26 @@ pub fn unique_table_name(document: &Diagram, schema_id: Option<&str>, name: &str
         .expect("an unused copy name is always found")
 }
 
+/// Always a copy's name: `<name>_copy`, then `<name>_copy_2`, ... (SE-03.1, a paste in the
+/// editor; `copyTableName`).
+pub fn copy_table_name(document: &Diagram, schema_id: Option<&str>, name: &str) -> String {
+    let copy_name = format!("{name}_copy");
+    if unique_table_name(document, schema_id, &copy_name) == copy_name {
+        return copy_name;
+    }
+    let taken: HashSet<String> = document
+        .schema
+        .tables
+        .iter()
+        .filter(|table| table.schema_id.as_deref() == schema_id)
+        .map(|table| name_key(&table.name))
+        .collect();
+    (2..)
+        .map(|attempt| format!("{name}_copy_{attempt}"))
+        .find(|candidate| !taken.contains(&name_key(candidate)))
+        .expect("an unused copy name is always found")
+}
+
 /// A position from an operation, or `None` when it is left out; anything but finite `x` and `y`
 /// fails with `invalid_op`.
 pub fn require_position(
