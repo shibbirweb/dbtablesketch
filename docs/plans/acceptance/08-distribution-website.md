@@ -69,9 +69,9 @@ Phase 0.
 
 Phase 1.
 
-- [ ] WS-02.1 The landing page has the sections in `07-site.md` (hero with Open the app and Self-host, how it works, two ways to design, quick start, works with, features, numbers, open source, footer).
+- [ ] WS-02.1 The landing page has the sections in `07-site.md` (hero with Open the app and Self-host, how it works, two ways to design, quick start, works with, features, numbers, open source, footer), each describing only what works in the release it ships with (for 0.1.0, `07-site.md` Landing page for the first beta: the hero has Open the app only, no Self-host button until the Docker image ships in Phase 1b, and the landing page does not mention the GitHub Pages copy (owner, 2026-12-12: Self-host means the Docker image with every feature, on the user's own machine or server); the two ways are drawing and importing; the quick start has one Browser tab).
 - [ ] WS-02.2 Animations respect reduced motion, and the page has no tracking.
-- [ ] WS-02.3 The numbers section's counts come from the same source as the pages they link to, checked by a test.
+- [ ] WS-02.3 The numbers section's counts come from the same source as the sections or pages they link to, and a test checks that source against the app's own lists (for 0.1.0: databases, import formats and export formats; keyboard shortcuts join with their generated docs page).
 
 ## WS-03 Docs pages with search
 
@@ -87,7 +87,7 @@ Phase 1.
 Phase 1.
 
 - [x] WS-05.1 `/llms.txt` lists what DBTableSketch is and every docs page with its link and description; `/llms-full.txt` holds the full docs text. (#348)
-- [x] WS-05.2 The Install with AI prompt exists on the getting started page; a test checks it uses only commands from the docs (server install lands in Phase 1b). (#351)
+- [ ] WS-05.2 The Install with AI prompt exists on the getting started page; a test checks it uses only commands from the docs. It comes with the Docker image in Phase 1b (owner, 2026-12-12: the docs no longer have the GitHub Pages guide its first version followed, #351).
 
 ## WS-06 Changelog page
 

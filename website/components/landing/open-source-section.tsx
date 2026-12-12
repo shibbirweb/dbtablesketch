@@ -8,7 +8,7 @@ const projectRecord: [field: string, value: string][] = [
   ["license", "AGPL-3.0"],
   ["price", "free, every feature"],
   ["plans_and_limits", "none"],
-  ["runs_on", "your browser, or your own server"],
+  ["runs_on", "your browser"],
   ["source", "github.com/shibbirweb/dbtablesketch"],
 ];
 
@@ -16,8 +16,9 @@ const projectRecord: [field: string, value: string][] = [
 export function OpenSourceSection() {
   return (
     <section
+      id="open-source"
       aria-labelledby="open-source-heading"
-      className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-20 xl:grid-cols-2"
+      className="mx-auto grid w-full max-w-6xl scroll-mt-20 items-center gap-10 px-4 py-20 xl:grid-cols-2"
     >
       <div className="flex flex-col items-start gap-6">
         <SectionHeading

@@ -1,0 +1,102 @@
+// The landing page's facts against the app's own registries (WS-02.3): a database or format the
+// app adds or drops fails here until product-facts.ts says the same. Only plain TypeScript
+// registries are imported, never Svelte components.
+import { expect, test } from "bun:test";
+
+import { importers } from "../../../apps/web/src/lib/core/ts-core/import/index";
+import { flavorOfDialect } from "../../../apps/web/src/lib/core/ts-core/import/sql/sql-importer";
+import {
+  coreTextFormats,
+  sqlFormatDialects,
+} from "../../../apps/web/src/lib/features/import-export/editor-written-formats";
+import { exportFormats as exportRegistry } from "../../../apps/web/src/lib/features/import-export/export-formats";
+import { switchableDialects } from "../../../apps/web/src/lib/features/shell/switchable-dialects";
+import { messages } from "../../../apps/web/src/lib/i18n/en";
+import {
+  designDatabases,
+  exportFormats,
+  importFormats,
+  namesInSentence,
+  productCounts,
+  sqlExportDatabases,
+  sqlImportDatabases,
+  supportedDatabases,
+} from "./product-facts";
+
+function idsOf(entries: readonly { id: string }[]): string[] {
+  return entries.map((entry) => entry.id).sort();
+}
+
+test("WS-02.3 a new diagram is drawn for the databases the status bar switches between", () => {
+  // The New diagram dialog's list (create-new-diagram.ts) loads storage modules the website
+  // cannot type-check, so the status bar's list stands for it; both are MySQL and PostgreSQL.
+  expect(idsOf(designDatabases)).toEqual([...switchableDialects].sort());
+});
+
+test("WS-02.3 the databases are every one the editor draws for, imports or exports", () => {
+  const writtenSqlIds = exportRegistry
+    .filter(
+      (format) => format.category === "sql" && (sqlFormatDialects[format.id] ?? []).length > 0,
+    )
+    .map((format) => format.id);
+  const workingIds = new Set([
+    ...switchableDialects,
+    ...Object.keys(flavorOfDialect),
+    ...writtenSqlIds,
+  ]);
+  expect(idsOf(supportedDatabases)).toEqual([...workingIds].sort());
+  const dialectNames: Record<string, string> = messages.dialectNames;
+  for (const database of supportedDatabases) {
+    expect(database.name).toBe(dialectNames[database.id] ?? "");
+  }
+});
+
+test("WS-02.3 SQL import reads the databases the importer has rules for", () => {
+  expect(idsOf(sqlImportDatabases)).toEqual(Object.keys(flavorOfDialect).sort());
+});
+
+test("WS-02.3 the import formats are the importer registry's formats", () => {
+  expect(idsOf(importFormats)).toEqual(importers.map((importer) => importer.format).sort());
+});
+
+test("WS-02.3 SQL export writes the registry's SQL formats the editor can write", () => {
+  const writtenSqlIds = exportRegistry
+    .filter(
+      (format) => format.category === "sql" && (sqlFormatDialects[format.id] ?? []).length > 0,
+    )
+    .map((format) => format.id);
+  expect(idsOf(sqlExportDatabases)).toEqual(writtenSqlIds.sort());
+});
+
+test("WS-02.3 the export formats are what the real editor writes, SQL counted once", () => {
+  const hasSql = exportRegistry.some(
+    (format) => format.category === "sql" && (sqlFormatDialects[format.id] ?? []).length > 0,
+  );
+  const writtenIds = [
+    ...(hasSql ? ["sql"] : []),
+    ...exportRegistry
+      .filter((format) => coreTextFormats[format.id] !== undefined || format.category === "image")
+      .map((format) => format.id),
+  ];
+  expect(idsOf(exportFormats)).toEqual(writtenIds.sort());
+
+  const formatNames: Record<string, string> = messages.exportDialog.formats;
+  for (const format of exportFormats.filter((candidate) => candidate.id !== "sql")) {
+    expect(format.name).toBe(formatNames[format.id] ?? "");
+  }
+});
+
+test("WS-02.3 the counts are the lengths of the lists they link to", () => {
+  expect(productCounts).toEqual({
+    databases: supportedDatabases.length,
+    importFormats: importFormats.length,
+    exportFormats: exportFormats.length,
+  });
+});
+
+test("WS-02.3 names read as a sentence", () => {
+  expect(namesInSentence(sqlImportDatabases)).toBe("MySQL, MariaDB or PostgreSQL");
+  expect(namesInSentence(designDatabases)).toBe("MySQL or PostgreSQL");
+  expect(namesInSentence(supportedDatabases, "and")).toBe("MySQL, MariaDB and PostgreSQL");
+  expect(namesInSentence([supportedDatabases[0]!])).toBe("MySQL");
+});

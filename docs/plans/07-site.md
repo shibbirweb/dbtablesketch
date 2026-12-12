@@ -67,6 +67,34 @@ the docs of the same version.
 | Promotional video | Safari mockup as poster | later, when a video exists |
 | Footer | plain links | logo and tagline, GitHub, Product, Docs, Community columns |
 
+Landing page for the first beta (`0.1.0-beta.1`, owner 2026-12-12: build
+WS-02 now, saying only what works today). Each section above is kept, with
+what the static mode editor does today:
+
+- Hero: Open the app only. No Self-host button until the Docker image
+  ships in Phase 1b, and the landing page does not mention the GitHub
+  Pages copy (owner, 2026-12-12: Self-host means the Docker image with
+  every feature, on the user's own machine or server). The page still says
+  the project is in development.
+- How it works: SQL from MySQL, MariaDB and PostgreSQL (and their hosted
+  dumps) and our JSON in; SQL, JSON, DBML and images out, as far as the
+  real editor writes them today. A new diagram is MySQL or PostgreSQL; SQL
+  Server and SQLite are not supported yet, so the page does not name them.
+- Two ways to design: draw on the canvas, or import a schema (paste or drop
+  a SQL dump). Code mode replaces the second when it ships.
+- Quick start: one Browser tab (open the app, draw or import a SQL dump,
+  export). The Docker tab and the Install with AI prompt for the Docker
+  image come with Phase 1b (owner, 2026-12-12).
+- Works with: only the databases and formats above.
+- Features: six cards of working features (canvas editor, import and
+  export, saving on this device, schema checks, large diagrams, keyboard
+  and themes); Teams and AI and MCP come back when they ship.
+- Numbers: databases, import formats and export formats, each linking to
+  the section that lists them; keyboard shortcuts joins with its generated
+  docs page (1.0.0, WS-03.4).
+- Animations are CSS only (no new packages), off under reduced motion; the
+  page loads nothing from other sites.
+
 The look is our own (D16, 2026-11-30), not SendMock's: database tables on a
 canvas grid. The component column above was written for the SendMock look
 and is revisited when WS-02 builds these sections; each section should show
@@ -118,15 +146,15 @@ previous / next links against these files.
 | --- | --- | --- |
 | Getting started | `docs/wiki/` (root) | `index.md` (Introduction), `getting-started.md` |
 | Using the editor | `editor/` | `canvas.md`, `import.md`, `export.md`, `saving.md`, `keyboard-shortcuts.md`; later `code-mode.md`, `large-diagrams.md` |
-| Self-hosting | `self-hosting/` | `static-mode-on-github-pages.md` (Phase 1); `docker.md`, `binaries.md`, `configuration.md` and the rest from Phase 1b |
+| Self-hosting | `self-hosting/` | `docker.md`, `binaries.md`, `configuration.md` and the rest from Phase 1b (owner, 2026-12-12: no GitHub Pages guide) |
 | Working with a team | `teams/` | server mode pages, later phases |
 | Reference | `reference/` | `file-format.md`, `data-types.md`, later the REST API and MCP references |
 | Contributing | `contributing/` | `dev-setup.md`, `architecture.md`, later phases |
 
 The Phase 1 pages WS-03.4 asks for are getting started, `editor/canvas.md`,
-`editor/import.md`, `editor/export.md`, `editor/saving.md`,
-`editor/keyboard-shortcuts.md` and
-`self-hosting/static-mode-on-github-pages.md`. The feature that builds a
+`editor/import.md`, `editor/export.md`, `editor/saving.md` and
+`editor/keyboard-shortcuts.md` (the GitHub Pages guide was removed,
+owner 2026-12-12). The feature that builds a
 page writes it; the website worktree adds it to the sidebar.
 
 ## Install with AI

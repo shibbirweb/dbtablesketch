@@ -30,5 +30,3 @@ DBTableSketch is licensed under the
   around.
 - [Your diagrams and saving](./editor/saving.md): where your diagrams are
   kept.
-- [Your own copy on GitHub Pages](./self-hosting/static-mode-on-github-pages.md):
-  publish the app and these docs from a fork.
