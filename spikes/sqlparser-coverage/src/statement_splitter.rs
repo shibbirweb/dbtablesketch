@@ -35,6 +35,7 @@ pub fn split_statements(text: &str, dialect: &dyn Dialect, is_mysql: bool) -> Sp
         dialect,
         is_mysql,
         outcome: SplitOutcome::default(),
+        line_cursor: LineCursor::default(),
     };
     let mut delimiter = String::from(";");
     let mut segment_start = 0;
@@ -107,11 +108,33 @@ struct StatementSplitter<'a> {
     dialect: &'a dyn Dialect,
     is_mysql: bool,
     outcome: SplitOutcome,
+    line_cursor: LineCursor,
+}
+
+/// How many line breaks a segment holds before `offset`, kept as the statements go forward so
+/// each statement's first line costs only the text since the last one (part 3: counting from the
+/// segment's start for every statement made splitting a 1 MiB dump quadratic).
+#[derive(Default)]
+struct LineCursor {
+    offset: usize,
+    line_breaks: usize,
+}
+
+impl LineCursor {
+    fn line_breaks_before(&mut self, segment: &str, offset: usize) -> usize {
+        if offset < self.offset {
+            *self = LineCursor::default();
+        }
+        self.line_breaks += segment[self.offset..offset].matches('\n').count();
+        self.offset = offset;
+        self.line_breaks
+    }
 }
 
 impl StatementSplitter<'_> {
     /// Cuts one part of the dump that has a single delimiter.
     fn cut_segment(&mut self, segment: &str, first_line: usize, delimiter: &str) {
+        self.line_cursor = LineCursor::default();
         if segment.trim().is_empty() {
             return;
         }
@@ -174,6 +197,7 @@ impl StatementSplitter<'_> {
     /// Cuts where a line ends with the delimiter, the way the MySQL client reads a
     /// `DELIMITER` block; also the fallback when the tokenizer fails.
     fn cut_at_line_end(&mut self, segment: &str, first_line: usize, delimiter: &str) {
+        self.line_cursor = LineCursor::default();
         let mut statement_start = 0;
         let mut line_start = 0;
         for line in segment.split_inclusive('\n') {
@@ -195,7 +219,8 @@ impl StatementSplitter<'_> {
         if text.is_empty() {
             return;
         }
-        let first_line = segment_first_line + segment[..content_start].matches('\n').count();
+        let first_line =
+            segment_first_line + self.line_cursor.line_breaks_before(segment, content_start);
         self.outcome.statements.push(SourceStatement {
             first_line,
             text: text.to_string(),

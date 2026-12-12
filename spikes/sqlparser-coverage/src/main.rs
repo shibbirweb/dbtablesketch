@@ -1,11 +1,15 @@
 //! Spike #306: how much of each SQL fixture sqlparser-rs parses, as a whole file and statement by
 //! statement, and what the parsed statements hold. Writes `results/parse-coverage.md` and
-//! `results/extraction.md` and prints the parse summary table.
+//! `results/extraction.md` and prints the parse summary table. With `--speed` it only times each
+//! dump and a generated 1 MiB dump instead (part 3, `src/speed.rs`) and writes `results/speed.md`;
+//! with `--gaps` it tries the identity pre-pass (`src/gap_workaround.rs`) instead.
 
 mod extraction;
 mod extraction_report;
 mod fixtures;
+mod gap_workaround;
 mod reference_counts;
+mod speed;
 mod statement_splitter;
 
 use std::collections::BTreeMap;
@@ -52,6 +56,18 @@ struct KindCount {
 }
 
 fn main() {
+    let results_folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("results");
+    if std::env::args().any(|argument| argument == "--speed") {
+        fs::create_dir_all(&results_folder).expect("the results folder can be created");
+        speed::run(&results_folder);
+        return;
+    }
+    if std::env::args().any(|argument| argument == "--gaps") {
+        fs::create_dir_all(&results_folder).expect("the results folder can be created");
+        gap_workaround::run(&results_folder);
+        return;
+    }
+
     let mut kind_counts: BTreeMap<String, KindCount> = BTreeMap::new();
     let results: Vec<DumpResult> = FIXTURES
         .iter()
@@ -62,7 +78,6 @@ fn main() {
     print!("{summary}");
 
     let report = parse_coverage_report(&results, &summary, &kind_counts);
-    let results_folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("results");
     fs::create_dir_all(&results_folder).expect("the results folder can be created");
     fs::write(results_folder.join("parse-coverage.md"), report).expect("the report can be written");
 
