@@ -167,6 +167,11 @@ each command and waits for approval, starts the server, checks it works and
 reports the URL, and changes nothing else. `/llms.txt` lists every docs page
 so an agent given only the site address can find its way.
 
+The prompt comes with the Docker image in Phase 1b (WS-05.2). Its first
+version published a copy of static mode on GitHub Pages; the owner removed
+that guide and the prompt from the docs on 2026-12-12 (Self-host means the
+Docker image with every feature, on the user's own machine or server).
+
 ## Versioned builds
 
 As in SendMock:
