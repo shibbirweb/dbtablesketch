@@ -1,7 +1,11 @@
 //! Spike #306: how much of each SQL fixture sqlparser-rs parses, as a whole file and statement by
-//! statement. Writes `results/parse-coverage.md` and prints its summary table.
+//! statement, and what the parsed statements hold. Writes `results/parse-coverage.md` and
+//! `results/extraction.md` and prints the parse summary table.
 
+mod extraction;
+mod extraction_report;
 mod fixtures;
+mod reference_counts;
 mod statement_splitter;
 
 use std::collections::BTreeMap;
@@ -10,9 +14,11 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
 
+use sqlparser::ast::Statement;
 use sqlparser::dialect::Dialect;
 use sqlparser::parser::{Parser, ParserError};
 
+use extraction_report::{DumpExtraction, extraction_report};
 use fixtures::{FIXTURES, Fixture};
 use statement_splitter::{SourceStatement, TokenizerFailure, split_statements};
 
@@ -35,6 +41,8 @@ struct DumpResult {
     parsed_to_nothing_count: usize,
     failed: Vec<FailedStatement>,
     tokenizer_failures: Vec<TokenizerFailure>,
+    /// Every statement that parsed, in the dump's order.
+    parsed_statements: Vec<Statement>,
 }
 
 #[derive(Default)]
@@ -57,6 +65,26 @@ fn main() {
     let results_folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("results");
     fs::create_dir_all(&results_folder).expect("the results folder can be created");
     fs::write(results_folder.join("parse-coverage.md"), report).expect("the report can be written");
+
+    let typescript_counts =
+        reference_counts::read_typescript_counts(&results_folder.join("typescript-counts.json"));
+    let typescript_problem = typescript_counts.as_ref().err().cloned();
+    let dump_extractions: Vec<DumpExtraction> = results
+        .iter()
+        .map(|result| DumpExtraction {
+            fixture: result.fixture,
+            extracted: extraction::extract(&result.parsed_statements, result.fixture.is_mysql()),
+            typescript: typescript_counts.as_ref().ok().and_then(|dumps| {
+                dumps
+                    .iter()
+                    .find(|(relative_path, _)| relative_path == result.fixture.relative_path)
+                    .map(|(_, counts)| counts)
+            }),
+            catalog: reference_counts::catalog_counts(result.fixture.relative_path),
+        })
+        .collect();
+    let report = extraction_report(&dump_extractions, typescript_problem.as_deref());
+    fs::write(results_folder.join("extraction.md"), report).expect("the report can be written");
 }
 
 fn measure_dump(
@@ -76,15 +104,17 @@ fn measure_dump(
     let mut parsed_count = 0;
     let mut parsed_to_nothing_count = 0;
     let mut failed = Vec::new();
+    let mut parsed_statements = Vec::new();
     for statement in &split.statements {
         let kind_count = kind_counts.entry(statement.kind.clone()).or_default();
         match parse_statement(dialect.as_ref(), statement) {
-            Ok(parsed_statement_count) => {
+            Ok(statements) => {
                 parsed_count += 1;
                 kind_count.parsed += 1;
-                if parsed_statement_count == 0 {
+                if statements.is_empty() {
                     parsed_to_nothing_count += 1;
                 }
+                parsed_statements.extend(statements);
             }
             Err(error) => {
                 kind_count.failed += 1;
@@ -108,17 +138,17 @@ fn measure_dump(
         parsed_to_nothing_count,
         failed,
         tokenizer_failures: split.tokenizer_failures,
+        parsed_statements,
     }
 }
 
 fn parse_statement(
     dialect: &dyn Dialect,
     statement: &SourceStatement,
-) -> Result<usize, ParserError> {
+) -> Result<Vec<Statement>, ParserError> {
     Parser::new(dialect)
         .try_with_sql(&statement.text)?
         .parse_statements()
-        .map(|statements| statements.len())
 }
 
 /// The first characters of a text on one line, runs of whitespace read as one space.

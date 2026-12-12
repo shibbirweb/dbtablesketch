@@ -14,12 +14,15 @@ table, so the repository's workspace, `cargo test` and CI never build it.
 ## Run
 
 ```sh
+bun spikes/sqlparser-coverage/typescript-counts.ts   # from the repository root
 cd spikes/sqlparser-coverage
 cargo run --release
 cargo clean
 ```
 
-It prints the summary table and rewrites `results/parse-coverage.md`.
+The first line writes `results/typescript-counts.json`, what the TypeScript importer reads from
+the same dumps. `cargo run` prints the parse summary table and rewrites
+`results/parse-coverage.md` and `results/extraction.md`.
 
 ## Files
 
@@ -28,5 +31,13 @@ It prints the summary table and rewrites `results/parse-coverage.md`.
   `DELIMITER` blocks, psql meta command lines, `;` tokens from sqlparser's
   own tokenizer) and names each statement's kind.
 - `src/main.rs`: parses each dump as a whole file and statement by
-  statement, and writes the report.
+  statement, and writes the reports.
+- `src/extraction.rs`: reads tables, columns, relationships, indexes,
+  comments and enums out of the parsed statements and counts them the way
+  the diagram model keeps them.
+- `src/reference_counts.rs`: the catalog counts from the TypeScript tests,
+  and `results/typescript-counts.json`.
+- `src/extraction_report.rs`: writes `results/extraction.md`.
+- `typescript-counts.ts`: runs the TypeScript importer on the same 13 dumps
+  (Bun, from the repository root).
 - `results/`: the output of the last run.

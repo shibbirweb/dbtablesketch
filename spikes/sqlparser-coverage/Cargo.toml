@@ -11,3 +11,5 @@ publish = false
 
 [dependencies]
 sqlparser = "=0.64.0"
+# Reads `results/typescript-counts.json` (part 2, decision D7).
+serde_json = "1"
