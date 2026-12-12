@@ -1,14 +1,15 @@
+import { FeaturesSection } from "@/components/landing/features-section";
 import { HeroSection } from "@/components/landing/hero-section";
 import { HowItWorksSection } from "@/components/landing/how-it-works-section";
 import { OpenSourceSection } from "@/components/landing/open-source-section";
+import { QuickStartSection } from "@/components/landing/quick-start-section";
 import { TwoWaysSection } from "@/components/landing/two-ways-section";
 import { WorksWithSection } from "@/components/landing/works-with-section";
 
 /**
  * The landing page for the first beta (WS-02, docs/plans/07-site.md, Landing page for the first
  * beta): only what the static mode editor does today, in the order 07-site.md lists the
- * sections. Quick start comes after Two ways, Features after Works with and Numbers before Open
- * source as the landing-page plan adds them.
+ * sections. Numbers comes before Open source as the landing-page plan adds it.
  */
 export default function HomePage() {
   return (
@@ -16,7 +17,9 @@ export default function HomePage() {
       <HeroSection />
       <HowItWorksSection />
       <TwoWaysSection />
+      <QuickStartSection />
       <WorksWithSection />
+      <FeaturesSection />
       <OpenSourceSection />
     </div>
   );

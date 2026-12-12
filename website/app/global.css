@@ -178,6 +178,26 @@
   }
 }
 
+/* Quick start (components/landing/quick-start-section.tsx): the caret after the last command
+   blinks by opacity only; with reduced motion on it stays lit. */
+@keyframes terminal-caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .terminal-caret {
+    animation: terminal-caret-blink 1.1s step-end infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terminal-caret {
+    animation: none;
+  }
+}
+
 /* The footer wordmark (components/footer-wordmark.tsx): the name drawn with relationship lines.
    DB in the site's ink (black or white), Table in blueprint blue, Sketch in graphite pencil. At rest it is fully
    drawn in soft ink; on hover bright ink re-traces each stroke in turn (pathLength 1, 40ms

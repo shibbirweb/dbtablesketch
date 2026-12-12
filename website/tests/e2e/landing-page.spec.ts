@@ -96,4 +96,61 @@ test.describe("Landing page", () => {
     expect(sectionText).not.toContain("SQL Server");
     expect(sectionText).not.toContain("SQLite");
   });
+
+  test("WS-02.1 the quick start opens the app in the browser", async ({ page }) => {
+    await page.goto(`${basePath}/`);
+    const quickStart = page.locator("section#quick-start");
+    await expect(quickStart.getByRole("heading", { level: 2 })).toBeVisible();
+
+    // One Browser panel: the Docker tab comes with the Docker image in Phase 1b (D7).
+    const tabs = quickStart.locator("[data-quick-start-tab]");
+    await expect(tabs).toHaveCount(1);
+    await expect(tabs).toHaveText("browser");
+    await expect(quickStart.getByRole("tablist")).toHaveCount(0);
+    expect(await quickStart.innerText()).not.toContain("Docker");
+
+    await expect(quickStart.locator("ol > li")).toHaveCount(3);
+    const openTheApp = quickStart.getByRole("link", { name: "Open the app" });
+    await expect(openTheApp).toHaveAttribute("href", /\/app\/$/);
+  });
+
+  test("WS-02.1 the features section shows six cards of working features", async ({ page }) => {
+    await page.goto(`${basePath}/`);
+    const features = page.locator("section#features");
+    await expect(features.getByRole("heading", { level: 2 })).toBeVisible();
+
+    const featureCards = features.locator("[data-feature-list] > li");
+    const featureIds = [
+      "canvas-editor",
+      "import-and-export",
+      "saving",
+      "schema-checks",
+      "large-diagrams",
+      "keyboard-and-themes",
+    ];
+    await expect(featureCards).toHaveCount(featureIds.length);
+    for (const [index, featureId] of featureIds.entries()) {
+      const featureCard = featureCards.nth(index);
+      await expect(featureCard).toHaveAttribute("data-feature", featureId);
+      await expect(featureCard.getByRole("heading", { level: 3 })).toBeVisible();
+    }
+
+    // Only what the static mode editor does today (D5, D7): no later phase, no unreachable dialect.
+    const sectionText = await features.innerText();
+    const laterWords = [
+      /self-host/i,
+      /github pages/i,
+      /sql server/i,
+      /sqlite/i,
+      /code mode/i,
+      /docker/i,
+      /\bteams?\b/i,
+      /real[ -]time/i,
+      /\bAI\b/,
+      /\bMCP\b/,
+    ];
+    for (const laterWord of laterWords) {
+      expect(sectionText).not.toMatch(laterWord);
+    }
+  });
 });
