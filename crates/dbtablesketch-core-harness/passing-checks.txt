@@ -19,6 +19,7 @@ check.add adds a check to a column; undo restores the diagram and redo applies i
 check.delete deletes a column check; undo restores the diagram and redo applies it again
 check.update changes a check's expression; undo restores the diagram and redo applies it again
 close ends the session, so later requests fail with no_document
+column render data carries enum values: a named enum's, an inline enum's own, null for other types
 column.add gives a column without a type the diagram's default column type (CO-18.2); undo restores the diagram and redo applies it again
 column.add inserts a column at an index, filling defaults; undo restores the diagram and redo applies it again
 column.delete deletes a column with its index parts and relationships; undo restores the diagram and redo applies it again
@@ -31,6 +32,7 @@ diagram.update renames the diagram; undo restores the diagram and redo applies i
 enum.add adds an enum with its values; undo restores the diagram and redo applies it again
 enum.delete deletes an unused enum; undo restores the diagram and redo applies it again
 enum.update changes an enum's values; undo restores the diagram and redo applies it again
+enums.get lists every named enum in full with the number of columns using it
 group.add adds a group around its members; undo restores the diagram and redo applies it again
 group.delete deletes a group and keeps its members; undo restores the diagram and redo applies it again
 group.delete deletes a group with its members; undo restores the diagram and redo applies it again
@@ -40,6 +42,7 @@ group.update recolors and renames a group; undo restores the diagram and redo ap
 hello answers with the protocol version, the core kind and its capabilities
 index.add adds an index; undo restores the diagram and redo applies it again
 index.delete deletes an index; undo restores the diagram and redo applies it again
+index.get lists every table, group and note with its name, position and size
 index.move moves an index to another position; undo restores the diagram and redo applies it again
 index.update makes an index unique and names it; undo restores the diagram and redo applies it again
 layout.bend sets a relationship line's bend point (RL-09.2); undo restores the diagram and redo applies it again
@@ -58,6 +61,7 @@ new without settings draws lines with crow's foot ends, as the design preview do
 note.add adds a note at a position, filling defaults; undo restores the diagram and redo applies it again
 note.delete deletes a note and its layout; undo restores the diagram and redo applies it again
 note.update changes a note's text and size; undo restores the diagram and redo applies it again
+object.get returns a table, relationship, group or note in full and refuses other ids with not_found
 objects.delete deletes a mixed selection, skipping what an earlier delete already removed; undo restores the diagram and redo applies it again
 objects.paste refuses JSON that is not a clipboard payload with invalid_op
 objects.recolor recolors tables, groups and relationships; undo restores the diagram and redo applies it again
@@ -70,6 +74,7 @@ relationship.add adds a relationship, filling defaults; undo restores the diagra
 relationship.delete deletes a relationship; undo restores the diagram and redo applies it again
 relationship.swap swaps the ends of a relationship; undo restores the diagram and redo applies it again
 relationship.update changes a relationship's actions; undo restores the diagram and redo applies it again
+render.get renders a scope at the asked detail without culling or stubs
 requests that need a diagram fail with no_document before new or open
 responses carry the protocol version, the request id and a revision
 schema.add adds a schema; undo restores the diagram and redo applies it again

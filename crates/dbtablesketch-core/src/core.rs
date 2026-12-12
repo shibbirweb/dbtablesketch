@@ -15,6 +15,7 @@ use crate::protocol::{
 use crate::session::{CoreState, SESSION_REQUESTS};
 use crate::timestamps::iso_timestamp;
 use crate::validation::VALIDATION_REQUESTS;
+use crate::viewing::VIEWING_REQUESTS;
 
 /// What the core needs from outside and cannot read itself: the time and random bytes.
 pub trait CoreEnvironment {
@@ -55,6 +56,7 @@ fn request_handlers() -> impl Iterator<Item = (&'static str, RequestHandler)> {
     std::iter::once(hello)
         .chain(SESSION_REQUESTS)
         .chain(EDITING_REQUESTS)
+        .chain(VIEWING_REQUESTS)
         .chain(VALIDATION_REQUESTS)
 }
 

@@ -15,13 +15,16 @@ pub mod field_checks;
 pub mod file_format;
 pub mod geometry;
 pub mod ids;
+pub mod index_names;
 pub mod model;
 pub mod operations;
 pub mod protocol;
+pub mod rendering;
 pub mod session;
 pub mod timestamps;
 pub mod type_catalog;
 pub mod validation;
+pub mod viewing;
 
 pub use crate::core::{Core, CoreEnvironment};
 
