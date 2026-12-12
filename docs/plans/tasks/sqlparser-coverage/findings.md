@@ -110,3 +110,100 @@ Values a diagram needs that the 0.64.0 AST holds in a shape a Rust core has to w
 - `TableConstraint` has `PrimaryKeyUsingIndex` and `UniqueUsingIndex` (a key built on a named index), which name no columns; none of the 13 dumps writes one.
 
 On all four counts (tables, columns, relationships, indexes), 12 of the 13 dumps match the TypeScript importer, and 10 of the 11 with catalog counts match the catalog; the one that matches neither is Pagila, short by the `film` table and the `ON ONLY` unique index that do not parse.
+
+## Speed (part 3)
+
+sqlparser 0.64.0, native release build on the owner's laptop (Apple silicon), one run of `cargo run --release -- --speed` on 2026-12-12. Copied from `spikes/sqlparser-coverage/results/speed.md`: 2 warm-up runs, then 15 timed runs per dump; split is the spike's `split_statements`, parse is `parse_statement` on every split statement, extract is `extraction::extract`, total is the three in a row. Times in ms, median / slowest.
+
+Generated 1 MiB dump: `generate_sql` wrote 673 tables; the extraction read 673 tables, 672 relationships (expected 672), 20190 columns, 673 indexes, 4038 column comments, 0 lost references.
+
+| Dump | Bytes | Statements | Split | Parse | Extract | Total median | Total slowest |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| online shop (`shop-mysql.sql`) | 3384 | 23 | 0.14 / 0.21 | 0.26 / 0.36 | 0.02 / 0.06 | 0.41 | 0.59 |
+| online shop (`shop-postgresql.sql`) | 3627 | 35 | 0.18 / 0.22 | 0.30 / 0.45 | 0.02 / 0.03 | 0.49 | 0.60 |
+| PlanetScale (`hosted-dumps/planetscale.sql`) | 1937 | 4 | 0.06 / 0.06 | 0.11 / 0.11 | 0.01 / 0.01 | 0.19 | 0.20 |
+| RDS MySQL (`hosted-dumps/rds-mysql.sql`) | 7591 | 84 | 0.20 / 0.23 | 0.34 / 0.39 | 0.01 / 0.01 | 0.54 | 0.63 |
+| Neon (`hosted-dumps/neon.sql`) | 5159 | 39 | 0.11 / 0.11 | 0.14 / 0.15 | 0.01 / 0.01 | 0.26 | 0.27 |
+| RDS PostgreSQL (`hosted-dumps/rds-postgresql.sql`) | 5594 | 43 | 0.11 / 0.11 | 0.14 / 0.15 | 0.01 / 0.01 | 0.26 | 0.27 |
+| Supabase (`hosted-dumps/supabase.sql`) | 7905 | 89 | 0.17 / 0.18 | 0.24 / 0.24 | 0.01 / 0.01 | 0.42 | 0.42 |
+| Sakila (`real-dumps/sakila/mysql.sql`) | 44058 | 343 | 0.73 / 0.75 | 1.45 / 1.47 | 0.05 / 0.05 | 2.24 | 2.28 |
+| Chinook (`real-dumps/chinook/mysql.sql`) | 10986 | 75 | 0.20 / 0.20 | 0.34 / 0.35 | 0.03 / 0.03 | 0.56 | 0.58 |
+| MediaWiki (`real-dumps/mediawiki/mysql.sql`) | 49650 | 350 | 0.91 / 0.93 | 1.70 / 1.72 | 0.20 / 0.21 | 2.82 | 2.84 |
+| Pagila (`real-dumps/pagila/postgresql.sql`) | 134729 | 604 | 2.26 / 2.29 | 2.91 / 2.95 | 0.25 / 0.26 | 5.45 | 5.49 |
+| Chinook (`real-dumps/chinook/postgresql.sql`) | 11429 | 70 | 0.20 / 0.22 | 0.26 / 0.26 | 0.03 / 0.04 | 0.49 | 0.50 |
+| AdventureWorks (`real-dumps/adventureworks/postgresql.sql`) | 272373 | 1169 | 4.63 / 4.89 | 5.93 / 6.10 | 0.53 / 0.67 | 11.08 | 11.29 |
+| generated 1 MiB (PF-03.1 `generateSql`) | 1049883 | 5384 | 27.46 / 30.39 | 36.27 / 38.20 | 8.04 / 11.62 | 75.39 | 77.87 |
+
+The TypeScript importer on the same input, `sqlImporter.parse` (split, parse and build the payload) on Bun 1.4.2, timed the same way by `typescript-speed.ts` (copied from `results/typescript-speed.md`, decision D11):
+
+| Dump | Bytes | Tables | Relationships | Median | Slowest |
+|---|---:|---:|---:|---:|---:|
+| Pagila (`real-dumps/pagila/postgresql.sql`) | 134729 | 70 | 36 | 4.54 | 6.81 |
+| AdventureWorks (`real-dumps/adventureworks/postgresql.sql`) | 272373 | 68 | 89 | 7.78 | 18.90 |
+| generated 1 MiB (PF-03.1 `generateSql`) | 1049883 | 673 | 672 | 52.69 | 65.21 |
+
+- **Native numbers are a lower bound.** The Rust core runs as WASM in the import Web Worker, which is slower than a native build; the factor was not measured here (no WASM runtime on the laptop; #307 measures size, not speed) (verify). PF-03.1's budget is the whole import in the browser under 1000 ms, of which reading the generated 1 MiB file takes 75.39 ms natively.
+- The first run split the generated dump in 588.49 ms (total 633.57 ms): the spike's splitter counted lines from the file's start for every statement. With the count kept as it goes (decision D10) split takes 27.46 ms and the coverage and extraction results are unchanged.
+- The TypeScript importer is faster than this spike on all three dumps (52.69 against 75.39 ms on 1 MiB). Part of the Rust total is tokenizing twice: the splitter tokenizes the whole dump to find each `;`, then `parse_statement` tokenizes each statement again. A core can tokenize once and hand each statement's tokens to `Parser::with_tokens_with_locations`, as `src/gap_workaround.rs` does; that saving was not measured.
+- Extraction is small next to parsing on every dump (8.04 of 75.39 ms on 1 MiB).
+
+## Gaps and workarounds (part 3)
+
+Every gap parts 1 and 2 found. "How often" counts statements or values in the 13 dumps. Upstream state from `gh search issues` and `gh search prs` on `apache/datafusion-sqlparser-rs` and its changelogs, read 2026-12-12; "main" is the unreleased commit `2883117f` (2026-12-10), checked in a throwaway copy of the spike (`results/upstream-main-check.md`, decision D12).
+
+| Gap | What is lost | How often | Upstream | Workaround | Proved |
+|---|---|---|---|---|---|
+| psql meta command lines (`\restrict`, `\unrestrict`) | nothing a diagram shows, but the whole file stops parsing at line 5 | 10 lines, the 5 recent `pg_dump` outputs | no issue or pull request found | our splitter cuts each such line out (D5) | yes, part 1 |
+| No `DELIMITER`, so no whole file parse | 12 of 13 dumps stop at their first unsupported statement | every dump but PlanetScale | no issue or pull request found | our splitter (`DELIMITER` blocks, `;` tokens, `COPY` data), then parse statement by statement | yes, part 1 |
+| `ADD GENERATED ... AS IDENTITY (SEQUENCE NAME ...)` | the identity (auto increment) flag | 6 columns in 4 dumps (online shop PostgreSQL, Neon, RDS PostgreSQL 3, Supabase) | no issue or pull request found; [#1079](https://github.com/apache/datafusion-sqlparser-rs/pull/1079) (2024) added `ADD GENERATED` without `SEQUENCE NAME`; still fails on main | token pre-pass that drops `SEQUENCE NAME <name>` (`src/gap_workaround.rs`), and an upstream pull request later | yes: 6 of 6 parse with their 5 sequence options, 1746 statements that parsed already give the same AST (`results/gap-workaround.md`) |
+| PostgreSQL 18 virtual generated column (no `STORED`) | the `film` table, 15 columns, 5 foreign keys, 4 indexes | 1 table, Pagila | issue [#2407](https://github.com/apache/datafusion-sqlparser-rs/issues/2407) closed by [#2820](https://github.com/apache/datafusion-sqlparser-rs/pull/2820), merged 2026-11-21, after 0.64.0 (2026-11-09) | the next release; until then a warning and skip | yes, on main: `CREATE TABLE` 265 of 265 |
+| `CREATE UNIQUE INDEX ... ON ONLY` | 1 unique index | 1, Pagila | [#2816](https://github.com/apache/datafusion-sqlparser-rs/pull/2816), merged 2026-11-21, after 0.64.0 | the next release; until then a warning and skip | yes, on main: `CREATE UNIQUE INDEX` 63 of 63 |
+| MySQL index prefix length (`title(10)`) read as a function call | nothing, if the reader knows the table's columns | 11 indexes, MediaWiki | no issue or pull request found | reader rule: a one-argument call named after a column of the table is a prefix (part 2's `extraction.rs`) | yes, part 2: MediaWiki 146 of 146 indexes |
+| Expressions only in sqlparser's printing (`lower((email)::TEXT)`) | the expression as the dump wrote it | every expression index part and column default | not searched | slice the source text by the expression's span (the AST carries spans; coverage of every node not checked) (verify) | no |
+| MySQL table comment among table options | nothing, the reader looks in `table_options` | 1 table, online shop MySQL | not a bug | reader rule (part 2) | yes, part 2 |
+| Statements a diagram does not need (`ALTER SEQUENCE`, `ALTER INDEX ... ATTACH PARTITION`, `CLUSTER ON`, MySQL routines and others) | nothing | 310 of the 318 failures | `ALTER INDEX ATTACH PARTITION` fixed on main ([#2817](https://github.com/apache/datafusion-sqlparser-rs/pull/2817)); `ALTER SEQUENCE` issue [#2876](https://github.com/apache/datafusion-sqlparser-rs/issues/2876) closed, pull requests open ([#2887](https://github.com/apache/datafusion-sqlparser-rs/pull/2887), [#2892](https://github.com/apache/datafusion-sqlparser-rs/pull/2892)) | skip with a warning, as the TypeScript importer does | yes, parts 1 and 2: no count depends on them |
+
+On main the coverage run gives `| All 13 | | 558422 | 1 of 13 | | 2928 | 2722 | 206 |` and Pagila's extraction row `| Pagila (`real-dumps/pagila/postgresql.sql`) | postgresql | 70 / 70 / 70 | 476 / 476 / 476 | 36 / 36 / 36 | 140 / 140 / 140 | 0 / 0 | 0 / 0 | 1 / 1 | 0 / 0 |`: with the two upstream fixes all 13 dumps match the TypeScript importer and every catalog count. The identity pre-pass (`results/gap-workaround.md`):
+
+- Statements that parsed before and parse to the same AST with the pre-pass: 1746
+- Statements that parsed before and parse differently with it: 0
+- Failing statements the pre-pass makes parse: 6
+- Failing statements that still fail: 297
+
+## Crate (part 3)
+
+From crates.io (`/api/v1/crates/sqlparser` and its `versions`, saved to `~/prefetch/dbtablesketch/sqlparser-coverage/` on 2026-12-12), the changelogs in `changelog/` of the GitHub repository, and `cargo tree -e normal` and `cargo metadata` in the spike.
+
+- License: Apache-2.0 (every version), compatible with AGPL-3.0. Dependencies with default features: `log` 0.4.35 (MIT OR Apache-2.0), `recursive` 0.1.1 and `recursive-proc-macro-impl` 0.1.1 (MIT), `stacker` 0.1.25, `psm` 0.1.32, `libc` 0.2.191, `cfg-if` 1.0.5 (all MIT OR Apache-2.0). `recursive`, `stacker` and `psm` come from the default `recursive-protection` feature (stack growth for deep expressions); `psm` builds a native object with `cc` and ships a precompiled one for `wasm32`. `default-features = false, features = ["std"]` leaves only `log`; its effect on the WASM build's size and on deep nesting is for #307 (verify).
+- Releases in the last 12 months: 0.61.0 (2026-02-10), 0.62.0 (2026-05-07), 0.63.0 (2026-09-13), 0.64.0 (2026-11-09), so one every two to four months, with 66, 79, 87 and 186 commits. 88 versions since the start, still 0.x.
+- Breaking changes: every release is a 0.x minor, so any of them may break callers. The 0.64.0 changelog lists 19 under Breaking changes (for example the `IN` expression variants merged into `Expr::In`, #2679); 0.61.0 to 0.63.0 have no such heading (0.62.0 lists one fix for a breaking change, #2224); their entries were not read one by one. The spike itself breaks on main: a new `TableConstraint::NotNull` variant makes its `match` non-exhaustive (`results/upstream-main-check.md`). Expect upgrades to need small code changes in the AST reader.
+- Upkeep: an Apache DataFusion subproject (`apache/datafusion-sqlparser-rs`), 100,507,805 downloads, 23,255,823 recent ones (crates.io's last 90 days). Pull requests for the PostgreSQL syntax this spike met were opened on 2026-11-04 and merged on 2026-11-21 (#2816, #2817, #2820), and more are open. One open risk for untrusted input: [#3000](https://github.com/apache/datafusion-sqlparser-rs/issues/3000), exponential MySQL parse time on some failing `BINARY` chains.
+- MSRV: no `rust-version` in its `Cargo.toml` (edition 2021); 0.64.0 builds on our pinned Rust 1.100.1 (this spike).
+
+## Recommendation (part 3)
+
+**Use sqlparser-rs with named workarounds** for the SQL DDL parsing row of D3.
+
+Reasons, from the numbers above:
+
+- Coverage: on sqlparser's main every statement a diagram is built from parses in all 13 real dumps except the 6 identity statements (which the pre-pass reads), and the extraction matches the TypeScript importer and every catalog count on all 13 dumps, by name. 310 of the 318 failures in 0.64.0 are statements a diagram does not need.
+- Speed: the generated 1 MiB dump reads in 75.39 ms natively against PF-03.1's 1000 ms for the whole import. WASM is slower by a factor not measured here, so this is a lower bound, but the margin is wide.
+- License and upkeep: Apache-2.0 with small MIT or Apache dependencies, an Apache project with releases every two to four months and fast fixes for PostgreSQL syntax.
+- It gives MySQL, PostgreSQL, SQL Server and SQLite dialects from one parser; our own reader would have to grow each grammar by hand, the cost D3 picked sqlparser-rs to avoid. The TypeScript importer stays the reference: it is fast and already right on these dumps.
+
+What CR-03 builds around it:
+
+- Our own statement splitter (`DELIMITER`, psql meta commands, `COPY` data), tokenizing once and parsing each statement from its tokens, with every failed statement kept as a warning, never an error for the whole file.
+- Our own AST reader to the model: foreign keys resolved at the end, MySQL prefix lengths, table comments from table options, `COMMENT ON COLUMN` names split, expression text sliced from the source by span.
+- The identity pre-pass, until an upstream pull request for `SEQUENCE NAME` is released.
+- An exact version pin, on the first release after 0.64.0 (it should hold #2816 and #2820, merged after 0.64.0) (verify), upgraded in its own pull request that runs the 13 fixtures.
+
+Risks: 0.x AST changes on any release (19 breaking entries in 0.64.0, one more already on main), kept small by reading the AST in one module; WASM size, which #307 measures (sqlparser goes in `import.wasm`; D11's target is about 2 MB compressed); WASM speed (verify); slow parse paths on hostile input (#3000), so the import worker keeps a time limit.
+
+Proposed D3 row and Status line:
+
+```
+| SQL DDL parsing | sqlparser-rs, pinned exactly, behind our own statement splitter and AST reader, with a token pre-pass for `AS IDENTITY (SEQUENCE NAME ...)` | Spike #306: reads every diagram statement in 13 real MySQL and PostgreSQL dumps except that identity form (fixed by the pre-pass); a 1 MiB dump in 75 ms native |
+
+Status: SQL DDL parsing decided 2026-12-12 (spike #306; WASM size to confirm with #307); the other rows open (candidates)
+```
