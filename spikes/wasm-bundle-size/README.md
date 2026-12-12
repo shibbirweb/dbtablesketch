@@ -66,3 +66,17 @@ Both rewrite `results/core-module.md` from what they saved in
 `core-module/pkg/` (`core-sizes.json`, `typescript-sizes.json`). The
 shared helpers (tools, wasm-opt flags, gzip and brotli sizes) are in
 `measure-tools.ts`.
+
+For the recommendation (part 3):
+
+```sh
+bun spikes/wasm-bundle-size/check-wasm-serving.ts   # how GitHub Pages and Cloudflare serve .wasm
+bun spikes/wasm-bundle-size/try-wasm-opt-flags.ts   # wasm-opt flags against no wasm-opt, both modules
+cd spikes/wasm-bundle-size/import-module && cargo clean
+cd ../core-module && cargo clean
+```
+
+`check-wasm-serving.ts` saves every response and the documentation pages
+it quotes in `~/prefetch/dbtablesketch/wasm-bundle-size/serving/` and
+writes `results/wasm-serving.md`; `try-wasm-opt-flags.ts` writes
+`results/wasm-opt-flags.md`.
