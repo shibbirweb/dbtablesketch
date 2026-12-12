@@ -233,10 +233,21 @@ GitHub Pages hosting details (https://shibbirweb.github.io/dbtablesketch/)
   relative URL (`new URL('./x.wasm', import.meta.url)`) so they work under
   the base path and later under the custom domain
 - Load WASM with `WebAssembly.instantiateStreaming`, which needs the
-  `application/wasm` content type (verify on first deploy with `curl -I`)
+  `application/wasm` content type (GitHub Pages sends it, spike #307; the
+  first deploy of a real `.wasm` checks it with `curl -I`)
 - Content-hashed file names, because Pages caching cannot be configured
-- Keep WASM small: release profile with `opt-level = "z"`, LTO, strip, then
-  `wasm-opt -Oz`. Verify whether Pages compresses `.wasm` responses
+- Keep WASM small: build with `[profile.wasm-release]` (inherits
+  `release`; `opt-level = "z"`, `lto`, `codegen-units = 1`,
+  `panic = "abort"`, `strip`) and no `wasm-opt`, which makes the served
+  file 6% to 12% larger (spike #307). GitHub Pages serves `.wasm` as
+  `application/wasm` with gzip (about level 9) and Cloudflare in front of
+  it keeps that gzip, so sizes and budgets are gzip level 9 (checked
+  2026-12-12, spike #307). sqlparser with `std` only (no
+  `recursive-protection`, which does not protect WebAssembly);
+  `wasm-bindgen` crate and CLI at the same exact version (0.2.130 on
+  2026-12-12; CI downloads the CLI's release binary and checks its
+  sha256); `targets = ["wasm32-unknown-unknown"]` in
+  `rust-toolchain.toml`
 - Limits: 100 MB per file, 1 GB per site; our WASM target is about 2 MB
 
 Per-feature mode availability: see `03-feature-scope.md`.
@@ -255,7 +266,17 @@ Approach (recommended, open)
   validation, layout, export, search) loads at startup; `import.wasm`
   (SQL, DBML and Rails parsers) is prefetched in the background right after
   the page loads, so first load is fast and the first import has no delay.
-  Revisit the split boundary if the size spike shows a better one
+  Confirmed by spike #307 (2026-12-12, branch `spike/wasm-bundle-size`,
+  never merged; plan and findings in `archive/wasm-bundle-size/`):
+  `import.wasm` is about 530 KB gzip and `core.wasm` an estimated 230 to
+  690 KB, so the split keeps 43% to 70% of the WASM off startup for at
+  most about 24 KB of duplicated runtime. `import.wasm` is fetched and
+  compiled at low priority once the editor is idle (not under
+  Save-Data); an import waits for it if it is not there yet. It runs in
+  its own instance, so a parser that fails hard (a stack overflow on a
+  very long expression, `RangeError`, seen in every WebAssembly build)
+  is replaced from the compiled module without touching the document.
+  The DBML parser lives where code mode (D15) runs
 - The full diagram model lives in WASM memory; the UI receives only what is
   on screen, so the model is not duplicated in JS
 - Viewport culling: only tables in view are rendered (CV-03)
@@ -278,7 +299,11 @@ Performance targets (confirmed by SPIKE-01 for the canvas, 2026-11-30)
 - 60 fps pan, zoom and drag at 500 tables; usable (30 fps or more) at 2,000
 - 1 MB SQL dump imports in under 1 second without blocking the UI
 - Auto layout of 200 tables in under 500 ms
-- WASM bundle under about 2 MB compressed
+- WASM under 2 MB gzip for both modules together; spike #307 estimates
+  760 KB to 1.22 MB (38% to 61%). CI budgets in a `wasm` block of
+  `performance-budgets.json` (`coreGzipBytes`, `importGzipBytes`,
+  `totalGzipBytes`, PF-03.2), set from the first real build plus about
+  10%
 
 SPIKE-01 results (2026-11-30, branch `spike/svelte-flow-scale`, numbers
 and how to reproduce them in its `docs/plans/progress/canvas-spike.md`;
