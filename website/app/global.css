@@ -210,6 +210,25 @@
   }
 }
 
+/* Numbers (components/landing/numbers-section.tsx): each figure rises a little as it scrolls into
+   view, by transform only, so it is always readable and never shifts the layout. Only where the
+   browser drives animations by scrolling; elsewhere, and with reduced motion on, it stands still. */
+@keyframes number-figure-rise {
+  from {
+    transform: translateY(0.75rem);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .number-figure {
+      animation: number-figure-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+  }
+}
+
 /* The footer wordmark (components/footer-wordmark.tsx): the name drawn with relationship lines.
    DB in the site's ink (black or white), Table in blueprint blue, Sketch in graphite pencil. At rest it is fully
    drawn in soft ink; on hover bright ink re-traces each stroke in turn (pathLength 1, 40ms

@@ -1,6 +1,7 @@
 import { FeaturesSection } from "@/components/landing/features-section";
 import { HeroSection } from "@/components/landing/hero-section";
 import { HowItWorksSection } from "@/components/landing/how-it-works-section";
+import { NumbersSection } from "@/components/landing/numbers-section";
 import { OpenSourceSection } from "@/components/landing/open-source-section";
 import { QuickStartSection } from "@/components/landing/quick-start-section";
 import { TwoWaysSection } from "@/components/landing/two-ways-section";
@@ -20,6 +21,7 @@ export default function HomePage() {
       <QuickStartSection />
       <WorksWithSection />
       <FeaturesSection />
+      <NumbersSection />
       <OpenSourceSection />
     </div>
   );

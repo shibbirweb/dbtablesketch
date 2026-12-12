@@ -17,7 +17,7 @@ import { ErDiagramIllustration } from "./er-diagram-illustration";
  */
 export function HeroSection() {
   return (
-    <section className="relative overflow-hidden border-b">
+    <section id="hero" className="relative overflow-hidden border-b">
       <div
         aria-hidden="true"
         className="blueprint-grid absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_top,black_40%,transparent_80%)]"
