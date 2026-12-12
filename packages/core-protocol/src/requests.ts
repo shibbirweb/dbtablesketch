@@ -2,6 +2,7 @@
 import type { TypeCatalog } from "./catalog";
 import type { Exact } from "./exact";
 import type { IssueList } from "./events";
+import type { TextChange } from "./generated/TextChange";
 import type { Diagram, Dialect, Enum, Id, RelationshipStyle, Settings } from "./model";
 import type { Operation } from "./operations";
 import type { Detail, IndexEntry, Rect, RenderData, Scope } from "./render";
@@ -210,7 +211,7 @@ export type RequestMap = {
   };
 };
 
-export type TextChange = { from: number; to: number; insert: string };
+export type { TextChange };
 
 /** Full detail of one object for the inspector: the document object itself. */
 /** A named enum type with the number of columns using it (`enums.get`). */
