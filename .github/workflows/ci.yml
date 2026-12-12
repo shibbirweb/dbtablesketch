@@ -67,6 +67,19 @@ jobs:
         run: cargo fmt --all --check
       - if: needs.changes.outputs.rust == 'true'
         run: cargo clippy --all-targets --locked -- -D warnings
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: Core has no I/O crates (CR-03.11)
+        run: bun scripts/ci/core-has-no-io.ts
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: Core builds for WebAssembly (CR-03.11)
+        run: cargo build -p dbtablesketch-core --target wasm32-unknown-unknown --locked
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: Crate licenses
+        run: bun scripts/ci/crate-licenses.ts
       - if: needs.changes.outputs.rust == 'true' && matrix.os != 'ubuntu-latest'
         run: cargo test --locked
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'

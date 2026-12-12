@@ -4,6 +4,9 @@
 //! layout live here (decision D17). It never depends on the server or on
 //! browser APIs, so the same code runs in the server and as WASM.
 
+pub mod file_format;
+pub mod model;
+
 /// The version of this crate, taken from the workspace version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 

@@ -17,6 +17,10 @@ const rustPatterns = [
   /^clippy\.toml$/,
 ];
 
+// Files that are not Rust but that the core reads: it compiles the file format's schema in and
+// its tests read the fixtures. They also stay JavaScript changes (the TypeScript reader uses them).
+const rustInputPatterns = [/^packages\/file-format\/(schema|fixtures)\//];
+
 // Files no JavaScript or TypeScript tool reads: hand-written docs and the license.
 const notJsPatterns = [/\.md$/, /^LICENSE$/];
 
@@ -65,7 +69,9 @@ export function areasFor(files: string[]): Areas {
   const isRust = (file: string) => rustPatterns.some((pattern) => pattern.test(file));
   const isNotJs = (file: string) => notJsPatterns.some((pattern) => pattern.test(file));
   return {
-    rust: files.some(isRust),
+    rust: files.some(
+      (file) => isRust(file) || rustInputPatterns.some((pattern) => pattern.test(file)),
+    ),
     js: files.some((file) => !isRust(file) && !isNotJs(file)),
     website: files.some((file) => websitePatterns.some((pattern) => pattern.test(file))),
     canvas: files.some((file) => canvasPatterns.some((pattern) => pattern.test(file))),
