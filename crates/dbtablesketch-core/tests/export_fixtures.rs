@@ -1,0 +1,119 @@
+//! The shared export fixtures (`packages/core-protocol/fixtures/export/`): for each `<case>.json`
+//! the Rust core opens `<case>.dbts.json` from the valid file format fixtures, sends each entry's
+//! `export` request and must answer with exactly its `filename`, `mime` and text, byte for byte.
+//! The TypeScript core's test (`ts-core/export/export-fixtures.test.ts`) writes and checks the
+//! same files (CR-03.7, CR-03.8).
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use dbtablesketch_core::protocol::Bytes;
+use dbtablesketch_core::{Core, CoreEnvironment};
+use serde_json::{Value, json};
+
+/// A fixed clock and fixed random bytes: export reads neither.
+struct FixedEnvironment;
+
+impl CoreEnvironment for FixedEnvironment {
+    fn now_milliseconds(&mut self) -> u64 {
+        1_797_067_805_007
+    }
+
+    fn fill_random_bytes(&mut self, bytes: &mut [u8]) {
+        bytes.fill(7);
+    }
+}
+
+fn repository_path(relative_path: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join(relative_path)
+}
+
+fn read_bytes(path: &Path) -> Vec<u8> {
+    fs::read(path).unwrap_or_else(|error| panic!("{} can be read: {error}", path.display()))
+}
+
+/// The case names, sorted: every `<case>.json` in the export fixtures.
+fn case_names() -> Vec<String> {
+    let folder = repository_path("packages/core-protocol/fixtures/export");
+    let mut names: Vec<String> = fs::read_dir(&folder)
+        .expect("the export fixtures can be listed")
+        .filter_map(|entry| {
+            let file_name = entry.expect("a fixture entry").file_name();
+            file_name
+                .to_string_lossy()
+                .strip_suffix(".json")
+                .map(str::to_string)
+        })
+        .collect();
+    names.sort();
+    names
+}
+
+/// The entries of one case: each an `export` request with the answer it must give.
+fn export_entries(case_name: &str) -> Vec<Value> {
+    let path = repository_path(&format!(
+        "packages/core-protocol/fixtures/export/{case_name}.json"
+    ));
+    serde_json::from_slice(&read_bytes(&path)).expect("an export fixture is a JSON list")
+}
+
+/// A core with the case's diagram open.
+fn core_with_case(case_name: &str) -> Core {
+    let document_path = repository_path(&format!(
+        "packages/file-format/fixtures/valid/{case_name}.dbts.json"
+    ));
+    let mut core = Core::new("0.0.0");
+    let request = json!({
+        "v": 1, "id": 1, "type": "open",
+        "payload": { "bytes": Bytes(read_bytes(&document_path)).into_json() },
+    });
+    let messages = core.handle_message(&request, &mut FixedEnvironment);
+    let response = messages.last().expect("a response to open");
+    assert_eq!(response["ok"], json!(true), "{case_name} opens: {response}");
+    core
+}
+
+/// Every entry of every case (the formats in `formats`) gives the TypeScript core's answer.
+fn check_exports(formats: &[&str]) -> usize {
+    let mut checked = 0;
+    for case_name in case_names() {
+        let mut core = core_with_case(&case_name);
+        for (index, entry) in export_entries(&case_name).iter().enumerate() {
+            let format = entry["format"].as_str().expect("an entry has a format");
+            if !formats.contains(&format) {
+                continue;
+            }
+            let request = json!({
+                "v": 1, "id": index + 2, "type": "export",
+                "payload": {
+                    "format": format, "scope": entry["scope"], "options": entry["options"],
+                },
+            });
+            let messages = core.handle_message(&request, &mut FixedEnvironment);
+            let response = messages.last().expect("a response to export");
+            let place = format!("{case_name} entry {index} ({format}, {})", entry["scope"]);
+            assert_eq!(response["ok"], json!(true), "{place}: {response}");
+            let result = &response["result"];
+            assert_eq!(result["filename"], entry["filename"], "{place}: filename");
+            assert_eq!(result["mime"], entry["mime"], "{place}: mime");
+            let bytes = Bytes::from_json(&result["bytes"]).expect("the export's bytes");
+            let text = String::from_utf8(bytes.0).expect("an export is UTF-8");
+            let expected_text = entry["text"].as_str().expect("an entry has a text");
+            assert!(
+                text == expected_text,
+                "{place}: the text differs from the TypeScript core's\n--- rust\n{text}\n--- typescript\n{expected_text}"
+            );
+            checked += 1;
+        }
+    }
+    checked
+}
+
+// AC: CR-03.8
+#[test]
+fn json_export_gives_the_typescript_bytes_on_every_shared_case() {
+    let checked = check_exports(&["json"]);
+    assert!(checked >= 5, "only {checked} JSON exports were checked");
+}

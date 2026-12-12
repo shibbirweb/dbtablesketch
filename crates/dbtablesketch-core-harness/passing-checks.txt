@@ -36,6 +36,7 @@ enum.add adds an enum with its values; undo restores the diagram and redo applie
 enum.delete deletes an unused enum; undo restores the diagram and redo applies it again
 enum.update changes an enum's values; undo restores the diagram and redo applies it again
 enums.get lists every named enum in full with the number of columns using it
+export of some tables leaves out relationships to tables outside the scope; an unknown id fails with not_found
 group.add adds a group around its members; undo restores the diagram and redo applies it again
 group.delete deletes a group and keeps its members; undo restores the diagram and redo applies it again
 group.delete deletes a group with its members; undo restores the diagram and redo applies it again

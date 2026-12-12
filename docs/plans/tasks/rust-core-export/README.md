@@ -69,7 +69,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-13.
-- [ ] Part 1 Export request, scope and JSON export (in progress 2026-12-13: crate code committed; shared fixtures next)
+- [x] Part 1 Export request, scope and JSON export (2026-12-13)
 - [ ] Part 2 DBML writer, DBML export and clipboard.copy (CR-03.8)
 - [ ] Part 3 SQL export (CR-03.7)
 
@@ -81,9 +81,12 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: the plan.
-- Left: parts 1 to 3.
+- Done: part 1. `src/export/` in `dbtablesketch-core` (always built, no cargo feature): `trait Exporter: Sync { fn format(&self) -> &'static str; fn write(&self, input: &ExportInput<'_>) -> Result<ExportOutput, CoreFailure>; }`, `ExportInput<'input> { document: &Diagram, options: &Map<String, Value> }`, `ExportOutput { filename, mime, text }`, `EXPORTERS: &[&dyn Exporter] = &[&JsonExporter]` (parts 2 and 3 add `DbmlExporter` last and `SqlExporter` first, the TypeScript order sql, json, dbml), `exporter_for`, `scoped_document(document, scope: Option<&Value>) -> Result<Cow<Diagram>, CoreFailure>`, `export_file_name(diagram_name, extension)`, `EXPORT_REQUESTS` chained after import in `core.rs`; `export_formats()` in `capabilities.rs` (`export:<format>` last, as TypeScript). `build_clipboard(document: &Diagram, ids: &[Value], request_type: &str) -> Result<ClipboardPayload, CoreFailure>` in `clipboard.rs` (lists as JSON values in document order, layout maps as `BTreeMap`; a caller whose `ids` is not a list passes `&[]` to get `<request> needs at least one id`; `ClipboardPayload` has no `dialect`, so part 2's `clipboard.copy` adds `format`, `format_version` and `dialect` around it). `file_format::{diagram_file_name, FILE_EXTENSION, FILE_MIME_TYPE}` in `file_format/file_name.rs` (JavaScript whitespace, 120 code points). 12 unit tests in `src/export/tests.rs`, 3 in `file_name.rs`.
+- Fixture format: `packages/core-protocol/fixtures/export/<case>.json` per valid file format fixture (`blog`, `empty`, `every-field`), a list of `{ format, scope, options, filename, mime, text }` (`options` added to the plan's format: the protocol's `export` payload needs it, and SQL's dialect goes there). The requests live in `exportRequestsByCase` in `apps/web/src/lib/core/ts-core/export/export-fixtures.test.ts` (`WRITE_EXPORT_FIXTURES=1` writes); `crates/dbtablesketch-core/tests/export_fixtures.rs` sends every entry through `open` and `export` and compares; `check_exports(&["json"])` under `// AC: CR-03.8`, so parts 2 and 3 call it with `"dbml"` and `"sql"`. 5 JSON entries (3 whole, 2 scoped) match byte for byte. The folder is in `.prettierignore` (Prettier reflows the generated arrays), like `sql-import/`.
+- Fact 7: order does not matter for JSON export: both file writers sort map keys, and the scoped exports match. For part 2's `clipboard.copy` `json` text: TypeScript writes `JSON.stringify` of the cut, so object keys follow the document's in-memory order and layout maps the document's order, not sorted; the Rust `BTreeMap`s sort them. If a check compares the text rather than the parsed JSON, part 2 must keep insertion order there.
+- Conformance: "export of some tables leaves out relationships ..." passes natively; `passing-checks.txt` has 108 checks (was 107).
+- Left: parts 2 and 3.
 - Decisions: D1 to D3.
-- Files: this folder.
+- Files: `crates/dbtablesketch-core/src/{clipboard.rs, core.rs, lib.rs, export/, file_format/, protocol/capabilities.rs}`, `crates/dbtablesketch-core/tests/export_fixtures.rs`, `crates/dbtablesketch-core-harness/passing-checks.txt`, `packages/core-protocol/fixtures/export/`, `apps/web/src/lib/core/ts-core/export/export-fixtures.test.ts`, `.prettierignore`.
 - Pull request: #686 (draft).
 - Open questions: none.
