@@ -1,0 +1,459 @@
+{
+ "dialect": "postgresql",
+ "payload": {
+  "format": "dbtablesketch-clipboard",
+  "format_version": 1,
+  "dialect": "postgresql",
+  "schema": {
+   "schemas": [],
+   "enums": [],
+   "tables": [
+    {
+     "id": "sql-import-1",
+     "schema_id": null,
+     "name": "couriers",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-2",
+       "name": "id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": true,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-3",
+       "name": "store_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-4",
+       "name": "name",
+       "type": {
+        "name": "text",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-5",
+       "name": "phone",
+       "type": {
+        "name": "varchar",
+        "params": [
+         24
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-6",
+     "schema_id": null,
+     "name": "delivery_zones",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-7",
+       "name": "id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": true,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-8",
+       "name": "store_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-9",
+       "name": "name",
+       "type": {
+        "name": "varchar",
+        "params": [
+         80
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-10",
+       "name": "area",
+       "type": {
+        "name": "geometry",
+        "params": [
+         "Polygon",
+         4326
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-11",
+       "name": "fee",
+       "type": {
+        "name": "numeric",
+        "params": [
+         6,
+         2
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "number",
+        "value": 0
+       },
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-18",
+       "name": "delivery_zones_store_id_name_key",
+       "kind": "unique",
+       "method": null,
+       "parts": [
+        {
+         "column_id": "sql-import-8",
+         "order": "asc"
+        },
+        {
+         "column_id": "sql-import-9",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-19",
+       "name": "delivery_zones_area_idx",
+       "kind": "index",
+       "method": "gist",
+       "parts": [
+        {
+         "column_id": "sql-import-10",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-12",
+     "schema_id": null,
+     "name": "stores",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-13",
+       "name": "id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": true,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-14",
+       "name": "name",
+       "type": {
+        "name": "varchar",
+        "params": [
+         120
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-15",
+       "name": "location",
+       "type": {
+        "name": "geography",
+        "params": [
+         "Point",
+         4326
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-16",
+       "name": "opened_on",
+       "type": {
+        "name": "date",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-17",
+       "name": "is_open",
+       "type": {
+        "name": "boolean",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "boolean",
+        "value": true
+       },
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-20",
+       "name": "stores_location_idx",
+       "kind": "index",
+       "method": "gist",
+       "parts": [
+        {
+         "column_id": "sql-import-15",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    }
+   ],
+   "relationships": [
+    {
+     "id": "sql-import-21",
+     "name": "couriers_store_id_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-1",
+      "column_ids": [
+       "sql-import-3"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-12",
+      "column_ids": [
+       "sql-import-13"
+      ]
+     },
+     "from_optional": true,
+     "to_optional": false,
+     "on_delete": "set_null",
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-22",
+     "name": "delivery_zones_store_id_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-6",
+      "column_ids": [
+       "sql-import-8"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-12",
+      "column_ids": [
+       "sql-import-13"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": "cascade",
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    }
+   ],
+   "groups": [],
+   "notes": []
+  },
+  "layout": {
+   "tables": {
+    "sql-import-1": {
+     "x": 0,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-6": {
+     "x": 320,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-12": {
+     "x": 0,
+     "y": 244,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    }
+   },
+   "groups": {},
+   "notes": {},
+   "relationships": {}
+  }
+ },
+ "warnings": [],
+ "skipped": [
+  {
+   "line": 130,
+   "statement": "CREATE VIEW public.open_stores AS SELECT id, name, location FROM public.stores WHERE is_open"
+  }
+ ]
+}
