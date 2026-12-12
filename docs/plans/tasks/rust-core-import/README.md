@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/rust-core-import` (the only feature worktree) | 2026-12-12 |
 | Branch | `feat/rust-core-import` from `origin/develop` at `c535edc`; each part pulls it first | 2026-12-12 |
 | Commits | `<type>:[#252] summary` (`feat:` for crate code, `test:` for tests and fixtures, `ci:` for the workflow, `docs:` for the plan) | 2026-12-12 |
-| Pull request | opened by the adviser as a draft after the plan commit (number in Handoff); part 4 marks it ready | 2026-12-12 |
+| Pull request | #681 (draft; part 4 marks it ready) | 2026-12-12 |
 | CI | every part | 2026-12-12 |
 | Issues | #252 (CR-03, the feature); part sub-issues #677 to #680 (label `part`) | 2026-12-12 |
 | Criteria | CR-03.5, CR-03.6, CR-03.12 in `docs/plans/acceptance/07-platform.md` (tests name them; the adviser ticks them at the fold) | 2026-12-12 |
@@ -84,5 +84,5 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Left: parts 1 to 4.
 - Decisions: D1 to D3.
 - Files: this folder.
-- Pull request: opened by the adviser after the plan commit.
+- Pull request: #681 (draft).
 - Open questions: none.
