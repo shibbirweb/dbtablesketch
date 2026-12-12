@@ -58,6 +58,17 @@ async function openEveryFieldSession(): Promise<CoreSession> {
   return session;
 }
 
+/** The editor's session with the every-field diagram open as a MariaDB diagram. */
+async function openMariadbSession(): Promise<CoreSession> {
+  const session = new CoreSession(startCoreWorker());
+  sessions.push(session);
+  await session.start("test");
+  await session.open(
+    bytesOf(everyFieldFileText.replace('"dialect": "postgresql"', '"dialect": "mariadb"')),
+  );
+  return session;
+}
+
 /** The editor's export source on a session, with its index loaded and the default canvas look. */
 async function editorExportSource(session: CoreSession) {
   const index = new DiagramIndex();
@@ -118,6 +129,32 @@ describe("editor export source", () => {
     expect(source.downloadNote(formatNamed("laravelMigrations"), "Laravel migrations")).toBe(
       messages.exportDialog.notInEditorYet("Laravel migrations"),
     );
+  });
+
+  test("EX-01.1 a MariaDB diagram writes MySQL and MariaDB SQL", async () => {
+    const session = await openMariadbSession();
+    const source = await editorExportSource(session);
+    const exportFile = vi.spyOn(session, "exportFile");
+    const files = catchDownloads();
+
+    expect(source.canWrite(formatNamed("mysql"))).toBe(true);
+    expect(source.canWrite(formatNamed("mariadb"))).toBe(true);
+    expect(source.canWrite(formatNamed("postgresql"))).toBe(false);
+    expect(source.downloadNote(formatNamed("mariadb"), "MariaDB")).toBe(
+      messages.exportDialog.editorNote,
+    );
+
+    await source.write({
+      format: formatNamed("mariadb"),
+      fileName: "every-field.sql",
+      diagramName: "Every field",
+      scope: wholeDiagram,
+      options: defaultOptions,
+    });
+
+    expect(exportFile).toHaveBeenCalledWith("sql", expect.anything(), expect.anything());
+    expect(files).toHaveLength(1);
+    expect(files[0]!.text).toMatch(/CREATE TABLE [^\n]*orders/);
   });
 
   test("SQL in another dialect says to switch the dialect", async () => {

@@ -5,8 +5,8 @@ import type { ExportFormat as CoreExportFormat, Dialect } from "@dbtablesketch/c
 
 /** The diagram dialects each SQL format can be written from. */
 export const sqlFormatDialects: Record<string, Dialect[]> = {
-  mysql: ["mysql"],
-  mariadb: ["mysql"],
+  mysql: ["mysql", "mariadb"],
+  mariadb: ["mysql", "mariadb"],
   postgresql: ["postgresql"],
 };
 
