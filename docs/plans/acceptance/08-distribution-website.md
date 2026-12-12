@@ -87,7 +87,7 @@ Phase 1.
 Phase 1.
 
 - [x] WS-05.1 `/llms.txt` lists what DBTableSketch is and every docs page with its link and description; `/llms-full.txt` holds the full docs text. (#348)
-- [x] WS-05.2 The Install with AI prompt exists on the getting started page; a test checks it uses only commands from the docs (server install lands in Phase 1b). (#351)
+- [ ] WS-05.2 The Install with AI prompt exists on the getting started page; a test checks it uses only commands from the docs. It comes with the Docker image in Phase 1b (owner, 2026-12-12: the docs no longer have the GitHub Pages guide its first version followed, #351).
 
 ## WS-06 Changelog page
 
