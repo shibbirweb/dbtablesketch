@@ -168,6 +168,13 @@ export const taskIssues: TaskIssue[] = [
     body: "Write numbered, testable criteria for every Phase 0 and Phase 1 feature in `docs/plans/acceptance/`, following its README.",
   },
   {
+    key: "PLAN-05",
+    title: "Planning: acceptance criteria for Phase 1b",
+    phase: "Phase 1b",
+    labels: ["documentation", "task"],
+    body: "Write numbered, testable criteria for every Phase 1b feature (CR-03, CR-04, SV-01 to SV-09, AC-01, AC-02, DM-01, DM-03, DM-05, DM-07, DM-08, DM-10, DM-11, DR-05, WS-07) in `docs/plans/acceptance/`, following its README, and decide D3's other rows and D6 in `04-decisions.md`.",
+  },
+  {
     key: "SPIKE-01",
     title: "Spike: Svelte Flow with 500, 2,000 and 5,000 tables",
     phase: "Phase 1",
