@@ -1,5 +1,5 @@
-//! The SQL importer's statements, dialect rules and slices (part 2 of the Rust core's import:
-//! the schema the statements build comes in parts 3 and 4).
+//! The SQL importer: statements, dialect rules and slices, and the tables, columns and keys the
+//! statements build.
 
 use sqlparser::ast::Statement;
 use sqlparser::tokenizer::{Location, Token};
@@ -255,4 +255,189 @@ fn every_prefix_of_an_input_splits_without_failing() {
             }
         }
     }
+}
+
+/// Imports the text in the dialect and returns the result as JSON, as `import.parse` keeps it.
+fn import_json(text: &str, dialect: Dialect) -> serde_json::Value {
+    let (result, _) = parse_to_end(input(text, Some(dialect), None));
+    let parsed = result.expect("the input parses");
+    let payload: serde_json::Value =
+        serde_json::from_str(&parsed.clipboard_text()).expect("the payload is JSON");
+    serde_json::json!({
+        "schema": payload["schema"],
+        "warnings": parsed.warnings,
+        "skipped": parsed.skipped,
+    })
+}
+
+fn column<'value>(imported: &'value serde_json::Value, name: &str) -> &'value serde_json::Value {
+    imported["schema"]["tables"][0]["columns"]
+        .as_array()
+        .expect("columns")
+        .iter()
+        .find(|column| column["name"] == name)
+        .unwrap_or_else(|| panic!("a column {name} in {imported}"))
+}
+
+#[test]
+fn mysql_column_options_are_read_into_the_column() {
+    let imported = import_json(
+        "CREATE TABLE `orders` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'the key',\n  `name` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT 'none',\n  `price` decimal(10,2) DEFAULT '0.50',\n  `state` enum('new','paid') NULL,\n  `code` char(3) UNIQUE KEY,\n  `changed` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  `twice` int AS (`id` * 2) STORED,\n  CONSTRAINT `positive` CHECK (`id` > 0),\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB COMMENT='Orders';",
+        Dialect::Mysql,
+    );
+    let id = column(&imported, "id");
+    assert_eq!(
+        id["type"],
+        serde_json::json!({ "name": "int", "params": [], "array_dims": 0 })
+    );
+    assert_eq!(
+        (
+            &id["unsigned"],
+            &id["auto_increment"],
+            &id["primary_key"],
+            &id["nullable"]
+        ),
+        (
+            &serde_json::json!(true),
+            &serde_json::json!(true),
+            &serde_json::json!(true),
+            &serde_json::json!(false)
+        )
+    );
+    assert_eq!(id["comment"], "the key");
+    assert_eq!(
+        column(&imported, "name")["default"],
+        serde_json::json!({ "kind": "string", "value": "none" })
+    );
+    assert_eq!(
+        column(&imported, "price")["default"],
+        serde_json::json!({ "kind": "number", "value": 0.5 })
+    );
+    assert_eq!(
+        column(&imported, "price")["type"]["params"],
+        serde_json::json!([10.0, 2.0])
+    );
+    assert_eq!(
+        column(&imported, "state")["type"]["values"],
+        serde_json::json!(["new", "paid"])
+    );
+    assert_eq!(column(&imported, "code")["unique"], true);
+    assert_eq!(
+        column(&imported, "changed")["default"],
+        serde_json::json!({ "kind": "expression", "value": "CURRENT_TIMESTAMP" })
+    );
+    assert_eq!(imported["schema"]["tables"][0]["comment"], "Orders");
+    assert_eq!(
+        imported["schema"]["tables"][0]["checks"][0]["expression"],
+        "`id` > 0"
+    );
+    assert_eq!(
+        imported["warnings"],
+        serde_json::json!([
+            { "line": 7, "message": "Column orders.changed: ON UPDATE CURRENT_TIMESTAMP is not kept" },
+            { "line": 8, "message": "Column twice is computed from (`id` * 2); it is imported as a plain column" },
+        ])
+    );
+}
+
+#[test]
+fn postgresql_type_aliases_serials_identities_enums_and_defaults_are_read() {
+    let imported = import_json(
+        "CREATE TYPE public.mood AS ENUM ('sad', 'happy');\nCREATE TABLE public.people (\n    id serial,\n    code integer GENERATED ALWAYS AS IDENTITY (START WITH 5),\n    name character varying(20) DEFAULT 'x'::character varying NOT NULL,\n    seen timestamp with time zone DEFAULT now(),\n    tags text[],\n    mood public.mood,\n    score integer DEFAULT -1,\n    number bigint DEFAULT nextval('people_number_seq'::regclass),\n    hours numeric GENERATED ALWAYS AS (score / 60)\n);",
+        Dialect::Postgresql,
+    );
+    assert_eq!(column(&imported, "id")["type"]["name"], "integer");
+    assert_eq!(column(&imported, "id")["auto_increment"], true);
+    assert_eq!(column(&imported, "code")["auto_increment"], true);
+    assert_eq!(
+        column(&imported, "name")["type"],
+        serde_json::json!({ "name": "varchar", "params": [20.0], "array_dims": 0 })
+    );
+    assert_eq!(
+        column(&imported, "name")["default"],
+        serde_json::json!({ "kind": "string", "value": "x" })
+    );
+    assert_eq!(column(&imported, "seen")["type"]["name"], "timestamptz");
+    assert_eq!(
+        column(&imported, "seen")["default"],
+        serde_json::json!({ "kind": "expression", "value": "now()" })
+    );
+    assert_eq!(column(&imported, "tags")["type"]["array_dims"], 1);
+    let mood_id = &imported["schema"]["enums"][0]["id"];
+    assert_eq!(
+        column(&imported, "mood")["type"],
+        serde_json::json!({ "enum_id": mood_id, "array_dims": 0 })
+    );
+    assert_eq!(
+        column(&imported, "score")["default"],
+        serde_json::json!({ "kind": "number", "value": -1.0 })
+    );
+    assert_eq!(
+        column(&imported, "number")["default"],
+        serde_json::Value::Null
+    );
+    assert_eq!(column(&imported, "number")["auto_increment"], true);
+    // A virtual generated column (no STORED) parses through the pre-pass (D10) and is kept.
+    assert_eq!(
+        imported["warnings"],
+        serde_json::json!([{ "line": 11, "message": "Column hours is computed from (score / 60); it is imported as a plain column" }])
+    );
+}
+
+#[test]
+fn a_dropped_table_is_left_out_and_a_redefined_one_keeps_the_later_definition() {
+    let imported = import_json(
+        "CREATE TABLE old (id int);\nDROP TABLE IF EXISTS old;\nCREATE TABLE kept (id int);\nCREATE TABLE kept (id int, name text);",
+        Dialect::Mysql,
+    );
+    let tables = imported["schema"]["tables"].as_array().expect("tables");
+    assert_eq!(tables.len(), 1);
+    assert_eq!(tables[0]["columns"].as_array().map(Vec::len), Some(2));
+    assert_eq!(
+        imported["warnings"],
+        serde_json::json!([{ "line": 4, "message": "Table kept is defined again; the later definition is kept" }])
+    );
+}
+
+#[test]
+fn cr_03_6_a_statement_sqlparser_cannot_parse_is_a_warning_and_a_skipped_entry() {
+    // AC: CR-03.6
+    let imported = import_json(
+        "CREATE TABLE a (id int);\nCREATE TABLE b (id int,, name text);\nINSERT INTO a VALUES (1);\nCREATE TABLE c (id int);",
+        Dialect::Mysql,
+    );
+    let names: Vec<&str> = imported["schema"]["tables"]
+        .as_array()
+        .expect("tables")
+        .iter()
+        .filter_map(|table| table["name"].as_str())
+        .collect();
+    assert_eq!(names, vec!["a", "c"]);
+    let warning = &imported["warnings"][0];
+    assert_eq!(warning["line"], 2);
+    assert!(
+        warning["message"]
+            .as_str()
+            .is_some_and(|message| message.starts_with("This statement could not be read (")),
+        "{warning}"
+    );
+    assert_eq!(
+        imported["skipped"],
+        serde_json::json!([
+            { "line": 2, "statement": "CREATE TABLE b (id int,, name text)" },
+            { "line": 3, "statement": "INSERT INTO a VALUES (1)" },
+        ])
+    );
+}
+
+#[test]
+fn a_skipped_statement_is_summed_up_on_one_line_without_versioned_comment_markers() {
+    assert_eq!(
+        statement_summary_of("/*!50001 CREATE VIEW v\n   AS SELECT 1 */"),
+        "CREATE VIEW v AS SELECT 1"
+    );
+    let long = format!("INSERT INTO a VALUES ({})", "1, ".repeat(40));
+    let summary = statement_summary_of(&long);
+    assert_eq!(summary.len(), 100);
+    assert!(summary.ends_with("..."));
 }

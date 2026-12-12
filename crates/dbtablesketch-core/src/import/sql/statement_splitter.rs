@@ -11,6 +11,9 @@
 //! stays with its statement (kept as [`SqlStatement::tokenizer_error`]), so it fails alone and
 //! never fails the file (CR-03.6).
 
+use std::borrow::Cow;
+use std::ops::Range;
+
 use sqlparser::tokenizer::{Location, Span, Token, TokenWithSpan, Tokenizer};
 
 use super::SqlFlavor;
@@ -32,10 +35,11 @@ pub struct SqlStatement {
 pub fn split_statements(text: &str, flavor: SqlFlavor) -> Vec<SqlStatement> {
     let mut scanner = StatementScanner::new(text, flavor);
     scanner.scan();
+    let markers = &scanner.versioned_comment_markers;
     scanner
         .statement_texts
-        .into_iter()
-        .map(|statement_text| tokenize_statement(text, flavor, &statement_text))
+        .iter()
+        .map(|statement_text| tokenize_statement(text, flavor, statement_text, markers))
         .collect()
 }
 
@@ -80,6 +84,10 @@ struct StatementScanner<'text> {
     line: u64,
     delimiter: String,
     is_inside_versioned_comment: bool,
+    /// Where the MySQL versioned comment markers (`/*!40101`, `/*M!100100` and their `*/`) are,
+    /// in input order: the statement is tokenized with them as spaces, so sqlparser reads their
+    /// inside as code with the spans it has in the input.
+    versioned_comment_markers: Vec<Range<usize>>,
     statement: StatementProgress,
     statement_texts: Vec<StatementText>,
 }
@@ -103,6 +111,7 @@ impl<'text> StatementScanner<'text> {
             line: 1,
             delimiter: String::from(";"),
             is_inside_versioned_comment: false,
+            versioned_comment_markers: Vec::new(),
             statement: StatementProgress::default(),
             statement_texts: Vec::new(),
         }
@@ -216,6 +225,8 @@ impl<'text> StatementScanner<'text> {
             (b'#', _) if self.flavor == SqlFlavor::MySql => self.skip_to_line_end(),
             (b'*', Some(b'/')) if self.is_inside_versioned_comment => {
                 self.is_inside_versioned_comment = false;
+                self.versioned_comment_markers
+                    .push(self.position..self.position + 2);
                 self.advance_to(self.position + 2);
             }
             (b'/', Some(b'*')) => self.scan_block_comment(),
@@ -281,6 +292,8 @@ impl<'text> StatementScanner<'text> {
                 self.statement.versioned_comment_start = Some((self.position, self.line));
             }
             self.is_inside_versioned_comment = true;
+            self.versioned_comment_markers
+                .push(self.position..self.position + opener_length);
             self.advance_to(self.position + opener_length);
             return;
         }
@@ -552,14 +565,19 @@ fn tokenize_statement(
     text: &str,
     flavor: SqlFlavor,
     statement_text: &StatementText,
+    versioned_comment_markers: &[Range<usize>],
 ) -> SqlStatement {
-    let source = &text[statement_text.start..statement_text.end];
+    let source = without_versioned_comment_markers(
+        &text[statement_text.start..statement_text.end],
+        statement_text.start,
+        versioned_comment_markers,
+    );
     let line_start = text[..statement_text.start]
         .rfind('\n')
         .map_or(0, |newline| newline + 1);
     let column_of_start = text[line_start..statement_text.start].chars().count() as u64 + 1;
     let mut tokens = Vec::new();
-    let tokenizer_error = Tokenizer::new(flavor.sqlparser_dialect(), source)
+    let tokenizer_error = Tokenizer::new(flavor.sqlparser_dialect(), &source)
         .tokenize_with_location_into_buf(&mut tokens)
         .err()
         .map(|error| error.message);
@@ -579,6 +597,31 @@ fn tokenize_statement(
         tokens,
         tokenizer_error,
     }
+}
+
+/// The statement's text with the versioned comment markers inside it as spaces (the markers are
+/// ASCII, so every other character keeps its line and column).
+fn without_versioned_comment_markers<'source>(
+    source: &'source str,
+    source_start: usize,
+    markers: &[Range<usize>],
+) -> Cow<'source, str> {
+    let source_end = source_start + source.len();
+    let first_marker = markers.partition_point(|marker| marker.end <= source_start);
+    let inside: Vec<&Range<usize>> = markers[first_marker..]
+        .iter()
+        .take_while(|marker| marker.start < source_end)
+        .collect();
+    if inside.is_empty() {
+        return Cow::Borrowed(source);
+    }
+    let mut bytes = source.as_bytes().to_vec();
+    for marker in inside {
+        let start = marker.start.max(source_start) - source_start;
+        let end = marker.end.min(source_end) - source_start;
+        bytes[start..end].fill(b' ');
+    }
+    Cow::Owned(String::from_utf8(bytes).expect("only ASCII markers became spaces"))
 }
 
 /// A location in a statement's text moved to the whole input; columns move on the first line

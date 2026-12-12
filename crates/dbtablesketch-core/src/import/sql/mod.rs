@@ -4,13 +4,20 @@
 //! exactly, CR-03.12), so one statement that cannot be read never fails the file (CR-03.6). The
 //! dialect is the user's choice, or detected (IM-02.1), or the diagram's.
 
+mod column_definition;
 mod dialect_detection;
+mod generated_column_pre_pass;
 mod identity_pre_pass;
+mod index_on_only_pre_pass;
+mod schema_builder;
+mod source_text;
+mod statement_kinds;
 mod statement_splitter;
+mod table_constraint;
 #[cfg(test)]
 mod tests;
+mod token_reader;
 
-use std::collections::BTreeMap;
 use std::fmt;
 
 use serde_json::{Map, json};
@@ -21,12 +28,20 @@ use sqlparser::tokenizer::TokenWithSpan;
 
 use super::{ImportInput, ImportParse, ImportStep, Importer, ParsedImport};
 use crate::jobs::WorkSlice;
-use crate::model::{Dialect, Layout, SchemaSection};
+use crate::model::Dialect;
 use crate::protocol::{CoreFailure, ErrorCode};
 
 pub use dialect_detection::{detect_sql_dialect, looks_like_sql};
+pub use generated_column_pre_pass::add_stored_to_generated_columns;
 pub use identity_pre_pass::drop_identity_sequence_name;
+pub use index_on_only_pre_pass::drop_index_on_only;
+pub use source_text::statement_summary_of;
 pub use statement_splitter::{SqlStatement, split_statements};
+
+use schema_builder::SqlSchemaBuilder;
+use source_text::{SourceText, line_starts_of};
+use statement_kinds::statement_kind_of;
+use token_reader::TokenReader;
 
 /// The rules a dialect's SQL is read with; MariaDB is read with the MySQL rules.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -106,12 +121,6 @@ impl Importer for SqlImporter {
         "sql"
     }
 
-    /// Not yet: the conformance check of SQL DDL needs the schema builder (parts 3 and 4), and a
-    /// reported capability makes every check that needs it run (D6).
-    fn is_reported(&self) -> bool {
-        false
-    }
-
     fn detects(&self, text: &str) -> bool {
         looks_like_sql(text)
     }
@@ -122,66 +131,107 @@ impl Importer for SqlImporter {
             chosen_dialect: input.dialect,
             diagram_dialect: input.diagram_dialect,
             dialect: None,
+            line_starts: Vec::new(),
             statements: None,
             next_statement: 0,
-            parsed_statements: Vec::new(),
+            builder: None,
         })
     }
 }
 
-/// One statement after sqlparser read it, kept for the schema builder (part 3).
+/// One statement after sqlparser read it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ParsedStatement {
     /// The line its first token is on.
     pub first_line: u64,
-    /// Its tokens (after the identity pre-pass for PostgreSQL), for naming a statement that was
-    /// skipped or failed.
+    /// Its tokens as written (the pre-passes change only what the parser sees).
     pub tokens: Vec<TokenWithSpan>,
     /// The statements sqlparser read (usually one), or why it could not read them: sqlparser's
     /// tokenizer or parser message.
     pub result: Result<Vec<Statement>, String>,
 }
 
-/// Reads one statement: the identity pre-pass for PostgreSQL, then sqlparser.
+/// Reads one statement: the pre-passes for PostgreSQL, then sqlparser.
 pub fn parse_statement(statement: SqlStatement, flavor: SqlFlavor) -> ParsedStatement {
-    let SqlStatement {
-        first_line,
-        tokens,
-        tokenizer_error,
-    } = statement;
-    if let Some(message) = tokenizer_error {
-        return ParsedStatement {
-            first_line,
-            tokens,
-            result: Err(message),
-        };
-    }
-    let tokens = match flavor {
-        SqlFlavor::PostgreSql => drop_identity_sequence_name(tokens),
-        SqlFlavor::MySql => tokens,
+    let result = match &statement.tokenizer_error {
+        Some(message) => Err(message.clone()),
+        None => parse_tokens(&statement.tokens, flavor),
     };
-    let mut parser = Parser::new(flavor.sqlparser_dialect()).with_tokens_with_locations(tokens);
-    let result = parser.parse_statements().map_err(|error| error.to_string());
     ParsedStatement {
-        first_line,
-        tokens: parser.into_tokens(),
+        first_line: statement.first_line,
+        tokens: statement.tokens,
         result,
     }
 }
 
+/// A change to a statement's tokens that lets sqlparser parse a form it does not read; only the
+/// parse sees it, the reader keeps the tokens as written.
+type ParsePrePass = fn(Vec<TokenWithSpan>) -> Vec<TokenWithSpan>;
+
+/// The PostgreSQL pre-passes, in the order they run: the identity sequence name (D3), `STORED`
+/// for a virtual generated column and `CREATE INDEX ... ON ONLY` (D10).
+const POSTGRESQL_PRE_PASSES: [ParsePrePass; 3] = [
+    drop_identity_sequence_name,
+    add_stored_to_generated_columns,
+    drop_index_on_only,
+];
+
+/// Parses one statement's tokens with sqlparser, after the flavor's pre-passes.
+fn parse_tokens(tokens: &[TokenWithSpan], flavor: SqlFlavor) -> Result<Vec<Statement>, String> {
+    let mut tokens = tokens.to_vec();
+    if flavor == SqlFlavor::PostgreSql {
+        for pre_pass in POSTGRESQL_PRE_PASSES {
+            tokens = pre_pass(tokens);
+        }
+    }
+    Parser::new(flavor.sqlparser_dialect())
+        .with_tokens_with_locations(tokens)
+        .parse_statements()
+        .map_err(|error| error.to_string())
+}
+
+/// Reads one statement into the builder with the first statement kind that matches it. A kind
+/// that reads the statement into the diagram needs sqlparser to parse it; when it cannot, the
+/// statement is a warning and a skipped entry, never a failed file (CR-03.6).
+fn read_statement(
+    statement: &SqlStatement,
+    flavor: SqlFlavor,
+    source: SourceText<'_>,
+    builder: &mut SqlSchemaBuilder,
+) {
+    let line = statement.first_line;
+    let mut reader = TokenReader::new(&statement.tokens, flavor, source);
+    let kind = statement_kind_of(&reader);
+    if kind.needs_parse(&reader) {
+        let failure = match &statement.tokenizer_error {
+            Some(message) => Some(message.clone()),
+            None => parse_tokens(&statement.tokens, flavor).err(),
+        };
+        if let Some(reason) = failure {
+            builder.warn(line, format!("This statement could not be read ({reason})"));
+            builder.skip(line, reader.statement_summary());
+            return;
+        }
+    }
+    kind.read(&mut reader, builder, line);
+}
+
 /// An SQL import under way: the first slice picks the dialect and cuts the statements, every
-/// slice parses statements until its time is up.
+/// slice reads statements until its time is up.
 struct SqlParse {
     text: String,
     chosen_dialect: Option<Dialect>,
     diagram_dialect: Option<Dialect>,
     /// The dialect and flavor read with, once the first slice picked them.
     dialect: Option<(Dialect, SqlFlavor)>,
-    /// The statements, once cut; each one's tokens move into its [`ParsedStatement`].
+    /// Where each line of the text starts, found with the statements.
+    line_starts: Vec<usize>,
+    /// The statements, once cut; each one's tokens are dropped once it is read.
     statements: Option<Vec<SqlStatement>>,
-    /// The next statement to parse.
+    /// The next statement to read.
     next_statement: usize,
-    parsed_statements: Vec<ParsedStatement>,
+    /// What the statements read so far define.
+    builder: Option<SqlSchemaBuilder>,
 }
 
 impl fmt::Debug for SqlParse {
@@ -206,13 +256,19 @@ impl ImportParse for SqlParse {
                 dialect
             }
         };
+        if self.statements.is_none() {
+            self.line_starts = line_starts_of(&self.text);
+        }
         let statements = self
             .statements
             .get_or_insert_with(|| split_statements(&self.text, flavor));
+        let builder = self
+            .builder
+            .get_or_insert_with(|| SqlSchemaBuilder::new(flavor));
+        let source = SourceText::new(&self.text, &self.line_starts);
         while self.next_statement < statements.len() {
             let statement = std::mem::take(&mut statements[self.next_statement]);
-            self.parsed_statements
-                .push(parse_statement(statement, flavor));
+            read_statement(&statement, flavor, source, builder);
             self.next_statement += 1;
             if self.next_statement < statements.len() && slice.is_used_up() {
                 return Ok(ImportStep::Working {
@@ -221,26 +277,18 @@ impl ImportParse for SqlParse {
                 });
             }
         }
-        // Part 3 builds the schema, its warnings and skipped statements from the parsed ones.
+        let builder = self
+            .builder
+            .take()
+            .unwrap_or_else(|| SqlSchemaBuilder::new(flavor));
+        let (schema, layout, warnings, skipped) = builder.build();
         Ok(ImportStep::Finished(Box::new(ParsedImport {
             format: "sql",
             dialect,
-            schema: SchemaSection {
-                schemas: Vec::new(),
-                enums: Vec::new(),
-                tables: Vec::new(),
-                relationships: Vec::new(),
-                groups: Vec::new(),
-                notes: Vec::new(),
-            },
-            layout: Layout {
-                tables: BTreeMap::new(),
-                groups: BTreeMap::new(),
-                notes: BTreeMap::new(),
-                relationships: BTreeMap::new(),
-            },
-            warnings: Vec::new(),
-            skipped: Vec::new(),
+            schema,
+            layout,
+            warnings,
+            skipped,
         })))
     }
 }

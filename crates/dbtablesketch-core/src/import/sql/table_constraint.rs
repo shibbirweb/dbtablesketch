@@ -1,0 +1,258 @@
+//! Reads table-level keys and indexes of `CREATE TABLE` and `ALTER TABLE ... ADD` (IM-05.1,
+//! IM-05.2; `table-constraint.ts` in the TypeScript core): primary keys, unique keys, plain,
+//! full-text and spatial indexes, foreign keys and checks, with an optional `CONSTRAINT name` in
+//! front.
+
+use sqlparser::tokenizer::TokenWithSpan;
+
+use super::SqlFlavor;
+use super::column_definition::{
+    javascript_number, read_references, skip_check_options, without_outer_parentheses,
+};
+use super::schema_builder::{SqlSchemaBuilder, WrittenIndex, WrittenIndexPart};
+use super::token_reader::{
+    TokenKind, TokenReader, has_value, is_symbol_token, kind_of, split_at_commas, value_of,
+};
+use crate::model::{Check, IndexKind, SortOrder};
+
+/// Words that start a table-level key, index or check rather than a column, in each dialect.
+/// MySQL reserves all of its words; PostgreSQL has no `KEY`, `INDEX`, `FULLTEXT` or `SPATIAL`
+/// keys, so there they are plain column names that pg_dump writes unquoted.
+fn table_constraint_words(flavor: SqlFlavor) -> &'static [&'static str] {
+    match flavor {
+        SqlFlavor::MySql => &[
+            "CONSTRAINT",
+            "PRIMARY",
+            "UNIQUE",
+            "KEY",
+            "INDEX",
+            "FULLTEXT",
+            "SPATIAL",
+            "FOREIGN",
+            "CHECK",
+            "LIKE",
+        ],
+        SqlFlavor::PostgreSql => &[
+            "CONSTRAINT",
+            "PRIMARY",
+            "UNIQUE",
+            "FOREIGN",
+            "CHECK",
+            "EXCLUDE",
+            "LIKE",
+        ],
+    }
+}
+
+/// Whether the next tokens start a table-level key, index or check rather than a column.
+pub fn starts_table_constraint(reader: &TokenReader<'_, '_>) -> bool {
+    if !reader.is_any_word(table_constraint_words(reader.flavor)) {
+        return false;
+    }
+    // PostgreSQL does not reserve EXCLUDE either: `exclude boolean` is a column.
+    if reader.is_word(&["EXCLUDE"]) {
+        return reader.is_word(&["EXCLUDE", "USING"])
+            || reader
+                .peek(1)
+                .is_some_and(|token| is_symbol_token(&token.token, "("));
+    }
+    true
+}
+
+/// Reads `USING method` (both dialects write it before or after the parts).
+fn read_method(reader: &mut TokenReader<'_, '_>) -> Option<String> {
+    if reader.accept_words(&["USING"]) {
+        return reader.next_value().map(|method| method.to_lowercase());
+    }
+    None
+}
+
+/// Whether the text is `[1-9][0-9]*`.
+fn is_positive_whole_number(text: &str) -> bool {
+    text.bytes()
+        .next()
+        .is_some_and(|first| (b'1'..=b'9').contains(&first))
+        && text.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+/// Reads the parts of an index: columns (with a MySQL prefix length) or expressions.
+pub fn read_index_parts(
+    reader: &TokenReader<'_, '_>,
+    inside: &[TokenWithSpan],
+) -> Vec<WrittenIndexPart> {
+    split_at_commas(inside)
+        .into_iter()
+        .map(|part| {
+            let mut part_reader = reader.reader_for(part);
+            let order_at = part.iter().position(|token| {
+                kind_of(&token.token) == TokenKind::Word
+                    && (has_value(&token.token, "ASC") || has_value(&token.token, "DESC"))
+            });
+            let order = match order_at {
+                Some(order_at) if has_value(&part[order_at].token, "DESC") => SortOrder::Desc,
+                _ => SortOrder::Asc,
+            };
+            // `name(10)`: a MySQL prefix length, still the column.
+            let has_prefix_length = part.len() >= 4
+                && is_symbol_token(&part[1].token, "(")
+                && kind_of(&part[2].token) == TokenKind::Number
+                && is_symbol_token(&part[3].token, ")");
+            let is_plain_column = part_reader.is_name()
+                && (part.len() == 1
+                    || kind_of(&part[1].token) == TokenKind::Word
+                    || has_prefix_length);
+            if is_plain_column {
+                let column_name = part_reader.read_name().unwrap_or_default();
+                let prefix_length = part
+                    .get(2)
+                    .map(|token| value_of(&token.token).into_owned())
+                    .unwrap_or_default();
+                let length = (has_prefix_length && is_positive_whole_number(&prefix_length))
+                    .then(|| javascript_number(&prefix_length));
+                return WrittenIndexPart::Column {
+                    column_name,
+                    order,
+                    length,
+                };
+            }
+            let expression_tokens = order_at.map_or(part, |order_at| &part[..order_at]);
+            let mut expression = reader.text_of(expression_tokens);
+            if expression.starts_with('(') && expression.ends_with(')') && expression.len() >= 2 {
+                expression = expression[1..expression.len() - 1].trim().to_string();
+            }
+            WrittenIndexPart::Expression { expression, order }
+        })
+        .collect()
+}
+
+/// Reads index options after the parts: `COMMENT`, `WITH (...)`, `INCLUDE (...)` and the like.
+fn read_index_options(reader: &mut TokenReader<'_, '_>, index: &mut WrittenIndex) {
+    while !reader.is_at_end() {
+        if reader.is_word(&["USING"]) {
+            if let Some(method) = read_method(reader) {
+                index.method = Some(method);
+            }
+        } else if reader.accept_words(&["COMMENT"]) {
+            index.comment = reader.read_string().unwrap_or_default();
+        } else if reader.is_word(&["KEY_BLOCK_SIZE"]) || reader.is_word(&["WITH", "PARSER"]) {
+            reader.next_token();
+            reader.accept_symbol("=");
+            reader.next_token();
+        } else {
+            reader.skip_one();
+        }
+    }
+}
+
+/// Reads one table-level definition; false when it is not a key, index or check.
+pub fn read_table_constraint(
+    reader: &mut TokenReader<'_, '_>,
+    table_position: usize,
+    builder: &mut SqlSchemaBuilder,
+) -> bool {
+    if !starts_table_constraint(reader) {
+        return false;
+    }
+    let line = reader.line();
+    let table_name = builder.table_mut(table_position).table.name.clone();
+    let mut constraint_name = None;
+    if reader.accept_words(&["CONSTRAINT"]) {
+        constraint_name =
+            if reader.is_any_word(&["PRIMARY", "UNIQUE", "FOREIGN", "CHECK", "EXCLUDE"]) {
+                None
+            } else {
+                reader.read_name()
+            };
+    }
+    if reader.accept_words(&["FOREIGN", "KEY"]) {
+        // MySQL allows an index name between FOREIGN KEY and the columns.
+        if reader.is_name() {
+            reader.read_name();
+        }
+        let columns = reader.read_parenthesized().unwrap_or_default();
+        let from_columns = split_at_commas(columns)
+            .into_iter()
+            .map(|part| reader.reader_for(part).read_name().unwrap_or_default())
+            .collect();
+        if !reader.accept_words(&["REFERENCES"]) {
+            builder.warn(
+                line,
+                format!("Foreign key on {table_name} has no REFERENCES; it was not imported"),
+            );
+            return true;
+        }
+        if let Some(foreign_key) = read_references(reader, from_columns, constraint_name, line) {
+            builder
+                .table_mut(table_position)
+                .foreign_keys
+                .push(foreign_key);
+        }
+        return true;
+    }
+    if reader.accept_words(&["CHECK"]) {
+        if let Some(expression) = reader.read_parenthesized() {
+            let check = Check {
+                id: builder.make_id(),
+                name: constraint_name,
+                expression: reader.text_of(without_outer_parentheses(expression)),
+            };
+            builder.table_mut(table_position).table.checks.push(check);
+        }
+        skip_check_options(reader);
+        return true;
+    }
+    if reader.is_any_word(&["EXCLUDE", "LIKE"]) {
+        let rest = reader.rest();
+        builder.warn(
+            line,
+            format!(
+                "{} on {table_name} is not supported and was left out",
+                reader.text_of(rest)
+            ),
+        );
+        return true;
+    }
+    let mut index = WrittenIndex {
+        name: constraint_name,
+        kind: IndexKind::Index,
+        method: None,
+        parts: Vec::new(),
+        comment: String::new(),
+    };
+    if reader.accept_words(&["PRIMARY", "KEY"]) {
+        index.kind = IndexKind::Primary;
+    } else if reader.accept_words(&["UNIQUE"]) {
+        index.kind = IndexKind::Unique;
+        if !reader.accept_words(&["KEY"]) {
+            reader.accept_words(&["INDEX"]);
+        }
+        reader.accept_words(&["NULLS", "NOT", "DISTINCT"]);
+    } else if reader.is_any_word(&["FULLTEXT", "SPATIAL"]) {
+        index.method = reader.next_value().map(|method| method.to_lowercase());
+        if !reader.accept_words(&["KEY"]) {
+            reader.accept_words(&["INDEX"]);
+        }
+    } else {
+        reader.next_token();
+    }
+    if reader.is_name()
+        && !reader.is_word(&["USING"])
+        && let Some(name) = reader.read_name()
+    {
+        index.name = Some(name);
+    }
+    if let Some(method) = read_method(reader) {
+        index.method = Some(method);
+    }
+    let Some(parts) = reader.read_parenthesized() else {
+        builder.warn(
+            line,
+            format!("A key on {table_name} lists no columns; it was not imported"),
+        );
+        return true;
+    };
+    index.parts = read_index_parts(reader, parts);
+    read_index_options(reader, &mut index);
+    builder.add_index(table_position, index, line);
+    true
+}

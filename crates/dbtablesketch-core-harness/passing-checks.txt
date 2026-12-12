@@ -6,6 +6,7 @@ a layout change is not a schema change, and a deleted object is listed in remove
 a new change after undo clears redo, and history labels name the next steps
 a new table without a color takes the default table color: auto gives the next palette color in turn
 a newer format_version opens read-only with a warning; apply, undo, redo and serialize fail with unsupported
+a running import reports progress with a job id; cancel stops it with cancelled; cancel of an unknown job fails with not_found
 a type the catalog does not know is kept as typed and flagged by unknown_type; aliases and named enums are known
 adding an object with an id that is taken fails with conflict and changes nothing
 after viewport.set, changed carries render data for changed objects on screen only
@@ -44,6 +45,7 @@ group.update recolors and renames a group; undo restores the diagram and redo ap
 hello answers with the protocol version, the core kind and its capabilities
 import.discard forgets a parsed import; an unknown import id fails with not_found
 import.parse of our JSON lists counts and clashing names and changes nothing; import.apply with keep_both adds renamed copies beside the diagram as one undo step
+import.parse reads SQL DDL: dialect, counts, warnings and skipped statements with line numbers
 index.add adds an index; undo restores the diagram and redo applies it again
 index.delete deletes an index; undo restores the diagram and redo applies it again
 index.get lists every table, group and note with its name, position and size
