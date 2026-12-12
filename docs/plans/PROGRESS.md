@@ -117,8 +117,8 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-12): nothing. Spike #307 done and folded (this
-  fold; three parts on Opus, part issues #646 to #648; branch
+- In flight (2026-12-12): nothing. Spike #307 done and folded (#649;
+  three parts on Opus, part issues #646 to #648; branch
   `spike/wasm-bundle-size` kept, never merged). Spike #306 done and folded (#645;
   branch `spike/sqlparser-coverage` kept, never merged, as
   SPIKE-01); the Phase 1b criteria next (Next up 2). The landing page (#636) and the
