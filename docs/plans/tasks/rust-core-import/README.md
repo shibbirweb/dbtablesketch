@@ -70,7 +70,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - [x] Part 1 Import requests, jobs and JSON import (2026-12-12: 104 checks pass natively, 3 new)
 - [x] Part 2 Statement splitter and sqlparser pin (CR-03.12) (2026-12-12: the splitter gives the TypeScript lines on all 13 fixtures; `import:sql` not reported yet, D6)
 - [x] Part 3 SQL tables and columns (2026-12-12: all 13 fixtures give the whole TypeScript result, ids, keys, indexes and relationships included; `import:sql` reported, 106 checks pass natively, 2 new)
-- [ ] Part 4 SQL keys, open of SQL and the 13 fixtures (CR-03.5, CR-03.6)
+- [x] Part 4 SQL keys, open of SQL and the 13 fixtures (CR-03.5, CR-03.6) (2026-12-13: `open` of SQL passes its check, 107 checks pass natively; the CR-03.12 count test passes; the pull request is ready)
 
 ## Decisions
 
