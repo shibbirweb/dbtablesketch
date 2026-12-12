@@ -109,8 +109,8 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-12): nothing. Spike #306 done and folded (this
-  fold; branch `spike/sqlparser-coverage` kept, never merged, as
+- In flight (2026-12-12): nothing. Spike #306 done and folded (#645;
+  branch `spike/sqlparser-coverage` kept, never merged, as
   SPIKE-01); spike #307 next (Next up 2). The landing page (#636) and the
   MariaDB SQL export fix (#640) merged and folded; waiting for the owner
   on the Cloudflare analytics of the live site (`website live` red,
