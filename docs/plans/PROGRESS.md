@@ -12,7 +12,7 @@ Format copied from our SendMock project.
 | | |
 | --- | --- |
 | **Stage** | Phase 1, the first beta (planning complete 2026-11-29; Phase 0 done, reviewed against its plan 2026-12-10, #512) |
-| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); `website live` green again (#505); Phase 0 reviewed against `12-phase-0.md` (#512: 83 promises, the doc's 22 out-of-date points fixed, 3 gaps filed as #513 to #515); D11 and D12 details decided 2026-12-10 (owner); the memory and performance panel merged (#523: PF-02.1 to PF-02.3); tables drawn as rectangles below 15% zoom on large diagrams merged (#529: PF-01.6, and a large diagram keeps its saved view); the acceptance check reads the Playwright, Rust and website test results merged (#536, review gap #514); the dialect criteria merged (#540: DB-04 to DB-08, a `?driver=` link, every built-in type found when typed); schema issues merged (#546: EX-12, the core's twelve issue codes tested, the Issues panel by table); hosted database dumps merged (#556: DB-03, Supabase, Neon, RDS and PlanetScale dumps import with their dialect); performance budgets merged (#557: PF-03, a 1 MB SQL import under 1 s and the bundle size checked in CI); locate and search merged (#570: CV-08, NV-07.1, reworded to the preview), the menu bar and left panel merged (#571: NV-05, NV-01.1, File > New diagram); notes export and tooltips merged (#572: SN-05, NV-06, a shared `InfoTooltip` on both pages), arrange and undo merged (#577: SE-10, SE-04, tests only); the light and dark theme merged (#581: TH-01, the warning and destructive colors the owner approved), keyboard layouts merged (#585: NV-09.2, shortcuts follow the printed character); the release workflows merged (#598: DR-04.1, DR-04.3, DR-04.4; Prepare release, Publish beta, Promote stable, Publish stable, dry runs checked); large diagram rendering merged (#591: PF-01.1, PF-01.2, PF-01.3, PF-01.5; the preview's Table names only card below 25%, the Issues panel windowed, line ends under 500 lines); keyboard and screen readers merged (#604: TH-04.1 to TH-04.5; Tab between tables with a pan, Enter opens the Tables list, F6 between regions, named tables, one live region for every change, axe on every screen and dialog in both themes); canvas pixel parity merged (#614: CV-19.3, CO-12.4, RL-08.2; the open table's Show comment fields and Show link details; CV-19.4 ticked in #625 with D7 taken, the index rows a recorded difference); a steady pan at 2,000 tables merged (#617, #623: PF-01.4 and PF-01.5 pass three runs in a row with no task over 50 ms, no budget raised); the design preview's extra warnings, fixes and link suggestion merged (#630 for #615: EX-12.4, EX-12.5, RL-01.3; three more core warnings, the Issues panel's one-click fixes, "Link to ...?" in the Tables list, a leaner issue badge); the landing page for the first beta merged (#636 for #280: WS-02.1 to WS-02.3; only what works today, no Self-host until the Docker image, the GitHub Pages guide removed from the docs and WS-05.2 unticked, owner 2026-12-12); a MariaDB diagram exports SQL again (#640 for #638, Q2 of the landing page plan); what is left for 0.1.0 is the owner's: the first beta (Next up 1) and the live site's Cloudflare analytics (WS-02.2, Resume here); the Chromium jobs on Ubuntu 24.04 (#549); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
+| **Current phase** | Development resumed 2026-12-05 with the split-plan process (plan folders, a model per part, parts as GitHub sub-issues). Phase 0 merged (W1 to W10); Phase 1 canvas work under way: the real canvas matches the design preview slice by slice (latest: website tests, #501); work runs as small parts on one branch per task, each part a fresh session the adviser starts in an Orca tab (owner, 2026-12-03); the core handoff merged (#459: SQL on real databases, the import and export dialogs and image export on the real editor, crash recovery); saving merged (#480: Save as with This device, Browser or Download, linked folders and files, autosave, open choices, copy into a diagram); Help > About and newer files read-only merged (#489); offline after load and Pages deep links merged (#496: PG-10.1 and PG-10.2, so PG-10 has every criterion ticked); website tests merged (#501: WS-10.1 to WS-10.3, a Lighthouse budget on the landing page); `website live` green again (#505); Phase 0 reviewed against `12-phase-0.md` (#512: 83 promises, the doc's 22 out-of-date points fixed, 3 gaps filed as #513 to #515); D11 and D12 details decided 2026-12-10 (owner); the memory and performance panel merged (#523: PF-02.1 to PF-02.3); tables drawn as rectangles below 15% zoom on large diagrams merged (#529: PF-01.6, and a large diagram keeps its saved view); the acceptance check reads the Playwright, Rust and website test results merged (#536, review gap #514); the dialect criteria merged (#540: DB-04 to DB-08, a `?driver=` link, every built-in type found when typed); schema issues merged (#546: EX-12, the core's twelve issue codes tested, the Issues panel by table); hosted database dumps merged (#556: DB-03, Supabase, Neon, RDS and PlanetScale dumps import with their dialect); performance budgets merged (#557: PF-03, a 1 MB SQL import under 1 s and the bundle size checked in CI); locate and search merged (#570: CV-08, NV-07.1, reworded to the preview), the menu bar and left panel merged (#571: NV-05, NV-01.1, File > New diagram); notes export and tooltips merged (#572: SN-05, NV-06, a shared `InfoTooltip` on both pages), arrange and undo merged (#577: SE-10, SE-04, tests only); the light and dark theme merged (#581: TH-01, the warning and destructive colors the owner approved), keyboard layouts merged (#585: NV-09.2, shortcuts follow the printed character); the release workflows merged (#598: DR-04.1, DR-04.3, DR-04.4; Prepare release, Publish beta, Promote stable, Publish stable, dry runs checked); large diagram rendering merged (#591: PF-01.1, PF-01.2, PF-01.3, PF-01.5; the preview's Table names only card below 25%, the Issues panel windowed, line ends under 500 lines); keyboard and screen readers merged (#604: TH-04.1 to TH-04.5; Tab between tables with a pan, Enter opens the Tables list, F6 between regions, named tables, one live region for every change, axe on every screen and dialog in both themes); canvas pixel parity merged (#614: CV-19.3, CO-12.4, RL-08.2; the open table's Show comment fields and Show link details; CV-19.4 ticked in #625 with D7 taken, the index rows a recorded difference); a steady pan at 2,000 tables merged (#617, #623: PF-01.4 and PF-01.5 pass three runs in a row with no task over 50 ms, no budget raised); the design preview's extra warnings, fixes and link suggestion merged (#630 for #615: EX-12.4, EX-12.5, RL-01.3; three more core warnings, the Issues panel's one-click fixes, "Link to ...?" in the Tables list, a leaner issue badge); the landing page for the first beta merged (#636 for #280: WS-02.1 to WS-02.3; only what works today, no Self-host until the Docker image, the GitHub Pages guide removed from the docs and WS-05.2 unticked, owner 2026-12-12); a MariaDB diagram exports SQL again (#640 for #638, Q2 of the landing page plan); what is left for 0.1.0 is the owner's: the first beta (Next up 1) and the live site's Cloudflare analytics (WS-02.2, Resume here), both set aside by the owner on 2026-12-12 ("skip this for now, move on next"); milestone 0.2.0 (Phase 1b, server mode) started with spike #306: sqlparser-rs reads real MySQL and PostgreSQL dumps, D3's SQL DDL parsing row decided (sqlparser-rs with named workarounds); the Chromium jobs on Ubuntu 24.04 (#549); e2e runs only in CI, in five shards (#428); finished work is in [HISTORY.md](HISTORY.md) |
 | **Latest release** | none |
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
@@ -78,11 +78,21 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     runner (archived `steady-pan-speed` F19). PF-03.1's 1 MB import
     missed once more (1001 and 1125 ms on one slow runner, 2026-12-12,
     passing on re-run; watch only).
-2. #513 (Dependabot security updates) moved to milestone 1.0.0: the
+2. Milestone 0.2.0, Phase 1b (server mode), started 2026-12-12 while
+    the owner's 0.1.0 steps wait (owner: "skip this for now, move on
+    next"). Spike #306 done (D3 SQL DDL parsing: sqlparser-rs with named
+    workarounds, `archive/sqlparser-coverage/`). Next: spike #307 (the
+    core built to WASM, `core.wasm` and `import.wasm` sizes against
+    D11's 2 MB target, sqlparser in `import.wasm`, with and without its
+    default `recursive-protection` feature), then the Phase 1b criteria
+    (CR-03, CR-04, SV-01 to SV-09, AC-01, AC-02, the DM features, DR-05,
+    WS-07; none written yet) and D3's other rows and D6 before the
+    server.
+3. #513 (Dependabot security updates) moved to milestone 1.0.0: the
     owner turns it on after the 1.0.0 release (owner, 2026-12-11).
     Dependabot pull requests are redone as our own (owner, 2026-12-10;
     CodeQL never analyzes their branches).
-D3, D6 (Phase 1b) and D8 (Phase 4) can wait.
+D3's other rows and D6 (Phase 1b, before the server) and D8 (Phase 4) can wait.
 
 ## Decisions so far
 
@@ -92,14 +102,16 @@ Svelte Flow (D5), name DBTableSketch (D9), static and server modes (D10),
 storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026-12-10), shadcn-svelte (D13), UI first
 (D14), cloud storage in static mode (D19), saving in static mode (D20), code mode in Phase 2 (D15), website following SendMock in Svelte
 (D16), architecture (D17), Bun (D18), releases following SendMock
-(`08-releases.md`). Open: D3 crates, D6 app database, D8 AI provider.
+(`08-releases.md`). D3 SQL DDL parsing (sqlparser-rs, spike #306, 2026-12-12). Open: D3's other crates, D6 app database, D8 AI provider.
 
 ## Resume here
 
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-12): nothing. The landing page (#636) and the
+- In flight (2026-12-12): nothing. Spike #306 done and folded (this
+  fold; branch `spike/sqlparser-coverage` kept, never merged, as
+  SPIKE-01); spike #307 next (Next up 2). The landing page (#636) and the
   MariaDB SQL export fix (#640) merged and folded; waiting for the owner
   on the Cloudflare analytics of the live site (`website live` red,
   Next up 1) and the first beta.
@@ -137,6 +149,15 @@ in [HISTORY.md](HISTORY.md).
     re-run; macOS runners often not picked up (`rust (macos-latest)`
     cancelled four times on 2026-12-11, each re-run; the owner may drop it
     from the required checks while Rust is small).
+- sqlparser-rs spike done (2026-12-12; #306, three parts on Opus, part
+  issues #642 to #644; plan and `findings.md` in
+  `docs/plans/archive/sqlparser-coverage/`, spike code on
+  `spike/sqlparser-coverage`, never merged, D1). 2610 of 2928 statements
+  of the 13 fixture dumps parse in 0.64.0; extraction matches the
+  TypeScript importer by name on 12 of 13 (all 13 on sqlparser's main);
+  1 MiB in 75 ms native; recommendation taken into D3 (`04-decisions.md`).
+  For CR-03: own splitter, AST reader, identity pre-pass, the first
+  release after 0.64.0 pinned exactly.
 - Landing page done (2026-12-12; #636 merged for #280, plan and
   `findings.md` in `docs/plans/archive/landing-page/`, part issues #632
   to #635; WS-02.1 to WS-02.3 ticked, 352 / 355). Sections in the
@@ -655,3 +676,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   part on Sonnet; EX-01.1 test added); the plan archived. `website live`
   fails on `develop`: the live site loads Cloudflare Web Analytics, for
   the owner (Next up 1).
+- 2026-12-12: The owner set the 0.1.0 owner steps aside ("skip this for
+  now, move on next"); milestone 0.2.0 started. Spike #306 done (three
+  parts on Opus, #642 to #644): sqlparser-rs with named workarounds,
+  taken into D3; the plan archived, the spike branch kept unmerged.
+  Spike #307 (WASM sizes) next.

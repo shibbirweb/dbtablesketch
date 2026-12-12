@@ -54,13 +54,34 @@ Candidates to confirm with a spike; versions to be pinned when we start.
 | Database access | SQLx | Compile-time checked SQL, supports SQLite and Postgres |
 | Migrations | SQLx migrations | Same tool, runs at startup |
 | Real-time sync | yrs (Rust port of Yjs) | CRDT compatible with the Yjs client libraries |
-| SQL DDL parsing | sqlparser-rs | Dialects for MySQL, PostgreSQL, SQL Server, SQLite |
+| SQL DDL parsing | sqlparser-rs, pinned exactly, behind our own statement splitter and AST reader, with a token pre-pass for `AS IDENTITY (SEQUENCE NAME ...)` | Dialects for MySQL, PostgreSQL, SQL Server, SQLite. Spike #306: reads every diagram statement in 13 real MySQL and PostgreSQL dumps except that identity form (fixed by the pre-pass); a 1 MiB dump in 75 ms native |
 | Auth | argon2 password hashing, session cookies, openidconnect crate for SSO | Standard, no external service |
 | Serving frontend | Embed built assets in the binary (rust-embed or similar) | One binary, one Docker image |
 | API docs | utoipa (OpenAPI generation) | Covers AP-11 |
 | Image and PDF export | Frontend (browser) for images; server side for docs PDF (verify crate) | Rendering in the browser keeps static mode complete |
 
-Status: open (candidates)
+Status: SQL DDL parsing decided 2026-12-12 (spike #306; WASM size to confirm with #307); the other rows open (candidates).
+
+Checked by spike #306 (2026-12-12, branch `spike/sqlparser-coverage`, never
+merged; plan and findings in `archive/sqlparser-coverage/`): sqlparser
+0.64.0 read the 13 SQL dumps the TypeScript importer is tested on (online
+shop, five hosted database dumps, six real `mysqldump` and `pg_dump`
+outputs). Statement by statement it parses 2610 of 2928; 310 of the 318
+failures are statements a diagram does not need. The extracted tables,
+columns, relationships, indexes, comments and enums match the TypeScript
+importer by name on 12 of 13 dumps; Pagila loses one table and one index
+to two PostgreSQL forms fixed on sqlparser's main after 0.64.0 (#2816,
+#2820), where all 13 match every catalog count. The identity form
+`ADD GENERATED ... AS IDENTITY (SEQUENCE NAME ...)` needs a token pre-pass
+(proved on its 6 statements). A generated 1 MiB dump reads in 75 ms native
+(the TypeScript importer: 53 ms on Bun); WASM speed is not measured
+(verify). What CR-03 builds around it: its own statement splitter
+(`DELIMITER`, psql meta commands, `COPY` data), tokenizing once; an AST
+reader that resolves foreign keys at the end, reads MySQL prefix lengths
+and table comments from table options, and slices expression text from
+the source; the first release after 0.64.0, pinned exactly and upgraded in
+its own pull request that runs the 13 dumps (0.x: 19 breaking changes in
+0.64.0); a time limit on the import worker (upstream #3000).
 
 ## D4. Shared core crate (native and WASM)
 
