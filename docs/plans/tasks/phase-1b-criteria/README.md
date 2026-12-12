@@ -76,7 +76,7 @@ None beyond the acceptance files and the decision docs each part names. Handoff 
 ## Status
 
 - [x] Plan drafted 2026-12-12.
-- [ ] Part 1 CR-03 and CR-04
+- [x] Part 1 CR-03 and CR-04 (2026-12-12: CR-03.1 to CR-03.13, CR-04.1 to CR-04.12)
 - [ ] Part 2 SV-01 to SV-04 and D3
 - [ ] Part 3 SV-05 to SV-09 and D6
 - [ ] Part 4 AC-01, AC-02, DM-03, DM-05, DM-08
@@ -90,12 +90,17 @@ None beyond the acceptance files and the decision docs each part names. Handoff 
 - D2 (2026-12-12, adviser): one area per part, the server split in two (SV-01 to SV-04 with D3, SV-05 to SV-09 with D6). Reason: each part writes about 4 to 8 features' criteria, small enough for one session; the decisions sit with the features that need them.
 - D3 (2026-12-12, adviser): parts 1 to 6 on Opus, part 7 on Sonnet. Reason: writing testable criteria and deciding crates is judgment; part 7 is counting and checks with exact steps.
 - D4 (2026-12-12, adviser): later-phase pieces of a Phase 1b feature get a `Later:` line, not criteria. Reason: criteria for Phase 2 to 4 work would sit unticked through 0.2.0 and block its acceptance; the line keeps them on record.
+- D5 (2026-12-12, part 1): the TypeScript core leaves the app build in CR-04 and stays in the repository only as the test reference (conformance suite, fixture comparisons), with no new features (CR-04.12, `09-core-interface.md`, Temporary TypeScript core). Reason: the app runs one core, while the Rust core still needs a reference to equal, which the fixture comparisons of CR-03 and CR-04.4 use.
+- D6 (2026-12-12, part 1): CR-02.2, CR-05.2, PF-03.1 and PF-03.2 stay as they are (ticked, Phase 1); CR-04.3, CR-04.9 and CR-04.10 prove them again on the WASM core, and CR-04's intro line says so. Reason: rewording a ticked Phase 1 criterion would untick a finished Phase 1 feature for work that belongs to Phase 1b.
+- D7 (2026-12-12, part 1): each part adds its own features' rows to the status table in `acceptance/README.md` (status `Not started`) and updates the status line counts, since `bun scripts/acceptance.ts` fails while a section has no row. Part 7 checks the rows and totals and rewrites the line under the Status heading. Reason: every part must pass that check before it commits.
+- D8 (2026-12-12, part 1): two criteria beyond the Code list, both from the plan docs: CR-03.13 (protocol types generated with `ts-rs`, `09-core-interface.md`, Pieces) and CR-04.8 (the import worker's time limit, D3's spike #306 paragraph). Reason: both are decided behavior of CR-03 and CR-04 with no other criterion.
 
 ## Handoff
 
-- Done: the plan, PLAN-05 (#650) through the roadmap sync, seven part issues, the worktree on `docs/phase-1b-criteria`.
-- Left: parts 1 to 7.
-- Decisions: D1 to D4.
-- Files: this folder, `scripts/roadmap/config.ts`, `scripts/roadmap/roadmap-issue-numbers.json`.
+- Done: part 1. `docs/plans/acceptance/07-platform.md` has `## CR-03 Rust core crate` (CR-03.1 to CR-03.13, 13 criteria) and `## CR-04 Core compiled to WASM` (CR-04.1 to CR-04.12, 12 criteria), after CR-02, all unticked. `acceptance/README.md` has their two rows (`Phase 1b`, `Not started`) and the status line reads 0 / 155 features, 352 / 380 criteria. `09-core-interface.md`, Temporary TypeScript core, has a bullet for D5. `bun scripts/acceptance.ts`, `bun scripts/roadmap/plan.ts --check` and `bun scripts/ci/no-em-dash.ts` pass.
+- Left: parts 2 to 7. Parts 2 to 6 add their own status table rows and counts (D7). Part 7 also updates the sentence under the status line ("Criteria exist for Phase 0 and Phase 1; ..."), which still names only Phase 0 and Phase 1.
+- Decisions: D1 to D4 (plan), D5 to D8 (part 1).
+- Criteria added: part 1, 25 (CR-03: 13, CR-04: 12).
+- Files: `docs/plans/acceptance/07-platform.md`, `docs/plans/acceptance/README.md`, `docs/plans/09-core-interface.md`, this README.
 - Pull request: #658 (draft).
 - Open questions: none.

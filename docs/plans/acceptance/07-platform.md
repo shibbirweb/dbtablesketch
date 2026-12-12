@@ -22,6 +22,41 @@ Phase 1.
 - [x] CR-02.3 The UI never reads or changes the document directly (a lint rule forbids importing the core's internals outside `lib/core`).
 - [x] CR-02.4 When the worker crashes, the app restarts it, restores the diagram from the recovery draft and tells the user the work is restored and the undo history was lost.
 
+## CR-03 Rust core crate
+
+Phase 1b. Plan: [09-core-interface.md](../09-core-interface.md), crates in [10-architecture.md](../10-architecture.md#folder-structure), decisions D3 and D4 in [04-decisions.md](../04-decisions.md). The TypeScript core (CR-02) is the reference the Rust core must equal.
+
+- [ ] CR-03.1 `dbtablesketch-core` reads every fixture in `packages/file-format/fixtures/valid/` and writes it back equal to the fixture as a JSON value.
+- [ ] CR-03.2 Its upgrade steps open every fixture in `packages/file-format/fixtures/upgrade/` (version 0 onward) to the same document as the TypeScript core's upgrade (CR-06.2), and the fixtures in `packages/file-format/fixtures/newer/` are reported as read-only (CR-06.3).
+- [ ] CR-03.3 The conformance suite (CR-05) passes against the native Rust core, driven only through messages by a test harness in CI, with no check skipped: every Phase 1 operation, its undo and redo give the same document as the TypeScript core.
+- [ ] CR-03.4 Validation reports the same issue codes, with the same object ids, as the TypeScript core on a shared set of issue fixtures that both cores' tests run (EX-12.1, EX-12.4).
+- [ ] CR-03.5 SQL import reads the 13 SQL fixtures in `apps/web/src/lib/core/ts-core/import/sql/fixtures/` with the same counts of tables, columns, relationships and indexes as the TypeScript importer's tests, including the six `ADD GENERATED ... AS IDENTITY (SEQUENCE NAME ...)` statements, read by the token pre-pass.
+- [ ] CR-03.6 A statement SQL import does not need or cannot parse becomes a warning naming its line, and the rest of the file is still imported; no single statement fails the whole file.
+- [ ] CR-03.7 SQL export writes, byte for byte, what the TypeScript core writes for each dialect it exports, on every file format fixture and on the import fixtures' diagrams.
+- [ ] CR-03.8 JSON and DBML export write, byte for byte, what the TypeScript core writes on the same diagrams.
+- [ ] CR-03.9 Search returns the same results, in the same order, as the TypeScript core for the queries of its search tests.
+- [ ] CR-03.10 Auto layout gives the same table positions as the TypeScript core, within 1 pixel, and lays out 200 tables natively within the PF-03.1 budget (`autoLayout` in `performance-budgets.json`).
+- [ ] CR-03.11 The crate has no I/O: a CI check fails when `cargo tree -p dbtablesketch-core` lists `axum`, `sqlx`, `tokio` or another I/O crate, and the crate builds for `wasm32-unknown-unknown`.
+- [ ] CR-03.12 sqlparser is pinned to an exact version (`=x.y.z`), a CI check fails on any other version requirement, and a test fails when an upgrade changes any count of CR-03.5 on the 13 fixtures.
+- [ ] CR-03.13 The protocol types in `packages/core-protocol` are generated from the Rust types with `ts-rs` and committed; CI fails when a fresh generation differs from the committed files.
+
+## CR-04 Core compiled to WASM
+
+Phase 1b. Plan: [09-core-interface.md](../09-core-interface.md), decisions D10 and D11 in [04-decisions.md](../04-decisions.md). CR-02.2, CR-05.2, PF-03.1 and PF-03.2 were proved on the TypeScript core in Phase 1; the criteria below prove them again on the WASM core.
+
+- [ ] CR-04.1 CI builds `crates/dbtablesketch-wasm` twice with `[profile.wasm-release]` and no `wasm-opt`: `core.wasm` without the `import` feature and `import.wasm` with only the import parsers, using the `wasm-bindgen` CLI at the crate's exact version, downloaded with its sha256 checked.
+- [ ] CR-04.2 The app loads both modules by relative URL (`new URL(..., import.meta.url)`) with `WebAssembly.instantiateStreaming`, from content-hashed file names, and they load under the `/dbtablesketch/` base path of the static build.
+- [ ] CR-04.3 The app's worker runs the WASM core for every request the UI uses (CR-02.1's list), and the conformance suite (CR-05) passes against it in a real Web Worker in CI with no check skipped.
+- [ ] CR-04.4 Conformance checks run against both the TypeScript and the WASM core give equal results on `every-field.dbts.json` and `blog.dbts.json`: open then `serialize` equal as JSON values, `search` results equal, and PostgreSQL export equal byte for byte.
+- [ ] CR-04.5 `import.wasm` is not requested before the editor has rendered and is fetched and compiled at low priority once the editor is idle; when `navigator.connection.saveData` is true it is fetched only when an import starts.
+- [ ] CR-04.6 An import started before `import.wasm` is ready waits for it and succeeds (a test holds the module's response back until after the import starts).
+- [ ] CR-04.7 A statement with 100,000 `1 + ` terms, which overflows the stack in `import.wasm`, is reported as a failed statement; the open diagram is unchanged, and the next import succeeds without reloading the page, on a fresh instance from the compiled module.
+- [ ] CR-04.8 An import that runs past the import worker's time limit is stopped and reported as failed with a message, and the next import succeeds (a test sets a short limit).
+- [ ] CR-04.9 The 1 MiB PostgreSQL import of PF-03.1 runs on the WASM core within the `import` budget of `performance-budgets.json` in Chrome in the CI performance job, with no main-thread task over 50 ms (CR-02.2's rule).
+- [ ] CR-04.10 `performance-budgets.json` has a `wasm` block (`coreGzipBytes`, `importGzipBytes`, `totalGzipBytes`, gzip level 9, set from the first real build plus about 10%), `scripts/bundle-size.ts` fails the `js` job when a module is over it, and `totalGzipBytes` is never above 2,000,000.
+- [ ] CR-04.11 The memory panel's core memory (PF-02.2) shows the WASM core's `wasm_memory_bytes` from the `stats` request: the linear memory of both modules, which grows when a 500-table diagram opens.
+- [ ] CR-04.12 The TypeScript core is not in the app build: a CI check on the default build finds none of the `ts-core` modules in its JavaScript, and the TypeScript core runs only in tests, as the reference of CR-03 and CR-04.4.
+
 ## CR-05 Conformance test suite
 
 Phase 1.
