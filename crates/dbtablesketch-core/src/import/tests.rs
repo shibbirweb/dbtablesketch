@@ -398,3 +398,26 @@ fn apply_refuses_an_unknown_conflict_choice_and_keeps_the_import() {
     );
     assert_eq!(applied["ok"], json!(true));
 }
+
+#[test]
+fn sql_parses_through_import_parse_in_its_detected_dialect_but_is_not_reported_yet() {
+    let mut session = ImportSession::new("mysql");
+    let hello = session.call("hello", json!({ "client_version": "test" }));
+    let capabilities = hello["result"]["capabilities"]
+        .as_array()
+        .expect("capabilities");
+    assert!(capabilities.contains(&json!("import:dbtablesketch")));
+    assert!(!capabilities.contains(&json!("import:sql")));
+    let parsed = session.call(
+        "import.parse",
+        json!({ "bytes": text_bytes("\\restrict key\nCREATE TABLE orders (id SERIAL PRIMARY KEY);\nCREATE TABLE (;\n") }),
+    );
+    assert_eq!(parsed["ok"], json!(true), "{parsed}");
+    assert_eq!(parsed["result"]["format"], json!("sql"));
+    assert_eq!(parsed["result"]["dialect"], json!("postgresql"));
+    let refused = session.call(
+        "import.parse",
+        json!({ "bytes": text_bytes("CREATE TABLE a (id int);"), "dialect": "sqlite" }),
+    );
+    assert_eq!(error_code(&refused), &json!("unsupported"));
+}

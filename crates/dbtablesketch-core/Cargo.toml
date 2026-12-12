@@ -15,8 +15,11 @@ workspace = true
 default = ["import"]
 # The import requests, the importer registry and every importer (D11: `import.wasm` has them,
 # `core.wasm` is built without them).
-import = []
+import = ["dep:sqlparser"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# Pinned exactly (D3, CR-03.12): an upgrade can change what a dump reads as, so it is a
+# deliberate change checked by `scripts/ci/exact-crate-pins.ts` and the fixture counts.
+sqlparser = { version = "=0.64.0", default-features = false, features = ["std"], optional = true }

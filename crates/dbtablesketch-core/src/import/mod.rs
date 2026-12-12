@@ -7,6 +7,7 @@
 mod import_requests;
 mod json_importer;
 mod parse_import;
+pub mod sql;
 #[cfg(test)]
 mod tests;
 
@@ -25,9 +26,10 @@ pub use json_importer::JsonImporter;
 pub use parse_import::{
     FIRST_IMPORT_POSITION, ImportCompletion, check_import_request, start_import_parse, text_of,
 };
+pub use sql::SqlImporter;
 
-/// The importers, in the order detection asks them: our JSON first, then SQL (part 2).
-pub static IMPORTERS: &[&dyn Importer] = &[&JsonImporter];
+/// The importers, in the order detection asks them: our JSON first, then SQL.
+pub static IMPORTERS: &[&dyn Importer] = &[&JsonImporter, &SqlImporter];
 
 /// The largest input `import.parse` reads in Phase 1 (IM-06.2), checked before parsing.
 pub const LARGEST_IMPORT_BYTES: usize = 10 * 1024 * 1024;
@@ -150,6 +152,13 @@ pub trait ImportParse: Debug {
 pub trait Importer: Sync {
     /// The format's name, listed in `capabilities` as `import:<format>`.
     fn format(&self) -> &'static str;
+
+    /// Whether `hello` lists `import:<format>`. False while an importer is still being built, so
+    /// the conformance suite does not run checks it cannot pass yet (D6 of the rust-core-import
+    /// plan); its requests still work.
+    fn is_reported(&self) -> bool {
+        true
+    }
 
     /// Whether the text looks like this format (IM-02 detection); asked in registry order.
     fn detects(&self, text: &str) -> bool;

@@ -12,11 +12,12 @@ pub const OPEN_FORMATS: [&str; 1] = ["dbtablesketch"];
 /// The formats `serialize` writes.
 pub const SERIALIZE_FORMATS: [&str; 1] = ["dbtablesketch"];
 
-/// `import:<format>` per importer; none without the `import` feature.
+/// `import:<format>` per reported importer; none without the `import` feature.
 fn import_formats() -> Vec<String> {
     #[cfg(feature = "import")]
     let formats = crate::import::IMPORTERS
         .iter()
+        .filter(|importer| importer.is_reported())
         .map(|importer| format!("import:{}", importer.format()))
         .collect();
     #[cfg(not(feature = "import"))]
