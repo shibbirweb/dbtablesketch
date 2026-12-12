@@ -54,7 +54,7 @@ Candidates confirmed row by row (Status below); versions are pinned exactly when
 | Database access | SQLx | Compile-time checked SQL, supports SQLite and Postgres |
 | Migrations | SQLx migrations | Same tool, runs at startup |
 | Real-time sync | yrs (Rust port of Yjs) | CRDT compatible with the Yjs client libraries |
-| SQL DDL parsing | sqlparser-rs, pinned exactly, behind our own statement splitter and AST reader, with a token pre-pass for `AS IDENTITY (SEQUENCE NAME ...)` | Dialects for MySQL, PostgreSQL, SQL Server, SQLite. Spike #306: reads every diagram statement in 13 real MySQL and PostgreSQL dumps except that identity form (fixed by the pre-pass); a 1 MiB dump in 75 ms native |
+| SQL DDL parsing | sqlparser-rs, pinned exactly, behind our own statement splitter and a reader over its tokens, with token pre-passes for `AS IDENTITY (SEQUENCE NAME ...)` and two PostgreSQL forms 0.64.0 does not parse | Dialects for MySQL, PostgreSQL, SQL Server, SQLite. Spike #306: reads every diagram statement in 13 real MySQL and PostgreSQL dumps except that identity form (fixed by the pre-pass); a 1 MiB dump in 75 ms native |
 | Auth | argon2 password hashing, session cookies, openidconnect crate for SSO | Standard, no external service |
 | Sessions | Our own `sessions` table through SQLx: the cookie holds an opaque random token (32 bytes from the OS), the table only its SHA-256 hash, with the user, created, last used and expiry times | Works the same on SQLite and PostgreSQL behind one repository port, no session crate with its own schema; a leaked database holds no usable token; sign out everywhere is one delete by user |
 | Sign-in rate limit | In memory in the auth service, keyed by client address and by email with client address | Needs the email as a key, which a per-route limiter does not give; no crate until the REST API's limits (AP-10, MC-06, Phase 4) need one |
@@ -90,10 +90,15 @@ to two PostgreSQL forms fixed on sqlparser's main after 0.64.0 (#2816,
 (proved on its 6 statements). A generated 1 MiB dump reads in 75 ms native
 (the TypeScript importer: 53 ms on Bun); WASM speed is not measured
 (verify). What CR-03 builds around it: its own statement splitter
-(`DELIMITER`, psql meta commands, `COPY` data), tokenizing once; an AST
-reader that resolves foreign keys at the end, reads MySQL prefix lengths
+(`DELIMITER`, psql meta commands, `COPY` data), tokenizing once; a reader
+that resolves foreign keys at the end, reads MySQL prefix lengths
 and table comments from table options, and slices expression text from
-the source; the first release after 0.64.0, pinned exactly and upgraded in
+the source. Built in #681 (2026-12-13), the reader reads sqlparser's
+tokens, not its AST, since the AST cannot give text back as written
+(`DataType` has no span, `Display` rewrites it); sqlparser still decides
+whether a statement can be read, and pre-passes add `STORED` to a
+virtual generated column and drop the `ONLY` of `CREATE INDEX ... ON
+ONLY`, so all 13 dumps give the TypeScript importer's payload; the first release after 0.64.0, pinned exactly and upgraded in
 its own pull request that runs the 13 dumps (0.x: 19 breaking changes in
 0.64.0); a time limit on the import worker (upstream #3000).
 

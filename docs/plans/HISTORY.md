@@ -1363,3 +1363,47 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
   origin (no app fix needed); part 3 (Sonnet) adds the Pages deploy and
   deep link tests. Every part passed its first check. PG-10.1 and
   PG-10.2 ticked (298 / 349); website tests WS-10 are Next up 1.
+- 2026-12-10: Website tests merged (#501, plan in
+  `docs/plans/archive/website-tests/`, part issues #498 to #500): part 1
+  (Sonnet) names the link crawler WS-10.1, now starting from every page,
+  and the axe tests WS-10.2; part 2 (Opus) adds the WS-10.3 Lighthouse
+  test (D2: `lighthouse` in a Playwright project, no new CI job);
+  part 3 (Sonnet, D5) found every budget met and marked the pull request
+  ready. Every part passed its first check. WS-10.1 to WS-10.3 ticked
+  (301 / 349). `website live` found red on `develop` since #480 (WS-01.3
+  deep links on the live site, and the Cloudflare beacon in PG-10.1's
+  script check); fixing it is Next up 1.
+- 2026-12-10: Website live fixed (#505, plan in
+  `docs/plans/archive/website-live-fix/`, one Sonnet part, #504): the
+  live job tests the final `https` address and the PG-10.1 script check
+  ignores scripts from other hosts. Green on `706a0cf`; the first live
+  Lighthouse run scored 100 in all four. The Phase 0 review is Next up 1.
+- 2026-12-10: Phase 0 review merged (#512, plan in
+  `docs/plans/archive/phase-0-review/`, part issues #508 to #511): parts
+  1 to 3 (Opus) checked `12-phase-0.md` in three slices (R01 to R83),
+  part 4 (Sonnet) brought the doc up to date and filed the gaps #513,
+  #514 and #515. Stage row now Phase 1. The D12 and D11 details are Next
+  up 1, the review's gaps Next up 2.
+- 2026-12-10: AGENTS.md says Phase 1 (#517). D11 and D12 decided by the
+  owner: the memory panel (Next up 1) and the drawing below about 12% zoom
+  (PF-01.6 added, Next up 2); the owner chose to plan the review gaps #515
+  and #514 (Next up 3) and turns #513 on themselves.
+- 2026-12-10: Memory and performance panel merged (#523, plan in
+  `docs/plans/archive/memory-panel/`, part issues #519 to #522): part 1
+  (Opus) the metrics, part 2 (Opus) the View setting, status bar summary
+  and popover, part 3 (Sonnet) the 80% warning, part 4 (Sonnet) the e2e
+  tests. PF-02.1 to PF-02.3 ticked (304 / 350). PF-01.6 is Next up 1.
+- 2026-12-10: Low zoom drawing merged (#529, plan in
+  `docs/plans/archive/low-zoom-drawing/`, part issues #525 to #528): part 1
+  (Opus) fixed the saved view on large diagrams and measured, part 2
+  (Opus) the rectangles layer, part 3 (Opus) the switch, part 4 (Sonnet,
+  then Opus) the tests and a click fix. PF-01.6 ticked (305 / 350), D11
+  updated to 15% and 500 tables. The review gaps are Next up 1; the
+  owner allows independent tasks in parallel worktrees (2026-12-10). 24
+  features with ticked criteria set from Not started to In progress.
+- 2026-12-10: The `pr` check fix for Dependabot merged (#531, one Sonnet
+  part, #515 closed). Two tasks run in parallel worktrees: the
+  acceptance check's test results (#536) and the dialect criteria (#540).
+- 2026-12-10: #541 merged. Dependabot pull requests never get CodeQL's
+  required checks; the owner chose to redo them as our own pull
+  requests, starting with #491 (setup-node 7.2.0).

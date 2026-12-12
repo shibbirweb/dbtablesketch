@@ -5,7 +5,7 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-13
 
 ## Current position
 
@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 357 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12) |
+| **Feature acceptance** | 0 / 175 features accepted, 360 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 184 Todo, 149 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -101,9 +101,12 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     `issues` event, render data and every viewing request, the viewport
     subscription, search; CR-03.4 and CR-03.9 proved on shared fixtures in
     `packages/core-protocol/fixtures/` that both cores' tests read; 101 of
-    116 checks pass natively). Next: SQL
-    import with the #306 splitter and reader (CR-03.5, CR-03.6, CR-03.12),
-    exports and `clipboard.copy` (CR-03.7, CR-03.8), the catalog,
+    116 checks pass natively). SQL import merged (#681: import requests
+    and jobs with progress and cancel, JSON and SQL import, `open` of
+    SQL, sqlparser pinned `=0.64.0` with a CI check; the reader reads
+    sqlparser's tokens, D3 reworded; all 13 SQL fixtures give the
+    TypeScript payload; CR-03.5, CR-03.6, CR-03.12; 107 of 116 checks
+    pass natively). Next: exports and `clipboard.copy` (CR-03.7, CR-03.8), the catalog,
     `layout.auto` (CR-03.10) and `ts-rs` (CR-03.13); CR-03.3 is ticked
     when no check is skipped. Then CR-04, then SV-01 onward. The writer
     should refuse a document that breaks the schema as `writeDiagramFile`
@@ -131,7 +134,18 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-12): nothing. The Rust core's session and editing
+- In flight (2026-12-13): nothing. SQL import merged and folded (#681
+  for #252, part issues #677 to #680, all on Opus; plan in
+  `archive/rust-core-import/`, choices in its D1 to D12: import jobs
+  advanced in 20 ms slices by `Core::run_pending_work`, the splitter a
+  port of the TypeScript scanner, the reader on sqlparser's tokens, the
+  whole payload compared on shared fixtures in
+  `packages/core-protocol/fixtures/sql-import/`, a `conformance` cargo
+  profile for the harness). The fold moved the `// AC:` markers above
+  the import tests, where `scripts/acceptance.ts` reads them. Next:
+  CR-03's exports and `clipboard.copy` task (Next up 2; 9 checks still
+  skipped: export 3, clipboard 4, catalog 1, auto layout 1).
+- The Rust core's session and editing
   merged and folded (#670 for #252, part issues #665 to #669, all on
   Opus; plan in `archive/rust-core-editing/`, choices in its D1 to D15:
   a harness crate over standard input and output, bytes as
@@ -140,9 +154,7 @@ in [HISTORY.md](HISTORY.md).
   recorder does, the full MySQL and PostgreSQL type catalog ported).
   Then validation, viewing and search merged and folded (#675, part
   issues #672 to #674, all on Opus; shared fixtures for both cores in
-  `packages/core-protocol/fixtures/`). Next: CR-03's SQL import task
-  (Next up 2; 15 checks still skipped: import 8, export and clipboard 5,
-  catalog 1, auto layout 1).
+  `packages/core-protocol/fixtures/`).
 - The Rust core's model and file
   format merged and folded (#663 for #252, part issues #660 to #662;
   plan in `archive/rust-core-model/`; adviser's and parts' choices in
@@ -616,50 +628,6 @@ in [HISTORY.md](HISTORY.md).
 
 Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 
-- 2026-12-10: Website tests merged (#501, plan in
-  `docs/plans/archive/website-tests/`, part issues #498 to #500): part 1
-  (Sonnet) names the link crawler WS-10.1, now starting from every page,
-  and the axe tests WS-10.2; part 2 (Opus) adds the WS-10.3 Lighthouse
-  test (D2: `lighthouse` in a Playwright project, no new CI job);
-  part 3 (Sonnet, D5) found every budget met and marked the pull request
-  ready. Every part passed its first check. WS-10.1 to WS-10.3 ticked
-  (301 / 349). `website live` found red on `develop` since #480 (WS-01.3
-  deep links on the live site, and the Cloudflare beacon in PG-10.1's
-  script check); fixing it is Next up 1.
-- 2026-12-10: Website live fixed (#505, plan in
-  `docs/plans/archive/website-live-fix/`, one Sonnet part, #504): the
-  live job tests the final `https` address and the PG-10.1 script check
-  ignores scripts from other hosts. Green on `706a0cf`; the first live
-  Lighthouse run scored 100 in all four. The Phase 0 review is Next up 1.
-- 2026-12-10: Phase 0 review merged (#512, plan in
-  `docs/plans/archive/phase-0-review/`, part issues #508 to #511): parts
-  1 to 3 (Opus) checked `12-phase-0.md` in three slices (R01 to R83),
-  part 4 (Sonnet) brought the doc up to date and filed the gaps #513,
-  #514 and #515. Stage row now Phase 1. The D12 and D11 details are Next
-  up 1, the review's gaps Next up 2.
-- 2026-12-10: AGENTS.md says Phase 1 (#517). D11 and D12 decided by the
-  owner: the memory panel (Next up 1) and the drawing below about 12% zoom
-  (PF-01.6 added, Next up 2); the owner chose to plan the review gaps #515
-  and #514 (Next up 3) and turns #513 on themselves.
-- 2026-12-10: Memory and performance panel merged (#523, plan in
-  `docs/plans/archive/memory-panel/`, part issues #519 to #522): part 1
-  (Opus) the metrics, part 2 (Opus) the View setting, status bar summary
-  and popover, part 3 (Sonnet) the 80% warning, part 4 (Sonnet) the e2e
-  tests. PF-02.1 to PF-02.3 ticked (304 / 350). PF-01.6 is Next up 1.
-- 2026-12-10: Low zoom drawing merged (#529, plan in
-  `docs/plans/archive/low-zoom-drawing/`, part issues #525 to #528): part 1
-  (Opus) fixed the saved view on large diagrams and measured, part 2
-  (Opus) the rectangles layer, part 3 (Opus) the switch, part 4 (Sonnet,
-  then Opus) the tests and a click fix. PF-01.6 ticked (305 / 350), D11
-  updated to 15% and 500 tables. The review gaps are Next up 1; the
-  owner allows independent tasks in parallel worktrees (2026-12-10). 24
-  features with ticked criteria set from Not started to In progress.
-- 2026-12-10: The `pr` check fix for Dependabot merged (#531, one Sonnet
-  part, #515 closed). Two tasks run in parallel worktrees: the
-  acceptance check's test results (#536) and the dialect criteria (#540).
-- 2026-12-10: #541 merged. Dependabot pull requests never get CodeQL's
-  required checks; the owner chose to redo them as our own pull
-  requests, starting with #491 (setup-node 7.2.0).
 - 2026-12-11: The acceptance check's test results merged (#536, parts
   on Opus, Sonnet, Opus; #514 closed) and the dialect criteria merged
   (#540, parts on Opus, Opus, Sonnet; DB-04.1 to DB-08.1 ticked,
@@ -764,3 +732,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   #252, three parts on Opus): CR-03.4 and CR-03.9 ticked, 357 / 537; 101
   of 116 conformance checks pass natively; the plan archived. CR-03's SQL
   import task next.
+- 2026-12-13: The Rust core imports SQL and diagram files (#681 for
+  #252, four parts on Opus): CR-03.5, CR-03.6 and CR-03.12 ticked,
+  360 / 537; 107 of 116 conformance checks pass natively; D3 reworded
+  (a reader over sqlparser's tokens); the plan archived. CR-03's exports
+  and `clipboard.copy` task next.

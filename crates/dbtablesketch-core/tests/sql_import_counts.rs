@@ -99,10 +99,10 @@ fn counts_of(parsed: &ParsedImport) -> ImportCounts {
     }
 }
 
+// AC: CR-03.5
+// AC: CR-03.12
 #[test]
 fn every_sql_fixture_keeps_its_counts_on_the_pinned_sqlparser() {
-    // AC: CR-03.5
-    // AC: CR-03.12
     let fixture_folder = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../apps/web/src/lib/core/ts-core/import/sql/fixtures");
     let mut changed = Vec::new();
