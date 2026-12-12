@@ -115,6 +115,16 @@ fn position_beside(document: &Diagram, leave_out: &HashSet<&str>) -> (f64, f64) 
     (right + IMPORT_GAP, top)
 }
 
+/// The `objects.paste` operation that adds the parsed objects with their top left at `position`;
+/// `import.apply` and `open` of an imported format both paste through it.
+pub fn paste_operation(parsed: &ParsedImport, (x, y): (f64, f64)) -> Value {
+    json!({
+        "op": "objects.paste",
+        "json": parsed.clipboard_text(),
+        "position": { "x": x, "y": y },
+    })
+}
+
 /// The parsed import an `import_id` names; anything else fails with `not_found`.
 fn require_import<'state>(
     state: &'state CoreState,
@@ -219,11 +229,7 @@ fn import_apply_request(
     if !overridden.is_empty() {
         operations.push(json!({ "op": "objects.delete", "ids": overridden }));
     }
-    operations.push(json!({
-        "op": "objects.paste",
-        "json": parsed.clipboard_text(),
-        "position": { "x": x, "y": y },
-    }));
+    operations.push(paste_operation(parsed, (x, y)));
     let applied = apply_as_one_step(state, environment, "Import", None, &operations)?;
     if let Some(import_id) = import_id.and_then(Value::as_str) {
         state.imports.remove(import_id);

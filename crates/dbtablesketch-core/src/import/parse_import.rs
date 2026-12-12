@@ -1,5 +1,5 @@
-//! Reading an input with the importer registry (`parse-import.ts`), shared by `import.parse` and,
-//! from part 4, by `open` of a format other than our own. The request is checked before any work
+//! Reading an input with the importer registry (`parse-import.ts`), shared by `import.parse` and
+//! by `open` of a format other than our own. The request is checked before any work
 //! (the size limit first, IM-06.2); the parse then runs as a job with progress and cancel.
 
 use std::fmt;
@@ -51,6 +51,14 @@ pub fn check_import_request(
             format!("{request_type} needs the input's bytes as an ArrayBuffer"),
         ));
     };
+    check_import_size(&bytes)?;
+    requested_dialect(payload)?;
+    Ok(bytes)
+}
+
+/// Fails with `too_large` when the input is over the import limit (IM-06.2); `open` of an
+/// imported format checks only this, since it takes no dialect.
+pub fn check_import_size(bytes: &[u8]) -> Result<(), CoreFailure> {
     if bytes.len() > LARGEST_IMPORT_BYTES {
         return Err(CoreFailure::with_details(
             ErrorCode::TooLarge,
@@ -64,8 +72,7 @@ pub fn check_import_request(
             ]),
         ));
     }
-    requested_dialect(payload)?;
-    Ok(bytes)
+    Ok(())
 }
 
 /// The dialect the request asks for, `None` when it names none; anything but a dialect name is

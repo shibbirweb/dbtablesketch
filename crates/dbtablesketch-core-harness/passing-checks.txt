@@ -71,6 +71,7 @@ object.get returns a table, relationship, group or note in full and refuses othe
 objects.delete deletes a mixed selection, skipping what an earlier delete already removed; undo restores the diagram and redo applies it again
 objects.paste refuses JSON that is not a clipboard payload with invalid_op
 objects.recolor recolors tables, groups and relationships; undo restores the diagram and redo applies it again
+open reads SQL into a new diagram in the detected dialect, with the import log as warnings
 open reads our file, and saving it twice gives the same bytes
 open refuses a diagram file that breaks the format with parse_error
 open refuses bytes that are not JSON with parse_error

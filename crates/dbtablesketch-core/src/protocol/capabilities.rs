@@ -6,8 +6,18 @@
 use crate::core::supported_request_types;
 use crate::operations::OPERATIONS;
 
-/// The formats `open` reads. SQL, DBML and Rails join with their importers.
-pub const OPEN_FORMATS: [&str; 1] = ["dbtablesketch"];
+/// The formats `open` reads: our own, and with the `import` feature the formats it reads through
+/// the importer registry (`openFormats`). DBML and Rails join with their importers.
+pub fn open_formats() -> Vec<&'static str> {
+    let own_format = std::iter::once("dbtablesketch");
+    #[cfg(feature = "import")]
+    let formats = own_format
+        .chain(crate::import::IMPORTED_OPEN_FORMATS)
+        .collect();
+    #[cfg(not(feature = "import"))]
+    let formats = own_format.collect();
+    formats
+}
 
 /// The formats `serialize` writes.
 pub const SERIALIZE_FORMATS: [&str; 1] = ["dbtablesketch"];
@@ -31,7 +41,9 @@ pub fn core_capabilities() -> Vec<String> {
     let operations = OPERATIONS
         .iter()
         .map(|operation| format!("op:{}", operation.name()));
-    let open_formats = OPEN_FORMATS.iter().map(|format| format!("open:{format}"));
+    let open_formats = open_formats()
+        .into_iter()
+        .map(|format| format!("open:{format}"));
     let serialize_formats = SERIALIZE_FORMATS
         .iter()
         .map(|format| format!("serialize:{format}"));
@@ -89,6 +101,8 @@ mod tests {
             "import.parse",
             #[cfg(feature = "import")]
             "import:dbtablesketch",
+            #[cfg(feature = "import")]
+            "open:sql",
         ] {
             assert!(
                 capabilities.iter().any(|capability| capability == expected),
@@ -109,5 +123,6 @@ mod without_import_tests {
                 .iter()
                 .all(|capability| !capability.starts_with("import"))
         );
+        assert_eq!(open_formats(), ["dbtablesketch"]);
     }
 }

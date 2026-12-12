@@ -429,3 +429,120 @@ fn sql_parses_through_import_parse_in_its_detected_dialect_and_is_reported() {
     );
     assert_eq!(error_code(&refused), &json!("unsupported"));
 }
+
+/// A MySQL dump with a warning (a redefined table) and two skipped statements, whose `open`
+/// answer the TypeScript core gives as `OPENED_SQL_WARNINGS`.
+const REDEFINED_TABLE_SQL: &str = "CREATE TABLE orders (id int PRIMARY KEY);\nCREATE VIEW recent AS SELECT 1;\nCREATE TABLE orders (id int PRIMARY KEY, total int);\nINSERT INTO orders VALUES (1, 2);\n";
+
+const OPENED_SQL_WARNINGS: [&str; 3] = [
+    "Line 3: Table orders is defined again; the later definition is kept",
+    "Line 2: skipped CREATE VIEW recent AS SELECT 1",
+    "Line 4: skipped INSERT INTO orders VALUES (1, 2)",
+];
+
+fn response_in(messages: &[Value]) -> &Value {
+    messages
+        .iter()
+        .find(|message| message.get("ok").is_some())
+        .expect("a response")
+}
+
+#[test]
+fn open_of_sql_is_a_job_that_makes_a_new_diagram_with_the_import_log_as_warnings() {
+    let mut session = ImportSession::new("postgresql");
+    let started = session.send("open", json!({ "bytes": text_bytes(REDEFINED_TABLE_SQL) }));
+    assert!(
+        started.iter().all(|message| message.get("ok").is_none()),
+        "the job answers later: {started:?}"
+    );
+    assert_eq!(events_named(&started, "progress").len(), 1);
+    let answer = session.run_jobs();
+    let opened = response_in(&answer);
+    assert_eq!(opened["ok"], json!(true), "{opened}");
+    assert_eq!(opened["result"]["warnings"], json!(OPENED_SQL_WARNINGS));
+    assert_eq!(opened["result"]["read_only"], json!(false));
+    let summary = session.call("diagram.summary", json!({}));
+    assert_eq!(
+        summary["result"]["document_id"],
+        opened["result"]["document_id"]
+    );
+    assert_eq!(summary["result"]["name"], json!("Imported diagram"));
+    assert_eq!(summary["result"]["dialect"], json!("mysql"));
+    assert_eq!(summary["result"]["tables"], json!(1));
+    assert_eq!(summary["result"]["columns"], json!(2));
+    let document = session.document();
+    let table_id = document["schema"]["tables"][0]["id"]
+        .as_str()
+        .expect("a table id");
+    let table_layout = &document["layout"]["tables"][table_id];
+    assert_eq!(
+        (&table_layout["x"], &table_layout["y"]),
+        (&json!(80.0), &json!(80.0))
+    );
+    let state = session.core.state_for_tests();
+    assert_eq!(state.revision, 0, "the pasted import is no undo step");
+    assert!(!state.history.status().can_undo);
+}
+
+#[test]
+fn open_of_sql_takes_the_requested_name_and_refuses_formats_it_cannot_open() {
+    let mut session = ImportSession::new("postgresql");
+    let named = session.call(
+        "open",
+        json!({ "bytes": text_bytes("CREATE TABLE orders (id SERIAL PRIMARY KEY);"), "format": "sql", "name": "Shop" }),
+    );
+    assert_eq!(named["result"]["warnings"], json!([]), "{named}");
+    let summary = session.call("diagram.summary", json!({}));
+    assert_eq!(summary["result"]["name"], json!("Shop"));
+    assert_eq!(summary["result"]["dialect"], json!("postgresql"));
+
+    let other_format = session.send(
+        "open",
+        json!({ "bytes": text_bytes("Table users {}"), "format": "dbml" }),
+    );
+    assert_eq!(
+        other_format[0]["error"],
+        json!({
+            "code": "unsupported",
+            "message": "This core cannot open dbml files yet",
+            "details": { "format": "dbml" },
+        })
+    );
+    let too_large = session.send(
+        "open",
+        json!({ "bytes": { "$bytes": vec![32; 10 * 1024 * 1024 + 1] }, "format": "sql" }),
+    );
+    assert_eq!(too_large.len(), 1, "no progress event: {too_large:?}");
+    assert_eq!(error_code(&too_large[0]), &json!("too_large"));
+    let unrecognized = session.send("open", json!({ "bytes": text_bytes("hello") }));
+    assert_eq!(unrecognized.len(), 1, "read as our format, no job");
+    assert_eq!(error_code(&unrecognized[0]), &json!("parse_error"));
+    assert!(!session.core.has_pending_work());
+    let summary = session.call("diagram.summary", json!({}));
+    assert_eq!(
+        summary["result"]["name"],
+        json!("Shop"),
+        "the diagram stays"
+    );
+}
+
+#[test]
+fn close_or_cancel_stops_a_running_open_of_sql_and_keeps_the_diagram_as_it_was() {
+    let mut session = ImportSession::new("postgresql");
+    let started = session.send("open", json!({ "bytes": text_bytes(REDEFINED_TABLE_SQL) }));
+    let job_id = started[0]["payload"]["job_id"].clone();
+    session.send("cancel", json!({ "job_id": job_id }));
+    let answer = session.run_jobs();
+    assert_eq!(answer[0]["error"]["message"], json!("Import was cancelled"));
+    let summary = session.call("diagram.summary", json!({}));
+    assert_eq!(summary["result"]["name"], json!("Blog"));
+
+    session.send("open", json!({ "bytes": text_bytes(REDEFINED_TABLE_SQL) }));
+    session.send("close", json!({}));
+    let answer = session.run_jobs();
+    assert_eq!(
+        answer[0]["error"]["message"],
+        json!("Import stopped because another diagram was opened or the diagram was closed")
+    );
+    assert!(session.core.state_for_tests().open.is_none());
+}

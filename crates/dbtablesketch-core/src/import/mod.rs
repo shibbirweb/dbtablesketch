@@ -6,6 +6,7 @@
 
 mod import_requests;
 mod json_importer;
+mod open_imported;
 mod parse_import;
 pub mod sql;
 #[cfg(test)]
@@ -21,10 +22,12 @@ use crate::jobs::WorkSlice;
 use crate::model::{Dialect, Layout, SchemaSection};
 use crate::protocol::CoreFailure;
 
-pub use import_requests::IMPORT_REQUESTS;
+pub use import_requests::{IMPORT_REQUESTS, paste_operation};
 pub use json_importer::JsonImporter;
+pub use open_imported::{IMPORTED_OPEN_FORMATS, detect_open_format, start_open_imported};
 pub use parse_import::{
-    FIRST_IMPORT_POSITION, ImportCompletion, check_import_request, start_import_parse, text_of,
+    FIRST_IMPORT_POSITION, ImportCompletion, check_import_request, check_import_size,
+    start_import_parse, text_of,
 };
 pub use sql::SqlImporter;
 

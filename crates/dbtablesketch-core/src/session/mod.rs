@@ -26,6 +26,8 @@ use crate::validation::{IssueList, validate_document};
 
 pub use events::{DirtyStatus, HistoryStatus};
 pub use requests::SESSION_REQUESTS;
+#[cfg(feature = "import")]
+pub(crate) use requests::new_session_diagram;
 
 /// The open document.
 #[derive(Debug, Clone, PartialEq)]
