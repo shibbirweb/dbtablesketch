@@ -637,7 +637,8 @@ Server mode
 - SV-02 Docker image `ghcr.io/shibbirweb/dbtablesketch`
 - SV-03 First-run setup creates the instance admin
 - SV-04 Email and password accounts, sessions
-- SV-05 Instance settings: public sign-up toggle, optional limits, SMTP
+- SV-05 Instance settings: public sign-up toggle, optional limits (none
+  in Phase 1b), SMTP (Phase 3, D6)
 - SV-06 Server storage with autosave
 - SV-07 SQLite by default, PostgreSQL optional for the app database
 - SV-08 Update check (off, manual, daily)

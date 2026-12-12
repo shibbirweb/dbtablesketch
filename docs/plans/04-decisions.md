@@ -157,7 +157,42 @@ so there is no case for switching.
 
 Recommendation: SQLite by default, Postgres optional (both through SQLx).
 
-Status: open
+Status: decided 2026-12-12: SQLite by default and PostgreSQL optional,
+both in Phase 1b (SV-07), both through SQLx behind the same repository
+ports (D3). Reasons: SQLite needs no setup, so `docker run` with one volume
+is a whole instance (SV-02.6); a team that already runs PostgreSQL can use
+it; and adding a second database after instances hold data is harder than
+keeping two from the first migration.
+
+- Configuration: `DBTABLESKETCH_DATABASE_URL` (flag `--database-url`, key
+  `database_url`). Not set: a SQLite file `dbtablesketch.sqlite3` in the
+  data folder (`DBTABLESKETCH_DATA_DIR`), in WAL mode with a busy timeout
+  and one writer connection. `postgres://` or `postgresql://`: PostgreSQL.
+  `sqlite://<path>`: a SQLite file elsewhere.
+  `DBTABLESKETCH_DATABASE_CONNECT_SECONDS` (default 30) is how long startup
+  waits for PostgreSQL.
+- Migrations: one folder per database, `migrations/sqlite/` and
+  `migrations/postgres/`, with the same versions and names (a test checks
+  it), applied at startup. A database migrated by a newer version stops the
+  older binary.
+- Documents are stored as text in both databases, exactly as the editor
+  sent them, not as PostgreSQL `jsonb`: the round trip is byte for byte and
+  the server never queries inside a document (name, dialect and the list
+  fields are copied into columns on save).
+- CI: the server's repository and API tests run on SQLite, then once more
+  against a PostgreSQL service container on the oldest major version
+  PostgreSQL still supports (15 on 2026-12-12, verify), from one test list.
+- Switching databases moves no data; a new database starts at setup.
+  Moving an instance means copying its data folder (SQLite) or the
+  PostgreSQL database.
+- Email (decided with D6, 2026-12-12): no Phase 1b feature needs to send
+  mail, so SMTP settings move to Phase 3 with invites and notifications,
+  and password reset by email with them. In Phase 1b the operator resets a
+  forgotten password with `dbtablesketch reset-password` (SV-04.15).
+- Limits (2026-12-12): no per-user or per-instance limit settings in Phase
+  1b. One safety bound on the request body, `DBTABLESKETCH_MAX_DIAGRAM_BYTES`
+  (default 64 MiB, well above the largest supported diagram), answers 413
+  (SV-05.8); it is not a feature limit.
 
 ## D7. Diagram storage model
 

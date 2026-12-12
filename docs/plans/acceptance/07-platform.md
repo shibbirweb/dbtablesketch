@@ -176,3 +176,71 @@ Phase 1b. Plan: [11-ui-architecture.md](../11-ui-architecture.md#routes) (`/logi
 - [ ] SV-04.12 The client address is the connection's address, or the first `X-Forwarded-For` address only when `DBTABLESKETCH_TRUST_PROXY=true`, so a client cannot dodge SV-04.11 by sending the header to a server not behind a proxy.
 - [ ] SV-04.13 A `POST`, `PUT`, `PATCH` or `DELETE` to `/api/` whose `Origin` header is not the instance's origin (from `DBTABLESKETCH_PUBLIC_URL`, else the request's `Host`), or that has no `Origin` and `Sec-Fetch-Site: cross-site`, answers 403 with the code `cross_origin` and changes nothing; sign-in and setup are checked too.
 - [ ] SV-04.14 Every `/api/` request that needs a user answers 401 with the code `unauthenticated` without a valid session, and every page path except `/login` and `/setup` redirects a signed-out visitor to `/login?next=<path>`.
+- [ ] SV-04.15 A forgotten password is reset by the operator with `dbtablesketch reset-password --email <email>`, which asks for the new password twice (or reads it from standard input with `--password-stdin`), applies SV-04.10, deletes that user's sessions and exits 0; an unknown email exits non-zero with a message naming it (a test runs the command on a SQLite file).
+
+## SV-05 Instance settings
+
+Phase 1b. Plan: [11-ui-architecture.md](../11-ui-architecture.md#routes) (`/settings/...`), decision D6 in [04-decisions.md](../04-decisions.md). Instance settings are the ones the admin changes while the server runs; they live in the app database. Startup settings (address, data folder, database URL) stay in SV-01.5's flags, variables and file. Email is not sent in Phase 1b (D6, Email).
+
+- [ ] SV-05.1 `/settings/instance` shows the instance settings to the instance admin (SV-03.2) and saves them; the settings navigation shows Instance only to the admin, and a signed-in user who is not the admin opening `/settings/instance` is sent to `/settings/account` (Playwright on the server build).
+- [ ] SV-05.2 `GET /api/instance/settings` and `PUT /api/instance/settings` answer 403 with the code `forbidden` for a signed-in user who is not the admin and change nothing, and 401 (SV-04.14) without a session.
+- [ ] SV-05.3 `PUT /api/instance/settings` with an unknown key or a value of the wrong type or outside its list (`update_check: "hourly"`) answers 422 with the field errors and changes nothing.
+- [ ] SV-05.4 A saved instance setting survives a restart: a test saves it on a SQLite file, builds a new `AppState` on the same file and `GET /api/instance/settings` answers the saved value.
+- [ ] SV-05.5 Public sign-up is off on a new instance (`sign_up_open: false`) and the admin can turn it on.
+- [ ] SV-05.6 While sign-up is off, `POST /api/auth/sign-up` answers 403 with the code `sign_up_closed` and creates no user, `/login` shows no link to create an account, and AC-01's sign-up page says "Sign-up is closed on this instance. Ask its admin for an account."; while it is on, the link shows and sign-up works (AC-01).
+- [ ] SV-05.7 `GET /api/instance/public` needs no session and answers only what the signed-out pages need (`sign_up_open` and the source link of SV-09.3), never another setting.
+- [ ] SV-05.8 A request body larger than `DBTABLESKETCH_MAX_DIAGRAM_BYTES` (default 64 MiB, a safety bound well above the largest supported diagram, not a feature limit) answers 413 with the code `diagram_too_large`; the editor shows that message and keeps the unsaved changes.
+
+Later: SMTP settings and email: invites, notifications and password reset by email (Phase 3, TM-01). Later: user management by the admin (Phase 3, the instance admin role planned with TM-01 to TM-07).
+
+## SV-06 Server storage with autosave
+
+Phase 1b. Plan: [06-data-model.md](../06-data-model.md#meta-and-things-outside-the-document), decisions D6 and D7 in [04-decisions.md](../04-decisions.md). The server side of saving: storing diagrams, the API the editor saves through and what happens when two tabs save. The Save button, the autosave toggle and its interval are DM-03 and DM-05; the dashboard's list is DM-01. Tests run the real router with a test `AppState` unless a criterion names Playwright.
+
+- [ ] SV-06.1 `POST /api/diagrams` with a D7 document creates the diagram under the document's `id` for the signed-in user and answers 201 with `id`, `revision` (1) and `updated_at`; an `id` that already exists answers 409 with the code `diagram_exists` and changes nothing.
+- [ ] SV-06.2 `GET /api/diagrams/{diagram_id}` answers 200 with `revision`, `updated_at` and the document exactly as it was last saved: a test saves the online shop fixture and compares the bytes it gets back.
+- [ ] SV-06.3 `PUT /api/diagrams/{diagram_id}` with `base_revision` equal to the stored revision saves the document and answers 200 with the next revision and a new `updated_at`.
+- [ ] SV-06.4 `PUT` with a `base_revision` older than the stored one answers 409 with the code `revision_conflict` and the stored revision, and changes nothing; two `PUT` requests sent at the same time with the same `base_revision` give one 200 and one 409.
+- [ ] SV-06.5 `DELETE /api/diagrams/{diagram_id}` answers 204, and afterwards `GET`, `PUT` and `DELETE` on that id answer 404 with the code `not_found`.
+- [ ] SV-06.6 `GET /api/diagrams` lists only the signed-in user's diagrams, newest `updated_at` first, with at least `id`, `name`, `dialect`, `revision` and `updated_at` and without the documents; another user's diagram id answers 404 to `GET`, `PUT` and `DELETE`, the same body as an id that does not exist.
+- [ ] SV-06.7 A body that is not a D7 document (not JSON, `format` not `dbtablesketch`, a missing `schema`) answers 422 with the code `invalid_document`, and a `format_version` newer than the server's core reads answers 422 with the code `format_too_new`; neither is stored. The server reads the document with the Rust core (CR-03).
+- [ ] SV-06.8 A diagram saved through the editor reopens the same after a reload and after a server restart: Playwright edits the online shop diagram (adds a table, renames a column, moves a table), saves, reloads and finds all three, and a Rust test builds a new `AppState` on the same SQLite file and gets the same bytes.
+- [ ] SV-06.9 In server mode the editor saves through the server storage adapter with the revision it opened or last saved, and autosave (DM-03) sends the same request only when the diagram has unsaved changes, and at once when the tab is hidden with unsaved changes.
+- [ ] SV-06.10 When a save answers 409 `revision_conflict`, the editor pauses autosave and shows "This diagram was changed in another tab or browser." with Reload (opens the stored version, dropping this tab's changes) and Save as a copy (creates a new diagram with a new id from this tab's document and opens it); Playwright opens one diagram in two pages, saves in the first, edits and saves in the second, and the server still holds the first page's document until a choice is made.
+- [ ] SV-06.11 A failed save (network error or a 5xx) shows "Not saved" in the save status with the reason, keeps the unsaved changes, and is tried again at the next autosave or Save; closing the tab with unsaved changes asks for confirmation (as PG-08.4).
+
+Later: sharing and visibility (Phase 2, SH-01 and DM-09). Later: version history snapshots (Phase 2, VH-01). Later: folders (Phase 3, DM-02). Later: real-time editing in place of revision conflicts (Phase 3, RT-01).
+
+## SV-07 SQLite by default, PostgreSQL optional
+
+Phase 1b. Plan: [10-architecture.md](../10-architecture.md#folder-structure) (`migrations/`), decisions D3 and D6 in [04-decisions.md](../04-decisions.md). Both databases go through SQLx behind the same repository ports. Switching databases moves no data: a new database starts at setup (SV-03.1).
+
+- [ ] SV-07.1 With no database setting the server creates `dbtablesketch.sqlite3` in the data folder (`DBTABLESKETCH_DATA_DIR`), applies every migration and opens it in WAL mode; a test reads `PRAGMA journal_mode` and the applied migration list.
+- [ ] SV-07.2 `DBTABLESKETCH_DATABASE_URL` picks the database: `postgres://` or `postgresql://` uses PostgreSQL, `sqlite://` a SQLite file at that path, and any other value stops the binary before it listens with a non-zero exit code and a message naming the setting (as SV-01.6).
+- [ ] SV-07.3 The server applies its migrations at startup from `migrations/sqlite/` or `migrations/postgres/`, each in a transaction; a second start applies none; and a database migrated by a newer version (a migration the binary does not have) stops the binary with a message naming the newest migration it knows.
+- [ ] SV-07.4 `migrations/sqlite/` and `migrations/postgres/` hold the same migration versions with the same names, and a test fails when one folder has a migration the other lacks.
+- [ ] SV-07.5 The server's repository and API tests run on SQLite and on PostgreSQL from one test list: CI runs them a second time against a PostgreSQL service container (the oldest major version PostgreSQL still supports, D6), and a test that runs on only one database fails the check.
+- [ ] SV-07.6 On SQLite, 50 saves of different diagrams sent at the same time all answer 200 (no "database is locked" error), through a busy timeout and one writer connection.
+- [ ] SV-07.7 When PostgreSQL cannot be reached at startup, the server tries again for `DBTABLESKETCH_DATABASE_CONNECT_SECONDS` (default 30), then exits with a non-zero code and a message naming the database host; it never prints the password.
+- [ ] SV-07.8 The startup log line (SV-01.10) names the database kind and its address with any password replaced by `***`; a test captures the line for a PostgreSQL URL with a password.
+
+## SV-08 Update check
+
+Phase 1b. Plan: [08-releases.md](../08-releases.md#in-app-version-and-update-check), decision D6 in [04-decisions.md](../04-decisions.md). The mode is an instance setting (SV-05). Tests use a fake HTTP client port that records requests and a fake clock.
+
+- [ ] SV-08.1 The update check mode is `off` on a new instance, and the admin picks `off`, `manual` or `daily` in `/settings/instance`.
+- [ ] SV-08.2 While the mode is `off` the server makes no outgoing request: a test starts it, moves the fake clock on three days and opens the instance settings, and the recording client holds no request; the Updates section shows only the running version and channel.
+- [ ] SV-08.3 In `manual` mode, Check for updates (`POST /api/instance/update-check`) makes one unauthenticated `GET` to `https://api.github.com/repos/shibbirweb/dbtablesketch/releases` with a `User-Agent` of `dbtablesketch/<version>` and a 10 second timeout; a second check within 24 hours answers the cached result with no new request, and one after 24 hours makes a new request.
+- [ ] SV-08.4 In `daily` mode the server checks once soon after it starts and then at most once every 24 hours (a test moves the fake clock on three days and counts 3 requests), and stops when the mode changes to `off`.
+- [ ] SV-08.5 A stable install is offered only the newest stable release newer than it; a beta install the newest of the beta and stable releases newer than it; drafts are never offered; a development build makes no request and says "Update check works on release builds". A unit test covers: `0.2.0` with `0.3.0-beta.1` and `0.2.1` offers `0.2.1`; `0.3.0-beta.1` with `0.3.0-beta.2` and `0.2.1` offers `0.3.0-beta.2`; `0.3.0-beta.2` with `0.3.0` offers `0.3.0`; the newest version offers nothing and says "You are on the latest version".
+- [ ] SV-08.6 An offered update shows its version, date, release notes (Markdown shown as text, never as HTML), a link to the release, and the upgrade command for the install method: `docker pull ghcr.io/shibbirweb/dbtablesketch:latest` (or `:beta` on a beta install) when the image sets `DBTABLESKETCH_INSTALL_METHOD=docker`, else a link to the release's binaries (DR-05).
+- [ ] SV-08.7 When GitHub cannot be reached or answers anything but 200 with a release list (a network error, 403, 429, invalid JSON), the section shows "Could not check for updates" with the time of the attempt, and the server does not try again before the next Check for updates click or the next daily check (a test counts one request in the 23 hours after a failure).
+- [ ] SV-08.8 Only the admin sees update information: `POST /api/instance/update-check` and the update result answer 403 `forbidden` to other users, and no page shows them to anyone else.
+
+## SV-09 Source code link
+
+Phase 1b. Plan: [11-ui-architecture.md](../11-ui-architecture.md#editor-layout) (Help > About), [08-releases.md](../08-releases.md#in-app-version-and-update-check), decision D1 (AGPL-3.0) in [04-decisions.md](../04-decisions.md). The AGPL asks a server to offer its users the source of the version they use. Help > About already links the source (PG-10.3); SV-09 makes it the exact version and adds it where no editor is open.
+
+- [ ] SV-09.1 The source link points to the running version's source: `https://github.com/shibbirweb/dbtablesketch/tree/v<version>` for a release build and `https://github.com/shibbirweb/dbtablesketch/tree/<commit>` (the full commit hash the build was made from) for any other build; a unit test covers a stable, a beta and a development build.
+- [ ] SV-09.2 Help > About shows the source link in static mode and in server mode, and in server mode the dashboard, `/login` and `/setup` show it in their footer, so a visitor who has not signed in sees it too (Playwright on both builds checks the link's `href`).
+- [ ] SV-09.3 When `DBTABLESKETCH_SOURCE_URL` is set (for a modified build), every source link in server mode points there instead, and `GET /api/instance/public` answers it as `source_url`.
