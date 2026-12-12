@@ -1,6 +1,19 @@
+a batch is all or nothing: a failing operation takes back the ones before it
+a new change after undo clears redo, and history labels name the next steps
+a newer format_version opens read-only with a warning; apply, undo, redo and serialize fail with unsupported
+adding an object with an id that is taken fails with conflict and changes nothing
+an operation on an id that does not exist fails with not_found and changes nothing
+an unknown operation or an invalid field fails with invalid_op and changes nothing
 an unknown request type is refused with invalid_request
 another protocol version is refused with invalid_request
+apply announces changed, history and dirty before its response, one revision per change
+apply without operations fails with invalid_request
 close ends the session, so later requests fail with no_document
+column.add gives a column without a type the diagram's default column type (CO-18.2); undo restores the diagram and redo applies it again
+column.add inserts a column at an index, filling defaults; undo restores the diagram and redo applies it again
+column.delete deletes a column with its index parts and relationships; undo restores the diagram and redo applies it again
+column.move moves a column to another index; undo restores the diagram and redo applies it again
+column.update changes a column's fields; undo restores the diagram and redo applies it again
 concurrent requests are answered with their own ids
 hello answers with the protocol version, the core kind and its capabilities
 new refuses an unknown dialect with invalid_request
@@ -9,5 +22,13 @@ new without settings draws lines with crow's foot ends, as the design preview do
 open reads our file, and saving it twice gives the same bytes
 open refuses a diagram file that breaks the format with parse_error
 open refuses bytes that are not JSON with parse_error
+requests that need a diagram fail with no_document before new or open
 responses carry the protocol version, the request id and a revision
+serialize clears dirty, and the next change sets it again
+serialize with mark_saved false returns the bytes for a draft and leaves dirty set
 stats counts tables, columns and relationships
+table.add adds a table with its columns at a position, filling defaults; undo restores the diagram and redo applies it again
+table.delete deletes a table with its relationships and layout; undo restores the diagram and redo applies it again
+table.duplicate copies a table with new ids for its columns, indexes, checks and sample data; undo restores the diagram and redo applies it again
+table.update renames and recolors a table; undo restores the diagram and redo applies it again
+undo and redo with nothing to take back or apply again fail with invalid_request

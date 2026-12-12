@@ -7,6 +7,7 @@ mod capabilities;
 mod envelope;
 mod errors;
 mod javascript_text;
+mod palette;
 
 pub use bytes::{BYTES_MARKER, Bytes};
 pub use capabilities::{OPEN_FORMATS, SERIALIZE_FORMATS, core_capabilities};
@@ -15,3 +16,4 @@ pub use envelope::{
 };
 pub use errors::{CoreFailure, ErrorCode};
 pub use javascript_text::javascript_text;
+pub use palette::{TABLE_COLOR_PALETTE, next_table_color};

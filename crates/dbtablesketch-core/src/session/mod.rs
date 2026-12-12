@@ -6,9 +6,13 @@ mod events;
 mod requests;
 
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
-use crate::model::Diagram;
+use crate::core::CoreEnvironment;
+use crate::document_lookup::collect_object_ids;
+use crate::editing::History;
+use crate::geometry::{IndexEntry, IndexEntryKind, ViewOptions, index_entry_for};
+use crate::model::{Diagram, Id};
 use crate::protocol::{CoreFailure, ErrorCode, event_message};
 
 pub use events::{DirtyStatus, HistoryStatus};
@@ -34,6 +38,10 @@ pub struct CoreState {
     pub saved_revision: u64,
     /// The app version written to `meta.app_version` of new and changed diagrams.
     pub app_version: String,
+    /// The undo and redo stacks of the open document.
+    pub history: History,
+    /// View options from `view.set`, kept across `new` and `open` (CO-12.3).
+    pub view: ViewOptions,
     last_dirty: DirtyStatus,
     pending_events: Vec<Value>,
 }
@@ -46,6 +54,8 @@ impl CoreState {
             revision: 0,
             saved_revision: 0,
             app_version: app_version.into(),
+            history: History::new(),
+            view: ViewOptions::default(),
             last_dirty: DirtyStatus {
                 dirty: false,
                 since_revision: 0,
@@ -79,14 +89,105 @@ impl CoreState {
         Ok(&open.diagram)
     }
 
+    /// The open document for a request that changes it, to change; read-only files refuse with
+    /// `unsupported`.
+    pub fn require_editable_document_mut(
+        &mut self,
+        request_type: &str,
+    ) -> Result<&mut Diagram, CoreFailure> {
+        self.require_editable_document(request_type)?;
+        let open = self.open.as_mut().ok_or_else(|| {
+            CoreFailure::new(
+                ErrorCode::NoDocument,
+                "No diagram is open: send new or open first",
+            )
+        })?;
+        Ok(&mut open.diagram)
+    }
+
     /// Starts a session on a document (or none): revision 0, empty history, nothing to save, and
     /// `history` and `dirty` announced.
     pub fn replace_document(&mut self, open: Option<OpenDocument>) {
         self.open = open;
         self.revision = 0;
         self.saved_revision = 0;
-        self.emit("history", &HistoryStatus::empty());
+        self.history.clear();
+        let history_status = self.history.status();
+        self.emit("history", &history_status);
         self.announce_dirty(true);
+    }
+
+    /// Counts one applied change (`commitChange`): a new revision, `meta` stamped, and
+    /// `changed`, `history` and `dirty` announced. Returns whether the issues changed (the
+    /// `apply` result's `issues_changed`); always false until the core validates (D6).
+    pub fn commit_change(
+        &mut self,
+        touched: &[Id],
+        schema_changed: bool,
+        environment: &mut dyn CoreEnvironment,
+    ) -> bool {
+        let Some(open) = self.open.as_mut() else {
+            return false;
+        };
+        self.revision += 1;
+        open.diagram.meta.updated_at = environment.now_text();
+        open.diagram.meta.app_version.clone_from(&self.app_version);
+        self.announce_change(touched, schema_changed);
+        let history_status = self.history.status();
+        self.emit("history", &history_status);
+        self.announce_dirty(false);
+        false
+    }
+
+    /// The `changed` event: the touched ids, the index entries of the touched tables, groups and
+    /// notes (groups last, in the diagram's order of groups, GR-10.1), the ids that no longer
+    /// exist and, for a schema change, the counts. `upserted` stays empty until the core keeps a
+    /// viewport (`viewport.set`).
+    fn announce_change(&mut self, touched: &[Id], schema_changed: bool) {
+        let Some(open) = self.open.as_ref() else {
+            return;
+        };
+        let document = &open.diagram;
+        let existing = collect_object_ids(document);
+        let mut index: Vec<IndexEntry> = touched
+            .iter()
+            .filter(|id| existing.contains_key(id.as_str()))
+            .filter_map(|id| index_entry_for(document, id, self.view))
+            .collect();
+        let group_position = |id: &str| {
+            document
+                .schema
+                .groups
+                .iter()
+                .position(|group| group.id == id)
+                .unwrap_or(usize::MAX)
+        };
+        let (mut groups, mut others): (Vec<IndexEntry>, Vec<IndexEntry>) = index
+            .drain(..)
+            .partition(|entry| entry.kind == IndexEntryKind::Group);
+        groups.sort_by_key(|entry| group_position(&entry.id));
+        others.extend(groups);
+        let removed: Vec<&Id> = touched
+            .iter()
+            .filter(|id| !existing.contains_key(id.as_str()))
+            .collect();
+        let mut payload = json!({
+            "revision": self.revision,
+            "ids": touched,
+            "upserted": [],
+            "index": others,
+            "removed": removed,
+            "schema_changed": schema_changed,
+        });
+        if schema_changed {
+            let tables = &document.schema.tables;
+            payload["counts"] = json!({
+                "tables": tables.len(),
+                "columns": tables.iter().map(|table| table.columns.len()).sum::<usize>(),
+                "relationships": document.schema.relationships.len(),
+            });
+        }
+        self.emit("changed", &payload);
     }
 
     /// Marks the current revision as saved, so `dirty` clears.

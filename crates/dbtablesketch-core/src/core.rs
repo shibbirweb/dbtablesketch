@@ -6,6 +6,7 @@
 
 use serde_json::{Map, Value, json};
 
+use crate::editing::EDITING_REQUESTS;
 use crate::ids::new_uuid_v7;
 use crate::protocol::{
     CoreFailure, ErrorCode, PROTOCOL_VERSION, REQUEST_TYPES, core_capabilities, event_message,
@@ -50,7 +51,9 @@ pub const CORE_VERSION: &str = crate::VERSION;
 /// `REQUEST_TYPES` without a handler here is `unsupported` by this core.
 fn request_handlers() -> impl Iterator<Item = (&'static str, RequestHandler)> {
     let hello: (&'static str, RequestHandler) = ("hello", hello);
-    std::iter::once(hello).chain(SESSION_REQUESTS)
+    std::iter::once(hello)
+        .chain(SESSION_REQUESTS)
+        .chain(EDITING_REQUESTS)
 }
 
 /// The names of the requests this core supports, in registry order.
@@ -109,6 +112,12 @@ impl Core {
         outgoing
     }
 
+    /// The state, for tests that set up a document directly.
+    #[cfg(test)]
+    pub(crate) fn state_for_tests(&mut self) -> &mut CoreState {
+        &mut self.state
+    }
+
     fn dispatch(
         &mut self,
         message: &Value,
@@ -152,7 +161,7 @@ impl Core {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// A fixed clock and counting random bytes, so results are the same every run.

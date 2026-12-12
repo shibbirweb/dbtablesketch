@@ -1,6 +1,8 @@
 //! Checks for the fields a request or operation sets (`field-checks.ts` in the TypeScript core):
 //! one check per field name, and the same `invalid_op` failures and messages.
 
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 
 use crate::protocol::{CoreFailure, ErrorCode};
@@ -15,6 +17,62 @@ pub const SETTINGS_FIELD_CHECKS: [(&str, FieldCheck); 5] = [
     ("comments_collapsed", Value::is_boolean),
     ("autosave_seconds", is_whole_number_or_null),
     ("relationship_style", is_relationship_style),
+];
+
+/// The fields `table.update` can set (`tableFieldChecks`).
+pub const TABLE_FIELD_CHECKS: [(&str, FieldCheck); 5] = [
+    ("name", Value::is_string),
+    ("comment", Value::is_string),
+    ("color", is_color_or_null),
+    ("alias", is_text_or_null),
+    ("schema_id", is_non_empty_text_or_null),
+];
+
+/// The fields of a new table (`newTableFieldChecks` in `defaults.ts`): the editable ones, its
+/// id, group and contents.
+pub const NEW_TABLE_FIELD_CHECKS: [(&str, FieldCheck); 11] = [
+    ("id", is_non_empty_text),
+    ("name", Value::is_string),
+    ("comment", Value::is_string),
+    ("color", is_color_or_null),
+    ("alias", is_text_or_null),
+    ("schema_id", is_non_empty_text_or_null),
+    ("group_id", is_non_empty_text_or_null),
+    ("columns", Value::is_array),
+    ("indexes", is_index_list),
+    ("checks", is_check_list),
+    ("records", is_records_or_null),
+];
+
+/// The fields `column.update` can set (`columnFieldChecks`).
+pub const COLUMN_FIELD_CHECKS: [(&str, FieldCheck); 11] = [
+    ("name", Value::is_string),
+    ("type", is_column_type),
+    ("nullable", Value::is_boolean),
+    ("primary_key", Value::is_boolean),
+    ("unique", Value::is_boolean),
+    ("auto_increment", Value::is_boolean),
+    ("identity", is_identity_or_null),
+    ("unsigned", Value::is_boolean),
+    ("default", is_default_or_null),
+    ("checks", is_check_list),
+    ("comment", Value::is_string),
+];
+
+/// The fields of a new column: the editable ones and its id.
+pub const NEW_COLUMN_FIELD_CHECKS: [(&str, FieldCheck); 12] = [
+    ("id", is_non_empty_text),
+    ("name", Value::is_string),
+    ("type", is_column_type),
+    ("nullable", Value::is_boolean),
+    ("primary_key", Value::is_boolean),
+    ("unique", Value::is_boolean),
+    ("auto_increment", Value::is_boolean),
+    ("identity", is_identity_or_null),
+    ("unsigned", Value::is_boolean),
+    ("default", is_default_or_null),
+    ("checks", is_check_list),
+    ("comment", Value::is_string),
 ];
 
 /// Checks every given field against its check; a field without one, or a value its check
@@ -88,6 +146,177 @@ fn is_table_color_setting(value: &Value) -> bool {
 
 fn is_relationship_style(value: &Value) -> bool {
     matches!(value.as_str(), Some("labels" | "crows_foot"))
+}
+
+fn is_text_or_null(value: &Value) -> bool {
+    value.is_null() || value.is_string()
+}
+
+fn is_non_empty_text_or_null(value: &Value) -> bool {
+    value.is_null() || is_non_empty_text(value)
+}
+
+fn is_color_or_null(value: &Value) -> bool {
+    value.is_null() || is_color(value)
+}
+
+/// The number of keys of an object, or `None` for anything else.
+fn key_count(value: &Value) -> Option<usize> {
+    value.as_object().map(Map::len)
+}
+
+/// A column default: `null`, or a string, expression, number or boolean literal (`isDefault`).
+pub fn is_default(value: &Value) -> bool {
+    let Some(fields) = value.as_object() else {
+        return false;
+    };
+    let given = fields.get("value");
+    match fields.get("kind").and_then(Value::as_str) {
+        Some("null") => fields.len() == 1,
+        Some("string" | "expression") => fields.len() == 2 && given.is_some_and(Value::is_string),
+        Some("number") => fields.len() == 2 && given.is_some_and(is_finite_number),
+        Some("boolean") => fields.len() == 2 && given.is_some_and(Value::is_boolean),
+        _ => false,
+    }
+}
+
+fn is_default_or_null(value: &Value) -> bool {
+    value.is_null() || is_default(value)
+}
+
+/// A check constraint: `id`, `name` (text or null) and `expression` (`isCheck`).
+pub fn is_check(value: &Value) -> bool {
+    key_count(value) == Some(3)
+        && is_non_empty_text(&value["id"])
+        && value.get("name").is_some_and(is_text_or_null)
+        && value["expression"].is_string()
+}
+
+fn is_check_list(value: &Value) -> bool {
+    value
+        .as_array()
+        .is_some_and(|checks| checks.iter().all(is_check))
+}
+
+/// An identity's finite `seed` and `increment` (`isIdentity`).
+pub fn is_identity(value: &Value) -> bool {
+    key_count(value) == Some(2)
+        && is_finite_number(&value["seed"])
+        && is_finite_number(&value["increment"])
+}
+
+fn is_identity_or_null(value: &Value) -> bool {
+    value.is_null() || is_identity(value)
+}
+
+/// A column part (with an optional MySQL prefix length of 1 or more) or an expression part
+/// (`isIndexPart`).
+pub fn is_index_part(value: &Value) -> bool {
+    let Some(fields) = value.as_object() else {
+        return false;
+    };
+    if !matches!(
+        fields.get("order").and_then(Value::as_str),
+        Some("asc" | "desc")
+    ) {
+        return false;
+    }
+    if fields.get("expression").is_some_and(Value::is_string) {
+        return fields.len() == 2;
+    }
+    if !fields.get("column_id").is_some_and(is_non_empty_text) {
+        return false;
+    }
+    match fields.get("length") {
+        None => fields.len() == 2,
+        Some(length) => {
+            fields.len() == 3
+                && is_whole_number(length)
+                && length.as_f64().is_some_and(|length| length >= 1.0)
+        }
+    }
+}
+
+/// An index with its six fields and at least one part (`isIndex`).
+pub fn is_index(value: &Value) -> bool {
+    key_count(value) == Some(6)
+        && is_non_empty_text(&value["id"])
+        && value.get("name").is_some_and(is_text_or_null)
+        && matches!(value["kind"].as_str(), Some("index" | "unique" | "primary"))
+        && value.get("method").is_some_and(is_text_or_null)
+        && value["parts"]
+            .as_array()
+            .is_some_and(|parts| !parts.is_empty() && parts.iter().all(is_index_part))
+        && value["comment"].is_string()
+}
+
+fn is_index_list(value: &Value) -> bool {
+    value
+        .as_array()
+        .is_some_and(|indexes| indexes.iter().all(is_index))
+}
+
+/// One cell of a sample record: null, text, a finite number, a boolean or `{ expression }`.
+fn is_record_value(value: &Value) -> bool {
+    value.is_null()
+        || value.is_string()
+        || is_finite_number(value)
+        || value.is_boolean()
+        || (key_count(value) == Some(1) && value["expression"].is_string())
+}
+
+/// Sample rows: `columns` (ids) and `rows` (lists of cells) (`isRecords`).
+pub fn is_records(value: &Value) -> bool {
+    key_count(value) == Some(2)
+        && value["columns"]
+            .as_array()
+            .is_some_and(|columns| columns.iter().all(is_non_empty_text))
+        && value["rows"].as_array().is_some_and(|rows| {
+            rows.iter().all(|row| {
+                row.as_array()
+                    .is_some_and(|cells| cells.iter().all(is_record_value))
+            })
+        })
+}
+
+fn is_records_or_null(value: &Value) -> bool {
+    value.is_null() || is_records(value)
+}
+
+/// The object `base` is, with `fields` written over it (`{ ...base, ...fields }`), read back as
+/// the model type. `fields` are checked first, so they make a valid object; a value the model
+/// still refuses fails with `invalid_op` naming `place`.
+pub fn with_fields<Target: Serialize + DeserializeOwned>(
+    base: &Target,
+    fields: &Map<String, Value>,
+    place: &str,
+) -> Result<Target, CoreFailure> {
+    let invalid = || {
+        CoreFailure::new(
+            ErrorCode::InvalidOp,
+            format!("{place}: the fields do not make a valid object"),
+        )
+    };
+    let mut combined = serde_json::to_value(base).map_err(|_| invalid())?;
+    let Value::Object(combined_fields) = &mut combined else {
+        return Err(invalid());
+    };
+    for (key, value) in fields {
+        combined_fields.insert(key.clone(), value.clone());
+    }
+    serde_json::from_value(combined).map_err(|_| invalid())
+}
+
+/// Checks the fields of an update operation and returns `target` with them applied
+/// (`applyFieldChanges`); the caller puts the result in the document through the recorder.
+pub fn with_field_changes<Target: Serialize + DeserializeOwned>(
+    target: &Target,
+    fields: Option<&Value>,
+    checks: &[(&str, FieldCheck)],
+    place: &str,
+) -> Result<Target, CoreFailure> {
+    let checked = check_fields(fields.unwrap_or(&Value::Null), checks, place)?;
+    with_fields(target, checked, place)
 }
 
 /// A column type: a named enum (`enum_id`, `array_dims`) or a named type with params.

@@ -4,6 +4,7 @@
 //! it needs is listed, so the list holds only what the core really implements.
 
 use crate::core::supported_request_types;
+use crate::operations::OPERATIONS;
 
 /// The formats `open` reads. SQL, DBML and Rails join with their importers.
 pub const OPEN_FORMATS: [&str; 1] = ["dbtablesketch"];
@@ -11,14 +12,18 @@ pub const OPEN_FORMATS: [&str; 1] = ["dbtablesketch"];
 /// The formats `serialize` writes.
 pub const SERIALIZE_FORMATS: [&str; 1] = ["dbtablesketch"];
 
-/// The capabilities, in the TypeScript core's order: requests, then formats.
+/// The capabilities, in the TypeScript core's order: requests, operations, then formats.
 pub fn core_capabilities() -> Vec<String> {
     let requests = supported_request_types().map(str::to_string);
+    let operations = OPERATIONS
+        .iter()
+        .map(|operation| format!("op:{}", operation.name()));
     let open_formats = OPEN_FORMATS.iter().map(|format| format!("open:{format}"));
     let serialize_formats = SERIALIZE_FORMATS
         .iter()
         .map(|format| format!("serialize:{format}"));
     requests
+        .chain(operations)
         .chain(open_formats)
         .chain(serialize_formats)
         .collect()
@@ -27,15 +32,19 @@ pub fn core_capabilities() -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::operations::OPERATION_TYPES;
     use crate::protocol::REQUEST_TYPES;
 
     #[test]
     fn every_capability_is_a_known_request_or_a_format() {
         for capability in core_capabilities() {
             let is_format = capability.starts_with("open:") || capability.starts_with("serialize:");
+            let is_operation = capability
+                .strip_prefix("op:")
+                .is_some_and(|name| OPERATION_TYPES.contains(&name));
             assert!(
-                is_format || REQUEST_TYPES.contains(&capability.as_str()),
-                "{capability} is not a request or a format"
+                is_format || is_operation || REQUEST_TYPES.contains(&capability.as_str()),
+                "{capability} is not a request, an operation or a format"
             );
         }
     }
@@ -52,6 +61,11 @@ mod tests {
             "stats",
             "diagram.summary",
             "cancel",
+            "apply",
+            "undo",
+            "redo",
+            "op:table.add",
+            "op:column.move",
             "open:dbtablesketch",
             "serialize:dbtablesketch",
         ] {

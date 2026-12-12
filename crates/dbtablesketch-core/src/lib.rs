@@ -6,10 +6,14 @@
 
 pub mod core;
 pub mod defaults;
+pub mod document_lookup;
+pub mod editing;
 pub mod field_checks;
 pub mod file_format;
+pub mod geometry;
 pub mod ids;
 pub mod model;
+pub mod operations;
 pub mod protocol;
 pub mod session;
 pub mod timestamps;
