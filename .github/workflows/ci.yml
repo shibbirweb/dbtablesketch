@@ -75,6 +75,9 @@ jobs:
         name: Core has no I/O crates (CR-03.11)
         run: bun scripts/ci/core-has-no-io.ts
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: sqlparser is pinned exactly (CR-03.12)
+        run: bun scripts/ci/exact-crate-pins.ts
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: Core builds for WebAssembly (CR-03.11)
         run: cargo build -p dbtablesketch-core --target wasm32-unknown-unknown --locked
       # core.wasm leaves the importers out (D11), so the core must build and pass its tests without them.
