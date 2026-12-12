@@ -40,7 +40,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/phase-1b-criteria` (the only feature worktree) | 2026-12-12 |
 | Branch | `docs/phase-1b-criteria` from `origin/develop` at `e6c2010`; each part pulls it first | 2026-12-12 |
 | Commits | `docs:[#650] summary` | 2026-12-12 |
-| Pull request | opened by the adviser as a draft after the plan commit (number in Handoff); part 7 marks it ready | 2026-12-12 |
+| Pull request | #658 (draft; part 7 marks it ready) | 2026-12-12 |
 | CI | every part | 2026-12-12 |
 | Issues | #650 (PLAN-05, the task, milestone 0.2.0, created by the roadmap sync); part sub-issues #651 to #657 (label `part`); the feature issues are listed per part | 2026-12-12 |
 | Criteria | written here, none ticked: every new criterion is `- [ ]` | 2026-12-12 |
@@ -97,5 +97,5 @@ None beyond the acceptance files and the decision docs each part names. Handoff 
 - Left: parts 1 to 7.
 - Decisions: D1 to D4.
 - Files: this folder, `scripts/roadmap/config.ts`, `scripts/roadmap/roadmap-issue-numbers.json`.
-- Pull request: see the Base row (the adviser adds the number after opening it).
+- Pull request: #658 (draft).
 - Open questions: none.
