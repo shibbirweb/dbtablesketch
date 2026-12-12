@@ -274,16 +274,19 @@ palette.
 - DM-07 Launchpad screen for new, empty diagrams
 - DM-08 Diagram name and description (edit modal on the dashboard)
 - DM-09 Public diagrams show a visibility badge in the editor navbar
-- DM-03 Save button (always available) plus autosave every 5 minutes, on by
-  default, switchable in File > Diagram settings. Autosave is off while
-  real-time collaboration is active
+- DM-03 Save button (always available) plus autosave about a second after
+  editing stops and at least every 20 seconds (as static mode, PG-17), on
+  by default, switchable in File > Diagram settings with an interval of 20
+  seconds, 1 minute or 5 minutes. Autosave is off while real-time
+  collaboration is active
 - DM-04 Make a copy (from dashboard card menu or File > Make a copy): into a
   new diagram or appended into an existing one; across teams if allowed
-- DM-05 Diagram settings dialog: name (renaming changes the URL slug and can
-  break external links), description (with "Generate with AI"), view access
-  (public or private), database driver, editor config: default table color
-  (a chosen color or auto assign), default column datatype with params,
-  table comments collapsed, autosave on or off and its interval
+- DM-05 Diagram settings dialog: name (the URL is `/d/<id>` with no slug,
+  so renaming never breaks a link; decided 2026-12-12), description (with
+  "Generate with AI"), view access (public or private), database driver
+  (changed from the status bar badge, DB-14), editor config: default table
+  color (a chosen color or auto assign), default column datatype with
+  params, table comments collapsed, autosave on or off and its interval
 - DM-06 Multiple teams per user; choose team when saving
 
 ## 13. No-account playground (static mode)

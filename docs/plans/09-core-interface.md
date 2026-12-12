@@ -572,7 +572,7 @@ interface StorageAdapter {
 | --- | --- | --- |
 | `BrowserStorage` | static | IndexedDB; Save writes here |
 | `FileStorage` | static | Save to file: File System Access API where supported, download elsewhere; writes a linked diagram's file on Save (PG-09.5 to PG-09.8) |
-| `ServerStorage` | server | REST API, autosave every `autosave_seconds` while `dirty` |
+| `ServerStorage` | server | REST API (SV-06); while `dirty`, autosave about a second after editing stops and at least every `autosave_seconds` (DM-03) |
 | Cloud providers | static, server | Phase 5, after the stable release (D19): one adapter per provider in a registry (PG-12 Google Drive, PG-13 OneDrive and SharePoint, PG-14 Dropbox, PG-15 GitHub), each linked like a file |
 
 Save flow: UI calls `serialize`, passes the bytes to the adapter, then marks
