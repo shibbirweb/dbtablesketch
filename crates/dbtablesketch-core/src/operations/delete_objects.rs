@@ -1,0 +1,159 @@
+//! Deleting objects, shared by the `*.delete` operations and, later, `objects.delete`
+//! (`delete-objects.ts` in the TypeScript core). Each delete also removes what depends on the
+//! object (`09-core-interface.md`, Operations): a table's relationships and layout, a column's
+//! index parts, relationships and sample data.
+
+use serde_json::Value;
+
+use super::OperationContext;
+use crate::document_lookup::{ids_in_table, owned_ids, require_column};
+use crate::model::{Diagram, Id, Index, IndexPart, Records, Relationship, Table};
+use crate::protocol::CoreFailure;
+
+fn tables(document: &mut Diagram) -> &mut Vec<Table> {
+    &mut document.schema.tables
+}
+
+fn relationships(document: &mut Diagram) -> &mut Vec<Relationship> {
+    &mut document.schema.relationships
+}
+
+/// Removes the relationship at `position` and its layout entry.
+pub fn remove_relationship(context: &mut OperationContext<'_>, position: usize) {
+    let relationship = &context.document.schema.relationships[position];
+    let touched: [Id; 3] = [
+        relationship.id.clone(),
+        relationship.from.table_id.clone(),
+        relationship.to.table_id.clone(),
+    ];
+    context
+        .recorder
+        .remove_at(context.document, relationships, position);
+    context.recorder.remove_entry(
+        context.document,
+        |document| &mut document.layout.relationships,
+        &touched[0],
+    );
+    context.change.touch(touched.iter().map(String::as_str));
+    context.change.mark_schema_changed();
+}
+
+/// Removes the relationships that `uses` picks, last first so earlier positions stay valid.
+fn remove_relationships_where(
+    context: &mut OperationContext<'_>,
+    uses: impl Fn(&Relationship) -> bool,
+) {
+    for position in (0..context.document.schema.relationships.len()).rev() {
+        if uses(&context.document.schema.relationships[position]) {
+            remove_relationship(context, position);
+        }
+    }
+}
+
+/// Deletes the table at `table_position` with its relationships and layout entry.
+pub fn delete_table(context: &mut OperationContext<'_>, table_position: usize) {
+    let table = &context.document.schema.tables[table_position];
+    let table_id = table.id.clone();
+    let touched = owned_ids(ids_in_table(table));
+    let group_id = table.group_id.clone();
+    remove_relationships_where(context, |relationship| {
+        relationship.from.table_id == table_id || relationship.to.table_id == table_id
+    });
+    context.recorder.remove_entry(
+        context.document,
+        |document| &mut document.layout.tables,
+        &table_id,
+    );
+    context
+        .recorder
+        .remove_at(context.document, tables, table_position);
+    context.change.touch(touched.iter().map(String::as_str));
+    context.change.touch(group_id.as_deref());
+    context.change.mark_schema_changed();
+}
+
+/// Deletes a column with its relationships, its parts of indexes (an index left with none goes
+/// too) and its sample data values.
+pub fn delete_column(
+    context: &mut OperationContext<'_>,
+    column_id: Option<&Value>,
+) -> Result<(), CoreFailure> {
+    let place = require_column(context.document, column_id)?;
+    let table_position = place.table_position;
+    let column = place.column(context.document);
+    let column_id = column.id.clone();
+    let check_ids: Vec<Id> = column.checks.iter().map(|check| check.id.clone()).collect();
+    let table_id = place.table(context.document).id.clone();
+    remove_relationships_where(context, |relationship| {
+        relationship.from.column_ids.contains(&column_id)
+            || relationship.to.column_ids.contains(&column_id)
+    });
+    let index_count = context.document.schema.tables[table_position].indexes.len();
+    for index_position in (0..index_count).rev() {
+        let index = &context.document.schema.tables[table_position].indexes[index_position];
+        let index_id = index.id.clone();
+        let parts: Vec<IndexPart> = index
+            .parts
+            .iter()
+            .filter(|part| !matches!(part, IndexPart::Column { column_id: part_column, .. } if *part_column == column_id))
+            .cloned()
+            .collect();
+        if parts.is_empty() {
+            context.recorder.remove_at(
+                context.document,
+                move |document| -> &mut Vec<Index> {
+                    &mut document.schema.tables[table_position].indexes
+                },
+                index_position,
+            );
+            context.change.touch([index_id.as_str()]);
+        } else if parts.len() != index.parts.len() {
+            context.recorder.replace(
+                context.document,
+                move |document| {
+                    &mut document.schema.tables[table_position].indexes[index_position].parts
+                },
+                parts,
+            );
+            context.change.touch([index_id.as_str()]);
+        }
+    }
+    let records = &context.document.schema.tables[table_position].records;
+    if let Some(records) = records
+        && let Some(records_position) = records.columns.iter().position(|id| *id == column_id)
+    {
+        let filtered = Records {
+            columns: without_position(&records.columns, records_position),
+            rows: records
+                .rows
+                .iter()
+                .map(|row| without_position(row, records_position))
+                .collect(),
+        };
+        context.recorder.replace(
+            context.document,
+            move |document| &mut document.schema.tables[table_position].records,
+            Some(filtered),
+        );
+    }
+    context.recorder.remove_at(
+        context.document,
+        move |document| &mut document.schema.tables[table_position].columns,
+        place.column_position,
+    );
+    context.change.touch([column_id.as_str()]);
+    context.change.touch(check_ids.iter().map(String::as_str));
+    context.change.touch([table_id.as_str()]);
+    context.change.mark_schema_changed();
+    Ok(())
+}
+
+/// The values without the one at `position`.
+fn without_position<Item: Clone>(values: &[Item], position: usize) -> Vec<Item> {
+    values
+        .iter()
+        .enumerate()
+        .filter(|(value_position, _)| *value_position != position)
+        .map(|(_, value)| value.clone())
+        .collect()
+}

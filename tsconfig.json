@@ -4,5 +4,5 @@
     "types": ["bun"],
     "noEmit": true
   },
-  "include": ["scripts/**/*.ts", "*.config.js", "*.config.ts"]
+  "include": ["scripts/**/*.ts", "crates/**/*.ts", "*.config.js", "*.config.ts"]
 }

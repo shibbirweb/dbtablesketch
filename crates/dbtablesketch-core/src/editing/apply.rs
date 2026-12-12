@@ -1,0 +1,244 @@
+//! Editing and history requests: `apply`, `undo` and `redo` (`09-core-interface.md`, Editing and
+//! History; `editing-requests.ts` and `run-operations.ts` in the TypeScript core). A batch runs
+//! all or nothing: when one operation fails, everything the batch changed so far is rolled back.
+
+use serde_json::{Map, Value, json};
+
+use super::change_recorder::{ChangeRecorder, UndoStep, undo_all};
+use super::history::HistoryEntry;
+use crate::core::{CoreEnvironment, RequestHandler};
+use crate::model::{Diagram, Id};
+use crate::operations::{ChangeTracker, OPERATION_TYPES, OperationContext, find_operation};
+use crate::protocol::{CoreFailure, ErrorCode};
+use crate::session::CoreState;
+
+/// The editing requests by name, for the core's request registry.
+pub const EDITING_REQUESTS: [(&str, RequestHandler); 3] = [
+    ("apply", apply_request),
+    ("undo", undo_request),
+    ("redo", redo_request),
+];
+
+/// What a batch did: how to take it back, what it touched and the ids it made.
+#[derive(Debug)]
+pub struct BatchResult {
+    /// How to take the batch back, oldest first.
+    pub undo_steps: Vec<UndoStep>,
+    /// The touched ids and whether the schema changed.
+    pub change: ChangeTracker,
+    /// Ids the core made while running the batch, in order.
+    pub created_ids: Vec<Id>,
+}
+
+/// Runs the batch on the document. `make_id` makes ids for objects the core creates;
+/// `replay_ids` (from a redo) hands back the ids the first run made, in order, before `make_id`
+/// is asked for more. A failure rolls the batch back and carries `details.op_index`.
+pub fn run_operations(
+    document: &mut Diagram,
+    operations: &[Value],
+    make_id: &mut dyn FnMut() -> Id,
+    replay_ids: &[Id],
+) -> Result<BatchResult, CoreFailure> {
+    let mut recorder = ChangeRecorder::new();
+    let mut change = ChangeTracker::new();
+    let mut created_ids: Vec<Id> = Vec::new();
+    let mut new_id = || {
+        let id = replay_ids
+            .get(created_ids.len())
+            .cloned()
+            .unwrap_or_else(&mut *make_id);
+        created_ids.push(id.clone());
+        id
+    };
+    let mut outcome = Ok(());
+    for (position, operation) in operations.iter().enumerate() {
+        let mut context = OperationContext {
+            document: &mut *document,
+            recorder: &mut recorder,
+            change: &mut change,
+            new_id: &mut new_id,
+        };
+        if let Err(failure) = run_operation(operation, &mut context) {
+            outcome = Err(with_operation_position(failure, position));
+            break;
+        }
+    }
+    if let Err(failure) = outcome {
+        recorder.roll_back(document);
+        return Err(failure);
+    }
+    Ok(BatchResult {
+        undo_steps: recorder.into_steps(),
+        change,
+        created_ids,
+    })
+}
+
+/// Runs one operation through its registered type; an operation without one is `unsupported`.
+fn run_operation(operation: &Value, context: &mut OperationContext<'_>) -> Result<(), CoreFailure> {
+    let no_fields = Map::new();
+    let fields = operation.as_object().unwrap_or(&no_fields);
+    let name = fields.get("op").and_then(Value::as_str).unwrap_or_default();
+    let Some(handler) = find_operation(name) else {
+        return Err(CoreFailure::with_details(
+            ErrorCode::Unsupported,
+            format!("This core does not support the {name} operation yet"),
+            Map::from_iter([("op".to_string(), json!(name))]),
+        ));
+    };
+    handler.apply(fields, context)
+}
+
+/// The failure with `op_index` added to its details.
+fn with_operation_position(mut failure: CoreFailure, position: usize) -> CoreFailure {
+    failure
+        .details
+        .get_or_insert_with(Map::new)
+        .insert("op_index".to_string(), json!(position));
+    failure
+}
+
+/// Checks `ops`: a list of at least one operation, each with a known name.
+fn require_operations(value: Option<&Value>) -> Result<&Vec<Value>, CoreFailure> {
+    let Some(operations) = value
+        .and_then(Value::as_array)
+        .filter(|ops| !ops.is_empty())
+    else {
+        return Err(CoreFailure::new(
+            ErrorCode::InvalidRequest,
+            "apply needs a list of at least one operation in ops",
+        ));
+    };
+    for (position, operation) in operations.iter().enumerate() {
+        let Some(name) = operation.get("op").and_then(Value::as_str) else {
+            return Err(CoreFailure::with_details(
+                ErrorCode::InvalidRequest,
+                format!("Operation {position} has no op name"),
+                Map::from_iter([("op_index".to_string(), json!(position))]),
+            ));
+        };
+        if !OPERATION_TYPES.contains(&name) {
+            return Err(CoreFailure::with_details(
+                ErrorCode::InvalidOp,
+                format!("Unknown operation {name}"),
+                Map::from_iter([
+                    ("op".to_string(), json!(name)),
+                    ("op_index".to_string(), json!(position)),
+                ]),
+            ));
+        }
+    }
+    Ok(operations)
+}
+
+/// The step `apply_as_one_step` added: whether the issues changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AppliedStep {
+    /// `issues_changed` of the `apply` result.
+    pub issues_changed: bool,
+}
+
+/// Runs the operations as one undo step and announces the change. `apply` and, later, the
+/// requests that edit through operations (`layout.auto`) share it.
+pub fn apply_as_one_step(
+    state: &mut CoreState,
+    environment: &mut dyn CoreEnvironment,
+    label: &str,
+    merge_key: Option<String>,
+    operations: &[Value],
+) -> Result<AppliedStep, CoreFailure> {
+    let document = state.require_editable_document_mut("apply")?;
+    let batch = run_operations(document, operations, &mut || environment.new_id(), &[])?;
+    let touched = batch.change.touched().to_vec();
+    let schema_changed = batch.change.is_schema_changed();
+    state.history.record(HistoryEntry {
+        label: label.to_string(),
+        merge_key,
+        operations: operations.to_vec(),
+        undo_steps: batch.undo_steps,
+        created_ids: batch.created_ids,
+        touched: touched.clone(),
+        schema_changed,
+    });
+    let issues_changed = state.commit_change(&touched, schema_changed, environment);
+    Ok(AppliedStep { issues_changed })
+}
+
+fn apply_request(
+    payload: &Map<String, Value>,
+    state: &mut CoreState,
+    environment: &mut dyn CoreEnvironment,
+) -> Result<Value, CoreFailure> {
+    state.require_editable_document("apply")?;
+    let Some(label) = payload.get("label").and_then(Value::as_str) else {
+        return Err(CoreFailure::new(
+            ErrorCode::InvalidRequest,
+            "apply needs a label for the undo history",
+        ));
+    };
+    let merge_key = match payload.get("merge_key") {
+        Some(Value::Null) => None,
+        Some(Value::String(merge_key)) => Some(merge_key.clone()),
+        _ => {
+            return Err(CoreFailure::new(
+                ErrorCode::InvalidRequest,
+                "merge_key must be a string or null",
+            ));
+        }
+    };
+    let operations = require_operations(payload.get("ops"))?;
+    let applied = apply_as_one_step(state, environment, label, merge_key, operations)?;
+    Ok(json!({
+        "revision": state.revision,
+        "issues_changed": applied.issues_changed,
+    }))
+}
+
+fn undo_request(
+    _payload: &Map<String, Value>,
+    state: &mut CoreState,
+    environment: &mut dyn CoreEnvironment,
+) -> Result<Value, CoreFailure> {
+    state.require_editable_document("undo")?;
+    let Some(mut entry) = state.history.take_next_undo() else {
+        return Err(CoreFailure::new(
+            ErrorCode::InvalidRequest,
+            "Nothing to undo",
+        ));
+    };
+    let document = state.require_editable_document_mut("undo")?;
+    undo_all(std::mem::take(&mut entry.undo_steps), document);
+    let touched = entry.touched.clone();
+    let schema_changed = entry.schema_changed;
+    state.history.undone(entry);
+    state.commit_change(&touched, schema_changed, environment);
+    Ok(json!({ "revision": state.revision }))
+}
+
+fn redo_request(
+    _payload: &Map<String, Value>,
+    state: &mut CoreState,
+    environment: &mut dyn CoreEnvironment,
+) -> Result<Value, CoreFailure> {
+    state.require_editable_document("redo")?;
+    let Some(entry) = state.history.next_redo() else {
+        return Err(CoreFailure::new(
+            ErrorCode::InvalidRequest,
+            "Nothing to redo",
+        ));
+    };
+    let operations = entry.operations.clone();
+    let created_ids = entry.created_ids.clone();
+    let touched = entry.touched.clone();
+    let schema_changed = entry.schema_changed;
+    let document = state.require_editable_document_mut("redo")?;
+    let batch = run_operations(
+        document,
+        &operations,
+        &mut || environment.new_id(),
+        &created_ids,
+    )?;
+    state.history.redone(batch.undo_steps);
+    state.commit_change(&touched, schema_changed, environment);
+    Ok(json!({ "revision": state.revision }))
+}
