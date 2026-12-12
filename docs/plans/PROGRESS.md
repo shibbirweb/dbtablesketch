@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 352 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12) |
+| **Feature acceptance** | 0 / 175 features accepted, 355 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 184 Todo, 149 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -88,12 +88,16 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     `archive/wasm-bundle-size/`). The Phase 1b criteria merged (#658
     for PLAN-05 #650, seven parts, `archive/phase-1b-criteria/`): 182
     criteria for the 20 features, D3's server crates and D6 decided.
-    Next: build in the plan's order (UI first, then the Rust core swapped
-    in, then the server): CR-03, the Rust core crate, split into tasks
-    (model and file format with CR-06's upgrades; operations and the
-    conformance suite natively; validation; SQL import with the #306
-    splitter and reader; exports; search and layout), then CR-04, then
-    SV-01 onward. Owner points from #307 (adviser's defaults
+    Building in the plan's order (UI first, then the Rust core swapped
+    in, then the server). CR-03, the Rust core crate, in tasks: the model
+    and file format merged (#663: CR-03.1, CR-03.2, CR-03.11; serde
+    model, reader with upgrades, newer files read-only, a small schema
+    checker, CI checks for I/O crates, a WebAssembly build and crate
+    licenses). Next: operations and the conformance suite natively
+    (CR-03.3; the writer should refuse a document that breaks the schema
+    as `writeDiagramFile` does), then validation, SQL import with the
+    #306 splitter and reader, exports, search and layout, `ts-rs`
+    (CR-03.13); then CR-04, then SV-01 onward. Owner points from #307 (adviser's defaults
     meanwhile): the DBML parser lives where code mode runs (D15); brotli
     through a Cloudflare rule not tried (gzip assumed).
 3. #513 (Dependabot security updates) moved to milestone 1.0.0: the
@@ -117,9 +121,18 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-12): nothing. The Phase 1b criteria merged and
-  folded (#658, this fold; part issues #651 to #657); CR-03 next (Next
-  up 2).
+- In flight (2026-12-12): nothing. The Rust core's model and file
+  format merged and folded (#663 for #252, part issues #660 to #662;
+  plan in `archive/rust-core-model/`; adviser's and parts' choices in
+  its README D1 to D9: numbers as `f64` written as `JSON.stringify`
+  does, a small JSON Schema checker instead of a schema crate, newer
+  files pruned to known parts, crate licenses through the JavaScript
+  allow list instead of cargo-deny). Next: CR-03's operations task (Next
+  up 2). Part sessions twice stopped on auto mode: a glob path outside
+  the worktree (a prompt only a person can answer; the tab was restarted)
+  and a deliberate bad dependency (sent the tab another way).
+- The Phase 1b criteria merged and folded (#658, #659; part issues #651
+  to #657).
   - Adviser's and parts' choices the owner may change, from
     `phase-1b-criteria` (D1 to D41 in its README): own `sessions` table,
     30 days idle (D9); optional setup token (D10); sign-in rate limit
@@ -717,3 +730,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   parts, six on Opus and one on Sonnet): 182 criteria for the 20 Phase 1b
   features, D3's server crates and D6 decided, 352 / 537; the roadmap
   synced (22 issue bodies), the plan archived. CR-03 next.
+- 2026-12-12: The Rust core's model and file format merged (#663 for
+  #252, three parts: two on Opus, one on Sonnet): CR-03.1, CR-03.2 and
+  CR-03.11 ticked, 355 / 537; the plan archived. CR-03's operations task
+  next.

@@ -42,3 +42,4 @@ start.
 | [sqlparser-coverage](sqlparser-coverage/README.md) | #645 (the fold; spike #306, code on `spike/sqlparser-coverage`, never merged) | none: D3 SQL DDL parsing decided, sqlparser-rs with named workarounds |
 | [wasm-bundle-size](wasm-bundle-size/README.md) | #649 (the fold; spike #307, code on `spike/wasm-bundle-size`, never merged) | none: D10 WASM build settings and D11 split and target confirmed |
 | [phase-1b-criteria](phase-1b-criteria/README.md) | #658 | none ticked: 182 Phase 1b criteria written (CR-03, CR-04, SV-01 to SV-09, AC-01, AC-02, DM-01, DM-03, DM-05, DM-07, DM-08, DM-10, DM-11, DR-05, WS-07); D3 and D6 decided |
+| [rust-core-model](rust-core-model/README.md) | #663 | CR-03.1, CR-03.2, CR-03.11 |
