@@ -98,5 +98,5 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Decisions: D8 to D10.
 - Files: `crates/dbtablesketch-core/src/{core.rs,defaults.rs,document_lookup.rs,field_checks.rs,geometry.rs,lib.rs}`, `src/editing/`, `src/operations/`, `src/protocol/{mod.rs,capabilities.rs,palette.rs}`, `src/session/mod.rs`, `crates/dbtablesketch-core-harness/passing-checks.txt`.
 - Pull request: #670 (draft).
-- CI: see the update below once it ran on this part's commit.
+- CI on `508c7b7`: all 29 check runs done, 28 pass and `acceptance` is skipped as usual. The three `rust` jobs pass (CR-03.3 in the Ubuntu job: 34 checks, none failing) and so does CodeQL. `performance` failed the first time on PF-01.5 with 2,000 tables (the 50 ms task budget, the known near-flake; this part changes nothing in `apps/web`) and passed on its one re-run, and `passed` with it.
 - Open questions: none. No TypeScript core bug found.
