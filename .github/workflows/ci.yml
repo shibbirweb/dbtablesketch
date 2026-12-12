@@ -77,6 +77,13 @@ jobs:
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: Core builds for WebAssembly (CR-03.11)
         run: cargo build -p dbtablesketch-core --target wasm32-unknown-unknown --locked
+      # core.wasm leaves the importers out (D11), so the core must build and pass its tests without them.
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: Core builds without the import feature (D11)
+        run: |
+          cargo build -p dbtablesketch-core --no-default-features --locked
+          cargo build -p dbtablesketch-core --target wasm32-unknown-unknown --no-default-features --locked
+          cargo test -p dbtablesketch-core --no-default-features --locked --lib
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: Crate licenses
         run: bun scripts/ci/crate-licenses.ts
