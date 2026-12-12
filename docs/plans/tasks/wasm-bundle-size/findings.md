@@ -131,3 +131,76 @@ With part 1's `import.wasm` (build E, 530,317 gzip and 404,332 brotli without `w
 | `wasm-opt -Oz` (B) | 815,800 to 1,282,843 | 40.8% to 64.1% | 638,554 to 1,028,979 | 31.9% to 51.4% |
 
 Even the high estimate, gzip with `wasm-opt`, stays at about two thirds of the 2 MB target, and brotli at about half. The startup cost is `core.wasm` alone, about 230 to 690 KB gzip (184 to 580 KB brotli) plus 2 KB of glue; `import.wasm` (about 400 to 560 KB compressed) is the larger of the two modules unless the core lands at the high end. Part 3 judges the split boundary and the budgets from these numbers.
+
+## Serving (part 3)
+
+`spikes/wasm-bundle-size/check-wasm-serving.ts` requested each file with curl (`User-Agent: wasm-serving-check`) on 2026-12-12, once with `Accept-Encoding: gzip, br` and once with Chrome's `gzip, deflate, br, zstd`; both gave the same answer for every file, so one row each. Received is the body as it arrived, against the spike's gzip 9 or brotli 11 of the decoded file. Copied from `spikes/wasm-bundle-size/results/wasm-serving.md`; the responses are in `~/prefetch/dbtablesketch/wasm-bundle-size/serving/`.
+
+| Host | File | Content-Type | Content-Encoding | Received | Decoded | Received over gzip 9 or brotli 11 |
+|---|---|---|---|---:|---:|---:|
+| GitHub Pages (`webassembly.github.io`) | `wabt/demo/libwabt.wasm` | `application/wasm` | gzip | 212,896 | 628,731 | 1.012 |
+| GitHub Pages, custom domain (`www.egui.rs`) | `egui_demo_app_bg.wasm` | `application/wasm` | gzip | 4,575,597 | 12,116,090 | 1.008 |
+| GitHub Pages (`mdn.github.io`) | `simple.wasm`, 83 bytes | `application/wasm` | none | 83 | 83 | not compressed |
+| Cloudflare in front of GitHub Pages (`sql.js.org`), our setup | `dist/sql-wasm.wasm` | `application/wasm` | gzip | 340,201 | 688,280 | 1.011 |
+| Cloudflare (`cdnjs.cloudflare.com`) | `sql.js/1.10.3/sql-wasm.wasm` | `application/wasm` | br | 277,332 | 655,300 | 1.000 |
+| Cloudflare (`unpkg.com`) | `sql.js@1.10.3/dist/sql-wasm.wasm` | `application/wasm` | gzip | 321,497 | 655,300 | 1.003 |
+| Our site (`shibbir.me`, Cloudflare in front of GitHub Pages) | `app/_app/immutable/entry/start.DUSFMBHj.js` | `application/javascript; charset=utf-8` | gzip | 339 | 653 | 1.000 |
+
+- **GitHub Pages compresses `application/wasm` with gzip only**, never brotli or zstd, at about gzip level 9 (0.8% to 1.2% over the spike's gzip 9), and leaves tiny files alone. GitHub's Pages documentation says nothing on compression or content types (the three pages checked are in the results file), so this rests on the responses only.
+- **Cloudflare in front of GitHub Pages passes GitHub's gzip through** for `.wasm` (`sql.js.org`) and for our own `.js`, even when the request offers br and zstd. Cloudflare's documentation lists `application/wasm` among the types it compresses and says: "If your origin server responds to a Cloudflare request using Brotli/Gzip compression, we will keep the same compression in the response sent to the website visitor". Brotli (cdnjs) needs an origin that is not GitHub Pages or a Cloudflare compression rule (verify; not tried, this part deploys nothing).
+- **The content type is right for `instantiateStreaming`** on every host: `application/wasm`. Still check it on the first deploy of a real `.wasm` (D10).
+- So the size that counts is gzip, and the spike's gzip 9 matches what users download within about 1%. Brotli numbers are not served on our setup.
+
+## Build (part 3)
+
+- **No `wasm-opt`.** `spikes/wasm-bundle-size/try-wasm-opt-flags.ts` (`results/wasm-opt-flags.md`) ran six settings on both stand-ins. Against no `wasm-opt`, gzip: `-Oz` +31,839 (import) and +14,573 (core); `-Oz --converge` +28,594 and +14,366; `-Os` +31,679 and +14,377; `-O2` +34,053 and +15,870; `-O1` -2,623 and -109. Only `-O1` is smaller, by 0.5% and 0.1%, for a binaryen dependency and 4.3 s per build; not worth a tool. The run rebuilt parts 1 and 2's files with the same raw and gzip bytes (brotli of the core differs by 4 to 38 bytes from part 2's).
+- **Profile** in the root `Cargo.toml`, so the server's `release` keeps speed and unwinding:
+  `[profile.wasm-release]` with `inherits = "release"`, `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"`, `strip = true`; built with `cargo build --profile wasm-release --target wasm32-unknown-unknown`.
+- **sqlparser** `=0.64.0` with `default-features = false, features = ["std"]` (no `recursive-protection`: 2.5 KB and it protects nothing in WebAssembly, part 1).
+- **Tools to pin.** `wasm-bindgen = "=0.2.130"` in the crate and the CLI at 0.2.130. On GitHub Actions the simpler install is the release binary `wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz` from `github.com/wasm-bindgen/wasm-bindgen` releases, checked against its `.sha256sum` asset (both listed for 0.2.130): no compile and no cache, where `cargo install --locked wasm-bindgen-cli --version 0.2.130` compiles it on every cache miss (time not measured). The Docker builder can use the `aarch64` or `x86_64` musl asset the same way. `rust-toolchain.toml` adds `targets = ["wasm32-unknown-unknown"]`. No binaryen.
+
+## Split (part 3)
+
+Startup `.wasm` bytes, gzip, no `wasm-opt` (build E): `core.wasm` estimated 229,334 to 690,197 (part 2), `import.wasm` 530,317 (part 1). Glue is in the JavaScript bundle (2,164 and 2,295 gzip).
+
+| Option | Startup gzip | Later | Every visit |
+|---|---:|---|---:|
+| Keep: core at startup, import prefetched when idle | 229,334 to 690,197 | import 530,317 in the background | 759,651 to 1,220,514 |
+| Merge into one module | about 735,661 to 1,220,514 | nothing | the same, less at most about 23,990 |
+| Import only on the first import | 229,334 to 690,197 | 530,317 when the user first imports | 229,334 to 690,197 without an import |
+
+The merge saves at most one copy of the runtime (step 0, 7,190) and of serde_json's generic part (about 16,800 by share, part 2), an estimate. Keeping the split takes 530,317 bytes, 43% to 70% of the WASM, off the startup path: at 1 Mbit/s that is about 4.2 s less before the editor works, at 10 Mbit/s 0.4 s. Loading only on the first import makes that import wait the same 4.2 s on a slow connection, which the prefetch exists to avoid; the prefetch costs those bytes to users who never import, which a low priority fetch and skipping it under Save-Data limit (`navigator.connection.saveData`, Chromium only (verify)). A separate import instance also holds no document: a parser that overflows the stack (part 1) or panics (a trap, with `panic = "abort"`) is replaced by a fresh instance without losing the diagram held in `core.wasm`. DBML and the Rails importer will make `import.wasm` larger, which argues for the split, not against it; but Phase 2's code mode (D15) parses DBML on every edit, so the DBML parser goes where code mode runs, and if that is `core.wasm` the DBML importer should use it there instead of a second copy in `import.wasm`.
+
+**Choice: keep the split** (D11 as decided), with the prefetch at low priority once the editor is idle.
+
+## Budgets (part 3)
+
+A `wasm` block in `performance-budgets.json`, next to `bundle`, gzip at level 9 per file as `scripts/bundle-size.ts` measures JavaScript (the served gzip is within about 1% of it):
+
+- `coreGzipBytes`: the `core.wasm` file under `_app/immutable/`; the startup cost.
+- `importGzipBytes`: the `import.wasm` file.
+- `totalGzipBytes`: both together, never set above 2,000,000 (D11's target).
+
+`scripts/bundle-size.ts` (the `js` job) reads both files from the build and fails over budget, as it does for `bundle`. The numbers are set from CI when CR-04 first builds the real modules, the size measured then plus about 10%, rounded up to the next 10 kB, as the file's `$comment` says; until then nothing is added. For orientation only: the stand-ins put them near 260 to 760 kB (core), 590 kB (import) and 840 kB to 1.35 MB (total). The `$comment` gets one sentence for the block.
+
+## Recommendation (part 3)
+
+D10, replace "- Keep WASM small: release profile with `opt-level = "z"`, LTO, strip, then `wasm-opt -Oz`. Verify whether Pages compresses `.wasm` responses" with:
+
+> - Keep WASM small: build with `[profile.wasm-release]` (inherits `release`; `opt-level = "z"`, `lto`, `codegen-units = 1`, `panic = "abort"`, `strip`) and no `wasm-opt`, which makes the served file 6% to 12% larger (spike #307). GitHub Pages serves `.wasm` as `application/wasm` with gzip (about level 9) and Cloudflare in front of it keeps that gzip, so sizes and budgets are gzip level 9 (checked 2026-12-12, spike #307)
+
+and in "- Load WASM with `WebAssembly.instantiateStreaming`, ..." replace "(verify on first deploy with `curl -I`)" with "(GitHub Pages sends it, spike #307; the first deploy of a real `.wasm` checks it with `curl -I`)".
+
+D11, replace the split bullet's last sentence "Revisit the split boundary if the size spike shows a better one" with:
+
+> Confirmed by spike #307 (2026-12-12): `import.wasm` is about 530 KB gzip and `core.wasm` an estimated 230 to 690 KB, so the split keeps 43% to 70% of the WASM off startup for at most about 24 KB of duplicated runtime. `import.wasm` is fetched and compiled at low priority once the editor is idle (not under Save-Data); an import waits for it if it is not there yet. It runs in its own instance, so a parser that fails hard is replaced without touching the document. The DBML parser lives where code mode (D15) runs
+
+and replace "- WASM bundle under about 2 MB compressed" with:
+
+> - WASM under 2 MB gzip for both modules together; spike #307 estimates 760 KB to 1.22 MB (38% to 61%). CI budgets in the `wasm` block of `performance-budgets.json` (PF-03.2), set from the first real build plus about 10%
+
+CR-04 must build in:
+
+- A guard for the stack overflow part 1 found: the import worker catches `RangeError` and `WebAssembly.RuntimeError` from `import.wasm`, reports the statement (or the file) as failed and instantiates a fresh module from the compiled `WebAssembly.Module` it keeps, so the next import works. Test: a statement of 100,000 `1 + ` terms reports a failed statement and the next import succeeds.
+- Part 2's checks as conformance tests in `packages/core-protocol`, run against the TypeScript and the WASM core: open and `serialize` round trip equal as values, `search` results equal, and PostgreSQL export equal byte for byte, on `every-field.dbts.json` and `blog.dbts.json`.
+- The 1 MiB import timed in Chrome in the CI performance job (Bun is not V8, part 1), and the `wasm` budgets above.
