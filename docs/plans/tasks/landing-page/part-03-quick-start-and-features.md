@@ -2,7 +2,7 @@
 
 ## Goal
 
-The Quick start section has Browser, GitHub Pages and AI tabs (the guide's commands and the Install with AI prompt, read from `docs/wiki/` at build), and the Features section has six cards of working features, each tested in `landing-page.spec.ts`.
+The Quick start section has one Browser tab (open the app, draw or import a SQL dump, export; the Docker tab and its Install with AI prompt come with the Docker image in Phase 1b, D7 and D8), and the Features section has six cards of working features, each tested in `landing-page.spec.ts`.
 
 ## Read first
 
