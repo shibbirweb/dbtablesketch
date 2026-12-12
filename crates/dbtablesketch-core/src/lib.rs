@@ -21,6 +21,7 @@ pub mod protocol;
 pub mod session;
 pub mod timestamps;
 pub mod type_catalog;
+pub mod validation;
 
 pub use crate::core::{Core, CoreEnvironment};
 

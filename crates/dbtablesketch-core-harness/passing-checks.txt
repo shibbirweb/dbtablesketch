@@ -1,10 +1,12 @@
 DB-14.2 dialect.change converts types, defaults and enums both ways, reports columns without an exact match and is one undo step
+EX-12.4 validate warns about a one-to-one key that is not unique, a foreign key without an index and an unlinked <name>_id column with its suggested link
 IX-02.2 a second primary key definition in a table fails with conflict and changes nothing
 a batch is all or nothing: a failing operation takes back the ones before it
 a layout change is not a schema change, and a deleted object is listed in removed
 a new change after undo clears redo, and history labels name the next steps
 a new table without a color takes the default table color: auto gives the next palette color in turn
 a newer format_version opens read-only with a warning; apply, undo, redo and serialize fail with unsupported
+a type the catalog does not know is kept as typed and flagged by unknown_type; aliases and named enums are known
 adding an object with an id that is taken fails with conflict and changes nothing
 an operation on an id that does not exist fails with not_found and changes nothing
 an unknown operation or an invalid field fails with invalid_op and changes nothing
@@ -82,3 +84,5 @@ table.delete deletes a table with its relationships and layout; undo restores th
 table.duplicate copies a table with new ids for its columns, indexes, checks and sample data; undo restores the diagram and redo applies it again
 table.update renames and recolors a table; undo restores the diagram and redo applies it again
 undo and redo with nothing to take back or apply again fail with invalid_request
+validate finds relationship type mismatches, targets that are not unique and duplicate primary keys
+validate reports errors and warnings with object ids, and every change that alters them pushes issues

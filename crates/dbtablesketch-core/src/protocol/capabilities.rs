@@ -64,6 +64,7 @@ mod tests {
             "apply",
             "undo",
             "redo",
+            "validate",
             "op:table.add",
             "op:column.move",
             "open:dbtablesketch",

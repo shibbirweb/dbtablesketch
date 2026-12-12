@@ -1,0 +1,66 @@
+{
+  "errors": [],
+  "warnings": [
+    {
+      "code": "table_without_primary_key",
+      "message": "tags has no primary key",
+      "object_ids": ["t-tags"]
+    },
+    {
+      "code": "relationship_target_not_unique",
+      "message": "Relationship r-comment-self points to columns of posts that are not a primary key or unique",
+      "object_ids": ["r-comment-self", "t-posts", "c-posts-id", "c-posts-user"]
+    },
+    {
+      "code": "id_column_without_relationship",
+      "message": "posts.category_id looks like a foreign key but has no relationship",
+      "object_ids": ["t-posts", "c-posts-category"],
+      "suggested_link": {
+        "table_id": "t-categories",
+        "column_id": "c-categories-id"
+      }
+    },
+    {
+      "code": "id_column_without_relationship",
+      "message": "posts.parent_id looks like a foreign key but has no relationship",
+      "object_ids": ["t-posts", "c-posts-parent"],
+      "suggested_link": {
+        "table_id": "t-posts",
+        "column_id": "c-posts-id"
+      }
+    },
+    {
+      "code": "id_column_without_relationship",
+      "message": "posts.box_id looks like a foreign key but has no relationship",
+      "object_ids": ["t-posts", "c-posts-box"],
+      "suggested_link": {
+        "table_id": "t-boxes",
+        "column_id": "c-boxes-id"
+      }
+    },
+    {
+      "code": "id_column_without_relationship",
+      "message": "tags.post_id looks like a foreign key but has no relationship",
+      "object_ids": ["t-tags", "c-tags-post"],
+      "suggested_link": {
+        "table_id": "t-posts",
+        "column_id": "c-posts-id"
+      }
+    },
+    {
+      "code": "foreign_key_without_index",
+      "message": "comments.post_id is a foreign key without an index",
+      "object_ids": ["t-comments", "c-comments-post"]
+    },
+    {
+      "code": "one_to_one_not_unique",
+      "message": "posts.user_id is one-to-one but not unique",
+      "object_ids": ["t-posts", "c-posts-user", "r-user-posts"]
+    },
+    {
+      "code": "one_to_one_not_unique",
+      "message": "comments.post_id is one-to-one but not unique",
+      "object_ids": ["t-comments", "c-comments-post", "r-comment-self"]
+    }
+  ]
+}

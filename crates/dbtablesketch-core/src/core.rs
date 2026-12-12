@@ -14,6 +14,7 @@ use crate::protocol::{
 };
 use crate::session::{CoreState, SESSION_REQUESTS};
 use crate::timestamps::iso_timestamp;
+use crate::validation::VALIDATION_REQUESTS;
 
 /// What the core needs from outside and cannot read itself: the time and random bytes.
 pub trait CoreEnvironment {
@@ -54,6 +55,7 @@ fn request_handlers() -> impl Iterator<Item = (&'static str, RequestHandler)> {
     std::iter::once(hello)
         .chain(SESSION_REQUESTS)
         .chain(EDITING_REQUESTS)
+        .chain(VALIDATION_REQUESTS)
 }
 
 /// The names of the requests this core supports, in registry order.
@@ -254,7 +256,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn new_announces_history_and_dirty_before_its_response() {
+    fn new_announces_history_dirty_and_issues_before_its_response() {
         let mut core = Core::new("1.2.3");
         let environment = &mut FixedEnvironment::new();
         let messages = core.handle_message(
@@ -262,7 +264,15 @@ pub(crate) mod tests {
             environment,
         );
         let events: Vec<&Value> = messages.iter().map(|message| &message["event"]).collect();
-        assert_eq!(events, [&json!("history"), &json!("dirty"), &Value::Null]);
+        assert_eq!(
+            events,
+            [
+                &json!("history"),
+                &json!("dirty"),
+                &json!("issues"),
+                &Value::Null
+            ]
+        );
         assert_eq!(
             messages[1]["payload"],
             json!({ "dirty": false, "since_revision": 0 })

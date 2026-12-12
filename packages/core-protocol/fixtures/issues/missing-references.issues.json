@@ -1,0 +1,55 @@
+{
+  "errors": [
+    {
+      "code": "missing_reference",
+      "message": "Enum status's schema points to s-gone, which does not exist",
+      "object_ids": ["e-status"]
+    },
+    {
+      "code": "missing_reference",
+      "message": "Table users's schema points to s-gone, which does not exist",
+      "object_ids": ["t-users"]
+    },
+    {
+      "code": "missing_reference",
+      "message": "Table users's group points to g-gone, which does not exist",
+      "object_ids": ["t-users"]
+    },
+    {
+      "code": "missing_reference",
+      "message": "Column posts.state's enum points to e-gone, which does not exist",
+      "object_ids": ["t-posts", "c-posts-state"]
+    },
+    {
+      "code": "missing_reference",
+      "message": "An index of table posts points to c-gone-index, which does not exist",
+      "object_ids": ["t-posts", "i-posts-ghost"]
+    },
+    {
+      "code": "missing_reference",
+      "message": "Table posts's records points to c-gone-record, which does not exist",
+      "object_ids": ["t-posts"]
+    },
+    {
+      "code": "missing_reference",
+      "message": "A relationship points to c-gone-from, which does not exist",
+      "object_ids": ["r-ghost", "t-posts"]
+    },
+    {
+      "code": "missing_reference",
+      "message": "A relationship points to t-gone, which does not exist",
+      "object_ids": ["r-ghost", "t-posts"]
+    },
+    {
+      "code": "missing_reference",
+      "message": "A relationship points to c-gone-self, which does not exist",
+      "object_ids": ["r-self", "t-users"]
+    },
+    {
+      "code": "missing_reference",
+      "message": "A note's group points to g-gone, which does not exist",
+      "object_ids": ["n-loose"]
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,31 @@
+{
+  "errors": [
+    {
+      "code": "duplicate_table_name",
+      "message": "2 tables are named users",
+      "object_ids": ["t-users", "t-users-copy"]
+    },
+    {
+      "code": "duplicate_column_name",
+      "message": "Table  Users has 2 columns named name",
+      "object_ids": ["t-users-copy", "c-copy-name", "c-copy-name-again"]
+    },
+    {
+      "code": "multiple_primary_keys",
+      "message": "Table posts defines its primary key more than once",
+      "object_ids": ["t-posts", "c-posts-id", "i-posts-pk"]
+    },
+    {
+      "code": "relationship_column_count",
+      "message": "Relationship r-pair links 2 columns to 1",
+      "object_ids": ["r-pair", "t-posts"]
+    }
+  ],
+  "warnings": [
+    {
+      "code": "table_without_primary_key",
+      "message": " Users has no primary key",
+      "object_ids": ["t-users-copy"]
+    }
+  ]
+}

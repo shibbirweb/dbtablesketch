@@ -65,7 +65,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-12.
-- [ ] Part 1 Validation and issues (CR-03.4)
+- [x] Part 1 Validation and issues (CR-03.4), 2026-12-12: 15 rules, `validate`, `issues`; 88 checks pass natively
 - [ ] Part 2 Render data and viewing requests
 - [ ] Part 3 Viewport and search (CR-03.9)
 
@@ -74,12 +74,14 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D1 (2026-12-12, adviser): validation, viewing and search in one task, as the next step of D1 in `archive/rust-core-model/` (CR-03 in tasks). Reason: the viewing requests and `changed.upserted` read the same render data, and validation's `issues` event rides on every change the editing task built; 17 of the 32 skipped checks.
 - D2 (2026-12-12, adviser): CR-03.4 and CR-03.9 are proved with shared fixture files that a Rust test and a TypeScript test both read and assert on, rather than with expected values typed into the Rust test. Reason: the criteria say "a shared set ... that both cores' tests run" and "the queries of its search tests"; one file keeps both cores honest when either changes.
 - D3 (2026-12-12, adviser): every part on Opus. Reason: equal results to the TypeScript core across rules, render sizes and search ranking are subtle.
+- D4 (2026-12-12, part 1): shared fixtures live in `packages/core-protocol/fixtures/<area>/` (part 1: `issues/`), one `<case>.dbts.json` document per case with its expected result in a file next to it (`<case>.issues.json`, the `{ errors, warnings }` the TypeScript core gives), described in the folder's README. Both tests list the folder, so a new case needs no test change. Reason: a document file is what `open` reads, so each test also opens it through its core and checks the pushed `issues` and `validate`; part 3 can put its search queries in `fixtures/search/` the same way.
 
 ## Handoff
 
-- Done: the plan, three part issues under #252, the worktree on `feat/rust-core-viewing`.
-- Left: parts 1 to 3.
-- Decisions: D1 to D3.
-- Files: this folder.
+- Done: part 1. `crates/dbtablesketch-core/src/validation/`: `mod.rs` (the `ValidationRule` trait, `Severity`, `Issue`, `SuggestedLink`, `IssueList`, the `VALIDATION_RULES` registry of 15 rule types in the TypeScript order, `validate_document`, `name_key`), `error_rules.rs` (5), `warning_rules.rs` (10), `validate_request.rs` (`VALIDATION_REQUESTS`, chained into `core.rs`'s registry, so `validate` is a capability), `tests.rs`. `CoreState` keeps `issues`; `replace_document` sends `issues` after `history` and `dirty` (also on `close`, empty), `commit_change` sends it after `dirty` only when the list changed and returns that as `issues_changed` (undo and redo too). Shared fixtures (D4): 8 cases in `packages/core-protocol/fixtures/issues/` covering all 15 codes and a clean document; `crates/dbtablesketch-core/tests/validation_issue_fixtures.rs` and `apps/web/src/lib/core/ts-core/validation/issue-fixtures.test.ts` both name CR-03.4 and pass. `passing-checks.txt`: 84 to 88 (the three validation checks and the catalog's `unknown_type` check). Local: cargo fmt, clippy, cargo test, the harness test, the TypeScript validation tests and `bun run check` pass; `cargo clean` ran.
+- Left: parts 2 and 3.
+- Decisions: D1 to D4.
+- Files: `crates/dbtablesketch-core/src/validation/`, `src/session/mod.rs`, `src/core.rs`, `src/lib.rs`, `src/protocol/capabilities.rs` (test lists `validate`), `tests/validation_issue_fixtures.rs`, `crates/dbtablesketch-core-harness/passing-checks.txt`, `packages/core-protocol/fixtures/issues/`, `apps/web/src/lib/core/ts-core/validation/issue-fixtures.test.ts`.
+- Notes for part 2: a fresh worktree needs `cd apps/web && bunx --bun svelte-kit sync` before vitest runs (otherwise "Failed to load tsconfig '$app/tsconfig'"). `validate` sits in `validation/validate_request.rs`; the viewing requests may get their own registry entry next to it.
 - Pull request: #675 (draft).
 - Open questions: none.

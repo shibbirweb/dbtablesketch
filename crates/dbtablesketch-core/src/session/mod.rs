@@ -14,6 +14,7 @@ use crate::editing::History;
 use crate::geometry::{IndexEntry, IndexEntryKind, ViewOptions, index_entry_for};
 use crate::model::{Diagram, Id};
 use crate::protocol::{CoreFailure, ErrorCode, event_message};
+use crate::validation::{IssueList, validate_document};
 
 pub use events::{DirtyStatus, HistoryStatus};
 pub use requests::SESSION_REQUESTS;
@@ -42,6 +43,8 @@ pub struct CoreState {
     pub history: History,
     /// View options from `view.set`, kept across `new` and `open` (CO-12.3).
     pub view: ViewOptions,
+    /// The issues last announced (`issues`), which `validate` answers with.
+    pub issues: IssueList,
     last_dirty: DirtyStatus,
     pending_events: Vec<Value>,
 }
@@ -56,6 +59,7 @@ impl CoreState {
             app_version: app_version.into(),
             history: History::new(),
             view: ViewOptions::default(),
+            issues: IssueList::default(),
             last_dirty: DirtyStatus {
                 dirty: false,
                 since_revision: 0,
@@ -106,7 +110,7 @@ impl CoreState {
     }
 
     /// Starts a session on a document (or none): revision 0, empty history, nothing to save, and
-    /// `history` and `dirty` announced.
+    /// `history`, `dirty` and the document's `issues` announced.
     pub fn replace_document(&mut self, open: Option<OpenDocument>) {
         self.open = open;
         self.revision = 0;
@@ -115,11 +119,18 @@ impl CoreState {
         let history_status = self.history.status();
         self.emit("history", &history_status);
         self.announce_dirty(true);
+        self.issues = self
+            .open
+            .as_ref()
+            .map(|open| validate_document(&open.diagram))
+            .unwrap_or_default();
+        let issues = self.issues.clone();
+        self.emit("issues", &issues);
     }
 
     /// Counts one applied change (`commitChange`): a new revision, `meta` stamped, and
-    /// `changed`, `history` and `dirty` announced. Returns whether the issues changed (the
-    /// `apply` result's `issues_changed`); always false until the core validates (D6).
+    /// `changed`, `history`, `dirty` and, when they changed, `issues` announced. Returns whether
+    /// the issues changed (the `apply` result's `issues_changed`).
     pub fn commit_change(
         &mut self,
         touched: &[Id],
@@ -136,7 +147,22 @@ impl CoreState {
         let history_status = self.history.status();
         self.emit("history", &history_status);
         self.announce_dirty(false);
-        false
+        self.announce_issues()
+    }
+
+    /// Validates the open document and announces `issues` when they differ from the last ones;
+    /// returns whether they did.
+    fn announce_issues(&mut self) -> bool {
+        let Some(open) = self.open.as_ref() else {
+            return false;
+        };
+        let issues = validate_document(&open.diagram);
+        if issues == self.issues {
+            return false;
+        }
+        self.emit("issues", &issues);
+        self.issues = issues;
+        true
     }
 
     /// The `changed` event: the touched ids, the index entries of the touched tables, groups and
