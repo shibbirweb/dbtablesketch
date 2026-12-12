@@ -68,7 +68,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-12.
-- [ ] Part 1 Envelope, session requests and harness
+- [ ] Part 1 Envelope, session requests and harness (in progress: the core's envelope and session requests committed; harness, test and CI next)
 - [ ] Part 2 History, tables and columns
 - [ ] Part 3 Indexes, types and settings
 - [ ] Part 4 Relationships, groups and notes
