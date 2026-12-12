@@ -115,3 +115,64 @@ Phase 1.
 - [x] TH-04.3 Tables, groups and notes on the canvas have accessible names ("Table users, 6 columns, 2 relationships"; lines are reached through their column, reworded 2026-12-11) and actions are announced ("Column email added"). (#604)
 - [x] TH-04.4 axe finds no violations on the diagram list, the editor and every dialog. (#604)
 - [x] TH-04.5 Focus is never trapped: Escape returns focus to the canvas region and the next Tab leaves it; F6 and Shift+F6 cycle between the top bar, panels, canvas and status bar. (#604)
+
+## SV-01 Rust server
+
+Phase 1b. Plan: [10-architecture.md](../10-architecture.md#server-patterns-dbtablesketch-server), decisions D3, D10 and D17 in [04-decisions.md](../04-decisions.md). Tests run the real router with a test `AppState` (`crates/dbtablesketch-server/tests/`) unless a criterion names the binary.
+
+- [ ] SV-01.1 One binary serves the embedded app and the API on one listener: `GET /` answers the app's `index.html` (200, `text/html`) and `GET /api/health` answers JSON on the same address, which comes from `--host` and `--port` or `DBTABLESKETCH_HOST` and `DBTABLESKETCH_PORT`, by default `127.0.0.1:8080`.
+- [ ] SV-01.2 An unknown path outside `/api/` and the built assets (`/d/some-id`, `/settings/account`) answers 200 with the app's `index.html`; an unknown `/api/` path answers 404 with `{"error":{"code":"not_found","message":...}}`; a missing file under `/_app/` answers 404, never `index.html`.
+- [ ] SV-01.3 Embedded files are served with their content type (`.wasm` as `application/wasm`, `.js` as `text/javascript`), content-hashed files under `/_app/immutable/` with `Cache-Control: public, max-age=31536000, immutable`, `index.html` with `Cache-Control: no-cache`, and gzip or brotli when `Accept-Encoding` asks for it.
+- [ ] SV-01.4 `GET /api/health` needs no session, works before setup and answers 200 `{"status":"ok","version":"<version>"}` while the app database answers a query, and 503 `{"status":"unavailable"}` when it does not (a test with a failing database port).
+- [ ] SV-01.5 Settings come from the command line, then environment variables (`DBTABLESKETCH_...`), then a TOML file (`--config` or `DBTABLESKETCH_CONFIG`), then defaults, in that order: a test sets the port in all four places and the command line wins, then removes them one by one.
+- [ ] SV-01.6 An unknown key in the settings file or an invalid value (a port of `70000`) stops the binary before it listens, with a non-zero exit code and a message naming the setting.
+- [ ] SV-01.7 Every setting is documented with its environment variable and default in `dbtablesketch --help` and in `crates/dbtablesketch-server/config.example.toml`; a test checks both against the settings struct, so a new setting cannot be left out.
+- [ ] SV-01.8 The binary started with no settings and a data folder that does not exist yet creates the folder and its app database, then `GET /api/health` answers 200 and `GET /` redirects to `/setup` (SV-03.1).
+- [ ] SV-01.9 On SIGTERM or Ctrl+C the binary stops accepting connections, finishes the requests in flight (a test holds one open while the signal arrives, and it completes with 200) and exits with code 0 within 10 seconds.
+- [ ] SV-01.10 Logs go through `tracing`: a startup line with the version, listen address and data folder, and one line per request with method, path without its query string, status and duration; `DBTABLESKETCH_LOG_FORMAT=json` writes one JSON object per line and `DBTABLESKETCH_LOG_LEVEL` sets the level (default `info`).
+- [ ] SV-01.11 Every API error answers `{"error":{"code":...,"message":...}}` with a stable code; an unexpected failure answers 500 with the code `internal` and none of the cause in the body, while the log line holds the cause (a test with a failing port).
+- [ ] SV-01.12 Every response carries `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`.
+
+## SV-02 Docker image
+
+Phase 1b. Plan: [08-releases.md](../08-releases.md#workflows) (`docker.yml`, Docker tags), decision D10 in [04-decisions.md](../04-decisions.md). Self-host means this image, with every feature. Release binaries are DR-05.
+
+- [ ] SV-02.1 `Dockerfile` at the repository root builds the app with `PUBLIC_APP_MODE=server` and the server in release mode with the app embedded; `docker.yml` builds and tests the image on every pull request and every push to `develop` and pushes no image from them (a workflow test checks that only the release job logs in and pushes).
+- [ ] SV-02.2 A release publishes `ghcr.io/shibbirweb/dbtablesketch` with the tags in `08-releases.md` (beta: `beta`, `X.Y.Z-beta.N`; stable: `latest`, `X`, `X.Y`, `X.Y.Z`), worked out by one script whose tests cover a beta and a stable version, and `dbtablesketch --version` in the image prints the tag's version.
+- [ ] SV-02.3 The image runs as a non-root user: `Config.User` is a numeric user id other than 0, the server process runs as it, and a fresh named volume mounted at `/data` is writable by it.
+- [ ] SV-02.4 The image declares one volume, `/data`, where the server keeps everything (`DBTABLESKETCH_DATA_DIR=/data`), and listens on `0.0.0.0:8080` (`EXPOSE 8080`); a container started again on the same volume keeps the admin, sessions and diagrams (CI: set up, stop, start a new container, the session still works).
+- [ ] SV-02.5 The image's `HEALTHCHECK` runs `dbtablesketch healthcheck`, which needs no shell or other tool, calls `/api/health` and exits 0 on 200 and 1 otherwise; in CI the container reports `healthy` within 30 seconds.
+- [ ] SV-02.6 CI starts the built image with `docker run -p 8080:8080 -v <volume>:/data` and no other setting, and a Playwright smoke spec against it sets up the admin, signs in, creates a diagram, adds a table, imports a SQL file, reloads and finds both.
+- [ ] SV-02.7 Release images are one manifest for `linux/amd64` and `linux/arm64`; the arm64 image is built and health-checked on an arm64 runner (pull requests and `develop` build `linux/amd64` only).
+- [ ] SV-02.8 The image has the OCI labels `org.opencontainers.image.source` (the repository), `version`, `revision` (the commit) and `licenses` (`AGPL-3.0-only`).
+- [ ] SV-02.9 `performance-budgets.json` has a `docker` block with `compressedBytes`, set from the first real image plus about 10%, and the `docker.yml` job fails when the `linux/amd64` image's compressed size is over it.
+
+## SV-03 First-run setup
+
+Phase 1b. Plan: [11-ui-architecture.md](../11-ui-architecture.md#routes) (`/setup`), decisions D3 and D10 in [04-decisions.md](../04-decisions.md). The setup page uses the app's existing form components.
+
+- [ ] SV-03.1 While no user exists, every page path (`/`, `/d/some-id`, `/login`) redirects to `/setup`, and every `/api/` request except `/api/health` and `/api/setup` answers 409 with the code `setup_required`.
+- [ ] SV-03.2 `/setup` asks for a name, an email and a password; submitting it creates that user as the instance admin, signs them in (SV-04.4's cookie) and opens the dashboard (Playwright on the server build).
+- [ ] SV-03.3 `POST /api/setup` with an invalid email, an empty name or a password that breaks SV-04.10 answers 422 with the field errors and creates no user.
+- [ ] SV-03.4 Once a user exists, `GET /setup` redirects to `/login` (or `/` when signed in) and `POST /api/setup` answers 409 with the code `already_set_up` and changes nothing.
+- [ ] SV-03.5 Two `POST /api/setup` requests sent at the same time give one 201 and one 409, and the database holds one user.
+- [ ] SV-03.6 When `DBTABLESKETCH_SETUP_TOKEN` is set, the setup page asks for it and `POST /api/setup` without the same token answers 403 with the code `setup_token_invalid` and creates no user; when it is not set, setup needs no token and the server logs a warning at startup, for as long as no user exists, that anyone who can reach it can set it up.
+
+## SV-04 Email and password accounts, sessions
+
+Phase 1b. Plan: [11-ui-architecture.md](../11-ui-architecture.md#routes) (`/login`), decision D3 in [04-decisions.md](../04-decisions.md) (Auth, Sessions, Sign-in rate limit). The server side of accounts: signing in, sessions and their security. Sign-up, profile and managing an account are AC-01, deleting it AC-02, and whether sign-up is open is an instance setting (SV-05).
+
+- [ ] SV-04.1 `/login` signs a user in with email and password and opens the page they asked for (`/login?next=/d/some-id`); `next` is followed only when it is a path on this server, so `next=https://example.com` and `next=//example.com` open `/` (Playwright on the server build).
+- [ ] SV-04.2 `POST /api/auth/sign-in` with a known email (matched without regard to case or surrounding spaces) and the right password answers 200 with the user's id, name, email and role and sets the session cookie; `GET /api/auth/session` answers that user while the cookie is valid and 401 with the code `unauthenticated` without it.
+- [ ] SV-04.3 A wrong password and an unknown email answer the same 401 body (`invalid_credentials`, "Email or password is incorrect"), byte for byte, and an unknown email still runs one argon2id verification (a service test with a counting hasher).
+- [ ] SV-04.4 The session cookie is `dbtablesketch_session` with `HttpOnly`, `SameSite=Lax`, `Path=/` and a `Max-Age` of 30 days, and has `Secure` when `DBTABLESKETCH_PUBLIC_URL` starts with `https://` (not over plain HTTP, so a local instance works).
+- [ ] SV-04.5 The cookie holds a random token of 32 bytes; the `sessions` table stores only its SHA-256 hash, so no row holds the cookie's value (a test reads the table after sign-in).
+- [ ] SV-04.6 Passwords are stored as argon2id PHC strings with at least `m=19456, t=2, p=1` (a test reads the stored value after setup), and no response body or log line at the `trace` level holds a password or its hash (a test captures both during setup, sign-in and a failed sign-in).
+- [ ] SV-04.7 A session made before a restart still works after it: a test signs in on a SQLite file, builds a new `AppState` on the same file and `GET /api/auth/session` answers 200 with the old cookie.
+- [ ] SV-04.8 A session expires 30 days after its last use; a request more than one day after the last renewal moves the expiry on; an expired session answers 401 and its row is deleted (a test with a fake clock).
+- [ ] SV-04.9 `POST /api/auth/sign-out` deletes the session and clears the cookie (`Max-Age=0`), and `POST /api/auth/sign-out-everywhere` deletes every session of the user, so cookies from other browsers answer 401 too.
+- [ ] SV-04.10 Every place that sets a password (setup, and AC-01's sign-up and password change) takes 12 to 128 characters and nothing else (no character class rules), and answers 422 with the code `password_length` otherwise.
+- [ ] SV-04.11 After 5 failed sign-ins for one email from one client address in 15 minutes, or 20 failed sign-ins from one client address, sign-in from that address answers 429 with `Retry-After` until the 15 minutes have passed, even with the right password; a successful sign-in clears that email's count (a test with a fake clock).
+- [ ] SV-04.12 The client address is the connection's address, or the first `X-Forwarded-For` address only when `DBTABLESKETCH_TRUST_PROXY=true`, so a client cannot dodge SV-04.11 by sending the header to a server not behind a proxy.
+- [ ] SV-04.13 A `POST`, `PUT`, `PATCH` or `DELETE` to `/api/` whose `Origin` header is not the instance's origin (from `DBTABLESKETCH_PUBLIC_URL`, else the request's `Host`), or that has no `Origin` and `Sec-Fetch-Site: cross-site`, answers 403 with the code `cross_origin` and changes nothing; sign-in and setup are checked too.
+- [ ] SV-04.14 Every `/api/` request that needs a user answers 401 with the code `unauthenticated` without a valid session, and every page path except `/login` and `/setup` redirects a signed-out visitor to `/login?next=<path>`.

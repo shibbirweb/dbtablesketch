@@ -46,7 +46,7 @@ instance settings an admin can turn on, off by default.
 
 ## D3. Rust backend building blocks
 
-Candidates to confirm with a spike; versions to be pinned when we start.
+Candidates confirmed row by row (Status below); versions are pinned exactly when the server crate starts (SV-01).
 
 | Concern | Candidate | Why |
 | --- | --- | --- |
@@ -56,11 +56,25 @@ Candidates to confirm with a spike; versions to be pinned when we start.
 | Real-time sync | yrs (Rust port of Yjs) | CRDT compatible with the Yjs client libraries |
 | SQL DDL parsing | sqlparser-rs, pinned exactly, behind our own statement splitter and AST reader, with a token pre-pass for `AS IDENTITY (SEQUENCE NAME ...)` | Dialects for MySQL, PostgreSQL, SQL Server, SQLite. Spike #306: reads every diagram statement in 13 real MySQL and PostgreSQL dumps except that identity form (fixed by the pre-pass); a 1 MiB dump in 75 ms native |
 | Auth | argon2 password hashing, session cookies, openidconnect crate for SSO | Standard, no external service |
+| Sessions | Our own `sessions` table through SQLx: the cookie holds an opaque random token (32 bytes from the OS), the table only its SHA-256 hash, with the user, created, last used and expiry times | Works the same on SQLite and PostgreSQL behind one repository port, no session crate with its own schema; a leaked database holds no usable token; sign out everywhere is one delete by user |
+| Sign-in rate limit | In memory in the auth service, keyed by client address and by email with client address | Needs the email as a key, which a per-route limiter does not give; no crate until the REST API's limits (AP-10, MC-06, Phase 4) need one |
+| Command line, settings and logs | clap (with environment variables), a TOML settings file read with serde, tracing with tracing-subscriber (text or JSON) | Standard in the Axum ecosystem; one settings struct gives the flags, the variables and the documented defaults |
 | Serving frontend | Embed built assets in the binary (rust-embed or similar) | One binary, one Docker image |
 | API docs | utoipa (OpenAPI generation) | Covers AP-11 |
-| Image and PDF export | Frontend (browser) for images; server side for docs PDF (verify crate) | Rendering in the browser keeps static mode complete |
+| Image and PDF export | Frontend (browser) for images and the docs PDF (`09-core-interface.md`, `render.get`) | Rendering in the browser keeps static mode complete; the server renders nothing |
 
-Status: SQL DDL parsing decided 2026-12-12 (spike #306; WASM size to confirm with #307); the other rows open (candidates).
+Status: decided 2026-12-12: HTTP framework (Axum on Tokio, as D17),
+database access and migrations (SQLx; migrations run at startup from
+`migrations/sqlite/` and `migrations/postgres/`; which databases is D6),
+SQL DDL parsing (spike #306; WASM sizes confirmed by spike #307 in D10),
+auth for Phase 1b (argon2id through the `argon2` crate at its defaults,
+the OWASP minimum `m=19456, t=2, p=1`; session cookies), sessions, the
+sign-in rate limit, command line, settings and logs, serving the frontend
+(rust-embed) and image and PDF export (browser only). Decided by their
+phase: real-time sync in Phase 3 (SPIKE-05, RT-01), SSO with
+`openidconnect` in Phase 3 (TM-08), API docs with utoipa in Phase 4
+(AP-11). Every crate here is MIT or Apache-2.0, compatible with
+AGPL-3.0.
 
 Checked by spike #306 (2026-12-12, branch `spike/sqlparser-coverage`, never
 merged; plan and findings in `archive/sqlparser-coverage/`): sqlparser
