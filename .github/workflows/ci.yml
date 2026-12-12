@@ -91,6 +91,14 @@ jobs:
         run: |
           cargo nextest run --locked --profile ci --no-tests=pass
           cargo test --doc --locked
+      # The conformance suite against the native Rust core, through its harness binary (CR-03.3).
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: Conformance suite against the native Rust core (CR-03.3)
+        run: |
+          cargo build -p dbtablesketch-core-harness --locked
+          bun test crates/dbtablesketch-core-harness/tests/
+        env:
+          DBTABLESKETCH_CORE_HARNESS: target/debug/dbtablesketch-core-harness
       # The JUnit report for the acceptance job; its file name marks it as the rust suite.
       - if: always() && needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: JUnit report for the acceptance check

@@ -1,0 +1,17 @@
+[package]
+name = "dbtablesketch-core-harness"
+description = "Runs the DBTableSketch core natively over standard input and output, one JSON message per line, for the conformance suite"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+base64 = "0.22"
+dbtablesketch-core = { path = "../dbtablesketch-core" }
+serde_json = "1"

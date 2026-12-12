@@ -1,0 +1,14 @@
+//! Changing a diagram's dialect (DB-14; `dialect-conversion/` in the TypeScript core): the
+//! registry of conversions between dialects and the `dialect.change` conversion itself.
+
+mod change_dialect;
+mod conversions;
+
+pub use change_dialect::{
+    ColumnWithoutExactMatch, ConvertedType, DialectChangeReport, change_dialect,
+    convert_named_type, converted_default,
+};
+pub use conversions::{
+    DIALECT_CONVERSIONS, DIALECTS_WITH_NAMED_ENUMS, DialectConversion, TypeMapping,
+    find_dialect_conversion,
+};

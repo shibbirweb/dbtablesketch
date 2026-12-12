@@ -150,6 +150,20 @@ describe("ci.yml", () => {
     expect(areasFor(["packages/file-format/src/read.ts"]).rust).toBe(false);
   });
 
+  test("CR-03.3 changes to the protocol package run the Rust job, which runs its conformance suite", () => {
+    for (const file of [
+      "packages/core-protocol/src/requests.ts",
+      "packages/core-protocol/conformance/checks/session-checks.ts",
+    ]) {
+      expect(areasFor([file]).rust, file).toBe(true);
+      expect(areasFor([file]).js, file).toBe(true);
+    }
+    const runs = (ciWorkflow.jobs.rust?.steps ?? []).map((step) => step.run ?? "");
+    expect(runs.some((run) => run.includes("bun test crates/dbtablesketch-core-harness/"))).toBe(
+      true,
+    );
+  });
+
   test("DR-02.1 the canvas speed check runs on every change to the canvas and what it draws through", () => {
     for (const file of [
       "apps/web/src/lib/features/canvas/canvas-view.svelte",

@@ -18,8 +18,13 @@ const rustPatterns = [
 ];
 
 // Files that are not Rust but that the core reads: it compiles the file format's schema in and
-// its tests read the fixtures. They also stay JavaScript changes (the TypeScript reader uses them).
-const rustInputPatterns = [/^packages\/file-format\/(schema|fixtures)\//];
+// its tests read the fixtures, and the Rust job runs the protocol package's conformance suite
+// against the native core (CR-03.3). They also stay JavaScript changes (the TypeScript side uses
+// them).
+const rustInputPatterns = [
+  /^packages\/file-format\/(schema|fixtures)\//,
+  /^packages\/core-protocol\//,
+];
 
 // Files no JavaScript or TypeScript tool reads: hand-written docs and the license.
 const notJsPatterns = [/\.md$/, /^LICENSE$/];

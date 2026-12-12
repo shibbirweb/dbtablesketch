@@ -4,8 +4,25 @@
 //! layout live here (decision D17). It never depends on the server or on
 //! browser APIs, so the same code runs in the server and as WASM.
 
+pub mod clipboard;
+pub mod column_type_text;
+pub mod core;
+pub mod defaults;
+pub mod dialect_conversion;
+pub mod document_lookup;
+pub mod editing;
+pub mod field_checks;
 pub mod file_format;
+pub mod geometry;
+pub mod ids;
 pub mod model;
+pub mod operations;
+pub mod protocol;
+pub mod session;
+pub mod timestamps;
+pub mod type_catalog;
+
+pub use crate::core::{Core, CoreEnvironment};
 
 /// The version of this crate, taken from the workspace version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

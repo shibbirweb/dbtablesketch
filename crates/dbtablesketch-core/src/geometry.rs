@@ -1,0 +1,221 @@
+//! Sizes the core reports in the light index (`09-core-interface.md`, index.get; `geometry.ts`
+//! in the TypeScript core). Table height is computed from its columns, never stored
+//! (`06-data-model.md`, Layout). The header and row heights are the canvas's own (34 and 26), so
+//! culling, fit to view, the lasso and the minimap see the boxes the canvas draws. With Show
+//! comments (`view.set`, CO-12.3) every comment adds one line of 18 under its header or row.
+
+use std::collections::HashSet;
+
+use serde::Serialize;
+
+use crate::defaults::DEFAULT_TABLE_WIDTH;
+use crate::model::{Diagram, Id, Table};
+
+/// A table's header height.
+pub const TABLE_HEADER_HEIGHT: f64 = 34.0;
+/// One column row's height.
+pub const COLUMN_ROW_HEIGHT: f64 = 26.0;
+/// One comment line's height, with Show comments on.
+pub const COMMENT_LINE_HEIGHT: f64 = 18.0;
+/// A note's size without a layout entry.
+pub const DEFAULT_NOTE_SIZE: (f64, f64) = (220.0, 140.0);
+/// A group's size without a layout entry.
+pub const DEFAULT_GROUP_SIZE: (f64, f64) = (400.0, 300.0);
+/// A note's index name is its first line, cut to this many UTF-16 code units.
+const NOTE_NAME_LENGTH: usize = 40;
+
+/// View options from `view.set` that change drawn sizes; kept for the session, not saved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ViewOptions {
+    /// Whether comments are drawn under their headers and rows.
+    pub show_comments: bool,
+}
+
+/// A table's drawn height: its header alone when collapsed or without columns.
+pub fn table_height(table: &Table, is_collapsed: bool, view: ViewOptions) -> f64 {
+    if is_collapsed {
+        return TABLE_HEADER_HEIGHT;
+    }
+    let rows = table.columns.len() as f64 * COLUMN_ROW_HEIGHT;
+    if !view.show_comments {
+        return TABLE_HEADER_HEIGHT + rows;
+    }
+    let comment_lines = usize::from(!table.comment.is_empty())
+        + table
+            .columns
+            .iter()
+            .filter(|column| !column.comment.is_empty())
+            .count();
+    TABLE_HEADER_HEIGHT + rows + comment_lines as f64 * COMMENT_LINE_HEIGHT
+}
+
+/// A table's height with only its primary and foreign key columns, as Keys only draws it
+/// (CV-22); the header alone when collapsed.
+pub fn key_columns_height(
+    table: &Table,
+    is_collapsed: bool,
+    foreign_key_columns: &HashSet<&str>,
+    view: ViewOptions,
+) -> f64 {
+    if is_collapsed {
+        return TABLE_HEADER_HEIGHT;
+    }
+    let comment_line = |comment: &str| {
+        if view.show_comments && !comment.is_empty() {
+            COMMENT_LINE_HEIGHT
+        } else {
+            0.0
+        }
+    };
+    table
+        .columns
+        .iter()
+        .filter(|column| column.primary_key || foreign_key_columns.contains(column.id.as_str()))
+        .fold(
+            TABLE_HEADER_HEIGHT + comment_line(&table.comment),
+            |height, column| height + COLUMN_ROW_HEIGHT + comment_line(&column.comment),
+        )
+}
+
+/// The columns of a table that a relationship's `from` side names: its foreign keys.
+fn foreign_key_columns_of<'document>(
+    document: &'document Diagram,
+    table_id: &str,
+) -> HashSet<&'document str> {
+    document
+        .schema
+        .relationships
+        .iter()
+        .filter(|relationship| relationship.from.table_id == table_id)
+        .flat_map(|relationship| relationship.from.column_ids.iter().map(String::as_str))
+        .collect()
+}
+
+/// A note's index name: the first line of its text, cut to 40 characters (UTF-16 code units, as
+/// JavaScript counts them).
+pub fn note_index_name(content: &str) -> String {
+    let first_line = content.split('\n').next().unwrap_or_default();
+    let code_units: Vec<u16> = first_line.encode_utf16().take(NOTE_NAME_LENGTH).collect();
+    String::from_utf16_lossy(&code_units)
+}
+
+/// What an index entry is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum IndexEntryKind {
+    /// A table.
+    Table,
+    /// A group.
+    Group,
+    /// A note.
+    Note,
+}
+
+/// One object of the light index (`IndexEntry` in `packages/core-protocol`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct IndexEntry {
+    /// The object's id.
+    pub id: Id,
+    /// What the object is.
+    pub kind: IndexEntryKind,
+    /// Its name (a note's first line).
+    pub name: String,
+    /// Left edge.
+    pub x: f64,
+    /// Top edge.
+    pub y: f64,
+    /// Width.
+    pub w: f64,
+    /// Height as drawn.
+    pub h: f64,
+    /// The group it is in, if any.
+    pub group_id: Option<Id>,
+    /// Its color, if any.
+    pub color: Option<String>,
+    /// Whether it is collapsed.
+    pub collapsed: bool,
+    /// Whether it is locked in place.
+    pub locked: bool,
+    /// A table's column count; 0 for groups and notes.
+    pub column_count: usize,
+    /// A table's height with key columns only; 0 for groups and notes.
+    pub keys_h: f64,
+}
+
+/// The index entry of a table, group or note; `None` for other ids and for missing objects.
+pub fn index_entry_for(document: &Diagram, id: &str, view: ViewOptions) -> Option<IndexEntry> {
+    let schema = &document.schema;
+    if let Some(table) = schema.tables.iter().find(|table| table.id == id) {
+        let layout = document.layout.tables.get(id);
+        let is_collapsed = layout.is_some_and(|layout| layout.collapsed);
+        let foreign_key_columns = foreign_key_columns_of(document, id);
+        return Some(IndexEntry {
+            id: id.to_string(),
+            kind: IndexEntryKind::Table,
+            name: table.name.clone(),
+            x: layout.map_or(0.0, |layout| layout.x),
+            y: layout.map_or(0.0, |layout| layout.y),
+            w: layout.map_or(DEFAULT_TABLE_WIDTH, |layout| layout.width),
+            h: table_height(table, is_collapsed, view),
+            group_id: table.group_id.clone(),
+            color: table.color.clone(),
+            collapsed: is_collapsed,
+            locked: layout.is_some_and(|layout| layout.locked),
+            column_count: table.columns.len(),
+            keys_h: key_columns_height(table, is_collapsed, &foreign_key_columns, view),
+        });
+    }
+    if let Some(group) = schema.groups.iter().find(|group| group.id == id) {
+        let layout = document.layout.groups.get(id);
+        let is_collapsed = layout.is_some_and(|layout| layout.collapsed);
+        return Some(IndexEntry {
+            id: id.to_string(),
+            kind: IndexEntryKind::Group,
+            name: group.name.clone(),
+            x: layout.map_or(0.0, |layout| layout.x),
+            y: layout.map_or(0.0, |layout| layout.y),
+            w: layout.map_or(DEFAULT_GROUP_SIZE.0, |layout| layout.width),
+            h: if is_collapsed {
+                TABLE_HEADER_HEIGHT
+            } else {
+                layout.map_or(DEFAULT_GROUP_SIZE.1, |layout| layout.height)
+            },
+            group_id: None,
+            color: group.color.clone(),
+            collapsed: is_collapsed,
+            locked: false,
+            column_count: 0,
+            keys_h: 0.0,
+        });
+    }
+    if let Some(note) = schema.notes.iter().find(|note| note.id == id) {
+        let layout = document.layout.notes.get(id);
+        return Some(IndexEntry {
+            id: id.to_string(),
+            kind: IndexEntryKind::Note,
+            name: note_index_name(&note.content),
+            x: layout.map_or(0.0, |layout| layout.x),
+            y: layout.map_or(0.0, |layout| layout.y),
+            w: layout.map_or(DEFAULT_NOTE_SIZE.0, |layout| layout.width),
+            h: layout.map_or(DEFAULT_NOTE_SIZE.1, |layout| layout.height),
+            group_id: note.group_id.clone(),
+            color: Some(note.color.clone()),
+            collapsed: false,
+            locked: false,
+            column_count: 0,
+            keys_h: 0.0,
+        });
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn note_names_are_the_first_line_cut_to_forty_code_units() {
+        assert_eq!(note_index_name("Todo\nmore"), "Todo");
+        assert_eq!(note_index_name(&"a".repeat(50)).len(), 40);
+    }
+}
