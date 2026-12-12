@@ -1,10 +1,12 @@
 //! Viewing requests (`09-core-interface.md`, Viewing; `requests/viewing-requests.ts` in the
-//! TypeScript core): the light index, one object's full detail, the named enums, render data
-//! without culling and the view options that change drawn sizes. Ported with the same checks,
-//! error codes and messages.
+//! TypeScript core): the light index, the viewport subscription, one object's full detail, the
+//! named enums, render data without culling, the view options that change drawn sizes and
+//! search. Ported with the same checks, error codes and messages.
 
+mod search_request;
 #[cfg(test)]
 mod tests;
+mod viewport;
 
 use std::collections::{HashMap, HashSet};
 
@@ -19,13 +21,19 @@ use crate::protocol::{CoreFailure, ErrorCode, javascript_text};
 use crate::rendering::{DETAILS, Detail, RenderContext, every_object_id, render_objects};
 use crate::session::CoreState;
 
+use search_request::search_request;
+pub use viewport::require_rect;
+use viewport::viewport_set_request;
+
 /// The viewing requests by name, for the core's request registry.
-pub const VIEWING_REQUESTS: [(&str, RequestHandler); 5] = [
+pub const VIEWING_REQUESTS: [(&str, RequestHandler); 7] = [
     ("index.get", index_get_request),
+    ("viewport.set", viewport_set_request),
     ("view.set", view_set_request),
     ("object.get", object_get_request),
     ("enums.get", enums_get_request),
     ("render.get", render_get_request),
+    ("search", search_request),
 ];
 
 /// A value as JSON, for results built from typed data.

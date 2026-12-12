@@ -67,7 +67,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - [x] Plan drafted 2026-12-12.
 - [x] Part 1 Validation and issues (CR-03.4), 2026-12-12: 15 rules, `validate`, `issues`; 88 checks pass natively
 - [x] Part 2 Render data and viewing requests, 2026-12-12: `rendering/` and `viewing/`, five requests; 93 checks pass natively
-- [ ] Part 3 Viewport and search (CR-03.9)
+- [ ] Part 3 Viewport and search (CR-03.9): in progress, `viewport.set`, `changed.upserted` and `search` in the core; shared fixtures next
 
 ## Decisions
 
@@ -77,6 +77,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D4 (2026-12-12, part 1): shared fixtures live in `packages/core-protocol/fixtures/<area>/` (part 1: `issues/`), one `<case>.dbts.json` document per case with its expected result in a file next to it (`<case>.issues.json`, the `{ errors, warnings }` the TypeScript core gives), described in the folder's README. Both tests list the folder, so a new case needs no test change. Reason: a document file is what `open` reads, so each test also opens it through its core and checks the pushed `issues` and `validate`; part 3 can put its search queries in `fixtures/search/` the same way.
 
 - D5 (2026-12-12, part 2): `render.get` sends no `progress` event, as the TypeScript core's `render.get` in `viewing-requests.ts` sends none. Reason: the part's Known fact said it reports progress for large scopes, but the reference core has no threshold or event to copy, and equal behavior is the rule; `09-core-interface.md` still describes progress as intended.
+- D6 (2026-12-12, part 3): `search` orders matches with the same score by name, then id, with `search::locale_compare`, a small stand-in for JavaScript's `localeCompare` (the root locale's collation): base characters first (ASCII punctuation and symbols in the collation's order, then digits, then letters ignoring case, Latin-1 accents folded to their base letter), then accents (none first), then case (lower case first), then UTF-16 code units. Checked against Bun's `localeCompare` on mixed case, punctuation, digits and accents. Reason: equal order is CR-03.9, and a full collation crate (ICU data) would grow `core.wasm` for names that are almost always identifiers; letters outside Latin-1 order by code point, where the collation may differ (only ties on equal scores are affected). Lengths and positions count UTF-16 code units, as TypeScript does (the spike counted characters); the `names` search fixture proves it on `📦 packages`.
 
 ## Handoff
 

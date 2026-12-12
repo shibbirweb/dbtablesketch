@@ -59,14 +59,32 @@ impl ViewingSession {
         session
     }
 
-    /// Sends a request and returns its response.
-    fn send(&mut self, request_type: &str, payload: Value) -> Value {
+    /// Sends a request and returns every message the core sends back: events, then the response.
+    fn send_for_messages(&mut self, request_type: &str, payload: Value) -> Vec<Value> {
         let request = json!({
             "v": 1, "id": self.next_request_id, "type": request_type, "payload": payload,
         });
         self.next_request_id += 1;
-        let messages = self.core.handle_message(&request, &mut self.environment);
+        self.core.handle_message(&request, &mut self.environment)
+    }
+
+    /// Sends a request and returns its response.
+    fn send(&mut self, request_type: &str, payload: Value) -> Value {
+        let messages = self.send_for_messages(request_type, payload);
         messages.last().cloned().expect("a response")
+    }
+
+    /// Applies operations and returns the `changed` event's `upserted`.
+    fn upserted_after(&mut self, ops: Value) -> Value {
+        let messages = self.send_for_messages(
+            "apply",
+            json!({ "label": "Edit", "merge_key": null, "ops": ops }),
+        );
+        messages
+            .iter()
+            .find(|message| message["event"] == json!("changed"))
+            .map(|changed| changed["payload"]["upserted"].clone())
+            .unwrap_or_else(|| panic!("apply sent no changed event: {messages:?}"))
     }
 
     /// Sends a request that must succeed and returns its result.
@@ -347,4 +365,138 @@ fn rendering_with_stubs_brings_far_tables_as_compact_stubs() {
     assert_eq!(stub["stub"], json!(true));
     assert_eq!(stub["columns"], json!([]));
     assert_eq!(stub["group_id"], json!("g-content"));
+}
+
+/// A rectangle around users (0, 0) only; posts is at 600, 0.
+fn users_only() -> Value {
+    json!({ "x": -10, "y": -10, "w": 300, "h": 200 })
+}
+
+#[test]
+fn viewport_set_renders_the_rectangle_with_relationships_and_stubs() {
+    let mut session = ViewingSession::with_blog();
+    let render = session.result(
+        "viewport.set",
+        json!({ "rect": users_only(), "zoom": 1, "detail": "full" }),
+    )["render"]
+        .clone();
+    assert_eq!(ids_of(&render), ["t-users", "t-posts", "r-user-posts"]);
+    assert_eq!(rendered(&render, "t-users").get("stub"), None);
+    assert_eq!(rendered(&render, "t-posts")["stub"], json!(true));
+    assert_eq!(rendered(&render, "t-posts")["group_id"], json!("g-content"));
+    let everything = session.result(
+        "viewport.set",
+        json!({ "rect": { "x": -100, "y": -100, "w": 2000, "h": 1000 }, "zoom": 0.4, "detail": "keys" }),
+    )["render"]
+        .clone();
+    assert_eq!(
+        ids_of(&everything),
+        ["g-content", "t-users", "t-posts", "n-todo", "r-user-posts"]
+    );
+    assert_eq!(rendered(&everything, "t-posts").get("stub"), None);
+}
+
+#[test]
+fn changed_upserts_only_touched_objects_on_screen_at_the_subscribed_detail() {
+    let mut session = ViewingSession::with_blog();
+    let no_viewport = session.upserted_after(
+        json!([{ "op": "table.update", "id": "t-users", "set": { "name": "people" } }]),
+    );
+    assert_eq!(no_viewport, json!([]));
+    session.result(
+        "viewport.set",
+        json!({ "rect": users_only(), "zoom": 0.1, "detail": "compact" }),
+    );
+    let on_screen = session.upserted_after(
+        json!([{ "op": "table.update", "id": "t-users", "set": { "name": "accounts" } }]),
+    );
+    assert_eq!(ids_of(&on_screen), ["t-users", "t-posts", "r-user-posts"]);
+    assert_eq!(rendered(&on_screen, "t-users")["name"], json!("accounts"));
+    assert_eq!(rendered(&on_screen, "t-users")["columns"], json!([]));
+    let off_screen = session.upserted_after(
+        json!([{ "op": "table.update", "id": "t-posts", "set": { "name": "articles" } }]),
+    );
+    assert_eq!(off_screen, json!([]));
+    let bent = session.upserted_after(
+        json!([{ "op": "layout.bend", "id": "r-user-posts", "bend": { "dx": 12, "dy": 36 } }]),
+    );
+    assert_eq!(ids_of(&bent), ["t-users", "t-posts", "r-user-posts"]);
+    assert_eq!(
+        rendered(&bent, "r-user-posts")["bend"],
+        json!({ "dx": 12.0, "dy": 36.0 })
+    );
+    assert_eq!(rendered(&bent, "t-posts")["stub"], json!(true));
+}
+
+#[test]
+fn new_ends_the_viewport_subscription() {
+    let mut session = ViewingSession::with_blog();
+    session.result(
+        "viewport.set",
+        json!({ "rect": users_only(), "zoom": 1, "detail": "full" }),
+    );
+    session.result("new", json!({ "name": "Next", "dialect": "postgresql" }));
+    let upserted = session.upserted_after(json!([{ "op": "table.add", "table": {
+        "id": "t-tags", "name": "tags", "columns": [] } }]));
+    assert_eq!(upserted, json!([]));
+}
+
+#[test]
+fn viewport_set_refuses_bad_rectangles_zooms_and_details() {
+    let mut session = ViewingSession::with_blog();
+    let rect_message = "rect needs finite x, y and a width and height of 0 or more";
+    for rect in [
+        json!({ "x": 0, "y": 0, "w": -1, "h": 1 }),
+        json!({ "x": 0, "y": 0, "w": 1 }),
+        json!({ "x": "0", "y": 0, "w": 1, "h": 1 }),
+        json!([0, 0, 1, 1]),
+        Value::Null,
+    ] {
+        let error = session.error(
+            "viewport.set",
+            json!({ "rect": rect, "zoom": 1, "detail": "full" }),
+        );
+        assert_eq!(error["code"], json!("invalid_request"));
+        assert_eq!(error["message"], json!(rect_message), "{rect}");
+    }
+    let bad_detail = session.error(
+        "viewport.set",
+        json!({ "rect": users_only(), "zoom": 1, "detail": "huge" }),
+    );
+    assert_eq!(
+        bad_detail["message"],
+        json!("detail must be one of full, keys, compact")
+    );
+    for zoom in [json!(0), json!(-1), json!("1"), Value::Null] {
+        let error = session.error(
+            "viewport.set",
+            json!({ "rect": users_only(), "zoom": zoom, "detail": "full" }),
+        );
+        assert_eq!(
+            error["message"],
+            json!("zoom must be a number above 0"),
+            "{zoom}"
+        );
+    }
+}
+
+#[test]
+fn search_refuses_a_bad_query_limit_or_match() {
+    let mut session = ViewingSession::with_blog();
+    let message =
+        "search needs a query, a limit of 0 or more and a match of fuzzy, contains or qualified";
+    for payload in [
+        json!({ "limit": 5 }),
+        json!({ "query": "user", "limit": -1 }),
+        json!({ "query": "user", "limit": 1.5 }),
+        json!({ "query": "user", "limit": 5, "match": "exact" }),
+        json!({ "query": "user", "limit": 5, "match": null }),
+    ] {
+        let error = session.error("search", payload.clone());
+        assert_eq!(error["code"], json!("invalid_request"), "{payload}");
+        assert_eq!(error["message"], json!(message), "{payload}");
+    }
+    let matches =
+        session.result("search", json!({ "query": "user", "limit": 2.0 }))["matches"].clone();
+    assert_eq!(ids_of(&matches), ["t-users", "c-posts-user"]);
 }

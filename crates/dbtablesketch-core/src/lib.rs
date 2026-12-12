@@ -20,6 +20,7 @@ pub mod model;
 pub mod operations;
 pub mod protocol;
 pub mod rendering;
+pub mod search;
 pub mod session;
 pub mod timestamps;
 pub mod type_catalog;
