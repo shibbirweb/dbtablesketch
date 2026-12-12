@@ -5,13 +5,141 @@ import { expect, test } from "@playwright/test";
 import {
   exportFormats,
   importFormats,
+  productCounts,
   sqlImportDatabases,
   supportedDatabases,
 } from "../../lib/landing/product-facts";
-import { basePath } from "../../playwright.config";
+import { basePath, siteOrigin } from "../../playwright.config";
 import { expectPathname } from "./app-deep-links";
 
+/** What each number on the page counts: its figure and the items of the list it links to. */
+const numberedLists = [
+  { numberId: "databases", count: productCounts.databases, itemSelector: "[data-database]" },
+  {
+    numberId: "import-formats",
+    count: productCounts.importFormats,
+    itemSelector: "[data-import-format]",
+  },
+  {
+    numberId: "export-formats",
+    count: productCounts.exportFormats,
+    itemSelector: "[data-export-format]",
+  },
+];
+
+/** True when a URL the page loads or points a resource at belongs to this site. */
+function isSiteUrl(resourceUrl: string): boolean {
+  return resourceUrl.startsWith("data:") || new URL(resourceUrl).origin === siteOrigin;
+}
+
 test.describe("Landing page", () => {
+  test("WS-02.1 the landing page shows its sections in the order of 07-site.md", async ({
+    page,
+  }) => {
+    await page.goto(`${basePath}/`);
+    const sectionIds = await page
+      .locator("section[id]")
+      .evaluateAll((sections) => sections.map((section) => section.id));
+    expect(sectionIds).toEqual([
+      "hero",
+      "how-it-works",
+      "two-ways",
+      "quick-start",
+      "works-with",
+      "features",
+      "numbers",
+      "open-source",
+    ]);
+
+    // The footer comes after the last section.
+    const footer = page.getByRole("contentinfo");
+    await expect(footer).toHaveCount(1);
+    const isFooterLast = await page.evaluate(() => {
+      const openSource = document.querySelector("section#open-source");
+      const siteFooter = document.querySelector("footer");
+      if (!openSource || !siteFooter) {
+        return false;
+      }
+      return Boolean(
+        openSource.compareDocumentPosition(siteFooter) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    });
+    expect(isFooterLast).toBe(true);
+  });
+
+  test("WS-02.2 every animation stops under reduced motion", async ({ page }) => {
+    const runningAnimationCount = () =>
+      page.evaluate(
+        () =>
+          document.getAnimations().filter((animation) => animation.playState === "running").length,
+      );
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`${basePath}/`);
+    await page.locator("footer").scrollIntoViewIfNeeded();
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+
+    // Without the preference the page does move, so the check above means something.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(`${basePath}/`);
+    await expect.poll(runningAnimationCount).toBeGreaterThan(0);
+  });
+
+  test("WS-02.2 the landing page loads nothing from other sites and sets no cookies", async ({
+    page,
+    context,
+  }) => {
+    const requestedUrls: string[] = [];
+    page.on("request", (request) => {
+      requestedUrls.push(request.url());
+    });
+
+    await page.goto(`${basePath}/`, { waitUntil: "networkidle" });
+    await page.locator("footer").scrollIntoViewIfNeeded();
+    await page.waitForLoadState("networkidle");
+
+    expect(requestedUrls.length).toBeGreaterThan(0);
+    expect(requestedUrls.filter((requestedUrl) => !isSiteUrl(requestedUrl))).toEqual([]);
+    expect(await context.cookies()).toEqual([]);
+
+    const resourceUrls = await page
+      .locator("script[src], link[href], img[src]")
+      .evaluateAll((elements) =>
+        elements.map((element) =>
+          element instanceof HTMLLinkElement
+            ? element.href
+            : (element as HTMLScriptElement | HTMLImageElement).src,
+        ),
+      );
+    expect(resourceUrls.length).toBeGreaterThan(0);
+    expect(resourceUrls.filter((resourceUrl) => !isSiteUrl(resourceUrl))).toEqual([]);
+  });
+
+  test("WS-02.3 each number matches the list it links to", async ({ page }) => {
+    await page.goto(`${basePath}/`);
+    const numbers = page.locator("section#numbers");
+    await expect(numbers.getByRole("heading", { level: 2 })).toBeVisible();
+    await expect(numbers.locator("[data-number]")).toHaveCount(numberedLists.length);
+
+    for (const numberedList of numberedLists) {
+      const numberLink = numbers.locator(`a[data-number="${numberedList.numberId}"]`);
+      await expect(numberLink.locator("[data-number-figure]")).toHaveText(
+        String(numberedList.count),
+      );
+
+      const listHref = await numberLink.getAttribute("href");
+      expect(listHref).toMatch(/^#[a-z-]+$/);
+      const listedSection = page.locator(`section${listHref}`);
+      await expect(listedSection.locator(numberedList.itemSelector)).toHaveCount(
+        numberedList.count,
+      );
+
+      await numberLink.click();
+      await expect(page).toHaveURL(new RegExp(`${listHref}$`));
+      await expect(listedSection.getByRole("heading", { level: 2 })).toBeInViewport();
+    }
+  });
+
   test("WS-02.1 the hero opens the app", async ({ page }) => {
     await page.goto(`${basePath}/`);
     const hero = page.locator("section").first();
