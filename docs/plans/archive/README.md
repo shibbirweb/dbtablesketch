@@ -40,3 +40,4 @@ start.
 | [landing-page](landing-page/README.md) | #636 | WS-02.1 to WS-02.3 (#280; WS-05.2 unticked until the Docker image, D8; Q2, MariaDB SQL export, for a fix task) |
 | [mariadb-sql-export](mariadb-sql-export/README.md) | #640 | none new: EX-01.1 gains a test for a MariaDB diagram (#638, Q2 of `landing-page`) |
 | [sqlparser-coverage](sqlparser-coverage/README.md) | #645 (the fold; spike #306, code on `spike/sqlparser-coverage`, never merged) | none: D3 SQL DDL parsing decided, sqlparser-rs with named workarounds |
+| [wasm-bundle-size](wasm-bundle-size/README.md) | the fold (spike #307, code on `spike/wasm-bundle-size`, never merged) | none: D10 WASM build settings and D11 split and target confirmed |
