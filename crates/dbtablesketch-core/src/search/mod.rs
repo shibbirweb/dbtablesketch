@@ -20,6 +20,7 @@ pub use name_order::locale_compare;
 
 /// How `search` matches names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
 pub enum SearchMatchRule {
     /// Ranked: exact, start, contains, then letters in order; `table.column` splits.
@@ -32,7 +33,8 @@ pub enum SearchMatchRule {
 }
 
 /// Whether a match is a table or a column.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
 pub enum SearchMatchKind {
     /// A table.
@@ -42,7 +44,9 @@ pub enum SearchMatchKind {
 }
 
 /// One match (`search`'s `matches`).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
 pub struct SearchMatch {
     /// A table or a column.
     pub kind: SearchMatchKind,
@@ -56,6 +60,7 @@ pub struct SearchMatch {
     pub score: f64,
     /// A column's type as people read it; left out for tables.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "typescript", ts(optional))]
     pub column_type: Option<String>,
 }
 

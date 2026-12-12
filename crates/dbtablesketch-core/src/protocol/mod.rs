@@ -9,6 +9,7 @@ mod errors;
 mod event_types;
 mod javascript_text;
 mod palette;
+pub mod request_types;
 
 pub use bytes::{BYTES_MARKER, Bytes};
 pub use capabilities::{SERIALIZE_FORMATS, core_capabilities, open_formats};

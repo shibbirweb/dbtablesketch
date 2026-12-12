@@ -4,6 +4,7 @@
 //! carries: the native harness writes base64 on the pipe (`{ "$bytes": "SGk=" }`), and the WASM
 //! build (CR-04) can hand the bytes over as they are. The core itself never encodes base64.
 
+use serde::{Deserialize, Deserializer, de};
 use serde_json::{Value, json};
 
 /// The key of the marker object.
@@ -38,6 +39,16 @@ impl Bytes {
     }
 }
 
+/// Reads the marker object, so typed request payloads (`protocol::request_types`) can hold bytes.
+impl<'de> Deserialize<'de> for Bytes {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = Value::deserialize(deserializer)?;
+        Bytes::from_json(&value).ok_or_else(|| {
+            de::Error::custom(format!("expected a {{ \"{BYTES_MARKER}\": [...] }} object"))
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -57,5 +68,12 @@ mod tests {
             Bytes::from_json(&json!({ "$bytes": [1], "other": 2 })),
             None
         );
+    }
+
+    #[test]
+    fn bytes_read_from_the_marker_with_serde() {
+        let bytes: Bytes = serde_json::from_value(json!({ "$bytes": [72, 105] })).expect("bytes");
+        assert_eq!(bytes, Bytes(b"Hi".to_vec()));
+        assert!(serde_json::from_value::<Bytes>(json!([72, 105])).is_err());
     }
 }
