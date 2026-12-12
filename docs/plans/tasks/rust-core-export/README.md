@@ -71,7 +71,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - [x] Plan drafted 2026-12-13.
 - [x] Part 1 Export request, scope and JSON export (2026-12-13)
 - [x] Part 2 DBML writer, DBML export and clipboard.copy (CR-03.8) (2026-12-13)
-- [ ] Part 3 SQL export (CR-03.7)
+- [x] Part 3 SQL export (CR-03.7) (2026-12-13)
 
 ## Decisions
 
@@ -84,5 +84,13 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- In progress: part 3. The crate code is committed (`src/export/sql/`, `shortened_name`, `SqlExporter` first in `EXPORTERS`); the shared SQL fixtures, the fixture test and `passing-checks.txt` follow in the next commit.
+- Done: parts 1 to 3; the plan is done. Part 3 added `src/export/sql/` in `dbtablesketch-core` (always built): the `SqlDialect` trait and `SqlColumnContext` (`sql_dialect.rs`), `MySqlDialect` (mysql, mariadb) and `PostgreSqlDialect` (postgresql) in `SQL_DIALECTS`, `write_sql(document, dialect, SqlWriteOptions)` (`write_sql.rs`, `SqlWriter` ported method by method) and `SqlExporter` (`sql`, `<name>.sql`, `application/sql`; the option, dialect and transaction errors of `sql-exporter.ts`), first in `EXPORTERS` (sql, json, dbml, the TypeScript order, so `hello` lists `export:sql` first); `index_names::shortened_name` (FNV-1a over UTF-16 code units, IX-05.1).
+- Criteria the tests name: CR-03.7 (`tests/export_fixtures.rs`: `sql_export_gives_the_typescript_bytes_on_every_file_format_fixture`, 9 entries, and `sql_export_gives_the_typescript_bytes_on_every_import_fixture_diagram`, 26 entries, `import` feature; `src/export/sql/tests.rs`: two MySQL tests against TypeScript output captured with Bun: records as `INSERT`, drops, a shortened long index name, index methods, prefix lengths and comments, NUL and Ctrl-Z, defaults with and without parentheses, comments off) and CR-03.8 (parts 1 and 2). IX-05.1 is also named by two `shortened_name` unit tests. Unit tests cover every SQL exporter error.
+- Fixtures: `exportRequestsByCase` has 9 `sql` entries (blog: all, every option, posts alone; empty: all, every option but the transaction; every-field: all, every option, comments off, the Sales group); `export/sql-import/` holds one file per SQL import fixture (D5). All entries match byte for byte in both cores. SQL export has no `dialect` option: it writes the diagram's own dialect.
+- Conformance: the 2 export checks (`export json writes ...; sql writes DDL ...` and `a read-only diagram parses imports but refuses import.apply ...`) pass natively; `passing-checks.txt` has 114 checks (107 before this task). Still skipped (2 of 116): the check that needs `catalog.get` and the one that needs `layout.auto`, which wait for those requests in the Rust core.
+- Left: nothing in this plan; the adviser checks, merges, ticks CR-03.7 and CR-03.8 and folds.
 - Decisions: D1 to D6.
+- Files: `crates/dbtablesketch-core/src/{export/{sql/, mod.rs, tests.rs}, index_names.rs}`, `crates/dbtablesketch-core/tests/export_fixtures.rs`, `crates/dbtablesketch-core-harness/passing-checks.txt`, `packages/core-protocol/fixtures/export/` (SQL entries, `sql-import/`, README), `apps/web/src/lib/core/ts-core/export/export-fixtures.test.ts`.
+- Commits: `1d67ca3` (the crate code), then the `test:` commit with the SQL export fixtures.
+- Pull request: #686 (ready once CI on the head commit passes).
+- Open questions: none.

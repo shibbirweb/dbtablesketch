@@ -1,5 +1,6 @@
 // The shared export fixtures (packages/core-protocol/fixtures/export/): what the `export` request
-// gives back for each valid file format fixture, per format and scope. The Rust core's test
+// gives back for each valid file format fixture, per format and scope, and the SQL export of the
+// diagram each SQL import fixture opens as (`sql-import/`). The Rust core's test
 // (crates/dbtablesketch-core/tests/export_fixtures.rs) opens the same diagrams, sends the same
 // requests and compares its answers with these files byte for byte (CR-03.7, CR-03.8).
 // `WRITE_EXPORT_FIXTURES=1` rewrites the files from this core.
@@ -26,6 +27,19 @@ const exportFixturesFolder = new URL(
   import.meta.url,
 );
 
+const sqlImportFixturesFolder = new URL("../import/sql/fixtures/", import.meta.url);
+
+/** The 13 SQL import fixtures, by path, with the dialect each one opens in. */
+const sqlImportFixtures = JSON.parse(
+  readFileSync(
+    new URL(
+      "../../../../../../../packages/core-protocol/fixtures/sql-statements/statement-lines.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+) as Record<string, { dialect: string }>;
+
 const isWritingFixtures = process.env.WRITE_EXPORT_FIXTURES === "1";
 
 /** The Sales group of `every-field`: it brings customers, orders, its note, their enum and schema. */
@@ -35,16 +49,31 @@ const looseNoteId = "01a2291d-7571-715b-aa06-dc34ffeeda87";
 /** The posts table of `blog`: alone it leaves out its relationship to users. */
 const postsTableId = "01a2291d-7571-713b-bbb7-9ca1f3ea590a";
 
+/** Every SQL option on; a transaction only where the dialect runs DDL in one. */
+function everySqlOption(dialect: string): Record<string, unknown> {
+  return {
+    include_records: true,
+    include_drop_statements: true,
+    include_comments: true,
+    ...(dialect === "postgresql" ? { wrap_in_transaction: true } : {}),
+  };
+}
+
 /** The requests of each case, named after its diagram in the valid file format fixtures. */
 const exportRequestsByCase: Record<string, ExportRequest[]> = {
   blog: [
     { format: "json", scope: "all", options: {} },
     { format: "dbml", scope: "all", options: {} },
     { format: "dbml", scope: { ids: [postsTableId] }, options: {} },
+    { format: "sql", scope: "all", options: {} },
+    { format: "sql", scope: "all", options: everySqlOption("postgresql") },
+    { format: "sql", scope: { ids: [postsTableId] }, options: {} },
   ],
   empty: [
     { format: "json", scope: "all", options: {} },
     { format: "dbml", scope: "all", options: {} },
+    { format: "sql", scope: "all", options: {} },
+    { format: "sql", scope: "all", options: everySqlOption("mysql") },
   ],
   "every-field": [
     { format: "json", scope: "all", options: {} },
@@ -53,15 +82,23 @@ const exportRequestsByCase: Record<string, ExportRequest[]> = {
     { format: "dbml", scope: "all", options: {} },
     { format: "dbml", scope: { ids: [salesGroupId] }, options: {} },
     { format: "dbml", scope: { ids: [tagsTableId, looseNoteId] }, options: {} },
+    { format: "sql", scope: "all", options: {} },
+    { format: "sql", scope: "all", options: everySqlOption("postgresql") },
+    { format: "sql", scope: "all", options: { include_comments: false } },
+    { format: "sql", scope: { ids: [salesGroupId] }, options: {} },
   ],
 };
 
-async function exportEntries(caseName: string): Promise<ExportEntry[]> {
+/** The answers to `exportRequests` with the file at `fileUrl` open. */
+async function exportEntries(
+  fileUrl: URL,
+  exportRequests: ExportRequest[],
+): Promise<ExportEntry[]> {
   const client = new CoreClient(inProcessTransport(createTypescriptCore()));
-  const bytes = readFileSync(new URL(`${caseName}.dbts.json`, validFixturesFolder));
+  const bytes = readFileSync(fileUrl);
   await client.request("open", { bytes: bytes.slice().buffer as ArrayBuffer });
   const entries: ExportEntry[] = [];
-  for (const exportRequest of exportRequestsByCase[caseName]!) {
+  for (const exportRequest of exportRequests) {
     const exported = await client.request("export", exportRequest);
     entries.push({
       ...exportRequest,
@@ -73,15 +110,34 @@ async function exportEntries(caseName: string): Promise<ExportEntry[]> {
   return entries;
 }
 
+/** Writes the entries when asked, then checks the file holds exactly them. */
+function checkExportFile(exportFile: URL, entries: ExportEntry[]): void {
+  const fileText = `${JSON.stringify(entries, null, 2)}\n`;
+  if (isWritingFixtures) {
+    writeFileSync(exportFile, fileText);
+  }
+  expect(readFileSync(exportFile, "utf8")).toBe(fileText);
+}
+
 describe("shared export fixtures", () => {
-  for (const caseName of Object.keys(exportRequestsByCase)) {
+  for (const [caseName, exportRequests] of Object.entries(exportRequestsByCase)) {
     test(`the export file of ${caseName} matches the export request`, async () => {
-      const fileText = `${JSON.stringify(await exportEntries(caseName), null, 2)}\n`;
-      const exportFile = new URL(`${caseName}.json`, exportFixturesFolder);
-      if (isWritingFixtures) {
-        writeFileSync(exportFile, fileText);
-      }
-      expect(readFileSync(exportFile, "utf8")).toBe(fileText);
+      const entries = await exportEntries(
+        new URL(`${caseName}.dbts.json`, validFixturesFolder),
+        exportRequests,
+      );
+      checkExportFile(new URL(`${caseName}.json`, exportFixturesFolder), entries);
+    });
+  }
+
+  for (const [fixturePath, { dialect }] of Object.entries(sqlImportFixtures)) {
+    test(`the SQL export of the diagram ${fixturePath} opens as matches the export request`, async () => {
+      const entries = await exportEntries(new URL(fixturePath, sqlImportFixturesFolder), [
+        { format: "sql", scope: "all", options: {} },
+        { format: "sql", scope: "all", options: everySqlOption(dialect) },
+      ]);
+      const caseName = fixturePath.replaceAll("/", "-");
+      checkExportFile(new URL(`sql-import/${caseName}.json`, exportFixturesFolder), entries);
     });
   }
 });

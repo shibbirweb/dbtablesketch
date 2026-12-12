@@ -1,0 +1,22 @@
+[
+  {
+    "format": "sql",
+    "scope": "all",
+    "options": {},
+    "filename": "Imported diagram.sql",
+    "mime": "application/sql",
+    "text": "-- Imported diagram\n-- SQL for mysql, exported from DBTableSketch\n\nCREATE TABLE `customers` (\n  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,\n  `email` varchar(255) NOT NULL UNIQUE,\n  `name` varchar(120) NOT NULL,\n  `referral_code` varchar(32) DEFAULT NULL,\n  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),\n  PRIMARY KEY (`id`)\n);\n\nCREATE TABLE `order_items` (\n  `order_id` bigint UNSIGNED NOT NULL,\n  `product_id` bigint UNSIGNED NOT NULL,\n  `quantity` smallint UNSIGNED NOT NULL DEFAULT 1,\n  `unit_price_cents` int UNSIGNED NOT NULL,\n  PRIMARY KEY (`order_id`, `product_id`),\n  KEY `product_id` (`product_id`)\n);\n\nCREATE TABLE `orders` (\n  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,\n  `customer_id` bigint UNSIGNED NOT NULL,\n  `status` enum('pending', 'paid', 'shipped', 'cancelled') NOT NULL DEFAULT 'pending',\n  `total_cents` int UNSIGNED NOT NULL DEFAULT 0,\n  `placed_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),\n  PRIMARY KEY (`id`),\n  KEY `orders_customer_id_placed_at_idx` (`customer_id`, `placed_at`)\n);\n\nCREATE TABLE `products` (\n  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,\n  `sku` varchar(40) NOT NULL UNIQUE,\n  `name` varchar(200) NOT NULL,\n  `price_cents` int UNSIGNED NOT NULL,\n  PRIMARY KEY (`id`)\n);\n\nALTER TABLE `order_items` ADD CONSTRAINT `order_items_ibfk_1` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE;\nALTER TABLE `order_items` ADD CONSTRAINT `order_items_ibfk_2` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`);\nALTER TABLE `orders` ADD CONSTRAINT `orders_ibfk_1` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE CASCADE;\n"
+  },
+  {
+    "format": "sql",
+    "scope": "all",
+    "options": {
+      "include_records": true,
+      "include_drop_statements": true,
+      "include_comments": true
+    },
+    "filename": "Imported diagram.sql",
+    "mime": "application/sql",
+    "text": "-- Imported diagram\n-- SQL for mysql, exported from DBTableSketch\n\nSET FOREIGN_KEY_CHECKS = 0;\nDROP TABLE IF EXISTS `products`, `orders`, `order_items`, `customers`;\nSET FOREIGN_KEY_CHECKS = 1;\n\nCREATE TABLE `customers` (\n  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,\n  `email` varchar(255) NOT NULL UNIQUE,\n  `name` varchar(120) NOT NULL,\n  `referral_code` varchar(32) DEFAULT NULL,\n  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),\n  PRIMARY KEY (`id`)\n);\n\nCREATE TABLE `order_items` (\n  `order_id` bigint UNSIGNED NOT NULL,\n  `product_id` bigint UNSIGNED NOT NULL,\n  `quantity` smallint UNSIGNED NOT NULL DEFAULT 1,\n  `unit_price_cents` int UNSIGNED NOT NULL,\n  PRIMARY KEY (`order_id`, `product_id`),\n  KEY `product_id` (`product_id`)\n);\n\nCREATE TABLE `orders` (\n  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,\n  `customer_id` bigint UNSIGNED NOT NULL,\n  `status` enum('pending', 'paid', 'shipped', 'cancelled') NOT NULL DEFAULT 'pending',\n  `total_cents` int UNSIGNED NOT NULL DEFAULT 0,\n  `placed_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),\n  PRIMARY KEY (`id`),\n  KEY `orders_customer_id_placed_at_idx` (`customer_id`, `placed_at`)\n);\n\nCREATE TABLE `products` (\n  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,\n  `sku` varchar(40) NOT NULL UNIQUE,\n  `name` varchar(200) NOT NULL,\n  `price_cents` int UNSIGNED NOT NULL,\n  PRIMARY KEY (`id`)\n);\n\nALTER TABLE `order_items` ADD CONSTRAINT `order_items_ibfk_1` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE;\nALTER TABLE `order_items` ADD CONSTRAINT `order_items_ibfk_2` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`);\nALTER TABLE `orders` ADD CONSTRAINT `orders_ibfk_1` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE CASCADE;\n"
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "format": "sql",
+    "scope": "all",
+    "options": {},
+    "filename": "Imported diagram.sql",
+    "mime": "application/sql",
+    "text": "-- Imported diagram\n-- SQL for mysql, exported from DBTableSketch\n\nCREATE TABLE `appointments` (\n  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,\n  `patient_id` int UNSIGNED NOT NULL,\n  `doctor_id` int UNSIGNED NOT NULL,\n  `starts_at` datetime NOT NULL,\n  `reason` varchar(255) DEFAULT NULL,\n  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `appointments_doctor_slot` (`doctor_id`, `starts_at`),\n  KEY `appointments_patient_id` (`patient_id`)\n);\n\nCREATE TABLE `doctors` (\n  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,\n  `full_name` varchar(120) NOT NULL,\n  `specialty` varchar(80) DEFAULT NULL,\n  `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`)\n);\n\nCREATE TABLE `patients` (\n  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,\n  `full_name` varchar(120) NOT NULL,\n  `born_on` date DEFAULT NULL,\n  `email` varchar(255) DEFAULT NULL UNIQUE,\n  PRIMARY KEY (`id`)\n);\n\nALTER TABLE `appointments` ADD CONSTRAINT `appointments_doctor_fk` FOREIGN KEY (`doctor_id`) REFERENCES `doctors` (`id`);\nALTER TABLE `appointments` ADD CONSTRAINT `appointments_patient_fk` FOREIGN KEY (`patient_id`) REFERENCES `patients` (`id`) ON DELETE CASCADE;\n"
+  },
+  {
+    "format": "sql",
+    "scope": "all",
+    "options": {
+      "include_records": true,
+      "include_drop_statements": true,
+      "include_comments": true
+    },
+    "filename": "Imported diagram.sql",
+    "mime": "application/sql",
+    "text": "-- Imported diagram\n-- SQL for mysql, exported from DBTableSketch\n\nSET FOREIGN_KEY_CHECKS = 0;\nDROP TABLE IF EXISTS `patients`, `doctors`, `appointments`;\nSET FOREIGN_KEY_CHECKS = 1;\n\nCREATE TABLE `appointments` (\n  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,\n  `patient_id` int UNSIGNED NOT NULL,\n  `doctor_id` int UNSIGNED NOT NULL,\n  `starts_at` datetime NOT NULL,\n  `reason` varchar(255) DEFAULT NULL,\n  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `appointments_doctor_slot` (`doctor_id`, `starts_at`),\n  KEY `appointments_patient_id` (`patient_id`)\n);\n\nCREATE TABLE `doctors` (\n  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,\n  `full_name` varchar(120) NOT NULL,\n  `specialty` varchar(80) DEFAULT NULL,\n  `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`)\n);\n\nCREATE TABLE `patients` (\n  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,\n  `full_name` varchar(120) NOT NULL,\n  `born_on` date DEFAULT NULL,\n  `email` varchar(255) DEFAULT NULL UNIQUE,\n  PRIMARY KEY (`id`)\n);\n\nALTER TABLE `appointments` ADD CONSTRAINT `appointments_doctor_fk` FOREIGN KEY (`doctor_id`) REFERENCES `doctors` (`id`);\nALTER TABLE `appointments` ADD CONSTRAINT `appointments_patient_fk` FOREIGN KEY (`patient_id`) REFERENCES `patients` (`id`) ON DELETE CASCADE;\n"
+  }
+]

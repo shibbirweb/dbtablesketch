@@ -6,6 +6,7 @@ a layout change is not a schema change, and a deleted object is listed in remove
 a new change after undo clears redo, and history labels name the next steps
 a new table without a color takes the default table color: auto gives the next palette color in turn
 a newer format_version opens read-only with a warning; apply, undo, redo and serialize fail with unsupported
+a read-only diagram parses imports but refuses import.apply with unsupported; it exports as SQL, not as JSON that would drop its newer fields
 a running import reports progress with a job id; cancel stops it with cancelled; cancel of an unknown job fails with not_found
 a type the catalog does not know is kept as typed and flagged by unknown_type; aliases and named enums are known
 adding an object with an id that is taken fails with conflict and changes nothing
@@ -37,6 +38,7 @@ enum.add adds an enum with its values; undo restores the diagram and redo applie
 enum.delete deletes an unused enum; undo restores the diagram and redo applies it again
 enum.update changes an enum's values; undo restores the diagram and redo applies it again
 enums.get lists every named enum in full with the number of columns using it
+export json writes the document that opens as the same diagram; sql writes DDL; a format the core lacks fails with unsupported
 export of some tables leaves out relationships to tables outside the scope; an unknown id fails with not_found
 group.add adds a group around its members; undo restores the diagram and redo applies it again
 group.delete deletes a group and keeps its members; undo restores the diagram and redo applies it again

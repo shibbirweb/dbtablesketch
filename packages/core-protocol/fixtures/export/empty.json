@@ -14,5 +14,25 @@
     "filename": "Untitled.dbml",
     "mime": "text/plain",
     "text": ""
+  },
+  {
+    "format": "sql",
+    "scope": "all",
+    "options": {},
+    "filename": "Untitled.sql",
+    "mime": "application/sql",
+    "text": "-- Untitled\n-- SQL for mysql, exported from DBTableSketch\n"
+  },
+  {
+    "format": "sql",
+    "scope": "all",
+    "options": {
+      "include_records": true,
+      "include_drop_statements": true,
+      "include_comments": true
+    },
+    "filename": "Untitled.sql",
+    "mime": "application/sql",
+    "text": "-- Untitled\n-- SQL for mysql, exported from DBTableSketch\n"
   }
 ]

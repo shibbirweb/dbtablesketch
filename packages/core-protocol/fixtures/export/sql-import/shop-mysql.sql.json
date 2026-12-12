@@ -1,0 +1,22 @@
+[
+  {
+    "format": "sql",
+    "scope": "all",
+    "options": {},
+    "filename": "Imported diagram.sql",
+    "mime": "application/sql",
+    "text": "-- Imported diagram\n-- SQL for mysql, exported from DBTableSketch\n\nCREATE TABLE `customers` (\n  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,\n  `email` varchar(255) NOT NULL UNIQUE COMMENT 'Sign-in address',\n  `name` varchar(100) DEFAULT NULL,\n  `status` enum('active', 'suspended', 'closed') NOT NULL DEFAULT 'active',\n  `interests` set('books', 'music', 'games') DEFAULT NULL,\n  `balance` decimal(10, 2) NOT NULL DEFAULT 0,\n  `is_verified` tinyint(1) NOT NULL DEFAULT 0,\n  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `note` text,\n  PRIMARY KEY (`id`),\n  KEY `customers_name_index` (`name`) USING BTREE\n) COMMENT='People who buy';\n\nCREATE TABLE `orders` (\n  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,\n  `customer_id` int UNSIGNED DEFAULT NULL,\n  `placed_on` date NOT NULL,\n  `total` decimal(10, 2) NOT NULL,\n  PRIMARY KEY (`id`),\n  CONSTRAINT `orders_total_check` CHECK (`total` >= 0),\n  KEY `orders_customer_id_foreign` (`customer_id`)\n);\n\nCREATE TABLE `order items` (\n  `order_id` bigint UNSIGNED NOT NULL,\n  `line_number` int NOT NULL,\n  `product_code` char(12) NOT NULL,\n  `quantity` smallint NOT NULL DEFAULT 1,\n  PRIMARY KEY (`order_id`, `line_number`),\n  CONSTRAINT `order_items_product_check` CHECK (`quantity` > 0)\n);\n\nALTER TABLE `orders` ADD CONSTRAINT `orders_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;\nALTER TABLE `order items` ADD CONSTRAINT `order_items_order_id_foreign` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE;\n"
+  },
+  {
+    "format": "sql",
+    "scope": "all",
+    "options": {
+      "include_records": true,
+      "include_drop_statements": true,
+      "include_comments": true
+    },
+    "filename": "Imported diagram.sql",
+    "mime": "application/sql",
+    "text": "-- Imported diagram\n-- SQL for mysql, exported from DBTableSketch\n\nSET FOREIGN_KEY_CHECKS = 0;\nDROP TABLE IF EXISTS `order items`, `orders`, `customers`;\nSET FOREIGN_KEY_CHECKS = 1;\n\nCREATE TABLE `customers` (\n  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,\n  `email` varchar(255) NOT NULL UNIQUE COMMENT 'Sign-in address',\n  `name` varchar(100) DEFAULT NULL,\n  `status` enum('active', 'suspended', 'closed') NOT NULL DEFAULT 'active',\n  `interests` set('books', 'music', 'games') DEFAULT NULL,\n  `balance` decimal(10, 2) NOT NULL DEFAULT 0,\n  `is_verified` tinyint(1) NOT NULL DEFAULT 0,\n  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `note` text,\n  PRIMARY KEY (`id`),\n  KEY `customers_name_index` (`name`) USING BTREE\n) COMMENT='People who buy';\n\nCREATE TABLE `orders` (\n  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,\n  `customer_id` int UNSIGNED DEFAULT NULL,\n  `placed_on` date NOT NULL,\n  `total` decimal(10, 2) NOT NULL,\n  PRIMARY KEY (`id`),\n  CONSTRAINT `orders_total_check` CHECK (`total` >= 0),\n  KEY `orders_customer_id_foreign` (`customer_id`)\n);\n\nCREATE TABLE `order items` (\n  `order_id` bigint UNSIGNED NOT NULL,\n  `line_number` int NOT NULL,\n  `product_code` char(12) NOT NULL,\n  `quantity` smallint NOT NULL DEFAULT 1,\n  PRIMARY KEY (`order_id`, `line_number`),\n  CONSTRAINT `order_items_product_check` CHECK (`quantity` > 0)\n);\n\nALTER TABLE `orders` ADD CONSTRAINT `orders_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;\nALTER TABLE `order items` ADD CONSTRAINT `order_items_order_id_foreign` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE;\n"
+  }
+]

@@ -1,6 +1,7 @@
 //! The shared export fixtures (`packages/core-protocol/fixtures/export/`): for each `<case>.json`
 //! the Rust core opens `<case>.dbts.json` from the valid file format fixtures, sends each entry's
 //! `export` request and must answer with exactly its `filename`, `mime` and text, byte for byte.
+//! Each `sql-import/<fixture>.json` does the same with the diagram a SQL import fixture opens as.
 //! The TypeScript core's test (`ts-core/export/export-fixtures.test.ts`) writes and checks the
 //! same files (CR-03.7, CR-03.8).
 
@@ -11,8 +12,19 @@ use dbtablesketch_core::protocol::Bytes;
 use dbtablesketch_core::{Core, CoreEnvironment};
 use serde_json::{Value, json};
 
-/// A fixed clock and fixed random bytes: export reads neither.
-struct FixedEnvironment;
+/// A fixed clock and seeded random bytes (xorshift), so the ids opening SQL makes differ from each
+/// other and are the same on every run; export reads neither.
+struct FixedEnvironment {
+    random_state: u64,
+}
+
+impl FixedEnvironment {
+    fn new() -> Self {
+        Self {
+            random_state: 0x9e37_79b9_7f4a_7c15,
+        }
+    }
+}
 
 impl CoreEnvironment for FixedEnvironment {
     fn now_milliseconds(&mut self) -> u64 {
@@ -20,7 +32,12 @@ impl CoreEnvironment for FixedEnvironment {
     }
 
     fn fill_random_bytes(&mut self, bytes: &mut [u8]) {
-        bytes.fill(7);
+        for byte in bytes {
+            self.random_state ^= self.random_state << 13;
+            self.random_state ^= self.random_state >> 7;
+            self.random_state ^= self.random_state << 17;
+            *byte = self.random_state.to_le_bytes()[0];
+        }
     }
 }
 
@@ -51,7 +68,8 @@ fn case_names() -> Vec<String> {
     names
 }
 
-/// The entries of one case: each an `export` request with the answer it must give.
+/// The entries of one case file (a path in the export fixtures, without `.json`): each an
+/// `export` request with the answer it must give.
 fn export_entries(case_name: &str) -> Vec<Value> {
     let path = repository_path(&format!(
         "packages/core-protocol/fixtures/export/{case_name}.json"
@@ -59,56 +77,82 @@ fn export_entries(case_name: &str) -> Vec<Value> {
     serde_json::from_slice(&read_bytes(&path)).expect("an export fixture is a JSON list")
 }
 
-/// A core with the case's diagram open.
-fn core_with_case(case_name: &str) -> Core {
-    let document_path = repository_path(&format!(
-        "packages/file-format/fixtures/valid/{case_name}.dbts.json"
-    ));
+/// A core with the file at `file_path` (from the repository root) open, once `open` has answered.
+fn core_with_file(file_path: &str) -> Core {
     let mut core = Core::new("0.0.0");
     let request = json!({
         "v": 1, "id": 1, "type": "open",
-        "payload": { "bytes": Bytes(read_bytes(&document_path)).into_json() },
+        "payload": { "bytes": Bytes(read_bytes(&repository_path(file_path))).into_json() },
     });
-    let messages = core.handle_message(&request, &mut FixedEnvironment);
-    let response = messages.last().expect("a response to open");
-    assert_eq!(response["ok"], json!(true), "{case_name} opens: {response}");
+    let mut environment = FixedEnvironment::new();
+    let mut messages = core.handle_message(&request, &mut environment);
+    // Opening SQL is a job that answers once its slices have run.
+    while core.has_pending_work() {
+        messages.extend(core.run_pending_work(&mut environment));
+    }
+    let response = messages
+        .iter()
+        .find(|message| message.get("ok").is_some())
+        .expect("a response to open");
+    assert_eq!(response["ok"], json!(true), "{file_path} opens: {response}");
     core
+}
+
+/// Every entry of one case file gives the TypeScript core's answer, for the formats in
+/// `formats`; returns how many entries were checked.
+fn check_case(core: &mut Core, case_name: &str, formats: &[&str]) -> usize {
+    let mut checked = 0;
+    for (index, entry) in export_entries(case_name).iter().enumerate() {
+        let format = entry["format"].as_str().expect("an entry has a format");
+        if !formats.contains(&format) {
+            continue;
+        }
+        let request = json!({
+            "v": 1, "id": index + 2, "type": "export",
+            "payload": {
+                "format": format, "scope": entry["scope"], "options": entry["options"],
+            },
+        });
+        let messages = core.handle_message(&request, &mut FixedEnvironment::new());
+        let response = messages.last().expect("a response to export");
+        let place = format!("{case_name} entry {index} ({format}, {})", entry["scope"]);
+        assert_eq!(response["ok"], json!(true), "{place}: {response}");
+        let result = &response["result"];
+        assert_eq!(result["filename"], entry["filename"], "{place}: filename");
+        assert_eq!(result["mime"], entry["mime"], "{place}: mime");
+        let bytes = Bytes::from_json(&result["bytes"]).expect("the export's bytes");
+        let text = String::from_utf8(bytes.0).expect("an export is UTF-8");
+        let expected_text = entry["text"].as_str().expect("an entry has a text");
+        assert!(
+            text == expected_text,
+            "{place}: the text differs from the TypeScript core's\n--- rust\n{text}\n--- typescript\n{expected_text}"
+        );
+        checked += 1;
+    }
+    checked
 }
 
 /// Every entry of every case (the formats in `formats`) gives the TypeScript core's answer.
 fn check_exports(formats: &[&str]) -> usize {
-    let mut checked = 0;
-    for case_name in case_names() {
-        let mut core = core_with_case(&case_name);
-        for (index, entry) in export_entries(&case_name).iter().enumerate() {
-            let format = entry["format"].as_str().expect("an entry has a format");
-            if !formats.contains(&format) {
-                continue;
-            }
-            let request = json!({
-                "v": 1, "id": index + 2, "type": "export",
-                "payload": {
-                    "format": format, "scope": entry["scope"], "options": entry["options"],
-                },
-            });
-            let messages = core.handle_message(&request, &mut FixedEnvironment);
-            let response = messages.last().expect("a response to export");
-            let place = format!("{case_name} entry {index} ({format}, {})", entry["scope"]);
-            assert_eq!(response["ok"], json!(true), "{place}: {response}");
-            let result = &response["result"];
-            assert_eq!(result["filename"], entry["filename"], "{place}: filename");
-            assert_eq!(result["mime"], entry["mime"], "{place}: mime");
-            let bytes = Bytes::from_json(&result["bytes"]).expect("the export's bytes");
-            let text = String::from_utf8(bytes.0).expect("an export is UTF-8");
-            let expected_text = entry["text"].as_str().expect("an entry has a text");
-            assert!(
-                text == expected_text,
-                "{place}: the text differs from the TypeScript core's\n--- rust\n{text}\n--- typescript\n{expected_text}"
-            );
-            checked += 1;
-        }
-    }
-    checked
+    case_names()
+        .iter()
+        .map(|case_name| {
+            let mut core = core_with_file(&format!(
+                "packages/file-format/fixtures/valid/{case_name}.dbts.json"
+            ));
+            check_case(&mut core, case_name, formats)
+        })
+        .sum()
+}
+
+/// The 13 SQL import fixtures' paths, such as `real-dumps/pagila/postgresql.sql`.
+#[cfg(feature = "import")]
+fn sql_import_fixture_paths() -> Vec<String> {
+    let path =
+        repository_path("packages/core-protocol/fixtures/sql-statements/statement-lines.json");
+    let fixtures: serde_json::Map<String, Value> =
+        serde_json::from_slice(&read_bytes(&path)).expect("the statement lines are a JSON object");
+    fixtures.keys().cloned().collect()
 }
 
 // AC: CR-03.8
@@ -123,4 +167,28 @@ fn json_export_gives_the_typescript_bytes_on_every_shared_case() {
 fn dbml_export_gives_the_typescript_bytes_on_every_shared_case() {
     let checked = check_exports(&["dbml"]);
     assert!(checked >= 5, "only {checked} DBML exports were checked");
+}
+
+// AC: CR-03.7
+#[test]
+fn sql_export_gives_the_typescript_bytes_on_every_file_format_fixture() {
+    let checked = check_exports(&["sql"]);
+    assert!(checked >= 9, "only {checked} SQL exports were checked");
+}
+
+// AC: CR-03.7
+#[cfg(feature = "import")]
+#[test]
+fn sql_export_gives_the_typescript_bytes_on_every_import_fixture_diagram() {
+    let fixture_paths = sql_import_fixture_paths();
+    assert_eq!(fixture_paths.len(), 13, "the 13 SQL fixtures");
+    let mut checked = 0;
+    for fixture_path in fixture_paths {
+        let mut core = core_with_file(&format!(
+            "apps/web/src/lib/core/ts-core/import/sql/fixtures/{fixture_path}"
+        ));
+        let case_name = format!("sql-import/{}", fixture_path.replace('/', "-"));
+        checked += check_case(&mut core, &case_name, &["sql"]);
+    }
+    assert_eq!(checked, 26, "two SQL exports per import fixture");
 }
