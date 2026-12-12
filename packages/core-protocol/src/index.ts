@@ -1,6 +1,7 @@
 // @dbtablesketch/core-protocol: the messages between the UI and the core
-// (docs/plans/09-core-interface.md). TypeScript is the source of truth until the Rust core
-// arrives; then its types generate these files with ts-rs and CI compares them (Phase 1b).
+// (docs/plans/09-core-interface.md). The Rust core's types generate them with ts-rs into
+// `./generated/`, which the files here re-export, and CI compares a fresh generation with the
+// committed files (CR-03.13); so far the model, the rest is still written here.
 export * from "./catalog";
 export * from "./envelope";
 export * from "./events";

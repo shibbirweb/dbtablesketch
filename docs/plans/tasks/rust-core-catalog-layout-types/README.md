@@ -72,7 +72,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - [x] Plan drafted 2026-12-13.
 - [x] Part 1 catalog.get (2026-12-13)
 - [x] Part 2 layout.auto (CR-03.10, CR-03.3) (2026-12-13)
-- [ ] Part 3 ts-rs setup and model types (CR-03.13): in progress, the derives, generated model types and their `Exact` proof committed; `model.ts` swap and the CI step next
+- [ ] Part 3 ts-rs setup and model types (CR-03.13): in progress, the generated model types proven `Exact` (7341b24) and re-exported by `model.ts`; the CI step next
 - [ ] Part 4 Operations, render, catalog and palette types
 - [ ] Part 5 Request, event and envelope types
 
