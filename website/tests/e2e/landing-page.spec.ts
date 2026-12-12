@@ -51,9 +51,9 @@ test.describe("Landing page", () => {
       "open-source",
     ]);
 
-    // The footer comes after the last section.
-    const footer = page.getByRole("contentinfo");
-    await expect(footer).toHaveCount(1);
+    // The footer comes after the last section. It sits inside the layout's main element, so it
+    // is found as the footer element, not by the contentinfo landmark.
+    await expect(page.locator("footer")).toHaveCount(1);
     const isFooterLast = await page.evaluate(() => {
       const openSource = document.querySelector("section#open-source");
       const siteFooter = document.querySelector("footer");
