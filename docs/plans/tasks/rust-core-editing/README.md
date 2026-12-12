@@ -68,7 +68,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-12.
-- [ ] Part 1 Envelope, session requests and harness (in progress: core, harness, transport and test committed; CI next)
+- [x] Part 1 Envelope, session requests and harness (2026-12-12: 13 conformance checks pass, none fail)
 - [ ] Part 2 History, tables and columns
 - [ ] Part 3 Indexes, types and settings
 - [ ] Part 4 Relationships, groups and notes
@@ -80,11 +80,17 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D2 (2026-12-12, adviser): the operations are split across four parts by area, following the TypeScript core's files in `ts-core/operations/`. Reason: 61 operations in about 1,850 lines of TypeScript; one area per session keeps each part's context small.
 - D3 (2026-12-12, adviser): every part on Opus. Reason: undo, redo and each operation's rules must equal the TypeScript core's results exactly, which is subtle.
 
+- D4 (2026-12-12, part 1): bytes. Inside the core's JSON messages, file bytes are one marker object, `{ "$bytes": [72, 105] }` (`protocol::Bytes(Vec<u8>)`, `Bytes::from_json`, `into_json`); the harness turns that into `{ "$bytes": "<base64>" }` on the pipe and back (crate `base64` 0.22, MIT OR Apache-2.0, in the harness only). Reason: the recommended option; the core holds `Vec<u8>` and needs no base64, so the WASM build (CR-04) can hand bytes over as they are.
+- D5 (2026-12-12, part 1): the entry point is `Core::new(app_version)` and `Core::handle_message(&mut self, message: &serde_json::Value, environment: &mut dyn CoreEnvironment) -> Vec<Value>` (events in order, then the response). `CoreEnvironment` gives `now_milliseconds` and `fill_random_bytes`, with `now_text()` (the `toISOString` form, `timestamps::iso_timestamp`) and `new_id()` (UUIDv7, `ids::new_uuid_v7`) built on them. Reason: UUIDv7 ids need random bytes as well as the time, and the core cannot read either; tests pass fixed ones (`FixedEnvironment` in `core.rs` tests).
+- D6 (2026-12-12, part 1): no `issues` event on `new` and `open` yet (the TypeScript core sends one after `dirty`), since the Rust core has no validation; the validation task adds it in `CoreState::replace_document`. No check that runs now needs it (the validation checks need `validate`).
+- D7 (2026-12-12, part 1): the transport (`process-transport.ts`) and the test sit in `crates/dbtablesketch-core-harness/tests/` and import the suite by relative path, so the `rust` job needs no `bun install`. The root `tsconfig.json` now includes `crates/**/*.ts` so they are type-checked by `bun run check` (one file outside the Review list). `cancel` always answers `not_found` (no jobs yet, as the TypeScript core with none running); `stats.wasm_memory_bytes` is 0 natively.
+
 ## Handoff
 
-- Done: the plan, five part issues under #252, the worktree on `feat/rust-core-editing`.
-- Left: parts 1 to 5.
-- Decisions: D1 to D3.
-- Files: this folder.
+- Done: part 1. `dbtablesketch-core` answers protocol messages: `protocol/` (envelope, the ten error codes as `ErrorCode` and `CoreFailure`, `REQUEST_TYPES`, `Bytes`, capabilities, `javascript_text` for messages that name a given value as `String(value)` does), `session/` (`CoreState` with revision, saved revision, `replace_document`, `mark_saved`, `emit`; the `history` and `dirty` events; the seven session requests in `SESSION_REQUESTS`), `core.rs` (`Core`, `CoreEnvironment`, the request registry and dispatch in the TypeScript core's order: id, `v`, known type, handler, payload object). Small helpers the Code list did not name: `defaults.rs` (`new_diagram`, `default_settings`), `field_checks.rs` (`check_fields`, `SETTINGS_FIELD_CHECKS`, `is_column_type`, `is_color` and friends, with the TypeScript messages), `ids.rs`, `timestamps.rs`. The harness crate `crates/dbtablesketch-core-harness` (binary, README, `passing-checks.txt` with 13 checks: the 5 envelope checks and 8 session checks), the Bun test `CR-03.3 ...` in `tests/native-rust-core.test.ts`, the Ubuntu `rust` job step "Conformance suite against the native Rust core (CR-03.3)", and `changes.ts` running the Rust job for `packages/core-protocol/` (test in `workflow-gates.test.ts`).
+- How operations plug in (part 2): add an `operations/` module with one type per operation and a registry; add `EDITING_REQUESTS` (`apply`, `undo`, `redo`) and chain it in `core.rs` `request_handlers()`; add `op:<name>` per registered operation in `protocol/capabilities.rs` `core_capabilities()`. `CoreState::replace_document` emits `HistoryStatus::empty()` now: switch it to the real history's status. `require_editable_document` returns `&Diagram`; add a mutable variant for `apply`, and a `commit_change` (revision + 1, `meta.updated_at` from `environment.now_text()`, `meta.app_version` from `state.app_version`, then `changed`, `history`, `dirty`). Responses are built with `serde_json::json!`, whose objects sort keys; the checks compare with `sameJson`, which ignores key order.
+- Left: parts 2 to 5.
+- Decisions: D4 to D7.
+- Files: `crates/dbtablesketch-core/src/{core.rs,defaults.rs,field_checks.rs,ids.rs,timestamps.rs,lib.rs}`, `crates/dbtablesketch-core/src/protocol/`, `crates/dbtablesketch-core/src/session/`, `crates/dbtablesketch-core-harness/`, `Cargo.lock`, `tsconfig.json`, `.github/workflows/ci.yml`, `scripts/ci/changes.ts`, `scripts/ci/workflow-gates.test.ts`.
 - Pull request: #670 (draft).
-- Open questions: none.
+- Open questions: none. No TypeScript core bug found.
