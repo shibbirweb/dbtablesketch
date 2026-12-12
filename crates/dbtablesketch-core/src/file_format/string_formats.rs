@@ -35,7 +35,7 @@ fn is_hex_color(text: &str) -> bool {
 }
 
 /// A whitespace character as JavaScript's `\s` defines it.
-fn is_javascript_whitespace(character: char) -> bool {
+pub(super) fn is_javascript_whitespace(character: char) -> bool {
     matches!(
         character,
         '\t' | '\n' | '\u{000b}' | '\u{000c}' | '\r' | ' ' | '\u{00a0}' | '\u{1680}' | '\u{2000}'

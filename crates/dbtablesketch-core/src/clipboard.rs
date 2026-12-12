@@ -1,18 +1,22 @@
 //! The clipboard payload (`09-core-interface.md`, `clipboard.copy` and `objects.paste`;
 //! `clipboard.ts` in the TypeScript core): copied tables, groups and notes with everything they
 //! need, as our own JSON, so a paste in any diagram recreates them exactly. This core reads it
-//! for `objects.paste`; writing it (`clipboard.copy`) comes with a later task.
+//! for `objects.paste` and cuts it with [`build_clipboard`], which copying and export share.
 //!
 //! The objects stay JSON values until the paste builds each one, since the paste checks their
 //! fields with the same messages as the add operations.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
+use serde::Serialize;
 use serde::de::DeserializeOwned;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
-use crate::model::{GroupLayout, Id, NoteLayout, RelationshipLayout, TableLayout};
-use crate::protocol::{CoreFailure, ErrorCode};
+use crate::document_lookup::{ObjectKind, collect_object_ids};
+use crate::model::{
+    ColumnType, Diagram, GroupLayout, Id, NoteLayout, RelationshipLayout, TableLayout,
+};
+use crate::protocol::{CoreFailure, ErrorCode, javascript_text};
 
 /// The `format` of a clipboard payload.
 pub const CLIPBOARD_FORMAT: &str = "dbtablesketch-clipboard";
@@ -133,6 +137,162 @@ pub fn read_clipboard_payload(json: Option<&Value>) -> Result<ClipboardPayload, 
         relationships: layout_map(layout, "relationships")?,
     };
     Ok(ClipboardPayload { schema, layout })
+}
+
+/// The objects of a list as JSON values, in their order.
+fn json_values<Object: Serialize>(objects: &[&Object]) -> Vec<Value> {
+    objects
+        .iter()
+        .map(|object| {
+            serde_json::to_value(object)
+                .expect("a model object always serializes: every value is JSON")
+        })
+        .collect()
+}
+
+/// The entries of a layout map whose ids are kept.
+fn kept_entries<Entry: Clone>(
+    entries: &BTreeMap<Id, Entry>,
+    kept_ids: &HashSet<&str>,
+) -> BTreeMap<Id, Entry> {
+    entries
+        .iter()
+        .filter(|(id, _)| kept_ids.contains(id.as_str()))
+        .map(|(id, entry)| (id.clone(), entry.clone()))
+        .collect()
+}
+
+/// Cuts the payload for copying or export (`buildClipboard`): the tables, groups and notes of
+/// `ids`, a group with its tables and notes, the relationships whose two tables are both in, the
+/// enums those tables use, the schemas of the tables and enums, and the layout entries of what
+/// is kept. Each list keeps the document's order. `request_type` names the request in the error
+/// for no ids; a caller whose `ids` is not a list passes an empty slice.
+pub fn build_clipboard(
+    document: &Diagram,
+    ids: &[Value],
+    request_type: &str,
+) -> Result<ClipboardPayload, CoreFailure> {
+    if ids.is_empty() {
+        return Err(CoreFailure::new(
+            ErrorCode::InvalidRequest,
+            format!("{request_type} needs at least one id"),
+        ));
+    }
+    let known_ids = collect_object_ids(document);
+    let mut group_ids: HashSet<&str> = HashSet::new();
+    let mut table_ids: HashSet<&str> = HashSet::new();
+    let mut note_ids: HashSet<&str> = HashSet::new();
+    for id in ids {
+        let known_kind = id.as_str().and_then(|text| known_ids.get_key_value(text));
+        let Some((&known_id, &kind)) = known_kind else {
+            let mut details = Map::new();
+            details.insert("id".to_owned(), id.clone());
+            return Err(CoreFailure::with_details(
+                ErrorCode::NotFound,
+                format!("Object {} does not exist", javascript_text(Some(id))),
+                details,
+            ));
+        };
+        match kind {
+            ObjectKind::Group => {
+                group_ids.insert(known_id);
+            }
+            ObjectKind::Table => {
+                table_ids.insert(known_id);
+            }
+            ObjectKind::Note => {
+                note_ids.insert(known_id);
+            }
+            _ => {}
+        }
+    }
+    let schema = &document.schema;
+    let is_in_kept_group = |group_id: &Option<Id>| {
+        group_id
+            .as_deref()
+            .is_some_and(|group_id| group_ids.contains(group_id))
+    };
+    for table in &schema.tables {
+        if is_in_kept_group(&table.group_id) {
+            table_ids.insert(table.id.as_str());
+        }
+    }
+    for note in &schema.notes {
+        if is_in_kept_group(&note.group_id) {
+            note_ids.insert(note.id.as_str());
+        }
+    }
+    let tables: Vec<_> = schema
+        .tables
+        .iter()
+        .filter(|table| table_ids.contains(table.id.as_str()))
+        .collect();
+    let used_enum_ids: HashSet<&str> = tables
+        .iter()
+        .flat_map(|table| &table.columns)
+        .filter_map(|column| match &column.column_type {
+            ColumnType::NamedEnum { enum_id, .. } => Some(enum_id.as_str()),
+            ColumnType::Named { .. } => None,
+        })
+        .collect();
+    let enums: Vec<_> = schema
+        .enums
+        .iter()
+        .filter(|named_enum| used_enum_ids.contains(named_enum.id.as_str()))
+        .collect();
+    let used_schema_ids: HashSet<&str> = tables
+        .iter()
+        .filter_map(|table| table.schema_id.as_deref())
+        .chain(
+            enums
+                .iter()
+                .filter_map(|named_enum| named_enum.schema_id.as_deref()),
+        )
+        .collect();
+    let schemas: Vec<_> = schema
+        .schemas
+        .iter()
+        .filter(|namespace| used_schema_ids.contains(namespace.id.as_str()))
+        .collect();
+    let relationships: Vec<_> = schema
+        .relationships
+        .iter()
+        .filter(|relationship| {
+            table_ids.contains(relationship.from.table_id.as_str())
+                && table_ids.contains(relationship.to.table_id.as_str())
+        })
+        .collect();
+    let relationship_ids: HashSet<&str> = relationships
+        .iter()
+        .map(|relationship| relationship.id.as_str())
+        .collect();
+    let groups: Vec<_> = schema
+        .groups
+        .iter()
+        .filter(|group| group_ids.contains(group.id.as_str()))
+        .collect();
+    let notes: Vec<_> = schema
+        .notes
+        .iter()
+        .filter(|note| note_ids.contains(note.id.as_str()))
+        .collect();
+    let layout = &document.layout;
+    Ok(ClipboardPayload {
+        schema: ClipboardSchema {
+            schemas: json_values(&schemas),
+            enums: json_values(&enums),
+            tables: json_values(&tables),
+            relationships: json_values(&relationships),
+            groups: json_values(&groups),
+            notes: json_values(&notes),
+        },
+        layout: ClipboardLayout {
+            tables: kept_entries(&layout.tables, &table_ids),
+            groups: kept_entries(&layout.groups, &group_ids),
+            notes: kept_entries(&layout.notes, &note_ids),
+            relationships: kept_entries(&layout.relationships, &relationship_ids),
+        },
+    })
 }
 
 #[cfg(test)]

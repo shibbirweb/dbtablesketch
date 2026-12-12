@@ -11,6 +11,7 @@ pub mod defaults;
 pub mod dialect_conversion;
 pub mod document_lookup;
 pub mod editing;
+pub mod export;
 pub mod field_checks;
 pub mod file_format;
 pub mod geometry;

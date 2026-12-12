@@ -7,6 +7,7 @@
 use serde_json::{Map, Value, json};
 
 use crate::editing::EDITING_REQUESTS;
+use crate::export::EXPORT_REQUESTS;
 use crate::ids::new_uuid_v7;
 #[cfg(feature = "import")]
 use crate::import::IMPORT_REQUESTS;
@@ -63,7 +64,7 @@ fn request_handlers() -> impl Iterator<Item = (&'static str, RequestHandler)> {
         .chain(VALIDATION_REQUESTS);
     #[cfg(feature = "import")]
     let requests = requests.chain(IMPORT_REQUESTS);
-    requests
+    requests.chain(EXPORT_REQUESTS)
 }
 
 /// The names of the requests this core supports, in registry order.

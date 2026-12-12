@@ -69,7 +69,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-13.
-- [ ] Part 1 Export request, scope and JSON export
+- [ ] Part 1 Export request, scope and JSON export (in progress 2026-12-13: crate code committed; shared fixtures next)
 - [ ] Part 2 DBML writer, DBML export and clipboard.copy (CR-03.8)
 - [ ] Part 3 SQL export (CR-03.7)
 
