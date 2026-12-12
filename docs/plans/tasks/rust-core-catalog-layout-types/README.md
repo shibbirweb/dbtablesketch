@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/rust-core-catalog-layout-types` (the only feature worktree) | 2026-12-13 |
 | Branch | `feat/rust-core-catalog-layout-types` from `origin/develop` at `ae9a9ab`; each part pulls it first | 2026-12-13 |
 | Commits | `<type>:[#252] summary` (`feat:` for crate code, `test:` for tests and fixtures, `ci:` for the workflow, `refactor:` for the protocol package switching to generated types, `docs:` for the plan) | 2026-12-13 |
-| Pull request | to be opened by the adviser (draft; part 5 marks it ready) | 2026-12-13 |
+| Pull request | #693 (draft; part 5 marks it ready) | 2026-12-13 |
 | CI | every part | 2026-12-13 |
 | Issues | #252 (CR-03, the feature); part sub-issues #688 to #692 (label `part`) | 2026-12-13 |
 | Criteria | CR-03.3, CR-03.10, CR-03.13 in `docs/plans/acceptance/07-platform.md` (tests name them; the adviser ticks them at the fold) | 2026-12-13 |
@@ -89,5 +89,5 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Left: parts 1 to 5.
 - Decisions: D1 to D4.
 - Files: this folder.
-- Pull request: opened by the adviser with the plan commit.
+- Pull request: #693 (draft).
 - Open questions: none.
