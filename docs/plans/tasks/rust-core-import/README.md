@@ -68,7 +68,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 - [x] Plan drafted 2026-12-12.
 - [x] Part 1 Import requests, jobs and JSON import (2026-12-12: 104 checks pass natively, 3 new)
-- [ ] Part 2 Statement splitter and sqlparser pin (CR-03.12) (2026-12-12, in progress: the SQL importer, splitter, pre-pass and detection are committed; the fixture test and the pin check follow)
+- [ ] Part 2 Statement splitter and sqlparser pin (CR-03.12) (2026-12-12, in progress: the SQL importer and the shared statement lines of the 13 fixtures are committed; the pin check follows)
 - [ ] Part 3 SQL tables and columns
 - [ ] Part 4 SQL keys, open of SQL and the 13 fixtures (CR-03.5, CR-03.6)
 
