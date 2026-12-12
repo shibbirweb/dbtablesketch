@@ -93,4 +93,5 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Decisions: D4 to D7.
 - Files: `crates/dbtablesketch-core/src/{core.rs,defaults.rs,field_checks.rs,ids.rs,timestamps.rs,lib.rs}`, `crates/dbtablesketch-core/src/protocol/`, `crates/dbtablesketch-core/src/session/`, `crates/dbtablesketch-core-harness/`, `Cargo.lock`, `tsconfig.json`, `.github/workflows/ci.yml`, `scripts/ci/changes.ts`, `scripts/ci/workflow-gates.test.ts`.
 - Pull request: #670 (draft).
+- CI on `07f2b4e`: 26 of 29 checks pass, including all three `rust` jobs (CR-03.3 ran in the Ubuntu job: 1 pass, 0 fail) and CodeQL; `acceptance` is skipped as usual. `performance` failed twice (first run and one re-run): PF-01.5 with 2,000 tables at 15% had one task of 52 to 55 ms against the 50 ms budget, and `passed` fails with it. This part changes nothing in `apps/web` (only `crates/`, the `rust` job, `scripts/ci/` and the root `tsconfig.json`), so it is the known near-flake, not caused here; the adviser re-runs it (`gh run rerun --failed`) without a session.
 - Open questions: none. No TypeScript core bug found.
