@@ -51,6 +51,7 @@ The scores the `website` job printed for the landing page, per part.
 | 2 | `548a2c5` | 91 | 100 | 100 | 100 | |
 | 3 | `c867e13` | 89 (fails WS-10.3) | 100 | 100 | 100 | LCP, FCP, Speed Index |
 | 3 | `2e02994` (features markup trimmed, `index.html` 319 KB to 308.5 KB) | 89 (fails WS-10.3) | 100 | 100 | 100 | LCP, FCP, Speed Index |
+| 3 | `c18afa0` (D9: the preview server sends gzip, `index.html` 41 KB on the wire) | 100 | 100 | 100 | 100 | |
 
 ## Questions
 
