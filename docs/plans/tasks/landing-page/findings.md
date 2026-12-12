@@ -6,11 +6,11 @@ Written by part 1, from the real editor's code (not the design preview). The pag
 
 | Fact | Value on the page | Source in the app (file, line) | Section |
 |---|---|---|---|
-| F1 Database (diagram dialect) | MySQL | `apps/web/src/lib/core/ts-core/field-checks.ts:12` (`dialects`), `packages/core-protocol/src/model.ts:10` (`Dialect`), name from `apps/web/src/lib/i18n/en.ts:35` (`dialectNames`) | Hero, Works with, Numbers |
-| F2 Database (diagram dialect) | MariaDB | same as F1 | Hero, Works with, Numbers |
-| F3 Database (diagram dialect) | PostgreSQL | same as F1 | Hero, Works with, Numbers |
-| F4 Database (diagram dialect) | SQL Server | same as F1; a diagram can use it (types, checks, dialect change) but SQL import and export refuse it, F7 and F18 | Hero, Works with, Numbers |
-| F5 Database (diagram dialect) | SQLite | same as F4 | Hero, Works with, Numbers |
+| F1 Database | MySQL: drawn for, imported, exported | `apps/web/src/lib/features/diagrams/create-new-diagram.ts:17` (`newDiagramDialects`), `apps/web/src/lib/features/shell/switchable-dialects.ts:2` (`switchableDialects`), F6, F11; name from `apps/web/src/lib/i18n/en.ts:35` (`dialectNames`) | Hero, Works with, Numbers |
+| F2 Database | MariaDB: imported, and its SQL written from a MySQL diagram (no MariaDB new diagram) | F6, F11 | Works with, Numbers |
+| F3 Database | PostgreSQL: drawn for, imported, exported | as F1 | Hero, Works with, Numbers |
+| F4 Not supported today | SQL Server (not shown) | a core dialect (`packages/core-protocol/src/model.ts:10`, `apps/web/src/lib/core/ts-core/field-checks.ts:12`), but New diagram (`create-new-diagram.ts:17`) and the status bar (`switchable-dialects.ts:2`) offer only MySQL and PostgreSQL, and SQL import and export refuse it (F7, F18) | (none) |
+| F5 Not supported today | SQLite (not shown) | as F4 | (none) |
 | F6 SQL import reads | MySQL, MariaDB, PostgreSQL | `apps/web/src/lib/core/ts-core/import/sql/sql-importer.ts:17` (`flavorOfDialect`, exported by this part), and line 76 refuses any other chosen dialect | Hero, How it works, Two ways |
 | F7 SQL import does not read | SQL Server, SQLite (not shown as importable) | `sql-importer.ts:76`: "SQL import reads MySQL, MariaDB and PostgreSQL for now" | (none) |
 | F8 Hosted dumps that import | Supabase, Neon, Amazon RDS for PostgreSQL, PlanetScale, Amazon RDS for MySQL | `apps/web/src/lib/core/ts-core/import/hosted-dumps.test.ts:1` (DB-03.1 fixtures) | How it works, Works with |
@@ -25,7 +25,7 @@ Written by part 1, from the real editor's code (not the design preview). The pag
 | F17 Export format | SVG | `editor-export-source.ts:61`, drawn by `diagramSvg` (`:141`), registry `export-formats.ts:89` | Hero, How it works, Numbers |
 | F18 Not written by the real editor | SQL Server and SQLite SQL, Laravel migrations, Laravel Blueprint, AdonisJS migrations, Markdown for AI, Data dictionary (PDF) (not shown) | registry `export-formats.ts:52, 60, 110, 117, 125, 132, 139`; `coreFormatFor` returns null for them (`editor-export-source.ts:54`) | (none) |
 | F19 Saving | in this browser, or in a linked file on this device | `apps/web/src/lib/i18n/en.ts:254` ("Autosave diagrams in the browser or a linked file"), `:114` | Hero |
-| F20 Counts | 5 databases, 2 import formats, 7 export formats | `productCounts` in `website/lib/landing/product-facts.ts`, the lengths of F1 to F5, F9 and F10, F11 to F17 | Numbers |
+| F20 Counts | 3 databases, 2 import formats, 7 export formats | `productCounts` in `website/lib/landing/product-facts.ts`, the lengths of F1 to F3, F9 and F10, F11 to F17 | Numbers |
 
 ## Sections built
 
@@ -33,7 +33,7 @@ Each part adds a row.
 
 | Part | Section | Component | Tests |
 |---|---|---|---|
-| 1 | Facts | `website/lib/landing/product-facts.ts` | `website/lib/landing/product-facts.test.ts`, 7 `WS-02.3` tests |
+| 1 | Facts | `website/lib/landing/product-facts.ts` | `website/lib/landing/product-facts.test.ts`, 8 `WS-02.3` tests |
 | 1 | Hero (Open the app only, D7) | `website/components/landing/hero-section.tsx` | `website/tests/e2e/landing-page.spec.ts`, `WS-02.1 the hero opens the app` (no "Self-host" and no "GitHub Pages" on the page); `site.spec.ts` WS-01.1 updated to the new heading |
 
 ## Lighthouse

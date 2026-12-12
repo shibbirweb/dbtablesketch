@@ -2,10 +2,10 @@ import { MousePointer2Icon } from "lucide-react";
 
 import { repositoryUrl } from "@/lib/community-links";
 import {
+  designDatabases,
   exportFormats,
   namesInSentence,
   sqlImportDatabases,
-  supportedDatabases,
 } from "@/lib/landing/product-facts";
 import { appUrl } from "@/lib/layout.shared";
 
@@ -37,7 +37,7 @@ export function HeroSection() {
           </h1>
           <p className="max-w-xl text-lg text-fd-muted-foreground">
             An open source database diagram tool. Draw tables and relationships for{" "}
-            {namesInSentence(supportedDatabases)}, import a SQL dump from{" "}
+            {namesInSentence(designDatabases)}, import a SQL dump from{" "}
             {namesInSentence(sqlImportDatabases)}, and export {namesInSentence(exportFormats)}. Your
             diagrams are saved in this browser or in files on your device, and it all runs in your
             browser.

@@ -3,7 +3,6 @@
 // registries are imported, never Svelte components.
 import { expect, test } from "bun:test";
 
-import { dialects } from "../../../apps/web/src/lib/core/ts-core/field-checks";
 import { importers } from "../../../apps/web/src/lib/core/ts-core/import/index";
 import { flavorOfDialect } from "../../../apps/web/src/lib/core/ts-core/import/sql/sql-importer";
 import {
@@ -11,34 +10,41 @@ import {
   sqlFormatDialects,
 } from "../../../apps/web/src/lib/features/import-export/editor-written-formats";
 import { exportFormats as exportRegistry } from "../../../apps/web/src/lib/features/import-export/export-formats";
+import { switchableDialects } from "../../../apps/web/src/lib/features/shell/switchable-dialects";
 import { messages } from "../../../apps/web/src/lib/i18n/en";
-import type { Dialect } from "../../../packages/core-protocol/src/model";
 import {
-  namesInSentence,
+  designDatabases,
   exportFormats,
   importFormats,
+  namesInSentence,
   productCounts,
   sqlExportDatabases,
   sqlImportDatabases,
   supportedDatabases,
 } from "./product-facts";
 
-/** Every dialect once: the type checker fails here when the protocol adds or drops one. */
-const everyDialect = {
-  mysql: true,
-  mariadb: true,
-  postgresql: true,
-  sqlserver: true,
-  sqlite: true,
-} satisfies Record<Dialect, true>;
-
 function idsOf(entries: readonly { id: string }[]): string[] {
   return entries.map((entry) => entry.id).sort();
 }
 
-test("WS-02.3 the databases are the core's dialects, with the app's names", () => {
-  expect(idsOf(supportedDatabases)).toEqual([...dialects].sort());
-  expect(idsOf(supportedDatabases)).toEqual(Object.keys(everyDialect).sort());
+test("WS-02.3 a new diagram is drawn for the databases the status bar switches between", () => {
+  // The New diagram dialog's list (create-new-diagram.ts) loads storage modules the website
+  // cannot type-check, so the status bar's list stands for it; both are MySQL and PostgreSQL.
+  expect(idsOf(designDatabases)).toEqual([...switchableDialects].sort());
+});
+
+test("WS-02.3 the databases are every one the editor draws for, imports or exports", () => {
+  const writtenSqlIds = exportRegistry
+    .filter(
+      (format) => format.category === "sql" && (sqlFormatDialects[format.id] ?? []).length > 0,
+    )
+    .map((format) => format.id);
+  const workingIds = new Set([
+    ...switchableDialects,
+    ...Object.keys(flavorOfDialect),
+    ...writtenSqlIds,
+  ]);
+  expect(idsOf(supportedDatabases)).toEqual([...workingIds].sort());
   const dialectNames: Record<string, string> = messages.dialectNames;
   for (const database of supportedDatabases) {
     expect(database.name).toBe(dialectNames[database.id] ?? "");
@@ -90,8 +96,7 @@ test("WS-02.3 the counts are the lengths of the lists they link to", () => {
 
 test("WS-02.3 names read as a sentence", () => {
   expect(namesInSentence(sqlImportDatabases)).toBe("MySQL, MariaDB or PostgreSQL");
-  expect(namesInSentence(supportedDatabases, "and")).toBe(
-    "MySQL, MariaDB, PostgreSQL, SQL Server and SQLite",
-  );
+  expect(namesInSentence(designDatabases)).toBe("MySQL or PostgreSQL");
+  expect(namesInSentence(supportedDatabases, "and")).toBe("MySQL, MariaDB and PostgreSQL");
   expect(namesInSentence([supportedDatabases[0]!])).toBe("MySQL");
 });

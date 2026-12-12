@@ -77,9 +77,9 @@ what the static mode editor does today:
   every feature, on the user's own machine or server). The page still says
   the project is in development.
 - How it works: SQL from MySQL, MariaDB and PostgreSQL (and their hosted
-  dumps; SQL Server and SQLite diagrams can be drawn but their SQL is not
-  read or written yet) and our JSON in; SQL, JSON, DBML and images out, as
-  far as the real editor writes them today.
+  dumps) and our JSON in; SQL, JSON, DBML and images out, as far as the
+  real editor writes them today. A new diagram is MySQL or PostgreSQL; SQL
+  Server and SQLite are not supported yet, so the page does not name them.
 - Two ways to design: draw on the canvas, or import a schema (paste or drop
   a SQL dump). Code mode replaces the second when it ships.
 - Quick start: one Browser tab (open the app, draw or import a SQL dump,
