@@ -5,12 +5,100 @@ Plan: [02-feature-inventory.md](../02-feature-inventory.md), storage:
 [11-ui-architecture.md](../11-ui-architecture.md#saving-and-recovery). Rules:
 [README.md](README.md).
 
+## DM-01 Dashboard listing diagrams
+
+Phase 1b (server mode). Plan: [11-ui-architecture.md](../11-ui-architecture.md#routes) (`/` in server mode), list API: SV-06.6 and SV-06.12. The signed-in user's diagrams as cards (DM-11) on `/`, built from the static diagram list's components (PG-08.2); a signed-out visitor is sent to `/login` (SV-04.14). Favorites are DM-10, creating a diagram is DM-07, editing a card's name and description is DM-08.
+
+- [ ] DM-01.1 A signed-in user opening `/` on the server build sees the dashboard with one card for each of their diagrams from one `GET /api/diagrams` request, and never another user's diagrams (Playwright with two users, each with their own diagrams).
+- [ ] DM-01.2 The dashboard sorts by Last edited (the default, newest first), Created (newest first) or Name (A to Z, ignoring case); the chosen sort is remembered in that browser and holds after a reload.
+- [ ] DM-01.3 A card is a link to `/d/<id>`: a click or Enter opens the diagram in the editor, and Ctrl/Cmd+click or a middle click opens it in a new tab.
+- [ ] DM-01.4 A user with no diagrams sees a first-use state, "No diagrams yet", with New diagram (DM-07.1) and Import (DM-07.1 with Import SQL chosen); the first diagram created replaces it with the list.
+- [ ] DM-01.5 Delete in a card's menu asks "Delete <name>? This cannot be undone." with Delete and Cancel; Delete sends SV-06.5 and removes the card, Cancel changes nothing, and a failed delete keeps the card and shows the reason in a toast.
+- [ ] DM-01.6 After a save, the editor renders a thumbnail of the whole diagram (a WebP at most 640 by 400 pixels, through the image export, EX-07, in the Online docs style) and uploads it with SV-06.13, at most once every 60 seconds while editing goes on and once more for the last save before leaving the editor inside the app; the save request is always sent before the thumbnail is rendered, and a failed render or upload leaves the save status as it is (a test makes the upload fail and finds "Saved").
+- [ ] DM-01.7 A card shows its diagram's thumbnail when the list gives a `thumbnail_revision`, loaded from SV-06.14 with that revision in the URL, so the card shows the new image after a later save; a diagram without one shows a placeholder with its dialect and table count ("7 tables", "Empty diagram" for none).
+- [ ] DM-01.8 With 500 diagrams the dashboard makes one list request, keeps fewer than 60 cards in the DOM (the grid is virtualized, as PF-01.3), requests thumbnails only for cards in view and the next row, and scrolling to the end shows the last diagram (Playwright on the server build with 500 seeded diagrams).
+
+Later: folders and the "All team diagrams" view (Phase 3, DM-02).
+
+## DM-03 Save button and autosave
+
+Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), settings: [06-data-model.md](../06-data-model.md#settings). The editor's side of saving to the server, timed as static mode's autosave (PG-17.1) so both modes feel the same. What a save request does, conflicts and failed saves are SV-06.9 to SV-06.11; the autosave switch and interval are set in Diagram settings (DM-05.6).
+
+- [ ] DM-03.1 In server mode Save (the top bar's save status, File > Save and Ctrl/Cmd+S) is always available, with autosave on or off, and saves through SV-06.3; with no unsaved changes it sends no request and the save status stays "All changes saved".
+- [ ] DM-03.2 The save status shows "Saving..." while a save runs, then "Saved" with the time of the last save, as PG-11.3 does; a failed save shows "Not saved" (SV-06.11) and a conflict the SV-06.10 choice (Playwright on the server build).
+- [ ] DM-03.3 With autosave on, a diagram with unsaved changes saves itself about a second after editing stops, and at least every `autosave_seconds` while editing goes on (20 seconds on a new diagram); a test with a fake clock counts the save requests for a burst of edits and for 60 seconds of steady editing.
+- [ ] DM-03.4 Autosave is on for a new diagram (`autosave_seconds` 20) and is stored in the document's settings, so it holds in every browser that opens the diagram; with autosave off (`autosave_seconds: null`) only Save saves, and the save status says "Unsaved changes" until then.
+- [ ] DM-03.5 From the next `format_version`, `autosave_seconds: null` means autosave is off; reading a document of an older version turns `null` into 20 (no app could set it before), and an integer is kept (a core test on the upgrade fixtures, in the TypeScript core and in the Rust core, CR-03).
+- [ ] DM-03.6 Leaving the editor inside the app (the logo, File > Close) with unsaved changes saves first when autosave is on and asks Save, Don't save or Cancel when it is off, as PG-08.7; closing the tab is SV-06.11.
+- [ ] DM-03.7 Autosave sends one save at a time: edits made while a save runs are sent by the next save with the revision the first save answered, so a burst of edits never gives a 409 from the same tab (a test delays the first response).
+
+Later: autosave is off while real-time collaboration is active (Phase 3, RT-01).
+
 ## DM-04 Make a copy
 
 Phase 1 (static mode).
 
 - [x] DM-04.1 File > Make a copy creates a new local diagram with the same content, new ids and the name "Copy of ...", and opens it. (#355)
 - [x] DM-04.2 Make a copy can instead append the content into another local diagram; name clashes follow IM-03 (keep both or override). (#480)
+
+## DM-05 Diagram settings dialog
+
+Phase 1b. Plan: [11-ui-architecture.md](../11-ui-architecture.md#dialogs-and-flows) (Diagram settings), settings: [06-data-model.md](../06-data-model.md#settings). The Phase 1 dialog (name and line notation) gains the description and the editor defaults in both modes, and autosave in server mode; static mode keeps its autosave switch in the File menu (PG-17.2). The dialect changes from the status bar badge (DB-14), not here.
+
+- [ ] DM-05.1 File > Diagram settings shows the name, description, line notation, default table color, default column type, table comments collapsed and, in server mode only, autosave on or off with its interval; the new fields are added to the design preview first and shown to the owner, and the dialog matches it.
+- [ ] DM-05.2 Apply writes every changed field into the document (`name`, `description`, `settings`) through the core as one undo step, so one Ctrl/Cmd+Z restores them all; the diagram then has unsaved changes, and after it is saved and reloaded the dialog shows the new values (Playwright on the server build and in static mode).
+- [ ] DM-05.3 Default table color offers Auto and the 12 table colors of TB-04.1; after Apply the next new table takes it as TB-04.3 says.
+- [ ] DM-05.4 Default column type offers the dialect's types with their params (`varchar(100)`, `decimal(10, 2)`); after Apply a new column and a new table's `id` column use it (CO-18.2, TB-02.1); params the type does not allow (`varchar(0)`) show a message under the field and keep Apply disabled.
+- [ ] DM-05.5 Table comments collapsed on makes the diagram open with View > Show comments (CO-12.3) off for everyone who opens it, whatever their remembered choice; off (the default) keeps the remembered choice; applying it changes the canvas at once.
+- [ ] DM-05.6 In server mode, autosave has a switch and an interval of 20 seconds (the default), 1 minute or 5 minutes, stored as `autosave_seconds` (20, 60, 300; `null` when off, DM-03.4); a change takes effect at once without a reload (a test with a fake clock).
+- [ ] DM-05.7 Renaming never changes the diagram's URL: it stays `/d/<id>`, so a link copied before the rename still opens the diagram afterwards (Playwright on the server build).
+
+Later: Generate with AI for the description (Phase 4, with the AI features). Later: view access, public or private (Phase 2, DM-09 and SH-01). Later: choosing the team (Phase 3, DM-06).
+
+## DM-07 Launchpad
+
+Phase 1b (server mode). Plan: [11-ui-architecture.md](../11-ui-architecture.md#dialogs-and-flows) (New diagram). The launchpad is the dashboard's New diagram flow: it asks how the diagram starts, creates it on the server and opens the editor. An empty diagram then shows the first-run card of CV-24.1, so there is no second start screen in the editor. Static mode keeps its list's New diagram dialog (DB-01.1) and Open (PG-09.1).
+
+- [ ] DM-07.1 New diagram on the dashboard opens a dialog with the name, the dialect (MySQL by default, DB-01.1) and how to start: Empty (the default), Import SQL or Open a file (`.dbts.json`); Create stays disabled while the name is empty after trimming spaces (DM-08.3).
+- [ ] DM-07.2 Create with Empty creates a new document with the name and dialect on the server (SV-06.1, revision 1) before the editor opens, then opens `/d/<id>`, which shows the "Start your diagram" card (CV-24.1) unless it was hidden in that browser; a reload opens the same diagram and the dashboard lists it (Playwright on the server build).
+- [ ] DM-07.3 Create with Import SQL creates the empty diagram as DM-07.2 does and opens the editor with the Import dialog (IM-01) open for pasting or uploading SQL; applying it fills the diagram, and Cancel leaves the empty diagram.
+- [ ] DM-07.4 Open a file takes a `.dbts.json` file, fills the name and the dialect from the document and creates it on the server as it is (SV-06.1); a document whose `id` already exists (409 `diagram_exists`) is created again with a new id, so opening the same file twice gives two diagrams; a file the server refuses (SV-06.7) shows the reason in the dialog and creates nothing.
+- [ ] DM-07.5 Dropping a `.dbts.json` file on the dashboard opens the dialog with Open a file and that file chosen, and dropping a `.sql` file opens it with Import SQL and that file waiting in the Import dialog.
+- [ ] DM-07.6 When creating fails (a network error or a 5xx), the dialog stays open with the reason and the entered values, and no editor opens.
+
+Later: starting from a template (Phase 5, TP-01).
+
+## DM-08 Diagram name and description
+
+Phase 1b. Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), fields: [06-data-model.md](../06-data-model.md). The name and description are document fields, edited in the editor through Diagram settings (DM-05) and on the dashboard (DM-01, server mode) through the card's menu.
+
+- [ ] DM-08.1 Edit in a diagram card's menu on the dashboard opens a dialog with the name and the description; Save loads the diagram, changes both through the core and saves it with SV-06.3, and the card shows the new name and description without a reload (Playwright on the server build).
+- [ ] DM-08.2 When the diagram changed since the dashboard loaded (SV-06.4's 409), the Edit dialog says "This diagram was changed elsewhere. Reload the dashboard and try again." and saves nothing.
+- [ ] DM-08.3 A name that is empty after trimming spaces is refused in the Edit dialog and in Diagram settings: Save and Apply stay disabled and the field says "A diagram needs a name."; the core refuses such a name too, so no document is saved with one (a core test).
+- [ ] DM-08.4 A name too long for its place is cut with an ellipsis on the diagram card and in the editor's top bar, and the full name shows in a tooltip there (a test with a 120 character name checks the cut and the tooltip text).
+- [ ] DM-08.5 The description shows on the diagram card under the name, at most two lines and then cut with an ellipsis, with the full text in a tooltip; an empty description shows nothing and leaves no empty space.
+
+## DM-10 Favorite diagrams
+
+Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), stored next to the document: [06-data-model.md](../06-data-model.md#meta-and-things-outside-the-document). Favorites belong to a user, are kept on the server and are shown on the dashboard (DM-01).
+
+- [ ] DM-10.1 `PUT /api/diagrams/{diagram_id}/favorite` and `DELETE /api/diagrams/{diagram_id}/favorite` answer 204 and can be sent twice with the same result; the list's `is_favorite` (SV-06.12) follows them for that user only, and another user's diagram id answers 404 `not_found` (a Rust test with two users).
+- [ ] DM-10.2 The star on each card (a button named "Add to favorites" or "Remove from favorites", with `aria-pressed`) toggles the favorite at once; a failed request puts the star back and shows the reason in a toast, and the state holds after a reload (Playwright on the server build).
+- [ ] DM-10.3 The dashboard shows All diagrams or Favorites; Favorites lists only starred diagrams in the chosen sort (DM-01.2), the choice is in the URL (`/?view=favorites`) so a reload keeps it, and with no favorites it says "Star a diagram to find it here."
+- [ ] DM-10.4 A favorite stays after the diagram is renamed and is removed with the diagram (SV-06.5) and with the user's account (AC-02): a Rust test finds no favorite rows left for a deleted diagram or user.
+
+## DM-11 Diagram cards
+
+Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management). What one card on the dashboard (DM-01) shows and offers; it looks like the static diagram list's card (PG-08.2). The name and description rules are DM-08.4 and DM-08.5, the star is DM-10.2.
+
+- [ ] DM-11.1 A card shows the thumbnail or placeholder (DM-01.7), the name, the description, the dialect, the table count, the star, a menu button, "Edited <time>" and "Created <time>", from SV-06.12's list fields.
+- [ ] DM-11.2 Edited and created times read "just now" under a minute, then "5 minutes ago", "3 hours ago", "yesterday", "4 days ago", and a date ("2 Dec 2026") from 7 days on; the tooltip shows the exact local date and time (a test with a fake clock checks each step).
+- [ ] DM-11.3 The card's menu holds Open, Open in a new tab, Edit (DM-08.1), Make a copy (DM-11.4) and Delete (DM-01.5), in that order, from the menu button and from a right-click on the card.
+- [ ] DM-11.4 Make a copy in the card's menu, and File > Make a copy in the editor on the server build, create a new diagram on the server (SV-06.1) with the same content, new ids and the name "Copy of <name>", as DM-04.1; from the card the dashboard shows the copy and stays, and from the editor the copy opens.
+- [ ] DM-11.5 Each card is one link named for screen readers with its name, dialect, table count and edited time ("orders, MySQL, 7 tables, edited 5 minutes ago"); Tab reaches each card's link, star and menu button in order with focus visible, the menu opens with Enter or Shift+F10 and works with the arrow keys, and axe finds no violations on the dashboard, its first-use state and its dialogs (as TH-04.4).
+- [ ] DM-11.6 On the server build, Make a copy can instead append the content into another of the user's server diagrams, chosen from a list of their diagrams; name clashes follow IM-03 (keep both or override), and the target diagram is saved through SV-06 as one new revision, as DM-04.2 does for local diagrams.
+
+Later: the Public or Private badge (Phase 2, DM-09 and SH-01). Later: a read-only state when access lapses (Phase 3, TM-03).
 
 ## PG-08 Save to browser storage
 
@@ -68,3 +156,30 @@ Phase 1.
 - [x] PG-10.1 The static app is deployed under `/dbtablesketch/app/`; deep links such as `/dbtablesketch/app/d/<id>` load the editor. (#496)
 - [x] PG-10.2 Static mode never calls a server other than its own static files, until the user connects a cloud storage provider (PG-12 to PG-15, after the stable release) or installs the app (PG-18). The app prefetches its on-demand code after start, so with the network blocked once the app has loaded, every Phase 1 feature still works. (#496)
 - [x] PG-10.3 Help > About shows the version and channel and links the source code and docs. (#489)
+
+## AC-01 Sign up, log in, profile, manage account
+
+Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.md#29-accounts), routes: [11-ui-architecture.md](../11-ui-architecture.md#routes). Signing in, sessions and the password rule are SV-04 (SV-04.1 to SV-04.10); whether sign-up is open is SV-05.5 and SV-05.6. There is no email in Phase 1b, so no email check on sign-up and no password reset by email; the operator resets a password with SV-04.15. Tests run the real router with a test `AppState` unless a criterion names Playwright.
+
+- [ ] AC-01.1 While sign-up is open (SV-05.5), `/sign-up` asks for a name, an email and a password; submitting it creates a user with the role `member`, signs them in (SV-04.4's cookie) and opens the dashboard (Playwright on the server build).
+- [ ] AC-01.2 `POST /api/auth/sign-up` with an empty name, an invalid email or a password that breaks SV-04.10 answers 422 with the field errors and creates no user; while sign-up is closed it answers SV-05.6's 403 before reading the body.
+- [ ] AC-01.3 One account per email: an email is stored trimmed and compared without regard to case, so signing up with ` Ana@Example.com ` when `ana@example.com` exists answers 409 with the code `email_taken` ("An account with this email already exists.") and creates no user; each 409 counts toward SV-04.11's per address limit, so sign-up cannot be used to test many emails.
+- [ ] AC-01.4 `/sign-up` needs no session (SV-04.14 lets it through, as `/login`); a signed-in user opening `/login` or `/sign-up` is sent to the dashboard.
+- [ ] AC-01.5 `/settings/account` shows the user's name and email; `PATCH /api/account` changes the name, and changes the email only with the right `current_password`, answering 422 with the code `wrong_password` otherwise and 409 `email_taken` for another account's email; the page shows the saved values after a reload (Playwright on the server build).
+- [ ] AC-01.6 Changing the password (`POST /api/account/password`) needs the current password (422 `wrong_password` otherwise) and a new one that meets SV-04.10; it keeps the session that made the change and deletes every other session of the user, so a second browser's cookie answers 401 afterwards.
+- [ ] AC-01.7 A wrong `current_password` on `/settings/account` counts as a failed sign-in for SV-04.11, so 5 wrong tries answer 429 there as on `/login`.
+- [ ] AC-01.8 `/settings/account` has Sign out (SV-04.9's sign-out) and Sign out everywhere (SV-04.9's request, after a confirmation); both end on `/login` (Playwright on the server build).
+
+Later: email checks on sign-up and password reset by email (Phase 3, with SMTP, TM-01). Later: user management by the instance admin (Phase 3, TM-01 to TM-07).
+
+## AC-02 Delete account
+
+Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.md#29-accounts). In Phase 1b an account owns its diagrams and sessions; the instance admin (SV-03) is the only admin and there is no user management yet, so the admin cannot delete their account.
+
+- [ ] AC-02.1 Delete account on `/settings/account` opens a dialog that says how many diagrams will be deleted ("This deletes your account and your 3 diagrams. This cannot be undone."), asks for the password and for the user's email typed out, and keeps Delete disabled until the typed email matches (Playwright on the server build).
+- [ ] AC-02.2 `DELETE /api/account` with the right `password` and `confirmation` equal to the user's email answers 204, deletes the user, their diagrams and their sessions in one transaction and clears the cookie; a wrong password answers 422 `wrong_password` (counted as in AC-01.7), a wrong confirmation 422 `confirmation_mismatch`, and neither deletes anything.
+- [ ] AC-02.3 The deletion is all or nothing: a test that fails the transaction after the diagrams are deleted finds the user, every diagram and every session still there.
+- [ ] AC-02.4 After the deletion the user's cookies from every browser answer 401, signing in with the old email answers SV-04.3's `invalid_credentials`, and the user's diagram ids answer 404 `not_found` to anyone.
+- [ ] AC-02.5 The instance admin cannot delete their account: `/settings/account` shows "The instance admin cannot delete their account." in place of the Delete account button, and `DELETE /api/account` for the admin answers 409 with the code `last_admin` and deletes nothing.
+
+Later: deleting the teams the user owns (Phase 3, TM-01).

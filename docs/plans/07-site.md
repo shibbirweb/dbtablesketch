@@ -52,6 +52,16 @@ The `/app/` build is the same static mode app users get anywhere, built with
 the base path of its site version (`<base>/app/`). Its Help links point to
 the docs of the same version.
 
+Download page (`/download/`, WS-07, decided 2026-12-12 in the Phase 1b
+criteria): the site build reads the shown release's `release-manifest.json`
+and asset list (DR-05.6), so the page names only files the release has; no
+page exists, and nothing links to it, until a release has a manifest. While
+no stable release exists the page shows the newest pre-release, labeled
+Beta, with the `beta` image tag; once a stable exists it shows the stable
+with `latest`, and the beta gets `/next/download/` with versioned docs
+(WS-04). Docker comes first, then the binaries grouped by OS with the
+visitor's OS first, each with its SHA-256, then the Install with AI prompt.
+
 ## Landing page
 
 | Section | Animated component (planned, Magic UI style) | Idea |
@@ -197,7 +207,9 @@ As in SendMock:
 ## Deploys
 
 - `website.yml` builds and deploys when `develop` changes the website,
-  docs, app or changelog, when a release is published, or by hand
+  docs, app or changelog, when a release is published, when `release.yml`
+  has uploaded a release's assets (so `/download/` shows them, WS-07.6),
+  or by hand
 - Pull requests build and test the site without deploying
 - One-time setup: Settings > Pages > Source: GitHub Actions; allow
   `develop`, `main` and `v*` tags in the `github-pages` environment

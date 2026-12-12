@@ -71,7 +71,7 @@ schemas, check constraints).
 | `default_table_color` | color or `"auto"` | `"auto"` | DM-05 |
 | `default_column_type` | ColumnType | `bigint` (dialect equivalent) | CO-18 |
 | `comments_collapsed` | boolean | false | DM-05 |
-| `autosave_seconds` | integer or null | 300 (server mode) | DM-03 |
+| `autosave_seconds` | integer or null | 20 | DM-03: in server mode the most an autosave waits while editing goes on (a save also runs about a second after editing stops, as PG-17.1); `null` is autosave off. Diagram settings offers 20, 60 and 300 (DM-05.6). Static mode ignores it and keeps its File menu switch (PG-17.2). From the next `format_version` (Phase 1b); its upgrade step turns an older file's `null`, which no app could set, into 20 (DM-03.5, decided 2026-12-12) |
 | `relationship_style` | enum | `crows_foot` | RL-10: `labels` (`1`, `0..*`) or `crows_foot`. A diagram setting, not a user preference, so exports and shared views look the same for everyone. New diagrams start with crow's foot, as the design preview draws every line (owner, 2026-12-02; it was `labels`) |
 
 ## Schema section
@@ -349,6 +349,10 @@ Inside `meta`: `created_at`, `updated_at`, `app_version`.
 
 Stored next to the document, not inside it (server mode):
 - Owner, team, folder, favorites, visibility and permissions
+- The list fields the dashboard reads without loading the document (name,
+  description, dialect, table count), taken from it at every save, and its
+  thumbnail: a small WebP of a saved revision, rendered by the browser
+  (DM-01, SV-06.12 to SV-06.14)
 - Version history: named snapshots of the whole document (VH-01)
 - Discussions: threads anchored by object id (DS-01), so they survive
   renames, and show "Deleted table" when the id disappears (DS-05)

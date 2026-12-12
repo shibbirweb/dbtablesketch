@@ -271,19 +271,24 @@ palette.
 - DM-10 Favorite diagrams (add and remove)
 - DM-11 Diagram cards show Public or Private, created and edited dates; a
   read-only state when access lapses
-- DM-07 Launchpad screen for new, empty diagrams
+- DM-07 Launchpad for new diagrams: the dashboard's New diagram flow
+  (start empty, import SQL or open a file); an empty diagram then shows
+  the first-run card (CV-24), not a second screen (decided 2026-12-12)
 - DM-08 Diagram name and description (edit modal on the dashboard)
 - DM-09 Public diagrams show a visibility badge in the editor navbar
-- DM-03 Save button (always available) plus autosave every 5 minutes, on by
-  default, switchable in File > Diagram settings. Autosave is off while
-  real-time collaboration is active
+- DM-03 Save button (always available) plus autosave about a second after
+  editing stops and at least every 20 seconds (as static mode, PG-17), on
+  by default, switchable in File > Diagram settings with an interval of 20
+  seconds, 1 minute or 5 minutes. Autosave is off while real-time
+  collaboration is active
 - DM-04 Make a copy (from dashboard card menu or File > Make a copy): into a
   new diagram or appended into an existing one; across teams if allowed
-- DM-05 Diagram settings dialog: name (renaming changes the URL slug and can
-  break external links), description (with "Generate with AI"), view access
-  (public or private), database driver, editor config: default table color
-  (a chosen color or auto assign), default column datatype with params,
-  table comments collapsed, autosave on or off and its interval
+- DM-05 Diagram settings dialog: name (the URL is `/d/<id>` with no slug,
+  so renaming never breaks a link; decided 2026-12-12), description (with
+  "Generate with AI"), view access (public or private), database driver
+  (changed from the status bar badge, DB-14), editor config: default table
+  color (a chosen color or auto assign), default column datatype with
+  params, table comments collapsed, autosave on or off and its interval
 - DM-06 Multiple teams per user; choose team when saving
 
 ## 13. No-account playground (static mode)
@@ -637,7 +642,8 @@ Server mode
 - SV-02 Docker image `ghcr.io/shibbirweb/dbtablesketch`
 - SV-03 First-run setup creates the instance admin
 - SV-04 Email and password accounts, sessions
-- SV-05 Instance settings: public sign-up toggle, optional limits, SMTP
+- SV-05 Instance settings: public sign-up toggle, optional limits (none
+  in Phase 1b), SMTP (Phase 3, D6)
 - SV-06 Server storage with autosave
 - SV-07 SQLite by default, PostgreSQL optional for the app database
 - SV-08 Update check (off, manual, daily)

@@ -208,9 +208,9 @@ only the import parsers for `import.wasm`.
 
 ```
 src/
-├── main.rs                 command line (clap), starts the server
+├── main.rs                 command line (clap): starts the server, `healthcheck` for Docker
 ├── lib.rs                  build_router(state), used by main and tests
-├── config.rs               settings from environment and file
+├── config.rs               settings: flags, environment, TOML file, defaults
 ├── state.rs                AppState with Arc<dyn ...> ports, FromRef sub-states
 ├── error.rs                AppError: IntoResponse
 ├── routes.rs               merges feature routers, serves the embedded app
@@ -224,7 +224,7 @@ src/
 │   │   ├── repository.rs   trait DiagramRepository (the port)
 │   │   └── dto.rs
 │   ├── versions/
-│   ├── auth/               sessions, login, first-run setup
+│   ├── auth/               sessions, sign-in, rate limit, first-run setup
 │   ├── accounts/
 │   ├── settings/           instance settings, update check
 │   ├── teams/              Phase 3

@@ -143,8 +143,9 @@ Goal: the same editor, self-hosted, with accounts and server storage.
 - Real-time: RT-01 to RT-03; autosave rules from DM-03
 - Discussions: DS-01 to DS-08
 - Auth: OIDC and SAML SSO (TM-08), audit trail (TM-08)
-- Postgres as optional app database
-- Email: invites, notifications (SMTP settings)
+- Email: SMTP settings (SV-05), invites, notifications and password
+  reset by email (D6; PostgreSQL as the app database moved to Phase 1b,
+  SV-07)
 
 ## Phase 4: API, agents and AI
 

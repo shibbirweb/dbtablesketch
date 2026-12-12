@@ -46,7 +46,7 @@ instance settings an admin can turn on, off by default.
 
 ## D3. Rust backend building blocks
 
-Candidates to confirm with a spike; versions to be pinned when we start.
+Candidates confirmed row by row (Status below); versions are pinned exactly when the server crate starts (SV-01).
 
 | Concern | Candidate | Why |
 | --- | --- | --- |
@@ -56,11 +56,25 @@ Candidates to confirm with a spike; versions to be pinned when we start.
 | Real-time sync | yrs (Rust port of Yjs) | CRDT compatible with the Yjs client libraries |
 | SQL DDL parsing | sqlparser-rs, pinned exactly, behind our own statement splitter and AST reader, with a token pre-pass for `AS IDENTITY (SEQUENCE NAME ...)` | Dialects for MySQL, PostgreSQL, SQL Server, SQLite. Spike #306: reads every diagram statement in 13 real MySQL and PostgreSQL dumps except that identity form (fixed by the pre-pass); a 1 MiB dump in 75 ms native |
 | Auth | argon2 password hashing, session cookies, openidconnect crate for SSO | Standard, no external service |
+| Sessions | Our own `sessions` table through SQLx: the cookie holds an opaque random token (32 bytes from the OS), the table only its SHA-256 hash, with the user, created, last used and expiry times | Works the same on SQLite and PostgreSQL behind one repository port, no session crate with its own schema; a leaked database holds no usable token; sign out everywhere is one delete by user |
+| Sign-in rate limit | In memory in the auth service, keyed by client address and by email with client address | Needs the email as a key, which a per-route limiter does not give; no crate until the REST API's limits (AP-10, MC-06, Phase 4) need one |
+| Command line, settings and logs | clap (with environment variables), a TOML settings file read with serde, tracing with tracing-subscriber (text or JSON) | Standard in the Axum ecosystem; one settings struct gives the flags, the variables and the documented defaults |
 | Serving frontend | Embed built assets in the binary (rust-embed or similar) | One binary, one Docker image |
 | API docs | utoipa (OpenAPI generation) | Covers AP-11 |
-| Image and PDF export | Frontend (browser) for images; server side for docs PDF (verify crate) | Rendering in the browser keeps static mode complete |
+| Image and PDF export | Frontend (browser) for images and the docs PDF (`09-core-interface.md`, `render.get`) | Rendering in the browser keeps static mode complete; the server renders nothing |
 
-Status: SQL DDL parsing decided 2026-12-12 (spike #306; WASM size to confirm with #307); the other rows open (candidates).
+Status: decided 2026-12-12: HTTP framework (Axum on Tokio, as D17),
+database access and migrations (SQLx; migrations run at startup from
+`migrations/sqlite/` and `migrations/postgres/`; which databases is D6),
+SQL DDL parsing (spike #306; WASM sizes confirmed by spike #307 in D10),
+auth for Phase 1b (argon2id through the `argon2` crate at its defaults,
+the OWASP minimum `m=19456, t=2, p=1`; session cookies), sessions, the
+sign-in rate limit, command line, settings and logs, serving the frontend
+(rust-embed) and image and PDF export (browser only). Decided by their
+phase: real-time sync in Phase 3 (SPIKE-05, RT-01), SSO with
+`openidconnect` in Phase 3 (TM-08), API docs with utoipa in Phase 4
+(AP-11). Every crate here is MIT or Apache-2.0, compatible with
+AGPL-3.0.
 
 Checked by spike #306 (2026-12-12, branch `spike/sqlparser-coverage`, never
 merged; plan and findings in `archive/sqlparser-coverage/`): sqlparser
@@ -143,7 +157,42 @@ so there is no case for switching.
 
 Recommendation: SQLite by default, Postgres optional (both through SQLx).
 
-Status: open
+Status: decided 2026-12-12: SQLite by default and PostgreSQL optional,
+both in Phase 1b (SV-07), both through SQLx behind the same repository
+ports (D3). Reasons: SQLite needs no setup, so `docker run` with one volume
+is a whole instance (SV-02.6); a team that already runs PostgreSQL can use
+it; and adding a second database after instances hold data is harder than
+keeping two from the first migration.
+
+- Configuration: `DBTABLESKETCH_DATABASE_URL` (flag `--database-url`, key
+  `database_url`). Not set: a SQLite file `dbtablesketch.sqlite3` in the
+  data folder (`DBTABLESKETCH_DATA_DIR`), in WAL mode with a busy timeout
+  and one writer connection. `postgres://` or `postgresql://`: PostgreSQL.
+  `sqlite://<path>`: a SQLite file elsewhere.
+  `DBTABLESKETCH_DATABASE_CONNECT_SECONDS` (default 30) is how long startup
+  waits for PostgreSQL.
+- Migrations: one folder per database, `migrations/sqlite/` and
+  `migrations/postgres/`, with the same versions and names (a test checks
+  it), applied at startup. A database migrated by a newer version stops the
+  older binary.
+- Documents are stored as text in both databases, exactly as the editor
+  sent them, not as PostgreSQL `jsonb`: the round trip is byte for byte and
+  the server never queries inside a document (name, dialect and the list
+  fields are copied into columns on save).
+- CI: the server's repository and API tests run on SQLite, then once more
+  against a PostgreSQL service container on the oldest major version
+  PostgreSQL still supports (15 on 2026-12-12, verify), from one test list.
+- Switching databases moves no data; a new database starts at setup.
+  Moving an instance means copying its data folder (SQLite) or the
+  PostgreSQL database.
+- Email (decided with D6, 2026-12-12): no Phase 1b feature needs to send
+  mail, so SMTP settings move to Phase 3 with invites and notifications,
+  and password reset by email with them. In Phase 1b the operator resets a
+  forgotten password with `dbtablesketch reset-password` (SV-04.15).
+- Limits (2026-12-12): no per-user or per-instance limit settings in Phase
+  1b. One safety bound on the request body, `DBTABLESKETCH_MAX_DIAGRAM_BYTES`
+  (default 64 MiB, well above the largest supported diagram), answers 413
+  (SV-05.8); it is not a feature limit.
 
 ## D7. Diagram storage model
 

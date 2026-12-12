@@ -572,7 +572,7 @@ interface StorageAdapter {
 | --- | --- | --- |
 | `BrowserStorage` | static | IndexedDB; Save writes here |
 | `FileStorage` | static | Save to file: File System Access API where supported, download elsewhere; writes a linked diagram's file on Save (PG-09.5 to PG-09.8) |
-| `ServerStorage` | server | REST API, autosave every `autosave_seconds` while `dirty` |
+| `ServerStorage` | server | REST API (SV-06); while `dirty`, autosave about a second after editing stops and at least every `autosave_seconds` (DM-03) |
 | Cloud providers | static, server | Phase 5, after the stable release (D19): one adapter per provider in a registry (PG-12 Google Drive, PG-13 OneDrive and SharePoint, PG-14 Dropbox, PG-15 GitHub), each linked like a file |
 
 Save flow: UI calls `serialize`, passes the bytes to the adapter, then marks
@@ -596,6 +596,11 @@ since the prompt needs the click's user activation (PG-09.9). Autosave
 - Implements the whole protocol shape; capabilities start with editing,
   history, viewport, search, JSON open and save, and grow as the UI needs
 - Built small and plain; it is replaced, not maintained long term
+- From CR-04 (Phase 1b, decided 2026-12-12) it leaves the app build: the app
+  runs only the WASM core, and the TypeScript core stays in the repository
+  as a test reference, run only by the conformance suite and the fixture
+  comparisons of CR-03 and CR-04.4. It gets no new features; a comparison
+  covers only what it already has
 - Lives in `apps/web/src/lib/core/ts-core/`, started by `startCoreWorker()`
   (`lib/core/core-worker.ts`); the UI imports only `#lib/core` (`CoreClient`,
   `startCoreWorker`), and a lint rule forbids the rest (CR-02.3)
