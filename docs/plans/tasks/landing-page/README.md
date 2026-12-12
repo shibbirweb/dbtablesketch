@@ -71,7 +71,7 @@ The parts run one at a time, in order.
 
 - [x] Plan drafted 2026-12-12.
 - [x] Part 1 Facts and hero (2026-12-12)
-- [ ] Part 2 How it works, two ways and works with
+- [x] Part 2 How it works, two ways and works with (2026-12-12)
 - [ ] Part 3 Quick start and features
 - [ ] Part 4 Numbers, motion and ready
 
@@ -88,7 +88,8 @@ The parts run one at a time, in order.
 
 ## Handoff
 
-- Done: part 2, code pushed, CI pending (this line is rewritten when CI on the part's commit is read). `page.tsx` is Hero, How it works, Two ways, Works with, Open source. How it works (`how-it-works-section.tsx`, `id="how-it-works"`): `<ul data-format-list="import">` and `"export"` with one `li` per fact (`data-import-format`, `data-export-format`), the editor card between, `format-flow-line` dashes in `global.css` (transform only, off under reduced motion). Two ways (`two-ways-section.tsx`, `id="two-ways"`): canvas figure (`data-two-ways="canvas"`) or `dump.sql` figure (`data-two-ways="sql-dump"`). Works with (`works-with-section.tsx`, `id="works-with"`): `<ul data-database-list>` with `data-database` badges, then hosted dumps and file formats. Three `WS-02.1` tests in `landing-page.spec.ts`. Every section has `scroll-mt-20` for part 4's links.
+- Done: part 2. `page.tsx` is Hero, How it works, Two ways, Works with, Open source. How it works (`how-it-works-section.tsx`, `id="how-it-works"`): `<ul data-format-list="import">` and `"export"` with one `li` per fact (`data-import-format`, `data-export-format`), the editor card between, `format-flow-line` dashes in `global.css` (transform only, off under reduced motion). Two ways (`two-ways-section.tsx`, `id="two-ways"`): canvas figure (`data-two-ways="canvas"`) or `dump.sql` figure (`data-two-ways="sql-dump"`). Works with (`works-with-section.tsx`, `id="works-with"`): `<ul data-database-list>` with `data-database` badges, then hosted dumps and file formats. Three `WS-02.1` tests in `landing-page.spec.ts`. Every section has `scroll-mt-20` for part 4's links.
+- CI: on the part's code commit `548a2c5`, the `website` job (the three new tests, axe in light and dark, links, Lighthouse) passed first time; `performance` failed on the two PF-01.5 2,000-table frame budgets (the known near-flake, no app code changed) and passed on one re-run (`gh run rerun 48921563564 --failed`); then all 29 check runs passed.
 - Left: parts 3 and 4.
 - Decisions: none new. Works with uses `SectionHeading` (the Code section wrote a title only) with a one-line description, and the SQL sample wraps (`whitespace-pre-wrap`) instead of scrolling, so it has no scrollable region without focus on phones.
 - Files: `website/components/landing/how-it-works-section.tsx`, `two-ways-section.tsx`, `works-with-section.tsx`, `website/app/(home)/page.tsx`, `website/app/global.css`, `website/tests/e2e/landing-page.spec.ts`, `findings.md`.
