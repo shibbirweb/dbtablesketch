@@ -64,7 +64,7 @@ None beyond the crate. Handoff names the modules and public types each part adde
 ## Status
 
 - [x] Plan drafted 2026-12-12.
-- [ ] Part 1 Model and round trip (CR-03.1)
+- [x] Part 1 Model and round trip (CR-03.1), 2026-12-12: every valid fixture round trips byte for byte.
 - [ ] Part 2 Upgrades, newer and invalid files (CR-03.2)
 - [ ] Part 3 No I/O and WebAssembly in CI (CR-03.11)
 
@@ -73,12 +73,15 @@ None beyond the crate. Handoff names the modules and public types each part adde
 - D1 (2026-12-12, adviser): CR-03 is built as several tasks, this one first (model and file format), then operations with the conformance suite natively, validation, SQL import, exports, search and layout, and CR-03.13 (`ts-rs`) where the types settle. Reason: every later task needs the typed document, and one task per area keeps each plan to three or four parts.
 - D2 (2026-12-12, adviser): part 1 starts from spike #307's `model.rs` (copied from `origin/spike/wasm-bundle-size`, with a note of its source in the commit message, not in the code). Reason: it already round trips two fixtures against the TypeScript core; rewriting it would cost a session for nothing.
 - D3 (2026-12-12, adviser): parts 1 and 2 on Opus, part 3 on Sonnet. Reason: the model's serde shapes and upgrade parity are subtle; part 3 is CI steps with exact commands.
+- D4 (2026-12-12, part 1): numbers stay `f64` as in `model.ts` (only `format_version` and `array_dims` are `u32`), and `write_document` writes them through its own `serde_json` formatter the way `JSON.stringify` does (`40`, not `40.0`; `1e+21`, `1e-7`). Reason: the fixtures hold whole numbers, `serde_json` writes an `f64` with a fraction, and the valid fixtures must come back byte for byte. Fields are declared in the schema's key order, which gives the TypeScript writer's key order.
+- D5 (2026-12-12, part 1): nullable fields the schema requires (`alias`, `schema_id`, `color` and the like) use `deserialize_with = "Option::deserialize"`, so a missing key is refused rather than read as `null`; every object has `deny_unknown_fields`. `flow_reversed` is a `bool` left out when false (the file only ever holds `true`). `Default` from the spike is `ColumnDefault` and `TypeParam` is `TypeParameter`, so nothing shadows `std::default::Default`; the spike's unused `Dialect::name` and `ColumnType::array_dims` helpers were left out.
+- D6 (2026-12-12, part 1): `read_current_document` refuses any integer version other than 5 with `invalid_version` and the message "The diagram uses file format version N; this app reads only version 5 so far." This is the placeholder part 2 replaces with upgrades (`missing_upgrade`) and newer files (read-only, `unreadable_newer_version`). The other messages are the TypeScript reader's own.
 
 ## Handoff
 
-- Done: the plan, three part issues under #252, the worktree on `feat/rust-core-model`.
-- Left: parts 1 to 3.
-- Decisions: D1 to D3.
-- Files: this folder.
+- Done: part 1. `crates/dbtablesketch-core` has `serde` 1 (derive) and `serde_json` 1. Modules: `model` (split into `diagram.rs`, `table.rs`, `relationship.rs`, `group.rs`, `note.rs`, `layout.rs`, all re-exported from `model`): `Diagram`, `Dialect`, `Settings`, `RelationshipStyle`, `Meta`, `SchemaSection`, `Schema`, `Enum`, `EnumValue`, `Table`, `Column`, `ColumnType` (untagged: `NamedEnum`, `Named`), `TypeParameter`, `ColumnDefault` (tagged by `kind`), `Identity`, `Index`, `IndexKind`, `IndexPart` (untagged: `Column`, `Expression`), `SortOrder`, `Check`, `Records`, `RecordValue` (untagged), `Relationship`, `RelationshipEnd`, `RelationshipKind`, `ReferentialAction`, `Group`, `Note`, `NoteColor`, `FontSize`, `Layout`, `TableLayout`, `GroupLayout`, `NoteLayout`, `RelationshipLayout`, `RelationshipRoute`, `RouteSide`, `Bend`, and the aliases `Id`, `Color`. `file_format`: `FORMAT_NAME`, `CURRENT_FORMAT_VERSION` (5), `FileProblem { code, message, details }` (Display and Error), `FileProblemCode` (all six TypeScript codes), `read_current_document(text) -> Result<Diagram, FileProblem>` (strips a byte order mark; `not_json`, `not_a_diagram`, `invalid_version`, `invalid_document` with the serde error as the one detail) and `write_document(&Diagram) -> String`. Test `tests/file_format_round_trip.rs`, `every_valid_fixture_round_trips` (`// AC: CR-03.1`): all three valid fixtures come back equal as JSON values and byte for byte (checked by hand that the fixtures are `writeDiagramFile` output, so the byte assertion is in). A unit test checks the number text against `JSON.stringify`.
+- Left: parts 2 and 3. For part 2: a throwaway run showed the model already refuses `unknown-column-field`, `column-type-name-and-enum`, `table-without-name`, `layout-without-relationships` and `relationship-kind-one-to-many` (as `invalid_document`); format checks serde cannot see (hex colors, dates, `length` 0, `minProperties`, `flow_reversed: false`, `array_dims` written as `1.0`) still need a check on the `Value` before deserializing. Newer files need a lenient read (unknown keys allowed), so they cannot go through the strict model as it is.
+- Decisions: D4 to D6.
+- Files: `crates/dbtablesketch-core/{Cargo.toml,src/lib.rs,src/file_format.rs,src/model/*.rs,tests/file_format_round_trip.rs}`, `Cargo.lock`.
 - Pull request: #663 (draft).
 - Open questions: none.
