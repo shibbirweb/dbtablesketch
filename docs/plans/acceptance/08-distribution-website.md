@@ -69,9 +69,9 @@ Phase 0.
 
 Phase 1.
 
-- [ ] WS-02.1 The landing page has the sections in `07-site.md` (hero with Open the app and Self-host, how it works, two ways to design, quick start, works with, features, numbers, open source, footer), each describing only what works in the release it ships with (for 0.1.0, `07-site.md` Landing page for the first beta: the hero has Open the app only, no Self-host button until the Docker image ships in Phase 1b, and the landing page does not mention the GitHub Pages copy (owner, 2026-12-12: Self-host means the Docker image with every feature, on the user's own machine or server); the two ways are drawing and importing; the quick start has one Browser tab).
-- [ ] WS-02.2 Animations respect reduced motion, and the page has no tracking.
-- [ ] WS-02.3 The numbers section's counts come from the same source as the sections or pages they link to, and a test checks that source against the app's own lists (for 0.1.0: databases, import formats and export formats; keyboard shortcuts join with their generated docs page).
+- [x] WS-02.1 The landing page has the sections in `07-site.md` (hero with Open the app and Self-host, how it works, two ways to design, quick start, works with, features, numbers, open source, footer), each describing only what works in the release it ships with (for 0.1.0, `07-site.md` Landing page for the first beta: the hero has Open the app only, no Self-host button until the Docker image ships in Phase 1b, and the landing page does not mention the GitHub Pages copy (owner, 2026-12-12: Self-host means the Docker image with every feature, on the user's own machine or server); the two ways are drawing and importing; the quick start has one Browser tab). (#636)
+- [x] WS-02.2 Animations respect reduced motion, and the page has no tracking. (#636)
+- [x] WS-02.3 The numbers section's counts come from the same source as the sections or pages they link to, and a test checks that source against the app's own lists (for 0.1.0: databases, import formats and export formats; keyboard shortcuts join with their generated docs page). (#636)
 
 ## WS-03 Docs pages with search
 
@@ -80,7 +80,7 @@ Phase 1.
 - [x] WS-03.1 Docs pages are built from `docs/wiki/` by the sync script; the copied folder is not committed. (#344)
 - [x] WS-03.2 The sidebar, table of contents and previous / next links follow the folder `meta.json` files. (#344)
 - [x] WS-03.3 The docs search (Fumadocs static search) finds docs pages by their text. (#344)
-- [ ] WS-03.4 At the first stable release, user docs cover every feature: getting started, the canvas editor, import, export, saving (with linked files kept in a folder synced by a cloud provider's desktop app), keyboard shortcuts, deploying static mode. Until then the pages live today stay as they are (owner, 2026-12-03).
+- [ ] WS-03.4 At the first stable release, user docs cover every feature: getting started, the canvas editor, import, export, saving (with linked files kept in a folder synced by a cloud provider's desktop app), keyboard shortcuts, self-hosting with the Docker image (Phase 1b; the GitHub Pages guide was removed from the docs, owner 2026-12-12). Until then the pages live today stay as they are (owner, 2026-12-03).
 
 ## WS-05 llms.txt and Install with AI
 
