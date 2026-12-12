@@ -32,8 +32,8 @@ Phase 1b. Plan: [09-core-interface.md](../09-core-interface.md), crates in [10-a
 - [x] CR-03.4 Validation reports the same issue codes, with the same object ids, as the TypeScript core on a shared set of issue fixtures that both cores' tests run (EX-12.1, EX-12.4). (#675)
 - [x] CR-03.5 SQL import reads the 13 SQL fixtures in `apps/web/src/lib/core/ts-core/import/sql/fixtures/` with the same counts of tables, columns, relationships and indexes as the TypeScript importer's tests, including the six `ADD GENERATED ... AS IDENTITY (SEQUENCE NAME ...)` statements, read by the token pre-pass. (#681)
 - [x] CR-03.6 A statement SQL import does not need or cannot parse becomes a warning naming its line, and the rest of the file is still imported; no single statement fails the whole file. (#681)
-- [ ] CR-03.7 SQL export writes, byte for byte, what the TypeScript core writes for each dialect it exports, on every file format fixture and on the import fixtures' diagrams.
-- [ ] CR-03.8 JSON and DBML export write, byte for byte, what the TypeScript core writes on the same diagrams.
+- [x] CR-03.7 SQL export writes, byte for byte, what the TypeScript core writes for each dialect it exports, on every file format fixture and on the import fixtures' diagrams. (#686)
+- [x] CR-03.8 JSON and DBML export write, byte for byte, what the TypeScript core writes on the same diagrams. (#686)
 - [x] CR-03.9 Search returns the same results, in the same order, as the TypeScript core for the queries of its search tests. (#675)
 - [ ] CR-03.10 Auto layout gives the same table positions as the TypeScript core, within 1 pixel, and lays out 200 tables natively within the PF-03.1 budget (`autoLayout` in `performance-budgets.json`).
 - [x] CR-03.11 The crate has no I/O: a CI check fails when `cargo tree -p dbtablesketch-core` lists `axum`, `sqlx`, `tokio` or another I/O crate, and the crate builds for `wasm32-unknown-unknown`. (#663)

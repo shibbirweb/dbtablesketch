@@ -46,3 +46,4 @@ start.
 | [rust-core-editing](rust-core-editing/README.md) | #670 | none ticked: CR-03.3 has its test (84 of 116 conformance checks pass natively, 32 skipped for later CR-03 tasks) |
 | [rust-core-viewing](rust-core-viewing/README.md) | #675 | CR-03.4, CR-03.9 (101 of 116 conformance checks pass natively) |
 | [rust-core-import](rust-core-import/README.md) | #681 | CR-03.5, CR-03.6, CR-03.12 (107 of 116 conformance checks pass natively) |
+| [rust-core-export](rust-core-export/README.md) | #686 | CR-03.7, CR-03.8 (114 of 116 conformance checks pass natively) |
