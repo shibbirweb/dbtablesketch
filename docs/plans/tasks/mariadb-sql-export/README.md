@@ -58,7 +58,7 @@ None: the output is the code and its tests. Handoff carries what the adviser nee
 ## Status
 
 - [x] Plan drafted 2026-12-12.
-- [ ] Part 1 A MariaDB diagram exports SQL
+- [x] Part 1 A MariaDB diagram exports SQL
 
 ## Decisions
 
@@ -67,8 +67,8 @@ None: the output is the code and its tests. Handoff carries what the adviser nee
 
 ## Handoff
 
-- Done: code pushed (not yet checked in CI): `sqlFormatDialects` lets mysql and mariadb diagrams write both SQL formats, EX-01.1 MariaDB test, CHANGELOG line.
-- Left: wait for CI on the head commit, tick part 1, write the pull request body, `gh pr ready 640`, then the adviser's checks and merge.
+- Done: part 1. `sqlFormatDialects` lets mysql and mariadb diagrams write both SQL formats; EX-01.1 MariaDB test in `editor-export-source.test.ts`; CHANGELOG line. All 29 checks passed on `70340e1`.
+- Left: the adviser's checks and merge.
 - Decisions: D1, D2.
 - Files: `apps/web/src/lib/features/import-export/editor-written-formats.ts`, `editor-export-source.test.ts`, `CHANGELOG.md`.
 - Open questions: none.
