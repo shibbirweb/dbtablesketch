@@ -89,5 +89,6 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Left: part 3.
 - Decisions: D1 to D4.
 - Files: `crates/dbtablesketch-core/src/{dbml/, tools/, clipboard.rs, core.rs, lib.rs, export/{mod.rs, dbml_exporter.rs, export_scope.rs, tests.rs}, file_format/{mod.rs, write.rs}, rendering/{mod.rs, render_context.rs}}`, `crates/dbtablesketch-core/tests/export_fixtures.rs`, `crates/dbtablesketch-core-harness/passing-checks.txt`, `packages/core-protocol/fixtures/export/`, `apps/web/src/lib/core/ts-core/export/export-fixtures.test.ts`.
+- Commits: `762688f` (the crate code), then the `test:` commit with the DBML export fixtures.
 - Pull request: #686 (draft).
 - Open questions: none.

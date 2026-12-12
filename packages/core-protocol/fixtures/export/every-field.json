@@ -31,5 +31,38 @@
     "filename": "Shop- every field.dbts.json",
     "mime": "application/json",
     "text": "{\n  \"format\": \"dbtablesketch\",\n  \"format_version\": 5,\n  \"id\": \"01a2291d-7571-715c-b8ca-3223c2c3f6cc\",\n  \"name\": \"Shop: every field\",\n  \"description\": \"Uses every field of the format at least once.\",\n  \"dialect\": \"postgresql\",\n  \"settings\": {\n    \"default_table_color\": \"#0ea5e9\",\n    \"default_column_type\": {\n      \"name\": \"uuid\",\n      \"params\": [],\n      \"array_dims\": 0\n    },\n    \"comments_collapsed\": true,\n    \"autosave_seconds\": 300,\n    \"relationship_style\": \"crows_foot\"\n  },\n  \"schema\": {\n    \"schemas\": [],\n    \"enums\": [],\n    \"tables\": [\n      {\n        \"id\": \"01a2291d-7571-7156-a7b6-d1ce6525eb8d\",\n        \"schema_id\": null,\n        \"name\": \"tags\",\n        \"alias\": null,\n        \"comment\": \"\",\n        \"color\": null,\n        \"group_id\": null,\n        \"columns\": [\n          {\n            \"id\": \"01a2291d-7571-7155-9c7c-d75b5ee7d181\",\n            \"name\": \"name\",\n            \"type\": {\n              \"name\": \"varchar\",\n              \"params\": [\n                40\n              ],\n              \"array_dims\": 0\n            },\n            \"nullable\": false,\n            \"primary_key\": true,\n            \"unique\": false,\n            \"auto_increment\": false,\n            \"identity\": null,\n            \"unsigned\": false,\n            \"default\": null,\n            \"checks\": [],\n            \"comment\": \"\"\n          }\n        ],\n        \"indexes\": [],\n        \"checks\": [],\n        \"records\": null\n      }\n    ],\n    \"relationships\": [],\n    \"groups\": [],\n    \"notes\": [\n      {\n        \"id\": \"01a2291d-7571-715b-aa06-dc34ffeeda87\",\n        \"name\": null,\n        \"content\": \"\",\n        \"color\": \"blue\",\n        \"font_size\": \"xl\",\n        \"group_id\": null\n      }\n    ]\n  },\n  \"layout\": {\n    \"tables\": {\n      \"01a2291d-7571-7156-a7b6-d1ce6525eb8d\": {\n        \"x\": -320.5,\n        \"y\": 80.25,\n        \"width\": 200,\n        \"collapsed\": false,\n        \"locked\": false\n      }\n    },\n    \"groups\": {},\n    \"notes\": {\n      \"01a2291d-7571-715b-aa06-dc34ffeeda87\": {\n        \"x\": 860,\n        \"y\": 260,\n        \"width\": 160,\n        \"height\": 100\n      }\n    },\n    \"relationships\": {}\n  },\n  \"meta\": {\n    \"created_at\": \"2026-11-30T10:00:00Z\",\n    \"updated_at\": \"2026-11-30T10:05:00Z\",\n    \"app_version\": \"0.1.0\"\n  }\n}\n"
+  },
+  {
+    "format": "dbml",
+    "scope": "all",
+    "options": {},
+    "filename": "Shop- every field.dbml",
+    "mime": "text/plain",
+    "text": "Enum core.order_status {\n  pending\n  shipped [note: 'Left the warehouse']\n}\n\nTable core.customers as c [headercolor: #3b82f6] {\n  id bigint [pk, increment, not null]\n  name varchar(120) [not null, default: 'unknown', note: 'Full name']\n  tags \"text[]\" [null, default: null]\n  code char(8) [not null, unique]\n\n  Indexes {\n    `lower(name)` [name: 'customers_lower_name', type: btree, note: 'Case-insensitive search']\n    name [name: 'customers_name_prefix', note: 'MySQL prefix length']\n  }\n\n  Note: 'People who order'\n}\n\nTable core.orders {\n  id bigint [increment, not null]\n  line integer [not null]\n  customer_id bigint [not null]\n  status order_status [not null, default: `'pending'::core.order_status`]\n  total decimal(8, 2) [not null, default: 0]\n  paid boolean [not null, default: false]\n  size enum('small', 'large') [null]\n\n  Indexes {\n    (id, line) [pk, name: 'orders_pkey']\n    (customer_id, line) [unique, type: hash]\n  }\n}\n\nTable profiles {\n  customer_id bigint [pk, not null]\n}\n\nTable tags {\n  name varchar(40) [pk, not null]\n}\n\nRef orders_customer_fk: core.orders.customer_id > core.customers.id [delete: restrict, update: cascade, color: #ef4444]\nRef: profiles.customer_id - core.customers.id [delete: cascade, update: no action]\nRef: core.customers.code <> tags.name [delete: set null, update: set default]\n\nTableGroup Sales {\n  core.customers\n  core.orders\n}\n\nNote \"Read me\" {\n  '''Totals are in cents.\nAsk the billing team first.'''\n}\n\nNote note_2 {\n  ''\n}\n"
+  },
+  {
+    "format": "dbml",
+    "scope": {
+      "ids": [
+        "01a2291d-7571-7140-82f0-63944edbbcb4"
+      ]
+    },
+    "options": {},
+    "filename": "Shop- every field.dbml",
+    "mime": "text/plain",
+    "text": "Enum core.order_status {\n  pending\n  shipped [note: 'Left the warehouse']\n}\n\nTable core.customers as c [headercolor: #3b82f6] {\n  id bigint [pk, increment, not null]\n  name varchar(120) [not null, default: 'unknown', note: 'Full name']\n  tags \"text[]\" [null, default: null]\n  code char(8) [not null, unique]\n\n  Indexes {\n    `lower(name)` [name: 'customers_lower_name', type: btree, note: 'Case-insensitive search']\n    name [name: 'customers_name_prefix', note: 'MySQL prefix length']\n  }\n\n  Note: 'People who order'\n}\n\nTable core.orders {\n  id bigint [increment, not null]\n  line integer [not null]\n  customer_id bigint [not null]\n  status order_status [not null, default: `'pending'::core.order_status`]\n  total decimal(8, 2) [not null, default: 0]\n  paid boolean [not null, default: false]\n  size enum('small', 'large') [null]\n\n  Indexes {\n    (id, line) [pk, name: 'orders_pkey']\n    (customer_id, line) [unique, type: hash]\n  }\n}\n\nRef orders_customer_fk: core.orders.customer_id > core.customers.id [delete: restrict, update: cascade, color: #ef4444]\n\nTableGroup Sales {\n  core.customers\n  core.orders\n}\n\nNote \"Read me\" {\n  '''Totals are in cents.\nAsk the billing team first.'''\n}\n"
+  },
+  {
+    "format": "dbml",
+    "scope": {
+      "ids": [
+        "01a2291d-7571-7156-a7b6-d1ce6525eb8d",
+        "01a2291d-7571-715b-aa06-dc34ffeeda87"
+      ]
+    },
+    "options": {},
+    "filename": "Shop- every field.dbml",
+    "mime": "text/plain",
+    "text": "Table tags {\n  name varchar(40) [pk, not null]\n}\n\nNote note_1 {\n  ''\n}\n"
   }
 ]

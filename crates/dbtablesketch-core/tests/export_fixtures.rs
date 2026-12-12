@@ -117,3 +117,10 @@ fn json_export_gives_the_typescript_bytes_on_every_shared_case() {
     let checked = check_exports(&["json"]);
     assert!(checked >= 5, "only {checked} JSON exports were checked");
 }
+
+// AC: CR-03.8
+#[test]
+fn dbml_export_gives_the_typescript_bytes_on_every_shared_case() {
+    let checked = check_exports(&["dbml"]);
+    assert!(checked >= 5, "only {checked} DBML exports were checked");
+}

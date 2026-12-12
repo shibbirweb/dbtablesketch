@@ -32,15 +32,27 @@ const isWritingFixtures = process.env.WRITE_EXPORT_FIXTURES === "1";
 const salesGroupId = "01a2291d-7571-7140-82f0-63944edbbcb4";
 const tagsTableId = "01a2291d-7571-7156-a7b6-d1ce6525eb8d";
 const looseNoteId = "01a2291d-7571-715b-aa06-dc34ffeeda87";
+/** The posts table of `blog`: alone it leaves out its relationship to users. */
+const postsTableId = "01a2291d-7571-713b-bbb7-9ca1f3ea590a";
 
 /** The requests of each case, named after its diagram in the valid file format fixtures. */
 const exportRequestsByCase: Record<string, ExportRequest[]> = {
-  blog: [{ format: "json", scope: "all", options: {} }],
-  empty: [{ format: "json", scope: "all", options: {} }],
+  blog: [
+    { format: "json", scope: "all", options: {} },
+    { format: "dbml", scope: "all", options: {} },
+    { format: "dbml", scope: { ids: [postsTableId] }, options: {} },
+  ],
+  empty: [
+    { format: "json", scope: "all", options: {} },
+    { format: "dbml", scope: "all", options: {} },
+  ],
   "every-field": [
     { format: "json", scope: "all", options: {} },
     { format: "json", scope: { ids: [salesGroupId] }, options: {} },
     { format: "json", scope: { ids: [tagsTableId, looseNoteId] }, options: {} },
+    { format: "dbml", scope: "all", options: {} },
+    { format: "dbml", scope: { ids: [salesGroupId] }, options: {} },
+    { format: "dbml", scope: { ids: [tagsTableId, looseNoteId] }, options: {} },
   ],
 };
 
