@@ -118,7 +118,7 @@ Phase 1.
 
 ## SV-01 Rust server
 
-Phase 1b. Plan: [10-architecture.md](../10-architecture.md#server-patterns-dbtablesketch-server), decisions D3, D10 and D17 in [04-decisions.md](../04-decisions.md). Tests run the real router with a test `AppState` (`crates/dbtablesketch-server/tests/`) unless a criterion names the binary.
+Phase 1b. Plan: [10-architecture.md](../10-architecture.md#folder-structure), decisions D3, D10 and D17 in [04-decisions.md](../04-decisions.md). Tests run the real router with a test `AppState` (`crates/dbtablesketch-server/tests/`) unless a criterion names the binary.
 
 - [ ] SV-01.1 One binary serves the embedded app and the API on one listener: `GET /` answers the app's `index.html` (200, `text/html`) and `GET /api/health` answers JSON on the same address, which comes from `--host` and `--port` or `DBTABLESKETCH_HOST` and `DBTABLESKETCH_PORT`, by default `127.0.0.1:8080`.
 - [ ] SV-01.2 An unknown path outside `/api/` and the built assets (`/d/some-id`, `/settings/account`) answers 200 with the app's `index.html`; an unknown `/api/` path answers 404 with `{"error":{"code":"not_found","message":...}}`; a missing file under `/_app/` answers 404, never `index.html`.
