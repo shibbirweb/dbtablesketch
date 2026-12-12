@@ -65,7 +65,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-12.
-- [ ] Part 1 Parse every dump
+- [x] Part 1 Parse every dump (2026-12-12)
 - [ ] Part 2 Extraction against the catalog counts
 - [ ] Part 3 Recommendation for D3
 
@@ -75,11 +75,13 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D2 (2026-12-12, adviser): the spike reads the 13 fixtures the TypeScript importer is already tested on instead of new dumps. Reason: they are real `mysqldump`, `pg_dump` and hosted database output with licenses and catalog counts on record, so the two parsers are measured on the same input.
 - D3 (2026-12-12, adviser): sqlparser `=0.64.0`, the newest on crates.io on 2026-12-12. Reason: the spike measures what the core would start with.
 - D4 (2026-12-12, adviser): every part on Opus. Reason: parsing edge cases and their judgment are subtle work, not mechanical steps.
+- D5 (2026-12-12, part 1): the splitter treats a psql meta command line (`\restrict <key>`, a line opening with `\` and a lower case letter, outside `COPY` data) as its own statement of kind `PSQL META COMMAND`, parsed alone like every other statement. Reason: the Code pseudocode did not cover them; left in the token stream they would merge into the next statement and hide its result, and the TypeScript splitter also cuts them out.
+- D6 (2026-12-12, part 1): a statement that opens with a MySQL conditional comment has the kind `CONDITIONAL COMMENT` followed by the kind inside it (`CONDITIONAL COMMENT SET`, `CONDITIONAL COMMENT CREATE TRIGGER`). Reason: the Code asks for both a `CONDITIONAL COMMENT` kind and `CREATE TRIGGER` for `DEFINER=` triggers, and mysqldump writes its triggers and views inside conditional comments, so one kind alone would hide which kinds fail.
 
 ## Handoff
 
-- Done: the plan, three part issues under #306, the worktree on `spike/sqlparser-coverage`.
-- Left: parts 1 to 3.
-- Decisions: D1 to D4.
-- Files: this folder.
+- Done: part 1. The spike crate `spikes/sqlparser-coverage/` (sqlparser `=0.64.0`, no other dependency) parses the 13 dumps as a whole file and statement by statement and writes `results/parse-coverage.md`. Result: 1 of 13 dumps parses as a whole file; 2928 statements, 2610 parsed, 318 failed, of which 8 lose something a diagram shows (6 PostgreSQL identity columns written as `ALTER TABLE ... ADD GENERATED ... AS IDENTITY (SEQUENCE NAME ...)`, Pagila's `public.film` table with a PostgreSQL 18 virtual generated column, and one `CREATE UNIQUE INDEX ... ON ONLY`). `findings.md` has the Parse coverage section. CI not checked (no pull request, per the CI row). `cargo clean` ran after the last cargo command.
+- Left: part 2 (extraction against the catalog counts), then part 3.
+- Decisions: D5 (psql meta command lines are statements of their own), D6 (`CONDITIONAL COMMENT <inner kind>`). Beyond the Code section: the splitter keeps `COPY ... FROM stdin` data with its statement (the 0.64.0 tokenizer gives the rows as one `CopyData` token before the `;`), and the report has a Tokenizer failures section (none) and a count of statements that parsed into nothing (0).
+- Files: `spikes/sqlparser-coverage/` (`Cargo.toml`, `Cargo.lock`, `.gitignore`, `README.md`, `src/main.rs`, `src/fixtures.rs`, `src/statement_splitter.rs`, `results/parse-coverage.md`), `findings.md`. Part 2 can reuse `split_statements` and `fixtures::FIXTURES`; the statements that parse are in `SourceStatement` order per dump.
 - Open questions: none.
