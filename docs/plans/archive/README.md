@@ -38,3 +38,4 @@ start.
 | [steady-pan-speed](steady-pan-speed/README.md) | #623 | none new: PF-01.4 and PF-01.5 (ticked before) pass three runs in a row with no task over 50 ms (#617) |
 | [preview-warnings](preview-warnings/README.md) | #630 | EX-12.4, EX-12.5, RL-01.3 (#615; Q4, the online shop's `optional_mismatch`, for the owner) |
 | [landing-page](landing-page/README.md) | #636 | WS-02.1 to WS-02.3 (#280; WS-05.2 unticked until the Docker image, D8; Q2, MariaDB SQL export, for a fix task) |
+| [mariadb-sql-export](mariadb-sql-export/README.md) | #640 | none new: EX-01.1 gains a test for a MariaDB diagram (#638, Q2 of `landing-page`) |
