@@ -21,6 +21,8 @@ The Rust reader reads a diagram file of any version as `readDiagramFile` does: i
 - (2026-12-12, adviser) Newer files: the TypeScript reader validates them with the lenient schema and returns the parsed document as it is, read-only, with a warning. The Rust reader must give the same outcome per `newer/` fixture (open read-only or `unreadable_newer_version`). Recommended: prune keys the current schema does not know (walking the schema's `properties`, `include_str!` of the schema file is a compile-time read, not I/O), then the strict model and the constraint checks; record what the pruned diagram keeps and that saving a read-only diagram is never offered.
 - (2026-12-12, adviser) Problem `details` need not match Ajv's wording; codes, messages (the one sentence) and `readOnly`, `upgradedFrom`, `warnings` must match the TypeScript reader word for word.
 
+- (2026-12-12, adviser) A first run of this part stopped on a permission prompt when it read an ajv source file through a path with a glob and `..` in it. Ajv's own code is not needed: the schema file and `file-format.test.ts` say what each keyword checks. If a file under `node_modules` must be read, find its exact path first (`find node_modules -path '*ajv/dist/vocabularies/validation/pattern.js' | head -1`) and read that path, never a glob.
+
 ## Code
 
 Files: `crates/dbtablesketch-core/src/file_format.rs` (or a `file_format/` folder: `mod.rs`, `read.rs`, `write.rs`, `upgrade.rs`, `upgrade_steps.rs`, `constraint_checks.rs`, `lenient.rs`), `tests/file_format_upgrades.rs`, `tests/file_format_invalid_and_newer.rs`, this plan's README.
