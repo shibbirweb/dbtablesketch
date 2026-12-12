@@ -26,8 +26,8 @@ Phase 1.
 
 Phase 1b. Plan: [09-core-interface.md](../09-core-interface.md), crates in [10-architecture.md](../10-architecture.md#folder-structure), decisions D3 and D4 in [04-decisions.md](../04-decisions.md). The TypeScript core (CR-02) is the reference the Rust core must equal.
 
-- [ ] CR-03.1 `dbtablesketch-core` reads every fixture in `packages/file-format/fixtures/valid/` and writes it back equal to the fixture as a JSON value.
-- [ ] CR-03.2 Its upgrade steps open every fixture in `packages/file-format/fixtures/upgrade/` (version 0 onward) to the same document as the TypeScript core's upgrade (CR-06.2), and the fixtures in `packages/file-format/fixtures/newer/` are reported as read-only (CR-06.3).
+- [x] CR-03.1 `dbtablesketch-core` reads every fixture in `packages/file-format/fixtures/valid/` and writes it back equal to the fixture as a JSON value. (#663)
+- [x] CR-03.2 Its upgrade steps open every fixture in `packages/file-format/fixtures/upgrade/` (version 0 onward) to the same document as the TypeScript core's upgrade (CR-06.2), and the fixtures in `packages/file-format/fixtures/newer/` are reported as read-only (CR-06.3). (#663)
 - [ ] CR-03.3 The conformance suite (CR-05) passes against the native Rust core, driven only through messages by a test harness in CI, with no check skipped: every Phase 1 operation, its undo and redo give the same document as the TypeScript core.
 - [ ] CR-03.4 Validation reports the same issue codes, with the same object ids, as the TypeScript core on a shared set of issue fixtures that both cores' tests run (EX-12.1, EX-12.4).
 - [ ] CR-03.5 SQL import reads the 13 SQL fixtures in `apps/web/src/lib/core/ts-core/import/sql/fixtures/` with the same counts of tables, columns, relationships and indexes as the TypeScript importer's tests, including the six `ADD GENERATED ... AS IDENTITY (SEQUENCE NAME ...)` statements, read by the token pre-pass.
@@ -36,7 +36,7 @@ Phase 1b. Plan: [09-core-interface.md](../09-core-interface.md), crates in [10-a
 - [ ] CR-03.8 JSON and DBML export write, byte for byte, what the TypeScript core writes on the same diagrams.
 - [ ] CR-03.9 Search returns the same results, in the same order, as the TypeScript core for the queries of its search tests.
 - [ ] CR-03.10 Auto layout gives the same table positions as the TypeScript core, within 1 pixel, and lays out 200 tables natively within the PF-03.1 budget (`autoLayout` in `performance-budgets.json`).
-- [ ] CR-03.11 The crate has no I/O: a CI check fails when `cargo tree -p dbtablesketch-core` lists `axum`, `sqlx`, `tokio` or another I/O crate, and the crate builds for `wasm32-unknown-unknown`.
+- [x] CR-03.11 The crate has no I/O: a CI check fails when `cargo tree -p dbtablesketch-core` lists `axum`, `sqlx`, `tokio` or another I/O crate, and the crate builds for `wasm32-unknown-unknown`. (#663)
 - [ ] CR-03.12 sqlparser is pinned to an exact version (`=x.y.z`), a CI check fails on any other version requirement, and a test fails when an upgrade changes any count of CR-03.5 on the 13 fixtures.
 - [ ] CR-03.13 The protocol types in `packages/core-protocol` are generated from the Rust types with `ts-rs` and committed; CI fails when a fresh generation differs from the committed files.
 
