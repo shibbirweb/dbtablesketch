@@ -1,0 +1,639 @@
+//! Cuts SQL text into statements the way the TypeScript importer's `splitStatements` does
+//! (`sql-statements.ts`, IM-05), so both cores see the same statements on the same lines:
+//! comments, strings, quoted names and PostgreSQL dollar quotes are understood, MySQL versioned
+//! comments (`/*!40101 ... */`) count as code, `DELIMITER` lines change the statement end, and
+//! psql meta commands (`\connect`) and `COPY ... FROM stdin` data are passed over. A statement's
+//! line is the line of its first token; an empty statement (`;;`) is dropped.
+//!
+//! The boundaries come from our own scan (decision D3, spike #306: no dump parses as one file, so
+//! every statement is parsed alone); each statement's text is then tokenized once by sqlparser,
+//! with the token spans moved to where the statement sits in the whole input. A tokenizer error
+//! stays with its statement (kept as [`SqlStatement::tokenizer_error`]), so it fails alone and
+//! never fails the file (CR-03.6).
+
+use std::borrow::Cow;
+use std::ops::Range;
+
+use sqlparser::tokenizer::{Location, Span, Token, TokenWithSpan, Tokenizer};
+
+use super::SqlFlavor;
+
+/// One statement of the input.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SqlStatement {
+    /// The line its first token is on, counted from 1.
+    pub first_line: u64,
+    /// sqlparser's tokens, without whitespace, comments and the delimiter, with spans in the
+    /// whole input's lines and columns.
+    pub tokens: Vec<TokenWithSpan>,
+    /// sqlparser's tokenizer message when it could not read the statement; `tokens` then holds
+    /// the tokens before the failure.
+    pub tokenizer_error: Option<String>,
+}
+
+/// Cuts the text into statements read with the flavor's rules.
+pub fn split_statements(text: &str, flavor: SqlFlavor) -> Vec<SqlStatement> {
+    let mut scanner = StatementScanner::new(text, flavor);
+    scanner.scan();
+    let markers = &scanner.versioned_comment_markers;
+    scanner
+        .statement_texts
+        .iter()
+        .map(|statement_text| tokenize_statement(text, flavor, statement_text, markers))
+        .collect()
+}
+
+/// Where one statement is in the input, as the scan found it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct StatementText {
+    /// The byte offset its text starts at: its first token, or the MySQL versioned comment that
+    /// opens it.
+    start: usize,
+    /// The line `start` is on.
+    start_line: u64,
+    /// The byte offset its text ends at, before the delimiter.
+    end: usize,
+    /// The line its first token is on.
+    first_line: u64,
+}
+
+/// The multi-character symbols of the TypeScript scanner, longest first where they overlap.
+const MULTI_CHARACTER_SYMBOLS: [&str; 10] =
+    ["::", "<=", ">=", "<>", "!=", "||", "->>", "->", ":=", "=>"];
+
+/// What the scan keeps of a statement's tokens: enough to tell a `COPY ... FROM stdin`.
+#[derive(Debug, Default)]
+struct StatementProgress {
+    /// The first token's byte offset and line, once the statement has a token.
+    first_token: Option<(usize, u64)>,
+    /// The byte offset and line of the MySQL versioned comment that opened the statement.
+    versioned_comment_start: Option<(usize, u64)>,
+    /// Whether the first token is the word `COPY`.
+    is_copy: bool,
+    /// Whether the last token was the word `FROM`.
+    follows_from: bool,
+    /// Whether a `FROM` was followed by a token whose value is `STDIN`.
+    reads_standard_input: bool,
+}
+
+struct StatementScanner<'text> {
+    text: &'text str,
+    bytes: &'text [u8],
+    flavor: SqlFlavor,
+    position: usize,
+    line: u64,
+    delimiter: String,
+    is_inside_versioned_comment: bool,
+    /// Where the MySQL versioned comment markers (`/*!40101`, `/*M!100100` and their `*/`) are,
+    /// in input order: the statement is tokenized with them as spaces, so sqlparser reads their
+    /// inside as code with the spans it has in the input.
+    versioned_comment_markers: Vec<Range<usize>>,
+    statement: StatementProgress,
+    statement_texts: Vec<StatementText>,
+}
+
+/// The kind of a token, as far as the scan needs it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ScannedKind {
+    Word,
+    Quoted,
+    Text,
+    Other,
+}
+
+impl<'text> StatementScanner<'text> {
+    fn new(text: &'text str, flavor: SqlFlavor) -> Self {
+        Self {
+            text,
+            bytes: text.as_bytes(),
+            flavor,
+            position: 0,
+            line: 1,
+            delimiter: String::from(";"),
+            is_inside_versioned_comment: false,
+            versioned_comment_markers: Vec::new(),
+            statement: StatementProgress::default(),
+            statement_texts: Vec::new(),
+        }
+    }
+
+    fn scan(&mut self) {
+        while self.position < self.bytes.len() {
+            self.scan_next();
+        }
+        self.end_statement(self.bytes.len());
+    }
+
+    fn byte(&self, offset: usize) -> Option<u8> {
+        self.bytes.get(self.position + offset).copied()
+    }
+
+    /// Moves to `target`, counting the line breaks passed.
+    fn advance_to(&mut self, target: usize) {
+        let target = target.min(self.bytes.len());
+        self.line += self.bytes[self.position..target]
+            .iter()
+            .filter(|byte| **byte == b'\n')
+            .count() as u64;
+        self.position = target;
+    }
+
+    fn skip_to_line_end(&mut self) {
+        self.position = self.bytes[self.position..]
+            .iter()
+            .position(|byte| *byte == b'\n')
+            .map_or(self.bytes.len(), |offset| self.position + offset);
+    }
+
+    fn is_at_line_start(&self) -> bool {
+        let before = self.bytes[..self.position]
+            .iter()
+            .rposition(|byte| *byte != b' ' && *byte != b'\t');
+        before.is_none_or(|offset| self.bytes[offset] == b'\n')
+    }
+
+    fn has_tokens(&self) -> bool {
+        self.statement.first_token.is_some()
+    }
+
+    fn end_statement(&mut self, end: usize) {
+        let statement = std::mem::take(&mut self.statement);
+        let Some((first_token_start, first_line)) = statement.first_token else {
+            return;
+        };
+        let (start, start_line) = statement
+            .versioned_comment_start
+            .unwrap_or((first_token_start, first_line));
+        self.statement_texts.push(StatementText {
+            start,
+            start_line,
+            end,
+            first_line,
+        });
+        if statement.is_copy && statement.reads_standard_input {
+            self.skip_copy_data();
+        }
+    }
+
+    /// PostgreSQL `COPY table (...) FROM stdin;` is followed by data lines up to `\.`.
+    fn skip_copy_data(&mut self) {
+        self.skip_to_line_end();
+        while self.position < self.bytes.len() {
+            self.advance_to(self.position + 1);
+            let line_start = self.position;
+            self.skip_to_line_end();
+            if self.text[line_start..self.position].trim_matches(is_javascript_whitespace) == "\\."
+            {
+                return;
+            }
+        }
+    }
+
+    fn scan_next(&mut self) {
+        let current = self.bytes[self.position];
+        let next = self.byte(1);
+        let character = self.text[self.position..]
+            .chars()
+            .next()
+            .unwrap_or_default();
+        if is_javascript_whitespace(character) {
+            self.advance_to(self.position + character.len_utf8());
+            return;
+        }
+        if !self.has_tokens() && self.is_at_line_start() {
+            if current == b'\\' {
+                // A psql meta command (`\connect db`, `\restrict key`) runs to the end of its line.
+                self.skip_to_line_end();
+                return;
+            }
+            if self.flavor == SqlFlavor::MySql
+                && let Some(delimiter) = delimiter_line(&self.text[self.position..])
+            {
+                self.delimiter = delimiter;
+                self.skip_to_line_end();
+                return;
+            }
+        }
+        if self.bytes[self.position..].starts_with(self.delimiter.as_bytes()) {
+            let delimiter_start = self.position;
+            self.advance_to(self.position + self.delimiter.len());
+            self.end_statement(delimiter_start);
+            return;
+        }
+        match (current, next) {
+            (b'-', Some(b'-')) => self.skip_to_line_end(),
+            (b'#', _) if self.flavor == SqlFlavor::MySql => self.skip_to_line_end(),
+            (b'*', Some(b'/')) if self.is_inside_versioned_comment => {
+                self.is_inside_versioned_comment = false;
+                self.versioned_comment_markers
+                    .push(self.position..self.position + 2);
+                self.advance_to(self.position + 2);
+            }
+            (b'/', Some(b'*')) => self.scan_block_comment(),
+            (b'\'', _) => {
+                let end = self.string_end(self.position, self.flavor == SqlFlavor::MySql);
+                self.push(ScannedKind::Text, self.position, end);
+            }
+            (b'"', _) => {
+                let end = self.quoted_end(b'"', self.flavor == SqlFlavor::MySql);
+                self.push(ScannedKind::Quoted, self.position, end);
+            }
+            (b'`', _) => {
+                let end = self.quoted_end(b'`', false);
+                self.push(ScannedKind::Quoted, self.position, end);
+            }
+            (b'$', _) if self.flavor == SqlFlavor::PostgreSql && self.scan_dollar_string() => {}
+            _ if current.is_ascii_digit()
+                || (current == b'.' && next.is_some_and(|byte| byte.is_ascii_digit())) =>
+            {
+                let end = self.position + number_length(&self.bytes[self.position..]);
+                self.push(ScannedKind::Other, self.position, end);
+            }
+            _ if is_word_start(current) => self.scan_word(),
+            _ => {
+                let rest = &self.text[self.position..];
+                let length = MULTI_CHARACTER_SYMBOLS
+                    .iter()
+                    .find(|symbol| rest.starts_with(*symbol))
+                    .map_or(character.len_utf8(), |symbol| symbol.len());
+                self.push(ScannedKind::Other, self.position, self.position + length);
+            }
+        }
+    }
+
+    /// Records a token from `start` to `end` and moves past it.
+    fn push(&mut self, kind: ScannedKind, start: usize, end: usize) {
+        let end = end.min(self.bytes.len());
+        let line = self.line;
+        let statement = &mut self.statement;
+        if statement.first_token.is_none() {
+            statement.first_token = Some((start, line));
+            statement.is_copy =
+                kind == ScannedKind::Word && self.text[start..end].to_uppercase() == "COPY";
+        } else if statement.is_copy && statement.follows_from {
+            let value = token_value(kind, &self.text[start..end], self.flavor);
+            if value.to_uppercase() == "STDIN" {
+                statement.reads_standard_input = true;
+            }
+        }
+        statement.follows_from = statement.is_copy
+            && kind == ScannedKind::Word
+            && self.text[start..end].to_uppercase() == "FROM";
+        self.advance_to(end);
+    }
+
+    fn scan_block_comment(&mut self) {
+        // MySQL runs the inside of `/*!40101 ... */` and MariaDB of `/*M!100100 ... */`.
+        if self.flavor == SqlFlavor::MySql
+            && let Some(opener_length) =
+                versioned_comment_opener_length(&self.bytes[self.position..])
+        {
+            if !self.has_tokens() && self.statement.versioned_comment_start.is_none() {
+                self.statement.versioned_comment_start = Some((self.position, self.line));
+            }
+            self.is_inside_versioned_comment = true;
+            self.versioned_comment_markers
+                .push(self.position..self.position + opener_length);
+            self.advance_to(self.position + opener_length);
+            return;
+        }
+        let end = self.text[self.position + 2..]
+            .find("*/")
+            .map_or(self.bytes.len(), |offset| self.position + 2 + offset + 2);
+        self.advance_to(end);
+    }
+
+    /// The end of a string whose opening quote is at `quote`.
+    fn string_end(&self, quote: usize, has_backslash_escapes: bool) -> usize {
+        closing_quote_end(self.bytes, quote, b'\'', has_backslash_escapes)
+    }
+
+    /// The end of a quoted name whose opening quote is at the scan position.
+    fn quoted_end(&self, quote: u8, has_backslash_escapes: bool) -> usize {
+        closing_quote_end(self.bytes, self.position, quote, has_backslash_escapes)
+    }
+
+    /// PostgreSQL `$tag$ ... $tag$` (function bodies); false when the `$` starts no such string.
+    fn scan_dollar_string(&mut self) -> bool {
+        let Some(tag_length) = dollar_tag_length(&self.bytes[self.position..]) else {
+            return false;
+        };
+        let tag = &self.text[self.position..self.position + tag_length];
+        let end = self.text[self.position + tag_length..]
+            .find(tag)
+            .map_or(self.bytes.len(), |offset| {
+                self.position + tag_length + offset + tag_length
+            });
+        self.push(ScannedKind::Text, self.position, end);
+        true
+    }
+
+    fn scan_word(&mut self) {
+        let start = self.position;
+        let end = start
+            + self.bytes[start + 1..]
+                .iter()
+                .position(|byte| !is_word_part(*byte))
+                .map_or(self.bytes.len() - start, |offset| offset + 1);
+        let word = &self.text[start..end];
+        // A prefixed string: E'a\n' (PostgreSQL), b'1', x'ff', N'text' and _utf8mb4'text' (MySQL).
+        if self.bytes.get(end) == Some(&b'\'') && is_string_prefix(word) {
+            let has_backslash_escapes =
+                self.flavor == SqlFlavor::MySql || word.eq_ignore_ascii_case("e");
+            let string_end = self.string_end(end, has_backslash_escapes);
+            self.push(ScannedKind::Text, start, string_end);
+            return;
+        }
+        self.push(ScannedKind::Word, start, end);
+    }
+}
+
+/// Whitespace as JavaScript's `\s` and `trim` see it.
+fn is_javascript_whitespace(character: char) -> bool {
+    matches!(
+        character,
+        '\t' | '\n' | '\u{0b}' | '\u{0c}' | '\r' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'
+            ..='\u{200a}'
+                | '\u{2028}'
+                | '\u{2029}'
+                | '\u{202f}'
+                | '\u{205f}'
+                | '\u{3000}'
+                | '\u{feff}'
+    )
+}
+
+/// `[A-Za-z_\u0080-￿]`: every byte of a character past ASCII counts.
+fn is_word_start(byte: u8) -> bool {
+    byte.is_ascii_alphabetic() || byte == b'_' || byte >= 0x80
+}
+
+/// `[A-Za-z0-9_$\u0080-￿]`.
+fn is_word_part(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'$' || byte >= 0x80
+}
+
+/// `^([ebnx]|_[a-z0-9]+)$`, ignoring case.
+fn is_string_prefix(word: &str) -> bool {
+    match word.as_bytes() {
+        [letter] => matches!(letter.to_ascii_lowercase(), b'e' | b'b' | b'n' | b'x'),
+        [b'_', rest @ ..] => !rest.is_empty() && rest.iter().all(u8::is_ascii_alphanumeric),
+        _ => false,
+    }
+}
+
+/// The new delimiter of a `DELIMITER <x>` line (`/^delimiter[ \t]+(\S+)/i` on the next 64
+/// characters).
+fn delimiter_line(rest: &str) -> Option<String> {
+    let window = match rest.char_indices().nth(64) {
+        Some((end, _)) => &rest[..end],
+        None => rest,
+    };
+    let keyword = window.get(..9)?;
+    if !keyword.eq_ignore_ascii_case("delimiter") {
+        return None;
+    }
+    let after_keyword = &window[9..];
+    let after_spaces = after_keyword.trim_start_matches([' ', '\t']);
+    if after_spaces.len() == after_keyword.len() {
+        return None;
+    }
+    let delimiter: String = after_spaces
+        .chars()
+        .take_while(|character| !is_javascript_whitespace(*character))
+        .collect();
+    (!delimiter.is_empty()).then_some(delimiter)
+}
+
+/// The length of `/*!`, `/*M!` and the version digits after them (`/^\/\*M?!\d*/`).
+fn versioned_comment_opener_length(rest: &[u8]) -> Option<usize> {
+    let after_opener = rest.strip_prefix(b"/*")?;
+    let after_marker = after_opener
+        .strip_prefix(b"M!")
+        .or_else(|| after_opener.strip_prefix(b"!"))?;
+    let digits = after_marker
+        .iter()
+        .take_while(|byte| byte.is_ascii_digit())
+        .count();
+    Some(rest.len() - after_marker.len() + digits)
+}
+
+/// The length of a `$tag$` opener (`/^\$([A-Za-z_][A-Za-z0-9_]*)?\$/` on the next 64 characters).
+fn dollar_tag_length(rest: &[u8]) -> Option<usize> {
+    let window = &rest[..rest.len().min(64)];
+    let after_dollar = window.strip_prefix(b"$")?;
+    let tag_length = match after_dollar.first() {
+        Some(first) if first.is_ascii_alphabetic() || *first == b'_' => after_dollar
+            .iter()
+            .take_while(|byte| byte.is_ascii_alphanumeric() || **byte == b'_')
+            .count(),
+        _ => 0,
+    };
+    (after_dollar.get(tag_length) == Some(&b'$')).then_some(tag_length + 2)
+}
+
+/// The end of a quoted run opened at `open`: a doubled quote is one quote, and with backslash
+/// escapes a backslash takes the next character along. Unterminated runs end with the text.
+fn closing_quote_end(bytes: &[u8], open: usize, quote: u8, has_backslash_escapes: bool) -> usize {
+    let mut cursor = open + 1;
+    while cursor < bytes.len() {
+        let byte = bytes[cursor];
+        if byte == b'\\' && has_backslash_escapes {
+            // The backslash takes the whole next character along, however many bytes it has.
+            cursor += 1 + bytes.get(cursor + 1).map_or(1, |lead| utf8_length(*lead));
+            continue;
+        }
+        if byte == quote {
+            if bytes.get(cursor + 1) == Some(&quote) {
+                cursor += 2;
+                continue;
+            }
+            return cursor + 1;
+        }
+        cursor += 1;
+    }
+    cursor.min(bytes.len())
+}
+
+/// How many bytes the UTF-8 character opened by `lead` has.
+fn utf8_length(lead: u8) -> usize {
+    match lead {
+        0xf0.. => 4,
+        0xe0.. => 3,
+        0xc0.. => 2,
+        _ => 1,
+    }
+}
+
+/// The length of a number (`/^(0x[0-9a-f]+|(\d+\.?\d*|\.\d+)(e[+-]?\d+)?)/i`).
+fn number_length(rest: &[u8]) -> usize {
+    let digits_from = |start: usize| {
+        rest[start.min(rest.len())..]
+            .iter()
+            .take_while(|byte| byte.is_ascii_digit())
+            .count()
+    };
+    if rest.len() > 2 && rest[0] == b'0' && rest[1].eq_ignore_ascii_case(&b'x') {
+        let hex_digits = rest[2..]
+            .iter()
+            .take_while(|byte| byte.is_ascii_hexdigit())
+            .count();
+        if hex_digits > 0 {
+            return 2 + hex_digits;
+        }
+    }
+    let mut length = digits_from(0);
+    if length > 0 {
+        if rest.get(length) == Some(&b'.') {
+            length += 1;
+            length += digits_from(length);
+        }
+    } else {
+        // `.5`: the caller checked a digit follows the point.
+        length = 1 + digits_from(1);
+    }
+    if rest
+        .get(length)
+        .is_some_and(|byte| byte.eq_ignore_ascii_case(&b'e'))
+    {
+        let sign_length = usize::from(matches!(rest.get(length + 1), Some(b'+' | b'-')));
+        let exponent_digits = digits_from(length + 1 + sign_length);
+        if exponent_digits > 0 {
+            length += 1 + sign_length + exponent_digits;
+        }
+    }
+    length
+}
+
+/// A token's value as the TypeScript scanner gives it: unquoted and unescaped for quoted names
+/// and strings, the text itself otherwise. Only `COPY ... FROM <value>` asks for it.
+fn token_value(kind: ScannedKind, token_text: &str, flavor: SqlFlavor) -> String {
+    let is_mysql = flavor == SqlFlavor::MySql;
+    match kind {
+        ScannedKind::Word | ScannedKind::Other => token_text.to_string(),
+        ScannedKind::Quoted => {
+            let quote = token_text.chars().next().unwrap_or('"');
+            unquote(&token_text[1..], quote, quote == '"' && is_mysql)
+        }
+        ScannedKind::Text => {
+            if let Some(tag_length) = dollar_tag_length(token_text.as_bytes()) {
+                let body = &token_text[tag_length..];
+                let tag = &token_text[..tag_length];
+                return body.strip_suffix(tag).unwrap_or(body).to_string();
+            }
+            let quote = token_text.find('\'').unwrap_or(0);
+            let prefix = &token_text[..quote];
+            let has_backslash_escapes = is_mysql || prefix.eq_ignore_ascii_case("e");
+            unquote(&token_text[quote + 1..], '\'', has_backslash_escapes)
+        }
+    }
+}
+
+/// The value of a quoted run after its opening quote.
+fn unquote(rest: &str, quote: char, has_backslash_escapes: bool) -> String {
+    let mut value = String::new();
+    let mut characters = rest.chars().peekable();
+    while let Some(character) = characters.next() {
+        if character == '\\' && has_backslash_escapes {
+            if let Some(escaped) = characters.next() {
+                value.push(match escaped {
+                    'n' => '\n',
+                    'r' => '\r',
+                    't' => '\t',
+                    '0' => '\0',
+                    'Z' => '\u{1a}',
+                    other => other,
+                });
+            }
+            continue;
+        }
+        if character == quote {
+            if characters.peek() == Some(&quote) {
+                characters.next();
+                value.push(quote);
+                continue;
+            }
+            break;
+        }
+        value.push(character);
+    }
+    value
+}
+
+/// Tokenizes one statement's text with sqlparser and moves the spans to the whole input.
+fn tokenize_statement(
+    text: &str,
+    flavor: SqlFlavor,
+    statement_text: &StatementText,
+    versioned_comment_markers: &[Range<usize>],
+) -> SqlStatement {
+    let source = without_versioned_comment_markers(
+        &text[statement_text.start..statement_text.end],
+        statement_text.start,
+        versioned_comment_markers,
+    );
+    let line_start = text[..statement_text.start]
+        .rfind('\n')
+        .map_or(0, |newline| newline + 1);
+    let column_of_start = text[line_start..statement_text.start].chars().count() as u64 + 1;
+    let mut tokens = Vec::new();
+    let tokenizer_error = Tokenizer::new(flavor.sqlparser_dialect(), &source)
+        .tokenize_with_location_into_buf(&mut tokens)
+        .err()
+        .map(|error| error.message);
+    let tokens = tokens
+        .into_iter()
+        .filter(|token| !matches!(token.token, Token::Whitespace(_)))
+        .map(|token| TokenWithSpan {
+            span: Span::new(
+                moved_location(token.span.start, statement_text.start_line, column_of_start),
+                moved_location(token.span.end, statement_text.start_line, column_of_start),
+            ),
+            token: token.token,
+        })
+        .collect();
+    SqlStatement {
+        first_line: statement_text.first_line,
+        tokens,
+        tokenizer_error,
+    }
+}
+
+/// The statement's text with the versioned comment markers inside it as spaces (the markers are
+/// ASCII, so every other character keeps its line and column).
+fn without_versioned_comment_markers<'source>(
+    source: &'source str,
+    source_start: usize,
+    markers: &[Range<usize>],
+) -> Cow<'source, str> {
+    let source_end = source_start + source.len();
+    let first_marker = markers.partition_point(|marker| marker.end <= source_start);
+    let inside: Vec<&Range<usize>> = markers[first_marker..]
+        .iter()
+        .take_while(|marker| marker.start < source_end)
+        .collect();
+    if inside.is_empty() {
+        return Cow::Borrowed(source);
+    }
+    let mut bytes = source.as_bytes().to_vec();
+    for marker in inside {
+        let start = marker.start.max(source_start) - source_start;
+        let end = marker.end.min(source_end) - source_start;
+        bytes[start..end].fill(b' ');
+    }
+    Cow::Owned(String::from_utf8(bytes).expect("only ASCII markers became spaces"))
+}
+
+/// A location in a statement's text moved to the whole input; columns move on the first line
+/// only.
+fn moved_location(location: Location, line_of_start: u64, column_of_start: u64) -> Location {
+    if location.line == 0 {
+        return location;
+    }
+    let column = if location.line == 1 {
+        location.column + column_of_start - 1
+    } else {
+        location.column
+    };
+    Location::new(location.line + line_of_start - 1, column)
+}

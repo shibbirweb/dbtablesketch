@@ -1,0 +1,699 @@
+{
+ "dialect": "postgresql",
+ "payload": {
+  "format": "dbtablesketch-clipboard",
+  "format_version": 1,
+  "dialect": "postgresql",
+  "schema": {
+   "schemas": [
+    {
+     "id": "sql-import-29",
+     "name": "auth",
+     "comment": ""
+    }
+   ],
+   "enums": [
+    {
+     "id": "sql-import-1",
+     "schema_id": null,
+     "name": "note_status",
+     "values": [
+      {
+       "name": "draft",
+       "comment": ""
+      },
+      {
+       "name": "published",
+       "comment": ""
+      },
+      {
+       "name": "archived",
+       "comment": ""
+      }
+     ],
+     "comment": ""
+    }
+   ],
+   "tables": [
+    {
+     "id": "sql-import-2",
+     "schema_id": null,
+     "name": "members",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-3",
+       "name": "id",
+       "type": {
+        "name": "uuid",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-4",
+       "name": "display_name",
+       "type": {
+        "name": "text",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-5",
+       "name": "avatar_url",
+       "type": {
+        "name": "text",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-6",
+       "name": "created_at",
+       "type": {
+        "name": "timestamptz",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "expression",
+        "value": "\"now\"()"
+       },
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [],
+     "checks": [
+      {
+       "id": "sql-import-7",
+       "name": "display_name_length",
+       "expression": "\"char_length\"(\"display_name\") >= 3"
+      }
+     ],
+     "records": null
+    },
+    {
+     "id": "sql-import-8",
+     "schema_id": null,
+     "name": "note_shares",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-9",
+       "name": "note_id",
+       "type": {
+        "name": "bigint",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-10",
+       "name": "member_id",
+       "type": {
+        "name": "uuid",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-11",
+       "name": "can_edit",
+       "type": {
+        "name": "boolean",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "boolean",
+        "value": false
+       },
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-26",
+       "name": "note_shares_pkey",
+       "kind": "primary",
+       "method": null,
+       "parts": [
+        {
+         "column_id": "sql-import-9",
+         "order": "asc"
+        },
+        {
+         "column_id": "sql-import-10",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-12",
+     "schema_id": null,
+     "name": "notebooks",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-13",
+       "name": "id",
+       "type": {
+        "name": "uuid",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "expression",
+        "value": "\"extensions\".\"uuid_generate_v4\"()"
+       },
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-14",
+       "name": "owner_id",
+       "type": {
+        "name": "uuid",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-15",
+       "name": "title",
+       "type": {
+        "name": "text",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-16",
+       "name": "created_at",
+       "type": {
+        "name": "timestamptz",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "expression",
+        "value": "\"now\"()"
+       },
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-27",
+       "name": "notebooks_owner_id_title_key",
+       "kind": "unique",
+       "method": null,
+       "parts": [
+        {
+         "column_id": "sql-import-14",
+         "order": "asc"
+        },
+        {
+         "column_id": "sql-import-15",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-17",
+     "schema_id": null,
+     "name": "notes",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-18",
+       "name": "id",
+       "type": {
+        "name": "bigint",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": true,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-19",
+       "name": "notebook_id",
+       "type": {
+        "name": "uuid",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-20",
+       "name": "author_id",
+       "type": {
+        "name": "uuid",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-21",
+       "name": "body",
+       "type": {
+        "name": "text",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "string",
+        "value": ""
+       },
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-22",
+       "name": "status",
+       "type": {
+        "enum_id": "sql-import-1",
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "string",
+        "value": "draft"
+       },
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-23",
+       "name": "tags",
+       "type": {
+        "name": "text",
+        "params": [],
+        "array_dims": 1
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "string",
+        "value": "{}"
+       },
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-24",
+       "name": "created_at",
+       "type": {
+        "name": "timestamptz",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "expression",
+        "value": "\"now\"()"
+       },
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-25",
+       "name": "updated_at",
+       "type": {
+        "name": "timestamptz",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "expression",
+        "value": "\"now\"()"
+       },
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-28",
+       "name": "notes_notebook_id_idx",
+       "kind": "index",
+       "method": "btree",
+       "parts": [
+        {
+         "column_id": "sql-import-19",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    }
+   ],
+   "relationships": [
+    {
+     "id": "sql-import-30",
+     "name": "note_shares_member_id_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-8",
+      "column_ids": [
+       "sql-import-10"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-2",
+      "column_ids": [
+       "sql-import-3"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": "cascade",
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-31",
+     "name": "note_shares_note_id_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-8",
+      "column_ids": [
+       "sql-import-9"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-17",
+      "column_ids": [
+       "sql-import-18"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": "cascade",
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-32",
+     "name": "notebooks_owner_id_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-12",
+      "column_ids": [
+       "sql-import-14"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-2",
+      "column_ids": [
+       "sql-import-3"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": "cascade",
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-33",
+     "name": "notes_author_id_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-17",
+      "column_ids": [
+       "sql-import-20"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-2",
+      "column_ids": [
+       "sql-import-3"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": null,
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-34",
+     "name": "notes_notebook_id_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-17",
+      "column_ids": [
+       "sql-import-19"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-12",
+      "column_ids": [
+       "sql-import-13"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": "cascade",
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    }
+   ],
+   "groups": [],
+   "notes": []
+  },
+  "layout": {
+   "tables": {
+    "sql-import-2": {
+     "x": 0,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-8": {
+     "x": 320,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-12": {
+     "x": 0,
+     "y": 218,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-17": {
+     "x": 320,
+     "y": 218,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    }
+   },
+   "groups": {},
+   "notes": {},
+   "relationships": {}
+  }
+ },
+ "warnings": [
+  {
+   "line": 189,
+   "message": "Foreign key on members refers to table auth.users, which is not defined; it was not imported"
+  }
+ ],
+ "skipped": [
+  {
+   "line": 78,
+   "statement": "CREATE OR REPLACE FUNCTION \"public\".\"touch_updated_at\"() RETURNS \"trigger\" LANGUAGE \"plpgsql\" SET..."
+  },
+  {
+   "line": 184,
+   "statement": "CREATE OR REPLACE TRIGGER \"notes_touch_updated_at\" BEFORE UPDATE ON \"public\".\"notes\" FOR EACH ROW..."
+  },
+  {
+   "line": 218,
+   "statement": "CREATE POLICY \"Members can read their own notebooks\" ON \"public\".\"notebooks\" FOR SELECT USING (((..."
+  },
+  {
+   "line": 222,
+   "statement": "CREATE POLICY \"Members can update their own profile\" ON \"public\".\"members\" FOR UPDATE USING ((( S..."
+  }
+ ]
+}

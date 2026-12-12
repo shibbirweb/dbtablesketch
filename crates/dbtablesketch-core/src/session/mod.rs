@@ -5,6 +5,8 @@
 mod events;
 mod requests;
 
+#[cfg(feature = "import")]
+use std::collections::BTreeMap;
 use std::collections::HashSet;
 
 use serde::Serialize;
@@ -14,6 +16,9 @@ use crate::core::CoreEnvironment;
 use crate::document_lookup::collect_object_ids;
 use crate::editing::History;
 use crate::geometry::{IndexEntry, IndexEntryKind, ViewOptions, index_entry_for};
+#[cfg(feature = "import")]
+use crate::import::ParsedImport;
+use crate::jobs::RunningJob;
 use crate::model::{Diagram, Id};
 use crate::protocol::{CoreFailure, ErrorCode, event_message};
 use crate::rendering::{Detail, Rect, RenderContext, RenderData, objects_in_rect, render_objects};
@@ -21,6 +26,8 @@ use crate::validation::{IssueList, validate_document};
 
 pub use events::{DirtyStatus, HistoryStatus};
 pub use requests::SESSION_REQUESTS;
+#[cfg(feature = "import")]
+pub(crate) use requests::new_session_diagram;
 
 /// The open document.
 #[derive(Debug, Clone, PartialEq)]
@@ -62,6 +69,15 @@ pub struct CoreState {
     pub view: ViewOptions,
     /// The issues last announced (`issues`), which `validate` answers with.
     pub issues: IssueList,
+    /// One more on every `new`, `open` and `close`, so a job can tell its diagram was replaced.
+    pub session_number: u64,
+    /// Running jobs, oldest first; `run_pending_work` advances the first.
+    pub jobs: Vec<RunningJob>,
+    /// The job the request being handled started, until the dispatcher takes it.
+    pub(crate) started_job: Option<RunningJob>,
+    /// Parsed imports waiting for `import.apply` or `import.discard`, by import id.
+    #[cfg(feature = "import")]
+    pub imports: BTreeMap<Id, ParsedImport>,
     last_dirty: DirtyStatus,
     pending_events: Vec<Value>,
 }
@@ -78,6 +94,11 @@ impl CoreState {
             viewport: None,
             view: ViewOptions::default(),
             issues: IssueList::default(),
+            session_number: 0,
+            jobs: Vec::new(),
+            started_job: None,
+            #[cfg(feature = "import")]
+            imports: BTreeMap::new(),
             last_dirty: DirtyStatus {
                 dirty: false,
                 since_revision: 0,
@@ -127,10 +148,14 @@ impl CoreState {
         Ok(&mut open.diagram)
     }
 
-    /// Starts a session on a document (or none): revision 0, empty history, nothing to save, and
-    /// `history`, `dirty` and the document's `issues` announced.
+    /// Starts a session on a document (or none): revision 0, empty history, nothing to save, no
+    /// parsed imports, running jobs stopped, and `history`, `dirty` and the document's `issues`
+    /// announced.
     pub fn replace_document(&mut self, open: Option<OpenDocument>) {
         self.open = open;
+        self.session_number += 1;
+        #[cfg(feature = "import")]
+        self.imports.clear();
         self.revision = 0;
         self.saved_revision = 0;
         self.viewport = None;

@@ -10,7 +10,7 @@ mod javascript_text;
 mod palette;
 
 pub use bytes::{BYTES_MARKER, Bytes};
-pub use capabilities::{OPEN_FORMATS, SERIALIZE_FORMATS, core_capabilities};
+pub use capabilities::{SERIALIZE_FORMATS, core_capabilities, open_formats};
 pub use envelope::{
     PROTOCOL_VERSION, REQUEST_TYPES, event_message, failure_message, success_message,
 };

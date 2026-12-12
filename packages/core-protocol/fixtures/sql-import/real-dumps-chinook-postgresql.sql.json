@@ -1,0 +1,1907 @@
+{
+ "dialect": "postgresql",
+ "payload": {
+  "format": "dbtablesketch-clipboard",
+  "format_version": 1,
+  "dialect": "postgresql",
+  "schema": {
+   "schemas": [],
+   "enums": [],
+   "tables": [
+    {
+     "id": "sql-import-1",
+     "schema_id": null,
+     "name": "album",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-2",
+       "name": "album_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-3",
+       "name": "title",
+       "type": {
+        "name": "varchar",
+        "params": [
+         160
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-4",
+       "name": "artist_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-77",
+       "name": "album_artist_id_idx",
+       "kind": "index",
+       "method": "btree",
+       "parts": [
+        {
+         "column_id": "sql-import-4",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-5",
+     "schema_id": null,
+     "name": "artist",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-6",
+       "name": "artist_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-7",
+       "name": "name",
+       "type": {
+        "name": "varchar",
+        "params": [
+         120
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-8",
+     "schema_id": null,
+     "name": "customer",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-9",
+       "name": "customer_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-10",
+       "name": "first_name",
+       "type": {
+        "name": "varchar",
+        "params": [
+         40
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-11",
+       "name": "last_name",
+       "type": {
+        "name": "varchar",
+        "params": [
+         20
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-12",
+       "name": "company",
+       "type": {
+        "name": "varchar",
+        "params": [
+         80
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-13",
+       "name": "address",
+       "type": {
+        "name": "varchar",
+        "params": [
+         70
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-14",
+       "name": "city",
+       "type": {
+        "name": "varchar",
+        "params": [
+         40
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-15",
+       "name": "state",
+       "type": {
+        "name": "varchar",
+        "params": [
+         40
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-16",
+       "name": "country",
+       "type": {
+        "name": "varchar",
+        "params": [
+         40
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-17",
+       "name": "postal_code",
+       "type": {
+        "name": "varchar",
+        "params": [
+         10
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-18",
+       "name": "phone",
+       "type": {
+        "name": "varchar",
+        "params": [
+         24
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-19",
+       "name": "fax",
+       "type": {
+        "name": "varchar",
+        "params": [
+         24
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-20",
+       "name": "email",
+       "type": {
+        "name": "varchar",
+        "params": [
+         60
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-21",
+       "name": "support_rep_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-78",
+       "name": "customer_support_rep_id_idx",
+       "kind": "index",
+       "method": "btree",
+       "parts": [
+        {
+         "column_id": "sql-import-21",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-22",
+     "schema_id": null,
+     "name": "employee",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-23",
+       "name": "employee_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-24",
+       "name": "last_name",
+       "type": {
+        "name": "varchar",
+        "params": [
+         20
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-25",
+       "name": "first_name",
+       "type": {
+        "name": "varchar",
+        "params": [
+         20
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-26",
+       "name": "title",
+       "type": {
+        "name": "varchar",
+        "params": [
+         30
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-27",
+       "name": "reports_to",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-28",
+       "name": "birth_date",
+       "type": {
+        "name": "timestamp",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-29",
+       "name": "hire_date",
+       "type": {
+        "name": "timestamp",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-30",
+       "name": "address",
+       "type": {
+        "name": "varchar",
+        "params": [
+         70
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-31",
+       "name": "city",
+       "type": {
+        "name": "varchar",
+        "params": [
+         40
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-32",
+       "name": "state",
+       "type": {
+        "name": "varchar",
+        "params": [
+         40
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-33",
+       "name": "country",
+       "type": {
+        "name": "varchar",
+        "params": [
+         40
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-34",
+       "name": "postal_code",
+       "type": {
+        "name": "varchar",
+        "params": [
+         10
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-35",
+       "name": "phone",
+       "type": {
+        "name": "varchar",
+        "params": [
+         24
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-36",
+       "name": "fax",
+       "type": {
+        "name": "varchar",
+        "params": [
+         24
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-37",
+       "name": "email",
+       "type": {
+        "name": "varchar",
+        "params": [
+         60
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-79",
+       "name": "employee_reports_to_idx",
+       "kind": "index",
+       "method": "btree",
+       "parts": [
+        {
+         "column_id": "sql-import-27",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-38",
+     "schema_id": null,
+     "name": "genre",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-39",
+       "name": "genre_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-40",
+       "name": "name",
+       "type": {
+        "name": "varchar",
+        "params": [
+         120
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-41",
+     "schema_id": null,
+     "name": "invoice",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-42",
+       "name": "invoice_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-43",
+       "name": "customer_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-44",
+       "name": "invoice_date",
+       "type": {
+        "name": "timestamp",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-45",
+       "name": "billing_address",
+       "type": {
+        "name": "varchar",
+        "params": [
+         70
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-46",
+       "name": "billing_city",
+       "type": {
+        "name": "varchar",
+        "params": [
+         40
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-47",
+       "name": "billing_state",
+       "type": {
+        "name": "varchar",
+        "params": [
+         40
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-48",
+       "name": "billing_country",
+       "type": {
+        "name": "varchar",
+        "params": [
+         40
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-49",
+       "name": "billing_postal_code",
+       "type": {
+        "name": "varchar",
+        "params": [
+         10
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-50",
+       "name": "total",
+       "type": {
+        "name": "numeric",
+        "params": [
+         10,
+         2
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-80",
+       "name": "invoice_customer_id_idx",
+       "kind": "index",
+       "method": "btree",
+       "parts": [
+        {
+         "column_id": "sql-import-43",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-51",
+     "schema_id": null,
+     "name": "invoice_line",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-52",
+       "name": "invoice_line_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-53",
+       "name": "invoice_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-54",
+       "name": "track_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-55",
+       "name": "unit_price",
+       "type": {
+        "name": "numeric",
+        "params": [
+         10,
+         2
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-56",
+       "name": "quantity",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-81",
+       "name": "invoice_line_invoice_id_idx",
+       "kind": "index",
+       "method": "btree",
+       "parts": [
+        {
+         "column_id": "sql-import-53",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-82",
+       "name": "invoice_line_track_id_idx",
+       "kind": "index",
+       "method": "btree",
+       "parts": [
+        {
+         "column_id": "sql-import-54",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-57",
+     "schema_id": null,
+     "name": "media_type",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-58",
+       "name": "media_type_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-59",
+       "name": "name",
+       "type": {
+        "name": "varchar",
+        "params": [
+         120
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-60",
+     "schema_id": null,
+     "name": "playlist",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-61",
+       "name": "playlist_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-62",
+       "name": "name",
+       "type": {
+        "name": "varchar",
+        "params": [
+         120
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-63",
+     "schema_id": null,
+     "name": "playlist_track",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-64",
+       "name": "playlist_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-65",
+       "name": "track_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-76",
+       "name": "playlist_track_pkey",
+       "kind": "primary",
+       "method": null,
+       "parts": [
+        {
+         "column_id": "sql-import-64",
+         "order": "asc"
+        },
+        {
+         "column_id": "sql-import-65",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-83",
+       "name": "playlist_track_playlist_id_idx",
+       "kind": "index",
+       "method": "btree",
+       "parts": [
+        {
+         "column_id": "sql-import-64",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-84",
+       "name": "playlist_track_track_id_idx",
+       "kind": "index",
+       "method": "btree",
+       "parts": [
+        {
+         "column_id": "sql-import-65",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-66",
+     "schema_id": null,
+     "name": "track",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-67",
+       "name": "track_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-68",
+       "name": "name",
+       "type": {
+        "name": "varchar",
+        "params": [
+         200
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-69",
+       "name": "album_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-70",
+       "name": "media_type_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-71",
+       "name": "genre_id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-72",
+       "name": "composer",
+       "type": {
+        "name": "varchar",
+        "params": [
+         220
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-73",
+       "name": "milliseconds",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-74",
+       "name": "bytes",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-75",
+       "name": "unit_price",
+       "type": {
+        "name": "numeric",
+        "params": [
+         10,
+         2
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-85",
+       "name": "track_album_id_idx",
+       "kind": "index",
+       "method": "btree",
+       "parts": [
+        {
+         "column_id": "sql-import-69",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-86",
+       "name": "track_genre_id_idx",
+       "kind": "index",
+       "method": "btree",
+       "parts": [
+        {
+         "column_id": "sql-import-71",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-87",
+       "name": "track_media_type_id_idx",
+       "kind": "index",
+       "method": "btree",
+       "parts": [
+        {
+         "column_id": "sql-import-70",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    }
+   ],
+   "relationships": [
+    {
+     "id": "sql-import-88",
+     "name": "album_artist_id_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-1",
+      "column_ids": [
+       "sql-import-4"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-5",
+      "column_ids": [
+       "sql-import-6"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": null,
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-89",
+     "name": "customer_support_rep_id_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-8",
+      "column_ids": [
+       "sql-import-21"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-22",
+      "column_ids": [
+       "sql-import-23"
+      ]
+     },
+     "from_optional": true,
+     "to_optional": false,
+     "on_delete": null,
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-90",
+     "name": "employee_reports_to_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-22",
+      "column_ids": [
+       "sql-import-27"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-22",
+      "column_ids": [
+       "sql-import-23"
+      ]
+     },
+     "from_optional": true,
+     "to_optional": false,
+     "on_delete": null,
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-91",
+     "name": "invoice_customer_id_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-41",
+      "column_ids": [
+       "sql-import-43"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-8",
+      "column_ids": [
+       "sql-import-9"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": null,
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-92",
+     "name": "invoice_line_invoice_id_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-51",
+      "column_ids": [
+       "sql-import-53"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-41",
+      "column_ids": [
+       "sql-import-42"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": null,
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-93",
+     "name": "invoice_line_track_id_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-51",
+      "column_ids": [
+       "sql-import-54"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-66",
+      "column_ids": [
+       "sql-import-67"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": null,
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-94",
+     "name": "playlist_track_playlist_id_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-63",
+      "column_ids": [
+       "sql-import-64"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-60",
+      "column_ids": [
+       "sql-import-61"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": null,
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-95",
+     "name": "playlist_track_track_id_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-63",
+      "column_ids": [
+       "sql-import-65"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-66",
+      "column_ids": [
+       "sql-import-67"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": null,
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-96",
+     "name": "track_album_id_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-66",
+      "column_ids": [
+       "sql-import-69"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-1",
+      "column_ids": [
+       "sql-import-2"
+      ]
+     },
+     "from_optional": true,
+     "to_optional": false,
+     "on_delete": null,
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-97",
+     "name": "track_genre_id_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-66",
+      "column_ids": [
+       "sql-import-71"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-38",
+      "column_ids": [
+       "sql-import-39"
+      ]
+     },
+     "from_optional": true,
+     "to_optional": false,
+     "on_delete": null,
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-98",
+     "name": "track_media_type_id_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-66",
+      "column_ids": [
+       "sql-import-70"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-57",
+      "column_ids": [
+       "sql-import-58"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": null,
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    }
+   ],
+   "groups": [],
+   "notes": []
+  },
+  "layout": {
+   "tables": {
+    "sql-import-1": {
+     "x": 0,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-5": {
+     "x": 320,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-8": {
+     "x": 640,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-22": {
+     "x": 960,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-38": {
+     "x": 0,
+     "y": 504,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-41": {
+     "x": 320,
+     "y": 504,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-51": {
+     "x": 640,
+     "y": 504,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-57": {
+     "x": 960,
+     "y": 504,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-60": {
+     "x": 0,
+     "y": 852,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-63": {
+     "x": 320,
+     "y": 852,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-66": {
+     "x": 640,
+     "y": 852,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    }
+   },
+   "groups": {},
+   "notes": {},
+   "relationships": {}
+  }
+ },
+ "warnings": [],
+ "skipped": []
+}

@@ -75,8 +75,18 @@ jobs:
         name: Core has no I/O crates (CR-03.11)
         run: bun scripts/ci/core-has-no-io.ts
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: sqlparser is pinned exactly (CR-03.12)
+        run: bun scripts/ci/exact-crate-pins.ts
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: Core builds for WebAssembly (CR-03.11)
         run: cargo build -p dbtablesketch-core --target wasm32-unknown-unknown --locked
+      # core.wasm leaves the importers out (D11), so the core must build and pass its tests without them.
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: Core builds without the import feature (D11)
+        run: |
+          cargo build -p dbtablesketch-core --no-default-features --locked
+          cargo build -p dbtablesketch-core --target wasm32-unknown-unknown --no-default-features --locked
+          cargo test -p dbtablesketch-core --no-default-features --locked --lib
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: Crate licenses
         run: bun scripts/ci/crate-licenses.ts
@@ -95,10 +105,10 @@ jobs:
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: Conformance suite against the native Rust core (CR-03.3)
         run: |
-          cargo build -p dbtablesketch-core-harness --locked
+          cargo build -p dbtablesketch-core-harness --profile conformance --locked
           bun test crates/dbtablesketch-core-harness/tests/
         env:
-          DBTABLESKETCH_CORE_HARNESS: target/debug/dbtablesketch-core-harness
+          DBTABLESKETCH_CORE_HARNESS: target/conformance/dbtablesketch-core-harness
       # The JUnit report for the acceptance job; its file name marks it as the rust suite.
       - if: always() && needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: JUnit report for the acceptance check

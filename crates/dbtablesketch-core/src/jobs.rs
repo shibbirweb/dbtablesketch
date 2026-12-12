@@ -1,0 +1,303 @@
+//! Long-running requests (`09-core-interface.md`, Events and Import; `core-job.ts` in the
+//! TypeScript core). The TypeScript core is asynchronous and gives the worker a turn every 20 ms
+//! of work; this core is synchronous, so a running job is state on the core instead, advanced in
+//! slices of about 20 ms by [`crate::Core::run_pending_work`]. Between slices the caller hands the
+//! core any message that came in, so a `cancel` (or `new`, `open`, `close`) can stop the job.
+//!
+//! A request that starts a job answers later: its handler calls [`CoreState::start_job`] and the
+//! dispatcher holds the response back. The first `progress` event (with the job id) goes out with
+//! the request, before any work; each slice that does not finish announces `progress`; the last
+//! slice announces `done` equal to `total`, then the request's response. A cancelled job, or one
+//! whose diagram was replaced meanwhile, fails with `cancelled` at the start of its next slice.
+
+use std::fmt::Debug;
+
+use serde_json::{Map, Value, json};
+
+use crate::core::CoreEnvironment;
+use crate::model::Id;
+use crate::protocol::{CoreFailure, ErrorCode};
+use crate::session::CoreState;
+
+/// How long a job works before it reports progress and lets other messages in.
+pub const WORK_MILLISECONDS_PER_SLICE: u64 = 20;
+
+/// The time one slice of a job may take, read from the caller's clock.
+pub struct WorkSlice<'environment> {
+    environment: &'environment mut dyn CoreEnvironment,
+    ends_at: u64,
+}
+
+impl<'environment> WorkSlice<'environment> {
+    /// A slice of [`WORK_MILLISECONDS_PER_SLICE`] from now.
+    pub fn new(environment: &'environment mut dyn CoreEnvironment) -> Self {
+        let ends_at = environment
+            .now_milliseconds()
+            .saturating_add(WORK_MILLISECONDS_PER_SLICE);
+        Self {
+            environment,
+            ends_at,
+        }
+    }
+
+    /// Whether the slice's time is up, so the work should stop at its next clean point.
+    pub fn is_used_up(&mut self) -> bool {
+        self.environment.now_milliseconds() >= self.ends_at
+    }
+}
+
+/// Where a job's work is after a slice.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JobStep {
+    /// More to do: `done` of `total` units (statements, for an SQL import).
+    Working {
+        /// Units finished.
+        done: u64,
+        /// Units in all.
+        total: u64,
+    },
+    /// The work is done; [`JobWork::finish`] gives the request's result.
+    Done,
+}
+
+/// The work of one job, done in slices.
+pub trait JobWork: Debug {
+    /// Works until the slice is used up or the work is done.
+    fn advance(&mut self, slice: &mut WorkSlice<'_>) -> Result<JobStep, CoreFailure>;
+
+    /// The request's result, once [`JobWork::advance`] reported [`JobStep::Done`]. Runs after the
+    /// last `progress` event, so events it announces follow that one.
+    fn finish(
+        &mut self,
+        state: &mut CoreState,
+        environment: &mut dyn CoreEnvironment,
+    ) -> Result<Value, CoreFailure>;
+}
+
+/// A job that has started and not yet answered its request.
+#[derive(Debug)]
+pub struct RunningJob {
+    /// The job id `progress` events and `cancel` name.
+    pub id: Id,
+    /// The id of the request the job answers, set by the dispatcher once the handler returns.
+    pub request_id: Value,
+    label: String,
+    session_number: u64,
+    is_cancelled: bool,
+    last_total: u64,
+    work: Box<dyn JobWork>,
+}
+
+/// What a slice of a job ended with.
+#[derive(Debug)]
+pub enum SliceOutcome {
+    /// The job goes on in a later slice.
+    Working,
+    /// The job answered its request.
+    Answered(Result<Value, CoreFailure>),
+}
+
+impl RunningJob {
+    /// Stops the job: its request fails with `cancelled` at the start of its next slice.
+    pub fn cancel(&mut self) {
+        self.is_cancelled = true;
+    }
+
+    fn announce_progress(&self, state: &mut CoreState, done: u64, total: u64) {
+        state.emit(
+            "progress",
+            &json!({ "job_id": self.id, "label": self.label, "done": done, "total": total }),
+        );
+    }
+
+    /// `cancelled` when a `cancel` came in or the diagram was replaced since the job started.
+    fn stop_reason(&self, state: &CoreState) -> Option<CoreFailure> {
+        let details = Map::from_iter([("job_id".to_string(), json!(self.id))]);
+        if self.is_cancelled {
+            return Some(CoreFailure::with_details(
+                ErrorCode::Cancelled,
+                format!("{} was cancelled", self.label),
+                details,
+            ));
+        }
+        if state.session_number != self.session_number {
+            return Some(CoreFailure::with_details(
+                ErrorCode::Cancelled,
+                format!(
+                    "{} stopped because another diagram was opened or the diagram was closed",
+                    self.label
+                ),
+                details,
+            ));
+        }
+        None
+    }
+
+    /// Runs one slice: fails when stopped, otherwise works for about 20 ms and announces where it
+    /// is, or, when the work is done, announces `done` equal to `total` and answers.
+    pub fn run_slice(
+        &mut self,
+        state: &mut CoreState,
+        environment: &mut dyn CoreEnvironment,
+    ) -> SliceOutcome {
+        if let Some(failure) = self.stop_reason(state) {
+            return SliceOutcome::Answered(Err(failure));
+        }
+        let step = self.work.advance(&mut WorkSlice::new(environment));
+        match step {
+            Err(failure) => SliceOutcome::Answered(Err(failure)),
+            Ok(JobStep::Working { done, total }) => {
+                self.last_total = total;
+                self.announce_progress(state, done, total);
+                SliceOutcome::Working
+            }
+            Ok(JobStep::Done) => {
+                self.announce_progress(state, self.last_total, self.last_total);
+                SliceOutcome::Answered(self.work.finish(state, environment))
+            }
+        }
+    }
+}
+
+impl CoreState {
+    /// Starts a job for the request being handled: announces its first `progress` event before
+    /// any work and holds it until the dispatcher takes it with [`CoreState::take_started_job`].
+    /// The handler then returns `Ok(Value::Null)`; the job answers the request when it ends.
+    pub fn start_job(
+        &mut self,
+        label: &str,
+        work: Box<dyn JobWork>,
+        environment: &mut dyn CoreEnvironment,
+    ) -> Id {
+        let job = RunningJob {
+            id: environment.new_id(),
+            request_id: Value::Null,
+            label: label.to_string(),
+            session_number: self.session_number,
+            is_cancelled: false,
+            last_total: 1,
+            work,
+        };
+        job.announce_progress(self, 0, 1);
+        let job_id = job.id.clone();
+        self.started_job = Some(job);
+        job_id
+    }
+
+    /// The job the request being handled started, if it started one.
+    pub fn take_started_job(&mut self) -> Option<RunningJob> {
+        self.started_job.take()
+    }
+
+    /// The running job with this id, for `cancel`.
+    pub fn running_job_mut(&mut self, job_id: &str) -> Option<&mut RunningJob> {
+        self.jobs.iter_mut().find(|job| job.id == job_id)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::tests::FixedEnvironment;
+
+    /// Work of `total` units, one unit per slice.
+    #[derive(Debug)]
+    struct CountingWork {
+        done: u64,
+        total: u64,
+    }
+
+    impl JobWork for CountingWork {
+        fn advance(&mut self, _slice: &mut WorkSlice<'_>) -> Result<JobStep, CoreFailure> {
+            self.done += 1;
+            if self.done == self.total {
+                return Ok(JobStep::Done);
+            }
+            Ok(JobStep::Working {
+                done: self.done,
+                total: self.total,
+            })
+        }
+
+        fn finish(
+            &mut self,
+            _state: &mut CoreState,
+            _environment: &mut dyn CoreEnvironment,
+        ) -> Result<Value, CoreFailure> {
+            Ok(json!({ "counted": self.done }))
+        }
+    }
+
+    fn progress_of(state: &mut CoreState) -> Vec<(u64, u64)> {
+        state
+            .take_events()
+            .iter()
+            .map(|event| {
+                let payload = &event["payload"];
+                (
+                    payload["done"].as_u64().unwrap_or_default(),
+                    payload["total"].as_u64().unwrap_or_default(),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_job_announces_progress_before_work_per_slice_and_when_done() {
+        let mut state = CoreState::new("0.0.0");
+        let environment = &mut FixedEnvironment::new();
+        state.start_job(
+            "Count",
+            Box::new(CountingWork { done: 0, total: 3 }),
+            environment,
+        );
+        let mut job = state.take_started_job().expect("a started job");
+        assert_eq!(progress_of(&mut state), [(0, 1)]);
+        assert!(matches!(
+            job.run_slice(&mut state, environment),
+            SliceOutcome::Working
+        ));
+        assert!(matches!(
+            job.run_slice(&mut state, environment),
+            SliceOutcome::Working
+        ));
+        let SliceOutcome::Answered(Ok(result)) = job.run_slice(&mut state, environment) else {
+            panic!("the job did not answer");
+        };
+        assert_eq!(result, json!({ "counted": 3 }));
+        assert_eq!(progress_of(&mut state), [(1, 3), (2, 3), (3, 3)]);
+    }
+
+    #[test]
+    fn a_cancelled_job_or_one_whose_diagram_was_replaced_fails_with_cancelled() {
+        let mut state = CoreState::new("0.0.0");
+        let environment = &mut FixedEnvironment::new();
+        state.start_job(
+            "Count",
+            Box::new(CountingWork { done: 0, total: 3 }),
+            environment,
+        );
+        let mut job = state.take_started_job().expect("a started job");
+        job.cancel();
+        let SliceOutcome::Answered(Err(failure)) = job.run_slice(&mut state, environment) else {
+            panic!("the cancelled job did not fail");
+        };
+        assert_eq!(failure.code, ErrorCode::Cancelled);
+        assert_eq!(failure.message, "Count was cancelled");
+
+        state.start_job(
+            "Count",
+            Box::new(CountingWork { done: 0, total: 3 }),
+            environment,
+        );
+        let mut job = state.take_started_job().expect("a started job");
+        state.replace_document(None);
+        let SliceOutcome::Answered(Err(failure)) = job.run_slice(&mut state, environment) else {
+            panic!("the job outlived its diagram");
+        };
+        assert_eq!(
+            failure.message,
+            "Count stopped because another diagram was opened or the diagram was closed"
+        );
+    }
+}

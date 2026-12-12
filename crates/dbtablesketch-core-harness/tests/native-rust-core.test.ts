@@ -3,8 +3,8 @@
 // A check is skipped while the core does not report its capabilities; every check that runs must
 // pass, and passing-checks.txt lists the passing ones, a list that only grows.
 //
-//     cargo build -p dbtablesketch-core-harness --locked
-//     DBTABLESKETCH_CORE_HARNESS=target/debug/dbtablesketch-core-harness \
+//     cargo build -p dbtablesketch-core-harness --profile conformance --locked
+//     DBTABLESKETCH_CORE_HARNESS=target/conformance/dbtablesketch-core-harness \
 //       bun test crates/dbtablesketch-core-harness/tests/
 import { expect, test } from "bun:test";
 

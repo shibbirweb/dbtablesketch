@@ -8,6 +8,9 @@ use serde_json::{Map, Value, json};
 
 use crate::editing::EDITING_REQUESTS;
 use crate::ids::new_uuid_v7;
+#[cfg(feature = "import")]
+use crate::import::IMPORT_REQUESTS;
+use crate::jobs::SliceOutcome;
 use crate::protocol::{
     CoreFailure, ErrorCode, PROTOCOL_VERSION, REQUEST_TYPES, core_capabilities, event_message,
     failure_message, javascript_text, success_message,
@@ -53,11 +56,14 @@ pub const CORE_VERSION: &str = crate::VERSION;
 /// `REQUEST_TYPES` without a handler here is `unsupported` by this core.
 fn request_handlers() -> impl Iterator<Item = (&'static str, RequestHandler)> {
     let hello: (&'static str, RequestHandler) = ("hello", hello);
-    std::iter::once(hello)
+    let requests = std::iter::once(hello)
         .chain(SESSION_REQUESTS)
         .chain(EDITING_REQUESTS)
         .chain(VIEWING_REQUESTS)
-        .chain(VALIDATION_REQUESTS)
+        .chain(VALIDATION_REQUESTS);
+    #[cfg(feature = "import")]
+    let requests = requests.chain(IMPORT_REQUESTS);
+    requests
 }
 
 /// The names of the requests this core supports, in registry order.
@@ -94,7 +100,8 @@ impl Core {
 
     /// Handles one request and returns the messages it caused: the events in the order they
     /// were announced, then the response. A message without a numeric `id` gets only a `log`
-    /// event, since there is nothing to answer.
+    /// event, since there is nothing to answer. A request that starts a job (`import.parse`)
+    /// gets only its first `progress` event here; [`Core::run_pending_work`] answers it later.
     pub fn handle_message(
         &mut self,
         message: &Value,
@@ -108,11 +115,51 @@ impl Core {
             )];
         };
         let result = self.dispatch(message, environment);
+        let started_job = self.state.take_started_job();
         let mut outgoing = self.state.take_events();
+        if let (Ok(_), Some(mut job)) = (&result, started_job) {
+            job.request_id = request_id.clone();
+            self.state.jobs.push(job);
+            return outgoing;
+        }
         outgoing.push(match result {
             Ok(result) => success_message(request_id, self.state.revision, result),
             Err(failure) => failure_message(request_id, &failure),
         });
+        outgoing
+    }
+
+    /// Whether a job is running, so the caller should call [`Core::run_pending_work`] whenever
+    /// no message is waiting.
+    pub fn has_pending_work(&self) -> bool {
+        !self.state.jobs.is_empty()
+    }
+
+    /// Advances the oldest running job by one slice of about 20 ms (the caller's clock through
+    /// `environment`) and returns the messages it caused: a `progress` event, or, when the job
+    /// ends, its last `progress` event and the response to the request that started it. Returns
+    /// nothing when no job is running. The native harness calls it between messages; the WASM
+    /// build will call it from the worker's event loop.
+    pub fn run_pending_work(&mut self, environment: &mut dyn CoreEnvironment) -> Vec<Value> {
+        if self.state.jobs.is_empty() {
+            return Vec::new();
+        }
+        let mut job = self.state.jobs.remove(0);
+        let outcome = job.run_slice(&mut self.state, environment);
+        let mut outgoing = self.state.take_events();
+        match outcome {
+            SliceOutcome::Working => self.state.jobs.push(job),
+            SliceOutcome::Answered(Ok(result)) => {
+                outgoing.push(success_message(
+                    &job.request_id,
+                    self.state.revision,
+                    result,
+                ));
+            }
+            SliceOutcome::Answered(Err(failure)) => {
+                outgoing.push(failure_message(&job.request_id, &failure));
+            }
+        }
         outgoing
     }
 
@@ -248,6 +295,17 @@ pub(crate) mod tests {
             response(&no_payload)["error"]["message"],
             json!("hello needs a payload object")
         );
+    }
+
+    #[cfg(not(feature = "import"))]
+    #[test]
+    fn import_requests_are_unsupported_without_the_import_feature() {
+        let mut core = Core::new("0.0.0");
+        let messages = core.handle_message(
+            &request(7, "import.parse", json!({ "bytes": { "$bytes": [] } })),
+            &mut FixedEnvironment::new(),
+        );
+        assert_eq!(response(&messages)["error"]["code"], json!("unsupported"));
     }
 
     #[test]

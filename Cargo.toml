@@ -17,3 +17,9 @@ missing_docs = "warn"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+
+# The conformance harness (CR-03.3): dev checks with light optimization, so a check that
+# measures time (the import cancel check) sees the core, not an unoptimized debug build.
+[profile.conformance]
+inherits = "dev"
+opt-level = 1

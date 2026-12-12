@@ -22,17 +22,6 @@ fn identifier_limit(dialect: Dialect) -> Option<usize> {
     }
 }
 
-/// The dialect's name in messages.
-fn dialect_name(dialect: Dialect) -> &'static str {
-    match dialect {
-        Dialect::Mysql => "MySQL",
-        Dialect::Mariadb => "MariaDB",
-        Dialect::Postgresql => "PostgreSQL",
-        Dialect::Sqlserver => "SQL Server",
-        Dialect::Sqlite => "SQLite",
-    }
-}
-
 /// The name a relationship has in messages: its name, or its id when it has none.
 fn relationship_label(relationship: &Relationship) -> &str {
     relationship.name.as_deref().unwrap_or(&relationship.id)
@@ -359,7 +348,7 @@ impl ValidationRule for UnknownType {
                         table.name,
                         column.name,
                         column_type_text(&column.column_type, &no_enum_names),
-                        dialect_name(document.dialect)
+                        document.dialect.display_name()
                     ),
                     vec![table.id.clone(), column.id.clone()],
                 ));

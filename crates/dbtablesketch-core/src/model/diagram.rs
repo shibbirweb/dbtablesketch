@@ -20,6 +20,19 @@ pub enum Dialect {
     Sqlite,
 }
 
+impl Dialect {
+    /// The dialect's name in messages, such as `PostgreSQL`.
+    pub fn display_name(self) -> &'static str {
+        match self {
+            Self::Mysql => "MySQL",
+            Self::Mariadb => "MariaDB",
+            Self::Postgresql => "PostgreSQL",
+            Self::Sqlserver => "SQL Server",
+            Self::Sqlite => "SQLite",
+        }
+    }
+}
+
 /// A whole diagram file: the schema, its layout on the canvas and the file's metadata.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

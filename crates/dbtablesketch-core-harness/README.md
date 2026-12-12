@@ -14,14 +14,20 @@ itself does no I/O: this binary passes it the system time and random bytes.
 From the repository root:
 
 ```
-cargo build -p dbtablesketch-core-harness --locked
-DBTABLESKETCH_CORE_HARNESS=target/debug/dbtablesketch-core-harness \
+cargo build -p dbtablesketch-core-harness --profile conformance --locked
+DBTABLESKETCH_CORE_HARNESS=target/conformance/dbtablesketch-core-harness \
   bun test crates/dbtablesketch-core-harness/tests/
 cargo clean
 ```
 
 CI runs the same two commands in the Ubuntu `rust` job, with
 `DBTABLESKETCH_CORE_HARNESS` set to the same path.
+
+The `conformance` profile (root `Cargo.toml`) is the dev profile with
+`opt-level = 1`: debug assertions and overflow checks stay on, and the
+checks that wait for an event (the import cancel check waits about half a
+second for the first `progress` of a 4 MB input) see the core's own speed
+rather than an unoptimized build's.
 
 ## passing-checks.txt
 
