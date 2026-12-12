@@ -73,7 +73,7 @@ export function SiteFooter() {
             <span className="text-base font-semibold">DBTableSketch</span>
           </Link>
           <p className="max-w-xs text-fd-muted-foreground">
-            Design your database visually or in code, in your browser or on your own server.
+            Design your database on a canvas, in your browser or on your own GitHub Pages.
           </p>
           <a
             href={repositoryUrl}

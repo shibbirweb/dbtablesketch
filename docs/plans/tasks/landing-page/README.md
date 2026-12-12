@@ -70,7 +70,7 @@ The parts run one at a time, in order.
 ## Status
 
 - [x] Plan drafted 2026-12-12.
-- [ ] Part 1 Facts and hero
+- [ ] Part 1 Facts and hero (code committed and pushed, waiting for CI on its commit)
 - [ ] Part 2 How it works, two ways and works with
 - [ ] Part 3 Quick start and features
 - [ ] Part 4 Numbers, motion and ready
@@ -81,11 +81,13 @@ The parts run one at a time, in order.
 - D2 (2026-12-12, owner "start WS-02 landing page now", on the adviser's recommendation): build the page for the first beta as `07-site.md` describes it, saying only what works today. The adviser reworded WS-02.1 and WS-02.3 and added `07-site.md`, Landing page for the first beta, in this plan's first commit: Self-host opens the GitHub Pages guide, two ways are drawing and importing, the quick start has Browser, GitHub Pages and AI tabs, the numbers are databases, import formats and export formats. Reason: the "only what works today" rule; code mode, Docker and binaries are later phases.
 - D3 (2026-12-12, adviser, the owner may change it): the numbers link to the landing page's own sections that list them (Works with, How it works), since `docs/wiki/` stays as it is until 1.0.0 and no docs page lists them yet; the keyboard shortcuts number joins with its generated docs page. Reason: a count must link to a list with the same count (WS-02.3).
 - D4 (2026-12-12, adviser): the facts live in the website (`website/lib/landing/product-facts.ts`, plain data and the counts derived from it) and a `bun test` in the website imports the app's registries by relative path (`../../apps/web/src/lib/...`, checked to work on 2026-12-12) and fails when they differ. Reason: the website must not bundle app code (a separate build), and the test keeps both in step.
+- D5 (2026-12-12, part 1): the five databases are the diagram dialects (types, checks, dialect changes), but SQL import reads and SQL export writes only MySQL, MariaDB and PostgreSQL (`sql-importer.ts` `flavorOfDialect`, `editor-written-formats.ts` `sqlFormatDialects`). The facts hold `supportedDatabases` (5), `sqlImportDatabases` (3) and `sqlExportDatabases` (3), each tested against the app; the hero and later sections say "import a SQL dump from MySQL, MariaDB or PostgreSQL", never from all five. Reason: only what works today; `07-site.md` says five for How it works (findings Q1).
+- D6 (2026-12-12, part 1): the app exports its lists for the facts test as plain data: `flavorOfDialect` in `sql-importer.ts` is exported, and `sqlFormatDialects` plus a new `coreTextFormats` (`json`, `dbml`, which `coreFormatFor` used to test by id) moved to the new `apps/web/src/lib/features/import-export/editor-written-formats.ts`, imported by `editor-export-source.ts`. What the editor writes is unchanged (its vitest suites pass). Reason: importing `editor-export-source.ts` pulls its canvas and image modules into the website's `tsc`, which fails on their `.ts` import paths.
 
 ## Handoff
 
-- Done: the plan (this README, four part files, `findings.md` empty), the reworded WS-02.1 and WS-02.3, `07-site.md` Landing page for the first beta, the draft pull request and the part issues.
-- Left: parts 1 to 4, then the adviser's merge and fold.
-- Decisions: D1 to D4.
-- Files: `website/app/(home)/page.tsx` and `website/components/landing/` are today's page.
-- Open questions: none.
+- Done: part 1 code, not yet checked by CI. `website/lib/landing/product-facts.ts` (databases, SQL import and export databases, hosted dumps, import and export formats, `productCounts`, `namesInSentence`) with 7 `WS-02.3` tests in `product-facts.test.ts`; the hero (heading "Design your database on a canvas", Open the app and Self-host to the GitHub Pages guide); the roadmap and two ways sections deleted; the site title, description and footer tagline no longer claim code mode; `landing-page.spec.ts` with the WS-02.1 hero test; WS-01.1 in `site.spec.ts` checks the new heading and opens the docs by URL. `findings.md` F1 to F20.
+- Left: CI on the part's commit, then tick part 1; parts 2 to 4.
+- Decisions: D5, D6.
+- Files: `website/lib/landing/product-facts.ts`, `product-facts.test.ts`, `website/components/landing/hero-section.tsx`, `website/app/(home)/page.tsx`, `website/app/layout.tsx`, `website/components/site-footer.tsx`, `website/tests/e2e/landing-page.spec.ts`, `site.spec.ts`, `apps/web/src/lib/features/import-export/editor-written-formats.ts`.
+- Open questions: findings Q1 (reword `07-site.md` How it works to three SQL databases) and Q2 (MariaDB diagrams cannot export SQL, an app bug). Part 4: the open source record still says `runs_on: your browser, or your own server`.

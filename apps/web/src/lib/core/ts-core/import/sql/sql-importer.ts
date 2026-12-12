@@ -10,8 +10,11 @@ import { splitStatements, type SqlFlavor } from "./sql-statements";
 import { statementKinds, statementSummary } from "./statement-kinds";
 import { TokenReader } from "./token-reader";
 
-/** Dialects the SQL importer reads in Phase 1, and the rules each is read with. */
-const flavorOfDialect: Partial<Record<Dialect, SqlFlavor>> = {
+/**
+ * Dialects the SQL importer reads in Phase 1, and the rules each is read with. The website's
+ * facts test reads it.
+ */
+export const flavorOfDialect: Partial<Record<Dialect, SqlFlavor>> = {
   mysql: "mysql",
   mariadb: "mysql",
   postgresql: "postgresql",

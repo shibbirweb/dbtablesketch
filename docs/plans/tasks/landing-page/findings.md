@@ -2,10 +2,30 @@
 
 ## What works today
 
-Written by part 1, from the real editor's code (not the design preview).
+Written by part 1, from the real editor's code (not the design preview). The page reads every value below from `website/lib/landing/product-facts.ts`, and `website/lib/landing/product-facts.test.ts` (WS-02.3) checks it against the app's lists named here.
 
 | Fact | Value on the page | Source in the app (file, line) | Section |
 |---|---|---|---|
+| F1 Database (diagram dialect) | MySQL | `apps/web/src/lib/core/ts-core/field-checks.ts:12` (`dialects`), `packages/core-protocol/src/model.ts:10` (`Dialect`), name from `apps/web/src/lib/i18n/en.ts:35` (`dialectNames`) | Hero, Works with, Numbers |
+| F2 Database (diagram dialect) | MariaDB | same as F1 | Hero, Works with, Numbers |
+| F3 Database (diagram dialect) | PostgreSQL | same as F1 | Hero, Works with, Numbers |
+| F4 Database (diagram dialect) | SQL Server | same as F1; a diagram can use it (types, checks, dialect change) but SQL import and export refuse it, F7 and F18 | Hero, Works with, Numbers |
+| F5 Database (diagram dialect) | SQLite | same as F4 | Hero, Works with, Numbers |
+| F6 SQL import reads | MySQL, MariaDB, PostgreSQL | `apps/web/src/lib/core/ts-core/import/sql/sql-importer.ts:17` (`flavorOfDialect`, exported by this part), and line 76 refuses any other chosen dialect | Hero, How it works, Two ways |
+| F7 SQL import does not read | SQL Server, SQLite (not shown as importable) | `sql-importer.ts:76`: "SQL import reads MySQL, MariaDB and PostgreSQL for now" | (none) |
+| F8 Hosted dumps that import | Supabase, Neon, Amazon RDS for PostgreSQL, PlanetScale, Amazon RDS for MySQL | `apps/web/src/lib/core/ts-core/import/hosted-dumps.test.ts:1` (DB-03.1 fixtures) | How it works, Works with |
+| F9 Import format | SQL (paste or drop a dump) | `apps/web/src/lib/core/ts-core/import/index.ts:9` (`importers`: `sqlImporter`, format `sql`) | How it works, Two ways, Numbers |
+| F10 Import format | JSON (a DBTableSketch diagram file) | `index.ts:9` (`jsonImporter`), `apps/web/src/lib/core/ts-core/import/json-importer.ts:11` (format `dbtablesketch`) | How it works, Numbers |
+| F11 Export format | SQL, written as MySQL, MariaDB or PostgreSQL | `apps/web/src/lib/features/import-export/editor-written-formats.ts:7` (`sqlFormatDialects`, moved here by this part), read by `coreFormatFor` in `editor-export-source.ts:54`; the core's `apps/web/src/lib/core/ts-core/export/sql/sql-exporter.ts:18` writes only MySQL (with MariaDB) and PostgreSQL | Hero, How it works, Numbers |
+| F12 Export format | JSON | `editor-written-formats.ts:14` (`coreTextFormats`), registry `export-formats.ts:103` | Hero, How it works, Numbers |
+| F13 Export format | DBML | `editor-written-formats.ts:14`, registry `export-formats.ts:96` | Hero, How it works, Numbers |
+| F14 Export format | WebP | `editor-export-source.ts:61` (`isImageFormat`: the registry's image category), `:44` (`rasterMediaTypes`), registry `export-formats.ts:68` | Hero, How it works, Numbers |
+| F15 Export format | PNG | as F14, registry `export-formats.ts:75` | Hero, How it works, Numbers |
+| F16 Export format | JPG | as F14, registry `export-formats.ts:82` | Hero, How it works, Numbers |
+| F17 Export format | SVG | `editor-export-source.ts:61`, drawn by `diagramSvg` (`:141`), registry `export-formats.ts:89` | Hero, How it works, Numbers |
+| F18 Not written by the real editor | SQL Server and SQLite SQL, Laravel migrations, Laravel Blueprint, AdonisJS migrations, Markdown for AI, Data dictionary (PDF) (not shown) | registry `export-formats.ts:52, 60, 110, 117, 125, 132, 139`; `coreFormatFor` returns null for them (`editor-export-source.ts:54`) | (none) |
+| F19 Saving | in this browser, or in a linked file on this device | `apps/web/src/lib/i18n/en.ts:254` ("Autosave diagrams in the browser or a linked file"), `:114` | Hero |
+| F20 Counts | 5 databases, 2 import formats, 7 export formats | `productCounts` in `website/lib/landing/product-facts.ts`, the lengths of F1 to F5, F9 and F10, F11 to F17 | Numbers |
 
 ## Sections built
 
@@ -13,6 +33,8 @@ Each part adds a row.
 
 | Part | Section | Component | Tests |
 |---|---|---|---|
+| 1 | Facts | `website/lib/landing/product-facts.ts` | `website/lib/landing/product-facts.test.ts`, 7 `WS-02.3` tests |
+| 1 | Hero (Open the app, Self-host) | `website/components/landing/hero-section.tsx` | `website/tests/e2e/landing-page.spec.ts`, `WS-02.1 the hero opens the app and the GitHub Pages guide`; `site.spec.ts` WS-01.1 updated to the new heading |
 
 ## Lighthouse
 
@@ -20,4 +42,5 @@ The scores the `website` job printed for the landing page, per part.
 
 ## Questions
 
-None yet.
+- Q1 (part 1): `07-site.md`, Landing page for the first beta, says How it works takes in SQL from all five databases; the code reads SQL from MySQL, MariaDB and PostgreSQL only (F6, F7). The facts follow the code (D5); the adviser may reword `07-site.md`.
+- Q2 (part 1): a diagram in the MariaDB dialect cannot export SQL in the real editor: `sqlFormatDialects` (`editor-written-formats.ts:7`) lists only `mysql` and `postgresql` diagrams, though the core's MySQL writer takes MariaDB (`mysql-dialect.ts:30`). The page does not depend on it (MariaDB SQL is written from a MySQL diagram); an app bug for a fix task, not this plan.

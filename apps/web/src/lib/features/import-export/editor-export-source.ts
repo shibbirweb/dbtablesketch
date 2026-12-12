@@ -29,6 +29,7 @@ import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 import type { GridStyle } from "#lib/state/layout-state.svelte.ts";
 
 import { downloadBlob, downloadFile } from "./download-file.ts";
+import { coreTextFormats, sqlFormatDialects } from "./editor-written-formats.ts";
 import type { ExportFormat } from "./export-formats.ts";
 
 /** The canvas's look an Online docs image copies (EX-07.2). */
@@ -38,13 +39,6 @@ export type EditorExportDependencies = {
   session: CoreSession;
   index: DiagramIndex;
   canvasLook: () => CanvasLook;
-};
-
-/** The diagram dialects each SQL format can be written from. */
-const sqlFormatDialects: Record<string, Dialect[]> = {
-  mysql: ["mysql"],
-  mariadb: ["mysql"],
-  postgresql: ["postgresql"],
 };
 
 const rasterMediaTypes: Record<string, RasterMediaType> = {
@@ -61,10 +55,7 @@ function coreFormatFor(format: ExportFormat, dialect: Dialect | ""): CoreExportF
   if (format.category === "sql") {
     return dialect !== "" && sqlFormatDialects[format.id]?.includes(dialect) ? "sql" : null;
   }
-  if (format.id === "json" || format.id === "dbml") {
-    return format.id;
-  }
-  return null;
+  return coreTextFormats[format.id] ?? null;
 }
 
 function isImageFormat(format: ExportFormat): boolean {

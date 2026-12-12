@@ -26,11 +26,10 @@ test.describe("Pages site", () => {
   }) => {
     await page.goto(`${basePath}/`);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Design your database visually or in code" }),
+      page.getByRole("heading", { level: 1, name: "Design your database on a canvas" }),
     ).toBeVisible();
 
-    await page.getByRole("link", { name: "Read the docs" }).click();
-    await expectPathname(page, `${basePath}/docs/`);
+    await page.goto(`${basePath}/docs/`);
     await expect(page.getByRole("heading", { level: 1, name: "Introduction" })).toBeVisible();
 
     await page.goto(`${basePath}/docs/getting-started/`);

@@ -19,11 +19,11 @@ const codeFont = JetBrains_Mono({ subsets: ["latin"], variable: "--font-code", d
 
 export const metadata: Metadata = {
   title: {
-    default: "DBTableSketch: design your database visually or in code",
+    default: "DBTableSketch: design your database on a canvas",
     template: "%s | DBTableSketch",
   },
   description:
-    "A self-hostable, open source database diagram tool: draw tables on a canvas or write DBML, and both stay in sync.",
+    "A self-hostable, open source database diagram tool: draw tables and relationships on a canvas, import a SQL dump and export SQL, DBML, JSON or an image, all in your browser.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
