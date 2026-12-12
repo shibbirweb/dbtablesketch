@@ -67,7 +67,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-12.
-- [ ] Part 1 Import module
+- [x] Part 1 Import module (2026-12-12, commit `3c5c7a5` and the findings commit)
 - [ ] Part 2 Core module
 - [ ] Part 3 Recommendation for D11
 
@@ -80,8 +80,8 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: the plan, three part issues under #307, the worktree on `spike/wasm-bundle-size`.
-- Left: parts 1 to 3.
-- Decisions: D1 to D4.
-- Files: this folder.
+- Done: part 1. `spikes/wasm-bundle-size/import-module/` (spike #306's splitter and extraction on sqlparser 0.64.0 behind `import_sql`, plus a `native-timing` binary), `build-and-measure.ts` (builds A to E, sizes, twiggy), `time-import.ts` (13 fixtures and the 1 MiB dump on Bun against native, deep nesting), `results/import-module.md` and the Import module section of `findings.md`. Build B: 562,156 bytes gzip, 434,518 brotli; 94.88 ms on 1 MiB in WebAssembly on Bun against 71.54 native (1.33 times); counts equal on all 14 dumps. `wasm-opt -Oz` makes the compressed file about 30 KB larger (E against B). `recursive-protection` costs 2.5 KB and does not protect WebAssembly: long `+` chains (about 5,000 to 7,000 terms) end in `RangeError` on every build. `cargo clean` ran. CI not checked (no pull request, per the CI row).
+- Left: part 2 (core module), then part 3 (recommendation; it settles the `wasm-opt` step with the `.wasm` compression check).
+- Decisions: none new. Fixes to the Code section, names kept: `.gitignore` sits in `spikes/wasm-bundle-size/` with unanchored `target/` and `pkg/` so it covers every package; a shared `import-module-report.ts` writes `results/import-module.md` for both scripts (from `import-module/pkg/build-sizes.json` and `import-timing.json`); `wasm-opt` needs rustc's wasm features passed (`wasmFeatureFlags` in `build-and-measure.ts`); `native-timing --generated` holds a copy of #306's `generate_sql` to check the TypeScript port byte for byte; deep nesting adds 5,000 and 7,000 term chains and a `native std only` runner.
+- Files: `spikes/wasm-bundle-size/` (README, `.gitignore`, `import-module/`, `build-and-measure.ts`, `time-import.ts`, `import-module-report.ts`, `results/import-module.md`), this folder's `findings.md`. Tools in `~/prefetch/dbtablesketch/wasm-bundle-size/tools/` (wasm-bindgen 0.2.130, twiggy 0.8.0, binaryen 132.0.0; `wasm-opt` runs as `bun tools/binaryen/node_modules/binaryen/bin/wasm-opt`), reusable by part 2.
 - Open questions: none.
