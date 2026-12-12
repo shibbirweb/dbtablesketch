@@ -271,7 +271,9 @@ palette.
 - DM-10 Favorite diagrams (add and remove)
 - DM-11 Diagram cards show Public or Private, created and edited dates; a
   read-only state when access lapses
-- DM-07 Launchpad screen for new, empty diagrams
+- DM-07 Launchpad for new diagrams: the dashboard's New diagram flow
+  (start empty, import SQL or open a file); an empty diagram then shows
+  the first-run card (CV-24), not a second screen (decided 2026-12-12)
 - DM-08 Diagram name and description (edit modal on the dashboard)
 - DM-09 Public diagrams show a visibility badge in the editor navbar
 - DM-03 Save button (always available) plus autosave about a second after

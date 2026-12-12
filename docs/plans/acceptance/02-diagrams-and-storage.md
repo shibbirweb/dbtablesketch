@@ -5,6 +5,21 @@ Plan: [02-feature-inventory.md](../02-feature-inventory.md), storage:
 [11-ui-architecture.md](../11-ui-architecture.md#saving-and-recovery). Rules:
 [README.md](README.md).
 
+## DM-01 Dashboard listing diagrams
+
+Phase 1b (server mode). Plan: [11-ui-architecture.md](../11-ui-architecture.md#routes) (`/` in server mode), list API: SV-06.6 and SV-06.12. The signed-in user's diagrams as cards (DM-11) on `/`, built from the static diagram list's components (PG-08.2); a signed-out visitor is sent to `/login` (SV-04.14). Favorites are DM-10, creating a diagram is DM-07, editing a card's name and description is DM-08.
+
+- [ ] DM-01.1 A signed-in user opening `/` on the server build sees the dashboard with one card for each of their diagrams from one `GET /api/diagrams` request, and never another user's diagrams (Playwright with two users, each with their own diagrams).
+- [ ] DM-01.2 The dashboard sorts by Last edited (the default, newest first), Created (newest first) or Name (A to Z, ignoring case); the chosen sort is remembered in that browser and holds after a reload.
+- [ ] DM-01.3 A card is a link to `/d/<id>`: a click or Enter opens the diagram in the editor, and Ctrl/Cmd+click or a middle click opens it in a new tab.
+- [ ] DM-01.4 A user with no diagrams sees a first-use state, "No diagrams yet", with New diagram (DM-07.1) and Import (DM-07.1 with Import SQL chosen); the first diagram created replaces it with the list.
+- [ ] DM-01.5 Delete in a card's menu asks "Delete <name>? This cannot be undone." with Delete and Cancel; Delete sends SV-06.5 and removes the card, Cancel changes nothing, and a failed delete keeps the card and shows the reason in a toast.
+- [ ] DM-01.6 After a save, the editor renders a thumbnail of the whole diagram (a WebP at most 640 by 400 pixels, through the image export, EX-07, in the Online docs style) and uploads it with SV-06.13, at most once every 60 seconds while editing goes on and once more for the last save before leaving the editor inside the app; the save request is always sent before the thumbnail is rendered, and a failed render or upload leaves the save status as it is (a test makes the upload fail and finds "Saved").
+- [ ] DM-01.7 A card shows its diagram's thumbnail when the list gives a `thumbnail_revision`, loaded from SV-06.14 with that revision in the URL, so the card shows the new image after a later save; a diagram without one shows a placeholder with its dialect and table count ("7 tables", "Empty diagram" for none).
+- [ ] DM-01.8 With 500 diagrams the dashboard makes one list request, keeps fewer than 60 cards in the DOM (the grid is virtualized, as PF-01.3), requests thumbnails only for cards in view and the next row, and scrolling to the end shows the last diagram (Playwright on the server build with 500 seeded diagrams).
+
+Later: folders and the "All team diagrams" view (Phase 3, DM-02).
+
 ## DM-03 Save button and autosave
 
 Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), settings: [06-data-model.md](../06-data-model.md#settings). The editor's side of saving to the server, timed as static mode's autosave (PG-17.1) so both modes feel the same. What a save request does, conflicts and failed saves are SV-06.9 to SV-06.11; the autosave switch and interval are set in Diagram settings (DM-05.6).
@@ -40,6 +55,19 @@ Phase 1b. Plan: [11-ui-architecture.md](../11-ui-architecture.md#dialogs-and-flo
 
 Later: Generate with AI for the description (Phase 4, with the AI features). Later: view access, public or private (Phase 2, DM-09 and SH-01). Later: choosing the team (Phase 3, DM-06).
 
+## DM-07 Launchpad
+
+Phase 1b (server mode). Plan: [11-ui-architecture.md](../11-ui-architecture.md#dialogs-and-flows) (New diagram). The launchpad is the dashboard's New diagram flow: it asks how the diagram starts, creates it on the server and opens the editor. An empty diagram then shows the first-run card of CV-24.1, so there is no second start screen in the editor. Static mode keeps its list's New diagram dialog (DB-01.1) and Open (PG-09.1).
+
+- [ ] DM-07.1 New diagram on the dashboard opens a dialog with the name, the dialect (MySQL by default, DB-01.1) and how to start: Empty (the default), Import SQL or Open a file (`.dbts.json`); Create stays disabled while the name is empty after trimming spaces (DM-08.3).
+- [ ] DM-07.2 Create with Empty creates a new document with the name and dialect on the server (SV-06.1, revision 1) before the editor opens, then opens `/d/<id>`, which shows the "Start your diagram" card (CV-24.1) unless it was hidden in that browser; a reload opens the same diagram and the dashboard lists it (Playwright on the server build).
+- [ ] DM-07.3 Create with Import SQL creates the empty diagram as DM-07.2 does and opens the editor with the Import dialog (IM-01) open for pasting or uploading SQL; applying it fills the diagram, and Cancel leaves the empty diagram.
+- [ ] DM-07.4 Open a file takes a `.dbts.json` file, fills the name and the dialect from the document and creates it on the server as it is (SV-06.1); a document whose `id` already exists (409 `diagram_exists`) is created again with a new id, so opening the same file twice gives two diagrams; a file the server refuses (SV-06.7) shows the reason in the dialog and creates nothing.
+- [ ] DM-07.5 Dropping a `.dbts.json` file on the dashboard opens the dialog with Open a file and that file chosen, and dropping a `.sql` file opens it with Import SQL and that file waiting in the Import dialog.
+- [ ] DM-07.6 When creating fails (a network error or a 5xx), the dialog stays open with the reason and the entered values, and no editor opens.
+
+Later: starting from a template (Phase 5, TP-01).
+
 ## DM-08 Diagram name and description
 
 Phase 1b. Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), fields: [06-data-model.md](../06-data-model.md). The name and description are document fields, edited in the editor through Diagram settings (DM-05) and on the dashboard (DM-01, server mode) through the card's menu.
@@ -49,6 +77,27 @@ Phase 1b. Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-
 - [ ] DM-08.3 A name that is empty after trimming spaces is refused in the Edit dialog and in Diagram settings: Save and Apply stay disabled and the field says "A diagram needs a name."; the core refuses such a name too, so no document is saved with one (a core test).
 - [ ] DM-08.4 A name too long for its place is cut with an ellipsis on the diagram card and in the editor's top bar, and the full name shows in a tooltip there (a test with a 120 character name checks the cut and the tooltip text).
 - [ ] DM-08.5 The description shows on the diagram card under the name, at most two lines and then cut with an ellipsis, with the full text in a tooltip; an empty description shows nothing and leaves no empty space.
+
+## DM-10 Favorite diagrams
+
+Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), stored next to the document: [06-data-model.md](../06-data-model.md#meta-and-things-outside-the-document). Favorites belong to a user, are kept on the server and are shown on the dashboard (DM-01).
+
+- [ ] DM-10.1 `PUT /api/diagrams/{diagram_id}/favorite` and `DELETE /api/diagrams/{diagram_id}/favorite` answer 204 and can be sent twice with the same result; the list's `is_favorite` (SV-06.12) follows them for that user only, and another user's diagram id answers 404 `not_found` (a Rust test with two users).
+- [ ] DM-10.2 The star on each card (a button named "Add to favorites" or "Remove from favorites", with `aria-pressed`) toggles the favorite at once; a failed request puts the star back and shows the reason in a toast, and the state holds after a reload (Playwright on the server build).
+- [ ] DM-10.3 The dashboard shows All diagrams or Favorites; Favorites lists only starred diagrams in the chosen sort (DM-01.2), the choice is in the URL (`/?view=favorites`) so a reload keeps it, and with no favorites it says "Star a diagram to find it here."
+- [ ] DM-10.4 A favorite stays after the diagram is renamed and is removed with the diagram (SV-06.5) and with the user's account (AC-02): a Rust test finds no favorite rows left for a deleted diagram or user.
+
+## DM-11 Diagram cards
+
+Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management). What one card on the dashboard (DM-01) shows and offers; it looks like the static diagram list's card (PG-08.2). The name and description rules are DM-08.4 and DM-08.5, the star is DM-10.2.
+
+- [ ] DM-11.1 A card shows the thumbnail or placeholder (DM-01.7), the name, the description, the dialect, the table count, the star, a menu button, "Edited <time>" and "Created <time>", from SV-06.12's list fields.
+- [ ] DM-11.2 Edited and created times read "just now" under a minute, then "5 minutes ago", "3 hours ago", "yesterday", "4 days ago", and a date ("2 Dec 2026") from 7 days on; the tooltip shows the exact local date and time (a test with a fake clock checks each step).
+- [ ] DM-11.3 The card's menu holds Open, Open in a new tab, Edit (DM-08.1), Make a copy (DM-11.4) and Delete (DM-01.5), in that order, from the menu button and from a right-click on the card.
+- [ ] DM-11.4 Make a copy in the card's menu, and File > Make a copy in the editor on the server build, create a new diagram on the server (SV-06.1) with the same content, new ids and the name "Copy of <name>", as DM-04.1; from the card the dashboard shows the copy and stays, and from the editor the copy opens.
+- [ ] DM-11.5 Each card is one link named for screen readers with its name, dialect, table count and edited time ("orders, MySQL, 7 tables, edited 5 minutes ago"); Tab reaches each card's link, star and menu button in order with focus visible, the menu opens with Enter or Shift+F10 and works with the arrow keys, and axe finds no violations on the dashboard, its first-use state and its dialogs (as TH-04.4).
+
+Later: the Public or Private badge (Phase 2, DM-09 and SH-01). Later: a read-only state when access lapses (Phase 3, TM-03).
 
 ## PG-08 Save to browser storage
 

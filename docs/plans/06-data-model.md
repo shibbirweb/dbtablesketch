@@ -349,6 +349,10 @@ Inside `meta`: `created_at`, `updated_at`, `app_version`.
 
 Stored next to the document, not inside it (server mode):
 - Owner, team, folder, favorites, visibility and permissions
+- The list fields the dashboard reads without loading the document (name,
+  description, dialect, table count), taken from it at every save, and its
+  thumbnail: a small WebP of a saved revision, rendered by the browser
+  (DM-01, SV-06.12 to SV-06.14)
 - Version history: named snapshots of the whole document (VH-01)
 - Discussions: threads anchored by object id (DS-01), so they survive
   renames, and show "Deleted table" when the id disappears (DS-05)
