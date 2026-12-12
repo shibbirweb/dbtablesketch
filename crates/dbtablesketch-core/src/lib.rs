@@ -4,8 +4,10 @@
 //! layout live here (decision D17). It never depends on the server or on
 //! browser APIs, so the same code runs in the server and as WASM.
 
+pub mod column_type_text;
 pub mod core;
 pub mod defaults;
+pub mod dialect_conversion;
 pub mod document_lookup;
 pub mod editing;
 pub mod field_checks;
@@ -17,6 +19,7 @@ pub mod operations;
 pub mod protocol;
 pub mod session;
 pub mod timestamps;
+pub mod type_catalog;
 
 pub use crate::core::{Core, CoreEnvironment};
 

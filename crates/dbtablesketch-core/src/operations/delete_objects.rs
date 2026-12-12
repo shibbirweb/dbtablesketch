@@ -1,14 +1,18 @@
 //! Deleting objects, shared by the `*.delete` operations and, later, `objects.delete`
 //! (`delete-objects.ts` in the TypeScript core). Each delete also removes what depends on the
 //! object (`09-core-interface.md`, Operations): a table's relationships and layout, a column's
-//! index parts, relationships and sample data.
+//! index parts, relationships and sample data. A schema's tables and enums move to the default
+//! schema; an enum that columns still use is not deleted.
 
-use serde_json::Value;
+use serde_json::{Map, Value, json};
 
 use super::OperationContext;
-use crate::document_lookup::{ids_in_table, owned_ids, require_column};
-use crate::model::{Diagram, Id, Index, IndexPart, Records, Relationship, Table};
-use crate::protocol::CoreFailure;
+use crate::document_lookup::{
+    ids_in_table, owned_ids, require_check, require_column, require_enum, require_index,
+    require_schema,
+};
+use crate::model::{ColumnType, Diagram, Id, Index, IndexPart, Records, Relationship, Table};
+use crate::protocol::{CoreFailure, ErrorCode};
 
 fn tables(document: &mut Diagram) -> &mut Vec<Table> {
     &mut document.schema.tables
@@ -144,6 +148,132 @@ pub fn delete_column(
     context.change.touch([column_id.as_str()]);
     context.change.touch(check_ids.iter().map(String::as_str));
     context.change.touch([table_id.as_str()]);
+    context.change.mark_schema_changed();
+    Ok(())
+}
+
+/// Deletes an index (`deleteIndex`).
+pub fn delete_index(
+    context: &mut OperationContext<'_>,
+    index_id: Option<&Value>,
+) -> Result<(), CoreFailure> {
+    let place = require_index(context.document, index_id)?;
+    let table = &context.document.schema.tables[place.table_position];
+    let touched = [
+        table.indexes[place.index_position].id.clone(),
+        table.id.clone(),
+    ];
+    let table_position = place.table_position;
+    context.recorder.remove_at(
+        context.document,
+        move |document| -> &mut Vec<Index> { &mut document.schema.tables[table_position].indexes },
+        place.index_position,
+    );
+    context.change.touch(touched.iter().map(String::as_str));
+    context.change.mark_schema_changed();
+    Ok(())
+}
+
+/// Deletes a table or column check (`deleteCheck`).
+pub fn delete_check(
+    context: &mut OperationContext<'_>,
+    check_id: Option<&Value>,
+) -> Result<(), CoreFailure> {
+    let place = require_check(context.document, check_id)?;
+    let checks = place.owner_checks();
+    let check_id = checks(context.document)[place.check_position].id.clone();
+    let touched = [
+        check_id,
+        place.owner_id(context.document).to_string(),
+        context.document.schema.tables[place.table_position]
+            .id
+            .clone(),
+    ];
+    context
+        .recorder
+        .remove_at(context.document, checks, place.check_position);
+    context.change.touch(touched.iter().map(String::as_str));
+    context.change.mark_schema_changed();
+    Ok(())
+}
+
+/// Deletes a schema; its tables and enums move to the dialect's default schema
+/// (`deleteSchema`).
+pub fn delete_schema(
+    context: &mut OperationContext<'_>,
+    schema_id: Option<&Value>,
+) -> Result<(), CoreFailure> {
+    let schema_position = require_schema(context.document, schema_id)?;
+    let schema_id = context.document.schema.schemas[schema_position].id.clone();
+    let in_schema = |object_schema_id: &Option<Id>| object_schema_id.as_deref() == Some(&schema_id);
+    let table_positions: Vec<usize> = (0..context.document.schema.tables.len())
+        .filter(|&position| in_schema(&context.document.schema.tables[position].schema_id))
+        .collect();
+    let enum_positions: Vec<usize> = (0..context.document.schema.enums.len())
+        .filter(|&position| in_schema(&context.document.schema.enums[position].schema_id))
+        .collect();
+    for table_position in table_positions {
+        let table_id = context.document.schema.tables[table_position].id.clone();
+        context.recorder.replace(
+            context.document,
+            move |document| &mut document.schema.tables[table_position].schema_id,
+            None,
+        );
+        context.change.touch([table_id.as_str()]);
+    }
+    for enum_position in enum_positions {
+        let enum_id = context.document.schema.enums[enum_position].id.clone();
+        context.recorder.replace(
+            context.document,
+            move |document| &mut document.schema.enums[enum_position].schema_id,
+            None,
+        );
+        context.change.touch([enum_id.as_str()]);
+    }
+    context.recorder.remove_at(
+        context.document,
+        |document| &mut document.schema.schemas,
+        schema_position,
+    );
+    context.change.touch([schema_id.as_str()]);
+    context.change.mark_schema_changed();
+    Ok(())
+}
+
+/// Deletes an enum; refused with `conflict` while columns still use it (`deleteEnum`).
+pub fn delete_enum(
+    context: &mut OperationContext<'_>,
+    enum_id: Option<&Value>,
+) -> Result<(), CoreFailure> {
+    let enum_position = require_enum(context.document, enum_id)?;
+    let enum_id = context.document.schema.enums[enum_position].id.clone();
+    let user_ids: Vec<&str> = context
+        .document
+        .schema
+        .tables
+        .iter()
+        .flat_map(|table| &table.columns)
+        .filter(|column| {
+            matches!(&column.column_type, ColumnType::NamedEnum { enum_id: used, .. } if *used == enum_id)
+        })
+        .map(|column| column.id.as_str())
+        .collect();
+    if !user_ids.is_empty() {
+        return Err(CoreFailure::with_details(
+            ErrorCode::Conflict,
+            format!("Enum {enum_id} is still used by {} columns", user_ids.len()),
+            Map::from_iter([
+                ("id".to_string(), json!(enum_id)),
+                ("column_ids".to_string(), json!(user_ids)),
+            ]),
+        ));
+    }
+    context.recorder.remove_at(
+        context.document,
+        |document| &mut document.schema.enums,
+        enum_position,
+    );
+    context.change.touch([enum_id.as_str()]);
     context.change.mark_schema_changed();
     Ok(())
 }

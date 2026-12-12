@@ -5,8 +5,11 @@
 
 mod column_operations;
 mod delete_objects;
+mod diagram_operations;
+mod index_operations;
 mod operation_context;
 mod primary_key;
+mod schema_operations;
 mod table_operations;
 
 use serde_json::{Map, Value};
@@ -31,6 +34,15 @@ pub trait Operation: Sync {
 
 /// Every operation this core supports, by area in the order of `operationTypes`.
 pub static OPERATIONS: &[&dyn Operation] = &[
+    &diagram_operations::DiagramUpdate,
+    &diagram_operations::SettingsUpdate,
+    &diagram_operations::DialectChange,
+    &schema_operations::SchemaAdd,
+    &schema_operations::SchemaUpdate,
+    &schema_operations::SchemaDelete,
+    &schema_operations::EnumAdd,
+    &schema_operations::EnumUpdate,
+    &schema_operations::EnumDelete,
     &table_operations::TableAdd,
     &table_operations::TableUpdate,
     &table_operations::TableDelete,
@@ -39,6 +51,13 @@ pub static OPERATIONS: &[&dyn Operation] = &[
     &column_operations::ColumnUpdate,
     &column_operations::ColumnDelete,
     &column_operations::ColumnMove,
+    &index_operations::IndexAdd,
+    &index_operations::IndexUpdate,
+    &index_operations::IndexDelete,
+    &index_operations::IndexMove,
+    &index_operations::CheckAdd,
+    &index_operations::CheckUpdate,
+    &index_operations::CheckDelete,
 ];
 
 /// The registered operation with this name, if this core supports it.

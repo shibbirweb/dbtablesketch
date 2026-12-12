@@ -19,6 +19,37 @@ pub const SETTINGS_FIELD_CHECKS: [(&str, FieldCheck); 5] = [
     ("relationship_style", is_relationship_style),
 ];
 
+/// The fields `diagram.update` can set (`diagramFieldChecks`).
+pub const DIAGRAM_FIELD_CHECKS: [(&str, FieldCheck); 2] = [
+    ("name", Value::is_string),
+    ("description", Value::is_string),
+];
+
+/// The fields of a schema (`schemaFieldChecks`), for `schema.add` and `schema.update`.
+pub const SCHEMA_FIELD_CHECKS: [(&str, FieldCheck); 2] =
+    [("name", is_non_empty_text), ("comment", Value::is_string)];
+
+/// The fields of an enum (`enumFieldChecks`), for `enum.add` and `enum.update`.
+pub const ENUM_FIELD_CHECKS: [(&str, FieldCheck); 4] = [
+    ("name", is_non_empty_text),
+    ("schema_id", is_non_empty_text_or_null),
+    ("values", is_enum_value_list),
+    ("comment", Value::is_string),
+];
+
+/// The fields `index.update` can set (`indexFieldChecks`).
+pub const INDEX_FIELD_CHECKS: [(&str, FieldCheck); 5] = [
+    ("name", is_text_or_null),
+    ("kind", is_index_kind),
+    ("method", is_text_or_null),
+    ("parts", is_index_part_list),
+    ("comment", Value::is_string),
+];
+
+/// The fields `check.update` can set (`checkFieldChecks`).
+pub const CHECK_FIELD_CHECKS: [(&str, FieldCheck); 2] =
+    [("name", is_text_or_null), ("expression", Value::is_string)];
+
 /// The fields `table.update` can set (`tableFieldChecks`).
 pub const TABLE_FIELD_CHECKS: [(&str, FieldCheck); 5] = [
     ("name", Value::is_string),
@@ -165,6 +196,28 @@ fn key_count(value: &Value) -> Option<usize> {
     value.as_object().map(Map::len)
 }
 
+/// One value of an enum: a non-empty `name` and a `comment` (`isEnumValue`).
+fn is_enum_value(value: &Value) -> bool {
+    key_count(value) == Some(2) && is_non_empty_text(&value["name"]) && value["comment"].is_string()
+}
+
+fn is_enum_value_list(value: &Value) -> bool {
+    value
+        .as_array()
+        .is_some_and(|values| values.iter().all(is_enum_value))
+}
+
+fn is_index_kind(value: &Value) -> bool {
+    matches!(value.as_str(), Some("index" | "unique" | "primary"))
+}
+
+/// At least one index part, each one valid.
+fn is_index_part_list(value: &Value) -> bool {
+    value
+        .as_array()
+        .is_some_and(|parts| !parts.is_empty() && parts.iter().all(is_index_part))
+}
+
 /// A column default: `null`, or a string, expression, number or boolean literal (`isDefault`).
 pub fn is_default(value: &Value) -> bool {
     let Some(fields) = value.as_object() else {
@@ -242,11 +295,9 @@ pub fn is_index(value: &Value) -> bool {
     key_count(value) == Some(6)
         && is_non_empty_text(&value["id"])
         && value.get("name").is_some_and(is_text_or_null)
-        && matches!(value["kind"].as_str(), Some("index" | "unique" | "primary"))
+        && is_index_kind(&value["kind"])
         && value.get("method").is_some_and(is_text_or_null)
-        && value["parts"]
-            .as_array()
-            .is_some_and(|parts| !parts.is_empty() && parts.iter().all(is_index_part))
+        && is_index_part_list(&value["parts"])
         && value["comment"].is_string()
 }
 

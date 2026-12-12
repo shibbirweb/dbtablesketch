@@ -271,3 +271,134 @@ fn undo_and_redo_restore_the_revision_events_and_labels() {
         json!("people")
     );
 }
+
+#[test]
+fn index_and_check_failures_read_as_the_typescript_core_writes_them() {
+    let mut session = EditingSession::new();
+    let foreign_part = session.apply(
+        json!([{ "op": "index.add", "table_id": "t-users", "index": {
+        "id": "i-users-other", "name": null, "kind": "index", "method": null,
+        "parts": [{ "column_id": "c-posts-id", "order": "asc" }], "comment": "",
+    } }]),
+    );
+    let error = error_of(&foreign_part);
+    assert_eq!(error["code"], json!("not_found"));
+    assert_eq!(
+        error["message"],
+        json!("index.add: column c-posts-id is not in table t-users")
+    );
+    let moved_too_far =
+        session.apply(json!([{ "op": "index.move", "id": "i-posts-both", "index": 1 }]));
+    assert_eq!(
+        error_of(&moved_too_far)["message"],
+        json!("index.move: index must be from 0 to 0")
+    );
+    let no_parent = session.apply(json!([{ "op": "check.add", "parent_id": "nope",
+        "check": { "id": "k-1", "name": null, "expression": "1 = 1" } }]));
+    let error = error_of(&no_parent);
+    assert_eq!(error["message"], json!("No table or column has id nope"));
+    assert_eq!(error["details"], json!({ "id": "nope", "op_index": 0 }));
+
+    let added = session.apply(json!([
+        { "op": "check.add", "parent_id": "t-users",
+          "check": { "id": "k-1", "name": null, "expression": "1 = 1" } },
+        { "op": "check.update", "id": "k-1", "set": { "name": "always" } },
+    ]));
+    assert_eq!(added["ok"], json!(true), "{added}");
+    assert_eq!(
+        session.document()["schema"]["tables"][0]["checks"],
+        json!([{ "id": "k-1", "name": "always", "expression": "1 = 1" }])
+    );
+    session.apply(json!([{ "op": "check.delete", "id": "k-1" }]));
+    assert_eq!(
+        session.document()["schema"]["tables"][0]["checks"],
+        json!([])
+    );
+}
+
+#[test]
+fn deleting_a_schema_moves_its_tables_and_enums_and_a_used_enum_is_kept() {
+    let mut session = EditingSession::new();
+    let set_up = session.apply(json!([
+        { "op": "schema.add", "schema": { "id": "s-auth", "name": "auth" } },
+        { "op": "enum.add", "enum": { "id": "e-role", "name": "role", "schema_id": "s-auth" } },
+        { "op": "table.update", "id": "t-users", "set": { "schema_id": "s-auth" } },
+        { "op": "column.update", "id": "c-users-email",
+          "set": { "type": { "enum_id": "e-role", "array_dims": 0 } } },
+    ]));
+    assert_eq!(set_up["ok"], json!(true), "{set_up}");
+    let used = session.apply(json!([{ "op": "enum.delete", "id": "e-role" }]));
+    let error = error_of(&used);
+    assert_eq!(error["code"], json!("conflict"));
+    assert_eq!(
+        error["message"],
+        json!("Enum e-role is still used by 1 columns")
+    );
+    assert_eq!(
+        error["details"],
+        json!({ "id": "e-role", "column_ids": ["c-users-email"], "op_index": 0 })
+    );
+    let before = session.document();
+    session.apply(json!([{ "op": "schema.delete", "id": "s-auth" }]));
+    let after = session.document();
+    assert_eq!(after["schema"]["schemas"], json!([]));
+    assert_eq!(after["schema"]["tables"][0]["schema_id"], Value::Null);
+    assert_eq!(after["schema"]["enums"][0]["schema_id"], Value::Null);
+    session.send("undo", json!({}));
+    assert_eq!(session.document()["schema"], before["schema"]);
+}
+
+#[test]
+fn dialect_change_refuses_unknown_and_unconvertible_dialects() {
+    let mut session = EditingSession::new();
+    let unknown = session.apply(json!([{ "op": "dialect.change", "dialect": "oracle" }]));
+    assert_eq!(
+        error_of(&unknown)["message"],
+        json!("dialect.change: unknown dialect oracle")
+    );
+    let unconvertible = session.apply(json!([{ "op": "dialect.change", "dialect": "sqlite" }]));
+    let error = error_of(&unconvertible);
+    assert_eq!(error["code"], json!("unsupported"));
+    assert_eq!(
+        error["message"],
+        json!("This core cannot convert a diagram from postgresql to sqlite yet")
+    );
+    assert_eq!(
+        error["details"],
+        json!({ "from": "postgresql", "to": "sqlite", "op_index": 0 })
+    );
+    let same = session.apply(json!([{ "op": "dialect.change", "dialect": "postgresql" }]));
+    assert_eq!(
+        same["result"]["dialect_change"],
+        json!({ "from": "postgresql", "to": "postgresql", "columns_without_exact_match": [] })
+    );
+    let other_edit = session
+        .apply(json!([{ "op": "table.update", "id": "t-users", "set": { "name": "people" } }]));
+    assert!(other_edit["result"].get("dialect_change").is_none());
+}
+
+#[test]
+fn values_on_a_column_become_a_named_enum_numbered_past_taken_names() {
+    let mut session = EditingSession::new();
+    let to_mysql = session.apply(json!([{ "op": "dialect.change", "dialect": "mysql" }]));
+    assert_eq!(to_mysql["ok"], json!(true), "{to_mysql}");
+    session.apply(json!([
+        { "op": "enum.add", "enum": { "id": "e-taken", "name": "USERS_EMAIL" } },
+        { "op": "column.update", "id": "c-users-email", "set": { "type": {
+            "name": "set", "params": [], "array_dims": 0, "values": ["a", "b"],
+        } } },
+    ]));
+    let to_postgresql = session.apply(json!([{ "op": "dialect.change", "dialect": "postgresql" }]));
+    let document = session.document();
+    let enums = document["schema"]["enums"].as_array().expect("enums");
+    assert_eq!(enums.len(), 2);
+    assert_eq!(enums[1]["name"], json!("users_email_2"));
+    assert_eq!(
+        document["schema"]["tables"][0]["columns"][1]["type"],
+        json!({ "enum_id": enums[1]["id"], "array_dims": 0 })
+    );
+    let report = &to_postgresql["result"]["dialect_change"]["columns_without_exact_match"];
+    assert_eq!(report[0]["column_id"], json!("c-users-email"));
+    assert_eq!(report[0]["old_type"], json!("set"));
+    assert_eq!(report[0]["new_type"], json!("users_email_2"));
+}

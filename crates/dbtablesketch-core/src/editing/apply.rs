@@ -7,6 +7,7 @@ use serde_json::{Map, Value, json};
 use super::change_recorder::{ChangeRecorder, UndoStep, undo_all};
 use super::history::HistoryEntry;
 use crate::core::{CoreEnvironment, RequestHandler};
+use crate::dialect_conversion::DialectChangeReport;
 use crate::model::{Diagram, Id};
 use crate::operations::{ChangeTracker, OPERATION_TYPES, OperationContext, find_operation};
 use crate::protocol::{CoreFailure, ErrorCode};
@@ -131,11 +132,14 @@ fn require_operations(value: Option<&Value>) -> Result<&Vec<Value>, CoreFailure>
     Ok(operations)
 }
 
-/// The step `apply_as_one_step` added: whether the issues changed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// The step `apply_as_one_step` added: whether the issues changed and what a `dialect.change`
+/// in it did.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppliedStep {
     /// `issues_changed` of the `apply` result.
     pub issues_changed: bool,
+    /// `dialect_change` of the `apply` result, left out when the batch changed no dialect.
+    pub dialect_change: Option<DialectChangeReport>,
 }
 
 /// Runs the operations as one undo step and announces the change. `apply` and, later, the
@@ -151,6 +155,7 @@ pub fn apply_as_one_step(
     let batch = run_operations(document, operations, &mut || environment.new_id(), &[])?;
     let touched = batch.change.touched().to_vec();
     let schema_changed = batch.change.is_schema_changed();
+    let dialect_change = batch.change.dialect_change().cloned();
     state.history.record(HistoryEntry {
         label: label.to_string(),
         merge_key,
@@ -161,7 +166,10 @@ pub fn apply_as_one_step(
         schema_changed,
     });
     let issues_changed = state.commit_change(&touched, schema_changed, environment);
-    Ok(AppliedStep { issues_changed })
+    Ok(AppliedStep {
+        issues_changed,
+        dialect_change,
+    })
 }
 
 fn apply_request(
@@ -188,10 +196,14 @@ fn apply_request(
     };
     let operations = require_operations(payload.get("ops"))?;
     let applied = apply_as_one_step(state, environment, label, merge_key, operations)?;
-    Ok(json!({
+    let mut result = json!({
         "revision": state.revision,
         "issues_changed": applied.issues_changed,
-    }))
+    });
+    if let Some(report) = applied.dialect_change {
+        result["dialect_change"] = json!(report);
+    }
+    Ok(result)
 }
 
 fn undo_request(

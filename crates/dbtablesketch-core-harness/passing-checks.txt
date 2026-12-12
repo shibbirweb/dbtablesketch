@@ -1,5 +1,8 @@
+DB-14.2 dialect.change converts types, defaults and enums both ways, reports columns without an exact match and is one undo step
+IX-02.2 a second primary key definition in a table fails with conflict and changes nothing
 a batch is all or nothing: a failing operation takes back the ones before it
 a new change after undo clears redo, and history labels name the next steps
+a new table without a color takes the default table color: auto gives the next palette color in turn
 a newer format_version opens read-only with a warning; apply, undo, redo and serialize fail with unsupported
 adding an object with an id that is taken fails with conflict and changes nothing
 an operation on an id that does not exist fails with not_found and changes nothing
@@ -8,6 +11,9 @@ an unknown request type is refused with invalid_request
 another protocol version is refused with invalid_request
 apply announces changed, history and dirty before its response, one revision per change
 apply without operations fails with invalid_request
+check.add adds a check to a column; undo restores the diagram and redo applies it again
+check.delete deletes a column check; undo restores the diagram and redo applies it again
+check.update changes a check's expression; undo restores the diagram and redo applies it again
 close ends the session, so later requests fail with no_document
 column.add gives a column without a type the diagram's default column type (CO-18.2); undo restores the diagram and redo applies it again
 column.add inserts a column at an index, filling defaults; undo restores the diagram and redo applies it again
@@ -15,7 +21,17 @@ column.delete deletes a column with its index parts and relationships; undo rest
 column.move moves a column to another index; undo restores the diagram and redo applies it again
 column.update changes a column's fields; undo restores the diagram and redo applies it again
 concurrent requests are answered with their own ids
+deleting an enum that columns still use fails with conflict and changes nothing
+diagram.summary gives the name, dialect, read-only state and object counts, and follows renames
+diagram.update renames the diagram; undo restores the diagram and redo applies it again
+enum.add adds an enum with its values; undo restores the diagram and redo applies it again
+enum.delete deletes an unused enum; undo restores the diagram and redo applies it again
+enum.update changes an enum's values; undo restores the diagram and redo applies it again
 hello answers with the protocol version, the core kind and its capabilities
+index.add adds an index; undo restores the diagram and redo applies it again
+index.delete deletes an index; undo restores the diagram and redo applies it again
+index.move moves an index to another position; undo restores the diagram and redo applies it again
+index.update makes an index unique and names it; undo restores the diagram and redo applies it again
 new refuses an unknown dialect with invalid_request
 new starts an empty diagram in our file format with the dialect's defaults
 new without settings draws lines with crow's foot ends, as the design preview does (RL-10)
@@ -24,8 +40,12 @@ open refuses a diagram file that breaks the format with parse_error
 open refuses bytes that are not JSON with parse_error
 requests that need a diagram fail with no_document before new or open
 responses carry the protocol version, the request id and a revision
+schema.add adds a schema; undo restores the diagram and redo applies it again
+schema.delete deletes a schema and moves its tables to the default schema; undo restores the diagram and redo applies it again
+schema.update renames a schema; undo restores the diagram and redo applies it again
 serialize clears dirty, and the next change sets it again
 serialize with mark_saved false returns the bytes for a draft and leaves dirty set
+settings.update changes the line notation; undo restores the diagram and redo applies it again
 stats counts tables, columns and relationships
 table.add adds a table with its columns at a position, filling defaults; undo restores the diagram and redo applies it again
 table.delete deletes a table with its relationships and layout; undo restores the diagram and redo applies it again

@@ -4,16 +4,18 @@
 
 use std::collections::HashSet;
 
+use crate::dialect_conversion::DialectChangeReport;
 use crate::editing::ChangeRecorder;
 use crate::model::{Diagram, Id};
 
-/// The ids a batch touched, in the order they were first touched, and whether the schema
-/// changed (a layout change alone does not).
+/// The ids a batch touched, in the order they were first touched, whether the schema changed (a
+/// layout change alone does not) and what the batch's last `dialect.change` did.
 #[derive(Debug, Default)]
 pub struct ChangeTracker {
     touched: Vec<Id>,
     seen: HashSet<Id>,
     schema_changed: bool,
+    dialect_change: Option<DialectChangeReport>,
 }
 
 impl ChangeTracker {
@@ -45,6 +47,16 @@ impl ChangeTracker {
     /// Whether the batch changed the schema.
     pub fn is_schema_changed(&self) -> bool {
         self.schema_changed
+    }
+
+    /// Keeps what a `dialect.change` did, for `apply`'s result; a later one in the batch wins.
+    pub fn set_dialect_change(&mut self, report: DialectChangeReport) {
+        self.dialect_change = Some(report);
+    }
+
+    /// What the batch's last `dialect.change` did, if it had one.
+    pub fn dialect_change(&self) -> Option<&DialectChangeReport> {
+        self.dialect_change.as_ref()
     }
 }
 
