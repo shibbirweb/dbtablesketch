@@ -67,6 +67,30 @@ the docs of the same version.
 | Promotional video | Safari mockup as poster | later, when a video exists |
 | Footer | plain links | logo and tagline, GitHub, Product, Docs, Community columns |
 
+Landing page for the first beta (`0.1.0-beta.1`, owner 2026-12-12: build
+WS-02 now, saying only what works today). Each section above is kept, with
+what the static mode editor does today:
+
+- Hero: Open the app, and Self-host opens
+  `docs/self-hosting/static-mode-on-github-pages` (Docker and binaries come
+  with Phase 1b). The page still says the project is in development.
+- How it works: SQL (MySQL, MariaDB, PostgreSQL, SQL Server, SQLite and
+  their hosted dumps) and our JSON in; SQL, JSON, DBML and images out, as
+  far as the real editor writes them today.
+- Two ways to design: draw on the canvas, or import a schema (paste or drop
+  a SQL dump). Code mode replaces the second when it ships.
+- Quick start: Browser, GitHub Pages (the guide's commands) and AI (the
+  Install with AI prompt of the getting started page).
+- Works with: only the databases and formats above.
+- Features: six cards of working features (canvas editor, import and
+  export, saving on this device, schema checks, large diagrams, keyboard
+  and themes); Teams and AI and MCP come back when they ship.
+- Numbers: databases, import formats and export formats, each linking to
+  the section that lists them; keyboard shortcuts joins with its generated
+  docs page (1.0.0, WS-03.4).
+- Animations are CSS only (no new packages), off under reduced motion; the
+  page loads nothing from other sites.
+
 The look is our own (D16, 2026-11-30), not SendMock's: database tables on a
 canvas grid. The component column above was written for the SendMock look
 and is revisited when WS-02 builds these sections; each section should show
