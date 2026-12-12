@@ -6,6 +6,7 @@ use super::{Color, Id};
 
 /// A named area that holds tables and notes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(deny_unknown_fields)]
 pub struct Group {
     /// The group's id.

@@ -9,6 +9,7 @@ pub type NoteColor = String;
 
 /// The text size of a note.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
 pub enum FontSize {
     /// Small.
@@ -23,6 +24,7 @@ pub enum FontSize {
 
 /// A sticky note on the canvas.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(deny_unknown_fields)]
 pub struct Note {
     /// The note's id.

@@ -51,5 +51,8 @@ packages/core-protocol/fixtures/catalog/
 # Auto layout cases, written by auto-layout-fixtures.test.ts exactly as autoLayoutOperations returns them.
 packages/core-protocol/fixtures/auto-layout/
 
+# Protocol types, written by ts-rs from the Rust core's types exactly as it generates them (CR-03.13).
+packages/core-protocol/src/generated/
+
 # The split-plan-skill, vendored as its installer copies it (update with the installer, never by hand).
 .claude/skills/

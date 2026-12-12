@@ -26,6 +26,8 @@ export default tseslint.config(
       "website/content/",
       "website/next-env.d.ts",
       ".claude/skills/",
+      // Written by ts-rs from the Rust core's types (CR-03.13).
+      "packages/core-protocol/src/generated/",
     ],
   },
   js.configs.recommended,

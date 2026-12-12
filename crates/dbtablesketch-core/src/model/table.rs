@@ -6,6 +6,7 @@ use super::{Color, Id};
 
 /// A table with its columns, indexes, checks and sample records.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(deny_unknown_fields)]
 pub struct Table {
     /// The table's id.
@@ -39,6 +40,7 @@ pub struct Table {
 
 /// A number or a word in a type's params, as in `varchar(120)` or `datetime(fsp)`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(untagged)]
 pub enum TypeParameter {
     /// A number such as the `120` of `varchar(120)`.
@@ -49,6 +51,7 @@ pub enum TypeParameter {
 
 /// A column's type: a named enum, or a type from the dialect's catalog (or a custom name).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(untagged, deny_unknown_fields)]
 pub enum ColumnType {
     /// A named enum of the diagram.
@@ -68,12 +71,14 @@ pub enum ColumnType {
         array_dims: u32,
         /// The values of an inline enum or set type, left out for other types.
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "typescript", ts(optional))]
         values: Option<Vec<String>>,
     },
 }
 
 /// A column's default value.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ColumnDefault {
     /// A string literal.
@@ -102,6 +107,7 @@ pub enum ColumnDefault {
 
 /// An identity column's seed and increment.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(deny_unknown_fields)]
 pub struct Identity {
     /// The first value.
@@ -112,6 +118,7 @@ pub struct Identity {
 
 /// A table column.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(deny_unknown_fields)]
 pub struct Column {
     /// The column's id.
@@ -145,6 +152,7 @@ pub struct Column {
 
 /// The sort order of an index part.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
 pub enum SortOrder {
     /// Ascending.
@@ -155,6 +163,7 @@ pub enum SortOrder {
 
 /// One part of an index: a column or an expression.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(untagged, deny_unknown_fields)]
 pub enum IndexPart {
     /// A column.
@@ -164,8 +173,10 @@ pub enum IndexPart {
         /// The sort order.
         order: SortOrder,
         /// A MySQL prefix length: the first characters (bytes for binary types) the index reads.
-        /// Left out when the whole value is indexed.
+        /// Left out when the whole value is indexed; PostgreSQL has none and leaves it out on
+        /// export.
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "typescript", ts(optional))]
         length: Option<f64>,
     },
     /// An expression.
@@ -179,6 +190,7 @@ pub enum IndexPart {
 
 /// What an index enforces.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
 pub enum IndexKind {
     /// A plain index.
@@ -191,6 +203,7 @@ pub enum IndexKind {
 
 /// A table index.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(deny_unknown_fields)]
 pub struct Index {
     /// The index's id.
@@ -211,6 +224,7 @@ pub struct Index {
 
 /// A check constraint.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(deny_unknown_fields)]
 pub struct Check {
     /// The check's id.
@@ -224,6 +238,7 @@ pub struct Check {
 
 /// One cell of a sample record.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(untagged, deny_unknown_fields)]
 pub enum RecordValue {
     /// `NULL`.
@@ -243,6 +258,7 @@ pub enum RecordValue {
 
 /// Sample rows of a table.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(deny_unknown_fields)]
 pub struct Records {
     /// The ids of the columns the rows fill, in order.

@@ -6,6 +6,7 @@ use super::{Color, Id};
 
 /// How many rows of each end a relationship links.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
 pub enum RelationshipKind {
     /// Many `from` rows to one `to` row.
@@ -18,6 +19,7 @@ pub enum RelationshipKind {
 
 /// What happens to referencing rows when the referenced row is deleted or updated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
 pub enum ReferentialAction {
     /// `CASCADE`.
@@ -34,6 +36,7 @@ pub enum ReferentialAction {
 
 /// One end of a relationship: a table and its columns.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(deny_unknown_fields)]
 pub struct RelationshipEnd {
     /// The table's id.
@@ -44,6 +47,7 @@ pub struct RelationshipEnd {
 
 /// A relationship (foreign key) between two tables.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(deny_unknown_fields)]
 pub struct Relationship {
     /// The relationship's id.
