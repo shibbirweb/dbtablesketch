@@ -1,5 +1,7 @@
-//! `catalog.get`, and `clipboard.copy` on the file format fixtures, checked against what the
-//! TypeScript core answers (`tool-requests.ts`, `type-catalog/`, `clipboard.ts`, `write-dbml.ts`).
+//! `catalog.get`, `layout.auto`'s refusals and undo step, and `clipboard.copy` on the file format
+//! fixtures, checked against what the TypeScript core answers (`tool-requests.ts`,
+//! `type-catalog/`, `clipboard.ts`, `write-dbml.ts`). The layout itself is checked on the shared
+//! cases in `tests/auto_layout_fixtures.rs`.
 
 use serde_json::{Value, json};
 
@@ -248,4 +250,165 @@ fn catalog_get_gives_empty_lists_for_sql_server_and_sqlite() {
             json!({ "dialect": dialect, "types": [], "functions": [] })
         );
     }
+}
+
+const EMPTY_FILE: &str =
+    include_str!("../../../../packages/file-format/fixtures/valid/empty.dbts.json");
+const LAYOUT_LABEL: &str = "Reset all positions";
+
+fn layout_auto_error(session: &mut ClipboardSession, payload: Value) -> Value {
+    let response = session.send("layout.auto", payload);
+    assert_eq!(
+        response["ok"],
+        json!(false),
+        "layout.auto fails: {response}"
+    );
+    response["error"].clone()
+}
+
+#[test]
+fn layout_auto_needs_an_editable_diagram() {
+    let payload = json!({ "scope": "all", "label": LAYOUT_LABEL });
+    let mut session = ClipboardSession::without_document();
+    let error = layout_auto_error(&mut session, payload.clone());
+    assert_eq!(error["code"], json!("no_document"));
+    let mut session = ClipboardSession::with_file(NEWER_DIAGRAM_FILE);
+    let error = layout_auto_error(&mut session, payload);
+    assert_eq!(error["code"], json!("unsupported"));
+}
+
+#[test]
+fn layout_auto_lays_out_scope_all_only() {
+    let mut session = ClipboardSession::with_file(BLOG_FILE);
+    for scope in [
+        json!({ "ids": [USERS_TABLE_ID] }),
+        json!("some"),
+        Value::Null,
+    ] {
+        let error = layout_auto_error(
+            &mut session,
+            json!({ "scope": scope, "label": LAYOUT_LABEL }),
+        );
+        assert_eq!(
+            error,
+            json!({
+                "code": "unsupported",
+                "message": "layout.auto lays out the whole diagram only (scope all)",
+            })
+        );
+    }
+    let error = layout_auto_error(&mut session, json!({ "label": LAYOUT_LABEL }));
+    assert_eq!(error["code"], json!("unsupported"));
+}
+
+#[test]
+fn layout_auto_needs_a_label() {
+    let mut session = ClipboardSession::with_file(BLOG_FILE);
+    for payload in [
+        json!({ "scope": "all" }),
+        json!({ "scope": "all", "label": null }),
+        json!({ "scope": "all", "label": 1 }),
+    ] {
+        let error = layout_auto_error(&mut session, payload);
+        assert_eq!(
+            error,
+            json!({
+                "code": "invalid_request",
+                "message": "layout.auto needs a label for the undo history",
+            })
+        );
+    }
+}
+
+#[test]
+fn layout_auto_takes_a_snap_step_above_0_or_none() {
+    let mut session = ClipboardSession::with_file(BLOG_FILE);
+    for snap_step in [json!(0), json!(-12), json!("12"), json!(true), json!([12])] {
+        let error = layout_auto_error(
+            &mut session,
+            json!({ "scope": "all", "label": LAYOUT_LABEL, "snap_step": snap_step }),
+        );
+        assert_eq!(
+            error,
+            json!({
+                "code": "invalid_request",
+                "message": "snap_step must be a number above 0 or null",
+            })
+        );
+    }
+    for (snap_step, revision) in [(json!(null), 1), (json!(12), 2), (json!(0.5), 3)] {
+        let response = session.send(
+            "layout.auto",
+            json!({ "scope": "all", "label": LAYOUT_LABEL, "snap_step": snap_step }),
+        );
+        assert_eq!(
+            response["result"],
+            json!({ "revision": revision }),
+            "{response}"
+        );
+    }
+}
+
+#[test]
+fn layout_auto_changes_nothing_in_a_diagram_without_tables() {
+    let mut session = ClipboardSession::with_file(EMPTY_FILE);
+    let response = session.send(
+        "layout.auto",
+        json!({ "scope": "all", "label": LAYOUT_LABEL }),
+    );
+    assert_eq!(response["result"], json!({ "revision": 0 }), "{response}");
+    let undo = session.send("undo", json!({}));
+    assert_eq!(undo["ok"], json!(false), "nothing to undo: {undo}");
+}
+
+#[test]
+fn layout_auto_is_one_undo_step_named_by_its_label() {
+    let mut session = ClipboardSession::with_file(BLOG_FILE);
+    let request = json!({
+        "v": 1, "id": 99, "type": "layout.auto",
+        "payload": { "scope": "all", "label": LAYOUT_LABEL, "snap_step": 12 },
+    });
+    let messages = session
+        .core
+        .handle_message(&request, &mut session.environment);
+    let history = messages
+        .iter()
+        .find(|message| message["event"] == json!("history"))
+        .expect("a history event");
+    assert_eq!(
+        history["payload"]["undo_label"],
+        json!(LAYOUT_LABEL),
+        "{history}"
+    );
+    let undo = session.send("undo", json!({}));
+    assert_eq!(undo["ok"], json!(true), "{undo}");
+    let undo_again = session.send("undo", json!({}));
+    assert_eq!(
+        undo_again["ok"],
+        json!(false),
+        "one step only: {undo_again}"
+    );
+}
+
+#[test]
+fn javascript_round_rounds_halves_up_as_math_round_does() {
+    use super::tidy_layout::javascript_round;
+    let cases = [
+        (2.5, 3.0),
+        (-2.5, -2.0),
+        (-0.5, 0.0),
+        (-0.4, 0.0),
+        (0.499_999_999_999_999_94, 0.0),
+        (1.499_999_999_999_999_8, 1.0),
+        (4_503_599_627_370_497.0, 4_503_599_627_370_497.0),
+        (-7.5, -7.0),
+        (7.49, 7.0),
+    ];
+    for (value, rounded) in cases {
+        assert_eq!(javascript_round(value), rounded, "Math.round({value})");
+    }
+    assert!(
+        javascript_round(-0.2).is_sign_positive(),
+        "zero is written as 0"
+    );
 }

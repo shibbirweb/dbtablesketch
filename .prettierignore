@@ -48,5 +48,8 @@ packages/core-protocol/fixtures/export/
 # Catalogs, written by catalog-fixtures.test.ts exactly as typeCatalog returns them.
 packages/core-protocol/fixtures/catalog/
 
+# Auto layout cases, written by auto-layout-fixtures.test.ts exactly as autoLayoutOperations returns them.
+packages/core-protocol/fixtures/auto-layout/
+
 # The split-plan-skill, vendored as its installer copies it (update with the installer, never by hand).
 .claude/skills/

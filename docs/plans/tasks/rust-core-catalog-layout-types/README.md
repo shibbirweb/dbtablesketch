@@ -71,7 +71,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 - [x] Plan drafted 2026-12-13.
 - [x] Part 1 catalog.get (2026-12-13)
-- [ ] Part 2 layout.auto (CR-03.10, CR-03.3)
+- [x] Part 2 layout.auto (CR-03.10, CR-03.3) (2026-12-13)
 - [ ] Part 3 ts-rs setup and model types (CR-03.13)
 - [ ] Part 4 Operations, render, catalog and palette types
 - [ ] Part 5 Request, event and envelope types
@@ -83,13 +83,14 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D3 (2026-12-13, adviser): `ts-rs` behind an optional `typescript` feature. Reason: the WebAssembly modules (D11) must not carry it; the generation runs as a test with the feature on.
 - D4 (2026-12-13, adviser): every part on Opus. Reason: layout parity within a pixel and exact type shapes are subtle.
 - D5 (2026-12-13, part 1): `tests/catalog_fixtures.rs` compares the core's `catalog.get` answer with the file as parsed JSON, and checks the text byte for byte on `type_catalog(dialect)` (the `Serialize` struct) written as `JSON.stringify(catalog, null, 1)`. Reason: the core's answers are `serde_json::Value` maps without `preserve_order`, so their keys come out sorted; the struct keeps the TypeScript field order, which the `ts-rs` parts build on.
+- D6 (2026-12-13, part 2): the auto layout fixtures compare operations from `auto_layout_operations` (public in `tools`) on the parsed document, and the files are checked byte for byte on the TypeScript side only; the 200-table case is generated with the seeded generator in the TypeScript test (not `tests/e2e/canvas-diagrams.ts`, which imports Playwright). Reason: the Rust side's numbers are compared as numbers (positions within 1 pixel, CR-03.10), and a Vitest file cannot import the Playwright helpers.
+- D7 (2026-12-13, part 2): the CR-03.3 harness test now also fails when any check is skipped, and its title says so. Reason: CR-03.3 asks for no skipped check, and the core now reports every capability the suite needs.
 
 ## Handoff
 
-- Done: part 1. `catalog.get` in `crates/dbtablesketch-core/src/tools/catalog_get.rs`, first in `TOOL_REQUESTS` (`catalog.get`, `clipboard.copy`; part 2 adds `layout.auto` between them, the TypeScript order). The dialect error lists `Dialect::ALL` (new, `model/diagram.rs`) by its serde names. `type_catalog/mod.rs` now holds `DialectCatalog { dialect, types, functions }` entries, `catalog_functions(dialect)` and `type_catalog(dialect) -> TypeCatalog` (`Serialize`, TypeScript field order); `MYSQL_FUNCTIONS` and `POSTGRESQL_FUNCTIONS` sit at the end of the dialect files; `CatalogType`, `TypeParam`, `TypeFamily`, `TypeAttribute` derive `Serialize` (`is_listed` written only when false). Shared fixtures in `packages/core-protocol/fixtures/catalog/` (five dialects, README, in `.prettierignore`), written and checked by `apps/web/src/lib/core/ts-core/type-catalog/catalog-fixtures.test.ts` (`WRITE_CATALOG_FIXTURES=1`) and checked by `crates/dbtablesketch-core/tests/catalog_fixtures.rs` (D5). Unit tests in `src/tools/tests.rs`: the invalid dialect error, MariaDB equal to MySQL, the type JSON shape, SQL Server and SQLite empty. `passing-checks.txt` 114 to 115 lines; of the 116 conformance checks only the `layout.auto` one is left skipped.
-- Found: Known fact 4 was off: the `unknown_type` catalog check already passed natively and was listed, so only the `catalog.get` check was added.
-- Left: parts 2 to 5.
-- Decisions: D1 to D5.
-- Files: the ones above and this README.
+- Done: part 2. `layout.auto` in `crates/dbtablesketch-core/src/tools/layout_auto.rs` (registered in `TOOL_REQUESTS` between `catalog.get` and `clipboard.copy`; refusals and messages as the TypeScript core, `apply_as_one_step` only when there are operations). `tools/auto_layout.rs`: `auto_layout_operations(document, view, snap_step) -> Vec<Value>`, public as `dbtablesketch_core::tools::auto_layout_operations`. `tools/tidy_layout.rs` (public module): `tidy_layout(&LayoutInput) -> LayoutResult`, ported function by function (`columns_by_reference`, `ordered_columns`, `place_columns`, `add_link`), insertion order kept with index lists, plus `javascript_round` (exact `Math.round`, zero as `+0`). Shared cases in `packages/core-protocol/fixtures/auto-layout/` (11 files, `{ document, view: { show_comments }, snap_step, operations }`, README, in `.prettierignore`), written and checked by `apps/web/src/lib/core/ts-core/auto-layout-fixtures.test.ts` (`WRITE_AUTO_LAYOUT_FIXTURES=1`, a seeded generator for the generated cases) and checked by `crates/dbtablesketch-core/tests/auto_layout_fixtures.rs` (two `// AC: CR-03.10` tests: every case's operations, positions within 1 pixel, also sent through `layout.auto`; the 200-table case timed against `autoLayout` in `performance-budgets.json`). Every case matches exactly (difference 0). Timing on the laptop in a debug build: 141 ms for 200 tables (budget 500 ms), of which the layout itself is about 3.5 ms and the rest the existing apply and commit path. Unit tests in `src/tools/tests.rs`: each refusal, the empty diagram, one named undo step, `javascript_round`. `passing-checks.txt` 115 to 116 lines: all 116 conformance checks pass natively, none skipped; the harness test (CR-03.3) now fails on a skipped check (D7). `bun scripts/acceptance.ts`: CR-03 12 of 13 criteria have tests (CR-03.13 left for part 3).
+- Left: parts 3 to 5.
+- Decisions: D1 to D7.
+- Files: the ones above, `crates/dbtablesketch-core-harness/tests/native-rust-core.test.ts`, `src/tools/mod.rs` and this README.
 - Pull request: #693 (draft).
 - Open questions: none.

@@ -57,6 +57,7 @@ index.delete deletes an index; undo restores the diagram and redo applies it aga
 index.get lists every table, group and note with its name, position and size
 index.move moves an index to another position; undo restores the diagram and redo applies it again
 index.update makes an index unique and names it; undo restores the diagram and redo applies it again
+layout.auto lays every table out as one change; undo restores every position, redo applies it again, and scope ids is refused with unsupported
 layout.bend sets a relationship line's bend point (RL-09.2); undo restores the diagram and redo applies it again
 layout.collapse collapses tables; undo restores the diagram and redo applies it again
 layout.flow puts the flow back; an entry left with nothing is removed (RL-04.2); undo restores the diagram and redo applies it again
