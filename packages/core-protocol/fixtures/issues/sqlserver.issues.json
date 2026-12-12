@@ -1,0 +1,10 @@
+{
+  "errors": [],
+  "warnings": [
+    {
+      "code": "index_name_too_long",
+      "message": "Index zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz in table posts is longer than 128 characters",
+      "object_ids": ["t-posts", "i-posts-long"]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+# Schema issue fixtures
+
+Shared documents for validation (CR-03.4, EX-12.1, EX-12.4): both cores'
+tests open every `<case>.dbts.json` here and must report exactly the
+issues in `<case>.issues.json` (the `issues` event's `{ errors, warnings }`,
+each issue with its code, message, object ids and, for
+`id_column_without_relationship`, its suggested link).
+
+- TypeScript: `apps/web/src/lib/core/ts-core/validation/issue-fixtures.test.ts`
+- Rust: `crates/dbtablesketch-core/tests/validation_issue_fixtures.rs`
+
+Each case is the conformance suite's blog diagram with changes. Together
+they report every rule's code at least once, and `clean` reports none.
+
+| Case | What it covers |
+| --- | --- |
+| `clean` | The blog, no issues |
+| `missing-references` | Every reference that points nowhere: schemas, groups, enums, index parts, records, relationship ends, notes |
+| `duplicate-names` | Tables and columns named alike (case and spaces ignored, other schemas apart), a primary key set twice, relationship ends of different lengths |
+| `relationship-warnings` | Type mismatches (aliases and case count as the same type), targets that are not unique, optional ends both ways, many-to-many skipped |
+| `mysql-types` | Index names over 64 UTF-16 units, unknown types, enums without values (inline, a set, a named enum) |
+| `sqlserver` | No type catalog, the 128 character limit |
+| `sqlite` | No type catalog, no limit |
+| `preview-warnings` | Unlinked `<name>_id` columns with their suggested links (plural forms, `parent_id`, case-sensitive names), foreign keys without an index, one-to-one keys that are not unique |
+
+To change a case, change its document, run the TypeScript rules on it
+(`validateDocument`) and write their result as the `.issues.json` file;
+then both tests must pass.

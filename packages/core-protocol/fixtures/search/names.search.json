@@ -1,0 +1,897 @@
+[
+  {
+    "query": "id",
+    "limit": 30,
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-archive-id",
+        "table_id": "t-users-archive",
+        "name": "id",
+        "score": 0.98,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-cafe-id",
+        "table_id": "t-cafe",
+        "name": "id",
+        "score": 0.98,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-customers-id",
+        "table_id": "t-customers",
+        "name": "id",
+        "score": 0.98,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-packages-id",
+        "table_id": "t-packages",
+        "name": "id",
+        "score": 0.98,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-posts-id",
+        "table_id": "t-posts",
+        "name": "id",
+        "score": 0.98,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-uber-id",
+        "table_id": "t-uber",
+        "name": "id",
+        "score": 0.98,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-id",
+        "table_id": "t-users",
+        "name": "id",
+        "score": 0.98,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-upper-id",
+        "table_id": "t-users-upper",
+        "name": "Id",
+        "score": 0.98,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-user-id",
+        "table_id": "t-user",
+        "name": "ID",
+        "score": 0.98,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-uber-user",
+        "table_id": "t-uber",
+        "name": "über_id",
+        "score": 0.676,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-archive-user",
+        "table_id": "t-users-archive",
+        "name": "user_id",
+        "score": 0.676,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-posts-user",
+        "table_id": "t-posts",
+        "name": "user_id",
+        "score": 0.676,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-user-index",
+        "table_id": "t-user",
+        "name": "İndex_no",
+        "score": 0.366,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "a",
+    "limit": 100,
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-cafe",
+        "table_id": "t-cafe",
+        "name": "café",
+        "score": 0.696
+      },
+      {
+        "kind": "table",
+        "id": "t-packages",
+        "table_id": "t-packages",
+        "name": "📦 packages",
+        "score": 0.686
+      },
+      {
+        "kind": "table",
+        "id": "t-users-archive",
+        "table_id": "t-users-archive",
+        "name": "users_archive",
+        "score": 0.682
+      },
+      {
+        "kind": "column",
+        "id": "c-users-email",
+        "table_id": "t-users",
+        "name": "email",
+        "score": 0.68,
+        "column_type": "varchar(255)"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-upper-email",
+        "table_id": "t-users-upper",
+        "name": "Email",
+        "score": 0.68,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-cafe-name",
+        "table_id": "t-cafe",
+        "name": "Café_name",
+        "score": 0.677,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-cafe-rank",
+        "table_id": "t-cafe",
+        "name": "cafe_rank",
+        "score": 0.677,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-packages-status",
+        "table_id": "t-packages",
+        "name": "package_status",
+        "score": 0.672,
+        "column_type": "package_status[]"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-upper-name",
+        "table_id": "t-users-upper",
+        "name": "user_name",
+        "score": 0.672,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "user",
+    "limit": 20,
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-user",
+        "table_id": "t-user",
+        "name": "user",
+        "score": 1
+      },
+      {
+        "kind": "table",
+        "id": "t-users",
+        "table_id": "t-users",
+        "name": "users",
+        "score": 0.899
+      },
+      {
+        "kind": "table",
+        "id": "t-users-upper",
+        "table_id": "t-users-upper",
+        "name": "Users",
+        "score": 0.899
+      },
+      {
+        "kind": "table",
+        "id": "t-users-archive",
+        "table_id": "t-users-archive",
+        "name": "users_archive",
+        "score": 0.891
+      },
+      {
+        "kind": "column",
+        "id": "c-archive-user",
+        "table_id": "t-users-archive",
+        "name": "user_id",
+        "score": 0.879,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-posts-user",
+        "table_id": "t-posts",
+        "name": "user_id",
+        "score": 0.879,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-upper-name",
+        "table_id": "t-users-upper",
+        "name": "user_name",
+        "score": 0.877,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "  USER  ",
+    "limit": 5,
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-user",
+        "table_id": "t-user",
+        "name": "user",
+        "score": 1
+      },
+      {
+        "kind": "table",
+        "id": "t-users",
+        "table_id": "t-users",
+        "name": "users",
+        "score": 0.899
+      },
+      {
+        "kind": "table",
+        "id": "t-users-upper",
+        "table_id": "t-users-upper",
+        "name": "Users",
+        "score": 0.899
+      },
+      {
+        "kind": "table",
+        "id": "t-users-archive",
+        "table_id": "t-users-archive",
+        "name": "users_archive",
+        "score": 0.891
+      },
+      {
+        "kind": "column",
+        "id": "c-archive-user",
+        "table_id": "t-users-archive",
+        "name": "user_id",
+        "score": 0.879,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "users.id",
+    "limit": 10,
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-users-id",
+        "table_id": "t-users",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-upper-id",
+        "table_id": "t-users-upper",
+        "name": "Id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-archive-id",
+        "table_id": "t-users-archive",
+        "name": "id",
+        "score": 0.946,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-archive-user",
+        "table_id": "t-users-archive",
+        "name": "user_id",
+        "score": 0.791,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "user.",
+    "limit": 10,
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-user-id",
+        "table_id": "t-user",
+        "name": "ID",
+        "score": 0.75,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-user-index",
+        "table_id": "t-user",
+        "name": "İndex_no",
+        "score": 0.75,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-email",
+        "table_id": "t-users",
+        "name": "email",
+        "score": 0.7,
+        "column_type": "varchar(255)"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-upper-email",
+        "table_id": "t-users-upper",
+        "name": "Email",
+        "score": 0.7,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-id",
+        "table_id": "t-users",
+        "name": "id",
+        "score": 0.7,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-upper-id",
+        "table_id": "t-users-upper",
+        "name": "Id",
+        "score": 0.7,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-upper-name",
+        "table_id": "t-users-upper",
+        "name": "user_name",
+        "score": 0.7,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-archive-id",
+        "table_id": "t-users-archive",
+        "name": "id",
+        "score": 0.696,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-archive-user",
+        "table_id": "t-users-archive",
+        "name": "user_id",
+        "score": 0.696,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "pack",
+    "limit": 5,
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-packages-status",
+        "table_id": "t-packages",
+        "name": "package_status",
+        "score": 0.872,
+        "column_type": "package_status[]"
+      },
+      {
+        "kind": "table",
+        "id": "t-packages",
+        "table_id": "t-packages",
+        "name": "📦 packages",
+        "score": 0.69
+      }
+    ]
+  },
+  {
+    "query": "📦",
+    "limit": 5,
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-packages",
+        "table_id": "t-packages",
+        "name": "📦 packages",
+        "score": 0.891
+      }
+    ]
+  },
+  {
+    "query": "📦s",
+    "limit": 5,
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-packages",
+        "table_id": "t-packages",
+        "name": "📦 packages",
+        "score": 0.302
+      }
+    ]
+  },
+  {
+    "query": "pkgs",
+    "limit": 5,
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-packages-status",
+        "table_id": "t-packages",
+        "name": "package_status",
+        "score": 0.333,
+        "column_type": "package_status[]"
+      },
+      {
+        "kind": "table",
+        "id": "t-packages",
+        "table_id": "t-packages",
+        "name": "📦 packages",
+        "score": 0.323
+      }
+    ]
+  },
+  {
+    "query": "café",
+    "limit": 10,
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-cafe",
+        "table_id": "t-cafe",
+        "name": "café",
+        "score": 1
+      },
+      {
+        "kind": "column",
+        "id": "c-cafe-name",
+        "table_id": "t-cafe",
+        "name": "Café_name",
+        "score": 0.877,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "cafe",
+    "limit": 10,
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-cafe-rank",
+        "table_id": "t-cafe",
+        "name": "cafe_rank",
+        "score": 0.877,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-cafe-name",
+        "table_id": "t-cafe",
+        "name": "Café_name",
+        "score": 0.338,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "über",
+    "limit": 10,
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-uber",
+        "table_id": "t-uber",
+        "name": "Über",
+        "score": 1
+      },
+      {
+        "kind": "column",
+        "id": "c-uber-user",
+        "table_id": "t-uber",
+        "name": "über_id",
+        "score": 0.879,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "İndex",
+    "limit": 5,
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-user-index",
+        "table_id": "t-user",
+        "name": "İndex_no",
+        "score": 0.879,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "顧",
+    "limit": 5,
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-customers",
+        "table_id": "t-customers",
+        "name": "顧客",
+        "score": 0.899
+      }
+    ]
+  },
+  {
+    "query": "名前",
+    "limit": 5,
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-customers-name",
+        "table_id": "t-customers",
+        "name": "名前",
+        "score": 0.98,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "SER",
+    "limit": 20,
+    "match": "contains",
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-user",
+        "table_id": "t-user",
+        "name": "user",
+        "score": 0.698
+      },
+      {
+        "kind": "table",
+        "id": "t-users",
+        "table_id": "t-users",
+        "name": "users",
+        "score": 0.697
+      },
+      {
+        "kind": "table",
+        "id": "t-users-upper",
+        "table_id": "t-users-upper",
+        "name": "Users",
+        "score": 0.697
+      },
+      {
+        "kind": "table",
+        "id": "t-users-archive",
+        "table_id": "t-users-archive",
+        "name": "users_archive",
+        "score": 0.689
+      },
+      {
+        "kind": "column",
+        "id": "c-archive-user",
+        "table_id": "t-users-archive",
+        "name": "user_id",
+        "score": 0.681,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-posts-user",
+        "table_id": "t-posts",
+        "name": "user_id",
+        "score": 0.681,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-upper-name",
+        "table_id": "t-users-upper",
+        "name": "user_name",
+        "score": 0.679,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "ü",
+    "limit": 10,
+    "match": "contains",
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-uber",
+        "table_id": "t-uber",
+        "name": "Über",
+        "score": 0.897
+      },
+      {
+        "kind": "column",
+        "id": "c-uber-user",
+        "table_id": "t-uber",
+        "name": "über_id",
+        "score": 0.876,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "pack",
+    "limit": 10,
+    "match": "contains",
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-packages-status",
+        "table_id": "t-packages",
+        "name": "package_status",
+        "score": 0.872,
+        "column_type": "package_status[]"
+      },
+      {
+        "kind": "table",
+        "id": "t-packages",
+        "table_id": "t-packages",
+        "name": "📦 packages",
+        "score": 0.69
+      }
+    ]
+  },
+  {
+    "query": "e_",
+    "limit": 10,
+    "match": "contains",
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-cafe-rank",
+        "table_id": "t-cafe",
+        "name": "cafe_rank",
+        "score": 0.676,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-packages-status",
+        "table_id": "t-packages",
+        "name": "package_status",
+        "score": 0.668,
+        "column_type": "package_status[]"
+      }
+    ]
+  },
+  {
+    "query": "users.",
+    "limit": 10,
+    "match": "qualified",
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-users-id",
+        "table_id": "t-users",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-email",
+        "table_id": "t-users",
+        "name": "email",
+        "score": 1,
+        "column_type": "varchar(255)"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-upper-id",
+        "table_id": "t-users-upper",
+        "name": "Id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-upper-email",
+        "table_id": "t-users-upper",
+        "name": "Email",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-upper-name",
+        "table_id": "t-users-upper",
+        "name": "user_name",
+        "score": 1,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "📦 packages.s",
+    "limit": 10,
+    "match": "qualified",
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-packages-size",
+        "table_id": "t-packages",
+        "name": "size",
+        "score": 1,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "id",
+    "limit": 50,
+    "match": "qualified",
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-users-id",
+        "table_id": "t-users",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-posts-id",
+        "table_id": "t-posts",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-posts-user",
+        "table_id": "t-posts",
+        "name": "user_id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-upper-id",
+        "table_id": "t-users-upper",
+        "name": "Id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-archive-id",
+        "table_id": "t-users-archive",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-archive-user",
+        "table_id": "t-users-archive",
+        "name": "user_id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-user-id",
+        "table_id": "t-user",
+        "name": "ID",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-cafe-id",
+        "table_id": "t-cafe",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-packages-id",
+        "table_id": "t-packages",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-customers-id",
+        "table_id": "t-customers",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-uber-id",
+        "table_id": "t-uber",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-uber-user",
+        "table_id": "t-uber",
+        "name": "über_id",
+        "score": 1,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "ü",
+    "limit": 10,
+    "match": "qualified",
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-uber",
+        "table_id": "t-uber",
+        "name": "Über",
+        "score": 1
+      },
+      {
+        "kind": "column",
+        "id": "c-uber-id",
+        "table_id": "t-uber",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-uber-user",
+        "table_id": "t-uber",
+        "name": "über_id",
+        "score": 1,
+        "column_type": "bigint"
+      }
+    ]
+  }
+]

@@ -1,0 +1,51 @@
+{
+  "errors": [
+    {
+      "code": "relationship_column_count",
+      "message": "Relationship r-comment-id links 1 columns to 2",
+      "object_ids": ["r-comment-id", "t-comments"]
+    }
+  ],
+  "warnings": [
+    {
+      "code": "table_without_primary_key",
+      "message": "users has no primary key",
+      "object_ids": ["t-users"]
+    },
+    {
+      "code": "foreign_key_type_mismatch",
+      "message": "posts.user_id and users.id have different types",
+      "object_ids": ["r-user-posts", "t-posts", "c-posts-user", "c-users-id"]
+    },
+    {
+      "code": "foreign_key_type_mismatch",
+      "message": "comments.tags and posts.user_id have different types",
+      "object_ids": ["r-comment-tags", "t-comments", "c-comments-tags", "c-posts-user"]
+    },
+    {
+      "code": "foreign_key_type_mismatch",
+      "message": "comments.id and posts.id have different types",
+      "object_ids": ["r-comment-id", "t-comments", "c-comments-id", "c-posts-id"]
+    },
+    {
+      "code": "relationship_target_not_unique",
+      "message": "Relationship user_posts points to columns of users that are not a primary key or unique",
+      "object_ids": ["r-user-posts", "t-users", "c-users-id"]
+    },
+    {
+      "code": "optional_mismatch",
+      "message": "Relationship user_posts is required, but its foreign key in posts is nullable",
+      "object_ids": ["r-user-posts", "c-posts-user"]
+    },
+    {
+      "code": "optional_mismatch",
+      "message": "Relationship comment_post is optional, but its foreign key in comments is not nullable",
+      "object_ids": ["r-comment-post", "c-comments-post"]
+    },
+    {
+      "code": "foreign_key_without_index",
+      "message": "comments.tags is a foreign key without an index",
+      "object_ids": ["t-comments", "c-comments-tags"]
+    }
+  ]
+}

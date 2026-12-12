@@ -1,0 +1,292 @@
+{
+  "format": "dbtablesketch",
+  "format_version": 5,
+  "id": "d-blog",
+  "name": "Blog",
+  "description": "",
+  "dialect": "postgresql",
+  "settings": {
+    "default_table_color": "auto",
+    "default_column_type": {
+      "name": "bigint",
+      "params": [],
+      "array_dims": 0
+    },
+    "comments_collapsed": false,
+    "autosave_seconds": null,
+    "relationship_style": "labels"
+  },
+  "schema": {
+    "schemas": [],
+    "enums": [
+      {
+        "id": "e-status",
+        "schema_id": "s-gone",
+        "name": "status",
+        "values": [
+          {
+            "name": "draft",
+            "comment": ""
+          }
+        ],
+        "comment": ""
+      }
+    ],
+    "tables": [
+      {
+        "id": "t-users",
+        "schema_id": "s-gone",
+        "name": "users",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": "g-gone",
+        "columns": [
+          {
+            "id": "c-users-id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "c-users-email",
+            "name": "email",
+            "type": {
+              "name": "varchar",
+              "params": [255],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "t-posts",
+        "schema_id": null,
+        "name": "posts",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "c-posts-id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "c-posts-user",
+            "name": "user_id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "c-posts-state",
+            "name": "state",
+            "type": {
+              "enum_id": "e-gone",
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-posts-user",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "c-posts-user",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-posts-ghost",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "c-posts-id",
+                "order": "asc"
+              },
+              {
+                "column_id": "c-gone-index",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": {
+          "columns": ["c-posts-id", "c-gone-record"],
+          "rows": []
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-user-posts",
+        "name": "user_posts",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-posts",
+          "column_ids": ["c-posts-user"]
+        },
+        "to": {
+          "table_id": "t-users",
+          "column_ids": ["c-users-id"]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-ghost",
+        "name": "ghost",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-posts",
+          "column_ids": ["c-gone-from"]
+        },
+        "to": {
+          "table_id": "t-gone",
+          "column_ids": ["c-gone-to"]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-self",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-users",
+          "column_ids": ["c-gone-self"]
+        },
+        "to": {
+          "table_id": "t-users",
+          "column_ids": ["c-users-id"]
+        },
+        "from_optional": false,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      }
+    ],
+    "groups": [],
+    "notes": [
+      {
+        "id": "n-loose",
+        "name": null,
+        "content": "Loose note",
+        "color": "yellow",
+        "font_size": "m",
+        "group_id": "g-gone"
+      }
+    ]
+  },
+  "layout": {
+    "tables": {
+      "t-users": {
+        "x": 0,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "t-posts": {
+        "x": 360,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      }
+    },
+    "groups": {},
+    "notes": {
+      "n-loose": {
+        "x": 0,
+        "y": 400,
+        "width": 200,
+        "height": 120
+      }
+    },
+    "relationships": {}
+  },
+  "meta": {
+    "created_at": "2026-11-29T10:00:00Z",
+    "updated_at": "2026-11-29T10:05:00Z",
+    "app_version": "0.1.0"
+  }
+}

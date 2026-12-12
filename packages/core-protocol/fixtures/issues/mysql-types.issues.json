@@ -1,0 +1,35 @@
+{
+  "errors": [],
+  "warnings": [
+    {
+      "code": "index_name_too_long",
+      "message": "Index xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀 in table posts is longer than 64 characters",
+      "object_ids": ["t-posts", "i-posts-long"]
+    },
+    {
+      "code": "unknown_type",
+      "message": "users.email uses citext, which is not a MySQL type; it is kept as a custom type",
+      "object_ids": ["t-users", "c-users-email"]
+    },
+    {
+      "code": "unknown_type",
+      "message": "posts.fancy uses fancy_type(10,fsp)[], which is not a MySQL type; it is kept as a custom type",
+      "object_ids": ["t-posts", "c-posts-fancy"]
+    },
+    {
+      "code": "enum_without_values",
+      "message": "posts.status is an enum with no values yet",
+      "object_ids": ["t-posts", "c-posts-status"]
+    },
+    {
+      "code": "enum_without_values",
+      "message": "posts.kind is an enum with no values yet",
+      "object_ids": ["t-posts", "c-posts-kind"]
+    },
+    {
+      "code": "enum_without_values",
+      "message": "posts.mood is an enum with no values yet",
+      "object_ids": ["t-posts", "c-posts-mood", "e-mood"]
+    }
+  ]
+}

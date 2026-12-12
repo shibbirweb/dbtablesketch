@@ -1,0 +1,338 @@
+//! Errors: the document is inconsistent (06-data-model.md, Validation; `error-rules.ts` in the
+//! TypeScript core).
+
+use std::collections::{HashMap, HashSet};
+
+use crate::document_lookup::{ObjectKind, collect_object_ids};
+use crate::model::{ColumnType, Diagram, Id, IndexKind, IndexPart, Table};
+
+use super::{Issue, Severity, ValidationRule, name_key};
+
+/// Groups items by a key, keeping the order in which each key first appears (a JavaScript `Map`).
+fn group_in_first_seen_order<'item, Item>(
+    items: impl IntoIterator<Item = &'item Item>,
+    key_of: impl Fn(&Item) -> String,
+) -> Vec<Vec<&'item Item>>
+where
+    Item: 'item,
+{
+    let mut positions: HashMap<String, usize> = HashMap::new();
+    let mut groups: Vec<Vec<&Item>> = Vec::new();
+    for item in items {
+        let key = key_of(item);
+        if let Some(&position) = positions.get(&key) {
+            groups[position].push(item);
+        } else {
+            positions.insert(key, groups.len());
+            groups.push(vec![item]);
+        }
+    }
+    groups
+}
+
+/// A reference to an id that does not exist, or to an object of another kind.
+pub struct MissingReference;
+
+impl ValidationRule for MissingReference {
+    fn code(&self) -> &'static str {
+        "missing_reference"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+
+    fn check(&self, document: &Diagram) -> Vec<Issue> {
+        let ids = collect_object_ids(document);
+        let is_kind = |id: &str, kind: ObjectKind| ids.get(id) == Some(&kind);
+        let mut issues = Vec::new();
+        // The ids start with the table the owner belongs to, when there is one, so the panel can
+        // locate the issue and the table shows its badge.
+        let mut report = |object_ids: Vec<Id>, missing_id: &str, what: String| {
+            issues.push(Issue::new(
+                self.code(),
+                format!("{what} points to {missing_id}, which does not exist"),
+                object_ids,
+            ));
+        };
+        for named_enum in &document.schema.enums {
+            if let Some(schema_id) = &named_enum.schema_id
+                && !is_kind(schema_id, ObjectKind::Schema)
+            {
+                report(
+                    vec![named_enum.id.clone()],
+                    schema_id,
+                    format!("Enum {}'s schema", named_enum.name),
+                );
+            }
+        }
+        for table in &document.schema.tables {
+            if let Some(schema_id) = &table.schema_id
+                && !is_kind(schema_id, ObjectKind::Schema)
+            {
+                report(
+                    vec![table.id.clone()],
+                    schema_id,
+                    format!("Table {}'s schema", table.name),
+                );
+            }
+            if let Some(group_id) = &table.group_id
+                && !is_kind(group_id, ObjectKind::Group)
+            {
+                report(
+                    vec![table.id.clone()],
+                    group_id,
+                    format!("Table {}'s group", table.name),
+                );
+            }
+            let column_ids: HashSet<&str> = table
+                .columns
+                .iter()
+                .map(|column| column.id.as_str())
+                .collect();
+            for column in &table.columns {
+                if let ColumnType::NamedEnum { enum_id, .. } = &column.column_type
+                    && !is_kind(enum_id, ObjectKind::Enum)
+                {
+                    report(
+                        vec![table.id.clone(), column.id.clone()],
+                        enum_id,
+                        format!("Column {}.{}'s enum", table.name, column.name),
+                    );
+                }
+            }
+            for index in &table.indexes {
+                for part in &index.parts {
+                    if let IndexPart::Column { column_id, .. } = part
+                        && !column_ids.contains(column_id.as_str())
+                    {
+                        report(
+                            vec![table.id.clone(), index.id.clone()],
+                            column_id,
+                            format!("An index of table {}", table.name),
+                        );
+                    }
+                }
+            }
+            let record_columns = table.records.iter().flat_map(|records| &records.columns);
+            for column_id in record_columns {
+                if !column_ids.contains(column_id.as_str()) {
+                    report(
+                        vec![table.id.clone()],
+                        column_id,
+                        format!("Table {}'s records", table.name),
+                    );
+                }
+            }
+        }
+        for relationship in &document.schema.relationships {
+            let mut relationship_ids = vec![relationship.id.clone()];
+            for end in [&relationship.from, &relationship.to] {
+                if is_kind(&end.table_id, ObjectKind::Table)
+                    && !relationship_ids[1..].contains(&end.table_id)
+                {
+                    relationship_ids.push(end.table_id.clone());
+                }
+            }
+            for end in [&relationship.from, &relationship.to] {
+                let Some(table) = document
+                    .schema
+                    .tables
+                    .iter()
+                    .find(|candidate| candidate.id == end.table_id)
+                else {
+                    report(
+                        relationship_ids.clone(),
+                        &end.table_id,
+                        "A relationship".to_string(),
+                    );
+                    continue;
+                };
+                for column_id in &end.column_ids {
+                    if !table.columns.iter().any(|column| column.id == *column_id) {
+                        report(
+                            relationship_ids.clone(),
+                            column_id,
+                            "A relationship".to_string(),
+                        );
+                    }
+                }
+            }
+        }
+        for note in &document.schema.notes {
+            if let Some(group_id) = &note.group_id
+                && !is_kind(group_id, ObjectKind::Group)
+            {
+                report(
+                    vec![note.id.clone()],
+                    group_id,
+                    "A note's group".to_string(),
+                );
+            }
+        }
+        issues
+    }
+}
+
+/// Two tables of one schema with the same name, ignoring case.
+pub struct DuplicateTableName;
+
+impl ValidationRule for DuplicateTableName {
+    fn code(&self) -> &'static str {
+        "duplicate_table_name"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+
+    fn check(&self, document: &Diagram) -> Vec<Issue> {
+        let by_name = group_in_first_seen_order(&document.schema.tables, |table: &Table| {
+            format!(
+                "{}\u{0}{}",
+                table.schema_id.as_deref().unwrap_or(""),
+                name_key(&table.name)
+            )
+        });
+        by_name
+            .into_iter()
+            .filter(|tables| tables.len() > 1)
+            .map(|tables| {
+                Issue::new(
+                    self.code(),
+                    format!("{} tables are named {}", tables.len(), tables[0].name),
+                    tables.iter().map(|table| table.id.clone()).collect(),
+                )
+            })
+            .collect()
+    }
+}
+
+/// Two columns of one table with the same name, ignoring case.
+pub struct DuplicateColumnName;
+
+impl ValidationRule for DuplicateColumnName {
+    fn code(&self) -> &'static str {
+        "duplicate_column_name"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+
+    fn check(&self, document: &Diagram) -> Vec<Issue> {
+        let mut issues = Vec::new();
+        for table in &document.schema.tables {
+            let by_name =
+                group_in_first_seen_order(&table.columns, |column| name_key(&column.name));
+            for columns in by_name.into_iter().filter(|columns| columns.len() > 1) {
+                let mut object_ids = vec![table.id.clone()];
+                object_ids.extend(columns.iter().map(|column| column.id.clone()));
+                issues.push(Issue::new(
+                    self.code(),
+                    format!(
+                        "Table {} has {} columns named {}",
+                        table.name,
+                        columns.len(),
+                        columns[0].name
+                    ),
+                    object_ids,
+                ));
+            }
+        }
+        issues
+    }
+}
+
+/// A table that flags primary key columns and has a primary index too, or more than one of them.
+pub struct MultiplePrimaryKeys;
+
+impl ValidationRule for MultiplePrimaryKeys {
+    fn code(&self) -> &'static str {
+        "multiple_primary_keys"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+
+    fn check(&self, document: &Diagram) -> Vec<Issue> {
+        document
+            .schema
+            .tables
+            .iter()
+            .filter_map(|table| {
+                let flagged = table
+                    .columns
+                    .iter()
+                    .filter(|column| column.primary_key)
+                    .map(|column| column.id.clone());
+                let primary_indexes = table
+                    .indexes
+                    .iter()
+                    .filter(|index| index.kind == IndexKind::Primary)
+                    .map(|index| index.id.clone());
+                let key_ids: Vec<Id> = flagged.chain(primary_indexes).collect();
+                if key_ids.len() <= 1 {
+                    return None;
+                }
+                let mut object_ids = vec![table.id.clone()];
+                object_ids.extend(key_ids);
+                Some(Issue::new(
+                    self.code(),
+                    format!(
+                        "Table {} defines its primary key more than once",
+                        table.name
+                    ),
+                    object_ids,
+                ))
+            })
+            .collect()
+    }
+}
+
+/// A relationship whose ends list a different number of columns.
+pub struct RelationshipColumnCount;
+
+impl ValidationRule for RelationshipColumnCount {
+    fn code(&self) -> &'static str {
+        "relationship_column_count"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+
+    fn check(&self, document: &Diagram) -> Vec<Issue> {
+        let table_ids: HashSet<&str> = document
+            .schema
+            .tables
+            .iter()
+            .map(|table| table.id.as_str())
+            .collect();
+        document
+            .schema
+            .relationships
+            .iter()
+            .filter(|relationship| {
+                relationship.from.column_ids.len() != relationship.to.column_ids.len()
+            })
+            .map(|relationship| {
+                let mut object_ids = vec![relationship.id.clone()];
+                if table_ids.contains(relationship.from.table_id.as_str()) {
+                    object_ids.push(relationship.from.table_id.clone());
+                }
+                Issue::new(
+                    self.code(),
+                    format!(
+                        "Relationship {} links {} columns to {}",
+                        relationship.name.as_deref().unwrap_or(&relationship.id),
+                        relationship.from.column_ids.len(),
+                        relationship.to.column_ids.len()
+                    ),
+                    object_ids,
+                )
+            })
+            .collect()
+    }
+}

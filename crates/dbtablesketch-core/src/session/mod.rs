@@ -5,6 +5,8 @@
 mod events;
 mod requests;
 
+use std::collections::HashSet;
+
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -14,6 +16,8 @@ use crate::editing::History;
 use crate::geometry::{IndexEntry, IndexEntryKind, ViewOptions, index_entry_for};
 use crate::model::{Diagram, Id};
 use crate::protocol::{CoreFailure, ErrorCode, event_message};
+use crate::rendering::{Detail, Rect, RenderContext, RenderData, objects_in_rect, render_objects};
+use crate::validation::{IssueList, validate_document};
 
 pub use events::{DirtyStatus, HistoryStatus};
 pub use requests::SESSION_REQUESTS;
@@ -25,6 +29,17 @@ pub struct OpenDocument {
     pub diagram: Diagram,
     /// A file from a newer `format_version`: view, search and export only (CR-06.3).
     pub is_read_only: bool,
+}
+
+/// What is on screen, from the last `viewport.set`; the core keeps pushing changes inside it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Viewport {
+    /// The rectangle the UI asked for, its margin included.
+    pub rect: Rect,
+    /// The zoom, above 0.
+    pub zoom: f64,
+    /// The level of detail `changed.upserted` renders at.
+    pub detail: Detail,
 }
 
 /// The state of one core: the open document and its revisions.
@@ -40,8 +55,13 @@ pub struct CoreState {
     pub app_version: String,
     /// The undo and redo stacks of the open document.
     pub history: History,
+    /// The viewport subscription from the last `viewport.set`, ended by `new`, `open` and
+    /// `close`.
+    pub viewport: Option<Viewport>,
     /// View options from `view.set`, kept across `new` and `open` (CO-12.3).
     pub view: ViewOptions,
+    /// The issues last announced (`issues`), which `validate` answers with.
+    pub issues: IssueList,
     last_dirty: DirtyStatus,
     pending_events: Vec<Value>,
 }
@@ -55,7 +75,9 @@ impl CoreState {
             saved_revision: 0,
             app_version: app_version.into(),
             history: History::new(),
+            viewport: None,
             view: ViewOptions::default(),
+            issues: IssueList::default(),
             last_dirty: DirtyStatus {
                 dirty: false,
                 since_revision: 0,
@@ -106,20 +128,28 @@ impl CoreState {
     }
 
     /// Starts a session on a document (or none): revision 0, empty history, nothing to save, and
-    /// `history` and `dirty` announced.
+    /// `history`, `dirty` and the document's `issues` announced.
     pub fn replace_document(&mut self, open: Option<OpenDocument>) {
         self.open = open;
         self.revision = 0;
         self.saved_revision = 0;
+        self.viewport = None;
         self.history.clear();
         let history_status = self.history.status();
         self.emit("history", &history_status);
         self.announce_dirty(true);
+        self.issues = self
+            .open
+            .as_ref()
+            .map(|open| validate_document(&open.diagram))
+            .unwrap_or_default();
+        let issues = self.issues.clone();
+        self.emit("issues", &issues);
     }
 
     /// Counts one applied change (`commitChange`): a new revision, `meta` stamped, and
-    /// `changed`, `history` and `dirty` announced. Returns whether the issues changed (the
-    /// `apply` result's `issues_changed`); always false until the core validates (D6).
+    /// `changed`, `history`, `dirty` and, when they changed, `issues` announced. Returns whether
+    /// the issues changed (the `apply` result's `issues_changed`).
     pub fn commit_change(
         &mut self,
         touched: &[Id],
@@ -136,13 +166,55 @@ impl CoreState {
         let history_status = self.history.status();
         self.emit("history", &history_status);
         self.announce_dirty(false);
-        false
+        self.announce_issues()
     }
 
-    /// The `changed` event: the touched ids, the index entries of the touched tables, groups and
-    /// notes (groups last, in the diagram's order of groups, GR-10.1), the ids that no longer
-    /// exist and, for a schema change, the counts. `upserted` stays empty until the core keeps a
-    /// viewport (`viewport.set`).
+    /// Validates the open document and announces `issues` when they differ from the last ones;
+    /// returns whether they did.
+    fn announce_issues(&mut self) -> bool {
+        let Some(open) = self.open.as_ref() else {
+            return false;
+        };
+        let issues = validate_document(&open.diagram);
+        if issues == self.issues {
+            return false;
+        }
+        self.emit("issues", &issues);
+        self.issues = issues;
+        true
+    }
+
+    /// Render data of the touched objects that are on screen (`changed.upserted`): the touched
+    /// tables, groups and notes in the viewport's rectangle, and the on-screen tables of touched
+    /// relationships, since a line is drawn from its tables; with the relationships touching
+    /// them and stubs for their far ends. Empty without a viewport.
+    fn visible_render_data(&self, document: &Diagram, touched: &[Id]) -> Vec<RenderData> {
+        let Some(viewport) = self.viewport else {
+            return Vec::new();
+        };
+        let visible = objects_in_rect(document, &viewport.rect, self.view);
+        let touched_ids: HashSet<&str> = touched.iter().map(Id::as_str).collect();
+        let mut touched_visible: HashSet<&str> = touched_ids
+            .iter()
+            .copied()
+            .filter(|id| visible.contains(id))
+            .collect();
+        for relationship in &document.schema.relationships {
+            if touched_ids.contains(relationship.id.as_str()) {
+                for table_id in [&relationship.from.table_id, &relationship.to.table_id] {
+                    if visible.contains(table_id.as_str()) {
+                        touched_visible.insert(table_id.as_str());
+                    }
+                }
+            }
+        }
+        let context = RenderContext::new(document, self.view);
+        render_objects(&context, &touched_visible, viewport.detail, true)
+    }
+
+    /// The `changed` event: the touched ids, the render data of those on screen, the index
+    /// entries of the touched tables, groups and notes (groups last, in the diagram's order of
+    /// groups, GR-10.1), the ids that no longer exist and, for a schema change, the counts.
     fn announce_change(&mut self, touched: &[Id], schema_changed: bool) {
         let Some(open) = self.open.as_ref() else {
             return;
@@ -174,7 +246,7 @@ impl CoreState {
         let mut payload = json!({
             "revision": self.revision,
             "ids": touched,
-            "upserted": [],
+            "upserted": self.visible_render_data(document, touched),
             "index": others,
             "removed": removed,
             "schema_changed": schema_changed,

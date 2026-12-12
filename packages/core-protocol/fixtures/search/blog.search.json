@@ -1,0 +1,365 @@
+[
+  {
+    "query": "user",
+    "limit": 10,
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-users",
+        "table_id": "t-users",
+        "name": "users",
+        "score": 0.899
+      },
+      {
+        "kind": "column",
+        "id": "c-posts-user",
+        "table_id": "t-posts",
+        "name": "user_id",
+        "score": 0.879,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "users.em",
+    "limit": 10,
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-users-email",
+        "table_id": "t-users",
+        "name": "email",
+        "score": 0.949,
+        "column_type": "varchar(255)"
+      }
+    ]
+  },
+  {
+    "query": "i",
+    "limit": 1,
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-posts-id",
+        "table_id": "t-posts",
+        "name": "id",
+        "score": 0.881,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "i",
+    "limit": 20,
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-posts-id",
+        "table_id": "t-posts",
+        "name": "id",
+        "score": 0.881,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-id",
+        "table_id": "t-users",
+        "name": "id",
+        "score": 0.881,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-email",
+        "table_id": "t-users",
+        "name": "email",
+        "score": 0.679,
+        "column_type": "varchar(255)"
+      },
+      {
+        "kind": "column",
+        "id": "c-posts-user",
+        "table_id": "t-posts",
+        "name": "user_id",
+        "score": 0.675,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "id",
+    "limit": 20,
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-posts-id",
+        "table_id": "t-posts",
+        "name": "id",
+        "score": 0.98,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-id",
+        "table_id": "t-users",
+        "name": "id",
+        "score": 0.98,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-posts-user",
+        "table_id": "t-posts",
+        "name": "user_id",
+        "score": 0.676,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "psts",
+    "limit": 5,
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-posts",
+        "table_id": "t-posts",
+        "name": "posts",
+        "score": 0.389
+      }
+    ]
+  },
+  {
+    "query": "   ",
+    "limit": 5,
+    "expected": []
+  },
+  {
+    "query": "posts.",
+    "limit": 10,
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-posts-id",
+        "table_id": "t-posts",
+        "name": "id",
+        "score": 0.75,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-posts-user",
+        "table_id": "t-posts",
+        "name": "user_id",
+        "score": 0.75,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": ".em",
+    "limit": 10,
+    "expected": []
+  },
+  {
+    "query": "usrs",
+    "limit": 5,
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-users",
+        "table_id": "t-users",
+        "name": "users",
+        "score": 0.389
+      }
+    ]
+  },
+  {
+    "query": "user",
+    "limit": 0,
+    "expected": []
+  },
+  {
+    "query": "psts",
+    "limit": 5,
+    "match": "contains",
+    "expected": []
+  },
+  {
+    "query": "SER",
+    "limit": 10,
+    "match": "contains",
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-users",
+        "table_id": "t-users",
+        "name": "users",
+        "score": 0.697
+      },
+      {
+        "kind": "column",
+        "id": "c-posts-user",
+        "table_id": "t-posts",
+        "name": "user_id",
+        "score": 0.681,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "users.em",
+    "limit": 10,
+    "match": "contains",
+    "expected": []
+  },
+  {
+    "query": "users.em",
+    "limit": 10,
+    "match": "qualified",
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-users-email",
+        "table_id": "t-users",
+        "name": "email",
+        "score": 1,
+        "column_type": "varchar(255)"
+      }
+    ]
+  },
+  {
+    "query": "s",
+    "limit": 50,
+    "match": "qualified",
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-users",
+        "table_id": "t-users",
+        "name": "users",
+        "score": 1
+      },
+      {
+        "kind": "column",
+        "id": "c-users-id",
+        "table_id": "t-users",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-email",
+        "table_id": "t-users",
+        "name": "email",
+        "score": 1,
+        "column_type": "varchar(255)"
+      },
+      {
+        "kind": "table",
+        "id": "t-posts",
+        "table_id": "t-posts",
+        "name": "posts",
+        "score": 1
+      },
+      {
+        "kind": "column",
+        "id": "c-posts-id",
+        "table_id": "t-posts",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-posts-user",
+        "table_id": "t-posts",
+        "name": "user_id",
+        "score": 1,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "id",
+    "limit": 50,
+    "match": "qualified",
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-users-id",
+        "table_id": "t-users",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-posts-id",
+        "table_id": "t-posts",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-posts-user",
+        "table_id": "t-posts",
+        "name": "user_id",
+        "score": 1,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "id",
+    "limit": 2,
+    "match": "qualified",
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-users-id",
+        "table_id": "t-users",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-posts-id",
+        "table_id": "t-posts",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "POSTS.",
+    "limit": 1,
+    "match": "qualified",
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-posts-id",
+        "table_id": "t-posts",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "  ",
+    "limit": 5,
+    "match": "qualified",
+    "expected": []
+  },
+  {
+    "query": "usrs",
+    "limit": 5,
+    "match": "qualified",
+    "expected": []
+  }
+]

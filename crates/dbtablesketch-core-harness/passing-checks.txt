@@ -1,11 +1,14 @@
 DB-14.2 dialect.change converts types, defaults and enums both ways, reports columns without an exact match and is one undo step
+EX-12.4 validate warns about a one-to-one key that is not unique, a foreign key without an index and an unlinked <name>_id column with its suggested link
 IX-02.2 a second primary key definition in a table fails with conflict and changes nothing
 a batch is all or nothing: a failing operation takes back the ones before it
 a layout change is not a schema change, and a deleted object is listed in removed
 a new change after undo clears redo, and history labels name the next steps
 a new table without a color takes the default table color: auto gives the next palette color in turn
 a newer format_version opens read-only with a warning; apply, undo, redo and serialize fail with unsupported
+a type the catalog does not know is kept as typed and flagged by unknown_type; aliases and named enums are known
 adding an object with an id that is taken fails with conflict and changes nothing
+after viewport.set, changed carries render data for changed objects on screen only
 an operation on an id that does not exist fails with not_found and changes nothing
 an unknown operation or an invalid field fails with invalid_op and changes nothing
 an unknown request type is refused with invalid_request
@@ -17,6 +20,7 @@ check.add adds a check to a column; undo restores the diagram and redo applies i
 check.delete deletes a column check; undo restores the diagram and redo applies it again
 check.update changes a check's expression; undo restores the diagram and redo applies it again
 close ends the session, so later requests fail with no_document
+column render data carries enum values: a named enum's, an inline enum's own, null for other types
 column.add gives a column without a type the diagram's default column type (CO-18.2); undo restores the diagram and redo applies it again
 column.add inserts a column at an index, filling defaults; undo restores the diagram and redo applies it again
 column.delete deletes a column with its index parts and relationships; undo restores the diagram and redo applies it again
@@ -29,6 +33,7 @@ diagram.update renames the diagram; undo restores the diagram and redo applies i
 enum.add adds an enum with its values; undo restores the diagram and redo applies it again
 enum.delete deletes an unused enum; undo restores the diagram and redo applies it again
 enum.update changes an enum's values; undo restores the diagram and redo applies it again
+enums.get lists every named enum in full with the number of columns using it
 group.add adds a group around its members; undo restores the diagram and redo applies it again
 group.delete deletes a group and keeps its members; undo restores the diagram and redo applies it again
 group.delete deletes a group with its members; undo restores the diagram and redo applies it again
@@ -38,6 +43,7 @@ group.update recolors and renames a group; undo restores the diagram and redo ap
 hello answers with the protocol version, the core kind and its capabilities
 index.add adds an index; undo restores the diagram and redo applies it again
 index.delete deletes an index; undo restores the diagram and redo applies it again
+index.get lists every table, group and note with its name, position and size
 index.move moves an index to another position; undo restores the diagram and redo applies it again
 index.update makes an index unique and names it; undo restores the diagram and redo applies it again
 layout.bend sets a relationship line's bend point (RL-09.2); undo restores the diagram and redo applies it again
@@ -56,6 +62,7 @@ new without settings draws lines with crow's foot ends, as the design preview do
 note.add adds a note at a position, filling defaults; undo restores the diagram and redo applies it again
 note.delete deletes a note and its layout; undo restores the diagram and redo applies it again
 note.update changes a note's text and size; undo restores the diagram and redo applies it again
+object.get returns a table, relationship, group or note in full and refuses other ids with not_found
 objects.delete deletes a mixed selection, skipping what an earlier delete already removed; undo restores the diagram and redo applies it again
 objects.paste refuses JSON that is not a clipboard payload with invalid_op
 objects.recolor recolors tables, groups and relationships; undo restores the diagram and redo applies it again
@@ -64,21 +71,31 @@ open refuses a diagram file that breaks the format with parse_error
 open refuses bytes that are not JSON with parse_error
 records.set sets a table's sample data; undo restores the diagram and redo applies it again
 records.update_cells changes sample data cells; undo restores the diagram and redo applies it again
+relationship render data carries the bend point, columns carry indexed, and diagram.summary the line notation
 relationship.add adds a relationship, filling defaults; undo restores the diagram and redo applies it again
 relationship.delete deletes a relationship; undo restores the diagram and redo applies it again
 relationship.swap swaps the ends of a relationship; undo restores the diagram and redo applies it again
 relationship.update changes a relationship's actions; undo restores the diagram and redo applies it again
+render data carries comment text; view.set with show_comments adds a comment line to the height of tables with comments
+render.get renders a scope at the asked detail without culling or stubs
 requests that need a diagram fail with no_document before new or open
 responses carry the protocol version, the request id and a revision
 schema.add adds a schema; undo restores the diagram and redo applies it again
 schema.delete deletes a schema and moves its tables to the default schema; undo restores the diagram and redo applies it again
 schema.update renames a schema; undo restores the diagram and redo applies it again
+search finds tables and columns, best matches first, within the limit
+search with the qualified rule matches table.column text in diagram order, with column types
 serialize clears dirty, and the next change sets it again
 serialize with mark_saved false returns the bytes for a draft and leaves dirty set
 settings.update changes the line notation; undo restores the diagram and redo applies it again
 stats counts tables, columns and relationships
+table render data names the table's group at every level of detail, stubs included
 table.add adds a table with its columns at a position, filling defaults; undo restores the diagram and redo applies it again
 table.delete deletes a table with its relationships and layout; undo restores the diagram and redo applies it again
 table.duplicate copies a table with new ids for its columns, indexes, checks and sample data; undo restores the diagram and redo applies it again
 table.update renames and recolors a table; undo restores the diagram and redo applies it again
 undo and redo with nothing to take back or apply again fail with invalid_request
+validate finds relationship type mismatches, targets that are not unique and duplicate primary keys
+validate reports errors and warnings with object ids, and every change that alters them pushes issues
+viewport.set refuses an unknown detail or a bad rectangle with invalid_request
+viewport.set renders the rectangle at the asked detail, with relationships and stubs for far ends
