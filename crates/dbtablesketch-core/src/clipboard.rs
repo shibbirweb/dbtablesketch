@@ -13,8 +13,10 @@ use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
 use crate::document_lookup::{ObjectKind, collect_object_ids};
+use crate::file_format::write_compact_json;
 use crate::model::{
-    ColumnType, Diagram, GroupLayout, Id, NoteLayout, RelationshipLayout, TableLayout,
+    ColumnType, Diagram, Dialect, GroupLayout, Id, NoteLayout, RelationshipLayout, SchemaSection,
+    TableLayout,
 };
 use crate::protocol::{CoreFailure, ErrorCode, javascript_text};
 
@@ -41,8 +43,37 @@ pub struct ClipboardSchema {
     pub notes: Vec<Value>,
 }
 
+/// The objects of one cut list, typed again.
+fn typed_objects<Object: DeserializeOwned>(values: Vec<Value>) -> Result<Vec<Object>, CoreFailure> {
+    values
+        .into_iter()
+        .map(serde_json::from_value)
+        .collect::<Result<_, _>>()
+        .map_err(|error| {
+            CoreFailure::new(
+                ErrorCode::Internal,
+                format!("The copied objects could not be read back: {error}"),
+            )
+        })
+}
+
+impl ClipboardSchema {
+    /// The copied objects as a typed schema section, for a cut [`build_clipboard`] made from a
+    /// diagram (its objects always read back).
+    pub fn into_schema_section(self) -> Result<SchemaSection, CoreFailure> {
+        Ok(SchemaSection {
+            schemas: typed_objects(self.schemas)?,
+            enums: typed_objects(self.enums)?,
+            tables: typed_objects(self.tables)?,
+            relationships: typed_objects(self.relationships)?,
+            groups: typed_objects(self.groups)?,
+            notes: typed_objects(self.notes)?,
+        })
+    }
+}
+
 /// The layout entries of the copied objects; a map the payload leaves out is empty.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct ClipboardLayout {
     /// Table positions and sizes.
     pub tables: BTreeMap<Id, TableLayout>,
@@ -137,6 +168,33 @@ pub fn read_clipboard_payload(json: Option<&Value>) -> Result<ClipboardPayload, 
         relationships: layout_map(layout, "relationships")?,
     };
     Ok(ClipboardPayload { schema, layout })
+}
+
+/// A payload as `clipboard.copy` writes it, with the TypeScript field order.
+#[derive(Serialize)]
+struct ClipboardText<'cut> {
+    format: &'static str,
+    format_version: u32,
+    dialect: Dialect,
+    schema: &'cut SchemaSection,
+    layout: &'cut ClipboardLayout,
+}
+
+/// The payload's JSON text as `clipboard.copy` gives it (`JSON.stringify` of the payload): compact,
+/// with numbers as JavaScript writes them and each object's fields in the TypeScript order. The
+/// layout maps are sorted by id, where the TypeScript core keeps the document's order (D4).
+pub fn clipboard_json_text(
+    dialect: Dialect,
+    schema: &SchemaSection,
+    layout: &ClipboardLayout,
+) -> String {
+    write_compact_json(&ClipboardText {
+        format: CLIPBOARD_FORMAT,
+        format_version: CLIPBOARD_FORMAT_VERSION,
+        dialect,
+        schema,
+        layout,
+    })
 }
 
 /// The objects of a list as JSON values, in their order.

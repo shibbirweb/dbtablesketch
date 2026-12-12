@@ -3,6 +3,7 @@
 //! exporter in [`EXPORTERS`], never a growing match; `hello` lists them as `export:<format>`.
 //! Exporters need no parser, so they are always built: `core.wasm` exports (D11).
 
+mod dbml_exporter;
 mod export_file_name;
 mod export_requests;
 mod export_scope;
@@ -15,6 +16,7 @@ use serde_json::{Map, Value};
 use crate::model::Diagram;
 use crate::protocol::CoreFailure;
 
+pub use dbml_exporter::DbmlExporter;
 pub use export_file_name::export_file_name;
 pub use export_requests::EXPORT_REQUESTS;
 pub use export_scope::scoped_document;
@@ -50,9 +52,9 @@ pub trait Exporter: Sync {
     fn write(&self, input: &ExportInput<'_>) -> Result<ExportOutput, CoreFailure>;
 }
 
-/// The exporters, in the TypeScript core's order (sql, json, dbml); SQL and DBML join with their
-/// exporters.
-pub static EXPORTERS: &[&dyn Exporter] = &[&JsonExporter];
+/// The exporters, in the TypeScript core's order (sql, json, dbml); SQL joins first with its
+/// exporter.
+pub static EXPORTERS: &[&dyn Exporter] = &[&JsonExporter, &DbmlExporter];
 
 /// The exporter for a format name, if this core has one.
 pub fn exporter_for(format: &str) -> Option<&'static dyn Exporter> {

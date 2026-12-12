@@ -21,6 +21,7 @@ batches with the same merge_key are one undo step
 check.add adds a check to a column; undo restores the diagram and redo applies it again
 check.delete deletes a column check; undo restores the diagram and redo applies it again
 check.update changes a check's expression; undo restores the diagram and redo applies it again
+clipboard.copy gives our JSON and DBML text, with relationships only between copied tables
 close ends the session, so later requests fail with no_document
 column render data carries enum values: a named enum's, an inline enum's own, null for other types
 column.add gives a column without a type the diagram's default column type (CO-18.2); undo restores the diagram and redo applies it again
@@ -44,6 +45,7 @@ group.move moves a group to another place in the list of groups; undo restores t
 group.set_members replaces a group's members; undo restores the diagram and redo applies it again
 group.update recolors and renames a group; undo restores the diagram and redo applies it again
 hello answers with the protocol version, the core kind and its capabilities
+import.apply with override replaces the clashing tables and keeps the others
 import.discard forgets a parsed import; an unknown import id fails with not_found
 import.parse of our JSON lists counts and clashing names and changes nothing; import.apply with keep_both adds renamed copies beside the diagram as one undo step
 import.parse reads SQL DDL: dialect, counts, warnings and skipped statements with line numbers
@@ -70,7 +72,9 @@ note.delete deletes a note and its layout; undo restores the diagram and redo ap
 note.update changes a note's text and size; undo restores the diagram and redo applies it again
 object.get returns a table, relationship, group or note in full and refuses other ids with not_found
 objects.delete deletes a mixed selection, skipping what an earlier delete already removed; undo restores the diagram and redo applies it again
+objects.paste recreates the copy with new ids at a position; undo removes it and redo brings back the same ids
 objects.paste refuses JSON that is not a clipboard payload with invalid_op
+objects.paste with name_copies names every copy users_copy, then users_copy_2, also when the name is free (SE-03.1)
 objects.recolor recolors tables, groups and relationships; undo restores the diagram and redo applies it again
 open reads SQL into a new diagram in the detected dialect, with the import log as warnings
 open reads our file, and saving it twice gives the same bytes

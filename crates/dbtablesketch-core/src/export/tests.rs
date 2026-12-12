@@ -299,6 +299,8 @@ fn a_read_only_diagram_exports_but_json_refuses_its_newer_version() {
             "message": "This diagram comes from a newer version of DBTableSketch, so it cannot be written as JSON here; export it as SQL or DBML instead",
         })
     );
+    let exported = session.send("export", json!({ "format": "dbml", "scope": "all" }));
+    assert_eq!(exported["ok"], json!(true), "{exported}");
     let error = session.export_error(json!({ "format": "png", "scope": "all" }));
     assert_eq!(error["message"], json!("This core cannot export png yet"));
 }
@@ -310,13 +312,24 @@ fn export_file_names_swap_the_extension() {
 }
 
 #[test]
-fn hello_lists_the_export_request_and_json() {
+fn hello_lists_the_export_request_json_and_dbml() {
     let mut session = ExportSession::without_document();
     let hello = session.send("hello", json!({}));
     let capabilities = hello["result"]["capabilities"]
         .as_array()
         .expect("capabilities");
     assert!(capabilities.contains(&json!("export")));
-    assert!(capabilities.contains(&json!("export:json")));
-    assert_eq!(capabilities.last(), Some(&json!("export:json")));
+    let export_formats: Vec<&Value> = capabilities
+        .iter()
+        .filter(|capability| {
+            capability
+                .as_str()
+                .is_some_and(|text| text.starts_with("export:"))
+        })
+        .collect();
+    assert_eq!(
+        export_formats,
+        [&json!("export:json"), &json!("export:dbml")]
+    );
+    assert_eq!(capabilities.last(), Some(&json!("export:dbml")));
 }

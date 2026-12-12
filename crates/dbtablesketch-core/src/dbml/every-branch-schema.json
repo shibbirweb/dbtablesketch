@@ -1,0 +1,287 @@
+{
+  "schemas": [
+    { "id": "s-sales", "name": "sales", "comment": "" },
+    { "id": "s-odd", "name": "old data", "comment": "" }
+  ],
+  "enums": [
+    {
+      "id": "e-status",
+      "schema_id": "s-sales",
+      "name": "order status",
+      "values": [
+        { "name": "new", "comment": "" },
+        { "name": "on hold", "comment": "waits for 'stock'" }
+      ],
+      "comment": ""
+    }
+  ],
+  "tables": [
+    {
+      "id": "t-orders",
+      "schema_id": "s-sales",
+      "name": "orders",
+      "alias": "o",
+      "comment": "Line one\nIt's line '''two''' with \\ slash",
+      "color": "#ff0000",
+      "group_id": "g-core",
+      "checks": [],
+      "records": null,
+      "columns": [
+        {
+          "id": "c-id",
+          "name": "id",
+          "type": { "name": "bigint", "params": [], "array_dims": 0 },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": { "seed": 1, "increment": 1 },
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "c-status",
+          "name": "status",
+          "type": { "enum_id": "e-status", "array_dims": 0 },
+          "nullable": true,
+          "primary_key": false,
+          "unique": true,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": { "kind": "string", "value": "it's new" },
+          "checks": [],
+          "comment": "The \"state\""
+        },
+        {
+          "id": "c-total",
+          "name": "total amount",
+          "type": { "name": "decimal", "params": [12, 2], "array_dims": 0 },
+          "nullable": false,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": { "kind": "number", "value": 0.000000125 },
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "c-placed",
+          "name": "placed_at",
+          "type": { "name": "timestamp with time zone", "params": [], "array_dims": 0 },
+          "nullable": false,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": { "kind": "expression", "value": "now() `x`" },
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "c-tags",
+          "name": "tags",
+          "type": { "name": "text", "params": [], "array_dims": 2 },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": true,
+          "identity": null,
+          "unsigned": false,
+          "default": { "kind": "null" },
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "c-paid",
+          "name": "paid",
+          "type": { "name": "boolean", "params": [], "array_dims": 0 },
+          "nullable": false,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": { "kind": "boolean", "value": false },
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "c-size",
+          "name": "size",
+          "type": { "name": "enum", "params": [], "array_dims": 0, "values": ["s", "it's"] },
+          "nullable": false,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": { "kind": "number", "value": 1e21 },
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "id": "i-pk",
+          "name": null,
+          "kind": "primary",
+          "method": null,
+          "parts": [{ "column_id": "c-id", "order": "asc" }],
+          "comment": ""
+        },
+        {
+          "id": "i-both",
+          "name": "orders status total",
+          "kind": "unique",
+          "method": "btree",
+          "parts": [
+            { "column_id": "c-status", "order": "asc" },
+            { "column_id": "c-total", "order": "desc" },
+            { "column_id": "c-gone", "order": "asc" }
+          ],
+          "comment": "for 'lookups'"
+        },
+        {
+          "id": "i-expression",
+          "name": "",
+          "kind": "index",
+          "method": "",
+          "parts": [{ "expression": "lower(status)", "order": "asc" }],
+          "comment": ""
+        }
+      ]
+    },
+    {
+      "id": "t-lines",
+      "schema_id": "s-odd",
+      "name": "order-lines",
+      "alias": "",
+      "comment": "",
+      "color": "",
+      "group_id": "g-core",
+      "checks": [],
+      "records": null,
+      "columns": [
+        {
+          "id": "c-order",
+          "name": "order_id",
+          "type": { "name": "bigint", "params": [], "array_dims": 0 },
+          "nullable": false,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "c-line",
+          "name": "line",
+          "type": { "name": "int", "params": [], "array_dims": 0 },
+          "nullable": false,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": []
+    }
+  ],
+  "relationships": [
+    {
+      "id": "r-lines",
+      "name": "line order",
+      "kind": "many_to_one",
+      "from": { "table_id": "t-lines", "column_ids": ["c-order", "c-line"] },
+      "to": { "table_id": "t-orders", "column_ids": ["c-id", "c-gone"] },
+      "from_optional": false,
+      "to_optional": false,
+      "on_delete": "set_null",
+      "on_update": "no_action",
+      "color": "#00ff00",
+      "comment": ""
+    },
+    {
+      "id": "r-one",
+      "name": "",
+      "kind": "one_to_one",
+      "from": { "table_id": "t-orders", "column_ids": ["c-id"] },
+      "to": { "table_id": "t-lines", "column_ids": ["c-order"] },
+      "from_optional": false,
+      "to_optional": false,
+      "on_delete": null,
+      "on_update": null,
+      "color": null,
+      "comment": ""
+    },
+    {
+      "id": "r-many",
+      "name": null,
+      "kind": "many_to_many",
+      "from": { "table_id": "t-orders", "column_ids": ["c-id"] },
+      "to": { "table_id": "t-lines", "column_ids": ["c-line"] },
+      "from_optional": false,
+      "to_optional": false,
+      "on_delete": "set_default",
+      "on_update": "restrict",
+      "color": null,
+      "comment": ""
+    },
+    {
+      "id": "r-missing",
+      "name": "dangling",
+      "kind": "many_to_one",
+      "from": { "table_id": "t-orders", "column_ids": ["c-id"] },
+      "to": { "table_id": "t-gone", "column_ids": ["c-x"] },
+      "from_optional": false,
+      "to_optional": false,
+      "on_delete": null,
+      "on_update": null,
+      "color": null,
+      "comment": ""
+    }
+  ],
+  "groups": [
+    { "id": "g-core", "name": "core tables", "color": null, "comment": "" },
+    { "id": "g-empty", "name": "empty", "color": null, "comment": "" }
+  ],
+  "notes": [
+    {
+      "id": "n-1",
+      "name": null,
+      "content": "Plain 'note' \\ here",
+      "color": "yellow",
+      "font_size": "m",
+      "group_id": null
+    },
+    {
+      "id": "n-2",
+      "name": "read me",
+      "content": "Two\nlines",
+      "color": "yellow",
+      "font_size": "m",
+      "group_id": null
+    },
+    {
+      "id": "n-3",
+      "name": null,
+      "content": "",
+      "color": "yellow",
+      "font_size": "m",
+      "group_id": null
+    }
+  ]
+}

@@ -20,7 +20,7 @@ pub use upgrade::{MissingUpgradeStep, UpgradeStep, upgrade_document, upgrade_ste
 pub use upgrade_steps::{
     FromVersion1To2, FromVersion2To3, FromVersion3To4, FromVersion4To5, SHIPPED_UPGRADE_STEPS,
 };
-pub use write::write_document;
+pub use write::{javascript_number_text, write_compact_json, write_document};
 
 /// The value of `format` in every diagram file.
 pub const FORMAT_NAME: &str = "dbtablesketch";

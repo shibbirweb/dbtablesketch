@@ -18,6 +18,7 @@ use crate::protocol::{
 };
 use crate::session::{CoreState, SESSION_REQUESTS};
 use crate::timestamps::iso_timestamp;
+use crate::tools::TOOL_REQUESTS;
 use crate::validation::VALIDATION_REQUESTS;
 use crate::viewing::VIEWING_REQUESTS;
 
@@ -64,7 +65,7 @@ fn request_handlers() -> impl Iterator<Item = (&'static str, RequestHandler)> {
         .chain(VALIDATION_REQUESTS);
     #[cfg(feature = "import")]
     let requests = requests.chain(IMPORT_REQUESTS);
-    requests.chain(EXPORT_REQUESTS)
+    requests.chain(EXPORT_REQUESTS).chain(TOOL_REQUESTS)
 }
 
 /// The names of the requests this core supports, in registry order.

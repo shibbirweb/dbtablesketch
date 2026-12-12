@@ -7,6 +7,7 @@
 pub mod clipboard;
 pub mod column_type_text;
 pub mod core;
+pub mod dbml;
 pub mod defaults;
 pub mod dialect_conversion;
 pub mod document_lookup;
@@ -27,6 +28,7 @@ pub mod rendering;
 pub mod search;
 pub mod session;
 pub mod timestamps;
+pub mod tools;
 pub mod type_catalog;
 pub mod validation;
 pub mod viewing;
