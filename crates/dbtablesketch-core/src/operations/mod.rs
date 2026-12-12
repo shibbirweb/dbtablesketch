@@ -12,6 +12,7 @@ mod index_operations;
 mod layout_operations;
 mod note_operations;
 mod operation_context;
+mod operation_types;
 mod paste_operations;
 mod primary_key;
 mod records_operations;
@@ -24,6 +25,7 @@ use serde_json::{Map, Value};
 use crate::protocol::CoreFailure;
 
 pub use operation_context::{ChangeTracker, OperationContext};
+pub use operation_types::*;
 pub use table_operations::require_position;
 
 /// One operation of `apply`'s `ops`.
