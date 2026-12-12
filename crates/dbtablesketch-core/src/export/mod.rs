@@ -8,6 +8,7 @@ mod export_file_name;
 mod export_requests;
 mod export_scope;
 mod json_exporter;
+pub mod sql;
 #[cfg(test)]
 mod tests;
 
@@ -21,6 +22,7 @@ pub use export_file_name::export_file_name;
 pub use export_requests::EXPORT_REQUESTS;
 pub use export_scope::scoped_document;
 pub use json_exporter::JsonExporter;
+pub use sql::SqlExporter;
 
 /// What every exporter takes: the diagram cut to the export scope (EX-01.2) and the request's
 /// options.
@@ -52,9 +54,8 @@ pub trait Exporter: Sync {
     fn write(&self, input: &ExportInput<'_>) -> Result<ExportOutput, CoreFailure>;
 }
 
-/// The exporters, in the TypeScript core's order (sql, json, dbml); SQL joins first with its
-/// exporter.
-pub static EXPORTERS: &[&dyn Exporter] = &[&JsonExporter, &DbmlExporter];
+/// The exporters, in the TypeScript core's order.
+pub static EXPORTERS: &[&dyn Exporter] = &[&SqlExporter, &JsonExporter, &DbmlExporter];
 
 /// The exporter for a format name, if this core has one.
 pub fn exporter_for(format: &str) -> Option<&'static dyn Exporter> {

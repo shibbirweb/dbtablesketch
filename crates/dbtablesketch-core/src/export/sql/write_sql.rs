@@ -1,0 +1,566 @@
+//! Writes a diagram as SQL DDL (EX-02.1; `write-sql.ts`): `BEGIN;` when asked to wrap it in a
+//! transaction, then the DROP statements for the tables and enum types when asked, so the script
+//! runs again on the same database; schemas and enum types where the dialect has them, then one
+//! `CREATE TABLE` per table with its columns, primary key, unique keys, checks, indexes and
+//! comments, then the sample rows as `INSERT`s when asked, the foreign keys as `ALTER TABLE`
+//! statements, so tables may refer to each other in any order, and `COMMIT;` last when wrapping.
+//! Schemas are never dropped.
+
+use std::collections::HashMap;
+
+use super::sql_dialect::{SqlColumnContext, SqlDialect};
+use crate::file_format::javascript_number_text;
+use crate::index_names::{generated_index_name, shortened_name};
+use crate::model::{
+    Column, ColumnType, Diagram, Enum, Id, Index, IndexKind, IndexPart, RecordValue,
+    ReferentialAction, Relationship, RelationshipKind, SortOrder, Table,
+};
+
+/// The export dialog's SQL options (`09-core-interface.md`, Export).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SqlWriteOptions {
+    /// Writes the sample rows as `INSERT` statements.
+    pub include_records: bool,
+    /// Drops the tables and enum types first.
+    pub include_drop_statements: bool,
+    /// Keeps the table and column comments.
+    pub include_comments: bool,
+    /// Puts the script inside `BEGIN;` and `COMMIT;`.
+    pub wrap_in_transaction: bool,
+}
+
+/// The SQL words of a referential action.
+fn referential_action_words(action: ReferentialAction) -> &'static str {
+    match action {
+        ReferentialAction::Cascade => "CASCADE",
+        ReferentialAction::Restrict => "RESTRICT",
+        ReferentialAction::SetNull => "SET NULL",
+        ReferentialAction::SetDefault => "SET DEFAULT",
+        ReferentialAction::NoAction => "NO ACTION",
+    }
+}
+
+/// The values of an `enum` column that keeps its values on the column (MySQL style, CO-09.1).
+fn inline_enum_values(column: &Column) -> Option<&[String]> {
+    match &column.column_type {
+        ColumnType::Named {
+            name,
+            values: Some(values),
+            ..
+        } if name.to_lowercase() == "enum" => Some(values),
+        _ => None,
+    }
+}
+
+/// The diagram dialect's wire name, such as `postgresql`.
+fn dialect_wire_name(document: &Diagram) -> String {
+    serde_json::to_value(document.dialect)
+        .ok()
+        .and_then(|value| value.as_str().map(str::to_string))
+        .unwrap_or_default()
+}
+
+struct SqlWriter<'writer> {
+    document: &'writer Diagram,
+    sql: &'writer dyn SqlDialect,
+    schema_names: HashMap<&'writer str, &'writer str>,
+    enums: HashMap<&'writer str, &'writer Enum>,
+    tables: HashMap<&'writer str, &'writer Table>,
+}
+
+impl<'writer> SqlWriter<'writer> {
+    fn new(document: &'writer Diagram, sql: &'writer dyn SqlDialect) -> Self {
+        let schema = &document.schema;
+        Self {
+            document,
+            sql,
+            schema_names: schema
+                .schemas
+                .iter()
+                .map(|namespace| (namespace.id.as_str(), namespace.name.as_str()))
+                .collect(),
+            enums: schema
+                .enums
+                .iter()
+                .map(|named_enum| (named_enum.id.as_str(), named_enum))
+                .collect(),
+            tables: schema
+                .tables
+                .iter()
+                .map(|table| (table.id.as_str(), table))
+                .collect(),
+        }
+    }
+
+    fn qualified_name(&self, schema_id: Option<&Id>, name: &str) -> String {
+        let schema_name = schema_id
+            .filter(|schema_id| !schema_id.is_empty())
+            .and_then(|schema_id| self.schema_names.get(schema_id.as_str()))
+            .filter(|schema_name| !schema_name.is_empty());
+        let quoted = self.sql.quote_name(name);
+        match schema_name {
+            Some(schema_name) if self.sql.has_schemas() => {
+                format!("{}.{quoted}", self.sql.quote_name(schema_name))
+            }
+            _ => quoted,
+        }
+    }
+
+    fn column_names(&self, table: &Table, column_ids: &[Id]) -> String {
+        column_ids
+            .iter()
+            .map(|column_id| {
+                let name = table
+                    .columns
+                    .iter()
+                    .find(|column| column.id == *column_id)
+                    .map_or(column_id.as_str(), |column| column.name.as_str());
+                self.sql.quote_name(name)
+            })
+            .collect::<Vec<String>>()
+            .join(", ")
+    }
+
+    fn write(&self, options: SqlWriteOptions) -> String {
+        let document = self.document;
+        let schema = &document.schema;
+        let mut blocks: Vec<String> = vec![format!(
+            "-- {}\n-- SQL for {}, exported from DBTableSketch",
+            document.name,
+            dialect_wire_name(document)
+        )];
+        if options.wrap_in_transaction {
+            blocks.push("BEGIN;".to_string());
+        }
+        if options.include_drop_statements
+            && let Some(drop_statements) = self.drop_statements()
+        {
+            blocks.push(drop_statements);
+        }
+        if self.sql.has_schemas() && !schema.schemas.is_empty() {
+            blocks.push(
+                schema
+                    .schemas
+                    .iter()
+                    .map(|namespace| {
+                        format!(
+                            "CREATE SCHEMA IF NOT EXISTS {};",
+                            self.sql.quote_name(&namespace.name)
+                        )
+                    })
+                    .collect::<Vec<String>>()
+                    .join("\n"),
+            );
+        }
+        if self.sql.has_enum_types() {
+            for named_enum in &schema.enums {
+                let values: Vec<String> = named_enum
+                    .values
+                    .iter()
+                    .map(|value| self.sql.quote_text(&value.name))
+                    .collect();
+                blocks.push(format!(
+                    "CREATE TYPE {} AS ENUM ({});",
+                    self.enum_type_name(named_enum),
+                    values.join(", ")
+                ));
+            }
+            // An enum column with its own values gets a type of its own, named after it (CO-09.2).
+            for table in &schema.tables {
+                for column in &table.columns {
+                    if let Some(values) = inline_enum_values(column) {
+                        let values: Vec<String> = values
+                            .iter()
+                            .map(|value| self.sql.quote_text(value))
+                            .collect();
+                        blocks.push(format!(
+                            "CREATE TYPE {} AS ENUM ({});",
+                            self.inline_enum_type_name(table, column),
+                            values.join(", ")
+                        ));
+                    }
+                }
+            }
+        }
+        for table in &schema.tables {
+            blocks.push(self.table_statements(table));
+        }
+        if options.include_records {
+            for table in &schema.tables {
+                if let Some(inserts) = self.record_statements(table) {
+                    blocks.push(inserts);
+                }
+            }
+        }
+        let foreign_keys: Vec<String> = schema
+            .relationships
+            .iter()
+            .filter_map(|relationship| self.foreign_key_statement(relationship))
+            .collect();
+        if !foreign_keys.is_empty() {
+            blocks.push(foreign_keys.join("\n"));
+        }
+        if options.wrap_in_transaction {
+            blocks.push("COMMIT;".to_string());
+        }
+        format!("{}\n", blocks.join("\n\n"))
+    }
+
+    /// The tables in reverse document order, then every enum type the script creates.
+    fn drop_statements(&self) -> Option<String> {
+        let tables = &self.document.schema.tables;
+        let mut statements: Vec<String> = Vec::new();
+        if !tables.is_empty() {
+            let table_names: Vec<String> = tables
+                .iter()
+                .rev()
+                .map(|table| self.qualified_name(table.schema_id.as_ref(), &table.name))
+                .collect();
+            statements.push(self.sql.drop_tables(&table_names));
+        }
+        if self.sql.has_enum_types() {
+            let enum_type_names = self
+                .document
+                .schema
+                .enums
+                .iter()
+                .map(|named_enum| self.enum_type_name(named_enum));
+            let inline_type_names = tables.iter().flat_map(|table| {
+                table
+                    .columns
+                    .iter()
+                    .filter(|column| inline_enum_values(column).is_some())
+                    .map(move |column| self.inline_enum_type_name(table, column))
+            });
+            for type_name in enum_type_names.chain(inline_type_names) {
+                if let Some(drop_type) = self.sql.drop_type(&type_name) {
+                    statements.push(drop_type);
+                }
+            }
+        }
+        (!statements.is_empty()).then(|| statements.join("\n"))
+    }
+
+    fn enum_type_name(&self, named_enum: &Enum) -> String {
+        self.qualified_name(named_enum.schema_id.as_ref(), &named_enum.name)
+    }
+
+    fn inline_enum_type_name(&self, table: &Table, column: &Column) -> String {
+        self.qualified_name(
+            table.schema_id.as_ref(),
+            &format!("{}_{}", table.name, column.name),
+        )
+    }
+
+    fn table_statements(&self, table: &Table) -> String {
+        let table_name = self.qualified_name(table.schema_id.as_ref(), &table.name);
+        let mut lines: Vec<String> = table
+            .columns
+            .iter()
+            .map(|column| self.column_definition(table, column))
+            .collect();
+        let primary_key = primary_key_columns(table);
+        if !primary_key.is_empty() {
+            let key_name = table
+                .indexes
+                .iter()
+                .find(|index| index.kind == IndexKind::Primary)
+                .and_then(|index| index.name.as_deref())
+                .filter(|name| !name.is_empty());
+            let constraint = match key_name {
+                Some(key_name) if self.sql.names_primary_keys() => {
+                    format!("CONSTRAINT {} ", self.sql.quote_name(key_name))
+                }
+                _ => String::new(),
+            };
+            lines.push(format!(
+                "{constraint}PRIMARY KEY ({})",
+                self.column_names(table, &primary_key)
+            ));
+        }
+        for check in &table.checks {
+            lines.push(format!(
+                "{}CHECK ({})",
+                self.constraint_name(check.name.as_deref()),
+                check.expression
+            ));
+        }
+        let mut separate_indexes: Vec<String> = Vec::new();
+        for index in &table.indexes {
+            if index.kind == IndexKind::Primary {
+                continue;
+            }
+            let parts = self.index_parts(table, index);
+            // An index without a name gets the generated one, cut to the dialect's limit (IX-05).
+            let named = Index {
+                name: Some(index.name.clone().unwrap_or_else(|| {
+                    shortened_name(
+                        &generated_index_name(table, index),
+                        self.sql.maximum_name_length(),
+                    )
+                })),
+                ..index.clone()
+            };
+            match self.sql.inline_index(&named, &parts) {
+                Some(line) => lines.push(line),
+                None => separate_indexes.push(self.sql.create_index(&named, &table_name, &parts)),
+            }
+        }
+        let indented: Vec<String> = lines.iter().map(|line| format!("  {line}")).collect();
+        let mut statements = vec![format!(
+            "CREATE TABLE {table_name} (\n{}\n){};",
+            indented.join(",\n"),
+            self.sql.table_options(table)
+        )];
+        statements.extend(separate_indexes);
+        if !self.sql.comments_inline() {
+            if !table.comment.is_empty() {
+                statements.push(format!(
+                    "COMMENT ON TABLE {table_name} IS {};",
+                    self.sql.quote_text(&table.comment)
+                ));
+            }
+            for column in &table.columns {
+                if !column.comment.is_empty() {
+                    statements.push(format!(
+                        "COMMENT ON COLUMN {table_name}.{} IS {};",
+                        self.sql.quote_name(&column.name),
+                        self.sql.quote_text(&column.comment)
+                    ));
+                }
+            }
+        }
+        statements.join("\n")
+    }
+
+    /// `CONSTRAINT <name> ` for a named constraint, nothing for an unnamed one.
+    fn constraint_name(&self, name: Option<&str>) -> String {
+        match name.filter(|name| !name.is_empty()) {
+            Some(name) => format!("CONSTRAINT {} ", self.sql.quote_name(name)),
+            None => String::new(),
+        }
+    }
+
+    fn index_parts(&self, table: &Table, index: &Index) -> String {
+        index
+            .parts
+            .iter()
+            .map(|part| match part {
+                IndexPart::Expression { expression, order } => {
+                    format!(
+                        "{}{}",
+                        self.sql.expression_part(expression),
+                        order_words(*order)
+                    )
+                }
+                IndexPart::Column {
+                    column_id,
+                    order,
+                    length,
+                } => {
+                    let prefix_length = match length {
+                        Some(length) if self.sql.writes_index_prefix_length() => {
+                            format!("({})", javascript_number_text(*length))
+                        }
+                        _ => String::new(),
+                    };
+                    format!(
+                        "{}{prefix_length}{}",
+                        self.column_names(table, std::slice::from_ref(column_id)),
+                        order_words(*order)
+                    )
+                }
+            })
+            .collect::<Vec<String>>()
+            .join(", ")
+    }
+
+    fn column_definition(&self, table: &Table, column: &Column) -> String {
+        let named_enum = match &column.column_type {
+            ColumnType::NamedEnum { enum_id, .. } => self.enums.get(enum_id.as_str()).copied(),
+            ColumnType::Named { .. } => None,
+        };
+        let has_own_enum_type = self.sql.has_enum_types() && inline_enum_values(column).is_some();
+        let enum_type_name = match named_enum {
+            Some(named_enum) => Some(self.enum_type_name(named_enum)),
+            None if has_own_enum_type => Some(self.inline_enum_type_name(table, column)),
+            None => None,
+        };
+        let context = SqlColumnContext {
+            named_enum,
+            enum_type_name: enum_type_name.as_deref(),
+        };
+        let mut words = vec![
+            self.sql.quote_name(&column.name),
+            self.sql.column_type(column, &context),
+        ];
+        let counter = if column.auto_increment {
+            self.sql.auto_increment(column)
+        } else {
+            None
+        }
+        .filter(|counter| !counter.is_empty());
+        if !column.nullable {
+            words.push("NOT NULL".to_string());
+        }
+        // A counting column takes its values from the counter, not from a default.
+        if let Some(counter) = counter {
+            words.push(counter);
+        } else if let Some(default) = &column.default {
+            words.push(format!("DEFAULT {}", self.sql.default_value(default)));
+        }
+        if column.unique && !column.primary_key {
+            words.push("UNIQUE".to_string());
+        }
+        for check in &column.checks {
+            words.push(format!(
+                "{}CHECK ({})",
+                self.constraint_name(check.name.as_deref()),
+                check.expression
+            ));
+        }
+        // A dialect without inline enums gets a check that keeps the values.
+        if let ColumnType::Named {
+            values: Some(values),
+            ..
+        } = &column.column_type
+            && self.sql.has_enum_types()
+            && !has_own_enum_type
+        {
+            let values: Vec<String> = values
+                .iter()
+                .map(|value| self.sql.quote_text(value))
+                .collect();
+            words.push(format!(
+                "CHECK ({} IN ({}))",
+                self.sql.quote_name(&column.name),
+                values.join(", ")
+            ));
+        }
+        if !column.comment.is_empty() && self.sql.comments_inline() {
+            words.push(format!("COMMENT {}", self.sql.quote_text(&column.comment)));
+        }
+        words.join(" ")
+    }
+
+    fn record_value(&self, value: &RecordValue) -> String {
+        match value {
+            RecordValue::Null => "NULL".to_string(),
+            RecordValue::Text(text) => self.sql.quote_text(text),
+            RecordValue::Number(number) => javascript_number_text(*number),
+            RecordValue::Boolean(boolean) => {
+                if *boolean {
+                    "TRUE".to_string()
+                } else {
+                    "FALSE".to_string()
+                }
+            }
+            RecordValue::Expression { expression } => expression.clone(),
+        }
+    }
+
+    fn record_statements(&self, table: &Table) -> Option<String> {
+        let records = table
+            .records
+            .as_ref()
+            .filter(|records| !records.rows.is_empty())?;
+        let table_name = self.qualified_name(table.schema_id.as_ref(), &table.name);
+        let rows: Vec<String> = records
+            .rows
+            .iter()
+            .map(|row| {
+                let values: Vec<String> =
+                    row.iter().map(|value| self.record_value(value)).collect();
+                format!("  ({})", values.join(", "))
+            })
+            .collect();
+        Some(format!(
+            "INSERT INTO {table_name} ({}) VALUES\n{};",
+            self.column_names(table, &records.columns),
+            rows.join(",\n")
+        ))
+    }
+
+    fn foreign_key_statement(&self, relationship: &Relationship) -> Option<String> {
+        let from = self.tables.get(relationship.from.table_id.as_str())?;
+        let to = self.tables.get(relationship.to.table_id.as_str())?;
+        if relationship.kind == RelationshipKind::ManyToMany {
+            return Some(format!(
+                "-- {} and {} are many-to-many: that needs a join table, so no foreign key is written",
+                from.name, to.name
+            ));
+        }
+        let name = self.constraint_name(relationship.name.as_deref());
+        let on_delete = relationship.on_delete.map_or_else(String::new, |action| {
+            format!(" ON DELETE {}", referential_action_words(action))
+        });
+        let on_update = relationship.on_update.map_or_else(String::new, |action| {
+            format!(" ON UPDATE {}", referential_action_words(action))
+        });
+        Some(format!(
+            "ALTER TABLE {} ADD {name}FOREIGN KEY ({}) REFERENCES {} ({}){on_delete}{on_update};",
+            self.qualified_name(from.schema_id.as_ref(), &from.name),
+            self.column_names(from, &relationship.from.column_ids),
+            self.qualified_name(to.schema_id.as_ref(), &to.name),
+            self.column_names(to, &relationship.to.column_ids)
+        ))
+    }
+}
+
+/// ` DESC` for a descending part, nothing for an ascending one.
+fn order_words(order: SortOrder) -> &'static str {
+    match order {
+        SortOrder::Desc => " DESC",
+        SortOrder::Asc => "",
+    }
+}
+
+/// The primary key: flagged columns, or the composite primary index.
+fn primary_key_columns(table: &Table) -> Vec<Id> {
+    let flagged: Vec<Id> = table
+        .columns
+        .iter()
+        .filter(|column| column.primary_key)
+        .map(|column| column.id.clone())
+        .collect();
+    if !flagged.is_empty() {
+        return flagged;
+    }
+    table
+        .indexes
+        .iter()
+        .find(|index| index.kind == IndexKind::Primary)
+        .map(|primary| {
+            primary
+                .parts
+                .iter()
+                .filter_map(|part| match part {
+                    IndexPart::Column { column_id, .. } => Some(column_id.clone()),
+                    IndexPart::Expression { .. } => None,
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// A copy of the diagram with every table and column comment left out.
+fn without_comments(document: &Diagram) -> Diagram {
+    let mut copy = document.clone();
+    for table in &mut copy.schema.tables {
+        table.comment = String::new();
+        for column in &mut table.columns {
+            column.comment = String::new();
+        }
+    }
+    copy
+}
+
+/// The diagram as SQL in the given dialect, with the export dialog's options.
+pub fn write_sql(document: &Diagram, sql: &dyn SqlDialect, options: SqlWriteOptions) -> String {
+    if options.include_comments {
+        SqlWriter::new(document, sql).write(options)
+    } else {
+        let written = without_comments(document);
+        SqlWriter::new(&written, sql).write(options)
+    }
+}
