@@ -2,7 +2,7 @@
 
 ## Goal
 
-One facts module in the website holds every list and count the landing page shows (databases, import formats, export formats), a unit test checks it against the app's own registries, `findings.md` records what works today with its source, and the hero says only what works: Open the app and Self-host (the GitHub Pages guide). The roadmap table with its "planned" tags and the canvas and DBML section that claims a code mode are gone from the page.
+One facts module in the website holds every list and count the landing page shows (databases, import formats, export formats), a unit test checks it against the app's own registries, `findings.md` records what works today with its source, and the hero says only what works: Open the app only (D7 replaced the Self-host button and the GitHub Pages guide). The roadmap table with its "planned" tags and the canvas and DBML section that claims a code mode are gone from the page.
 
 ## Read first
 
@@ -18,7 +18,7 @@ One facts module in the website holds every list and count the landing page show
 
 - (2026-12-12, adviser) A `bun test` in `website/lib/` can import app modules by relative path (`../../../apps/web/src/lib/core/ts-core/import/index.ts` from `website/lib/landing/`): a probe printed `importers` as `["dbtablesketch", "sql"]` and `exportFormats.length` as 16. Modules that import `.svelte` files or `@dbtablesketch/ui` may not load under Bun; import only plain TypeScript registries.
 - (2026-12-12, adviser) The real editor writes SQL only for diagrams in MySQL, MariaDB or PostgreSQL (`sqlFormatDialects`), plus JSON, DBML, WebP, PNG, JPG and SVG. Laravel, Adonis, Markdown for AI and the PDF data dictionary are in the registry but not written by the real editor. Import reads SQL (five dialects, DB-04 to DB-08, and the hosted dumps of DB-03) and our JSON. Check each of these in the code and record the file and line in `findings.md`.
-- (2026-12-12, adviser) Self-host for 0.1.0 is the guide `docs/wiki/self-hosting/static-mode-on-github-pages.md`, served at `/docs/self-hosting/static-mode-on-github-pages` (D2).
+- (2026-12-12, adviser, replaced by D7: the landing page has no Self-host button and does not mention the GitHub Pages copy) Self-host for 0.1.0 is the guide `docs/wiki/self-hosting/static-mode-on-github-pages.md`, served at `/docs/self-hosting/static-mode-on-github-pages` (D2).
 
 ## Code
 
@@ -55,7 +55,7 @@ Local checks: `cd website && bun test ./lib && bun run typecheck`, then `bun run
 
 ## Done when
 
-- `bun test ./lib` in `website/` passes with the `WS-02.3` facts tests, the hero has Open the app and Self-host, the page has no roadmap table, and every check on the head commit passes.
+- `bun test ./lib` in `website/` passes with the `WS-02.3` facts tests, the hero has Open the app only (D7), the page has no roadmap table, and every check on the head commit passes.
 
 ## Review before ending
 

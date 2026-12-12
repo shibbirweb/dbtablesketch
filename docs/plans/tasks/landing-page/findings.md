@@ -34,7 +34,7 @@ Each part adds a row.
 | Part | Section | Component | Tests |
 |---|---|---|---|
 | 1 | Facts | `website/lib/landing/product-facts.ts` | `website/lib/landing/product-facts.test.ts`, 7 `WS-02.3` tests |
-| 1 | Hero (Open the app, Self-host) | `website/components/landing/hero-section.tsx` | `website/tests/e2e/landing-page.spec.ts`, `WS-02.1 the hero opens the app and the GitHub Pages guide`; `site.spec.ts` WS-01.1 updated to the new heading |
+| 1 | Hero (Open the app only, D7) | `website/components/landing/hero-section.tsx` | `website/tests/e2e/landing-page.spec.ts`, `WS-02.1 the hero opens the app` (no "Self-host" and no "GitHub Pages" on the page); `site.spec.ts` WS-01.1 updated to the new heading |
 
 ## Lighthouse
 
@@ -42,5 +42,5 @@ The scores the `website` job printed for the landing page, per part.
 
 ## Questions
 
-- Q1 (part 1): `07-site.md`, Landing page for the first beta, says How it works takes in SQL from all five databases; the code reads SQL from MySQL, MariaDB and PostgreSQL only (F6, F7). The facts follow the code (D5); the adviser may reword `07-site.md`.
+- Q1 (part 1, done 2026-12-12): `07-site.md`, Landing page for the first beta, said How it works takes in SQL from all five databases; the code reads SQL from MySQL, MariaDB and PostgreSQL only (F6, F7). The facts follow the code (D5), and part 1 reworded the How it works bullet in `07-site.md` on the adviser's request.
 - Q2 (part 1): a diagram in the MariaDB dialect cannot export SQL in the real editor: `sqlFormatDialects` (`editor-written-formats.ts:7`) lists only `mysql` and `postgresql` diagrams, though the core's MySQL writer takes MariaDB (`mysql-dialect.ts:30`). The page does not depend on it (MariaDB SQL is written from a MySQL diagram); an app bug for a fix task, not this plan.

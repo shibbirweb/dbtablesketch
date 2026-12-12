@@ -6,24 +6,25 @@ import { basePath } from "../../playwright.config";
 import { expectPathname } from "./app-deep-links";
 
 test.describe("Landing page", () => {
-  test("WS-02.1 the hero opens the app and the GitHub Pages guide", async ({ page }) => {
+  test("WS-02.1 the hero opens the app", async ({ page }) => {
     await page.goto(`${basePath}/`);
     const hero = page.locator("section").first();
     await expect(hero.getByRole("heading", { level: 1 })).toBeVisible();
 
-    await expect(hero.getByRole("link", { name: "Open the app" })).toHaveAttribute(
-      "href",
-      /\/app\/$/,
-    );
+    const openTheApp = hero.getByRole("link", { name: "Open the app" });
+    await expect(openTheApp).toHaveAttribute("href", /\/app\/$/);
 
-    const pageText = (await page.locator("body").innerText()).toLowerCase();
+    // Self-host is the Docker image (Phase 1b), and the page does not mention the GitHub Pages
+    // copy (owner, 2026-12-12, D7).
+    const bodyText = await page.locator("body").innerText();
+    expect(bodyText).not.toContain("Self-host");
+    expect(bodyText).not.toContain("GitHub Pages");
+    const pageText = bodyText.toLowerCase();
     expect(pageText).not.toContain("planned");
     expect(pageText).not.toContain("coming soon");
 
-    await hero.getByRole("link", { name: "Self-host" }).click();
-    await expectPathname(page, `${basePath}/docs/self-hosting/static-mode-on-github-pages/`);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Your own copy on GitHub Pages" }),
-    ).toBeVisible();
+    await openTheApp.click();
+    await expectPathname(page, `${basePath}/app/`);
+    await expect(page.getByRole("heading", { level: 1, name: "Your diagrams" })).toBeVisible();
   });
 });

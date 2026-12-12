@@ -1,5 +1,4 @@
-import { MousePointer2Icon, ServerIcon } from "lucide-react";
-import Link from "next/link";
+import { MousePointer2Icon } from "lucide-react";
 
 import { repositoryUrl } from "@/lib/community-links";
 import {
@@ -12,10 +11,10 @@ import { appUrl } from "@/lib/layout.shared";
 
 import { ErDiagramIllustration } from "./er-diagram-illustration";
 
-/** The GitHub Pages guide: self-hosting for the first beta (07-site.md, Landing page for the first beta). */
-const selfHostGuidePath = "/docs/self-hosting/static-mode-on-github-pages";
-
-/** The landing page's first screen: what DBTableSketch does today, beside a schema on its grid. */
+/**
+ * The landing page's first screen: what DBTableSketch does today, beside a schema on its grid.
+ * Open the app is its only button; Self-host comes with the Docker image in Phase 1b (D7).
+ */
 export function HeroSection() {
   return (
     <section className="relative overflow-hidden border-b">
@@ -37,30 +36,21 @@ export function HeroSection() {
             <span className="font-mono font-semibold text-blueprint">canvas</span>
           </h1>
           <p className="max-w-xl text-lg text-fd-muted-foreground">
-            A self-hostable, open source database diagram tool. Draw tables and relationships for{" "}
+            An open source database diagram tool. Draw tables and relationships for{" "}
             {namesInSentence(supportedDatabases)}, import a SQL dump from{" "}
             {namesInSentence(sqlImportDatabases)}, and export {namesInSentence(exportFormats)}. Your
             diagrams are saved in this browser or in files on your device, and it all runs in your
             browser.
           </p>
-          <div className="flex flex-wrap gap-3">
-            <a
-              href={appUrl}
-              className="inline-flex items-center gap-2 rounded-md bg-blueprint px-5 py-2.5 text-sm font-medium text-fd-background shadow-sm transition-opacity hover:opacity-90"
-            >
-              <MousePointer2Icon aria-hidden="true" className="size-4" />
-              Open the app
-            </a>
-            <Link
-              href={selfHostGuidePath}
-              className="inline-flex items-center gap-2 rounded-md border bg-fd-card px-5 py-2.5 text-sm font-medium transition-colors hover:bg-fd-accent"
-            >
-              <ServerIcon aria-hidden="true" className="size-4" />
-              Self-host
-            </Link>
-          </div>
+          <a
+            href={appUrl}
+            className="inline-flex items-center gap-2 rounded-md bg-blueprint px-5 py-2.5 text-sm font-medium text-fd-background shadow-sm transition-opacity hover:opacity-90"
+          >
+            <MousePointer2Icon aria-hidden="true" className="size-4" />
+            Open the app
+          </a>
           <p className="font-mono text-xs text-fd-muted-foreground">
-            runs in your browser · your own copy on GitHub Pages · AGPL-3.0
+            runs in your browser · AGPL-3.0
           </p>
         </div>
         <ErDiagramIllustration />

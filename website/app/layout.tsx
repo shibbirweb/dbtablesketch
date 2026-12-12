@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: "%s | DBTableSketch",
   },
   description:
-    "A self-hostable, open source database diagram tool: draw tables and relationships on a canvas, import a SQL dump and export SQL, DBML, JSON or an image, all in your browser.",
+    "An open source database diagram tool: draw tables and relationships on a canvas, import a SQL dump and export SQL, DBML, JSON or an image, all in your browser.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

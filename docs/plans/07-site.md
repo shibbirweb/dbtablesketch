@@ -71,16 +71,20 @@ Landing page for the first beta (`0.1.0-beta.1`, owner 2026-12-12: build
 WS-02 now, saying only what works today). Each section above is kept, with
 what the static mode editor does today:
 
-- Hero: Open the app, and Self-host opens
-  `docs/self-hosting/static-mode-on-github-pages` (Docker and binaries come
-  with Phase 1b). The page still says the project is in development.
-- How it works: SQL (MySQL, MariaDB, PostgreSQL, SQL Server, SQLite and
-  their hosted dumps) and our JSON in; SQL, JSON, DBML and images out, as
+- Hero: Open the app only. No Self-host button until the Docker image
+  ships in Phase 1b, and the landing page does not mention the GitHub
+  Pages copy (owner, 2026-12-12: Self-host means the Docker image with
+  every feature, on the user's own machine or server). The page still says
+  the project is in development.
+- How it works: SQL from MySQL, MariaDB and PostgreSQL (and their hosted
+  dumps; SQL Server and SQLite diagrams can be drawn but their SQL is not
+  read or written yet) and our JSON in; SQL, JSON, DBML and images out, as
   far as the real editor writes them today.
 - Two ways to design: draw on the canvas, or import a schema (paste or drop
   a SQL dump). Code mode replaces the second when it ships.
-- Quick start: Browser, GitHub Pages (the guide's commands) and AI (the
-  Install with AI prompt of the getting started page).
+- Quick start: one Browser tab (open the app, draw or import a SQL dump,
+  export). The Docker tab and the Install with AI prompt for the Docker
+  image come with Phase 1b (owner, 2026-12-12).
 - Works with: only the databases and formats above.
 - Features: six cards of working features (canvas editor, import and
   export, saving on this device, schema checks, large diagrams, keyboard
