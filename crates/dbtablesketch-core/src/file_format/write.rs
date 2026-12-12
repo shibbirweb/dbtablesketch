@@ -22,10 +22,10 @@ pub fn write_document(diagram: &Diagram) -> String {
     String::from_utf8(bytes).expect("serde_json writes UTF-8")
 }
 
-/// The text of a number as JavaScript's `JSON.stringify` writes it: whole numbers without a
-/// fraction (`40`, not `40.0`), and exponents from `1e21` up and below `1e-6`, with a sign
-/// (`1e+21`, `1e-7`).
-fn javascript_number_text(number: f64) -> String {
+/// The text of a number as JavaScript's `JSON.stringify` and `String(number)` write it: whole
+/// numbers without a fraction (`40`, not `40.0`), and exponents from `1e21` up and below `1e-6`,
+/// with a sign (`1e+21`, `1e-7`).
+pub fn javascript_number_text(number: f64) -> String {
     if number == 0.0 {
         // Also -0, which JavaScript writes as 0.
         return "0".to_owned();
@@ -38,6 +38,26 @@ fn javascript_number_text(number: f64) -> String {
     match exponent_text.split_once('e') {
         Some((digits, exponent)) if !exponent.starts_with('-') => format!("{digits}e+{exponent}"),
         _ => exponent_text,
+    }
+}
+
+/// A value as JavaScript's `JSON.stringify(value)` writes it: compact, with numbers as JavaScript
+/// writes them. Object keys keep the order the value serializes them in.
+pub fn write_compact_json<Value: Serialize + ?Sized>(value: &Value) -> String {
+    let mut bytes = Vec::new();
+    let mut serializer = Serializer::with_formatter(&mut bytes, CompactJavaScriptFormatter);
+    value
+        .serialize(&mut serializer)
+        .expect("the value always serializes: every map key is a string and every value is JSON");
+    String::from_utf8(bytes).expect("serde_json writes UTF-8")
+}
+
+/// `serde_json`'s compact writer, writing numbers as JavaScript does.
+struct CompactJavaScriptFormatter;
+
+impl Formatter for CompactJavaScriptFormatter {
+    fn write_f64<W: ?Sized + io::Write>(&mut self, writer: &mut W, value: f64) -> io::Result<()> {
+        writer.write_all(javascript_number_text(value).as_bytes())
     }
 }
 
@@ -99,7 +119,18 @@ impl Formatter for FileFormatter {
 
 #[cfg(test)]
 mod tests {
-    use super::javascript_number_text;
+    use serde_json::json;
+
+    use super::{javascript_number_text, write_compact_json};
+
+    #[test]
+    fn compact_json_is_written_as_json_stringify_writes_it() {
+        let value = json!({ "name": "users", "x": 40.0, "sizes": [0.5, 1e21], "note": null });
+        assert_eq!(
+            write_compact_json(&value),
+            r#"{"name":"users","note":null,"sizes":[0.5,1e+21],"x":40}"#
+        );
+    }
 
     #[test]
     fn numbers_are_written_as_javascript_writes_them() {

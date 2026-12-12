@@ -42,5 +42,8 @@ apps/web/tests/design-parity/fixtures/
 # SQL import results, written by import-payloads-fixture.test.ts exactly as the importer returns them.
 packages/core-protocol/fixtures/sql-import/
 
+# Export answers, written by export-fixtures.test.ts exactly as the export request returns them.
+packages/core-protocol/fixtures/export/
+
 # The split-plan-skill, vendored as its installer copies it (update with the installer, never by hand).
 .claude/skills/

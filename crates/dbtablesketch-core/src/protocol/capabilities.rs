@@ -1,9 +1,10 @@
 //! What the core reports in `hello` (`09-core-interface.md`, Session requests): every supported
 //! request by its name, `op:<name>` per supported operation, and `open:<format>`,
-//! `serialize:<format>` and `import:<format>` per format. The conformance suite skips a check unless every capability
+//! `serialize:<format>`, `import:<format>` and `export:<format>` per format. The conformance suite skips a check unless every capability
 //! it needs is listed, so the list holds only what the core really implements.
 
 use crate::core::supported_request_types;
+use crate::export::EXPORTERS;
 use crate::operations::OPERATIONS;
 
 /// The formats `open` reads: our own, and with the `import` feature the formats it reads through
@@ -35,6 +36,14 @@ fn import_formats() -> Vec<String> {
     formats
 }
 
+/// `export:<format>` per exporter, in registry order.
+fn export_formats() -> Vec<String> {
+    EXPORTERS
+        .iter()
+        .map(|exporter| format!("export:{}", exporter.format()))
+        .collect()
+}
+
 /// The capabilities, in the TypeScript core's order: requests, operations, then formats.
 pub fn core_capabilities() -> Vec<String> {
     let requests = supported_request_types().map(str::to_string);
@@ -52,6 +61,7 @@ pub fn core_capabilities() -> Vec<String> {
         .chain(open_formats)
         .chain(serialize_formats)
         .chain(import_formats())
+        .chain(export_formats())
         .collect()
 }
 
@@ -64,7 +74,7 @@ mod tests {
     #[test]
     fn every_capability_is_a_known_request_or_a_format() {
         for capability in core_capabilities() {
-            let is_format = ["open:", "serialize:", "import:"]
+            let is_format = ["open:", "serialize:", "import:", "export:"]
                 .iter()
                 .any(|prefix| capability.starts_with(prefix));
             let is_operation = capability
@@ -97,6 +107,8 @@ mod tests {
             "op:column.move",
             "open:dbtablesketch",
             "serialize:dbtablesketch",
+            "export",
+            "export:json",
             #[cfg(feature = "import")]
             "import.parse",
             #[cfg(feature = "import")]

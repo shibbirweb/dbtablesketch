@@ -103,32 +103,7 @@ impl<'document> RenderContext<'document> {
     /// A column type as people read it: `varchar(255)`, `enum('a', 'b')`, `text[]`, an enum's
     /// name (`formatType`).
     pub fn format_type(&self, column_type: &ColumnType) -> String {
-        match column_type {
-            ColumnType::NamedEnum {
-                enum_id,
-                array_dims,
-            } => {
-                let name = self.enum_names.get(enum_id.as_str()).unwrap_or(&"enum");
-                format!("{name}{}", array_suffix(*array_dims))
-            }
-            ColumnType::Named {
-                name,
-                params,
-                array_dims,
-                values,
-            } => {
-                let parts: Vec<String> = match values {
-                    Some(values) => values.iter().map(|value| quoted_value(value)).collect(),
-                    None => params.iter().map(type_parameter_text).collect(),
-                };
-                let parts_text = if parts.is_empty() {
-                    String::new()
-                } else {
-                    format!("({})", parts.join(", "))
-                };
-                format!("{name}{parts_text}{}", array_suffix(*array_dims))
-            }
-        }
+        format_column_type(column_type, &self.enum_names)
     }
 
     /// The type as the canvas shows it, as the design preview writes it: inline enum values
@@ -163,6 +138,38 @@ impl<'document> RenderContext<'document> {
                     .unwrap_or_default(),
             ),
             ColumnType::Named { values, .. } => values.clone(),
+        }
+    }
+}
+
+/// A column type as people read it: `varchar(255)`, `enum('a', 'b')`, `text[]`, a named enum's
+/// name looked up in `enum_names` by id, or `enum` when it is not there (`formatType`). The DBML
+/// writer uses it too.
+pub fn format_column_type(column_type: &ColumnType, enum_names: &HashMap<&str, &str>) -> String {
+    match column_type {
+        ColumnType::NamedEnum {
+            enum_id,
+            array_dims,
+        } => {
+            let name = enum_names.get(enum_id.as_str()).unwrap_or(&"enum");
+            format!("{name}{}", array_suffix(*array_dims))
+        }
+        ColumnType::Named {
+            name,
+            params,
+            array_dims,
+            values,
+        } => {
+            let parts: Vec<String> = match values {
+                Some(values) => values.iter().map(|value| quoted_value(value)).collect(),
+                None => params.iter().map(type_parameter_text).collect(),
+            };
+            let parts_text = if parts.is_empty() {
+                String::new()
+            } else {
+                format!("({})", parts.join(", "))
+            };
+            format!("{name}{parts_text}{}", array_suffix(*array_dims))
         }
     }
 }

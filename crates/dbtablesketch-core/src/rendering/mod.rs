@@ -17,7 +17,7 @@ use crate::model::{
 };
 
 pub use object_render::{relationship_render, table_render};
-pub use render_context::RenderContext;
+pub use render_context::{RenderContext, format_column_type};
 pub use render_scope::{Rect, every_object_id, objects_in_rect, render_objects};
 
 /// Level of detail, chosen by the UI (`11-ui-architecture.md` owns the zoom cut-offs).
