@@ -44,3 +44,4 @@ start.
 | [phase-1b-criteria](phase-1b-criteria/README.md) | #658 | none ticked: 182 Phase 1b criteria written (CR-03, CR-04, SV-01 to SV-09, AC-01, AC-02, DM-01, DM-03, DM-05, DM-07, DM-08, DM-10, DM-11, DR-05, WS-07); D3 and D6 decided |
 | [rust-core-model](rust-core-model/README.md) | #663 | CR-03.1, CR-03.2, CR-03.11 |
 | [rust-core-editing](rust-core-editing/README.md) | #670 | none ticked: CR-03.3 has its test (84 of 116 conformance checks pass natively, 32 skipped for later CR-03 tasks) |
+| [rust-core-viewing](rust-core-viewing/README.md) | #675 | CR-03.4, CR-03.9 (101 of 116 conformance checks pass natively) |

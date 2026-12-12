@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 355 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12) |
+| **Feature acceptance** | 0 / 175 features accepted, 357 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 184 Todo, 149 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -97,9 +97,11 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     envelope, session requests, all 48 operations with undo and redo; a
     native harness runs the conformance suite in the Ubuntu `rust` job,
     84 of 116 checks pass, none fail, and `passing-checks.txt` may only
-    grow). Next: viewing, search and validation (`viewport.set`,
-    `render.get`, `index.get`, `object.get`, `view.set`, `search`,
-    `validate` with the `issues` event; CR-03.4, CR-03.9), then SQL
+    grow). Validation, viewing and search merged (#675: 15 rules and the
+    `issues` event, render data and every viewing request, the viewport
+    subscription, search; CR-03.4 and CR-03.9 proved on shared fixtures in
+    `packages/core-protocol/fixtures/` that both cores' tests read; 101 of
+    116 checks pass natively). Next: SQL
     import with the #306 splitter and reader (CR-03.5, CR-03.6, CR-03.12),
     exports and `clipboard.copy` (CR-03.7, CR-03.8), the catalog,
     `layout.auto` (CR-03.10) and `ts-rs` (CR-03.13); CR-03.3 is ticked
@@ -136,7 +138,11 @@ in [HISTORY.md](HISTORY.md).
   `{ "$bytes": ... }` inside the core and base64 only on the pipe, the
   caller passes the time in, undo records old values as the TypeScript
   recorder does, the full MySQL and PostgreSQL type catalog ported).
-  Next: CR-03's viewing, search and validation task (Next up 2).
+  Then validation, viewing and search merged and folded (#675, part
+  issues #672 to #674, all on Opus; shared fixtures for both cores in
+  `packages/core-protocol/fixtures/`). Next: CR-03's SQL import task
+  (Next up 2; 15 checks still skipped: import 8, export and clipboard 5,
+  catalog 1, auto layout 1).
 - The Rust core's model and file
   format merged and folded (#663 for #252, part issues #660 to #662;
   plan in `archive/rust-core-model/`; adviser's and parts' choices in
@@ -754,3 +760,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   conformance harness in CI (84 of 116 checks pass, none fail); no
   criterion ticked (CR-03.3 waits for no skipped check); the plan
   archived. CR-03's viewing, search and validation task next.
+- 2026-12-12: The Rust core validates, renders and searches (#675 for
+  #252, three parts on Opus): CR-03.4 and CR-03.9 ticked, 357 / 537; 101
+  of 116 conformance checks pass natively; the plan archived. CR-03's SQL
+  import task next.
