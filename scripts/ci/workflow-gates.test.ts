@@ -139,6 +139,21 @@ describe("ci.yml", () => {
     });
   });
 
+  test("CR-03.13 the generated protocol types, their check and the cargo config run the Rust job", () => {
+    for (const file of [
+      "packages/core-protocol/src/generated/Diagram.ts",
+      "scripts/ci/generated-protocol-types.ts",
+      ".cargo/config.toml",
+    ]) {
+      expect(areasFor([file]).rust, file).toBe(true);
+    }
+    expect(areasFor(["scripts/ci/generated-protocol-types.ts"]).js).toBe(true);
+    const runs = (ciWorkflow.jobs.rust?.steps ?? []).map((step) => step.run ?? "");
+    expect(runs.some((run) => run.includes("bun scripts/ci/generated-protocol-types.ts"))).toBe(
+      true,
+    );
+  });
+
   test("CR-03.11 the file format's schema and fixtures run Rust and JavaScript checks", () => {
     for (const file of [
       "packages/file-format/schema/dbtablesketch.schema.json",

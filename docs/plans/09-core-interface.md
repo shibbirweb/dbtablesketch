@@ -45,7 +45,13 @@ Types live in a workspace package, `packages/core-protocol`. During the UI
 phase the TypeScript types there are the source of truth; when the Rust core
 arrives, its types generate TypeScript with `ts-rs` (decided 2026-11-29),
 written as committed `.ts` files into `packages/core-protocol`, and
-CI checks the two match.
+CI checks the two match. `ts-rs` sits behind the core's optional
+`typescript` feature, so neither WebAssembly module carries it. The files go
+to `packages/core-protocol/src/generated/` (one per type) and the
+package's own files re-export them under their usual names;
+`bun scripts/ci/generated-protocol-types.ts --write` regenerates them, and
+the CI step "Protocol types match their Rust source (CR-03.13)" runs the
+same script without `--write`, failing when a fresh generation differs.
 
 ## Message envelope
 
