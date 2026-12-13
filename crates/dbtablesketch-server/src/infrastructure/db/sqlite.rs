@@ -7,9 +7,12 @@ use async_trait::async_trait;
 use sqlx::SqlitePool;
 use sqlx::migrate::MigrateError;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
 
 use crate::config::Settings;
 use crate::error::AppError;
+use crate::features::accounts::repository::{NewUser, User, UserRepository, UserWithPasswordHash};
 use crate::features::auth::repository::SetupState;
 use crate::features::health::HealthCheck;
 
@@ -170,5 +173,64 @@ impl SetupState for SqliteDatabase {
             .fetch_one(&self.readers)
             .await
             .map_err(AppError::internal)
+    }
+}
+
+/// Times are stored as RFC 3339 text in UTC.
+fn stored_time(time: OffsetDateTime) -> Result<String, AppError> {
+    time.format(&Rfc3339).map_err(AppError::internal)
+}
+
+#[async_trait]
+impl UserRepository for SqliteDatabase {
+    async fn create_first_user(&self, new_user: NewUser) -> Result<Option<User>, AppError> {
+        let created_at = stored_time(new_user.created_at)?;
+        // One statement on the one writer connection: the check and the insert cannot interleave
+        // with another setup's (SV-03.5).
+        let inserted = sqlx::query(
+            "INSERT INTO users (id, name, email, password_hash, role, created_at, updated_at) \
+             SELECT ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM users)",
+        )
+        .bind(&new_user.id)
+        .bind(&new_user.name)
+        .bind(&new_user.email)
+        .bind(&new_user.password_hash)
+        .bind(&new_user.role)
+        .bind(&created_at)
+        .bind(&created_at)
+        .execute(&self.writer)
+        .await
+        .map_err(AppError::internal)?;
+        if inserted.rows_affected() == 0 {
+            return Ok(None);
+        }
+        Ok(Some(User {
+            id: new_user.id,
+            name: new_user.name,
+            email: new_user.email,
+            role: new_user.role,
+        }))
+    }
+
+    async fn find_by_email(&self, email: &str) -> Result<Option<UserWithPasswordHash>, AppError> {
+        // The email column compares with `COLLATE NOCASE`.
+        let row = sqlx::query_as::<_, (String, String, String, String, String)>(
+            "SELECT id, name, email, role, password_hash FROM users WHERE email = ?",
+        )
+        .bind(email.trim())
+        .fetch_optional(&self.readers)
+        .await
+        .map_err(AppError::internal)?;
+        Ok(row.map(
+            |(id, name, email, role, password_hash)| UserWithPasswordHash {
+                user: User {
+                    id,
+                    name,
+                    email,
+                    role,
+                },
+                password_hash,
+            },
+        ))
     }
 }

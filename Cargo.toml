@@ -35,3 +35,11 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# argon2 hashes in tens of milliseconds only when optimized; unoptimized, each hash in a debug
+# build's tests takes seconds. The dev profile builds it, and the hash it runs on, at full speed.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3

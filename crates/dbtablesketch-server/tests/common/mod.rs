@@ -1,17 +1,24 @@
-//! What the router tests share: the app's fixture build, fakes of the database ports and a state
-//! that serves them. Each test binary uses only some of these.
+//! What the router tests share: the app's fixture build, fakes of the ports (database, password
+//! hasher, clock) and a state that serves them. Each test binary uses only some of these.
 #![allow(dead_code)]
 
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 use dbtablesketch_server::assets::EmbeddedFolder;
 use dbtablesketch_server::error::AppError;
+use dbtablesketch_server::features::accounts::repository::{
+    NewUser, User, UserRepository, UserWithPasswordHash,
+};
+use dbtablesketch_server::features::auth::clock::Clock;
+use dbtablesketch_server::features::auth::password::PasswordHasher;
 use dbtablesketch_server::features::auth::repository::SetupState;
 use dbtablesketch_server::features::health::HealthCheck;
 use dbtablesketch_server::state::AppState;
 use rust_embed::RustEmbed;
+use time::OffsetDateTime;
 
 /// A small stand-in for the `apps/web` build: `index.html`, a script and a module under
 /// `_app/immutable/` and `favicon.svg`, each over 1 KiB so compression applies.
@@ -52,6 +59,120 @@ impl SetupState for FakeSetupState {
     }
 }
 
+/// The Unix time [`FixedClock::default`] answers with: 2026-12-13 09:30:00 UTC.
+pub const FIXED_UNIX_TIME: i64 = 1_797_154_200;
+
+/// The time [`FixedClock::default`] answers with.
+pub fn fixed_now() -> OffsetDateTime {
+    OffsetDateTime::from_unix_timestamp(FIXED_UNIX_TIME).expect("the fixed time is valid")
+}
+
+/// A clock that always answers the time it was given.
+pub struct FixedClock {
+    pub now: Mutex<OffsetDateTime>,
+}
+
+impl FixedClock {
+    /// A clock at the given time.
+    pub fn at(now: OffsetDateTime) -> Self {
+        Self {
+            now: Mutex::new(now),
+        }
+    }
+
+    /// Moves the clock to another time.
+    pub fn set(&self, now: OffsetDateTime) {
+        *self.now.lock().expect("the clock lock is not poisoned") = now;
+    }
+}
+
+impl Default for FixedClock {
+    fn default() -> Self {
+        Self::at(fixed_now())
+    }
+}
+
+impl Clock for FixedClock {
+    fn now(&self) -> OffsetDateTime {
+        *self.now.lock().expect("the clock lock is not poisoned")
+    }
+}
+
+/// The prefix of every hash [`CountingPasswordHasher`] makes.
+pub const FAKE_HASH_PREFIX: &str = "fake-hash:";
+
+/// A fast hasher that counts its calls. Its hash is the password's characters reversed after
+/// [`FAKE_HASH_PREFIX`], so it never holds the password as written.
+#[derive(Default)]
+pub struct CountingPasswordHasher {
+    pub hash_calls: AtomicUsize,
+    pub verify_calls: AtomicUsize,
+}
+
+impl CountingPasswordHasher {
+    fn fake_hash(password: &str) -> String {
+        format!(
+            "{FAKE_HASH_PREFIX}{}",
+            password.chars().rev().collect::<String>()
+        )
+    }
+
+    pub fn hash_count(&self) -> usize {
+        self.hash_calls.load(Ordering::SeqCst)
+    }
+
+    pub fn verify_count(&self) -> usize {
+        self.verify_calls.load(Ordering::SeqCst)
+    }
+}
+
+impl PasswordHasher for CountingPasswordHasher {
+    fn hash(&self, password: &str) -> Result<String, AppError> {
+        self.hash_calls.fetch_add(1, Ordering::SeqCst);
+        Ok(Self::fake_hash(password))
+    }
+
+    fn verify(&self, password: &str, stored: &str) -> bool {
+        self.verify_calls.fetch_add(1, Ordering::SeqCst);
+        Self::fake_hash(password) == stored
+    }
+}
+
+/// Users kept in memory, with the same first-user rule as the database.
+#[derive(Default)]
+pub struct FakeUserRepository {
+    pub users: Mutex<Vec<(User, String)>>,
+}
+
+#[async_trait]
+impl UserRepository for FakeUserRepository {
+    async fn create_first_user(&self, new_user: NewUser) -> Result<Option<User>, AppError> {
+        let mut users = self.users.lock().expect("the users lock is not poisoned");
+        if !users.is_empty() {
+            return Ok(None);
+        }
+        let user = User {
+            id: new_user.id,
+            name: new_user.name,
+            email: new_user.email,
+            role: new_user.role,
+        };
+        users.push((user.clone(), new_user.password_hash));
+        Ok(Some(user))
+    }
+
+    async fn find_by_email(&self, email: &str) -> Result<Option<UserWithPasswordHash>, AppError> {
+        let users = self.users.lock().expect("the users lock is not poisoned");
+        Ok(users
+            .iter()
+            .find(|(user, _)| user.email.eq_ignore_ascii_case(email.trim()))
+            .map(|(user, password_hash)| UserWithPasswordHash {
+                user: user.clone(),
+                password_hash: password_hash.clone(),
+            }))
+    }
+}
+
 /// The fixture build as the app's files.
 pub fn fixture_assets() -> Arc<EmbeddedFolder<FixtureBuild>> {
     Arc::new(EmbeddedFolder::<FixtureBuild>::new())
@@ -69,6 +190,9 @@ pub fn fixture_state_with(database_answers: bool, setup: FakeSetupState) -> AppS
         assets: fixture_assets(),
         health: Arc::new(FakeHealthCheck { database_answers }),
         setup: Arc::new(setup),
+        users: Arc::new(FakeUserRepository::default()),
+        password_hasher: Arc::new(CountingPasswordHasher::default()),
+        clock: Arc::new(FixedClock::default()),
     }
 }
 

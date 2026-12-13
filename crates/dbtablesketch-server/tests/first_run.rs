@@ -121,7 +121,7 @@ async fn the_database_opens_again_in_wal_mode_with_its_migrations() {
             .fetch_all(reopened.writer())
             .await
             .expect("the applied migrations are readable");
-    assert_eq!(applied_versions, vec![1]);
+    assert_eq!(applied_versions, vec![1, 2]);
 
     let state = AppState::with_database(fixture_assets(), reopened);
     assert_eq!(send_get(state, "/").await.status(), StatusCode::OK);

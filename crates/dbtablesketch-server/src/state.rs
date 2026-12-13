@@ -3,9 +3,14 @@
 use std::sync::Arc;
 
 use crate::assets::{AppAssets, EmbeddedApp};
+use crate::features::accounts::repository::UserRepository;
+use crate::features::auth::clock::Clock;
+use crate::features::auth::password::PasswordHasher;
 use crate::features::auth::repository::SetupState;
 use crate::features::health::HealthCheck;
+use crate::infrastructure::argon2_hasher::Argon2PasswordHasher;
 use crate::infrastructure::db::SqliteDatabase;
+use crate::infrastructure::system_clock::SystemClock;
 
 /// What the handlers share, cloned into each request. The ports are `Arc<dyn Trait + Send + Sync>`
 /// fields, read through `FromRef` sub-states once a feature needs only one of them.
@@ -17,16 +22,26 @@ pub struct AppState {
     pub health: Arc<dyn HealthCheck>,
     /// Whether the first user exists, for the redirect to `/setup`.
     pub setup: Arc<dyn SetupState>,
+    /// Where users are stored.
+    pub users: Arc<dyn UserRepository>,
+    /// How passwords are hashed and checked (argon2id).
+    pub password_hasher: Arc<dyn PasswordHasher>,
+    /// Where the current time comes from.
+    pub clock: Arc<dyn Clock>,
 }
 
 impl AppState {
-    /// The state over an open app database, with the given app files.
+    /// The state over an open app database, with the given app files, the argon2id hasher and the
+    /// system clock.
     pub fn with_database(assets: Arc<dyn AppAssets>, database: SqliteDatabase) -> Self {
         let database = Arc::new(database);
         Self {
             assets,
             health: database.clone(),
-            setup: database,
+            setup: database.clone(),
+            users: database,
+            password_hasher: Arc::new(Argon2PasswordHasher::default()),
+            clock: Arc::new(SystemClock),
         }
     }
 

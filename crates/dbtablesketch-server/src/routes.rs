@@ -9,6 +9,7 @@ use axum::routing::get;
 
 use crate::assets::{AppFile, INDEX_FILE, cache_control_for, content_type_for};
 use crate::error::AppError;
+use crate::features::auth::auth_routes;
 use crate::features::health::health_routes;
 use crate::state::AppState;
 
@@ -33,7 +34,7 @@ pub fn app_routes() -> Router<AppState> {
 
 /// The API, nested at `/api`: any path no endpoint takes answers 404 `not_found` (SV-01.2).
 pub fn api_routes() -> Router<AppState> {
-    let routes = Router::new().merge(health_routes());
+    let routes = Router::new().merge(health_routes()).merge(auth_routes());
     #[cfg(debug_assertions)]
     let routes = routes.route(SLOW_TEST_PATH, get(slow_test_answer));
     routes.fallback(unknown_api_path)
