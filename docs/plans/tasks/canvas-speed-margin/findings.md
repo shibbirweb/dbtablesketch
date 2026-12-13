@@ -207,3 +207,37 @@ adds the profiler's cost (its dropped share is 1 to 8 points above the budgeted 
 its numbers rank causes but are not budget numbers. None of the five runs failed: the misses of
 M1 need a slower runner than any of these five, so part 3 must judge the margin from the
 slowest runs, not from pass counts alone.
+
+## M5. What part 2 changed and the measured effect (part 2)
+
+### Step 1: a layer hint while the view pans (tried, removed)
+
+Commit b3e3b63 set `will-change: transform` on `.svelte-flow__viewport` while the view panned at
+one zoom (a class on the container, cleared 150 ms after the last view change). Run
+49051889968, two performance attempts (jobs 150882876484 and 150885594076), both failed:
+
+| Scenario | M2 (five runs) | Attempt 1 | Attempt 2 |
+|---|---|---|---|
+| 500 tables, presentation, 35% | passed every run | 24.1%, 8 long frames up to 71 ms | 28.2%, 4 long frames up to 73 ms |
+| 2,000 tables, presentation, 35% | passed every run (one second attempt) | 30.6%, 11 long frames up to 81 ms | 29.1%, 6 long frames up to 64 ms |
+| 500 tables, lasso, 35% | passed every run | 14.7%, one 50 ms task | 12.8% |
+| 2,000 tables, lasso, 15% | 3.2% to 14.3% | 13.2% | 8.8% |
+| 2,000 tables, presentation, 15% | 0.5% to 2.2% | 7.5%, one 59 ms task | 3.9% |
+
+(dropped share of the budgeted first attempt; the 35% budgets are 10% at 500 tables and 20% at
+2,000.) The new long frames have no blocking script and 4 to 8 ms of render: the time is spent
+off the main thread, rastering the whole promoted layer each time the hint comes and again each
+time it goes (four strokes, so up to eight such frames), which costs most at 35% where every
+table draws its text.
+
+The traces of attempt 1 (2,000 tables at 15%, against 49047364175 (4)) show why it also did not
+help at 15%: raster tasks fell (pan 2,152 to 1,189 ms, lasso 2,391 to 1,447 ms) and Commit fell
+(252 to 111 ms, 313 to 134 ms), but `Layerize` on the main thread did not (pan 741 to 700 ms in
+196 frames, lasso 965 to 1,248 ms), and `#document` still repainted in about half the pan's
+frames (122 full-document `Paint` events in the pan). Something in the document repaints on
+every pan frame besides the moved content (the blueprint grid's `background-position` on the
+container, the minimap's view rectangle at 200 by 160, and Svelte Flow mounting and unmounting
+elements at the view's edge with `onlyRenderVisibleElements`), and each repaint makes the
+compositor rebuild its layer list from every paint chunk, layer or not. So M4's C1 is not the
+viewport's own transform: a layer hint cannot remove the per-frame `Layerize`. The hint was
+removed (D5).

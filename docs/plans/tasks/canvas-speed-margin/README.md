@@ -65,7 +65,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 - [x] Plan drafted 2026-12-13.
 - [x] Part 1 Measure (2026-12-13: five CI runs with traces; causes ranked in findings.md M4)
-- [ ] Part 2 Fix
+- [ ] Part 2 Fix (in progress: Code step 1 measured and removed, D5; step 2 on CI)
 - [ ] Part 3 Prove the margin
 
 ## Decisions
@@ -74,6 +74,8 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D2 (2026-12-13, adviser): every part on Opus. Reason: canvas speed is subtle and must not change what the canvas shows.
 - D3 (2026-12-13, part 1): the performance build emits hidden source maps (`bun run build --sourcemap hidden` in `playwright.performance.config.ts`) and the `performance` job uploads them with `performance-results`. Reason: a local macOS build gives different chunk names than CI's (`3.Cj7zuI9C.js` against `3.DnRzk-_W.js`), so only CI's own maps can read its traces; hidden maps add no comment to the scripts and leave their names and bytes as shipped (checked locally: the same chunk names with and without).
 - D4 (2026-12-13, part 1): the trace comes from one more measurement after the budgeted attempts, on CI only, and no budget reads it. Reason: tracing with the sampling profiler slows the page (its start alone is a 160 to 320 ms task), so tracing a budgeted attempt would turn the measurement into the cause of misses.
+
+- D5 (2026-12-13, part 2): the layer hint of Code step 1 (`will-change: transform` on the viewport while the view pans) is removed after two CI attempts. Reason: it failed the 35% presentation pan on both (24% to 31% dropped, long frames rastering the promoted layer off the main thread) and left the main thread's per-frame `Layerize` as it was (findings M5); the view-moving flag stays for Code step 2.
 
 ## Handoff
 

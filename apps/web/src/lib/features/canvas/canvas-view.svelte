@@ -156,8 +156,14 @@
   const edgeTypes = { relationship: RelationshipEdgeView };
   /** New nodes added per frame while a large view fills in (CV-16). */
   const nodesPerBatch = 150;
+  /**
+   * New nodes added per frame while the view pans: fewer, so a pan that reaches new ground mounts
+   * its tables over a few frames instead of in one long one (PF-01.5); the half screen of margin
+   * hides the wait.
+   */
+  const nodesPerBatchWhileMoving = 40;
   const viewportThrottleMilliseconds = 100;
-  /** How long the view stays still before the moving content's layer hint goes (PF-01.5). */
+  /** How long the view stays still before it counts as no longer panning (PF-01.5). */
   const viewStillMilliseconds = 150;
 
   const flow = useSvelteFlow();
@@ -184,12 +190,10 @@
   let plainLines = $state.raw<PlainLine[]>([]);
   let flowViewport = $state<Viewport>({ x: 0, y: 0, zoom: 1 });
   /**
-   * Whether the view is panning at one zoom: the moving content then gets a compositing layer of
-   * its own, so a pan step moves it without repainting every table (PF-01.5). A zoom step never
-   * sets it (a layer kept through a zoom change looks soft), and it goes once the view is still,
-   * so the still canvas draws as before.
+   * Whether the view is panning at one zoom, so new tables mount in smaller batches (PF-01.5). A
+   * zoom step never sets it, and it goes once the view has been still a while.
    */
-  let isViewMoving = $state(false);
+  let isViewMoving = false;
   let lastZoom = 1;
   let viewStillTimer: ReturnType<typeof setTimeout> | null = null;
   let isSpaceHeld = $state(false);
@@ -641,6 +645,11 @@
     return [...kept, ...built.filter((element) => !shownPositions.has(element.id))];
   }
 
+  /** How many new nodes one frame adds: fewer while the view pans (PF-01.5). */
+  function currentBatchSize(): number {
+    return isViewMoving ? nodesPerBatchWhileMoving : nodesPerBatch;
+  }
+
   /**
    * Hands the nodes to Svelte Flow. When many are new (opening a big diagram, zooming far out),
    * they are added a batch per frame so the page keeps responding, with a progress note (CV-16).
@@ -673,7 +682,7 @@
     );
     const added = fromBuild.filter((node) => !shownPositions.has(node.id));
     const allNodes = [...kept, ...added];
-    if (added.length <= nodesPerBatch) {
+    if (added.length <= currentBatchSize()) {
       // An answer that changed nothing on the canvas (a pan inside what is drawn already) leaves
       // Svelte Flow alone, so it does not walk every node and line again (PF-01.4).
       if (!isSameList(allNodes, nodes)) {
@@ -693,7 +702,7 @@
       if (generation !== drawGeneration) {
         return;
       }
-      drawn = Math.min(added.length, drawn + nodesPerBatch);
+      drawn = Math.min(added.length, drawn + currentBatchSize());
       const partial = [...kept, ...added.slice(0, drawn)];
       const partialIds = new Set(partial.map((node) => node.id));
       nodes = partial;
@@ -2347,9 +2356,7 @@
   bind:this={container}
   class="diagram-canvas relative h-full w-full bg-canvas {layout.gridStyle === 'lines'
     ? 'blueprint-grid'
-    : ''} {cursorClass} {canvas.isConnecting ? 'is-connecting' : ''} {isViewMoving
-    ? 'is-view-moving'
-    : ''} {presentationCursor}"
+    : ''} {cursorClass} {canvas.isConnecting ? 'is-connecting' : ''} {presentationCursor}"
   style="--canvas-zoom: {flowViewport.zoom};{layout.gridStyle === 'lines'
     ? ` background-position: ${gridPosition};`
     : ''}"
@@ -2541,12 +2548,6 @@
 </div>
 
 <style>
-  /* While the view pans at one zoom (PF-01.5), the moving content is a compositing layer of its
-     own, so a pan step that mounts nothing moves it on the compositor instead of repainting it. */
-  .is-view-moving :global(.svelte-flow__viewport) {
-    will-change: transform;
-  }
-
   /* Presenting (CV-20.2): tables, notes, groups, lines and their handles ignore the pointer, so a
      press anywhere pans or goes to the drawing tool. */
   .is-presenting :global(.svelte-flow__viewport),
