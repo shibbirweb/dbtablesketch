@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/server-accounts` (the only feature worktree) | 2026-12-13 |
 | Branch | `feat/server-accounts` from `origin/develop` at `bacdacd`; each part pulls it first | 2026-12-13 |
 | Commits | `<type>:[#266] summary` (SV-03's own commits may use `[#265]`) | 2026-12-13 |
-| Pull request | opened by the adviser as a draft with this plan (part 7 marks it ready) | 2026-12-13 |
+| Pull request | #729 (draft; part 7 marks it ready) | 2026-12-13 |
 | CI | every part | 2026-12-13 |
 | Issues | #265 (SV-03) and #266 (SV-04), the features; part sub-issues #722 to #728 under #266 (label `part`) | 2026-12-13 |
 | Criteria | SV-03.1 to SV-03.6, SV-04.1 to SV-04.15 (tests name them; the adviser ticks them at the fold) | 2026-12-13 |
