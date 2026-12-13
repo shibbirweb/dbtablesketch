@@ -339,3 +339,48 @@ What it shows:
   and minimap repaints kept the rebuild going. Attempt 2 adds the variants `viewport-layer`
   (`will-change: transform` on the viewport for the whole measurement) and `all-off` (grid off,
   minimap off and the viewport layer together).
+
+Attempt 2: run 49058409877 (commit a60fdc4), job 150904231435, a middle runner (lasso busy
+64%). Budgeted first attempts at 15%: pan 1.8%, lasso 10.0% with one 50 ms task (inside the
+budget), presentation 2.2%; the job passed. Traced variants (pan window; Layerize events over
+the whole trace):
+
+| Scenario | Variant | Busy | Layerize (events, ms) | Paint ms | Commit ms | Tasks over 30 ms, longest | Dropped (traced) |
+|---|---|---|---|---|---|---|---|
+| pan | baseline | 56.5% | 212, 610 | 159 | 192 | 2, 37 ms | 5.0% |
+| pan | grid-off | 56.2% | 217, 608 | 163 | 136 | 3, 45 ms | 3.6% |
+| pan | minimap-off | 53.1% | 219, 584 | 115 | 157 | 0, 27 ms | 3.1% |
+| pan | viewport-layer | 57.9% | 214, 615 | 251 | 126 | 9, 39 ms | 5.3% |
+| pan | all-off | 52.0% | 220, 556 | 229 | 51 | 1, 37 ms | 1.4% |
+| lasso | baseline | 63.7% | 279, 842 | 244 | 277 | 8, 44 ms | 10.4% |
+| lasso | grid-off | 63.3% | 283, 864 | 246 | 213 | 5, 43 ms | 7.5% |
+| lasso | minimap-off | 61.8% | 282, 830 | 204 | 211 | 7, 40 ms | 7.5% |
+| lasso | viewport-layer | 65.9% | 280, 1,058 | 235 | 83 | 16, 44 ms | 9.6% |
+| lasso | all-off | 62.6% | 286, 981 | 211 | 61 | 11, 55 ms | 6.1% |
+| presentation | baseline | 52.0% | 220, 559 | 182 | 43 | 10, 51 ms | 4.4% |
+| presentation | grid-off | 45.9% | 222, 565 | 180 | 30 | 4, 35 ms | 1.3% |
+| presentation | minimap-off | 49.4% | 216, 547 | 160 | 36 | 7, 43 ms | 4.4% |
+| presentation | viewport-layer | 54.4% | 213, 659 | 218 | 14 | 16, 51 ms | 7.0% |
+| presentation | all-off | 52.1% | 221, 581 | 223 | 12 | 10, 39 ms | 3.1% |
+
+What attempt 2 shows:
+
+- The grid and the minimap confirm attempt 1: grid off lowers Commit by 55 to 65 ms per pan,
+  minimap off lowers Paint by 40 ms; each lowers the traced dropped share in the pan and the
+  lasso (lasso 10.4% to 7.5% for each).
+- The viewport on a layer of its own does not remove `Layerize` either, and makes the lasso pan
+  worse (`Layerize` 842 to 1,058 ms, 16 tasks over 30 ms, Paint up to 12 ms at a time: the
+  promoted viewport's tiles paint as the pan reveals them). It is not a fix, alone or with the
+  others, and is not used.
+- With all three off, `Layerize` still runs on every frame (220 per pan, 3 to 4 ms each). The
+  frames of that trace (`frame-events.ts` in the scripts folder) show the cause: on every frame
+  Svelte's flush after the view change (rAF, then microtasks) changes the DOM, Blink runs
+  `Layout`, a small `#document` paint (0.4 to 1.4 ms, a mounted table or the plain lines'
+  svg), then `Layerize` over every paint chunk of the 900 or so tables in view. The layout and
+  style invalidations come from Svelte inserting and removing elements of keyed lists
+  (`svelte/.../blocks/each.js:724`, `reactivity/effects.js:582`: 79 layout and 68 style
+  invalidations in the pan), which is Svelte Flow mounting and unmounting tables and lines at
+  the view's edge (`onlyRenderVisibleElements`). Frames without such a change still paint the
+  document and run `Layerize`; why is not visible in the trace. This per-frame `Layerize`, 3 to
+  4 ms on a middle runner and growing with the tables in view, is the remaining cause; it is
+  not the grid, the minimap or the viewport's transform.
