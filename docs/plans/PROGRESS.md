@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 365 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12) |
+| **Feature acceptance** | 0 / 175 features accepted, 377 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, 2026-12-13) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 184 Todo, 149 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -118,8 +118,13 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     stays In progress until the beta, as every feature does). The
     PF-01.5 margin task merged (#700 for #694: the grid and minimap stop
     repainting on every pan frame; the 2,000-table 15% pans still miss on
-    the slowest runners, #694 stays open with the owner's options). Next:
-    CR-04 (#253, the core as WebAssembly), then SV-01 onward. The writer
+    the slowest runners, #694 stays open with the owner's options). The
+    core as WebAssembly merged (#713 for #253: the app runs the Rust core
+    as `core.wasm` in its worker and `import.wasm` in an import worker
+    loaded at idle, with crash and time limit recovery; the TypeScript
+    core kept only as the tests' reference, out of the build by a CI
+    check; WASM size budgets; CR-04 has all 12 criteria ticked). Next:
+    SV-01 onward. The writer
     should refuse a document that breaks the schema as `writeDiagramFile`
     does. Owner points from #307 (adviser's defaults
     meanwhile): the DBML parser lives where code mode runs (D15); brotli
@@ -145,8 +150,24 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-13): nothing. #694's canvas speed task merged and
-  folded (#700, part issues #697, #698, #701 to #703 on Opus, #699
+- In flight (2026-12-13): nothing. CR-04 merged and folded (#713 for
+  #253, part issues #705 to #712, all on Opus; plan in
+  `archive/rust-core-wasm/`, choices in its D1 to D30). The app runs the
+  Rust core as WebAssembly: `core.wasm` in the core worker, `import.wasm`
+  in its own import worker that the page starts and loads at idle (on
+  import under Save-Data); the page compiles both modules and posts them,
+  so offline starts work. A parse that crashes is a failed statement on a
+  fresh instance; one with no step for 10 seconds is stopped. The
+  TypeScript core stays only as the tests' reference (CR-04.4) and a `js`
+  job check proves it is out of the build. Owner's choice in part 7
+  (D25): speed fixes in the core, not a larger `opt-level`; the 1 MiB
+  import now takes 715 to 866 ms (budget 1,000). Sizes: `core.wasm`
+  325,601 and `import.wasm` 672,878 bytes gzip, budgets 360,000, 750,000,
+  total 1,100,000; the app's JavaScript 456,313 (was 541,856).
+  `acceptance.ts` now reads every ID at the start of a test title (D30).
+  #694's owner choice still open (not blocking): rectangles at 15%, wider
+  15% budgets, or one more traced part. Next: SV-01 (Next up 2).
+- #694's canvas speed task merged and folded (#700, part issues #697, #698, #701 to #703 on Opus, #699
   dropped; plan and findings M1 to M8 in `archive/canvas-speed-margin/`,
   choices in its D1 to D15). Shipped: the blueprint grid on its own
   translated layer and the minimap frame over its shapes (Commit per pan
@@ -156,7 +177,7 @@ in [HISTORY.md](HISTORY.md).
   (about 17% to 20% dropped, tasks of 51 to 66 ms), so a missed first
   attempt is re-run as before. Owner's choice on #694 (not blocking):
   draw rectangles at 15% (PF-01.6), widen the 15% budgets with M5 to M8
-  as the measured reason, or one more traced part. Next: CR-04 (#253).
+  as the measured reason, or one more traced part.
 - CR-03's last task merged and folded
   (#693 for #252, part issues #688 to #692 and #695, all on Opus; plan in
   `archive/rust-core-catalog-layout-types/`, choices in its D1 to D14:
@@ -457,82 +478,6 @@ in [HISTORY.md](HISTORY.md).
   the picker). `core-worker.test.ts` (CR-02.1, CR-05.2) timed out locally
   for a part session; CI passes it. Dependabot's #491 was redone as #542
   (setup-node 7.2.0).
-- The `pr` check accepts Dependabot (2026-12-10; #531 merged, plan in
-  `docs/plans/archive/pr-check-dependabot/`, part #530, closes the
-  review gap #515): the title is checked with the pull request's author,
-  and only Dependabot's own `Signed-off-by: dependabot[bot]` line is
-  dropped from its commits before the trailer rules. #491 could still not merge (CodeQL skips
-  Dependabot branches) and was redone as #542.
-- Low zoom drawing done (2026-12-10; #529 merged, plan and
-  `measurements.md` in `docs/plans/archive/low-zoom-drawing/`, part issues
-  #525 to #528; PF-01.6 ticked, 305 / 350). Measured on the real canvas
-  first: 5,000 tables missed the 50 ms task budget from 15% down (61 to
-  107 ms tasks), so below 15% with 500 or more tables in view the canvas
-  draws tables as colored rectangles with hairlines on one `<canvas>`
-  (`table-rectangles-layer.svelte`) and Svelte Flow holds no table nodes:
-  5,000 tables at 10% now 0 long tasks, 0% dropped. Click selects,
-  double-click zooms to the table, drag pans; no lasso, moves or menus
-  there (plan D3, the adviser's choice). Found and fixed on the way: a
-  large diagram opened at 100% and lost its saved view (D6). The switch
-  has no hysteresis (a pan across 500 tables in view switches each time).
-  CV-16.1 and CV-16.2 now open their 1,000 tables at 15%. The design
-  preview never switches. Part 4 started on Sonnet and was finished on
-  Opus (D7) after a click bug in part 3's code (D8). The fold also set
-  24 Phase 1 features whose criteria were ticked but whose status still
-  said Not started (CV-04, CV-20, NV-03, PG-11 and others) to In
-  progress, so the board shows them (folds now set the status too).
-- Memory and performance panel done (2026-12-10; #523 merged, plan in
-  `docs/plans/archive/memory-panel/`, part issues #519 to #522; PF-02.1 to
-  PF-02.3 ticked, 304 / 350). View > Memory and performance (a checked
-  item, remembered with the layout, plan D3) puts a summary in the real
-  editor's status bar that opens a popover with every D12 metric; the
-  design preview has none. Core memory is `stats.wasm_memory_bytes` once
-  the Rust core reports it, until then the TypeScript core's worker heap
-  (`core_heap_bytes`, plan D4; whether CI's Chromium gives it in a
-  worker is not recorded yet, verify). Past 80% of the JS heap limit, the
-  storage quota or 4 GB of WASM memory the summary turns amber and one
-  toast per page offers Save to file or Names only. Parts 1 and 2 on Opus,
-  3 and 4 on Sonnet; every part passed its first check (RL-09.2 flaked
-  once on part 4's first push).
-- D11 and D12 decided (2026-12-10, owner, `04-decisions.md`): the memory
-  panel is a status bar summary with a popover, warning with an amber
-  summary and one toast per session (PF-02.1 and PF-02.3 reworded); below
-  about 12% zoom, many tables are drawn on one `<canvas>` (PF-01.6 added,
-  350 criteria). AGENTS.md says Phase 1 (#517).
-- Phase 0 review done (2026-12-10; #512 merged, plan and `findings.md` in
-  `docs/plans/archive/phase-0-review/`, issue #507, part issues #508 to
-  #511): 83 promises of `12-phase-0.md` checked against the repository
-  and GitHub's live settings: 58 hold, 21 drifted and 1 was superseded
-  (all edited in `12-phase-0.md`, whose Status now says done), 3 gaps
-  filed (#513 to #515, Next up 2). No code or setting changed and no
-  feature was marked Accepted (Definition of Done item 9 needs a beta).
-  AGENTS.md's Current phase section now says Phase 1 (#517). The `performance` job on `develop` failed once on
-  `d8252ae` (PF-01.4 panning at 2,000 tables, a long-task budget; re-run).
-  Parts 1 to 3 ran on Opus, part 4 on Sonnet; every part passed its
-  first check (part 1's session stopped once on a lost API connection
-  and finished after a message in the same tab).
-- Website tests done (2026-12-10; #501 merged, plan in
-  `docs/plans/archive/website-tests/`, part issues #498 to #500; WS-10.1
-  to WS-10.3 ticked, 301 / 349). The link crawler starts from every docs
-  page, `/changelog/`, `/llms.txt` and `/llms-full.txt`; a Playwright test
-  runs Lighthouse (the `lighthouse` package, not Lighthouse CI) three times
-  on the landing page with default mobile settings in its own project
-  after the other site tests: performance 92, the rest 100 (2 points of
-  margin on performance; the live site scores 100 in all four). User
-  docs stay as they are until 1.0.0 (WS-03.4). #288 reopened after the
-  pull request's "Closes" closed it (features stay open until accepted).
-- Website live fixed (2026-12-10; #505 merged, plan in
-  `docs/plans/archive/website-live-fix/`, issue #503, part #504):
-  `website live` was red on every push to `develop` from #480 to #502,
-  unseen because it runs only on `develop`. The deploy reports
-  `http://shibbir.me/dbtablesketch/`, the site redirects to `https`, and
-  the tests' stored first-visit answer belonged to the `http` origin;
-  the job now tests the address the redirects end at. The PG-10.1 script
-  check counts only the site's own scripts, since the custom domain's
-  Cloudflare injects its Web Analytics beacon (keeping it is the owner's
-  choice). Run 48465322118 on `706a0cf`: every live test passed, Lighthouse
-  100 in all four. The adviser now checks the `develop` run after each
-  merge.
 - Split-plan process (owner, 2026-12-05, #436): tasks follow the owner's
   split-plan-skill (`.claude/skills/split-plan-skill/`): a plan folder per
   task, a Model per part (Sonnet only for mechanical parts), every part a
@@ -738,3 +683,10 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   on the slowest runners; #694 stays open with the owner's options
   (rectangles at 15%, wider 15% budgets, one more traced part). Next:
   CR-04.
+- 2026-12-13: The core as WebAssembly merged (#713 for #253, eight parts
+  on Opus): CR-04.1 to CR-04.12 ticked, 377 / 537, CR-04.2 reworded to
+  the page's `compileStreaming` (D22) and D10 with it. The app runs only
+  the Rust core; the speed fixes the owner chose (D25 to D27) put the
+  1 MiB import at 715 ms; WASM size budgets in `performance-budgets.json`.
+  The plan archived; the 2026-12-10 bullets moved to HISTORY.md. SV-01
+  next.

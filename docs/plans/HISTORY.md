@@ -11,6 +11,82 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
 
 ## Finished work
 
+- The `pr` check accepts Dependabot (2026-12-10; #531 merged, plan in
+  `docs/plans/archive/pr-check-dependabot/`, part #530, closes the
+  review gap #515): the title is checked with the pull request's author,
+  and only Dependabot's own `Signed-off-by: dependabot[bot]` line is
+  dropped from its commits before the trailer rules. #491 could still not merge (CodeQL skips
+  Dependabot branches) and was redone as #542.
+- Low zoom drawing done (2026-12-10; #529 merged, plan and
+  `measurements.md` in `docs/plans/archive/low-zoom-drawing/`, part issues
+  #525 to #528; PF-01.6 ticked, 305 / 350). Measured on the real canvas
+  first: 5,000 tables missed the 50 ms task budget from 15% down (61 to
+  107 ms tasks), so below 15% with 500 or more tables in view the canvas
+  draws tables as colored rectangles with hairlines on one `<canvas>`
+  (`table-rectangles-layer.svelte`) and Svelte Flow holds no table nodes:
+  5,000 tables at 10% now 0 long tasks, 0% dropped. Click selects,
+  double-click zooms to the table, drag pans; no lasso, moves or menus
+  there (plan D3, the adviser's choice). Found and fixed on the way: a
+  large diagram opened at 100% and lost its saved view (D6). The switch
+  has no hysteresis (a pan across 500 tables in view switches each time).
+  CV-16.1 and CV-16.2 now open their 1,000 tables at 15%. The design
+  preview never switches. Part 4 started on Sonnet and was finished on
+  Opus (D7) after a click bug in part 3's code (D8). The fold also set
+  24 Phase 1 features whose criteria were ticked but whose status still
+  said Not started (CV-04, CV-20, NV-03, PG-11 and others) to In
+  progress, so the board shows them (folds now set the status too).
+- Memory and performance panel done (2026-12-10; #523 merged, plan in
+  `docs/plans/archive/memory-panel/`, part issues #519 to #522; PF-02.1 to
+  PF-02.3 ticked, 304 / 350). View > Memory and performance (a checked
+  item, remembered with the layout, plan D3) puts a summary in the real
+  editor's status bar that opens a popover with every D12 metric; the
+  design preview has none. Core memory is `stats.wasm_memory_bytes` once
+  the Rust core reports it, until then the TypeScript core's worker heap
+  (`core_heap_bytes`, plan D4; whether CI's Chromium gives it in a
+  worker is not recorded yet, verify). Past 80% of the JS heap limit, the
+  storage quota or 4 GB of WASM memory the summary turns amber and one
+  toast per page offers Save to file or Names only. Parts 1 and 2 on Opus,
+  3 and 4 on Sonnet; every part passed its first check (RL-09.2 flaked
+  once on part 4's first push).
+- D11 and D12 decided (2026-12-10, owner, `04-decisions.md`): the memory
+  panel is a status bar summary with a popover, warning with an amber
+  summary and one toast per session (PF-02.1 and PF-02.3 reworded); below
+  about 12% zoom, many tables are drawn on one `<canvas>` (PF-01.6 added,
+  350 criteria). AGENTS.md says Phase 1 (#517).
+- Phase 0 review done (2026-12-10; #512 merged, plan and `findings.md` in
+  `docs/plans/archive/phase-0-review/`, issue #507, part issues #508 to
+  #511): 83 promises of `12-phase-0.md` checked against the repository
+  and GitHub's live settings: 58 hold, 21 drifted and 1 was superseded
+  (all edited in `12-phase-0.md`, whose Status now says done), 3 gaps
+  filed (#513 to #515, Next up 2). No code or setting changed and no
+  feature was marked Accepted (Definition of Done item 9 needs a beta).
+  AGENTS.md's Current phase section now says Phase 1 (#517). The `performance` job on `develop` failed once on
+  `d8252ae` (PF-01.4 panning at 2,000 tables, a long-task budget; re-run).
+  Parts 1 to 3 ran on Opus, part 4 on Sonnet; every part passed its
+  first check (part 1's session stopped once on a lost API connection
+  and finished after a message in the same tab).
+- Website tests done (2026-12-10; #501 merged, plan in
+  `docs/plans/archive/website-tests/`, part issues #498 to #500; WS-10.1
+  to WS-10.3 ticked, 301 / 349). The link crawler starts from every docs
+  page, `/changelog/`, `/llms.txt` and `/llms-full.txt`; a Playwright test
+  runs Lighthouse (the `lighthouse` package, not Lighthouse CI) three times
+  on the landing page with default mobile settings in its own project
+  after the other site tests: performance 92, the rest 100 (2 points of
+  margin on performance; the live site scores 100 in all four). User
+  docs stay as they are until 1.0.0 (WS-03.4). #288 reopened after the
+  pull request's "Closes" closed it (features stay open until accepted).
+- Website live fixed (2026-12-10; #505 merged, plan in
+  `docs/plans/archive/website-live-fix/`, issue #503, part #504):
+  `website live` was red on every push to `develop` from #480 to #502,
+  unseen because it runs only on `develop`. The deploy reports
+  `http://shibbir.me/dbtablesketch/`, the site redirects to `https`, and
+  the tests' stored first-visit answer belonged to the `http` origin;
+  the job now tests the address the redirects end at. The PG-10.1 script
+  check counts only the site's own scripts, since the custom domain's
+  Cloudflare injects its Web Analytics beacon (keeping it is the owner's
+  choice). Run 48465322118 on `706a0cf`: every live test passed, Lighthouse
+  100 in all four. The adviser now checks the `develop` run after each
+  merge.
 - Static mode on Pages done (2026-12-09; #489 and #496 merged, plans in
   `docs/plans/archive/static-mode-on-pages/` and
   `docs/plans/archive/offline-and-deep-links/`; PG-09.4 and PG-10.1 to

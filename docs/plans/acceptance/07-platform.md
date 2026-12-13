@@ -44,18 +44,18 @@ Phase 1b. Plan: [09-core-interface.md](../09-core-interface.md), crates in [10-a
 
 Phase 1b. Plan: [09-core-interface.md](../09-core-interface.md), decisions D10 and D11 in [04-decisions.md](../04-decisions.md). CR-02.2, CR-05.2, PF-03.1 and PF-03.2 were proved on the TypeScript core in Phase 1; the criteria below prove them again on the WASM core.
 
-- [ ] CR-04.1 CI builds `crates/dbtablesketch-wasm` twice with `[profile.wasm-release]` and no `wasm-opt`: `core.wasm` without the `import` feature and `import.wasm` with only the import parsers, using the `wasm-bindgen` CLI at the crate's exact version, downloaded with its sha256 checked.
-- [ ] CR-04.2 The app loads both modules by relative URL (`new URL(..., import.meta.url)`) on the page with `WebAssembly.compileStreaming` and hands the compiled modules to its workers, from content-hashed file names, and they load under the `/dbtablesketch/` base path of the static build.
-- [ ] CR-04.3 The app's worker runs the WASM core for every request the UI uses (CR-02.1's list), and the conformance suite (CR-05) passes against it in a real Web Worker in CI with no check skipped.
-- [ ] CR-04.4 Conformance checks run against both the TypeScript and the WASM core give equal results on `every-field.dbts.json` and `blog.dbts.json`: open then `serialize` equal as JSON values, `search` results equal, and PostgreSQL export equal byte for byte.
-- [ ] CR-04.5 `import.wasm` is not requested before the editor has rendered and is fetched and compiled at low priority once the editor is idle; when `navigator.connection.saveData` is true it is fetched only when an import starts.
-- [ ] CR-04.6 An import started before `import.wasm` is ready waits for it and succeeds (a test holds the module's response back until after the import starts).
-- [ ] CR-04.7 A statement with 100,000 `1 + ` terms, which overflows the stack in `import.wasm`, is reported as a failed statement; the open diagram is unchanged, and the next import succeeds without reloading the page, on a fresh instance from the compiled module.
-- [ ] CR-04.8 An import that runs past the import worker's time limit is stopped and reported as failed with a message, and the next import succeeds (a test sets a short limit).
-- [ ] CR-04.9 The 1 MiB PostgreSQL import of PF-03.1 runs on the WASM core within the `import` budget of `performance-budgets.json` in Chrome in the CI performance job, with no main-thread task over 50 ms (CR-02.2's rule).
-- [ ] CR-04.10 `performance-budgets.json` has a `wasm` block (`coreGzipBytes`, `importGzipBytes`, `totalGzipBytes`, gzip level 9, set from the first real build plus about 10%), `scripts/bundle-size.ts` fails the `js` job when a module is over it, and `totalGzipBytes` is never above 2,000,000.
-- [ ] CR-04.11 The memory panel's core memory (PF-02.2) shows the WASM core's `wasm_memory_bytes` from the `stats` request: the linear memory of both modules, which grows when a 500-table diagram opens.
-- [ ] CR-04.12 The TypeScript core is not in the app build: a CI check on the default build finds none of the `ts-core` modules in its JavaScript, and the TypeScript core runs only in tests, as the reference of CR-03 and CR-04.4.
+- [x] CR-04.1 CI builds `crates/dbtablesketch-wasm` twice with `[profile.wasm-release]` and no `wasm-opt`: `core.wasm` without the `import` feature and `import.wasm` with only the import parsers, using the `wasm-bindgen` CLI at the crate's exact version, downloaded with its sha256 checked. (#713)
+- [x] CR-04.2 The app loads both modules by relative URL (`new URL(..., import.meta.url)`) on the page with `WebAssembly.compileStreaming` and hands the compiled modules to its workers, from content-hashed file names, and they load under the `/dbtablesketch/` base path of the static build. (#713)
+- [x] CR-04.3 The app's worker runs the WASM core for every request the UI uses (CR-02.1's list), and the conformance suite (CR-05) passes against it in a real Web Worker in CI with no check skipped. (#713)
+- [x] CR-04.4 Conformance checks run against both the TypeScript and the WASM core give equal results on `every-field.dbts.json` and `blog.dbts.json`: open then `serialize` equal as JSON values, `search` results equal, and PostgreSQL export equal byte for byte. (#713)
+- [x] CR-04.5 `import.wasm` is not requested before the editor has rendered and is fetched and compiled at low priority once the editor is idle; when `navigator.connection.saveData` is true it is fetched only when an import starts. (#713)
+- [x] CR-04.6 An import started before `import.wasm` is ready waits for it and succeeds (a test holds the module's response back until after the import starts). (#713)
+- [x] CR-04.7 A statement with 100,000 `1 + ` terms, which overflows the stack in `import.wasm`, is reported as a failed statement; the open diagram is unchanged, and the next import succeeds without reloading the page, on a fresh instance from the compiled module. (#713)
+- [x] CR-04.8 An import that runs past the import worker's time limit is stopped and reported as failed with a message, and the next import succeeds (a test sets a short limit). (#713)
+- [x] CR-04.9 The 1 MiB PostgreSQL import of PF-03.1 runs on the WASM core within the `import` budget of `performance-budgets.json` in Chrome in the CI performance job, with no main-thread task over 50 ms (CR-02.2's rule). (#713)
+- [x] CR-04.10 `performance-budgets.json` has a `wasm` block (`coreGzipBytes`, `importGzipBytes`, `totalGzipBytes`, gzip level 9, set from the first real build plus about 10%), `scripts/bundle-size.ts` fails the `js` job when a module is over it, and `totalGzipBytes` is never above 2,000,000. (#713)
+- [x] CR-04.11 The memory panel's core memory (PF-02.2) shows the WASM core's `wasm_memory_bytes` from the `stats` request: the linear memory of both modules, which grows when a 500-table diagram opens. (#713)
+- [x] CR-04.12 The TypeScript core is not in the app build: a CI check on the default build finds none of the `ts-core` modules in its JavaScript, and the TypeScript core runs only in tests, as the reference of CR-03 and CR-04.4. (#713)
 
 ## CR-05 Conformance test suite
 
