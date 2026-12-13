@@ -278,13 +278,22 @@ export const tracedZoom = 0.15;
 /** One traced measurement: a name for its files and a style the test adds before it pans. */
 export type TraceVariant = { name: string; style: string };
 
+/** #694 part 4: the viewport on a composited layer of its own for the whole measurement. */
+const viewportLayerStyle = ".svelte-flow__viewport { will-change: transform; }";
+const minimapOffStyle = "[data-minimap] { display: none !important; }";
+
 /**
  * #694 part 3: the traced measurements, never budgeted. Each variant adds a style before the pan
  * to switch one suspect off, so its trace shows what that suspect costs (part 3 traced the grid,
- * the minimap and the viewport on a layer of its own this way, findings M6). Only the app as it
- * is runs now; add a variant here to attribute a new suspect.
+ * the minimap and the viewport on a layer of its own this way, findings M6). Part 4 traces the
+ * viewport on its own layer again, now that a pan changes the mounted tables only in steps, with
+ * and without the minimap (findings M7).
  */
-export const traceVariants: TraceVariant[] = [{ name: "baseline", style: "" }];
+export const traceVariants: TraceVariant[] = [
+  { name: "baseline", style: "" },
+  { name: "viewport-layer", style: viewportLayerStyle },
+  { name: "viewport-layer-minimap-off", style: `${viewportLayerStyle}\n${minimapOffStyle}` },
+];
 
 type TraceEvent = {
   name: string;

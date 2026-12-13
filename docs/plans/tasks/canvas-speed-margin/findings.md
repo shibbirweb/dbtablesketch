@@ -438,3 +438,56 @@ What step 2 leaves:
 - The `Worker.onmessage` frame of M5 (C5, the core's answer and the rebuild) is still there: 49
   and 51 ms in traced measurements of attempts 1 and 3 (the presentation's `minimap-off` and
   `all-off` variants), and in one of attempt 2's failed budgeted pans.
+
+## M7. No mounting and unmounting on every pan frame (part 4)
+
+### Attempt 1: Svelte Flow's culling off (Option A), as committed
+
+Commit 4e1ebd4: `onlyRenderVisibleElements={isCullingToTheViewEveryFrame}` with the constant
+false in `canvas-view.svelte`, so every node and edge the core sent for the subscription
+rectangle is mounted. Run 49063923487, performance job 150921889915.
+
+- Every 15% scenario failed before it measured: no table was drawn within 5 s
+  (`waitForCanvas`). Cause, in our own Svelte Flow patch (PF-01.4): without culling, the visible
+  nodes are the store's node lookup itself, which the store changes in place, so the kept last
+  visible set was the same map and always compared equal; a new node list was drawn only when
+  the edges also changed. At 15% every line is a plain line (no edges), so nothing was drawn. The
+  same cause failed the e2e app shards (TB-01.2 to TB-04.3 new tables not drawn, CV-16.1 and
+  CV-16.2, PG-10.2). Fixed in d0b4d75: the unculled visible nodes are a copy of the lookup.
+- 35% got worse at both counts (first attempts; before: run 49063669595 on df57541):
+
+| Scenario | Before (df57541) | Option A (4e1ebd4) |
+|---|---|---|
+| 500 pan | 0.0%, no long task | 5.6%, none over 50 ms (5 frames over 50 ms) |
+| 500 lasso | 0.4%, none | 5.7%, 54 ms |
+| 2,000 pan | 0.9%, none | 10.7%, 74 ms |
+| 2,000 lasso | 0.0%, none | 14.8%, 72 ms (second attempt 80 ms) |
+| 2,000 presentation | (not reached, run cancelled) | 12.4%, 139 ms (second attempt 127 ms) |
+
+  With culling off about twice as many tables are mounted at 35% (2,000 pan: 450 tables, 10,600
+  elements under the tables), and each new answer adds its new tables 150 per frame
+  (`nodesPerBatch`), each a keys-level card at 35%: those frames are the long tasks. 100% was
+  unchanged (0.0% to 1.8%, no long task).
+
+### Attempt 2: Option A with the patch fixed
+
+Commit d0b4d75, run 49064568945, performance job 150923892043 (traced lasso busy 82%, a slow
+runner). The e2e app shards that failed in attempt 1 passed. Budgeted first attempts (dropped,
+longest task) and the baseline traces at 2,000 tables, 15%:
+
+| Scenario | 35% | 15% | Tables mounted at 15% | Traced: busy, Layerize events and ms (longest), Paint ms |
+|---|---|---|---|---|
+| 500 pan | 4.9%, none | 0.0%, none | 500 | |
+| 2,000 pan | 12.3%, 69 ms | 24.6%, 64 ms | 1,428 | 84.2%, 168 and 1,828 ms (47 ms), 278 ms |
+| 2,000 lasso | 12.4%, 77 ms | 18.7%, 61 ms | 1,521 | 82.2%, 253 and 1,628 ms (25 ms), 411 ms |
+| 2,000 presentation | 15.0%, 123 ms | 8.1%, none | 1,634 | 62.1%, 212 and 907 ms (39 ms), 238 ms |
+
+What it shows:
+
+- With no element mounted or unmounted between two answers, `Layerize` still runs on most pan
+  frames (168 to 253 per pan, against about 220 with culling, M6), so the per-frame layer update
+  does not come from the mounting at the view's edge alone: it follows the viewport's transform
+  (a 2D transform the browser does not composite) and whatever paints on a frame.
+- Its cost grows with what is mounted: about 11 ms a frame with 1,400 to 1,600 tables mounted,
+  against 3 to 5 ms with the 700 to 900 culled to the view (M6). Option A doubles the work of
+  every pan frame at 15% and adds mount bursts at 35%, so it is not the fix (D10).

@@ -157,15 +157,6 @@
   const edgeTypes = { relationship: RelationshipEdgeView };
   /** New nodes added per frame while a large view fills in (CV-16). */
   const nodesPerBatch = 150;
-  /**
-   * Whether Svelte Flow culls the nodes and edges to the view on every frame (#694, PF-01.5).
-   * Off: the nodes and edges already hold only what the core sent for the subscription rectangle
-   * (the view plus half a screen, CV-03.1), so they are all mounted and a pan between two answers
-   * changes no element, only the viewport's transform. On, tables and lines were mounted and
-   * unmounted at the view's edge on every pan frame, and each change made the browser rebuild its
-   * layers over every table in view.
-   */
-  const isCullingToTheViewEveryFrame = false;
   const viewportThrottleMilliseconds = 100;
 
   const flow = useSvelteFlow();
@@ -2366,7 +2357,7 @@
     {edgeTypes}
     forceColorMode={mode.current}
     connectionMode={ConnectionMode.Loose}
-    onlyRenderVisibleElements={isCullingToTheViewEveryFrame}
+    onlyRenderVisibleElements
     minZoom={minimumZoom}
     maxZoom={maximumZoom}
     deleteKey={[]}

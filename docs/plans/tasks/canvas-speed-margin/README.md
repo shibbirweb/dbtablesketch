@@ -69,7 +69,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - [x] Part 1 Measure (2026-12-13: five CI runs with traces; causes ranked in findings.md M4)
 - [x] Part 2 Fix (ended without a fix 2026-12-13, adviser re-planned in D7: Code step 1 made 35% worse and was removed, D5; step 2 had no clear effect, D6; the 2,000-table pans at 15% still missed in two of four runs; findings M5)
 - [x] Part 3 Stop the per-frame repaint (done as far as its plan went 2026-12-13: the grid and minimap repaints are gone and Commit fell by half or more, findings M6; the per-frame `Layerize` stays, and on the slowest runner measured the lasso and presentation pans at 15% still missed, attempt 2 of 3; the rest goes to part 4, D9)
-- [ ] Part 4 No mounting and unmounting on every pan frame
+- [ ] Part 4 No mounting and unmounting on every pan frame (in progress 2026-12-13: Option A measured and dropped, D10; Option B, stepped culling, being measured)
 - [ ] Part 5 Prove the margin
 
 ## Decisions
@@ -84,6 +84,8 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 - D8 (2026-12-13, part 3): the traced variants (M6) convicted the grid (Commit) and the minimap (Paint) but not the per-frame `Layerize`, which also stays with the viewport on a layer of its own (worse, not used) and with all three switched off. The grid moved to its own translated layer, the minimap frame to an svg over its shapes, part 2's smaller batches were removed (D7), and the traced variants are trimmed to the baseline (the mechanism stays, `traceVariants`). No CHANGELOG line yet. Reason: the measured gain is in Commit and Paint, not yet in the dropped share across runners (one of three attempts failed on the slowest runner seen), so the line waits for part 4 to show it holds; the remaining cause is outside this part's plan.
 - D9 (2026-12-13, adviser): part 3's open question is answered with (a), a new part 4 that stops the per-frame mounting and unmounting, not (b) or (c). Reason: (b) changes the PF-01.6 criterion, which is the owner's; (c) weakens PF-01.5, which the owner set as "stable and fast" (2026-12-02), and M6 names a cause not yet tried: the canvas already culls to the subscription rectangle, so Svelte Flow's `onlyRenderVisibleElements` culls a second time on every frame, and that is what changes the DOM on every pan frame. Prove the margin moves to part 5 (#699); part 4 is #702; #701 closed.
+
+- D10 (2026-12-13, part 4): Option A (Svelte Flow's culling off) is dropped after two CI attempts, and Option B is tried: Svelte Flow still culls, but to the view grown outward to whole steps of an eighth of the view (`steppedCullingArea` in our `@xyflow/svelte` patch), so the mounted tables change a few times per screen of panning, not on every frame. Reason: with culling off, `Layerize` still ran on most pan frames and cost about 11 ms a frame with 1,400 to 1,600 tables mounted at 15% (24.6% dropped on the 2,000-table pan), and the 35% pans got long tasks of 69 to 139 ms from mounting 150 cards a frame (findings M7 attempts 1 and 2). The patch's fix for unculled visible nodes (a copy of the node lookup, d0b4d75) stays: it is right whenever culling is off.
 
 ## Handoff
 
