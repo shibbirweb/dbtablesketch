@@ -12,10 +12,12 @@
   "scripts": {
     "dev": "bunx --bun vite dev",
     "build": "bunx --bun vite build",
+    "build:server": "PUBLIC_APP_MODE=server bunx --bun vite build",
     "build:wasm": "bun ../../scripts/build-wasm.ts --out src/lib/core/wasm-modules",
     "preview": "bunx --bun vite preview",
     "typecheck": "bunx --bun svelte-kit sync && bunx --bun svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test:e2e": "bun ../../scripts/run-exclusive.ts bunx playwright test",
+    "test:server-e2e": "bun ../../scripts/run-exclusive.ts bunx playwright test -c playwright.server.config.ts",
     "test:performance": "bun ../../scripts/run-exclusive.ts bunx playwright test -c playwright.performance.config.ts",
     "test": "bunx --bun svelte-kit sync && bunx --bun vitest run"
   },

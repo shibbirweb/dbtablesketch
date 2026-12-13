@@ -108,17 +108,19 @@ const statusValues = ["Not started", "In progress", "Accepted", "Dropped"];
  * The runner a test belongs to. A criterion's test counts as not run when its suite has no
  * results in the reports (a no-op job on a docs-only change, D3 of the acceptance-test-results
  * plan), and as failed only when its suite ran and the test did not pass. The app's end-to-end
- * tests and its performance tests are both Playwright but run in different jobs on different
- * changes, so they are separate suites; so are the website's end-to-end tests, which run in
- * their own workflow.
+ * tests, its performance tests and its tests against the real server are all Playwright but run
+ * in different jobs on different changes, so they are separate suites; so are the website's
+ * end-to-end tests, which run in their own workflow.
  */
-export type TestSuite = "bun" | "vitest" | "playwright" | "performance" | "website" | "rust";
+export type TestSuite =
+  "bun" | "vitest" | "playwright" | "performance" | "server" | "website" | "rust";
 
 export type NamedTest = { id: string; name: string; file: string; suite: TestSuite };
 
 /**
  * The suite of a test file, from its path: Rust files are Rust; `.spec.ts` files are Playwright
- * (the website's, the app's performance tests or the app's end-to-end tests); other TypeScript
+ * (the website's, the app's performance tests, the app's tests against the real server or the
+ * app's end-to-end tests); other TypeScript
  * tests under `scripts/` and `website/` run with Bun, and those in the apps and packages with
  * Vitest.
  */
@@ -130,7 +132,10 @@ export function testFileSuite(file: string): TestSuite {
     if (file.startsWith("website/")) {
       return "website";
     }
-    return file.includes("/tests/performance/") ? "performance" : "playwright";
+    if (file.includes("/tests/performance/")) {
+      return "performance";
+    }
+    return file.includes("/tests/server/") ? "server" : "playwright";
   }
   if (file.startsWith("scripts/") || file.startsWith("website/")) {
     return "bun";
@@ -195,7 +200,8 @@ function decodeXml(text: string): string {
  * `website-junit.xml` is the website's Playwright report (website/playwright.config.ts), whose
  * class names are spec files like the app's; Bun alone writes a `file` attribute on
  * each test case; Playwright's class name is the spec file (`canvas-speed.spec.ts`), from the
- * performance suite when the report is `performance-junit.xml` (playwright.performance.config.ts);
+ * performance suite when the report is `performance-junit.xml` (playwright.performance.config.ts)
+ * and from the server suite when it is `server-e2e-junit.xml` (playwright.server.config.ts);
  * Vitest's class name is the test file (`src/file-format.test.ts`); a name with `::` and none
  * of these is a Rust test path.
  */
@@ -211,7 +217,10 @@ function resultSuite(attributes: string, name: string, reportFile: string): Test
     return "bun";
   }
   if (/\.spec\.[cm]?[jt]sx?$/.test(className)) {
-    return /(^|\/)performance-junit\.xml$/.test(reportFile) ? "performance" : "playwright";
+    if (/(^|\/)performance-junit\.xml$/.test(reportFile)) {
+      return "performance";
+    }
+    return /(^|\/)server-e2e-junit\.xml$/.test(reportFile) ? "server" : "playwright";
   }
   if (/\.test\.[cm]?[jt]sx?$/.test(className)) {
     return "vitest";
@@ -224,7 +233,8 @@ function resultSuite(attributes: string, name: string, reportFile: string): Test
 
 /**
  * Test case results from a JUnit XML report: passed unless it has a failure, error or skip.
- * `reportFile` is the report's path, which tells the performance suite from the end-to-end one.
+ * `reportFile` is the report's path, which tells the performance and server suites from the
+ * end-to-end one.
  */
 export function junitResults(xml: string, reportFile = ""): TestResult[] {
   const results: TestResult[] = [];

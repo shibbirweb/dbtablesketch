@@ -1,6 +1,8 @@
 // The app build. SvelteKit runs in single-page mode (11-ui-architecture.md, Technology): no
 // server rendering and one fallback page for client-side routes. The base path comes from the
-// build: `/dbtablesketch/app` on GitHub Pages (PUBLIC_BASE_PATH), empty in server mode.
+// build: `/dbtablesketch/app` on GitHub Pages (PUBLIC_BASE_PATH), empty in server mode. The mode
+// comes from PUBLIC_APP_MODE: `static` when unset, `server` for the build the binary serves
+// (`bun run build:server`, served from `/`).
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -9,12 +11,15 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type Plugin } from "vite";
 
+import { appModeFromBuildSetting } from "./src/lib/app-mode.ts";
+
 const appPackage = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as {
   version: string;
 };
 const uiFolder = fileURLToPath(new URL("../../packages/ui/src", import.meta.url));
 const uiLibrary = `${uiFolder}/lib`;
 const basePath = process.env.PUBLIC_BASE_PATH ?? "";
+const appMode = appModeFromBuildSetting(process.env.PUBLIC_APP_MODE);
 const wasmModulesFolder = fileURLToPath(new URL("./src/lib/core/wasm-modules", import.meta.url));
 
 /**
@@ -107,6 +112,7 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(appPackage.version),
     __APP_CHANNEL__: JSON.stringify(process.env.PUBLIC_APP_CHANNEL ?? "dev"),
+    __APP_MODE__: JSON.stringify(appMode),
     __HAS_DESIGN_PREVIEW__: JSON.stringify(hasDesignPreview()),
   },
   resolve: {

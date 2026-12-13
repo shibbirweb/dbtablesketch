@@ -77,7 +77,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-13.
-- [ ] Part 1 The server build and Playwright against the server
+- [x] Part 1 The server build and Playwright against the server (2026-12-13)
 - [ ] Part 2 Passwords and the setup API (SV-03.3, SV-03.5, SV-04.10, SV-04.6)
 - [ ] Part 3 Sessions (SV-04.2 to SV-04.5, SV-04.7 to SV-04.9)
 - [ ] Part 4 Guards (SV-03.1, SV-03.4, SV-03.6, SV-04.13, SV-04.14)
@@ -91,12 +91,15 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D2 (2026-12-13, adviser): Playwright against the server runs from its own config (`apps/web/playwright.server.config.ts`, tests in `apps/web/tests/server/`), where each test starts its own `dbtablesketch` binary on a free port with a fresh data folder through a fixture, because setup changes the instance for good and tests must not depend on each other (AGENTS.md: every test opens its own page). The binary is the debug build, which reads `apps/web/build` from disk (rust-embed), so the app is built once in server mode before the tests. A new CI job runs it.
 - D3 (2026-12-13, adviser): SV-03.2's "opens the dashboard" means the app's start page `/` until DM-01 builds the dashboard there; the test checks the page `/` after setup, signed in.
 - D4 (2026-12-13, adviser): ports live by feature as `10-architecture.md` names them: `features/auth/` (setup, sessions, sign-in, rate limit, the `Clock` and `PasswordHasher` ports if nothing else owns them) and `features/accounts/` (the users repository); `infrastructure/db/` implements the repositories, `infrastructure/` the system clock and the argon2 hasher.
+- D5 (2026-12-13, part 1): the server e2e tests are a suite of their own in `scripts/acceptance.ts` (`server`: files under `/tests/server/`, results from `server-e2e-junit.xml`), as the performance suite is. Counted as the static `playwright` suite, a Rust-only change (static e2e a no-op, server e2e run) would mark every criterion with only static e2e tests as failed instead of not run.
 
 ## Handoff
 
-- Done: nothing yet; the plan is drafted.
-- For part 1: SV-01 left the binary serving `apps/web/build` (debug reads it from disk, release embeds it; without it pages answer 503, SV-01's D8), page paths redirecting to `/setup` while no user exists (`routes::serve_page`, 303), and binary tests that start the debug binary with JSON logs and read the address from the `listening` line (`crates/dbtablesketch-server/tests/binary.rs`, copy its pattern into the Playwright fixture).
-- Files: this plan folder only.
-- Left: parts 1 to 7.
-- Decisions: D1 to D4.
+- Done: part 1. The app's mode: `src/lib/app-mode.ts` (`appModes`, `AppMode`, `appModeFromBuildSetting`, which throws on any value but unset, empty, `static` or `server`), read by `vite.config.ts` into `__APP_MODE__` (declared in `src/app.d.ts`) and exported from `src/lib/app-info.ts` as `appMode` and `isServerMode`; nothing reads them yet. Vitest `src/lib/app-mode.test.ts`. Scripts in `apps/web/package.json`: `build:server` (`PUBLIC_APP_MODE=server`, no base path) and `test:server-e2e` (Playwright with `playwright.server.config.ts`, through `run-exclusive.ts` as `test:e2e`). Both builds and `bun run check`, `bun run test` pass locally.
+- Fixture for parts 4 and 7: `import { expect, test } from "./server-fixture";` in `apps/web/tests/server/`. The test-scoped fixture `server` (`{ origin, dataFolder }`) starts `DBTABLESKETCH_BINARY` or `target/debug/dbtablesketch[.exe]` with `--host 127.0.0.1 --port <free> --data-dir <testInfo.outputPath("data")>`, JSON logs and no other `DBTABLESKETCH_` variables, waits for the `listening` line (30 s, then fails with the output) and kills it when the test ends; the server's output is attached to a failed test. `baseURL` is the server's origin (so `page.goto("/setup")` and `request.post("/api/setup")` work) and `storageState` has the first-visit question answered for that origin. Every test gets a fresh server, nothing is shared.
+- Smoke tests `tests/server/server-build.spec.ts`: `SV-01.8 ...` (303 to `/setup`, then 200 `text/html; charset=utf-8` with `<title>DBTableSketch</title>` and every `/_app/` file 200) and `SV-01.1 ...` (health and the app's files on the one origin). Fact 5 was off in one point: `/setup` has no SvelteKit route yet, so the app shows its not-found page there, not the start page; the tests check the shell and its files only. Part 7 adds the route.
+- CI: new job `server-e2e` (check name `server e2e`), added in this part: the adviser runs `sync-required-checks.ts` once the pull request's checks pass. It runs when the `rust` or `js` area changed (one no-op step otherwise, tested in `workflow-gates.test.ts`), builds the app with `build:server`, then `cargo build -p dbtablesketch-server --locked`, then the tests; uploads `junit-server-e2e` (`server-e2e-junit.xml`) and, on failure, `playwright-results-server-e2e`. `acceptance` and `passed` need it. `workflow-gates.test.ts` now counts five Chromium jobs; `wasm-build.test.ts` checks the job takes the `wasm-modules` artifact before `build:server`.
+- Left: parts 2 to 7.
+- Decisions: D1 to D5 (D5: the `server` suite in `scripts/acceptance.ts`).
+- Files: `apps/web/src/lib/app-mode.ts`, `apps/web/src/lib/app-mode.test.ts`, `apps/web/src/lib/app-info.ts`, `apps/web/src/app.d.ts`, `apps/web/vite.config.ts`, `apps/web/package.json`, `apps/web/playwright.server.config.ts`, `apps/web/tests/server/server-fixture.ts`, `apps/web/tests/server/server-build.spec.ts`, `.github/workflows/ci.yml`, `scripts/acceptance.ts`, `scripts/acceptance.test.ts`, `scripts/ci/workflow-gates.test.ts`, `scripts/ci/wasm-build.test.ts`.
 - Open questions: none.

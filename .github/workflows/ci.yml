@@ -264,11 +264,11 @@ jobs:
 
   # Runs on every change (W5): any acceptance file, test or README edit can break the rules.
   # It runs the script tests and every package's and app's Vitest suite itself for JUnit
-  # reports, and reads the JUnit reports the e2e shards, the performance job and the Linux rust
-  # job upload, so it waits for them. A suite whose job was a no-op has no report, and its tests
+  # reports, and reads the JUnit reports the e2e shards, the server e2e job, the performance job
+  # and the Linux rust job upload, so it waits for them. A suite whose job was a no-op has no report, and its tests
   # count as not run (scripts/acceptance.ts, criterionPassed).
   acceptance:
-    needs: [changes, wasm, rust, e2e, performance]
+    needs: [changes, wasm, rust, e2e, server-e2e, performance]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -305,7 +305,7 @@ jobs:
               (cd "$package_folder" && bunx --bun vitest run --reporter=default --reporter=junit --outputFile.junit="$GITHUB_WORKSPACE/test-reports/$package_name.xml")
             fi
           done
-      - name: Reports of the e2e shards, the performance job and the Linux rust job
+      - name: Reports of the e2e shards, the server e2e, performance and Linux rust jobs
         # Each artifact goes into a folder of its own (no merge-multiple: every shard's report is
         # e2e-junit.xml). A pattern that matches nothing, when those jobs were no-ops, is no error.
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -390,6 +390,73 @@ jobs:
         with:
           name: junit-e2e-${{ matrix.project }}-${{ strategy.job-index }}
           path: apps/web/test-results/e2e-junit.xml
+          retention-days: 1
+          if-no-files-found: ignore
+
+  # Playwright against the real `dbtablesketch` binary serving the app's server build
+  # (PUBLIC_APP_MODE=server, served from `/`; decision D2 of docs/plans/tasks/server-accounts/).
+  # The debug binary reads apps/web/build from disk, so the app is built before the binary runs.
+  # Every test starts its own server on a free port with a fresh data folder. Runs when the
+  # server or the app changed.
+  server-e2e:
+    name: server e2e
+    needs: [changes, wasm]
+    # ubuntu-24.04, not ubuntu-latest (26.04): Playwright's --with-deps fonts are missing there (#548).
+    runs-on: ubuntu-24.04
+    steps:
+      - if: needs.changes.outputs.rust != 'true' && needs.changes.outputs.js != 'true'
+        run: echo "No Rust, JavaScript or TypeScript changes, nothing to test against the server."
+      - if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.js == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.js == 'true'
+        name: Install the pinned toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.js == 'true'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.js == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.js == 'true'
+        run: bun install --frozen-lockfile
+      - if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.js == 'true'
+        name: The core's WebAssembly modules from the wasm job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wasm-modules
+          path: apps/web/src/lib/core/wasm-modules
+      - if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.js == 'true'
+        name: The app's server build
+        working-directory: apps/web
+        run: bun run build:server
+      - if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.js == 'true'
+        name: The server binary (debug build)
+        run: cargo build -p dbtablesketch-server --locked
+      - if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.js == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.js == 'true'
+        name: Install Chromium for Playwright
+        working-directory: apps/web
+        run: bunx playwright install --with-deps chromium
+      - if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.js == 'true'
+        name: Playwright tests against the server
+        working-directory: apps/web
+        run: bun run test:server-e2e
+      - if: failure() && (needs.changes.outputs.rust == 'true' || needs.changes.outputs.js == 'true')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-results-server-e2e
+          path: apps/web/test-results/
+          retention-days: 1
+      # The JUnit report for the acceptance job; its file name marks it as the server suite.
+      - if: always() && (needs.changes.outputs.rust == 'true' || needs.changes.outputs.js == 'true')
+        name: JUnit report for the acceptance check
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-server-e2e
+          path: apps/web/test-results/server-e2e-junit.xml
           retention-days: 1
           if-no-files-found: ignore
 
@@ -503,7 +570,22 @@ jobs:
 
   passed:
     if: always()
-    needs: [changes, rust, wasm, js, docs, pr, version, acceptance, roadmap, e2e, performance, sql]
+    needs:
+      [
+        changes,
+        rust,
+        wasm,
+        js,
+        docs,
+        pr,
+        version,
+        acceptance,
+        roadmap,
+        e2e,
+        server-e2e,
+        performance,
+        sql,
+      ]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
