@@ -218,14 +218,14 @@ Later: sharing and visibility (Phase 2, SH-01 and DM-09). Later: version history
 
 Phase 1b. Plan: [10-architecture.md](../10-architecture.md#folder-structure) (`migrations/`), decisions D3 and D6 in [04-decisions.md](../04-decisions.md). Both databases go through SQLx behind the same repository ports. Switching databases moves no data: a new database starts at setup (SV-03.1).
 
-- [ ] SV-07.1 With no database setting the server creates `dbtablesketch.sqlite3` in the data folder (`DBTABLESKETCH_DATA_DIR`), applies every migration and opens it in WAL mode; a test reads `PRAGMA journal_mode` and the applied migration list.
-- [ ] SV-07.2 `DBTABLESKETCH_DATABASE_URL` picks the database: `postgres://` or `postgresql://` uses PostgreSQL, `sqlite://` a SQLite file at that path, and any other value stops the binary before it listens with a non-zero exit code and a message naming the setting (as SV-01.6).
-- [ ] SV-07.3 The server applies its migrations at startup from `migrations/sqlite/` or `migrations/postgres/`, each in a transaction; a second start applies none; and a database migrated by a newer version (a migration the binary does not have) stops the binary with a message naming the newest migration it knows.
-- [ ] SV-07.4 `migrations/sqlite/` and `migrations/postgres/` hold the same migration versions with the same names, and a test fails when one folder has a migration the other lacks.
-- [ ] SV-07.5 The server's repository and API tests run on SQLite and on PostgreSQL from one test list: CI runs them a second time against a PostgreSQL service container (the oldest major version PostgreSQL still supports, D6), and a test that runs on only one database fails the check.
+- [x] SV-07.1 With no database setting the server creates `dbtablesketch.sqlite3` in the data folder (`DBTABLESKETCH_DATA_DIR`), applies every migration and opens it in WAL mode; a test reads `PRAGMA journal_mode` and the applied migration list. (#735)
+- [x] SV-07.2 `DBTABLESKETCH_DATABASE_URL` picks the database: `postgres://` or `postgresql://` uses PostgreSQL, `sqlite://` a SQLite file at that path, and any other value stops the binary before it listens with a non-zero exit code and a message naming the setting (as SV-01.6). (#735)
+- [x] SV-07.3 The server applies its migrations at startup from `migrations/sqlite/` or `migrations/postgres/`, each in a transaction; a second start applies none; and a database migrated by a newer version (a migration the binary does not have) stops the binary with a message naming the newest migration it knows. (#735)
+- [x] SV-07.4 `migrations/sqlite/` and `migrations/postgres/` hold the same migration versions with the same names, and a test fails when one folder has a migration the other lacks. (#735)
+- [x] SV-07.5 The server's repository and API tests run on SQLite and on PostgreSQL from one test list: CI runs them a second time against a PostgreSQL service container (the oldest major version PostgreSQL still supports, D6), and a test that runs on only one database fails the check. (#735)
 - [ ] SV-07.6 On SQLite, 50 saves of different diagrams sent at the same time all answer 200 (no "database is locked" error), through a busy timeout and one writer connection.
-- [ ] SV-07.7 When PostgreSQL cannot be reached at startup, the server tries again for `DBTABLESKETCH_DATABASE_CONNECT_SECONDS` (default 30), then exits with a non-zero code and a message naming the database host; it never prints the password.
-- [ ] SV-07.8 The startup log line (SV-01.10) names the database kind and its address with any password replaced by `***`; a test captures the line for a PostgreSQL URL with a password.
+- [x] SV-07.7 When PostgreSQL cannot be reached at startup, the server tries again for `DBTABLESKETCH_DATABASE_CONNECT_SECONDS` (default 30), then exits with a non-zero code and a message naming the database host; it never prints the password. (#735)
+- [x] SV-07.8 The startup log line (SV-01.10) names the database kind and its address with any password replaced by `***`; a test captures the line for a PostgreSQL URL with a password. (#735)
 
 ## SV-08 Update check
 

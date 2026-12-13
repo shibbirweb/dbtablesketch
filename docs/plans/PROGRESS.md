@@ -5,7 +5,7 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-12-13
+**Last updated:** 2026-12-14
 
 ## Current position
 
@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 410 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13) |
+| **Feature acceptance** | 0 / 175 features accepted, 417 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 184 Todo, 149 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -131,10 +131,15 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     12 criteria ticked). First-run setup, accounts and sessions merged (#729 for #265 and
     #266: `/setup` and `/login` in the server build, argon2id passwords,
     cookie sessions, guards, rate limit, `reset-password`; SV-03 and
-    SV-04 have every criterion ticked). Next, in dependency order
-    (adviser, 2026-12-13): SV-07
-    PostgreSQL (early, so both migration folders grow together, D6), SV-06
-    server storage, SV-05 instance settings, SV-02 the Docker image (its
+    SV-04 have every criterion ticked). SQLite by default, PostgreSQL
+    optional merged (#735 for #269: `DBTABLESKETCH_DATABASE_URL` and the
+    connect wait, two migration folders, PostgreSQL adapters for every
+    port, the server tests run again on PostgreSQL 15 in CI; SV-07 has 7
+    of 8 criteria ticked, SV-07.6's 50 concurrent saves is written in
+    SV-06's task). Paused by the owner after SV-07 (2026-12-14). Next, in
+    dependency order (adviser, 2026-12-13), once the owner resumes: SV-06
+    server storage (with SV-07.6's test; every new migration in both
+    folders), SV-05 instance settings, SV-02 the Docker image (its
     restart and smoke tests need setup, sign-in and saved diagrams), then
     SV-08, SV-09, AC-01, AC-02, the DM features, DR-05 and WS-07. The writer
     should refuse a document that breaks the schema as `writeDiagramFile`
@@ -162,7 +167,29 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-13): nothing. SV-03 and SV-04 merged and folded
+- Paused (owner, 2026-12-14: "pause after the current task complete"):
+  nothing in flight, no feature worktree. The next adviser waits for the
+  owner before planning SV-06 (Next up 2). SV-07 merged and folded (#735
+  for #269, part issues #731 to #734, all on Opus; plan in
+  `archive/server-postgres/`, choices in its D1 to D6). The server keeps
+  its data in SQLite in the data folder, or in PostgreSQL when
+  `DBTABLESKETCH_DATABASE_URL` is a `postgres://` URL (connect wait
+  `DBTABLESKETCH_DATABASE_CONNECT_SECONDS`, the startup line with the
+  password as `***`); `migrations/sqlite/` and `migrations/postgres/`
+  with the same versions, each in a transaction, a newer database
+  refused; `PostgresDatabase` implements every port (the first user under
+  a table lock, D4) behind `AppDatabase`. Server tests open their
+  database through `test_database` (`tests/common/test_database.rs`),
+  so one list runs on both; tests outside it are listed in
+  `SQLITE_ONLY_TESTS` or `TESTS_WITHOUT_A_DATABASE`. New required check
+  `server tests (PostgreSQL 15)`: the server tests again against a
+  `postgres:15` service; `acceptance` runs
+  `scripts/ci/server-tests-on-both-databases.ts`, which fails when a test
+  is missing, failed or skipped on one database or a database test never
+  opened PostgreSQL. SV-07.6 (50 saves at once on SQLite) is SV-06's
+  (D2). Flakes on the branch, re-run once: RL-09.2, PF-01.5 and the
+  1 MiB import at 1,180 ms.
+- SV-03 and SV-04 merged and folded
   as one task (#729, part issues #722 to #728 under #266, all on Opus;
   plan in `archive/server-accounts/`, choices in its D1 to D20). The
   server build of the app (`PUBLIC_APP_MODE=server`, `build:server`) has
@@ -183,7 +210,6 @@ in [HISTORY.md](HISTORY.md).
   `packages.microsoft.com` while installing Playwright's packages, and the
   core's auto layout timing test on macOS (`cargo test` there, so the
   nextest rule that runs it alone does not apply; a small CI follow-up).
-  Next: SV-07 (Next up 2).
 - SV-01 merged and folded (#720 for
   #263, part issues #715 to #719, all on Opus; plan in
   `archive/rust-server/`, choices in its D1 to D15). The server crate
@@ -750,3 +776,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   #265 and #266, seven parts on Opus): SV-03.1 to SV-03.6 and SV-04.1 to
   SV-04.15 ticked, 410 / 537; the `server e2e` job added and required.
   The plan archived. SV-07 next.
+- 2026-12-14: SQLite by default, PostgreSQL optional merged (#735 for
+  #269, four parts on Opus): SV-07.1 to SV-07.5, SV-07.7 and SV-07.8
+  ticked, 417 / 537; SV-07.6 moves to SV-06's task. The `server tests
+  (PostgreSQL 15)` job added and required. The plan archived. Paused by
+  the owner; SV-06 next when the owner resumes.
