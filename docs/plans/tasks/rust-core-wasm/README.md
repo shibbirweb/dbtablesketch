@@ -120,7 +120,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- In progress: part 8, step 3. `scripts/bundle-size.ts` measures both modules (`wasmSizes`, `wasmProblems`) and the `js` job fails over the `wasm` block; the budgets are still the placeholders of fact 1 (360,000, 750,000, 1,100,000) until CI's sizes are read. Local sizes (modules from `c8c8351`, no Rust changed): `core.wasm` 325,473, `import.wasm` 672,971, total 998,444 bytes gzip. The two import tests are named CR-04.9.
+- In progress: part 8, step 3. `scripts/bundle-size.ts` measures both modules (`wasmSizes`, `wasmProblems`) and the `js` job fails over the `wasm` block; the budgets are still the placeholders of fact 1 (360,000, 750,000, 1,100,000) until CI's sizes are read. Local sizes (modules from `c8c8351`, no Rust changed): `core.wasm` 325,473, `import.wasm` 672,971, total 998,444 bytes gzip. The two import tests are named CR-04.9; D10's bullet says `compileStreaming` (D22).
 - Files: `scripts/bundle-size.ts`, `scripts/bundle-size.test.ts` (5 CR-04.10 tests), `scripts/performance-budgets.test.ts` (D29), `performance-budgets.json`, `.github/workflows/ci.yml` (step name), `apps/web/tests/performance/import-speed.spec.ts` (titles), `docs/plans/04-decisions.md`.
 - Left: set the budgets from CI's sizes, CI green, the pull request ready with its description.
 - Decisions: D1 to D29.
