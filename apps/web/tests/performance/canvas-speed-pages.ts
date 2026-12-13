@@ -279,24 +279,12 @@ export const tracedZoom = 0.15;
 export type TraceVariant = { name: string; style: string };
 
 /**
- * #694 part 3: the traced measurement runs once as the app is and once with each suspect of the
- * per-frame repaint switched off by a style tag the test adds, so the traces show which one
- * repaints the page. Never in a budgeted attempt. "grid-off" hides the blueprint grid's layer
- * (before part 3 the grid was the container's background, hidden with its position pinned).
- * "viewport-layer" keeps the moving content on a layer of its own for the whole measurement, and
- * "all-off" does the three together, to see whether the main thread's per-frame layer update goes
- * once nothing else repaints.
+ * #694 part 3: the traced measurements, never budgeted. Each variant adds a style before the pan
+ * to switch one suspect off, so its trace shows what that suspect costs (part 3 traced the grid,
+ * the minimap and the viewport on a layer of its own this way, findings M6). Only the app as it
+ * is runs now; add a variant here to attribute a new suspect.
  */
-const gridOffStyle = "[data-blueprint-grid] { display: none !important; }";
-const minimapOffStyle = "[data-minimap] { display: none !important; }";
-const viewportLayerStyle = ".svelte-flow__viewport { will-change: transform; }";
-export const traceVariants: TraceVariant[] = [
-  { name: "baseline", style: "" },
-  { name: "grid-off", style: gridOffStyle },
-  { name: "minimap-off", style: minimapOffStyle },
-  { name: "viewport-layer", style: viewportLayerStyle },
-  { name: "all-off", style: `${gridOffStyle}\n${minimapOffStyle}\n${viewportLayerStyle}` },
-];
+export const traceVariants: TraceVariant[] = [{ name: "baseline", style: "" }];
 
 type TraceEvent = {
   name: string;

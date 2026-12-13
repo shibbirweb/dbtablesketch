@@ -9,8 +9,8 @@
 // The minimap is shown in every scenario, with every table on it, so its frame follows the pan
 // (CV-04.2: with 2,000 tables the minimap stays within these budgets).
 // On CI each 2,000-table scenario at 15% is measured once more with a browser trace saved in
-// performance-results (#694), as the app is and with each suspect of the per-frame repaint
-// switched off (traceVariants); those traced measurements are printed but no budget reads them.
+// performance-results (#694), once per traced variant (traceVariants: the app as it is, and any
+// suspect switched off); those traced measurements are printed but no budget reads them.
 
 import { expect, test, type Browser, type TestInfo } from "@playwright/test";
 

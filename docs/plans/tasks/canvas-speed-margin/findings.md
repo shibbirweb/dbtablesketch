@@ -384,3 +384,57 @@ What attempt 2 shows:
   document and run `Layerize`; why is not visible in the trace. This per-frame `Layerize`, 3 to
   4 ms on a middle runner and growing with the tables in view, is the remaining cause; it is
   not the grid, the minimap or the viewport's transform.
+
+### Step 2: the grid on a layer that only moves, the minimap frame over its shapes
+
+Commit 4482f8e (with dfc1357, the theme test reading the grid from its layer):
+
+- The blueprint grid is no longer the canvas container's background moved by
+  `background-position` on every view change. It is a layer of its own (`.blueprint-grid` with
+  `data-blueprint-grid` inside a clipping `.blueprint-grid-clip`), one 120 px cell larger than the
+  view up and left, `will-change: transform`, moved by `translate()` within one cell
+  (`gridShiftWithinCell` in `canvas-geometry.ts`, on whole device pixels, Vitest PF-01.5). Same
+  lines at the same places; the grid is hidden in every pixel comparison on both sides, and the
+  parity shards stayed green.
+- The minimap's view frame is drawn on a second svg over the shapes, same size and viewBox
+  (`canvas-ui/canvas-minimap.svelte`, shared by both canvases), so moving it no longer repaints
+  the 2,000 shapes. The minimap parity comparisons stayed green.
+- Step 3 (D7): part 2's smaller batches while panning (`nodesPerBatchWhileMoving`,
+  `currentBatchSize()`, the view-moving flag) are removed; nothing measured in M5 or here
+  showed them helping.
+
+Budgeted first attempts at 2,000 tables, 15% (dropped share, longest task), and the baseline
+trace of each attempt (lasso busy as the runner's speed):
+
+| Attempt | Run, job | Lasso busy | pan | lasso | presentation | Job |
+|---|---|---|---|---|---|---|
+| 1 | 49059241485, 150906822128 | 67.6% | 0.9%, none | 4.4%, none | 0.9%, none | passed |
+| 2 | 49060096459, 150909439936 | 78.2% (slowest yet) | 12.2%, none | 19.1%, 55 ms (second attempt also missed) | 8.5%, 64 ms (second attempt also missed) | failed |
+| 3 | 49060096459 re-run, 150912374586 | 71.5% | 1.8%, none | 8.2%, none | 3.5%, none | passed |
+
+Before and after in the baseline trace on runners of similar speed (pan window, ms):
+
+| Scenario | Before: M5 attempts 2 and 3 (lasso busy 76%) | After: attempts 2 and 3 (lasso busy 72% to 78%) |
+|---|---|---|
+| pan Commit | 285, 302 | 248, 111 |
+| lasso Commit | 327, 382 | 175, 120 |
+| presentation Commit | 59, 48 | 12, 12 |
+| pan Layerize | 805, 736 | 939, 795 |
+| lasso Layerize | 814, 865 | 964, 913 |
+| lasso tasks over 30 ms, longest | 30, 75 ms; 27, 66 ms | 34, 83 ms; 23, 58 ms |
+
+What step 2 leaves:
+
+- Commit (the main thread handing repainted layers to the compositor) fell by about half in
+  the lasso and by three quarters in the presentation. Traced after the fix (attempt 1),
+  `grid-off` no longer lowers Commit (60 ms baseline against 81) and `minimap-off` lowers Paint
+  by 15 to 30 ms per pan (the minimap still repaints its frame's svg), against 35 to 45 ms
+  before.
+- `Layerize` on every frame is unchanged: 3 to 5 ms a frame, 795 to 1,217 ms per pan on the
+  slower runners, from the per-frame DOM change and small document paint described in attempt 2
+  above (Svelte Flow mounting and unmounting tables and lines at the view's edge). On the
+  slowest runner measured (attempt 2) it alone keeps the lasso and the presentation pans over
+  their budgets; on the others they pass (attempts 1 and 3).
+- The `Worker.onmessage` frame of M5 (C5, the core's answer and the rebuild) is still there: 49
+  and 51 ms in traced measurements of attempts 1 and 3 (the presentation's `minimap-off` and
+  `all-off` variants), and in one of attempt 2's failed budgeted pans.
