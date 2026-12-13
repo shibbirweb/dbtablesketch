@@ -657,5 +657,24 @@ to 223, pan 1,210 to 1,035). So it measured the canvas with the tables not drawn
 without their own transforms; the per-frame `Layerize` cost follows the painted tables in the
 view, however each is placed.
 
+### Attempt 2: the change removed (same app as 6ceed00)
+
+Commit 44da5b7, run 49069152403, performance job 150938444821, a slower runner (traced lasso
+busy 78.9%). Every other job passed. The job failed on PF-01.5 at 15% as before part 5: lasso
+19.7% dropped with a 57 ms task, presentation 6.5% with 63 ms tasks (pan 10.9%, none; 35%: pan
+1.8%, lasso 1.8%, presentation 8.4%, none). Traced at 2,000 tables, 15%, with each node's own
+transform back:
+
+| Scenario | Busy | Layerize (events, ms in the pan) | Paint (events over the trace, ms in the pan) | Commit ms | Tasks over 30 ms, longest |
+|---|---|---|---|---|---|
+| pan | 74.3% | 198, 954 | 1,190, 231 | 207 | 28, 83 ms |
+| lasso | 78.9% | 241, 938 | 5,885, 303 | 176 | 34, 75 ms |
+| presentation | 62.6% | 202, 681 | 4,159, 208 | 14 | 34, 76 ms |
+
+So the Paint growth of attempt 1 came from `left` and `top` (lasso 23,750 to 5,885 Paint events,
+presentation 32,701 to 4,159, on the same branch a run apart), while `Layerize` in the pan
+moved within runner noise (lasso 747 to 938 ms, presentation 491 to 681 ms, on a slower runner).
+Neither attempt comes near M7's `node-transforms-off` numbers.
+
 Decision D14: the change is removed (the patch and `nodePosition` back to 6ceed00), and
 `traceVariants` is the baseline only.
