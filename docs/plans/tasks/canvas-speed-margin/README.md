@@ -64,7 +64,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-13.
-- [ ] Part 1 Measure
+- [ ] Part 1 Measure (in progress 2026-12-13: M1 mined from ten failed runs; measuring code pushed, five CI runs next)
 - [ ] Part 2 Fix
 - [ ] Part 3 Prove the margin
 
@@ -75,9 +75,13 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: the plan.
-- Left: parts 1 to 3.
+- Done: part 1 steps 1 and 2 (code): `findings.md` M1 (ten failed first attempts mined); the
+  speed tests print every long frame's scripts grouped by invoker and place, and on CI measure
+  each 2,000-table scenario at 15% once more with a saved browser trace (not budgeted).
+- Left: part 1 steps 2 (five CI runs), 3 (read the traces) and 4 (ranked causes); then parts 2
+  and 3.
 - Decisions: D1, D2.
-- Files: this folder.
+- Files: this folder, `apps/web/tests/performance/canvas-speed-pages.ts`,
+  `apps/web/tests/performance/canvas-speed.spec.ts`.
 - Pull request: #700 (draft).
 - Open questions: none.

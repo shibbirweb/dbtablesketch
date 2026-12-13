@@ -48,8 +48,9 @@ export type FrameReport = {
    */
   longFrames: LongAnimationFrame[];
   /**
-   * With CANVAS_PROFILE=1 only (a diagnosis, never in the budget runs): the longest main-thread
-   * task of the measured pan and the work with the most self time in it, from a browser trace.
+   * With CANVAS_PROFILE=1, or in the traced measurement after the budgeted attempts (#694; a
+   * diagnosis, never in a budgeted attempt): the longest main-thread task of the measured pan and
+   * the work with the most self time in it, from a browser trace.
    */
   longestTaskWork?: string[];
   /**
@@ -245,6 +246,34 @@ const traceCategories = [
   "disabled-by-default-v8.gc",
   "disabled-by-default-devtools.timeline.invalidationTracking",
 ];
+
+/**
+ * The categories of a trace saved as a file (#694): what a browser's performance panel records,
+ * with the sampling CPU profile and garbage collection, without invalidation tracking (heavy).
+ */
+const savedTraceCategories = [
+  "toplevel",
+  "devtools.timeline",
+  "disabled-by-default-devtools.timeline",
+  "disabled-by-default-devtools.timeline.frame",
+  "disabled-by-default-devtools.timeline.stack",
+  "v8.execute",
+  "disabled-by-default-v8.cpu_profiler",
+  "blink.gc",
+  "disabled-by-default-v8.gc",
+  "blink.user_timing",
+  "latencyInfo",
+];
+
+/**
+ * #694: a trace of the 2,000-table scenarios at 15% is saved on CI (or with CANVAS_TRACE=1), from
+ * one more measurement after the budgeted attempts, so tracing never slows a measured attempt.
+ */
+export const isSavingTraces = Boolean(process.env.CI) || process.env.CANVAS_TRACE === "1";
+
+/** The table count and zoom whose scenarios get a saved trace (#694). */
+export const tracedTableCount = 2000;
+export const tracedZoom = 0.15;
 
 type TraceEvent = {
   name: string;
@@ -700,6 +729,7 @@ export async function measurePan(
   zoom: number,
   scenario: PanScenario = "pan",
   beforeMeasuring?: (page: Page) => Promise<void>,
+  tracePath?: string,
 ): Promise<FrameReport> {
   // PF-01.5 uses the design preview's features too: every row of 25 tables is a group (its area
   // hugs the row), a sticky note sits beside every 40th table, the line from every 5th table is
@@ -739,9 +769,12 @@ export async function measurePan(
     await session.send("Emulation.setCPUThrottlingRate", { rate: cpuSlowdown });
   }
   await measureRefresh(page);
-  const browser = isProfiling ? page.context().browser() : null;
+  const browser = isProfiling || tracePath ? page.context().browser() : null;
   if (browser) {
-    await browser.startTracing(page, { categories: traceCategories });
+    await browser.startTracing(page, {
+      categories: tracePath ? savedTraceCategories : traceCategories,
+      ...(tracePath ? { path: tracePath } : {}),
+    });
   }
   const report =
     scenario === "lasso"
@@ -779,10 +812,51 @@ function describeLongestFrame(report: FrameReport): string {
   return `, ${report.longFrames.length} long frames, longest ${longest.duration.toFixed(0)} ms (blocking ${longest.blockingDuration.toFixed(0)} ms, render ${longest.renderDuration.toFixed(0)} ms, style and layout ${longest.styleAndLayoutDuration.toFixed(0)} ms): ${scripts || "no scripts"}`;
 }
 
+/**
+ * Every long animation frame's scripts grouped by invoker, function and place (`file:position`),
+ * each with how many frames it ran in and its total time, longest first, plus the long frames
+ * with no script (rendering, garbage collection or browser work only), so every run names what
+ * its long frames ran, not only a failing one (#694).
+ */
+export function describeLongFrameScripts(report: FrameReport): string {
+  if (report.longFrames.length === 0) {
+    return "";
+  }
+  const scriptGroups = new Map<string, { frameCount: number; milliseconds: number }>();
+  let framesWithoutScripts = 0;
+  for (const frame of report.longFrames) {
+    if (frame.scripts.length === 0) {
+      framesWithoutScripts += 1;
+    }
+    for (const script of frame.scripts) {
+      const place = `${script.sourceURL.split("/").pop()}:${script.sourceCharPosition}`;
+      const key = `${script.invoker} ${script.sourceFunctionName || "(anonymous)"} at ${place}`;
+      const group = scriptGroups.get(key) ?? { frameCount: 0, milliseconds: 0 };
+      group.frameCount += 1;
+      group.milliseconds += script.duration;
+      scriptGroups.set(key, group);
+    }
+  }
+  const renderMilliseconds = report.longFrames.reduce(
+    (total, frame) => total + frame.renderDuration,
+    0,
+  );
+  const styleAndLayoutMilliseconds = report.longFrames.reduce(
+    (total, frame) => total + frame.styleAndLayoutDuration,
+    0,
+  );
+  const groups = [...scriptGroups]
+    .sort((first, second) => second[1].milliseconds - first[1].milliseconds)
+    .map(
+      ([key, group]) => `${key} in ${group.frameCount} frames ${group.milliseconds.toFixed(0)} ms`,
+    );
+  return `, long frame scripts: ${[...groups, `no script in ${framesWithoutScripts} frames`].join(" | ")} (render ${renderMilliseconds.toFixed(0)} ms, style and layout ${styleAndLayoutMilliseconds.toFixed(0)} ms in all long frames)`;
+}
+
 /** The one-line summary of a pan measurement that the speed tests print and attach. */
 export function describeFrameReport(report: FrameReport): string {
   const elements = report.drawnElements
     ? ` (${report.drawnElements.tableElements} elements and ${report.drawnElements.tableTextNodes} text nodes under the tables, ${report.drawnElements.lineElements} elements under the lines)`
     : "";
-  return `${report.drawnTables} tables and ${report.drawnLines} lines drawn${elements}, moved ${report.firstStrokeMoved?.toFixed(0)} px, ${(report.droppedFrameShare * 100).toFixed(1)}% dropped, ${report.framesPerSecond.toFixed(0)} fps, ${report.longTaskCount} long tasks, longest ${report.longestTaskMilliseconds.toFixed(0)} ms, longest frame ${report.longestFrameMilliseconds.toFixed(0)} ms${report.lassoLongestFrameMilliseconds === undefined ? "" : ` (lasso ${report.lassoLongestFrameMilliseconds.toFixed(0)} ms)`}${report.drawnDrawings === undefined ? "" : `, ${report.drawnDrawings} drawings`}${describeLongestFrame(report)}${report.longestTaskWork ? `, longest task: ${report.longestTaskWork.join(" | ")}` : ""}${report.lassoReleaseWork ? `, lasso release: ${report.lassoReleaseWork.join(" | ")}` : ""}`;
+  return `${report.drawnTables} tables and ${report.drawnLines} lines drawn${elements}, moved ${report.firstStrokeMoved?.toFixed(0)} px, ${(report.droppedFrameShare * 100).toFixed(1)}% dropped, ${report.framesPerSecond.toFixed(0)} fps, ${report.longTaskCount} long tasks, longest ${report.longestTaskMilliseconds.toFixed(0)} ms, longest frame ${report.longestFrameMilliseconds.toFixed(0)} ms${report.lassoLongestFrameMilliseconds === undefined ? "" : ` (lasso ${report.lassoLongestFrameMilliseconds.toFixed(0)} ms)`}${report.drawnDrawings === undefined ? "" : `, ${report.drawnDrawings} drawings`}${describeLongestFrame(report)}${describeLongFrameScripts(report)}${report.longestTaskWork ? `, longest task: ${report.longestTaskWork.join(" | ")}` : ""}${report.lassoReleaseWork ? `, lasso release: ${report.lassoReleaseWork.join(" | ")}` : ""}`;
 }
