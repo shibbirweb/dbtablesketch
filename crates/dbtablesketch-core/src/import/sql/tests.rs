@@ -321,7 +321,8 @@ fn mysql_column_options_are_read_into_the_column() {
     );
     assert_eq!(
         column(&imported, "price")["type"]["params"],
-        serde_json::json!([10.0, 2.0])
+        // The clipboard text writes numbers as JavaScript does: `10`, not `10.0`.
+        serde_json::json!([10, 2])
     );
     assert_eq!(
         column(&imported, "state")["type"]["values"],
@@ -357,7 +358,7 @@ fn postgresql_type_aliases_serials_identities_enums_and_defaults_are_read() {
     assert_eq!(column(&imported, "code")["auto_increment"], true);
     assert_eq!(
         column(&imported, "name")["type"],
-        serde_json::json!({ "name": "varchar", "params": [20.0], "array_dims": 0 })
+        serde_json::json!({ "name": "varchar", "params": [20], "array_dims": 0 })
     );
     assert_eq!(
         column(&imported, "name")["default"],
@@ -376,7 +377,7 @@ fn postgresql_type_aliases_serials_identities_enums_and_defaults_are_read() {
     );
     assert_eq!(
         column(&imported, "score")["default"],
-        serde_json::json!({ "kind": "number", "value": -1.0 })
+        serde_json::json!({ "kind": "number", "value": -1 })
     );
     assert_eq!(
         column(&imported, "number")["default"],

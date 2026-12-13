@@ -94,7 +94,7 @@ impl WasmImportParser {
         };
         WasmImportParser {
             state,
-            environment: BrowserEnvironment,
+            environment: BrowserEnvironment::default(),
         }
     }
 

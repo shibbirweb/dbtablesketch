@@ -28,12 +28,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::clipboard::{CLIPBOARD_FORMAT, CLIPBOARD_FORMAT_VERSION};
+use crate::file_format::write_compact_json;
 #[cfg(feature = "import")]
 use crate::jobs::WorkSlice;
 use crate::model::{Dialect, Layout, SchemaSection};
 #[cfg(feature = "import")]
 use crate::protocol::CoreFailure;
 
+use import_requests::prepared_paste;
 pub use import_requests::{IMPORT_REQUESTS, paste_operation};
 pub use json_importer::JsonImporter;
 pub use open_imported::{IMPORTED_OPEN_FORMATS, detect_open_format, start_open_imported};
@@ -103,17 +105,27 @@ pub struct ParsedImport {
     pub skipped: Vec<SkippedStatement>,
 }
 
+/// A parsed import as a clipboard payload, written straight to text (no JSON value in between:
+/// a 1 MiB import's payload is about 1.5 MB).
+#[derive(Serialize)]
+struct ImportClipboardText<'parsed> {
+    format: &'static str,
+    format_version: u32,
+    dialect: &'parsed Dialect,
+    schema: &'parsed SchemaSection,
+    layout: &'parsed Layout,
+}
+
 impl ParsedImport {
     /// The parsed objects as a clipboard payload, the `json` text of `objects.paste`.
     pub fn clipboard_text(&self) -> String {
-        json!({
-            "format": CLIPBOARD_FORMAT,
-            "format_version": CLIPBOARD_FORMAT_VERSION,
-            "dialect": self.dialect,
-            "schema": self.schema,
-            "layout": self.layout,
+        write_compact_json(&ImportClipboardText {
+            format: CLIPBOARD_FORMAT,
+            format_version: CLIPBOARD_FORMAT_VERSION,
+            dialect: &self.dialect,
+            schema: &self.schema,
+            layout: &self.layout,
         })
-        .to_string()
     }
 
     /// The `stats` of the `import.parse` result.

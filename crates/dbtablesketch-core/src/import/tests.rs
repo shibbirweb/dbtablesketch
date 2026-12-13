@@ -546,3 +546,46 @@ fn close_or_cancel_stops_a_running_open_of_sql_and_keeps_the_diagram_as_it_was()
     );
     assert!(session.core.state_for_tests().open.is_none());
 }
+
+/// Tables with every part a paste copies: an enum, checks, a default, an identity, an index, a
+/// comment and a foreign key.
+const EVERY_PART_SQL: &str = "CREATE TYPE mood AS ENUM ('happy', 'sad');
+CREATE TABLE people (
+  id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name varchar(80) NOT NULL DEFAULT 'nobody' CHECK (name <> ''),
+  feeling mood,
+  CONSTRAINT people_name_unique UNIQUE (name)
+);
+COMMENT ON COLUMN people.name IS 'What they are called';
+CREATE INDEX people_feeling_index ON people (feeling);
+CREATE TABLE visits (
+  id bigserial PRIMARY KEY,
+  person_id integer NOT NULL REFERENCES people (id) ON DELETE CASCADE,
+  CHECK (id > 0)
+);
+";
+
+#[test]
+fn the_typed_paste_of_import_apply_makes_the_same_diagram_as_its_recorded_operation() {
+    // `import.apply` pastes the parsed objects typed; a redo replays the recorded operation, which
+    // reads them from its clipboard text. Both must give the same diagram, ids included.
+    let mut session = ImportSession::new("postgresql");
+    let own_file = session.file_bytes();
+    let sql = crate::protocol::Bytes(EVERY_PART_SQL.as_bytes().to_vec()).into_json();
+    for (bytes, format) in [(own_file, "dbtablesketch"), (sql, "sql")] {
+        let parsed = session.call("import.parse", json!({ "bytes": bytes, "format": format }));
+        assert_eq!(parsed["ok"], json!(true), "{parsed}");
+        let applied = session.call(
+            "import.apply",
+            json!({ "import_id": parsed["result"]["import_id"], "on_conflict": "keep_both" }),
+        );
+        assert_eq!(applied["ok"], json!(true), "{applied}");
+        let pasted = session.document();
+        session.call("undo", json!({}));
+        let redone = session.call("redo", json!({}));
+        assert_eq!(redone["ok"], json!(true), "{redone}");
+        let replayed = session.document();
+        assert_eq!(replayed["schema"], pasted["schema"], "{format}");
+        assert_eq!(replayed["layout"], pasted["layout"], "{format}");
+    }
+}

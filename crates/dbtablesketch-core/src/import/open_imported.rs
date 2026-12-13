@@ -6,11 +6,11 @@
 use serde_json::{Map, Value, json};
 
 use super::{
-    FIRST_IMPORT_POSITION, ParsedImport, check_import_size, detect_importer, paste_operation,
+    FIRST_IMPORT_POSITION, ParsedImport, check_import_size, detect_importer, prepared_paste,
     start_import_parse, text_of,
 };
 use crate::core::CoreEnvironment;
-use crate::editing::run_operations;
+use crate::editing::run_operations_with_paste;
 use crate::protocol::CoreFailure;
 use crate::session::{CoreState, OpenDocument, new_session_diagram};
 
@@ -66,11 +66,14 @@ fn open_parsed_import(
     environment: &mut dyn CoreEnvironment,
 ) -> Result<Value, CoreFailure> {
     let mut diagram = new_session_diagram(state, environment, name, parsed.dialect, &Map::new())?;
-    run_operations(
+    // No history replays this paste, so it needs no clipboard text: the parsed objects go in
+    // as they are, typed.
+    let (x, y) = FIRST_IMPORT_POSITION;
+    run_operations_with_paste(
         &mut diagram,
-        &[paste_operation(&parsed, FIRST_IMPORT_POSITION)],
+        &[json!({ "op": "objects.paste", "position": { "x": x, "y": y } })],
         &mut || environment.new_id(),
-        &[],
+        &prepared_paste(&parsed)?,
     )?;
     let document_id = diagram.id.clone();
     state.replace_document(Some(OpenDocument {

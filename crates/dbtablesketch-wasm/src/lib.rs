@@ -105,7 +105,7 @@ impl WasmCore {
     pub fn new(app_version: String) -> WasmCore {
         WasmCore {
             core: Core::new(app_version),
-            environment: BrowserEnvironment,
+            environment: BrowserEnvironment::default(),
         }
     }
 

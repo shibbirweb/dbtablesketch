@@ -6,7 +6,10 @@ mod apply;
 mod change_recorder;
 mod history;
 
-pub use apply::{AppliedStep, BatchResult, EDITING_REQUESTS, apply_as_one_step, run_operations};
+pub use apply::{
+    AppliedStep, BatchResult, EDITING_REQUESTS, apply_as_one_step, apply_as_one_step_with_paste,
+    run_operations, run_operations_with_paste,
+};
 pub use change_recorder::{ChangeRecorder, UndoStep, undo_all};
 pub use history::{History, HistoryEntry};
 

@@ -130,8 +130,15 @@ fn a_known_operation_without_a_registered_type_is_unsupported() {
     .expect("a new diagram");
     let before = document.clone();
     let operations = [json!({ "op": "layout.lock", "ids": ["t-users"], "locked": true })];
-    let failure = run_operations_with(&[], &mut document, &operations, &mut || unreachable!(), &[])
-        .expect_err("no registered type");
+    let failure = run_operations_with(
+        &[],
+        &mut document,
+        &operations,
+        &mut || unreachable!(),
+        &[],
+        None,
+    )
+    .expect_err("no registered type");
     assert_eq!(failure.code, ErrorCode::Unsupported);
     assert_eq!(
         failure.message,

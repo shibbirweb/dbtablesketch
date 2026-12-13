@@ -6,6 +6,7 @@ use serde_json::{Map, Value, json};
 
 use super::change_recorder::{ChangeRecorder, UndoStep, undo_all};
 use super::history::HistoryEntry;
+use crate::clipboard::ClipboardPayload;
 use crate::core::{CoreEnvironment, RequestHandler};
 use crate::dialect_conversion::DialectChangeReport;
 use crate::model::{Diagram, Id};
@@ -42,7 +43,25 @@ pub fn run_operations(
     make_id: &mut dyn FnMut() -> Id,
     replay_ids: &[Id],
 ) -> Result<BatchResult, CoreFailure> {
-    run_operations_with(OPERATIONS, document, operations, make_id, replay_ids)
+    run_operations_with(OPERATIONS, document, operations, make_id, replay_ids, None)
+}
+
+/// `run_operations` whose `objects.paste` uses `prepared_paste` (see
+/// `OperationContext::prepared_paste`), for a batch no history replays.
+pub fn run_operations_with_paste(
+    document: &mut Diagram,
+    operations: &[Value],
+    make_id: &mut dyn FnMut() -> Id,
+    prepared_paste: &ClipboardPayload,
+) -> Result<BatchResult, CoreFailure> {
+    run_operations_with(
+        OPERATIONS,
+        document,
+        operations,
+        make_id,
+        &[],
+        Some(prepared_paste),
+    )
 }
 
 /// `run_operations` with the operation types of `registry`, so a test can reach an operation
@@ -53,6 +72,7 @@ pub(super) fn run_operations_with(
     operations: &[Value],
     make_id: &mut dyn FnMut() -> Id,
     replay_ids: &[Id],
+    prepared_paste: Option<&ClipboardPayload>,
 ) -> Result<BatchResult, CoreFailure> {
     let mut recorder = ChangeRecorder::new();
     let mut change = ChangeTracker::new();
@@ -72,6 +92,7 @@ pub(super) fn run_operations_with(
             recorder: &mut recorder,
             change: &mut change,
             new_id: &mut new_id,
+            prepared_paste,
         };
         if let Err(failure) = run_operation(registry, operation, &mut context) {
             outcome = Err(with_operation_position(failure, position));
@@ -171,8 +192,45 @@ pub fn apply_as_one_step(
     merge_key: Option<String>,
     operations: &[Value],
 ) -> Result<AppliedStep, CoreFailure> {
+    apply_batch_as_one_step(state, environment, label, merge_key, operations, None)
+}
+
+/// `apply_as_one_step` whose `objects.paste` uses `prepared_paste` (see
+/// `OperationContext::prepared_paste`); the history keeps `operations` for redo.
+pub fn apply_as_one_step_with_paste(
+    state: &mut CoreState,
+    environment: &mut dyn CoreEnvironment,
+    label: &str,
+    operations: &[Value],
+    prepared_paste: &ClipboardPayload,
+) -> Result<AppliedStep, CoreFailure> {
+    apply_batch_as_one_step(
+        state,
+        environment,
+        label,
+        None,
+        operations,
+        Some(prepared_paste),
+    )
+}
+
+fn apply_batch_as_one_step(
+    state: &mut CoreState,
+    environment: &mut dyn CoreEnvironment,
+    label: &str,
+    merge_key: Option<String>,
+    operations: &[Value],
+    prepared_paste: Option<&ClipboardPayload>,
+) -> Result<AppliedStep, CoreFailure> {
     let document = state.require_editable_document_mut("apply")?;
-    let batch = run_operations(document, operations, &mut || environment.new_id(), &[])?;
+    let batch = run_operations_with(
+        OPERATIONS,
+        document,
+        operations,
+        &mut || environment.new_id(),
+        &[],
+        prepared_paste,
+    )?;
     let touched = batch.change.touched().to_vec();
     let schema_changed = batch.change.is_schema_changed();
     let dialect_change = batch.change.dialect_change().cloned();

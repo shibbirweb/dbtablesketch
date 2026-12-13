@@ -9,7 +9,9 @@
 //! change cannot slip past the Rust reader. No JSON Schema crate and no regular expression
 //! engine are needed.
 
-use std::collections::BTreeSet;
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap};
+use std::rc::Rc;
 use std::sync::OnceLock;
 
 use serde_json::{Map, Value};
@@ -74,9 +76,10 @@ pub(super) fn lenient_schema_problems(document: &Value) -> Vec<String> {
 }
 
 fn problems_against(document: &Value, root_schema: &Value) -> Vec<String> {
-    let checker = SchemaChecker { root_schema };
-    let mut problems = Vec::new();
-    checker.check(document, root_schema, "", &mut problems);
+    let checker = SchemaChecker::new(root_schema);
+    let mut found = Problems::recording();
+    checker.check(document, root_schema, &DocumentPath::Root, &mut found);
+    let mut problems = found.lines.unwrap_or_default();
     let mut seen = BTreeSet::new();
     problems.retain(|problem| seen.insert(problem.clone()));
     problems.truncate(PROBLEM_LIMIT);
@@ -89,14 +92,41 @@ fn problems_against(document: &Value, root_schema: &Value) -> Vec<String> {
 /// choice the value follows decides which fields stay.
 pub(super) fn known_parts(document: &Value) -> Value {
     let schema = lenient_schema();
-    let checker = SchemaChecker {
-        root_schema: schema,
-    };
+    let checker = SchemaChecker::new(schema);
     checker.keep_known_parts(document, schema)
 }
 
 struct SchemaChecker<'schema> {
     root_schema: &'schema Value,
+    /// Each schema object's rules, read once per checker (see [`NodeRules`]), by its address.
+    rules_cache: RefCell<HashMap<*const Map<String, Value>, Rc<NodeRules<'schema>>>>,
+}
+
+/// The rules of one schema object, read from its keywords once. A large document meets the same
+/// few hundred schema objects hundreds of thousands of times, and looking each keyword up again
+/// every time was most of the check.
+struct NodeRules<'schema> {
+    /// Where `$ref` leads.
+    reference: Option<&'schema Value>,
+    type_names: Option<Vec<&'schema str>>,
+    constant: Option<&'schema Value>,
+    allowed: Option<&'schema [Value]>,
+    min_length: Option<u64>,
+    pattern: Option<&'schema str>,
+    format: Option<&'schema str>,
+    /// `minimum` as written (for its message) and as a number.
+    minimum: Option<(&'schema Value, f64)>,
+    exclusive_minimum: Option<(&'schema Value, f64)>,
+    min_items: Option<u64>,
+    items: Option<&'schema Value>,
+    min_properties: Option<u64>,
+    required: Vec<&'schema str>,
+    properties: Option<&'schema Map<String, Value>>,
+    additional_properties: Option<&'schema Value>,
+    property_names: Option<&'schema Value>,
+    dependent_schemas: Option<&'schema Map<String, Value>>,
+    any_of: Option<&'schema [Value]>,
+    one_of: Option<&'schema [Value]>,
 }
 
 /// `path` with one more JSON pointer step, escaped as RFC 6901 says.
@@ -107,6 +137,63 @@ fn child_path(path: &str, key: &str) -> String {
 fn problem(path: &str, message: impl AsRef<str>) -> String {
     let path = if path.is_empty() { "/" } else { path };
     format!("{path}: {}", message.as_ref())
+}
+
+/// Where a value is in the document. Its JSON pointer is written only for a problem that is
+/// kept, so checking a document that follows the schema writes no path at all (a 5,000-table
+/// file has hundreds of thousands of fields).
+#[derive(Clone, Copy)]
+enum DocumentPath<'parent> {
+    Root,
+    Field(&'parent DocumentPath<'parent>, &'parent str),
+    Item(&'parent DocumentPath<'parent>, usize),
+}
+
+impl DocumentPath<'_> {
+    /// The JSON pointer, `""` for the root.
+    fn pointer(&self) -> String {
+        match self {
+            Self::Root => String::new(),
+            Self::Field(parent, key) => child_path(&parent.pointer(), key),
+            Self::Item(parent, index) => child_path(&parent.pointer(), &index.to_string()),
+        }
+    }
+}
+
+/// The problems a check finds: each one's line, or only how many when nobody reads them (a
+/// choice tried for `anyOf` or `oneOf`, a property name, `is_valid`), so no line is written for
+/// nothing.
+struct Problems {
+    lines: Option<Vec<String>>,
+    count: usize,
+}
+
+impl Problems {
+    fn recording() -> Self {
+        Self {
+            lines: Some(Vec::new()),
+            count: 0,
+        }
+    }
+
+    fn counting() -> Self {
+        Self {
+            lines: None,
+            count: 0,
+        }
+    }
+
+    fn is_recording(&self) -> bool {
+        self.lines.is_some()
+    }
+
+    /// Counts one problem at `path`; writes its line, from `message`, only when recording.
+    fn add(&mut self, path: &DocumentPath<'_>, message: impl FnOnce() -> String) {
+        self.count += 1;
+        if let Some(lines) = &mut self.lines {
+            lines.push(problem(&path.pointer(), message()));
+        }
+    }
 }
 
 /// Whether a number is whole, as JavaScript's `Number.isInteger`.
@@ -150,67 +237,137 @@ fn has_type(value: &Value, type_name: &str) -> bool {
     }
 }
 
-impl SchemaChecker<'_> {
-    fn resolve_reference(&self, reference: &str) -> &Value {
+impl<'schema> SchemaChecker<'schema> {
+    fn new(root_schema: &'schema Value) -> Self {
+        Self {
+            root_schema,
+            rules_cache: RefCell::new(HashMap::new()),
+        }
+    }
+
+    /// The rules of a schema object, read on its first use.
+    fn rules_of(&self, rules: &'schema Map<String, Value>) -> Rc<NodeRules<'schema>> {
+        let address = std::ptr::from_ref(rules);
+        if let Some(node_rules) = self.rules_cache.borrow().get(&address) {
+            return Rc::clone(node_rules);
+        }
+        let number_rule = |keyword: &str| {
+            rules
+                .get(keyword)
+                .and_then(|argument| Some((argument, argument.as_f64()?)))
+        };
+        let node_rules = Rc::new(NodeRules {
+            reference: rules
+                .get("$ref")
+                .and_then(Value::as_str)
+                .map(|reference| self.resolve_reference(reference)),
+            type_names: rules.get("type").map(|expected_type| match expected_type {
+                Value::String(type_name) => vec![type_name.as_str()],
+                Value::Array(type_names) => type_names.iter().filter_map(Value::as_str).collect(),
+                _ => Vec::new(),
+            }),
+            constant: rules.get("const"),
+            allowed: rules
+                .get("enum")
+                .and_then(Value::as_array)
+                .map(Vec::as_slice),
+            min_length: rules.get("minLength").and_then(Value::as_u64),
+            pattern: rules.get("pattern").and_then(Value::as_str),
+            format: rules.get("format").and_then(Value::as_str),
+            minimum: number_rule("minimum"),
+            exclusive_minimum: number_rule("exclusiveMinimum"),
+            min_items: rules.get("minItems").and_then(Value::as_u64),
+            items: rules.get("items"),
+            min_properties: rules.get("minProperties").and_then(Value::as_u64),
+            required: rules
+                .get("required")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect(),
+            properties: rules.get("properties").and_then(Value::as_object),
+            additional_properties: rules.get("additionalProperties"),
+            property_names: rules.get("propertyNames"),
+            dependent_schemas: rules.get("dependentSchemas").and_then(Value::as_object),
+            any_of: rules
+                .get("anyOf")
+                .and_then(Value::as_array)
+                .map(Vec::as_slice),
+            one_of: rules
+                .get("oneOf")
+                .and_then(Value::as_array)
+                .map(Vec::as_slice),
+        });
+        self.rules_cache
+            .borrow_mut()
+            .insert(address, Rc::clone(&node_rules));
+        node_rules
+    }
+
+    fn resolve_reference(&self, reference: &str) -> &'schema Value {
         reference
             .strip_prefix('#')
             .and_then(|pointer| self.root_schema.pointer(pointer))
             .unwrap_or(&Value::Bool(false))
     }
 
-    fn is_valid(&self, value: &Value, schema: &Value) -> bool {
-        let mut problems = Vec::new();
-        self.check(value, schema, "", &mut problems);
-        problems.is_empty()
+    fn is_valid(&self, value: &Value, schema: &'schema Value) -> bool {
+        let mut problems = Problems::counting();
+        self.check(value, schema, &DocumentPath::Root, &mut problems);
+        problems.count == 0
     }
 
-    /// Adds one line per problem with `value` (at `path`) against `schema` to `problems`.
-    fn check(&self, value: &Value, schema: &Value, path: &str, problems: &mut Vec<String>) {
+    /// Adds one problem with `value` (at `path`) against `schema` to `problems` for each rule it
+    /// breaks.
+    fn check(
+        &self,
+        value: &Value,
+        schema: &'schema Value,
+        path: &DocumentPath<'_>,
+        problems: &mut Problems,
+    ) {
         let rules = match schema {
             Value::Bool(true) => return,
-            Value::Object(rules) => rules,
+            Value::Object(rules) => self.rules_of(rules),
             _ => {
-                problems.push(problem(path, "boolean schema is false"));
+                problems.add(path, || "boolean schema is false".to_string());
                 return;
             }
         };
-        if let Some(reference) = rules.get("$ref").and_then(Value::as_str) {
-            self.check(value, self.resolve_reference(reference), path, problems);
+        if let Some(referenced_schema) = rules.reference {
+            self.check(value, referenced_schema, path, problems);
         }
-        if let Some(expected_type) = rules.get("type") {
-            let type_names: Vec<&str> = match expected_type {
-                Value::String(type_name) => vec![type_name.as_str()],
-                Value::Array(type_names) => type_names.iter().filter_map(Value::as_str).collect(),
-                _ => Vec::new(),
-            };
-            if !type_names
+        if let Some(type_names) = &rules.type_names
+            && !type_names
                 .iter()
                 .any(|type_name| has_type(value, type_name))
-            {
-                problems.push(problem(path, format!("must be {}", type_names.join(","))));
-                return;
-            }
+        {
+            problems.add(path, || format!("must be {}", type_names.join(",")));
+            return;
         }
-        if let Some(constant) = rules.get("const")
+        if let Some(constant) = rules.constant
             && !json_values_equal(value, constant)
         {
-            problems.push(problem(path, "must be equal to constant"));
+            problems.add(path, || "must be equal to constant".to_string());
         }
-        if let Some(allowed) = rules.get("enum").and_then(Value::as_array)
+        if let Some(allowed) = rules.allowed
             && !allowed
                 .iter()
                 .any(|allowed| json_values_equal(value, allowed))
         {
-            problems.push(problem(path, "must be equal to one of the allowed values"));
+            problems.add(path, || {
+                "must be equal to one of the allowed values".to_string()
+            });
         }
         match value {
-            Value::String(text) => check_string(text, rules, path, problems),
-            Value::Number(_) => check_number(value, rules, path, problems),
-            Value::Array(items) => self.check_array(items, rules, path, problems),
-            Value::Object(fields) => self.check_object(fields, rules, path, problems),
+            Value::String(text) => check_string(text, &rules, path, problems),
+            Value::Number(_) => check_number(value, &rules, path, problems),
+            Value::Array(items) => self.check_array(items, &rules, path, problems),
+            Value::Object(fields) => self.check_object(fields, &rules, path, problems),
             Value::Bool(_) | Value::Null => {}
         }
-        if let Some(dependent_schemas) = rules.get("dependentSchemas").and_then(Value::as_object)
+        if let Some(dependent_schemas) = rules.dependent_schemas
             && let Value::Object(fields) = value
         {
             for (key, dependent_schema) in dependent_schemas {
@@ -219,68 +376,84 @@ impl SchemaChecker<'_> {
                 }
             }
         }
-        if let Some(choices) = rules.get("anyOf").and_then(Value::as_array) {
+        if let Some(choices) = rules.any_of {
             self.check_choices(value, choices, path, problems, ChoiceRule::AnyOf);
         }
-        if let Some(choices) = rules.get("oneOf").and_then(Value::as_array) {
+        if let Some(choices) = rules.one_of {
             self.check_choices(value, choices, path, problems, ChoiceRule::OneOf);
         }
     }
 
+    /// Tries every choice without writing a line; only when the choices fail, and the caller
+    /// records, are they checked again to write their lines, in the same order.
     fn check_choices(
         &self,
         value: &Value,
-        choices: &[Value],
-        path: &str,
-        problems: &mut Vec<String>,
+        choices: &'schema [Value],
+        path: &DocumentPath<'_>,
+        problems: &mut Problems,
         rule: ChoiceRule,
     ) {
-        let mut choice_problems = Vec::new();
-        let mut matching_choice_count = 0;
-        for choice in choices {
-            let problem_count_before = choice_problems.len();
-            self.check(value, choice, path, &mut choice_problems);
-            if choice_problems.len() == problem_count_before {
-                matching_choice_count += 1;
-            }
-        }
+        let matching_choice_count = choices
+            .iter()
+            .filter(|choice| self.is_valid(value, choice))
+            .count();
         match (rule, matching_choice_count) {
             (ChoiceRule::AnyOf, 0) => {
-                problems.extend(choice_problems);
-                problems.push(problem(path, "must match a schema in anyOf"));
+                self.record_choice_problems(value, choices, path, problems);
+                problems.add(path, || "must match a schema in anyOf".to_string());
             }
             (ChoiceRule::OneOf, 0) => {
-                problems.extend(choice_problems);
-                problems.push(problem(path, "must match exactly one schema in oneOf"));
+                self.record_choice_problems(value, choices, path, problems);
+                problems.add(path, || {
+                    "must match exactly one schema in oneOf".to_string()
+                });
             }
             (ChoiceRule::OneOf, 2..) => {
-                problems.push(problem(path, "must match exactly one schema in oneOf"));
+                problems.add(path, || {
+                    "must match exactly one schema in oneOf".to_string()
+                });
             }
             _ => {}
+        }
+    }
+
+    /// Every choice's problems, when `problems` records lines.
+    fn record_choice_problems(
+        &self,
+        value: &Value,
+        choices: &'schema [Value],
+        path: &DocumentPath<'_>,
+        problems: &mut Problems,
+    ) {
+        if !problems.is_recording() {
+            return;
+        }
+        for choice in choices {
+            self.check(value, choice, path, problems);
         }
     }
 
     fn check_array(
         &self,
         items: &[Value],
-        rules: &Map<String, Value>,
-        path: &str,
-        problems: &mut Vec<String>,
+        rules: &NodeRules<'schema>,
+        path: &DocumentPath<'_>,
+        problems: &mut Problems,
     ) {
-        if let Some(minimum_count) = rules.get("minItems").and_then(Value::as_u64)
+        if let Some(minimum_count) = rules.min_items
             && (items.len() as u64) < minimum_count
         {
-            problems.push(problem(
-                path,
-                format!("must NOT have fewer than {minimum_count} items"),
-            ));
+            problems.add(path, || {
+                format!("must NOT have fewer than {minimum_count} items")
+            });
         }
-        if let Some(item_schema) = rules.get("items") {
+        if let Some(item_schema) = rules.items {
             for (index, item) in items.iter().enumerate() {
                 self.check(
                     item,
                     item_schema,
-                    &child_path(path, &index.to_string()),
+                    &DocumentPath::Item(path, index),
                     problems,
                 );
             }
@@ -290,58 +463,48 @@ impl SchemaChecker<'_> {
     fn check_object(
         &self,
         fields: &Map<String, Value>,
-        rules: &Map<String, Value>,
-        path: &str,
-        problems: &mut Vec<String>,
+        rules: &NodeRules<'schema>,
+        path: &DocumentPath<'_>,
+        problems: &mut Problems,
     ) {
-        if let Some(minimum_count) = rules.get("minProperties").and_then(Value::as_u64)
+        if let Some(minimum_count) = rules.min_properties
             && (fields.len() as u64) < minimum_count
         {
-            problems.push(problem(
-                path,
-                format!("must NOT have fewer than {minimum_count} properties"),
-            ));
+            problems.add(path, || {
+                format!("must NOT have fewer than {minimum_count} properties")
+            });
         }
-        for required_key in rules
-            .get("required")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-        {
-            if !fields.contains_key(required_key) {
-                problems.push(problem(
-                    path,
-                    format!("must have required property '{required_key}'"),
-                ));
+        for required_key in &rules.required {
+            if !fields.contains_key(*required_key) {
+                problems.add(path, || {
+                    format!("must have required property '{required_key}'")
+                });
             }
         }
-        let known_fields = rules.get("properties").and_then(Value::as_object);
-        let additional_field_schema = rules.get("additionalProperties");
-        let key_schema = rules.get("propertyNames");
         for (key, field_value) in fields {
-            if let Some(key_schema) = key_schema
+            if let Some(key_schema) = rules.property_names
                 && !self.is_valid(&Value::String(key.clone()), key_schema)
             {
-                problems.push(problem(path, format!("property name '{key}' is invalid")));
+                problems.add(path, || format!("property name '{key}' is invalid"));
             }
-            let field_path = child_path(path, key);
-            if let Some(field_schema) = known_fields.and_then(|known_fields| known_fields.get(key))
+            let field_path = DocumentPath::Field(path, key);
+            if let Some(field_schema) = rules
+                .properties
+                .and_then(|known_fields| known_fields.get(key))
             {
                 self.check(field_value, field_schema, &field_path, problems);
-            } else if additional_field_schema == Some(&Value::Bool(false)) {
-                problems.push(problem(
-                    path,
-                    format!("must NOT have additional properties ({key})"),
-                ));
-            } else if let Some(additional_field_schema) = additional_field_schema {
+            } else if rules.additional_properties == Some(&Value::Bool(false)) {
+                problems.add(path, || {
+                    format!("must NOT have additional properties ({key})")
+                });
+            } else if let Some(additional_field_schema) = rules.additional_properties {
                 self.check(field_value, additional_field_schema, &field_path, problems);
             }
         }
     }
 
     /// `value` without the fields `schema` does not list (see [`known_parts`]).
-    fn keep_known_parts(&self, value: &Value, schema: &Value) -> Value {
+    fn keep_known_parts(&self, value: &Value, schema: &'schema Value) -> Value {
         let Value::Object(rules) = schema else {
             return value.clone();
         };
@@ -394,43 +557,49 @@ enum ChoiceRule {
     OneOf,
 }
 
-fn check_string(text: &str, rules: &Map<String, Value>, path: &str, problems: &mut Vec<String>) {
-    if let Some(minimum_length) = rules.get("minLength").and_then(Value::as_u64)
+fn check_string(
+    text: &str,
+    rules: &NodeRules<'_>,
+    path: &DocumentPath<'_>,
+    problems: &mut Problems,
+) {
+    if let Some(minimum_length) = rules.min_length
         && (text.chars().count() as u64) < minimum_length
     {
-        problems.push(problem(
-            path,
-            format!("must NOT have fewer than {minimum_length} characters"),
-        ));
+        problems.add(path, || {
+            format!("must NOT have fewer than {minimum_length} characters")
+        });
     }
-    if let Some(pattern) = rules.get("pattern").and_then(Value::as_str)
+    if let Some(pattern) = rules.pattern
         && matches_pattern(pattern, text) != Some(true)
     {
-        problems.push(problem(path, format!("must match pattern \"{pattern}\"")));
+        problems.add(path, || format!("must match pattern \"{pattern}\""));
     }
-    if let Some(format) = rules.get("format").and_then(Value::as_str)
+    if let Some(format) = rules.format
         && has_format(format, text) != Some(true)
     {
-        problems.push(problem(path, format!("must match format \"{format}\"")));
+        problems.add(path, || format!("must match format \"{format}\""));
     }
 }
 
-fn check_number(value: &Value, rules: &Map<String, Value>, path: &str, problems: &mut Vec<String>) {
+fn check_number(
+    value: &Value,
+    rules: &NodeRules<'_>,
+    path: &DocumentPath<'_>,
+    problems: &mut Problems,
+) {
     let Some(number) = value.as_f64() else {
         return;
     };
-    if let Some(minimum) = rules.get("minimum").and_then(Value::as_f64)
+    if let Some((written_minimum, minimum)) = rules.minimum
         && number < minimum
     {
-        problems.push(problem(path, format!("must be >= {}", rules["minimum"])));
+        problems.add(path, || format!("must be >= {written_minimum}"));
     }
-    if let Some(exclusive_minimum) = rules.get("exclusiveMinimum").and_then(Value::as_f64)
+    if let Some((written_minimum, exclusive_minimum)) = rules.exclusive_minimum
         && number <= exclusive_minimum
     {
-        problems.push(problem(
-            path,
-            format!("must be > {}", rules["exclusiveMinimum"]),
-        ));
+        problems.add(path, || format!("must be > {written_minimum}"));
     }
 }
 
