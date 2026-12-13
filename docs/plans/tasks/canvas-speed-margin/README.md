@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/canvas-speed-margin` (the only feature worktree) | 2026-12-13 |
 | Branch | `fix/canvas-speed-margin` from `origin/develop` at `ec87300`; each part pulls it first | 2026-12-13 |
 | Commits | `<type>:[#694] summary` (`fix:` for canvas code, `test:` for tests, `ci:` for the workflow, `docs:` for the plan and findings) | 2026-12-13 |
-| Pull request | to be opened by the adviser (draft; part 3 marks it ready) | 2026-12-13 |
+| Pull request | #700 (draft; part 3 marks it ready) | 2026-12-13 |
 | CI | every part | 2026-12-13 |
 | Issues | #694 (the bug); part sub-issues #697 to #699 (label `part`) | 2026-12-13 |
 | Criteria | PF-01.4, PF-01.5 (ticked; this task keeps them passing), CV-19 parity (unchanged) | 2026-12-13 |
@@ -79,5 +79,5 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Left: parts 1 to 3.
 - Decisions: D1, D2.
 - Files: this folder.
-- Pull request: opened by the adviser with the plan commit.
+- Pull request: #700 (draft).
 - Open questions: none.
