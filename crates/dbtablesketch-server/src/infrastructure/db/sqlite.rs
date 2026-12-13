@@ -13,7 +13,7 @@ use time::format_description::well_known::Rfc3339;
 use crate::config::Settings;
 use crate::error::AppError;
 use crate::features::accounts::repository::{NewUser, User, UserRepository, UserWithPasswordHash};
-use crate::features::auth::repository::SetupState;
+use crate::features::auth::repository::{NewSession, SessionRepository, SetupState, StoredSession};
 use crate::features::health::HealthCheck;
 
 /// The app database's file in the data folder when no database setting is given (decision D6).
@@ -181,6 +181,11 @@ fn stored_time(time: OffsetDateTime) -> Result<String, AppError> {
     time.format(&Rfc3339).map_err(AppError::internal)
 }
 
+/// A time read back from its RFC 3339 text.
+fn read_time(text: &str) -> Result<OffsetDateTime, AppError> {
+    OffsetDateTime::parse(text, &Rfc3339).map_err(AppError::internal)
+}
+
 #[async_trait]
 impl UserRepository for SqliteDatabase {
     async fn create_first_user(&self, new_user: NewUser) -> Result<Option<User>, AppError> {
@@ -232,5 +237,86 @@ impl UserRepository for SqliteDatabase {
                 password_hash,
             },
         ))
+    }
+}
+
+#[async_trait]
+impl SessionRepository for SqliteDatabase {
+    async fn create_session(&self, new_session: NewSession) -> Result<(), AppError> {
+        let created_at = stored_time(new_session.created_at)?;
+        let expires_at = stored_time(new_session.expires_at)?;
+        sqlx::query(
+            "INSERT INTO sessions (token_hash, user_id, created_at, last_used_at, expires_at) \
+             VALUES (?, ?, ?, ?, ?)",
+        )
+        .bind(&new_session.token_hash)
+        .bind(&new_session.user_id)
+        .bind(&created_at)
+        .bind(&created_at)
+        .bind(&expires_at)
+        .execute(&self.writer)
+        .await
+        .map_err(AppError::internal)?;
+        Ok(())
+    }
+
+    async fn find_session(&self, token_hash: &str) -> Result<Option<StoredSession>, AppError> {
+        let row = sqlx::query_as::<_, (String, String, String, String, String, String)>(
+            "SELECT users.id, users.name, users.email, users.role, \
+             sessions.last_used_at, sessions.expires_at \
+             FROM sessions JOIN users ON users.id = sessions.user_id \
+             WHERE sessions.token_hash = ?",
+        )
+        .bind(token_hash)
+        .fetch_optional(&self.readers)
+        .await
+        .map_err(AppError::internal)?;
+        let Some((id, name, email, role, last_used_at, expires_at)) = row else {
+            return Ok(None);
+        };
+        Ok(Some(StoredSession {
+            user: User {
+                id,
+                name,
+                email,
+                role,
+            },
+            last_used_at: read_time(&last_used_at)?,
+            expires_at: read_time(&expires_at)?,
+        }))
+    }
+
+    async fn renew_session(
+        &self,
+        token_hash: &str,
+        last_used_at: OffsetDateTime,
+        expires_at: OffsetDateTime,
+    ) -> Result<(), AppError> {
+        sqlx::query("UPDATE sessions SET last_used_at = ?, expires_at = ? WHERE token_hash = ?")
+            .bind(stored_time(last_used_at)?)
+            .bind(stored_time(expires_at)?)
+            .bind(token_hash)
+            .execute(&self.writer)
+            .await
+            .map_err(AppError::internal)?;
+        Ok(())
+    }
+
+    async fn delete_session(&self, token_hash: &str) -> Result<(), AppError> {
+        sqlx::query("DELETE FROM sessions WHERE token_hash = ?")
+            .bind(token_hash)
+            .execute(&self.writer)
+            .await
+            .map_err(AppError::internal)?;
+        Ok(())
+    }
+
+    async fn delete_user_sessions(&self, user_id: &str) -> Result<(), AppError> {
+        sqlx::query("DELETE FROM sessions WHERE user_id = ?")
+            .bind(user_id)
+            .execute(&self.writer)
+            .await
+            .map_err(AppError::internal)?;
+        Ok(())
     }
 }

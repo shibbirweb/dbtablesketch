@@ -75,6 +75,14 @@ pub const PORT_SETTING: SettingDefinition = SettingDefinition {
     default: SettingDefault::Value("8080"),
 };
 
+/// The address people open the server at. Only an `https://` one gives the session cookie
+/// `Secure` (SV-04.4).
+pub const PUBLIC_URL_SETTING: SettingDefinition = SettingDefinition {
+    key: "public_url",
+    variable: "DBTABLESKETCH_PUBLIC_URL",
+    default: SettingDefault::Described("not set, so the session cookie has no Secure"),
+};
+
 /// The data folder (D2: `data` in the working directory; the Docker image sets `/data`).
 pub const DATA_DIR_SETTING: SettingDefinition = SettingDefinition {
     key: "data_dir",
@@ -104,9 +112,10 @@ pub const LOG_LEVEL_SETTING: SettingDefinition = SettingDefinition {
 };
 
 /// Every setting the file can hold, in the order `--help` lists them.
-pub const SETTING_DEFINITIONS: [SettingDefinition; 6] = [
+pub const SETTING_DEFINITIONS: [SettingDefinition; 7] = [
     HOST_SETTING,
     PORT_SETTING,
+    PUBLIC_URL_SETTING,
     DATA_DIR_SETTING,
     DATABASE_URL_SETTING,
     LOG_FORMAT_SETTING,
@@ -120,6 +129,8 @@ pub struct Settings {
     pub host: IpAddr,
     /// The port to listen on, 1 to 65535.
     pub port: u16,
+    /// The address people open the server at (`http://` or `https://`, no trailing `/`), when set.
+    pub public_url: Option<String>,
     /// The data folder: the SQLite database and everything else the server keeps.
     pub data_dir: PathBuf,
     /// The app database's URL (`sqlite://...`); `None` means `dbtablesketch.sqlite3` in the data folder.
@@ -207,6 +218,9 @@ struct CommandLine {
     /// The port to listen on (1 to 65535).
     #[arg(long, value_name = "PORT")]
     port: Option<String>,
+    /// The address people open the server at (http:// or https://); https:// makes the session cookie Secure.
+    #[arg(long, value_name = "URL")]
+    public_url: Option<String>,
     /// The data folder, created when missing: the app database and everything else the server keeps.
     #[arg(long, value_name = "FOLDER")]
     data_dir: Option<String>,
@@ -230,6 +244,7 @@ struct CommandLine {
 struct SettingsFile {
     host: Option<String>,
     port: Option<i64>,
+    public_url: Option<String>,
     data_dir: Option<String>,
     database_url: Option<String>,
     log_format: Option<String>,
@@ -334,6 +349,10 @@ pub fn load_settings(
     Ok(Settings {
         host: parse_host(sources.pick_required(HOST_SETTING, command_line.host))?,
         port: parse_port(sources.pick_required(PORT_SETTING, command_line.port))?,
+        public_url: sources
+            .pick(PUBLIC_URL_SETTING, command_line.public_url)
+            .map(parse_public_url)
+            .transpose()?,
         data_dir: parse_data_dir(sources.pick_required(DATA_DIR_SETTING, command_line.data_dir))?,
         database_url: sources
             .pick(DATABASE_URL_SETTING, command_line.database_url)
@@ -430,6 +449,7 @@ fn read_settings_file(path: PathBuf) -> Result<FileValues, SettingsError> {
     let entries = [
         (HOST_SETTING.key, file.host),
         (PORT_SETTING.key, file.port.map(|port| port.to_string())),
+        (PUBLIC_URL_SETTING.key, file.public_url),
         (DATA_DIR_SETTING.key, file.data_dir),
         (DATABASE_URL_SETTING.key, file.database_url),
         (LOG_FORMAT_SETTING.key, file.log_format),
@@ -454,6 +474,21 @@ fn parse_port(value: SettingValue<'_>) -> Result<u16, SettingsError> {
         Ok(port) if port > 0 => Ok(port),
         _ => Err(value.invalid("a port (1 to 65535)")),
     }
+}
+
+fn parse_public_url(value: SettingValue<'_>) -> Result<String, SettingsError> {
+    let address = value
+        .text
+        .strip_prefix("https://")
+        .or_else(|| value.text.strip_prefix("http://"));
+    let has_host = address.is_some_and(|address| {
+        let host = address.split('/').next().unwrap_or_default();
+        !host.is_empty() && !address.contains(char::is_whitespace)
+    });
+    if !has_host {
+        return Err(value.invalid("a URL that starts with http:// or https://"));
+    }
+    Ok(value.text.trim_end_matches('/').to_owned())
 }
 
 fn parse_data_dir(value: SettingValue<'_>) -> Result<PathBuf, SettingsError> {

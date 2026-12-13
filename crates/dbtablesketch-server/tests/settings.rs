@@ -105,6 +105,7 @@ fn sv_01_5_with_nothing_set_every_setting_takes_its_default() {
         Settings {
             host: IpAddr::V4(Ipv4Addr::LOCALHOST),
             port: 8080,
+            public_url: None,
             data_dir: PathBuf::from("data"),
             database_url: None,
             log_format: LogFormat::Text,
@@ -182,6 +183,16 @@ fn sv_01_6_every_other_invalid_value_names_its_setting() {
     let cases = [
         ("DBTABLESKETCH_HOST", "localhost", "an IP address"),
         ("DBTABLESKETCH_PORT", "0", "a port (1 to 65535)"),
+        (
+            "DBTABLESKETCH_PUBLIC_URL",
+            "dbtablesketch.example.com",
+            "a URL that starts with http:// or https://",
+        ),
+        (
+            "DBTABLESKETCH_PUBLIC_URL",
+            "https://",
+            "a URL that starts with http:// or https://",
+        ),
         ("DBTABLESKETCH_DATA_DIR", " ", "a folder"),
         (
             "DBTABLESKETCH_DATABASE_URL",
@@ -351,6 +362,7 @@ fn sv_01_7_config_example_toml_with_every_key_set_loads_the_defaults() {
     assert_eq!(
         settings,
         Settings {
+            public_url: Some("https://dbtablesketch.example.com".to_string()),
             database_url: Some("sqlite://data/dbtablesketch.sqlite3".to_string()),
             ..defaults
         }

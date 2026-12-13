@@ -27,6 +27,7 @@ fn settings_for(data_dir: PathBuf) -> Settings {
     Settings {
         host: IpAddr::V4(Ipv4Addr::LOCALHOST),
         port: 8080,
+        public_url: None,
         data_dir,
         database_url: None,
         log_format: LogFormat::Text,
@@ -121,7 +122,7 @@ async fn the_database_opens_again_in_wal_mode_with_its_migrations() {
             .fetch_all(reopened.writer())
             .await
             .expect("the applied migrations are readable");
-    assert_eq!(applied_versions, vec![1, 2]);
+    assert_eq!(applied_versions, vec![1, 2, 3]);
 
     let state = AppState::with_database(fixture_assets(), reopened);
     assert_eq!(send_get(state, "/").await.status(), StatusCode::OK);

@@ -19,6 +19,18 @@ pub struct SetupRequest {
     pub password: String,
 }
 
+/// `POST /api/auth/sign-in`'s body. A missing field counts as empty, so it gets its field
+/// error. Not `Debug`, so the password never reaches a log line.
+#[derive(Deserialize)]
+pub struct SignInRequest {
+    /// The email address.
+    #[serde(default)]
+    pub email: String,
+    /// The password.
+    #[serde(default)]
+    pub password: String,
+}
+
 /// A user as the API shows it: never the password or its hash.
 #[derive(Debug, Serialize)]
 pub struct UserResponse {
@@ -43,9 +55,16 @@ impl From<User> for UserResponse {
     }
 }
 
-/// `POST /api/setup`'s 201 answer.
+/// The answer of every endpoint that names a user: setup's 201 (the admin just created),
+/// sign-in's 200 and the session endpoint's 200 (the signed-in user).
 #[derive(Debug, Serialize)]
-pub struct SetupResponse {
-    /// The admin just created.
+pub struct UserBody {
+    /// The user.
     pub user: UserResponse,
+}
+
+impl From<User> for UserBody {
+    fn from(user: User) -> Self {
+        Self { user: user.into() }
+    }
 }

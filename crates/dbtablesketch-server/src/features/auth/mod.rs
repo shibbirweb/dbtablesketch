@@ -1,11 +1,14 @@
-//! Accounts' sign-in side: first-run setup now, sessions and sign-in next (SV-03, SV-04).
+//! Accounts' sign-in side: first-run setup, sessions, sign-in and sign-out (SV-03, SV-04).
 
 pub mod clock;
+pub mod cookie;
+pub mod current_user;
 pub mod dto;
 mod handlers;
 pub mod password;
 pub mod repository;
 mod routes;
+pub mod session_service;
 pub mod setup_service;
 
 pub use routes::auth_routes;

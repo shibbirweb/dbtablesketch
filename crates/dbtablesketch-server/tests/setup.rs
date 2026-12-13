@@ -30,6 +30,7 @@ async fn fresh_database(test_name: &str) -> (SqliteDatabase, AppState) {
     let settings = Settings {
         host: IpAddr::V4(Ipv4Addr::LOCALHOST),
         port: 8080,
+        public_url: None,
         data_dir,
         database_url: None,
         log_format: LogFormat::Text,

@@ -14,7 +14,9 @@ use dbtablesketch_server::features::accounts::repository::{
 };
 use dbtablesketch_server::features::auth::clock::Clock;
 use dbtablesketch_server::features::auth::password::PasswordHasher;
-use dbtablesketch_server::features::auth::repository::SetupState;
+use dbtablesketch_server::features::auth::repository::{
+    NewSession, SessionRepository, SetupState, StoredSession,
+};
 use dbtablesketch_server::features::health::HealthCheck;
 use dbtablesketch_server::state::AppState;
 use rust_embed::RustEmbed;
@@ -136,6 +138,10 @@ impl PasswordHasher for CountingPasswordHasher {
         self.verify_calls.fetch_add(1, Ordering::SeqCst);
         Self::fake_hash(password) == stored
     }
+
+    fn dummy_hash(&self) -> String {
+        format!("{FAKE_HASH_PREFIX}dummy")
+    }
 }
 
 /// Users kept in memory, with the same first-user rule as the database.
@@ -173,6 +179,38 @@ impl UserRepository for FakeUserRepository {
     }
 }
 
+/// A session store that keeps nothing: for router tests that never sign in.
+#[derive(Default)]
+pub struct EmptySessionRepository;
+
+#[async_trait]
+impl SessionRepository for EmptySessionRepository {
+    async fn create_session(&self, _new_session: NewSession) -> Result<(), AppError> {
+        Ok(())
+    }
+
+    async fn find_session(&self, _token_hash: &str) -> Result<Option<StoredSession>, AppError> {
+        Ok(None)
+    }
+
+    async fn renew_session(
+        &self,
+        _token_hash: &str,
+        _last_used_at: OffsetDateTime,
+        _expires_at: OffsetDateTime,
+    ) -> Result<(), AppError> {
+        Ok(())
+    }
+
+    async fn delete_session(&self, _token_hash: &str) -> Result<(), AppError> {
+        Ok(())
+    }
+
+    async fn delete_user_sessions(&self, _user_id: &str) -> Result<(), AppError> {
+        Ok(())
+    }
+}
+
 /// A test password: the given text repeated, built at run time. CodeQL flags a password written
 /// as one literal (`rust/hard-coded-cryptographic-value`), in tests too, so tests build theirs
 /// with this.
@@ -205,6 +243,8 @@ pub fn fixture_state_with(database_answers: bool, setup: FakeSetupState) -> AppS
         users: Arc::new(FakeUserRepository::default()),
         password_hasher: Arc::new(CountingPasswordHasher::default()),
         clock: Arc::new(FixedClock::default()),
+        sessions: Arc::new(EmptySessionRepository),
+        public_url: None,
     }
 }
 

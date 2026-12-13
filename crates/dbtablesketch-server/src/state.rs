@@ -6,7 +6,7 @@ use crate::assets::{AppAssets, EmbeddedApp};
 use crate::features::accounts::repository::UserRepository;
 use crate::features::auth::clock::Clock;
 use crate::features::auth::password::PasswordHasher;
-use crate::features::auth::repository::SetupState;
+use crate::features::auth::repository::{SessionRepository, SetupState};
 use crate::features::health::HealthCheck;
 use crate::infrastructure::argon2_hasher::Argon2PasswordHasher;
 use crate::infrastructure::db::SqliteDatabase;
@@ -28,6 +28,10 @@ pub struct AppState {
     pub password_hasher: Arc<dyn PasswordHasher>,
     /// Where the current time comes from.
     pub clock: Arc<dyn Clock>,
+    /// Where sign-in sessions are stored.
+    pub sessions: Arc<dyn SessionRepository>,
+    /// The address people open the server at (`DBTABLESKETCH_PUBLIC_URL`), when it is set.
+    pub public_url: Option<String>,
 }
 
 impl AppState {
@@ -39,10 +43,25 @@ impl AppState {
             assets,
             health: database.clone(),
             setup: database.clone(),
-            users: database,
+            users: database.clone(),
             password_hasher: Arc::new(Argon2PasswordHasher::default()),
             clock: Arc::new(SystemClock),
+            sessions: database,
+            public_url: None,
         }
+    }
+
+    /// The same state with the public URL setting (`DBTABLESKETCH_PUBLIC_URL`).
+    pub fn with_public_url(self, public_url: Option<String>) -> Self {
+        Self { public_url, ..self }
+    }
+
+    /// Whether the session cookie has `Secure`: only when the public URL is `https://`, so a
+    /// local instance over plain HTTP still signs in (SV-04.4).
+    pub fn has_secure_cookies(&self) -> bool {
+        self.public_url
+            .as_deref()
+            .is_some_and(|public_url| public_url.starts_with("https://"))
     }
 
     /// The state the binary runs with: the open app database and the app's build embedded in it.

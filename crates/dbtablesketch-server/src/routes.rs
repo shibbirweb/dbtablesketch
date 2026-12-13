@@ -4,12 +4,14 @@ use axum::Router;
 use axum::extract::{OriginalUri, State};
 use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
 use axum::http::{StatusCode, Uri};
+use axum::middleware;
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::get;
 
 use crate::assets::{AppFile, INDEX_FILE, cache_control_for, content_type_for};
 use crate::error::AppError;
 use crate::features::auth::auth_routes;
+use crate::features::auth::current_user::send_renewed_session_cookie;
 use crate::features::health::health_routes;
 use crate::state::AppState;
 
@@ -26,10 +28,12 @@ pub const APP_NOT_BUILT_MESSAGE: &str =
 
 /// Every path the server answers, before the common layers. Feature routers are merged into
 /// [`api_routes`]; every path outside `/api/` is the app's (`GET` and `HEAD`, 405 otherwise).
+/// A renewed session's cookie goes out with any answer (SV-04.8).
 pub fn app_routes() -> Router<AppState> {
     Router::new()
         .nest("/api", api_routes())
         .fallback(get(serve_app_path))
+        .layer(middleware::from_fn(send_renewed_session_cookie))
 }
 
 /// The API, nested at `/api`: any path no endpoint takes answers 404 `not_found` (SV-01.2).

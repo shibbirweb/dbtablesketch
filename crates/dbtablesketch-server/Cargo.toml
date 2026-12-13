@@ -22,9 +22,11 @@ argon2 = { version = "=0.6.0", default-features = false, features = ["alloc", "g
 async-trait = "=0.1.92"
 axum = { version = "=0.8.9", default-features = false, features = ["http1", "json", "original-uri", "tokio"] }
 clap = { version = "=4.6.10", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
+getrandom = { version = "=0.4.4", default-features = false }
 rust-embed = { version = "=8.14.0", default-features = false }
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
+sha2 = { version = "=0.11.3", default-features = false }
 sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "sqlite-bundled", "migrate", "macros"] }
 thiserror = "=2.0.21"
 time = { version = "=0.3.55", default-features = false, features = ["std", "formatting", "parsing"] }

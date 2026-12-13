@@ -55,7 +55,8 @@ async fn run(settings: &Settings) -> Result<(), String> {
     let database = open_sqlite_database(settings)
         .await
         .map_err(|error| error.to_string())?;
-    let state = AppState::with_embedded_app(database.clone());
+    let state =
+        AppState::with_embedded_app(database.clone()).with_public_url(settings.public_url.clone());
     let requested_address = SocketAddr::new(settings.host, settings.port);
     let listener = TcpListener::bind(requested_address)
         .await

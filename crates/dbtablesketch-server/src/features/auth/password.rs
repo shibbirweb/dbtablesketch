@@ -20,6 +20,10 @@ pub trait PasswordHasher: Send + Sync {
     /// Whether the password matches the stored hash; a stored value that is not a valid hash is
     /// no match.
     fn verify(&self, password: &str, stored: &str) -> bool;
+
+    /// A hash of a random password nobody knows, made once. Sign-in verifies against it when the
+    /// email is unknown, so an unknown email takes as long as a wrong password (SV-04.3).
+    fn dummy_hash(&self) -> String;
 }
 
 /// The password rule every place that sets a password applies (SV-04.10): 12 to 128 characters,
