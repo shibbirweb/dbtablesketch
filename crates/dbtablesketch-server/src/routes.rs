@@ -33,9 +33,24 @@ pub fn app_routes() -> Router<AppState> {
 
 /// The API, nested at `/api`: any path no endpoint takes answers 404 `not_found` (SV-01.2).
 pub fn api_routes() -> Router<AppState> {
-    Router::new()
-        .merge(health_routes())
-        .fallback(unknown_api_path)
+    let routes = Router::new().merge(health_routes());
+    #[cfg(debug_assertions)]
+    let routes = routes.route(SLOW_TEST_PATH, get(slow_test_answer));
+    routes.fallback(unknown_api_path)
+}
+
+/// A path that answers after the given number of milliseconds, so the shutdown test (SV-01.9) can
+/// hold a request in flight while the signal arrives. Only debug builds have it: the release
+/// binary people run never does.
+#[cfg(debug_assertions)]
+pub const SLOW_TEST_PATH: &str = "/test/slow/{milliseconds}";
+
+#[cfg(debug_assertions)]
+async fn slow_test_answer(
+    axum::extract::Path(milliseconds): axum::extract::Path<u64>,
+) -> &'static str {
+    tokio::time::sleep(std::time::Duration::from_millis(milliseconds)).await;
+    "slow answer"
 }
 
 async fn unknown_api_path(OriginalUri(original_uri): OriginalUri) -> AppError {

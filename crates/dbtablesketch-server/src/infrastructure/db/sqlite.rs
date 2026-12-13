@@ -68,6 +68,13 @@ impl SqliteDatabase {
     pub fn writer(&self) -> &SqlitePool {
         &self.writer
     }
+
+    /// Closes the readers, then the writer, so SQLite folds the write-ahead log back into the
+    /// database file before the process exits.
+    pub async fn close(&self) {
+        self.readers.close().await;
+        self.writer.close().await;
+    }
 }
 
 /// Creates the data folder when it is missing, opens (or creates) the app database, applies every
