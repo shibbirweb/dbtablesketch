@@ -7,33 +7,26 @@ use crate::core::supported_request_types;
 use crate::export::EXPORTERS;
 use crate::operations::OPERATIONS;
 
-/// The formats `open` reads: our own, and with the `import` feature the formats it reads through
-/// the importer registry (`openFormats`). DBML and Rails join with their importers.
+/// The formats `open` reads: our own, and the formats it reads through the importer registry
+/// (`openFormats`). DBML and Rails join with their importers. A core without the `import`
+/// feature lists them too, since its import jobs take the parse from `import.wasm`.
 pub fn open_formats() -> Vec<&'static str> {
-    let own_format = std::iter::once("dbtablesketch");
-    #[cfg(feature = "import")]
-    let formats = own_format
+    std::iter::once("dbtablesketch")
         .chain(crate::import::IMPORTED_OPEN_FORMATS)
-        .collect();
-    #[cfg(not(feature = "import"))]
-    let formats = own_format.collect();
-    formats
+        .collect()
 }
 
 /// The formats `serialize` writes.
 pub const SERIALIZE_FORMATS: [&str; 1] = ["dbtablesketch"];
 
-/// `import:<format>` per reported importer; none without the `import` feature.
+/// `import:<format>` per reported importer. The registry's names and detection are always built,
+/// so a core without the `import` feature (`core.wasm`) lists the same formats.
 fn import_formats() -> Vec<String> {
-    #[cfg(feature = "import")]
-    let formats = crate::import::IMPORTERS
+    crate::import::IMPORTERS
         .iter()
         .filter(|importer| importer.is_reported())
         .map(|importer| format!("import:{}", importer.format()))
-        .collect();
-    #[cfg(not(feature = "import"))]
-    let formats = Vec::new();
-    formats
+        .collect()
 }
 
 /// `export:<format>` per exporter, in registry order.
@@ -109,11 +102,9 @@ mod tests {
             "serialize:dbtablesketch",
             "export",
             "export:json",
-            #[cfg(feature = "import")]
             "import.parse",
-            #[cfg(feature = "import")]
             "import:dbtablesketch",
-            #[cfg(feature = "import")]
+            "import:sql",
             "open:sql",
         ] {
             assert!(
@@ -121,20 +112,5 @@ mod tests {
                 "{expected} is missing"
             );
         }
-    }
-}
-
-#[cfg(all(test, not(feature = "import")))]
-mod without_import_tests {
-    use super::*;
-
-    #[test]
-    fn reports_no_import_capability_without_the_import_feature() {
-        assert!(
-            core_capabilities()
-                .iter()
-                .all(|capability| !capability.starts_with("import"))
-        );
-        assert_eq!(open_formats(), ["dbtablesketch"]);
     }
 }

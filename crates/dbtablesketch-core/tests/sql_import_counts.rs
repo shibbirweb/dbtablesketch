@@ -77,6 +77,7 @@ fn import_sql(text: String) -> ParsedImport {
         bytes: Vec::new(),
         dialect: None,
         diagram_dialect: None,
+        failed_statements: Vec::new(),
     });
     let mut environment = StoppedClock;
     loop {

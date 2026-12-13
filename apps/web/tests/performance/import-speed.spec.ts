@@ -245,7 +245,7 @@ async function importOnce(
   };
 }
 
-test(`CR-02.2 the main thread never blocks over ${budget.longestTaskMilliseconds} ms while the core imports a 1 MB SQL file`, async ({
+test(`CR-04.9 CR-02.2 the main thread never blocks over ${budget.longestTaskMilliseconds} ms while the core imports a 1 MB SQL file`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(240_000);
@@ -283,7 +283,7 @@ test(`CR-02.2 the main thread never blocks over ${budget.longestTaskMilliseconds
   );
 });
 
-test(`PF-03.1 importing a 1 MB SQL file takes under ${budget.milliseconds} ms`, async ({
+test(`CR-04.9 PF-03.1 importing a 1 MB SQL file takes under ${budget.milliseconds} ms`, async ({
   browser,
 }, testInfo) => {
   test.setTimeout(240_000);

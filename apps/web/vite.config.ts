@@ -1,13 +1,13 @@
 // The app build. SvelteKit runs in single-page mode (11-ui-architecture.md, Technology): no
 // server rendering and one fallback page for client-side routes. The base path comes from the
 // build: `/dbtablesketch/app` on GitHub Pages (PUBLIC_BASE_PATH), empty in server mode.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import adapter from "@sveltejs/adapter-static";
 import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
 const appPackage = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as {
   version: string;
@@ -15,6 +15,69 @@ const appPackage = JSON.parse(readFileSync(new URL("./package.json", import.meta
 const uiFolder = fileURLToPath(new URL("../../packages/ui/src", import.meta.url));
 const uiLibrary = `${uiFolder}/lib`;
 const basePath = process.env.PUBLIC_BASE_PATH ?? "";
+const wasmModulesFolder = fileURLToPath(new URL("./src/lib/core/wasm-modules", import.meta.url));
+
+/**
+ * Stops a build that lacks the core's WebAssembly modules (wasm-core-worker.ts imports them):
+ * they are built from Rust, not committed, so a build needs `bun run build:wasm` first.
+ */
+function requireWasmModules(): Plugin {
+  return {
+    name: "dbtablesketch-require-wasm-modules",
+    apply: "build",
+    buildStart() {
+      for (const moduleFile of ["core/core.js", "import/import.js"]) {
+        if (!existsSync(`${wasmModulesFolder}/${moduleFile}`)) {
+          throw new Error(
+            `${wasmModulesFolder}/${moduleFile} is missing: build the core's WebAssembly modules first with bun run build:wasm (crates/dbtablesketch-wasm/README.md)`,
+          );
+        }
+      }
+    },
+  };
+}
+
+/** Each glue's default module URL (wasm-bindgen `--target web`), by the glue it is in. */
+const glueDefaultUrls = {
+  "core/core.js": "module_or_path = new URL('core_bg.wasm', import.meta.url);",
+  "import/import.js": "module_or_path = new URL('import_bg.wasm', import.meta.url);",
+};
+
+/**
+ * Removes the default module URL from both glues in the worker bundles. The page compiles both
+ * modules and posts them to the workers (core-module-loading.ts, import-module-loading.ts), so a
+ * default would only make Vite emit a second copy of a module next to the workers, and a worker
+ * started from its kept Blob URL script (PG-10.2) could not resolve it. A glue without that line
+ * stops the build, so a new wasm-bindgen cannot bring the copy back unnoticed.
+ */
+function glueTakesModuleFromPage(): Plugin {
+  return {
+    name: "dbtablesketch-glue-takes-module-from-page",
+    apply: "build",
+    enforce: "pre",
+    transform(code, id) {
+      const glue = Object.entries(glueDefaultUrls).find(([glueFile]) =>
+        id.startsWith(`${wasmModulesFolder}/${glueFile}`),
+      );
+      if (glue === undefined) {
+        return null;
+      }
+      const [, defaultUrl] = glue;
+      if (!code.includes(defaultUrl)) {
+        throw new Error(
+          `${id} no longer has the line ${defaultUrl} that the build removes: update glueTakesModuleFromPage in vite.config.ts`,
+        );
+      }
+      return {
+        code: code.replace(
+          defaultUrl,
+          "throw new Error('The WebAssembly module comes from the page (core-module-loading.ts)');",
+        ),
+        map: null,
+      };
+    },
+  };
+}
 
 /**
  * The design preview (`features/design-preview/`, the sample diagram) is in every build until the
@@ -30,6 +93,7 @@ function hasDesignPreview(): boolean {
 
 export default defineConfig({
   plugins: [
+    requireWasmModules(),
     tailwindcss(),
     sveltekit({
       adapter: adapter({ fallback: "index.html" }),
@@ -37,6 +101,9 @@ export default defineConfig({
       paths: { base: basePath as "" | `/${string}`, relative: false },
     }),
   ],
+  worker: {
+    plugins: () => [glueTakesModuleFromPage()],
+  },
   define: {
     __APP_VERSION__: JSON.stringify(appPackage.version),
     __APP_CHANNEL__: JSON.stringify(process.env.PUBLIC_APP_CHANNEL ?? "dev"),

@@ -9,15 +9,17 @@ pub fn new_uuid_v7(now_milliseconds: u64, random_bytes: [u8; 16]) -> String {
     bytes[..6].copy_from_slice(&timestamp[2..]);
     bytes[6] = (bytes[6] & 0x0f) | 0x70;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    let hex: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
-    format!(
-        "{}-{}-{}-{}-{}",
-        &hex[0..8],
-        &hex[8..12],
-        &hex[12..16],
-        &hex[16..20],
-        &hex[20..]
-    )
+    // Written into one string: an import makes tens of thousands of ids.
+    const HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
+    let mut id = String::with_capacity(36);
+    for (index, byte) in bytes.iter().enumerate() {
+        if matches!(index, 4 | 6 | 8 | 10) {
+            id.push('-');
+        }
+        id.push(char::from(HEX_DIGITS[usize::from(byte >> 4)]));
+        id.push(char::from(HEX_DIGITS[usize::from(byte & 0x0f)]));
+    }
+    id
 }
 
 #[cfg(test)]
@@ -28,5 +30,12 @@ mod tests {
     fn holds_the_time_version_and_variant() {
         let id = new_uuid_v7(0x0189_abcd_ef01, [0xff; 16]);
         assert_eq!(id, "0189abcd-ef01-7fff-bfff-ffffffffffff");
+    }
+
+    #[test]
+    fn writes_every_byte_as_two_lowercase_hex_digits_in_its_group() {
+        let random_bytes: [u8; 16] = std::array::from_fn(|index| (index as u8) * 17);
+        let id = new_uuid_v7(0x0102_0304_0506, random_bytes);
+        assert_eq!(id, "01020304-0506-7677-8899-aabbccddeeff");
     }
 }

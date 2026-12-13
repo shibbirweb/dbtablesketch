@@ -1,27 +1,41 @@
 //! Import (`09-core-interface.md`, Import; `import/` in the TypeScript core): the importer
 //! registry, one importer per input format (CR-02.1, IM-02), and the `import.parse`,
 //! `import.apply` and `import.discard` requests. A new format is a new importer in
-//! [`IMPORTERS`], never a growing match. The whole module sits behind the `import` cargo feature,
-//! so `core.wasm` builds without the parsers and `import.wasm` with them (D11).
+//! [`IMPORTERS`], never a growing match.
+//!
+//! The import boundary (D11, D1 of the rust-core-wasm plan): only the parse needs the parsers,
+//! so only it sits behind the `import` cargo feature ([`Importer::start`], [`ImportParse`] and the
+//! SQL parser). The requests, the import sessions, detection and applying are always built. With
+//! the feature the core parses in process (natively and in `import.wasm`); without it
+//! (`core.wasm`) the import job waits for the parse done outside ([`outside_parse`]): the host
+//! takes the parse request with [`crate::Core::take_import_parse_requests`], parses the bytes in
+//! `import.wasm` and hands the steps back with `Core::deliver_import_progress`,
+//! `deliver_import_result` and `deliver_import_failure`.
 
 mod import_requests;
 mod json_importer;
 mod open_imported;
+#[cfg(not(feature = "import"))]
+mod outside_parse;
+#[cfg(all(test, not(feature = "import")))]
+mod outside_parse_tests;
 mod parse_import;
 pub mod sql;
-#[cfg(test)]
+#[cfg(all(test, feature = "import"))]
 mod tests;
 
-use std::fmt::Debug;
-
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::clipboard::{CLIPBOARD_FORMAT, CLIPBOARD_FORMAT_VERSION};
+use crate::file_format::write_compact_json;
+#[cfg(feature = "import")]
 use crate::jobs::WorkSlice;
 use crate::model::{Dialect, Layout, SchemaSection};
+#[cfg(feature = "import")]
 use crate::protocol::CoreFailure;
 
+use import_requests::prepared_paste;
 pub use import_requests::{IMPORT_REQUESTS, paste_operation};
 pub use json_importer::JsonImporter;
 pub use open_imported::{IMPORTED_OPEN_FORMATS, detect_open_format, start_open_imported};
@@ -54,7 +68,7 @@ pub fn detect_importer(text: &str) -> Option<&'static dyn Importer> {
 }
 
 /// One entry of the import log that is not a skipped statement (IM-04).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ImportWarning {
     /// The input line it is about, or `None` when no line applies.
     pub line: Option<u64>,
@@ -63,7 +77,7 @@ pub struct ImportWarning {
 }
 
 /// A statement the importer did not read (a view, an `INSERT`), for the import log.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SkippedStatement {
     /// The line the statement starts on, or `None` when no line applies.
     pub line: Option<u64>,
@@ -72,11 +86,13 @@ pub struct SkippedStatement {
 }
 
 /// What every importer gives back: the parsed objects, which `import.apply` pastes through
-/// `objects.paste` (new ids, one undo step), and the import log.
-#[derive(Debug, Clone, PartialEq)]
+/// `objects.paste` (new ids, one undo step), and the import log. It crosses the import boundary
+/// as JSON: `import.wasm` serializes it and `core.wasm` reads it back.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ParsedImport {
     /// The format the input was read as, such as `dbtablesketch` or `sql`.
-    pub format: &'static str,
+    pub format: String,
     /// The dialect the input was read as (IM-02.1): chosen, detected or the file's own.
     pub dialect: Dialect,
     /// The parsed objects.
@@ -89,17 +105,27 @@ pub struct ParsedImport {
     pub skipped: Vec<SkippedStatement>,
 }
 
+/// A parsed import as a clipboard payload, written straight to text (no JSON value in between:
+/// a 1 MiB import's payload is about 1.5 MB).
+#[derive(Serialize)]
+struct ImportClipboardText<'parsed> {
+    format: &'static str,
+    format_version: u32,
+    dialect: &'parsed Dialect,
+    schema: &'parsed SchemaSection,
+    layout: &'parsed Layout,
+}
+
 impl ParsedImport {
     /// The parsed objects as a clipboard payload, the `json` text of `objects.paste`.
     pub fn clipboard_text(&self) -> String {
-        json!({
-            "format": CLIPBOARD_FORMAT,
-            "format_version": CLIPBOARD_FORMAT_VERSION,
-            "dialect": self.dialect,
-            "schema": self.schema,
-            "layout": self.layout,
+        write_compact_json(&ImportClipboardText {
+            format: CLIPBOARD_FORMAT,
+            format_version: CLIPBOARD_FORMAT_VERSION,
+            dialect: &self.dialect,
+            schema: &self.schema,
+            layout: &self.layout,
         })
-        .to_string()
     }
 
     /// The `stats` of the `import.parse` result.
@@ -117,6 +143,7 @@ impl ParsedImport {
 }
 
 /// What an importer reads.
+#[cfg(feature = "import")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImportInput {
     /// The input as text (UTF-8, byte order mark removed).
@@ -127,6 +154,31 @@ pub struct ImportInput {
     pub dialect: Option<Dialect>,
     /// The open diagram's dialect, used when the input does not show its own; `None` for `open`.
     pub diagram_dialect: Option<Dialect>,
+    /// Statements an earlier attempt at this parse crashed on (CR-04.7, in `import.wasm`): each
+    /// is reported as a statement that could not be read and skipped without reading it. Always
+    /// empty natively.
+    pub failed_statements: Vec<FailedStatement>,
+}
+
+/// A statement that crashed an earlier attempt at a parse, by its place among the input's
+/// statements as [`StatementWatch`] heard it.
+#[cfg(feature = "import")]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FailedStatement {
+    /// The statement's index among the input's statements, counted from 0.
+    pub index: u64,
+    /// Why it stopped the parse, shown in the statement's warning.
+    pub reason: String,
+}
+
+/// Hears which statement a parse reads, so a host whose parser can crash on a statement (a stack
+/// overflow in `import.wasm`, CR-04.7) knows which one did and can start again without it.
+#[cfg(feature = "import")]
+pub trait StatementWatch {
+    /// The parse starts reading the statement at `index` (counted from 0).
+    fn statement_starts(&mut self, index: u64);
+    /// The parse has read the statement it last started.
+    fn statement_ends(&mut self);
 }
 
 /// Where a parse is after a slice of work.
@@ -144,14 +196,20 @@ pub enum ImportStep {
 }
 
 /// A parse under way, advanced in slices so a long import reports progress and can be cancelled.
-pub trait ImportParse: Debug {
+#[cfg(feature = "import")]
+pub trait ImportParse: std::fmt::Debug {
     /// Reads until the slice is used up (checking [`WorkSlice::is_used_up`] at clean points,
     /// such as between statements) or the input is read. Fails with `parse_error` when the input
     /// cannot be read.
     fn advance(&mut self, slice: &mut WorkSlice<'_>) -> Result<ImportStep, CoreFailure>;
+
+    /// Tells `watch` each statement the parse starts and ends reading. Formats without
+    /// statements ignore it.
+    fn watch_statements(&mut self, _watch: Box<dyn StatementWatch>) {}
 }
 
-/// One input format.
+/// One input format. Its name and detection are always built, so a core without the parsers still
+/// picks the format; only [`Importer::start`] needs the `import` feature.
 pub trait Importer: Sync {
     /// The format's name, listed in `capabilities` as `import:<format>`.
     fn format(&self) -> &'static str;
@@ -167,5 +225,6 @@ pub trait Importer: Sync {
     fn detects(&self, text: &str) -> bool;
 
     /// Starts reading the input; nothing is read until the parse is advanced.
+    #[cfg(feature = "import")]
     fn start(&self, input: ImportInput) -> Box<dyn ImportParse>;
 }

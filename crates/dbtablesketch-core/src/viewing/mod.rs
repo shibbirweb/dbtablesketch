@@ -15,7 +15,7 @@ use serde_json::{Map, Value, json};
 
 use crate::core::{CoreEnvironment, RequestHandler};
 use crate::document_lookup::{ObjectKind, collect_object_ids};
-use crate::geometry::{IndexEntry, index_entry_for};
+use crate::geometry::{IndexEntries, IndexEntry};
 use crate::model::{ColumnType, Diagram};
 use crate::protocol::{CoreFailure, ErrorCode, javascript_text};
 use crate::rendering::{DETAILS, Detail, RenderContext, every_object_id, render_objects};
@@ -60,9 +60,10 @@ fn index_get_request(
     _environment: &mut dyn CoreEnvironment,
 ) -> Result<Value, CoreFailure> {
     let document = &state.require_document()?.diagram;
+    let index_entries = IndexEntries::new(document, state.view);
     let entries: Vec<IndexEntry> = every_object_id(document)
         .into_iter()
-        .filter_map(|id| index_entry_for(document, id, state.view))
+        .filter_map(|id| index_entries.entry_for(id))
         .collect();
     Ok(json!({ "entries": entries }))
 }

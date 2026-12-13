@@ -91,6 +91,26 @@ describe("reading", () => {
     ]);
   });
 
+  test("DR-06.1 a title that starts with several criterion IDs names each of them", () => {
+    const source =
+      "  test(`CR-04.9 CR-02.2 the main thread never blocks over ${budget} ms`, async () => {});";
+    const title = "CR-04.9 CR-02.2 the main thread never blocks over ${budget} ms";
+    expect(typescriptTests("apps/web/tests/performance/import-speed.spec.ts", source)).toEqual([
+      {
+        id: "CR-04.9",
+        name: title,
+        file: "apps/web/tests/performance/import-speed.spec.ts",
+        suite: "performance",
+      },
+      {
+        id: "CR-02.2",
+        name: title,
+        file: "apps/web/tests/performance/import-speed.spec.ts",
+        suite: "performance",
+      },
+    ]);
+  });
+
   test("DR-06.1 JUnit reports give passed and failed test cases", () => {
     const xml =
       '<testsuite><testcase name="TB-11.1 resizing saves the width" /><testcase name="x::width_has_a_minimum"><failure message="no"/></testcase><testcase name="TB-12.1 empty &quot;names&quot;"></testcase></testsuite>';

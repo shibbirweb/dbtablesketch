@@ -9,6 +9,12 @@
 //! the request, before any work; each slice that does not finish announces `progress`; the last
 //! slice announces `done` equal to `total`, then the request's response. A cancelled job, or one
 //! whose diagram was replaced meanwhile, fails with `cancelled` at the start of its next slice.
+//!
+//! Some work is done outside the core (D1 of the rust-core-wasm plan: `core.wasm` has no parsers,
+//! so an import's parse runs in `import.wasm` in another worker). Such a job hands the host a
+//! request once ([`JobWork::take_outside_request`]), has nothing to do while it waits, and turns
+//! each [`OutsideStep`] the host hands back into the same `progress` events and answer as work
+//! done in the core.
 
 use std::fmt::Debug;
 
@@ -60,10 +66,47 @@ pub enum JobStep {
     Done,
 }
 
+/// A step of a job's work done outside the core, handed in by the host.
+#[derive(Debug, Clone, PartialEq)]
+pub enum OutsideStep {
+    /// More to do: `done` of `total` units.
+    Working {
+        /// Units finished.
+        done: u64,
+        /// Units in all.
+        total: u64,
+    },
+    /// The work is done, with its result as JSON.
+    Finished(Value),
+    /// The work is done, with its result as JSON text, read straight into its type (a large
+    /// import's result is megabytes: no JSON value is built in between).
+    FinishedText(String),
+    /// The work failed; the request fails with this.
+    Failed(CoreFailure),
+}
+
 /// The work of one job, done in slices.
 pub trait JobWork: Debug {
-    /// Works until the slice is used up or the work is done.
+    /// Works until the slice is used up or the work is done. Work done outside the core turns
+    /// its oldest step into this slice's step.
     fn advance(&mut self, slice: &mut WorkSlice<'_>) -> Result<JobStep, CoreFailure>;
+
+    /// What the host must do outside the core for this job, given out once; `None` for work done
+    /// in the core.
+    fn take_outside_request(&mut self) -> Option<Value> {
+        None
+    }
+
+    /// Whether the work waits for a step from outside, so a slice would have nothing to do.
+    fn is_waiting_outside(&self) -> bool {
+        false
+    }
+
+    /// Takes a step done outside the core, for a later slice; false when this work is done in the
+    /// core and takes none.
+    fn receive_outside_step(&mut self, _step: OutsideStep) -> bool {
+        false
+    }
 
     /// The request's result, once [`JobWork::advance`] reported [`JobStep::Done`]. Runs after the
     /// last `progress` event, so events it announces follow that one.
@@ -101,6 +144,22 @@ impl RunningJob {
     /// Stops the job: its request fails with `cancelled` at the start of its next slice.
     pub fn cancel(&mut self) {
         self.is_cancelled = true;
+    }
+
+    /// Whether a slice of the job has something to do: its work is not waiting for a step from
+    /// outside, or the job was stopped and must fail.
+    pub fn is_runnable(&self, state: &CoreState) -> bool {
+        !self.work.is_waiting_outside() || self.stop_reason(state).is_some()
+    }
+
+    /// What the host must do outside the core for this job, given out once.
+    pub fn take_outside_request(&mut self) -> Option<Value> {
+        self.work.take_outside_request()
+    }
+
+    /// Hands the job a step done outside the core; false when the job takes none.
+    pub fn receive_outside_step(&mut self, step: OutsideStep) -> bool {
+        self.work.receive_outside_step(step)
     }
 
     fn announce_progress(&self, state: &mut CoreState, done: u64, total: u64) {

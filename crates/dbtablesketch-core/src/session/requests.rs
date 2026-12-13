@@ -11,12 +11,9 @@ use crate::core::{CoreEnvironment, RequestHandler};
 use crate::defaults::{NewDiagram, new_diagram};
 use crate::field_checks::{SETTINGS_FIELD_CHECKS, check_fields};
 use crate::file_format::{FileProblemCode, read_document, write_document};
-#[cfg(feature = "import")]
 use crate::import::detect_open_format;
 use crate::model::{Diagram, Dialect};
-#[cfg(feature = "import")]
-use crate::protocol::open_formats;
-use crate::protocol::{Bytes, CoreFailure, ErrorCode, javascript_text};
+use crate::protocol::{Bytes, CoreFailure, ErrorCode, javascript_text, open_formats};
 
 /// The session requests by name, for the core's request registry.
 pub const SESSION_REQUESTS: [(&str, RequestHandler); 7] = [
@@ -28,13 +25,6 @@ pub const SESSION_REQUESTS: [(&str, RequestHandler); 7] = [
     ("diagram.summary", diagram_summary_request),
     ("cancel", cancel_request),
 ];
-
-/// Without importers every input is read as our own format (and text that is not JSON fails as
-/// not JSON).
-#[cfg(not(feature = "import"))]
-fn detect_open_format(_bytes: &[u8]) -> &'static str {
-    "dbtablesketch"
-}
 
 /// The error code for each reason a file could not be read (`fileProblemErrors`).
 fn file_problem_error(code: FileProblemCode) -> ErrorCode {
@@ -106,8 +96,6 @@ fn new_request(
 fn open_request(
     payload: &Map<String, Value>,
     state: &mut CoreState,
-    // Only an imported format's job needs the environment.
-    #[cfg_attr(not(feature = "import"), allow(unused_variables))]
     environment: &mut dyn CoreEnvironment,
 ) -> Result<Value, CoreFailure> {
     let Some(Bytes(bytes)) = payload.get("bytes").and_then(Bytes::from_json) else {
@@ -127,7 +115,6 @@ fn open_request(
         .cloned()
         .unwrap_or_else(|| json!(detect_open_format(&bytes)));
     if format.as_str() != Some("dbtablesketch") {
-        #[cfg(feature = "import")]
         if let Some(open_format) = format.as_str().filter(|name| open_formats().contains(name)) {
             let name = payload.get("name").and_then(Value::as_str);
             return crate::import::start_open_imported(

@@ -141,14 +141,17 @@ export function testFileSuite(file: string): TestSuite {
 /**
  * TypeScript tests whose title starts with a criterion ID: `test("TB-11.1 ...")`, also
  * conditional ones (`test.if(isLive)("TB-11.1 ...")`, with a condition without parentheses).
+ * A title that starts with several IDs (`test("TB-02.1 TB-12.1 ...")`) names each of them.
  */
 export function typescriptTests(file: string, source: string): NamedTest[] {
   const tests: NamedTest[] = [];
   for (const match of source.matchAll(
-    /^\s*(?:test|it)(?:\.\w+)?(?:\([^()"'`]*\))?\(\s*(["'`])([A-Z]{2}-\d{2}\.\d+)\b(.*?)\1/gm,
+    /^\s*(?:test|it)(?:\.\w+)?(?:\([^()"'`]*\))?\(\s*(["'`])((?:[A-Z]{2}-\d{2}\.\d+ +)*[A-Z]{2}-\d{2}\.\d+)\b(.*?)\1/gm,
   )) {
-    const [, , id = "", rest = ""] = match;
-    tests.push({ id, name: `${id}${rest}`, file, suite: testFileSuite(file) });
+    const [, , leadingIds = "", rest = ""] = match;
+    for (const id of leadingIds.split(/ +/)) {
+      tests.push({ id, name: `${leadingIds}${rest}`, file, suite: testFileSuite(file) });
+    }
   }
   return tests;
 }

@@ -1,30 +1,118 @@
-// Starts the core in its own Web Worker and returns a CoreClient talking to it. The worker starts
-// from the script kept in memory once the app has fetched it (PG-10.2, `core-worker-script.ts`),
-// so a session started with the network gone still starts. Until then the `new URL` form starts
-// it, which Vite bundles with its dependencies (and Vitest runs from source).
+// Starts the core, the Rust core from WebAssembly (CR-04), in its own Web Worker
+// (wasm-core-worker.ts) and returns a CoreClient talking to it. The core worker comes with an
+// import worker of its own (import-worker.ts, D16 of the rust-core-wasm plan), which runs
+// `import.wasm`: the page starts both and connects them with a MessagePort.
+//
+// The page loads both modules and posts each, compiled, to its workers, so no worker fetches a
+// `.wasm` file (D22): `core.wasm` once per page when the app prefetches its code or the first
+// core worker starts (core-module-loading.ts), `import.wasm` at low priority when the app is
+// idle (`prefetchImportModule`, CR-04.5) or when an import asks for it first. Both workers start
+// from the scripts kept in memory once the app has fetched them (PG-10.2,
+// `core-worker-script.ts`), so a session started with the network gone still starts. Until then
+// the `new URL` forms start them, which Vite bundles with their dependencies (and Vitest runs
+// from source). When `import.wasm` crashes or a parse runs past the time limit, the page
+// replaces the import worker (import-worker-restarts.ts, CR-04.7, CR-04.8).
 import { CoreClient } from "./core-client";
-import { keptCoreWorkerScriptUrl } from "./core-worker-script";
+import { serveCoreModule } from "./core-module-loading";
+import { keptWorkerScriptUrl } from "./core-worker-script";
+import {
+  compileImportModule,
+  compileModule,
+  compiledModuleLoader,
+  isSaveDataOn,
+} from "./import-module-loading";
+import { keepImportWorker } from "./import-worker-restarts";
 import { workerTransport, type WorkerTransport } from "./worker-transport";
 
 import { messages } from "#lib/i18n/en.ts";
+
+/** `core.wasm`, loaded once per page for every core worker. */
+const coreModule = compiledModuleLoader(() =>
+  compileModule(new URL("./wasm-modules/core/core_bg.wasm", import.meta.url)),
+);
+
+/** `import.wasm`, loaded once per page for every import worker. */
+const importModule = compiledModuleLoader(() =>
+  compileImportModule(new URL("./wasm-modules/import/import_bg.wasm", import.meta.url)),
+);
+
+/**
+ * Fetches and compiles `core.wasm` ahead of the first core session, called once the app is idle
+ * (app-prefetch.ts), so a diagram opened after the network is gone still starts (PG-10.2).
+ */
+export async function prefetchCoreModule(): Promise<void> {
+  await coreModule.load().catch(() => {
+    // The next core worker tries again and reports the failure.
+  });
+}
+
+/**
+ * Fetches and compiles `import.wasm` ahead of the first import (CR-04.5), called once the app is
+ * idle (app-prefetch.ts). Nothing happens when the browser asks to save data: then the module
+ * loads only when an import starts.
+ */
+export async function prefetchImportModule(): Promise<void> {
+  if (isSaveDataOn()) {
+    return;
+  }
+  await importModule.load().catch(() => {
+    // An import tries again and reports the failure.
+  });
+}
 
 /**
  * `onFailure` is told once when the worker crashes (CR-02.4), after every request still waiting
  * has failed with `internal`.
  */
 export function startCoreWorker(onFailure?: (problem: string) => void): CoreClient {
-  const keptScriptUrl = keptCoreWorkerScriptUrl();
-  // Vite reads the second form's options as written, so they stay inline in both.
-  const worker = keptScriptUrl
-    ? new Worker(keptScriptUrl, { type: "module", name: "dbtablesketch-core" })
-    : new Worker(new URL("./core-worker.ts", import.meta.url), {
-        type: "module",
-        name: "dbtablesketch-core",
-      });
-  const transport = workerTransport(worker);
+  const transport = startWasmCoreWorkers();
   const client = new CoreClient(transport);
   reportFailureOnce(transport, client, onFailure);
   return client;
+}
+
+/**
+ * Starts the WebAssembly core worker and its import worker, connected by a MessagePort, with each
+ * module served to its worker; the import worker is replaced when it crashes or runs too long.
+ * Closing the transport stops both.
+ */
+export function startWasmCoreWorkers(): WorkerTransport {
+  const coreWorker = startCoreWorkerScript();
+  serveCoreModule(coreWorker, coreModule);
+  const importWorkerKeeper = keepImportWorker({
+    startImportWorker: startImportWorkerScript,
+    importModule,
+    connectCoreWorker: (connection, transfer) => coreWorker.postMessage(connection, transfer),
+  });
+  const transport = workerTransport(coreWorker);
+  return {
+    ...transport,
+    close() {
+      transport.close();
+      importWorkerKeeper.stop();
+    },
+  };
+}
+
+// Vite reads the `new URL` forms' options as written, so they stay inline in each.
+function startCoreWorkerScript(): Worker {
+  const keptScriptUrl = keptWorkerScriptUrl("core");
+  return keptScriptUrl
+    ? new Worker(keptScriptUrl, { type: "module", name: "dbtablesketch-core" })
+    : new Worker(new URL("./wasm-core-worker.ts", import.meta.url), {
+        type: "module",
+        name: "dbtablesketch-core",
+      });
+}
+
+function startImportWorkerScript(): Worker {
+  const keptScriptUrl = keptWorkerScriptUrl("import");
+  return keptScriptUrl
+    ? new Worker(keptScriptUrl, { type: "module", name: "dbtablesketch-import" })
+    : new Worker(new URL("./import-worker.ts", import.meta.url), {
+        type: "module",
+        name: "dbtablesketch-import",
+      });
 }
 
 /**

@@ -21,11 +21,27 @@ const rustPatterns = [
 // Files that are not Rust but that the core reads: it compiles the file format's schema in and
 // its tests read the fixtures, and the Rust job runs the protocol package's conformance suite
 // against the native core (CR-03.3). They also stay JavaScript changes (the TypeScript side uses
-// them). The generated protocol types' check runs in the Rust job too (CR-03.13).
+// them). The generated protocol types' check runs in the Rust job too (CR-03.13), and so does the
+// WebAssembly modules' build with the pinned wasm-bindgen CLI (CR-04.1).
 const rustInputPatterns = [
   /^packages\/file-format\/(schema|fixtures)\//,
   /^packages\/core-protocol\//,
   /^scripts\/ci\/generated-protocol-types\.ts$/,
+  /^scripts\/build-wasm\.ts$/,
+  /^scripts\/ci\/(install-wasm-bindgen|wasm-bindgen-version)\.ts$/,
+];
+
+// What the app's WebAssembly modules are built from (`bun run build:wasm`, CR-04.2): the crates
+// in them and the build. Every app build needs the modules, so these also run the JavaScript
+// jobs and the site's build, and the app's core runs from them, so the speed checks too. The
+// core harness is not in the modules.
+const wasmModulePatterns = [
+  /^crates\/dbtablesketch-(core|wasm)\//,
+  /^Cargo\.(toml|lock)$/,
+  /^rust-toolchain\.toml$/,
+  /^\.cargo\//,
+  /^scripts\/build-wasm\.ts$/,
+  /^scripts\/ci\/(install-wasm-bindgen|wasm-bindgen-version)\.ts$/,
 ];
 
 // Files no JavaScript or TypeScript tool reads: hand-written docs and the license.
@@ -75,13 +91,19 @@ export function areasFor(files: string[]): Areas {
   }
   const isRust = (file: string) => rustPatterns.some((pattern) => pattern.test(file));
   const isNotJs = (file: string) => notJsPatterns.some((pattern) => pattern.test(file));
+  const isWasmModuleInput = (file: string) =>
+    !isNotJs(file) && wasmModulePatterns.some((pattern) => pattern.test(file));
   return {
     rust: files.some(
       (file) => isRust(file) || rustInputPatterns.some((pattern) => pattern.test(file)),
     ),
-    js: files.some((file) => !isRust(file) && !isNotJs(file)),
-    website: files.some((file) => websitePatterns.some((pattern) => pattern.test(file))),
-    canvas: files.some((file) => canvasPatterns.some((pattern) => pattern.test(file))),
+    js: files.some((file) => (!isRust(file) && !isNotJs(file)) || isWasmModuleInput(file)),
+    website: files.some(
+      (file) => websitePatterns.some((pattern) => pattern.test(file)) || isWasmModuleInput(file),
+    ),
+    canvas: files.some(
+      (file) => canvasPatterns.some((pattern) => pattern.test(file)) || isWasmModuleInput(file),
+    ),
   };
 }
 

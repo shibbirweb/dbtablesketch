@@ -19,7 +19,7 @@ pub fn table_render(
     is_stub: bool,
 ) -> TableRender {
     let document = context.document;
-    let entry = index_entry_for(document, &table.id, context.view);
+    let entry = context.index_entries.entry_for(&table.id);
     let layout = document.layout.tables.get(&table.id);
     let columns = table.columns.iter().map(|column| ColumnRender {
         id: column.id.clone(),

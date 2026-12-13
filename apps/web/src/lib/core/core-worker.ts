@@ -1,5 +1,6 @@
-// The Web Worker the core runs in (09-core-interface.md, Pieces). Today it hosts the temporary
-// TypeScript core; the Rust WASM core takes its place behind the same messages.
+// The TypeScript core in a Web Worker (09-core-interface.md, Pieces), for tests only: the app runs
+// the Rust core (wasm-core-worker.ts) behind the same messages, and this worker is not in the app
+// build (CR-04.12).
 import type { RequestMessage } from "@dbtablesketch/core-protocol";
 
 import { transferablesOf } from "./transferables";

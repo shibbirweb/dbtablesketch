@@ -5,7 +5,6 @@
 mod events;
 mod requests;
 
-#[cfg(feature = "import")]
 use std::collections::BTreeMap;
 use std::collections::HashSet;
 
@@ -16,7 +15,6 @@ use crate::core::CoreEnvironment;
 use crate::document_lookup::collect_object_ids;
 use crate::editing::History;
 use crate::geometry::{IndexEntry, IndexEntryKind, ViewOptions, index_entry_for};
-#[cfg(feature = "import")]
 use crate::import::ParsedImport;
 use crate::jobs::RunningJob;
 use crate::model::{Diagram, Id};
@@ -26,7 +24,6 @@ use crate::validation::{IssueList, validate_document};
 
 pub use events::{ChangedEvent, DirtyStatus, HistoryStatus, SchemaCounts};
 pub use requests::SESSION_REQUESTS;
-#[cfg(feature = "import")]
 pub(crate) use requests::new_session_diagram;
 
 /// The open document.
@@ -76,7 +73,6 @@ pub struct CoreState {
     /// The job the request being handled started, until the dispatcher takes it.
     pub(crate) started_job: Option<RunningJob>,
     /// Parsed imports waiting for `import.apply` or `import.discard`, by import id.
-    #[cfg(feature = "import")]
     pub imports: BTreeMap<Id, ParsedImport>,
     last_dirty: DirtyStatus,
     pending_events: Vec<Value>,
@@ -97,7 +93,6 @@ impl CoreState {
             session_number: 0,
             jobs: Vec::new(),
             started_job: None,
-            #[cfg(feature = "import")]
             imports: BTreeMap::new(),
             last_dirty: DirtyStatus {
                 dirty: false,
@@ -154,7 +149,6 @@ impl CoreState {
     pub fn replace_document(&mut self, open: Option<OpenDocument>) {
         self.open = open;
         self.session_number += 1;
-        #[cfg(feature = "import")]
         self.imports.clear();
         self.revision = 0;
         self.saved_revision = 0;

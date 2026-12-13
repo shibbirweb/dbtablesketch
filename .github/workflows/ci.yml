@@ -75,18 +75,34 @@ jobs:
         name: Core has no I/O crates (CR-03.11)
         run: bun scripts/ci/core-has-no-io.ts
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
-        name: sqlparser is pinned exactly (CR-03.12)
+        name: sqlparser, ts-rs and wasm-bindgen are pinned exactly (CR-03.12, CR-04.1)
         run: bun scripts/ci/exact-crate-pins.ts
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: Core builds for WebAssembly (CR-03.11)
         run: cargo build -p dbtablesketch-core --target wasm32-unknown-unknown --locked
-      # core.wasm leaves the importers out (D11), so the core must build and pass its tests without them.
+      # core.wasm leaves the importers out (D11), so the core must build and pass its tests without them;
+      # import.wasm's crate build with them is linted here too, since the workspace clippy leaves it out.
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: Core builds without the import feature (D11)
         run: |
           cargo build -p dbtablesketch-core --no-default-features --locked
           cargo build -p dbtablesketch-core --target wasm32-unknown-unknown --no-default-features --locked
+          cargo clippy -p dbtablesketch-core --all-targets --no-default-features --locked -- -D warnings
+          cargo clippy -p dbtablesketch-wasm --all-targets --features import --locked -- -D warnings
           cargo test -p dbtablesketch-core --no-default-features --locked --lib
+      # The two WebAssembly modules (CR-04.1, D11): the wasm-bindgen CLI at the crate's exact
+      # version, installed only when its sha256 equals the committed one, then core.wasm and
+      # import.wasm with [profile.wasm-release] and no wasm-opt (the build prints their gzip sizes),
+      # and both loaded through their JavaScript glue.
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: Install the pinned wasm-bindgen CLI, sha256 checked (CR-04.1)
+        run: bun scripts/ci/install-wasm-bindgen.ts "$RUNNER_TEMP/wasm-bindgen"
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: Build core.wasm and import.wasm (CR-04.1)
+        run: bun scripts/build-wasm.ts
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: The WebAssembly modules answer through their glue (CR-04.1)
+        run: bun test crates/dbtablesketch-wasm/tests/
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: Crate licenses
         run: bun scripts/ci/crate-licenses.ts
@@ -126,8 +142,36 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
 
+  # The core's WebAssembly modules for every job that builds or type-checks the app (CR-04.2):
+  # built once with the pinned toolchain and the checksum-checked wasm-bindgen CLI, then passed
+  # to those jobs as the wasm-modules artifact, into the folder the app imports them from.
+  # Runs on every change: the acceptance job builds the app and runs its Vitest suites, the
+  # WebAssembly core's conformance in a Web Worker (CR-04.3) among them, even when no app file
+  # changed.
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the pinned toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - name: Install the pinned wasm-bindgen CLI, sha256 checked (CR-04.1)
+        run: bun scripts/ci/install-wasm-bindgen.ts "$RUNNER_TEMP/wasm-bindgen"
+      - name: Build core.wasm and import.wasm for the app
+        working-directory: apps/web
+        run: bun run build:wasm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wasm-modules
+          path: apps/web/src/lib/core/wasm-modules/
+          retention-days: 1
+          if-no-files-found: error
+
   js:
-    needs: changes
+    needs: [changes, wasm]
     runs-on: ubuntu-latest
     steps:
       - if: needs.changes.outputs.js != 'true'
@@ -141,16 +185,26 @@ jobs:
       - if: needs.changes.outputs.js == 'true'
         run: bun install --frozen-lockfile
       - if: needs.changes.outputs.js == 'true'
+        name: The core's WebAssembly modules from the wasm job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wasm-modules
+          path: apps/web/src/lib/core/wasm-modules
+      - if: needs.changes.outputs.js == 'true'
         name: Prettier, ESLint and TypeScript
         run: bun run check
       - if: needs.changes.outputs.js == 'true'
         name: Script tests
         run: bun run test
+      # Hidden source maps leave the JavaScript as it is; the next check reads them.
       - if: needs.changes.outputs.js == 'true'
-        name: Bundle size against its budget (PF-03.1)
+        name: Bundle and WebAssembly sizes against their budgets (PF-03.1, CR-04.10)
         run: |
-          (cd apps/web && bunx --bun vite build)
+          (cd apps/web && bunx --bun vite build --sourcemap hidden)
           bun scripts/bundle-size.ts
+      - if: needs.changes.outputs.js == 'true'
+        name: The TypeScript core is not in the app build (CR-04.12)
+        run: bun scripts/ci/typescript-core-not-in-build.ts
       - if: needs.changes.outputs.js == 'true'
         name: Dependency licenses
         run: bun scripts/ci/licenses.ts
@@ -214,7 +268,7 @@ jobs:
   # job upload, so it waits for them. A suite whose job was a no-op has no report, and its tests
   # count as not run (scripts/acceptance.ts, criterionPassed).
   acceptance:
-    needs: [changes, rust, e2e, performance]
+    needs: [changes, wasm, rust, e2e, performance]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -222,6 +276,13 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
+      - name: The core's WebAssembly modules from the wasm job
+        # The script tests build the app, and the app's Vitest suites run the WebAssembly core in
+        # a Web Worker (CR-04.3, CR-04.4).
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wasm-modules
+          path: apps/web/src/lib/core/wasm-modules
       - name: Script tests with a JUnit report
         # Bun does not create the report folder itself. The repository settings tests (DR-01)
         # read the real repository through the GitHub API with the read-only workflow token:
@@ -275,7 +336,7 @@ jobs:
   # every other test (the app project) three, which keeps each job near 3 minutes.
   e2e:
     name: e2e (${{ matrix.project }} ${{ matrix.shard }})
-    needs: changes
+    needs: [changes, wasm]
     strategy:
       fail-fast: false
       matrix:
@@ -302,6 +363,12 @@ jobs:
           node-version-file: .nvmrc
       - if: needs.changes.outputs.js == 'true'
         run: bun install --frozen-lockfile
+      - if: needs.changes.outputs.js == 'true'
+        name: The core's WebAssembly modules from the wasm job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wasm-modules
+          path: apps/web/src/lib/core/wasm-modules
       - if: needs.changes.outputs.js == 'true'
         name: Install Chromium for Playwright
         working-directory: apps/web
@@ -330,7 +397,7 @@ jobs:
   # tables, against the budgets in performance-budgets.json, on every change to the canvas;
   # Playwright tracing off.
   performance:
-    needs: changes
+    needs: [changes, wasm]
     # ubuntu-24.04, not ubuntu-latest (26.04): Playwright's --with-deps fonts are missing there (#548).
     runs-on: ubuntu-24.04
     steps:
@@ -348,6 +415,12 @@ jobs:
           node-version-file: .nvmrc
       - if: needs.changes.outputs.canvas == 'true'
         run: bun install --frozen-lockfile
+      - if: needs.changes.outputs.canvas == 'true'
+        name: The core's WebAssembly modules from the wasm job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wasm-modules
+          path: apps/web/src/lib/core/wasm-modules
       - if: needs.changes.outputs.canvas == 'true'
         name: Install Chromium for Playwright
         working-directory: apps/web
@@ -430,7 +503,7 @@ jobs:
 
   passed:
     if: always()
-    needs: [changes, rust, js, docs, pr, version, acceptance, roadmap, e2e, performance, sql]
+    needs: [changes, rust, wasm, js, docs, pr, version, acceptance, roadmap, e2e, performance, sql]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

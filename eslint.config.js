@@ -17,6 +17,7 @@ export default tseslint.config(
       "**/.svelte-kit/",
       "**/coverage/",
       "**/pkg/",
+      "apps/web/src/lib/core/wasm-modules/",
       "**/test-results/",
       "**/playwright-report/",
       "worktrees/",

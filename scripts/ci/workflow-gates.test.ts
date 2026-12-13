@@ -109,6 +109,12 @@ describe("ci.yml", () => {
     });
     expect(areasFor(["crates/dbtablesketch-core/src/lib.rs"])).toEqual({
       rust: true,
+      js: true,
+      website: true,
+      canvas: true,
+    });
+    expect(areasFor(["crates/dbtablesketch-core-harness/src/main.rs"])).toEqual({
+      rust: true,
       js: false,
       website: false,
       canvas: false,
@@ -218,7 +224,7 @@ describe("ci.yml", () => {
       expect(areasFor([file]).website, file).toBe(true);
     }
     expect(areasFor(["docs/plans/07-site.md"]).website).toBe(false);
-    expect(areasFor(["crates/dbtablesketch-core/src/lib.rs"]).website).toBe(false);
+    expect(areasFor(["crates/dbtablesketch-core-harness/src/main.rs"]).website).toBe(false);
   });
 
   test("DR-02.4 Rust runs on Linux, macOS and Windows, and clippy warnings fail", () => {

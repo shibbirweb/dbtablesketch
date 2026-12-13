@@ -13,7 +13,7 @@ use serde_json::{Map, Value};
 
 use super::note_operations::DEFAULT_NOTE_COLOR;
 use super::relationship_operations::build_relationship;
-use super::table_operations::{copy_table_name, require_position, unique_table_name};
+use super::table_operations::{TakenTableNames, require_position};
 use super::{Operation, OperationContext};
 use crate::clipboard::{ClipboardPayload, invalid_payload_part, read_clipboard_payload};
 use crate::defaults::{build_table, name_key};
@@ -22,7 +22,7 @@ use crate::field_checks::{
 };
 use crate::model::{
     ColumnType, Diagram, Enum, FontSize, Group, Id, IndexPart, Note, Records, RelationshipEnd,
-    Schema, TableLayout,
+    Schema, Table, TableLayout,
 };
 use crate::protocol::{CoreFailure, ErrorCode};
 
@@ -260,10 +260,28 @@ impl Paste<'_, '_, '_> {
             .then(|| group_id.to_string())
     }
 
+    /// The copied table at `position`: a typed one as it is, else built from its JSON fields.
+    fn copied_table(&self, position: usize) -> Result<Table, CoreFailure> {
+        let typed_tables = &self.payload.typed_tables;
+        if let Some(typed_table) = typed_tables.get(position) {
+            return Ok(typed_table.clone());
+        }
+        let default_type = &self.document().settings.default_column_type;
+        build_table(
+            self.payload
+                .schema
+                .tables
+                .get(position - typed_tables.len()),
+            "objects.paste table",
+            default_type,
+        )
+    }
+
     fn paste_tables(&mut self, names_copies: bool) -> Result<(), CoreFailure> {
-        for copied in &self.payload.schema.tables {
-            let default_type = self.document().settings.default_column_type.clone();
-            let mut table = build_table(Some(copied), "objects.paste table", &default_type)?;
+        let table_count = self.payload.typed_tables.len() + self.payload.schema.tables.len();
+        let mut taken_names = TakenTableNames::of(self.document());
+        for position in 0..table_count {
+            let mut table = self.copied_table(position)?;
             let copied_id = table.id.clone();
             let table_id = self.new_id();
             self.id_map.set(&copied_id, &table_id);
@@ -286,10 +304,11 @@ impl Paste<'_, '_, '_> {
                 .as_deref()
                 .map(|schema_id| self.id_map.mapped(schema_id));
             table.name = if names_copies {
-                copy_table_name(self.document(), table.schema_id.as_deref(), &table.name)
+                taken_names.copy_name(table.schema_id.as_deref(), &table.name)
             } else {
-                unique_table_name(self.document(), table.schema_id.as_deref(), &table.name)
+                taken_names.unique_name(table.schema_id.as_deref(), &table.name)
             };
+            taken_names.add(table.schema_id.as_deref(), &table.name);
             table.group_id = self.group_for(table.group_id.as_deref());
             for index in &mut table.indexes {
                 index.id = (self.context.new_id)();
@@ -453,10 +472,17 @@ impl Operation for ObjectsPaste {
                 ));
             }
         };
-        let payload = read_clipboard_payload(operation.get("json"))?;
+        let read_payload;
+        let payload = match context.prepared_paste {
+            Some(prepared_paste) => prepared_paste,
+            None => {
+                read_payload = read_clipboard_payload(operation.get("json"))?;
+                &read_payload
+            }
+        };
         let mut paste = Paste {
-            shift: Shift::new(&payload, position),
-            payload: &payload,
+            shift: Shift::new(payload, position),
+            payload,
             context,
             id_map: IdMap::default(),
         };

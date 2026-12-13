@@ -1,11 +1,11 @@
 //! Protocol errors (`09-core-interface.md`, Message envelope): a code, a message for people and
 //! details for the UI, as `core-failure.ts` in the TypeScript core.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 /// The ten error codes (`errorCodes` in `envelope.ts`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
 pub enum ErrorCode {
@@ -32,8 +32,9 @@ pub enum ErrorCode {
 }
 
 /// A request that fails on purpose. Handlers return it; the dispatcher writes it as the failed
-/// response's `error` (`ProtocolError` in `envelope.ts`).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+/// response's `error` (`ProtocolError` in `envelope.ts`). It reads back from JSON too, for a
+/// failure that crosses the import boundary from `import.wasm`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 pub struct CoreFailure {
     /// The protocol error code.

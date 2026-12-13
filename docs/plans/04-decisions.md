@@ -286,7 +286,8 @@ GitHub Pages hosting details (https://shibbirweb.github.io/dbtablesketch/)
 - Build with base path `/dbtablesketch/`; load WASM and worker files by
   relative URL (`new URL('./x.wasm', import.meta.url)`) so they work under
   the base path and later under the custom domain
-- Load WASM with `WebAssembly.instantiateStreaming`, which needs the
+- Load WASM on the page with `WebAssembly.compileStreaming` and post the
+  compiled modules to the workers (CR-04 D22), which needs the
   `application/wasm` content type (GitHub Pages sends it, spike #307; the
   first deploy of a real `.wasm` checks it with `curl -I`)
 - Content-hashed file names, because Pages caching cannot be configured

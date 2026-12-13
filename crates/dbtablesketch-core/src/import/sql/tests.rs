@@ -4,9 +4,14 @@
 use sqlparser::ast::Statement;
 use sqlparser::tokenizer::{Location, Token};
 
+use serde_json::{Map, json};
+
 use super::*;
 use crate::core::CoreEnvironment;
-use crate::import::detect_importer;
+use crate::import::{ImportInput, ImportStep, ParsedImport, detect_importer};
+use crate::jobs::WorkSlice;
+use crate::model::Dialect;
+use crate::protocol::{CoreFailure, ErrorCode};
 
 /// A clock that moves one millisecond each time it is read, so a slice runs out after a few
 /// statements.
@@ -31,6 +36,7 @@ fn input(text: &str, chosen: Option<Dialect>, diagram_dialect: Option<Dialect>) 
         bytes: text.as_bytes().to_vec(),
         dialect: chosen,
         diagram_dialect,
+        failed_statements: Vec::new(),
     }
 }
 
@@ -315,7 +321,8 @@ fn mysql_column_options_are_read_into_the_column() {
     );
     assert_eq!(
         column(&imported, "price")["type"]["params"],
-        serde_json::json!([10.0, 2.0])
+        // The clipboard text writes numbers as JavaScript does: `10`, not `10.0`.
+        serde_json::json!([10, 2])
     );
     assert_eq!(
         column(&imported, "state")["type"]["values"],
@@ -351,7 +358,7 @@ fn postgresql_type_aliases_serials_identities_enums_and_defaults_are_read() {
     assert_eq!(column(&imported, "code")["auto_increment"], true);
     assert_eq!(
         column(&imported, "name")["type"],
-        serde_json::json!({ "name": "varchar", "params": [20.0], "array_dims": 0 })
+        serde_json::json!({ "name": "varchar", "params": [20], "array_dims": 0 })
     );
     assert_eq!(
         column(&imported, "name")["default"],
@@ -370,7 +377,7 @@ fn postgresql_type_aliases_serials_identities_enums_and_defaults_are_read() {
     );
     assert_eq!(
         column(&imported, "score")["default"],
-        serde_json::json!({ "kind": "number", "value": -1.0 })
+        serde_json::json!({ "kind": "number", "value": -1 })
     );
     assert_eq!(
         column(&imported, "number")["default"],
@@ -440,4 +447,117 @@ fn a_skipped_statement_is_summed_up_on_one_line_without_versioned_comment_marker
     let summary = statement_summary_of(&long);
     assert_eq!(summary.len(), 100);
     assert!(summary.ends_with("..."));
+}
+
+/// What a [`StatementWatch`] heard, shared with the test that gave it away.
+#[derive(Debug, Default)]
+struct HeardStatements {
+    events: std::rc::Rc<std::cell::RefCell<Vec<String>>>,
+}
+
+impl crate::import::StatementWatch for HeardStatements {
+    fn statement_starts(&mut self, index: u64) {
+        self.events.borrow_mut().push(format!("starts {index}"));
+    }
+
+    fn statement_ends(&mut self) {
+        self.events.borrow_mut().push("ends".to_string());
+    }
+}
+
+// AC: CR-04.7
+#[test]
+fn cr_04_7_failed_statements_are_reported_and_skipped_without_reading_them() {
+    let text = "CREATE TABLE a (id int);\nCREATE TABLE b (id int);\nCREATE TABLE c (id int);\nCREATE TABLE d (id int);";
+    let mut parse_input = input(text, Some(Dialect::Mysql), None);
+    parse_input.failed_statements = vec![
+        crate::import::FailedStatement {
+            index: 1,
+            reason: "it is nested too deeply to read here".to_string(),
+        },
+        crate::import::FailedStatement {
+            index: 3,
+            reason: "the reader stopped".to_string(),
+        },
+    ];
+    let mut parse = SqlImporter.start(parse_input);
+    let heard = HeardStatements::default();
+    let events = std::rc::Rc::clone(&heard.events);
+    parse.watch_statements(Box::new(heard));
+    let mut environment = TickingEnvironment {
+        now_milliseconds: 0,
+    };
+    let parsed = loop {
+        let mut slice = WorkSlice::new(&mut environment);
+        match parse.advance(&mut slice).expect("the parse reads") {
+            ImportStep::Finished(parsed) => break *parsed,
+            ImportStep::Working { .. } => {}
+        }
+    };
+    let names: Vec<&str> = parsed
+        .schema
+        .tables
+        .iter()
+        .map(|table| table.name.as_str())
+        .collect();
+    assert_eq!(names, vec!["a", "c"]);
+    let warnings: Vec<(Option<u64>, &str)> = parsed
+        .warnings
+        .iter()
+        .map(|warning| (warning.line, warning.message.as_str()))
+        .collect();
+    assert_eq!(
+        warnings,
+        vec![
+            (
+                Some(2),
+                "This statement could not be read (it is nested too deeply to read here)"
+            ),
+            (
+                Some(4),
+                "This statement could not be read (the reader stopped)"
+            ),
+        ]
+    );
+    let skipped: Vec<(Option<u64>, &str)> = parsed
+        .skipped
+        .iter()
+        .map(|skipped| (skipped.line, skipped.statement.as_str()))
+        .collect();
+    assert_eq!(
+        skipped,
+        vec![
+            (Some(2), "CREATE TABLE b (id int)"),
+            (Some(4), "CREATE TABLE d (id int)"),
+        ]
+    );
+    // Only the statements read are heard, each one's start then its end.
+    assert_eq!(
+        *events.borrow(),
+        vec!["starts 0", "ends", "starts 2", "ends"]
+    );
+}
+
+#[test]
+fn a_parse_with_no_failed_statements_reads_every_statement_as_before() {
+    let text = "CREATE TABLE a (id int);\nCREATE TABLE b (id int);";
+    let (watched, _) = parse_to_end(input(text, Some(Dialect::Mysql), None));
+    let mut parse = SqlImporter.start(input(text, Some(Dialect::Mysql), None));
+    let heard = HeardStatements::default();
+    let events = std::rc::Rc::clone(&heard.events);
+    parse.watch_statements(Box::new(heard));
+    let mut environment = TickingEnvironment {
+        now_milliseconds: 0,
+    };
+    let parsed = loop {
+        let mut slice = WorkSlice::new(&mut environment);
+        if let ImportStep::Finished(parsed) = parse.advance(&mut slice).expect("the parse reads") {
+            break *parsed;
+        }
+    };
+    assert_eq!(Ok(parsed), watched);
+    assert_eq!(
+        *events.borrow(),
+        vec!["starts 0", "ends", "starts 1", "ends"]
+    );
 }

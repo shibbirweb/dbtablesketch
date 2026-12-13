@@ -18,6 +18,8 @@ test-results/
 
 # WASM build output
 pkg/
+# The core's WebAssembly modules for the app (bun run build:wasm in apps/web).
+apps/web/src/lib/core/wasm-modules/
 
 # Environment and secrets
 .env

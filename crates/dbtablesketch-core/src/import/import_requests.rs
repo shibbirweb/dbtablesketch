@@ -7,13 +7,15 @@
 
 use std::collections::HashSet;
 
+use serde::Serialize;
 use serde_json::{Map, Value, json};
 
 use super::{
     FIRST_IMPORT_POSITION, ImportWarning, ParsedImport, check_import_request, start_import_parse,
 };
+use crate::clipboard::{ClipboardLayout, ClipboardPayload, ClipboardSchema};
 use crate::core::{CoreEnvironment, RequestHandler};
-use crate::editing::apply_as_one_step;
+use crate::editing::apply_as_one_step_with_paste;
 use crate::geometry::{ViewOptions, index_entry_for};
 use crate::model::{Diagram, Id, Schema, SchemaSection, Table};
 use crate::operations::require_position;
@@ -115,13 +117,51 @@ fn position_beside(document: &Diagram, leave_out: &HashSet<&str>) -> (f64, f64) 
     (right + IMPORT_GAP, top)
 }
 
-/// The `objects.paste` operation that adds the parsed objects with their top left at `position`;
-/// `import.apply` and `open` of an imported format both paste through it.
+/// The `objects.paste` operation that adds the parsed objects with their top left at `position`.
+/// `import.apply` records it in the history, so a redo pastes the same objects from its text;
+/// the apply itself and `open` of an imported format paste the typed objects (`prepared_paste`).
 pub fn paste_operation(parsed: &ParsedImport, (x, y): (f64, f64)) -> Value {
     json!({
         "op": "objects.paste",
         "json": parsed.clipboard_text(),
         "position": { "x": x, "y": y },
+    })
+}
+
+/// The parsed import as the payload `objects.paste` would read from its clipboard text, with the
+/// tables kept typed (`ClipboardPayload::typed_tables`): a large import's tables are not written
+/// to text, read back and checked field by field.
+pub(super) fn prepared_paste(parsed: &ParsedImport) -> Result<ClipboardPayload, CoreFailure> {
+    fn json_list<Object: Serialize>(objects: &[Object]) -> Result<Vec<Value>, CoreFailure> {
+        objects
+            .iter()
+            .map(serde_json::to_value)
+            .collect::<Result<_, _>>()
+            .map_err(|error| {
+                CoreFailure::new(
+                    ErrorCode::Internal,
+                    format!("The parsed import could not be pasted: {error}"),
+                )
+            })
+    }
+    let schema = &parsed.schema;
+    let layout = &parsed.layout;
+    Ok(ClipboardPayload {
+        schema: ClipboardSchema {
+            schemas: json_list(&schema.schemas)?,
+            enums: json_list(&schema.enums)?,
+            tables: Vec::new(),
+            relationships: json_list(&schema.relationships)?,
+            groups: json_list(&schema.groups)?,
+            notes: json_list(&schema.notes)?,
+        },
+        layout: ClipboardLayout {
+            tables: layout.tables.clone(),
+            groups: layout.groups.clone(),
+            notes: layout.notes.clone(),
+            relationships: layout.relationships.clone(),
+        },
+        typed_tables: schema.tables.clone(),
     })
 }
 
@@ -230,7 +270,11 @@ fn import_apply_request(
         operations.push(json!({ "op": "objects.delete", "ids": overridden }));
     }
     operations.push(paste_operation(parsed, (x, y)));
-    let applied = apply_as_one_step(state, environment, "Import", None, &operations)?;
+    // The paste takes the parsed objects as they are, typed; the history keeps the operation's
+    // text, which gives the same paste on redo.
+    let prepared_paste = prepared_paste(parsed)?;
+    let applied =
+        apply_as_one_step_with_paste(state, environment, "Import", &operations, &prepared_paste)?;
     if let Some(import_id) = import_id.and_then(Value::as_str) {
         state.imports.remove(import_id);
     }

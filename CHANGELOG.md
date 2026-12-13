@@ -41,6 +41,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Changed
 
+- The editor's diagram engine now runs as WebAssembly, compiled from Rust: diagrams open, change, import and export as before, also offline once the app has loaded. A SQL statement nested too deeply to read is listed as skipped with a warning while the rest of the file imports, and an import that stops responding is stopped after 10 seconds with a message; the next import works without reloading the page. View > Memory and performance shows the engine's WebAssembly memory as core memory.
 - Panning a large diagram does less work in the browser: the blueprint grid and the minimap's view frame no longer repaint the whole canvas on every step.
 - In an open table in the Tables list, the indexes come right after the columns, above Templates, Add index and Add column, and Add index has the index icon, as in the design preview.
 - The zoom menu in the canvas controls lists only the zoom steps, Fit to view and Zoom to selection, as in the design preview; Reset all positions stays in the canvas options menu (`...`).

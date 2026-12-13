@@ -124,18 +124,14 @@ pub fn build_column(
     place: &str,
     default_type: &ColumnType,
 ) -> Result<Column, CoreFailure> {
-    let given = require_object(fields, place)?;
-    check_fields(
-        fields.unwrap_or(&Value::Null),
-        &NEW_COLUMN_FIELD_CHECKS,
-        place,
-    )?;
-    if !has_id_and_name(given) {
-        return Err(CoreFailure::new(
-            ErrorCode::InvalidOp,
-            format!("{place}: a new column needs id and name"),
-        ));
-    }
+    build_column_over(fields, place, &new_column_fields(default_type, place)?)
+}
+
+/// A new column's defaults as JSON fields, written once for every column a table builds.
+fn new_column_fields(
+    default_type: &ColumnType,
+    place: &str,
+) -> Result<Map<String, Value>, CoreFailure> {
     let base = Column {
         id: String::new(),
         name: String::new(),
@@ -150,7 +146,44 @@ pub fn build_column(
         checks: Vec::new(),
         comment: String::new(),
     };
-    with_fields(&base, given, place)
+    match serde_json::to_value(base) {
+        Ok(Value::Object(base_fields)) => Ok(base_fields),
+        _ => Err(CoreFailure::new(
+            ErrorCode::InvalidOp,
+            format!("{place}: the fields do not make a valid object"),
+        )),
+    }
+}
+
+/// `build_column` over the defaults [`new_column_fields`] wrote (`with_fields` reads the same
+/// fields over the same defaults).
+fn build_column_over(
+    fields: Option<&Value>,
+    place: &str,
+    base_fields: &Map<String, Value>,
+) -> Result<Column, CoreFailure> {
+    let given = require_object(fields, place)?;
+    check_fields(
+        fields.unwrap_or(&Value::Null),
+        &NEW_COLUMN_FIELD_CHECKS,
+        place,
+    )?;
+    if !has_id_and_name(given) {
+        return Err(CoreFailure::new(
+            ErrorCode::InvalidOp,
+            format!("{place}: a new column needs id and name"),
+        ));
+    }
+    let mut combined = base_fields.clone();
+    for (key, value) in given {
+        combined.insert(key.clone(), value.clone());
+    }
+    serde_json::from_value(Value::Object(combined)).map_err(|_| {
+        CoreFailure::new(
+            ErrorCode::InvalidOp,
+            format!("{place}: the fields do not make a valid object"),
+        )
+    })
 }
 
 /// A full table from a new table's fields (`buildTable`); its columns get their defaults too.
@@ -172,6 +205,7 @@ pub fn build_table(
         ));
     }
     let no_columns = Vec::new();
+    let column_fields = new_column_fields(default_type, place)?;
     let columns = given
         .get("columns")
         .and_then(Value::as_array)
@@ -179,15 +213,23 @@ pub fn build_table(
         .iter()
         .enumerate()
         .map(|(position, column)| {
-            build_column(
-                Some(column),
-                &format!("{place}, column {position}"),
-                default_type,
-            )
+            // The column's place is written only for its failure: a large paste has tens of
+            // thousands of columns, and building one is deterministic.
+            build_column_over(Some(column), "", &column_fields).or_else(|_| {
+                build_column_over(
+                    Some(column),
+                    &format!("{place}, column {position}"),
+                    &column_fields,
+                )
+            })
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let mut table_fields = given.clone();
-    table_fields.remove("columns");
+    // Every field but the columns, which are built above (a copy of them would be thrown away).
+    let table_fields: Map<String, Value> = given
+        .iter()
+        .filter(|(key, _)| key.as_str() != "columns")
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect();
     let base = Table {
         id: String::new(),
         schema_id: None,

@@ -16,7 +16,7 @@ use crate::document_lookup::{ObjectKind, collect_object_ids};
 use crate::file_format::write_compact_json;
 use crate::model::{
     ColumnType, Diagram, Dialect, GroupLayout, Id, NoteLayout, RelationshipLayout, SchemaSection,
-    TableLayout,
+    Table, TableLayout,
 };
 use crate::protocol::{CoreFailure, ErrorCode, javascript_text};
 
@@ -92,6 +92,9 @@ pub struct ClipboardPayload {
     pub schema: ClipboardSchema,
     /// Their layout.
     pub layout: ClipboardLayout,
+    /// Tables already built and checked (a parsed import's, `import.apply`), pasted before
+    /// `schema.tables` without being read again; a payload read from text has none.
+    pub typed_tables: Vec<Table>,
 }
 
 fn not_a_payload() -> CoreFailure {
@@ -110,14 +113,15 @@ pub fn invalid_payload_part(part: &str) -> CoreFailure {
     )
 }
 
+/// One copied list of the payload, moved out of it (a large paste's lists are not copied).
 fn copied_list(
-    schema: &serde_json::Map<String, Value>,
+    schema: &mut serde_json::Map<String, Value>,
     key: &str,
 ) -> Result<Vec<Value>, CoreFailure> {
     schema
-        .get(key)
-        .and_then(Value::as_array)
-        .cloned()
+        .get_mut(key)
+        .and_then(Value::as_array_mut)
+        .map(std::mem::take)
         .ok_or_else(|| {
             CoreFailure::new(
                 ErrorCode::InvalidOp,
@@ -128,12 +132,12 @@ fn copied_list(
 
 /// One layout map of the payload; left out or `null` reads as empty (`?? {}`).
 fn layout_map<Entry: DeserializeOwned>(
-    layout: &serde_json::Map<String, Value>,
+    layout: &mut serde_json::Map<String, Value>,
     key: &str,
 ) -> Result<BTreeMap<Id, Entry>, CoreFailure> {
-    match layout.get(key) {
+    match layout.get_mut(key) {
         None | Some(Value::Null) => Ok(BTreeMap::new()),
-        Some(entries) => serde_json::from_value(entries.clone())
+        Some(entries) => serde_json::from_value(std::mem::take(entries))
             .map_err(|_| invalid_payload_part(&format!("{key} layout"))),
     }
 }
@@ -141,18 +145,19 @@ fn layout_map<Entry: DeserializeOwned>(
 /// Reads the payload text of `objects.paste` (`readPayload`): our format with a `schema` that
 /// has every list and a `layout`.
 pub fn read_clipboard_payload(json: Option<&Value>) -> Result<ClipboardPayload, CoreFailure> {
-    let payload: Value = json
+    let mut payload: Map<String, Value> = json
         .and_then(Value::as_str)
         .and_then(|text| serde_json::from_str(text).ok())
         .ok_or_else(not_a_payload)?;
     let is_our_format = payload.get("format").and_then(Value::as_str) == Some(CLIPBOARD_FORMAT);
-    let (Some(schema), Some(layout), true) = (
-        payload.get("schema").and_then(Value::as_object),
-        payload.get("layout").and_then(Value::as_object),
+    let (Some(Value::Object(mut schema)), Some(Value::Object(mut layout)), true) = (
+        payload.remove("schema"),
+        payload.remove("layout"),
         is_our_format,
     ) else {
         return Err(not_a_payload());
     };
+    let (schema, layout) = (&mut schema, &mut layout);
     let schema = ClipboardSchema {
         schemas: copied_list(schema, "schemas")?,
         enums: copied_list(schema, "enums")?,
@@ -167,7 +172,11 @@ pub fn read_clipboard_payload(json: Option<&Value>) -> Result<ClipboardPayload, 
         notes: layout_map(layout, "notes")?,
         relationships: layout_map(layout, "relationships")?,
     };
-    Ok(ClipboardPayload { schema, layout })
+    Ok(ClipboardPayload {
+        schema,
+        layout,
+        typed_tables: Vec::new(),
+    })
 }
 
 /// A payload as `clipboard.copy` writes it, with the TypeScript field order.
@@ -350,6 +359,7 @@ pub fn build_clipboard(
             notes: kept_entries(&layout.notes, &note_ids),
             relationships: kept_entries(&layout.relationships, &relationship_ids),
         },
+        typed_tables: Vec::new(),
     })
 }
 

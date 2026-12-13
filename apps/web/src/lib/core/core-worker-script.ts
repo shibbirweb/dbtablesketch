@@ -1,38 +1,62 @@
-// The core worker's script (PG-10.2): fetched once after start and kept as a Blob URL, so a core
-// session started after the network is gone still starts. Until then, and in development and
-// tests (where the worker is a module with imports a Blob URL cannot resolve), startCoreWorker
-// starts it from its built URL. The built worker is one file with no imports of other chunks, so
-// its Blob URL runs on its own.
-import builtWorkerUrl from "./core-worker.ts?worker&url";
+// The workers' scripts (PG-10.2): the core worker's (wasm-core-worker.ts) and the import worker's
+// (import-worker.ts), fetched once after start and kept as Blob URLs, so a core session started
+// after the network is gone still starts. Until then, and in development and tests (where a
+// worker is a module with imports a Blob URL cannot resolve), startCoreWorker starts each from its
+// built URL. Each built worker is one file with no imports of other chunks and no `.wasm` URL
+// (the page posts it both modules, core-module-loading.ts and import-module-loading.ts), so its
+// Blob URL runs on its own.
+import builtCoreWorkerUrl from "./wasm-core-worker.ts?worker&url";
+import builtImportWorkerUrl from "./import-worker.ts?worker&url";
 
-let keptScriptUrl: string | null = null;
+/** The worker scripts the page keeps. */
+export type WorkerScriptName = "core" | "import";
+
+const builtWorkerUrls: Record<WorkerScriptName, string> = {
+  core: builtCoreWorkerUrl,
+  import: builtImportWorkerUrl,
+};
+
+const keptScriptUrls = new Map<WorkerScriptName, string>();
 let fetching: Promise<void> | null = null;
 
-/** The kept script's Blob URL, or null until it is kept (start from the built worker then). */
-export function keptCoreWorkerScriptUrl(): string | null {
-  return keptScriptUrl;
+/** A worker's kept script as a Blob URL, or null until it is kept (start from the built URL then). */
+export function keptWorkerScriptUrl(workerName: WorkerScriptName): string | null {
+  return keptScriptUrls.get(workerName) ?? null;
 }
 
-/** Fetches the worker script once and keeps it; a failure leaves the built URL and may be retried. */
-export function keepCoreWorkerScript(
+async function keepScript(workerName: WorkerScriptName, fetchScript: typeof fetch) {
+  if (keptScriptUrls.has(workerName)) {
+    return;
+  }
+  const response = await fetchScript(builtWorkerUrls[workerName]);
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+  const script = await response.blob();
+  keptScriptUrls.set(
+    workerName,
+    URL.createObjectURL(new Blob([script], { type: "text/javascript" })),
+  );
+}
+
+/**
+ * Fetches each worker script once and keeps it; a failure leaves that worker on its built URL
+ * and may be retried.
+ */
+export function keepWorkerScripts(
   fetchScript: typeof fetch = fetch,
   isProduction: boolean = import.meta.env.PROD,
 ): Promise<void> {
-  if (!isProduction || keptScriptUrl !== null) {
+  if (!isProduction || keptScriptUrls.size === Object.keys(builtWorkerUrls).length) {
     return Promise.resolve();
   }
-  fetching ??= fetchScript(builtWorkerUrl)
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-      return response.blob();
-    })
-    .then((script) => {
-      keptScriptUrl = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
-    })
-    .catch(() => {
-      // Stays on the built URL; the next call tries again.
+  fetching ??= Promise.allSettled(
+    (Object.keys(builtWorkerUrls) as WorkerScriptName[]).map((workerName) =>
+      keepScript(workerName, fetchScript),
+    ),
+  )
+    .then(() => {
+      // A worker whose fetch failed stays on its built URL; the next call tries again.
     })
     .finally(() => {
       fetching = null;
@@ -40,11 +64,11 @@ export function keepCoreWorkerScript(
   return fetching;
 }
 
-/** Drops the kept script, so the built URL is used again (tests). */
-export function forgetKeptCoreWorkerScript(): void {
-  if (keptScriptUrl !== null) {
-    URL.revokeObjectURL(keptScriptUrl);
+/** Drops the kept scripts, so the built URLs are used again (tests). */
+export function forgetKeptWorkerScripts(): void {
+  for (const keptUrl of keptScriptUrls.values()) {
+    URL.revokeObjectURL(keptUrl);
   }
-  keptScriptUrl = null;
+  keptScriptUrls.clear();
   fetching = null;
 }

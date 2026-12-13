@@ -3,11 +3,17 @@
 //! one is refused here, since its unknown fields would be dropped), and every object comes along
 //! with its layout.
 
+#[cfg(feature = "import")]
 use serde_json::{Map, json};
 
-use super::{ImportInput, ImportParse, ImportStep, ImportWarning, Importer, ParsedImport};
+use super::Importer;
+#[cfg(feature = "import")]
+use super::{ImportInput, ImportParse, ImportStep, ImportWarning, ParsedImport};
+#[cfg(feature = "import")]
 use crate::file_format::read_document;
+#[cfg(feature = "import")]
 use crate::jobs::WorkSlice;
+#[cfg(feature = "import")]
 use crate::protocol::{CoreFailure, ErrorCode};
 
 /// How far into the text detection looks for `"format": "dbtablesketch"`.
@@ -49,17 +55,20 @@ impl Importer for JsonImporter {
         start.starts_with('{') && names_our_format(beginning)
     }
 
+    #[cfg(feature = "import")]
     fn start(&self, input: ImportInput) -> Box<dyn ImportParse> {
         Box::new(JsonParse { bytes: input.bytes })
     }
 }
 
 /// A JSON import: the file is read in one slice.
+#[cfg(feature = "import")]
 #[derive(Debug)]
 struct JsonParse {
     bytes: Vec<u8>,
 }
 
+#[cfg(feature = "import")]
 impl ImportParse for JsonParse {
     fn advance(&mut self, _slice: &mut WorkSlice<'_>) -> Result<ImportStep, CoreFailure> {
         let read = read_document(&self.bytes).map_err(|problem| {
@@ -80,7 +89,7 @@ impl ImportParse for JsonParse {
         }
         let diagram = read.diagram;
         Ok(ImportStep::Finished(Box::new(ParsedImport {
-            format: "dbtablesketch",
+            format: "dbtablesketch".to_string(),
             dialect: diagram.dialect,
             schema: diagram.schema,
             layout: diagram.layout,

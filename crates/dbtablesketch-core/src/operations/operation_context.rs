@@ -4,6 +4,7 @@
 
 use std::collections::HashSet;
 
+use crate::clipboard::ClipboardPayload;
 use crate::dialect_conversion::DialectChangeReport;
 use crate::editing::ChangeRecorder;
 use crate::model::{Diagram, Id};
@@ -71,4 +72,8 @@ pub struct OperationContext<'run> {
     /// Ids for objects the core creates itself (pasted copies). A redo gets the same ids again,
     /// so later history entries that name those objects still find them.
     pub new_id: &'run mut dyn FnMut() -> Id,
+    /// A paste payload the caller has already read (`import.apply`'s parsed import), which the
+    /// batch's `objects.paste` uses in place of reading its `json` text. None for every other
+    /// batch, a redo included: the recorded operation's text gives the same paste.
+    pub prepared_paste: Option<&'run ClipboardPayload>,
 }

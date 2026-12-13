@@ -1,8 +1,11 @@
 //! File bytes in a message. The protocol sends them as `ArrayBuffer`s (`bytes`, `base`, `other`),
 //! which JSON cannot hold, so inside the core's JSON messages they are one marker object,
-//! `{ "$bytes": [72, 105] }`, a list of byte values. The caller turns that into what its transport
+//! `{ "$bytes": "Hi" }`: a string with one character per byte, each from U+0000 to U+00FF (the
+//! byte's value as the character's code point). One string is one allocation, where a list of byte
+//! values (`{ "$bytes": [72, 105] }`, still read) is one JSON value per byte: `serialize` of a
+//! 7 MiB diagram made 7 million of them. The caller turns the marker into what its transport
 //! carries: the native harness writes base64 on the pipe (`{ "$bytes": "SGk=" }`), and the WASM
-//! build (CR-04) can hand the bytes over as they are. The core itself never encodes base64.
+//! build hands the bytes over beside the JSON. The core itself never encodes base64.
 
 use serde::{Deserialize, Deserializer, de};
 use serde_json::{Value, json};
@@ -15,27 +18,41 @@ pub const BYTES_MARKER: &str = "$bytes";
 pub struct Bytes(pub Vec<u8>);
 
 impl Bytes {
-    /// The bytes in a marker object, or `None` when the value is not one.
+    /// The bytes in a marker object (its string or its list of byte values), or `None` when the
+    /// value is not one.
     pub fn from_json(value: &Value) -> Option<Self> {
         let object = value.as_object()?;
         if object.len() != 1 {
             return None;
         }
-        let byte_values = object.get(BYTES_MARKER)?.as_array()?;
-        byte_values
-            .iter()
-            .map(|byte_value| {
-                byte_value
-                    .as_u64()
-                    .and_then(|number| u8::try_from(number).ok())
-            })
-            .collect::<Option<Vec<u8>>>()
-            .map(Bytes)
+        match object.get(BYTES_MARKER)? {
+            Value::String(byte_text) => byte_text
+                .chars()
+                .map(|character| u8::try_from(u32::from(character)).ok())
+                .collect::<Option<Vec<u8>>>()
+                .map(Bytes),
+            Value::Array(byte_values) => byte_values
+                .iter()
+                .map(|byte_value| {
+                    byte_value
+                        .as_u64()
+                        .and_then(|number| u8::try_from(number).ok())
+                })
+                .collect::<Option<Vec<u8>>>()
+                .map(Bytes),
+            _ => None,
+        }
     }
 
-    /// The marker object holding these bytes.
+    /// The marker object holding these bytes, as a string of one character per byte.
     pub fn into_json(self) -> Value {
-        json!({ BYTES_MARKER: self.0 })
+        Self::marker_of(&self.0)
+    }
+
+    /// The marker object holding a copy of `bytes`, as a string of one character per byte.
+    pub fn marker_of(bytes: &[u8]) -> Value {
+        let byte_text: String = bytes.iter().map(|&byte| char::from(byte)).collect();
+        json!({ BYTES_MARKER: byte_text })
     }
 }
 
@@ -56,14 +73,37 @@ mod tests {
     #[test]
     fn bytes_round_trip_through_the_marker() {
         let value = Bytes(b"Hi".to_vec()).into_json();
-        assert_eq!(value, json!({ "$bytes": [72, 105] }));
+        assert_eq!(value, json!({ "$bytes": "Hi" }));
         assert_eq!(Bytes::from_json(&value), Some(Bytes(b"Hi".to_vec())));
+    }
+
+    #[test]
+    fn every_byte_value_round_trips_through_the_string_marker() {
+        let every_byte: Vec<u8> = (0..=255).collect();
+        let value = Bytes(every_byte.clone()).into_json();
+        assert_eq!(Bytes::from_json(&value), Some(Bytes(every_byte)));
+        // Bytes that are not text in UTF-8 still read back as they were.
+        let not_utf8 = vec![0xff, 0xfe, 0x00, 0xc3];
+        assert_eq!(
+            Bytes::from_json(&Bytes(not_utf8.clone()).into_json()),
+            Some(Bytes(not_utf8))
+        );
+    }
+
+    #[test]
+    fn the_list_of_byte_values_is_still_read() {
+        assert_eq!(
+            Bytes::from_json(&json!({ "$bytes": [72, 105] })),
+            Some(Bytes(b"Hi".to_vec()))
+        );
     }
 
     #[test]
     fn other_values_are_not_bytes() {
         assert_eq!(Bytes::from_json(&json!("Hi")), None);
         assert_eq!(Bytes::from_json(&json!({ "$bytes": [300] })), None);
+        assert_eq!(Bytes::from_json(&json!({ "$bytes": "\u{100}" })), None);
+        assert_eq!(Bytes::from_json(&json!({ "$bytes": 7 })), None);
         assert_eq!(
             Bytes::from_json(&json!({ "$bytes": [1], "other": 2 })),
             None
