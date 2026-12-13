@@ -6,8 +6,6 @@
 
 mod common;
 
-use std::collections::HashMap;
-use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -17,12 +15,15 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::time::{Duration, Instant};
 
-use common::{fresh_data_folder, test_setup_token, valid_password};
+use common::{
+    TestDatabaseKind, fresh_data_folder, test_database, test_setup_token, valid_password,
+};
 use dbtablesketch_server::assets::{AppAssets, EmbeddedApp, INDEX_FILE};
-use dbtablesketch_server::config::{SETTING_DEFINITIONS, load_settings};
-use dbtablesketch_server::infrastructure::db::{SQLITE_MIGRATOR, open_sqlite_database};
+use dbtablesketch_server::config::SETTING_DEFINITIONS;
+use dbtablesketch_server::infrastructure::db::{POSTGRES_MIGRATOR, SQLITE_MIGRATOR};
 use dbtablesketch_server::routes::APP_NOT_BUILT_MESSAGE;
 use serde_json::Value;
+use serde_json::json;
 
 /// How long the binary may take to open its database and listen.
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(30);
@@ -424,46 +425,82 @@ fn sv_07_8_the_startup_line_names_the_sqlite_database_and_its_file() {
     );
 }
 
+// AC: SV-07.2
+// AC: SV-07.8
+#[tokio::test]
+async fn sv_07_2_the_binary_serves_on_the_test_database_and_names_it_without_its_password() {
+    let database = test_database("binary-test-database").await;
+    database.database.close().await;
+    let mut command = server_command();
+    command
+        .args(["--host", "127.0.0.1", "--port", &free_port().to_string()])
+        .envs(database.binary_environment());
+    let server = RunningServer::start(command);
+
+    let expected_kind = match database.kind() {
+        TestDatabaseKind::Sqlite => "sqlite",
+        TestDatabaseKind::Postgres => "postgres",
+    };
+    assert_eq!(server.startup_line["database"], expected_kind);
+    assert_eq!(server.startup_line["database_address"], database.address());
+    assert_health_answers(server.address);
+    assert_first_run_redirect(server.address);
+    let setup = http_post_json(
+        server.address,
+        "/api/setup",
+        &json!({ "name": "Ada Lovelace", "email": "ada@example.com", "password": valid_password() }),
+    );
+    assert_eq!(setup.status, 201, "setup body: {}", setup.body);
+    let log_lines = server.startup_log_lines();
+    if let Some(database_password) = database.database_password() {
+        for log_line in std::iter::once(&server.startup_line).chain(&log_lines) {
+            assert!(
+                !log_line.to_string().contains(&database_password),
+                "a log line holds the database password"
+            );
+        }
+    }
+}
+
 // AC: SV-07.3
 #[tokio::test]
 async fn sv_07_3_a_database_migrated_by_a_newer_version_stops_the_binary_with_exit_1() {
-    let data_folder = fresh_data_folder("binary-newer-database");
-    let settings = load_settings(
-        ["dbtablesketch", "--data-dir", path_text(&data_folder)].map(OsString::from),
-        &HashMap::new(),
-    )
-    .expect("the settings load");
-    let database = open_sqlite_database(&settings)
-        .await
-        .expect("the app database opens");
-    sqlx::query(
-        "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) \
-         VALUES (9999, 'from a newer version', TRUE, x'00', 0)",
-    )
-    .execute(database.writer())
-    .await
-    .expect("the newer migration's row is written");
-    database.close().await;
+    let database = test_database("binary-newer-database").await;
+    let (newer_migration_row, migrator) = match database.kind() {
+        TestDatabaseKind::Sqlite => (
+            "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) \
+             VALUES (9999, 'from a newer version', TRUE, x'00', 0)",
+            &SQLITE_MIGRATOR,
+        ),
+        TestDatabaseKind::Postgres => (
+            "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) \
+             VALUES (9999, 'from a newer version', TRUE, decode('00', 'hex'), 0)",
+            &POSTGRES_MIGRATOR,
+        ),
+    };
+    assert_eq!(database.execute(newer_migration_row, &[]).await, 1);
+    database.database.close().await;
 
     let mut command = server_command();
     command
-        .args([
-            "--host",
-            "127.0.0.1",
-            "--port",
-            &free_port().to_string(),
-            "--data-dir",
-            path_text(&data_folder),
-        ])
+        .args(["--host", "127.0.0.1", "--port", &free_port().to_string()])
+        .envs(database.binary_environment())
         .stderr(Stdio::piped());
     let output = command.output().expect("the binary runs");
 
     assert_eq!(output.status.code(), Some(1));
-    let newest_known = SQLITE_MIGRATOR
+    let newest_known = migrator
         .iter()
         .max_by_key(|migration| migration.version)
         .expect("the build has migrations");
     let error_text = String::from_utf8_lossy(&output.stderr);
+    let log_text = String::from_utf8_lossy(&output.stdout);
+    if let Some(database_password) = database.database_password() {
+        assert!(
+            !error_text.contains(&database_password) && !log_text.contains(&database_password),
+            "the output holds the database password"
+        );
+    }
     assert!(
         error_text.contains(&format!(
             "was migrated by a newer version of DBTableSketch (migration 9999); \
@@ -472,7 +509,6 @@ async fn sv_07_3_a_database_migrated_by_a_newer_version_stops_the_binary_with_ex
         )),
         "stderr: {error_text}"
     );
-    let log_text = String::from_utf8_lossy(&output.stdout);
     assert!(
         !log_text.contains(STARTUP_MESSAGE),
         "the binary listened: {log_text}"

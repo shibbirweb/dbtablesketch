@@ -1,7 +1,8 @@
 //! The app database's migrations (SV-07.1, SV-07.3, SV-07.4): the SQLite file a first start
 //! creates, each migration in a transaction, a second start applying none, a database migrated by
 //! a newer version refused, and the two migration folders holding the same versions and names.
-//! These run on SQLite; part 4's CI job runs the PostgreSQL halves.
+//! The second start and the newer database run on SQLite, or on PostgreSQL when
+//! `DBTABLESKETCH_TEST_DATABASE_URL` is set; the first start's file is SQLite's own.
 
 mod common;
 
@@ -12,13 +13,14 @@ use std::path::{Path, PathBuf};
 use dbtablesketch_server::config::{LogFormat, LogLevel, Settings};
 use dbtablesketch_server::infrastructure::db::{
     DATABASE_FILE_NAME, DatabaseError, POSTGRES_MIGRATOR, SQLITE_MIGRATOR, SqliteDatabase,
-    open_sqlite_database,
+    open_app_database, open_sqlite_database,
 };
 use sqlx::migrate::Migrator;
 
-use common::fresh_data_folder;
+use common::{TestDatabase, TestDatabaseKind, fresh_data_folder, test_database};
 
 /// A version no build of DBTableSketch has yet, standing for a migration a newer version added.
+/// The statements that write it below hold it as written.
 const NEWER_MIGRATION_VERSION: i64 = 9999;
 
 fn settings_for(data_dir: PathBuf) -> Settings {
@@ -43,6 +45,31 @@ fn migrator_versions(migrator: &Migrator) -> Vec<i64> {
 
 /// One row of `_sqlx_migrations`: version, name, when and how long it ran, and its checksum.
 type AppliedMigrationRow = (i64, String, String, Vec<u8>, i64);
+
+/// The migrations the test database's kind applies.
+fn migrator_of(database: &TestDatabase) -> &'static Migrator {
+    match database.kind() {
+        TestDatabaseKind::Sqlite => &SQLITE_MIGRATOR,
+        TestDatabaseKind::Postgres => &POSTGRES_MIGRATOR,
+    }
+}
+
+/// Every row of `_sqlx_migrations` as text, in version order: version, name, when and how long it
+/// ran, and its checksum in hex.
+async fn applied_migration_texts(database: &TestDatabase) -> Vec<Vec<String>> {
+    let sql = match database.kind() {
+        TestDatabaseKind::Sqlite => {
+            "SELECT CAST(version AS TEXT), description, CAST(installed_on AS TEXT), \
+             hex(checksum), CAST(execution_time AS TEXT) FROM _sqlx_migrations ORDER BY version"
+        }
+        TestDatabaseKind::Postgres => {
+            "SELECT CAST(version AS TEXT), description, CAST(installed_on AS TEXT), \
+             encode(checksum, 'hex'), CAST(execution_time AS TEXT) FROM _sqlx_migrations \
+             ORDER BY version"
+        }
+    };
+    database.text_rows(sql, &[]).await
+}
 
 async fn applied_migration_rows(database: &SqliteDatabase) -> Vec<AppliedMigrationRow> {
     sqlx::query_as(
@@ -138,20 +165,13 @@ fn sv_07_3_every_migration_runs_in_a_transaction() {
 // AC: SV-07.3
 #[tokio::test]
 async fn sv_07_3_a_second_start_applies_no_migration() {
-    let settings = settings_for(fresh_data_folder("migrations-second-start"));
-    let database = open_sqlite_database(&settings)
-        .await
-        .expect("the app database opens");
-    let first_rows = applied_migration_rows(&database).await;
-    database.close().await;
+    let mut database = test_database("migrations-second-start").await;
+    let first_rows = applied_migration_texts(&database).await;
 
-    let reopened = open_sqlite_database(&settings)
-        .await
-        .expect("the app database opens again");
-    let second_rows = applied_migration_rows(&reopened).await;
-    reopened.close().await;
+    database.reopen().await;
+    let second_rows = applied_migration_texts(&database).await;
 
-    assert_eq!(first_rows.len(), SQLITE_MIGRATOR.iter().count());
+    assert_eq!(first_rows.len(), migrator_of(&database).iter().count());
     assert_eq!(
         second_rows, first_rows,
         "the second start applied a migration again"
@@ -161,25 +181,25 @@ async fn sv_07_3_a_second_start_applies_no_migration() {
 // AC: SV-07.3
 #[tokio::test]
 async fn sv_07_3_a_database_migrated_by_a_newer_version_is_refused() {
-    let settings = settings_for(fresh_data_folder("migrations-newer-database"));
-    let database = open_sqlite_database(&settings)
-        .await
-        .expect("the app database opens");
-    sqlx::query(
-        "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) \
-         VALUES (?, 'from a newer version', TRUE, x'00', 0)",
-    )
-    .bind(NEWER_MIGRATION_VERSION)
-    .execute(database.writer())
-    .await
-    .expect("the newer migration's row is written");
-    database.close().await;
+    let database = test_database("migrations-newer-database").await;
+    let newer_migration_row = match database.kind() {
+        TestDatabaseKind::Sqlite => {
+            "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) \
+             VALUES (9999, 'from a newer version', TRUE, x'00', 0)"
+        }
+        TestDatabaseKind::Postgres => {
+            "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) \
+             VALUES (9999, 'from a newer version', TRUE, decode('00', 'hex'), 0)"
+        }
+    };
+    assert_eq!(database.execute(newer_migration_row, &[]).await, 1);
+    database.database.close().await;
 
-    let error = match open_sqlite_database(&settings).await {
+    let error = match open_app_database(&database.settings).await {
         Ok(_) => panic!("a database migrated by a newer version opened"),
         Err(error) => error,
     };
-    let newest_known = SQLITE_MIGRATOR
+    let newest_known = migrator_of(&database)
         .iter()
         .max_by_key(|migration| migration.version)
         .expect("the build has migrations");
@@ -199,12 +219,20 @@ async fn sv_07_3_a_database_migrated_by_a_newer_version_is_refused() {
     let message = error.to_string();
     assert!(
         message.contains(&format!(
-            "was migrated by a newer version of DBTableSketch (migration {NEWER_MIGRATION_VERSION}); \
+            "the app database {} was migrated by a newer version of DBTableSketch (migration {NEWER_MIGRATION_VERSION}); \
              this build knows migrations up to {} ({})",
-            newest_known.version, newest_known.description
+            database.address(),
+            newest_known.version,
+            newest_known.description
         )),
         "message: {message}"
     );
+    if let Some(database_password) = database.database_password() {
+        assert!(
+            !message.contains(&database_password),
+            "the message holds the database password"
+        );
+    }
 }
 
 // AC: SV-07.4

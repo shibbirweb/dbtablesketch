@@ -1,7 +1,8 @@
 //! Secrets stay out of answers and logs (SV-04.6): setup, sign-in, a failed sign-in and the rest
-//! of the session endpoints run over the real router, a real SQLite file and the argon2id hasher,
+//! of the session endpoints run over the real router, a real database (SQLite, or PostgreSQL when
+//! `DBTABLESKETCH_TEST_DATABASE_URL` is set) and the argon2id hasher,
 //! with every log line at `trace` captured from every thread. No response body and no log line
-//! may hold the password, its hash, a session token or the setup token. No assertion message
+//! may hold the password, its hash, a session token, the setup token or the database's password. No assertion message
 //! prints a secret: a failure names which secret and where.
 
 mod common;
@@ -16,10 +17,9 @@ use axum::http::header::{CONTENT_TYPE, COOKIE, SET_COOKIE};
 use axum::http::{Request, StatusCode};
 use axum::response::Response;
 use dbtablesketch_server::build_router;
-use dbtablesketch_server::config::{LogFormat, LogLevel, Settings};
+use dbtablesketch_server::config::{LogFormat, LogLevel};
 use dbtablesketch_server::features::auth::cookie::SESSION_COOKIE_NAME;
 use dbtablesketch_server::features::auth::setup_service::SetupToken;
-use dbtablesketch_server::infrastructure::db::{SqliteDatabase, open_sqlite_database};
 use dbtablesketch_server::logging::{REQUEST_LOG_TARGET, log_subscriber};
 use dbtablesketch_server::state::AppState;
 use http_body_util::BodyExt;
@@ -27,7 +27,7 @@ use serde_json::json;
 use tower::ServiceExt;
 use tracing_subscriber::fmt::MakeWriter;
 
-use common::{fixture_assets, fresh_data_folder, test_password, test_setup_token, valid_password};
+use common::{TestDatabase, test_database, test_password, test_setup_token, valid_password};
 
 /// Every log line written while the test runs, from any thread.
 #[derive(Clone, Default)]
@@ -64,32 +64,19 @@ impl<'writer> MakeWriter<'writer> for CapturedLogs {
     }
 }
 
-/// A server over a fresh SQLite file with the argon2id hasher and a setup token, which keeps
+/// A server over a fresh app database with the argon2id hasher and a setup token, which keeps
 /// every answer's body.
 struct TestServer {
-    database: SqliteDatabase,
+    database: TestDatabase,
     state: AppState,
     bodies: Mutex<Vec<String>>,
 }
 
 impl TestServer {
     async fn start(setup_token: &str) -> Self {
-        let settings = Settings {
-            host: IpAddr::V4(Ipv4Addr::LOCALHOST),
-            port: 8080,
-            public_url: None,
-            setup_token: None,
-            trust_proxy: false,
-            data_dir: fresh_data_folder("secrets"),
-            database_url: None,
-            database_connect_seconds: 30,
-            log_format: LogFormat::Text,
-            log_level: LogLevel::Trace,
-        };
-        let database = open_sqlite_database(&settings)
-            .await
-            .expect("the app database opens");
-        let state = AppState::with_database(fixture_assets(), database.clone())
+        let database = test_database("secrets").await;
+        let state = database
+            .state()
             .with_setup_token(Some(SetupToken::new(setup_token)));
         Self {
             database,
@@ -141,10 +128,9 @@ impl TestServer {
     }
 
     async fn stored_password_hash(&self) -> String {
-        sqlx::query_scalar("SELECT password_hash FROM users")
-            .fetch_one(self.database.writer())
+        self.database
+            .text("SELECT password_hash FROM users", &[])
             .await
-            .expect("the admin is stored")
     }
 }
 
@@ -323,4 +309,8 @@ async fn no_answer_or_log_line_holds_a_password_its_hash_or_a_token() {
         &logs,
     );
     assert_nowhere("setup token", &setup_token, &bodies, &logs);
+    // SV-07.8: on PostgreSQL the URL can hold a password.
+    if let Some(database_password) = server.database.database_password() {
+        assert_nowhere("database password", &database_password, &bodies, &logs);
+    }
 }

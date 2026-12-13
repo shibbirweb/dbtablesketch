@@ -17,9 +17,7 @@ use dbtablesketch_server::config::{
 };
 use dbtablesketch_server::features::accounts::reset_password::PasswordResetService;
 use dbtablesketch_server::features::auth::setup_service::SetupToken;
-use dbtablesketch_server::infrastructure::db::{
-    DatabaseLocation, SqliteDatabase, open_postgres_database, open_sqlite_database,
-};
+use dbtablesketch_server::infrastructure::db::{AppDatabase, DatabaseLocation, open_app_database};
 use dbtablesketch_server::logging::log_subscriber;
 use dbtablesketch_server::state::AppState;
 use dbtablesketch_server::{SHUTDOWN_GRACE_PERIOD, ServeOutcome, build_router, serve};
@@ -31,9 +29,6 @@ const STARTUP_MESSAGE: &str = "listening";
 /// The startup warning while no user exists and no setup token is set (SV-03.6).
 const NO_SETUP_TOKEN_WARNING: &str =
     "No setup token is set: anyone who can reach this server can set it up.";
-
-/// What the binary says after reaching PostgreSQL, until the PostgreSQL ports are built (SV-07).
-const POSTGRES_NOT_FINISHED_MESSAGE: &str = "PostgreSQL support is not finished in this build.";
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -80,7 +75,7 @@ async fn main() -> ExitCode {
 /// Opens the database, listens and serves until the shutdown signal. An error is the message the
 /// binary prints before it exits with code 1.
 async fn run(settings: &Settings) -> Result<(), String> {
-    let database = open_app_database(settings).await?;
+    let database = open_database(settings).await?;
     let setup_token = settings
         .setup_token
         .as_ref()
@@ -132,19 +127,10 @@ async fn run(settings: &Settings) -> Result<(), String> {
 /// Opens the app database the settings name (SV-07.2): the SQLite file, or PostgreSQL after
 /// waiting for it to answer (SV-07.7). An error is the message the binary prints before it exits
 /// with code 1; none holds a database password.
-async fn open_app_database(settings: &Settings) -> Result<SqliteDatabase, String> {
-    match DatabaseLocation::from_settings(settings) {
-        DatabaseLocation::SqliteFile(_) => open_sqlite_database(settings)
-            .await
-            .map_err(|error| error.to_string()),
-        DatabaseLocation::Postgres(postgres_url) => {
-            let database = open_postgres_database(&postgres_url, settings.database_connect_wait())
-                .await
-                .map_err(|error| error.to_string())?;
-            database.close().await;
-            Err(POSTGRES_NOT_FINISHED_MESSAGE.to_owned())
-        }
-    }
+async fn open_database(settings: &Settings) -> Result<AppDatabase, String> {
+    open_app_database(settings)
+        .await
+        .map_err(|error| error.to_string())
 }
 
 /// `reset-password` (SV-04.15): finds the user first, so an unknown email stops before any
@@ -154,7 +140,7 @@ async fn reset_password(
     settings: &Settings,
     arguments: &ResetPasswordArguments,
 ) -> Result<(), String> {
-    let database = open_app_database(settings).await?;
+    let database = open_database(settings).await?;
     let state = AppState::with_embedded_app(database.clone());
     let password_reset = PasswordResetService::from_ref(&state);
     let outcome = async {

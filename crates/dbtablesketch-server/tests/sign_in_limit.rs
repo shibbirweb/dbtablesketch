@@ -1,5 +1,6 @@
 //! The sign-in rate limit (SV-04.11) and the client address it counts by (SV-04.12), over the
-//! real router and a real SQLite file on a fixed clock. Each test keeps one state, so its limiter
+//! real router and a real database (SQLite, or PostgreSQL when `DBTABLESKETCH_TEST_DATABASE_URL`
+//! is set) on a fixed clock. Each test keeps one state, so its limiter
 //! sees every request. The counting hasher stands in for argon2id, so the tests can tell whether
 //! a password was checked. No assertion message prints a password or a token.
 
@@ -8,7 +9,6 @@ mod common;
 use std::io::{Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use axum::Router;
 use axum::body::Body;
@@ -18,12 +18,10 @@ use axum::http::{Request, StatusCode};
 use axum::response::Response;
 use axum::routing::get;
 use dbtablesketch_server::build_router;
-use dbtablesketch_server::config::{LogFormat, LogLevel, Settings};
 use dbtablesketch_server::features::auth::client_address::{ClientAddress, FORWARDED_FOR_HEADER};
 use dbtablesketch_server::features::auth::sign_in_limit::{
     FAILED_SIGN_INS_PER_ADDRESS, FAILED_SIGN_INS_PER_EMAIL,
 };
-use dbtablesketch_server::infrastructure::db::open_sqlite_database;
 use dbtablesketch_server::serve;
 use dbtablesketch_server::state::AppState;
 use http_body_util::BodyExt;
@@ -33,12 +31,9 @@ use tokio::net::TcpListener;
 use tower::ServiceExt;
 
 use common::{
-    CountingPasswordHasher, FixedClock, fixed_now, fixture_assets, fixture_state,
-    fresh_data_folder, test_password, valid_password,
+    CountingPasswordHasher, FixedClock, TestDatabase, fixed_now, fixture_state, test_database,
+    test_password, valid_password,
 };
-
-/// A unique data folder name per database the tests open.
-static DATABASE_COUNT: AtomicUsize = AtomicUsize::new(0);
 
 /// The instance admin every test sets up.
 const ADMIN_EMAIL: &str = "ada@example.com";
@@ -53,9 +48,12 @@ const OTHER_CONNECTION_ADDRESS: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 20)
 const FORWARDED_ADDRESS: &str = "198.51.100.1";
 const OTHER_FORWARDED_ADDRESS: &str = "198.51.100.2";
 
-/// A server over a fresh SQLite file with its admin set up, and the one state every request
+/// A server over a fresh app database with its admin set up, and the one state every request
 /// shares, so the limiter counts across requests.
 struct TestServer {
+    /// Kept so the database lives as long as the server.
+    #[expect(dead_code, reason = "only held, so the test's database is not dropped early")]
+    database: TestDatabase,
     state: AppState,
     clock: Arc<FixedClock>,
     password_hasher: Arc<CountingPasswordHasher>,
@@ -63,31 +61,16 @@ struct TestServer {
 
 impl TestServer {
     async fn start(test_name: &str, trust_proxy: bool) -> Self {
-        let database_number = DATABASE_COUNT.fetch_add(1, Ordering::SeqCst);
-        let data_dir = fresh_data_folder(&format!("sign-in-limit-{test_name}-{database_number}"));
-        let settings = Settings {
-            host: IpAddr::V4(Ipv4Addr::LOCALHOST),
-            port: 8080,
-            public_url: None,
-            setup_token: None,
-            trust_proxy,
-            data_dir,
-            database_url: None,
-            database_connect_seconds: 30,
-            log_format: LogFormat::Text,
-            log_level: LogLevel::Info,
-        };
-        let database = open_sqlite_database(&settings)
-            .await
-            .expect("the app database opens");
+        let database = test_database(&format!("sign-in-limit-{test_name}")).await;
         let clock = Arc::new(FixedClock::default());
         let password_hasher = Arc::new(CountingPasswordHasher::default());
         let state = AppState {
             clock: clock.clone(),
             password_hasher: password_hasher.clone(),
-            ..AppState::with_database(fixture_assets(), database).with_trust_proxy(trust_proxy)
+            ..database.state().with_trust_proxy(trust_proxy)
         };
         let server = Self {
+            database,
             state,
             clock,
             password_hasher,

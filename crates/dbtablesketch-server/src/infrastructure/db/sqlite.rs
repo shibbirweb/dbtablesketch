@@ -8,9 +8,8 @@ use sqlx::SqlitePool;
 use sqlx::migrate::Migrator;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use time::OffsetDateTime;
-use time::format_description::well_known::Rfc3339;
 
-use super::{DatabaseError, migration_error};
+use super::{DatabaseError, migration_error, read_time, stored_time};
 use crate::config::Settings;
 use crate::error::AppError;
 use crate::features::accounts::repository::{NewUser, User, UserRepository, UserWithPasswordHash};
@@ -151,16 +150,6 @@ impl SetupState for SqliteDatabase {
             .await
             .map_err(AppError::internal)
     }
-}
-
-/// Times are stored as RFC 3339 text in UTC.
-fn stored_time(time: OffsetDateTime) -> Result<String, AppError> {
-    time.format(&Rfc3339).map_err(AppError::internal)
-}
-
-/// A time read back from its RFC 3339 text.
-fn read_time(text: &str) -> Result<OffsetDateTime, AppError> {
-    OffsetDateTime::parse(text, &Rfc3339).map_err(AppError::internal)
 }
 
 #[async_trait]

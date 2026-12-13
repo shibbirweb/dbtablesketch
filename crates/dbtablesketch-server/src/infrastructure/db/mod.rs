@@ -6,6 +6,7 @@ mod sqlite;
 
 use std::fmt;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 pub use postgres::{POSTGRES_MIGRATOR, PostgresDatabase, open_postgres_database};
 pub use sqlite::{
@@ -14,8 +15,98 @@ pub use sqlite::{
 };
 
 use sqlx::migrate::{MigrateError, Migrator};
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
 
 use crate::config::Settings;
+use crate::error::AppError;
+use crate::features::accounts::repository::UserRepository;
+use crate::features::auth::repository::{SessionRepository, SetupState};
+use crate::features::health::HealthCheck;
+
+/// The open app database as the rest of the server sees it: its ports, whichever database is
+/// behind them, and a way to close its connections. `AppState` is built from it, so handlers and
+/// services never learn which database they use.
+#[derive(Clone)]
+pub struct AppDatabase {
+    /// Whether the database answers, for `GET /api/health`.
+    pub health: Arc<dyn HealthCheck>,
+    /// Whether the first user exists.
+    pub setup: Arc<dyn SetupState>,
+    /// Where users are stored.
+    pub users: Arc<dyn UserRepository>,
+    /// Where sign-in sessions are stored.
+    pub sessions: Arc<dyn SessionRepository>,
+    connections: DatabaseConnections,
+}
+
+/// The connections an [`AppDatabase`] closes when the server stops.
+#[derive(Clone)]
+enum DatabaseConnections {
+    Sqlite(SqliteDatabase),
+    Postgres(PostgresDatabase),
+}
+
+impl AppDatabase {
+    /// Closes every connection: SQLite folds its write-ahead log back into the file first.
+    pub async fn close(&self) {
+        match &self.connections {
+            DatabaseConnections::Sqlite(database) => database.close().await,
+            DatabaseConnections::Postgres(database) => database.close().await,
+        }
+    }
+}
+
+impl From<SqliteDatabase> for AppDatabase {
+    fn from(database: SqliteDatabase) -> Self {
+        let ports = Arc::new(database.clone());
+        Self {
+            health: ports.clone(),
+            setup: ports.clone(),
+            users: ports.clone(),
+            sessions: ports,
+            connections: DatabaseConnections::Sqlite(database),
+        }
+    }
+}
+
+impl From<PostgresDatabase> for AppDatabase {
+    fn from(database: PostgresDatabase) -> Self {
+        let ports = Arc::new(database.clone());
+        Self {
+            health: ports.clone(),
+            setup: ports.clone(),
+            users: ports.clone(),
+            sessions: ports,
+            connections: DatabaseConnections::Postgres(database),
+        }
+    }
+}
+
+/// Opens the app database the settings name (SV-07.2) and applies its migrations: the SQLite
+/// file, or PostgreSQL after waiting for it to answer (SV-07.7). No error holds a database
+/// password.
+pub async fn open_app_database(settings: &Settings) -> Result<AppDatabase, DatabaseError> {
+    match DatabaseLocation::from_settings(settings) {
+        DatabaseLocation::SqliteFile(_) => Ok(open_sqlite_database(settings).await?.into()),
+        DatabaseLocation::Postgres(postgres_url) => Ok(open_postgres_database(
+            &postgres_url,
+            settings.database_connect_wait(),
+        )
+        .await?
+        .into()),
+    }
+}
+
+/// Times are stored as RFC 3339 text in UTC, in both databases.
+fn stored_time(time: OffsetDateTime) -> Result<String, AppError> {
+    time.format(&Rfc3339).map_err(AppError::internal)
+}
+
+/// A time read back from its RFC 3339 text.
+fn read_time(text: &str) -> Result<OffsetDateTime, AppError> {
+    OffsetDateTime::parse(text, &Rfc3339).map_err(AppError::internal)
+}
 
 /// The schemes of a PostgreSQL database setting.
 pub const POSTGRES_URL_PREFIXES: [&str; 2] = ["postgres://", "postgresql://"];

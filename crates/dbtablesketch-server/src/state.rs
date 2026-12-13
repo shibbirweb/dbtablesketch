@@ -12,7 +12,7 @@ use crate::features::auth::setup_service::SetupToken;
 use crate::features::auth::sign_in_limit::SignInLimiter;
 use crate::features::health::HealthCheck;
 use crate::infrastructure::argon2_hasher::Argon2PasswordHasher;
-use crate::infrastructure::db::SqliteDatabase;
+use crate::infrastructure::db::AppDatabase;
 use crate::infrastructure::system_clock::SystemClock;
 
 /// What the handlers share, cloned into each request. The ports are `Arc<dyn Trait + Send + Sync>`
@@ -45,18 +45,18 @@ pub struct AppState {
 }
 
 impl AppState {
-    /// The state over an open app database, with the given app files, the argon2id hasher and the
-    /// system clock.
-    pub fn with_database(assets: Arc<dyn AppAssets>, database: SqliteDatabase) -> Self {
-        let database = Arc::new(database);
+    /// The state over an open app database (SQLite or PostgreSQL, through the same ports), with the
+    /// given app files, the argon2id hasher and the system clock.
+    pub fn with_database(assets: Arc<dyn AppAssets>, database: impl Into<AppDatabase>) -> Self {
+        let database = database.into();
         Self {
             assets,
-            health: database.clone(),
-            setup: Arc::new(RememberedSetupState::new(database.clone())),
-            users: database.clone(),
+            health: database.health,
+            setup: Arc::new(RememberedSetupState::new(database.setup)),
+            users: database.users,
             password_hasher: Arc::new(Argon2PasswordHasher::default()),
             clock: Arc::new(SystemClock),
-            sessions: database,
+            sessions: database.sessions,
             public_url: None,
             setup_token: None,
             sign_in_limiter: Arc::new(SignInLimiter::default()),
@@ -94,7 +94,7 @@ impl AppState {
     }
 
     /// The state the binary runs with: the open app database and the app's build embedded in it.
-    pub fn with_embedded_app(database: SqliteDatabase) -> Self {
+    pub fn with_embedded_app(database: impl Into<AppDatabase>) -> Self {
         Self::with_database(Arc::new(EmbeddedApp::new()), database)
     }
 }
