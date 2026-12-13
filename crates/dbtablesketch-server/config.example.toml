@@ -13,6 +13,18 @@
 # Environment variable: DBTABLESKETCH_PORT. Default: 8080.
 # port = 8080
 
+# The address people open the server at (http:// or https://); https:// makes the session cookie Secure.
+# Environment variable: DBTABLESKETCH_PUBLIC_URL. Default: not set, so the session cookie has no Secure.
+# public_url = "https://dbtablesketch.example.com"
+
+# A secret first-run setup asks for, so only people who know it can create the admin.
+# Environment variable: DBTABLESKETCH_SETUP_TOKEN. Default: not set, so setup needs no token.
+# setup_token = "a-long-random-secret"
+
+# Whether this server is behind a reverse proxy that sets X-Forwarded-For: true or false.
+# Environment variable: DBTABLESKETCH_TRUST_PROXY. Default: false.
+# trust_proxy = false
+
 # The data folder, created when missing: the app database and everything else the server keeps.
 # Environment variable: DBTABLESKETCH_DATA_DIR. Default: data.
 # data_dir = "data"

@@ -5,6 +5,7 @@
 //! the rules; ports are traits; adapters live in `infrastructure/`.
 
 use std::future::Future;
+use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -30,7 +31,7 @@ use crate::state::AppState;
 
 /// The whole server: every path with its state, wrapped in the common layers.
 pub fn build_router(state: AppState) -> Router {
-    with_common_layers(routes::app_routes().with_state(state))
+    with_common_layers(routes::app_routes(&state).with_state(state))
 }
 
 /// Wraps a router in the layers every response goes through: gzip or brotli when the request asks
@@ -66,6 +67,7 @@ pub enum ServeOutcome {
 
 /// Serves `router` on `listener` until `shutdown_signal` completes, then stops accepting
 /// connections and waits up to [`SHUTDOWN_GRACE_PERIOD`] for the requests in flight (SV-01.9).
+/// Each request carries its connection's address, the client address of SV-04.12.
 pub async fn serve<Signal>(
     listener: TcpListener,
     router: Router,
@@ -76,7 +78,11 @@ where
 {
     let shutdown_started = Arc::new(Notify::new());
     let shutdown_notifier = Arc::clone(&shutdown_started);
-    let server = axum::serve(listener, router).with_graceful_shutdown(async move {
+    let server = axum::serve(
+        listener,
+        router.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(async move {
         shutdown_signal.await;
         // `notify_one` keeps the wake-up when nobody waits yet, so the grace timer never misses it.
         shutdown_notifier.notify_one();

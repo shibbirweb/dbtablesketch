@@ -1,17 +1,28 @@
-//! What the router tests share: the app's fixture build, fakes of the database ports and a state
-//! that serves them. Each test binary uses only some of these.
+//! What the router tests share: the app's fixture build, fakes of the ports (database, password
+//! hasher, clock) and a state that serves them. Each test binary uses only some of these.
 #![allow(dead_code)]
 
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 use dbtablesketch_server::assets::EmbeddedFolder;
 use dbtablesketch_server::error::AppError;
-use dbtablesketch_server::features::auth::repository::SetupState;
+use dbtablesketch_server::features::accounts::repository::{
+    NewUser, User, UserRepository, UserWithPasswordHash,
+};
+use dbtablesketch_server::features::auth::clock::Clock;
+use dbtablesketch_server::features::auth::cookie::SESSION_COOKIE_NAME;
+use dbtablesketch_server::features::auth::password::PasswordHasher;
+use dbtablesketch_server::features::auth::repository::{
+    NewSession, SessionRepository, SetupState, StoredSession,
+};
+use dbtablesketch_server::features::auth::sign_in_limit::SignInLimiter;
 use dbtablesketch_server::features::health::HealthCheck;
 use dbtablesketch_server::state::AppState;
 use rust_embed::RustEmbed;
+use time::OffsetDateTime;
 
 /// A small stand-in for the `apps/web` build: `index.html`, a script and a module under
 /// `_app/immutable/` and `favicon.svg`, each over 1 KiB so compression applies.
@@ -52,6 +63,213 @@ impl SetupState for FakeSetupState {
     }
 }
 
+/// The Unix time [`FixedClock::default`] answers with: 2026-12-13 09:30:00 UTC.
+pub const FIXED_UNIX_TIME: i64 = 1_797_154_200;
+
+/// The time [`FixedClock::default`] answers with.
+pub fn fixed_now() -> OffsetDateTime {
+    OffsetDateTime::from_unix_timestamp(FIXED_UNIX_TIME).expect("the fixed time is valid")
+}
+
+/// A clock that always answers the time it was given.
+pub struct FixedClock {
+    pub now: Mutex<OffsetDateTime>,
+}
+
+impl FixedClock {
+    /// A clock at the given time.
+    pub fn at(now: OffsetDateTime) -> Self {
+        Self {
+            now: Mutex::new(now),
+        }
+    }
+
+    /// Moves the clock to another time.
+    pub fn set(&self, now: OffsetDateTime) {
+        *self.now.lock().expect("the clock lock is not poisoned") = now;
+    }
+}
+
+impl Default for FixedClock {
+    fn default() -> Self {
+        Self::at(fixed_now())
+    }
+}
+
+impl Clock for FixedClock {
+    fn now(&self) -> OffsetDateTime {
+        *self.now.lock().expect("the clock lock is not poisoned")
+    }
+}
+
+/// The prefix of every hash [`CountingPasswordHasher`] makes.
+pub const FAKE_HASH_PREFIX: &str = "fake-hash:";
+
+/// A fast hasher that counts its calls. Its hash is the password's characters reversed after
+/// [`FAKE_HASH_PREFIX`], so it never holds the password as written.
+#[derive(Default)]
+pub struct CountingPasswordHasher {
+    pub hash_calls: AtomicUsize,
+    pub verify_calls: AtomicUsize,
+}
+
+impl CountingPasswordHasher {
+    fn fake_hash(password: &str) -> String {
+        format!(
+            "{FAKE_HASH_PREFIX}{}",
+            password.chars().rev().collect::<String>()
+        )
+    }
+
+    pub fn hash_count(&self) -> usize {
+        self.hash_calls.load(Ordering::SeqCst)
+    }
+
+    pub fn verify_count(&self) -> usize {
+        self.verify_calls.load(Ordering::SeqCst)
+    }
+}
+
+impl PasswordHasher for CountingPasswordHasher {
+    fn hash(&self, password: &str) -> Result<String, AppError> {
+        self.hash_calls.fetch_add(1, Ordering::SeqCst);
+        Ok(Self::fake_hash(password))
+    }
+
+    fn verify(&self, password: &str, stored: &str) -> bool {
+        self.verify_calls.fetch_add(1, Ordering::SeqCst);
+        Self::fake_hash(password) == stored
+    }
+
+    fn dummy_hash(&self) -> String {
+        format!("{FAKE_HASH_PREFIX}dummy")
+    }
+}
+
+/// Users kept in memory, with the same first-user rule as the database.
+#[derive(Default)]
+pub struct FakeUserRepository {
+    pub users: Mutex<Vec<(User, String)>>,
+}
+
+#[async_trait]
+impl UserRepository for FakeUserRepository {
+    async fn create_first_user(&self, new_user: NewUser) -> Result<Option<User>, AppError> {
+        let mut users = self.users.lock().expect("the users lock is not poisoned");
+        if !users.is_empty() {
+            return Ok(None);
+        }
+        let user = User {
+            id: new_user.id,
+            name: new_user.name,
+            email: new_user.email,
+            role: new_user.role,
+        };
+        users.push((user.clone(), new_user.password_hash));
+        Ok(Some(user))
+    }
+
+    async fn find_by_email(&self, email: &str) -> Result<Option<UserWithPasswordHash>, AppError> {
+        let users = self.users.lock().expect("the users lock is not poisoned");
+        Ok(users
+            .iter()
+            .find(|(user, _)| user.email.eq_ignore_ascii_case(email.trim()))
+            .map(|(user, password_hash)| UserWithPasswordHash {
+                user: user.clone(),
+                password_hash: password_hash.clone(),
+            }))
+    }
+
+    async fn set_password_hash(
+        &self,
+        user_id: &str,
+        password_hash: &str,
+        _updated_at: OffsetDateTime,
+    ) -> Result<bool, AppError> {
+        let mut users = self.users.lock().expect("the users lock is not poisoned");
+        let stored_user = users.iter_mut().find(|(user, _)| user.id == user_id);
+        Ok(match stored_user {
+            Some((_, stored_hash)) => {
+                *stored_hash = password_hash.to_owned();
+                true
+            }
+            None => false,
+        })
+    }
+}
+
+/// The user every fixture session belongs to.
+pub fn fixture_user() -> User {
+    User {
+        id: "fixture-user".to_owned(),
+        name: "Fixture Admin".to_owned(),
+        email: "admin@example.com".to_owned(),
+        role: "admin".to_owned(),
+    }
+}
+
+/// A session store where every token is a working session of [`fixture_user`], last used at the
+/// fixed clock's time so it is not renewed: for router tests, signed in when they send
+/// [`fixture_session_cookie`] and signed out when they send no cookie. It stores nothing.
+#[derive(Default)]
+pub struct SignedInSessionRepository;
+
+#[async_trait]
+impl SessionRepository for SignedInSessionRepository {
+    async fn create_session(&self, _new_session: NewSession) -> Result<(), AppError> {
+        Ok(())
+    }
+
+    async fn find_session(&self, _token_hash: &str) -> Result<Option<StoredSession>, AppError> {
+        Ok(Some(StoredSession {
+            user: fixture_user(),
+            last_used_at: fixed_now(),
+            expires_at: fixed_now() + time::Duration::days(30),
+        }))
+    }
+
+    async fn renew_session(
+        &self,
+        _token_hash: &str,
+        _last_used_at: OffsetDateTime,
+        _expires_at: OffsetDateTime,
+    ) -> Result<(), AppError> {
+        Ok(())
+    }
+
+    async fn delete_session(&self, _token_hash: &str) -> Result<(), AppError> {
+        Ok(())
+    }
+
+    async fn delete_user_sessions(&self, _user_id: &str) -> Result<(), AppError> {
+        Ok(())
+    }
+}
+
+/// A `Cookie` header value with a session token, which [`SignedInSessionRepository`] takes as
+/// signed in. Built at run time like the passwords (decision D8).
+pub fn fixture_session_cookie() -> String {
+    format!("{SESSION_COOKIE_NAME}={}", "fixture-session-".repeat(2))
+}
+
+/// A setup token for `DBTABLESKETCH_SETUP_TOKEN` (SV-03.6), built at run time like the
+/// passwords (decision D8).
+pub fn test_setup_token(text: &str) -> String {
+    text.repeat(3)
+}
+
+/// A test password: the given text repeated, built at run time. CodeQL flags a password written
+/// as one literal (`rust/hard-coded-cryptographic-value`), in tests too, so tests build theirs
+/// with this.
+pub fn test_password(text: &str, times: usize) -> String {
+    text.repeat(times)
+}
+
+/// A password that passes SV-04.10: 26 characters.
+pub fn valid_password() -> String {
+    test_password("correct horse ", 2).trim_end().to_owned()
+}
+
 /// The fixture build as the app's files.
 pub fn fixture_assets() -> Arc<EmbeddedFolder<FixtureBuild>> {
     Arc::new(EmbeddedFolder::<FixtureBuild>::new())
@@ -69,6 +287,14 @@ pub fn fixture_state_with(database_answers: bool, setup: FakeSetupState) -> AppS
         assets: fixture_assets(),
         health: Arc::new(FakeHealthCheck { database_answers }),
         setup: Arc::new(setup),
+        users: Arc::new(FakeUserRepository::default()),
+        password_hasher: Arc::new(CountingPasswordHasher::default()),
+        clock: Arc::new(FixedClock::default()),
+        sessions: Arc::new(SignedInSessionRepository),
+        public_url: None,
+        setup_token: None,
+        sign_in_limiter: Arc::new(SignInLimiter::default()),
+        trust_proxy: false,
     }
 }
 

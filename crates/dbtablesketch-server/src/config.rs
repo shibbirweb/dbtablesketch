@@ -12,7 +12,7 @@ use std::fmt;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
-use clap::{CommandFactory, FromArgMatches, Parser};
+use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use serde::Deserialize;
 
 /// The exit code for every settings error, the same as clap's usage errors.
@@ -75,6 +75,31 @@ pub const PORT_SETTING: SettingDefinition = SettingDefinition {
     default: SettingDefault::Value("8080"),
 };
 
+/// The address people open the server at. Only an `https://` one gives the session cookie
+/// `Secure` (SV-04.4).
+pub const PUBLIC_URL_SETTING: SettingDefinition = SettingDefinition {
+    key: "public_url",
+    variable: "DBTABLESKETCH_PUBLIC_URL",
+    default: SettingDefault::Described("not set, so the session cookie has no Secure"),
+};
+
+/// The secret first-run setup asks for (SV-03.6). Without it anyone who can reach the server
+/// before setup can create its admin, which the server warns about at startup.
+pub const SETUP_TOKEN_SETTING: SettingDefinition = SettingDefinition {
+    key: "setup_token",
+    variable: "DBTABLESKETCH_SETUP_TOKEN",
+    default: SettingDefault::Described("not set, so setup needs no token"),
+};
+
+/// Whether the client address comes from the first `X-Forwarded-For` address (SV-04.12). Only
+/// for a server behind a reverse proxy that sets the header; otherwise a client could send any
+/// address and dodge the sign-in rate limit.
+pub const TRUST_PROXY_SETTING: SettingDefinition = SettingDefinition {
+    key: "trust_proxy",
+    variable: "DBTABLESKETCH_TRUST_PROXY",
+    default: SettingDefault::Value("false"),
+};
+
 /// The data folder (D2: `data` in the working directory; the Docker image sets `/data`).
 pub const DATA_DIR_SETTING: SettingDefinition = SettingDefinition {
     key: "data_dir",
@@ -104,9 +129,12 @@ pub const LOG_LEVEL_SETTING: SettingDefinition = SettingDefinition {
 };
 
 /// Every setting the file can hold, in the order `--help` lists them.
-pub const SETTING_DEFINITIONS: [SettingDefinition; 6] = [
+pub const SETTING_DEFINITIONS: [SettingDefinition; 9] = [
     HOST_SETTING,
     PORT_SETTING,
+    PUBLIC_URL_SETTING,
+    SETUP_TOKEN_SETTING,
+    TRUST_PROXY_SETTING,
     DATA_DIR_SETTING,
     DATABASE_URL_SETTING,
     LOG_FORMAT_SETTING,
@@ -120,6 +148,12 @@ pub struct Settings {
     pub host: IpAddr,
     /// The port to listen on, 1 to 65535.
     pub port: u16,
+    /// The address people open the server at (`http://` or `https://`, no trailing `/`), when set.
+    pub public_url: Option<String>,
+    /// The secret first-run setup asks for, when set (SV-03.6).
+    pub setup_token: Option<SecretSetting>,
+    /// Whether the client address comes from `X-Forwarded-For` (SV-04.12).
+    pub trust_proxy: bool,
     /// The data folder: the SQLite database and everything else the server keeps.
     pub data_dir: PathBuf,
     /// The app database's URL (`sqlite://...`); `None` means `dbtablesketch.sqlite3` in the data folder.
@@ -128,6 +162,29 @@ pub struct Settings {
     pub log_format: LogFormat,
     /// The lowest level that is logged.
     pub log_level: LogLevel,
+}
+
+/// A setting whose value is a secret: `Debug` shows `[hidden]`, so the value never reaches a log
+/// line or a test's printed output through the settings.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SecretSetting(String);
+
+impl SecretSetting {
+    /// The secret as it was set.
+    pub fn new(value: impl Into<String>) -> Self {
+        Self(value.into())
+    }
+
+    /// The value, for the one place that uses it.
+    pub fn value(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Debug for SecretSetting {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("SecretSetting([hidden])")
+    }
 }
 
 /// How log lines are written.
@@ -193,43 +250,104 @@ impl fmt::Display for SettingsError {
 
 impl std::error::Error for SettingsError {}
 
-/// The flags. Every one is optional, so the merge can tell a flag from a default.
-#[derive(Debug, Parser)]
+/// What the binary does once the settings are loaded.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ServerCommand {
+    /// No subcommand: serve the app and the API.
+    Serve,
+    /// `reset-password`: set a user's password from the terminal (SV-04.15). Never listens.
+    ResetPassword(ResetPasswordArguments),
+}
+
+/// The flags of `reset-password` (SV-04.15).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResetPasswordArguments {
+    /// The email address of the user whose password is reset, as it was given.
+    pub email: String,
+    /// Whether the new password is one line of standard input instead of two terminal prompts.
+    pub is_password_from_stdin: bool,
+}
+
+/// The settings and the command the binary runs with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Startup {
+    /// The merged and checked settings, which every command reads.
+    pub settings: Settings,
+    /// What to do with them.
+    pub command: ServerCommand,
+}
+
+/// The flags. Every one is optional, so the merge can tell a flag from a default. Every setting
+/// is global, so it can come before or after a subcommand. Not `Debug`, since it holds the setup
+/// token.
+#[derive(Parser)]
 #[command(
     name = "dbtablesketch",
     version,
-    about = "DBTableSketch server: the database diagram app and its API on one address."
+    about = "DBTableSketch server: the database diagram app and its API on one address.",
+    disable_help_subcommand = true
 )]
 struct CommandLine {
+    /// Without a subcommand the server starts.
+    #[command(subcommand)]
+    subcommand: Option<CommandLineSubcommand>,
     /// The address to listen on (an IP address).
-    #[arg(long, value_name = "ADDRESS")]
+    #[arg(long, global = true, value_name = "ADDRESS")]
     host: Option<String>,
     /// The port to listen on (1 to 65535).
-    #[arg(long, value_name = "PORT")]
+    #[arg(long, global = true, value_name = "PORT")]
     port: Option<String>,
+    /// The address people open the server at (http:// or https://); https:// makes the session cookie Secure.
+    #[arg(long, global = true, value_name = "URL")]
+    public_url: Option<String>,
+    /// A secret first-run setup asks for, so only people who know it can create the admin.
+    #[arg(long, global = true, value_name = "TOKEN")]
+    setup_token: Option<String>,
+    /// Whether this server is behind a reverse proxy that sets X-Forwarded-For: true or false.
+    #[arg(long, global = true, value_name = "BOOLEAN")]
+    trust_proxy: Option<String>,
     /// The data folder, created when missing: the app database and everything else the server keeps.
-    #[arg(long, value_name = "FOLDER")]
+    #[arg(long, global = true, value_name = "FOLDER")]
     data_dir: Option<String>,
     /// The app database's URL; only sqlite://<path> for now.
-    #[arg(long, value_name = "URL")]
+    #[arg(long, global = true, value_name = "URL")]
     database_url: Option<String>,
     /// How log lines are written: text or json (one JSON object per line).
-    #[arg(long, value_name = "FORMAT")]
+    #[arg(long, global = true, value_name = "FORMAT")]
     log_format: Option<String>,
     /// The lowest level that is logged: trace, debug, info, warn or error.
-    #[arg(long, value_name = "LEVEL")]
+    #[arg(long, global = true, value_name = "LEVEL")]
     log_level: Option<String>,
     /// A TOML settings file with any of the settings above (see config.example.toml).
-    #[arg(long, value_name = "FILE")]
+    #[arg(long, global = true, value_name = "FILE")]
     config: Option<PathBuf>,
 }
 
-/// The settings file. Unknown keys are refused before this is read (and by serde as well).
-#[derive(Debug, Default, Deserialize)]
+/// The subcommands, each reading the same settings as the server.
+#[derive(Subcommand)]
+enum CommandLineSubcommand {
+    /// Set a user's new password and sign them out everywhere: asks for it twice, or reads one
+    /// line from standard input with --password-stdin.
+    ResetPassword {
+        /// The email address of the user whose password is reset.
+        #[arg(long, value_name = "EMAIL")]
+        email: String,
+        /// Read the new password from the first line of standard input instead of asking for it.
+        #[arg(long)]
+        password_stdin: bool,
+    },
+}
+
+/// The settings file. Unknown keys are refused before this is read (and by serde as well). Not
+/// `Debug`, since it holds the setup token.
+#[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SettingsFile {
     host: Option<String>,
     port: Option<i64>,
+    public_url: Option<String>,
+    setup_token: Option<String>,
+    trust_proxy: Option<bool>,
     data_dir: Option<String>,
     database_url: Option<String>,
     log_format: Option<String>,
@@ -308,16 +426,47 @@ fn definition_for(key: &str) -> Option<SettingDefinition> {
 
 /// Loads the settings from the command line (`arguments`, the program name first), the
 /// environment (`environment`, `main` passes the process's) and the settings file, then checks
-/// every value. An empty environment variable counts as not set.
+/// every value. An empty environment variable counts as not set. A subcommand is read and left
+/// out; [`load_startup`] keeps it.
 pub fn load_settings(
     arguments: impl IntoIterator<Item = OsString>,
     environment: &HashMap<String, String>,
 ) -> Result<Settings, SettingsError> {
+    load_startup(arguments, environment).map(|startup| startup.settings)
+}
+
+/// [`load_settings`] with the command the arguments name: serving without a subcommand,
+/// `reset-password` with its flags.
+pub fn load_startup(
+    arguments: impl IntoIterator<Item = OsString>,
+    environment: &HashMap<String, String>,
+) -> Result<Startup, SettingsError> {
     let matches = command()
         .try_get_matches_from(arguments)
         .map_err(SettingsError::Usage)?;
-    let command_line = CommandLine::from_arg_matches(&matches).map_err(SettingsError::Usage)?;
+    let mut command_line = CommandLine::from_arg_matches(&matches).map_err(SettingsError::Usage)?;
+    let server_command = match command_line.subcommand.take() {
+        None => ServerCommand::Serve,
+        Some(CommandLineSubcommand::ResetPassword {
+            email,
+            password_stdin,
+        }) => ServerCommand::ResetPassword(ResetPasswordArguments {
+            email,
+            is_password_from_stdin: password_stdin,
+        }),
+    };
+    let settings = merge_settings(command_line, environment)?;
+    Ok(Startup {
+        settings,
+        command: server_command,
+    })
+}
 
+/// Each setting from the flag, the variable, the settings file or the default, checked.
+fn merge_settings(
+    command_line: CommandLine,
+    environment: &HashMap<String, String>,
+) -> Result<Settings, SettingsError> {
     let config_path = command_line
         .config
         .clone()
@@ -334,6 +483,18 @@ pub fn load_settings(
     Ok(Settings {
         host: parse_host(sources.pick_required(HOST_SETTING, command_line.host))?,
         port: parse_port(sources.pick_required(PORT_SETTING, command_line.port))?,
+        public_url: sources
+            .pick(PUBLIC_URL_SETTING, command_line.public_url)
+            .map(parse_public_url)
+            .transpose()?,
+        setup_token: sources
+            .pick(SETUP_TOKEN_SETTING, command_line.setup_token)
+            // An empty token would let a setup without one through, so it counts as not set.
+            .filter(|value| !value.text.is_empty())
+            .map(|value| SecretSetting::new(value.text)),
+        trust_proxy: parse_boolean(
+            sources.pick_required(TRUST_PROXY_SETTING, command_line.trust_proxy),
+        )?,
         data_dir: parse_data_dir(sources.pick_required(DATA_DIR_SETTING, command_line.data_dir))?,
         database_url: sources
             .pick(DATABASE_URL_SETTING, command_line.database_url)
@@ -430,6 +591,12 @@ fn read_settings_file(path: PathBuf) -> Result<FileValues, SettingsError> {
     let entries = [
         (HOST_SETTING.key, file.host),
         (PORT_SETTING.key, file.port.map(|port| port.to_string())),
+        (PUBLIC_URL_SETTING.key, file.public_url),
+        (SETUP_TOKEN_SETTING.key, file.setup_token),
+        (
+            TRUST_PROXY_SETTING.key,
+            file.trust_proxy.map(|trust_proxy| trust_proxy.to_string()),
+        ),
         (DATA_DIR_SETTING.key, file.data_dir),
         (DATABASE_URL_SETTING.key, file.database_url),
         (LOG_FORMAT_SETTING.key, file.log_format),
@@ -453,6 +620,29 @@ fn parse_port(value: SettingValue<'_>) -> Result<u16, SettingsError> {
     match value.text.parse::<u16>() {
         Ok(port) if port > 0 => Ok(port),
         _ => Err(value.invalid("a port (1 to 65535)")),
+    }
+}
+
+fn parse_public_url(value: SettingValue<'_>) -> Result<String, SettingsError> {
+    let address = value
+        .text
+        .strip_prefix("https://")
+        .or_else(|| value.text.strip_prefix("http://"));
+    let has_host = address.is_some_and(|address| {
+        let host = address.split('/').next().unwrap_or_default();
+        !host.is_empty() && !address.contains(char::is_whitespace)
+    });
+    if !has_host {
+        return Err(value.invalid("a URL that starts with http:// or https://"));
+    }
+    Ok(value.text.trim_end_matches('/').to_owned())
+}
+
+fn parse_boolean(value: SettingValue<'_>) -> Result<bool, SettingsError> {
+    match value.text.as_str() {
+        "true" => Ok(true),
+        "false" => Ok(false),
+        _ => Err(value.invalid("true or false")),
     }
 }
 

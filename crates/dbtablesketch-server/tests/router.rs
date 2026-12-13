@@ -193,7 +193,18 @@ async fn every_response_carries_the_security_headers() {
         assert_security_headers(&not_found_response);
     }
 
-    let page_response = send_get(build_router(test_state()), "/d/some-id").await;
+    let redirect_response = send_get(build_router(test_state()), "/d/some-id").await;
+    assert_eq!(redirect_response.status(), StatusCode::SEE_OTHER);
+    assert_security_headers(&redirect_response);
+
+    let page_request = Request::get("/d/some-id")
+        .header(header::COOKIE, common::fixture_session_cookie())
+        .body(Body::empty())
+        .expect("the request is valid");
+    let page_response = build_router(test_state())
+        .oneshot(page_request)
+        .await
+        .expect("the router answers");
     assert_eq!(page_response.status(), StatusCode::OK);
     assert_security_headers(&page_response);
 }

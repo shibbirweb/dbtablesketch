@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use dbtablesketch_server::config::{
-    CONFIG_SETTING, LogFormat, LogLevel, SETTING_DEFINITIONS, SETTINGS_ERROR_EXIT_CODE, Settings,
-    SettingsError, command, load_settings,
+    CONFIG_SETTING, LogFormat, LogLevel, SETTING_DEFINITIONS, SETTINGS_ERROR_EXIT_CODE,
+    SecretSetting, Settings, SettingsError, command, load_settings,
 };
 
 /// The program name and then the given flags, as `std::env::args_os` gives them.
@@ -105,6 +105,9 @@ fn sv_01_5_with_nothing_set_every_setting_takes_its_default() {
         Settings {
             host: IpAddr::V4(Ipv4Addr::LOCALHOST),
             port: 8080,
+            public_url: None,
+            setup_token: None,
+            trust_proxy: false,
             data_dir: PathBuf::from("data"),
             database_url: None,
             log_format: LogFormat::Text,
@@ -182,6 +185,17 @@ fn sv_01_6_every_other_invalid_value_names_its_setting() {
     let cases = [
         ("DBTABLESKETCH_HOST", "localhost", "an IP address"),
         ("DBTABLESKETCH_PORT", "0", "a port (1 to 65535)"),
+        (
+            "DBTABLESKETCH_PUBLIC_URL",
+            "dbtablesketch.example.com",
+            "a URL that starts with http:// or https://",
+        ),
+        (
+            "DBTABLESKETCH_PUBLIC_URL",
+            "https://",
+            "a URL that starts with http:// or https://",
+        ),
+        ("DBTABLESKETCH_TRUST_PROXY", "yes", "true or false"),
         ("DBTABLESKETCH_DATA_DIR", " ", "a folder"),
         (
             "DBTABLESKETCH_DATABASE_URL",
@@ -351,6 +365,8 @@ fn sv_01_7_config_example_toml_with_every_key_set_loads_the_defaults() {
     assert_eq!(
         settings,
         Settings {
+            public_url: Some("https://dbtablesketch.example.com".to_string()),
+            setup_token: Some(SecretSetting::new("a-long-random-secret")),
             database_url: Some("sqlite://data/dbtablesketch.sqlite3".to_string()),
             ..defaults
         }

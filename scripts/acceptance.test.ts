@@ -163,6 +163,7 @@ describe("reading", () => {
         "packages/file-format/src/file-format.test.ts",
         "apps/web/tests/e2e/columns-enums.spec.ts",
         "apps/web/tests/performance/canvas-speed.spec.ts",
+        "apps/web/tests/server/server-build.spec.ts",
         "website/tests/e2e/site.spec.ts",
         "crates/dbtablesketch-core/src/lib.rs",
       ].map(testFileSuite),
@@ -174,6 +175,7 @@ describe("reading", () => {
       "vitest",
       "playwright",
       "performance",
+      "server",
       "website",
       "rust",
     ]);
@@ -189,9 +191,13 @@ describe("reading", () => {
         junitResults(vitestReport, "test-reports/web.xml"),
         junitResults(playwrightReport, "test-reports/playwright/junit-e2e-app-0/e2e-junit.xml"),
         junitResults(playwrightReport, "test-reports/playwright/performance-junit.xml"),
+        junitResults(
+          playwrightReport,
+          "test-reports/artifacts/junit-server-e2e/server-e2e-junit.xml",
+        ),
         junitResults(rustReport, "test-reports/rust.xml"),
       ].map((results) => results[0]?.suite),
-    ).toEqual(["bun", "vitest", "playwright", "performance", "rust"]);
+    ).toEqual(["bun", "vitest", "playwright", "performance", "server", "rust"]);
   });
 
   test("DR-06.1 a cargo-nextest report is read as the rust suite", () => {

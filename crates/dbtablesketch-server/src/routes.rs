@@ -1,14 +1,21 @@
 //! The router's paths: the API under `/api/`, then everything else (the app's pages and files).
 
 use axum::Router;
-use axum::extract::{OriginalUri, State};
+use axum::extract::{FromRequestParts, OriginalUri, Request, State};
+use axum::http::StatusCode;
 use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
-use axum::http::{StatusCode, Uri};
+use axum::http::request::Parts;
+use axum::middleware;
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::get;
 
 use crate::assets::{AppFile, INDEX_FILE, cache_control_for, content_type_for};
 use crate::error::AppError;
+use crate::features::auth::auth_routes;
+use crate::features::auth::current_user::{CurrentUser, send_renewed_session_cookie};
+use crate::features::auth::guards::{
+    SIGN_IN_PAGE_PATH, refuse_cross_origin_requests, require_setup, sign_in_page_location,
+};
 use crate::features::health::health_routes;
 use crate::state::AppState;
 
@@ -19,24 +26,41 @@ const APP_FILES_FOLDER: &str = "_app/";
 /// The first-run page every page path leads to while no user exists (SV-01.8, SV-03.1).
 pub const SETUP_PAGE_PATH: &str = "/setup";
 
+/// The sign-up page (AC-01.4), open to signed-out visitors like `/login` and `/setup`.
+pub const SIGN_UP_PAGE_PATH: &str = "/sign-up";
+
+/// The start page a signed-in visitor to `/setup` is sent to (SV-03.4).
+pub const START_PAGE_PATH: &str = "/";
+
 /// The answer to a page path on a server built without the app (decision D8).
 pub const APP_NOT_BUILT_MESSAGE: &str =
     "This server was built without the app: build apps/web first.";
 
 /// Every path the server answers, before the common layers. Feature routers are merged into
 /// [`api_routes`]; every path outside `/api/` is the app's (`GET` and `HEAD`, 405 otherwise).
-pub fn app_routes() -> Router<AppState> {
+/// A renewed session's cookie goes out with any answer (SV-04.8). The guards' layers read
+/// `state`.
+pub fn app_routes(state: &AppState) -> Router<AppState> {
     Router::new()
-        .nest("/api", api_routes())
+        .nest("/api", api_routes(state))
         .fallback(get(serve_app_path))
+        .layer(middleware::from_fn(send_renewed_session_cookie))
 }
 
 /// The API, nested at `/api`: any path no endpoint takes answers 404 `not_found` (SV-01.2).
-pub fn api_routes() -> Router<AppState> {
-    let routes = Router::new().merge(health_routes());
+/// Every path, the fallback too, goes through the cross-origin check (SV-04.13) and then the
+/// setup guard (SV-03.1).
+pub fn api_routes(state: &AppState) -> Router<AppState> {
+    let routes = Router::new().merge(health_routes()).merge(auth_routes());
     #[cfg(debug_assertions)]
     let routes = routes.route(SLOW_TEST_PATH, get(slow_test_answer));
-    routes.fallback(unknown_api_path)
+    routes
+        .fallback(unknown_api_path)
+        .layer(middleware::from_fn_with_state(state.clone(), require_setup))
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            refuse_cross_origin_requests,
+        ))
 }
 
 /// A path that answers after the given number of milliseconds, so the shutdown test (SV-01.9) can
@@ -61,29 +85,72 @@ async fn unknown_api_path(OriginalUri(original_uri): OriginalUri) -> AppError {
 
 /// A path outside `/api/` (SV-01.2): the app's file at that path when there is one, a 404 for a
 /// missing file under `/_app/`, and the app's page for any other path.
-async fn serve_app_path(State(state): State<AppState>, uri: Uri) -> Response {
-    let path = uri.path().trim_start_matches('/');
+async fn serve_app_path(State(state): State<AppState>, request: Request) -> Response {
+    let (mut request_parts, _body) = request.into_parts();
+    let path = request_parts.uri.path().trim_start_matches('/');
     if let Some(file) = state.assets.file(path) {
         return file_response(path, file);
     }
     if path.starts_with(APP_FILES_FOLDER) {
         return (StatusCode::NOT_FOUND, "Not found").into_response();
     }
-    serve_page(&state, path).await
+    match page_redirect(&state, &mut request_parts).await {
+        Ok(Some(location)) => Redirect::to(&location).into_response(),
+        Ok(None) => serve_page(&state),
+        Err(error) => error.into_response(),
+    }
 }
 
-/// The app's page, which runs its own router in the browser. The one place that decides what a
-/// page path answers: a redirect to `/setup` while no user exists (except `/setup` itself), the
-/// `internal` error when that cannot be read, else `index.html`.
-async fn serve_page(state: &AppState, path: &str) -> Response {
-    let is_setup_page = path == SETUP_PAGE_PATH.trim_start_matches('/');
-    if !is_setup_page {
-        match state.setup.has_any_user().await {
-            Ok(true) => {}
-            Ok(false) => return Redirect::to(SETUP_PAGE_PATH).into_response(),
-            Err(error) => return error.into_response(),
-        }
+/// Where a page path sends the visitor instead of the app's page, if anywhere. The one place that
+/// decides it, in order: while no user exists every page but `/setup` goes to `/setup`
+/// (SV-03.1); after that `/setup` goes to `/` when signed in and to `/login` when not (SV-03.4);
+/// `/login` and `/sign-up` are open; any other page sends a signed-out visitor to
+/// `/login?next=<path>` (SV-04.14). A failing database is the `internal` error.
+async fn page_redirect(
+    state: &AppState,
+    request_parts: &mut Parts,
+) -> Result<Option<String>, AppError> {
+    let path = request_parts.uri.path().to_owned();
+    let has_any_user = state.setup.has_any_user().await?;
+    if !has_any_user {
+        let location = (path != SETUP_PAGE_PATH).then(|| SETUP_PAGE_PATH.to_owned());
+        return Ok(location);
     }
+    if path == SIGN_IN_PAGE_PATH || path == SIGN_UP_PAGE_PATH {
+        return Ok(None);
+    }
+    let is_signed_in = is_signed_in(state, request_parts).await?;
+    if path == SETUP_PAGE_PATH {
+        let location = if is_signed_in {
+            START_PAGE_PATH
+        } else {
+            SIGN_IN_PAGE_PATH
+        };
+        return Ok(Some(location.to_owned()));
+    }
+    if is_signed_in {
+        return Ok(None);
+    }
+    let path_and_query = request_parts
+        .uri
+        .path_and_query()
+        .map_or(path.as_str(), |path_and_query| path_and_query.as_str());
+    Ok(Some(sign_in_page_location(path_and_query)))
+}
+
+/// Whether the request has a working session, read the way [`CurrentUser`] reads it, so a
+/// renewed session's cookie goes out with the page too (SV-04.8).
+async fn is_signed_in(state: &AppState, request_parts: &mut Parts) -> Result<bool, AppError> {
+    match CurrentUser::from_request_parts(request_parts, state).await {
+        Ok(_) => Ok(true),
+        Err(AppError::Unauthenticated) => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+
+/// The app's page, which runs its own router in the browser: `index.html`, or 503 on a server
+/// built without the app.
+fn serve_page(state: &AppState) -> Response {
     match state.assets.file(INDEX_FILE) {
         Some(file) => file_response(INDEX_FILE, file),
         None => (StatusCode::SERVICE_UNAVAILABLE, APP_NOT_BUILT_MESSAGE).into_response(),

@@ -1,0 +1,34 @@
+// Shared steps of the setup and sign-in page tests. Passwords and tokens are built at run time,
+// never written as one literal (decision D8 of the server-accounts plan).
+import type { APIRequestContext, Page } from "@playwright/test";
+
+import { expect } from "./server-fixture";
+
+/** The admin every test sets up; a fresh server each test, so the email never collides. */
+export const admin = {
+  name: "Ada Admin",
+  email: "ada@example.com",
+  password: "correct horse ".repeat(2),
+};
+
+/**
+ * Sets the server up through the API with `request`, whose cookies are its own: the page's
+ * browser context stays signed out.
+ */
+export async function setUpThroughApi(request: APIRequestContext): Promise<void> {
+  const answer = await request.post("/api/setup", {
+    data: { name: admin.name, email: admin.email, password: admin.password },
+  });
+  expect(answer.status()).toBe(201);
+}
+
+/** The signed-in user of the page's browser context, through `GET /api/auth/session`. */
+export async function signedInUser(page: Page): Promise<{ email: string; role: string } | null> {
+  const answer = await page.request.get("/api/auth/session");
+  if (answer.status() === 401) {
+    return null;
+  }
+  expect(answer.status()).toBe(200);
+  const body = (await answer.json()) as { user: { email: string; role: string } };
+  return body.user;
+}

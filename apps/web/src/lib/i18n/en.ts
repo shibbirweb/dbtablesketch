@@ -1238,4 +1238,33 @@ export const messages = {
         `Column ${tableName}.${columnName} deleted`,
     },
   },
+
+  // The server build's first-run setup (/setup, SV-03) and sign-in (/login, SV-04) pages. Errors
+  // the server answers show its own message; these are the pages' own words.
+  accountPages: {
+    setupTitle: "Set up this server",
+    setupDescription: "Create the first account. It becomes this server's admin.",
+    signInTitle: "Sign in",
+    signInDescription: "Sign in with your account on this server.",
+    nameLabel: "Name",
+    emailLabel: "Email",
+    passwordLabel: "Password",
+    newPasswordHint: "12 to 128 characters.",
+    setupTokenLabel: "Setup token",
+    setupTokenHint: "The value of the server's DBTABLESKETCH_SETUP_TOKEN setting.",
+    createAccount: "Create admin account",
+    creatingAccount: "Creating account...",
+    signIn: "Sign in",
+    signingIn: "Signing in...",
+    unreachable: "Could not reach the server. Check your connection and try again.",
+    unexpectedAnswer: "The server gave an unexpected answer. Try again in a moment.",
+    setupStatusFailed: (reason: string) => `Could not check this server's setup: ${reason}`,
+    signInAgainIn: (seconds: number) => {
+      if (seconds < 60) {
+        return `You can try again in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`;
+      }
+      const minutes = Math.ceil(seconds / 60);
+      return `You can try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
+    },
+  },
 };

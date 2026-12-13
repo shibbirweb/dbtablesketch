@@ -100,6 +100,23 @@ describe("ci.yml", () => {
     expect(ciWorkflow.jobs.rust?.["runs-on"]).toContain("'ubuntu-latest'");
   });
 
+  test("DR-02.1 the server e2e job runs on Rust or JavaScript changes and is a no-op otherwise", () => {
+    const steps = ciWorkflow.jobs["server-e2e"]?.steps ?? [];
+    const noOps = steps.filter(
+      (step) =>
+        step.if === "needs.changes.outputs.rust != 'true' && needs.changes.outputs.js != 'true'",
+    );
+    expect(noOps).toHaveLength(1);
+    expect(noOps[0]?.run).toStartWith("echo ");
+    const real = steps.filter((step) => step !== noOps[0]);
+    expect(real.length).toBeGreaterThan(0);
+    for (const step of real) {
+      expect(step.if ?? "").toContain(
+        "needs.changes.outputs.rust == 'true' || needs.changes.outputs.js == 'true'",
+      );
+    }
+  });
+
   test("DR-02.1 the changes job maps files to areas", () => {
     expect(areasFor(["docs/plans/PROGRESS.md"])).toEqual({
       rust: false,
@@ -251,7 +268,7 @@ describe("ci.yml", () => {
         )
         .map(([jobName, job]) => ({ job: `${file} ${jobName}`, runner: job["runs-on"] })),
     );
-    expect(chromiumJobs.length).toBe(4);
+    expect(chromiumJobs.length).toBe(5);
     for (const chromiumJob of chromiumJobs) {
       expect(chromiumJob.runner, chromiumJob.job).toBe("ubuntu-24.04");
     }

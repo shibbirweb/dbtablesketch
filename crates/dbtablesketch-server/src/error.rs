@@ -1,15 +1,48 @@
 //! The one error type handlers answer with, and how it becomes an HTTP response (SV-01.11).
 //!
 //! Every API error answers `{"error":{"code":...,"message":...}}`. The codes are a closed list the
-//! API promises to keep: `not_found` (404) and `internal` (500). Later features add theirs here.
+//! API promises to keep:
+//!
+//! - `not_found` (404): no such endpoint or resource.
+//! - `invalid_json` (400): the body is not the JSON object the endpoint takes.
+//! - `invalid_fields` (422): some fields break their rules; the answer adds `fields`, one entry
+//!   per failing field with its own code (`name_required`, `name_too_long`, `email_invalid`,
+//!   `email_required`, `password_length`, `password_required`) and message.
+//! - `invalid_credentials` (401): sign-in with a wrong password or an unknown email, the same
+//!   answer for both (SV-04.3).
+//! - `unauthenticated` (401): the endpoint needs a session and the request has no working one
+//!   (SV-04.2).
+//! - `cross_origin` (403): an unsafe API request (`POST`, `PUT`, `PATCH`, `DELETE`) came from
+//!   another site (SV-04.13).
+//! - `setup_token_invalid` (403): setup without the server's setup token (SV-03.6).
+//! - `setup_required` (409): no user exists yet, so every API path but health and setup waits for
+//!   setup (SV-03.1).
+//! - `already_set_up` (409): the instance already has its first user (SV-03.4, SV-03.5).
+//! - `too_many_sign_ins` (429): too many failed sign-ins from this client address, or for this
+//!   email from it; the answer has `Retry-After` in seconds (SV-04.11).
+//! - `internal` (500): an unexpected failure, whose cause only the log holds.
+//!
+//! Later features add theirs here.
 
 use axum::Json;
 use axum::http::StatusCode;
+use axum::http::header::RETRY_AFTER;
 use axum::response::{IntoResponse, Response};
-use serde_json::json;
+use serde_json::{Map, Value, json};
 
 /// The message an unexpected failure answers with; its cause goes to the log only.
 pub const INTERNAL_ERROR_MESSAGE: &str = "Something went wrong on the server.";
+
+/// One field that breaks its rule, in an `invalid_fields` answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FieldError {
+    /// The field's name in the request body.
+    pub field: &'static str,
+    /// The rule's stable code, such as `password_length`.
+    pub code: &'static str,
+    /// What to change, for the person filling in the form.
+    pub message: &'static str,
+}
 
 /// An error a handler answers with, each variant with a stable code and status.
 #[derive(Debug, thiserror::Error)]
@@ -19,6 +52,38 @@ pub enum AppError {
     NotFound {
         /// What was not found, for the person reading the answer.
         message: String,
+    },
+    /// The body is not the JSON object the endpoint takes: 400, code `invalid_json`. The parser's
+    /// own message is never sent, since it can quote the body.
+    #[error("the request body is not valid JSON")]
+    InvalidJson,
+    /// Some fields break their rules: 422, code `invalid_fields`, with one entry per field.
+    #[error("invalid fields")]
+    InvalidFields(Vec<FieldError>),
+    /// Sign-in with a wrong password or an unknown email: 401, code `invalid_credentials`.
+    #[error("invalid credentials")]
+    InvalidCredentials,
+    /// No working session: 401, code `unauthenticated`.
+    #[error("unauthenticated")]
+    Unauthenticated,
+    /// An unsafe API request from another site: 403, code `cross_origin`.
+    #[error("cross-origin request")]
+    CrossOrigin,
+    /// Setup without the server's setup token, or with a wrong one: 403, code
+    /// `setup_token_invalid`.
+    #[error("setup token invalid")]
+    SetupTokenInvalid,
+    /// No user exists yet: 409, code `setup_required`.
+    #[error("setup required")]
+    SetupRequired,
+    /// The instance already has its first user: 409, code `already_set_up`.
+    #[error("already set up")]
+    AlreadySetUp,
+    /// Too many failed sign-ins: 429, code `too_many_sign_ins`, with `Retry-After`.
+    #[error("too many sign-ins")]
+    TooManySignIns {
+        /// Whole seconds until sign-in opens again, at least 1.
+        retry_after_seconds: u64,
     },
     /// An unexpected failure: 500, code `internal`. The cause is logged and never sent.
     #[error("internal error: {0}")]
@@ -35,6 +100,15 @@ impl AppError {
     pub fn code(&self) -> &'static str {
         match self {
             Self::NotFound { .. } => "not_found",
+            Self::InvalidJson => "invalid_json",
+            Self::InvalidFields(_) => "invalid_fields",
+            Self::InvalidCredentials => "invalid_credentials",
+            Self::Unauthenticated => "unauthenticated",
+            Self::CrossOrigin => "cross_origin",
+            Self::SetupTokenInvalid => "setup_token_invalid",
+            Self::SetupRequired => "setup_required",
+            Self::AlreadySetUp => "already_set_up",
+            Self::TooManySignIns { .. } => "too_many_sign_ins",
             Self::Internal(_) => "internal",
         }
     }
@@ -43,6 +117,12 @@ impl AppError {
     pub fn status(&self) -> StatusCode {
         match self {
             Self::NotFound { .. } => StatusCode::NOT_FOUND,
+            Self::InvalidJson => StatusCode::BAD_REQUEST,
+            Self::InvalidFields(_) => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::InvalidCredentials | Self::Unauthenticated => StatusCode::UNAUTHORIZED,
+            Self::CrossOrigin | Self::SetupTokenInvalid => StatusCode::FORBIDDEN,
+            Self::SetupRequired | Self::AlreadySetUp => StatusCode::CONFLICT,
+            Self::TooManySignIns { .. } => StatusCode::TOO_MANY_REQUESTS,
             Self::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -51,6 +131,15 @@ impl AppError {
     fn public_message(&self) -> &str {
         match self {
             Self::NotFound { message } => message,
+            Self::InvalidJson => "The request body must be a JSON object.",
+            Self::InvalidFields(_) => "Some fields need changes.",
+            Self::InvalidCredentials => "Email or password is incorrect.",
+            Self::Unauthenticated => "Sign in to continue.",
+            Self::CrossOrigin => "This request came from another site.",
+            Self::SetupTokenInvalid => "The setup token is missing or wrong.",
+            Self::SetupRequired => "Set up this server first.",
+            Self::AlreadySetUp => "This server is already set up.",
+            Self::TooManySignIns { .. } => "Too many failed sign-ins. Try again later.",
             Self::Internal(_) => INTERNAL_ERROR_MESSAGE,
         }
     }
@@ -61,12 +150,30 @@ impl IntoResponse for AppError {
         if let Self::Internal(cause) = &self {
             tracing::error!(cause = %cause, "unexpected failure");
         }
-        let body = json!({
-            "error": {
-                "code": self.code(),
-                "message": self.public_message(),
-            }
-        });
-        (self.status(), Json(body)).into_response()
+        let mut error = Map::new();
+        error.insert("code".to_owned(), json!(self.code()));
+        error.insert("message".to_owned(), json!(self.public_message()));
+        if let Self::InvalidFields(field_errors) = &self {
+            let fields: Map<String, Value> = field_errors
+                .iter()
+                .map(|field_error| {
+                    (
+                        field_error.field.to_owned(),
+                        json!({ "code": field_error.code, "message": field_error.message }),
+                    )
+                })
+                .collect();
+            error.insert("fields".to_owned(), Value::Object(fields));
+        }
+        let mut response = (self.status(), Json(json!({ "error": error }))).into_response();
+        if let Self::TooManySignIns {
+            retry_after_seconds,
+        } = self
+        {
+            response
+                .headers_mut()
+                .insert(RETRY_AFTER, retry_after_seconds.into());
+        }
+        response
     }
 }

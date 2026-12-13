@@ -7,10 +7,13 @@ use async_trait::async_trait;
 use sqlx::SqlitePool;
 use sqlx::migrate::MigrateError;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
 
 use crate::config::Settings;
 use crate::error::AppError;
-use crate::features::auth::repository::SetupState;
+use crate::features::accounts::repository::{NewUser, User, UserRepository, UserWithPasswordHash};
+use crate::features::auth::repository::{NewSession, SessionRepository, SetupState, StoredSession};
 use crate::features::health::HealthCheck;
 
 /// The app database's file in the data folder when no database setting is given (decision D6).
@@ -170,5 +173,167 @@ impl SetupState for SqliteDatabase {
             .fetch_one(&self.readers)
             .await
             .map_err(AppError::internal)
+    }
+}
+
+/// Times are stored as RFC 3339 text in UTC.
+fn stored_time(time: OffsetDateTime) -> Result<String, AppError> {
+    time.format(&Rfc3339).map_err(AppError::internal)
+}
+
+/// A time read back from its RFC 3339 text.
+fn read_time(text: &str) -> Result<OffsetDateTime, AppError> {
+    OffsetDateTime::parse(text, &Rfc3339).map_err(AppError::internal)
+}
+
+#[async_trait]
+impl UserRepository for SqliteDatabase {
+    async fn create_first_user(&self, new_user: NewUser) -> Result<Option<User>, AppError> {
+        let created_at = stored_time(new_user.created_at)?;
+        // One statement on the one writer connection: the check and the insert cannot interleave
+        // with another setup's (SV-03.5).
+        let inserted = sqlx::query(
+            "INSERT INTO users (id, name, email, password_hash, role, created_at, updated_at) \
+             SELECT ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM users)",
+        )
+        .bind(&new_user.id)
+        .bind(&new_user.name)
+        .bind(&new_user.email)
+        .bind(&new_user.password_hash)
+        .bind(&new_user.role)
+        .bind(&created_at)
+        .bind(&created_at)
+        .execute(&self.writer)
+        .await
+        .map_err(AppError::internal)?;
+        if inserted.rows_affected() == 0 {
+            return Ok(None);
+        }
+        Ok(Some(User {
+            id: new_user.id,
+            name: new_user.name,
+            email: new_user.email,
+            role: new_user.role,
+        }))
+    }
+
+    async fn find_by_email(&self, email: &str) -> Result<Option<UserWithPasswordHash>, AppError> {
+        // The email column compares with `COLLATE NOCASE`.
+        let row = sqlx::query_as::<_, (String, String, String, String, String)>(
+            "SELECT id, name, email, role, password_hash FROM users WHERE email = ?",
+        )
+        .bind(email.trim())
+        .fetch_optional(&self.readers)
+        .await
+        .map_err(AppError::internal)?;
+        Ok(row.map(
+            |(id, name, email, role, password_hash)| UserWithPasswordHash {
+                user: User {
+                    id,
+                    name,
+                    email,
+                    role,
+                },
+                password_hash,
+            },
+        ))
+    }
+
+    async fn set_password_hash(
+        &self,
+        user_id: &str,
+        password_hash: &str,
+        updated_at: OffsetDateTime,
+    ) -> Result<bool, AppError> {
+        let updated =
+            sqlx::query("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?")
+                .bind(password_hash)
+                .bind(stored_time(updated_at)?)
+                .bind(user_id)
+                .execute(&self.writer)
+                .await
+                .map_err(AppError::internal)?;
+        Ok(updated.rows_affected() > 0)
+    }
+}
+
+#[async_trait]
+impl SessionRepository for SqliteDatabase {
+    async fn create_session(&self, new_session: NewSession) -> Result<(), AppError> {
+        let created_at = stored_time(new_session.created_at)?;
+        let expires_at = stored_time(new_session.expires_at)?;
+        sqlx::query(
+            "INSERT INTO sessions (token_hash, user_id, created_at, last_used_at, expires_at) \
+             VALUES (?, ?, ?, ?, ?)",
+        )
+        .bind(&new_session.token_hash)
+        .bind(&new_session.user_id)
+        .bind(&created_at)
+        .bind(&created_at)
+        .bind(&expires_at)
+        .execute(&self.writer)
+        .await
+        .map_err(AppError::internal)?;
+        Ok(())
+    }
+
+    async fn find_session(&self, token_hash: &str) -> Result<Option<StoredSession>, AppError> {
+        let row = sqlx::query_as::<_, (String, String, String, String, String, String)>(
+            "SELECT users.id, users.name, users.email, users.role, \
+             sessions.last_used_at, sessions.expires_at \
+             FROM sessions JOIN users ON users.id = sessions.user_id \
+             WHERE sessions.token_hash = ?",
+        )
+        .bind(token_hash)
+        .fetch_optional(&self.readers)
+        .await
+        .map_err(AppError::internal)?;
+        let Some((id, name, email, role, last_used_at, expires_at)) = row else {
+            return Ok(None);
+        };
+        Ok(Some(StoredSession {
+            user: User {
+                id,
+                name,
+                email,
+                role,
+            },
+            last_used_at: read_time(&last_used_at)?,
+            expires_at: read_time(&expires_at)?,
+        }))
+    }
+
+    async fn renew_session(
+        &self,
+        token_hash: &str,
+        last_used_at: OffsetDateTime,
+        expires_at: OffsetDateTime,
+    ) -> Result<(), AppError> {
+        sqlx::query("UPDATE sessions SET last_used_at = ?, expires_at = ? WHERE token_hash = ?")
+            .bind(stored_time(last_used_at)?)
+            .bind(stored_time(expires_at)?)
+            .bind(token_hash)
+            .execute(&self.writer)
+            .await
+            .map_err(AppError::internal)?;
+        Ok(())
+    }
+
+    async fn delete_session(&self, token_hash: &str) -> Result<(), AppError> {
+        sqlx::query("DELETE FROM sessions WHERE token_hash = ?")
+            .bind(token_hash)
+            .execute(&self.writer)
+            .await
+            .map_err(AppError::internal)?;
+        Ok(())
+    }
+
+    async fn delete_user_sessions(&self, user_id: &str) -> Result<(), AppError> {
+        sqlx::query("DELETE FROM sessions WHERE user_id = ?")
+            .bind(user_id)
+            .execute(&self.writer)
+            .await
+            .map_err(AppError::internal)?;
+        Ok(())
     }
 }

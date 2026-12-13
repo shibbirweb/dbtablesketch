@@ -1,0 +1,113 @@
+<script lang="ts">
+  // Sign-in in the server build (SV-04.1): email and password, then the page `next` names when it
+  // is a path on this server, else the start page (page-after-sign-in.ts). The server sends
+  // signed-out visitors here with `next` (decision D15 of the server-accounts plan) and shows its
+  // own messages for a wrong password (D10) and too many failed sign-ins (D16).
+  import LoaderCircleIcon from "@lucide/svelte/icons/loader-circle";
+  import { onMount, tick } from "svelte";
+
+  import { goto } from "$app/navigation";
+  import { page } from "$app/state";
+
+  import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
+
+  import AccountFormField from "#lib/features/accounts/account-form-field.svelte";
+  import AccountPageFrame from "#lib/features/accounts/account-page-frame.svelte";
+  import FormProblem from "#lib/features/accounts/form-problem.svelte";
+  import { messages } from "#lib/i18n/en.ts";
+  import { AuthClient, AuthRequestError, type FieldError } from "#lib/server-api/auth-client.ts";
+  import { pageAfterSignIn } from "#lib/server-api/page-after-sign-in.ts";
+
+  const labels = messages.accountPages;
+  const authClient = new AuthClient(labels);
+
+  let email = $state("");
+  let password = $state("");
+  let isSubmitting = $state(false);
+  let fieldErrors = $state<Record<string, FieldError>>({});
+  let formProblem = $state<string[] | null>(null);
+
+  let emailInput = $state<HTMLInputElement | null>(null);
+  let passwordInput = $state<HTMLInputElement | null>(null);
+
+  onMount(() => {
+    emailInput?.focus();
+  });
+
+  async function submit(event: SubmitEvent) {
+    event.preventDefault();
+    if (isSubmitting) {
+      return;
+    }
+    isSubmitting = true;
+    fieldErrors = {};
+    formProblem = null;
+    try {
+      await authClient.signIn({ email, password });
+      const nextPage = pageAfterSignIn(page.url.searchParams.get("next"), page.url.origin);
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- a path on this server, checked by pageAfterSignIn
+      await goto(nextPage, { replaceState: true });
+    } catch (error) {
+      isSubmitting = false;
+      await showProblem(error);
+    }
+  }
+
+  async function showProblem(error: unknown) {
+    if (!(error instanceof AuthRequestError)) {
+      formProblem = [labels.unexpectedAnswer];
+      return;
+    }
+    if (error.code === "invalid_fields" && Object.keys(error.fields).length > 0) {
+      fieldErrors = error.fields;
+      await tick();
+      (fieldErrors.email ? emailInput : passwordInput)?.focus();
+      return;
+    }
+    if (error.code === "too_many_sign_ins" && error.retryAfterSeconds !== null) {
+      formProblem = [error.message, labels.signInAgainIn(error.retryAfterSeconds)];
+    } else {
+      formProblem = [error.message];
+    }
+    if (error.code === "invalid_credentials") {
+      password = "";
+      await tick();
+      passwordInput?.focus();
+    }
+  }
+</script>
+
+<AccountPageFrame title={labels.signInTitle} description={labels.signInDescription}>
+  <form class="grid gap-4" onsubmit={submit} novalidate>
+    {#if formProblem}
+      <FormProblem lines={formProblem} />
+    {/if}
+    <AccountFormField
+      id="email"
+      type="email"
+      label={labels.emailLabel}
+      autocomplete="email"
+      bind:value={email}
+      bind:input={emailInput}
+      error={fieldErrors.email?.message}
+      isDisabled={isSubmitting}
+    />
+    <AccountFormField
+      id="password"
+      type="password"
+      label={labels.passwordLabel}
+      autocomplete="current-password"
+      bind:value={password}
+      bind:input={passwordInput}
+      error={fieldErrors.password?.message}
+      isDisabled={isSubmitting}
+    />
+    <Button type="submit" class="mt-2 w-full" disabled={isSubmitting} aria-busy={isSubmitting}>
+      {#if isSubmitting}
+        <LoaderCircleIcon aria-hidden="true" class="animate-spin" />{labels.signingIn}
+      {:else}
+        {labels.signIn}
+      {/if}
+    </Button>
+  </form>
+</AccountPageFrame>
