@@ -52,7 +52,10 @@ const OTHER_FORWARDED_ADDRESS: &str = "198.51.100.2";
 /// shares, so the limiter counts across requests.
 struct TestServer {
     /// Kept so the database lives as long as the server.
-    #[expect(dead_code, reason = "only held, so the test's database is not dropped early")]
+    #[expect(
+        dead_code,
+        reason = "only held, so the test's database is not dropped early"
+    )]
     database: TestDatabase,
     state: AppState,
     clock: Arc<FixedClock>,
