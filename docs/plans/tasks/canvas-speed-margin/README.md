@@ -4,7 +4,7 @@ The `performance` job in CI failed on 28 of 105 first attempts from 2026-12-11 1
 
 This task finds where the long tasks and dropped frames at 15% come from, fixes the cause in the canvas without changing what it shows (the design preview parity tests stay green), and proves the job passes first time repeatedly. Budgets change only with a measured reason recorded as a Decision, never to make a failure pass.
 
-The work is four parts. Run each one in its own new session so the context stays small.
+The work is five parts. Run each one in its own new session so the context stays small.
 
 ## How to start a part
 
@@ -60,15 +60,17 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | 1 | `part-01-measure.md` | opus | #697 | A Chromium trace of the 2,000-table scenarios at 15% saved as a CI artifact, the performance job run several times on the branch, and `findings.md` naming the long tasks and dropped frames by cause |
 | 2 | `part-02-fix.md` | opus | #698 | The canvas change(s) for the causes part 1 found, with the parity and behavior tests green |
 | 3 | `part-03-per-frame-repaint.md` | opus | #701 | The full-document repaint on every pan frame found (traced variants) and moved to layers that only move, with every compared pixel unchanged |
-| 4 | `part-04-prove-margin.md` | opus | #699 | The performance job passing first time on repeated runs with the measured margin in `findings.md`; the pull request ready |
+| 4 | `part-04-no-mounting-while-panning.md` | opus | #702 | A pan inside the area the core answered for changes no DOM (Svelte Flow's per-frame culling off or replaced), so the per-frame `Layerize` stops; every compared pixel unchanged |
+| 5 | `part-05-prove-margin.md` | opus | #699 | The performance job passing first time on repeated runs with the measured margin in `findings.md`; the pull request ready |
 
 ## Status
 
 - [x] Plan drafted 2026-12-13.
 - [x] Part 1 Measure (2026-12-13: five CI runs with traces; causes ranked in findings.md M4)
 - [x] Part 2 Fix (ended without a fix 2026-12-13, adviser re-planned in D7: Code step 1 made 35% worse and was removed, D5; step 2 had no clear effect, D6; the 2,000-table pans at 15% still missed in two of four runs; findings M5)
-- [ ] Part 3 Stop the per-frame repaint (partly done 2026-12-13: the grid and minimap repaints are gone and Commit fell by half or more, findings M6; the per-frame `Layerize` stays, and on the slowest runner measured the lasso and presentation pans at 15% still missed, attempt 2 of 3; waiting on the adviser, D8)
-- [ ] Part 4 Prove the margin
+- [x] Part 3 Stop the per-frame repaint (done as far as its plan went 2026-12-13: the grid and minimap repaints are gone and Commit fell by half or more, findings M6; the per-frame `Layerize` stays, and on the slowest runner measured the lasso and presentation pans at 15% still missed, attempt 2 of 3; the rest goes to part 4, D9)
+- [ ] Part 4 No mounting and unmounting on every pan frame
+- [ ] Part 5 Prove the margin
 
 ## Decisions
 
@@ -81,15 +83,16 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D7 (2026-12-13, adviser): part 2's open question is answered with a new part 3 for the per-frame repaint, not with a budget change. Reason: M5 shows the cost is a full-document repaint on about half the pan frames, and the blueprint grid's `background-position` on the canvas container repaints the root of the canvas on every view change, a cause no part has tried yet; a budget changes only with a measured reason, and there is none while a known cause is untried. Part 2's step 2 (`nodesPerBatchWhileMoving`) goes in part 3 unless part 3's measurements show it helps (M5: with `onlyRenderVisibleElements` the batch size barely changes what a frame mounts). Prove the margin moves to part 4 (#699); part 3 is #701; #698 closed.
 
 - D8 (2026-12-13, part 3): the traced variants (M6) convicted the grid (Commit) and the minimap (Paint) but not the per-frame `Layerize`, which also stays with the viewport on a layer of its own (worse, not used) and with all three switched off. The grid moved to its own translated layer, the minimap frame to an svg over its shapes, part 2's smaller batches were removed (D7), and the traced variants are trimmed to the baseline (the mechanism stays, `traceVariants`). No CHANGELOG line yet. Reason: the measured gain is in Commit and Paint, not yet in the dropped share across runners (one of three attempts failed on the slowest runner seen), so the line waits for part 4 to show it holds; the remaining cause is outside this part's plan.
+- D9 (2026-12-13, adviser): part 3's open question is answered with (a), a new part 4 that stops the per-frame mounting and unmounting, not (b) or (c). Reason: (b) changes the PF-01.6 criterion, which is the owner's; (c) weakens PF-01.5, which the owner set as "stable and fast" (2026-12-02), and M6 names a cause not yet tried: the canvas already culls to the subscription rectangle, so Svelte Flow's `onlyRenderVisibleElements` culls a second time on every frame, and that is what changes the DOM on every pan frame. Prove the margin moves to part 5 (#699); part 4 is #702; #701 closed.
 
 ## Handoff
 
-- Done: parts 1 and 2; part 3 partly. Part 3 traced five variants (M6 attempts 1 and 2), then changed the canvas (4482f8e, dfc1357): the blueprint grid is its own layer moved by `translate()` within a 120 px cell (`gridShiftWithinCell`, `canvas-geometry.ts`, Vitest PF-01.5; `.blueprint-grid` in `.blueprint-grid-clip` in `canvas-view.svelte`), the minimap frame is drawn on an svg over the shapes (`canvas-ui/canvas-minimap.svelte`, shared by both canvases), part 2's smaller batches are removed. Three tests now read the grid from its layer (`canvas.spec.ts` CV-02.1, CV-02.3, TH-01.3). Parity shards and every other check green on dfc1357.
+- Done: parts 1 to 3 (part 3 as far as its plan went). Part 3 traced five variants (M6 attempts 1 and 2), then changed the canvas (4482f8e, dfc1357): the blueprint grid is its own layer moved by `translate()` within a 120 px cell (`gridShiftWithinCell`, `canvas-geometry.ts`, Vitest PF-01.5; `.blueprint-grid` in `.blueprint-grid-clip` in `canvas-view.svelte`), the minimap frame is drawn on an svg over the shapes (`canvas-ui/canvas-minimap.svelte`, shared by both canvases), part 2's smaller batches are removed. Three tests now read the grid from its layer (`canvas.spec.ts` CV-02.1, CV-02.3, TH-01.3). Parity shards and every other check green on dfc1357.
 - Measured (M6 step 2): Commit per pan down by about half (lasso 327 to 382 ms before, 120 to 175 after) and by three quarters in the presentation; the 2,000-table 15% budgets passed on attempts 1 and 3 (lasso 4.4% and 8.2%) and failed on attempt 2, the slowest runner seen (lasso busy 78%: lasso 19.1% with a 55 ms task, presentation 8.5% with 64 ms, both second attempts too).
 - Remaining cause, named with numbers (M6 attempt 2): `Layerize` on every frame, 3 to 5 ms each (795 to 1,217 ms per pan on slower runners), after a small document paint on every frame; the DOM changes behind it come from Svelte inserting and removing elements of keyed lists (Svelte Flow mounting and unmounting tables and lines at the view's edge, `onlyRenderVisibleElements`). Not the grid, the minimap or the viewport's transform. The `Worker.onmessage` frame (C5, 49 to 51 ms) also still shows.
-- Left: the adviser's answer to the open question, then the rest of part 3 or part 4.
-- Decisions: D1 to D8.
+- Left: parts 4 (D9) and 5.
+- Decisions: D1 to D9.
 - Measuring: scripts in `~/prefetch/dbtablesketch/canvas-speed-margin/scripts/`; new: `summarize-variants.sh <label> <run> <job> [artifact]` (budgeted lines and each traced variant's summary), `frame-events.ts <trace> [frames]` (the main-thread events of a few pan frames). `show-attempt.sh` now also matches the "traced <variant>" lines.
 - Files: this folder (`findings.md` M6), `apps/web/src/lib/features/canvas/canvas-view.svelte`, `canvas-geometry.ts` and its test, `apps/web/src/lib/features/canvas-ui/canvas-minimap.svelte`, `apps/web/tests/e2e/canvas.spec.ts`, `apps/web/tests/performance/canvas-speed-pages.ts` and `canvas-speed.spec.ts`.
 - Pull request: #700 (draft).
-- Open questions: how to handle the per-frame `Layerize` that keeps the 2,000-table 15% pans over budget on the slowest runners: (a) a new part to cut it (fewer DOM changes per frame, for example mounting tables at the view's edge in steps rather than every frame, or fewer paint chunks per table at 15%), (b) raise the PF-01.6 rectangles cut-off above 15% (a criterion change, the owner's), or (c) a budget change with M6 as the measured reason, now that the known causes have been tried (D7)?
+- Open questions: none (part 3's was answered in D9).
