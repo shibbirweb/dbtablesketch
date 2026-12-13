@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/rust-core-wasm` (the only feature worktree) | 2026-12-13 |
 | Branch | `feat/rust-core-wasm` from `origin/develop` at `e6ff929`; each part pulls it first | 2026-12-13 |
 | Commits | `<type>:[#253] summary` | 2026-12-13 |
-| Pull request | to be opened by the adviser (draft; part 8 marks it ready) | 2026-12-13 |
+| Pull request | #713 (draft; part 8 marks it ready) | 2026-12-13 |
 | CI | every part | 2026-12-13 |
 | Issues | #253 (CR-04, the feature); part sub-issues #705 to #712 (label `part`) | 2026-12-13 |
 | Criteria | CR-04.1 to CR-04.12 (tests name them; the adviser ticks them at the fold) | 2026-12-13 |
@@ -94,5 +94,5 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Left: parts 1 to 8.
 - Decisions: D1 to D3.
 - Files: this folder.
-- Pull request: opened by the adviser with the plan commit.
+- Pull request: #713 (draft).
 - Open questions: none.
