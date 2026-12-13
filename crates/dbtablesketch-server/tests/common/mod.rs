@@ -18,6 +18,7 @@ use dbtablesketch_server::features::auth::password::PasswordHasher;
 use dbtablesketch_server::features::auth::repository::{
     NewSession, SessionRepository, SetupState, StoredSession,
 };
+use dbtablesketch_server::features::auth::sign_in_limit::SignInLimiter;
 use dbtablesketch_server::features::health::HealthCheck;
 use dbtablesketch_server::state::AppState;
 use rust_embed::RustEmbed;
@@ -275,6 +276,8 @@ pub fn fixture_state_with(database_answers: bool, setup: FakeSetupState) -> AppS
         sessions: Arc::new(SignedInSessionRepository),
         public_url: None,
         setup_token: None,
+        sign_in_limiter: Arc::new(SignInLimiter::default()),
+        trust_proxy: false,
     }
 }
 

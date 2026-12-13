@@ -18,12 +18,15 @@
 //! - `setup_required` (409): no user exists yet, so every API path but health and setup waits for
 //!   setup (SV-03.1).
 //! - `already_set_up` (409): the instance already has its first user (SV-03.4, SV-03.5).
+//! - `too_many_sign_ins` (429): too many failed sign-ins from this client address, or for this
+//!   email from it; the answer has `Retry-After` in seconds (SV-04.11).
 //! - `internal` (500): an unexpected failure, whose cause only the log holds.
 //!
 //! Later features add theirs here.
 
 use axum::Json;
 use axum::http::StatusCode;
+use axum::http::header::RETRY_AFTER;
 use axum::response::{IntoResponse, Response};
 use serde_json::{Map, Value, json};
 
@@ -76,6 +79,12 @@ pub enum AppError {
     /// The instance already has its first user: 409, code `already_set_up`.
     #[error("already set up")]
     AlreadySetUp,
+    /// Too many failed sign-ins: 429, code `too_many_sign_ins`, with `Retry-After`.
+    #[error("too many sign-ins")]
+    TooManySignIns {
+        /// Whole seconds until sign-in opens again, at least 1.
+        retry_after_seconds: u64,
+    },
     /// An unexpected failure: 500, code `internal`. The cause is logged and never sent.
     #[error("internal error: {0}")]
     Internal(Box<dyn std::error::Error + Send + Sync>),
@@ -99,6 +108,7 @@ impl AppError {
             Self::SetupTokenInvalid => "setup_token_invalid",
             Self::SetupRequired => "setup_required",
             Self::AlreadySetUp => "already_set_up",
+            Self::TooManySignIns { .. } => "too_many_sign_ins",
             Self::Internal(_) => "internal",
         }
     }
@@ -112,6 +122,7 @@ impl AppError {
             Self::InvalidCredentials | Self::Unauthenticated => StatusCode::UNAUTHORIZED,
             Self::CrossOrigin | Self::SetupTokenInvalid => StatusCode::FORBIDDEN,
             Self::SetupRequired | Self::AlreadySetUp => StatusCode::CONFLICT,
+            Self::TooManySignIns { .. } => StatusCode::TOO_MANY_REQUESTS,
             Self::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -128,6 +139,7 @@ impl AppError {
             Self::SetupTokenInvalid => "The setup token is missing or wrong.",
             Self::SetupRequired => "Set up this server first.",
             Self::AlreadySetUp => "This server is already set up.",
+            Self::TooManySignIns { .. } => "Too many failed sign-ins. Try again later.",
             Self::Internal(_) => INTERNAL_ERROR_MESSAGE,
         }
     }
@@ -153,6 +165,15 @@ impl IntoResponse for AppError {
                 .collect();
             error.insert("fields".to_owned(), Value::Object(fields));
         }
-        (self.status(), Json(json!({ "error": error }))).into_response()
+        let mut response = (self.status(), Json(json!({ "error": error }))).into_response();
+        if let Self::TooManySignIns {
+            retry_after_seconds,
+        } = self
+        {
+            response
+                .headers_mut()
+                .insert(RETRY_AFTER, retry_after_seconds.into());
+        }
+        response
     }
 }

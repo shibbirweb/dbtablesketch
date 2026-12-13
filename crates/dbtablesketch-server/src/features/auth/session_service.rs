@@ -1,15 +1,17 @@
 //! Sessions (SV-04.2 to SV-04.5, SV-04.7 to SV-04.9): signing in, finding the signed-in user from
 //! a cookie's token, renewing and expiring sessions, and signing out.
 
+use std::net::IpAddr;
 use std::sync::Arc;
 
 use axum::extract::FromRef;
 use sha2::{Digest, Sha256};
-use time::Duration;
+use time::{Duration, OffsetDateTime};
 
 use super::clock::Clock;
 use super::password::PasswordHasher;
 use super::repository::{NewSession, SessionRepository};
+use super::sign_in_limit::SignInLimiter;
 use crate::error::{AppError, FieldError};
 use crate::features::accounts::repository::{User, UserRepository};
 use crate::state::AppState;
@@ -61,6 +63,8 @@ pub struct SignInInput {
     pub email: String,
     /// The password, dropped once verified.
     pub password: String,
+    /// Where the request came from, for the rate limit (SV-04.11, SV-04.12).
+    pub client_address: IpAddr,
 }
 
 /// A session just started: its user and the token for the cookie.
@@ -87,6 +91,7 @@ pub struct SessionService {
     users: Arc<dyn UserRepository>,
     password_hasher: Arc<dyn PasswordHasher>,
     clock: Arc<dyn Clock>,
+    sign_in_limiter: Arc<SignInLimiter>,
 }
 
 impl FromRef<AppState> for SessionService {
@@ -96,6 +101,7 @@ impl FromRef<AppState> for SessionService {
             users: state.users.clone(),
             password_hasher: state.password_hasher.clone(),
             clock: state.clock.clone(),
+            sign_in_limiter: state.sign_in_limiter.clone(),
         }
     }
 }
@@ -104,7 +110,20 @@ impl SessionService {
     /// Checks the email and password and starts a session (SV-04.2). A wrong password and an
     /// unknown email both answer `invalid_credentials`, and an unknown email still verifies once,
     /// against the hasher's dummy hash, so neither answer nor timing tells them apart (SV-04.3).
+    /// A locked address or email answers `too_many_sign_ins` before the password is checked, even
+    /// a right one; a wrong password counts as a failure, a right one clears that email's count
+    /// (SV-04.11).
     pub async fn sign_in(&self, input: SignInInput) -> Result<StartedSession, AppError> {
+        let now = self.clock.now();
+        if let Some(locked_until) =
+            self.sign_in_limiter
+                .locked_until(input.client_address, &input.email, now)
+        {
+            return Err(AppError::TooManySignIns {
+                retry_after_seconds: seconds_until(now, locked_until),
+            });
+        }
+
         let field_errors: Vec<_> = [
             sign_in_email_field_error(&input.email),
             sign_in_password_field_error(&input.password),
@@ -116,14 +135,19 @@ impl SessionService {
             return Err(AppError::InvalidFields(field_errors));
         }
 
-        let found_user = self.users.find_by_email(&input.email).await?;
+        let SignInInput {
+            email,
+            password,
+            client_address,
+        } = input;
+        let found_user = self.users.find_by_email(&email).await?;
         let password_hasher = self.password_hasher.clone();
         let signed_in_user = tokio::task::spawn_blocking(move || match found_user {
             Some(found_user) => password_hasher
-                .verify(&input.password, &found_user.password_hash)
+                .verify(&password, &found_user.password_hash)
                 .then_some(found_user.user),
             None => {
-                password_hasher.verify(&input.password, &password_hasher.dummy_hash());
+                password_hasher.verify(&password, &password_hasher.dummy_hash());
                 None
             }
         })
@@ -131,8 +155,15 @@ impl SessionService {
         .map_err(AppError::internal)?;
 
         match signed_in_user {
-            Some(user) => self.start_session(user).await,
-            None => Err(AppError::InvalidCredentials),
+            Some(user) => {
+                self.sign_in_limiter.record_success(client_address, &email);
+                self.start_session(user).await
+            }
+            None => {
+                self.sign_in_limiter
+                    .record_failure(client_address, &email, self.clock.now());
+                Err(AppError::InvalidCredentials)
+            }
         }
     }
 
@@ -191,6 +222,13 @@ impl SessionService {
     pub async fn sign_out_everywhere(&self, user_id: &str) -> Result<(), AppError> {
         self.sessions.delete_user_sessions(user_id).await
     }
+}
+
+/// Whole seconds from `now` to `later`, rounded up and at least 1, for `Retry-After`.
+fn seconds_until(now: OffsetDateTime, later: OffsetDateTime) -> u64 {
+    let wait = later - now;
+    let whole_seconds = wait.whole_seconds() + i64::from(wait.subsec_nanoseconds() > 0);
+    u64::try_from(whole_seconds).unwrap_or(0).max(1)
 }
 
 /// Sign-in only asks for an email address; whether it is a known one is the password check's

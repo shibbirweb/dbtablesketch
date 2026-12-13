@@ -29,6 +29,7 @@ fn settings_for(data_dir: PathBuf) -> Settings {
         port: 8080,
         public_url: None,
         setup_token: None,
+        trust_proxy: false,
         data_dir,
         database_url: None,
         log_format: LogFormat::Text,

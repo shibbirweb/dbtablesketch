@@ -91,6 +91,15 @@ pub const SETUP_TOKEN_SETTING: SettingDefinition = SettingDefinition {
     default: SettingDefault::Described("not set, so setup needs no token"),
 };
 
+/// Whether the client address comes from the first `X-Forwarded-For` address (SV-04.12). Only
+/// for a server behind a reverse proxy that sets the header; otherwise a client could send any
+/// address and dodge the sign-in rate limit.
+pub const TRUST_PROXY_SETTING: SettingDefinition = SettingDefinition {
+    key: "trust_proxy",
+    variable: "DBTABLESKETCH_TRUST_PROXY",
+    default: SettingDefault::Value("false"),
+};
+
 /// The data folder (D2: `data` in the working directory; the Docker image sets `/data`).
 pub const DATA_DIR_SETTING: SettingDefinition = SettingDefinition {
     key: "data_dir",
@@ -120,11 +129,12 @@ pub const LOG_LEVEL_SETTING: SettingDefinition = SettingDefinition {
 };
 
 /// Every setting the file can hold, in the order `--help` lists them.
-pub const SETTING_DEFINITIONS: [SettingDefinition; 8] = [
+pub const SETTING_DEFINITIONS: [SettingDefinition; 9] = [
     HOST_SETTING,
     PORT_SETTING,
     PUBLIC_URL_SETTING,
     SETUP_TOKEN_SETTING,
+    TRUST_PROXY_SETTING,
     DATA_DIR_SETTING,
     DATABASE_URL_SETTING,
     LOG_FORMAT_SETTING,
@@ -142,6 +152,8 @@ pub struct Settings {
     pub public_url: Option<String>,
     /// The secret first-run setup asks for, when set (SV-03.6).
     pub setup_token: Option<SecretSetting>,
+    /// Whether the client address comes from `X-Forwarded-For` (SV-04.12).
+    pub trust_proxy: bool,
     /// The data folder: the SQLite database and everything else the server keeps.
     pub data_dir: PathBuf,
     /// The app database's URL (`sqlite://...`); `None` means `dbtablesketch.sqlite3` in the data folder.
@@ -238,8 +250,9 @@ impl fmt::Display for SettingsError {
 
 impl std::error::Error for SettingsError {}
 
-/// The flags. Every one is optional, so the merge can tell a flag from a default.
-#[derive(Debug, Parser)]
+/// The flags. Every one is optional, so the merge can tell a flag from a default. Not `Debug`,
+/// since it holds the setup token.
+#[derive(Parser)]
 #[command(
     name = "dbtablesketch",
     version,
@@ -258,6 +271,9 @@ struct CommandLine {
     /// A secret first-run setup asks for, so only people who know it can create the admin.
     #[arg(long, value_name = "TOKEN")]
     setup_token: Option<String>,
+    /// Whether this server is behind a reverse proxy that sets X-Forwarded-For: true or false.
+    #[arg(long, value_name = "BOOLEAN")]
+    trust_proxy: Option<String>,
     /// The data folder, created when missing: the app database and everything else the server keeps.
     #[arg(long, value_name = "FOLDER")]
     data_dir: Option<String>,
@@ -275,14 +291,16 @@ struct CommandLine {
     config: Option<PathBuf>,
 }
 
-/// The settings file. Unknown keys are refused before this is read (and by serde as well).
-#[derive(Debug, Default, Deserialize)]
+/// The settings file. Unknown keys are refused before this is read (and by serde as well). Not
+/// `Debug`, since it holds the setup token.
+#[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SettingsFile {
     host: Option<String>,
     port: Option<i64>,
     public_url: Option<String>,
     setup_token: Option<String>,
+    trust_proxy: Option<bool>,
     data_dir: Option<String>,
     database_url: Option<String>,
     log_format: Option<String>,
@@ -396,6 +414,9 @@ pub fn load_settings(
             // An empty token would let a setup without one through, so it counts as not set.
             .filter(|value| !value.text.is_empty())
             .map(|value| SecretSetting::new(value.text)),
+        trust_proxy: parse_boolean(
+            sources.pick_required(TRUST_PROXY_SETTING, command_line.trust_proxy),
+        )?,
         data_dir: parse_data_dir(sources.pick_required(DATA_DIR_SETTING, command_line.data_dir))?,
         database_url: sources
             .pick(DATABASE_URL_SETTING, command_line.database_url)
@@ -494,6 +515,10 @@ fn read_settings_file(path: PathBuf) -> Result<FileValues, SettingsError> {
         (PORT_SETTING.key, file.port.map(|port| port.to_string())),
         (PUBLIC_URL_SETTING.key, file.public_url),
         (SETUP_TOKEN_SETTING.key, file.setup_token),
+        (
+            TRUST_PROXY_SETTING.key,
+            file.trust_proxy.map(|trust_proxy| trust_proxy.to_string()),
+        ),
         (DATA_DIR_SETTING.key, file.data_dir),
         (DATABASE_URL_SETTING.key, file.database_url),
         (LOG_FORMAT_SETTING.key, file.log_format),
@@ -533,6 +558,14 @@ fn parse_public_url(value: SettingValue<'_>) -> Result<String, SettingsError> {
         return Err(value.invalid("a URL that starts with http:// or https://"));
     }
     Ok(value.text.trim_end_matches('/').to_owned())
+}
+
+fn parse_boolean(value: SettingValue<'_>) -> Result<bool, SettingsError> {
+    match value.text.as_str() {
+        "true" => Ok(true),
+        "false" => Ok(false),
+        _ => Err(value.invalid("true or false")),
+    }
 }
 
 fn parse_data_dir(value: SettingValue<'_>) -> Result<PathBuf, SettingsError> {

@@ -107,6 +107,7 @@ fn sv_01_5_with_nothing_set_every_setting_takes_its_default() {
             port: 8080,
             public_url: None,
             setup_token: None,
+            trust_proxy: false,
             data_dir: PathBuf::from("data"),
             database_url: None,
             log_format: LogFormat::Text,
@@ -194,6 +195,7 @@ fn sv_01_6_every_other_invalid_value_names_its_setting() {
             "https://",
             "a URL that starts with http:// or https://",
         ),
+        ("DBTABLESKETCH_TRUST_PROXY", "yes", "true or false"),
         ("DBTABLESKETCH_DATA_DIR", " ", "a folder"),
         (
             "DBTABLESKETCH_DATABASE_URL",

@@ -9,6 +9,7 @@ use crate::features::auth::guards::RememberedSetupState;
 use crate::features::auth::password::PasswordHasher;
 use crate::features::auth::repository::{SessionRepository, SetupState};
 use crate::features::auth::setup_service::SetupToken;
+use crate::features::auth::sign_in_limit::SignInLimiter;
 use crate::features::health::HealthCheck;
 use crate::infrastructure::argon2_hasher::Argon2PasswordHasher;
 use crate::infrastructure::db::SqliteDatabase;
@@ -36,6 +37,11 @@ pub struct AppState {
     pub public_url: Option<String>,
     /// The secret setup asks for (`DBTABLESKETCH_SETUP_TOKEN`), when it is set (SV-03.6).
     pub setup_token: Option<SetupToken>,
+    /// The failed sign-ins of the last 15 minutes, shared by every request (SV-04.11).
+    pub sign_in_limiter: Arc<SignInLimiter>,
+    /// Whether the client address comes from `X-Forwarded-For` (`DBTABLESKETCH_TRUST_PROXY`,
+    /// SV-04.12).
+    pub trust_proxy: bool,
 }
 
 impl AppState {
@@ -53,6 +59,8 @@ impl AppState {
             sessions: database,
             public_url: None,
             setup_token: None,
+            sign_in_limiter: Arc::new(SignInLimiter::default()),
+            trust_proxy: false,
         }
     }
 
@@ -65,6 +73,14 @@ impl AppState {
     pub fn with_setup_token(self, setup_token: Option<SetupToken>) -> Self {
         Self {
             setup_token,
+            ..self
+        }
+    }
+
+    /// The same state with the trust proxy setting (`DBTABLESKETCH_TRUST_PROXY`).
+    pub fn with_trust_proxy(self, trust_proxy: bool) -> Self {
+        Self {
+            trust_proxy,
             ..self
         }
     }

@@ -7,6 +7,7 @@ use axum::http::header::SET_COOKIE;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 
+use super::client_address::ClientAddress;
 use super::cookie::{SessionCookies, session_token_from_headers};
 use super::current_user::CurrentUser;
 use super::dto::{SetupRequest, SetupStatusBody, SignInRequest, UserBody};
@@ -51,10 +52,12 @@ pub async fn setup(
 }
 
 /// `POST /api/auth/sign-in` (SV-04.2, SV-04.3): 200 with the user and the session cookie; 401
-/// `invalid_credentials`, 422 `invalid_fields` for an empty email or password.
+/// `invalid_credentials`, 422 `invalid_fields` for an empty email or password, 429
+/// `too_many_sign_ins` with `Retry-After` (SV-04.11).
 pub async fn sign_in(
     State(session_service): State<SessionService>,
     State(session_cookies): State<SessionCookies>,
+    ClientAddress(client_address): ClientAddress,
     request: Result<Json<SignInRequest>, JsonRejection>,
 ) -> Result<Response, AppError> {
     let Json(request) = request.map_err(|_| AppError::InvalidJson)?;
@@ -62,6 +65,7 @@ pub async fn sign_in(
         .sign_in(SignInInput {
             email: request.email,
             password: request.password,
+            client_address,
         })
         .await?;
     Ok(signed_in_answer(

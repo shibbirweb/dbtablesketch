@@ -1,5 +1,6 @@
 //! Accounts' sign-in side: first-run setup, sessions, sign-in and sign-out (SV-03, SV-04).
 
+pub mod client_address;
 pub mod clock;
 pub mod cookie;
 pub mod current_user;
@@ -11,5 +12,6 @@ pub mod repository;
 mod routes;
 pub mod session_service;
 pub mod setup_service;
+pub mod sign_in_limit;
 
 pub use routes::auth_routes;

@@ -21,6 +21,10 @@
 # Environment variable: DBTABLESKETCH_SETUP_TOKEN. Default: not set, so setup needs no token.
 # setup_token = "a-long-random-secret"
 
+# Whether this server is behind a reverse proxy that sets X-Forwarded-For: true or false.
+# Environment variable: DBTABLESKETCH_TRUST_PROXY. Default: false.
+# trust_proxy = false
+
 # The data folder, created when missing: the app database and everything else the server keeps.
 # Environment variable: DBTABLESKETCH_DATA_DIR. Default: data.
 # data_dir = "data"
