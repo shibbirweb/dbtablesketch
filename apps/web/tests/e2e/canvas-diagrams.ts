@@ -288,11 +288,15 @@ export function tableNode(page: Page, tableName: string): Locator {
   });
 }
 
-/** A node's position in diagram coordinates, read from its transform. */
+/**
+ * A node's position in diagram coordinates, read from its `left` and `top` (our Svelte Flow patch
+ * places nodes with those, not with a transform each, PF-01.5).
+ */
 export async function nodePosition(node: Locator): Promise<{ x: number; y: number }> {
-  const transform = await node.evaluate((element) => (element as HTMLElement).style.transform);
-  const match = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(transform);
-  return { x: Number(match?.[1]), y: Number(match?.[2]) };
+  return node.evaluate((element) => {
+    const style = (element as HTMLElement).style;
+    return { x: Number.parseFloat(style.left), y: Number.parseFloat(style.top) };
+  });
 }
 
 /** A node's width in diagram pixels (its style, not its zoomed size on screen). */
