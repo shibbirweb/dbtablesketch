@@ -533,3 +533,35 @@ What it shows (`frame-events.ts` on the pan traces):
   all, and still run a style update, PrePaint and `Layerize` (7.5 to 7.8 ms) each. What still
   changes on those frames is a transform: the viewport's and the blueprint grid's (both
   `will-change: transform`). Attempt 4 adds the variant with the grid hidden too.
+
+### Attempt 4: the viewport layer with the minimap and the grid hidden
+
+Commit 35865e3 (Option B still on), run 49066048972, performance job 150928546240, a fast
+runner (traced lasso busy 66.5%). The job passed: at 2,000 tables, 15%: pan 2.7%, lasso 3.6%,
+presentation 4.1%; 35%: 0.5%, 0.5%, 2.7%; no long task.
+
+| Scenario | Variant | Busy | Layerize ms | Paint ms | Commit ms | Tasks over 30 ms, longest |
+|---|---|---|---|---|---|---|
+| pan | baseline (B) | 60.6% | 920 | 148 | 99 | 13, 55 ms |
+| pan | viewport-layer | 59.2% | 764 | 254 | 57 | 12, 64 ms |
+| pan | viewport-layer-minimap-off | 52.3% | 692 | 226 | 26 | 13, 64 ms |
+| pan | viewport-layer-minimap-off-grid-off | 57.3% | 770 | 243 | 34 | 14, 74 ms |
+| lasso | baseline (B) | 66.5% | 980 | 263 | 150 | 14, 46 ms |
+| lasso | viewport-layer-minimap-off-grid-off | 64.4% | 1,058 | 192 | 44 | 18, 66 ms |
+| presentation | baseline (B) | 50.6% | 696 | 190 | 9 | 10, 74 ms |
+| presentation | viewport-layer-minimap-off-grid-off | 51.0% | 839 | 140 | 13 | 10, 62 ms |
+
+With the viewport on its own layer and the minimap and the grid hidden, `Layerize` still runs on
+every pan frame (8 to 9 ms each on this runner), mostly after a small `Paint #document` (1.2 ms).
+So the per-frame layer update is not caused by the grid, the minimap, the viewport's transform
+being composited or not, or the mounting at the view's edge: it follows any change on a pan frame
+and its cost grows with what is mounted (attempt 2: about 11 ms a frame with 1,400 to 1,600
+tables, 3 to 5 ms with 450 to 900, M6). At 15% a table at the names-only level is about 11
+elements (2,000 pan: 448 tables, 4,928 elements and 1,793 text nodes, plus 1,429 plain-line
+paths), and Svelte Flow places every node with its own `transform: translate()`, so each table
+probably brings its own paint chunk under its own transform, which `Layerize` walks on every
+frame. Attempt 5 traces that (`node-transforms-off`).
+
+Decision D11: Option B is removed (the patch is back to df57541's): it did not lower `Layerize`
+and its mount steps added 52 to 73 ms tasks on the middle runner (attempt 3). The patch's copy
+fix for unculled nodes goes with it, since culling stays on.

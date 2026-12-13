@@ -1,5 +1,5 @@
 diff --git a/dist/actions/drag/index.js b/dist/actions/drag/index.js
-index e817dd7..065bbb6 100644
+index e817dd72c1910baea09829fc4dbda15531753cc1..065bbb663c2933d4ef5fcdd1f0203c4a8e53530b 100644
 --- a/dist/actions/drag/index.js
 +++ b/dist/actions/drag/index.js
 @@ -1,40 +1,52 @@
@@ -110,10 +110,10 @@ index e817dd7..065bbb6 100644
      };
  }
 diff --git a/dist/store/initial-store.svelte.js b/dist/store/initial-store.svelte.js
-index 09ef666..e0ddbf0 100644
+index 09ef666d3522feebdf8d54ab3dfd6f4aee8ef576..2ade6fe204476021588ceaab21966d70a09cdb15 100644
 --- a/dist/store/initial-store.svelte.js
 +++ b/dist/store/initial-store.svelte.js
-@@ -33,6 +33,45 @@ _nodesInitialized, fitView, fitViewOptions, minZoom = 0.5, maxZoom = 2, initialV
+@@ -33,6 +33,21 @@ _nodesInitialized, fitView, fitViewOptions, minZoom = 0.5, maxZoom = 2, initialV
          return initialViewport ?? { x: 0, y: 0, zoom: 1 };
      }
  }
@@ -132,34 +132,10 @@ index 09ef666..e0ddbf0 100644
 +    }
 +    return true;
 +}
-+// DBTableSketch patch (#694): the number of steps the view is split into on each axis for
-+// culling.
-+const cullingStepsPerView = 8;
-+// DBTableSketch patch (#694): the area nodes and edges are culled to, in flow units: the view
-+// grown outward to whole steps of an eighth of the view on each axis, so the culled set changes
-+// only when the view crosses a step, a few times per screen of panning, not on every pan frame
-+// (each change makes the browser rebuild its layers over every node in view). The view itself
-+// while it has no size.
-+function steppedCullingArea(viewport, width, height) {
-+    const x = -viewport.x / viewport.zoom;
-+    const y = -viewport.y / viewport.zoom;
-+    const viewWidth = width / viewport.zoom;
-+    const viewHeight = height / viewport.zoom;
-+    if (!(viewWidth > 0) || !(viewHeight > 0)) {
-+        return { x, y, width: viewWidth, height: viewHeight };
-+    }
-+    const stepWidth = viewWidth / cullingStepsPerView;
-+    const stepHeight = viewHeight / cullingStepsPerView;
-+    const left = Math.floor(x / stepWidth) * stepWidth;
-+    const top = Math.floor(y / stepHeight) * stepHeight;
-+    const right = Math.ceil((x + viewWidth) / stepWidth) * stepWidth;
-+    const bottom = Math.ceil((y + viewHeight) / stepHeight) * stepHeight;
-+    return { x: left, y: top, width: right - left, height: bottom - top };
-+}
  export function getInitialStore(signals) {
      let latestFitViewId = 0;
      // We use a class here, because Svelte adds getters & setter for us.
-@@ -185,6 +224,10 @@ export function getInitialStore(signals) {
+@@ -185,6 +200,10 @@ export function getInitialStore(signals) {
          connectionLookup = new Map();
          edgeLookup = new Map();
          _prevVisibleEdges = new Map();
@@ -170,32 +146,9 @@ index 09ef666..e0ddbf0 100644
          visible = $derived.by(() => {
              const { 
              // We need to access this._nodes to trigger on changes
-@@ -205,26 +248,57 @@ export function getInitialStore(signals) {
-             if (onlyRenderVisibleElements) {
-                 // We only subscribe to viewport, width, height if onlyRenderVisibleElements is true
-                 const { viewport, width, height } = this;
--                const transform = [viewport.x, viewport.y, viewport.zoom];
--                visibleNodes = getVisibleNodes(nodeLookup, transform, width, height);
-+                // DBTableSketch patch (#694): culled to the stepped area, given as the transform
-+                // and size of a view that shows exactly that area.
-+                const cullingArea = steppedCullingArea(viewport, width, height);
-+                const transform = [
-+                    -cullingArea.x * viewport.zoom,
-+                    -cullingArea.y * viewport.zoom,
-+                    viewport.zoom
-+                ];
-+                const cullingWidth = cullingArea.width * viewport.zoom;
-+                const cullingHeight = cullingArea.height * viewport.zoom;
-+                visibleNodes = getVisibleNodes(nodeLookup, transform, cullingWidth, cullingHeight);
-                 visibleEdges = getLayoutedEdges({
-                     ...options,
-                     onlyRenderVisible: true,
-                     visibleNodes,
-                     transform,
--                    width,
--                    height
-+                    width: cullingWidth,
-+                    height: cullingHeight
+@@ -215,16 +234,35 @@ export function getInitialStore(signals) {
+                     width,
+                     height
                  });
 +                // DBTableSketch patch (PF-01.4): the ends of visible edges were appended to the
 +                // visible nodes, so a node that panned into view changed its place in the list
@@ -210,11 +163,7 @@ index 09ef666..e0ddbf0 100644
 +                visibleNodes = visibleInStoreOrder;
              }
              else {
--                visibleNodes = this.nodeLookup;
-+                // DBTableSketch patch (#694): a copy, since the store changes its node lookup
-+                // in place, and the last visible nodes kept below would be the same map and
-+                // always look unchanged.
-+                visibleNodes = new Map(this.nodeLookup);
+                 visibleNodes = this.nodeLookup;
                  visibleEdges = getLayoutedEdges(options);
              }
 +            const previousVisible = this._prevVisible;

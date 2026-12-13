@@ -278,26 +278,22 @@ export const tracedZoom = 0.15;
 /** One traced measurement: a name for its files and a style the test adds before it pans. */
 export type TraceVariant = { name: string; style: string };
 
-/** #694 part 4: the viewport on a composited layer of its own for the whole measurement. */
-const viewportLayerStyle = ".svelte-flow__viewport { will-change: transform; }";
-const minimapOffStyle = "[data-minimap] { display: none !important; }";
-const gridOffStyle = ".blueprint-grid-clip { display: none !important; }";
+/**
+ * #694 part 4: every table node without its own transform (Svelte Flow places each node with
+ * `transform: translate()`), so they all sit at the diagram's origin. Not a look anyone sees: it
+ * only shows what the per-node transforms cost the browser's per-frame layer update (findings M7).
+ */
+const nodeTransformsOffStyle = ".svelte-flow__node { transform: none !important; }";
 
 /**
  * #694 part 3: the traced measurements, never budgeted. Each variant adds a style before the pan
  * to switch one suspect off, so its trace shows what that suspect costs (part 3 traced the grid,
- * the minimap and the viewport on a layer of its own this way, findings M6). Part 4 traces the
- * viewport on its own layer again, now that a pan changes the mounted tables only in steps, with
- * the minimap and then the grid switched off too (findings M7).
+ * the minimap and the viewport on a layer of its own this way, findings M6; part 4 the viewport
+ * layer again with the minimap and grid hidden, then the nodes' own transforms, findings M7).
  */
 export const traceVariants: TraceVariant[] = [
   { name: "baseline", style: "" },
-  { name: "viewport-layer", style: viewportLayerStyle },
-  { name: "viewport-layer-minimap-off", style: `${viewportLayerStyle}\n${minimapOffStyle}` },
-  {
-    name: "viewport-layer-minimap-off-grid-off",
-    style: `${viewportLayerStyle}\n${minimapOffStyle}\n${gridOffStyle}`,
-  },
+  { name: "node-transforms-off", style: nodeTransformsOffStyle },
 ];
 
 type TraceEvent = {
