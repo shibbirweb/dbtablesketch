@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 175 features, 410 / 537 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 175 features, 417 / 537 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before they start.
 
@@ -262,7 +262,7 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [SV-04](07-platform.md#sv-04-email-and-password-accounts-sessions) | Email and password accounts, sessions | Phase 1b | 15 | In progress |
 | [SV-05](07-platform.md#sv-05-instance-settings) | Instance settings | Phase 1b | 8 | Not started |
 | [SV-06](07-platform.md#sv-06-server-storage-with-autosave) | Server storage with autosave | Phase 1b | 14 | Not started |
-| [SV-07](07-platform.md#sv-07-sqlite-by-default-postgresql-optional) | SQLite by default, PostgreSQL optional | Phase 1b | 8 | Not started |
+| [SV-07](07-platform.md#sv-07-sqlite-by-default-postgresql-optional) | SQLite by default, PostgreSQL optional | Phase 1b | 8 | In progress |
 | [SV-08](07-platform.md#sv-08-update-check) | Update check | Phase 1b | 8 | Not started |
 | [SV-09](07-platform.md#sv-09-source-code-link) | Source code link | Phase 1b | 3 | Not started |
 | [DR-01](08-distribution-website.md#dr-01-repository-setup) | Repository setup | Phase 0 | 4 | In progress |
