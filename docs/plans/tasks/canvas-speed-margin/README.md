@@ -64,7 +64,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-13.
-- [ ] Part 1 Measure (in progress 2026-12-13: M1 mined from ten failed runs; measuring code pushed, five CI runs next)
+- [ ] Part 1 Measure (in progress 2026-12-13: M1 in findings.md; measuring code pushed, five CI runs next)
 - [ ] Part 2 Fix
 - [ ] Part 3 Prove the margin
 
