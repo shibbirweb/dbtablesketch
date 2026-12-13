@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/rust-server` (the only feature worktree) | 2026-12-13 |
 | Branch | `feat/rust-server` from `origin/develop` at `262425e`; each part pulls it first | 2026-12-13 |
 | Commits | `<type>:[#263] summary` | 2026-12-13 |
-| Pull request | opened by the adviser as a draft with this plan (part 5 marks it ready) | 2026-12-13 |
+| Pull request | #720 (draft; part 5 marks it ready) | 2026-12-13 |
 | CI | every part | 2026-12-13 |
 | Issues | #263 (SV-01, the feature); part sub-issues #715 to #719 (label `part`) | 2026-12-13 |
 | Criteria | SV-01.1 to SV-01.12 (tests name them; the adviser ticks them at the fold) | 2026-12-13 |
