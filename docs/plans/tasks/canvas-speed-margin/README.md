@@ -4,7 +4,7 @@ The `performance` job in CI failed on 28 of 105 first attempts from 2026-12-11 1
 
 This task finds where the long tasks and dropped frames at 15% come from, fixes the cause in the canvas without changing what it shows (the design preview parity tests stay green), and proves the job passes first time repeatedly. Budgets change only with a measured reason recorded as a Decision, never to make a failure pass.
 
-The work is three parts. Run each one in its own new session so the context stays small.
+The work is four parts. Run each one in its own new session so the context stays small.
 
 ## How to start a part
 
@@ -59,14 +59,16 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 |---|---|---|---|---|
 | 1 | `part-01-measure.md` | opus | #697 | A Chromium trace of the 2,000-table scenarios at 15% saved as a CI artifact, the performance job run several times on the branch, and `findings.md` naming the long tasks and dropped frames by cause |
 | 2 | `part-02-fix.md` | opus | #698 | The canvas change(s) for the causes part 1 found, with the parity and behavior tests green |
-| 3 | `part-03-prove-margin.md` | opus | #699 | The performance job passing first time on repeated runs with the measured margin in `findings.md`; the pull request ready |
+| 3 | `part-03-per-frame-repaint.md` | opus | #701 | The full-document repaint on every pan frame found (traced variants) and moved to layers that only move, with every compared pixel unchanged |
+| 4 | `part-04-prove-margin.md` | opus | #699 | The performance job passing first time on repeated runs with the measured margin in `findings.md`; the pull request ready |
 
 ## Status
 
 - [x] Plan drafted 2026-12-13.
 - [x] Part 1 Measure (2026-12-13: five CI runs with traces; causes ranked in findings.md M4)
-- [ ] Part 2 Fix (blocked 2026-12-13: Code step 1 made 35% worse and was removed, D5; step 2 had no clear effect, D6; the 2,000-table pans at 15% still missed in two of four runs; findings M5)
-- [ ] Part 3 Prove the margin
+- [x] Part 2 Fix (ended without a fix 2026-12-13, adviser re-planned in D7: Code step 1 made 35% worse and was removed, D5; step 2 had no clear effect, D6; the 2,000-table pans at 15% still missed in two of four runs; findings M5)
+- [ ] Part 3 Stop the per-frame repaint
+- [ ] Part 4 Prove the margin
 
 ## Decisions
 
@@ -76,39 +78,15 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D4 (2026-12-13, part 1): the trace comes from one more measurement after the budgeted attempts, on CI only, and no budget reads it. Reason: tracing with the sampling profiler slows the page (its start alone is a 160 to 320 ms task), so tracing a budgeted attempt would turn the measurement into the cause of misses.
 - D5 (2026-12-13, part 2): the layer hint of Code step 1 (`will-change: transform` on the viewport while the view pans) is removed after two CI attempts. Reason: it failed the 35% presentation pan on both (24% to 31% dropped, long frames rastering the promoted layer off the main thread) and left the main thread's per-frame `Layerize` as it was (findings M5); the view-moving flag stays for Code step 2.
 - D6 (2026-12-13, part 2): Code step 2 (`nodesPerBatchWhileMoving = 40` while the view pans) stays on the branch for now, without a CHANGELOG line. Reason: three CI attempts show no clear effect (findings M5) and no harm (every other job green); the adviser keeps it or removes it with the next plan. It can show the drawing progress label during a pan that adds more than 40 tables.
+- D7 (2026-12-13, adviser): part 2's open question is answered with a new part 3 for the per-frame repaint, not with a budget change. Reason: M5 shows the cost is a full-document repaint on about half the pan frames, and the blueprint grid's `background-position` on the canvas container repaints the root of the canvas on every view change, a cause no part has tried yet; a budget changes only with a measured reason, and there is none while a known cause is untried. Part 2's step 2 (`nodesPerBatchWhileMoving`) goes in part 3 unless part 3's measurements show it helps (M5: with `onlyRenderVisibleElements` the batch size barely changes what a frame mounts). Prove the margin moves to part 4 (#699); part 3 is #701; #698 closed.
 
 ## Handoff
 
-- Blocked: part 2. Neither Code step works as planned. Step 1 (the viewport layer hint, b3e3b63)
-  failed the 35% presentation pan on two attempts (24% to 31% dropped) and left the main
-  thread's `Layerize` unchanged, so it was removed (D5, 48e83ce). Step 2
-  (`nodesPerBatchWhileMoving = 40`, `currentBatchSize()` and the `isViewMoving` flag in
-  `canvas/canvas-view.svelte`) is on the branch with no clear effect over three attempts (D6):
-  attempts 1 and 2 passed, attempt 3 failed the lasso pan at 2,000 tables and 15% (15.4%
-  dropped and a 51 ms task, then 64 ms on its second attempt), and the docs commit bea2897 (same
-  code) failed the lasso (23.3%, 71 ms) and presentation (16.6%, 62 ms) pans on a slow runner. No CHANGELOG line, since nothing
-  user-visible improved. Parity shards and every other job passed on both commits.
-- Measured (findings M5): with step 2, paint and compositing are still 39% of the lasso pan on
-  the slow runners (`Layerize` 814 to 865 ms, `Commit` 327 to 382 ms, 27 to 30 tasks over
-  30 ms), as in M2. The document repaints in about half the pan frames whatever the viewport's
-  layer, and each repaint rebuilds the layer list from every paint chunk. M4's C1 change was
-  aimed at the wrong thing.
-- For the adviser (new plan for part 2): find what repaints the document on each pan frame
-  (candidates: the blueprint grid's `background-position` on the canvas container,
-  `canvas-view.svelte` `gridPosition`; the minimap's view rectangle, node 9 in the traces;
-  Svelte Flow mounting nodes at the view's edge with `onlyRenderVisibleElements`) and cut the
-  per-frame `Layerize`; also the 52 ms `Worker.onmessage` frame of attempt 3 (C5). Then decide
-  whether step 2 stays (D6).
-- Measuring: as before (part 1's Handoff lines live in the scripts folder): `fetch-attempt.sh
-  <label> <job> <artifact>`, `summarize-run.sh <label>`; new in part 2: `show-attempt.sh <job>`
-  (the 15% and 35% lines of a job log), `count-events.ts <trace>` (Paint, Layerize, Commit,
-  raster counts), `paint-events.ts <trace>` (which nodes repaint). Downloaded runs: `runs/layer-1`,
-  `runs/batch-1` to `runs/batch-3`. A performance job can be re-run only once its whole run has
-  finished.
-- Drift: `origin/develop` has two newer docs commits (a78010d, d2811bf, the Rust core fold); no
-  canvas file changed.
-- Decisions: D1 to D6.
-- Files: `apps/web/src/lib/features/canvas/canvas-view.svelte`, `findings.md` (M5), this README.
+- Done: parts 1 and 2. Part 2 ended without a fix: the viewport layer hint was removed (D5), smaller batches while panning had no clear effect (D6); findings M5 names the full-document repaint on about half the pan frames and the main thread's `Layerize` after it as the cost.
+- Next: part 3 (D7) attributes that repaint with variants in the traced measurement (grid off, minimap off), then moves the convicted work to layers that only move (the blueprint grid first), and removes part 2's step 2 unless it helps.
+- Measuring: unchanged from part 2 (scripts in `~/prefetch/dbtablesketch/canvas-speed-margin/scripts/`: `fetch-attempt.sh <label> <job> <artifact>`, `summarize-run.sh <label>`, `show-attempt.sh <job>`, `count-events.ts <trace>`, `paint-events.ts <trace>`, `read-trace.ts <trace> <build folder>`; runs in `runs/`). Per attempt: the job log and its own `performance-results` artifact by id. A performance job can be re-run only once its whole run has finished.
+- Left: parts 3 and 4.
+- Decisions: D1 to D7.
+- Files: this folder, `apps/web/src/lib/features/canvas/canvas-view.svelte` (step 2 code from part 2), `apps/web/tests/performance/`.
 - Pull request: #700 (draft).
-- Open question: how should part 2 go on? Plan a new fix for the per-frame repaint (C1 as
-  re-measured in M5), or another approach (for example a budget Decision with a measured reason)?
+- Open questions: none.
