@@ -1,7 +1,7 @@
 //! Table operations (`table-operations.ts` in the TypeScript core). Deleting a table removes its
 //! relationships and layout entries (`09-core-interface.md`, Operations).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::{Map, Value, json};
 
@@ -32,46 +32,80 @@ fn table_layouts(document: &mut Diagram) -> &mut std::collections::BTreeMap<Id, 
 /// The name itself when free in its schema, otherwise `<name>_copy`, `<name>_copy_2`, ...
 /// (SE-03.1).
 pub fn unique_table_name(document: &Diagram, schema_id: Option<&str>, name: &str) -> String {
-    let taken: HashSet<String> = document
-        .schema
-        .tables
-        .iter()
-        .filter(|table| table.schema_id.as_deref() == schema_id)
-        .map(|table| name_key(&table.name))
-        .collect();
-    if !taken.contains(&name_key(name)) {
-        return name.to_string();
-    }
-    (1..)
-        .map(|attempt| {
-            if attempt == 1 {
-                format!("{name}_copy")
-            } else {
-                format!("{name}_copy_{attempt}")
-            }
-        })
-        .find(|candidate| !taken.contains(&name_key(candidate)))
-        .expect("an unused copy name is always found")
+    TakenTableNames::in_schema(document, schema_id).unique_name(schema_id, name)
 }
 
-/// Always a copy's name: `<name>_copy`, then `<name>_copy_2`, ... (SE-03.1, a paste in the
-/// editor; `copyTableName`).
-pub fn copy_table_name(document: &Diagram, schema_id: Option<&str>, name: &str) -> String {
-    let copy_name = format!("{name}_copy");
-    if unique_table_name(document, schema_id, &copy_name) == copy_name {
-        return copy_name;
+/// The table names taken in each schema (by `name_key`), for naming many new tables: a paste of
+/// hundreds of tables found the taken names again for each one. Add each new table's name.
+#[derive(Debug, Default)]
+pub struct TakenTableNames {
+    by_schema: HashMap<Option<String>, HashSet<String>>,
+}
+
+impl TakenTableNames {
+    /// The names taken in every schema of `document`.
+    pub fn of(document: &Diagram) -> Self {
+        let mut taken_names = Self::default();
+        for table in &document.schema.tables {
+            taken_names.add(table.schema_id.as_deref(), &table.name);
+        }
+        taken_names
     }
-    let taken: HashSet<String> = document
-        .schema
-        .tables
-        .iter()
-        .filter(|table| table.schema_id.as_deref() == schema_id)
-        .map(|table| name_key(&table.name))
-        .collect();
-    (2..)
-        .map(|attempt| format!("{name}_copy_{attempt}"))
-        .find(|candidate| !taken.contains(&name_key(candidate)))
-        .expect("an unused copy name is always found")
+
+    /// The names taken in one schema of `document` (enough for one name).
+    fn in_schema(document: &Diagram, schema_id: Option<&str>) -> Self {
+        let mut taken_names = Self::default();
+        for table in &document.schema.tables {
+            if table.schema_id.as_deref() == schema_id {
+                taken_names.add(schema_id, &table.name);
+            }
+        }
+        taken_names
+    }
+
+    /// Marks `name` as taken in `schema_id`.
+    pub fn add(&mut self, schema_id: Option<&str>, name: &str) {
+        self.by_schema
+            .entry(schema_id.map(str::to_string))
+            .or_default()
+            .insert(name_key(name));
+    }
+
+    fn is_taken(&self, schema_id: Option<&str>, candidate: &str) -> bool {
+        self.by_schema
+            .get(&schema_id.map(str::to_string))
+            .is_some_and(|taken| taken.contains(&name_key(candidate)))
+    }
+
+    /// `unique_table_name`: `name`, or `<name>_copy`, `<name>_copy_2`, ... when it is taken.
+    pub fn unique_name(&self, schema_id: Option<&str>, name: &str) -> String {
+        if !self.is_taken(schema_id, name) {
+            return name.to_string();
+        }
+        (1..)
+            .map(|attempt| {
+                if attempt == 1 {
+                    format!("{name}_copy")
+                } else {
+                    format!("{name}_copy_{attempt}")
+                }
+            })
+            .find(|candidate| !self.is_taken(schema_id, candidate))
+            .expect("an unused copy name is always found")
+    }
+
+    /// Always a copy's name: `<name>_copy`, then `<name>_copy_2`, ... (SE-03.1, a paste in the
+    /// editor; `copyTableName`).
+    pub fn copy_name(&self, schema_id: Option<&str>, name: &str) -> String {
+        let copy_name = format!("{name}_copy");
+        if !self.is_taken(schema_id, &copy_name) {
+            return copy_name;
+        }
+        (2..)
+            .map(|attempt| format!("{name}_copy_{attempt}"))
+            .find(|candidate| !self.is_taken(schema_id, candidate))
+            .expect("an unused copy name is always found")
+    }
 }
 
 /// A position from an operation, or `None` when it is left out; anything but finite `x` and `y`

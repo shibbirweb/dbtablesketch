@@ -13,7 +13,7 @@ use serde_json::{Map, Value};
 
 use super::note_operations::DEFAULT_NOTE_COLOR;
 use super::relationship_operations::build_relationship;
-use super::table_operations::{copy_table_name, require_position, unique_table_name};
+use super::table_operations::{TakenTableNames, require_position};
 use super::{Operation, OperationContext};
 use crate::clipboard::{ClipboardPayload, invalid_payload_part, read_clipboard_payload};
 use crate::defaults::{build_table, name_key};
@@ -279,6 +279,7 @@ impl Paste<'_, '_, '_> {
 
     fn paste_tables(&mut self, names_copies: bool) -> Result<(), CoreFailure> {
         let table_count = self.payload.typed_tables.len() + self.payload.schema.tables.len();
+        let mut taken_names = TakenTableNames::of(self.document());
         for position in 0..table_count {
             let mut table = self.copied_table(position)?;
             let copied_id = table.id.clone();
@@ -303,10 +304,11 @@ impl Paste<'_, '_, '_> {
                 .as_deref()
                 .map(|schema_id| self.id_map.mapped(schema_id));
             table.name = if names_copies {
-                copy_table_name(self.document(), table.schema_id.as_deref(), &table.name)
+                taken_names.copy_name(table.schema_id.as_deref(), &table.name)
             } else {
-                unique_table_name(self.document(), table.schema_id.as_deref(), &table.name)
+                taken_names.unique_name(table.schema_id.as_deref(), &table.name)
             };
+            taken_names.add(table.schema_id.as_deref(), &table.name);
             table.group_id = self.group_for(table.group_id.as_deref());
             for index in &mut table.indexes {
                 index.id = (self.context.new_id)();

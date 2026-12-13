@@ -17,7 +17,8 @@
 //! read and goes on without reading it.
 
 use dbtablesketch_core::import::{
-    FailedStatement, ImportInput, ImportParse, ImportStep, StatementWatch, importer_for, text_of,
+    FailedStatement, ImportInput, ImportParse, ImportStep, ParsedImport, StatementWatch,
+    importer_for, text_of,
 };
 use dbtablesketch_core::jobs::WorkSlice;
 use dbtablesketch_core::model::Dialect;
@@ -109,7 +110,7 @@ impl WasmImportParser {
                         self.state = ParserState::Parsing(parse);
                         json!({ "working": { "done": done, "total": total } })
                     }
-                    Ok(ImportStep::Finished(parsed)) => json!({ "finished": parsed }),
+                    Ok(ImportStep::Finished(parsed)) => return finished_step_text(&parsed),
                     Err(failure) => json!({ "failed": failure }),
                 }
             }
@@ -133,6 +134,25 @@ impl WasmImportParser {
 }
 
 /// Starts the parse a request asks for, with the importer of its format.
+/// The `finished` step written straight to text: the parsed import of a 1 MiB file is about
+/// 6 MB of JSON, and a JSON value of it first took about as long as writing the text.
+fn finished_step_text(parsed: &ParsedImport) -> String {
+    match serde_json::to_string(parsed) {
+        Ok(parsed_text) => {
+            let mut step = String::with_capacity(parsed_text.len() + 13);
+            step.push_str("{\"finished\":");
+            step.push_str(&parsed_text);
+            step.push('}');
+            step
+        }
+        Err(error) => json!({ "failed": CoreFailure::new(
+            ErrorCode::Internal,
+            format!("The parsed import could not be written: {error}"),
+        ) })
+        .to_string(),
+    }
+}
+
 fn start_parse(
     parse_request_json: &str,
     bytes: Vec<u8>,
