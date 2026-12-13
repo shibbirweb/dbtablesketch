@@ -71,8 +71,8 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - [x] Part 2 Fix (ended without a fix 2026-12-13, adviser re-planned in D7: Code step 1 made 35% worse and was removed, D5; step 2 had no clear effect, D6; the 2,000-table pans at 15% still missed in two of four runs; findings M5)
 - [x] Part 3 Stop the per-frame repaint (done as far as its plan went 2026-12-13: the grid and minimap repaints are gone and Commit fell by half or more, findings M6; the per-frame `Layerize` stays, and on the slowest runner measured the lasso and presentation pans at 15% still missed, attempt 2 of 3; the rest goes to part 4, D9)
 - [x] Part 4 No mounting and unmounting on every pan frame (ended without a canvas change, adviser re-planned in D13; blocked 2026-12-13: Options A and B measured and dropped, D10 and D11; the remaining cause is the per-node transforms, findings M7 attempt 5; the next step is outside this part's plan, D12)
-- [ ] Part 5 Place the nodes without a transform each (blocked 2026-12-13: the change was measured and removed, D14; `Layerize` did not fall and Paint grew, findings M8; M7's variant had moved the tables out of the view, so the per-node transforms are not the cause; the next step is outside this part's plan)
-- [ ] Part 6 Prove the margin
+- [x] Part 5 Place the nodes without a transform each (ended without a canvas change, adviser closed the plan in D15; blocked 2026-12-13: the change was measured and removed, D14; `Layerize` did not fall and Paint grew, findings M8; M7's variant had moved the tables out of the view, so the per-node transforms are not the cause; the next step is outside this part's plan)
+- [x] Part 6 Prove the margin (dropped 2026-12-13, D15: the thin margin at 15% stays, #694 stays open for the owner)
 
 ## Decisions
 
@@ -93,6 +93,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D13 (2026-12-13, adviser): part 4's open question is answered yes: a new part 5 places the nodes with `left` and `top` in our `@xyflow/svelte` patch, traced against `node-transforms-off` as the target. Reason: M7 attempt 5 measures the per-node transforms as the cause of the per-frame `Layerize` (a tenth to a twentieth of the cost without them), and the change is one line of a patch we already carry; the PF-01.6 cut-off and the budgets stay the owner's. Prove the margin moves to part 6 (#699); part 5 is #703; #702 closed.
 
 - D14 (2026-12-13, part 5): placing the nodes with `left` and `top` (9e51148, fbd0ce1) is removed after one CI run, and the patch and `nodePosition` are back to 6ceed00's; `traceVariants` is the baseline only. Reason: with the change live (every e2e and parity shard green), `Layerize` per pan stayed where it was (lasso 974 ms, presentation 491 ms, against the 98 and 31 ms D13 aimed at) and Paint grew (lasso 313 to 589 ms, presentation 214 to 764 ms in the pan window), and the job still failed on the 15% lasso and presentation (findings M8). M7's `node-transforms-off` piled every table at the diagram's origin, out of the view, so its tables mostly stopped painting (lasso Paint events 6,144 to 1,641): it measured the canvas without the tables drawn, not without their transforms, and D12 and D13's premise does not hold.
+- D15 (2026-12-13, adviser): the plan ends after part 5 and the branch is merged with what it gained: part 3's grid on its own translated layer and the minimap frame over its shapes (Commit per pan down by half or more, M6), and the measuring kept in the speed tests (long frame scripts by place, the traced measurement with `traceVariants`, hidden source maps). Part 6 is dropped and #699 closed as not planned; #694 stays open. Reason: five parts measured every cause within the canvas this plan could change (M4 to M8); what is left is the paint and layer update of the 450 to 900 tables drawn at 15%, and the ways out are the owner's: draw rectangles at 15% (PF-01.6), widen the 15% budgets with M5 to M8 as the measured reason, or a further trace of what the tables cost to paint (a `visibility: hidden` variant). Until then a missed first attempt is re-run, as before.
 
 ## Handoff
 
@@ -101,9 +102,9 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Drag: the performance suite has no drag scenario (the PF-01.5 lasso scenario is a lasso then a pan), so fact 3's drag check could only come from the drag e2e tests, which passed; moot now the change is removed.
 - The removal (44da5b7, run 49069152403, job 150938444821, a slower runner): Paint back to M7's level (lasso 5,885 Paint events against 23,750 with `left` and `top`), so the change caused the Paint growth; `Layerize` within runner noise; the job failed on PF-01.5 at 15% lasso (19.7%, 57 ms) and presentation (63 ms tasks), the thin margin as before part 5 (findings M8 attempt 2). Every other job on 44da5b7 passed.
 - Code as left: the app is as at 6ceed00 (and df57541): nodes placed with their own transforms, culling to the view on every frame. `apps/web/tests/performance/canvas-speed-pages.ts`: `traceVariants` is `baseline` only. No CHANGELOG line (nothing users notice).
-- Left: part 5 is blocked (unticked); part 6 waits for the adviser's next step.
-- Decisions: D1 to D14.
+- Left: nothing in this plan (D15); #694 stays open with the owner's options.
+- Decisions: D1 to D15.
 - Measuring: scripts in `~/prefetch/dbtablesketch/canvas-speed-margin/scripts/` (`summarize-variants.sh <label> <run> <job>`, `count-events.ts <trace> Paint,Layerize`); this part's run in `../runs/p5-a1`, part 4's attempt 5 in `../runs/p4-c1`.
 - Files: this folder (`findings.md` M8, this README), `apps/web/tests/performance/canvas-speed-pages.ts`; the patch and `canvas-diagrams.ts` are back to 6ceed00 by the revert commit.
 - Pull request: #700 (draft).
-- Open question for the adviser: the per-node transforms are not the cause (D14). Which direction next: (a) trace what the tables at 15% cost to paint (a `visibility: hidden` variant) and what repaints `#document` on every pan frame, (b) the owner changes PF-01.6 so 15% draws rectangles, or (c) the owner widens the 15% budgets with M5 to M8 as the measured reason?
+- Open questions: none for this plan (D15); #694 holds the owner's options.
