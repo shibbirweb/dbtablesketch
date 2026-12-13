@@ -146,7 +146,7 @@ index 09ef666d3522feebdf8d54ab3dfd6f4aee8ef576..2ade6fe204476021588ceaab21966d70
          visible = $derived.by(() => {
              const { 
              // We need to access this._nodes to trigger on changes
-@@ -215,16 +234,35 @@ export function getInitialStore(signals) {
+@@ -215,16 +234,38 @@ export function getInitialStore(signals) {
                      width,
                      height
                  });
@@ -163,7 +163,11 @@ index 09ef666d3522feebdf8d54ab3dfd6f4aee8ef576..2ade6fe204476021588ceaab21966d70
 +                visibleNodes = visibleInStoreOrder;
              }
              else {
-                 visibleNodes = this.nodeLookup;
+-                visibleNodes = this.nodeLookup;
++                // DBTableSketch patch (#694): a copy, since the store changes its node lookup
++                // in place, and the last visible nodes kept below would be the same map and
++                // always look unchanged.
++                visibleNodes = new Map(this.nodeLookup);
                  visibleEdges = getLayoutedEdges(options);
              }
 +            const previousVisible = this._prevVisible;
