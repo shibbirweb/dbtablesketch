@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 377 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, 2026-12-13) |
+| **Feature acceptance** | 0 / 175 features accepted, 389 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, 2026-12-13) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 184 Todo, 149 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -123,8 +123,12 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     as `core.wasm` in its worker and `import.wasm` in an import worker
     loaded at idle, with crash and time limit recovery; the TypeScript
     core kept only as the tests' reference, out of the build by a CI
-    check; WASM size budgets; CR-04 has all 12 criteria ticked). Next:
-    SV-01 onward. The writer
+    check; WASM size budgets; CR-04 has all 12 criteria ticked). The
+    Rust server merged (#720 for #263: `crates/dbtablesketch-server`, one
+    `dbtablesketch` binary with settings, stable API errors, headers,
+    request logs, the embedded app, the SQLite app database, health, the
+    first-run redirect to `/setup` and graceful shutdown; SV-01 has all
+    12 criteria ticked). Next: SV-02 (the Docker image) onward. The writer
     should refuse a document that breaks the schema as `writeDiagramFile`
     does. Owner points from #307 (adviser's defaults
     meanwhile): the DBML parser lives where code mode runs (D15); brotli
@@ -150,7 +154,24 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-13): nothing. CR-04 merged and folded (#713 for
+- In flight (2026-12-13): nothing. SV-01 merged and folded (#720 for
+  #263, part issues #715 to #719, all on Opus; plan in
+  `archive/rust-server/`, choices in its D1 to D15). The server crate
+  `crates/dbtablesketch-server` builds one `dbtablesketch` binary: settings
+  from flags, `DBTABLESKETCH_*` variables, a TOML file and defaults (exit 2
+  on a bad one), `{"error":{"code","message"}}` answers, the two security
+  headers, one log line per request (text or JSON), the app embedded with
+  rust-embed (a build without the app answers pages 503, D8), SQLite in
+  the data folder (`data` by default, D2; WAL, one writer, migrations at
+  startup; PostgreSQL waits for SV-07, D3), `GET /api/health`, a 303 to
+  `/setup` while no user exists (the `users` table, D4), and graceful
+  shutdown within 10 seconds. Every server dependency is pinned exactly.
+  For the owner (not blocking): the 1 MiB import (PF-03.1, CR-04.9) runs
+  about 700 ms on most CI runners and about 1,100 ms on a slower kind,
+  so `performance` missed on 3 of the branch's runs and passed on
+  re-runs; the budget is the owner's (keep re-running, or widen it).
+  Next: SV-02 (Next up 2).
+- CR-04 merged and folded (#713 for
   #253, part issues #705 to #712, all on Opus; plan in
   `archive/rust-core-wasm/`, choices in its D1 to D30). The app runs the
   Rust core as WebAssembly: `core.wasm` in the core worker, `import.wasm`
@@ -166,7 +187,7 @@ in [HISTORY.md](HISTORY.md).
   total 1,100,000; the app's JavaScript 456,313 (was 541,856).
   `acceptance.ts` now reads every ID at the start of a test title (D30).
   #694's owner choice still open (not blocking): rectangles at 15%, wider
-  15% budgets, or one more traced part. Next: SV-01 (Next up 2).
+  15% budgets, or one more traced part.
 - #694's canvas speed task merged and folded (#700, part issues #697, #698, #701 to #703 on Opus, #699
   dropped; plan and findings M1 to M8 in `archive/canvas-speed-margin/`,
   choices in its D1 to D15). Shipped: the blueprint grid on its own
@@ -690,3 +711,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   1 MiB import at 715 ms; WASM size budgets in `performance-budgets.json`.
   The plan archived; the 2026-12-10 bullets moved to HISTORY.md. SV-01
   next.
+- 2026-12-13: The Rust server merged (#720 for #263, five parts on
+  Opus): SV-01.1 to SV-01.12 ticked, 389 / 537. One binary serves the
+  embedded app and its API with settings, errors, headers, logs, the
+  SQLite app database, health, the first-run redirect and graceful
+  shutdown. The plan archived. SV-02 next.
