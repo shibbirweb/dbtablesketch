@@ -1,4 +1,4 @@
-# Part 5: prove the margin on repeated runs
+# Part 6: prove the margin on repeated runs
 
 ## Goal
 
