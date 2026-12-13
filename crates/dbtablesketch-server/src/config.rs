@@ -1,0 +1,494 @@
+//! The server's startup settings (SV-01.5 to SV-01.7).
+//!
+//! Each setting comes from the command line, then a `DBTABLESKETCH_...` environment variable, then
+//! the TOML settings file (`--config` or `DBTABLESKETCH_CONFIG`), then its default, in that order.
+//! clap reads only the flags; the environment arrives as a map, so tests never touch the process
+//! environment. `SETTING_DEFINITIONS` holds each setting's file key, variable and default once:
+//! the help text, the merge and the `config.example.toml` test all read it.
+
+use std::collections::HashMap;
+use std::ffi::OsString;
+use std::fmt;
+use std::net::IpAddr;
+use std::path::{Path, PathBuf};
+
+use clap::{CommandFactory, FromArgMatches, Parser};
+use serde::Deserialize;
+
+/// The exit code for every settings error, the same as clap's usage errors.
+pub const SETTINGS_ERROR_EXIT_CODE: u8 = 2;
+
+/// One setting: its key in the settings file, its environment variable and its default.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SettingDefinition {
+    /// The key in the settings file; the flag is the same with `-` for `_` (`data_dir`, `--data-dir`).
+    pub key: &'static str,
+    /// The environment variable (`DBTABLESKETCH_` and the key in capitals).
+    pub variable: &'static str,
+    /// The default, as a value or as words when it is not a value.
+    pub default: SettingDefault,
+}
+
+/// A setting's default.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SettingDefault {
+    /// A value read like any other (`8080`).
+    Value(&'static str),
+    /// No value: what happens when the setting is not set, in words.
+    Described(&'static str),
+}
+
+impl SettingDefault {
+    /// The default as `--help` and `config.example.toml` show it.
+    pub fn text(self) -> &'static str {
+        match self {
+            Self::Value(value) | Self::Described(value) => value,
+        }
+    }
+}
+
+impl SettingDefinition {
+    /// The command line flag (`--data-dir`).
+    pub fn flag(&self) -> String {
+        format!("--{}", self.key.replace('_', "-"))
+    }
+}
+
+/// The settings file's path. Not a key inside the file.
+pub const CONFIG_SETTING: SettingDefinition = SettingDefinition {
+    key: "config",
+    variable: "DBTABLESKETCH_CONFIG",
+    default: SettingDefault::Described("no settings file"),
+};
+
+/// The address to listen on.
+pub const HOST_SETTING: SettingDefinition = SettingDefinition {
+    key: "host",
+    variable: "DBTABLESKETCH_HOST",
+    default: SettingDefault::Value("127.0.0.1"),
+};
+
+/// The port to listen on.
+pub const PORT_SETTING: SettingDefinition = SettingDefinition {
+    key: "port",
+    variable: "DBTABLESKETCH_PORT",
+    default: SettingDefault::Value("8080"),
+};
+
+/// The data folder (D2: `data` in the working directory; the Docker image sets `/data`).
+pub const DATA_DIR_SETTING: SettingDefinition = SettingDefinition {
+    key: "data_dir",
+    variable: "DBTABLESKETCH_DATA_DIR",
+    default: SettingDefault::Value("data"),
+};
+
+/// The app database's URL (D3: only `sqlite://` until PostgreSQL comes with SV-07).
+pub const DATABASE_URL_SETTING: SettingDefinition = SettingDefinition {
+    key: "database_url",
+    variable: "DBTABLESKETCH_DATABASE_URL",
+    default: SettingDefault::Described("dbtablesketch.sqlite3 in the data folder"),
+};
+
+/// How log lines are written.
+pub const LOG_FORMAT_SETTING: SettingDefinition = SettingDefinition {
+    key: "log_format",
+    variable: "DBTABLESKETCH_LOG_FORMAT",
+    default: SettingDefault::Value("text"),
+};
+
+/// The lowest level that is logged.
+pub const LOG_LEVEL_SETTING: SettingDefinition = SettingDefinition {
+    key: "log_level",
+    variable: "DBTABLESKETCH_LOG_LEVEL",
+    default: SettingDefault::Value("info"),
+};
+
+/// Every setting the file can hold, in the order `--help` lists them.
+pub const SETTING_DEFINITIONS: [SettingDefinition; 6] = [
+    HOST_SETTING,
+    PORT_SETTING,
+    DATA_DIR_SETTING,
+    DATABASE_URL_SETTING,
+    LOG_FORMAT_SETTING,
+    LOG_LEVEL_SETTING,
+];
+
+/// The settings the server starts with, after the merge and the checks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Settings {
+    /// The address to listen on.
+    pub host: IpAddr,
+    /// The port to listen on, 1 to 65535.
+    pub port: u16,
+    /// The data folder: the SQLite database and everything else the server keeps.
+    pub data_dir: PathBuf,
+    /// The app database's URL (`sqlite://...`); `None` means `dbtablesketch.sqlite3` in the data folder.
+    pub database_url: Option<String>,
+    /// How log lines are written.
+    pub log_format: LogFormat,
+    /// The lowest level that is logged.
+    pub log_level: LogLevel,
+}
+
+/// How log lines are written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LogFormat {
+    /// One line of text per event.
+    Text,
+    /// One JSON object per line.
+    Json,
+}
+
+/// The lowest level that is logged, with `tracing`'s level names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LogLevel {
+    /// Everything.
+    Trace,
+    /// Debug and above.
+    Debug,
+    /// Info and above.
+    Info,
+    /// Warnings and errors.
+    Warn,
+    /// Errors only.
+    Error,
+}
+
+/// Why the settings could not be loaded. Every kind stops the binary before it listens.
+#[derive(Debug)]
+pub enum SettingsError {
+    /// clap's own errors, and `--help` and `--version`, which clap prints and exits on.
+    Usage(clap::Error),
+    /// The settings file cannot be read or is not valid TOML with known keys.
+    File {
+        /// The file's path as it was given.
+        path: PathBuf,
+        /// What is wrong.
+        reason: String,
+    },
+    /// A setting's value is not valid.
+    Invalid {
+        /// The setting as it was set: `--port`, `DBTABLESKETCH_PORT` or `port in <file>`.
+        setting: String,
+        /// The value as it was set.
+        value: String,
+        /// What the value must be.
+        reason: String,
+    },
+}
+
+impl fmt::Display for SettingsError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Usage(error) => write!(formatter, "{error}"),
+            Self::File { path, reason } => write!(formatter, "{}: {reason}", path.display()),
+            Self::Invalid {
+                setting,
+                value,
+                reason,
+            } => write!(formatter, "{setting}: {value} is not {reason}"),
+        }
+    }
+}
+
+impl std::error::Error for SettingsError {}
+
+/// The flags. Every one is optional, so the merge can tell a flag from a default.
+#[derive(Debug, Parser)]
+#[command(
+    name = "dbtablesketch",
+    version,
+    about = "DBTableSketch server: the database diagram app and its API on one address."
+)]
+struct CommandLine {
+    /// The address to listen on (an IP address).
+    #[arg(long, value_name = "ADDRESS")]
+    host: Option<String>,
+    /// The port to listen on (1 to 65535).
+    #[arg(long, value_name = "PORT")]
+    port: Option<String>,
+    /// The data folder, created when missing: the app database and everything else the server keeps.
+    #[arg(long, value_name = "FOLDER")]
+    data_dir: Option<String>,
+    /// The app database's URL; only sqlite://<path> for now.
+    #[arg(long, value_name = "URL")]
+    database_url: Option<String>,
+    /// How log lines are written: text or json (one JSON object per line).
+    #[arg(long, value_name = "FORMAT")]
+    log_format: Option<String>,
+    /// The lowest level that is logged: trace, debug, info, warn or error.
+    #[arg(long, value_name = "LEVEL")]
+    log_level: Option<String>,
+    /// A TOML settings file with any of the settings above (see config.example.toml).
+    #[arg(long, value_name = "FILE")]
+    config: Option<PathBuf>,
+}
+
+/// The settings file. Unknown keys are refused before this is read (and by serde as well).
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SettingsFile {
+    host: Option<String>,
+    port: Option<i64>,
+    data_dir: Option<String>,
+    database_url: Option<String>,
+    log_format: Option<String>,
+    log_level: Option<String>,
+}
+
+/// The settings file's values as text, by key, with the file's path for messages.
+struct FileValues {
+    path: PathBuf,
+    values: HashMap<&'static str, String>,
+}
+
+/// Where a value came from, so a message names the setting the way it was set.
+enum SettingSource<'a> {
+    CommandLine,
+    Environment,
+    File(&'a Path),
+    Default,
+}
+
+/// A value and where it came from.
+struct SettingValue<'a> {
+    definition: SettingDefinition,
+    text: String,
+    source: SettingSource<'a>,
+}
+
+impl SettingValue<'_> {
+    /// The setting as it was set (`--port`, `DBTABLESKETCH_PORT`, `port in dbtablesketch.toml`).
+    fn setting_name(&self) -> String {
+        match self.source {
+            SettingSource::CommandLine => self.definition.flag(),
+            SettingSource::Environment => self.definition.variable.to_string(),
+            SettingSource::File(path) => format!("{} in {}", self.definition.key, path.display()),
+            SettingSource::Default => format!("the default {}", self.definition.key),
+        }
+    }
+
+    fn invalid(&self, reason: &str) -> SettingsError {
+        SettingsError::Invalid {
+            setting: self.setting_name(),
+            value: self.text.clone(),
+            reason: reason.to_string(),
+        }
+    }
+}
+
+/// The command line with each setting's variable and default added to its help, the way clap
+/// shows them (`[env: ...]`, `[default: ...]`). Used for parsing, `--help` and the SV-01.7 test.
+pub fn command() -> clap::Command {
+    CommandLine::command().mut_args(|argument| {
+        let definition = definition_for(argument.get_id().as_str());
+        let Some(definition) = definition else {
+            return argument;
+        };
+        let help = argument
+            .get_help()
+            .map(ToString::to_string)
+            .unwrap_or_default();
+        argument.help(format!(
+            "{help} [env: {}] [default: {}]",
+            definition.variable,
+            definition.default.text()
+        ))
+    })
+}
+
+fn definition_for(key: &str) -> Option<SettingDefinition> {
+    if key == CONFIG_SETTING.key {
+        return Some(CONFIG_SETTING);
+    }
+    SETTING_DEFINITIONS
+        .into_iter()
+        .find(|definition| definition.key == key)
+}
+
+/// Loads the settings from the command line (`arguments`, the program name first), the
+/// environment (`environment`, `main` passes the process's) and the settings file, then checks
+/// every value. An empty environment variable counts as not set.
+pub fn load_settings(
+    arguments: impl IntoIterator<Item = OsString>,
+    environment: &HashMap<String, String>,
+) -> Result<Settings, SettingsError> {
+    let matches = command()
+        .try_get_matches_from(arguments)
+        .map_err(SettingsError::Usage)?;
+    let command_line = CommandLine::from_arg_matches(&matches).map_err(SettingsError::Usage)?;
+
+    let config_path = command_line
+        .config
+        .clone()
+        .or_else(|| environment_value(environment, CONFIG_SETTING.variable).map(PathBuf::from));
+    let file_values = match config_path {
+        Some(path) => Some(read_settings_file(path)?),
+        None => None,
+    };
+
+    let sources = SettingSources {
+        environment,
+        file_values: file_values.as_ref(),
+    };
+    Ok(Settings {
+        host: parse_host(sources.pick_required(HOST_SETTING, command_line.host))?,
+        port: parse_port(sources.pick_required(PORT_SETTING, command_line.port))?,
+        data_dir: parse_data_dir(sources.pick_required(DATA_DIR_SETTING, command_line.data_dir))?,
+        database_url: sources
+            .pick(DATABASE_URL_SETTING, command_line.database_url)
+            .map(parse_database_url)
+            .transpose()?,
+        log_format: parse_log_format(
+            sources.pick_required(LOG_FORMAT_SETTING, command_line.log_format),
+        )?,
+        log_level: parse_log_level(
+            sources.pick_required(LOG_LEVEL_SETTING, command_line.log_level),
+        )?,
+    })
+}
+
+fn environment_value(environment: &HashMap<String, String>, variable: &str) -> Option<String> {
+    environment
+        .get(variable)
+        .filter(|value| !value.is_empty())
+        .cloned()
+}
+
+/// The places below the command line: the environment and the settings file.
+struct SettingSources<'a> {
+    environment: &'a HashMap<String, String>,
+    file_values: Option<&'a FileValues>,
+}
+
+impl<'a> SettingSources<'a> {
+    /// The first of flag, variable, file and default that is set.
+    fn pick(
+        &self,
+        definition: SettingDefinition,
+        flag: Option<String>,
+    ) -> Option<SettingValue<'a>> {
+        let from_flag = flag.map(|text| (text, SettingSource::CommandLine));
+        let from_environment = || {
+            environment_value(self.environment, definition.variable)
+                .map(|text| (text, SettingSource::Environment))
+        };
+        let from_file = || {
+            self.file_values.and_then(|file| {
+                file.values
+                    .get(definition.key)
+                    .map(|text| (text.clone(), SettingSource::File(&file.path)))
+            })
+        };
+        let from_default = || match definition.default {
+            SettingDefault::Value(text) => Some((text.to_string(), SettingSource::Default)),
+            SettingDefault::Described(_) => None,
+        };
+        from_flag
+            .or_else(from_environment)
+            .or_else(from_file)
+            .or_else(from_default)
+            .map(|(text, source)| SettingValue {
+                definition,
+                text,
+                source,
+            })
+    }
+
+    /// `pick` for a setting with a default value, which always has a value.
+    fn pick_required(
+        &self,
+        definition: SettingDefinition,
+        flag: Option<String>,
+    ) -> SettingValue<'a> {
+        self.pick(definition, flag)
+            .expect("a setting with a default value always has a value")
+    }
+}
+
+fn read_settings_file(path: PathBuf) -> Result<FileValues, SettingsError> {
+    let file_error = |reason: String| SettingsError::File {
+        path: path.clone(),
+        reason,
+    };
+    let text = std::fs::read_to_string(&path)
+        .map_err(|error| file_error(format!("cannot be read: {error}")))?;
+    let table: toml::Table = toml::from_str(&text)
+        .map_err(|error| file_error(format!("is not valid TOML: {}", error.message())))?;
+    if let Some(unknown_key) = table.keys().find(|key| definition_for(key).is_none()) {
+        return Err(file_error(format!("{unknown_key} is not a setting")));
+    }
+    if table.contains_key(CONFIG_SETTING.key) {
+        return Err(file_error(format!(
+            "{} is not a setting inside the file (use --config or {})",
+            CONFIG_SETTING.key, CONFIG_SETTING.variable
+        )));
+    }
+    let file = SettingsFile::deserialize(table)
+        .map_err(|error| file_error(error.message().to_string()))?;
+
+    let entries = [
+        (HOST_SETTING.key, file.host),
+        (PORT_SETTING.key, file.port.map(|port| port.to_string())),
+        (DATA_DIR_SETTING.key, file.data_dir),
+        (DATABASE_URL_SETTING.key, file.database_url),
+        (LOG_FORMAT_SETTING.key, file.log_format),
+        (LOG_LEVEL_SETTING.key, file.log_level),
+    ];
+    let values = entries
+        .into_iter()
+        .filter_map(|(key, value)| value.map(|text| (key, text)))
+        .collect();
+    Ok(FileValues { path, values })
+}
+
+fn parse_host(value: SettingValue<'_>) -> Result<IpAddr, SettingsError> {
+    value
+        .text
+        .parse()
+        .map_err(|_| value.invalid("an IP address"))
+}
+
+fn parse_port(value: SettingValue<'_>) -> Result<u16, SettingsError> {
+    match value.text.parse::<u16>() {
+        Ok(port) if port > 0 => Ok(port),
+        _ => Err(value.invalid("a port (1 to 65535)")),
+    }
+}
+
+fn parse_data_dir(value: SettingValue<'_>) -> Result<PathBuf, SettingsError> {
+    if value.text.trim().is_empty() {
+        return Err(value.invalid("a folder"));
+    }
+    Ok(PathBuf::from(&value.text))
+}
+
+fn parse_database_url(value: SettingValue<'_>) -> Result<String, SettingsError> {
+    let has_path = value
+        .text
+        .strip_prefix("sqlite://")
+        .is_some_and(|path| !path.is_empty());
+    if !has_path {
+        return Err(value.invalid("a SQLite URL (sqlite://<path>)"));
+    }
+    Ok(value.text)
+}
+
+fn parse_log_format(value: SettingValue<'_>) -> Result<LogFormat, SettingsError> {
+    match value.text.as_str() {
+        "text" => Ok(LogFormat::Text),
+        "json" => Ok(LogFormat::Json),
+        _ => Err(value.invalid("a log format (text or json)")),
+    }
+}
+
+fn parse_log_level(value: SettingValue<'_>) -> Result<LogLevel, SettingsError> {
+    match value.text.as_str() {
+        "trace" => Ok(LogLevel::Trace),
+        "debug" => Ok(LogLevel::Debug),
+        "info" => Ok(LogLevel::Info),
+        "warn" => Ok(LogLevel::Warn),
+        "error" => Ok(LogLevel::Error),
+        _ => Err(value.invalid("a log level (trace, debug, info, warn or error)")),
+    }
+}
