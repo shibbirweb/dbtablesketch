@@ -56,3 +56,154 @@ Scripts in the long animation frames (over 50 ms), summed over every attempt abo
 - Some long tasks have no long animation frame with a script at all (for example presentation in
   run 49006845865: a 57 ms task, frames with no script and 1 ms of render), which points at work
   outside script and rendering (garbage collection or browser work); the traces of M2 tell.
+
+## M2. Five CI runs on this branch, with traces (part 1, steps 2 and 3)
+
+Each run's `performance` job measures every scenario as before (the budgeted attempts), then
+measures each 2,000-table scenario at 15% once more with a browser trace (D4). The traces are
+read with `~/prefetch/dbtablesketch/canvas-speed-margin/scripts/read-trace.ts` (not committed):
+main-thread self time by kind for the pan (the four strokes, 3.7 s; the profiler's start task of
+160 to 320 ms at the trace's start is left out), and the sampling profile mapped to source with
+the build's own hidden source maps (D3; from run 2 on).
+
+Budgeted first attempts at 2,000 tables and 15% (dropped frames, longest task):
+
+| Run (attempt) | Head | pan | lasso | presentation | Job |
+|---|---|---|---|---|---|
+| 49046285150 (1) | d3725c4 | 1.3%, none | 3.2%, none | 0.5%, none | passed |
+| 49047364175 (1) | e19c928 | 0.9%, none | 5.0%, none | 0.9%, none | passed |
+| 49047364175 (2) | e19c928 | 1.8%, none | 5.8%, none | 0.9%, none | passed |
+| 49047364175 (3) | e19c928 | 5.7%, none | 10.4%, 58 ms (second attempt 8.6%, none) | 2.2%, none | passed |
+| 49047364175 (4) | e19c928 | 8.4%, none | 14.3%, none | 1.3%, none | passed (presentation at 35% needed its second attempt: a 56 ms task) |
+
+Every job passed, so none of the five first attempts failed; runs 4 and 5 each needed one
+second attempt. The same commit (e19c928, runs 2 to 5) ran on runners of different speed: the
+lasso pan's main thread was busy 57% to 73% of the pan. The two misses recorded no long animation
+frame with a script, so the traces are the only attribution.
+
+Traced measurement, the pan's main thread as a share of its wall time:
+
+| Run (attempt) | Scenario | Busy | Paint and composite (Layerize, Paint, Commit ms) | Script | Style | Layout | Hit test | GC | Tasks over 30 ms, longest |
+|---|---|---|---|---|---|---|---|---|---|
+| 49046285150 (1) | pan | 54.5% | 26.5% (597, 152, 194) | 11.0% | 5.6% | 2.4% | 2.7% | 2.4% | 0, 28 ms |
+| 49046285150 (1) | lasso | 63.4% | 33.8% (711, 235, 280) | 12.4% | 5.6% | 2.4% | 3.0% | 2.1% | 5, 48 ms |
+| 49046285150 (1) | presentation | 47.3% | 19.7% (539, 159, 7) | 10.2% | 2.2% | 2.2% | 4.1% | 3.5% | 5, 33 ms |
+| 49047364175 (1) | pan | 52.2% | 24.8% (580, 135, 170) | 11.1% | 5.8% | 2.3% | 2.5% | 2.0% | 0, 28 ms |
+| 49047364175 (1) | lasso | 56.7% | 28.0% (629, 206, 166) | 12.1% | 5.0% | 2.2% | 3.0% | 2.6% | 3, 43 ms |
+| 49047364175 (1) | presentation | 43.4% | 19.4% (524, 159, 13) | 9.8% | 2.1% | 2.2% | 4.2% | 1.7% | 3, 35 ms |
+| 49047364175 (2) | pan | 55.5% | 26.3% (577, 156, 208) | 12.1% | 5.8% | 2.7% | 2.7% | 1.8% | 0, 30 ms |
+| 49047364175 (2) | lasso | 63.9% | 32.4% (670, 248, 268) | 13.2% | 5.7% | 2.7% | 3.4% | 2.5% | 5, 47 ms |
+| 49047364175 (2) | presentation | 49.6% | 19.8% (539, 182, 7) | 11.0% | 2.4% | 2.6% | 4.9% | 3.0% | 6, 92 ms |
+| 49047364175 (3) | pan | 67.0% | 30.6% (697, 206, 241) | 13.8% | 7.0% | 2.9% | 4.4% | 3.0% | 12, 39 ms |
+| 49047364175 (3) | lasso | 72.8% | 37.2% (844, 313, 284) | 14.5% | 6.7% | 2.7% | 4.2% | 2.5% | 24, 62 ms |
+| 49047364175 (3) | presentation | 52.7% | 21.0% (569, 207, 9) | 12.4% | 2.7% | 2.6% | 6.9% | 2.0% | 17, 51 ms |
+| 49047364175 (4) | pan | 70.3% | 32.1% (740, 219, 246) | 14.8% | 8.2% | 2.9% | 4.1% | 2.7% | 16, 49 ms |
+| 49047364175 (4) | lasso | 72.8% | 36.4% (766, 301, 294) | 14.7% | 6.7% | 3.0% | 4.7% | 2.7% | 27, 67 ms |
+| 49047364175 (4) | presentation | 55.9% | 19.9% (531, 192, 9) | 12.8% | 3.2% | 2.7% | 6.5% | 4.6% | 15, 52 ms |
+
+A share of the pan's wall time is also the share of every 16.7 ms frame's budget it takes on
+average: in run 49047364175 (4), the lasso pan spends 6.1 ms of every frame on paint and
+compositing alone.
+
+What the traces show:
+
+- Paint and compositing on every frame. Svelte Flow's viewport (`.svelte-flow__viewport`:
+  `transform-origin`, `z-index`, no `will-change`; nothing in the app's styles promotes it) is not
+  a compositing layer of its own, so each pan step changes a transform inside the document's
+  layer: the whole document repaints (the lasso trace of run 1 has 187 `Paint` events for the
+  full 1600 by 1000 document in one pan, 286 ms) and `Layerize` and `Commit` rebuild the layer
+  list from every paint chunk of about 5,900 to 9,100 table elements and 1,500 lines. That is
+  13 to 22 ms in each pointermove frame on the slower runners. The minimap (a 200 by 160 SVG of
+  all 2,000 tables under a `backdrop-blur` card, `canvas-ui/canvas-minimap.svelte:48`) repaints
+  on every frame too (56 times, 34 ms in that pan).
+- Script, by function (sampling profile, CI's own source maps, run 49047364175 (4), lasso pan):
+  Svelte's effect flush 422 ms in total, of which Svelte Flow's `NodeWrapper` mounting table
+  nodes 162 ms (`Table_collapsed_node` 80 ms); the core's answers arriving
+  (`core/worker-transport.ts:33`, the message's deserialization) 31 ms;
+  `isSameRenderData` and `render-cache.svelte.ts:57` 31 ms; `rowMiddleOf` 12 ms and
+  `buildFlowElements` 10 ms (`flow-elements.ts`); garbage collector 106 ms. In the presentation
+  pan: flush 335 ms, `NodeWrapper` 128 ms, worker-transport 36 ms, `plainLineFor` 17 ms,
+  `getNodesInside` (Svelte Flow) 11 ms, garbage collector 181 ms.
+- Mount bursts. After an answer, up to 150 new tables (`nodesPerBatch`,
+  `canvas/canvas-view.svelte:158`) mount in one frame with their lines: one task then restyles
+  about 2,000 to 2,600 elements (style 22 to 35 ms in that task). In M1 these are the long frames
+  with 30 to 44 ms of style and layout and almost no script.
+- Garbage collection. Usually 2% to 5% of the pan, but a major collection that traces the DOM
+  heap can land in one task: 92 ms in run 49047364175 (2) presentation (64 ms of it collection,
+  `V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING` 34 ms), 52 ms in run 49047364175 (4). The garbage is
+  the tables and lines unmounted as the view moves. This is the M1 long tasks with no script.
+- Hit testing. Every pointer move hit-tests the document: 4% to 7% of the pan, highest in the
+  presentation (826 tables mounted) although presenting sets `pointer-events: none` on the
+  viewport's elements.
+
+## M3. What the tasks over 30 ms are (part 1, step 3)
+
+Every task over 30 ms in the traced measurements (the whole trace; for the lasso this includes
+the Pan tool's click, which restyles every mounted table before the measured pan, D6 of the
+steady pan plan), by what took most of it: garbage collection when it took 15 ms or more,
+a mount burst when style took 15 ms or more, otherwise paint and compositing or script.
+
+| Run | Scenario | Paint and composite first | Script first | Mount burst (style) | Garbage collection |
+|---|---|---|---|---|---|
+| 49046285150 (1) | lasso | 2 (32 ms) | 1 (33 ms) | 3 (39 ms) | 1 (48 ms) |
+| 49046285150 (1) | presentation | 4 (33 ms) | 1 (32 ms) | 0 | 0 |
+| 49047364175 (1) | lasso | 2 (35 ms) | 1 (35 ms) | 2 (42 ms) | 0 |
+| 49047364175 (1) | presentation | 3 (34 ms) | 0 | 0 | 0 |
+| 49047364175 (2) | lasso | 3 (47 ms) | 1 (34 ms) | 3 (46 ms) | 0 |
+| 49047364175 (2) | presentation | 5 (38 ms) | 0 | 0 | 1 (92 ms) |
+| 49047364175 (3) | pan | 7 (37 ms) | 2 (39 ms) | 1 (37 ms) | 2 (32 ms) |
+| 49047364175 (3) | lasso | 20 (55 ms) | 3 (42 ms) | 3 (62 ms) | 0 |
+| 49047364175 (3) | presentation | 17 (51 ms) | 0 | 0 | 0 |
+| 49047364175 (4) | pan | 9 (39 ms) | 3 (38 ms) | 4 (49 ms) | 0 |
+| 49047364175 (4) | lasso | 24 (66 ms) | 3 (38 ms) | 2 (52 ms) | 0 |
+| 49047364175 (4) | presentation | 11 (47 ms) | 1 (48 ms) | 1 (40 ms) | 2 (52 ms) |
+
+(count, longest in brackets; the plain pans of runs 1 to 3 had no task over 30 ms.)
+
+On the slower runners almost every pointermove frame of the lasso and presentation pans takes
+30 to 66 ms, and paint and compositing is the largest part of most of them. A runner 1.5 times
+slower again (the M1 runs) pushes these frames over 50 ms and the frame gaps over the 20%
+dropped share: M1's failures fit the same frames (their long frames were pointer moves and style bursts).
+
+## M4. The causes, ranked, and what part 2 should change (part 1, step 4)
+
+Ranked by their share of the pan's frame budget on the slower runners (runs 49047364175 (3) and
+(4)) and by how many tasks over 30 ms they lead:
+
+1. C1, full-document paint and compositing on every pan frame (lasso 36% to 37%, pan 31% to
+   32%, presentation 20% to 21% of the frame budget; first in 20 to 24 of the lasso's tasks over
+   30 ms and in 11 to 17 of the presentation's). Change: make the moving content a compositing
+   layer of its own while the view moves, so a pan step that mounts nothing is a compositor-only
+   transform change instead of a repaint and a new layer list: `will-change: transform` on
+   `.svelte-flow__viewport` (Svelte Flow's viewport, styled from `canvas/canvas-view.svelte`)
+   while a pan or wheel gesture runs, removed when the view stops, so the still canvas (and every
+   pixel comparison) draws as today. Also check whether the minimap's moving view box and its
+   `backdrop-blur` card force the full repaint; if so, keep the minimap's tables in a layer that
+   does not repaint when only its view rectangle moves. Expected: paint and compositing per
+   frame from 13 to 22 ms down to a few milliseconds outside the frames that mount tables; most
+   tasks over 30 ms go, and the dropped share falls with them. Risk: a layer rastered at one
+   scale and then zoomed can look soft, so the layer hint must not stay on through a zoom
+   change; the parity tests (still screenshots) and the behavior tests must stay green.
+2. C2, mount bursts (script: Svelte flush 335 to 422 ms per pan, `NodeWrapper` 128 to 162 ms;
+   style 22 to 35 ms in single tasks; the longest pan and lasso tasks, 49 to 62 ms). Change: mount
+   fewer tables per frame while a gesture runs (`nodesPerBatch`, `canvas/canvas-view.svelte:158`,
+   150 now; for example 40 to 50 during a pan, 150 at rest), so the same mounting spreads over
+   more frames. Expected: style per task under about 10 ms and the burst tasks under 30 ms on the
+   slower runners. Risk: tables fill in later at the view's edge; the half screen of margin
+   (`viewRectWithMargin`) hides most of it; the drawing progress label must keep its rules.
+3. C3, garbage collection of unmounted tables (2% to 5%, but single tasks of 52 to 92 ms in two of
+   five presentation traces). No direct change in part 2: C2 spreads the allocation and C1 does
+   not touch it; part 3 measures whether these still appear. If they do, keeping tables mounted a
+   little longer as they leave the view (less churn) is the next step.
+4. C4, hit testing on every pointer move (4% to 7%). Not for part 2: it is spread evenly and
+   never leads a long task.
+5. C5, the core's answers on the main thread (deserialization 31 to 36 ms, render cache
+   comparison about 30 ms, building the flow elements 20 to 30 ms per pan: 2% to 3%). Not for
+   part 2: small, and it runs about ten times per pan, in the same frames as C2's mounting.
+
+Runner noise: the same commit's lasso pan ranges from 57% to 73% main-thread busy between
+runners, and from 3.2% to 14.3% dropped frames in the budgeted attempts. The traced measurement
+adds the profiler's cost (its dropped share is 1 to 8 points above the budgeted attempt's), so
+its numbers rank causes but are not budget numbers. None of the five runs failed: the misses of
+M1 need a slower runner than any of these five, so part 3 must judge the margin from the
+slowest runs, not from pass counts alone.

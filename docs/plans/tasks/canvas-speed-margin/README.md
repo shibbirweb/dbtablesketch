@@ -64,7 +64,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-13.
-- [ ] Part 1 Measure (in progress 2026-12-13: M1 in findings.md; run 1 of 5 traced; source maps uploaded from run 2)
+- [x] Part 1 Measure (2026-12-13: five CI runs with traces; causes ranked in findings.md M4)
 - [ ] Part 2 Fix
 - [ ] Part 3 Prove the margin
 
@@ -77,13 +77,33 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: part 1 steps 1 and 2 (code): `findings.md` M1 (ten failed first attempts mined); the
-  speed tests print every long frame's scripts grouped by invoker and place, and on CI measure
-  each 2,000-table scenario at 15% once more with a saved browser trace (not budgeted, D4); the
-  performance build's hidden source maps are uploaded with the traces (D3). Run 49046285150
-  (head d3725c4) passed every check, performance too, and its traces are read.
-- Left: part 1 steps 2 (four more CI runs), 3 (read the traces) and 4 (ranked causes); then
-  parts 2 and 3.
+- Done: part 1. `findings.md` M1 (ten failed first attempts mined), M2 (five CI runs on this
+  branch: 49046285150 and 49047364175 attempts 1 to 4, every job passed, two second attempts;
+  each with traces of the three 2,000-table scenarios at 15%), M3 (every task over 30 ms by
+  cause) and M4 (the ranked causes). The speed tests print every long frame's scripts grouped by
+  invoker and place, and on CI measure each 2,000-table scenario at 15% once more with a saved
+  trace (not budgeted, D4); the performance build's hidden source maps are uploaded with
+  `performance-results` (D3). No canvas code changed.
+- Ranked causes (M4): C1 full-document paint and compositing on every pan frame (20% to 37% of
+  the frame budget on slower runners; leads most tasks over 30 ms); C2 mount bursts of up to 150
+  tables in one frame (`nodesPerBatch`, `canvas/canvas-view.svelte:158`; style 22 to 35 ms in one
+  task, the longest pan and lasso tasks); C3 major garbage collection (52 to 92 ms single tasks,
+  two of five presentation traces); C4 hit testing (4% to 7%) and C5 the core's answers (2% to
+  3%) are not for part 2.
+- For part 2: C1, `will-change: transform` on `.svelte-flow__viewport` only while the view moves
+  (styled from `canvas/canvas-view.svelte`), and check the minimap
+  (`canvas-ui/canvas-minimap.svelte:48`, `backdrop-blur`, repaints every frame); C2, a smaller
+  `nodesPerBatch` during a gesture (for example 40 to 50, 150 at rest). Keep the still canvas
+  identical for the parity tests.
+- Measuring: push, then `gh run rerun <run> --job <performance job id>` for more runs. Per
+  attempt: the job log (`gh run view --job <id> --log`) and the attempt's own
+  `performance-results` artifact by id (`gh api repos/shibbirweb/dbtablesketch/actions/runs/<run>/artifacts`,
+  then `.../actions/artifacts/<id>/zip`; every attempt keeps its own). Traces are in
+  `test-results/*/2000-tables-15-<scenario>-traced.trace.json`, maps in `build/`. The reading
+  scripts are in `~/prefetch/dbtablesketch/canvas-speed-margin/scripts/` (`read-trace.ts <trace>
+  <build folder>`, `summarize-run.sh <label>`, `fetch-attempt.sh <label> <job> <artifact>`,
+  `mine-logs.ts`), not committed.
+- Left: parts 2 and 3.
 - Decisions: D1 to D4.
 - Files: this folder, `apps/web/tests/performance/canvas-speed-pages.ts`,
   `apps/web/tests/performance/canvas-speed.spec.ts`, `apps/web/playwright.performance.config.ts`,
