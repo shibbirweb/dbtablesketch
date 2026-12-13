@@ -55,4 +55,13 @@ pub trait UserRepository: Send + Sync {
 
     /// The user with this email address, compared without case after trimming.
     async fn find_by_email(&self, email: &str) -> Result<Option<UserWithPasswordHash>, AppError>;
+
+    /// Stores a new password hash for the user and moves its `updated_at` on; `false` when no
+    /// user has this id.
+    async fn set_password_hash(
+        &self,
+        user_id: &str,
+        password_hash: &str,
+        updated_at: OffsetDateTime,
+    ) -> Result<bool, AppError>;
 }

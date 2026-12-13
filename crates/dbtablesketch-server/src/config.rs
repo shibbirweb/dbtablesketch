@@ -12,7 +12,7 @@ use std::fmt;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
-use clap::{CommandFactory, FromArgMatches, Parser};
+use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use serde::Deserialize;
 
 /// The exit code for every settings error, the same as clap's usage errors.
@@ -250,45 +250,92 @@ impl fmt::Display for SettingsError {
 
 impl std::error::Error for SettingsError {}
 
-/// The flags. Every one is optional, so the merge can tell a flag from a default. Not `Debug`,
-/// since it holds the setup token.
+/// What the binary does once the settings are loaded.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ServerCommand {
+    /// No subcommand: serve the app and the API.
+    Serve,
+    /// `reset-password`: set a user's password from the terminal (SV-04.15). Never listens.
+    ResetPassword(ResetPasswordArguments),
+}
+
+/// The flags of `reset-password` (SV-04.15).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResetPasswordArguments {
+    /// The email address of the user whose password is reset, as it was given.
+    pub email: String,
+    /// Whether the new password is one line of standard input instead of two terminal prompts.
+    pub is_password_from_stdin: bool,
+}
+
+/// The settings and the command the binary runs with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Startup {
+    /// The merged and checked settings, which every command reads.
+    pub settings: Settings,
+    /// What to do with them.
+    pub command: ServerCommand,
+}
+
+/// The flags. Every one is optional, so the merge can tell a flag from a default. Every setting
+/// is global, so it can come before or after a subcommand. Not `Debug`, since it holds the setup
+/// token.
 #[derive(Parser)]
 #[command(
     name = "dbtablesketch",
     version,
-    about = "DBTableSketch server: the database diagram app and its API on one address."
+    about = "DBTableSketch server: the database diagram app and its API on one address.",
+    disable_help_subcommand = true
 )]
 struct CommandLine {
+    /// Without a subcommand the server starts.
+    #[command(subcommand)]
+    subcommand: Option<CommandLineSubcommand>,
     /// The address to listen on (an IP address).
-    #[arg(long, value_name = "ADDRESS")]
+    #[arg(long, global = true, value_name = "ADDRESS")]
     host: Option<String>,
     /// The port to listen on (1 to 65535).
-    #[arg(long, value_name = "PORT")]
+    #[arg(long, global = true, value_name = "PORT")]
     port: Option<String>,
     /// The address people open the server at (http:// or https://); https:// makes the session cookie Secure.
-    #[arg(long, value_name = "URL")]
+    #[arg(long, global = true, value_name = "URL")]
     public_url: Option<String>,
     /// A secret first-run setup asks for, so only people who know it can create the admin.
-    #[arg(long, value_name = "TOKEN")]
+    #[arg(long, global = true, value_name = "TOKEN")]
     setup_token: Option<String>,
     /// Whether this server is behind a reverse proxy that sets X-Forwarded-For: true or false.
-    #[arg(long, value_name = "BOOLEAN")]
+    #[arg(long, global = true, value_name = "BOOLEAN")]
     trust_proxy: Option<String>,
     /// The data folder, created when missing: the app database and everything else the server keeps.
-    #[arg(long, value_name = "FOLDER")]
+    #[arg(long, global = true, value_name = "FOLDER")]
     data_dir: Option<String>,
     /// The app database's URL; only sqlite://<path> for now.
-    #[arg(long, value_name = "URL")]
+    #[arg(long, global = true, value_name = "URL")]
     database_url: Option<String>,
     /// How log lines are written: text or json (one JSON object per line).
-    #[arg(long, value_name = "FORMAT")]
+    #[arg(long, global = true, value_name = "FORMAT")]
     log_format: Option<String>,
     /// The lowest level that is logged: trace, debug, info, warn or error.
-    #[arg(long, value_name = "LEVEL")]
+    #[arg(long, global = true, value_name = "LEVEL")]
     log_level: Option<String>,
     /// A TOML settings file with any of the settings above (see config.example.toml).
-    #[arg(long, value_name = "FILE")]
+    #[arg(long, global = true, value_name = "FILE")]
     config: Option<PathBuf>,
+}
+
+/// The subcommands, each reading the same settings as the server.
+#[derive(Subcommand)]
+enum CommandLineSubcommand {
+    /// Set a user's new password and sign them out everywhere: asks for it twice, or reads one
+    /// line from standard input with --password-stdin.
+    ResetPassword {
+        /// The email address of the user whose password is reset.
+        #[arg(long, value_name = "EMAIL")]
+        email: String,
+        /// Read the new password from the first line of standard input instead of asking for it.
+        #[arg(long)]
+        password_stdin: bool,
+    },
 }
 
 /// The settings file. Unknown keys are refused before this is read (and by serde as well). Not
@@ -379,16 +426,47 @@ fn definition_for(key: &str) -> Option<SettingDefinition> {
 
 /// Loads the settings from the command line (`arguments`, the program name first), the
 /// environment (`environment`, `main` passes the process's) and the settings file, then checks
-/// every value. An empty environment variable counts as not set.
+/// every value. An empty environment variable counts as not set. A subcommand is read and left
+/// out; [`load_startup`] keeps it.
 pub fn load_settings(
     arguments: impl IntoIterator<Item = OsString>,
     environment: &HashMap<String, String>,
 ) -> Result<Settings, SettingsError> {
+    load_startup(arguments, environment).map(|startup| startup.settings)
+}
+
+/// [`load_settings`] with the command the arguments name: serving without a subcommand,
+/// `reset-password` with its flags.
+pub fn load_startup(
+    arguments: impl IntoIterator<Item = OsString>,
+    environment: &HashMap<String, String>,
+) -> Result<Startup, SettingsError> {
     let matches = command()
         .try_get_matches_from(arguments)
         .map_err(SettingsError::Usage)?;
-    let command_line = CommandLine::from_arg_matches(&matches).map_err(SettingsError::Usage)?;
+    let mut command_line = CommandLine::from_arg_matches(&matches).map_err(SettingsError::Usage)?;
+    let server_command = match command_line.subcommand.take() {
+        None => ServerCommand::Serve,
+        Some(CommandLineSubcommand::ResetPassword {
+            email,
+            password_stdin,
+        }) => ServerCommand::ResetPassword(ResetPasswordArguments {
+            email,
+            is_password_from_stdin: password_stdin,
+        }),
+    };
+    let settings = merge_settings(command_line, environment)?;
+    Ok(Startup {
+        settings,
+        command: server_command,
+    })
+}
 
+/// Each setting from the flag, the variable, the settings file or the default, checked.
+fn merge_settings(
+    command_line: CommandLine,
+    environment: &HashMap<String, String>,
+) -> Result<Settings, SettingsError> {
     let config_path = command_line
         .config
         .clone()

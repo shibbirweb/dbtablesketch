@@ -238,6 +238,23 @@ impl UserRepository for SqliteDatabase {
             },
         ))
     }
+
+    async fn set_password_hash(
+        &self,
+        user_id: &str,
+        password_hash: &str,
+        updated_at: OffsetDateTime,
+    ) -> Result<bool, AppError> {
+        let updated =
+            sqlx::query("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?")
+                .bind(password_hash)
+                .bind(stored_time(updated_at)?)
+                .bind(user_id)
+                .execute(&self.writer)
+                .await
+                .map_err(AppError::internal)?;
+        Ok(updated.rows_affected() > 0)
+    }
 }
 
 #[async_trait]

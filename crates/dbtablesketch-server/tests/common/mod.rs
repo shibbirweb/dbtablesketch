@@ -179,6 +179,23 @@ impl UserRepository for FakeUserRepository {
                 password_hash: password_hash.clone(),
             }))
     }
+
+    async fn set_password_hash(
+        &self,
+        user_id: &str,
+        password_hash: &str,
+        _updated_at: OffsetDateTime,
+    ) -> Result<bool, AppError> {
+        let mut users = self.users.lock().expect("the users lock is not poisoned");
+        let stored_user = users.iter_mut().find(|(user, _)| user.id == user_id);
+        Ok(match stored_user {
+            Some((_, stored_hash)) => {
+                *stored_hash = password_hash.to_owned();
+                true
+            }
+            None => false,
+        })
+    }
 }
 
 /// The user every fixture session belongs to.

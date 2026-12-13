@@ -1,16 +1,21 @@
 //! The `dbtablesketch` binary (SV-01): loads the settings (exit 2 on a bad one, SV-01.6), opens the
 //! app database (exit 1 when it cannot), listens on `host:port`, writes the startup line
 //! (SV-01.10), warns while anyone can set the server up (SV-03.6) and serves the app and the API until SIGTERM or Ctrl+C, then finishes the requests
-//! in flight and exits 0 (SV-01.9).
+//! in flight and exits 0 (SV-01.9). `dbtablesketch reset-password` resets a user's password
+//! instead (SV-04.15): it opens the same database, never listens, and exits 1 when the reset fails.
 
 use std::collections::HashMap;
+use std::io::{BufRead, IsTerminal};
 use std::net::SocketAddr;
 use std::process::ExitCode;
 
+use axum::extract::FromRef;
 use dbtablesketch_server::assets::INDEX_FILE;
 use dbtablesketch_server::config::{
-    SETTINGS_ERROR_EXIT_CODE, Settings, SettingsError, load_settings,
+    ResetPasswordArguments, SETTINGS_ERROR_EXIT_CODE, ServerCommand, Settings, SettingsError,
+    load_startup,
 };
+use dbtablesketch_server::features::accounts::reset_password::PasswordResetService;
 use dbtablesketch_server::features::auth::setup_service::SetupToken;
 use dbtablesketch_server::infrastructure::db::open_sqlite_database;
 use dbtablesketch_server::logging::log_subscriber;
@@ -31,8 +36,8 @@ async fn main() -> ExitCode {
     let environment: HashMap<String, String> = std::env::vars_os()
         .filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)))
         .collect();
-    let settings = match load_settings(std::env::args_os(), &environment) {
-        Ok(settings) => settings,
+    let startup = match load_startup(std::env::args_os(), &environment) {
+        Ok(startup) => startup,
         // clap prints its own errors, `--help` and `--version`, and exits (2 on a usage error).
         Err(SettingsError::Usage(error)) => error.exit(),
         Err(error) => {
@@ -40,12 +45,25 @@ async fn main() -> ExitCode {
             return ExitCode::from(SETTINGS_ERROR_EXIT_CODE);
         }
     };
-    let subscriber = log_subscriber(settings.log_format, settings.log_level, std::io::stdout);
+    let settings = startup.settings;
+    // The server logs to stdout; `reset-password` keeps stdout for its result.
+    let subscriber = match startup.command {
+        ServerCommand::Serve => {
+            log_subscriber(settings.log_format, settings.log_level, std::io::stdout)
+        }
+        ServerCommand::ResetPassword(_) => {
+            log_subscriber(settings.log_format, settings.log_level, std::io::stderr)
+        }
+    };
     if let Err(error) = tracing::subscriber::set_global_default(subscriber) {
         eprintln!("dbtablesketch: the logs cannot be set up: {error}");
         return ExitCode::FAILURE;
     }
-    match run(&settings).await {
+    let outcome = match &startup.command {
+        ServerCommand::Serve => run(&settings).await,
+        ServerCommand::ResetPassword(arguments) => reset_password(&settings, arguments).await,
+    };
+    match outcome {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
             eprintln!("dbtablesketch: {message}");
@@ -103,6 +121,75 @@ async fn run(settings: &Settings) -> Result<(), String> {
     database.close().await;
     tracing::info!("stopped");
     Ok(())
+}
+
+/// `reset-password` (SV-04.15): finds the user first, so an unknown email stops before any
+/// prompt, then reads the new password, resets it and signs the user out everywhere. An error is
+/// the message the binary prints before it exits with code 1.
+async fn reset_password(
+    settings: &Settings,
+    arguments: &ResetPasswordArguments,
+) -> Result<(), String> {
+    let database = open_sqlite_database(settings)
+        .await
+        .map_err(|error| error.to_string())?;
+    let state = AppState::with_embedded_app(database.clone());
+    let password_reset = PasswordResetService::from_ref(&state);
+    let outcome = async {
+        let user = password_reset
+            .user_with_email(&arguments.email)
+            .await
+            .map_err(|error| error.to_string())?;
+        let new_password = read_new_password(arguments.is_password_from_stdin)?;
+        password_reset
+            .reset_password(&user, new_password)
+            .await
+            .map_err(|error| error.to_string())?;
+        Ok::<_, String>(user)
+    }
+    .await;
+    database.close().await;
+    let user = outcome?;
+    println!(
+        "Reset the password of {} and signed out its sessions.",
+        user.email
+    );
+    Ok(())
+}
+
+/// The new password: the first line of standard input with `--password-stdin` (its line ending
+/// removed, nothing else trimmed), otherwise asked twice on the terminal without echo.
+fn read_new_password(is_password_from_stdin: bool) -> Result<String, String> {
+    if is_password_from_stdin {
+        let mut line = String::new();
+        std::io::stdin()
+            .lock()
+            .read_line(&mut line)
+            .map_err(|error| {
+                format!("cannot read the new password from standard input: {error}")
+            })?;
+        if let Some(without_newline) = line.strip_suffix('\n') {
+            let without_line_ending = without_newline
+                .strip_suffix('\r')
+                .unwrap_or(without_newline);
+            line.truncate(without_line_ending.len());
+        }
+        return Ok(line);
+    }
+    if !std::io::stdin().is_terminal() {
+        return Err(
+            "standard input is not a terminal: pass --password-stdin to read the new password from it"
+                .to_owned(),
+        );
+    }
+    let new_password = rpassword::prompt_password("New password: ")
+        .map_err(|error| format!("cannot read the new password: {error}"))?;
+    let repeated_password = rpassword::prompt_password("Repeat the new password: ")
+        .map_err(|error| format!("cannot read the new password: {error}"))?;
+    if new_password != repeated_password {
+        return Err("The passwords do not match.".to_owned());
+    }
+    Ok(new_password)
 }
 
 /// Completes on Ctrl+C (SIGINT) or, on Unix, SIGTERM, and logs which one arrived.

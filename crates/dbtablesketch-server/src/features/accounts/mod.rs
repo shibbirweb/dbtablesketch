@@ -1,6 +1,7 @@
 //! The people who use the instance: the users repository and the rules for a user's fields.
 
 pub mod repository;
+pub mod reset_password;
 
 use crate::error::FieldError;
 
