@@ -76,7 +76,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - [x] Part 3 ts-rs setup and model types (CR-03.13) (2026-12-13)
 - [x] Part 4 Operation types (2026-12-13)
 - [x] Part 5 Render, catalog, event and envelope types (2026-12-13)
-- [ ] Part 6 Request types, the pull request ready
+- [x] Part 6 Request types, the pull request ready (2026-12-13)
 
 ## Decisions
 
@@ -104,9 +104,9 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - What stays written in `packages/core-protocol/src/` and why: `RequestMap` and `EventMap` (maps over the generated payloads; a map type is not a Rust type), the envelope's messages (D11), the derived names and runtime lists with their `Exact` checks (`requestTypes`, `eventTypes`, `errorCodes`), `palette.ts` (UI data, not protocol), `exact.ts`, `index.ts`.
 - Docs: `docs/plans/09-core-interface.md` (Types paragraph) now says the Rust types are the source of truth since 2026-12-13 and lists what stays written in TypeScript; the `index.ts` comment says the same.
 - Local: `bun run check`, `bun run test` (whole workspace), `cargo fmt --check`, clippy both ways, `cargo test --locked` (also `-p dbtablesketch-core --features typescript` and `--no-default-features --lib`), the wasm32 build without import, the generation check (200 files match), the conformance harness (1 pass, `passing-checks.txt` unchanged at 116); `cargo clean` ran.
-- CI: pending on the push of this commit.
+- CI on ccb9fe4 (the part's code head): all 29 checks pass, `rust` on all three systems with the generation step, `performance` (PF-01.5 passed), every e2e shard, CodeQL and `acceptance`. The commit that records this runs CI again; the adviser reads its head.
 - Left: the adviser's checks, merge and fold.
 - Decisions: D1 to D14.
 - Files: `crates/dbtablesketch-core/src/protocol/request_types.rs` (new), `protocol/bytes.rs`, `protocol/mod.rs`, `rendering/mod.rs`, `geometry.rs`, `search/mod.rs`, `dialect_conversion/change_dialect.rs`, `tests/request_payloads.rs` (new), `packages/core-protocol/src/generated/` (59 new files), `requests.ts`, `index.ts`, `docs/plans/09-core-interface.md`, this README.
-- Pull request: #693 (draft until CI is green, then ready).
+- Pull request: #693, ready for review with its description.
 - Open questions: none.
