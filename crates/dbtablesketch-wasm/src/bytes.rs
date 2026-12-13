@@ -1,6 +1,7 @@
 //! File bytes beside the JSON text. Inside the core a message holds bytes as its marker,
-//! `{ "$bytes": [72, 105] }`, a list of byte values (`dbtablesketch_core::protocol::Bytes`),
-//! which is far too slow to write as JSON for a large file. So across the WebAssembly boundary
+//! `{ "$bytes": "Hi" }`, one character per byte (`dbtablesketch_core::protocol::Bytes`), which
+//! would still be slow to write and read as JSON text for a large file (and escapes control
+//! bytes). So across the WebAssembly boundary
 //! every `ArrayBuffer` in a message is replaced by `{ "$bytes": <index> }`, and the buffers travel
 //! beside the JSON as one byte array of them all, one after another, plus the length of each:
 //! buffer `index` is `byte_lengths[index]` bytes, starting after the ones before it. Messages
@@ -34,7 +35,7 @@ fn split_buffers<'bytes>(bytes: &'bytes [u8], byte_lengths: &[u32]) -> Option<Ve
 
 fn replace_buffer_indexes(value: &mut Value, buffers: &[&[u8]]) {
     if let Some(buffer) = buffer_index(value).and_then(|index| buffers.get(index)) {
-        *value = Bytes(buffer.to_vec()).into_json();
+        *value = Bytes::marker_of(buffer);
         return;
     }
     match value {
@@ -108,8 +109,8 @@ mod tests {
             message,
             json!({
                 "payload": {
-                    "bytes": { "$bytes": b"There".to_vec() },
-                    "base": { "$bytes": [72, 105] },
+                    "bytes": { "$bytes": "There" },
+                    "base": { "$bytes": "Hi" },
                     "name": "Blog"
                 }
             })
@@ -153,6 +154,13 @@ mod tests {
         let mut messages = vec![json!({ "bytes": { "$bytes": [1, 2, 3] } })];
         let outgoing = take_outgoing_bytes(&mut messages);
         insert_incoming_bytes(&mut messages[0], &outgoing.bytes, &outgoing.byte_lengths);
-        assert_eq!(messages, vec![json!({ "bytes": { "$bytes": [1, 2, 3] } })]);
+        assert_eq!(
+            messages,
+            vec![json!({ "bytes": { "$bytes": "\u{1}\u{2}\u{3}" } })]
+        );
+        assert_eq!(
+            Bytes::from_json(&messages[0]["bytes"]),
+            Some(Bytes(vec![1, 2, 3]))
+        );
     }
 }

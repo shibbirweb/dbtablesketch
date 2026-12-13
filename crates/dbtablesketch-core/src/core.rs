@@ -206,6 +206,13 @@ impl Core {
         self.deliver_outside_step(job_id, OutsideStep::Finished(parsed))
     }
 
+    /// `deliver_import_result` with the parsed import as JSON text, read straight into the parsed
+    /// import (the WASM build's import worker sends text). Returns false, and drops it, when no
+    /// running job with that id waits.
+    pub fn deliver_import_result_text(&mut self, job_id: &str, parsed_text: String) -> bool {
+        self.deliver_outside_step(job_id, OutsideStep::FinishedText(parsed_text))
+    }
+
     /// Hands the import job `job_id` the failure its parse ended with; its next slice fails the
     /// request with it. Returns false, and drops it, when no running job with that id waits.
     pub fn deliver_import_failure(&mut self, job_id: &str, failure: CoreFailure) -> bool {

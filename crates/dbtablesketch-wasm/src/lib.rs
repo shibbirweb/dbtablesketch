@@ -157,8 +157,8 @@ impl WasmCore {
     /// waits for a parse (it was cancelled, for example), and the result is dropped.
     #[wasm_bindgen(js_name = deliverImportResult)]
     pub fn deliver_import_result(&mut self, job_id: &str, parsed_json: &str) -> bool {
-        let parsed = serde_json::from_str(parsed_json).unwrap_or(Value::Null);
-        self.core.deliver_import_result(job_id, parsed)
+        self.core
+            .deliver_import_result_text(job_id, parsed_json.to_string())
     }
 
     /// The failure a parse ended with in `import.wasm`, as JSON text (`{ code, message,

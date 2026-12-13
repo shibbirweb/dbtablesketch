@@ -78,6 +78,9 @@ pub enum OutsideStep {
     },
     /// The work is done, with its result as JSON.
     Finished(Value),
+    /// The work is done, with its result as JSON text, read straight into its type (a large
+    /// import's result is megabytes: no JSON value is built in between).
+    FinishedText(String),
     /// The work failed; the request fails with this.
     Failed(CoreFailure),
 }

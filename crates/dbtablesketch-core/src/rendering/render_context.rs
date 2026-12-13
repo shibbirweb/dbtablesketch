@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::column_type_text::type_parameter_text;
-use crate::geometry::ViewOptions;
+use crate::geometry::{IndexEntries, ViewOptions};
 use crate::model::{ColumnType, Diagram, Dialect, IndexKind, IndexPart};
 
 /// The document state render data is built from, with the lookups every table needs.
@@ -22,6 +22,8 @@ pub struct RenderContext<'document> {
     pub indexed_columns: HashSet<&'document str>,
     /// The number of relationships touching each table.
     pub relationship_counts: HashMap<&'document str, usize>,
+    /// Each table's index entry, found without searching the lists for each table.
+    pub index_entries: IndexEntries<'document>,
     enum_names: HashMap<&'document str, &'document str>,
     enum_values: HashMap<&'document str, Vec<String>>,
 }
@@ -86,6 +88,7 @@ impl<'document> RenderContext<'document> {
         Self {
             document,
             view,
+            index_entries: IndexEntries::new(document, view),
             foreign_key_columns,
             primary_key_columns,
             indexed_columns,

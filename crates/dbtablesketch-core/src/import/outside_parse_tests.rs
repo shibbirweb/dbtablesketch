@@ -240,6 +240,40 @@ fn a_result_that_does_not_read_as_a_parsed_import_fails_as_internal() {
 }
 
 #[test]
+fn a_result_delivered_as_text_answers_import_parse_as_the_value_does() {
+    let mut session = WaitingSession::new();
+    let job_id = job_id_of(&session.start_sql_parse());
+    assert!(
+        session
+            .core
+            .deliver_import_result_text(&job_id, parsed_blog_json().to_string())
+    );
+    let answered = session.run_pending_work();
+    let response = response_in(&answered);
+    assert_eq!(response["ok"], json!(true));
+    assert_eq!(response["result"]["stats"]["tables"], json!(2));
+    assert_eq!(response["result"]["conflicts"], json!(["users"]));
+}
+
+#[test]
+fn a_text_result_that_does_not_read_as_a_parsed_import_fails_as_internal() {
+    let mut session = WaitingSession::new();
+    let job_id = job_id_of(&session.start_sql_parse());
+    assert!(
+        session
+            .core
+            .deliver_import_result_text(&job_id, "not json".to_string())
+    );
+    let answered = session.run_pending_work();
+    assert_eq!(response_in(&answered)["error"]["code"], json!("internal"));
+    assert!(
+        !session
+            .core
+            .deliver_import_result_text("no-such-job", "{}".to_string())
+    );
+}
+
+#[test]
 fn cancel_fails_the_waiting_parse_and_drops_a_late_result() {
     let mut session = WaitingSession::new();
     let job_id = job_id_of(&session.start_sql_parse());

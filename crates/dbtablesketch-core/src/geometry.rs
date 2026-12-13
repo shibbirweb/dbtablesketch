@@ -4,12 +4,12 @@
 //! culling, fit to view, the lasso and the minimap see the boxes the canvas draws. With Show
 //! comments (`view.set`, CO-12.3) every comment adds one line of 18 under its header or row.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
 use crate::defaults::DEFAULT_TABLE_WIDTH;
-use crate::model::{Diagram, Id, Table};
+use crate::model::{Diagram, Group, Id, Note, Table};
 
 /// A table's header height.
 pub const TABLE_HEADER_HEIGHT: f64 = 34.0;
@@ -145,71 +145,164 @@ pub struct IndexEntry {
     pub keys_h: f64,
 }
 
-/// The index entry of a table, group or note; `None` for other ids and for missing objects.
+/// The index entry of a table, group or note; `None` for other ids and for missing objects. For
+/// many ids, use [`IndexEntries`]: this one looks the object up in every list.
 pub fn index_entry_for(document: &Diagram, id: &str, view: ViewOptions) -> Option<IndexEntry> {
     let schema = &document.schema;
     if let Some(table) = schema.tables.iter().find(|table| table.id == id) {
-        let layout = document.layout.tables.get(id);
-        let is_collapsed = layout.is_some_and(|layout| layout.collapsed);
         let foreign_key_columns = foreign_key_columns_of(document, id);
-        return Some(IndexEntry {
-            id: id.to_string(),
-            kind: IndexEntryKind::Table,
-            name: table.name.clone(),
-            x: layout.map_or(0.0, |layout| layout.x),
-            y: layout.map_or(0.0, |layout| layout.y),
-            w: layout.map_or(DEFAULT_TABLE_WIDTH, |layout| layout.width),
-            h: table_height(table, is_collapsed, view),
-            group_id: table.group_id.clone(),
-            color: table.color.clone(),
-            collapsed: is_collapsed,
-            locked: layout.is_some_and(|layout| layout.locked),
-            column_count: table.columns.len(),
-            keys_h: key_columns_height(table, is_collapsed, &foreign_key_columns, view),
-        });
+        return Some(table_index_entry(
+            document,
+            table,
+            view,
+            &foreign_key_columns,
+        ));
     }
     if let Some(group) = schema.groups.iter().find(|group| group.id == id) {
-        let layout = document.layout.groups.get(id);
-        let is_collapsed = layout.is_some_and(|layout| layout.collapsed);
-        return Some(IndexEntry {
-            id: id.to_string(),
-            kind: IndexEntryKind::Group,
-            name: group.name.clone(),
-            x: layout.map_or(0.0, |layout| layout.x),
-            y: layout.map_or(0.0, |layout| layout.y),
-            w: layout.map_or(DEFAULT_GROUP_SIZE.0, |layout| layout.width),
-            h: if is_collapsed {
-                TABLE_HEADER_HEIGHT
-            } else {
-                layout.map_or(DEFAULT_GROUP_SIZE.1, |layout| layout.height)
-            },
-            group_id: None,
-            color: group.color.clone(),
-            collapsed: is_collapsed,
-            locked: false,
-            column_count: 0,
-            keys_h: 0.0,
-        });
+        return Some(group_index_entry(document, group));
     }
-    if let Some(note) = schema.notes.iter().find(|note| note.id == id) {
-        let layout = document.layout.notes.get(id);
-        return Some(IndexEntry {
-            id: id.to_string(),
-            kind: IndexEntryKind::Note,
-            name: note_index_name(&note.content),
-            x: layout.map_or(0.0, |layout| layout.x),
-            y: layout.map_or(0.0, |layout| layout.y),
-            w: layout.map_or(DEFAULT_NOTE_SIZE.0, |layout| layout.width),
-            h: layout.map_or(DEFAULT_NOTE_SIZE.1, |layout| layout.height),
-            group_id: note.group_id.clone(),
-            color: Some(note.color.clone()),
-            collapsed: false,
-            locked: false,
-            column_count: 0,
-            keys_h: 0.0,
-        });
+    schema
+        .notes
+        .iter()
+        .find(|note| note.id == id)
+        .map(|note| note_index_entry(document, note))
+}
+
+/// The index entries of many ids at once: each object, and each table's foreign key columns, is
+/// found once, where [`index_entry_for`] searches every list for each id (a 5,000-table diagram
+/// made `index.get`, `viewport.set` and `render.get` quadratic). An id finds what
+/// `index_entry_for` finds: the first table with it, else the first group, else the first note.
+#[derive(Debug)]
+pub struct IndexEntries<'document> {
+    document: &'document Diagram,
+    view: ViewOptions,
+    tables: HashMap<&'document str, &'document Table>,
+    groups: HashMap<&'document str, &'document Group>,
+    notes: HashMap<&'document str, &'document Note>,
+    foreign_key_columns: HashMap<&'document str, HashSet<&'document str>>,
+}
+
+impl<'document> IndexEntries<'document> {
+    /// Finds every object of `document` once, for entries in `view`.
+    pub fn new(document: &'document Diagram, view: ViewOptions) -> Self {
+        fn first_by_id<'object, Object>(
+            objects: &'object [Object],
+            id_of: impl Fn(&'object Object) -> &'object str,
+        ) -> HashMap<&'object str, &'object Object> {
+            let mut by_id = HashMap::with_capacity(objects.len());
+            for object in objects {
+                by_id.entry(id_of(object)).or_insert(object);
+            }
+            by_id
+        }
+        let schema = &document.schema;
+        let mut foreign_key_columns: HashMap<&str, HashSet<&str>> = HashMap::new();
+        for relationship in &schema.relationships {
+            foreign_key_columns
+                .entry(relationship.from.table_id.as_str())
+                .or_default()
+                .extend(relationship.from.column_ids.iter().map(String::as_str));
+        }
+        Self {
+            document,
+            view,
+            tables: first_by_id(&schema.tables, |table| table.id.as_str()),
+            groups: first_by_id(&schema.groups, |group| group.id.as_str()),
+            notes: first_by_id(&schema.notes, |note| note.id.as_str()),
+            foreign_key_columns,
+        }
     }
-    None
+
+    /// The entry `index_entry_for` gives for `id`.
+    pub fn entry_for(&self, id: &str) -> Option<IndexEntry> {
+        if let Some(table) = self.tables.get(id) {
+            let no_foreign_keys = HashSet::new();
+            let foreign_key_columns = self.foreign_key_columns.get(id).unwrap_or(&no_foreign_keys);
+            return Some(table_index_entry(
+                self.document,
+                table,
+                self.view,
+                foreign_key_columns,
+            ));
+        }
+        if let Some(group) = self.groups.get(id) {
+            return Some(group_index_entry(self.document, group));
+        }
+        self.notes
+            .get(id)
+            .map(|note| note_index_entry(self.document, note))
+    }
+}
+
+fn table_index_entry(
+    document: &Diagram,
+    table: &Table,
+    view: ViewOptions,
+    foreign_key_columns: &HashSet<&str>,
+) -> IndexEntry {
+    let id = table.id.as_str();
+    let layout = document.layout.tables.get(id);
+    let is_collapsed = layout.is_some_and(|layout| layout.collapsed);
+    IndexEntry {
+        id: id.to_string(),
+        kind: IndexEntryKind::Table,
+        name: table.name.clone(),
+        x: layout.map_or(0.0, |layout| layout.x),
+        y: layout.map_or(0.0, |layout| layout.y),
+        w: layout.map_or(DEFAULT_TABLE_WIDTH, |layout| layout.width),
+        h: table_height(table, is_collapsed, view),
+        group_id: table.group_id.clone(),
+        color: table.color.clone(),
+        collapsed: is_collapsed,
+        locked: layout.is_some_and(|layout| layout.locked),
+        column_count: table.columns.len(),
+        keys_h: key_columns_height(table, is_collapsed, foreign_key_columns, view),
+    }
+}
+
+fn group_index_entry(document: &Diagram, group: &Group) -> IndexEntry {
+    let id = group.id.as_str();
+    let layout = document.layout.groups.get(id);
+    let is_collapsed = layout.is_some_and(|layout| layout.collapsed);
+    IndexEntry {
+        id: id.to_string(),
+        kind: IndexEntryKind::Group,
+        name: group.name.clone(),
+        x: layout.map_or(0.0, |layout| layout.x),
+        y: layout.map_or(0.0, |layout| layout.y),
+        w: layout.map_or(DEFAULT_GROUP_SIZE.0, |layout| layout.width),
+        h: if is_collapsed {
+            TABLE_HEADER_HEIGHT
+        } else {
+            layout.map_or(DEFAULT_GROUP_SIZE.1, |layout| layout.height)
+        },
+        group_id: None,
+        color: group.color.clone(),
+        collapsed: is_collapsed,
+        locked: false,
+        column_count: 0,
+        keys_h: 0.0,
+    }
+}
+
+fn note_index_entry(document: &Diagram, note: &Note) -> IndexEntry {
+    let id = note.id.as_str();
+    let layout = document.layout.notes.get(id);
+    IndexEntry {
+        id: id.to_string(),
+        kind: IndexEntryKind::Note,
+        name: note_index_name(&note.content),
+        x: layout.map_or(0.0, |layout| layout.x),
+        y: layout.map_or(0.0, |layout| layout.y),
+        w: layout.map_or(DEFAULT_NOTE_SIZE.0, |layout| layout.width),
+        h: layout.map_or(DEFAULT_NOTE_SIZE.1, |layout| layout.height),
+        group_id: note.group_id.clone(),
+        color: Some(note.color.clone()),
+        collapsed: false,
+        locked: false,
+        column_count: 0,
+        keys_h: 0.0,
+    }
 }
 
 #[cfg(test)]

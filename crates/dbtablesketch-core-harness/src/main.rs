@@ -160,7 +160,7 @@ mod tests {
         decode_bytes(&mut incoming);
         assert_eq!(
             incoming,
-            json!({ "payload": { "bytes": { "$bytes": [72, 105] } } })
+            json!({ "payload": { "bytes": { "$bytes": "Hi" } } })
         );
         encode_bytes(&mut incoming);
         assert_eq!(

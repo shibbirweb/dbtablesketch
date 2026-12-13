@@ -69,6 +69,16 @@ impl OutsideParse {
                         format!("The parsed import could not be read: {error}"),
                     )
                 }),
+            Some(OutsideStep::FinishedText(parsed_text)) => {
+                serde_json::from_str::<ParsedImport>(&parsed_text)
+                    .map(|parsed| ImportStep::Finished(Box::new(parsed)))
+                    .map_err(|error| {
+                        CoreFailure::new(
+                            ErrorCode::Internal,
+                            format!("The parsed import could not be read: {error}"),
+                        )
+                    })
+            }
             Some(OutsideStep::Failed(failure)) => Err(failure),
         }
     }

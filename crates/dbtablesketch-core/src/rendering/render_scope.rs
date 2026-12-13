@@ -8,7 +8,7 @@ use serde::Deserialize;
 
 use super::object_render::{group_render, note_render};
 use super::{Detail, RenderContext, RenderData, relationship_render, table_render};
-use crate::geometry::{IndexEntry, ViewOptions, index_entry_for};
+use crate::geometry::{IndexEntries, IndexEntry, ViewOptions};
 use crate::model::{Diagram, Id, Table};
 
 /// A rectangle on the canvas, in diagram coordinates.
@@ -147,9 +147,10 @@ pub fn objects_in_rect<'document>(
         .iter()
         .map(|note| (&note.id, note.group_id.as_ref()));
     let groups = schema.groups.iter().map(|group| (&group.id, None));
+    let index_entries = IndexEntries::new(document, view);
     let mut inside = HashSet::new();
     for (id, group_id) in tables.chain(notes).chain(groups) {
-        let Some(entry) = index_entry_for(document, id, view) else {
+        let Some(entry) = index_entries.entry_for(id) else {
             continue;
         };
         if intersects(&entry, rect) {
