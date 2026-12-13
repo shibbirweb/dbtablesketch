@@ -604,3 +604,58 @@ What it shows:
   `@xyflow/svelte` patch) would keep their place and look while removing those transforms; it
   is not part 4's plan (Options A and B), so it goes to the adviser (D12). Svelte Flow's drag,
   selection and the canvas's own reads of a node's place may assume the transform.
+
+## M8. The nodes placed with left and top instead of a transform each (part 5)
+
+### The change, as measured
+
+Commit 9e51148 (our `@xyflow/svelte` patch: `NodeWrapper.svelte` sets `style:left` and
+`style:top` instead of `style:transform="translate(...)"`) and fbd0ce1 (`nodePosition` in
+`canvas-diagrams.ts` reads `left` and `top`). Run 49068020563 on fbd0ce1, performance job
+150934969295, a middle runner (traced lasso busy 73.4%). The change was live: every e2e and
+parity shard passed, including the tests that read a node's position through `nodePosition`.
+Every node type the canvas draws (tables at each detail level, groups, notes) carries its own
+width and height, and the node keeps `z-index`, so `left` changes neither its size nor its
+stacking; no Svelte Flow code reads a node's transform from the DOM (only the viewport's).
+
+Budgeted attempts at 2,000 tables (dropped, longest task; both attempts where there were two),
+against M7 attempt 5 (24d705a, run 49066748419, a slower runner):
+
+| Scenario | 35% before | 35% left and top | 15% before | 15% left and top |
+|---|---|---|---|---|
+| pan | 1.8%, none | 0.5%, none | 12.2%, 51 ms; 10.8% | 5.0%, none |
+| lasso | 3.1%, none | 0.0%, none | 19.6%, 56 ms; 18.4%, 63 ms | 16.9%, 63 ms; 14.5%, 66 ms (missed) |
+| presentation | 9.8%, 54 ms; 8.7%, 54 ms | 3.6%, none | 5.7%, 51 ms; 5.7%, 54 ms | 10.9%, 51 ms; 8.7%, 56 ms (missed) |
+
+500 tables passed everywhere (at most 0.9% dropped, no long task); 5,000 at 10% 0.0%. PF-03.1
+import also missed once (1,028 ms against 1,000 ms, a known near-flake, not the canvas).
+
+Traced at 2,000 tables, 15%. `node-transforms-off` is a no-op on this commit (the nodes have no
+transform to switch off), so it is a second baseline on the same runner:
+
+| Scenario | Variant | Busy | Layerize (events, ms, longest) | Paint (events, ms in the pan) | Commit ms | Tasks over 30 ms, longest |
+|---|---|---|---|---|---|---|
+| pan | left and top | 66.0% | 204, 815, 13.2 ms | 1,192, 175 | 188 | 15, 56 ms |
+| pan | same, second trace | 66.5% | 202, 865, 14.5 ms | 1,201, 182 | 212 | 11, 39 ms |
+| lasso | left and top | 73.4% | 254, 974, 13.6 ms | 23,750, 589 | 160 | 40, 81 ms |
+| lasso | same, second trace | 76.5% | 250, 1,062, 12.7 ms | 23,872, 593 | 211 | 39, 68 ms |
+| presentation | left and top | 64.1% | 186, 491, 21.0 ms | 32,701, 764 | 9 | 42, 78 ms |
+| presentation | same, second trace | 60.7% | 179, 465, 15.9 ms | 32,800, 763 | 9 | 42, 71 ms |
+
+Against M7 attempt 5's targets (`node-transforms-off`: lasso 98 ms, presentation 31 ms of
+`Layerize`), the real change lowered nothing: `Layerize` is as with the transforms (M7 baseline
+lasso 1,206, presentation 646 ms on a slower runner), and Paint grew (Paint events over the trace:
+lasso 6,144 to 23,750, presentation 4,150 to 32,701; Paint ms in the pan window lasso 313 to 589,
+presentation 214 to 764).
+
+### Why M7's variant misled
+
+M7's `node-transforms-off` set `transform: none` on every node, and so put every mounted table
+at the diagram's origin, mostly outside the view. Its traces show the tables stopped painting
+(Paint events over the trace, M7 attempt 5's artifacts: lasso 6,144 to 1,641, presentation 4,150
+to 223, pan 1,210 to 1,035). So it measured the canvas with the tables not drawn, not the tables
+without their own transforms; the per-frame `Layerize` cost follows the painted tables in the
+view, however each is placed.
+
+Decision D14: the change is removed (the patch and `nodePosition` back to 6ceed00), and
+`traceVariants` is the baseline only.

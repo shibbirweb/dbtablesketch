@@ -109,30 +109,6 @@ index e817dd72c1910baea09829fc4dbda15531753cc1..065bbb663c2933d4ef5fcdd1f0203c4a
          }
      };
  }
-diff --git a/dist/components/NodeWrapper/NodeWrapper.svelte b/dist/components/NodeWrapper/NodeWrapper.svelte
-index 80bd89f3360e0a00067623ee361ee45dad60b754..078b12126f8bda673844f8b8ac10f08af01ae431 100644
---- a/dist/components/NodeWrapper/NodeWrapper.svelte
-+++ b/dist/components/NodeWrapper/NodeWrapper.svelte
-@@ -233,6 +233,9 @@
- </script>
- 
- {#if !hidden}
-+  <!-- DBTableSketch patch (PF-01.5): the node is placed with left and top in the viewport, not with a
-+  transform of its own. Every node with its own transform is a node of its own in the browser's
-+  property trees, and the layer update that runs on every pan frame walked one per mounted table. -->
-   <div
-     use:drag={{
-       nodeId: id,
-@@ -267,7 +270,8 @@
-     class:nopan={draggable}
-     class:parent={isParent}
-     style:z-index={zIndex}
--    style:transform="translate({positionX}px, {positionY}px)"
-+    style:left="{positionX}px"
-+    style:top="{positionY}px"
-     style:visibility={hasDimensions ? 'visible' : 'hidden'}
-     style={nodeStyle}
-     onclick={onSelectNodeHandler}
 diff --git a/dist/store/initial-store.svelte.js b/dist/store/initial-store.svelte.js
 index 09ef666d3522feebdf8d54ab3dfd6f4aee8ef576..2ade6fe204476021588ceaab21966d70a09cdb15 100644
 --- a/dist/store/initial-store.svelte.js

@@ -279,22 +279,14 @@ export const tracedZoom = 0.15;
 export type TraceVariant = { name: string; style: string };
 
 /**
- * #694 part 4: every table node without its own transform (Svelte Flow places each node with
- * `transform: translate()`), so they all sit at the diagram's origin. Not a look anyone sees: it
- * only shows what the per-node transforms cost the browser's per-frame layer update (findings M7).
- */
-const nodeTransformsOffStyle = ".svelte-flow__node { transform: none !important; }";
-
-/**
  * #694 part 3: the traced measurements, never budgeted. Each variant adds a style before the pan
  * to switch one suspect off, so its trace shows what that suspect costs (part 3 traced the grid,
  * the minimap and the viewport on a layer of its own this way, findings M6; part 4 the viewport
- * layer again with the minimap and grid hidden, then the nodes' own transforms, findings M7).
+ * layer again with the minimap and grid hidden, then the nodes' own transforms, findings M7; part 5
+ * showed that last variant moved the tables out of the view rather than measuring their transforms,
+ * findings M8). Only the baseline is traced now; a new suspect adds its variant here.
  */
-export const traceVariants: TraceVariant[] = [
-  { name: "baseline", style: "" },
-  { name: "node-transforms-off", style: nodeTransformsOffStyle },
-];
+export const traceVariants: TraceVariant[] = [{ name: "baseline", style: "" }];
 
 type TraceEvent = {
   name: string;
