@@ -120,6 +120,7 @@ describe("WebAssembly build in CI", () => {
       ["js", "bun run check"],
       ["e2e", "bun run test:e2e"],
       ["performance", "bun run test:performance"],
+      ["acceptance", "bun test --pass-with-no-tests ./scripts"],
     ] as const) {
       const job = jobOf(jobName);
       expect(job?.needs, jobName).toContain("wasm");
@@ -134,6 +135,13 @@ describe("WebAssembly build in CI", () => {
       expect(downloadIndex, jobName).toBeGreaterThanOrEqual(0);
       expect(buildIndex, jobName).toBeGreaterThan(downloadIndex);
     }
+  });
+
+  test("CR-04.3 the wasm job builds the modules on every change, since the acceptance job always runs the app's suites", () => {
+    const wasmJob = ciWorkflow?.jobs.wasm as { if?: string; steps?: WorkflowStep[] } | undefined;
+    expect(wasmJob?.if).toBeUndefined();
+    const gatedSteps = (wasmJob?.steps ?? []).filter((step) => step.if !== undefined);
+    expect(gatedSteps).toEqual([]);
   });
 
   test("CR-04.2 changes to what the modules are built from run the app's jobs and the site build", () => {

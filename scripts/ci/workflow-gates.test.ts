@@ -84,7 +84,6 @@ describe("ci.yml", () => {
     for (const [job, area] of [
       ["rust", "rust"],
       ["js", "js"],
-      ["wasm", "js"],
       ["e2e", "js"],
       ["performance", "canvas"],
       ["sql", "js"],
