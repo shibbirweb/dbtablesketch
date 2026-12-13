@@ -136,10 +136,11 @@ test.describe("canvas", () => {
     page,
   }) => {
     await openBlog(page);
-    const canvas = page.getByTestId("diagram-canvas");
-    await expect(canvas).toHaveClass(/blueprint-grid/);
+    // The grid is a layer of its own inside the canvas (PF-01.5), with the preview's grid style.
+    const lineGrid = page.getByTestId("diagram-canvas").locator(".blueprint-grid");
+    await expect(lineGrid).toHaveCount(1);
     const grid = () =>
-      canvas.evaluate((element) => {
+      lineGrid.evaluate((element) => {
         const style = getComputedStyle(element);
         return {
           image: style.backgroundImage,
@@ -174,7 +175,7 @@ test.describe("canvas", () => {
     await page.getByRole("button", { name: "More canvas options" }).click();
     await page.getByRole("menuitemradio", { name: "Lines" }).click();
     await expect(page.locator("[data-dot-grid]")).toHaveCount(0);
-    await expect(page.getByTestId("diagram-canvas")).toHaveClass(/blueprint-grid/);
+    await expect(page.getByTestId("diagram-canvas").locator(".blueprint-grid")).toHaveCount(1);
   });
 
   test("CV-03.1 with 500 tables, only tables meeting the view and its margin are in the DOM", async ({
@@ -814,12 +815,14 @@ test.describe("canvas", () => {
         };
         const flow = document.querySelector(".svelte-flow")!;
         const container = document.querySelector(".diagram-canvas")!;
+        // The grid is a layer of its own inside the canvas (PF-01.5).
+        const grid = container.querySelector(".blueprint-grid")!;
         const line = document.querySelector(".relationship-edge");
         return {
           canvas: resolve("--canvas", "backgroundColor"),
           gridLines: `${resolve("--grid-line-strong", "color")}|${resolve("--grid-line", "color")}`,
           backgroundLayer: getComputedStyle(container).backgroundColor,
-          gridImage: getComputedStyle(container).backgroundImage,
+          gridImage: getComputedStyle(grid).backgroundImage,
           flowColorScheme: getComputedStyle(flow).colorScheme,
           lineColor: line ? getComputedStyle(line).color : null,
         };

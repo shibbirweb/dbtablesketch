@@ -45,7 +45,7 @@
   data-minimap
   role="img"
   aria-label={messages.minimap}
-  class="overflow-hidden rounded-lg border bg-card/95 shadow-sm backdrop-blur"
+  class="relative overflow-hidden rounded-lg border bg-card/95 shadow-sm backdrop-blur"
   title={messages.minimap}
 >
   <svg
@@ -99,6 +99,16 @@
         style="fill: {note.color};"
       />
     {/each}
+  </svg>
+  <!-- The view frame on a picture of its own over the shapes, at the same size and scale, so a
+       pan that moves the frame does not paint every shape again (PF-01.5, #694). -->
+  <svg
+    aria-hidden="true"
+    width={minimapWidth}
+    height={minimapHeight}
+    viewBox="{bounds.x} {bounds.y} {bounds.width} {bounds.height}"
+    class="pointer-events-none absolute top-0 left-0 block"
+  >
     <rect
       data-minimap-view
       x={viewRectangle.x}

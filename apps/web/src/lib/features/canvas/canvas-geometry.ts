@@ -129,3 +129,18 @@ export function gridOffsetOnScreen(
   const pixelRatio = devicePixelRatio > 0 ? devicePixelRatio : 1;
   return Math.round((anchor * zoom + viewOffset) * pixelRatio) / pixelRatio - 1;
 }
+
+/** The blueprint grid's repeat on screen: a stronger line every 120 px, a fine one every 24. */
+export const gridCellSize = 120;
+
+/**
+ * How far the grid layer moves right or down within one cell (PF-01.5): the grid's offset on
+ * screen modulo a cell, from 0 up to a cell, on whole device pixels. The grid is its own layer one
+ * cell larger than the view, so moving it this far draws the same lines as a background at the
+ * offset, and the browser only moves the layer on a pan frame instead of painting the canvas.
+ */
+export function gridShiftWithinCell(offsetOnScreen: number, devicePixelRatio = 1): number {
+  const pixelRatio = devicePixelRatio > 0 ? devicePixelRatio : 1;
+  const shift = ((offsetOnScreen % gridCellSize) + gridCellSize) % gridCellSize;
+  return (Math.round(shift * pixelRatio) / pixelRatio) % gridCellSize;
+}
