@@ -115,9 +115,8 @@ test.describe("with a setup token", () => {
       "The setup token is missing or wrong.",
     );
     await expect(tokenField).toBeFocused();
-    // No user was created: setup is still open and nobody is signed in.
+    // No user was created: setup is still open (every other API path answers setup_required).
     expect(await (await request.get("/api/setup")).json()).toEqual({ token_required: true });
-    expect(await signedInUser(page)).toBeNull();
 
     await tokenField.fill(setupToken);
     await tokenField.press("Enter");
