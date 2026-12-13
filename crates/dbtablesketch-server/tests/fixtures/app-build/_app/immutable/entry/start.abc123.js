@@ -1,0 +1,25 @@
+// The fixture app script stands in for the real entry script.
+export const fixtureLine1 = "The fixture script stands in for the real build, line 1.";
+export const fixtureLine2 = "The fixture script stands in for the real build, line 2.";
+export const fixtureLine3 = "The fixture script stands in for the real build, line 3.";
+export const fixtureLine4 = "The fixture script stands in for the real build, line 4.";
+export const fixtureLine5 = "The fixture script stands in for the real build, line 5.";
+export const fixtureLine6 = "The fixture script stands in for the real build, line 6.";
+export const fixtureLine7 = "The fixture script stands in for the real build, line 7.";
+export const fixtureLine8 = "The fixture script stands in for the real build, line 8.";
+export const fixtureLine9 = "The fixture script stands in for the real build, line 9.";
+export const fixtureLine10 = "The fixture script stands in for the real build, line 10.";
+export const fixtureLine11 = "The fixture script stands in for the real build, line 11.";
+export const fixtureLine12 = "The fixture script stands in for the real build, line 12.";
+export const fixtureLine13 = "The fixture script stands in for the real build, line 13.";
+export const fixtureLine14 = "The fixture script stands in for the real build, line 14.";
+export const fixtureLine15 = "The fixture script stands in for the real build, line 15.";
+export const fixtureLine16 = "The fixture script stands in for the real build, line 16.";
+export const fixtureLine17 = "The fixture script stands in for the real build, line 17.";
+export const fixtureLine18 = "The fixture script stands in for the real build, line 18.";
+export const fixtureLine19 = "The fixture script stands in for the real build, line 19.";
+export const fixtureLine20 = "The fixture script stands in for the real build, line 20.";
+export const fixtureLine21 = "The fixture script stands in for the real build, line 21.";
+export const fixtureLine22 = "The fixture script stands in for the real build, line 22.";
+export const fixtureLine23 = "The fixture script stands in for the real build, line 23.";
+export const fixtureLine24 = "The fixture script stands in for the real build, line 24.";

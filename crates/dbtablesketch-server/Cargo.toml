@@ -1,0 +1,37 @@
+[package]
+name = "dbtablesketch-server"
+description = "DBTableSketch self-hosted server: the app and its API from one binary"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "dbtablesketch"
+path = "src/main.rs"
+
+# Every server dependency is pinned exactly (D3: "versions are pinned exactly when the server crate
+# starts"), with only the features it needs.
+[dependencies]
+async-trait = "=0.1.92"
+axum = { version = "=0.8.9", default-features = false, features = ["http1", "json", "original-uri", "tokio"] }
+clap = { version = "=4.6.10", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
+rust-embed = { version = "=8.14.0", default-features = false }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "sqlite-bundled", "migrate", "macros"] }
+thiserror = "=2.0.21"
+tokio = { version = "=1.54.2", default-features = false, features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+toml = { version = "=1.2.3", default-features = false, features = ["std", "serde", "parse"] }
+tower-http = { version = "=0.7.1", default-features = false, features = ["compression-br", "compression-gzip", "set-header"] }
+tracing = { version = "=0.1.44", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "=0.3.23", default-features = false, features = ["fmt", "json", "std"] }
+
+[dev-dependencies]
+http-body-util = "=0.1.5"
+tower = { version = "=0.5.3", default-features = false, features = ["util"] }

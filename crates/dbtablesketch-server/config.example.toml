@@ -1,0 +1,30 @@
+# DBTableSketch server settings: an example file with every setting.
+#
+# Pass the file with `--config <file>` or `DBTABLESKETCH_CONFIG=<file>`. A setting on the command
+# line wins over its environment variable, which wins over this file, which wins over the default.
+# Every setting below is commented out at its default, so copying this file changes nothing;
+# remove the `# ` in front of a key to set it. An unknown key stops the server.
+
+# The address to listen on (an IP address).
+# Environment variable: DBTABLESKETCH_HOST. Default: 127.0.0.1.
+# host = "127.0.0.1"
+
+# The port to listen on (1 to 65535).
+# Environment variable: DBTABLESKETCH_PORT. Default: 8080.
+# port = 8080
+
+# The data folder, created when missing: the app database and everything else the server keeps.
+# Environment variable: DBTABLESKETCH_DATA_DIR. Default: data.
+# data_dir = "data"
+
+# The app database's URL; only sqlite://<path> for now.
+# Environment variable: DBTABLESKETCH_DATABASE_URL. Default: dbtablesketch.sqlite3 in the data folder.
+# database_url = "sqlite://data/dbtablesketch.sqlite3"
+
+# How log lines are written: text or json (one JSON object per line).
+# Environment variable: DBTABLESKETCH_LOG_FORMAT. Default: text.
+# log_format = "text"
+
+# The lowest level that is logged: trace, debug, info, warn or error.
+# Environment variable: DBTABLESKETCH_LOG_LEVEL. Default: info.
+# log_level = "info"
