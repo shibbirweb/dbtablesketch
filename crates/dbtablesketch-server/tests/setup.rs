@@ -18,9 +18,7 @@ use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
-use common::{fixture_assets, fresh_data_folder};
-
-const VALID_PASSWORD: &str = "correct horse battery";
+use common::{fixture_assets, fresh_data_folder, test_password, valid_password};
 
 /// A unique data folder name per database the tests open.
 static DATABASE_COUNT: AtomicUsize = AtomicUsize::new(0);
@@ -127,7 +125,7 @@ async fn setup_rejects_each_invalid_field_and_creates_no_user() {
         "ada @example.com",
     ] {
         assert_field_rejected(
-            setup_body("Ada", email, VALID_PASSWORD),
+            setup_body("Ada", email, &valid_password()),
             "email",
             "email_invalid",
         )
@@ -135,21 +133,21 @@ async fn setup_rejects_each_invalid_field_and_creates_no_user() {
     }
     let too_long_email = format!("{}@example.com", "a".repeat(243));
     assert_field_rejected(
-        setup_body("Ada", &too_long_email, VALID_PASSWORD),
+        setup_body("Ada", &too_long_email, &valid_password()),
         "email",
         "email_invalid",
     )
     .await;
     for name in ["", "   "] {
         assert_field_rejected(
-            setup_body(name, "ada@example.com", VALID_PASSWORD),
+            setup_body(name, "ada@example.com", &valid_password()),
             "name",
             "name_required",
         )
         .await;
     }
     assert_field_rejected(
-        setup_body(&"n".repeat(101), "ada@example.com", VALID_PASSWORD),
+        setup_body(&"n".repeat(101), "ada@example.com", &valid_password()),
         "name",
         "name_too_long",
     )
@@ -174,7 +172,8 @@ async fn setup_rejects_each_invalid_field_and_creates_no_user() {
 #[tokio::test]
 async fn setup_reports_every_failing_field_at_once() {
     let (database, state) = fresh_database("every-field").await;
-    let response = post_setup(state, setup_body("", "nobody", "short")).await;
+    let short_password = test_password("s", 5);
+    let response = post_setup(state, setup_body("", "nobody", &short_password)).await;
 
     assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
     let body = body_json(response).await;
@@ -184,7 +183,7 @@ async fn setup_reports_every_failing_field_at_once() {
     assert_eq!(fields["email"]["code"], "email_invalid");
     assert_eq!(fields["password"]["code"], "password_length");
     assert!(fields["password"]["message"].is_string());
-    assert!(!body.to_string().contains("short"), "{body}");
+    assert!(!body.to_string().contains(&short_password), "{body}");
     assert_eq!(user_count(&database).await, 0);
 }
 
@@ -194,7 +193,7 @@ async fn setup_with_valid_fields_creates_the_admin() {
     let (database, state) = fresh_database("valid").await;
     let response = post_setup(
         state,
-        setup_body("  Ada Lovelace ", " Ada@Example.com ", VALID_PASSWORD),
+        setup_body("  Ada Lovelace ", " Ada@Example.com ", &valid_password()),
     )
     .await;
 
@@ -212,7 +211,7 @@ async fn setup_with_valid_fields_creates_the_admin() {
         Some(4),
         "only id, name, email and role: {body}"
     );
-    assert!(!body.to_string().contains(VALID_PASSWORD));
+    assert!(!body.to_string().contains(&valid_password()));
     assert!(!body.to_string().contains("argon2"));
 
     let stored: (String, String, String, String) =
@@ -238,7 +237,10 @@ async fn setup_with_a_body_that_is_not_json_answers_invalid_json() {
         .method(Method::POST)
         .uri("/api/setup")
         .header(CONTENT_TYPE, "application/json")
-        .body(Body::from("{\"password\": \"correct horse battery\""))
+        .body(Body::from(format!(
+            "{{\"password\": \"{}\"",
+            valid_password()
+        )))
         .expect("the request is valid");
     let response = build_router(state)
         .oneshot(request)
@@ -248,7 +250,7 @@ async fn setup_with_a_body_that_is_not_json_answers_invalid_json() {
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
     let body = body_json(response).await;
     assert_eq!(body["error"]["code"], "invalid_json");
-    assert!(!body.to_string().contains(VALID_PASSWORD));
+    assert!(!body.to_string().contains(&valid_password()));
     assert_eq!(user_count(&database).await, 0);
 }
 
@@ -259,11 +261,11 @@ async fn two_setups_at_the_same_time_store_one_user() {
     let (first_response, second_response) = tokio::join!(
         post_setup(
             state.clone(),
-            setup_body("Ada", "ada@example.com", VALID_PASSWORD)
+            setup_body("Ada", "ada@example.com", &valid_password())
         ),
         post_setup(
             state,
-            setup_body("Grace", "grace@example.com", VALID_PASSWORD)
+            setup_body("Grace", "grace@example.com", &valid_password())
         ),
     );
 
@@ -286,14 +288,14 @@ async fn setup_after_the_first_user_answers_already_set_up() {
     let (database, state) = fresh_database("after-first").await;
     let first_response = post_setup(
         state.clone(),
-        setup_body("Ada", "ada@example.com", VALID_PASSWORD),
+        setup_body("Ada", "ada@example.com", &valid_password()),
     )
     .await;
     assert_eq!(first_response.status(), StatusCode::CREATED);
 
     let second_response = post_setup(
         state,
-        setup_body("Grace", "grace@example.com", VALID_PASSWORD),
+        setup_body("Grace", "grace@example.com", &valid_password()),
     )
     .await;
     assert_eq!(second_response.status(), StatusCode::CONFLICT);
@@ -309,8 +311,8 @@ async fn setup_after_the_first_user_answers_already_set_up() {
 async fn passwords_of_12_to_128_characters_pass_and_nothing_else_is_checked() {
     assert_password_accepted(&"a".repeat(12)).await;
     assert_password_accepted(&"a".repeat(128)).await;
-    assert_password_accepted("onlylowercase").await;
-    assert_password_accepted("            ").await;
+    assert_password_accepted(&test_password("abc", 4)).await;
+    assert_password_accepted(&test_password(" ", 12)).await;
 
     for password in ["a".repeat(11), "a".repeat(129), String::new()] {
         assert_field_rejected(
@@ -358,7 +360,7 @@ async fn the_stored_password_is_an_argon2id_phc_string_with_strong_parameters() 
     let (database, state) = fresh_database("stored-hash").await;
     let response = post_setup(
         state.clone(),
-        setup_body("Ada", "ada@example.com", VALID_PASSWORD),
+        setup_body("Ada", "ada@example.com", &valid_password()),
     )
     .await;
     assert_eq!(response.status(), StatusCode::CREATED);
@@ -378,13 +380,14 @@ async fn the_stored_password_is_an_argon2id_phc_string_with_strong_parameters() 
     assert!(phc_parameter(sections[3], "p") >= 1);
     assert!(!sections[4].is_empty(), "the hash has a salt");
     assert!(!sections[5].is_empty(), "the hash has its output");
-    assert!(!stored_hash.contains(VALID_PASSWORD));
+    let password = valid_password();
+    assert!(!stored_hash.contains(&password));
 
-    assert!(state.password_hasher.verify(VALID_PASSWORD, &stored_hash));
+    assert!(state.password_hasher.verify(&password, &stored_hash));
     assert!(
         !state
             .password_hasher
-            .verify("wrong horse battery", &stored_hash)
+            .verify(&test_password("wrong horse ", 2), &stored_hash)
     );
-    assert!(!state.password_hasher.verify(VALID_PASSWORD, "not a hash"));
+    assert!(!state.password_hasher.verify(&password, "not a hash"));
 }

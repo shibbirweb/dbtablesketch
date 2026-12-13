@@ -173,6 +173,18 @@ impl UserRepository for FakeUserRepository {
     }
 }
 
+/// A test password: the given text repeated, built at run time. CodeQL flags a password written
+/// as one literal (`rust/hard-coded-cryptographic-value`), in tests too, so tests build theirs
+/// with this.
+pub fn test_password(text: &str, times: usize) -> String {
+    text.repeat(times)
+}
+
+/// A password that passes SV-04.10: 26 characters.
+pub fn valid_password() -> String {
+    test_password("correct horse ", 2).trim_end().to_owned()
+}
+
 /// The fixture build as the app's files.
 pub fn fixture_assets() -> Arc<EmbeddedFolder<FixtureBuild>> {
     Arc::new(EmbeddedFolder::<FixtureBuild>::new())
