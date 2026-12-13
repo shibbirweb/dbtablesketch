@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::defaults::DEFAULT_TABLE_WIDTH;
 use crate::model::{Diagram, Id, Table};
@@ -100,7 +100,8 @@ pub fn note_index_name(content: &str) -> String {
 }
 
 /// What an index entry is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
 pub enum IndexEntryKind {
     /// A table.
@@ -112,7 +113,9 @@ pub enum IndexEntryKind {
 }
 
 /// One object of the light index (`IndexEntry` in `packages/core-protocol`).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
 pub struct IndexEntry {
     /// The object's id.
     pub id: Id,

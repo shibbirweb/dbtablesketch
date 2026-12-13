@@ -1,0 +1,4 @@
+# Where `ts-rs` writes the TypeScript protocol types (CR-03.13): the `export_bindings_*` tests of
+# `dbtablesketch-core`, run with `bun scripts/ci/generated-protocol-types.ts --write`.
+[env]
+TS_RS_EXPORT_DIR = { value = "packages/core-protocol/src/generated", relative = true }

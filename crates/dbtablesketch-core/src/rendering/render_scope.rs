@@ -13,6 +13,7 @@ use crate::model::{Diagram, Id, Table};
 
 /// A rectangle on the canvas, in diagram coordinates.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 pub struct Rect {
     /// Left edge.
     pub x: f64,
@@ -22,6 +23,30 @@ pub struct Rect {
     pub w: f64,
     /// Height, 0 or more.
     pub h: f64,
+}
+
+/// The objects a request covers (`Scope` in `render.ts`): the whole diagram, written `"all"`, or
+/// the listed ids.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(untagged)]
+pub enum Scope {
+    /// Every object of the diagram.
+    All(AllObjects),
+    /// The listed objects.
+    Ids {
+        /// The objects' ids.
+        ids: Vec<Id>,
+    },
+}
+
+/// The text `"all"` of a scope that covers the whole diagram.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "snake_case")]
+pub enum AllObjects {
+    /// `"all"`.
+    All,
 }
 
 /// Whether an object's box meets the rectangle (touching edges count).

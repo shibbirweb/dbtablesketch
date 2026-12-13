@@ -24,6 +24,7 @@ pub enum Severity {
 
 /// The column a `<name>_id` column most likely points at, for the Issues panel's "Link to" fix.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 pub struct SuggestedLink {
     /// The table the link would point at.
     pub table_id: Id,
@@ -33,6 +34,7 @@ pub struct SuggestedLink {
 
 /// One issue, as the `issues` event and `validate` send it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 pub struct Issue {
     /// The rule's code, such as `missing_reference`.
     pub code: String,
@@ -42,6 +44,7 @@ pub struct Issue {
     pub object_ids: Vec<Id>,
     /// Only on `id_column_without_relationship`: the column the fix would link to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "typescript", ts(optional))]
     pub suggested_link: Option<SuggestedLink>,
 }
 
@@ -59,6 +62,7 @@ impl Issue {
 
 /// The issues of a document, errors first (`IssueList`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 pub struct IssueList {
     /// The errors, in rule order.
     pub errors: Vec<Issue>,

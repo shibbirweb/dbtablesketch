@@ -13,6 +13,10 @@ export const exactlyPinnedCrates: { name: string; reason: string }[] = [
     name: "sqlparser",
     reason: "the SQL importer's parser (D3); its upgrades change parse results",
   },
+  {
+    name: "ts-rs",
+    reason: "writes the protocol types (CR-03.13); its upgrades change the generated TypeScript",
+  },
 ];
 
 /** One `Cargo.toml` to check: its path for messages and its text. */

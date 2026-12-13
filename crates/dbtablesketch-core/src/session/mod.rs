@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::collections::HashSet;
 
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::core::CoreEnvironment;
 use crate::document_lookup::collect_object_ids;
@@ -24,7 +24,7 @@ use crate::protocol::{CoreFailure, ErrorCode, event_message};
 use crate::rendering::{Detail, Rect, RenderContext, RenderData, objects_in_rect, render_objects};
 use crate::validation::{IssueList, validate_document};
 
-pub use events::{DirtyStatus, HistoryStatus};
+pub use events::{ChangedEvent, DirtyStatus, HistoryStatus, SchemaCounts};
 pub use requests::SESSION_REQUESTS;
 #[cfg(feature = "import")]
 pub(crate) use requests::new_session_diagram;
@@ -268,22 +268,23 @@ impl CoreState {
             .iter()
             .filter(|id| !existing.contains_key(id.as_str()))
             .collect();
-        let mut payload = json!({
-            "revision": self.revision,
-            "ids": touched,
-            "upserted": self.visible_render_data(document, touched),
-            "index": others,
-            "removed": removed,
-            "schema_changed": schema_changed,
-        });
-        if schema_changed {
+        let counts = schema_changed.then(|| {
             let tables = &document.schema.tables;
-            payload["counts"] = json!({
-                "tables": tables.len(),
-                "columns": tables.iter().map(|table| table.columns.len()).sum::<usize>(),
-                "relationships": document.schema.relationships.len(),
-            });
-        }
+            SchemaCounts {
+                tables: tables.len(),
+                columns: tables.iter().map(|table| table.columns.len()).sum(),
+                relationships: document.schema.relationships.len(),
+            }
+        });
+        let payload = ChangedEvent {
+            revision: self.revision,
+            ids: touched,
+            upserted: self.visible_render_data(document, touched),
+            index: others,
+            removed,
+            schema_changed,
+            counts,
+        };
         self.emit("changed", &payload);
     }
 

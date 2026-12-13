@@ -18,10 +18,11 @@ use crate::model::{
 
 pub use object_render::{relationship_render, table_render};
 pub use render_context::{RenderContext, format_column_type};
-pub use render_scope::{Rect, every_object_id, objects_in_rect, render_objects};
+pub use render_scope::{AllObjects, Rect, Scope, every_object_id, objects_in_rect, render_objects};
 
 /// Level of detail, chosen by the UI (`11-ui-architecture.md` owns the zoom cut-offs).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "snake_case")]
 pub enum Detail {
     /// Every column and the indexes.
@@ -36,7 +37,9 @@ pub enum Detail {
 pub const DETAILS: [&str; 3] = ["full", "keys", "compact"];
 
 /// One column as the canvas draws it (`ColumnRender`).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
 pub struct ColumnRender {
     /// The column's id.
     pub id: Id,
@@ -68,7 +71,9 @@ pub struct ColumnRender {
 }
 
 /// One index as the canvas lists it.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
 pub struct IndexRender {
     /// The index's id.
     pub id: Id,
@@ -79,7 +84,9 @@ pub struct IndexRender {
 }
 
 /// Table render data at any level; `columns` and `indexes` depend on the level (`TableRender`).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
 pub struct TableRender {
     /// The table's id.
     pub id: Id,
@@ -114,23 +121,31 @@ pub struct TableRender {
     /// Every index at `full`, none otherwise.
     pub indexes: Vec<IndexRender>,
     /// The far end of a relationship whose table is outside the view rectangle; the key is left
-    /// out for other tables.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    /// out for other tables, so TypeScript reads it as `stub?: true`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "typescript", ts(optional, type = "true"))]
     pub stub: bool,
 }
 
 /// One end of a relationship line: the table and the column it uses.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
 pub struct RelationshipEndRender {
     /// The table's id.
     pub table_id: Id,
-    /// The first column of the end; left out when the end names none.
+    /// The first column of the end; left out when the end names none. TypeScript types it as
+    /// always present, as `render.ts` did by hand: a relationship end names at least one column
+    /// in a valid document (the TypeScript core leaves the key out the same way otherwise).
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "typescript", ts(type = "string"))]
     pub column_id: Option<Id>,
 }
 
 /// Relationship render data (`RelationshipRender`).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
 pub struct RelationshipRender {
     /// The relationship's id.
     pub id: Id,
@@ -157,7 +172,9 @@ pub struct RelationshipRender {
 }
 
 /// Group render data (`GroupRender`).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
 pub struct GroupRender {
     /// The group's id.
     pub id: Id,
@@ -178,7 +195,9 @@ pub struct GroupRender {
 }
 
 /// Note render data (`NoteRender`).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
 pub struct NoteRender {
     /// The note's id.
     pub id: Id,
@@ -199,7 +218,8 @@ pub struct NoteRender {
 }
 
 /// Render data of one object, tagged by `kind` (`RenderData`).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RenderData {
     /// A table.

@@ -1,5 +1,7 @@
-//! `clipboard.copy` on the file format fixtures, checked against what the TypeScript core answers
-//! (`tool-requests.ts`, `clipboard.ts`, `write-dbml.ts`).
+//! `catalog.get`, `layout.auto`'s refusals and undo step, and `clipboard.copy` on the file format
+//! fixtures, checked against what the TypeScript core answers (`tool-requests.ts`,
+//! `type-catalog/`, `clipboard.ts`, `write-dbml.ts`). The layout itself is checked on the shared
+//! cases in `tests/auto_layout_fixtures.rs`.
 
 use serde_json::{Value, json};
 
@@ -166,4 +168,247 @@ fn a_read_only_diagram_copies_too() {
     let mut session = ClipboardSession::with_file(NEWER_DIAGRAM_FILE);
     let (json_text, _) = session.copy(json!([USERS_TABLE_ID]));
     assert!(json_text.contains(r#""name":"users""#), "{json_text}");
+}
+
+fn catalog_answer(session: &mut ClipboardSession, payload: Value) -> Value {
+    session.send("catalog.get", payload)
+}
+
+#[test]
+fn catalog_get_refuses_a_dialect_it_does_not_know() {
+    let mut session = ClipboardSession::without_document();
+    for payload in [
+        json!({ "dialect": "oracle" }),
+        json!({ "dialect": "MySQL" }),
+        json!({ "dialect": 1 }),
+        json!({}),
+    ] {
+        let response = catalog_answer(&mut session, payload);
+        assert_eq!(
+            response["error"],
+            json!({
+                "code": "invalid_request",
+                "message": "dialect must be one of mysql, mariadb, postgresql, sqlserver, sqlite",
+            })
+        );
+    }
+}
+
+#[test]
+fn catalog_get_needs_no_document_and_mariadb_reads_mysql() {
+    let mut session = ClipboardSession::without_document();
+    let mysql = catalog_answer(&mut session, json!({ "dialect": "mysql" }));
+    let mariadb = catalog_answer(&mut session, json!({ "dialect": "mariadb" }));
+    assert_eq!(mysql["ok"], json!(true), "{mysql}");
+    assert_eq!(mariadb["result"]["dialect"], json!("mariadb"));
+    assert_eq!(mariadb["result"]["types"], mysql["result"]["types"]);
+    assert_eq!(mariadb["result"]["functions"], mysql["result"]["functions"]);
+    assert_eq!(mysql["result"]["functions"][0], json!("current_timestamp"));
+}
+
+#[test]
+fn catalog_get_writes_types_as_the_typescript_core_does() {
+    let mut session = ClipboardSession::without_document();
+    let postgresql = catalog_answer(&mut session, json!({ "dialect": "postgresql" }));
+    let types = postgresql["result"]["types"]
+        .as_array()
+        .expect("a list of types");
+    let varchar = types
+        .iter()
+        .find(|catalog_type| catalog_type["name"] == json!("varchar"))
+        .expect("varchar");
+    assert_eq!(
+        as_written(varchar),
+        json!({
+            "name": "varchar",
+            "aliases": ["character varying"],
+            "params": [{ "name": "length", "required": false, "default": 255 }],
+            "family": "string",
+            "supports": ["array"],
+            "description": "variable length, with a limit",
+        })
+    );
+    let search_only = types
+        .iter()
+        .filter(|catalog_type| catalog_type.get("is_listed").is_some())
+        .collect::<Vec<_>>();
+    assert!(!search_only.is_empty());
+    assert!(
+        search_only
+            .iter()
+            .all(|catalog_type| catalog_type["is_listed"] == json!(false))
+    );
+}
+
+#[test]
+fn catalog_get_gives_empty_lists_for_sql_server_and_sqlite() {
+    let mut session = ClipboardSession::without_document();
+    for dialect in ["sqlserver", "sqlite"] {
+        let response = catalog_answer(&mut session, json!({ "dialect": dialect }));
+        assert_eq!(
+            response["result"],
+            json!({ "dialect": dialect, "types": [], "functions": [] })
+        );
+    }
+}
+
+const EMPTY_FILE: &str =
+    include_str!("../../../../packages/file-format/fixtures/valid/empty.dbts.json");
+const LAYOUT_LABEL: &str = "Reset all positions";
+
+fn layout_auto_error(session: &mut ClipboardSession, payload: Value) -> Value {
+    let response = session.send("layout.auto", payload);
+    assert_eq!(
+        response["ok"],
+        json!(false),
+        "layout.auto fails: {response}"
+    );
+    response["error"].clone()
+}
+
+#[test]
+fn layout_auto_needs_an_editable_diagram() {
+    let payload = json!({ "scope": "all", "label": LAYOUT_LABEL });
+    let mut session = ClipboardSession::without_document();
+    let error = layout_auto_error(&mut session, payload.clone());
+    assert_eq!(error["code"], json!("no_document"));
+    let mut session = ClipboardSession::with_file(NEWER_DIAGRAM_FILE);
+    let error = layout_auto_error(&mut session, payload);
+    assert_eq!(error["code"], json!("unsupported"));
+}
+
+#[test]
+fn layout_auto_lays_out_scope_all_only() {
+    let mut session = ClipboardSession::with_file(BLOG_FILE);
+    for scope in [
+        json!({ "ids": [USERS_TABLE_ID] }),
+        json!("some"),
+        Value::Null,
+    ] {
+        let error = layout_auto_error(
+            &mut session,
+            json!({ "scope": scope, "label": LAYOUT_LABEL }),
+        );
+        assert_eq!(
+            error,
+            json!({
+                "code": "unsupported",
+                "message": "layout.auto lays out the whole diagram only (scope all)",
+            })
+        );
+    }
+    let error = layout_auto_error(&mut session, json!({ "label": LAYOUT_LABEL }));
+    assert_eq!(error["code"], json!("unsupported"));
+}
+
+#[test]
+fn layout_auto_needs_a_label() {
+    let mut session = ClipboardSession::with_file(BLOG_FILE);
+    for payload in [
+        json!({ "scope": "all" }),
+        json!({ "scope": "all", "label": null }),
+        json!({ "scope": "all", "label": 1 }),
+    ] {
+        let error = layout_auto_error(&mut session, payload);
+        assert_eq!(
+            error,
+            json!({
+                "code": "invalid_request",
+                "message": "layout.auto needs a label for the undo history",
+            })
+        );
+    }
+}
+
+#[test]
+fn layout_auto_takes_a_snap_step_above_0_or_none() {
+    let mut session = ClipboardSession::with_file(BLOG_FILE);
+    for snap_step in [json!(0), json!(-12), json!("12"), json!(true), json!([12])] {
+        let error = layout_auto_error(
+            &mut session,
+            json!({ "scope": "all", "label": LAYOUT_LABEL, "snap_step": snap_step }),
+        );
+        assert_eq!(
+            error,
+            json!({
+                "code": "invalid_request",
+                "message": "snap_step must be a number above 0 or null",
+            })
+        );
+    }
+    for (snap_step, revision) in [(json!(null), 1), (json!(12), 2), (json!(0.5), 3)] {
+        let response = session.send(
+            "layout.auto",
+            json!({ "scope": "all", "label": LAYOUT_LABEL, "snap_step": snap_step }),
+        );
+        assert_eq!(
+            response["result"],
+            json!({ "revision": revision }),
+            "{response}"
+        );
+    }
+}
+
+#[test]
+fn layout_auto_changes_nothing_in_a_diagram_without_tables() {
+    let mut session = ClipboardSession::with_file(EMPTY_FILE);
+    let response = session.send(
+        "layout.auto",
+        json!({ "scope": "all", "label": LAYOUT_LABEL }),
+    );
+    assert_eq!(response["result"], json!({ "revision": 0 }), "{response}");
+    let undo = session.send("undo", json!({}));
+    assert_eq!(undo["ok"], json!(false), "nothing to undo: {undo}");
+}
+
+#[test]
+fn layout_auto_is_one_undo_step_named_by_its_label() {
+    let mut session = ClipboardSession::with_file(BLOG_FILE);
+    let request = json!({
+        "v": 1, "id": 99, "type": "layout.auto",
+        "payload": { "scope": "all", "label": LAYOUT_LABEL, "snap_step": 12 },
+    });
+    let messages = session
+        .core
+        .handle_message(&request, &mut session.environment);
+    let history = messages
+        .iter()
+        .find(|message| message["event"] == json!("history"))
+        .expect("a history event");
+    assert_eq!(
+        history["payload"]["undo_label"],
+        json!(LAYOUT_LABEL),
+        "{history}"
+    );
+    let undo = session.send("undo", json!({}));
+    assert_eq!(undo["ok"], json!(true), "{undo}");
+    let undo_again = session.send("undo", json!({}));
+    assert_eq!(
+        undo_again["ok"],
+        json!(false),
+        "one step only: {undo_again}"
+    );
+}
+
+#[test]
+fn javascript_round_rounds_halves_up_as_math_round_does() {
+    use super::tidy_layout::javascript_round;
+    let cases = [
+        (2.5, 3.0),
+        (-2.5, -2.0),
+        (-0.5, 0.0),
+        (-0.4, 0.0),
+        (0.499_999_999_999_999_94, 0.0),
+        (1.499_999_999_999_999_8, 1.0),
+        (4_503_599_627_370_497.0, 4_503_599_627_370_497.0),
+        (-7.5, -7.0),
+        (7.49, 7.0),
+    ];
+    for (value, rounded) in cases {
+        assert_eq!(javascript_round(value), rounded, "Math.round({value})");
+    }
+    assert!(
+        javascript_round(-0.2).is_sign_positive(),
+        "zero is written as 0"
+    );
 }

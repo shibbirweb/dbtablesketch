@@ -90,6 +90,13 @@ jobs:
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: Crate licenses
         run: bun scripts/ci/crate-licenses.ts
+      # The TypeScript protocol types are generated from the Rust types with ts-rs (CR-03.13): a
+      # fresh generation must equal the committed files in packages/core-protocol/src/generated.
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: Protocol types match their Rust source (CR-03.13)
+        run: |
+          cargo clippy -p dbtablesketch-core --all-targets --features typescript --locked -- -D warnings
+          bun scripts/ci/generated-protocol-types.ts
       - if: needs.changes.outputs.rust == 'true' && matrix.os != 'ubuntu-latest'
         run: cargo test --locked
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'

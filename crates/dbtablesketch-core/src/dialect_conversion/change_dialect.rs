@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::conversions::{DIALECTS_WITH_NAMED_ENUMS, DialectConversion, find_dialect_conversion};
@@ -20,7 +20,9 @@ use crate::protocol::{CoreFailure, ErrorCode};
 use crate::type_catalog::{TypeAttribute, TypeFamily, find_catalog_type, normalized_type_name};
 
 /// A column whose type had no exact match in the dialect switched to (`ColumnWithoutExactMatch`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
 pub struct ColumnWithoutExactMatch {
     /// The column's table.
     pub table_id: Id,
@@ -37,7 +39,9 @@ pub struct ColumnWithoutExactMatch {
 }
 
 /// What a `dialect.change` did (`DialectChangeReport`), returned in `apply`'s `dialect_change`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
 pub struct DialectChangeReport {
     /// The dialect before.
     pub from: Dialect,
