@@ -815,12 +815,14 @@ test.describe("canvas", () => {
         };
         const flow = document.querySelector(".svelte-flow")!;
         const container = document.querySelector(".diagram-canvas")!;
+        // The grid is a layer of its own inside the canvas (PF-01.5).
+        const grid = container.querySelector(".blueprint-grid")!;
         const line = document.querySelector(".relationship-edge");
         return {
           canvas: resolve("--canvas", "backgroundColor"),
           gridLines: `${resolve("--grid-line-strong", "color")}|${resolve("--grid-line", "color")}`,
           backgroundLayer: getComputedStyle(container).backgroundColor,
-          gridImage: getComputedStyle(container).backgroundImage,
+          gridImage: getComputedStyle(grid).backgroundImage,
           flowColorScheme: getComputedStyle(flow).colorScheme,
           lineColor: line ? getComputedStyle(line).color : null,
         };
