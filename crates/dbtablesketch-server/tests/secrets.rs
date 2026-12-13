@@ -155,18 +155,18 @@ fn session_token_of(response: &Response) -> Option<String> {
 }
 
 /// Fails, naming the secret and where it was found, without printing it.
-fn assert_nowhere(secret_name: &str, secret: &str, bodies: &[String], logs: &str) {
-    assert!(!secret.is_empty(), "{secret_name} is not empty");
+fn assert_nowhere(what_is_checked: &str, secret: &str, bodies: &[String], logs: &str) {
+    assert!(!secret.is_empty(), "{what_is_checked} is not empty");
     for (answer_number, body) in bodies.iter().enumerate() {
         assert!(
             !body.contains(secret),
-            "answer {answer_number}'s body holds the {secret_name}"
+            "answer {answer_number}'s body holds the {what_is_checked}"
         );
     }
     for (line_number, line) in logs.lines().enumerate() {
         assert!(
             !line.contains(secret),
-            "log line {line_number} holds the {secret_name}"
+            "log line {line_number} holds the {what_is_checked}"
         );
     }
 }
