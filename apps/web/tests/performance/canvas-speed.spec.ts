@@ -9,7 +9,8 @@
 // The minimap is shown in every scenario, with every table on it, so its frame follows the pan
 // (CV-04.2: with 2,000 tables the minimap stays within these budgets).
 // On CI each 2,000-table scenario at 15% is measured once more with a browser trace saved in
-// performance-results (#694); that traced measurement is printed but no budget reads it.
+// performance-results (#694), as the app is and with each suspect of the per-frame repaint
+// switched off (traceVariants); those traced measurements are printed but no budget reads them.
 
 import { expect, test, type Browser, type TestInfo } from "@playwright/test";
 
@@ -20,8 +21,10 @@ import {
   measurePan,
   tracedTableCount,
   tracedZoom,
+  traceVariants,
   type FrameReport,
   type PanScenario,
+  type TraceVariant,
 } from "./canvas-speed-pages";
 
 /**
@@ -35,8 +38,10 @@ async function saveTrace(
   tableCount: number,
   zoom: number,
   scenario: PanScenario,
+  variant: TraceVariant,
 ): Promise<void> {
-  const name = `${tableCount}-tables-${Math.round(zoom * 100)}-${scenario}-traced`;
+  const isBaseline = variant.style === "";
+  const name = `${tableCount}-tables-${Math.round(zoom * 100)}-${scenario}-traced${isBaseline ? "" : `-${variant.name}`}`;
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
   const page = await context.newPage();
   const report = await measurePan(
@@ -44,12 +49,16 @@ async function saveTrace(
     tableCount,
     zoom,
     scenario,
-    undefined,
+    isBaseline
+      ? undefined
+      : async (variantPage) => {
+          await variantPage.addStyleTag({ content: variant.style });
+        },
     testInfo.outputPath(`${name}.trace.json`),
   );
   await context.close();
   console.log(
-    `${tableCount} tables at ${Math.round(zoom * 100)}%, traced (not budgeted): ${describeFrameReport(report)}`,
+    `${tableCount} tables at ${Math.round(zoom * 100)}%, traced ${variant.name} (not budgeted): ${describeFrameReport(report)}`,
   );
   await testInfo.attach(name, {
     body: JSON.stringify(report, null, 2),
@@ -93,7 +102,9 @@ async function checkBudgets(
       failures.push(line);
     }
     if (isSavingTraces && tableCount === tracedTableCount && zoom === tracedZoom) {
-      await saveTrace(browser, testInfo, tableCount, zoom, scenario);
+      for (const variant of traceVariants) {
+        await saveTrace(browser, testInfo, tableCount, zoom, scenario, variant);
+      }
     }
   }
   expect(

@@ -275,6 +275,25 @@ export const isSavingTraces = Boolean(process.env.CI) || process.env.CANVAS_TRAC
 export const tracedTableCount = 2000;
 export const tracedZoom = 0.15;
 
+/** One traced measurement: a name for its files and a style the test adds before it pans. */
+export type TraceVariant = { name: string; style: string };
+
+/**
+ * #694 part 3: the traced measurement runs once as the app is and once with each suspect of the
+ * per-frame repaint switched off by a style tag the test adds, so the traces show which one
+ * repaints the page. Never in a budgeted attempt. "grid-off" also pins the grid's position, so
+ * the container's background stops changing on every view change.
+ */
+export const traceVariants: TraceVariant[] = [
+  { name: "baseline", style: "" },
+  {
+    name: "grid-off",
+    style:
+      ".diagram-canvas { background-image: none !important; background-position: 0 0 !important; }",
+  },
+  { name: "minimap-off", style: "[data-minimap] { display: none !important; }" },
+];
+
 type TraceEvent = {
   name: string;
   ph: string;
