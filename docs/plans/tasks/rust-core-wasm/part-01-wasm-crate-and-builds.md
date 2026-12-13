@@ -53,7 +53,7 @@ Files: `crates/dbtablesketch-wasm/` (`Cargo.toml`, `src/lib.rs`, `src/environmen
 
 ## Done when
 
-- When CI's `rust (ubuntu-latest)` job downloads the checksum-checked CLI, builds `core.wasm` and `import.wasm` with `wasm-release`, the CR-04.1 Bun test passes on both, and every check on the head commit passes.
+- When CI's `rust (ubuntu-latest)` job downloads the checksum-checked CLI, builds `core.wasm` and `import.wasm` with `wasm-release`, the module test passes on both, the `CR-04.1` workflow test passes, and every check on the head commit passes.
 
 ## Review before ending
 
