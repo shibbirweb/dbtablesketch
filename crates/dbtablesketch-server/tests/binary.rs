@@ -1,5 +1,6 @@
 //! Tests that start the real `dbtablesketch` binary: the one listen address (SV-01.1), the first
-//! run (SV-01.8), the startup line (SV-01.10) and graceful shutdown (SV-01.9). The binary writes
+//! run (SV-01.8), the startup line (SV-01.10), the startup warning without a setup token (SV-03.6)
+//! and graceful shutdown (SV-01.9). The binary writes
 //! JSON logs to stdout, the tests read its startup line for the address and talk HTTP over a plain
 //! `TcpStream`.
 
@@ -14,7 +15,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::time::{Duration, Instant};
 
-use common::fresh_data_folder;
+use common::{fresh_data_folder, test_setup_token, valid_password};
 use dbtablesketch_server::assets::{AppAssets, EmbeddedApp, INDEX_FILE};
 use dbtablesketch_server::config::SETTING_DEFINITIONS;
 use dbtablesketch_server::routes::APP_NOT_BUILT_MESSAGE;
@@ -25,6 +26,13 @@ const STARTUP_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// The message of the binary's startup line.
 const STARTUP_MESSAGE: &str = "listening";
+
+/// The startup warning while no user exists and no setup token is set (SV-03.6).
+const NO_SETUP_TOKEN_WARNING: &str =
+    "No setup token is set: anyone who can reach this server can set it up.";
+
+/// The message of the line the binary logs for each answered request (SV-01.10).
+const REQUEST_LINE_MESSAGE: &str = "request answered";
 
 /// The start of the message the binary logs when a shutdown signal arrives.
 #[cfg(unix)]
@@ -109,6 +117,34 @@ impl RunningServer {
                 }
             }
         }
+    }
+
+    /// Every log line up to and including the next one whose message starts with
+    /// `message_start`.
+    fn log_lines_until(&self, message_start: &str, timeout: Duration) -> Vec<Value> {
+        let deadline = Instant::now() + timeout;
+        let mut log_lines = Vec::new();
+        loop {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            let log_line = self.log_lines.recv_timeout(remaining).unwrap_or_else(|_| {
+                panic!("no log line starting with {message_start:?} within {timeout:?}")
+            });
+            let is_last = log_line["message"]
+                .as_str()
+                .unwrap_or_default()
+                .starts_with(message_start);
+            log_lines.push(log_line);
+            if is_last {
+                return log_lines;
+            }
+        }
+    }
+
+    /// The log lines from the startup line to the first request's line: health is asked once,
+    /// so every line the startup writes after its startup line is in them.
+    fn startup_log_lines(&self) -> Vec<Value> {
+        assert_health_answers(self.address);
+        self.log_lines_until(REQUEST_LINE_MESSAGE, Duration::from_secs(5))
     }
 
     /// Sends a signal by name (`TERM`, `INT`) with `kill`, since the tests cannot use `unsafe`.
@@ -207,6 +243,23 @@ fn http_get(address: SocketAddr, path: &str) -> HttpAnswer {
     read_answer(send_get(address, path))
 }
 
+/// Sends `POST path` with a JSON body and reads the answer.
+fn http_post_json(address: SocketAddr, path: &str, body: &Value) -> HttpAnswer {
+    let body = body.to_string();
+    let mut stream = TcpStream::connect(address).expect("the server accepts the connection");
+    stream
+        .set_read_timeout(Some(Duration::from_secs(20)))
+        .expect("a read timeout");
+    write!(
+        stream,
+        "POST {path} HTTP/1.1\r\nHost: {address}\r\nContent-Type: application/json\r\n\
+         Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    )
+    .expect("the request is sent");
+    read_answer(stream)
+}
+
 /// The health endpoint answers 200 with JSON on `address` (SV-01.4).
 fn assert_health_answers(address: SocketAddr) {
     let health = http_get(address, "/api/health");
@@ -248,6 +301,12 @@ fn path_text(path: &Path) -> &str {
 fn start_with_flags(test_name: &str) -> (RunningServer, PathBuf, u16) {
     let data_folder = fresh_data_folder(test_name);
     let port = free_port();
+    let server = start_on_data_folder(&data_folder, port, &[]);
+    (server, data_folder, port)
+}
+
+/// A server on `port` of `127.0.0.1` over `data_folder`, with more flags.
+fn start_on_data_folder(data_folder: &Path, port: u16, more_flags: &[&str]) -> RunningServer {
     let mut command = server_command();
     command.args([
         "--host",
@@ -255,9 +314,17 @@ fn start_with_flags(test_name: &str) -> (RunningServer, PathBuf, u16) {
         "--port",
         &port.to_string(),
         "--data-dir",
-        path_text(&data_folder),
+        path_text(data_folder),
     ]);
-    (RunningServer::start(command), data_folder, port)
+    command.args(more_flags);
+    RunningServer::start(command)
+}
+
+/// Whether one of the log lines is the warning of SV-03.6, at the warn level.
+fn has_no_setup_token_warning(log_lines: &[Value]) -> bool {
+    log_lines.iter().any(|log_line| {
+        log_line["message"] == NO_SETUP_TOKEN_WARNING && log_line["level"] == "WARN"
+    })
 }
 
 // AC: SV-01.1
@@ -378,4 +445,60 @@ fn sv_01_9_sigterm_finishes_the_request_in_flight_and_exits_0() {
 #[test]
 fn sv_01_9_ctrl_c_finishes_the_request_in_flight_and_exits_0() {
     assert_graceful_shutdown_on("INT", "binary-ctrl-c");
+}
+
+// AC: SV-03.6
+#[test]
+fn sv_03_6_without_a_setup_token_the_binary_warns_at_startup_until_a_user_exists() {
+    let data_folder = fresh_data_folder("binary-no-setup-token");
+    let port = free_port();
+    let server = start_on_data_folder(&data_folder, port, &[]);
+    assert!(
+        has_no_setup_token_warning(&server.startup_log_lines()),
+        "the startup warns that anyone can set the server up"
+    );
+
+    let setup_body = serde_json::json!({
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "password": valid_password(),
+    });
+    let setup_answer = http_post_json(server.address, "/api/setup", &setup_body);
+    assert_eq!(setup_answer.status, 201);
+    drop(server);
+
+    let restarted_server = start_on_data_folder(&data_folder, free_port(), &[]);
+    assert!(
+        !has_no_setup_token_warning(&restarted_server.startup_log_lines()),
+        "once a user exists the startup does not warn"
+    );
+}
+
+// AC: SV-03.6
+#[test]
+fn sv_03_6_with_a_setup_token_the_binary_does_not_warn_or_log_the_token() {
+    let setup_token = test_setup_token("binary-setup-token-");
+    let data_folder = fresh_data_folder("binary-setup-token");
+    let server = start_on_data_folder(&data_folder, free_port(), &["--setup-token", &setup_token]);
+    let mut log_lines = vec![server.startup_line.clone()];
+    log_lines.extend(server.startup_log_lines());
+    assert!(!has_no_setup_token_warning(&log_lines));
+
+    let setup_status = http_get(server.address, "/api/setup");
+    assert_eq!(setup_status.status, 200);
+    assert_eq!(setup_status.body, r#"{"token_required":true}"#);
+    let wrong_setup = serde_json::json!({
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "password": valid_password(),
+        "setup_token": test_setup_token("wrong-token-"),
+    });
+    let wrong_answer = http_post_json(server.address, "/api/setup", &wrong_setup);
+    assert_eq!(wrong_answer.status, 403);
+    log_lines.extend(server.log_lines_until(REQUEST_LINE_MESSAGE, Duration::from_secs(5)));
+    log_lines.extend(server.log_lines_until(REQUEST_LINE_MESSAGE, Duration::from_secs(5)));
+    let is_token_logged = log_lines
+        .iter()
+        .any(|log_line| log_line.to_string().contains(&setup_token));
+    assert!(!is_token_logged, "no log line holds the setup token");
 }

@@ -5,8 +5,10 @@ use std::sync::Arc;
 use crate::assets::{AppAssets, EmbeddedApp};
 use crate::features::accounts::repository::UserRepository;
 use crate::features::auth::clock::Clock;
+use crate::features::auth::guards::RememberedSetupState;
 use crate::features::auth::password::PasswordHasher;
 use crate::features::auth::repository::{SessionRepository, SetupState};
+use crate::features::auth::setup_service::SetupToken;
 use crate::features::health::HealthCheck;
 use crate::infrastructure::argon2_hasher::Argon2PasswordHasher;
 use crate::infrastructure::db::SqliteDatabase;
@@ -20,7 +22,7 @@ pub struct AppState {
     pub assets: Arc<dyn AppAssets>,
     /// Whether the app database answers, for `GET /api/health`.
     pub health: Arc<dyn HealthCheck>,
-    /// Whether the first user exists, for the redirect to `/setup`.
+    /// Whether the first user exists, for the redirect to `/setup` and the setup guard.
     pub setup: Arc<dyn SetupState>,
     /// Where users are stored.
     pub users: Arc<dyn UserRepository>,
@@ -32,6 +34,8 @@ pub struct AppState {
     pub sessions: Arc<dyn SessionRepository>,
     /// The address people open the server at (`DBTABLESKETCH_PUBLIC_URL`), when it is set.
     pub public_url: Option<String>,
+    /// The secret setup asks for (`DBTABLESKETCH_SETUP_TOKEN`), when it is set (SV-03.6).
+    pub setup_token: Option<SetupToken>,
 }
 
 impl AppState {
@@ -42,18 +46,27 @@ impl AppState {
         Self {
             assets,
             health: database.clone(),
-            setup: database.clone(),
+            setup: Arc::new(RememberedSetupState::new(database.clone())),
             users: database.clone(),
             password_hasher: Arc::new(Argon2PasswordHasher::default()),
             clock: Arc::new(SystemClock),
             sessions: database,
             public_url: None,
+            setup_token: None,
         }
     }
 
     /// The same state with the public URL setting (`DBTABLESKETCH_PUBLIC_URL`).
     pub fn with_public_url(self, public_url: Option<String>) -> Self {
         Self { public_url, ..self }
+    }
+
+    /// The same state with the setup token setting (`DBTABLESKETCH_SETUP_TOKEN`).
+    pub fn with_setup_token(self, setup_token: Option<SetupToken>) -> Self {
+        Self {
+            setup_token,
+            ..self
+        }
     }
 
     /// Whether the session cookie has `Secure`: only when the public URL is `https://`, so a

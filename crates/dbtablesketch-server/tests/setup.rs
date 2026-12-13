@@ -31,6 +31,7 @@ async fn fresh_database(test_name: &str) -> (SqliteDatabase, AppState) {
         host: IpAddr::V4(Ipv4Addr::LOCALHOST),
         port: 8080,
         public_url: None,
+        setup_token: None,
         data_dir,
         database_url: None,
         log_format: LogFormat::Text,

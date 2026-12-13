@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use dbtablesketch_server::config::{
-    CONFIG_SETTING, LogFormat, LogLevel, SETTING_DEFINITIONS, SETTINGS_ERROR_EXIT_CODE, Settings,
-    SettingsError, command, load_settings,
+    CONFIG_SETTING, LogFormat, LogLevel, SETTING_DEFINITIONS, SETTINGS_ERROR_EXIT_CODE,
+    SecretSetting, Settings, SettingsError, command, load_settings,
 };
 
 /// The program name and then the given flags, as `std::env::args_os` gives them.
@@ -106,6 +106,7 @@ fn sv_01_5_with_nothing_set_every_setting_takes_its_default() {
             host: IpAddr::V4(Ipv4Addr::LOCALHOST),
             port: 8080,
             public_url: None,
+            setup_token: None,
             data_dir: PathBuf::from("data"),
             database_url: None,
             log_format: LogFormat::Text,
@@ -363,6 +364,7 @@ fn sv_01_7_config_example_toml_with_every_key_set_loads_the_defaults() {
         settings,
         Settings {
             public_url: Some("https://dbtablesketch.example.com".to_string()),
+            setup_token: Some(SecretSetting::new("a-long-random-secret")),
             database_url: Some("sqlite://data/dbtablesketch.sqlite3".to_string()),
             ..defaults
         }

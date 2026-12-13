@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use axum::body::Body;
 use axum::http::header::{
-    ACCEPT_ENCODING, CACHE_CONTROL, CONTENT_ENCODING, CONTENT_TYPE, HeaderName, VARY,
+    ACCEPT_ENCODING, CACHE_CONTROL, CONTENT_ENCODING, CONTENT_TYPE, COOKIE, HeaderName, VARY,
 };
 use axum::http::{Method, Request, StatusCode};
 use axum::response::Response;
@@ -18,7 +18,7 @@ use http_body_util::BodyExt;
 use serde_json::Value;
 use tower::ServiceExt;
 
-use common::{FakeSetupState, INDEX_MARKER, fixture_state_with};
+use common::{FakeSetupState, INDEX_MARKER, fixture_session_cookie, fixture_state_with};
 
 const SCRIPT_PATH: &str = "/_app/immutable/entry/start.abc123.js";
 const MODULE_PATH: &str = "/_app/immutable/assets/core_bg.abc123.wasm";
@@ -38,7 +38,11 @@ async fn send(
     path: &str,
     accept_encoding: Option<&str>,
 ) -> Response {
-    let mut request = Request::builder().method(method).uri(path);
+    // Signed in, so page paths answer the app's page (SV-04.14 sends signed-out visitors away).
+    let mut request = Request::builder()
+        .method(method)
+        .uri(path)
+        .header(COOKIE, fixture_session_cookie());
     if let Some(encodings) = accept_encoding {
         request = request.header(ACCEPT_ENCODING, encodings);
     }

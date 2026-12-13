@@ -30,7 +30,7 @@ use crate::state::AppState;
 
 /// The whole server: every path with its state, wrapped in the common layers.
 pub fn build_router(state: AppState) -> Router {
-    with_common_layers(routes::app_routes().with_state(state))
+    with_common_layers(routes::app_routes(&state).with_state(state))
 }
 
 /// Wraps a router in the layers every response goes through: gzip or brotli when the request asks

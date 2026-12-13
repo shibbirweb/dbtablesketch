@@ -83,6 +83,14 @@ pub const PUBLIC_URL_SETTING: SettingDefinition = SettingDefinition {
     default: SettingDefault::Described("not set, so the session cookie has no Secure"),
 };
 
+/// The secret first-run setup asks for (SV-03.6). Without it anyone who can reach the server
+/// before setup can create its admin, which the server warns about at startup.
+pub const SETUP_TOKEN_SETTING: SettingDefinition = SettingDefinition {
+    key: "setup_token",
+    variable: "DBTABLESKETCH_SETUP_TOKEN",
+    default: SettingDefault::Described("not set, so setup needs no token"),
+};
+
 /// The data folder (D2: `data` in the working directory; the Docker image sets `/data`).
 pub const DATA_DIR_SETTING: SettingDefinition = SettingDefinition {
     key: "data_dir",
@@ -112,10 +120,11 @@ pub const LOG_LEVEL_SETTING: SettingDefinition = SettingDefinition {
 };
 
 /// Every setting the file can hold, in the order `--help` lists them.
-pub const SETTING_DEFINITIONS: [SettingDefinition; 7] = [
+pub const SETTING_DEFINITIONS: [SettingDefinition; 8] = [
     HOST_SETTING,
     PORT_SETTING,
     PUBLIC_URL_SETTING,
+    SETUP_TOKEN_SETTING,
     DATA_DIR_SETTING,
     DATABASE_URL_SETTING,
     LOG_FORMAT_SETTING,
@@ -131,6 +140,8 @@ pub struct Settings {
     pub port: u16,
     /// The address people open the server at (`http://` or `https://`, no trailing `/`), when set.
     pub public_url: Option<String>,
+    /// The secret first-run setup asks for, when set (SV-03.6).
+    pub setup_token: Option<SecretSetting>,
     /// The data folder: the SQLite database and everything else the server keeps.
     pub data_dir: PathBuf,
     /// The app database's URL (`sqlite://...`); `None` means `dbtablesketch.sqlite3` in the data folder.
@@ -139,6 +150,29 @@ pub struct Settings {
     pub log_format: LogFormat,
     /// The lowest level that is logged.
     pub log_level: LogLevel,
+}
+
+/// A setting whose value is a secret: `Debug` shows `[hidden]`, so the value never reaches a log
+/// line or a test's printed output through the settings.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SecretSetting(String);
+
+impl SecretSetting {
+    /// The secret as it was set.
+    pub fn new(value: impl Into<String>) -> Self {
+        Self(value.into())
+    }
+
+    /// The value, for the one place that uses it.
+    pub fn value(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Debug for SecretSetting {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("SecretSetting([hidden])")
+    }
 }
 
 /// How log lines are written.
@@ -221,6 +255,9 @@ struct CommandLine {
     /// The address people open the server at (http:// or https://); https:// makes the session cookie Secure.
     #[arg(long, value_name = "URL")]
     public_url: Option<String>,
+    /// A secret first-run setup asks for, so only people who know it can create the admin.
+    #[arg(long, value_name = "TOKEN")]
+    setup_token: Option<String>,
     /// The data folder, created when missing: the app database and everything else the server keeps.
     #[arg(long, value_name = "FOLDER")]
     data_dir: Option<String>,
@@ -245,6 +282,7 @@ struct SettingsFile {
     host: Option<String>,
     port: Option<i64>,
     public_url: Option<String>,
+    setup_token: Option<String>,
     data_dir: Option<String>,
     database_url: Option<String>,
     log_format: Option<String>,
@@ -353,6 +391,11 @@ pub fn load_settings(
             .pick(PUBLIC_URL_SETTING, command_line.public_url)
             .map(parse_public_url)
             .transpose()?,
+        setup_token: sources
+            .pick(SETUP_TOKEN_SETTING, command_line.setup_token)
+            // An empty token would let a setup without one through, so it counts as not set.
+            .filter(|value| !value.text.is_empty())
+            .map(|value| SecretSetting::new(value.text)),
         data_dir: parse_data_dir(sources.pick_required(DATA_DIR_SETTING, command_line.data_dir))?,
         database_url: sources
             .pick(DATABASE_URL_SETTING, command_line.database_url)
@@ -450,6 +493,7 @@ fn read_settings_file(path: PathBuf) -> Result<FileValues, SettingsError> {
         (HOST_SETTING.key, file.host),
         (PORT_SETTING.key, file.port.map(|port| port.to_string())),
         (PUBLIC_URL_SETTING.key, file.public_url),
+        (SETUP_TOKEN_SETTING.key, file.setup_token),
         (DATA_DIR_SETTING.key, file.data_dir),
         (DATABASE_URL_SETTING.key, file.database_url),
         (LOG_FORMAT_SETTING.key, file.log_format),

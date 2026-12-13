@@ -9,13 +9,24 @@ use axum::response::{IntoResponse, Response};
 
 use super::cookie::{SessionCookies, session_token_from_headers};
 use super::current_user::CurrentUser;
-use super::dto::{SetupRequest, SignInRequest, UserBody};
+use super::dto::{SetupRequest, SetupStatusBody, SignInRequest, UserBody};
 use super::session_service::{SessionService, SignInInput, StartedSession};
 use super::setup_service::{SetupInput, SetupService};
 use crate::error::AppError;
 
-/// `POST /api/setup` (SV-03.3): 201 with the admin, signed in (SV-04.4's cookie); 422
-/// `invalid_fields`, 409 `already_set_up`.
+/// `GET /api/setup` (SV-03.6): whether setup asks for the token, while no user exists; 409
+/// `already_set_up` after.
+pub async fn setup_status(
+    State(setup_service): State<SetupService>,
+) -> Result<Json<SetupStatusBody>, AppError> {
+    let status = setup_service.status().await?;
+    Ok(Json(SetupStatusBody {
+        token_required: status.is_token_required,
+    }))
+}
+
+/// `POST /api/setup` (SV-03.3): 201 with the admin, signed in (SV-04.4's cookie); 409
+/// `already_set_up`, 403 `setup_token_invalid`, 422 `invalid_fields`.
 pub async fn setup(
     State(setup_service): State<SetupService>,
     State(session_service): State<SessionService>,
@@ -25,6 +36,7 @@ pub async fn setup(
     let Json(request) = request.map_err(|_| AppError::InvalidJson)?;
     let user = setup_service
         .create_instance_admin(SetupInput {
+            setup_token: request.setup_token,
             name: request.name,
             email: request.email,
             password: request.password,

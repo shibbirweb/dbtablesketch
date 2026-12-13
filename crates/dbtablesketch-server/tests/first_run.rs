@@ -28,6 +28,7 @@ fn settings_for(data_dir: PathBuf) -> Settings {
         host: IpAddr::V4(Ipv4Addr::LOCALHOST),
         port: 8080,
         public_url: None,
+        setup_token: None,
         data_dir,
         database_url: None,
         log_format: LogFormat::Text,
@@ -61,6 +62,12 @@ fn assert_redirects_to_setup(response: &Response, path: &str) {
     assert_eq!(response.headers()[LOCATION], SETUP_PAGE_PATH, "{path}");
 }
 
+/// The answer for `/` on a set-up server without a session (SV-04.14).
+fn assert_redirects_to_sign_in(response: &Response) {
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    assert_eq!(response.headers()[LOCATION], "/login?next=%2F");
+}
+
 async fn insert_first_user(database: &SqliteDatabase) {
     sqlx::query(
         "INSERT INTO users (id, email, password_hash, role, created_at, updated_at) \
@@ -92,10 +99,10 @@ async fn a_missing_data_folder_gets_its_database_then_pages_redirect_to_setup() 
         assert_redirects_to_setup(&send_get(state.clone(), path).await, path);
     }
 
+    // Once the first user exists, pages no longer lead to setup: a signed-out visitor is sent to
+    // sign in instead (SV-04.14).
     insert_first_user(&database).await;
-    let page_response = send_get(state, "/").await;
-    assert_eq!(page_response.status(), StatusCode::OK);
-    assert!(body_text(page_response).await.contains(INDEX_MARKER));
+    assert_redirects_to_sign_in(&send_get(state, "/").await);
 }
 
 // AC: SV-01.8
@@ -125,7 +132,7 @@ async fn the_database_opens_again_in_wal_mode_with_its_migrations() {
     assert_eq!(applied_versions, vec![1, 2, 3]);
 
     let state = AppState::with_database(fixture_assets(), reopened);
-    assert_eq!(send_get(state, "/").await.status(), StatusCode::OK);
+    assert_redirects_to_sign_in(&send_get(state, "/").await);
 }
 
 // AC: SV-01.8
@@ -137,8 +144,9 @@ async fn setup_api_and_app_files_are_never_redirected() {
     assert_eq!(setup_response.status(), StatusCode::OK);
     assert!(body_text(setup_response).await.contains(INDEX_MARKER));
 
+    // The API answers JSON, never the redirect: before setup that is `setup_required` (SV-03.1).
     let api_response = send_get(state(), "/api/missing").await;
-    assert_eq!(api_response.status(), StatusCode::NOT_FOUND);
+    assert_eq!(api_response.status(), StatusCode::CONFLICT);
     assert_eq!(api_response.headers()[CONTENT_TYPE], "application/json");
 
     let missing_file_response = send_get(state(), "/_app/immutable/missing.js").await;

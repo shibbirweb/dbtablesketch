@@ -12,6 +12,11 @@
 //!   answer for both (SV-04.3).
 //! - `unauthenticated` (401): the endpoint needs a session and the request has no working one
 //!   (SV-04.2).
+//! - `cross_origin` (403): an unsafe API request (`POST`, `PUT`, `PATCH`, `DELETE`) came from
+//!   another site (SV-04.13).
+//! - `setup_token_invalid` (403): setup without the server's setup token (SV-03.6).
+//! - `setup_required` (409): no user exists yet, so every API path but health and setup waits for
+//!   setup (SV-03.1).
 //! - `already_set_up` (409): the instance already has its first user (SV-03.4, SV-03.5).
 //! - `internal` (500): an unexpected failure, whose cause only the log holds.
 //!
@@ -58,6 +63,16 @@ pub enum AppError {
     /// No working session: 401, code `unauthenticated`.
     #[error("unauthenticated")]
     Unauthenticated,
+    /// An unsafe API request from another site: 403, code `cross_origin`.
+    #[error("cross-origin request")]
+    CrossOrigin,
+    /// Setup without the server's setup token, or with a wrong one: 403, code
+    /// `setup_token_invalid`.
+    #[error("setup token invalid")]
+    SetupTokenInvalid,
+    /// No user exists yet: 409, code `setup_required`.
+    #[error("setup required")]
+    SetupRequired,
     /// The instance already has its first user: 409, code `already_set_up`.
     #[error("already set up")]
     AlreadySetUp,
@@ -80,6 +95,9 @@ impl AppError {
             Self::InvalidFields(_) => "invalid_fields",
             Self::InvalidCredentials => "invalid_credentials",
             Self::Unauthenticated => "unauthenticated",
+            Self::CrossOrigin => "cross_origin",
+            Self::SetupTokenInvalid => "setup_token_invalid",
+            Self::SetupRequired => "setup_required",
             Self::AlreadySetUp => "already_set_up",
             Self::Internal(_) => "internal",
         }
@@ -92,7 +110,8 @@ impl AppError {
             Self::InvalidJson => StatusCode::BAD_REQUEST,
             Self::InvalidFields(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::InvalidCredentials | Self::Unauthenticated => StatusCode::UNAUTHORIZED,
-            Self::AlreadySetUp => StatusCode::CONFLICT,
+            Self::CrossOrigin | Self::SetupTokenInvalid => StatusCode::FORBIDDEN,
+            Self::SetupRequired | Self::AlreadySetUp => StatusCode::CONFLICT,
             Self::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -105,6 +124,9 @@ impl AppError {
             Self::InvalidFields(_) => "Some fields need changes.",
             Self::InvalidCredentials => "Email or password is incorrect.",
             Self::Unauthenticated => "Sign in to continue.",
+            Self::CrossOrigin => "This request came from another site.",
+            Self::SetupTokenInvalid => "The setup token is missing or wrong.",
+            Self::SetupRequired => "Set up this server first.",
             Self::AlreadySetUp => "This server is already set up.",
             Self::Internal(_) => INTERNAL_ERROR_MESSAGE,
         }

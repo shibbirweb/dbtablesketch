@@ -4,6 +4,7 @@ pub mod clock;
 pub mod cookie;
 pub mod current_user;
 pub mod dto;
+pub mod guards;
 mod handlers;
 pub mod password;
 pub mod repository;

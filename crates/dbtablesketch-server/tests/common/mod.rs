@@ -13,6 +13,7 @@ use dbtablesketch_server::features::accounts::repository::{
     NewUser, User, UserRepository, UserWithPasswordHash,
 };
 use dbtablesketch_server::features::auth::clock::Clock;
+use dbtablesketch_server::features::auth::cookie::SESSION_COOKIE_NAME;
 use dbtablesketch_server::features::auth::password::PasswordHasher;
 use dbtablesketch_server::features::auth::repository::{
     NewSession, SessionRepository, SetupState, StoredSession,
@@ -179,18 +180,34 @@ impl UserRepository for FakeUserRepository {
     }
 }
 
-/// A session store that keeps nothing: for router tests that never sign in.
+/// The user every fixture session belongs to.
+pub fn fixture_user() -> User {
+    User {
+        id: "fixture-user".to_owned(),
+        name: "Fixture Admin".to_owned(),
+        email: "admin@example.com".to_owned(),
+        role: "admin".to_owned(),
+    }
+}
+
+/// A session store where every token is a working session of [`fixture_user`], last used at the
+/// fixed clock's time so it is not renewed: for router tests, signed in when they send
+/// [`fixture_session_cookie`] and signed out when they send no cookie. It stores nothing.
 #[derive(Default)]
-pub struct EmptySessionRepository;
+pub struct SignedInSessionRepository;
 
 #[async_trait]
-impl SessionRepository for EmptySessionRepository {
+impl SessionRepository for SignedInSessionRepository {
     async fn create_session(&self, _new_session: NewSession) -> Result<(), AppError> {
         Ok(())
     }
 
     async fn find_session(&self, _token_hash: &str) -> Result<Option<StoredSession>, AppError> {
-        Ok(None)
+        Ok(Some(StoredSession {
+            user: fixture_user(),
+            last_used_at: fixed_now(),
+            expires_at: fixed_now() + time::Duration::days(30),
+        }))
     }
 
     async fn renew_session(
@@ -209,6 +226,18 @@ impl SessionRepository for EmptySessionRepository {
     async fn delete_user_sessions(&self, _user_id: &str) -> Result<(), AppError> {
         Ok(())
     }
+}
+
+/// A `Cookie` header value with a session token, which [`SignedInSessionRepository`] takes as
+/// signed in. Built at run time like the passwords (decision D8).
+pub fn fixture_session_cookie() -> String {
+    format!("{SESSION_COOKIE_NAME}={}", "fixture-session-".repeat(2))
+}
+
+/// A setup token for `DBTABLESKETCH_SETUP_TOKEN` (SV-03.6), built at run time like the
+/// passwords (decision D8).
+pub fn test_setup_token(text: &str) -> String {
+    text.repeat(3)
 }
 
 /// A test password: the given text repeated, built at run time. CodeQL flags a password written
@@ -243,8 +272,9 @@ pub fn fixture_state_with(database_answers: bool, setup: FakeSetupState) -> AppS
         users: Arc::new(FakeUserRepository::default()),
         password_hasher: Arc::new(CountingPasswordHasher::default()),
         clock: Arc::new(FixedClock::default()),
-        sessions: Arc::new(EmptySessionRepository),
+        sessions: Arc::new(SignedInSessionRepository),
         public_url: None,
+        setup_token: None,
     }
 }
 

@@ -17,6 +17,17 @@ pub struct SetupRequest {
     /// The admin's password.
     #[serde(default)]
     pub password: String,
+    /// The server's setup token, when it has one (SV-03.6).
+    #[serde(default)]
+    pub setup_token: Option<String>,
+}
+
+/// `GET /api/setup`'s answer before the first user exists: whether the setup page asks for the
+/// setup token (SV-03.6). Never the token.
+#[derive(Debug, Serialize)]
+pub struct SetupStatusBody {
+    /// Whether the server has a setup token.
+    pub token_required: bool,
 }
 
 /// `POST /api/auth/sign-in`'s body. A missing field counts as empty, so it gets its field

@@ -1,6 +1,6 @@
 //! The `dbtablesketch` binary (SV-01): loads the settings (exit 2 on a bad one, SV-01.6), opens the
 //! app database (exit 1 when it cannot), listens on `host:port`, writes the startup line
-//! (SV-01.10) and serves the app and the API until SIGTERM or Ctrl+C, then finishes the requests
+//! (SV-01.10), warns while anyone can set the server up (SV-03.6) and serves the app and the API until SIGTERM or Ctrl+C, then finishes the requests
 //! in flight and exits 0 (SV-01.9).
 
 use std::collections::HashMap;
@@ -11,6 +11,7 @@ use dbtablesketch_server::assets::INDEX_FILE;
 use dbtablesketch_server::config::{
     SETTINGS_ERROR_EXIT_CODE, Settings, SettingsError, load_settings,
 };
+use dbtablesketch_server::features::auth::setup_service::SetupToken;
 use dbtablesketch_server::infrastructure::db::open_sqlite_database;
 use dbtablesketch_server::logging::log_subscriber;
 use dbtablesketch_server::state::AppState;
@@ -19,6 +20,10 @@ use tokio::net::TcpListener;
 
 /// The message of the startup line, which tests look for.
 const STARTUP_MESSAGE: &str = "listening";
+
+/// The startup warning while no user exists and no setup token is set (SV-03.6).
+const NO_SETUP_TOKEN_WARNING: &str =
+    "No setup token is set: anyone who can reach this server can set it up.";
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -55,8 +60,13 @@ async fn run(settings: &Settings) -> Result<(), String> {
     let database = open_sqlite_database(settings)
         .await
         .map_err(|error| error.to_string())?;
-    let state =
-        AppState::with_embedded_app(database.clone()).with_public_url(settings.public_url.clone());
+    let setup_token = settings
+        .setup_token
+        .as_ref()
+        .map(|setup_token| SetupToken::new(setup_token.value()));
+    let state = AppState::with_embedded_app(database.clone())
+        .with_public_url(settings.public_url.clone())
+        .with_setup_token(setup_token);
     let requested_address = SocketAddr::new(settings.host, settings.port);
     let listener = TcpListener::bind(requested_address)
         .await
@@ -71,6 +81,11 @@ async fn run(settings: &Settings) -> Result<(), String> {
         data_dir = %data_dir.display(),
         "{STARTUP_MESSAGE}"
     );
+    let is_open_to_anyone =
+        state.setup_token.is_none() && matches!(state.setup.has_any_user().await, Ok(false));
+    if is_open_to_anyone {
+        tracing::warn!("{NO_SETUP_TOKEN_WARNING}");
+    }
     if state.assets.file(INDEX_FILE).is_none() {
         tracing::warn!("this server was built without the app: page paths answer 503");
     }
