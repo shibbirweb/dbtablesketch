@@ -306,7 +306,8 @@ async fn sign_in_with_an_empty_email_or_password_answers_each_field() {
     let server = TestServer::start("sign-in-empty").await;
     server.set_up_admin().await;
 
-    let response = server.sign_in("  ", "").await;
+    let empty_password = String::new();
+    let response = server.sign_in("  ", &empty_password).await;
     assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
     let body = body_json(response).await;
     assert_eq!(body["error"]["code"], "invalid_fields");
