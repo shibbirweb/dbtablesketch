@@ -110,6 +110,7 @@ fn sv_01_5_with_nothing_set_every_setting_takes_its_default() {
             trust_proxy: false,
             data_dir: PathBuf::from("data"),
             database_url: None,
+            database_connect_seconds: 30,
             log_format: LogFormat::Text,
             log_level: LogLevel::Info,
         }
@@ -199,8 +200,13 @@ fn sv_01_6_every_other_invalid_value_names_its_setting() {
         ("DBTABLESKETCH_DATA_DIR", " ", "a folder"),
         (
             "DBTABLESKETCH_DATABASE_URL",
-            "postgres://localhost/dbtablesketch",
-            "a SQLite URL (sqlite://<path>)",
+            "mysql://localhost/dbtablesketch",
+            "a database URL (sqlite://<path>, postgres://... or postgresql://...)",
+        ),
+        (
+            "DBTABLESKETCH_DATABASE_CONNECT_SECONDS",
+            "0",
+            "a whole number of seconds (1 or more)",
         ),
         (
             "DBTABLESKETCH_LOG_FORMAT",
@@ -298,10 +304,12 @@ fn sv_01_7_every_setting_has_a_flag_a_variable_and_its_default_in_the_help() {
             definition.variable,
             format!("DBTABLESKETCH_{}", definition.key.to_uppercase())
         );
+        // The help text is on the line under the flag.
         let help_line = help
             .lines()
-            .find(|line| line.trim_start().starts_with(&definition.flag()))
-            .unwrap_or_else(|| panic!("--help lists {}", definition.flag()));
+            .skip_while(|line| !line.trim_start().starts_with(&definition.flag()))
+            .nth(1)
+            .unwrap_or_else(|| panic!("--help lists {} and its help", definition.flag()));
         assert!(
             help_line.contains(&format!(
                 "[env: {}] [default: {}]",
@@ -367,7 +375,7 @@ fn sv_01_7_config_example_toml_with_every_key_set_loads_the_defaults() {
         Settings {
             public_url: Some("https://dbtablesketch.example.com".to_string()),
             setup_token: Some(SecretSetting::new("a-long-random-secret")),
-            database_url: Some("sqlite://data/dbtablesketch.sqlite3".to_string()),
+            database_url: Some(SecretSetting::new("sqlite://data/dbtablesketch.sqlite3")),
             ..defaults
         }
     );

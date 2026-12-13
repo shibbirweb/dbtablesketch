@@ -1,23 +1,19 @@
 //! Sessions (SV-04.2 to SV-04.5, SV-04.7 to SV-04.9): sign-in, the session cookie and its row,
 //! renewal and expiry on a fixed clock, restarts and signing out, over the real router and a real
-//! SQLite file. The counting hasher stands in for argon2id, so the tests are fast and can count
+//! database (SQLite, or PostgreSQL when `DBTABLESKETCH_TEST_DATABASE_URL` is set). The counting hasher stands in for argon2id, so the tests are fast and can count
 //! verifications. No assertion message prints a token.
 
 mod common;
 
-use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use axum::body::Body;
 use axum::http::header::{CONTENT_TYPE, COOKIE, SET_COOKIE};
 use axum::http::{Method, Request, StatusCode};
 use axum::response::Response;
 use dbtablesketch_server::build_router;
-use dbtablesketch_server::config::{LogFormat, LogLevel, Settings};
 use dbtablesketch_server::features::auth::password::PasswordHasher;
 use dbtablesketch_server::infrastructure::argon2_hasher::Argon2PasswordHasher;
-use dbtablesketch_server::infrastructure::db::{SqliteDatabase, open_sqlite_database};
 use dbtablesketch_server::state::AppState;
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
@@ -26,12 +22,9 @@ use time::{Duration, OffsetDateTime};
 use tower::ServiceExt;
 
 use common::{
-    CountingPasswordHasher, FixedClock, fixed_now, fixture_assets, fresh_data_folder,
-    test_password, valid_password,
+    CountingPasswordHasher, FixedClock, TestDatabase, fixed_now, test_database, test_password,
+    valid_password,
 };
-
-/// A unique data folder name per database the tests open.
-static DATABASE_COUNT: AtomicUsize = AtomicUsize::new(0);
 
 /// The instance admin every test sets up.
 const ADMIN_NAME: &str = "Ada Lovelace";
@@ -40,10 +33,9 @@ const ADMIN_EMAIL: &str = "Ada@Example.com";
 /// The cookie's attributes after its value, without `Secure` (SV-04.4).
 const COOKIE_ATTRIBUTES: &str = "HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000";
 
-/// A server over a fresh SQLite file, with a fixed clock and the counting hasher.
+/// A server over a fresh app database, with a fixed clock and the counting hasher.
 struct TestServer {
-    settings: Settings,
-    database: SqliteDatabase,
+    database: TestDatabase,
     clock: Arc<FixedClock>,
     password_hasher: Arc<CountingPasswordHasher>,
     public_url: Option<String>,
@@ -51,25 +43,8 @@ struct TestServer {
 
 impl TestServer {
     async fn start(test_name: &str) -> Self {
-        let database_number = DATABASE_COUNT.fetch_add(1, Ordering::SeqCst);
-        let data_dir = fresh_data_folder(&format!("sessions-{test_name}-{database_number}"));
-        let settings = Settings {
-            host: IpAddr::V4(Ipv4Addr::LOCALHOST),
-            port: 8080,
-            public_url: None,
-            setup_token: None,
-            trust_proxy: false,
-            data_dir,
-            database_url: None,
-            log_format: LogFormat::Text,
-            log_level: LogLevel::Info,
-        };
-        let database = open_sqlite_database(&settings)
-            .await
-            .expect("the app database opens");
         Self {
-            settings,
-            database,
+            database: test_database(&format!("sessions-{test_name}")).await,
             clock: Arc::new(FixedClock::default()),
             password_hasher: Arc::new(CountingPasswordHasher::default()),
             public_url: None,
@@ -81,17 +56,16 @@ impl TestServer {
         AppState {
             clock: self.clock.clone(),
             password_hasher: self.password_hasher.clone(),
-            ..AppState::with_database(fixture_assets(), self.database.clone())
+            ..self
+                .database
+                .state()
                 .with_public_url(self.public_url.clone())
         }
     }
 
-    /// Closes the database and opens it again from its file, as a restart does (SV-04.7).
+    /// Closes the database and opens it again, as a restart does (SV-04.7).
     async fn restart(&mut self) {
-        self.database.close().await;
-        self.database = open_sqlite_database(&self.settings)
-            .await
-            .expect("the app database opens again");
+        self.database.reopen().await;
     }
 
     async fn send(
@@ -149,20 +123,20 @@ impl TestServer {
     }
 
     async fn session_count(&self) -> i64 {
-        sqlx::query_scalar("SELECT COUNT(*) FROM sessions")
-            .fetch_one(self.database.writer())
+        self.database
+            .count("SELECT COUNT(*) FROM sessions", &[])
             .await
-            .expect("the sessions are countable")
     }
 
     /// The stored expiry of the session with this token.
     async fn stored_expiry(&self, session_token: &str) -> OffsetDateTime {
-        let expires_at: String =
-            sqlx::query_scalar("SELECT expires_at FROM sessions WHERE token_hash = ?")
-                .bind(sha256_hex(session_token))
-                .fetch_one(self.database.writer())
-                .await
-                .expect("the session is stored");
+        let expires_at = self
+            .database
+            .text(
+                "SELECT expires_at FROM sessions WHERE token_hash = ?",
+                &[&sha256_hex(session_token)],
+            )
+            .await;
         OffsetDateTime::parse(&expires_at, &time::format_description::well_known::Rfc3339)
             .expect("the expiry is RFC 3339")
     }
@@ -174,18 +148,19 @@ impl TestServer {
             .password_hasher
             .hash(&valid_password())
             .expect("the fake hasher hashes");
-        sqlx::query(
-            "INSERT INTO users (id, name, email, password_hash, role, created_at, updated_at) \
-             VALUES (?, 'Grace Hopper', ?, ?, 'member', ?, ?)",
-        )
-        .bind("0193b8a0-0000-7000-8000-000000000002")
-        .bind(email)
-        .bind(password_hash)
-        .bind("2026-12-13T09:30:00Z")
-        .bind("2026-12-13T09:30:00Z")
-        .execute(self.database.writer())
-        .await
-        .expect("the member is stored");
+        self.database
+            .execute(
+                "INSERT INTO users (id, name, email, password_hash, role, created_at, updated_at) \
+                 VALUES (?, 'Grace Hopper', ?, ?, 'member', ?, ?)",
+                &[
+                    "0193b8a0-0000-7000-8000-000000000002",
+                    email,
+                    &password_hash,
+                    "2026-12-13T09:30:00Z",
+                    "2026-12-13T09:30:00Z",
+                ],
+            )
+            .await;
     }
 }
 
@@ -399,15 +374,16 @@ async fn the_sessions_table_holds_only_the_tokens_sha_256() {
     server.set_up_admin().await;
     let token = server.signed_in_token(ADMIN_EMAIL).await;
 
-    let rows: Vec<(String, String, String, String, String)> = sqlx::query_as(
-        "SELECT token_hash, user_id, created_at, last_used_at, expires_at FROM sessions",
-    )
-    .fetch_all(server.database.writer())
-    .await
-    .expect("the sessions are readable");
+    let rows = server
+        .database
+        .text_rows(
+            "SELECT token_hash, user_id, created_at, last_used_at, expires_at FROM sessions",
+            &[],
+        )
+        .await;
     assert_eq!(rows.len(), 2, "setup's session and this one");
-    for (token_hash, user_id, created_at, last_used_at, expires_at) in &rows {
-        for column in [token_hash, user_id, created_at, last_used_at, expires_at] {
+    for row in &rows {
+        for column in row {
             assert!(
                 !column.contains(&token),
                 "a column holds the cookie's token"
@@ -416,8 +392,7 @@ async fn the_sessions_table_holds_only_the_tokens_sha_256() {
     }
     let token_hash = sha256_hex(&token);
     assert!(
-        rows.iter()
-            .any(|(stored_hash, ..)| *stored_hash == token_hash),
+        rows.iter().any(|row| row[0] == token_hash),
         "the session's row is the token's SHA-256"
     );
 }
@@ -491,11 +466,13 @@ async fn a_session_renews_after_a_day_and_expires_30_days_after_its_last_use() {
         server.session_status(&token).await,
         StatusCode::UNAUTHORIZED
     );
-    let remaining: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sessions WHERE token_hash = ?")
-        .bind(sha256_hex(&token))
-        .fetch_one(server.database.writer())
-        .await
-        .expect("the sessions are countable");
+    let remaining = server
+        .database
+        .count(
+            "SELECT COUNT(*) FROM sessions WHERE token_hash = ?",
+            &[&sha256_hex(&token)],
+        )
+        .await;
     assert_eq!(remaining, 0, "the expired session's row is deleted");
 }
 

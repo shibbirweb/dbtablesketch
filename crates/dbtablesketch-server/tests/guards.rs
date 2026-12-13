@@ -1,34 +1,28 @@
 //! The guards (SV-03.1, SV-03.4, SV-03.6, SV-04.13, SV-04.14): setup first, the setup token,
 //! signed-out visitors sent to sign in, and no unsafe request from another site, over the real
-//! router and a real SQLite file. The startup warning of SV-03.6 is in `binary.rs`, which starts
+//! router and a real database (SQLite, or PostgreSQL when `DBTABLESKETCH_TEST_DATABASE_URL` is
+//! set). The startup warning of SV-03.6 is in `binary.rs`, which starts
 //! the binary. No assertion message prints a token.
 
 mod common;
 
-use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use axum::body::Body;
 use axum::http::header::{CONTENT_TYPE, COOKIE, HOST, LOCATION, ORIGIN, SET_COOKIE};
 use axum::http::{Request, StatusCode};
 use axum::response::Response;
 use dbtablesketch_server::build_router;
-use dbtablesketch_server::config::{LogFormat, LogLevel, Settings};
 use dbtablesketch_server::features::auth::setup_service::SetupToken;
-use dbtablesketch_server::infrastructure::db::{SqliteDatabase, open_sqlite_database};
 use dbtablesketch_server::state::AppState;
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
 use common::{
-    CountingPasswordHasher, FixedClock, INDEX_MARKER, fixture_assets, fresh_data_folder,
+    CountingPasswordHasher, FixedClock, INDEX_MARKER, TestDatabase, test_database,
     test_setup_token, valid_password,
 };
-
-/// A unique data folder name per database the tests open.
-static DATABASE_COUNT: AtomicUsize = AtomicUsize::new(0);
 
 /// The address the requests name in `Host`, as a browser on the same machine would.
 const LOCAL_HOST: &str = "localhost:8080";
@@ -52,10 +46,10 @@ const SIGNED_IN_API_ROUTES: [(&str, &str); 2] = [
     ("POST", "/api/auth/sign-out-everywhere"),
 ];
 
-/// A server over a fresh SQLite file, with a fixed clock, the counting hasher, and the public URL
+/// A server over a fresh app database, with a fixed clock, the counting hasher, and the public URL
 /// and setup token the test gives it.
 struct TestServer {
-    database: SqliteDatabase,
+    database: TestDatabase,
     clock: Arc<FixedClock>,
     password_hasher: Arc<CountingPasswordHasher>,
     public_url: Option<String>,
@@ -64,22 +58,7 @@ struct TestServer {
 
 impl TestServer {
     async fn start(test_name: &str) -> Self {
-        let database_number = DATABASE_COUNT.fetch_add(1, Ordering::SeqCst);
-        let data_dir = fresh_data_folder(&format!("guards-{test_name}-{database_number}"));
-        let settings = Settings {
-            host: IpAddr::V4(Ipv4Addr::LOCALHOST),
-            port: 8080,
-            public_url: None,
-            setup_token: None,
-            trust_proxy: false,
-            data_dir,
-            database_url: None,
-            log_format: LogFormat::Text,
-            log_level: LogLevel::Info,
-        };
-        let database = open_sqlite_database(&settings)
-            .await
-            .expect("the app database opens");
+        let database = test_database(&format!("guards-{test_name}")).await;
         Self {
             database,
             clock: Arc::new(FixedClock::default()),
@@ -108,7 +87,9 @@ impl TestServer {
         AppState {
             clock: self.clock.clone(),
             password_hasher: self.password_hasher.clone(),
-            ..AppState::with_database(fixture_assets(), self.database.clone())
+            ..self
+                .database
+                .state()
                 .with_public_url(self.public_url.clone())
                 .with_setup_token(self.setup_token.as_deref().map(SetupToken::new))
         }
@@ -154,17 +135,13 @@ impl TestServer {
     }
 
     async fn user_count(&self) -> i64 {
-        sqlx::query_scalar("SELECT COUNT(*) FROM users")
-            .fetch_one(self.database.writer())
-            .await
-            .expect("the users are countable")
+        self.database.count("SELECT COUNT(*) FROM users", &[]).await
     }
 
     async fn session_count(&self) -> i64 {
-        sqlx::query_scalar("SELECT COUNT(*) FROM sessions")
-            .fetch_one(self.database.writer())
+        self.database
+            .count("SELECT COUNT(*) FROM sessions", &[])
             .await
-            .expect("the sessions are countable")
     }
 }
 

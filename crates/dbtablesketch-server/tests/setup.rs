@@ -1,47 +1,26 @@
 //! First-run setup's API (SV-03.3, SV-03.5) and the password rule and stored hash it applies
-//! (SV-04.10, SV-04.6), over the real router and a real SQLite file.
+//! (SV-04.10, SV-04.6), over the real router and a real
+//! database (SQLite, or PostgreSQL when `DBTABLESKETCH_TEST_DATABASE_URL` is set).
 
 mod common;
-
-use std::net::{IpAddr, Ipv4Addr};
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use axum::body::Body;
 use axum::http::header::CONTENT_TYPE;
 use axum::http::{Method, Request, StatusCode};
 use axum::response::Response;
 use dbtablesketch_server::build_router;
-use dbtablesketch_server::config::{LogFormat, LogLevel, Settings};
-use dbtablesketch_server::infrastructure::db::{SqliteDatabase, open_sqlite_database};
 use dbtablesketch_server::state::AppState;
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
-use common::{fixture_assets, fresh_data_folder, test_password, valid_password};
+use common::{TestDatabase, test_database, test_password, valid_password};
 
-/// A unique data folder name per database the tests open.
-static DATABASE_COUNT: AtomicUsize = AtomicUsize::new(0);
-
-/// A fresh SQLite app database and the state over it, with the real argon2id hasher.
-async fn fresh_database(test_name: &str) -> (SqliteDatabase, AppState) {
-    let database_number = DATABASE_COUNT.fetch_add(1, Ordering::SeqCst);
-    let data_dir = fresh_data_folder(&format!("setup-{test_name}-{database_number}"));
-    let settings = Settings {
-        host: IpAddr::V4(Ipv4Addr::LOCALHOST),
-        port: 8080,
-        public_url: None,
-        setup_token: None,
-        trust_proxy: false,
-        data_dir,
-        database_url: None,
-        log_format: LogFormat::Text,
-        log_level: LogLevel::Info,
-    };
-    let database = open_sqlite_database(&settings)
-        .await
-        .expect("the app database opens");
-    let state = AppState::with_database(fixture_assets(), database.clone());
+/// A fresh app database (SQLite, or PostgreSQL when `DBTABLESKETCH_TEST_DATABASE_URL` is set) and
+/// the state over it, with the real argon2id hasher.
+async fn fresh_database(test_name: &str) -> (TestDatabase, AppState) {
+    let database = test_database(&format!("setup-{test_name}")).await;
+    let state = database.state();
     (database, state)
 }
 
@@ -68,11 +47,8 @@ async fn body_json(response: Response) -> Value {
     serde_json::from_slice(&bytes).expect("the body is JSON")
 }
 
-async fn user_count(database: &SqliteDatabase) -> i64 {
-    sqlx::query_scalar("SELECT COUNT(*) FROM users")
-        .fetch_one(database.writer())
-        .await
-        .expect("the users are countable")
+async fn user_count(database: &TestDatabase) -> i64 {
+    database.count("SELECT COUNT(*) FROM users", &[]).await
 }
 
 fn setup_body(name: &str, email: &str, password: &str) -> Value {
@@ -217,19 +193,12 @@ async fn setup_with_valid_fields_creates_the_admin() {
     assert!(!body.to_string().contains(&valid_password()));
     assert!(!body.to_string().contains("argon2"));
 
-    let stored: (String, String, String, String) =
-        sqlx::query_as("SELECT id, name, email, role FROM users")
-            .fetch_one(database.writer())
-            .await
-            .expect("the user is stored");
+    let stored = database
+        .text_rows("SELECT id, name, email, role FROM users", &[])
+        .await;
     assert_eq!(
         stored,
-        (
-            id.to_owned(),
-            "Ada Lovelace".to_owned(),
-            "Ada@Example.com".to_owned(),
-            "admin".to_owned()
-        )
+        [[id, "Ada Lovelace", "Ada@Example.com", "admin"].map(str::to_owned)]
     );
 }
 
@@ -368,10 +337,7 @@ async fn the_stored_password_is_an_argon2id_phc_string_with_strong_parameters() 
     .await;
     assert_eq!(response.status(), StatusCode::CREATED);
 
-    let stored_hash: String = sqlx::query_scalar("SELECT password_hash FROM users")
-        .fetch_one(database.writer())
-        .await
-        .expect("the hash is stored");
+    let stored_hash = database.text("SELECT password_hash FROM users", &[]).await;
     // `$argon2id$v=19$m=19456,t=2,p=1$<salt>$<hash>`
     let sections: Vec<&str> = stored_hash.split('$').collect();
     assert_eq!(sections.len(), 6, "a PHC string has five sections");

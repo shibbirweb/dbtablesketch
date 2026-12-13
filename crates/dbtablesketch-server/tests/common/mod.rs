@@ -2,6 +2,11 @@
 //! hasher, clock) and a state that serves them. Each test binary uses only some of these.
 #![allow(dead_code)]
 
+mod test_database;
+
+#[allow(unused_imports)]
+pub use test_database::*;
+
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};

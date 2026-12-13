@@ -1,9 +1,376 @@
-//! The app database (decision D6): SQLite through SQLx, migrated at startup. PostgreSQL comes
-//! with SV-07 behind the same ports.
+//! The app database (decision D6): SQLite in the data folder by default, PostgreSQL when
+//! `DBTABLESKETCH_DATABASE_URL` names one, both through SQLx behind the same ports.
 
+mod postgres;
 mod sqlite;
 
+use std::fmt;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+pub use postgres::{POSTGRES_MIGRATOR, PostgresDatabase, open_postgres_database};
 pub use sqlite::{
-    DATABASE_FILE_NAME, DatabaseError, SQLITE_BUSY_TIMEOUT, SqliteDatabase, database_path,
-    open_sqlite_database,
+    DATABASE_FILE_NAME, SQLITE_BUSY_TIMEOUT, SQLITE_MIGRATOR, SQLITE_URL_PREFIX, SqliteDatabase,
+    database_path, open_sqlite_database,
 };
+
+use sqlx::migrate::{MigrateError, Migrator};
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
+
+use crate::config::Settings;
+use crate::error::AppError;
+use crate::features::accounts::repository::UserRepository;
+use crate::features::auth::repository::{SessionRepository, SetupState};
+use crate::features::health::HealthCheck;
+
+/// The open app database as the rest of the server sees it: its ports, whichever database is
+/// behind them, and a way to close its connections. `AppState` is built from it, so handlers and
+/// services never learn which database they use.
+#[derive(Clone)]
+pub struct AppDatabase {
+    /// Whether the database answers, for `GET /api/health`.
+    pub health: Arc<dyn HealthCheck>,
+    /// Whether the first user exists.
+    pub setup: Arc<dyn SetupState>,
+    /// Where users are stored.
+    pub users: Arc<dyn UserRepository>,
+    /// Where sign-in sessions are stored.
+    pub sessions: Arc<dyn SessionRepository>,
+    connections: DatabaseConnections,
+}
+
+/// The connections an [`AppDatabase`] closes when the server stops.
+#[derive(Clone)]
+enum DatabaseConnections {
+    Sqlite(SqliteDatabase),
+    Postgres(PostgresDatabase),
+}
+
+impl AppDatabase {
+    /// Closes every connection: SQLite folds its write-ahead log back into the file first.
+    pub async fn close(&self) {
+        match &self.connections {
+            DatabaseConnections::Sqlite(database) => database.close().await,
+            DatabaseConnections::Postgres(database) => database.close().await,
+        }
+    }
+}
+
+impl From<SqliteDatabase> for AppDatabase {
+    fn from(database: SqliteDatabase) -> Self {
+        let ports = Arc::new(database.clone());
+        Self {
+            health: ports.clone(),
+            setup: ports.clone(),
+            users: ports.clone(),
+            sessions: ports,
+            connections: DatabaseConnections::Sqlite(database),
+        }
+    }
+}
+
+impl From<PostgresDatabase> for AppDatabase {
+    fn from(database: PostgresDatabase) -> Self {
+        let ports = Arc::new(database.clone());
+        Self {
+            health: ports.clone(),
+            setup: ports.clone(),
+            users: ports.clone(),
+            sessions: ports,
+            connections: DatabaseConnections::Postgres(database),
+        }
+    }
+}
+
+/// Opens the app database the settings name (SV-07.2) and applies its migrations: the SQLite
+/// file, or PostgreSQL after waiting for it to answer (SV-07.7). No error holds a database
+/// password.
+pub async fn open_app_database(settings: &Settings) -> Result<AppDatabase, DatabaseError> {
+    match DatabaseLocation::from_settings(settings) {
+        DatabaseLocation::SqliteFile(_) => Ok(open_sqlite_database(settings).await?.into()),
+        DatabaseLocation::Postgres(postgres_url) => Ok(open_postgres_database(
+            &postgres_url,
+            settings.database_connect_wait(),
+        )
+        .await?
+        .into()),
+    }
+}
+
+/// Times are stored as RFC 3339 text in UTC, in both databases.
+fn stored_time(time: OffsetDateTime) -> Result<String, AppError> {
+    time.format(&Rfc3339).map_err(AppError::internal)
+}
+
+/// A time read back from its RFC 3339 text.
+fn read_time(text: &str) -> Result<OffsetDateTime, AppError> {
+    OffsetDateTime::parse(text, &Rfc3339).map_err(AppError::internal)
+}
+
+/// The schemes of a PostgreSQL database setting.
+pub const POSTGRES_URL_PREFIXES: [&str; 2] = ["postgres://", "postgresql://"];
+
+/// What replaces a password in a database address that is shown or logged (SV-07.8).
+pub const HIDDEN_PASSWORD: &str = "***";
+
+/// Why the app database could not be opened. Each one names the database (a SQLite file's path,
+/// or a PostgreSQL address with its password hidden), for the startup error.
+#[derive(Debug, thiserror::Error)]
+pub enum DatabaseError {
+    /// A folder for the database could not be created.
+    #[error("could not create the folder {}: {source}", .path.display())]
+    CreateFolder {
+        /// The folder.
+        path: PathBuf,
+        /// Why it failed.
+        source: std::io::Error,
+    },
+    /// The database file could not be opened or created.
+    #[error("could not open the app database {}: {source}", .path.display())]
+    Open {
+        /// The database file.
+        path: PathBuf,
+        /// Why it failed.
+        source: sqlx::Error,
+    },
+    /// The migrations could not be applied.
+    #[error("could not migrate the app database {database}: {source}")]
+    Migrate {
+        /// The SQLite file's path or the PostgreSQL address with its password hidden.
+        database: String,
+        /// Why it failed.
+        source: MigrateError,
+    },
+    /// The database holds a migration newer than any this build has, so a newer version of the
+    /// server migrated it (SV-07.3). Startup stops rather than run on a schema it does not know.
+    #[error(
+        "the app database {database} was migrated by a newer version of DBTableSketch (migration {applied_version}); this build knows migrations up to {newest_known_version} ({newest_known_name})"
+    )]
+    NewerDatabase {
+        /// The SQLite file's path or the PostgreSQL address with its password hidden.
+        database: String,
+        /// The applied migration this build does not have.
+        applied_version: i64,
+        /// The newest migration this build has.
+        newest_known_version: i64,
+        /// Its name, `sessions` for `0003_sessions.sql`.
+        newest_known_name: String,
+    },
+    /// The PostgreSQL URL could not be read. The URL is not shown, since it can hold a password.
+    #[error(
+        "DBTABLESKETCH_DATABASE_URL is not a valid PostgreSQL URL (postgres://user:password@host:port/database)"
+    )]
+    InvalidPostgresUrl,
+    /// PostgreSQL did not answer within the connect wait (SV-07.7). Names the host, never the
+    /// password.
+    #[error(
+        "could not reach the PostgreSQL database at {host} within {} (the last try: {reason})",
+        seconds_text(*.wait_seconds)
+    )]
+    Unreachable {
+        /// The host and port, `db.example.com:5432`.
+        host: String,
+        /// How long startup tried, `DBTABLESKETCH_DATABASE_CONNECT_SECONDS`.
+        wait_seconds: u64,
+        /// Why the last try failed, without the URL.
+        reason: String,
+    },
+}
+
+/// `1 second`, `30 seconds`.
+fn seconds_text(seconds: u64) -> String {
+    if seconds == 1 {
+        return "1 second".to_owned();
+    }
+    format!("{seconds} seconds")
+}
+
+/// The error for a failed migration run on `database`: [`DatabaseError::NewerDatabase`] when the
+/// database holds a migration newer than the newest in `migrator`, otherwise
+/// [`DatabaseError::Migrate`].
+fn migration_error(source: MigrateError, migrator: &Migrator, database: String) -> DatabaseError {
+    let newest_known = migrator.iter().max_by_key(|migration| migration.version);
+    match (source, newest_known) {
+        (MigrateError::VersionMissing(applied_version), Some(newest_known))
+            if applied_version > newest_known.version =>
+        {
+            DatabaseError::NewerDatabase {
+                database,
+                applied_version,
+                newest_known_version: newest_known.version,
+                newest_known_name: newest_known.description.to_string(),
+            }
+        }
+        (source, _) => DatabaseError::Migrate { database, source },
+    }
+}
+
+/// Where the app database is, worked out from the settings by [`DatabaseLocation::from_settings`].
+/// The settings checked the URL's scheme already, so every value is one of these.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DatabaseLocation {
+    /// A SQLite file: `sqlite://<path>`, or `dbtablesketch.sqlite3` in the data folder.
+    SqliteFile(PathBuf),
+    /// A PostgreSQL database: `postgres://...` or `postgresql://...`.
+    Postgres(PostgresUrl),
+}
+
+impl DatabaseLocation {
+    /// The database the settings name: PostgreSQL for a `postgres://` or `postgresql://` URL,
+    /// otherwise the SQLite file of [`database_path`].
+    pub fn from_settings(settings: &Settings) -> Self {
+        let database_url = settings
+            .database_url
+            .as_ref()
+            .map(|database_url| database_url.value());
+        match database_url {
+            Some(database_url) if is_postgres_url(database_url) => {
+                Self::Postgres(PostgresUrl(database_url.to_owned()))
+            }
+            _ => Self::SqliteFile(database_path(settings)),
+        }
+    }
+
+    /// The database kind as the startup line names it: `sqlite` or `postgres`.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::SqliteFile(_) => "sqlite",
+            Self::Postgres(_) => "postgres",
+        }
+    }
+
+    /// The address the startup line shows: the SQLite file's full path, or the PostgreSQL URL with
+    /// its password replaced by `***` (SV-07.8).
+    pub fn address(&self) -> String {
+        match self {
+            Self::SqliteFile(path) => std::path::absolute(path)
+                .unwrap_or_else(|_| path.clone())
+                .display()
+                .to_string(),
+            Self::Postgres(postgres_url) => redacted_database_address(postgres_url.value()),
+        }
+    }
+}
+
+/// A PostgreSQL URL. It can hold a password, so `Debug` shows only the redacted address.
+#[derive(Clone, PartialEq, Eq)]
+pub struct PostgresUrl(String);
+
+impl PostgresUrl {
+    /// The URL as it was set, for the one place that connects with it.
+    pub fn value(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Debug for PostgresUrl {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "PostgresUrl({})",
+            redacted_database_address(&self.0)
+        )
+    }
+}
+
+/// Whether a database URL names PostgreSQL (`postgres://` or `postgresql://`).
+pub fn is_postgres_url(database_url: &str) -> bool {
+    POSTGRES_URL_PREFIXES
+        .iter()
+        .any(|prefix| database_url.starts_with(prefix))
+}
+
+/// A database URL with the password in its user part replaced by `***`
+/// (`postgres://user:***@host:5432/db`), for the startup line and error messages (SV-07.8).
+///
+/// The user part ends at the last `@` before the query (`?`) or fragment (`#`), so a password
+/// with an `@` or `/` that was not percent-encoded is hidden as a whole as well. A URL without
+/// `scheme://` or without a password comes back as it is.
+pub fn redacted_database_address(database_url: &str) -> String {
+    let Some((scheme, after_scheme)) = database_url.split_once("://") else {
+        return database_url.to_owned();
+    };
+    let query_start = after_scheme.find(['?', '#']).unwrap_or(after_scheme.len());
+    let Some(user_part_end) = after_scheme[..query_start].rfind('@') else {
+        return database_url.to_owned();
+    };
+    let user_part = &after_scheme[..user_part_end];
+    let Some((user_name, _password)) = user_part.split_once(':') else {
+        return database_url.to_owned();
+    };
+    let after_user_part = &after_scheme[user_part_end..];
+    format!("{scheme}://{user_name}:{HIDDEN_PASSWORD}{after_user_part}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A test password, built at run time (the server-accounts plan's D8).
+    fn test_password() -> String {
+        "not-a-real-password-".repeat(2)
+    }
+
+    // AC: SV-07.8
+    #[test]
+    fn sv_07_8_the_password_in_a_postgres_url_is_replaced() {
+        let password = test_password();
+        let address = redacted_database_address(&format!(
+            "postgres://dbtablesketch:{password}@db.example.com:5432/dbtablesketch"
+        ));
+        assert_eq!(
+            address,
+            "postgres://dbtablesketch:***@db.example.com:5432/dbtablesketch"
+        );
+    }
+
+    // AC: SV-07.8
+    #[test]
+    fn sv_07_8_the_password_in_a_postgresql_url_with_a_query_is_replaced() {
+        let password = test_password();
+        let address = redacted_database_address(&format!(
+            "postgresql://ada:{password}@localhost/dbtablesketch?sslmode=require"
+        ));
+        assert_eq!(
+            address,
+            "postgresql://ada:***@localhost/dbtablesketch?sslmode=require"
+        );
+    }
+
+    // AC: SV-07.8
+    #[test]
+    fn sv_07_8_a_url_without_a_password_is_kept() {
+        for database_url in [
+            "postgres://db.example.com:5432/dbtablesketch",
+            "postgres://ada@db.example.com/dbtablesketch",
+            "sqlite://data/dbtablesketch.sqlite3",
+        ] {
+            assert_eq!(redacted_database_address(database_url), database_url);
+        }
+    }
+
+    // AC: SV-07.8
+    #[test]
+    fn sv_07_8_an_escaped_or_unescaped_password_is_hidden_as_a_whole() {
+        let password = test_password();
+        let escaped = redacted_database_address(&format!(
+            "postgres://ada:{password}%40%2F%3A@db.example.com/dbtablesketch"
+        ));
+        assert_eq!(escaped, "postgres://ada:***@db.example.com/dbtablesketch");
+        let unescaped = redacted_database_address(&format!(
+            "postgres://ada:{password}@/:@db.example.com/dbtablesketch"
+        ));
+        assert_eq!(unescaped, "postgres://ada:***@db.example.com/dbtablesketch");
+    }
+
+    // AC: SV-07.8
+    #[test]
+    fn sv_07_8_debug_hides_the_password_of_a_postgres_url() {
+        let password = test_password();
+        let postgres_url = PostgresUrl(format!("postgres://ada:{password}@localhost/db"));
+        let debug_text = format!("{postgres_url:?}");
+        assert!(!debug_text.contains(&password), "debug: {debug_text}");
+        assert_eq!(debug_text, "PostgresUrl(postgres://ada:***@localhost/db)");
+    }
+}

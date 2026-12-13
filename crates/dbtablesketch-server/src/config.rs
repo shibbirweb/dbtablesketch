@@ -11,9 +11,14 @@ use std::ffi::OsString;
 use std::fmt;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use serde::Deserialize;
+
+use crate::infrastructure::db::{
+    POSTGRES_URL_PREFIXES, SQLITE_URL_PREFIX, redacted_database_address,
+};
 
 /// The exit code for every settings error, the same as clap's usage errors.
 pub const SETTINGS_ERROR_EXIT_CODE: u8 = 2;
@@ -107,11 +112,19 @@ pub const DATA_DIR_SETTING: SettingDefinition = SettingDefinition {
     default: SettingDefault::Value("data"),
 };
 
-/// The app database's URL (D3: only `sqlite://` until PostgreSQL comes with SV-07).
+/// The app database's URL (SV-07.2): `sqlite://<path>`, or `postgres://` or `postgresql://` for
+/// PostgreSQL.
 pub const DATABASE_URL_SETTING: SettingDefinition = SettingDefinition {
     key: "database_url",
     variable: "DBTABLESKETCH_DATABASE_URL",
     default: SettingDefault::Described("dbtablesketch.sqlite3 in the data folder"),
+};
+
+/// How long startup waits for PostgreSQL to answer, in seconds (SV-07.7).
+pub const DATABASE_CONNECT_SECONDS_SETTING: SettingDefinition = SettingDefinition {
+    key: "database_connect_seconds",
+    variable: "DBTABLESKETCH_DATABASE_CONNECT_SECONDS",
+    default: SettingDefault::Value("30"),
 };
 
 /// How log lines are written.
@@ -129,7 +142,7 @@ pub const LOG_LEVEL_SETTING: SettingDefinition = SettingDefinition {
 };
 
 /// Every setting the file can hold, in the order `--help` lists them.
-pub const SETTING_DEFINITIONS: [SettingDefinition; 9] = [
+pub const SETTING_DEFINITIONS: [SettingDefinition; 10] = [
     HOST_SETTING,
     PORT_SETTING,
     PUBLIC_URL_SETTING,
@@ -137,6 +150,7 @@ pub const SETTING_DEFINITIONS: [SettingDefinition; 9] = [
     TRUST_PROXY_SETTING,
     DATA_DIR_SETTING,
     DATABASE_URL_SETTING,
+    DATABASE_CONNECT_SECONDS_SETTING,
     LOG_FORMAT_SETTING,
     LOG_LEVEL_SETTING,
 ];
@@ -156,12 +170,22 @@ pub struct Settings {
     pub trust_proxy: bool,
     /// The data folder: the SQLite database and everything else the server keeps.
     pub data_dir: PathBuf,
-    /// The app database's URL (`sqlite://...`); `None` means `dbtablesketch.sqlite3` in the data folder.
-    pub database_url: Option<String>,
+    /// The app database's URL (`sqlite://...`, `postgres://...` or `postgresql://...`); `None`
+    /// means `dbtablesketch.sqlite3` in the data folder. A secret, since it can hold a password.
+    pub database_url: Option<SecretSetting>,
+    /// How many seconds startup waits for PostgreSQL to answer, 1 or more (SV-07.7).
+    pub database_connect_seconds: u64,
     /// How log lines are written.
     pub log_format: LogFormat,
     /// The lowest level that is logged.
     pub log_level: LogLevel,
+}
+
+impl Settings {
+    /// How long startup waits for PostgreSQL to answer (`DBTABLESKETCH_DATABASE_CONNECT_SECONDS`).
+    pub fn database_connect_wait(&self) -> Duration {
+        Duration::from_secs(self.database_connect_seconds)
+    }
 }
 
 /// A setting whose value is a secret: `Debug` shows `[hidden]`, so the value never reaches a log
@@ -309,9 +333,12 @@ struct CommandLine {
     /// The data folder, created when missing: the app database and everything else the server keeps.
     #[arg(long, global = true, value_name = "FOLDER")]
     data_dir: Option<String>,
-    /// The app database's URL; only sqlite://<path> for now.
+    /// The app database's URL: sqlite://<path>, or postgres:// or postgresql:// for PostgreSQL.
     #[arg(long, global = true, value_name = "URL")]
     database_url: Option<String>,
+    /// How long startup waits for a PostgreSQL database to answer, in seconds (1 or more).
+    #[arg(long, global = true, value_name = "SECONDS")]
+    database_connect_seconds: Option<String>,
     /// How log lines are written: text or json (one JSON object per line).
     #[arg(long, global = true, value_name = "FORMAT")]
     log_format: Option<String>,
@@ -350,6 +377,7 @@ struct SettingsFile {
     trust_proxy: Option<bool>,
     data_dir: Option<String>,
     database_url: Option<String>,
+    database_connect_seconds: Option<i64>,
     log_format: Option<String>,
     log_level: Option<String>,
 }
@@ -397,22 +425,26 @@ impl SettingValue<'_> {
 
 /// The command line with each setting's variable and default added to its help, the way clap
 /// shows them (`[env: ...]`, `[default: ...]`). Used for parsing, `--help` and the SV-01.7 test.
+/// Each help text is on the line under its flag at any terminal width, since the longest flag
+/// (`--database-connect-seconds`) leaves too little room beside it.
 pub fn command() -> clap::Command {
-    CommandLine::command().mut_args(|argument| {
-        let definition = definition_for(argument.get_id().as_str());
-        let Some(definition) = definition else {
-            return argument;
-        };
-        let help = argument
-            .get_help()
-            .map(ToString::to_string)
-            .unwrap_or_default();
-        argument.help(format!(
-            "{help} [env: {}] [default: {}]",
-            definition.variable,
-            definition.default.text()
-        ))
-    })
+    CommandLine::command()
+        .next_line_help(true)
+        .mut_args(|argument| {
+            let definition = definition_for(argument.get_id().as_str());
+            let Some(definition) = definition else {
+                return argument;
+            };
+            let help = argument
+                .get_help()
+                .map(ToString::to_string)
+                .unwrap_or_default();
+            argument.help(format!(
+                "{help} [env: {}] [default: {}]",
+                definition.variable,
+                definition.default.text()
+            ))
+        })
 }
 
 fn definition_for(key: &str) -> Option<SettingDefinition> {
@@ -500,6 +532,10 @@ fn merge_settings(
             .pick(DATABASE_URL_SETTING, command_line.database_url)
             .map(parse_database_url)
             .transpose()?,
+        database_connect_seconds: parse_connect_seconds(sources.pick_required(
+            DATABASE_CONNECT_SECONDS_SETTING,
+            command_line.database_connect_seconds,
+        ))?,
         log_format: parse_log_format(
             sources.pick_required(LOG_FORMAT_SETTING, command_line.log_format),
         )?,
@@ -599,6 +635,11 @@ fn read_settings_file(path: PathBuf) -> Result<FileValues, SettingsError> {
         ),
         (DATA_DIR_SETTING.key, file.data_dir),
         (DATABASE_URL_SETTING.key, file.database_url),
+        (
+            DATABASE_CONNECT_SECONDS_SETTING.key,
+            file.database_connect_seconds
+                .map(|connect_seconds| connect_seconds.to_string()),
+        ),
         (LOG_FORMAT_SETTING.key, file.log_format),
         (LOG_LEVEL_SETTING.key, file.log_level),
     ];
@@ -653,15 +694,30 @@ fn parse_data_dir(value: SettingValue<'_>) -> Result<PathBuf, SettingsError> {
     Ok(PathBuf::from(&value.text))
 }
 
-fn parse_database_url(value: SettingValue<'_>) -> Result<String, SettingsError> {
-    let has_path = value
-        .text
-        .strip_prefix("sqlite://")
-        .is_some_and(|path| !path.is_empty());
-    if !has_path {
-        return Err(value.invalid("a SQLite URL (sqlite://<path>)"));
+/// A database URL (SV-07.2): `sqlite://<path>`, `postgres://...` or `postgresql://...`. The
+/// rest of a PostgreSQL URL is checked when the database is opened. An invalid value is named
+/// with its password hidden, since the URL can hold one (SV-07.8).
+fn parse_database_url(value: SettingValue<'_>) -> Result<SecretSetting, SettingsError> {
+    let known_prefixes = std::iter::once(SQLITE_URL_PREFIX).chain(POSTGRES_URL_PREFIXES);
+    let has_address = known_prefixes
+        .filter_map(|prefix| value.text.strip_prefix(prefix))
+        .any(|address| !address.is_empty());
+    if !has_address {
+        return Err(SettingsError::Invalid {
+            setting: value.setting_name(),
+            value: redacted_database_address(&value.text),
+            reason: "a database URL (sqlite://<path>, postgres://... or postgresql://...)"
+                .to_owned(),
+        });
     }
-    Ok(value.text)
+    Ok(SecretSetting::new(value.text))
+}
+
+fn parse_connect_seconds(value: SettingValue<'_>) -> Result<u64, SettingsError> {
+    match value.text.parse::<u64>() {
+        Ok(connect_seconds) if connect_seconds > 0 => Ok(connect_seconds),
+        _ => Err(value.invalid("a whole number of seconds (1 or more)")),
+    }
 }
 
 fn parse_log_format(value: SettingValue<'_>) -> Result<LogFormat, SettingsError> {
