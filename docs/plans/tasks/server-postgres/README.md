@@ -71,7 +71,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-13.
-- [ ] Part 1 Picking the database (SV-07.2, SV-07.7, SV-07.8)
+- [x] Part 1 Picking the database (SV-07.2, SV-07.7, SV-07.8), 2026-12-13
 - [ ] Part 2 Migrations (SV-07.1, SV-07.3, SV-07.4)
 - [ ] Part 3 PostgreSQL adapters
 - [ ] Part 4 PostgreSQL in CI (SV-07.5)
@@ -84,9 +84,11 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: nothing yet; the plan is drafted.
-- For part 1: `config.rs` accepts only `sqlite://` for `database_url` today (the rust-server plan's D3); `main.rs` opens `open_sqlite_database(&settings)` and builds `AppState::with_embedded_app(database)`; the startup line is the `listening` event in `main.rs` with `version`, `address` and `data_dir`.
-- Files: this plan folder only.
-- Left: parts 1 to 4.
+- Done: part 1. `DBTABLESKETCH_DATABASE_URL` takes `sqlite://<path>`, `postgres://` or `postgresql://` (anything else: exit 2 naming the setting, the value shown with its password as `***`); `DBTABLESKETCH_DATABASE_CONNECT_SECONDS` (`--database-connect-seconds`, key `database_connect_seconds`, default 30, 1 or more) in `config.rs`, `--help` and `config.example.toml`; the PostgreSQL opener waits and then exits 1 naming the host; a reachable PostgreSQL stops with "PostgreSQL support is not finished in this build." (`POSTGRES_NOT_FINISHED_MESSAGE` in `main.rs`); the startup line has `database` and `database_address`. sqlx gained `postgres` (`Cargo.lock`: one line). Tests: `tests/database_choice.rs` (SV-07.2, SV-07.7), the SV-07.8 unit tests in `src/infrastructure/db/mod.rs`, `sv_07_8_the_startup_line_names_the_sqlite_database_and_its_file` in `tests/binary.rs`. fmt, clippy and `cargo test -p dbtablesketch-server` pass locally; CI result in the commit after this one's push (see below).
+- API for part 3 (`infrastructure/db/mod.rs`): `DatabaseLocation::{SqliteFile(PathBuf), Postgres(PostgresUrl)}` with `from_settings(&Settings)`, `kind()` (`"sqlite"` or `"postgres"`) and `address()`; `PostgresUrl::value()` (its `Debug` is redacted); `is_postgres_url`, `POSTGRES_URL_PREFIXES`, `redacted_database_address(&str) -> String`, `HIDDEN_PASSWORD`. `postgres.rs`: `open_postgres_database(&PostgresUrl, Duration) -> Result<PostgresDatabase, DatabaseError>` (connect only, no migrations yet), `PostgresDatabase::{pool(), close()}`. `DatabaseError` (still in `sqlite.rs`) gained `InvalidPostgresUrl` and `Unreachable { host, wait_seconds, reason }`. `main.rs` opens through `open_app_database(&Settings) -> Result<SqliteDatabase, String>`: part 3 changes its return to the state's ports and replaces the temporary stop. `Settings::database_connect_wait()` gives the wait as a `Duration`.
+- Changed on the way: `Settings::database_url` is now `Option<SecretSetting>` (so `Debug` hides it); every test that builds `Settings` gained `database_connect_seconds: 30`. The new flag is long enough that clap puts each help text on the line under its flag, so `command()` sets `next_line_help(true)` (the same at any terminal width) and the SV-01.7 help test reads the line under each flag.
+- Local `bun run check` fails only on the web typecheck's missing `wasm-modules/core/core.js` (the worktree has no WASM build); this part changed no TypeScript.
+- Files: `crates/dbtablesketch-server/{Cargo.toml, config.example.toml, src/config.rs, src/main.rs, src/infrastructure/db/{mod.rs, sqlite.rs, postgres.rs}, tests/{database_choice.rs, binary.rs, settings.rs, first_run.rs, guards.rs, reset_password.rs, secrets.rs, sessions.rs, setup.rs, sign_in_limit.rs}}`, `Cargo.lock`. No CI job added or renamed.
+- Left: parts 2 to 4.
 - Decisions: D1 to D3.
 - Open questions: none.

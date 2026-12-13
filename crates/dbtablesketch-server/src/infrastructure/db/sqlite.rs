@@ -24,7 +24,7 @@ pub const DATABASE_FILE_NAME: &str = "dbtablesketch.sqlite3";
 pub const SQLITE_BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// The scheme of a SQLite database setting (`sqlite://<path>`).
-const SQLITE_URL_PREFIX: &str = "sqlite://";
+pub const SQLITE_URL_PREFIX: &str = "sqlite://";
 
 /// How many read-only connections queries share; writes go through the one writer connection.
 const READER_CONNECTIONS: u32 = 4;
@@ -56,6 +56,33 @@ pub enum DatabaseError {
         /// Why it failed.
         source: MigrateError,
     },
+    /// The PostgreSQL URL could not be read. The URL is not shown, since it can hold a password.
+    #[error(
+        "DBTABLESKETCH_DATABASE_URL is not a valid PostgreSQL URL (postgres://user:password@host:port/database)"
+    )]
+    InvalidPostgresUrl,
+    /// PostgreSQL did not answer within the connect wait (SV-07.7). Names the host, never the
+    /// password.
+    #[error(
+        "could not reach the PostgreSQL database at {host} within {} (the last try: {reason})",
+        seconds_text(*.wait_seconds)
+    )]
+    Unreachable {
+        /// The host and port, `db.example.com:5432`.
+        host: String,
+        /// How long startup tried, `DBTABLESKETCH_DATABASE_CONNECT_SECONDS`.
+        wait_seconds: u64,
+        /// Why the last try failed, without the URL.
+        reason: String,
+    },
+}
+
+/// `1 second`, `30 seconds`.
+fn seconds_text(seconds: u64) -> String {
+    if seconds == 1 {
+        return "1 second".to_owned();
+    }
+    format!("{seconds} seconds")
 }
 
 /// The open SQLite app database: one writer connection (SQLite takes one writer at a time) and a
@@ -145,8 +172,9 @@ pub fn database_path(settings: &Settings) -> PathBuf {
     match &settings.database_url {
         Some(database_url) => PathBuf::from(
             database_url
+                .value()
                 .strip_prefix(SQLITE_URL_PREFIX)
-                .unwrap_or(database_url),
+                .unwrap_or(database_url.value()),
         ),
         None => settings.data_dir.join(DATABASE_FILE_NAME),
     }

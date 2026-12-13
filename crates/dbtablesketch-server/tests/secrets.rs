@@ -82,6 +82,7 @@ impl TestServer {
             trust_proxy: false,
             data_dir: fresh_data_folder("secrets"),
             database_url: None,
+            database_connect_seconds: 30,
             log_format: LogFormat::Text,
             log_level: LogLevel::Trace,
         };

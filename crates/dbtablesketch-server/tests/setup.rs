@@ -35,6 +35,7 @@ async fn fresh_database(test_name: &str) -> (SqliteDatabase, AppState) {
         trust_proxy: false,
         data_dir,
         database_url: None,
+        database_connect_seconds: 30,
         log_format: LogFormat::Text,
         log_level: LogLevel::Info,
     };

@@ -32,6 +32,7 @@ fn settings_for(data_dir: PathBuf) -> Settings {
         trust_proxy: false,
         data_dir,
         database_url: None,
+        database_connect_seconds: 30,
         log_format: LogFormat::Text,
         log_level: LogLevel::Info,
     }

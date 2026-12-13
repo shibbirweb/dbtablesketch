@@ -73,6 +73,7 @@ impl TestServer {
             trust_proxy,
             data_dir,
             database_url: None,
+            database_connect_seconds: 30,
             log_format: LogFormat::Text,
             log_level: LogLevel::Info,
         };

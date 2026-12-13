@@ -1,6 +1,6 @@
 //! Tests that start the real `dbtablesketch` binary: the one listen address (SV-01.1), the first
 //! run (SV-01.8), the startup line (SV-01.10), the startup warning without a setup token (SV-03.6)
-//! and graceful shutdown (SV-01.9). The binary writes
+//! the database the startup line names (SV-07.8) and graceful shutdown (SV-01.9). The binary writes
 //! JSON logs to stdout, the tests read its startup line for the address and talk HTTP over a plain
 //! `TcpStream`.
 
@@ -390,6 +390,35 @@ fn sv_01_10_the_startup_line_names_the_version_the_address_and_the_data_folder()
     assert_eq!(request_line["method"], "GET");
     assert_eq!(request_line["path"], "/api/health");
     assert_eq!(request_line["status"], 200);
+}
+
+// AC: SV-07.8
+#[test]
+fn sv_07_8_the_startup_line_names_the_sqlite_database_and_its_file() {
+    let (server, data_folder, _port) = start_with_flags("binary-startup-database");
+    assert_eq!(server.startup_line["database"], "sqlite");
+    assert_eq!(
+        server.startup_line["database_address"],
+        path_text(&data_folder.join("dbtablesketch.sqlite3"))
+    );
+    drop(server);
+
+    let elsewhere = data_folder
+        .parent()
+        .expect("the data folder's parent")
+        .join("elsewhere")
+        .join("app.sqlite3");
+    let sqlite_url = format!("sqlite://{}", path_text(&elsewhere));
+    let server = start_on_data_folder(&data_folder, free_port(), &["--database-url", &sqlite_url]);
+    assert_eq!(server.startup_line["database"], "sqlite");
+    assert_eq!(
+        server.startup_line["database_address"],
+        path_text(&elsewhere)
+    );
+    assert!(
+        elsewhere.is_file(),
+        "the app database is at the sqlite:// path"
+    );
 }
 
 /// Holds a slow request open, sends the signal, then checks that new connections are refused, the
