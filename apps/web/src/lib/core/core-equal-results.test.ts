@@ -9,6 +9,7 @@ import blogFile from "../../../../../packages/file-format/fixtures/valid/blog.db
 import everyFieldFile from "../../../../../packages/file-format/fixtures/valid/every-field.dbts.json?raw";
 
 import { CoreClient } from "./core-client";
+import { startWasmCoreWorkers } from "./start-core-worker";
 import { workerTransport } from "./worker-transport";
 
 /** Both cores, each in its own worker. */
@@ -16,8 +17,7 @@ type BothCores = { typescript: CoreClient; wasm: CoreClient };
 
 const openClients: CoreClient[] = [];
 
-function startCore(workerUrl: URL): CoreClient {
-  const client = new CoreClient(workerTransport(new Worker(workerUrl, { type: "module" })));
+function keepOpen(client: CoreClient): CoreClient {
   openClients.push(client);
   return client;
 }
@@ -25,8 +25,15 @@ function startCore(workerUrl: URL): CoreClient {
 /** Both cores with the same diagram open. */
 async function bothCoresWith(diagramFile: string): Promise<BothCores> {
   const cores: BothCores = {
-    typescript: startCore(new URL("./core-worker.ts", import.meta.url)),
-    wasm: startCore(new URL("./wasm-core-worker.ts", import.meta.url)),
+    typescript: keepOpen(
+      new CoreClient(
+        workerTransport(
+          new Worker(new URL("./core-worker.ts", import.meta.url), { type: "module" }),
+        ),
+      ),
+    ),
+    // With its import worker, as the app starts it.
+    wasm: keepOpen(new CoreClient(startWasmCoreWorkers())),
   };
   for (const client of Object.values(cores)) {
     await client.request("open", {

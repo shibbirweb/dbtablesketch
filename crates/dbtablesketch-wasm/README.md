@@ -91,16 +91,33 @@ The app's default core is still the TypeScript core. Load the app with
 core instead: `startCoreWorker` then starts `wasm-core-worker.ts`, which
 loads `core.wasm` with `instantiateStreaming` (through the glue's init, by
 `new URL(..., import.meta.url)`, which Vite turns into a content-hashed
-file under the base path) and `import.wasm` on the first import. The choice
-is read once per page load and holds across the app's own navigations. That
-worker always starts from its built URL, never from the script the app keeps
-for offline starts, since a Blob URL worker cannot resolve the relative
-`.wasm` URLs.
+file under the base path). The choice is read once per page load and holds
+across the app's own navigations. That worker always starts from its built
+URL, never from the script the app keeps for offline starts, since a Blob
+URL worker cannot resolve the relative `.wasm` URLs.
+
+`import.wasm` runs in an import worker of its own (`import-worker.ts`),
+which the page starts next to each WebAssembly core worker and connects to
+it with a `MessagePort` (`{ importWorkerPort }`, a message outside the
+protocol). The page fetches the module once (`fetch` with
+`priority: "low"`, compiled with `WebAssembly.compileStreaming`) when the
+app is first idle (`prefetchImportModule`, called from `app-prefetch.ts`),
+never before the first page has rendered; when the browser asks to save
+data (`navigator.connection.saveData`) it fetches it only when an import
+asks for it. The page keeps the compiled `WebAssembly.Module` and posts it
+to every import worker, which instantiates it with the glue's `initSync`;
+an import that arrives first asks the page for the module and waits for
+the same load (`import-module-loading.ts`). The module is referenced only
+from the page's bundle (`import_bg.<hash>.wasm` under `_app/immutable/assets/`):
+the worker build drops the glue's default URL (`vite.config.ts`), so Vite
+emits no second copy next to the workers.
 
 `wasm-core.ts` adapts `WasmCore` to the worker's messages (the bytes beside
 the JSON, one job slice per event loop turn) and runs each parse through an
-`ImportParserHost` (`import-parser-host.ts`), which runs `import.wasm` in
-the same worker for now.
+`ImportParserHost` (`import-parser-host.ts`): in the core worker
+`importWorkerParserHost` sends the parse and its bytes (moved, not copied)
+to the import worker, where `serveImportParses` runs it one slice per turn
+and sends back each step.
 
 The `wasm-release` profile (root `Cargo.toml`) inherits `release` with
 `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"` and

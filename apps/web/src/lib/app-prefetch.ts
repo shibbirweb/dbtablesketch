@@ -2,7 +2,7 @@
 // has loaded every Phase 1 feature still works. A reload offline needs install (PG-18).
 import { preloadCode } from "$app/navigation";
 
-import { keepCoreWorkerScript } from "#lib/core";
+import { keepCoreWorkerScript, prefetchImportModule } from "#lib/core";
 import { loadPreviewEditor } from "#lib/features/diagrams/sample-diagrams.ts";
 
 export async function prefetchAppCode(): Promise<void> {
@@ -10,6 +10,8 @@ export async function prefetchAppCode(): Promise<void> {
     preloadCode("/"),
     preloadCode("/d/[id]"),
     keepCoreWorkerScript(),
+    // `import.wasm` on the WebAssembly core, unless the browser asks to save data (CR-04.5).
+    prefetchImportModule(),
     loadPreviewEditor?.(),
   ]);
   // Marks the page once everything is loaded; the offline end-to-end tests wait for it.

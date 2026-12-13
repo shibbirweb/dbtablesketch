@@ -37,6 +37,40 @@ function requireWasmModules(): Plugin {
   };
 }
 
+/** The default module URL in `import.wasm`'s glue (wasm-bindgen `--target web`). */
+const importGlueDefaultUrl = "module_or_path = new URL('import_bg.wasm', import.meta.url);";
+
+/**
+ * Removes the default module URL from `import.wasm`'s glue in the worker bundles. The import
+ * worker gets the module compiled by the page (import-module-loading.ts), so the default would
+ * only make Vite emit a second copy of the module next to the workers. A glue without that line
+ * stops the build, so a new wasm-bindgen cannot bring the copy back unnoticed.
+ */
+function importGlueTakesModuleFromPage(): Plugin {
+  return {
+    name: "dbtablesketch-import-glue-takes-module-from-page",
+    apply: "build",
+    enforce: "pre",
+    transform(code, id) {
+      if (!id.startsWith(`${wasmModulesFolder}/import/import.js`)) {
+        return null;
+      }
+      if (!code.includes(importGlueDefaultUrl)) {
+        throw new Error(
+          `${id} no longer has the line ${importGlueDefaultUrl} that the build removes: update importGlueTakesModuleFromPage in vite.config.ts`,
+        );
+      }
+      return {
+        code: code.replace(
+          importGlueDefaultUrl,
+          "throw new Error('import.wasm comes from the page (import-module-loading.ts)');",
+        ),
+        map: null,
+      };
+    },
+  };
+}
+
 /**
  * The design preview (`features/design-preview/`, the sample diagram) is in every build until the
  * first stable release: off for the stable channel whatever the flag says, and off when
@@ -59,6 +93,9 @@ export default defineConfig({
       paths: { base: basePath as "" | `/${string}`, relative: false },
     }),
   ],
+  worker: {
+    plugins: () => [importGlueTakesModuleFromPage()],
+  },
   define: {
     __APP_VERSION__: JSON.stringify(appPackage.version),
     __APP_CHANNEL__: JSON.stringify(process.env.PUBLIC_APP_CHANNEL ?? "dev"),
