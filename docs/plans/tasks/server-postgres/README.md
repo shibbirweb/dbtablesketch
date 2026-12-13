@@ -94,7 +94,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - `CHANGELOG.md`: one Added line for SQLite by default, PostgreSQL 15 or later through `DBTABLESKETCH_DATABASE_URL`, the connect wait, migrations and the hidden password.
 - Local runs: nextest 0.9.152 on SQLite 120 passed; on the laptop's PostgreSQL 17 with a password in the URL 120 passed and 68 `postgres` record lines; the check on those two reports passes. `cargo test -p dbtablesketch-server` 120 passed; fmt, workspace clippy, `crate-licenses.ts` (225 crates), format:check, lint, `bun test scripts/ci` pass; `cargo clean` ran. `bun run typecheck` fails locally only on the missing `wasm-modules` build (not in this worktree; CI builds it).
 - Files: `.github/workflows/ci.yml`, `crates/dbtablesketch-server/tests/{common/test_database.rs, test_database.rs}`, `scripts/ci/{server-tests-on-both-databases.ts, server-tests-on-both-databases.test.ts, workflow-gates.test.ts}`, `CHANGELOG.md`.
-- CI: see the commit after this one's push (recorded below once read).
+- CI: `3c90407` (the part's code commit) passed all 32 check runs, CodeQL and the new `server tests (PostgreSQL 15)` among them (120 tests passed on PostgreSQL 15; `acceptance` printed `120 server tests passed on SQLite and on PostgreSQL, the database tests on each.` and SV-07 7 / 8 criteria tested and passed). This Handoff commit runs CI again. The pull request has its description and is ready for review.
 - Left: nothing in this plan. The adviser: `sync-required-checks.ts` for the new job, merge, tick SV-07.1 to SV-07.5, SV-07.7, SV-07.8 (SV-07.6 in SV-06's task, D2), fold.
 - Decisions: D1 to D6.
 - Open questions: none.
