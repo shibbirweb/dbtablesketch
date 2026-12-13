@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/server-postgres` (the only feature worktree) | 2026-12-13 |
 | Branch | `feat/server-postgres` from `origin/develop` at `e726600`; each part pulls it first | 2026-12-13 |
 | Commits | `<type>:[#269] summary` | 2026-12-13 |
-| Pull request | opened by the adviser as a draft with this plan (part 4 marks it ready) | 2026-12-13 |
+| Pull request | #735 (draft; part 4 marks it ready) | 2026-12-13 |
 | CI | every part | 2026-12-13 |
 | Issues | #269 (SV-07, the feature); part sub-issues #731 to #734 (label `part`) | 2026-12-13 |
 | Criteria | SV-07.1 to SV-07.5, SV-07.7, SV-07.8 (tests name them; the adviser ticks them at the fold); SV-07.6 in SV-06's task (D2) | 2026-12-13 |
