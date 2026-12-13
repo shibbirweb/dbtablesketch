@@ -257,6 +257,7 @@ Budgeted first attempts at 2,000 tables and 15% (dropped share, longest task):
 | 1 | 3.1%, none | 9.3%, none | 2.7%, none | passed |
 | 2 | 6.2%, none | 12.4%, none | 4.0%, none | passed |
 | 3 | 5.7%, none | 15.4%, 51 ms (second attempt 14.2%, 64 ms, one 104 ms frame with a 52 ms `Worker.onmessage` script) | 6.6%, none | failed (and PF-03.1, the known import near-flake: 1,031 ms) |
+| 4 (run 49055508248 on bea2897, docs only, same code) | 15.0%, none | 23.3%, 71 ms (second attempt also failed) | 16.6%, 62 ms (second attempt also failed) | failed |
 
 Traced measurement (not budgeted), same columns as M2:
 
@@ -285,7 +286,7 @@ the minimap, node 9 at 200 by 160, 55 against 52).
 ### What part 2 leaves open
 
 Neither Code step brings the 2,000-table 15% scenarios inside their budgets with margin: the
-lasso pan failed its first attempt in one of three runs, as before this task. The per-frame
+lasso pan failed in two of four runs with step 2's code, and the presentation pan in one. The per-frame
 cost is the main thread's `Layerize` and `Commit` after a document repaint on every pan frame
 (M5 step 1), not the viewport's transform. What repaints the document on each frame is the next
 thing to find (the blueprint grid's `background-position` on the container, the minimap's view

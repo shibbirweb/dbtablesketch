@@ -65,7 +65,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 - [x] Plan drafted 2026-12-13.
 - [x] Part 1 Measure (2026-12-13: five CI runs with traces; causes ranked in findings.md M4)
-- [ ] Part 2 Fix (blocked 2026-12-13: Code step 1 made 35% worse and was removed, D5; step 2 had no clear effect, D6; the lasso pan at 2,000 tables and 15% still missed in one of three runs; findings M5)
+- [ ] Part 2 Fix (blocked 2026-12-13: Code step 1 made 35% worse and was removed, D5; step 2 had no clear effect, D6; the 2,000-table pans at 15% still missed in two of four runs; findings M5)
 - [ ] Part 3 Prove the margin
 
 ## Decisions
@@ -85,7 +85,8 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
   (`nodesPerBatchWhileMoving = 40`, `currentBatchSize()` and the `isViewMoving` flag in
   `canvas/canvas-view.svelte`) is on the branch with no clear effect over three attempts (D6):
   attempts 1 and 2 passed, attempt 3 failed the lasso pan at 2,000 tables and 15% (15.4%
-  dropped and a 51 ms task, then 64 ms on its second attempt). No CHANGELOG line, since nothing
+  dropped and a 51 ms task, then 64 ms on its second attempt), and the docs commit bea2897 (same
+  code) failed the lasso (23.3%, 71 ms) and presentation (16.6%, 62 ms) pans on a slow runner. No CHANGELOG line, since nothing
   user-visible improved. Parity shards and every other job passed on both commits.
 - Measured (findings M5): with step 2, paint and compositing are still 39% of the lasso pan on
   the slow runners (`Layerize` 814 to 865 ms, `Commit` 327 to 382 ms, 27 to 30 tasks over
