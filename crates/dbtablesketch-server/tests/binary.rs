@@ -8,7 +8,9 @@ mod common;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, ExitStatus, Stdio};
+#[cfg(unix)]
+use std::process::ExitStatus;
+use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::time::{Duration, Instant};
 
@@ -25,6 +27,7 @@ const STARTUP_TIMEOUT: Duration = Duration::from_secs(30);
 const STARTUP_MESSAGE: &str = "listening";
 
 /// The start of the message the binary logs when a shutdown signal arrives.
+#[cfg(unix)]
 const SHUTDOWN_MESSAGE_START: &str = "shutting down";
 
 /// A port no one listens on right now: the system picks it for a listener that is closed at once,
