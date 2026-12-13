@@ -115,9 +115,11 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     every protocol type generated from Rust with `ts-rs` behind a
     `typescript` feature and checked in CI; 116 of 116 checks pass
     natively with none skipped): CR-03 has all 13 criteria ticked (it
-    stays In progress until the beta, as every feature does). Next: the
-    PF-01.5 margin at 2,000 tables (#694, planned as
-    `canvas-speed-margin`), then CR-04, then SV-01 onward. The writer
+    stays In progress until the beta, as every feature does). The
+    PF-01.5 margin task merged (#700 for #694: the grid and minimap stop
+    repainting on every pan frame; the 2,000-table 15% pans still miss on
+    the slowest runners, #694 stays open with the owner's options). Next:
+    CR-04 (#253, the core as WebAssembly), then SV-01 onward. The writer
     should refuse a document that breaks the schema as `writeDiagramFile`
     does. Owner points from #307 (adviser's defaults
     meanwhile): the DBML parser lives where code mode runs (D15); brotli
@@ -143,7 +145,19 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-13): nothing. CR-03's last task merged and folded
+- In flight (2026-12-13): nothing. #694's canvas speed task merged and
+  folded (#700, part issues #697, #698, #701 to #703 on Opus, #699
+  dropped; plan and findings M1 to M8 in `archive/canvas-speed-margin/`,
+  choices in its D1 to D15). Shipped: the blueprint grid on its own
+  translated layer and the minimap frame over its shapes (Commit per pan
+  down by half or more), CI traces and long frame scripts in the speed
+  tests, hidden source maps in `performance-results`. The 2,000-table
+  15% lasso and presentation pans still miss on the slowest runners
+  (about 17% to 20% dropped, tasks of 51 to 66 ms), so a missed first
+  attempt is re-run as before. Owner's choice on #694 (not blocking):
+  draw rectangles at 15% (PF-01.6), widen the 15% budgets with M5 to M8
+  as the measured reason, or one more traced part. Next: CR-04 (#253).
+- CR-03's last task merged and folded
   (#693 for #252, part issues #688 to #692 and #695, all on Opus; plan in
   `archive/rust-core-catalog-layout-types/`, choices in its D1 to D14:
   types re-split into three parts (D10), each generated file proven
@@ -151,9 +165,7 @@ in [HISTORY.md](HISTORY.md).
   envelope's generic messages and the request and event maps stay
   written over generated parts (D11), the core builds its events from
   the generated types (D12)). Rust is now the protocol's source of truth
-  (`09-core-interface.md`). Next: #694, the `performance` job failing on
-  about a quarter of first attempts (PF-01.5 at 2,000 tables, 15% zoom),
-  then CR-04.
+  (`09-core-interface.md`).
 - Export merged and folded (#686 for
   #252, part issues #683 to #685, all on Opus; plan in
   `archive/rust-core-export/`, choices in its D1 to D6: exporters always
@@ -653,64 +665,6 @@ in [HISTORY.md](HISTORY.md).
 
 Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 
-- 2026-12-11: The acceptance check's test results merged (#536, parts
-  on Opus, Sonnet, Opus; #514 closed) and the dialect criteria merged
-  (#540, parts on Opus, Opus, Sonnet; DB-04.1 to DB-08.1 ticked,
-  312 / 350); both plans archived. Schema issues EX-12 (#546) started in
-  a third worktree at the owner's request; the preview's extra
-  warnings and the Ubuntu 26.04 Chromium install are Next up 2 and 3.
-- 2026-12-11: #547 (the fold) merged. The Chromium jobs move to
-  `ubuntu-24.04` (#548), since Ubuntu 26.04's newest image fails
-  Playwright's system packages.
-- 2026-12-11: Schema issues merged (#546, parts on Opus; EX-12.1 to
-  EX-12.3 ticked, 315 / 350), the plan archived; the Chromium jobs on
-  Ubuntu 24.04 (#549). Two more tasks started in parallel worktrees at
-  the owner's request: hosted database dumps (#556, DB-03) and
-  performance budgets (#557, PF-03).
-- 2026-12-11: Hosted database dumps merged (#556, parts on Opus, Opus,
-  Sonnet; DB-03.1 ticked, 316 / 350), the plan archived. Performance
-  budgets part 1 passed (826 ms import against 1000 ms); part 2 runs.
-- 2026-12-11: GitHub sync checked (`sync.ts --dry-run`: 338 issues, no
-  drift). Fixed: SE-07 (Dropped) closed as not planned like TB-08 and
-  GR-08; CV-06 moved to Phase 2 and 0.3.0 (the Phase 1 import bullet
-  named it in passing, so the roadmap read it as Phase 1). The owner
-  keeps Definition of Done item 9: the 133 features with every
-  criterion ticked stay In Progress until `0.1.0-beta.1`, then one fold
-  marks them Accepted.
-- 2026-12-11: Performance budgets merged (#557, parts on Opus, Opus,
-  Sonnet; PF-03.1 and PF-03.2 ticked, 318 / 350), the plan archived;
-  CV-06 roadmap fix merged (#560). Three 0.1.0 tasks run in parallel:
-  #570, #571, #572.
-- 2026-12-11: Locate and search (#570) and the menu bar and left panel
-  (#571) merged; CV-08.1, CV-08.2, NV-07.1, NV-05.1, NV-05.2, NV-01.1
-  ticked (324 / 350); both plans archived. Running: #572, #577, #581,
-  #585.
-- 2026-12-11: Notes export and tooltips (#572) and arrange and undo (#577)
-  merged; SN-05.1, NV-06.1, SE-04.1, SE-10.1 ticked (328 / 350); both
-  plans archived. The theme (#581) and keyboard layouts (#585) are done
-  and merging; PF-01 (#591) runs.
-- 2026-12-11: The light and dark theme (#581) and keyboard layouts (#585)
-  merged; TH-01.1, TH-01.2, NV-09.2 ticked (331 / 350); both plans
-  archived. PF-01 (#591) runs.
-- 2026-12-11: Release workflows merged (#598, parts on Opus, Opus, Opus,
-  Sonnet; DR-04.1, DR-04.3, DR-04.4 ticked, 334 / 350); dry runs on
-  `develop` print `0.1.0-beta.1` and publish nothing. TH-04 (#604) is
-  planned and audited, waiting for PF-01 (#591).
-- 2026-12-11: Large diagram rendering merged (#591, five parts on Opus;
-  PF-01.1, PF-01.2, PF-01.3, PF-01.5 ticked, 338 / 350); the plan
-  archived. The owner asked for a single part session at a time again;
-  TH-04 (#604) parts 2 to 5 run next.
-- 2026-12-11: Keyboard and screen readers merged (#604, parts 2 to 4 on
-  Opus, part 5 on Sonnet; TH-04.1 to TH-04.5 ticked, 343 / 350); the plan
-  archived. `develop`'s performance job missed PF-01.4 and PF-01.5 at
-  2,000 tables at 15% on the two runs after #591 and passed on re-run
-  (near-misses, follow-up kept). CV-19 next.
-- 2026-12-11: Canvas pixel parity merged (#614, parts on Opus, part 5 on
-  Sonnet; CV-19.3, CO-12.4, RL-08.2 ticked, 346 / 352); the plan archived.
-  Part 6 was blocked with the cause of the 2,000 table pan near-misses
-  found; Q6 decided with the recommended option (D10): merged after one
-  re-run of the performance job, the fix is #617. CV-19.4 waits for the
-  owner on D7. #617 next.
 - 2026-12-12: A steady pan at 2,000 tables merged (#623 for #617, four
   parts on Opus; no new criteria, 346 / 352); the plan archived. Three
   performance runs on the head passed with no task over 50 ms and no
@@ -772,3 +726,15 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   CR-03.13 ticked, 365 / 537, so CR-03 has every criterion ticked; 116 of
   116 conformance checks pass natively; the plan archived. #694 (the
   PF-01.5 margin) next, then CR-04.
+- 2026-12-13: #694's canvas speed task merged (#700, part issues #697,
+  #698, #701 to #703 on Opus, #699 dropped; plan in
+  `archive/canvas-speed-margin/`, findings M1 to M8, choices in its D1 to
+  D15). The blueprint grid moves on its own layer and the minimap frame
+  sits over its shapes, so a pan no longer repaints the canvas for them
+  (Commit per pan down by half or more); the speed tests keep CI traces
+  and long frame scripts. Tried and dropped with numbers: a viewport
+  layer hint, smaller batches, Svelte Flow's culling off or stepped,
+  nodes placed with `left` and `top`. The 2,000-table 15% pans still miss
+  on the slowest runners; #694 stays open with the owner's options
+  (rectangles at 15%, wider 15% budgets, one more traced part). Next:
+  CR-04.
