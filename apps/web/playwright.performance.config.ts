@@ -33,7 +33,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `bun run build && bun run preview -- --port ${port} --strictPort`,
+    // Hidden source maps (#694): the scripts are byte for byte the shipped build (no map comment,
+    // the same file names); the maps are uploaded with performance-results, to read traces.
+    command: `bun run build --sourcemap hidden && bun run preview -- --port ${port} --strictPort`,
     url: `http://localhost:${port}${basePath}/`,
     env: { PUBLIC_BASE_PATH: basePath, PUBLIC_APP_CHANNEL: "dev" },
     reuseExistingServer: false,

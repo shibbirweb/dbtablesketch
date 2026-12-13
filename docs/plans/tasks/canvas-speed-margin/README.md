@@ -64,7 +64,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-13.
-- [ ] Part 1 Measure (in progress 2026-12-13: M1 in findings.md; measuring code pushed, five CI runs next)
+- [ ] Part 1 Measure (in progress 2026-12-13: M1 in findings.md; run 1 of 5 traced; source maps uploaded from run 2)
 - [ ] Part 2 Fix
 - [ ] Part 3 Prove the margin
 
@@ -72,16 +72,21 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 - D1 (2026-12-13, adviser): measure on CI before changing code, since the laptop does not run Playwright and the failures are about the CI runners' margin. Reason: a fix without a trace would guess.
 - D2 (2026-12-13, adviser): every part on Opus. Reason: canvas speed is subtle and must not change what the canvas shows.
+- D3 (2026-12-13, part 1): the performance build emits hidden source maps (`bun run build --sourcemap hidden` in `playwright.performance.config.ts`) and the `performance` job uploads them with `performance-results`. Reason: a local macOS build gives different chunk names than CI's (`3.Cj7zuI9C.js` against `3.DnRzk-_W.js`), so only CI's own maps can read its traces; hidden maps add no comment to the scripts and leave their names and bytes as shipped (checked locally: the same chunk names with and without).
+- D4 (2026-12-13, part 1): the trace comes from one more measurement after the budgeted attempts, on CI only, and no budget reads it. Reason: tracing with the sampling profiler slows the page (its start alone is a 160 to 320 ms task), so tracing a budgeted attempt would turn the measurement into the cause of misses.
 
 ## Handoff
 
 - Done: part 1 steps 1 and 2 (code): `findings.md` M1 (ten failed first attempts mined); the
   speed tests print every long frame's scripts grouped by invoker and place, and on CI measure
-  each 2,000-table scenario at 15% once more with a saved browser trace (not budgeted).
-- Left: part 1 steps 2 (five CI runs), 3 (read the traces) and 4 (ranked causes); then parts 2
-  and 3.
-- Decisions: D1, D2.
+  each 2,000-table scenario at 15% once more with a saved browser trace (not budgeted, D4); the
+  performance build's hidden source maps are uploaded with the traces (D3). Run 49046285150
+  (head d3725c4) passed every check, performance too, and its traces are read.
+- Left: part 1 steps 2 (four more CI runs), 3 (read the traces) and 4 (ranked causes); then
+  parts 2 and 3.
+- Decisions: D1 to D4.
 - Files: this folder, `apps/web/tests/performance/canvas-speed-pages.ts`,
-  `apps/web/tests/performance/canvas-speed.spec.ts`.
+  `apps/web/tests/performance/canvas-speed.spec.ts`, `apps/web/playwright.performance.config.ts`,
+  `.github/workflows/ci.yml` (performance-results path).
 - Pull request: #700 (draft).
 - Open questions: none.

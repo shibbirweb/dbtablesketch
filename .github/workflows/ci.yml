@@ -360,7 +360,10 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: performance-results
-          path: apps/web/test-results/
+          # The build's hidden source maps too, to read the saved traces' scripts (#694).
+          path: |
+            apps/web/test-results/
+            apps/web/build/_app/immutable/**/*.map
           retention-days: 1
       # The JUnit report for the acceptance job; its file name marks it as the performance suite.
       - if: always() && needs.changes.outputs.canvas == 'true'
