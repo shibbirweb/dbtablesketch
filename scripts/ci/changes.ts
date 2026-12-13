@@ -31,6 +31,18 @@ const rustInputPatterns = [
   /^scripts\/ci\/(install-wasm-bindgen|wasm-bindgen-version)\.ts$/,
 ];
 
+// What the app's WebAssembly modules are built from (`bun run build:wasm`, CR-04.2): the crates
+// in them and the build. Every app build needs the modules, so these also run the JavaScript
+// jobs and the site's build. The core harness is not in the modules.
+const wasmModulePatterns = [
+  /^crates\/dbtablesketch-(core|wasm)\//,
+  /^Cargo\.(toml|lock)$/,
+  /^rust-toolchain\.toml$/,
+  /^\.cargo\//,
+  /^scripts\/build-wasm\.ts$/,
+  /^scripts\/ci\/(install-wasm-bindgen|wasm-bindgen-version)\.ts$/,
+];
+
 // Files no JavaScript or TypeScript tool reads: hand-written docs and the license.
 const notJsPatterns = [/\.md$/, /^LICENSE$/];
 
@@ -78,12 +90,16 @@ export function areasFor(files: string[]): Areas {
   }
   const isRust = (file: string) => rustPatterns.some((pattern) => pattern.test(file));
   const isNotJs = (file: string) => notJsPatterns.some((pattern) => pattern.test(file));
+  const isWasmModuleInput = (file: string) =>
+    !isNotJs(file) && wasmModulePatterns.some((pattern) => pattern.test(file));
   return {
     rust: files.some(
       (file) => isRust(file) || rustInputPatterns.some((pattern) => pattern.test(file)),
     ),
-    js: files.some((file) => !isRust(file) && !isNotJs(file)),
-    website: files.some((file) => websitePatterns.some((pattern) => pattern.test(file))),
+    js: files.some((file) => (!isRust(file) && !isNotJs(file)) || isWasmModuleInput(file)),
+    website: files.some(
+      (file) => websitePatterns.some((pattern) => pattern.test(file)) || isWasmModuleInput(file),
+    ),
     canvas: files.some((file) => canvasPatterns.some((pattern) => pattern.test(file))),
   };
 }

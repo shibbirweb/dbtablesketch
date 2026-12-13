@@ -15,6 +15,9 @@ const workflowsFolder = join(repositoryRoot, ".github", "workflows");
 const ciWorkflow = readWorkflows(workflowsFolder).find(([file]) => file === "ci.yml")?.[1] as
   (Workflow & { jobs: Record<string, { steps?: { if?: string; run?: string }[] }> }) | undefined;
 const rustSteps = ciWorkflow?.jobs.rust?.steps ?? [];
+type WorkflowStep = { if?: string; run?: string; uses?: string; with?: Record<string, unknown> };
+const jobOf = (jobName: string) =>
+  ciWorkflow?.jobs[jobName] as { needs?: string[]; steps?: WorkflowStep[] } | undefined;
 const readRepositoryFile = (path: string) => readFileSync(join(repositoryRoot, path), "utf8");
 
 /** The index of the Ubuntu step of the Rust job whose command includes `command`, or -1. */
@@ -99,5 +102,52 @@ describe("WebAssembly build in CI", () => {
     ]) {
       expect(areasFor([file]).rust, file).toBe(true);
     }
+  });
+
+  test("CR-04.2 the wasm job builds the modules into the app once and every job that builds the app takes them", () => {
+    const wasmSteps = jobOf("wasm")?.steps ?? [];
+    const runs = wasmSteps.map((step) => step.run ?? "");
+    expect(runs.some((run) => run.includes("bun scripts/ci/install-wasm-bindgen.ts"))).toBe(true);
+    expect(runs.some((run) => run.includes("bun run build:wasm"))).toBe(true);
+    const upload = wasmSteps.find((step) =>
+      (step.uses ?? "").startsWith("actions/upload-artifact"),
+    );
+    expect(upload?.with).toMatchObject({
+      name: "wasm-modules",
+      path: "apps/web/src/lib/core/wasm-modules/",
+    });
+    for (const [jobName, buildCommand] of [
+      ["js", "bun run check"],
+      ["e2e", "bun run test:e2e"],
+      ["performance", "bun run test:performance"],
+    ] as const) {
+      const job = jobOf(jobName);
+      expect(job?.needs, jobName).toContain("wasm");
+      const steps = job?.steps ?? [];
+      const downloadIndex = steps.findIndex(
+        (step) =>
+          (step.uses ?? "").startsWith("actions/download-artifact") &&
+          step.with?.name === "wasm-modules" &&
+          step.with.path === "apps/web/src/lib/core/wasm-modules",
+      );
+      const buildIndex = steps.findIndex((step) => (step.run ?? "").includes(buildCommand));
+      expect(downloadIndex, jobName).toBeGreaterThanOrEqual(0);
+      expect(buildIndex, jobName).toBeGreaterThan(downloadIndex);
+    }
+  });
+
+  test("CR-04.2 changes to what the modules are built from run the app's jobs and the site build", () => {
+    for (const file of [
+      "crates/dbtablesketch-core/src/lib.rs",
+      "crates/dbtablesketch-wasm/src/lib.rs",
+      "Cargo.lock",
+      "rust-toolchain.toml",
+      "scripts/build-wasm.ts",
+    ]) {
+      expect(areasFor([file]).js, file).toBe(true);
+      expect(areasFor([file]).website, file).toBe(true);
+    }
+    expect(areasFor(["crates/dbtablesketch-wasm/README.md"]).js).toBe(false);
+    expect(areasFor(["crates/dbtablesketch-core-harness/src/main.rs"]).js).toBe(false);
   });
 });

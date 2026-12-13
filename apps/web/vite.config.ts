@@ -1,13 +1,13 @@
 // The app build. SvelteKit runs in single-page mode (11-ui-architecture.md, Technology): no
 // server rendering and one fallback page for client-side routes. The base path comes from the
 // build: `/dbtablesketch/app` on GitHub Pages (PUBLIC_BASE_PATH), empty in server mode.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import adapter from "@sveltejs/adapter-static";
 import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
 const appPackage = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as {
   version: string;
@@ -15,6 +15,27 @@ const appPackage = JSON.parse(readFileSync(new URL("./package.json", import.meta
 const uiFolder = fileURLToPath(new URL("../../packages/ui/src", import.meta.url));
 const uiLibrary = `${uiFolder}/lib`;
 const basePath = process.env.PUBLIC_BASE_PATH ?? "";
+const wasmModulesFolder = fileURLToPath(new URL("./src/lib/core/wasm-modules", import.meta.url));
+
+/**
+ * Stops a build that lacks the core's WebAssembly modules (wasm-core-worker.ts imports them):
+ * they are built from Rust, not committed, so a build needs `bun run build:wasm` first.
+ */
+function requireWasmModules(): Plugin {
+  return {
+    name: "dbtablesketch-require-wasm-modules",
+    apply: "build",
+    buildStart() {
+      for (const moduleFile of ["core/core.js", "import/import.js"]) {
+        if (!existsSync(`${wasmModulesFolder}/${moduleFile}`)) {
+          throw new Error(
+            `${wasmModulesFolder}/${moduleFile} is missing: build the core's WebAssembly modules first with bun run build:wasm (crates/dbtablesketch-wasm/README.md)`,
+          );
+        }
+      }
+    },
+  };
+}
 
 /**
  * The design preview (`features/design-preview/`, the sample diagram) is in every build until the
@@ -30,6 +51,7 @@ function hasDesignPreview(): boolean {
 
 export default defineConfig({
   plugins: [
+    requireWasmModules(),
     tailwindcss(),
     sveltekit({
       adapter: adapter({ fallback: "index.html" }),

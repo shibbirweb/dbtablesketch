@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "bunx --bun vite dev",
     "build": "bunx --bun vite build",
+    "build:wasm": "bun ../../scripts/build-wasm.ts --out src/lib/core/wasm-modules",
     "preview": "bunx --bun vite preview",
     "typecheck": "bunx --bun svelte-kit sync && bunx --bun svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test:e2e": "bun ../../scripts/run-exclusive.ts bunx playwright test",

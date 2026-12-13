@@ -70,6 +70,38 @@ and `import/import_bg.wasm` with `import/import.js` and `import/import.d.ts`.
 
 CI runs the same steps in the Ubuntu `rust` job.
 
+## In the app
+
+The app imports both modules from `apps/web/src/lib/core/wasm-modules/`
+(not committed), so build them there before the app is type-checked
+(`bun run check`) or built:
+
+```
+cd apps/web
+WASM_BINDGEN=<path to the CLI> bun run build:wasm
+cd ../.. && cargo clean
+```
+
+A build without them stops with that instruction. In CI the `wasm` job
+builds them once and the `js`, `e2e` and `performance` jobs download them
+(the `wasm-modules` artifact); the website build builds them itself.
+
+The app's default core is still the TypeScript core. Load the app with
+`?core=wasm` (for example `/dbtablesketch/app/?core=wasm`) to run the Rust
+core instead: `startCoreWorker` then starts `wasm-core-worker.ts`, which
+loads `core.wasm` with `instantiateStreaming` (through the glue's init, by
+`new URL(..., import.meta.url)`, which Vite turns into a content-hashed
+file under the base path) and `import.wasm` on the first import. The choice
+is read once per page load and holds across the app's own navigations. That
+worker always starts from its built URL, never from the script the app keeps
+for offline starts, since a Blob URL worker cannot resolve the relative
+`.wasm` URLs.
+
+`wasm-core.ts` adapts `WasmCore` to the worker's messages (the bytes beside
+the JSON, one job slice per event loop turn) and runs each parse through an
+`ImportParserHost` (`import-parser-host.ts`), which runs `import.wasm` in
+the same worker for now.
+
 The `wasm-release` profile (root `Cargo.toml`) inherits `release` with
 `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"` and
 `strip = true`. `wasm-bindgen` warns that `strip` removes the

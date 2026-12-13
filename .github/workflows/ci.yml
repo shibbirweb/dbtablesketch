@@ -142,8 +142,43 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
 
-  js:
+  # The core's WebAssembly modules for every job that builds or type-checks the app (CR-04.2):
+  # built once with the pinned toolchain and the checksum-checked wasm-bindgen CLI, then passed
+  # to those jobs as the wasm-modules artifact, into the folder the app imports them from.
+  wasm:
     needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - if: needs.changes.outputs.js != 'true'
+        run: echo "No JavaScript or TypeScript changes, no app to build the modules for."
+      - if: needs.changes.outputs.js == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.js == 'true'
+        name: Install the pinned toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - if: needs.changes.outputs.js == 'true'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - if: needs.changes.outputs.js == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - if: needs.changes.outputs.js == 'true'
+        name: Install the pinned wasm-bindgen CLI, sha256 checked (CR-04.1)
+        run: bun scripts/ci/install-wasm-bindgen.ts "$RUNNER_TEMP/wasm-bindgen"
+      - if: needs.changes.outputs.js == 'true'
+        name: Build core.wasm and import.wasm for the app
+        working-directory: apps/web
+        run: bun run build:wasm
+      - if: needs.changes.outputs.js == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wasm-modules
+          path: apps/web/src/lib/core/wasm-modules/
+          retention-days: 1
+          if-no-files-found: error
+
+  js:
+    needs: [changes, wasm]
     runs-on: ubuntu-latest
     steps:
       - if: needs.changes.outputs.js != 'true'
@@ -156,6 +191,12 @@ jobs:
           bun-version-file: package.json
       - if: needs.changes.outputs.js == 'true'
         run: bun install --frozen-lockfile
+      - if: needs.changes.outputs.js == 'true'
+        name: The core's WebAssembly modules from the wasm job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wasm-modules
+          path: apps/web/src/lib/core/wasm-modules
       - if: needs.changes.outputs.js == 'true'
         name: Prettier, ESLint and TypeScript
         run: bun run check
@@ -291,7 +332,7 @@ jobs:
   # every other test (the app project) three, which keeps each job near 3 minutes.
   e2e:
     name: e2e (${{ matrix.project }} ${{ matrix.shard }})
-    needs: changes
+    needs: [changes, wasm]
     strategy:
       fail-fast: false
       matrix:
@@ -318,6 +359,12 @@ jobs:
           node-version-file: .nvmrc
       - if: needs.changes.outputs.js == 'true'
         run: bun install --frozen-lockfile
+      - if: needs.changes.outputs.js == 'true'
+        name: The core's WebAssembly modules from the wasm job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wasm-modules
+          path: apps/web/src/lib/core/wasm-modules
       - if: needs.changes.outputs.js == 'true'
         name: Install Chromium for Playwright
         working-directory: apps/web
@@ -346,7 +393,7 @@ jobs:
   # tables, against the budgets in performance-budgets.json, on every change to the canvas;
   # Playwright tracing off.
   performance:
-    needs: changes
+    needs: [changes, wasm]
     # ubuntu-24.04, not ubuntu-latest (26.04): Playwright's --with-deps fonts are missing there (#548).
     runs-on: ubuntu-24.04
     steps:
@@ -364,6 +411,12 @@ jobs:
           node-version-file: .nvmrc
       - if: needs.changes.outputs.canvas == 'true'
         run: bun install --frozen-lockfile
+      - if: needs.changes.outputs.canvas == 'true'
+        name: The core's WebAssembly modules from the wasm job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wasm-modules
+          path: apps/web/src/lib/core/wasm-modules
       - if: needs.changes.outputs.canvas == 'true'
         name: Install Chromium for Playwright
         working-directory: apps/web
@@ -446,7 +499,7 @@ jobs:
 
   passed:
     if: always()
-    needs: [changes, rust, js, docs, pr, version, acceptance, roadmap, e2e, performance, sql]
+    needs: [changes, rust, wasm, js, docs, pr, version, acceptance, roadmap, e2e, performance, sql]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
