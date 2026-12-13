@@ -158,4 +158,28 @@ describe("WebAssembly build in CI", () => {
     expect(areasFor(["crates/dbtablesketch-wasm/README.md"]).js).toBe(false);
     expect(areasFor(["crates/dbtablesketch-core-harness/src/main.rs"]).js).toBe(false);
   });
+
+  test("CR-04.12 changes to what the modules are built from run the speed checks, since the app's core runs from them", () => {
+    for (const file of [
+      "crates/dbtablesketch-core/src/lib.rs",
+      "crates/dbtablesketch-wasm/src/lib.rs",
+      "Cargo.lock",
+      "rust-toolchain.toml",
+      "scripts/build-wasm.ts",
+    ]) {
+      expect(areasFor([file]).canvas, file).toBe(true);
+    }
+    expect(areasFor(["crates/dbtablesketch-wasm/README.md"]).canvas).toBe(false);
+    expect(areasFor(["crates/dbtablesketch-core-harness/src/main.rs"]).canvas).toBe(false);
+  });
+
+  test("CR-04.12 the js job builds the app with hidden source maps and checks the TypeScript core is not in it", () => {
+    const runs = (jobOf("js")?.steps ?? []).map((step) => step.run ?? "");
+    const buildIndex = runs.findIndex((run) => run.includes("vite build --sourcemap hidden"));
+    const checkIndex = runs.findIndex((run) =>
+      run.includes("bun scripts/ci/typescript-core-not-in-build.ts"),
+    );
+    expect(buildIndex).toBeGreaterThanOrEqual(0);
+    expect(checkIndex).toBeGreaterThan(buildIndex);
+  });
 });

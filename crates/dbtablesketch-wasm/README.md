@@ -92,15 +92,24 @@ A build without them stops with that instruction. In CI the `wasm` job
 builds them once and the `js`, `e2e` and `performance` jobs download them
 (the `wasm-modules` artifact); the website build builds them itself.
 
-The app's default core is still the TypeScript core. Load the app with
-`?core=wasm` (for example `/dbtablesketch/app/?core=wasm`) to run the Rust
-core instead: `startCoreWorker` then starts `wasm-core-worker.ts`, which
-loads `core.wasm` with `instantiateStreaming` (through the glue's init, by
-`new URL(..., import.meta.url)`, which Vite turns into a content-hashed
-file under the base path). The choice is read once per page load and holds
-across the app's own navigations. That worker always starts from its built
-URL, never from the script the app keeps for offline starts, since a Blob
-URL worker cannot resolve the relative `.wasm` URLs.
+The app runs the Rust core: `startCoreWorker` starts `wasm-core-worker.ts`
+(the TypeScript core stays in tests only, as the reference, and a CI check
+reads the build's source maps to prove it is not in the app,
+`scripts/ci/typescript-core-not-in-build.ts`). The page loads `core.wasm`
+by `new URL(..., import.meta.url)` (which Vite turns into
+`core_bg.<hash>.wasm` under `_app/immutable/assets/`), compiles it once with
+`WebAssembly.compileStreaming` when the app prefetches its code after start
+or when the first core worker starts, keeps the `WebAssembly.Module` and
+posts it to every core worker (`{ kind: "core-module" }`, a message outside
+the protocol, `core-module-loading.ts`), which instantiates it through the
+glue's init. So neither worker fetches a `.wasm` file: both start from the
+scripts the app keeps as Blob URLs for offline starts
+(`core-worker-script.ts`, PG-10.2) once it has them.
+
+`stats` answers `wasm_memory_bytes: 0` from the core itself, which cannot
+read its memory; the worker's adapter (`wasm-core.ts`) fills it with
+`WasmCore.memoryBytes()` plus the import worker's memory, which the import
+worker sends with each parse step (CR-04.11).
 
 `import.wasm` runs in an import worker of its own (`import-worker.ts`),
 which the page starts next to each WebAssembly core worker and connects to
@@ -115,7 +124,7 @@ to every import worker, which instantiates it with the glue's `initSync`;
 an import that arrives first asks the page for the module and waits for
 the same load (`import-module-loading.ts`). The module is referenced only
 from the page's bundle (`import_bg.<hash>.wasm` under `_app/immutable/assets/`):
-the worker build drops the glue's default URL (`vite.config.ts`), so Vite
+the worker build drops both glues' default URLs (`vite.config.ts`), so Vite
 emits no second copy next to the workers.
 
 `wasm-core.ts` adapts `WasmCore` to the worker's messages (the bytes beside

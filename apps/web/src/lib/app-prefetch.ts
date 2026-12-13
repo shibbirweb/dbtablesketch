@@ -2,15 +2,17 @@
 // has loaded every Phase 1 feature still works. A reload offline needs install (PG-18).
 import { preloadCode } from "$app/navigation";
 
-import { keepCoreWorkerScript, prefetchImportModule } from "#lib/core";
+import { keepWorkerScripts, prefetchCoreModule, prefetchImportModule } from "#lib/core";
 import { loadPreviewEditor } from "#lib/features/diagrams/sample-diagrams.ts";
 
 export async function prefetchAppCode(): Promise<void> {
   await Promise.allSettled([
     preloadCode("/"),
     preloadCode("/d/[id]"),
-    keepCoreWorkerScript(),
-    // `import.wasm` on the WebAssembly core, unless the browser asks to save data (CR-04.5).
+    // Both workers' scripts and `core.wasm`, so a diagram opens with the network gone.
+    keepWorkerScripts(),
+    prefetchCoreModule(),
+    // `import.wasm`, unless the browser asks to save data (CR-04.5).
     prefetchImportModule(),
     loadPreviewEditor?.(),
   ]);

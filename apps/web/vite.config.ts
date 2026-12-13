@@ -37,33 +37,41 @@ function requireWasmModules(): Plugin {
   };
 }
 
-/** The default module URL in `import.wasm`'s glue (wasm-bindgen `--target web`). */
-const importGlueDefaultUrl = "module_or_path = new URL('import_bg.wasm', import.meta.url);";
+/** Each glue's default module URL (wasm-bindgen `--target web`), by the glue it is in. */
+const glueDefaultUrls = {
+  "core/core.js": "module_or_path = new URL('core_bg.wasm', import.meta.url);",
+  "import/import.js": "module_or_path = new URL('import_bg.wasm', import.meta.url);",
+};
 
 /**
- * Removes the default module URL from `import.wasm`'s glue in the worker bundles. The import
- * worker gets the module compiled by the page (import-module-loading.ts), so the default would
- * only make Vite emit a second copy of the module next to the workers. A glue without that line
+ * Removes the default module URL from both glues in the worker bundles. The page compiles both
+ * modules and posts them to the workers (core-module-loading.ts, import-module-loading.ts), so a
+ * default would only make Vite emit a second copy of a module next to the workers, and a worker
+ * started from its kept Blob URL script (PG-10.2) could not resolve it. A glue without that line
  * stops the build, so a new wasm-bindgen cannot bring the copy back unnoticed.
  */
-function importGlueTakesModuleFromPage(): Plugin {
+function glueTakesModuleFromPage(): Plugin {
   return {
-    name: "dbtablesketch-import-glue-takes-module-from-page",
+    name: "dbtablesketch-glue-takes-module-from-page",
     apply: "build",
     enforce: "pre",
     transform(code, id) {
-      if (!id.startsWith(`${wasmModulesFolder}/import/import.js`)) {
+      const glue = Object.entries(glueDefaultUrls).find(([glueFile]) =>
+        id.startsWith(`${wasmModulesFolder}/${glueFile}`),
+      );
+      if (glue === undefined) {
         return null;
       }
-      if (!code.includes(importGlueDefaultUrl)) {
+      const [, defaultUrl] = glue;
+      if (!code.includes(defaultUrl)) {
         throw new Error(
-          `${id} no longer has the line ${importGlueDefaultUrl} that the build removes: update importGlueTakesModuleFromPage in vite.config.ts`,
+          `${id} no longer has the line ${defaultUrl} that the build removes: update glueTakesModuleFromPage in vite.config.ts`,
         );
       }
       return {
         code: code.replace(
-          importGlueDefaultUrl,
-          "throw new Error('import.wasm comes from the page (import-module-loading.ts)');",
+          defaultUrl,
+          "throw new Error('The WebAssembly module comes from the page (core-module-loading.ts)');",
         ),
         map: null,
       };
@@ -94,7 +102,7 @@ export default defineConfig({
     }),
   ],
   worker: {
-    plugins: () => [importGlueTakesModuleFromPage()],
+    plugins: () => [glueTakesModuleFromPage()],
   },
   define: {
     __APP_VERSION__: JSON.stringify(appPackage.version),

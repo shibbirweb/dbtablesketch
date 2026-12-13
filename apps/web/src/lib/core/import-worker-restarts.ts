@@ -19,7 +19,7 @@ import {
 } from "./import-parser-host";
 import {
   serveImportModule,
-  type ImportModuleLoader,
+  type CompiledModuleLoader,
   type ImportModuleMessage,
   type ImportWorkerOnPage,
 } from "./import-module-loading";
@@ -54,7 +54,7 @@ export type WatchdogTimers = {
 
 export type ImportWorkerKeeperOptions = {
   startImportWorker: () => ImportWorkerHandle;
-  importModule: ImportModuleLoader;
+  importModule: CompiledModuleLoader;
   /** Sends the core worker the port of a new import worker (moving the port). */
   connectCoreWorker: (connection: ImportWorkerConnection, transfer: Transferable[]) => void;
   timeLimitMilliseconds?: () => number;

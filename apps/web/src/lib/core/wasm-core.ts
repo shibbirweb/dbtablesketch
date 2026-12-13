@@ -116,13 +116,38 @@ export type WasmCoreOptions = {
   core: WasmCoreInstance;
   importParserHost: ImportParserHost;
   scheduleTurn: ScheduleTurn;
+  /**
+   * The WebAssembly memory the core uses now, in bytes: `core.wasm`'s linear memory and the
+   * import worker's (CR-04.11). `stats` answers with it as `wasm_memory_bytes`, since the core
+   * itself cannot read its memory (it is pure, CR-03.11). Left out, `stats` keeps the core's 0.
+   */
+  memoryBytes?: () => number;
 };
+
+/** A `stats` answer with `wasm_memory_bytes` set; any other message as it is. */
+export function withWasmMemory(
+  message: CoreMessage,
+  statsRequestId: number,
+  memoryBytes: number,
+): CoreMessage {
+  if (
+    "event" in message ||
+    message.id !== statsRequestId ||
+    !message.ok ||
+    message.result === null ||
+    typeof message.result !== "object"
+  ) {
+    return message;
+  }
+  return { ...message, result: { ...message.result, wasm_memory_bytes: memoryBytes } };
+}
 
 /** The Rust core from `core.wasm` as a CoreHandler. */
 export function createWasmCore({
   core,
   importParserHost,
   scheduleTurn,
+  memoryBytes,
 }: WasmCoreOptions): CoreHandler {
   let post: (message: CoreMessage) => void = () => {};
   let isTurnScheduled = false;
@@ -193,10 +218,21 @@ export function createWasmCore({
   return (message: RequestMessage, postMessage) => {
     post = postMessage;
     const incoming = takeIncomingBytes(message);
-    postAll(
-      readOutgoing(core.handleMessage(incoming.messageJson, incoming.bytes, incoming.byteLengths)),
-    );
     const requestId = (message as { id?: unknown } | null)?.id;
+    const outgoing = readOutgoing(
+      core.handleMessage(incoming.messageJson, incoming.bytes, incoming.byteLengths),
+    );
+    const isStats =
+      memoryBytes !== undefined &&
+      typeof requestId === "number" &&
+      (message as { type?: unknown } | null)?.type === "stats";
+    postAll(
+      isStats
+        ? outgoing.map((outgoingMessage) =>
+            withWasmMemory(outgoingMessage, requestId, memoryBytes()),
+          )
+        : outgoing,
+    );
     startParses(typeof requestId === "number" ? requestId : -1, incoming.bytes);
     scheduleWork();
   };

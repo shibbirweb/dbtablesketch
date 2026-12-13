@@ -66,8 +66,9 @@ function startPageNode(buildFolder: string, firstLoadScripts: string[]): string 
     throw new Error(`${appEntry} has no route for "/" in its dictionary`);
   }
   const nodesFolder = join(buildFolder, immutableFolder, "nodes");
-  const nodeFile = readdirSync(nodesFolder).find((fileName) =>
-    fileName.startsWith(`${startRoute[1]}.`),
+  // `.js` only: a build with source maps has the node's `.js.map` beside it.
+  const nodeFile = readdirSync(nodesFolder).find(
+    (fileName) => fileName.startsWith(`${startRoute[1]}.`) && fileName.endsWith(".js"),
   );
   if (nodeFile === undefined) {
     throw new Error(`The start page's node ${startRoute[1]} is missing from ${nodesFolder}`);

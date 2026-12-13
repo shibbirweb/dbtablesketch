@@ -33,7 +33,8 @@ const rustInputPatterns = [
 
 // What the app's WebAssembly modules are built from (`bun run build:wasm`, CR-04.2): the crates
 // in them and the build. Every app build needs the modules, so these also run the JavaScript
-// jobs and the site's build. The core harness is not in the modules.
+// jobs and the site's build, and the app's core runs from them, so the speed checks too. The
+// core harness is not in the modules.
 const wasmModulePatterns = [
   /^crates\/dbtablesketch-(core|wasm)\//,
   /^Cargo\.(toml|lock)$/,
@@ -100,7 +101,9 @@ export function areasFor(files: string[]): Areas {
     website: files.some(
       (file) => websitePatterns.some((pattern) => pattern.test(file)) || isWasmModuleInput(file),
     ),
-    canvas: files.some((file) => canvasPatterns.some((pattern) => pattern.test(file))),
+    canvas: files.some(
+      (file) => canvasPatterns.some((pattern) => pattern.test(file)) || isWasmModuleInput(file),
+    ),
   };
 }
 

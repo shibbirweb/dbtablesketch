@@ -3,6 +3,7 @@
 // (or, under Save-Data, only when an import asks for it), keeps the compiled WebAssembly.Module
 // and posts it to every import worker, so a restarted worker (part 6) gets it without a fetch.
 // An import worker that has a parse before the module asks the page for it and waits.
+// `core.wasm` is loaded and kept by the same CompiledModuleLoader (core-module-loading.ts).
 
 /** What the page sends an import worker. */
 export type ImportModuleMessage =
@@ -21,7 +22,8 @@ export function isImportModuleWanted(message: unknown): message is ImportModuleW
   );
 }
 
-export type ImportModuleLoader = {
+/** A WebAssembly module the page compiles once and keeps for every worker that runs it. */
+export type CompiledModuleLoader = {
   /**
    * Fetches and compiles the module on the first call; every later call, and every call while it
    * loads, gets the same load (one fetch, never two). A failed load is tried again next call.
@@ -31,9 +33,9 @@ export type ImportModuleLoader = {
   onLoaded(listener: (module: WebAssembly.Module) => void): () => void;
 };
 
-export function importModuleLoader(
+export function compiledModuleLoader(
   compileModule: () => Promise<WebAssembly.Module>,
-): ImportModuleLoader {
+): CompiledModuleLoader {
   let loading: Promise<WebAssembly.Module> | null = null;
   let loadedModule: WebAssembly.Module | null = null;
   const loadedListeners = new Set<(module: WebAssembly.Module) => void>();
@@ -64,19 +66,28 @@ export function importModuleLoader(
   };
 }
 
-/**
- * Fetches the module at low priority (where the browser supports `priority`) and compiles it
- * while it streams in.
- */
-export async function compileImportModule(
+/** Fetches a module with `requestOptions` and compiles it while it streams in. */
+export async function compileModule(
   moduleUrl: URL,
+  requestOptions: RequestInit = {},
   fetchModule: typeof fetch = fetch,
 ): Promise<WebAssembly.Module> {
-  const response = fetchModule(moduleUrl, { priority: "low" });
+  const response = fetchModule(moduleUrl, requestOptions);
   if (typeof WebAssembly.compileStreaming === "function") {
     return WebAssembly.compileStreaming(response);
   }
   return WebAssembly.compile(await (await response).arrayBuffer());
+}
+
+/**
+ * Fetches the import module at low priority (where the browser supports `priority`) and
+ * compiles it while it streams in.
+ */
+export function compileImportModule(
+  moduleUrl: URL,
+  fetchModule: typeof fetch = fetch,
+): Promise<WebAssembly.Module> {
+  return compileModule(moduleUrl, { priority: "low" }, fetchModule);
 }
 
 /** Whether the browser asks to save data (`navigator.connection` exists only in Chromium). */
@@ -99,7 +110,7 @@ export type ImportWorkerOnPage = Pick<
  */
 export function serveImportModule(
   importWorker: ImportWorkerOnPage,
-  loader: ImportModuleLoader,
+  loader: CompiledModuleLoader,
 ): () => void {
   const post = (message: ImportModuleMessage) => importWorker.postMessage(message);
   const stopHearing = loader.onLoaded((module) => post({ kind: "module", module }));

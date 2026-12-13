@@ -1,6 +1,6 @@
-// When `import.wasm` loads on the WebAssembly core (`?core=wasm`): not before the editor has
-// rendered, once at low priority when the app is idle, only when an import starts under
-// Save-Data (CR-04.5), and an import started before it is ready waits for it (CR-04.6).
+// When `import.wasm` loads: not before the editor has rendered, once at low priority when the app
+// is idle, only when an import starts under Save-Data (CR-04.5), and an import started before it
+// is ready waits for it (CR-04.6).
 import { expect, test, type Page } from "@playwright/test";
 
 import { tableCount } from "./canvas-behavior-pages";

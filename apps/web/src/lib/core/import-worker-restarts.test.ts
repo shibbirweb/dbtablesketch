@@ -4,7 +4,7 @@
 import { describe, expect, test } from "vitest";
 
 import type { ImportWorkerConnection, ImportWorkerReport } from "./import-parser-host";
-import { importModuleLoader, type ImportModuleMessage } from "./import-module-loading";
+import { compiledModuleLoader, type ImportModuleMessage } from "./import-module-loading";
 import {
   IMPORT_TIME_LIMIT_MILLISECONDS,
   importTimeLimitMilliseconds,
@@ -77,7 +77,7 @@ function manualTimers() {
 async function loadedModule() {
   let compiles = 0;
   const module = {} as WebAssembly.Module;
-  const loader = importModuleLoader(() => {
+  const loader = compiledModuleLoader(() => {
     compiles += 1;
     return Promise.resolve(module);
   });
@@ -93,7 +93,7 @@ function keptWorkers(options: { timeLimit?: number } = {}) {
     workers,
     connections,
     clock,
-    start(loader: ReturnType<typeof importModuleLoader>) {
+    start(loader: ReturnType<typeof compiledModuleLoader>) {
       return keepImportWorker({
         startImportWorker: () => {
           const worker = new FakeImportWorker();

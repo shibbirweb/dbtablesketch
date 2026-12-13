@@ -1,4 +1,4 @@
-// Shared steps for the WebAssembly core's end-to-end tests (`?core=wasm`, CR-04): opening a
+// Shared steps for the WebAssembly core's end-to-end tests (CR-04, the app's core): opening a
 // diagram on it, importing SQL and watching the `.wasm` requests.
 import { expect, type Page, type Response } from "@playwright/test";
 
@@ -19,9 +19,9 @@ CREATE TABLE gift_card_uses (
 `;
 
 /**
- * A module's URL: under the base path, with Vite's content hash in its file name. The worker
- * bundle names it `core_bg-<hash>.wasm`, the page's bundle (where `import.wasm` loads from, D16)
- * `import_bg.<hash>.wasm`.
+ * A module's URL: under the base path, with Vite's content hash in its file name. The page loads
+ * both modules (D16, D22), so SvelteKit names them `<name>_bg.<hash>.wasm`; a worker bundle
+ * would name one `<name>_bg-<hash>.wasm`.
  */
 export function moduleUrlPattern(moduleName: "core" | "import"): RegExp {
   return new RegExp(`${basePath}/_app/immutable/.*/${moduleName}_bg[.-][A-Za-z0-9_-]{6,}\\.wasm$`);
@@ -49,11 +49,11 @@ export async function expectModuleLoaded(wasmResponses: Response[], moduleName: 
   expect(await moduleResponse?.headerValue("content-type")).toBe("application/wasm");
 }
 
-/** Opens the online shop's file from the start page loaded with the WebAssembly core. */
+/** Opens the online shop's file from the start page. */
 export async function openOnlineShopOnWasmCore(page: Page) {
   const { text, diagram } = readFixture("online-shop");
   await withoutFileSystemAccess(page);
-  await page.goto(`${basePath}/?core=wasm`);
+  await page.goto(`${basePath}/`);
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Open file" }).click();
   await (

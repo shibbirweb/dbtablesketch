@@ -1,4 +1,4 @@
-// Import recovery on the WebAssembly core (`?core=wasm`): a statement that overflows the stack in
+// Import recovery on the WebAssembly core: a statement that overflows the stack in
 // `import.wasm` is reported as a failed statement while the rest imports, on a fresh instance
 // from the kept module (CR-04.7), and an import past the import worker's time limit is stopped
 // with a message (CR-04.8). Either way the next import works without reloading the page.

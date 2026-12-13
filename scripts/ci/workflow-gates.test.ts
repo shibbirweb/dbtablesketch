@@ -111,7 +111,7 @@ describe("ci.yml", () => {
       rust: true,
       js: true,
       website: true,
-      canvas: false,
+      canvas: true,
     });
     expect(areasFor(["crates/dbtablesketch-core-harness/src/main.rs"])).toEqual({
       rust: true,

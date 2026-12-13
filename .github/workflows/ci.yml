@@ -196,11 +196,15 @@ jobs:
       - if: needs.changes.outputs.js == 'true'
         name: Script tests
         run: bun run test
+      # Hidden source maps leave the JavaScript as it is; the next check reads them.
       - if: needs.changes.outputs.js == 'true'
         name: Bundle size against its budget (PF-03.1)
         run: |
-          (cd apps/web && bunx --bun vite build)
+          (cd apps/web && bunx --bun vite build --sourcemap hidden)
           bun scripts/bundle-size.ts
+      - if: needs.changes.outputs.js == 'true'
+        name: The TypeScript core is not in the app build (CR-04.12)
+        run: bun scripts/ci/typescript-core-not-in-build.ts
       - if: needs.changes.outputs.js == 'true'
         name: Dependency licenses
         run: bun scripts/ci/licenses.ts

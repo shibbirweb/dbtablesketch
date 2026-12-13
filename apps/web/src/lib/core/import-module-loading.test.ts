@@ -5,7 +5,7 @@ import { describe, expect, test } from "vitest";
 
 import {
   compileImportModule,
-  importModuleLoader,
+  compiledModuleLoader,
   importModuleReceiver,
   isSaveDataOn,
   serveImportModule,
@@ -60,7 +60,7 @@ function fakeImportWorker() {
 describe("import module loader", () => {
   test("CR-04.6 loads asked for while the module loads share one fetch", async () => {
     const held = heldCompile();
-    const loader = importModuleLoader(held.compile);
+    const loader = compiledModuleLoader(held.compile);
     const first = loader.load();
     const second = loader.load();
     expect(held.compiles).toHaveLength(1);
@@ -75,7 +75,7 @@ describe("import module loader", () => {
 
   test("a failed load is tried again on the next call", async () => {
     const held = heldCompile();
-    const loader = importModuleLoader(held.compile);
+    const loader = compiledModuleLoader(held.compile);
     const first = loader.load();
     held.compiles[0]?.reject(new Error("offline"));
     await expect(first).rejects.toThrow("offline");
@@ -89,7 +89,7 @@ describe("import module loader", () => {
 
   test("listeners hear the module when it loads, and at once when it already has", async () => {
     const module = await WebAssembly.compile(emptyModuleBytes);
-    const loader = importModuleLoader(() => Promise.resolve(module));
+    const loader = compiledModuleLoader(() => Promise.resolve(module));
     const heard: WebAssembly.Module[] = [];
     loader.onLoaded((loadedModule) => heard.push(loadedModule));
     await loader.load();
@@ -129,7 +129,7 @@ describe("Save-Data", () => {
 describe("serving the module to an import worker", () => {
   test("CR-04.5 the module loaded at idle is posted to every import worker, old or new", async () => {
     const module = await WebAssembly.compile(emptyModuleBytes);
-    const loader = importModuleLoader(() => Promise.resolve(module));
+    const loader = compiledModuleLoader(() => Promise.resolve(module));
     const earlier = fakeImportWorker();
     serveImportModule(earlier.importWorker, loader);
     expect(earlier.posted).toEqual([]);
@@ -143,7 +143,7 @@ describe("serving the module to an import worker", () => {
 
   test("CR-04.6 a worker that wants the module before it loads starts the one load and gets it", async () => {
     const held = heldCompile();
-    const loader = importModuleLoader(held.compile);
+    const loader = compiledModuleLoader(held.compile);
     const first = fakeImportWorker();
     const second = fakeImportWorker();
     serveImportModule(first.importWorker, loader);
@@ -160,7 +160,7 @@ describe("serving the module to an import worker", () => {
   });
 
   test("a load that fails is reported to the worker that wanted it", async () => {
-    const loader = importModuleLoader(() => Promise.reject(new Error("offline")));
+    const loader = compiledModuleLoader(() => Promise.reject(new Error("offline")));
     const worker = fakeImportWorker();
     serveImportModule(worker.importWorker, loader);
     worker.send({ kind: "module-wanted" });
@@ -170,7 +170,7 @@ describe("serving the module to an import worker", () => {
 
   test("a worker no longer served hears nothing more", async () => {
     const module = await WebAssembly.compile(emptyModuleBytes);
-    const loader = importModuleLoader(() => Promise.resolve(module));
+    const loader = compiledModuleLoader(() => Promise.resolve(module));
     const worker = fakeImportWorker();
     const stopServing = serveImportModule(worker.importWorker, loader);
     stopServing();

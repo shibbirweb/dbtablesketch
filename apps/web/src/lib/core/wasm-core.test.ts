@@ -4,8 +4,6 @@ import { describe, expect, test } from "vitest";
 
 import type { CoreMessage, RequestMessage } from "@dbtablesketch/core-protocol";
 
-import { coreChoiceFrom } from "./start-core-worker";
-
 import type { ImportParseRequest, ImportParseStep, ImportParserHost } from "./import-parser-host";
 import {
   createWasmCore,
@@ -205,7 +203,7 @@ function request(id: number, type: string, payload: Record<string, unknown> = {}
   return { v: 1, id, type, payload };
 }
 
-function startAdapter() {
+function startAdapter(memoryBytes?: () => number) {
   const core = new FakeWasmCore();
   const { host, parses } = fakeHost();
   const turns = manualTurns();
@@ -214,6 +212,7 @@ function startAdapter() {
     core,
     importParserHost: host,
     scheduleTurn: turns.scheduleTurn,
+    memoryBytes,
   });
   const send = (message: RequestMessage) => handler(message, (sent) => posted.push(sent));
   return { core, parses, turns, posted, send };
@@ -393,12 +392,28 @@ describe("requests before the core loads", () => {
   });
 });
 
-describe("the core switch", () => {
-  test("CR-04.2 core=wasm in the query string chooses the WebAssembly core, anything else the TypeScript core", () => {
-    expect(coreChoiceFrom("?core=wasm")).toBe("wasm");
-    expect(coreChoiceFrom("?route=%2Fd%2Fblog&core=wasm")).toBe("wasm");
-    expect(coreChoiceFrom("")).toBe("typescript");
-    expect(coreChoiceFrom("?core=ts")).toBe("typescript");
-    expect(coreChoiceFrom("?core=WASM")).toBe("typescript");
+describe("WebAssembly memory in stats", () => {
+  test("CR-04.11 stats answers with the memory both modules use now, and no other answer changes", () => {
+    let memoryBytes = 1_114_112;
+    const { posted, send } = startAdapter(() => memoryBytes);
+
+    send(request(1, "stats"));
+    memoryBytes = 2_228_224;
+    send(request(2, "stats"));
+    send(request(3, "hello"));
+
+    expect(posted).toEqual([
+      response(1, { type: "stats", wasm_memory_bytes: 1_114_112 }),
+      response(2, { type: "stats", wasm_memory_bytes: 2_228_224 }),
+      response(3, { type: "hello" }),
+    ]);
+  });
+
+  test("CR-04.11 without a memory reader stats keeps the core's own answer", () => {
+    const { posted, send } = startAdapter();
+
+    send(request(1, "stats"));
+
+    expect(posted).toEqual([response(1, { type: "stats" })]);
   });
 });

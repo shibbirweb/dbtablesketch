@@ -1,16 +1,20 @@
-// The core as the app runs it: in a real Web Worker, started by startCoreWorker and reached only
-// through CoreClient and messages (09-core-interface.md, Pieces).
+// The TypeScript core in a real Web Worker (core-worker.ts), reached only through CoreClient and
+// messages (09-core-interface.md, Pieces). The app runs the Rust core (wasm-core-worker.test.ts);
+// the TypeScript core stays in tests as the reference (CR-04.4, CR-04.12).
 import { describe, expect, test } from "vitest";
 
 import { conformanceChecks, runConformance } from "@dbtablesketch/core-protocol/conformance";
 import newerBlogFile from "../../../../../packages/file-format/fixtures/newer/blog-version-6.dbts.json?raw";
 
-import { CoreRequestError } from "./core-client";
-import { startCoreWorker } from "./start-core-worker";
+import { CoreClient, CoreRequestError } from "./core-client";
 import { workerTransport } from "./worker-transport";
 
 function startWorker(): Worker {
   return new Worker(new URL("./core-worker.ts", import.meta.url), { type: "module" });
+}
+
+function startTypeScriptCoreClient(): CoreClient {
+  return new CoreClient(workerTransport(startWorker()));
 }
 
 describe("core in a Web Worker", () => {
@@ -35,7 +39,7 @@ describe("core in a Web Worker", () => {
   }, 30_000);
 
   test("CR-02.1 file bytes move to the worker and the saved file comes back as bytes", async () => {
-    const client = startCoreWorker();
+    const client = startTypeScriptCoreClient();
     const hello = await client.request("hello", { client_version: "test" });
     expect(hello.core).toBe("ts");
     await client.request("new", { name: "Shop", dialect: "mysql" });
@@ -50,7 +54,7 @@ describe("core in a Web Worker", () => {
   });
 
   test("CR-02.1 a diagram open read-only refuses apply, undo, redo and serialize with unsupported, and stays viewable", async () => {
-    const client = startCoreWorker();
+    const client = startTypeScriptCoreClient();
     const opened = await client.request("open", {
       bytes: new TextEncoder().encode(newerBlogFile).buffer as ArrayBuffer,
     });
@@ -80,7 +84,7 @@ describe("core in a Web Worker", () => {
   });
 
   test("closing the client fails requests still waiting with cancelled", async () => {
-    const client = startCoreWorker();
+    const client = startTypeScriptCoreClient();
     const waiting = client.request("hello", { client_version: "test" });
     client.close();
     await expect(waiting).rejects.toMatchObject({ code: "cancelled" });

@@ -5,7 +5,8 @@
 // the port and posts it the compiled module (import-module-loading.ts); it instantiates the
 // module as soon as it arrives, so the first import does not wait. A parse that arrives first
 // asks the page for the module and waits for it (CR-04.6). It reports each slice to the page and
-// a crash of `import.wasm` (CR-04.7, CR-04.8); the page then replaces it.
+// a crash of `import.wasm` (CR-04.7, CR-04.8); the page then replaces it. Each step it sends the
+// core worker carries the instance's memory, for the memory panel (CR-04.11).
 import {
   inWorkerImportParserHost,
   messageChannelTurns,
@@ -23,8 +24,16 @@ const importModule = importModuleReceiver(() => {
   self.postMessage({ kind: "module-wanted" } satisfies ImportModuleWanted);
 });
 
+/** The instance's memory, once the module is instantiated (CR-04.11). */
+let importMemory: WebAssembly.Memory | null = null;
+
+/** Instantiates the module the first time; the glue keeps the instance after that. */
+function instantiate(module: WebAssembly.Module) {
+  importMemory = initSync({ module }).memory;
+}
+
 async function loadImportParser(): Promise<typeof WasmImportParser> {
-  initSync({ module: await importModule.wait() });
+  instantiate(await importModule.wait());
   return WasmImportParser;
 }
 
@@ -40,10 +49,15 @@ const importParserHost = inWorkerImportParserHost(loadImportParser, messageChann
 self.addEventListener("message", (event: MessageEvent<ImportModuleMessage>) => {
   const message = event.data;
   if (message.kind === "connect") {
-    serveImportParses(message.port, importParserHost, reportToPage);
+    serveImportParses(
+      message.port,
+      importParserHost,
+      reportToPage,
+      () => importMemory?.buffer.byteLength ?? 0,
+    );
   } else if (message.kind === "module") {
     importModule.receive(message.module);
-    initSync({ module: message.module });
+    instantiate(message.module);
   } else if (message.kind === "module-failed") {
     importModule.receiveFailure(message.message);
   }

@@ -81,6 +81,21 @@ describe("bundleSizes", () => {
     );
   });
 
+  test("PF-03.1 a build with source maps measures the same scripts, never a map", () => {
+    const withMaps = Object.fromEntries(
+      Object.entries(fakeBuild).flatMap(([builtPath, text]) =>
+        builtPath.endsWith(".js")
+          ? [
+              [builtPath, text],
+              [`${builtPath}.map`, '{"version":3,"sources":[],"mappings":""}'],
+            ]
+          : [[builtPath, text]],
+      ),
+    );
+    const sizes = bundleSizes(writeBuild("with-maps", withMaps));
+    expect(sizes).toEqual(bundleSizes(writeBuild("without-maps", fakeBuild)));
+  });
+
   test("PF-03.1 a build whose app entry has no start route fails loudly", () => {
     const buildFolder = writeBuild("no-start-route", {
       ...fakeBuild,

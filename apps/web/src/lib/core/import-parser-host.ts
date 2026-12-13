@@ -270,8 +270,16 @@ export type ImportWorkerRequest =
     }
   | { kind: "stop"; parseId: number };
 
-/** What the import worker sends back: each step of a parse, the JSON text untouched. */
-export type ImportWorkerStep = { kind: "step"; parseId: number; step: ImportParseStep };
+/**
+ * What the import worker sends back: each step of a parse, the JSON text untouched, with the
+ * import module's linear memory after it (CR-04.11).
+ */
+export type ImportWorkerStep = {
+  kind: "step";
+  parseId: number;
+  step: ImportParseStep;
+  memoryBytes: number;
+};
 
 /**
  * What the import worker tells the page (import-worker-restarts.ts): a slice starts, no parse
@@ -331,6 +339,11 @@ export type ImportWorkerParserHost = ImportParserHost & {
    * `importWorkerParserHost`).
    */
   connect(port: MessagePort, previousWorkerStop?: ImportWorkerStop): void;
+  /**
+   * The import worker's WebAssembly memory as it last reported it with a step (CR-04.11); 0
+   * before its first step and after it was replaced.
+   */
+  importMemoryBytes(): number;
 };
 
 /** A parse the host has sent and not yet heard end. */
@@ -395,6 +408,7 @@ export function parseAfterWorkerStop(
 export function importWorkerParserHost(): ImportWorkerParserHost {
   let connectedPort: MessagePort | null = null;
   let nextParseId = 1;
+  let lastImportMemoryBytes = 0;
   const sentParses = new Map<number, SentParse>();
   const waitingRequests: ImportWorkerRequest[] = [];
 
@@ -407,7 +421,10 @@ export function importWorkerParserHost(): ImportWorkerParserHost {
   };
 
   const hearStep = (event: MessageEvent<ImportWorkerStep>) => {
-    const { parseId, step } = event.data;
+    const { parseId, step, memoryBytes } = event.data;
+    if (typeof memoryBytes === "number") {
+      lastImportMemoryBytes = memoryBytes;
+    }
     const sentParse = sentParses.get(parseId);
     if (!sentParse) {
       return;
@@ -437,6 +454,8 @@ export function importWorkerParserHost(): ImportWorkerParserHost {
       if (connectedPort) {
         // Steps still on their way from the stopped worker are dropped with its port.
         connectedPort.onmessage = null;
+        // The new worker's module is a fresh instance.
+        lastImportMemoryBytes = 0;
       }
       connectedPort = port;
       port.onmessage = hearStep;
@@ -446,6 +465,9 @@ export function importWorkerParserHost(): ImportWorkerParserHost {
       if (previousWorkerStop) {
         recoverParses(previousWorkerStop);
       }
+    },
+    importMemoryBytes() {
+      return lastImportMemoryBytes;
     },
     parse(parseRequest, bytes, onStep) {
       const parseId = nextParseId;
@@ -467,12 +489,14 @@ export function importWorkerParserHost(): ImportWorkerParserHost {
  * The import worker's side of the port: runs each parse the core worker sends on `host` and
  * sends back every step, until the parse ends or the core worker stops it. `report` tells the
  * page when no parse runs any more and when `import.wasm` crashed (that parse's steps end there:
- * the page restarts the worker and the core worker sends it again).
+ * the page restarts the worker and the core worker sends it again). Each step carries
+ * `readMemoryBytes()`, the import module's memory then.
  */
 export function serveImportParses(
   port: MessagePort,
   host: InWorkerImportParserHost,
   report: (report: ImportWorkerReport) => void = () => {},
+  readMemoryBytes: () => number = () => 0,
 ): void {
   const runningParses = new Map<number, RunningImportParse>();
   const forget = (parseId: number) => {
@@ -504,11 +528,21 @@ export function serveImportParses(
       }
       if (step.kind !== "working") {
         hasEnded = true;
-        port.postMessage({ kind: "step", parseId, step } satisfies ImportWorkerStep);
+        port.postMessage({
+          kind: "step",
+          parseId,
+          step,
+          memoryBytes: readMemoryBytes(),
+        } satisfies ImportWorkerStep);
         forget(parseId);
         return;
       }
-      port.postMessage({ kind: "step", parseId, step } satisfies ImportWorkerStep);
+      port.postMessage({
+        kind: "step",
+        parseId,
+        step,
+        memoryBytes: readMemoryBytes(),
+      } satisfies ImportWorkerStep);
     });
     if (!hasEnded) {
       runningParses.set(parseId, runningParse);

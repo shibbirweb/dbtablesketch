@@ -1,6 +1,7 @@
 // The temporary TypeScript core (09-core-interface.md, Temporary TypeScript core; decision D14).
-// It speaks the same messages as the Rust WASM core that replaces it, runs in a Web Worker
-// (../core-worker.ts) and is proven by the shared conformance suite (CR-05). Built small and
+// It speaks the same messages as the Rust WASM core that replaced it in the app, runs in a Web
+// Worker (../core-worker.ts) in tests only, as the reference the Rust core is compared with
+// (CR-04.4, CR-04.12), and is proven by the shared conformance suite (CR-05). Built small and
 // plain: it is replaced, not maintained long term.
 import {
   PROTOCOL_VERSION,
