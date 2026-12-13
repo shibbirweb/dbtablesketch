@@ -4,16 +4,20 @@ use axum::Router;
 use axum::extract::{OriginalUri, State};
 use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
 use axum::http::{StatusCode, Uri};
-use axum::response::{IntoResponse, Response};
+use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::get;
 
 use crate::assets::{AppFile, INDEX_FILE, cache_control_for, content_type_for};
 use crate::error::AppError;
+use crate::features::health::health_routes;
 use crate::state::AppState;
 
 /// The folder of the app's built scripts, styles and modules: a missing file here is a 404, never
 /// the app's page (SV-01.2).
 const APP_FILES_FOLDER: &str = "_app/";
+
+/// The first-run page every page path leads to while no user exists (SV-01.8, SV-03.1).
+pub const SETUP_PAGE_PATH: &str = "/setup";
 
 /// The answer to a page path on a server built without the app (decision D8).
 pub const APP_NOT_BUILT_MESSAGE: &str =
@@ -29,7 +33,9 @@ pub fn app_routes() -> Router<AppState> {
 
 /// The API, nested at `/api`: any path no endpoint takes answers 404 `not_found` (SV-01.2).
 pub fn api_routes() -> Router<AppState> {
-    Router::new().fallback(unknown_api_path)
+    Router::new()
+        .merge(health_routes())
+        .fallback(unknown_api_path)
 }
 
 async fn unknown_api_path(OriginalUri(original_uri): OriginalUri) -> AppError {
@@ -48,12 +54,21 @@ async fn serve_app_path(State(state): State<AppState>, uri: Uri) -> Response {
     if path.starts_with(APP_FILES_FOLDER) {
         return (StatusCode::NOT_FOUND, "Not found").into_response();
     }
-    serve_page(&state)
+    serve_page(&state, path).await
 }
 
 /// The app's page, which runs its own router in the browser. The one place that decides what a
-/// page path answers.
-fn serve_page(state: &AppState) -> Response {
+/// page path answers: a redirect to `/setup` while no user exists (except `/setup` itself), the
+/// `internal` error when that cannot be read, else `index.html`.
+async fn serve_page(state: &AppState, path: &str) -> Response {
+    let is_setup_page = path == SETUP_PAGE_PATH.trim_start_matches('/');
+    if !is_setup_page {
+        match state.setup.has_any_user().await {
+            Ok(true) => {}
+            Ok(false) => return Redirect::to(SETUP_PAGE_PATH).into_response(),
+            Err(error) => return error.into_response(),
+        }
+    }
     match state.assets.file(INDEX_FILE) {
         Some(file) => file_response(INDEX_FILE, file),
         None => (StatusCode::SERVICE_UNAVAILABLE, APP_NOT_BUILT_MESSAGE).into_response(),

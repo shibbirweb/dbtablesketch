@@ -14,6 +14,8 @@ use tower_http::set_header::SetResponseHeaderLayer;
 pub mod assets;
 pub mod config;
 pub mod error;
+pub mod features;
+pub mod infrastructure;
 pub mod logging;
 pub mod routes;
 pub mod state;

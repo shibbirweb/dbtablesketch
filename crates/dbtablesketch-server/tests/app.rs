@@ -18,8 +18,7 @@ use http_body_util::BodyExt;
 use serde_json::Value;
 use tower::ServiceExt;
 
-/// Text only the fixture's `index.html` holds.
-const INDEX_MARKER: &str = "<title>Fixture app page</title>";
+use common::{FakeHealthCheck, FakeSetupState, INDEX_MARKER};
 
 const SCRIPT_PATH: &str = "/_app/immutable/entry/start.abc123.js";
 const MODULE_PATH: &str = "/_app/immutable/assets/core_bg.abc123.wasm";
@@ -195,6 +194,10 @@ async fn files_are_compressed_with_gzip_or_brotli_when_asked() {
 async fn a_server_built_without_the_app_answers_pages_503() {
     let no_app_state = || AppState {
         assets: Arc::new(NoAppBuild),
+        health: Arc::new(FakeHealthCheck {
+            database_answers: true,
+        }),
+        setup: Arc::new(FakeSetupState::WithUser),
     };
 
     for path in ["/", "/d/some-id"] {
