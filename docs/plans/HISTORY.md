@@ -1407,3 +1407,61 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
 - 2026-12-10: #541 merged. Dependabot pull requests never get CodeQL's
   required checks; the owner chose to redo them as our own pull
   requests, starting with #491 (setup-node 7.2.0).
+- 2026-12-11: The acceptance check's test results merged (#536, parts
+  on Opus, Sonnet, Opus; #514 closed) and the dialect criteria merged
+  (#540, parts on Opus, Opus, Sonnet; DB-04.1 to DB-08.1 ticked,
+  312 / 350); both plans archived. Schema issues EX-12 (#546) started in
+  a third worktree at the owner's request; the preview's extra
+  warnings and the Ubuntu 26.04 Chromium install are Next up 2 and 3.
+- 2026-12-11: #547 (the fold) merged. The Chromium jobs move to
+  `ubuntu-24.04` (#548), since Ubuntu 26.04's newest image fails
+  Playwright's system packages.
+- 2026-12-11: Schema issues merged (#546, parts on Opus; EX-12.1 to
+  EX-12.3 ticked, 315 / 350), the plan archived; the Chromium jobs on
+  Ubuntu 24.04 (#549). Two more tasks started in parallel worktrees at
+  the owner's request: hosted database dumps (#556, DB-03) and
+  performance budgets (#557, PF-03).
+- 2026-12-11: Hosted database dumps merged (#556, parts on Opus, Opus,
+  Sonnet; DB-03.1 ticked, 316 / 350), the plan archived. Performance
+  budgets part 1 passed (826 ms import against 1000 ms); part 2 runs.
+- 2026-12-11: GitHub sync checked (`sync.ts --dry-run`: 338 issues, no
+  drift). Fixed: SE-07 (Dropped) closed as not planned like TB-08 and
+  GR-08; CV-06 moved to Phase 2 and 0.3.0 (the Phase 1 import bullet
+  named it in passing, so the roadmap read it as Phase 1). The owner
+  keeps Definition of Done item 9: the 133 features with every
+  criterion ticked stay In Progress until `0.1.0-beta.1`, then one fold
+  marks them Accepted.
+- 2026-12-11: Performance budgets merged (#557, parts on Opus, Opus,
+  Sonnet; PF-03.1 and PF-03.2 ticked, 318 / 350), the plan archived;
+  CV-06 roadmap fix merged (#560). Three 0.1.0 tasks run in parallel:
+  #570, #571, #572.
+- 2026-12-11: Locate and search (#570) and the menu bar and left panel
+  (#571) merged; CV-08.1, CV-08.2, NV-07.1, NV-05.1, NV-05.2, NV-01.1
+  ticked (324 / 350); both plans archived. Running: #572, #577, #581,
+  #585.
+- 2026-12-11: Notes export and tooltips (#572) and arrange and undo (#577)
+  merged; SN-05.1, NV-06.1, SE-04.1, SE-10.1 ticked (328 / 350); both
+  plans archived. The theme (#581) and keyboard layouts (#585) are done
+  and merging; PF-01 (#591) runs.
+- 2026-12-11: The light and dark theme (#581) and keyboard layouts (#585)
+  merged; TH-01.1, TH-01.2, NV-09.2 ticked (331 / 350); both plans
+  archived. PF-01 (#591) runs.
+- 2026-12-11: Release workflows merged (#598, parts on Opus, Opus, Opus,
+  Sonnet; DR-04.1, DR-04.3, DR-04.4 ticked, 334 / 350); dry runs on
+  `develop` print `0.1.0-beta.1` and publish nothing. TH-04 (#604) is
+  planned and audited, waiting for PF-01 (#591).
+- 2026-12-11: Large diagram rendering merged (#591, five parts on Opus;
+  PF-01.1, PF-01.2, PF-01.3, PF-01.5 ticked, 338 / 350); the plan
+  archived. The owner asked for a single part session at a time again;
+  TH-04 (#604) parts 2 to 5 run next.
+- 2026-12-11: Keyboard and screen readers merged (#604, parts 2 to 4 on
+  Opus, part 5 on Sonnet; TH-04.1 to TH-04.5 ticked, 343 / 350); the plan
+  archived. `develop`'s performance job missed PF-01.4 and PF-01.5 at
+  2,000 tables at 15% on the two runs after #591 and passed on re-run
+  (near-misses, follow-up kept). CV-19 next.
+- 2026-12-11: Canvas pixel parity merged (#614, parts on Opus, part 5 on
+  Sonnet; CV-19.3, CO-12.4, RL-08.2 ticked, 346 / 352); the plan archived.
+  Part 6 was blocked with the cause of the 2,000 table pan near-misses
+  found; Q6 decided with the recommended option (D10): merged after one
+  re-run of the performance job, the fix is #617. CV-19.4 waits for the
+  owner on D7. #617 next.

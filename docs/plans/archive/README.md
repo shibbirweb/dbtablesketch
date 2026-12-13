@@ -48,3 +48,4 @@ start.
 | [rust-core-import](rust-core-import/README.md) | #681 | CR-03.5, CR-03.6, CR-03.12 (107 of 116 conformance checks pass natively) |
 | [rust-core-export](rust-core-export/README.md) | #686 | CR-03.7, CR-03.8 (114 of 116 conformance checks pass natively) |
 | [rust-core-catalog-layout-types](rust-core-catalog-layout-types/README.md) | #693 | CR-03.3, CR-03.10, CR-03.13 (116 of 116 conformance checks pass natively; CR-03 complete) |
+| [canvas-speed-margin](canvas-speed-margin/README.md) | #700 | none ticked (PF-01.5 kept passing on re-runs; the grid and minimap repaints removed; the 15% margin at 2,000 tables left to the owner on #694) |
