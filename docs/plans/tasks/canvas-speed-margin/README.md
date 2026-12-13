@@ -65,7 +65,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 - [x] Plan drafted 2026-12-13.
 - [x] Part 1 Measure (2026-12-13: five CI runs with traces; causes ranked in findings.md M4)
-- [ ] Part 2 Fix (in progress: Code step 1 measured and removed, D5; step 2 on CI)
+- [ ] Part 2 Fix (blocked 2026-12-13: Code step 1 made 35% worse and was removed, D5; step 2 had no clear effect, D6; the lasso pan at 2,000 tables and 15% still missed in one of three runs; findings M5)
 - [ ] Part 3 Prove the margin
 
 ## Decisions
@@ -74,41 +74,40 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D2 (2026-12-13, adviser): every part on Opus. Reason: canvas speed is subtle and must not change what the canvas shows.
 - D3 (2026-12-13, part 1): the performance build emits hidden source maps (`bun run build --sourcemap hidden` in `playwright.performance.config.ts`) and the `performance` job uploads them with `performance-results`. Reason: a local macOS build gives different chunk names than CI's (`3.Cj7zuI9C.js` against `3.DnRzk-_W.js`), so only CI's own maps can read its traces; hidden maps add no comment to the scripts and leave their names and bytes as shipped (checked locally: the same chunk names with and without).
 - D4 (2026-12-13, part 1): the trace comes from one more measurement after the budgeted attempts, on CI only, and no budget reads it. Reason: tracing with the sampling profiler slows the page (its start alone is a 160 to 320 ms task), so tracing a budgeted attempt would turn the measurement into the cause of misses.
-
 - D5 (2026-12-13, part 2): the layer hint of Code step 1 (`will-change: transform` on the viewport while the view pans) is removed after two CI attempts. Reason: it failed the 35% presentation pan on both (24% to 31% dropped, long frames rastering the promoted layer off the main thread) and left the main thread's per-frame `Layerize` as it was (findings M5); the view-moving flag stays for Code step 2.
+- D6 (2026-12-13, part 2): Code step 2 (`nodesPerBatchWhileMoving = 40` while the view pans) stays on the branch for now, without a CHANGELOG line. Reason: three CI attempts show no clear effect (findings M5) and no harm (every other job green); the adviser keeps it or removes it with the next plan. It can show the drawing progress label during a pan that adds more than 40 tables.
 
 ## Handoff
 
-- Done: part 1. `findings.md` M1 (ten failed first attempts mined), M2 (five CI runs on this
-  branch: 49046285150 and 49047364175 attempts 1 to 4, every job passed, two second attempts;
-  each with traces of the three 2,000-table scenarios at 15%), M3 (every task over 30 ms by
-  cause) and M4 (the ranked causes). The speed tests print every long frame's scripts grouped by
-  invoker and place, and on CI measure each 2,000-table scenario at 15% once more with a saved
-  trace (not budgeted, D4); the performance build's hidden source maps are uploaded with
-  `performance-results` (D3). No canvas code changed.
-- Ranked causes (M4): C1 full-document paint and compositing on every pan frame (20% to 37% of
-  the frame budget on slower runners; leads most tasks over 30 ms); C2 mount bursts of up to 150
-  tables in one frame (`nodesPerBatch`, `canvas/canvas-view.svelte:158`; style 22 to 35 ms in one
-  task, the longest pan and lasso tasks); C3 major garbage collection (52 to 92 ms single tasks,
-  two of five presentation traces); C4 hit testing (4% to 7%) and C5 the core's answers (2% to
-  3%) are not for part 2.
-- For part 2: C1, `will-change: transform` on `.svelte-flow__viewport` only while the view moves
-  (styled from `canvas/canvas-view.svelte`), and check the minimap
-  (`canvas-ui/canvas-minimap.svelte:48`, `backdrop-blur`, repaints every frame); C2, a smaller
-  `nodesPerBatch` during a gesture (for example 40 to 50, 150 at rest). Keep the still canvas
-  identical for the parity tests.
-- Measuring: push, then `gh run rerun <run> --job <performance job id>` for more runs. Per
-  attempt: the job log (`gh run view --job <id> --log`) and the attempt's own
-  `performance-results` artifact by id (`gh api repos/shibbirweb/dbtablesketch/actions/runs/<run>/artifacts`,
-  then `.../actions/artifacts/<id>/zip`; every attempt keeps its own). Traces are in
-  `test-results/*/2000-tables-15-<scenario>-traced.trace.json`, maps in `build/`. The reading
-  scripts are in `~/prefetch/dbtablesketch/canvas-speed-margin/scripts/` (`read-trace.ts <trace>
-  <build folder>`, `summarize-run.sh <label>`, `fetch-attempt.sh <label> <job> <artifact>`,
-  `mine-logs.ts`), not committed.
-- Left: parts 2 and 3.
-- Decisions: D1 to D4.
-- Files: this folder, `apps/web/tests/performance/canvas-speed-pages.ts`,
-  `apps/web/tests/performance/canvas-speed.spec.ts`, `apps/web/playwright.performance.config.ts`,
-  `.github/workflows/ci.yml` (performance-results path).
+- Blocked: part 2. Neither Code step works as planned. Step 1 (the viewport layer hint, b3e3b63)
+  failed the 35% presentation pan on two attempts (24% to 31% dropped) and left the main
+  thread's `Layerize` unchanged, so it was removed (D5, 48e83ce). Step 2
+  (`nodesPerBatchWhileMoving = 40`, `currentBatchSize()` and the `isViewMoving` flag in
+  `canvas/canvas-view.svelte`) is on the branch with no clear effect over three attempts (D6):
+  attempts 1 and 2 passed, attempt 3 failed the lasso pan at 2,000 tables and 15% (15.4%
+  dropped and a 51 ms task, then 64 ms on its second attempt). No CHANGELOG line, since nothing
+  user-visible improved. Parity shards and every other job passed on both commits.
+- Measured (findings M5): with step 2, paint and compositing are still 39% of the lasso pan on
+  the slow runners (`Layerize` 814 to 865 ms, `Commit` 327 to 382 ms, 27 to 30 tasks over
+  30 ms), as in M2. The document repaints in about half the pan frames whatever the viewport's
+  layer, and each repaint rebuilds the layer list from every paint chunk. M4's C1 change was
+  aimed at the wrong thing.
+- For the adviser (new plan for part 2): find what repaints the document on each pan frame
+  (candidates: the blueprint grid's `background-position` on the canvas container,
+  `canvas-view.svelte` `gridPosition`; the minimap's view rectangle, node 9 in the traces;
+  Svelte Flow mounting nodes at the view's edge with `onlyRenderVisibleElements`) and cut the
+  per-frame `Layerize`; also the 52 ms `Worker.onmessage` frame of attempt 3 (C5). Then decide
+  whether step 2 stays (D6).
+- Measuring: as before (part 1's Handoff lines live in the scripts folder): `fetch-attempt.sh
+  <label> <job> <artifact>`, `summarize-run.sh <label>`; new in part 2: `show-attempt.sh <job>`
+  (the 15% and 35% lines of a job log), `count-events.ts <trace>` (Paint, Layerize, Commit,
+  raster counts), `paint-events.ts <trace>` (which nodes repaint). Downloaded runs: `runs/layer-1`,
+  `runs/batch-1` to `runs/batch-3`. A performance job can be re-run only once its whole run has
+  finished.
+- Drift: `origin/develop` has two newer docs commits (a78010d, d2811bf, the Rust core fold); no
+  canvas file changed.
+- Decisions: D1 to D6.
+- Files: `apps/web/src/lib/features/canvas/canvas-view.svelte`, `findings.md` (M5), this README.
 - Pull request: #700 (draft).
-- Open questions: none.
+- Open question: how should part 2 go on? Plan a new fix for the per-frame repaint (C1 as
+  re-measured in M5), or another approach (for example a budget Decision with a measured reason)?

@@ -241,3 +241,55 @@ elements at the view's edge with `onlyRenderVisibleElements`), and each repaint 
 compositor rebuild its layer list from every paint chunk, layer or not. So M4's C1 is not the
 viewport's own transform: a layer hint cannot remove the per-frame `Layerize`. The hint was
 removed (D5).
+
+### Step 2: fewer new tables per frame while the view pans (kept for now, no clear effect)
+
+Commit 48e83ce (the layer hint removed): `nodesPerBatchWhileMoving = 40` while the view pans at
+one zoom, 150 at rest (`currentBatchSize()` in `canvas/canvas-view.svelte`, for both the "fits in
+one go" check and each batch). Run 49053369360, three performance attempts (jobs 150887471568,
+150890666002, 150892552298). Every other job on the commit passed, the parity shards included.
+
+Budgeted first attempts at 2,000 tables and 15% (dropped share, longest task):
+
+| Attempt | pan | lasso | presentation | Job |
+|---|---|---|---|---|
+| M2, five runs (before) | 0.9% to 8.4%, none | 3.2% to 14.3%, one 58 ms | 0.5% to 2.2%, none | passed (two second attempts) |
+| 1 | 3.1%, none | 9.3%, none | 2.7%, none | passed |
+| 2 | 6.2%, none | 12.4%, none | 4.0%, none | passed |
+| 3 | 5.7%, none | 15.4%, 51 ms (second attempt 14.2%, 64 ms, one 104 ms frame with a 52 ms `Worker.onmessage` script) | 6.6%, none | failed (and PF-03.1, the known import near-flake: 1,031 ms) |
+
+Traced measurement (not budgeted), same columns as M2:
+
+| Attempt | Scenario | Busy | Paint and composite (Layerize, Paint, Commit ms) | Script | Style | GC | Tasks over 30 ms, longest |
+|---|---|---|---|---|---|---|---|
+| 1 | pan | 61.0% | 28.3% (635, 169, 229) | 12.6% | 6.3% | 2.7% | 5, 34 ms |
+| 1 | lasso | 70.0% | 34.7% (774, 272, 256) | 14.2% | 6.1% | 2.5% | 16, 43 ms |
+| 1 | presentation | 47.0% | 21.3% (558, 168, 42) | 10.8% | 2.4% | 1.6% | 7, 39 ms |
+| 2 | pan | 69.2% | 34.5% (805, 186, 285) | 14.1% | 7.5% | 2.8% | 10, 40 ms |
+| 2 | lasso | 75.7% | 38.6% (814, 268, 327) | 16.0% | 7.2% | 2.5% | 30, 75 ms |
+| 2 | presentation | 53.8% | 23.4% (647, 192, 59) | 13.4% | 2.8% | 1.8% | 17, 57 ms |
+| 3 | pan | 65.5% | 32.5% (736, 173, 302) | 14.1% | 7.2% | 1.8% | 15, 51 ms |
+| 3 | lasso | 76.1% | 39.1% (865, 280, 382) | 15.1% | 6.8% | 3.5% | 27, 66 ms |
+| 3 | presentation | 58.6% | 22.5% (620, 200, 48) | 14.2% | 3.0% | 3.9% | 25, 63 ms |
+
+Against M2's slower runs (49047364175 (3) and (4), lasso busy 73%), attempts 2 and 3 ran on
+runners as slow or slower (lasso busy 76%) and show the same per-frame costs: paint and
+compositing 39% of the lasso pan, `Layerize` 814 to 865 ms, 27 to 30 tasks over 30 ms. Style
+bursts are still there (attempt 2 lasso: one task styling 2,068 elements, 31 ms of style). A
+likely reason: Svelte Flow draws only the nodes in view (`onlyRenderVisibleElements`), so a
+table enters the page when the pan brings it into view, not when a batch adds it to `nodes`,
+and the batch size barely changes what one frame mounts. The pan's full-document repaints are
+unchanged too (`#document` `Paint` 131 times in attempt 2's pan against 123 in 49047364175 (4);
+the minimap, node 9 at 200 by 160, 55 against 52).
+
+### What part 2 leaves open
+
+Neither Code step brings the 2,000-table 15% scenarios inside their budgets with margin: the
+lasso pan failed its first attempt in one of three runs, as before this task. The per-frame
+cost is the main thread's `Layerize` and `Commit` after a document repaint on every pan frame
+(M5 step 1), not the viewport's transform. What repaints the document on each frame is the next
+thing to find (the blueprint grid's `background-position` on the container, the minimap's view
+rectangle, Svelte Flow mounting and unmounting nodes at the view's edge), and the per-frame
+`Layerize` cost grows with every paint chunk in the page (about 5,900 to 9,100 table elements
+and 1,500 lines at 15%). A second cause showed in attempt 3: a 52 ms `Worker.onmessage` script
+(the core's answer arriving and the canvas rebuilding from it, C5) in one frame.
