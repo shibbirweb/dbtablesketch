@@ -75,7 +75,7 @@ jobs:
         name: Core has no I/O crates (CR-03.11)
         run: bun scripts/ci/core-has-no-io.ts
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
-        name: sqlparser is pinned exactly (CR-03.12)
+        name: sqlparser, ts-rs and wasm-bindgen are pinned exactly (CR-03.12, CR-04.1)
         run: bun scripts/ci/exact-crate-pins.ts
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: Core builds for WebAssembly (CR-03.11)
@@ -87,6 +87,19 @@ jobs:
           cargo build -p dbtablesketch-core --no-default-features --locked
           cargo build -p dbtablesketch-core --target wasm32-unknown-unknown --no-default-features --locked
           cargo test -p dbtablesketch-core --no-default-features --locked --lib
+      # The two WebAssembly modules (CR-04.1, D11): the wasm-bindgen CLI at the crate's exact
+      # version, installed only when its sha256 equals the committed one, then core.wasm and
+      # import.wasm with [profile.wasm-release] and no wasm-opt (the build prints their gzip sizes),
+      # and both loaded through their JavaScript glue.
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: Install the pinned wasm-bindgen CLI, sha256 checked (CR-04.1)
+        run: bun scripts/ci/install-wasm-bindgen.ts "$RUNNER_TEMP/wasm-bindgen"
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: Build core.wasm and import.wasm (CR-04.1)
+        run: bun scripts/build-wasm.ts
+      - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: The WebAssembly modules answer through their glue (CR-04.1)
+        run: bun test crates/dbtablesketch-wasm/tests/
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: Crate licenses
         run: bun scripts/ci/crate-licenses.ts

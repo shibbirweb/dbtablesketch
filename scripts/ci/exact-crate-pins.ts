@@ -17,6 +17,11 @@ export const exactlyPinnedCrates: { name: string; reason: string }[] = [
     name: "ts-rs",
     reason: "writes the protocol types (CR-03.13); its upgrades change the generated TypeScript",
   },
+  {
+    name: "wasm-bindgen",
+    reason:
+      "the WebAssembly modules' bindings (CR-04.1); the wasm-bindgen CLI must be this same version",
+  },
 ];
 
 /** One `Cargo.toml` to check: its path for messages and its text. */

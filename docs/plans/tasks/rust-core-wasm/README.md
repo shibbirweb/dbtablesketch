@@ -73,7 +73,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-13.
-- [ ] Part 1 WASM crate and builds (CR-04.1)
+- [x] Part 1 WASM crate and builds (CR-04.1)
 - [ ] Part 2 The import boundary
 - [ ] Part 3 The worker loads the WASM core (CR-04.2)
 - [ ] Part 4 Conformance in a Web Worker (CR-04.3, CR-04.4)
@@ -87,12 +87,22 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D1 (2026-12-13, adviser): `import.wasm` runs in its own import worker, not in the core's worker, and the core keeps the import sessions. Reason: CR-04.8 asks for a time limit on the import worker (D3, upstream sqlparser #3000), and a WebAssembly call that never returns can only be stopped by terminating its worker, which must not hold the document; a stack overflow or trap (CR-04.7) then costs only the import worker's instance. So the parse is asynchronous from `core.wasm`'s side: the core worker sends the input to the import worker, which runs the existing sliced parse (`start_import_parse`, 20 ms slices, `progress`, `cancel` between slices) on `import.wasm` and sends back progress and the parsed result; `core.wasm` keeps the import session for `import.apply` and `import.discard`. The Rust side splits the `import` module into the parsers (behind the `import` feature, in `import.wasm` and native) and the sessions and apply (always built, in `core.wasm`); natively the core still parses in process, so the harness and conformance do not change. Part 2 makes the split and records the final interface (message names and payloads) here.
 - D2 (2026-12-13, adviser): the app switches to the WASM core only in part 7, after the worker conformance and equal-results checks pass (part 4). Reason: every commit keeps a working app.
 - D3 (2026-12-13, adviser): every part on Opus. Reason: WASM loading, worker messaging, recovery and size budgets are subtle.
+- D4 (2026-12-13, part 1): no lint change. `#[wasm_bindgen]` builds under the workspace's `forbid(unsafe_code)` (natively and for `wasm32-unknown-unknown`, clippy clean), so the wasm crate keeps `[lints] workspace = true` and fact 3's fallback was not needed.
+- D5 (2026-12-13, part 1): `import.wasm` exports the same `WasmCore` as `core.wasm` (built with the `import` feature) instead of a separate `WasmImportParser`. Reason: `import.parse` needs an open document, so a one-call parser would have to open one itself; the full `WasmCore` already proves the build carries the parsers (`new`, then `import.parse` run to the end) with no extra Rust for part 2 to delete. Part 2 replaces the export with the sliced parse (D1).
+- D6 (2026-12-13, part 1): the JavaScript names of the entry points are camelCase (`handleMessage`, `hasPendingWork`, `runPendingWork`, `memoryBytes`, `messagesJson`, `byteLengths`) through `js_name`, so the worker's TypeScript reads as the rest of the app; the Rust names stay snake case.
 
 ## Handoff
 
-- Done: the plan.
-- Left: parts 1 to 8.
-- Decisions: D1 to D3.
-- Files: this folder.
+- Done: part 1. `crates/dbtablesketch-wasm` (`src/lib.rs`, `src/environment.rs`, `src/bytes.rs`, `README.md`, `tests/wasm-core.test.ts`), `[profile.wasm-release]` in the root `Cargo.toml`, `wasm-bindgen = "=0.2.130"` (now in `exact-crate-pins.ts`), the build and install scripts with their tests, and the CR-04.1 workflow test (`scripts/ci/wasm-build.test.ts`). `dbtablesketch-core` unchanged.
+- Entry points (`#[wasm_bindgen]`, JavaScript names per D6): `new WasmCore(appVersion)`, `handleMessage(messageJson: string, bytes: Uint8Array, byteLengths: Uint32Array): OutgoingMessages`, `hasPendingWork(): boolean`, `runPendingWork(): OutgoingMessages`, static `WasmCore.memoryBytes(): number` (linear memory, 64 KiB pages). `OutgoingMessages` has getters `messagesJson` (a JSON array of the messages in order), `bytes` and `byteLengths`; free it with `.free()`. Text that is not JSON is logged and dropped, as in the harness.
+- Bytes shape (fact 6, `src/bytes.rs`): every `ArrayBuffer` in a message becomes `{ "$bytes": <index> }`; `bytes` is every buffer one after another and `byteLengths[index]` each one's length. Outgoing messages the same way. Part 3 writes the JavaScript side (replace buffers by indexes, concatenate; split `bytes` by `byteLengths` and put the buffers back). Inside the crate a buffer still becomes the core's marker, a JSON list of byte values (`Bytes::into_json`), because `Core::handle_message` takes a `Value`; for a 10 MiB import that list costs memory and time (about 24 to 32 bytes per byte value, verify), so part 2 or part 8 may give the core a direct way in for bytes.
+- Environment: `Date.now` and `crypto.getRandomValues` (in chunks of 65,536 bytes) through `wasm-bindgen` imports; no `js-sys` or `web-sys`.
+- Build: `bun scripts/build-wasm.ts [--out <folder>]` (CLI from `WASM_BINDGEN` or `PATH`, version checked against the crate's pin), two `cargo build -p dbtablesketch-wasm --profile wasm-release --target wasm32-unknown-unknown --locked` runs (`--features import` for `import`), each followed by `wasm-bindgen --target web`. Output in `target/wasm-modules/` (ignored with `/target/`): `core/core_bg.wasm`, `core/core.js`, `core/core.d.ts`, and `import/import_bg.wasm`, `import/import.js`, `import/import.d.ts`. The glue's default URL is `<module>_bg.wasm` next to its `.js`. `wasm-bindgen` warns that `strip = true` removes the `target_features` section; the modules still run (module test), so the spike's profile stays.
+- CLI install: `bun scripts/ci/install-wasm-bindgen.ts <folder>` downloads the release archive for Linux x64 or macOS arm64, refuses it unless its sha256 equals the one committed in `scripts/ci/wasm-bindgen-version.ts` (Linux `9687f3bb...3227f`, macOS `b90ddb93...09444`, both checked on 2026-12-13 against the `.sha256sum` assets and GitHub's digests), unpacks it and adds it to `GITHUB_PATH` on CI.
+- CI: four steps added to the Ubuntu `rust` job after the WebAssembly build steps (install, build, module test; the pins step renamed). No new job, so `sync-required-checks.ts` is not needed. `changes.ts` routes `scripts/build-wasm.ts`, `scripts/ci/install-wasm-bindgen.ts` and `scripts/ci/wasm-bindgen-version.ts` to the `rust` area.
+- Sizes (gzip level 9, local build 2026-12-13): `core` 270,605 bytes (886,102 raw), `import` 830,202 bytes (2,632,637 raw), total 1,100,807. `import` holds the whole core as well until part 2 trims it to the parsers; CI prints the sizes in the "Build core.wasm and import.wasm (CR-04.1)" step for part 8.
+- Left: parts 2 to 8.
+- Decisions: D4 to D6 (part 1).
+- Files: `crates/dbtablesketch-wasm/`, `Cargo.toml`, `Cargo.lock`, `scripts/build-wasm.ts`, `scripts/build-wasm.test.ts`, `scripts/ci/wasm-bindgen-version.ts`, `scripts/ci/wasm-bindgen-version.test.ts`, `scripts/ci/install-wasm-bindgen.ts`, `scripts/ci/wasm-build.test.ts`, `scripts/ci/exact-crate-pins.ts`, `scripts/ci/changes.ts`, `.github/workflows/ci.yml`, this README.
 - Pull request: #713 (draft).
 - Open questions: none.
