@@ -1,6 +1,8 @@
 //! The router's API errors, security headers and request lines (SV-01.2, SV-01.10 to SV-01.12),
 //! run on the real router with a test state.
 
+mod common;
+
 use std::io::{self, Write};
 use std::sync::{Arc, Mutex};
 
@@ -66,7 +68,7 @@ impl<'writer> MakeWriter<'writer> for CapturedLogs {
 }
 
 fn test_state() -> AppState {
-    AppState {}
+    common::fixture_state()
 }
 
 /// A router with one route that answers 200 and one whose port fails, under the common layers.
@@ -185,11 +187,15 @@ async fn every_response_carries_the_security_headers() {
     assert_eq!(failing_response.status(), StatusCode::INTERNAL_SERVER_ERROR);
     assert_security_headers(&failing_response);
 
-    for path in ["/api/nothing", "/d/some-id"] {
+    for path in ["/api/nothing", "/_app/immutable/missing.js"] {
         let not_found_response = send_get(build_router(test_state()), path).await;
         assert_eq!(not_found_response.status(), StatusCode::NOT_FOUND, "{path}");
         assert_security_headers(&not_found_response);
     }
+
+    let page_response = send_get(build_router(test_state()), "/d/some-id").await;
+    assert_eq!(page_response.status(), StatusCode::OK);
+    assert_security_headers(&page_response);
 }
 
 // AC: SV-01.10

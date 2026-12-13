@@ -1,18 +1,30 @@
 //! The router's paths: the API under `/api/`, then everything else (the app's pages and files).
 
 use axum::Router;
-use axum::extract::OriginalUri;
-use axum::http::StatusCode;
+use axum::extract::{OriginalUri, State};
+use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
+use axum::http::{StatusCode, Uri};
+use axum::response::{IntoResponse, Response};
+use axum::routing::get;
 
+use crate::assets::{AppFile, INDEX_FILE, cache_control_for, content_type_for};
 use crate::error::AppError;
 use crate::state::AppState;
 
+/// The folder of the app's built scripts, styles and modules: a missing file here is a 404, never
+/// the app's page (SV-01.2).
+const APP_FILES_FOLDER: &str = "_app/";
+
+/// The answer to a page path on a server built without the app (decision D8).
+pub const APP_NOT_BUILT_MESSAGE: &str =
+    "This server was built without the app: build apps/web first.";
+
 /// Every path the server answers, before the common layers. Feature routers are merged into
-/// [`api_routes`].
+/// [`api_routes`]; every path outside `/api/` is the app's (`GET` and `HEAD`, 405 otherwise).
 pub fn app_routes() -> Router<AppState> {
     Router::new()
         .nest("/api", api_routes())
-        .fallback(unknown_page)
+        .fallback(get(serve_app_path))
 }
 
 /// The API, nested at `/api`: any path no endpoint takes answers 404 `not_found` (SV-01.2).
@@ -26,7 +38,36 @@ async fn unknown_api_path(OriginalUri(original_uri): OriginalUri) -> AppError {
     }
 }
 
-/// Paths outside `/api/` answer a plain 404 until the server embeds the app.
-async fn unknown_page() -> StatusCode {
-    StatusCode::NOT_FOUND
+/// A path outside `/api/` (SV-01.2): the app's file at that path when there is one, a 404 for a
+/// missing file under `/_app/`, and the app's page for any other path.
+async fn serve_app_path(State(state): State<AppState>, uri: Uri) -> Response {
+    let path = uri.path().trim_start_matches('/');
+    if let Some(file) = state.assets.file(path) {
+        return file_response(path, file);
+    }
+    if path.starts_with(APP_FILES_FOLDER) {
+        return (StatusCode::NOT_FOUND, "Not found").into_response();
+    }
+    serve_page(&state)
+}
+
+/// The app's page, which runs its own router in the browser. The one place that decides what a
+/// page path answers.
+fn serve_page(state: &AppState) -> Response {
+    match state.assets.file(INDEX_FILE) {
+        Some(file) => file_response(INDEX_FILE, file),
+        None => (StatusCode::SERVICE_UNAVAILABLE, APP_NOT_BUILT_MESSAGE).into_response(),
+    }
+}
+
+/// A file with its content type and cache header (SV-01.3).
+fn file_response(path: &str, file: AppFile) -> Response {
+    (
+        [
+            (CONTENT_TYPE, content_type_for(path)),
+            (CACHE_CONTROL, cache_control_for(path)),
+        ],
+        file.bytes,
+    )
+        .into_response()
 }

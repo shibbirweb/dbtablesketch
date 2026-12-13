@@ -20,11 +20,12 @@ path = "src/main.rs"
 [dependencies]
 axum = { version = "=0.8.9", default-features = false, features = ["json", "original-uri"] }
 clap = { version = "=4.6.10", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
+rust-embed = { version = "=8.14.0", default-features = false }
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
 thiserror = "=2.0.21"
 toml = { version = "=1.2.3", default-features = false, features = ["std", "serde", "parse"] }
-tower-http = { version = "=0.7.1", default-features = false, features = ["set-header"] }
+tower-http = { version = "=0.7.1", default-features = false, features = ["compression-br", "compression-gzip", "set-header"] }
 tracing = { version = "=0.1.44", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "=0.3.23", default-features = false, features = ["fmt", "json", "std"] }
 
