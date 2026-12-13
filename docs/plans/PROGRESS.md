@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 389 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, 2026-12-13) |
+| **Feature acceptance** | 0 / 175 features accepted, 410 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 184 Todo, 149 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -128,8 +128,11 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     `dbtablesketch` binary with settings, stable API errors, headers,
     request logs, the embedded app, the SQLite app database, health, the
     first-run redirect to `/setup` and graceful shutdown; SV-01 has all
-    12 criteria ticked). Next, in dependency order (adviser,
-    2026-12-13): SV-03 first-run setup, SV-04 accounts and sessions, SV-07
+    12 criteria ticked). First-run setup, accounts and sessions merged (#729 for #265 and
+    #266: `/setup` and `/login` in the server build, argon2id passwords,
+    cookie sessions, guards, rate limit, `reset-password`; SV-03 and
+    SV-04 have every criterion ticked). Next, in dependency order
+    (adviser, 2026-12-13): SV-07
     PostgreSQL (early, so both migration folders grow together, D6), SV-06
     server storage, SV-05 instance settings, SV-02 the Docker image (its
     restart and smoke tests need setup, sign-in and saved diagrams), then
@@ -159,7 +162,29 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-13): nothing. SV-01 merged and folded (#720 for
+- In flight (2026-12-13): nothing. SV-03 and SV-04 merged and folded
+  as one task (#729, part issues #722 to #728 under #266, all on Opus;
+  plan in `archive/server-accounts/`, choices in its D1 to D20). The
+  server build of the app (`PUBLIC_APP_MODE=server`, `build:server`) has
+  `/setup` (name, email, password, the setup token when the server asks)
+  and `/login` (`next` only for paths on this server). The server: argon2id
+  passwords of 12 to 128 characters, `POST /api/setup` (atomic, field
+  errors as `invalid_fields`), `dbtablesketch_session` cookies backed by
+  the SHA-256 of a 32-byte token, 30 days renewed daily, sign-out and
+  sign-out everywhere, `setup_required` and `already_set_up`, the optional
+  `DBTABLESKETCH_SETUP_TOKEN`, redirects to `/login?next=`, the
+  cross-origin check, the sign-in rate limit with
+  `DBTABLESKETCH_TRUST_PROXY`, no secret in logs or bodies, and
+  `dbtablesketch reset-password`. New required check `server e2e`:
+  Playwright against the real binary, each test on a fresh server. CodeQL
+  flags password literals and names like `secret_name` in tests (D8).
+  Flakes seen on the branch, re-run each time: the 1 MiB import on the
+  slower runner kind (for the owner, as below), an apt 403 from
+  `packages.microsoft.com` while installing Playwright's packages, and the
+  core's auto layout timing test on macOS (`cargo test` there, so the
+  nextest rule that runs it alone does not apply; a small CI follow-up).
+  Next: SV-07 (Next up 2).
+- SV-01 merged and folded (#720 for
   #263, part issues #715 to #719, all on Opus; plan in
   `archive/rust-server/`, choices in its D1 to D15). The server crate
   `crates/dbtablesketch-server` builds one `dbtablesketch` binary: settings
@@ -175,7 +200,6 @@ in [HISTORY.md](HISTORY.md).
   about 700 ms on most CI runners and about 1,100 ms on a slower kind,
   so `performance` missed on 3 of the branch's runs and passed on
   re-runs; the budget is the owner's (keep re-running, or widen it).
-  Next: SV-03, then the order in Next up 2 (SV-02 after storage).
 - CR-04 merged and folded (#713 for
   #253, part issues #705 to #712, all on Opus; plan in
   `archive/rust-core-wasm/`, choices in its D1 to D30). The app runs the
@@ -722,3 +746,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   SQLite app database, health, the first-run redirect and graceful
   shutdown. The plan archived. Phase 1b order set by dependency
   (Next up 2); SV-03 next.
+- 2026-12-13: First-run setup, accounts and sessions merged (#729 for
+  #265 and #266, seven parts on Opus): SV-03.1 to SV-03.6 and SV-04.1 to
+  SV-04.15 ticked, 410 / 537; the `server e2e` job added and required.
+  The plan archived. SV-07 next.
