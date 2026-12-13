@@ -50,3 +50,4 @@ start.
 | [rust-core-catalog-layout-types](rust-core-catalog-layout-types/README.md) | #693 | CR-03.3, CR-03.10, CR-03.13 (116 of 116 conformance checks pass natively; CR-03 complete) |
 | [canvas-speed-margin](canvas-speed-margin/README.md) | #700 | none ticked (PF-01.5 kept passing on re-runs; the grid and minimap repaints removed; the 15% margin at 2,000 tables left to the owner on #694) |
 | [rust-core-wasm](rust-core-wasm/README.md) | #713 | CR-04.1 to CR-04.12 (the app runs the Rust core as `core.wasm` and `import.wasm`; the TypeScript core kept for tests; the 1 MiB import 715 to 866 ms; WASM size budgets) |
+| [rust-server](rust-server/README.md) | #720 | SV-01.1 to SV-01.12 (the `dbtablesketch` binary: settings, API errors, headers, request logs, the embedded app, the SQLite app database, health, the first-run redirect, graceful shutdown) |
