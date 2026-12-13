@@ -95,7 +95,10 @@ function run(command: string[]): void {
 }
 
 if (import.meta.main) {
+  // `--out` is read from where the script was started (apps/web's `build:wasm` passes its own
+  // folder); everything else is relative to the repository root.
   const outputFolder = resolve(outputFolderFrom(process.argv.slice(2)));
+  process.chdir(resolve(import.meta.dir, ".."));
   const wasmBindgen = process.env.WASM_BINDGEN ?? "wasm-bindgen";
   const pinnedVersion = pinnedVersionIn(readFileSync(wasmCrateManifest, "utf8"));
   if (!pinnedVersion) {
