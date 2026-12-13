@@ -11,7 +11,7 @@ A new crate `crates/dbtablesketch-wasm` exposes the core to JavaScript through `
 3. `crates/dbtablesketch-core/src/core.rs` (`CoreEnvironment`, `Core::new`, `handle_message`, `has_pending_work`, `run_pending_work`), `crates/dbtablesketch-core/Cargo.toml` (features), `crates/dbtablesketch-core/src/protocol/` (the bytes marker: `BYTES_MARKER`, `Bytes`).
 4. `crates/dbtablesketch-core-harness/src/main.rs` (how a host feeds the core: environment, bytes, pending work) and `crates/dbtablesketch-core-harness/tests/native-rust-core.test.ts` (how a Bun test names CR-03.3).
 5. The root `Cargo.toml`, `rust-toolchain.toml`, the `rust` job in `.github/workflows/ci.yml`, `scripts/ci/exact-crate-pins.ts`, `scripts/ci/crate-licenses.ts`, `scripts/ci/core-has-no-io.ts`.
-6. In `scripts/acceptance.ts`, how a Bun test under `crates/` and its JUnit result count for a criterion (search `crates` and `junit`).
+6. `scripts/acceptance.ts` `collectTests` (TypeScript tests are read only under `scripts`, `apps`, `packages` and `website`; Rust tests under `crates`) and `scripts/ci/workflow-gates.test.ts` (how `CR-03.3` is named: a script test that reads `ci.yml`).
 
 ## Known facts
 
@@ -26,7 +26,7 @@ A new crate `crates/dbtablesketch-wasm` exposes the core to JavaScript through `
 
 ## Code
 
-Files: `crates/dbtablesketch-wasm/` (`Cargo.toml`, `src/lib.rs`, `src/environment.rs`, `src/bytes.rs`, `README.md`), root `Cargo.toml` (profile), `Cargo.lock`, `scripts/build-wasm.ts`, `scripts/ci/wasm-bindgen-version.ts` or a constant in `build-wasm.ts` (version and sha256 of the Linux and macOS assets), `scripts/ci/exact-crate-pins.ts`, `.github/workflows/ci.yml`, `crates/dbtablesketch-wasm/tests/wasm-core.test.ts`, `.gitignore` (the build output), this plan's README.
+Files: `crates/dbtablesketch-wasm/` (`Cargo.toml`, `src/lib.rs`, `src/environment.rs`, `src/bytes.rs`, `README.md`), root `Cargo.toml` (profile), `Cargo.lock`, `scripts/build-wasm.ts`, `scripts/ci/wasm-bindgen-version.ts` or a constant in `build-wasm.ts` (version and sha256 of the Linux and macOS assets), `scripts/ci/exact-crate-pins.ts`, `.github/workflows/ci.yml`, `crates/dbtablesketch-wasm/tests/wasm-core.test.ts`, the CR-04.1 script test (step 4), `.gitignore` (the build output), this plan's README.
 
 1. The crate:
    ```
@@ -42,7 +42,7 @@ Files: `crates/dbtablesketch-wasm/` (`Cargo.toml`, `src/lib.rs`, `src/environmen
    `BrowserEnvironment` implements `CoreEnvironment` with the imports of fact 4.
 2. `scripts/build-wasm.ts`: for each of `core` and `import`, `cargo build -p dbtablesketch-wasm --profile wasm-release --target wasm32-unknown-unknown --locked` (plus `--features import` for `import`), then `wasm-bindgen --target web --out-dir <output>/<module> --out-name <module>` on `target/wasm32-unknown-unknown/wasm-release/dbtablesketch_wasm.wasm` (copy it aside between the two builds, since both write the same file). Output folder: `target/wasm-modules/` by default, `--out <folder>` to change it (part 3 points it into the app). The CLI path from `WASM_BINDGEN` or `PATH`; the script checks `wasm-bindgen --version` equals the crate's pin and fails otherwise.
 3. CI steps of fact 7; the download checks the sha256 against the committed value before unpacking.
-4. `tests/wasm-core.test.ts` (Bun): reads the built `core` module from the output folder, instantiates it with the generated `--target web` glue (`initSync` with the file's bytes), sends `hello` and checks the answer's capabilities list no `import:` format; loads `import` and checks it parses a two-table PostgreSQL text. Title `CR-04.1 both WebAssembly modules build with the pinned wasm-bindgen CLI and answer`. Make sure its JUnit result reaches the acceptance job the way CR-03.3's does (Read first 6).
+4. `tests/wasm-core.test.ts` (Bun): reads the built `core` module from the output folder, instantiates it with the generated `--target web` glue (`initSync` with the file's bytes), sends `hello` and checks the answer's capabilities list no `import:` format; loads `import` and checks it parses a two-table PostgreSQL text. This Bun test is not named after a criterion (`acceptance.ts` does not read `crates/` TypeScript files). The criterion is named the way CR-03.3 is (Read first 6): a test in `scripts/ci/workflow-gates.test.ts` (or a new `scripts/ci/wasm-build.test.ts`) titled `CR-04.1 ...` that reads `ci.yml` and checks the `rust` job installs the pinned CLI with the committed sha256, builds both modules with `scripts/build-wasm.ts` and runs the module test; plus unit tests of `build-wasm.ts`'s pure parts (the version check, the checksum compare) in `scripts/`.
 5. The crate README: what each module carries, how to build locally (the CLI download and checksum), where the files go.
 
 ## Steps
