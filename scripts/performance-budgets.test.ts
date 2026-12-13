@@ -30,7 +30,7 @@ describe("performance budgets file", () => {
   const budgets = JSON.parse(readText(join(repositoryRoot, budgetsFileName)));
 
   test("PF-03.2 every budget lives in performance-budgets.json", () => {
-    for (const group of ["canvas", "autoLayout", "import", "bundle"]) {
+    for (const group of ["canvas", "autoLayout", "import", "bundle", "wasm"]) {
       expect(budgets[group]).toBeDefined();
     }
     for (const { path, leaf } of budgetLeaves(budgets, "")) {
@@ -65,7 +65,12 @@ describe("performance budgets file", () => {
     }
   });
 
-  test("PF-03.2 WASM size budgets wait for Phase 1b", () => {
-    expect(budgets.$comment).toMatch(/WASM sizes \(Phase 1b\)/);
+  test("PF-03.2 the WASM size budgets live in the same file (CR-04.10)", () => {
+    expect(Object.keys(budgets.wasm).sort()).toEqual([
+      "coreGzipBytes",
+      "importGzipBytes",
+      "totalGzipBytes",
+    ]);
+    expect(budgets.$comment).toContain("wasm: CR-04.10");
   });
 });

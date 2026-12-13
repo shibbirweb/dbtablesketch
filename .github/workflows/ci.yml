@@ -198,7 +198,7 @@ jobs:
         run: bun run test
       # Hidden source maps leave the JavaScript as it is; the next check reads them.
       - if: needs.changes.outputs.js == 'true'
-        name: Bundle size against its budget (PF-03.1)
+        name: Bundle and WebAssembly sizes against their budgets (PF-03.1, CR-04.10)
         run: |
           (cd apps/web && bunx --bun vite build --sourcemap hidden)
           bun scripts/bundle-size.ts

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { bundleProblems, bundleSizes } from "./bundle-size";
+import { bundleProblems, bundleSizes, wasmProblems, wasmSizes } from "./bundle-size";
 
 const scratchFolder = mkdtempSync(join(tmpdir(), "bundle-size-"));
 
@@ -126,4 +126,65 @@ test("PF-03.1 performance-budgets.json has both bundle budgets", () => {
   ) as { bundle: Record<string, unknown> };
   expect(budgets.bundle.firstLoadGzipBytes).toBeNumber();
   expect(budgets.bundle.totalGzipBytes).toBeNumber();
+});
+
+const coreModuleBytes = "core module " + "a".repeat(400);
+const importModuleBytes = "import module " + "b,".repeat(900);
+
+describe("wasmSizes", () => {
+  test("CR-04.10 the WASM sizes are each module's gzip at level 9 and their sum", () => {
+    const buildFolder = writeBuild("wasm-sizes", {
+      ...fakeBuild,
+      "_app/immutable/assets/core_bg.Ab12.wasm": coreModuleBytes,
+      "_app/immutable/assets/import_bg.Cd34.wasm": importModuleBytes,
+    });
+    expect(wasmSizes(buildFolder)).toEqual({
+      coreGzipBytes: gzipBytesOf(coreModuleBytes),
+      importGzipBytes: gzipBytesOf(importModuleBytes),
+      totalGzipBytes: gzipBytesOf(coreModuleBytes) + gzipBytesOf(importModuleBytes),
+    });
+  });
+
+  test("CR-04.10 a build missing a module fails loudly", () => {
+    const buildFolder = writeBuild("wasm-missing-import", {
+      ...fakeBuild,
+      "_app/immutable/assets/core_bg.Ab12.wasm": coreModuleBytes,
+    });
+    expect(() => wasmSizes(buildFolder)).toThrow("Expected one import_bg.*.wasm");
+    const twiceFolder = writeBuild("wasm-core-twice", {
+      ...fakeBuild,
+      "_app/immutable/assets/core_bg.Ab12.wasm": coreModuleBytes,
+      "_app/immutable/assets/core_bg.Ef56.wasm": coreModuleBytes,
+      "_app/immutable/assets/import_bg.Cd34.wasm": importModuleBytes,
+    });
+    expect(() => wasmSizes(twiceFolder)).toThrow("Expected one core_bg.*.wasm");
+  });
+});
+
+describe("wasmProblems", () => {
+  const sizes = { coreGzipBytes: 300, importGzipBytes: 700, totalGzipBytes: 1000 };
+
+  test("CR-04.10 WASM sizes within budget are no problem", () => {
+    expect(wasmProblems(sizes, sizes)).toEqual([]);
+  });
+
+  test("CR-04.10 each WASM budget exceeded is one problem with the measured and budget bytes", () => {
+    expect(
+      wasmProblems(sizes, { coreGzipBytes: 299, importGzipBytes: 600, totalGzipBytes: 999 }),
+    ).toEqual([
+      "core.wasm: 300 bytes gzip, over its budget of 299 bytes",
+      "import.wasm: 700 bytes gzip, over its budget of 600 bytes",
+      "WebAssembly total: 1000 bytes gzip, over its budget of 999 bytes",
+    ]);
+  });
+});
+
+test("CR-04.10 performance-budgets.json has the wasm budgets with the total at most 2,000,000", () => {
+  const budgets = JSON.parse(
+    readFileSync(join(import.meta.dir, "..", "performance-budgets.json"), "utf8"),
+  ) as { wasm: Record<string, unknown> };
+  expect(budgets.wasm.coreGzipBytes).toBeNumber();
+  expect(budgets.wasm.importGzipBytes).toBeNumber();
+  expect(budgets.wasm.totalGzipBytes).toBeNumber();
+  expect(budgets.wasm.totalGzipBytes as number).toBeLessThanOrEqual(2_000_000);
 });

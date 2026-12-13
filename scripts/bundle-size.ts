@@ -1,5 +1,6 @@
-// Measures the built app's JavaScript against its budgets (PF-03.1; the budgets in
-// performance-budgets.json, PF-03.2). Two sizes, both gzip at level 9 and summed per file:
+// Measures the built app's JavaScript (PF-03.1) and its two WebAssembly modules (CR-04.10)
+// against their budgets in performance-budgets.json (PF-03.2). All sizes are gzip at level 9.
+// The JavaScript has two sizes, summed per file:
 //
 // - first load: what the browser fetches before the start page shows. That is every script
 //   `index.html` loads, imports or preloads, plus the start page's own route node (the static
@@ -7,8 +8,11 @@
 //   through their static imports, since SvelteKit's modulepreload list leaves some out.
 // - total: every `.js` file under `_app/immutable/`, the core worker and lazy chunks included.
 //
+// The WebAssembly modules are `core_bg.<hash>.wasm` and `import_bg.<hash>.wasm` under
+// `_app/immutable/assets/`, measured each and together.
+//
 //     (cd apps/web && bunx --bun vite build)
-//     bun scripts/bundle-size.ts   # measures apps/web/build, exits 1 over budget
+//     bun scripts/bundle-size.ts   # measures apps/web/build, exits 1 over any budget
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
@@ -107,6 +111,50 @@ export function bundleSizes(buildFolder: string): BundleSizes {
   };
 }
 
+export type WasmSizes = {
+  coreGzipBytes: number;
+  importGzipBytes: number;
+  totalGzipBytes: number;
+};
+
+export type WasmBudget = WasmSizes;
+
+/** The one module of a build whose file name starts with `<moduleName>_bg.` and ends in `.wasm`. */
+function wasmModuleFile(buildFolder: string, moduleName: string): string {
+  const assetsFolder = join(immutableFolder, "assets");
+  const moduleFiles = readdirSync(join(buildFolder, assetsFolder)).filter(
+    (fileName) => fileName.startsWith(`${moduleName}_bg.`) && fileName.endsWith(".wasm"),
+  );
+  if (moduleFiles.length !== 1) {
+    throw new Error(
+      `Expected one ${moduleName}_bg.*.wasm under ${join(buildFolder, assetsFolder)}, found ${moduleFiles.length}`,
+    );
+  }
+  return join(assetsFolder, moduleFiles[0] as string);
+}
+
+/** The two WebAssembly modules of a static build, gzip level 9: core_bg.*.wasm and import_bg.*.wasm under _app/immutable/assets/. */
+export function wasmSizes(buildFolder: string): WasmSizes {
+  const coreGzipBytes = gzipBytes(buildFolder, wasmModuleFile(buildFolder, "core"));
+  const importGzipBytes = gzipBytes(buildFolder, wasmModuleFile(buildFolder, "import"));
+  return { coreGzipBytes, importGzipBytes, totalGzipBytes: coreGzipBytes + importGzipBytes };
+}
+
+/** One line per budget the sizes exceed; empty within budget. */
+export function wasmProblems(sizes: WasmSizes, budget: WasmBudget): string[] {
+  const budgetLines: [string, keyof WasmSizes][] = [
+    ["core.wasm", "coreGzipBytes"],
+    ["import.wasm", "importGzipBytes"],
+    ["WebAssembly total", "totalGzipBytes"],
+  ];
+  return budgetLines
+    .filter(([, sizeName]) => sizes[sizeName] > budget[sizeName])
+    .map(
+      ([moduleLabel, sizeName]) =>
+        `${moduleLabel}: ${sizes[sizeName]} bytes gzip, over its budget of ${budget[sizeName]} bytes`,
+    );
+}
+
 /** One line per budget the sizes exceed; empty within budget. */
 export function bundleProblems(sizes: BundleSizes, budget: BundleBudget): string[] {
   const problems: string[] = [];
@@ -127,7 +175,7 @@ if (import.meta.main) {
   const repositoryFolder = join(import.meta.dir, "..");
   const budgets = JSON.parse(
     readFileSync(join(repositoryFolder, "performance-budgets.json"), "utf8"),
-  ) as { bundle: BundleBudget };
+  ) as { bundle: BundleBudget; wasm: WasmBudget };
   const buildFolder = join(repositoryFolder, "apps", "web", "build");
   if (!existsSync(join(buildFolder, "index.html"))) {
     console.error(
@@ -143,7 +191,20 @@ if (import.meta.main) {
   console.log(
     `Total: ${sizes.totalGzipBytes} bytes gzip (budget ${budgets.bundle.totalGzipBytes})`,
   );
-  const problems = bundleProblems(sizes, budgets.bundle);
+  const modules = wasmSizes(buildFolder);
+  console.log(
+    `core.wasm: ${modules.coreGzipBytes} bytes gzip (budget ${budgets.wasm.coreGzipBytes})`,
+  );
+  console.log(
+    `import.wasm: ${modules.importGzipBytes} bytes gzip (budget ${budgets.wasm.importGzipBytes})`,
+  );
+  console.log(
+    `WebAssembly total: ${modules.totalGzipBytes} bytes gzip (budget ${budgets.wasm.totalGzipBytes})`,
+  );
+  const problems = [
+    ...bundleProblems(sizes, budgets.bundle),
+    ...wasmProblems(modules, budgets.wasm),
+  ];
   if (problems.length > 0) {
     console.error(problems.join("\n"));
     process.exit(1);
