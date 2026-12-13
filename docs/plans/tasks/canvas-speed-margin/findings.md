@@ -491,3 +491,45 @@ What it shows:
 - Its cost grows with what is mounted: about 11 ms a frame with 1,400 to 1,600 tables mounted,
   against 3 to 5 ms with the 700 to 900 culled to the view (M6). Option A doubles the work of
   every pan frame at 15% and adds mount bursts at 35%, so it is not the fix (D10).
+
+### Attempt 3: Option B, culling to the view grown to steps of an eighth (D10)
+
+Commit 011a3f4 (`steppedCullingArea` in the `@xyflow/svelte` patch), run 49065305484,
+performance job 150926148232 (traced lasso busy 70%, a middle runner). Budgeted attempts at
+2,000 tables (dropped, longest task; both attempts where there were two), against df57541 (run
+49063669595, same tables culled to the view):
+
+| Scenario | 35% before | 35% Option B | 15% before | 15% Option B | Tables at 15%, before and B |
+|---|---|---|---|---|---|
+| pan | 2.2%, 51 ms; 0.9%, none | 1.8%, none | 5.3%, none | 6.1%, 52 ms; 6.6%, 52 ms | 448, 512 |
+| lasso | 0.0%, none | 3.6%, 52 ms; 2.6%, none | (cancelled) | 10.8%, 73 ms; 9.3%, 56 ms | 566 |
+| presentation | (cancelled) | 6.1%, 54 ms; 6.5%, 54 ms | (cancelled) | 5.4%, 53 ms; 4.4%, 69 ms | 906 |
+
+500 tables passed everywhere (at most 3.2%, one 50 ms task in the presentation at 35%).
+
+Traced at 2,000 tables, 15% (pan window; Layerize events over the whole trace):
+
+| Scenario | Variant | Busy | Layerize (events, ms) | Paint ms | Commit ms | Tasks over 30 ms, longest |
+|---|---|---|---|---|---|---|
+| pan | baseline (B) | 66.8% | 207, 1,008 | 209 | 58 | 17, 72 ms |
+| pan | viewport-layer | 67.0% | 194, 771 | 344 | 55 | 21, 75 ms |
+| pan | viewport-layer-minimap-off | 62.3% | 203, 802 | 250 | 32 | 17, 70 ms |
+| lasso | baseline (B) | 69.8% | 266, 1,094 | 322 | 89 | 20, 69 ms |
+| lasso | viewport-layer | 78.5% | 261, 1,470 | 298 | 42 | 25, 74 ms |
+| lasso | viewport-layer-minimap-off | 74.3% | 259, 1,339 | 276 | 36 | 23, 87 ms |
+| presentation | baseline (B) | 53.7% | 214, 699 | 229 | 11 | 14, 78 ms |
+| presentation | viewport-layer | 55.1% | 202, 787 | 176 | 15 | 17, 94 ms |
+| presentation | viewport-layer-minimap-off | 54.9% | 208, 739 | 191 | 17 | 20, 90 ms |
+
+What it shows (`frame-events.ts` on the pan traces):
+
+- Stepped culling does not remove the per-frame `Layerize` either: about 207 per pan, as with
+  per-frame culling (M6) and with none (attempt 2). Its mount steps add one task of 52 to 73 ms
+  to every 2,000-table scenario at 15%, where per-frame culling had none.
+- In the baseline (B) a pan frame is: pointer events, Svelte's flush, a style update, PrePaint,
+  `Paint #document` (1.2 to 1.5 ms; now and then also one table card, whose hover state changes
+  as it slides under the pointer), then `Layerize` (7.7 to 10.5 ms on this runner).
+- With the viewport on a layer of its own and the minimap hidden, the frames paint nothing at
+  all, and still run a style update, PrePaint and `Layerize` (7.5 to 7.8 ms) each. What still
+  changes on those frames is a transform: the viewport's and the blueprint grid's (both
+  `will-change: transform`). Attempt 4 adds the variant with the grid hidden too.
