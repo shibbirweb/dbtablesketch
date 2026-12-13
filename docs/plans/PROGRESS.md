@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 362 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12) |
+| **Feature acceptance** | 0 / 175 features accepted, 365 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 184 Todo, 149 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -110,9 +110,14 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     options, JSON, DBML and SQL for MySQL and PostgreSQL, `clipboard.copy`;
     CR-03.7 and CR-03.8 proved byte for byte on shared fixtures in
     `packages/core-protocol/fixtures/export/`; 114 of 116 checks pass
-    natively). Next: the catalog,
-    `layout.auto` (CR-03.10) and `ts-rs` (CR-03.13); CR-03.3 is ticked
-    when no check is skipped. Then CR-04, then SV-01 onward. The writer
+    natively). The catalog, auto layout and generated types merged
+    (#693: `catalog.get`, `layout.auto` with the preview's tidy layout,
+    every protocol type generated from Rust with `ts-rs` behind a
+    `typescript` feature and checked in CI; 116 of 116 checks pass
+    natively with none skipped): CR-03 has all 13 criteria ticked (it
+    stays In progress until the beta, as every feature does). Next: the
+    PF-01.5 margin at 2,000 tables (#694, planned as
+    `canvas-speed-margin`), then CR-04, then SV-01 onward. The writer
     should refuse a document that breaks the schema as `writeDiagramFile`
     does. Owner points from #307 (adviser's defaults
     meanwhile): the DBML parser lives where code mode runs (D15); brotli
@@ -138,15 +143,24 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-13): nothing. Export merged and folded (#686 for
+- In flight (2026-12-13): nothing. CR-03's last task merged and folded
+  (#693 for #252, part issues #688 to #692 and #695, all on Opus; plan in
+  `archive/rust-core-catalog-layout-types/`, choices in its D1 to D14:
+  types re-split into three parts (D10), each generated file proven
+  `Exact` and same-shaped in a commit before the swap (D9), the
+  envelope's generic messages and the request and event maps stay
+  written over generated parts (D11), the core builds its events from
+  the generated types (D12)). Rust is now the protocol's source of truth
+  (`09-core-interface.md`). Next: #694, the `performance` job failing on
+  about a quarter of first attempts (PF-01.5 at 2,000 tables, 15% zoom),
+  then CR-04.
+- Export merged and folded (#686 for
   #252, part issues #683 to #685, all on Opus; plan in
   `archive/rust-core-export/`, choices in its D1 to D6: exporters always
   built, outside the `import` feature; `clipboard.copy` JSON sorts layout
   maps by id where TypeScript keeps the document's order (D4, no
   criterion asks for those bytes); import fixtures' diagrams as SQL
-  export cases). Next: CR-03's last task, `catalog.get`, `layout.auto`
-  (CR-03.10, then CR-03.3 with no check skipped) and `ts-rs` types
-  (CR-03.13), planned as `rust-core-catalog-layout-types` (Next up 2).
+  export cases).
 - SQL import merged and folded (#681
   for #252, part issues #677 to #680, all on Opus; plan in
   `archive/rust-core-import/`, choices in its D1 to D12: import jobs
@@ -753,3 +767,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   ticked, 362 / 537; 114 of 116 conformance checks pass natively (the
   other 2 need `catalog.get` and `layout.auto`); the plan archived.
   CR-03's last task (catalog, auto layout, `ts-rs`) next.
+- 2026-12-13: The Rust core's catalog, auto layout and generated protocol
+  types (#693 for #252, six parts on Opus): CR-03.3, CR-03.10 and
+  CR-03.13 ticked, 365 / 537, so CR-03 has every criterion ticked; 116 of
+  116 conformance checks pass natively; the plan archived. #694 (the
+  PF-01.5 margin) next, then CR-04.

@@ -47,3 +47,4 @@ start.
 | [rust-core-viewing](rust-core-viewing/README.md) | #675 | CR-03.4, CR-03.9 (101 of 116 conformance checks pass natively) |
 | [rust-core-import](rust-core-import/README.md) | #681 | CR-03.5, CR-03.6, CR-03.12 (107 of 116 conformance checks pass natively) |
 | [rust-core-export](rust-core-export/README.md) | #686 | CR-03.7, CR-03.8 (114 of 116 conformance checks pass natively) |
+| [rust-core-catalog-layout-types](rust-core-catalog-layout-types/README.md) | #693 | CR-03.3, CR-03.10, CR-03.13 (116 of 116 conformance checks pass natively; CR-03 complete) |
