@@ -79,7 +79,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - [x] Part 4 Conformance in a Web Worker (CR-04.3, CR-04.4)
 - [x] Part 5 import.wasm loading (CR-04.5, CR-04.6)
 - [x] Part 6 Import recovery (CR-04.7, CR-04.8)
-- [ ] Part 7 The app on WASM (CR-04.11, CR-04.12): code in `e5eb75a`; the core's speed fixes the owner chose (D25) are pushed, waiting for CI (Handoff)
+- [x] Part 7 The app on WASM (CR-04.11, CR-04.12)
 - [ ] Part 8 Budgets and speed (CR-04.9, CR-04.10)
 
 ## Decisions
@@ -118,21 +118,11 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- CI on `7573287` (D25): the import 1234 then 1204 ms (counts 697, apply 507; the TypeScript core 805: counts 226, apply 579); PF-01.3 still failed: the editor opened with every table listed but no node drawn (D26 has the cause and the fix, pushed after it, waiting for CI).
-- Part 7 was blocked on two speed misses on `e5eb75a` (CI: PF-03.1 1 MiB import 1415 ms against 1000 ms, the TypeScript core 805 ms; PF-01.3's 5,000-table file not drawn within 5 s). The owner chose D25; it is done and pushed, waiting for CI on its commit.
-- Measured locally after D25 (Bun, Apple silicon, the real modules; scripts in `~/prefetch/dbtablesketch/rust-core-wasm/`):
-  - 1 MiB import on WASM: parse path about 217 ms (unchanged: 138 ms in `import.wasm`, 71 ms taking its 5.9 MB answer), `import.apply` 423 to 204 ms; about 421 ms in the core in all (was 645; the TypeScript core about 365). Native `import.apply` 230 to 85 ms.
-  - Opening the 5,000-table file: WASM 820 to 575 ms (the TypeScript core 132 to 184 ms); native 410 to 185 ms. What is left natively is reading the JSON, `diagram_from_value` and `validate_document`; WASM is about 3 times native there.
-  - Not changed: the bytes' JSON form (tried, no effect), `opt-level` (`3` would make `import.wasm` 671 to 1,109 KB gzip).
-- If CI still misses: the next steps are reading `open`'s file straight into the typed model where the schema check allows, and taking the parsed import's 5.9 MB answer typed (`deliverImportResult` reads text into a value, then the job reads the value).
-- Written in part 7: the app runs the Rust core from WebAssembly only (no `?core=wasm`, no `CoreChoice`); `core-worker.ts` and `ts-core/` are used by tests only and the CR-04.12 CI check proves they are not in the build. Offline starts on the WASM core: D22. `stats` memory: D23. The CR-04.12 check: D24. CR-04.2 reworded (D22), still unticked.
-- Files: `apps/web/src/lib/core/` (`start-core-worker.ts`, new `core-module-loading.ts` and its test, `core-worker-script.ts` and its test, `wasm-core-worker.ts`, `wasm-core.ts`, `import-worker.ts`, `import-parser-host.ts`, `import-module-loading.ts`, `index.ts`, `core-worker.ts` and `ts-core/index.ts` comments), `apps/web/src/lib/app-prefetch.ts`, `apps/web/vite.config.ts`, the e2e `core-wasm-*.spec.ts` and `core-wasm-pages.ts` (part 3's "without the switch" test removed), `scripts/ci/typescript-core-not-in-build.ts` and its test, `scripts/ci/changes.ts` (module inputs set `canvas`), `scripts/bundle-size.ts`, `.github/workflows/ci.yml` (`js` job steps, no new job), `docs/plans/acceptance/07-platform.md` (CR-04.2), `CHANGELOG.md`, `crates/dbtablesketch-wasm/README.md`.
-- Tests: Vitest `CR-04.11` (2, real workers, plus 2 adapter tests in `wasm-core.test.ts`), `CR-04.12 startCoreWorker starts the Rust core`, `core-module-loading.test.ts` (4), `core-worker-script.test.ts` (3, both scripts); Bun `typescript-core-not-in-build.test.ts` (7), `wasm-build.test.ts` (+2), a `bundle-size.test.ts` case for maps. Locally: `bun run check`, `bun test ./scripts` (230 pass), `bunx --bun vitest run` in `apps/web` (835 pass), the app's `vite build --sourcemap hidden`, the CR-04.12 script on it (22 scripts, none with the TypeScript core). No Rust changed, so no cargo run.
-- Bundle (local build): first load 190,425 bytes gzip (head of part 6 in CI: 190,331), total JavaScript 456,318 (was 541,856: the TypeScript core is out). `core_bg` and `import_bg` are emitted once each. Budgets unchanged.
-- For part 8: the performance job now measures the WASM core (and runs on crate changes); its numbers on the head commit are below once CI has run. `import.wasm` and `core.wasm` are both under `_app/immutable/assets/`.
-- CI on `e5eb75a` and `7573287`: 27 of 30 passed (PF-03.1's import and PF-01.3 failed). On `3f7bdb4` (D26) PF-01.3 and every e2e passed; only PF-03.1's import missed (1075 ms). The D27 commit is waiting for CI. Local modules in `wasm-modules/` are built from it; `cargo clean` ran.
-- Rust checks after D25: `cargo test --locked` (all pass), the no-feature lib tests, clippy in CI's four variants, the native conformance (116), the module tests (`DBTABLESKETCH_WASM_MODULES` set to the app's `wasm-modules`, 10 pass), the app's `src/lib/core` Vitest (324 pass); the same again after D26 and D27.
-- Left: part 7's CI, then part 8.
-- Code section drift: none in files; `compiledModuleLoader` is the shared loader (renamed from `importModuleLoader`, same file); the CR-04.11 test is a Vitest test (the plan allowed it).
+- Done: part 7. The app runs only the Rust core from WebAssembly (no `?core=wasm`); `core-worker.ts` and `ts-core/` are used by tests only, and the `js` job's CR-04.12 check proves they are not in the build (D24). Offline starts load both modules from the page and both workers from kept scripts (D22). `stats` reports both modules' memory (D23). CR-04.2 reworded to the page's `compileStreaming` (D22), unticked. Two speed misses on the WASM core were fixed in the core (D25 to D27, the owner's choice): the schema check, `import.apply` with typed tables, the view requests' table lookups, the byte marker, the parsed import read from text and written as text, ids and table names.
+- CI on the head commit `c8c8351`: all 30 check runs pass. Performance on the WASM core: 1 MiB import 715 ms (counts 387, apply 328; the TypeScript core was 805), auto layout of 200 tables 80 ms, every pan within budget (500 and 2,000 tables at 100%, 35%, 15%, 59 to 60 fps, no long tasks), CR-02.2 no main-thread task over 50 ms during the import. Bundle: first load 190,425 bytes gzip, total JavaScript 456,313 (was 541,856).
+- For part 8: the modules as built from `c8c8351`: `core.wasm` 325 KB gzip (D27: about 23 KB of it is reading the parsed import from text; part 8 may budget it or drop that reader), `import.wasm` 673 KB gzip; both under `_app/immutable/assets/` (`core_bg.<hash>.wasm`, `import_bg.<hash>.wasm`). CR-04.9's 1 MiB import already passes PF-03.1 in Chrome (715 ms).
+- Files: see D22 to D27; tests: Vitest `CR-04.11` (2 in real workers, 2 adapter), `CR-04.12 startCoreWorker ...`, `core-module-loading.test.ts`, `core-worker-script.test.ts`; Bun `typescript-core-not-in-build.test.ts` (7), `wasm-build.test.ts` (+2), `bundle-size.test.ts` (+1); Rust: the typed paste against its recorded operation, text delivery (2), ids, byte marker (2); two SQL import tests' number literals (`10`, not `10.0`).
+- Left for the adviser: `04-decisions.md` D10 still says "Load WASM with `WebAssembly.instantiateStreaming`" (D22 changed it; the Code section did not list that file).
+- Left: part 8.
 - Pull request: #713 (draft).
-- Open questions: none (D25 answered the speed question).
+- Open questions: none.
