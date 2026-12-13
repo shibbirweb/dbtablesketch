@@ -3,7 +3,8 @@ import type { ErrorCode } from "./ErrorCode";
 
 /**
  * A request that fails on purpose. Handlers return it; the dispatcher writes it as the failed
- * response's `error` (`ProtocolError` in `envelope.ts`).
+ * response's `error` (`ProtocolError` in `envelope.ts`). It reads back from JSON too, for a
+ * failure that crosses the import boundary from `import.wasm`.
  */
 export type CoreFailure = { 
 /**

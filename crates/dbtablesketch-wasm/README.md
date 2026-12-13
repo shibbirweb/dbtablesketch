@@ -3,13 +3,15 @@
 The DBTableSketch core as WebAssembly for the app's worker (CR-04,
 decisions D10 and D11). One crate, built twice:
 
-- `core`: without the `import` feature. The document and every request
-  except the import parsers. The app loads it at startup.
+- `core`: without the `import` feature. The document and every request,
+  the import sessions included; the app loads it at startup and its worker
+  talks only to it. Exports `WasmCore`.
 - `import`: with the `import` feature, which carries the import parsers
-  (`sqlparser` and the importers). It is fetched later, when idle or on an
-  import.
+  (`sqlparser` and the importers). It runs in its own import worker, so a
+  parse that never returns can be stopped by ending that worker, and is
+  fetched later, when idle or on an import. Exports only `WasmImportParser`.
 
-Both expose the same entry points as `dbtablesketch_core::Core`, through
+`WasmCore` has the same entry points as `dbtablesketch_core::Core`, through
 `wasm-bindgen`: `new WasmCore(appVersion)`, `handleMessage(messageJson,
 bytes, byteLengths)`, `hasPendingWork()`, `runPendingWork()` and the static
 `WasmCore.memoryBytes()`. Messages cross as JSON text. File bytes travel
@@ -19,6 +21,25 @@ beside the JSON: every `ArrayBuffer` in a message is replaced by
 (`messagesJson`, a JSON array, with `bytes` and `byteLengths` the same way).
 The clock and random bytes come from `Date.now` and
 `crypto.getRandomValues`, which a Web Worker and Bun both have.
+
+An import crosses both modules:
+
+1. `import.parse` (or `open` of SQL) in `core` checks the request, sends
+   its first `progress` event and waits; `hasPendingWork()` stays false.
+2. `takeImportParseRequests()` gives the parse to run, once, as a JSON array
+   of `{ job_id, request_id, format, dialect, diagram_dialect }`. The parse
+   reads the bytes of the request `request_id` names, which the worker
+   still holds.
+3. In the import worker, `new WasmImportParser(parseRequestJson, bytes)`,
+   then `advance()` until it ends. Each call reads for about 20 ms and
+   returns `{ "working": { done, total } }`, `{ "finished": <parsed
+   import> }` or `{ "failed": <failure> }` as JSON text.
+4. Back in `core`, `deliverImportProgress(jobId, done, total)`,
+   `deliverImportResult(jobId, parsedJson)` or
+   `deliverImportFailure(jobId, failureJson)` hands each step over, and the
+   next `runPendingWork()` calls send the same `progress` events and answer
+   a parse in process sends. A step for a job that was cancelled or has
+   answered is dropped (the call returns false).
 
 ## Build
 

@@ -1,8 +1,8 @@
 // Builds the core's two WebAssembly modules (CR-04.1, decisions D10 and D11) from
 // `crates/dbtablesketch-wasm` with `[profile.wasm-release]` and no `wasm-opt`:
 //
-// - `core`: without the `import` feature, the document and every request;
-// - `import`: with the `import` feature, the import parsers.
+// - `core`: without the `import` feature, the document and every request (`WasmCore`);
+// - `import`: with the `import` feature, only the import parsers (`WasmImportParser`).
 //
 // Each goes through the `wasm-bindgen` CLI (`--target web`) into `<out>/<module>/`: the module
 // `<module>_bg.wasm`, its JavaScript glue `<module>.js` and types `<module>.d.ts`. The CLI comes

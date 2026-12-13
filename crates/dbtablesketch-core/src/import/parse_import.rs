@@ -6,11 +6,14 @@ use std::fmt;
 
 use serde_json::{Map, Value, json};
 
-use super::{
-    ImportInput, ImportParse, ImportStep, LARGEST_IMPORT_BYTES, ParsedImport, detect_importer,
-    importer_for,
-};
+#[cfg(not(feature = "import"))]
+use super::outside_parse::OutsideParse;
+#[cfg(feature = "import")]
+use super::{ImportInput, ImportParse};
+use super::{ImportStep, LARGEST_IMPORT_BYTES, ParsedImport, detect_importer, importer_for};
 use crate::core::CoreEnvironment;
+#[cfg(not(feature = "import"))]
+use crate::jobs::OutsideStep;
 use crate::jobs::{JobStep, JobWork, WorkSlice};
 use crate::model::Dialect;
 use crate::protocol::{Bytes, CoreFailure, ErrorCode, javascript_text};
@@ -96,7 +99,8 @@ fn requested_dialect(payload: &Map<String, Value>) -> Result<Option<Dialect>, Co
 /// Picks the importer (the requested format, or the one that detects the text) and starts the
 /// parse as a job: its first `progress` event goes out now, before any parsing, and `completion`
 /// answers the request once the input is read. A format this core lacks is `unsupported`; text
-/// no importer recognizes is `parse_error`.
+/// no importer recognizes is `parse_error`. With the `import` feature the job parses the input
+/// itself; without it the job waits for the parse done outside the core (`outside_parse.rs`).
 pub fn start_import_parse(
     state: &mut CoreState,
     payload: &Map<String, Value>,
@@ -124,12 +128,20 @@ pub fn start_import_parse(
             )
         })?,
     };
+    let dialect = requested_dialect(payload)?;
+    #[cfg(feature = "import")]
     let parse = importer.start(ImportInput {
         text,
         bytes,
-        dialect: requested_dialect(payload)?,
+        dialect,
         diagram_dialect,
     });
+    // The bytes stay with the host, which hands its own copy to the import worker.
+    #[cfg(not(feature = "import"))]
+    let parse = {
+        drop((text, bytes));
+        OutsideParse::new(importer.format(), dialect, diagram_dialect)
+    };
     let work = ImportJob {
         parse,
         parsed: None,
@@ -146,7 +158,10 @@ fn sort_line(line: Option<u64>) -> u64 {
 
 /// An import as a job: the parse in slices, then the request's completion.
 struct ImportJob {
+    #[cfg(feature = "import")]
     parse: Box<dyn ImportParse>,
+    #[cfg(not(feature = "import"))]
+    parse: OutsideParse,
     parsed: Option<ParsedImport>,
     completion: Option<ImportCompletion>,
 }
@@ -162,8 +177,13 @@ impl fmt::Debug for ImportJob {
 }
 
 impl JobWork for ImportJob {
+    #[cfg_attr(not(feature = "import"), allow(unused_variables))]
     fn advance(&mut self, slice: &mut WorkSlice<'_>) -> Result<JobStep, CoreFailure> {
-        match self.parse.advance(slice)? {
+        #[cfg(feature = "import")]
+        let step = self.parse.advance(slice)?;
+        #[cfg(not(feature = "import"))]
+        let step = self.parse.advance()?;
+        match step {
             ImportStep::Working { done, total } => Ok(JobStep::Working { done, total }),
             ImportStep::Finished(parsed) => {
                 let mut parsed = *parsed;
@@ -178,6 +198,22 @@ impl JobWork for ImportJob {
                 Ok(JobStep::Done)
             }
         }
+    }
+
+    #[cfg(not(feature = "import"))]
+    fn take_outside_request(&mut self) -> Option<Value> {
+        self.parse.take_request()
+    }
+
+    #[cfg(not(feature = "import"))]
+    fn is_waiting_outside(&self) -> bool {
+        self.parse.is_waiting()
+    }
+
+    #[cfg(not(feature = "import"))]
+    fn receive_outside_step(&mut self, step: OutsideStep) -> bool {
+        self.parse.receive(step);
+        true
     }
 
     fn finish(

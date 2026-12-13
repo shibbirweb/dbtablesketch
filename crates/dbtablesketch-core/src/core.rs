@@ -9,9 +9,8 @@ use serde_json::{Map, Value, json};
 use crate::editing::EDITING_REQUESTS;
 use crate::export::EXPORT_REQUESTS;
 use crate::ids::new_uuid_v7;
-#[cfg(feature = "import")]
 use crate::import::IMPORT_REQUESTS;
-use crate::jobs::SliceOutcome;
+use crate::jobs::{OutsideStep, SliceOutcome};
 use crate::protocol::{
     CoreFailure, ErrorCode, LogEvent, LogLevel, PROTOCOL_VERSION, REQUEST_TYPES, core_capabilities,
     event_message, failure_message, javascript_text, success_message,
@@ -62,9 +61,8 @@ fn request_handlers() -> impl Iterator<Item = (&'static str, RequestHandler)> {
         .chain(SESSION_REQUESTS)
         .chain(EDITING_REQUESTS)
         .chain(VIEWING_REQUESTS)
-        .chain(VALIDATION_REQUESTS);
-    #[cfg(feature = "import")]
-    let requests = requests.chain(IMPORT_REQUESTS);
+        .chain(VALIDATION_REQUESTS)
+        .chain(IMPORT_REQUESTS);
     requests.chain(EXPORT_REQUESTS).chain(TOOL_REQUESTS)
 }
 
@@ -135,22 +133,31 @@ impl Core {
         outgoing
     }
 
-    /// Whether a job is running, so the caller should call [`Core::run_pending_work`] whenever
-    /// no message is waiting.
+    /// Whether a running job has work for a slice, so the caller should call
+    /// [`Core::run_pending_work`] whenever no message is waiting. A job that waits for a step
+    /// from outside (an import parsed in `import.wasm`) has none until the step arrives.
     pub fn has_pending_work(&self) -> bool {
-        !self.state.jobs.is_empty()
+        self.state
+            .jobs
+            .iter()
+            .any(|job| job.is_runnable(&self.state))
     }
 
-    /// Advances the oldest running job by one slice of about 20 ms (the caller's clock through
-    /// `environment`) and returns the messages it caused: a `progress` event, or, when the job
-    /// ends, its last `progress` event and the response to the request that started it. Returns
-    /// nothing when no job is running. The native harness calls it between messages; the WASM
-    /// build will call it from the worker's event loop.
+    /// Advances the oldest running job with work by one slice of about 20 ms (the caller's clock
+    /// through `environment`) and returns the messages it caused: a `progress` event, or, when
+    /// the job ends, its last `progress` event and the response to the request that started it.
+    /// Returns nothing when no job has work. The native harness calls it between messages; the
+    /// WASM build calls it from the worker's event loop.
     pub fn run_pending_work(&mut self, environment: &mut dyn CoreEnvironment) -> Vec<Value> {
-        if self.state.jobs.is_empty() {
+        let Some(position) = self
+            .state
+            .jobs
+            .iter()
+            .position(|job| job.is_runnable(&self.state))
+        else {
             return Vec::new();
-        }
-        let mut job = self.state.jobs.remove(0);
+        };
+        let mut job = self.state.jobs.remove(position);
         let outcome = job.run_slice(&mut self.state, environment);
         let mut outgoing = self.state.take_events();
         match outcome {
@@ -167,6 +174,48 @@ impl Core {
             }
         }
         outgoing
+    }
+
+    /// The parses the host must run outside the core, each given out once: in a core without
+    /// the `import` feature (`core.wasm`), every `import.parse` and `open` of an imported format
+    /// waits for one. Each is `{ job_id, request_id, format, dialect, diagram_dialect }`; the
+    /// parse reads the bytes of the request `request_id` names. Always empty with the feature.
+    pub fn take_import_parse_requests(&mut self) -> Vec<Value> {
+        self.state
+            .jobs
+            .iter_mut()
+            .filter_map(|job| {
+                let mut request = job.take_outside_request()?;
+                request["job_id"] = json!(job.id);
+                request["request_id"] = job.request_id.clone();
+                Some(request)
+            })
+            .collect()
+    }
+
+    /// Hands the import job `job_id` its parse's progress, announced by its next slice. Returns
+    /// false, and drops the progress, when no running job with that id waits for a parse.
+    pub fn deliver_import_progress(&mut self, job_id: &str, done: u64, total: u64) -> bool {
+        self.deliver_outside_step(job_id, OutsideStep::Working { done, total })
+    }
+
+    /// Hands the import job `job_id` its parsed import (a `ParsedImport` as JSON); its next
+    /// slice answers the request. Returns false, and drops the result, when no running job with
+    /// that id waits for a parse (it was cancelled and has answered, for example).
+    pub fn deliver_import_result(&mut self, job_id: &str, parsed: Value) -> bool {
+        self.deliver_outside_step(job_id, OutsideStep::Finished(parsed))
+    }
+
+    /// Hands the import job `job_id` the failure its parse ended with; its next slice fails the
+    /// request with it. Returns false, and drops it, when no running job with that id waits.
+    pub fn deliver_import_failure(&mut self, job_id: &str, failure: CoreFailure) -> bool {
+        self.deliver_outside_step(job_id, OutsideStep::Failed(failure))
+    }
+
+    fn deliver_outside_step(&mut self, job_id: &str, step: OutsideStep) -> bool {
+        self.state
+            .running_job_mut(job_id)
+            .is_some_and(|job| job.receive_outside_step(step))
     }
 
     /// The state, for tests that set up a document directly.
@@ -301,17 +350,6 @@ pub(crate) mod tests {
             response(&no_payload)["error"]["message"],
             json!("hello needs a payload object")
         );
-    }
-
-    #[cfg(not(feature = "import"))]
-    #[test]
-    fn import_requests_are_unsupported_without_the_import_feature() {
-        let mut core = Core::new("0.0.0");
-        let messages = core.handle_message(
-            &request(7, "import.parse", json!({ "bytes": { "$bytes": [] } })),
-            &mut FixedEnvironment::new(),
-        );
-        assert_eq!(response(&messages)["error"]["code"], json!("unsupported"));
     }
 
     #[test]

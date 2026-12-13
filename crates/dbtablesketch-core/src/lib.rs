@@ -17,7 +17,6 @@ pub mod field_checks;
 pub mod file_format;
 pub mod geometry;
 pub mod ids;
-#[cfg(feature = "import")]
 pub mod import;
 pub mod index_names;
 pub mod jobs;

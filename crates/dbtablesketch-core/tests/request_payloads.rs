@@ -5,6 +5,11 @@
 //! shared fixtures the conformance suite reads. A payload or answer with a field the types do not
 //! know, or without one they require, fails to read, so the types cannot drift from what the core
 //! reads and writes without a test failing.
+//!
+//! It needs the `import` feature: without it the import requests wait for a parse done outside
+//! the core (`import.wasm`), which this test cannot run.
+
+#![cfg(feature = "import")]
 
 use std::collections::BTreeSet;
 use std::fs;

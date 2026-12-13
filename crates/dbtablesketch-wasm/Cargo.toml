@@ -16,7 +16,8 @@ workspace = true
 
 [features]
 default = []
-# The import parsers (D11): `import.wasm` is built with them, `core.wasm` without.
+# The import parsers (D11): `import.wasm` is built with them and exports only `WasmImportParser`;
+# `core.wasm` is built without them and exports `WasmCore`.
 import = ["dbtablesketch-core/import"]
 
 [dependencies]

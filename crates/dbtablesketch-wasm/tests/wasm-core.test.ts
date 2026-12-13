@@ -1,6 +1,7 @@
 // The two WebAssembly modules built by `scripts/build-wasm.ts` (CR-04.1), loaded through their
-// generated `--target web` glue: `core` answers `hello` without any import format, and `import`
-// carries the import parsers, so it parses a two-table PostgreSQL text.
+// generated `--target web` glue: `core` answers every request and keeps the import sessions, and
+// `import` exports only the parser (D1 of the rust-core-wasm plan), so an import runs across
+// both: `core` hands out a parse request, `import` parses the bytes, `core` takes its steps.
 //
 //     bun scripts/build-wasm.ts
 //     bun test crates/dbtablesketch-wasm/tests/
@@ -16,18 +17,39 @@ type WasmCore = {
   handleMessage(messageJson: string, bytes: Uint8Array, byteLengths: Uint32Array): OutgoingMessages;
   hasPendingWork(): boolean;
   runPendingWork(): OutgoingMessages;
+  takeImportParseRequests(): string;
+  deliverImportProgress(jobId: string, done: number, total: number): boolean;
+  deliverImportResult(jobId: string, parsedJson: string): boolean;
+  deliverImportFailure(jobId: string, failureJson: string): boolean;
   free(): void;
 };
-type WasmModuleGlue = {
+type WasmImportParser = { advance(): string; free(): void };
+type CoreModuleGlue = {
   initSync(options: { module: Uint8Array }): unknown;
   WasmCore: { new (appVersion: string): WasmCore; memoryBytes(): number };
 };
+type ImportModuleGlue = {
+  initSync(options: { module: Uint8Array }): unknown;
+  WasmImportParser: { new (parseRequestJson: string, bytes: Uint8Array): WasmImportParser };
+};
+type ImportParseRequest = {
+  job_id: string;
+  request_id: number;
+  format: string;
+  dialect: string | null;
+  diagram_dialect: string | null;
+};
+type ImportParseStep =
+  | { working: { done: number; total: number } }
+  | { finished: Record<string, unknown> }
+  | { failed: Record<string, unknown> };
 
 type CoreMessage = {
   id?: number;
   ok?: boolean;
   event?: string;
   result?: Record<string, unknown>;
+  error?: Record<string, unknown>;
 };
 
 const repositoryRoot = resolve(import.meta.dir, "..", "..", "..");
@@ -37,7 +59,11 @@ const modulesFolder = resolve(
 );
 
 /** Loads one built module synchronously from its file, as a worker would with its bytes. */
-async function loadModule(moduleName: "core" | "import"): Promise<WasmModuleGlue> {
+async function loadModule(moduleName: "core"): Promise<CoreModuleGlue>;
+async function loadModule(moduleName: "import"): Promise<ImportModuleGlue>;
+async function loadModule(
+  moduleName: "core" | "import",
+): Promise<CoreModuleGlue | ImportModuleGlue> {
   const gluePath = join(modulesFolder, moduleName, `${moduleName}.js`);
   const modulePath = join(modulesFolder, moduleName, `${moduleName}_bg.wasm`);
   if (!existsSync(gluePath) || !existsSync(modulePath)) {
@@ -45,7 +71,7 @@ async function loadModule(moduleName: "core" | "import"): Promise<WasmModuleGlue
       `Build the modules first: bun scripts/build-wasm.ts (looked in ${modulesFolder})`,
     );
   }
-  const glue = (await import(gluePath)) as WasmModuleGlue;
+  const glue = (await import(gluePath)) as CoreModuleGlue | ImportModuleGlue;
   glue.initSync({ module: readFileSync(modulePath) });
   return glue;
 }
@@ -61,13 +87,39 @@ function request(id: number, type: string, payload: Record<string, unknown>): st
   return JSON.stringify({ v: 1, id, type, payload });
 }
 
-/** Sends one request and runs pending work until its response arrives. */
+/**
+ * Runs each parse `core` hands out in `import.wasm`, as the import worker will: a parser per
+ * request over the request's own bytes, every step handed back to `core`.
+ */
+function runImportParses(core: WasmCore, importGlue: ImportModuleGlue, bytes: Uint8Array): void {
+  const parseRequests = JSON.parse(core.takeImportParseRequests()) as ImportParseRequest[];
+  for (const parseRequest of parseRequests) {
+    const parser = new importGlue.WasmImportParser(JSON.stringify(parseRequest), bytes);
+    for (let slice = 0; slice < 10_000; slice += 1) {
+      const step = JSON.parse(parser.advance()) as ImportParseStep;
+      if ("working" in step) {
+        core.deliverImportProgress(parseRequest.job_id, step.working.done, step.working.total);
+        continue;
+      }
+      if ("finished" in step) {
+        core.deliverImportResult(parseRequest.job_id, JSON.stringify(step.finished));
+      } else {
+        core.deliverImportFailure(parseRequest.job_id, JSON.stringify(step.failed));
+      }
+      break;
+    }
+    parser.free();
+  }
+}
+
+/** Sends one request and runs pending work (and any parse, with `importGlue`) until it answers. */
 function call(
   core: WasmCore,
   id: number,
   type: string,
   payload: Record<string, unknown>,
   buffers: Uint8Array[] = [],
+  importGlue?: ImportModuleGlue,
 ): CoreMessage {
   const bytes = new Uint8Array(buffers.reduce((total, buffer) => total + buffer.byteLength, 0));
   let offset = 0;
@@ -79,6 +131,9 @@ function call(
   const messages = parseMessages(
     core.handleMessage(request(id, type, payload), bytes, byteLengths),
   );
+  if (importGlue) {
+    runImportParses(core, importGlue, bytes);
+  }
   for (let slice = 0; slice < 10_000; slice += 1) {
     const response = messages.find((message) => message.id === id && message.ok !== undefined);
     if (response) {
@@ -92,16 +147,23 @@ function call(
   throw new Error(`No response to ${type}: ${JSON.stringify(messages)}`);
 }
 
-test("core.wasm answers hello as the Rust core, with no import format", async () => {
+test("core.wasm answers hello as the Rust core, with the import requests and formats", async () => {
   const glue = await loadModule("core");
   const core = new glue.WasmCore("9.9.9");
   const hello = call(core, 1, "hello", {});
   expect(hello.ok).toBe(true);
   expect(hello.result?.core).toBe("rust");
   const capabilities = hello.result?.capabilities as string[];
-  expect(capabilities.length).toBeGreaterThan(0);
-  expect(capabilities.filter((capability) => capability.startsWith("import:"))).toEqual([]);
-  expect(capabilities).not.toContain("import.parse");
+  expect(capabilities).toEqual(
+    expect.arrayContaining([
+      "import.parse",
+      "import.apply",
+      "import.discard",
+      "import:dbtablesketch",
+      "import:sql",
+      "open:sql",
+    ]),
+  );
   expect(glue.WasmCore.memoryBytes()).toBeGreaterThan(0);
   expect(glue.WasmCore.memoryBytes() % 65_536).toBe(0);
   core.free();
@@ -153,24 +215,134 @@ test("core.wasm returns file bytes beside the JSON, as an index into its buffers
   core.free();
 });
 
-test("import.wasm carries the import parsers and parses a two-table PostgreSQL text", async () => {
-  const glue = await loadModule("import");
-  const core = new glue.WasmCore("9.9.9");
-  const hello = call(core, 1, "hello", {});
-  expect(hello.result?.capabilities as string[]).toContain("import:sql");
-  expect(call(core, 2, "new", { name: "Blog", dialect: "postgresql" }).ok).toBe(true);
-  const sqlText = [
-    "CREATE TABLE users (id integer PRIMARY KEY, email text);",
-    "CREATE TABLE posts (id integer PRIMARY KEY, user_id integer REFERENCES users (id));",
-  ].join("\n");
-  const parsed = call(
-    core,
-    3,
-    "import.parse",
-    { bytes: { $bytes: 0 }, format: "sql", dialect: "postgresql" },
-    [new TextEncoder().encode(sqlText)],
+const sqlText = [
+  "CREATE TABLE users (id integer PRIMARY KEY, email text);",
+  "CREATE TABLE posts (id integer PRIMARY KEY, user_id integer REFERENCES users (id));",
+].join("\n");
+
+/** The one parse request `core` has handed out since it was last asked. */
+function onlyParseRequest(core: WasmCore): ImportParseRequest {
+  const parseRequests = JSON.parse(core.takeImportParseRequests()) as ImportParseRequest[];
+  const [parseRequest] = parseRequests;
+  if (parseRequests.length !== 1 || !parseRequest) {
+    throw new Error(`Expected one parse request: ${JSON.stringify(parseRequests)}`);
+  }
+  return parseRequest;
+}
+
+/** The table names of the open diagram, read from its serialized file. */
+function tableNames(core: WasmCore, id: number): string[] {
+  const outgoing = core.handleMessage(
+    request(id, "serialize", { format: "dbtablesketch" }),
+    noBytes,
+    noByteLengths,
   );
-  expect(parsed.ok).toBe(true);
-  expect(parsed.result?.stats).toMatchObject({ tables: 2, columns: 4, relationships: 1 });
+  const file = JSON.parse(new TextDecoder().decode(outgoing.bytes)) as {
+    schema: { tables: { name: string }[] };
+  };
+  return file.schema.tables.map((table) => table.name);
+}
+
+test("import.wasm exports only the parser, not a core", async () => {
+  const importGlue = (await loadModule("import")) as ImportModuleGlue & { WasmCore?: unknown };
+  expect(typeof importGlue.WasmImportParser).toBe("function");
+  expect(importGlue.WasmCore).toBeUndefined();
+});
+
+test("import.parse waits in core.wasm, import.wasm parses the bytes and import.apply adds the tables", async () => {
+  const coreGlue = await loadModule("core");
+  const importGlue = await loadModule("import");
+  const core = new coreGlue.WasmCore("9.9.9");
+  expect(call(core, 1, "new", { name: "Blog", dialect: "postgresql" }).ok).toBe(true);
+  const sqlBytes = new TextEncoder().encode(sqlText);
+
+  const started = parseMessages(
+    core.handleMessage(
+      request(2, "import.parse", { bytes: { $bytes: 0 }, format: "sql", dialect: "postgresql" }),
+      sqlBytes,
+      Uint32Array.from([sqlBytes.byteLength]),
+    ),
+  );
+  expect(started.map((message) => message.event)).toEqual(["progress"]);
+  expect(core.hasPendingWork()).toBe(false);
+  const parseRequest = onlyParseRequest(core);
+  expect(parseRequest).toMatchObject({
+    request_id: 2,
+    format: "sql",
+    dialect: "postgresql",
+    diagram_dialect: "postgresql",
+  });
+  expect(core.takeImportParseRequests()).toBe("[]");
+
+  const parser = new importGlue.WasmImportParser(JSON.stringify(parseRequest), sqlBytes);
+  const step = JSON.parse(parser.advance()) as ImportParseStep;
+  parser.free();
+  if (!("finished" in step)) {
+    throw new Error(`The parse did not finish: ${JSON.stringify(step)}`);
+  }
+  expect(core.deliverImportResult(parseRequest.job_id, JSON.stringify(step.finished))).toBe(true);
+  expect(core.hasPendingWork()).toBe(true);
+  const answered = parseMessages(core.runPendingWork());
+  const parsed = answered.find((message) => message.id === 2);
+  expect(parsed?.ok).toBe(true);
+  expect(parsed?.result?.stats).toMatchObject({ tables: 2, columns: 4, relationships: 1 });
+
+  const applied = call(core, 3, "import.apply", {
+    import_id: parsed?.result?.import_id,
+    on_conflict: "keep_both",
+  });
+  expect(applied.ok).toBe(true);
+  expect(tableNames(core, 4)).toEqual(["users", "posts"]);
+  core.free();
+});
+
+test("open of SQL in core.wasm opens a new diagram from the parse in import.wasm", async () => {
+  const coreGlue = await loadModule("core");
+  const importGlue = await loadModule("import");
+  const core = new coreGlue.WasmCore("9.9.9");
+  const opened = call(
+    core,
+    1,
+    "open",
+    { bytes: { $bytes: 0 }, name: "Blog" },
+    [new TextEncoder().encode(sqlText)],
+    importGlue,
+  );
+  expect(opened.ok).toBe(true);
+  expect(typeof opened.result?.document_id).toBe("string");
+  expect(tableNames(core, 2)).toEqual(["users", "posts"]);
+  core.free();
+});
+
+test("a parse import.wasm cannot start reaches core.wasm as the request's failure", async () => {
+  const coreGlue = await loadModule("core");
+  const importGlue = await loadModule("import");
+  const core = new coreGlue.WasmCore("9.9.9");
+  call(core, 1, "new", { name: "Blog", dialect: "postgresql" });
+  const sqlBytes = new TextEncoder().encode(sqlText);
+  core.handleMessage(
+    request(2, "import.parse", { bytes: { $bytes: 0 }, format: "sql" }),
+    sqlBytes,
+    Uint32Array.from([sqlBytes.byteLength]),
+  );
+  const parseRequest = onlyParseRequest(core);
+  const parser = new importGlue.WasmImportParser(
+    JSON.stringify({ ...parseRequest, format: "rails" }),
+    noBytes,
+  );
+  const step = JSON.parse(parser.advance()) as ImportParseStep;
+  parser.free();
+  if (!("failed" in step)) {
+    throw new Error(`The parse did not fail: ${JSON.stringify(step)}`);
+  }
+  expect(step.failed).toMatchObject({ code: "unsupported" });
+  expect(core.deliverImportFailure(parseRequest.job_id, JSON.stringify(step.failed))).toBe(true);
+  const answered = parseMessages(core.runPendingWork()).find((message) => message.id === 2);
+  expect(answered?.ok).toBe(false);
+  expect(answered?.error).toEqual({
+    code: "unsupported",
+    message: "This core cannot import rails yet",
+    details: { format: "rails" },
+  });
   core.free();
 });

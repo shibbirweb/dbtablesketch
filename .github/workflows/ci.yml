@@ -80,12 +80,15 @@ jobs:
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: Core builds for WebAssembly (CR-03.11)
         run: cargo build -p dbtablesketch-core --target wasm32-unknown-unknown --locked
-      # core.wasm leaves the importers out (D11), so the core must build and pass its tests without them.
+      # core.wasm leaves the importers out (D11), so the core must build and pass its tests without them;
+      # import.wasm's crate build with them is linted here too, since the workspace clippy leaves it out.
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: Core builds without the import feature (D11)
         run: |
           cargo build -p dbtablesketch-core --no-default-features --locked
           cargo build -p dbtablesketch-core --target wasm32-unknown-unknown --no-default-features --locked
+          cargo clippy -p dbtablesketch-core --all-targets --no-default-features --locked -- -D warnings
+          cargo clippy -p dbtablesketch-wasm --all-targets --features import --locked -- -D warnings
           cargo test -p dbtablesketch-core --no-default-features --locked --lib
       # The two WebAssembly modules (CR-04.1, D11): the wasm-bindgen CLI at the crate's exact
       # version, installed only when its sha256 equals the committed one, then core.wasm and
