@@ -281,14 +281,13 @@ export type TraceVariant = { name: string; style: string };
 /**
  * #694 part 3: the traced measurement runs once as the app is and once with each suspect of the
  * per-frame repaint switched off by a style tag the test adds, so the traces show which one
- * repaints the page. Never in a budgeted attempt. "grid-off" also pins the grid's position, so
- * the container's background stops changing on every view change. "viewport-layer" keeps the
- * moving content on a layer of its own for the whole measurement, and "all-off" does the three
- * together, to see whether the main thread's per-frame layer update goes once nothing else
- * repaints.
+ * repaints the page. Never in a budgeted attempt. "grid-off" hides the blueprint grid's layer
+ * (before part 3 the grid was the container's background, hidden with its position pinned).
+ * "viewport-layer" keeps the moving content on a layer of its own for the whole measurement, and
+ * "all-off" does the three together, to see whether the main thread's per-frame layer update goes
+ * once nothing else repaints.
  */
-const gridOffStyle =
-  ".diagram-canvas { background-image: none !important; background-position: 0 0 !important; }";
+const gridOffStyle = "[data-blueprint-grid] { display: none !important; }";
 const minimapOffStyle = "[data-minimap] { display: none !important; }";
 const viewportLayerStyle = ".svelte-flow__viewport { will-change: transform; }";
 export const traceVariants: TraceVariant[] = [

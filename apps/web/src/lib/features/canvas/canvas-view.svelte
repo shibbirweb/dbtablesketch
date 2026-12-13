@@ -95,6 +95,7 @@
     countTablesInView,
     detailForZoom,
     gridOffsetOnScreen,
+    gridShiftWithinCell,
     isRectanglesDrawing,
     rectanglesDrawingBelowZoom,
     snapStep,
@@ -156,15 +157,7 @@
   const edgeTypes = { relationship: RelationshipEdgeView };
   /** New nodes added per frame while a large view fills in (CV-16). */
   const nodesPerBatch = 150;
-  /**
-   * New nodes added per frame while the view pans: fewer, so a pan that reaches new ground mounts
-   * its tables over a few frames instead of in one long one (PF-01.5); the half screen of margin
-   * hides the wait.
-   */
-  const nodesPerBatchWhileMoving = 40;
   const viewportThrottleMilliseconds = 100;
-  /** How long the view stays still before it counts as no longer panning (PF-01.5). */
-  const viewStillMilliseconds = 150;
 
   const flow = useSvelteFlow();
   const canvas = useCanvasState();
@@ -189,13 +182,6 @@
   /** The lines drawn on the plain lines layer, not as edges (PF-01.4). */
   let plainLines = $state.raw<PlainLine[]>([]);
   let flowViewport = $state<Viewport>({ x: 0, y: 0, zoom: 1 });
-  /**
-   * Whether the view is panning at one zoom, so new tables mount in smaller batches (PF-01.5). A
-   * zoom step never sets it, and it goes once the view has been still a while.
-   */
-  let isViewMoving = false;
-  let lastZoom = 1;
-  let viewStillTimer: ReturnType<typeof setTimeout> | null = null;
   let isSpaceHeld = $state(false);
   let isReady = $state(false);
   let reusableNodes: BuiltElements["reusableNodes"] = new Map();
@@ -395,24 +381,10 @@
       return;
     }
     untrack(() => {
-      markViewMoving(view.zoom);
       viewport.update(view);
       requestViewportThrottled();
     });
   });
-
-  /** Sets `isViewMoving` for a pan step and clears it once the view has been still a while. */
-  function markViewMoving(zoom: number): void {
-    isViewMoving = zoom === lastZoom;
-    lastZoom = zoom;
-    if (viewStillTimer) {
-      clearTimeout(viewStillTimer);
-    }
-    viewStillTimer = setTimeout(() => {
-      viewStillTimer = null;
-      isViewMoving = false;
-    }, viewStillMilliseconds);
-  }
 
   // --- Nodes and edges from the render cache (Performance rules) ---
 
@@ -645,11 +617,6 @@
     return [...kept, ...built.filter((element) => !shownPositions.has(element.id))];
   }
 
-  /** How many new nodes one frame adds: fewer while the view pans (PF-01.5). */
-  function currentBatchSize(): number {
-    return isViewMoving ? nodesPerBatchWhileMoving : nodesPerBatch;
-  }
-
   /**
    * Hands the nodes to Svelte Flow. When many are new (opening a big diagram, zooming far out),
    * they are added a batch per frame so the page keeps responding, with a progress note (CV-16).
@@ -682,7 +649,7 @@
     );
     const added = fromBuild.filter((node) => !shownPositions.has(node.id));
     const allNodes = [...kept, ...added];
-    if (added.length <= currentBatchSize()) {
+    if (added.length <= nodesPerBatch) {
       // An answer that changed nothing on the canvas (a pan inside what is drawn already) leaves
       // Svelte Flow alone, so it does not walk every node and line again (PF-01.4).
       if (!isSameList(allNodes, nodes)) {
@@ -702,7 +669,7 @@
       if (generation !== drawGeneration) {
         return;
       }
-      drawn = Math.min(added.length, drawn + currentBatchSize());
+      drawn = Math.min(added.length, drawn + nodesPerBatch);
       const partial = [...kept, ...added.slice(0, drawn)];
       const partialIds = new Set(partial.map((node) => node.id));
       nodes = partial;
@@ -2316,17 +2283,16 @@
     if (throttleTimer) {
       clearTimeout(throttleTimer);
     }
-    if (viewStillTimer) {
-      clearTimeout(viewStillTimer);
-    }
     drawGeneration += 1;
   });
 
   // The design preview's blueprint grid (CV-02.3): lines 24 px apart on screen, a stronger one
   // every 120, that do not scale with zoom, anchored where the preview's board starts: its padding
   // (at least 1,200, or a screen) before the left-most and top-most object, or before 0, 0.
+  // It is a layer of its own one cell larger than the view, moved within a cell, so a pan frame
+  // only moves that layer instead of painting the canvas again (PF-01.5, #694).
   const contentBounds = $derived(index.bounds());
-  const gridPosition = $derived.by(() => {
+  const gridShift = $derived.by(() => {
     const zoom = flowViewport.zoom;
     const padding = Math.max(
       1200,
@@ -2337,7 +2303,10 @@
     const pixelRatio = devicePixelRatio.current ?? 1;
     const left = gridOffsetOnScreen(anchorX, zoom, flowViewport.x, pixelRatio);
     const top = gridOffsetOnScreen(anchorY, zoom, flowViewport.y, pixelRatio);
-    return `${left}px ${top}px`;
+    return {
+      x: gridShiftWithinCell(left, pixelRatio),
+      y: gridShiftWithinCell(top, pixelRatio),
+    };
   });
 
   const cursorClass = $derived(isSpaceHeld || canvas.tool === "pan" ? "canvas-pan-cursor" : "");
@@ -2354,12 +2323,10 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   bind:this={container}
-  class="diagram-canvas relative h-full w-full bg-canvas {layout.gridStyle === 'lines'
-    ? 'blueprint-grid'
-    : ''} {cursorClass} {canvas.isConnecting ? 'is-connecting' : ''} {presentationCursor}"
-  style="--canvas-zoom: {flowViewport.zoom};{layout.gridStyle === 'lines'
-    ? ` background-position: ${gridPosition};`
-    : ''}"
+  class="diagram-canvas relative h-full w-full bg-canvas {cursorClass} {canvas.isConnecting
+    ? 'is-connecting'
+    : ''} {presentationCursor}"
+  style="--canvas-zoom: {flowViewport.zoom};"
   data-detail={detail}
   data-testid="diagram-canvas"
   onpointerdowncapture={handlePointerDownCapture}
@@ -2368,10 +2335,18 @@
   oncontextmenu={handleContextMenu}
   ondblclick={handleDoubleClick}
 >
-  <!-- The grid (CV-02.3): the design preview's blueprint lines by default, drawn by the canvas
-       container exactly as the preview draws them, or the shared dot grid, which scales with
-       zoom, behind the diagram. -->
-  {#if layout.gridStyle === "dots"}
+  <!-- The grid (CV-02.3): the design preview's blueprint lines by default, drawn with the
+       preview's own grid style on a layer that only moves (PF-01.5), or the shared dot grid,
+       which scales with zoom, behind the diagram. -->
+  {#if layout.gridStyle === "lines"}
+    <div class="blueprint-grid-clip" aria-hidden="true">
+      <div
+        class="blueprint-grid blueprint-grid-layer"
+        data-blueprint-grid
+        style="transform: translate({gridShift.x}px, {gridShift.y}px);"
+      ></div>
+    </div>
+  {:else if layout.gridStyle === "dots"}
     <DotGrid zoom={flowViewport.zoom} originX={flowViewport.x} originY={flowViewport.y} />
   {/if}
   <SvelteFlow
@@ -2563,6 +2538,23 @@
   /* Svelte Flow's own colors follow the app's theme, not the system's (TH-01.3): its
      defaults use light-dark() with the color scheme it is given and would paint over the
      container's canvas color and grid (CV-02.3), so it is transparent and takes our tokens. */
+  /* The blueprint grid's layer (PF-01.5): one 120 px cell larger than the view up and left, moved
+     within a cell by a transform on its own compositor layer, clipped to the canvas. */
+  .blueprint-grid-clip {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .blueprint-grid-layer {
+    position: absolute;
+    top: -120px;
+    left: -120px;
+    width: calc(100% + 120px);
+    height: calc(100% + 120px);
+    background-position: 0 0;
+    will-change: transform;
+  }
   .diagram-canvas :global(.svelte-flow) {
     background: transparent;
     --xy-background-color: var(--canvas);

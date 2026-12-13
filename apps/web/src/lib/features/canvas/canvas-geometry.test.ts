@@ -8,6 +8,7 @@ import {
   detailForZoom,
   fullDetailZoom,
   gridOffsetOnScreen,
+  gridShiftWithinCell,
   isRectanglesDrawing,
   keysDetailZoom,
   lineEndsLeftOutFromLinesDrawn,
@@ -44,6 +45,24 @@ describe("gridOffsetOnScreen", () => {
     expect(gridOffsetOnScreen(-2770, 0.35, 0, 2)).toBe(-970.5);
     expect(gridOffsetOnScreen(-2770, 0.35, 0.3, 2)).toBe(-970);
     expect(gridOffsetOnScreen(-2770, 0.35, 0, 0)).toBe(-970);
+  });
+});
+
+describe("gridShiftWithinCell", () => {
+  test("PF-01.5 the grid layer moves by the grid's offset modulo one 120 px cell", () => {
+    expect(gridShiftWithinCell(-970)).toBe(110);
+    expect(gridShiftWithinCell(-1728)).toBe(72);
+    expect(gridShiftWithinCell(-1)).toBe(119);
+    expect(gridShiftWithinCell(0)).toBe(0);
+    expect(gridShiftWithinCell(-120)).toBe(0);
+    expect(gridShiftWithinCell(359)).toBe(119);
+  });
+
+  test("PF-01.5 the grid layer's move stays on whole device pixels", () => {
+    expect(gridShiftWithinCell(-970.5, 2)).toBe(109.5);
+    expect(gridShiftWithinCell(-0.8, 1.25)).toBeCloseTo(119.2, 10);
+    expect(gridShiftWithinCell(-970.5, 0)).toBe(110);
+    expect(gridShiftWithinCell(-0.0001, 2)).toBe(0);
   });
 });
 
