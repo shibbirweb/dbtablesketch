@@ -1,13 +1,19 @@
-//! The PostgreSQL app database: its connections and, from SV-07's later parts, its migrations and
-//! the ports it implements.
+//! The PostgreSQL app database: its connections, its migrations and, from SV-07's part 3, the
+//! ports it implements.
 
 use std::str::FromStr;
 use std::time::Duration;
 
 use sqlx::PgPool;
+use sqlx::migrate::Migrator;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 
-use super::{DatabaseError, PostgresUrl};
+use super::{DatabaseError, PostgresUrl, migration_error, redacted_database_address};
+
+/// The PostgreSQL migrations from `migrations/postgres/`, built into the binary: the same versions
+/// and names as the SQLite ones (SV-07.4). sqlx runs each one in a transaction of its own
+/// (SV-07.3).
+pub static POSTGRES_MIGRATOR: Migrator = sqlx::migrate!("./migrations/postgres");
 
 /// How long startup waits between two tries to reach PostgreSQL (SV-07.7).
 const CONNECT_RETRY_INTERVAL: Duration = Duration::from_secs(1);
@@ -35,8 +41,10 @@ impl PostgresDatabase {
 
 /// Connects to the PostgreSQL database at `postgres_url`, trying again every second until
 /// `connect_wait` has passed (SV-07.7), since a database started next to the server can take a
-/// while to answer. Runs before the server listens. No error names the password: an invalid URL
-/// is not shown at all, and an unreachable database names only its host and port.
+/// while to answer, then applies every migration from `migrations/postgres/`. Runs before the
+/// server listens; a database migrated by a newer version is an error. No error names the
+/// password: an invalid URL is not shown at all, an unreachable database names only its host and
+/// port, and a failed migration names the address with its password hidden.
 pub async fn open_postgres_database(
     postgres_url: &PostgresUrl,
     connect_wait: Duration,
@@ -69,14 +77,26 @@ pub async fn open_postgres_database(
             }
         }
     };
-    match tokio::time::timeout(connect_wait, tries).await {
-        Ok(pool) => Ok(PostgresDatabase { pool }),
-        Err(_) => Err(DatabaseError::Unreachable {
-            host,
-            wait_seconds: connect_wait.as_secs(),
-            reason: last_failure,
-        }),
+    let pool = match tokio::time::timeout(connect_wait, tries).await {
+        Ok(pool) => pool,
+        Err(_) => {
+            return Err(DatabaseError::Unreachable {
+                host,
+                wait_seconds: connect_wait.as_secs(),
+                reason: last_failure,
+            });
+        }
+    };
+
+    if let Err(source) = POSTGRES_MIGRATOR.run(&pool).await {
+        pool.close().await;
+        return Err(migration_error(
+            source,
+            &POSTGRES_MIGRATOR,
+            redacted_database_address(postgres_url.value()),
+        ));
     }
+    Ok(PostgresDatabase { pool })
 }
 
 /// Why one try to connect failed, in words that never hold the URL or the password: the server's

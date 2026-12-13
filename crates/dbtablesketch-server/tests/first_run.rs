@@ -13,7 +13,7 @@ use axum::response::Response;
 use dbtablesketch_server::build_router;
 use dbtablesketch_server::config::{LogFormat, LogLevel, Settings};
 use dbtablesketch_server::infrastructure::db::{
-    DATABASE_FILE_NAME, SqliteDatabase, open_sqlite_database,
+    DATABASE_FILE_NAME, SQLITE_MIGRATOR, SqliteDatabase, open_sqlite_database,
 };
 use dbtablesketch_server::routes::SETUP_PAGE_PATH;
 use dbtablesketch_server::state::AppState;
@@ -131,7 +131,11 @@ async fn the_database_opens_again_in_wal_mode_with_its_migrations() {
             .fetch_all(reopened.writer())
             .await
             .expect("the applied migrations are readable");
-    assert_eq!(applied_versions, vec![1, 2, 3]);
+    let known_versions: Vec<i64> = SQLITE_MIGRATOR
+        .iter()
+        .map(|migration| migration.version)
+        .collect();
+    assert_eq!(applied_versions, known_versions);
 
     let state = AppState::with_database(fixture_assets(), reopened);
     assert_redirects_to_sign_in(&send_get(state, "/").await);

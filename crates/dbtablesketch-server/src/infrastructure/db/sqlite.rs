@@ -5,11 +5,12 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use sqlx::SqlitePool;
-use sqlx::migrate::MigrateError;
+use sqlx::migrate::Migrator;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
+use super::{DatabaseError, migration_error};
 use crate::config::Settings;
 use crate::error::AppError;
 use crate::features::accounts::repository::{NewUser, User, UserRepository, UserWithPasswordHash};
@@ -29,61 +30,9 @@ pub const SQLITE_URL_PREFIX: &str = "sqlite://";
 /// How many read-only connections queries share; writes go through the one writer connection.
 const READER_CONNECTIONS: u32 = 4;
 
-/// Why the app database could not be opened. Each one names the path, for the startup error.
-#[derive(Debug, thiserror::Error)]
-pub enum DatabaseError {
-    /// A folder for the database could not be created.
-    #[error("could not create the folder {}: {source}", .path.display())]
-    CreateFolder {
-        /// The folder.
-        path: PathBuf,
-        /// Why it failed.
-        source: std::io::Error,
-    },
-    /// The database file could not be opened or created.
-    #[error("could not open the app database {}: {source}", .path.display())]
-    Open {
-        /// The database file.
-        path: PathBuf,
-        /// Why it failed.
-        source: sqlx::Error,
-    },
-    /// The migrations could not be applied, or the database was migrated by a newer version.
-    #[error("could not migrate the app database {}: {source}", .path.display())]
-    Migrate {
-        /// The database file.
-        path: PathBuf,
-        /// Why it failed.
-        source: MigrateError,
-    },
-    /// The PostgreSQL URL could not be read. The URL is not shown, since it can hold a password.
-    #[error(
-        "DBTABLESKETCH_DATABASE_URL is not a valid PostgreSQL URL (postgres://user:password@host:port/database)"
-    )]
-    InvalidPostgresUrl,
-    /// PostgreSQL did not answer within the connect wait (SV-07.7). Names the host, never the
-    /// password.
-    #[error(
-        "could not reach the PostgreSQL database at {host} within {} (the last try: {reason})",
-        seconds_text(*.wait_seconds)
-    )]
-    Unreachable {
-        /// The host and port, `db.example.com:5432`.
-        host: String,
-        /// How long startup tried, `DBTABLESKETCH_DATABASE_CONNECT_SECONDS`.
-        wait_seconds: u64,
-        /// Why the last try failed, without the URL.
-        reason: String,
-    },
-}
-
-/// `1 second`, `30 seconds`.
-fn seconds_text(seconds: u64) -> String {
-    if seconds == 1 {
-        return "1 second".to_owned();
-    }
-    format!("{seconds} seconds")
-}
+/// The SQLite migrations from `migrations/sqlite/`, built into the binary. sqlx runs each one in a
+/// transaction of its own (SV-07.3).
+pub static SQLITE_MIGRATOR: Migrator = sqlx::migrate!("./migrations/sqlite");
 
 /// The open SQLite app database: one writer connection (SQLite takes one writer at a time) and a
 /// few read-only connections on the same file, in WAL mode so readers never wait for the writer.
@@ -139,13 +88,13 @@ pub async fn open_sqlite_database(settings: &Settings) -> Result<SqliteDatabase,
             source,
         })?;
 
-    sqlx::migrate!("./migrations/sqlite")
-        .run(&writer)
-        .await
-        .map_err(|source| DatabaseError::Migrate {
-            path: database_path.clone(),
+    SQLITE_MIGRATOR.run(&writer).await.map_err(|source| {
+        migration_error(
             source,
-        })?;
+            &SQLITE_MIGRATOR,
+            database_path.display().to_string(),
+        )
+    })?;
 
     // The file is in WAL mode now, which readers keep without setting it.
     let reader_options = SqliteConnectOptions::new()

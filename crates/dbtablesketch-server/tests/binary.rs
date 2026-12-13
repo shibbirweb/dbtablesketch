@@ -6,6 +6,8 @@
 
 mod common;
 
+use std::collections::HashMap;
+use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -17,7 +19,8 @@ use std::time::{Duration, Instant};
 
 use common::{fresh_data_folder, test_setup_token, valid_password};
 use dbtablesketch_server::assets::{AppAssets, EmbeddedApp, INDEX_FILE};
-use dbtablesketch_server::config::SETTING_DEFINITIONS;
+use dbtablesketch_server::config::{SETTING_DEFINITIONS, load_settings};
+use dbtablesketch_server::infrastructure::db::{SQLITE_MIGRATOR, open_sqlite_database};
 use dbtablesketch_server::routes::APP_NOT_BUILT_MESSAGE;
 use serde_json::Value;
 
@@ -418,6 +421,61 @@ fn sv_07_8_the_startup_line_names_the_sqlite_database_and_its_file() {
     assert!(
         elsewhere.is_file(),
         "the app database is at the sqlite:// path"
+    );
+}
+
+// AC: SV-07.3
+#[tokio::test]
+async fn sv_07_3_a_database_migrated_by_a_newer_version_stops_the_binary_with_exit_1() {
+    let data_folder = fresh_data_folder("binary-newer-database");
+    let settings = load_settings(
+        ["dbtablesketch", "--data-dir", path_text(&data_folder)].map(OsString::from),
+        &HashMap::new(),
+    )
+    .expect("the settings load");
+    let database = open_sqlite_database(&settings)
+        .await
+        .expect("the app database opens");
+    sqlx::query(
+        "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) \
+         VALUES (9999, 'from a newer version', TRUE, x'00', 0)",
+    )
+    .execute(database.writer())
+    .await
+    .expect("the newer migration's row is written");
+    database.close().await;
+
+    let mut command = server_command();
+    command
+        .args([
+            "--host",
+            "127.0.0.1",
+            "--port",
+            &free_port().to_string(),
+            "--data-dir",
+            path_text(&data_folder),
+        ])
+        .stderr(Stdio::piped());
+    let output = command.output().expect("the binary runs");
+
+    assert_eq!(output.status.code(), Some(1));
+    let newest_known = SQLITE_MIGRATOR
+        .iter()
+        .max_by_key(|migration| migration.version)
+        .expect("the build has migrations");
+    let error_text = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        error_text.contains(&format!(
+            "was migrated by a newer version of DBTableSketch (migration 9999); \
+             this build knows migrations up to {} ({})",
+            newest_known.version, newest_known.description
+        )),
+        "stderr: {error_text}"
+    );
+    let log_text = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        !log_text.contains(STARTUP_MESSAGE),
+        "the binary listened: {log_text}"
     );
 }
 

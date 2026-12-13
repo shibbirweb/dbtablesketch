@@ -7,11 +7,13 @@ mod sqlite;
 use std::fmt;
 use std::path::PathBuf;
 
-pub use postgres::{PostgresDatabase, open_postgres_database};
+pub use postgres::{POSTGRES_MIGRATOR, PostgresDatabase, open_postgres_database};
 pub use sqlite::{
-    DATABASE_FILE_NAME, DatabaseError, SQLITE_BUSY_TIMEOUT, SQLITE_URL_PREFIX, SqliteDatabase,
+    DATABASE_FILE_NAME, SQLITE_BUSY_TIMEOUT, SQLITE_MIGRATOR, SQLITE_URL_PREFIX, SqliteDatabase,
     database_path, open_sqlite_database,
 };
+
+use sqlx::migrate::{MigrateError, Migrator};
 
 use crate::config::Settings;
 
@@ -20,6 +22,98 @@ pub const POSTGRES_URL_PREFIXES: [&str; 2] = ["postgres://", "postgresql://"];
 
 /// What replaces a password in a database address that is shown or logged (SV-07.8).
 pub const HIDDEN_PASSWORD: &str = "***";
+
+/// Why the app database could not be opened. Each one names the database (a SQLite file's path,
+/// or a PostgreSQL address with its password hidden), for the startup error.
+#[derive(Debug, thiserror::Error)]
+pub enum DatabaseError {
+    /// A folder for the database could not be created.
+    #[error("could not create the folder {}: {source}", .path.display())]
+    CreateFolder {
+        /// The folder.
+        path: PathBuf,
+        /// Why it failed.
+        source: std::io::Error,
+    },
+    /// The database file could not be opened or created.
+    #[error("could not open the app database {}: {source}", .path.display())]
+    Open {
+        /// The database file.
+        path: PathBuf,
+        /// Why it failed.
+        source: sqlx::Error,
+    },
+    /// The migrations could not be applied.
+    #[error("could not migrate the app database {database}: {source}")]
+    Migrate {
+        /// The SQLite file's path or the PostgreSQL address with its password hidden.
+        database: String,
+        /// Why it failed.
+        source: MigrateError,
+    },
+    /// The database holds a migration newer than any this build has, so a newer version of the
+    /// server migrated it (SV-07.3). Startup stops rather than run on a schema it does not know.
+    #[error(
+        "the app database {database} was migrated by a newer version of DBTableSketch (migration {applied_version}); this build knows migrations up to {newest_known_version} ({newest_known_name})"
+    )]
+    NewerDatabase {
+        /// The SQLite file's path or the PostgreSQL address with its password hidden.
+        database: String,
+        /// The applied migration this build does not have.
+        applied_version: i64,
+        /// The newest migration this build has.
+        newest_known_version: i64,
+        /// Its name, `sessions` for `0003_sessions.sql`.
+        newest_known_name: String,
+    },
+    /// The PostgreSQL URL could not be read. The URL is not shown, since it can hold a password.
+    #[error(
+        "DBTABLESKETCH_DATABASE_URL is not a valid PostgreSQL URL (postgres://user:password@host:port/database)"
+    )]
+    InvalidPostgresUrl,
+    /// PostgreSQL did not answer within the connect wait (SV-07.7). Names the host, never the
+    /// password.
+    #[error(
+        "could not reach the PostgreSQL database at {host} within {} (the last try: {reason})",
+        seconds_text(*.wait_seconds)
+    )]
+    Unreachable {
+        /// The host and port, `db.example.com:5432`.
+        host: String,
+        /// How long startup tried, `DBTABLESKETCH_DATABASE_CONNECT_SECONDS`.
+        wait_seconds: u64,
+        /// Why the last try failed, without the URL.
+        reason: String,
+    },
+}
+
+/// `1 second`, `30 seconds`.
+fn seconds_text(seconds: u64) -> String {
+    if seconds == 1 {
+        return "1 second".to_owned();
+    }
+    format!("{seconds} seconds")
+}
+
+/// The error for a failed migration run on `database`: [`DatabaseError::NewerDatabase`] when the
+/// database holds a migration newer than the newest in `migrator`, otherwise
+/// [`DatabaseError::Migrate`].
+fn migration_error(source: MigrateError, migrator: &Migrator, database: String) -> DatabaseError {
+    let newest_known = migrator.iter().max_by_key(|migration| migration.version);
+    match (source, newest_known) {
+        (MigrateError::VersionMissing(applied_version), Some(newest_known))
+            if applied_version > newest_known.version =>
+        {
+            DatabaseError::NewerDatabase {
+                database,
+                applied_version,
+                newest_known_version: newest_known.version,
+                newest_known_name: newest_known.description.to_string(),
+            }
+        }
+        (source, _) => DatabaseError::Migrate { database, source },
+    }
+}
 
 /// Where the app database is, worked out from the settings by [`DatabaseLocation::from_settings`].
 /// The settings checked the URL's scheme already, so every value is one of these.
