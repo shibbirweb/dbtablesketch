@@ -128,7 +128,12 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     `dbtablesketch` binary with settings, stable API errors, headers,
     request logs, the embedded app, the SQLite app database, health, the
     first-run redirect to `/setup` and graceful shutdown; SV-01 has all
-    12 criteria ticked). Next: SV-02 (the Docker image) onward. The writer
+    12 criteria ticked). Next, in dependency order (adviser,
+    2026-12-13): SV-03 first-run setup, SV-04 accounts and sessions, SV-07
+    PostgreSQL (early, so both migration folders grow together, D6), SV-06
+    server storage, SV-05 instance settings, SV-02 the Docker image (its
+    restart and smoke tests need setup, sign-in and saved diagrams), then
+    SV-08, SV-09, AC-01, AC-02, the DM features, DR-05 and WS-07. The writer
     should refuse a document that breaks the schema as `writeDiagramFile`
     does. Owner points from #307 (adviser's defaults
     meanwhile): the DBML parser lives where code mode runs (D15); brotli
@@ -170,7 +175,7 @@ in [HISTORY.md](HISTORY.md).
   about 700 ms on most CI runners and about 1,100 ms on a slower kind,
   so `performance` missed on 3 of the branch's runs and passed on
   re-runs; the budget is the owner's (keep re-running, or widen it).
-  Next: SV-02 (Next up 2).
+  Next: SV-03, then the order in Next up 2 (SV-02 after storage).
 - CR-04 merged and folded (#713 for
   #253, part issues #705 to #712, all on Opus; plan in
   `archive/rust-core-wasm/`, choices in its D1 to D30). The app runs the
@@ -715,4 +720,5 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   Opus): SV-01.1 to SV-01.12 ticked, 389 / 537. One binary serves the
   embedded app and its API with settings, errors, headers, logs, the
   SQLite app database, health, the first-run redirect and graceful
-  shutdown. The plan archived. SV-02 next.
+  shutdown. The plan archived. Phase 1b order set by dependency
+  (Next up 2); SV-03 next.
