@@ -157,6 +157,8 @@
   /** New nodes added per frame while a large view fills in (CV-16). */
   const nodesPerBatch = 150;
   const viewportThrottleMilliseconds = 100;
+  /** How long the view stays still before the moving content's layer hint goes (PF-01.5). */
+  const viewStillMilliseconds = 150;
 
   const flow = useSvelteFlow();
   const canvas = useCanvasState();
@@ -181,6 +183,15 @@
   /** The lines drawn on the plain lines layer, not as edges (PF-01.4). */
   let plainLines = $state.raw<PlainLine[]>([]);
   let flowViewport = $state<Viewport>({ x: 0, y: 0, zoom: 1 });
+  /**
+   * Whether the view is panning at one zoom: the moving content then gets a compositing layer of
+   * its own, so a pan step moves it without repainting every table (PF-01.5). A zoom step never
+   * sets it (a layer kept through a zoom change looks soft), and it goes once the view is still,
+   * so the still canvas draws as before.
+   */
+  let isViewMoving = $state(false);
+  let lastZoom = 1;
+  let viewStillTimer: ReturnType<typeof setTimeout> | null = null;
   let isSpaceHeld = $state(false);
   let isReady = $state(false);
   let reusableNodes: BuiltElements["reusableNodes"] = new Map();
@@ -380,10 +391,24 @@
       return;
     }
     untrack(() => {
+      markViewMoving(view.zoom);
       viewport.update(view);
       requestViewportThrottled();
     });
   });
+
+  /** Sets `isViewMoving` for a pan step and clears it once the view has been still a while. */
+  function markViewMoving(zoom: number): void {
+    isViewMoving = zoom === lastZoom;
+    lastZoom = zoom;
+    if (viewStillTimer) {
+      clearTimeout(viewStillTimer);
+    }
+    viewStillTimer = setTimeout(() => {
+      viewStillTimer = null;
+      isViewMoving = false;
+    }, viewStillMilliseconds);
+  }
 
   // --- Nodes and edges from the render cache (Performance rules) ---
 
@@ -2282,6 +2307,9 @@
     if (throttleTimer) {
       clearTimeout(throttleTimer);
     }
+    if (viewStillTimer) {
+      clearTimeout(viewStillTimer);
+    }
     drawGeneration += 1;
   });
 
@@ -2319,7 +2347,9 @@
   bind:this={container}
   class="diagram-canvas relative h-full w-full bg-canvas {layout.gridStyle === 'lines'
     ? 'blueprint-grid'
-    : ''} {cursorClass} {canvas.isConnecting ? 'is-connecting' : ''} {presentationCursor}"
+    : ''} {cursorClass} {canvas.isConnecting ? 'is-connecting' : ''} {isViewMoving
+    ? 'is-view-moving'
+    : ''} {presentationCursor}"
   style="--canvas-zoom: {flowViewport.zoom};{layout.gridStyle === 'lines'
     ? ` background-position: ${gridPosition};`
     : ''}"
@@ -2511,6 +2541,12 @@
 </div>
 
 <style>
+  /* While the view pans at one zoom (PF-01.5), the moving content is a compositing layer of its
+     own, so a pan step that mounts nothing moves it on the compositor instead of repainting it. */
+  .is-view-moving :global(.svelte-flow__viewport) {
+    will-change: transform;
+  }
+
   /* Presenting (CV-20.2): tables, notes, groups, lines and their handles ignore the pointer, so a
      press anywhere pans or goes to the drawing tool. */
   .is-presenting :global(.svelte-flow__viewport),
