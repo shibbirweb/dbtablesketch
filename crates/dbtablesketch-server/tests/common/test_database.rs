@@ -45,6 +45,37 @@ pub const SQLITE_ONLY_TESTS: &[&str] = &[
     "migrations::sv_07_1_a_first_start_creates_the_sqlite_file_in_wal_mode_with_every_migration",
 ];
 
+/// The variable that names a file each [`test_database`] appends one line to: the test's name and
+/// the database kind it opened, so CI can check that every database test ran on PostgreSQL
+/// (SV-07.5, `scripts/ci/server-tests-on-both-databases.ts`).
+pub const TEST_DATABASE_RECORD_VARIABLE: &str = "DBTABLESKETCH_TEST_DATABASE_RECORD";
+
+/// The tests of the database test files that open no database at all, so the record has no line
+/// for them in either pass. As `file::test_name`.
+pub const TESTS_WITHOUT_A_DATABASE: &[&str] = &[
+    // Settings parsing only.
+    "database_choice::sv_07_2_postgres_and_postgresql_urls_pick_postgresql",
+    "database_choice::sv_07_7_the_connect_wait_comes_from_the_settings_file_too",
+    "database_choice::sv_07_7_the_connect_wait_is_30_seconds_unless_set",
+    "reset_password::sv_04_15_the_settings_come_before_or_after_the_subcommand",
+    // The binary stops on its database URL before it opens a database.
+    "database_choice::sv_07_2_an_invalid_database_url_is_named_without_its_password",
+    "database_choice::sv_07_2_any_other_database_url_stops_the_binary_with_exit_code_2_naming_the_setting",
+    // The binary never reaches its PostgreSQL host.
+    "database_choice::sv_07_7_an_unreachable_postgresql_stops_the_binary_naming_the_host_never_the_password",
+    // The router over fake ports.
+    "first_run::a_failing_setup_check_answers_internal_instead_of_the_app",
+    "first_run::setup_api_and_app_files_are_never_redirected",
+    "sign_in_limit::serve_gives_every_request_its_connection_address",
+    // The migration files and migrators, read without a database.
+    "migrations::sv_07_3_every_migration_runs_in_a_transaction",
+    "migrations::sv_07_4_a_migration_only_one_folder_has_is_named",
+    "migrations::sv_07_4_both_migration_folders_hold_the_same_files",
+    "migrations::sv_07_4_both_migrators_have_the_same_versions_and_names",
+    // The password hasher alone.
+    "sessions::the_argon2id_dummy_hash_is_made_once_and_matches_no_password",
+];
+
 /// A unique name per database the tests open in one run.
 static DATABASE_COUNT: AtomicUsize = AtomicUsize::new(0);
 
@@ -60,6 +91,15 @@ pub enum TestDatabaseKind {
 enum TestConnections {
     Sqlite(SqlitePool),
     Postgres(PgPool),
+}
+
+impl TestConnections {
+    fn kind(&self) -> TestDatabaseKind {
+        match self {
+            TestConnections::Sqlite(_) => TestDatabaseKind::Sqlite,
+            TestConnections::Postgres(_) => TestDatabaseKind::Postgres,
+        }
+    }
 }
 
 /// A PostgreSQL database created for one test, dropped when the test is done.
@@ -132,11 +172,65 @@ pub async fn test_database(test_name: &str) -> TestDatabase {
         None => None,
     };
     let (database, connections) = open_test_database(&settings).await;
+    record_test_database(connections.kind());
     TestDatabase {
         settings,
         database,
         connections,
         created_postgres_database,
+    }
+}
+
+/// Appends this test's record line to the file `DBTABLESKETCH_TEST_DATABASE_RECORD` names; does
+/// nothing when it is unset. Each line is one append, so parallel test processes do not mix lines.
+fn record_test_database(kind: TestDatabaseKind) {
+    let Some(record_path) = std::env::var_os(TEST_DATABASE_RECORD_VARIABLE) else {
+        return;
+    };
+    if record_path.is_empty() {
+        return;
+    }
+    let mut record_file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&record_path)
+        .expect("the test database record opens");
+    std::io::Write::write_all(&mut record_file, test_database_record_line(kind).as_bytes())
+        .expect("the test database record line is written");
+}
+
+/// `<test binary>::<test name>\t<sqlite|postgres>\n` for the running test. The test's name is its
+/// thread's: libtest runs each test on a thread named after it, and `#[tokio::test]` runs the
+/// test's body on that thread.
+pub fn test_database_record_line(kind: TestDatabaseKind) -> String {
+    let binary_name = std::env::current_exe()
+        .ok()
+        .and_then(|executable| {
+            executable
+                .file_stem()
+                .map(|stem| stem.to_string_lossy().into_owned())
+        })
+        .map(|stem| test_binary_name(&stem).to_owned())
+        .unwrap_or_default();
+    let thread = std::thread::current();
+    let test_name = thread.name().unwrap_or_default();
+    let kind_name = match kind {
+        TestDatabaseKind::Sqlite => "sqlite",
+        TestDatabaseKind::Postgres => "postgres",
+    };
+    format!("{binary_name}::{test_name}\t{kind_name}\n")
+}
+
+/// A test binary's file stem without the `-<hash>` cargo adds: `sign_in_limit-0123456789abcdef`
+/// becomes `sign_in_limit`.
+pub fn test_binary_name(file_stem: &str) -> &str {
+    match file_stem.rsplit_once('-') {
+        Some((binary_name, hash))
+            if hash.len() == 16 && hash.chars().all(|character| character.is_ascii_hexdigit()) =>
+        {
+            binary_name
+        }
+        _ => file_stem,
     }
 }
 
@@ -256,10 +350,7 @@ pub fn numbered_placeholders(sql: &str) -> String {
 impl TestDatabase {
     /// Which database this is.
     pub fn kind(&self) -> TestDatabaseKind {
-        match self.connections {
-            TestConnections::Sqlite(_) => TestDatabaseKind::Sqlite,
-            TestConnections::Postgres(_) => TestDatabaseKind::Postgres,
-        }
+        self.connections.kind()
     }
 
     /// The state over this database with the fixture build, the argon2id hasher and the system

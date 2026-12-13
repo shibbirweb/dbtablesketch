@@ -87,6 +87,7 @@ describe("ci.yml", () => {
       ["e2e", "js"],
       ["performance", "canvas"],
       ["sql", "js"],
+      ["server-postgres", "rust"],
     ] as const) {
       const steps = ciWorkflow.jobs[job]?.steps ?? [];
       const noOps = steps.filter((step) => step.if === `needs.changes.outputs.${area} != 'true'`);
