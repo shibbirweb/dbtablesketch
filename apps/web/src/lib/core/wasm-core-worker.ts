@@ -5,7 +5,9 @@
 // this worker's chunk, so they load under the build's base path with no path in the code.
 // `core.wasm` loads at start. Parses run in the import worker (import-worker.ts, D16), which the
 // page starts beside this one and connects with a MessagePort (`{ importWorkerPort }`, a message
-// outside the protocol); a parse asked for before that waits for it. The glue and modules come
+// outside the protocol); a parse asked for before that waits for it. After the page replaced the
+// import worker (a crash or the time limit) the message says why, and the host sends its parses
+// again or fails them. The glue and modules come
 // from `bun run build:wasm` (wasm-modules/, not committed).
 import type { RequestMessage } from "@dbtablesketch/core-protocol";
 
@@ -38,7 +40,7 @@ const core = whenCoreLoaded(loadCore());
 
 self.addEventListener("message", (event: MessageEvent<unknown>) => {
   if (isImportWorkerConnection(event.data)) {
-    importParserHost.connect(event.data.importWorkerPort);
+    importParserHost.connect(event.data.importWorkerPort, event.data.previousWorkerStop);
     return;
   }
   core(event.data as RequestMessage, (message) => {

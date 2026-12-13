@@ -4,11 +4,13 @@
 // worker (part 6). The page starts it next to the WebAssembly core worker, hands it one end of
 // the port and posts it the compiled module (import-module-loading.ts); it instantiates the
 // module as soon as it arrives, so the first import does not wait. A parse that arrives first
-// asks the page for the module and waits for it (CR-04.6).
+// asks the page for the module and waits for it (CR-04.6). It reports each slice to the page and
+// a crash of `import.wasm` (CR-04.7, CR-04.8); the page then replaces it.
 import {
   inWorkerImportParserHost,
   messageChannelTurns,
   serveImportParses,
+  type ImportWorkerReport,
 } from "./import-parser-host";
 import {
   importModuleReceiver,
@@ -26,12 +28,19 @@ async function loadImportParser(): Promise<typeof WasmImportParser> {
   return WasmImportParser;
 }
 
-const importParserHost = inWorkerImportParserHost(loadImportParser, messageChannelTurns());
+/** Tells the page about the parses, for its time limit and restarts (import-worker-restarts.ts). */
+function reportToPage(report: ImportWorkerReport) {
+  self.postMessage(report);
+}
+
+const importParserHost = inWorkerImportParserHost(loadImportParser, messageChannelTurns(), () =>
+  reportToPage({ kind: "parsing" }),
+);
 
 self.addEventListener("message", (event: MessageEvent<ImportModuleMessage>) => {
   const message = event.data;
   if (message.kind === "connect") {
-    serveImportParses(message.port, importParserHost);
+    serveImportParses(message.port, importParserHost, reportToPage);
   } else if (message.kind === "module") {
     importModule.receive(message.module);
     initSync({ module: message.module });

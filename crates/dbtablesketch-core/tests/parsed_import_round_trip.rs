@@ -50,6 +50,7 @@ fn parse_natively(importer: &dyn Importer, bytes: Vec<u8>) -> ParsedImport {
         bytes,
         dialect: None,
         diagram_dialect: None,
+        failed_statements: Vec::new(),
     });
     let mut environment = StoppedClock;
     loop {

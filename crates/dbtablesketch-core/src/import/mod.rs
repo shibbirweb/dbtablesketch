@@ -142,6 +142,31 @@ pub struct ImportInput {
     pub dialect: Option<Dialect>,
     /// The open diagram's dialect, used when the input does not show its own; `None` for `open`.
     pub diagram_dialect: Option<Dialect>,
+    /// Statements an earlier attempt at this parse crashed on (CR-04.7, in `import.wasm`): each
+    /// is reported as a statement that could not be read and skipped without reading it. Always
+    /// empty natively.
+    pub failed_statements: Vec<FailedStatement>,
+}
+
+/// A statement that crashed an earlier attempt at a parse, by its place among the input's
+/// statements as [`StatementWatch`] heard it.
+#[cfg(feature = "import")]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FailedStatement {
+    /// The statement's index among the input's statements, counted from 0.
+    pub index: u64,
+    /// Why it stopped the parse, shown in the statement's warning.
+    pub reason: String,
+}
+
+/// Hears which statement a parse reads, so a host whose parser can crash on a statement (a stack
+/// overflow in `import.wasm`, CR-04.7) knows which one did and can start again without it.
+#[cfg(feature = "import")]
+pub trait StatementWatch {
+    /// The parse starts reading the statement at `index` (counted from 0).
+    fn statement_starts(&mut self, index: u64);
+    /// The parse has read the statement it last started.
+    fn statement_ends(&mut self);
 }
 
 /// Where a parse is after a slice of work.
@@ -165,6 +190,10 @@ pub trait ImportParse: std::fmt::Debug {
     /// such as between statements) or the input is read. Fails with `parse_error` when the input
     /// cannot be read.
     fn advance(&mut self, slice: &mut WorkSlice<'_>) -> Result<ImportStep, CoreFailure>;
+
+    /// Tells `watch` each statement the parse starts and ends reading. Formats without
+    /// statements ignore it.
+    fn watch_statements(&mut self, _watch: Box<dyn StatementWatch>) {}
 }
 
 /// One input format. Its name and detection are always built, so a core without the parsers still

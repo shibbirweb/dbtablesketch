@@ -33,7 +33,13 @@ An import crosses both modules:
 3. In the import worker, `new WasmImportParser(parseRequestJson, bytes)`,
    then `advance()` until it ends. Each call reads for about 20 ms and
    returns `{ "working": { done, total } }`, `{ "finished": <parsed
-   import> }` or `{ "failed": <failure> }` as JSON text.
+   import> }` or `{ "failed": <failure> }` as JSON text. Before the first
+   call the worker gives it `watchStatements({ statementStarts(index),
+   statementEnds() })`, which hears each statement the parse reads, so the
+   worker knows which statement crashed the module (CR-04.7). A request may
+   carry `failed_statements: [{ index, reason }]`: each named statement is
+   reported as one that could not be read (`This statement could not be
+   read (<reason>)`, and a skipped entry) without reading it.
 4. Back in `core`, `deliverImportProgress(jobId, done, total)`,
    `deliverImportResult(jobId, parsedJson)` or
    `deliverImportFailure(jobId, failureJson)` hands each step over, and the
@@ -115,9 +121,20 @@ emits no second copy next to the workers.
 `wasm-core.ts` adapts `WasmCore` to the worker's messages (the bytes beside
 the JSON, one job slice per event loop turn) and runs each parse through an
 `ImportParserHost` (`import-parser-host.ts`): in the core worker
-`importWorkerParserHost` sends the parse and its bytes (moved, not copied)
-to the import worker, where `serveImportParses` runs it one slice per turn
-and sends back each step.
+`importWorkerParserHost` sends the parse and its bytes (copied: it keeps
+them to send the parse again) to the import worker, where
+`serveImportParses` runs it one slice per turn and sends back each step.
+
+The page replaces the import worker (`import-worker-restarts.ts`) when
+`import.wasm` crashes (a stack overflow or a trap) and when a running parse
+starts no slice for 10 seconds (CR-04.8; tests set a shorter limit in
+`importTimeLimitForTests` on the page's global object). The new worker gets
+the kept compiled module, so no fetch, and the core worker gets its port
+with the reason (`previousWorkerStop`): after a crash on a statement it
+sends that parse again with the statement in `failed_statements` (up to 10
+statements, then the import fails), and every other parse unchanged; after
+a crash outside any statement, or the time limit, the parse fails with a
+message.
 
 The `wasm-release` profile (root `Cargo.toml`) inherits `release` with
 `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"` and

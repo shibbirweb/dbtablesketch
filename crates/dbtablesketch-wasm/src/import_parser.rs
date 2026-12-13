@@ -9,8 +9,16 @@
 //!
 //! Each `advance` reads for about 20 ms (the core's slice, on the worker's `Date.now`), so the
 //! worker can stop a parse between slices.
+//!
+//! A statement can crash the module (a stack overflow on a long chain of one operator, CR-04.7).
+//! The worker watches which statement each parse reads (`watchStatements`), and the next attempt
+//! on a fresh instance names it in the request's `failed_statements`
+//! (`[{ "index": <n>, "reason": <text> }]`), so the parse reports it as a statement it could not
+//! read and goes on without reading it.
 
-use dbtablesketch_core::import::{ImportInput, ImportParse, ImportStep, importer_for, text_of};
+use dbtablesketch_core::import::{
+    FailedStatement, ImportInput, ImportParse, ImportStep, StatementWatch, importer_for, text_of,
+};
 use dbtablesketch_core::jobs::WorkSlice;
 use dbtablesketch_core::model::Dialect;
 use dbtablesketch_core::protocol::{CoreFailure, ErrorCode, javascript_text};
@@ -18,6 +26,41 @@ use serde_json::{Map, Value, json};
 use wasm_bindgen::prelude::wasm_bindgen;
 
 use crate::environment::BrowserEnvironment;
+
+#[wasm_bindgen(typescript_custom_section)]
+const STATEMENT_WATCH_TYPE: &str = r#"
+/** Hears which statement a parse reads (`WasmImportParser.watchStatements`). */
+export interface StatementWatch {
+  /** The parse starts reading the statement at `index`, counted from 0. */
+  statementStarts(index: number): void;
+  /** The parse has read the statement it last started. */
+  statementEnds(): void;
+}
+"#;
+
+#[wasm_bindgen]
+extern "C" {
+    /// The import worker's `StatementWatch` object.
+    #[wasm_bindgen(typescript_type = "StatementWatch")]
+    #[derive(Debug)]
+    pub type JavaScriptStatementWatch;
+
+    #[wasm_bindgen(method, js_name = statementStarts)]
+    fn statement_starts(this: &JavaScriptStatementWatch, index: u32);
+
+    #[wasm_bindgen(method, js_name = statementEnds)]
+    fn statement_ends(this: &JavaScriptStatementWatch);
+}
+
+impl StatementWatch for JavaScriptStatementWatch {
+    fn statement_starts(&mut self, index: u64) {
+        JavaScriptStatementWatch::statement_starts(self, u32::try_from(index).unwrap_or(u32::MAX));
+    }
+
+    fn statement_ends(&mut self) {
+        JavaScriptStatementWatch::statement_ends(self);
+    }
+}
 
 /// Where a parser is.
 #[derive(Debug)]
@@ -78,6 +121,15 @@ impl WasmImportParser {
         };
         step.to_string()
     }
+
+    /// Tells `watch` each statement the parse starts and ends reading, so the import worker
+    /// knows which one crashed the module (CR-04.7).
+    #[wasm_bindgen(js_name = watchStatements)]
+    pub fn watch_statements(&mut self, watch: JavaScriptStatementWatch) {
+        if let ParserState::Parsing(parse) = &mut self.state {
+            parse.watch_statements(Box::new(watch));
+        }
+    }
 }
 
 /// Starts the parse a request asks for, with the importer of its format.
@@ -107,7 +159,42 @@ fn start_parse(
         bytes,
         dialect: dialect_in(&request, "dialect")?,
         diagram_dialect: dialect_in(&request, "diagram_dialect")?,
+        failed_statements: failed_statements_in(&request)?,
     }))
+}
+
+/// The request's `failed_statements`, each `{ "index": <n>, "reason": <text> }`; none when the
+/// field is missing or `null`.
+fn failed_statements_in(request: &Value) -> Result<Vec<FailedStatement>, CoreFailure> {
+    let Some(failed_statements) = request
+        .get("failed_statements")
+        .filter(|value| !value.is_null())
+    else {
+        return Ok(Vec::new());
+    };
+    let unreadable = || {
+        CoreFailure::new(
+            ErrorCode::InvalidRequest,
+            format!(
+                "failed_statements must be a list of {{ index, reason }}, not {}",
+                javascript_text(Some(failed_statements))
+            ),
+        )
+    };
+    failed_statements
+        .as_array()
+        .ok_or_else(unreadable)?
+        .iter()
+        .map(|failed| failed_statement_from(failed).ok_or_else(unreadable))
+        .collect()
+}
+
+/// One `{ "index": <n>, "reason": <text> }`, or `None` when it is not one.
+fn failed_statement_from(failed: &Value) -> Option<FailedStatement> {
+    Some(FailedStatement {
+        index: failed.get("index")?.as_u64()?,
+        reason: failed.get("reason")?.as_str()?.to_string(),
+    })
 }
 
 /// The dialect a request names in `field`; `None` when it is missing or `null`.

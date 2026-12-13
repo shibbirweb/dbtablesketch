@@ -13,17 +13,13 @@
 // The WebAssembly core worker comes with an import worker of its own (import-worker.ts, D16),
 // which runs `import.wasm`: the page starts both and connects them with a MessagePort, and
 // serves the import worker the compiled module, fetched once per page at low priority when the
-// app is idle (`prefetchImportModule`, CR-04.5) or when an import asks for it first.
+// app is idle (`prefetchImportModule`, CR-04.5) or when an import asks for it first. When
+// `import.wasm` crashes or a parse runs past the time limit, the page replaces the import worker
+// (import-worker-restarts.ts, CR-04.7, CR-04.8).
 import { CoreClient } from "./core-client";
 import { keptCoreWorkerScriptUrl } from "./core-worker-script";
-import type { ImportWorkerConnection } from "./import-parser-host";
-import {
-  compileImportModule,
-  importModuleLoader,
-  isSaveDataOn,
-  serveImportModule,
-  type ImportModuleMessage,
-} from "./import-module-loading";
+import { compileImportModule, importModuleLoader, isSaveDataOn } from "./import-module-loading";
+import { keepImportWorker } from "./import-worker-restarts";
 import { workerTransport, type WorkerTransport } from "./worker-transport";
 
 import { messages } from "#lib/i18n/en.ts";
@@ -71,7 +67,8 @@ export function startCoreWorker(onFailure?: (problem: string) => void): CoreClie
 
 /**
  * Starts the WebAssembly core worker and its import worker, connected by a MessagePort, with the
- * import module served to the import worker. Closing the transport stops both.
+ * import module served to the import worker, which is replaced when it crashes or runs too long.
+ * Closing the transport stops both.
  */
 export function startWasmCoreWorkers(): WorkerTransport {
   // Vite reads the `new URL` forms' options as written, so they stay inline in each.
@@ -79,25 +76,21 @@ export function startWasmCoreWorkers(): WorkerTransport {
     type: "module",
     name: "dbtablesketch-core",
   });
-  const importWorker = new Worker(new URL("./import-worker.ts", import.meta.url), {
-    type: "module",
-    name: "dbtablesketch-import",
+  const importWorkerKeeper = keepImportWorker({
+    startImportWorker: () =>
+      new Worker(new URL("./import-worker.ts", import.meta.url), {
+        type: "module",
+        name: "dbtablesketch-import",
+      }),
+    importModule,
+    connectCoreWorker: (connection, transfer) => coreWorker.postMessage(connection, transfer),
   });
-  const stopServingModule = serveImportModule(importWorker, importModule);
-  const channel = new MessageChannel();
-  importWorker.postMessage({ kind: "connect", port: channel.port2 } satisfies ImportModuleMessage, [
-    channel.port2,
-  ]);
-  coreWorker.postMessage({ importWorkerPort: channel.port1 } satisfies ImportWorkerConnection, [
-    channel.port1,
-  ]);
   const transport = workerTransport(coreWorker);
   return {
     ...transport,
     close() {
       transport.close();
-      stopServingModule();
-      importWorker.terminate();
+      importWorkerKeeper.stop();
     },
   };
 }

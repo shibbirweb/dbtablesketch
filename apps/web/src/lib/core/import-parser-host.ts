@@ -4,6 +4,13 @@
 // which sends each parse to the import worker (import-worker.ts) over a MessagePort; there
 // `serveImportParses` runs it on `inWorkerImportParserHost`, one slice of about 20 ms per event
 // loop turn, so `import.wasm` never runs in the worker that holds the document (D16).
+//
+// A statement that crashes `import.wasm` (a stack overflow, CR-04.7) ends that import worker:
+// it tells the page which parse and statement crashed, the page starts a fresh import worker
+// (import-worker-restarts.ts) and tells the core worker, whose host sends the parse again with
+// that statement in `failed_statements`, so it is reported as a statement that could not be read
+// and the rest imports. A parse that stops reporting slices is stopped by the page the same way,
+// and the host fails it (CR-04.8).
 
 /** One parse `core.wasm` asks for (`takeImportParseRequests`), as it gives it. */
 export type ImportParseRequest = {
@@ -12,7 +19,12 @@ export type ImportParseRequest = {
   format: string;
   dialect: string | null;
   diagram_dialect: string | null;
+  /** Statements an earlier attempt crashed on, added by the host when it sends a parse again. */
+  failed_statements?: FailedStatement[];
 };
+
+/** A statement that crashed `import.wasm`, by its index among the input's statements. */
+export type FailedStatement = { index: number; reason: string };
 
 /**
  * One step of a parse. The parsed import and the failure stay JSON text, as `import.wasm`
@@ -41,10 +53,17 @@ export type ImportParserHost = {
   ): RunningImportParse;
 };
 
+/** Hears which statement a parse reads (`StatementWatch` in `import.wasm`'s glue). */
+export type StatementWatch = {
+  statementStarts(index: number): void;
+  statementEnds(): void;
+};
+
 /** What the host uses of `import.wasm`'s glue (`WasmImportParser`, crates/dbtablesketch-wasm). */
 export type WasmImportParser = {
   /** Reads for one slice and returns the step as JSON text (`working`, `finished` or `failed`). */
   advance(): string;
+  watchStatements(watch: StatementWatch): void;
   free(): void;
 };
 
@@ -107,41 +126,85 @@ export function importParseStepFrom(advanceText: string): ImportParseStep {
 }
 
 /**
+ * `import.wasm` crashed while a parse ran (CR-04.7): the instance cannot be used again.
+ * `statementIndex` is the statement it was reading, or null when it crashed outside any
+ * statement; `reason` says why, for people.
+ */
+export type ImportModuleCrash = {
+  kind: "crashed";
+  statementIndex: number | null;
+  reason: string;
+};
+
+/** A step of a parse in the import worker: an ImportParseStep, or the crash that ended it. */
+export type InWorkerParseStep = ImportParseStep | ImportModuleCrash;
+
+export type InWorkerImportParserHost = {
+  /** As ImportParserHost's `parse`; a crash ends the parse with a `crashed` step. */
+  parse(
+    parseRequest: ImportParseRequest,
+    bytes: Uint8Array,
+    onStep: (step: InWorkerParseStep) => void,
+  ): RunningImportParse;
+};
+
+/** Why a statement stopped `import.wasm`, as its warning shows it. */
+export function crashReasonOf(error: unknown): string {
+  if (error instanceof RangeError) {
+    return "it is nested too deeply to read here";
+  }
+  return `the reader stopped: ${error instanceof Error ? error.message : String(error)}`;
+}
+
+/**
  * The host that runs `import.wasm` in the worker it is in (the import worker). `loadParser` loads
  * the module once, on the first parse, and a parse that arrives while it loads waits for that
  * load (CR-04.6); a module that fails to load fails that parse and is tried again next time. A
- * parse stopped while it waits never starts. A parse that throws (a trap) fails as `internal`.
+ * parse stopped while it waits never starts. `onSliceStarts` hears each slice before it runs,
+ * so the page can tell a parse that stopped answering (CR-04.8).
+ *
+ * A parse that throws (a stack overflow or a trap) ends with a `crashed` step naming the
+ * statement it was reading. The instance is then broken, so the host runs nothing more: every
+ * other parse stops without a step, and the page replaces the whole worker (CR-04.7).
  */
 export function inWorkerImportParserHost(
   loadParser: () => Promise<WasmImportParserConstructor>,
   scheduleTurn: ScheduleTurn,
-): ImportParserHost {
+  onSliceStarts: () => void = () => {},
+): InWorkerImportParserHost {
   let loading: Promise<WasmImportParserConstructor> | null = null;
+  let hasCrashed = false;
   return {
     parse(parseRequest, bytes, onStep) {
       let isStopped = false;
       let parser: WasmImportParser | null = null;
-      const end = (step: ImportParseStep) => {
-        isStopped = true;
-        parser?.free();
+      let statementInProgress: number | null = null;
+      const freeParser = () => {
+        // A crashed instance is never called again, not even to free.
+        if (!hasCrashed) {
+          parser?.free();
+        }
         parser = null;
+      };
+      const end = (step: InWorkerParseStep) => {
+        isStopped = true;
+        freeParser();
         onStep(step);
       };
+      const crash = (error: unknown) => {
+        hasCrashed = true;
+        end({ kind: "crashed", statementIndex: statementInProgress, reason: crashReasonOf(error) });
+      };
       const advanceOneSlice = () => {
-        if (isStopped || !parser) {
+        if (isStopped || hasCrashed || !parser) {
           return;
         }
+        onSliceStarts();
         let step: ImportParseStep;
         try {
           step = importParseStepFrom(parser.advance());
         } catch (error) {
-          end({
-            kind: "failed",
-            failureJson: failureJson(
-              "internal",
-              `The import module stopped: ${error instanceof Error ? error.message : String(error)}`,
-            ),
-          });
+          crash(error);
           return;
         }
         if (step.kind !== "working") {
@@ -154,19 +217,21 @@ export function inWorkerImportParserHost(
       loading ??= loadParser();
       loading.then(
         (Parser) => {
-          if (isStopped) {
+          if (isStopped || hasCrashed) {
             return;
           }
           try {
             parser = new Parser(JSON.stringify(parseRequest), bytes);
-          } catch (error) {
-            end({
-              kind: "failed",
-              failureJson: failureJson(
-                "internal",
-                `The import module could not start the parse: ${error instanceof Error ? error.message : String(error)}`,
-              ),
+            parser.watchStatements({
+              statementStarts(index) {
+                statementInProgress = index;
+              },
+              statementEnds() {
+                statementInProgress = null;
+              },
             });
+          } catch (error) {
+            crash(error);
             return;
           }
           scheduleTurn(advanceOneSlice);
@@ -188,8 +253,7 @@ export function inWorkerImportParserHost(
       return {
         stop() {
           isStopped = true;
-          parser?.free();
-          parser = null;
+          freeParser();
         },
       };
     },
@@ -209,8 +273,33 @@ export type ImportWorkerRequest =
 /** What the import worker sends back: each step of a parse, the JSON text untouched. */
 export type ImportWorkerStep = { kind: "step"; parseId: number; step: ImportParseStep };
 
-/** The message the page sends the core worker to connect it to an import worker. */
-export type ImportWorkerConnection = { importWorkerPort: MessagePort };
+/**
+ * What the import worker tells the page (import-worker-restarts.ts): a slice starts, no parse
+ * runs any more, or `import.wasm` crashed on the parse `parseId`.
+ */
+export type ImportWorkerReport =
+  | { kind: "parsing" }
+  | { kind: "idle" }
+  | { kind: "crashed"; parseId: number; statementIndex: number | null; reason: string };
+
+export function isImportWorkerReport(message: unknown): message is ImportWorkerReport {
+  const kind = (message as { kind?: unknown } | null)?.kind;
+  return kind === "parsing" || kind === "idle" || kind === "crashed";
+}
+
+/** Why the page replaced the import worker: `import.wasm` crashed, or a parse ran too long. */
+export type ImportWorkerStop =
+  | { kind: "crashed"; parseId: number; statementIndex: number | null; reason: string }
+  | { kind: "timed-out" };
+
+/**
+ * The message the page sends the core worker to connect it to an import worker. After a restart
+ * it says why the import worker before it stopped.
+ */
+export type ImportWorkerConnection = {
+  importWorkerPort: MessagePort;
+  previousWorkerStop?: ImportWorkerStop;
+};
 
 export function isImportWorkerConnection(message: unknown): message is ImportWorkerConnection {
   return (
@@ -222,74 +311,150 @@ export function isImportWorkerConnection(message: unknown): message is ImportWor
   );
 }
 
-/** The buffer to move with the bytes, when they fill it; otherwise they are copied. */
-function transferableBufferOf(bytes: Uint8Array): ArrayBuffer[] {
-  const buffer = bytes.buffer;
-  return buffer instanceof ArrayBuffer &&
-    bytes.byteOffset === 0 &&
-    bytes.byteLength === buffer.byteLength
-    ? [buffer]
-    : [];
-}
+/**
+ * How many statements of one parse may crash `import.wasm` before the parse fails: each one
+ * costs a fresh import worker and a parse from the start.
+ */
+export const MAXIMUM_FAILED_STATEMENTS = 10;
+
+/** The failure of a parse the page stopped for running past the time limit (CR-04.8). */
+export const timedOutFailureJson = failureJson(
+  "internal",
+  "The import took too long and was stopped. Try a smaller file, or split it into parts.",
+);
 
 export type ImportWorkerParserHost = ImportParserHost & {
   /**
    * Connects the host to an import worker's port. Parses started before the first port wait for
-   * it; a later port replaces the one before (part 6 restarts the import worker this way).
+   * it. A later port replaces the one before, after the page restarted the import worker for
+   * `previousWorkerStop`: the parses that worker held are sent again, or fail (see
+   * `importWorkerParserHost`).
    */
-  connect(port: MessagePort): void;
+  connect(port: MessagePort, previousWorkerStop?: ImportWorkerStop): void;
+};
+
+/** A parse the host has sent and not yet heard end. */
+type SentParse = {
+  parseRequest: ImportParseRequest;
+  bytes: Uint8Array;
+  onStep: (step: ImportParseStep) => void;
 };
 
 /**
- * The host in the core worker: each parse goes to the import worker as a message, its bytes moved
- * (not copied), and each step comes back as the worker sent it. `stop` tells the import worker
- * to stop and drops any step still on its way.
+ * What becomes of a parse the stopped import worker held: sent again (with the crashed statement
+ * added to its `failed_statements`), or failed.
+ */
+export function parseAfterWorkerStop(
+  parseId: number,
+  parseRequest: ImportParseRequest,
+  workerStop: ImportWorkerStop,
+): { resend: ImportParseRequest } | { failureJson: string } {
+  if (workerStop.kind === "timed-out") {
+    return { failureJson: timedOutFailureJson };
+  }
+  if (workerStop.parseId !== parseId) {
+    // Another parse crashed the worker; this one starts again on the new one.
+    return { resend: parseRequest };
+  }
+  const failedStatements = parseRequest.failed_statements ?? [];
+  const { statementIndex, reason } = workerStop;
+  if (statementIndex === null) {
+    return {
+      failureJson: failureJson(
+        "internal",
+        `The import stopped while reading this file (${reason}).`,
+      ),
+    };
+  }
+  if (
+    failedStatements.length >= MAXIMUM_FAILED_STATEMENTS ||
+    failedStatements.some((failedStatement) => failedStatement.index === statementIndex)
+  ) {
+    return {
+      failureJson: failureJson(
+        "internal",
+        `The import stopped: more than ${MAXIMUM_FAILED_STATEMENTS} statements could not be read (${reason}).`,
+      ),
+    };
+  }
+  return {
+    resend: {
+      ...parseRequest,
+      failed_statements: [...failedStatements, { index: statementIndex, reason }],
+    },
+  };
+}
+
+/**
+ * The host in the core worker: each parse goes to the import worker as a message and each step
+ * comes back as the worker sent it. `stop` tells the import worker to stop and drops any step
+ * still on its way. The host keeps each parse's request and bytes until it ends, so it can send
+ * the parse again to a restarted import worker (the bytes are copied to the import worker, not
+ * moved, for that reason).
  */
 export function importWorkerParserHost(): ImportWorkerParserHost {
   let connectedPort: MessagePort | null = null;
   let nextParseId = 1;
-  const stepListeners = new Map<number, (step: ImportParseStep) => void>();
-  const waitingRequests: [ImportWorkerRequest, ArrayBuffer[]][] = [];
+  const sentParses = new Map<number, SentParse>();
+  const waitingRequests: ImportWorkerRequest[] = [];
 
-  const send = (request: ImportWorkerRequest, transfer: ArrayBuffer[] = []) => {
+  const send = (request: ImportWorkerRequest) => {
     if (connectedPort) {
-      connectedPort.postMessage(request, transfer);
+      connectedPort.postMessage(request);
     } else {
-      waitingRequests.push([request, transfer]);
+      waitingRequests.push(request);
     }
   };
 
   const hearStep = (event: MessageEvent<ImportWorkerStep>) => {
     const { parseId, step } = event.data;
-    const onStep = stepListeners.get(parseId);
-    if (!onStep) {
+    const sentParse = sentParses.get(parseId);
+    if (!sentParse) {
       return;
     }
     if (step.kind !== "working") {
-      stepListeners.delete(parseId);
+      sentParses.delete(parseId);
     }
-    onStep(step);
+    sentParse.onStep(step);
+  };
+
+  /** Sends again, or fails, every parse the stopped import worker held. */
+  const recoverParses = (workerStop: ImportWorkerStop) => {
+    for (const [parseId, sentParse] of [...sentParses]) {
+      const outcome = parseAfterWorkerStop(parseId, sentParse.parseRequest, workerStop);
+      if ("resend" in outcome) {
+        sentParse.parseRequest = outcome.resend;
+        send({ kind: "parse", parseId, parseRequest: outcome.resend, bytes: sentParse.bytes });
+      } else {
+        sentParses.delete(parseId);
+        sentParse.onStep({ kind: "failed", failureJson: outcome.failureJson });
+      }
+    }
   };
 
   return {
-    connect(port) {
+    connect(port, previousWorkerStop) {
       if (connectedPort) {
+        // Steps still on their way from the stopped worker are dropped with its port.
         connectedPort.onmessage = null;
       }
       connectedPort = port;
       port.onmessage = hearStep;
-      for (const [request, transfer] of waitingRequests.splice(0)) {
-        port.postMessage(request, transfer);
+      for (const request of waitingRequests.splice(0)) {
+        port.postMessage(request);
+      }
+      if (previousWorkerStop) {
+        recoverParses(previousWorkerStop);
       }
     },
     parse(parseRequest, bytes, onStep) {
       const parseId = nextParseId;
       nextParseId += 1;
-      stepListeners.set(parseId, onStep);
-      send({ kind: "parse", parseId, parseRequest, bytes }, transferableBufferOf(bytes));
+      sentParses.set(parseId, { parseRequest, bytes, onStep });
+      send({ kind: "parse", parseId, parseRequest, bytes });
       return {
         stop() {
-          if (stepListeners.delete(parseId)) {
+          if (sentParses.delete(parseId)) {
             send({ kind: "stop", parseId });
           }
         },
@@ -300,23 +465,48 @@ export function importWorkerParserHost(): ImportWorkerParserHost {
 
 /**
  * The import worker's side of the port: runs each parse the core worker sends on `host` and
- * sends back every step, until the parse ends or the core worker stops it.
+ * sends back every step, until the parse ends or the core worker stops it. `report` tells the
+ * page when no parse runs any more and when `import.wasm` crashed (that parse's steps end there:
+ * the page restarts the worker and the core worker sends it again).
  */
-export function serveImportParses(port: MessagePort, host: ImportParserHost): void {
+export function serveImportParses(
+  port: MessagePort,
+  host: InWorkerImportParserHost,
+  report: (report: ImportWorkerReport) => void = () => {},
+): void {
   const runningParses = new Map<number, RunningImportParse>();
+  const forget = (parseId: number) => {
+    if (runningParses.delete(parseId) && runningParses.size === 0) {
+      report({ kind: "idle" });
+    }
+  };
   port.onmessage = (event: MessageEvent<ImportWorkerRequest>) => {
     const request = event.data;
     if (request.kind === "stop") {
       runningParses.get(request.parseId)?.stop();
-      runningParses.delete(request.parseId);
+      forget(request.parseId);
       return;
     }
     const { parseId } = request;
     let hasEnded = false;
+    // Counted as running before it starts, so a parse that ends at once still reports idle.
+    runningParses.set(parseId, { stop() {} });
     const runningParse = host.parse(request.parseRequest, request.bytes, (step) => {
+      if (step.kind === "crashed") {
+        hasEnded = true;
+        report({
+          kind: "crashed",
+          parseId,
+          statementIndex: step.statementIndex,
+          reason: step.reason,
+        });
+        return;
+      }
       if (step.kind !== "working") {
         hasEnded = true;
-        runningParses.delete(parseId);
+        port.postMessage({ kind: "step", parseId, step } satisfies ImportWorkerStep);
+        forget(parseId);
+        return;
       }
       port.postMessage({ kind: "step", parseId, step } satisfies ImportWorkerStep);
     });

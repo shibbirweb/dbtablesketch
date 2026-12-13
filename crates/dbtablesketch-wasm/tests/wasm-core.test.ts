@@ -23,7 +23,12 @@ type WasmCore = {
   deliverImportFailure(jobId: string, failureJson: string): boolean;
   free(): void;
 };
-type WasmImportParser = { advance(): string; free(): void };
+type StatementWatch = { statementStarts(index: number): void; statementEnds(): void };
+type WasmImportParser = {
+  advance(): string;
+  watchStatements(watch: StatementWatch): void;
+  free(): void;
+};
 type CoreModuleGlue = {
   initSync(options: { module: Uint8Array }): unknown;
   WasmCore: { new (appVersion: string): WasmCore; memoryBytes(): number };
@@ -38,6 +43,7 @@ type ImportParseRequest = {
   format: string;
   dialect: string | null;
   diagram_dialect: string | null;
+  failed_statements?: { index: number; reason: string }[];
 };
 type ImportParseStep =
   | { working: { done: number; total: number } }
@@ -73,6 +79,17 @@ async function loadModule(
   }
   const glue = (await import(gluePath)) as CoreModuleGlue | ImportModuleGlue;
   glue.initSync({ module: readFileSync(modulePath) });
+  return glue;
+}
+
+/**
+ * `import.wasm` on an instance of its own, as a restarted import worker gets it: the glue is
+ * imported again under its own query string, so its `initSync` instantiates once more.
+ */
+async function loadFreshImportModule(instanceName: string): Promise<ImportModuleGlue> {
+  const gluePath = join(modulesFolder, "import", "import.js");
+  const glue = (await import(`${gluePath}?instance=${instanceName}`)) as ImportModuleGlue;
+  glue.initSync({ module: readFileSync(join(modulesFolder, "import", "import_bg.wasm")) });
   return glue;
 }
 
@@ -345,4 +362,95 @@ test("a parse import.wasm cannot start reaches core.wasm as the request's failur
     details: { format: "rails" },
   });
   core.free();
+});
+
+/** Three tables; the middle one's default is a chain of 100,000 `1 +` terms. */
+const deeplyNestedSql = `CREATE TABLE authors (id int);
+CREATE TABLE totals (total int DEFAULT (${Array.from({ length: 100_000 }, () => "1").join(" + ")}));
+CREATE TABLE books (id int);
+`;
+
+/** Advances a parser to its end, or to the error it throws. */
+function advanceToEnd(parser: WasmImportParser): ImportParseStep | { thrown: unknown } {
+  try {
+    for (let slice = 0; slice < 10_000; slice += 1) {
+      const step = JSON.parse(parser.advance()) as ImportParseStep;
+      if (!("working" in step)) {
+        return step;
+      }
+    }
+  } catch (error) {
+    return { thrown: error };
+  }
+  throw new Error("The parse did not end");
+}
+
+test("CR-04.7 a statement of 100,000 terms overflows import.wasm, which names it; a fresh instance skips it and reads the rest", async () => {
+  const crashing = await loadFreshImportModule("crashing");
+  const parseRequest: ImportParseRequest = {
+    job_id: "job-1",
+    request_id: 2,
+    format: "sql",
+    dialect: "mysql",
+    diagram_dialect: null,
+  };
+  const bytes = new TextEncoder().encode(deeplyNestedSql);
+  // Set by the watch, so TypeScript must not narrow it to its first value.
+  let statementInProgress = null as number | null;
+  const parser = new crashing.WasmImportParser(JSON.stringify(parseRequest), bytes);
+  parser.watchStatements({
+    statementStarts(index) {
+      statementInProgress = index;
+    },
+    statementEnds() {
+      statementInProgress = null;
+    },
+  });
+  const crashed = advanceToEnd(parser);
+  expect("thrown" in crashed && crashed.thrown).toBeInstanceOf(RangeError);
+  expect(statementInProgress).toBe(1);
+
+  const fresh = await loadFreshImportModule("fresh");
+  const retry = new fresh.WasmImportParser(
+    JSON.stringify({
+      ...parseRequest,
+      failed_statements: [{ index: 1, reason: "it is nested too deeply to read here" }],
+    }),
+    bytes,
+  );
+  const finished = advanceToEnd(retry);
+  retry.free();
+  if (!("finished" in finished)) {
+    throw new Error(`The parse did not finish: ${JSON.stringify(finished)}`);
+  }
+  const parsed = finished.finished as {
+    schema: { tables: { name: string }[] };
+    warnings: { line: number; message: string }[];
+    skipped: { line: number; statement: string }[];
+  };
+  expect(parsed.schema.tables.map((table) => table.name)).toEqual(["authors", "books"]);
+  expect(parsed.warnings).toEqual([
+    { line: 2, message: "This statement could not be read (it is nested too deeply to read here)" },
+  ]);
+  expect(parsed.skipped).toHaveLength(1);
+  expect(parsed.skipped[0]?.line).toBe(2);
+  expect(parsed.skipped[0]?.statement).toStartWith("CREATE TABLE totals");
+});
+
+test("a request with a malformed failed_statements list fails the parse as invalid_request", async () => {
+  const importGlue = await loadModule("import");
+  const parser = new importGlue.WasmImportParser(
+    JSON.stringify({
+      job_id: "job-1",
+      request_id: 2,
+      format: "sql",
+      dialect: "mysql",
+      diagram_dialect: null,
+      failed_statements: [{ index: "one" }],
+    }),
+    noBytes,
+  );
+  const step = JSON.parse(parser.advance()) as ImportParseStep;
+  parser.free();
+  expect(step).toMatchObject({ failed: { code: "invalid_request" } });
 });

@@ -135,6 +135,7 @@ pub fn start_import_parse(
         bytes,
         dialect,
         diagram_dialect,
+        failed_statements: Vec::new(),
     });
     // The bytes stay with the host, which hands its own copy to the import worker.
     #[cfg(not(feature = "import"))]

@@ -18,7 +18,9 @@ use super::{
     SqlFlavor, SqlStatement, add_stored_to_generated_columns, detect_sql_dialect,
     drop_identity_sequence_name, drop_index_on_only, split_statements,
 };
-use crate::import::{ImportInput, ImportParse, ImportStep, ParsedImport};
+use crate::import::{
+    FailedStatement, ImportInput, ImportParse, ImportStep, ParsedImport, StatementWatch,
+};
 use crate::jobs::WorkSlice;
 use crate::model::Dialect;
 use crate::protocol::{CoreFailure, ErrorCode};
@@ -89,6 +91,8 @@ pub fn start_sql_parse(input: ImportInput) -> Box<dyn ImportParse> {
         text: input.text,
         chosen_dialect: input.dialect,
         diagram_dialect: input.diagram_dialect,
+        failed_statements: input.failed_statements,
+        statement_watch: None,
         dialect: None,
         line_starts: Vec::new(),
         statements: None,
@@ -166,12 +170,34 @@ fn read_statement(
             None => parse_tokens(&statement.tokens, flavor).err(),
         };
         if let Some(reason) = failure {
-            builder.warn(line, format!("This statement could not be read ({reason})"));
-            builder.skip(line, reader.statement_summary());
+            skip_unreadable_statement(&reader, line, &reason, builder);
             return;
         }
     }
     kind.read(&mut reader, builder, line);
+}
+
+/// Reports a statement as one that could not be read, for `reason`, and skips it.
+fn skip_unreadable_statement(
+    reader: &TokenReader<'_, '_>,
+    line: u64,
+    reason: &str,
+    builder: &mut SqlSchemaBuilder,
+) {
+    builder.warn(line, format!("This statement could not be read ({reason})"));
+    builder.skip(line, reader.statement_summary());
+}
+
+/// Reports a statement that crashed an earlier attempt (CR-04.7) without reading it.
+fn skip_failed_statement(
+    statement: &SqlStatement,
+    flavor: SqlFlavor,
+    source: SourceText<'_>,
+    reason: &str,
+    builder: &mut SqlSchemaBuilder,
+) {
+    let reader = TokenReader::new(&statement.tokens, flavor, source);
+    skip_unreadable_statement(&reader, statement.first_line, reason, builder);
 }
 
 /// An SQL import under way: the first slice picks the dialect and cuts the statements, every
@@ -180,6 +206,10 @@ struct SqlParse {
     text: String,
     chosen_dialect: Option<Dialect>,
     diagram_dialect: Option<Dialect>,
+    /// Statements an earlier attempt crashed on, skipped without reading them.
+    failed_statements: Vec<FailedStatement>,
+    /// Hears each statement read, when the host watches them.
+    statement_watch: Option<Box<dyn StatementWatch>>,
     /// The dialect and flavor read with, once the first slice picked them.
     dialect: Option<(Dialect, SqlFlavor)>,
     /// Where each line of the text starts, found with the statements.
@@ -199,6 +229,8 @@ impl fmt::Debug for SqlParse {
             .field("dialect", &self.dialect)
             .field("statements", &self.statements.as_ref().map(Vec::len))
             .field("next_statement", &self.next_statement)
+            .field("failed_statements", &self.failed_statements)
+            .field("is_watched", &self.statement_watch.is_some())
             .finish_non_exhaustive()
     }
 }
@@ -226,7 +258,22 @@ impl ImportParse for SqlParse {
         let source = SourceText::new(&self.text, &self.line_starts);
         while self.next_statement < statements.len() {
             let statement = std::mem::take(&mut statements[self.next_statement]);
-            read_statement(&statement, flavor, source, builder);
+            let index = self.next_statement as u64;
+            let failed = self
+                .failed_statements
+                .iter()
+                .find(|failed| failed.index == index);
+            if let Some(failed) = failed {
+                skip_failed_statement(&statement, flavor, source, &failed.reason, builder);
+            } else {
+                if let Some(watch) = self.statement_watch.as_mut() {
+                    watch.statement_starts(index);
+                }
+                read_statement(&statement, flavor, source, builder);
+                if let Some(watch) = self.statement_watch.as_mut() {
+                    watch.statement_ends();
+                }
+            }
             self.next_statement += 1;
             if self.next_statement < statements.len() && slice.is_used_up() {
                 return Ok(ImportStep::Working {
@@ -248,5 +295,9 @@ impl ImportParse for SqlParse {
             warnings,
             skipped,
         })))
+    }
+
+    fn watch_statements(&mut self, watch: Box<dyn StatementWatch>) {
+        self.statement_watch = Some(watch);
     }
 }
