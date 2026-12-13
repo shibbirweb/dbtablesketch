@@ -294,3 +294,48 @@ rectangle, Svelte Flow mounting and unmounting nodes at the view's edge), and th
 `Layerize` cost grows with every paint chunk in the page (about 5,900 to 9,100 table elements
 and 1,500 lines at 15%). A second cause showed in attempt 3: a 52 ms `Worker.onmessage` script
 (the core's answer arriving and the canvas rebuilding from it, C5) in one frame.
+
+## M6. What repaints on every pan frame, and what part 3 changed (part 3)
+
+### Step 1: traced variants (attribution, no app change)
+
+Commit f4ce612 runs the traced measurement (D4, not budgeted) of each 2,000-table scenario at
+15% three times: as the app is (baseline), with the blueprint grid off and its position pinned
+(`grid-off`), and with the minimap hidden (`minimap-off`), each by a style tag the test adds
+before it pans (`traceVariants` in `canvas-speed-pages.ts`).
+
+Attempt 1: run 49057675742, job 150901773893, a fast runner (lasso busy 62%). Budgeted first
+attempts at 15%: pan 0.9%, lasso 2.3%, presentation 2.8%, no long task; the job passed.
+
+| Scenario | Variant | Busy | Layerize (events, ms) | Paint ms | Commit ms | `#document` paints | Container paints (node 20) | Minimap paints (node 9) | Tasks over 30 ms, longest |
+|---|---|---|---|---|---|---|---|---|---|
+| pan | baseline | 52.6% | 219, 560 | 136 | 193 | 124 | 73 | 73, 34.5 ms | 1, 30 ms |
+| pan | grid-off | 50.2% | 218, 540 | 134 | 103 | 120 | 0 | 75, 35.9 ms | 2, 32 ms |
+| pan | minimap-off | 51.2% | 218, 555 | 101 | 177 | 128 | 77 | 0 | 0, 29 ms |
+| lasso | baseline | 61.9% | 285, 843 | 224 | 285 | | | | 4, 39 ms |
+| lasso | grid-off | 59.4% | 285, 787 | 224 | 175 | | | | 4, 39 ms |
+| lasso | minimap-off | 59.1% | 289, 793 | 180 | 244 | | | | 2, 56 ms |
+| presentation | baseline | 46.9% | 219, 542 | 175 | 36 | | | | 4, 39 ms |
+| presentation | grid-off | 45.2% | 216, 545 | 164 | 19 | | | | 4, 42 ms |
+| presentation | minimap-off | 46.9% | 218, 589 | 168 | 43 | | | | 5, 55 ms |
+
+(Busy, Layerize, Paint and Commit in the pan window from `read-trace.ts`; Layerize events and
+paints by node from `count-events.ts` and `paint-events.ts` over the whole trace.)
+
+What it shows:
+
+- The grid repaints the canvas container (node 20, 1,600 by 1,000) on 73 of the pan's frames,
+  each cheap (4 ms in all), but turning it off lowers Commit by 90 to 110 ms per pan (pan and
+  lasso): the container's repainted layer goes to the compositor every time.
+- The minimap repaints its whole 200 by 160 picture (2,000 table shapes) on 73 frames, 35 ms of
+  Paint per pan; hiding it removes that and about 45 ms of Paint in the lasso.
+- Neither removes the `#document` paint (120 to 128 per pan in every variant) or `Layerize`,
+  which runs on every frame (about 219 per pan, 285 with the lasso), 540 to 843 ms. So neither
+  suspect alone is the per-frame layer update. Since `Layerize` runs on more frames than any
+  paint, the likely cause is the viewport's own transform: Svelte Flow moves
+  `.svelte-flow__viewport` with a 2D transform that is not composited, which needs no repaint
+  but makes the main thread rebuild the layer list from every paint chunk on every frame. Part
+  2's hint (D5) composited it only while panning, so the hint's arrival and removal and the grid
+  and minimap repaints kept the rebuild going. Attempt 2 adds the variants `viewport-layer`
+  (`will-change: transform` on the viewport for the whole measurement) and `all-off` (grid off,
+  minimap off and the viewport layer together).
