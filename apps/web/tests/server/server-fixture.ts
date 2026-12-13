@@ -1,7 +1,7 @@
 // A fresh `dbtablesketch` server for every test (decision D2 of
 // docs/plans/tasks/server-accounts/): the binary on a free port of 127.0.0.1 with a new data
 // folder in the test's output folder, JSON logs on stdout and none of the runner's DBTABLESKETCH_
-// settings. The page's baseURL is the server's origin and its storage state has the first-visit
+// settings but the test's own (`serverSettings`). The page's baseURL is the server's origin and its storage state has the first-visit
 // question answered (tests/e2e/first-visit-answered.ts). The binary is DBTABLESKETCH_BINARY, or
 // the debug build in target/debug, which serves apps/web/build from disk (`bun run build:server`).
 import { type ChildProcess, spawn } from "node:child_process";
@@ -54,12 +54,15 @@ function findFreePort(): Promise<number> {
   });
 }
 
-/** The runner's environment without its DBTABLESKETCH_ settings, with JSON logs. */
-function serverEnvironment(): NodeJS.ProcessEnv {
+/**
+ * The runner's environment without its DBTABLESKETCH_ settings, with JSON logs and the test's own
+ * settings on top.
+ */
+function serverEnvironment(serverSettings: Record<string, string>): NodeJS.ProcessEnv {
   const environment = Object.fromEntries(
     Object.entries(process.env).filter(([name]) => !name.startsWith("DBTABLESKETCH_")),
   );
-  return { ...environment, DBTABLESKETCH_LOG_FORMAT: "json" };
+  return { ...environment, DBTABLESKETCH_LOG_FORMAT: "json", ...serverSettings };
 }
 
 /**
@@ -130,12 +133,16 @@ function stopServer(serverProcess: ChildProcess): Promise<void> {
 
 /**
  * The test with a `server` fixture: each test gets its own fresh server, killed when the test
- * ends, and its page and `request` use the server's origin as baseURL.
+ * ends, and its page and `request` use the server's origin as baseURL. `serverSettings` adds
+ * environment settings to the server, such as
+ * `test.use({ serverSettings: { DBTABLESKETCH_SETUP_TOKEN: setupToken } })`.
  */
-export const test = base.extend<{ server: RunningServer }>({
-  // Playwright reads a fixture's dependencies from its first parameter's pattern; this one has none.
-  // eslint-disable-next-line no-empty-pattern
-  server: async ({}, use, testInfo) => {
+export const test = base.extend<{
+  serverSettings: Record<string, string>;
+  server: RunningServer;
+}>({
+  serverSettings: [{}, { option: true }],
+  server: async ({ serverSettings }, use, testInfo) => {
     mkdirSync(testInfo.outputDir, { recursive: true });
     const dataFolder = testInfo.outputPath("data");
     const port = await findFreePort();
@@ -144,7 +151,7 @@ export const test = base.extend<{ server: RunningServer }>({
       ["--host", "127.0.0.1", "--port", String(port), "--data-dir", dataFolder],
       {
         cwd: testInfo.outputDir,
-        env: serverEnvironment(),
+        env: serverEnvironment(serverSettings),
         stdio: ["ignore", "pipe", "pipe"],
       },
     );
