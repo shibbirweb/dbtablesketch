@@ -565,3 +565,42 @@ frame. Attempt 5 traces that (`node-transforms-off`).
 Decision D11: Option B is removed (the patch is back to df57541's): it did not lower `Layerize`
 and its mount steps added 52 to 73 ms tasks on the middle runner (attempt 3). The patch's copy
 fix for unculled nodes goes with it, since culling stays on.
+
+### Attempt 5: the nodes' own transforms (the remaining cause, with numbers)
+
+Commit 24d705a (culling to the view on every frame, the app as at df57541), run 49066748419,
+performance job 150930833376, a slower runner (traced lasso busy 75.7%). Budgeted attempts at
+2,000 tables: 35% pan 1.8%, lasso 3.1%, presentation 9.8% with 54 ms then 8.7% with 54 ms (missed);
+15% pan 12.2% with 51 ms then 10.8% (passed on the second attempt), lasso 19.6% with 56 ms then
+18.4% with 63 ms (missed), presentation 5.7% with 51 ms then 5.7% with 54 ms (missed). The job
+failed on PF-01.5 lasso and presentation, as in M6 attempt 2: the thin margin is still there.
+
+`node-transforms-off` adds `.svelte-flow__node { transform: none !important; }` before the pan,
+so every mounted table sits at the diagram's origin (only to measure; the tables mounted and
+culled are the same). Traced at 2,000 tables, 15% (pan window; Layerize events over the trace):
+
+| Scenario | Variant | Busy | Layerize (events, ms, longest) | Paint ms | Commit ms | Tasks over 30 ms, longest |
+|---|---|---|---|---|---|---|
+| pan | baseline | 75.5% | 194, 1,013, 24.8 ms | 242 | 176 | 26, 61 ms |
+| pan | node-transforms-off | 57.3% | 209, 399, 15.7 ms | 156 | 11 | 22, 78 ms |
+| lasso | baseline | 75.7% | 256, 1,206, 16.8 ms | 313 | 167 | 36, 75 ms |
+| lasso | node-transforms-off | 57.9% | 290, 98, 1.6 ms | 144 | 11 | 15, 52 ms |
+| presentation | baseline | 58.2% | 210, 646, 23.5 ms | 214 | 12 | 24, 75 ms |
+| presentation | node-transforms-off | 45.4% | 224, 31, 1.1 ms | 78 | 11 | 3, 33 ms |
+
+What it shows:
+
+- The per-frame `Layerize` stays a step of every pan frame, but without the nodes' own
+  transforms it costs about a tenth to a twentieth as much (lasso 1,206 to 98 ms, presentation
+  646 to 31 ms; under 1.6 ms a frame), Commit falls from 167 to 176 ms to 11 ms, and the main
+  thread's busy share falls by 13 to 18 points. So the remaining cause is that Svelte Flow places
+  every node with its own `transform: translate()` (`NodeWrapper.svelte:270` in
+  `@xyflow/svelte` 2.0.3): each of the 450 to 900 tables in view is its own transform in the
+  browser's property trees, and the layer update walks every one of them on every frame the view
+  moves.
+- The pan scenario keeps 399 ms of `Layerize` without node transforms: what is left there is
+  the plain lines' svg and the other layers, not yet traced.
+- Placing the nodes with `left` and `top` instead of a transform (a change to our
+  `@xyflow/svelte` patch) would keep their place and look while removing those transforms; it
+  is not part 4's plan (Options A and B), so it goes to the adviser (D12). Svelte Flow's drag,
+  selection and the canvas's own reads of a node's place may assume the transform.
