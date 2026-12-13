@@ -42,10 +42,17 @@ Main thread                                   Web Worker
   never touches storage directly (see Persistence)
 
 Types live in a workspace package, `packages/core-protocol`. During the UI
-phase the TypeScript types there are the source of truth; when the Rust core
-arrives, its types generate TypeScript with `ts-rs` (decided 2026-11-29),
-written as committed `.ts` files into `packages/core-protocol`, and
-CI checks the two match. `ts-rs` sits behind the core's optional
+phase the TypeScript types there were the source of truth; since the Rust
+core's last CR-03 task (2026-12-13) the Rust types are: they generate every
+protocol type with `ts-rs` (decided 2026-11-29), written as committed `.ts`
+files into `packages/core-protocol`, and CI checks the two match. What stays
+written in TypeScript is what no Rust type describes: the request map
+(`RequestMap`, naming each request's generated payload and result) and the
+event map (`EventMap`), the envelope's message types (generic over the
+request and event names), the names derived from them, the runtime lists
+checked against them (`requestTypes`, `eventTypes`, `errorCodes`) and the
+palette. A change to a protocol type starts in the Rust core and is
+regenerated. `ts-rs` sits behind the core's optional
 `typescript` feature, so neither WebAssembly module carries it. The files go
 to `packages/core-protocol/src/generated/` (one per type) and the
 package's own files re-export them under their usual names;
