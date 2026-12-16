@@ -316,6 +316,34 @@ impl UserRepository for SqliteDatabase {
                 .map_err(AppError::internal)?;
         Ok(updated.rows_affected() > 0)
     }
+
+    async fn delete_account(&self, user_id: &str) -> Result<bool, AppError> {
+        // Explicit statements in one transaction (D1): the diagrams go by their own statement
+        // before the user, so a failure after them rolls everything back (AC-02.3). Their
+        // favorites and thumbnails, and the user's favorites on other diagrams, go by
+        // `ON DELETE CASCADE`. A dropped transaction rolls back.
+        let mut transaction = self.writer.begin().await.map_err(AppError::internal)?;
+        sqlx::query("DELETE FROM sessions WHERE user_id = ?")
+            .bind(user_id)
+            .execute(&mut *transaction)
+            .await
+            .map_err(AppError::internal)?;
+        sqlx::query("DELETE FROM diagrams WHERE owner_user_id = ?")
+            .bind(user_id)
+            .execute(&mut *transaction)
+            .await
+            .map_err(AppError::internal)?;
+        let deleted = sqlx::query("DELETE FROM users WHERE id = ?")
+            .bind(user_id)
+            .execute(&mut *transaction)
+            .await
+            .map_err(AppError::internal)?;
+        if deleted.rows_affected() == 0 {
+            return Ok(false);
+        }
+        transaction.commit().await.map_err(AppError::internal)?;
+        Ok(true)
+    }
 }
 
 #[async_trait]

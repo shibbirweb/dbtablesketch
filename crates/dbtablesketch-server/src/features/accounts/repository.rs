@@ -99,4 +99,9 @@ pub trait UserRepository: Send + Sync {
         password_hash: &str,
         updated_at: OffsetDateTime,
     ) -> Result<bool, AppError>;
+
+    /// Deletes the user's sessions, their diagrams (with their favorites and thumbnails) and the
+    /// user in one transaction (AC-02.2, AC-02.3, D1): all or nothing. `false` when no user has
+    /// this id.
+    async fn delete_account(&self, user_id: &str) -> Result<bool, AppError>;
 }

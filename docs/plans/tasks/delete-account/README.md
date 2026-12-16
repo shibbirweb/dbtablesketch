@@ -68,7 +68,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-17.
-- [ ] Part 1 Deletion in one transaction (AC-02.3, AC-02.4)
+- [x] Part 1 Deletion in one transaction (AC-02.3, AC-02.4), 2026-12-17
 - [ ] Part 2 Delete account endpoint (AC-02.2, AC-02.4, AC-02.5)
 - [ ] Part 3 Dialog and ready (AC-02.1, AC-02.5)
 
@@ -80,8 +80,8 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: the plan.
-- Left: parts 1 to 3; part 1 next.
-- Decisions: D1 to D3.
-- Files: this folder.
+- Done: part 1. `UserRepository::delete_account(user_id) -> Result<bool, AppError>` in `src/features/accounts/repository.rs`, in both adapters (`infrastructure/db/sqlite.rs` on the writer, `postgres.rs` on the pool): one transaction deleting the user's sessions, then their diagrams, then the user (D1); `false`, with nothing deleted, when no user has the id. `FakeUserRepository` in `tests/common/mod.rs` removes the user from its list. Tests in `tests/account_deletion.rs` (in `databaseTestFiles`): AC-02.4 everything of the user goes and the other user's rows stay, AC-02.3 the D2 trigger fails the deletion and every count is unchanged, AC-02.4 an unknown id answers `false`. Passing locally on SQLite; CI runs PostgreSQL.
+- Left: part 2 (`DELETE /api/account` in `account_service.rs`, `handlers.rs`, `routes.rs`, `dto.rs`, calling `delete_account`), then part 3.
+- Decisions: D1 to D3, nothing new.
+- Files: the four files above, `tests/account_deletion.rs`, `scripts/ci/server-tests-on-both-databases.ts`.
 - Open questions: none.
