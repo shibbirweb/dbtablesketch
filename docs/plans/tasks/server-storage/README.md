@@ -95,6 +95,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 - D8 (2026-12-16, part 2): the diagram routes take bodies up to 32 MiB (`DIAGRAM_BODY_LIMIT_BYTES` in `features/diagrams/routes.rs`, a `DefaultBodyLimit` layer on those routes only); above it 413 `body_too_large`. Measured: the performance suite's 2,000-table diagram (`generateDiagram` with PF-01.5's groups, notes, enums and badges) is 3,575,154 bytes, without them 2,967,012, so 32 MiB leaves about nine times that for wide tables and long notes.
 - D9 (2026-12-16, part 2): the stored text is the body exactly as received, but for a leading byte order mark, which the core reads past and the service leaves out, since `GET` could not put a document starting with one into its JSON answer. `GET`'s `document` is a `RawValue`, which holds the JSON value without the whitespace around it (the online shop fixture's trailing newline): the table holds the exact bytes, and the answer holds the value's bytes. The SV-06.2 test checks both.
+- D10 (2026-12-16, adviser, changes D1): SV-07.6's test opens its database through `test_database` like the others, so it runs on SQLite (the criterion: the busy timeout and one writer) and on PostgreSQL as well; it is not listed in `SQLITE_ONLY_TESTS`. Reason: a test of 50 saves at once is worth having on both, and the both-databases check needs no exception.
 
 ## Handoff
 
