@@ -2,7 +2,9 @@
   // Sign-in in the server build (SV-04.1): email and password, then the page `next` names when it
   // is a path on this server, else the start page (page-after-sign-in.ts). The server sends
   // signed-out visitors here with `next` (decision D15 of the server-accounts plan) and shows its
-  // own messages for a wrong password (D10) and too many failed sign-ins (D16).
+  // own messages for a wrong password (D10) and too many failed sign-ins (D16). It links to
+  // /sign-up only while sign-up is open (SV-05.6) and sends a signed-in visitor to the start page
+  // (AC-01.4).
   import LoaderCircleIcon from "@lucide/svelte/icons/loader-circle";
   import { onMount, tick } from "svelte";
 
@@ -13,7 +15,9 @@
 
   import AccountFormField from "#lib/features/accounts/account-form-field.svelte";
   import AccountPageFrame from "#lib/features/accounts/account-page-frame.svelte";
+  import AccountPageLink from "#lib/features/accounts/account-page-link.svelte";
   import FormProblem from "#lib/features/accounts/form-problem.svelte";
+  import { sendSignedInVisitorHome } from "#lib/features/accounts/signed-in-visitor.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { AuthClient, AuthRequestError, type FieldError } from "#lib/server-api/auth-client.ts";
   import { pageAfterSignIn } from "#lib/server-api/page-after-sign-in.ts";
@@ -26,13 +30,25 @@
   let isSubmitting = $state(false);
   let fieldErrors = $state<Record<string, FieldError>>({});
   let formProblem = $state<string[] | null>(null);
+  /** Whether to link to /sign-up: false until the server says sign-up is open. */
+  let isSignUpOpen = $state(false);
 
   let emailInput = $state<HTMLInputElement | null>(null);
   let passwordInput = $state<HTMLInputElement | null>(null);
 
   onMount(() => {
     emailInput?.focus();
+    void sendSignedInVisitorHome(authClient);
+    void readSignUpState();
   });
+
+  async function readSignUpState() {
+    try {
+      isSignUpOpen = (await authClient.publicInstance()).isSignUpOpen;
+    } catch {
+      // Without an answer the link stays hidden.
+    }
+  }
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -109,5 +125,12 @@
         {labels.signIn}
       {/if}
     </Button>
+    {#if isSignUpOpen}
+      <AccountPageLink
+        prompt={labels.noAccountYet}
+        page="/sign-up"
+        label={labels.createAnAccount}
+      />
+    {/if}
   </form>
 </AccountPageFrame>

@@ -1256,8 +1256,9 @@ export const messages = {
     },
   },
 
-  // The server build's first-run setup (/setup, SV-03) and sign-in (/login, SV-04) pages. Errors
-  // the server answers show its own message; these are the pages' own words.
+  // The server build's first-run setup (/setup, SV-03), sign-in (/login, SV-04) and sign-up
+  // (/sign-up, AC-01) pages. Errors the server answers show its own message; these are the pages'
+  // own words.
   accountPages: {
     setupTitle: "Set up this server",
     setupDescription: "Create the first account. It becomes this server's admin.",
@@ -1273,6 +1274,15 @@ export const messages = {
     creatingAccount: "Creating account...",
     signIn: "Sign in",
     signingIn: "Signing in...",
+    signUpTitle: "Create an account",
+    signUpDescription: "Create your account on this server.",
+    signUp: "Create account",
+    signingUp: "Creating account...",
+    noAccountYet: "No account yet?",
+    createAnAccount: "Create an account",
+    alreadyHaveAccount: "Already have an account?",
+    signUpClosed: "Sign-up is closed on this instance. Ask its admin for an account.",
+    backToSignIn: "Back to sign in",
     unreachable: "Could not reach the server. Check your connection and try again.",
     unexpectedAnswer: "The server gave an unexpected answer. Try again in a moment.",
     setupStatusFailed: (reason: string) => `Could not check this server's setup: ${reason}`,

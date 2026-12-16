@@ -180,6 +180,106 @@ describe("the auth client", () => {
     expect(notJson.code).toBe(unexpectedAnswerCode);
   });
 
+  test("AC-01.1 sign-up posts the name, email and password and answers the member", async () => {
+    const member = { id: "0194", name: "Bea", email: "bea@example.com", role: "member" };
+    const { client, requests } = fakeFetch([jsonResponse(201, { user: member })]);
+    expect(
+      await client.signUp({ name: "Bea", email: "bea@example.com", password: examplePassword }),
+    ).toEqual(member);
+    expect(requests[0]?.path).toBe("/api/auth/sign-up");
+    expect(requests[0]?.init.method).toBe("POST");
+    expect(requests[0]?.init.credentials).toBe("same-origin");
+    expect(JSON.parse(String(requests[0]?.init.body))).toEqual({
+      name: "Bea",
+      email: "bea@example.com",
+      password: examplePassword,
+    });
+  });
+
+  test("SV-05.6 sign-up while closed is sign_up_closed with the server's message", async () => {
+    const closedMessage = "Sign-up is closed on this instance. Ask its admin for an account.";
+    const { client } = fakeFetch([errorResponse(403, "sign_up_closed", closedMessage)]);
+    const error = await caughtError(
+      client.signUp({ name: "Bea", email: "a@b.c", password: examplePassword }),
+    );
+    expect(error.code).toBe("sign_up_closed");
+    expect(error.status).toBe(403);
+    expect(error.message).toBe(closedMessage);
+  });
+
+  test("AC-01.3 sign-up with a taken email is email_taken", async () => {
+    const { client } = fakeFetch([
+      errorResponse(409, "email_taken", "An account with this email already exists."),
+    ]);
+    const error = await caughtError(
+      client.signUp({ name: "Bea", email: "ada@example.com", password: examplePassword }),
+    );
+    expect(error.code).toBe("email_taken");
+    expect(error.status).toBe(409);
+    expect(error.message).toBe("An account with this email already exists.");
+  });
+
+  test("AC-01.2 sign-up's field errors come back per field", async () => {
+    const { client } = fakeFetch([
+      errorResponse(422, "invalid_fields", "Some fields need changes.", {
+        fields: {
+          name: { code: "name_required", message: "Enter a name." },
+          email: { code: "email_invalid", message: "Enter a valid email." },
+        },
+      }),
+    ]);
+    const error = await caughtError(
+      client.signUp({ name: "", email: "nope", password: examplePassword }),
+    );
+    expect(error.code).toBe("invalid_fields");
+    expect(Object.keys(error.fields)).toEqual(["name", "email"]);
+  });
+
+  test("AC-01.3 too many sign-ups carries the wait from Retry-After", async () => {
+    const { client } = fakeFetch([
+      jsonResponse(
+        429,
+        { error: { code: "too_many_sign_ins", message: "Too many failed sign-ins." } },
+        { "Retry-After": "60" },
+      ),
+    ]);
+    const error = await caughtError(
+      client.signUp({ name: "Bea", email: "a@b.c", password: examplePassword }),
+    );
+    expect(error.code).toBe("too_many_sign_ins");
+    expect(error.retryAfterSeconds).toBe(60);
+  });
+
+  test("AC-01.4 the current user is the session's user, or null when signed out", async () => {
+    const { client, requests } = fakeFetch([
+      jsonResponse(200, { user: admin }),
+      errorResponse(401, "unauthenticated", "Sign in first."),
+    ]);
+    expect(await client.currentUser()).toEqual(admin);
+    expect(await client.currentUser()).toBeNull();
+    expect(requests[0]?.path).toBe("/api/auth/session");
+    expect(requests[0]?.init.method).toBe("GET");
+  });
+
+  test("AC-01.4 the current user passes on failures other than 401", async () => {
+    const { client } = fakeFetch([new TypeError("Failed to fetch")]);
+    const error = await caughtError(client.currentUser());
+    expect(error.code).toBe(unreachableCode);
+  });
+
+  test("SV-05.7 the public instance says whether sign-up is open", async () => {
+    const { client, requests } = fakeFetch([
+      jsonResponse(200, { sign_up_open: true }),
+      jsonResponse(200, { sign_up_open: false }),
+      jsonResponse(200, { sign_up_open: "yes" }),
+    ]);
+    expect(await client.publicInstance()).toEqual({ isSignUpOpen: true });
+    expect(await client.publicInstance()).toEqual({ isSignUpOpen: false });
+    expect(await client.publicInstance()).toEqual({ isSignUpOpen: false });
+    expect(requests[0]?.path).toBe("/api/instance/public");
+    expect(requests[0]?.init.method).toBe("GET");
+  });
+
   test("Retry-After reads whole seconds only", () => {
     expect(retryAfterSecondsOf("30")).toBe(30);
     expect(retryAfterSecondsOf(" 5 ")).toBe(5);
