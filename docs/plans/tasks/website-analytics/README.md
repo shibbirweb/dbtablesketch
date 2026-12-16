@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/website-analytics` (a maintenance worktree; no feature worktree is open) | 2026-12-16 |
 | Branch | `fix/website-analytics` from `origin/develop` at `9ea0e53`; the part pulls it first | 2026-12-16 |
 | Commits | `<type>:[#737] summary` | 2026-12-16 |
-| Pull request | opened with the plan commit (draft; part 1 marks it ready) | 2026-12-16 |
+| Pull request | #739 (draft; part 1 marks it ready) | 2026-12-16 |
 | CI | every part | 2026-12-16 |
 | Issues | #737 (the bug); part sub-issue #738 (label `part`) | 2026-12-16 |
 | Criteria | WS-02.2 in `docs/plans/acceptance/08-distribution-website.md` (reworded and unticked in the plan commit; the adviser ticks it once `website live` passes on `develop`) | 2026-12-16 |
