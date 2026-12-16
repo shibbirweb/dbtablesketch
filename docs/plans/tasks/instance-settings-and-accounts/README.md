@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/instance-settings-and-accounts` (the only feature worktree) | 2026-12-16 |
 | Branch | `feat/instance-settings-and-accounts` from `origin/develop` at `189cf46`; each part pulls it first | 2026-12-16 |
 | Commits | `<type>:[#267] summary` (AC-01's parts may name `#230`) | 2026-12-16 |
-| Pull request | opened with the plan commit (draft; part 7 marks it ready) | 2026-12-16 |
+| Pull request | #757 (draft; part 7 marks it ready) | 2026-12-16 |
 | CI | every part | 2026-12-16 |
 | Issues | #267 (SV-05) and #230 (AC-01); part sub-issues #750 to #756 under #267 (label `part`) | 2026-12-16 |
 | Criteria | SV-05.1 to SV-05.8, AC-01.1 to AC-01.8 (tests name them; the adviser ticks them at the fold) | 2026-12-16 |
