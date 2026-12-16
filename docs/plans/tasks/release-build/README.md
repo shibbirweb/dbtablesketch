@@ -81,6 +81,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D3 (2026-12-17, adviser): the manifest's keys are snake case (`version`, `channel`, `release_date`, `docker_image`, `archives[]` with `target`, `os`, `architecture`, `file_name`, `size`, `sha256`), as the repository's other wire formats; the schema lives beside the script and is checked with `ajv` (already a dependency).
 - D4 (2026-12-17, part 1): the runner labels, checked in GitHub's hosted runner list (docs.github.com, Standard GitHub-hosted runners for public repositories) on 2026-12-17: Intel macOS is `macos-15-intel` (also `macos-26-intel`), Linux ARM is `ubuntu-24.04-arm`. The five runners are `ubuntu-24.04`, `ubuntu-24.04-arm`, `macos-15-intel`, `macos-15` and `windows-2025`, held in `releaseTargets`.
 - D5 (2026-12-17, part 1): archives are packed with the system `tar`, no new dependency: `tar -czf` for the `.tar.gz` targets, and for the Windows `.zip` bsdtar with `-a -c -f` (Windows' own `C:\Windows\System32\tar.exe`, called by full path because Git Bash's GNU `tar` writes no zip). Each target is packed on its own runner (D1), so the zip is only made on Windows; the unit test packs a real zip only where `tar` is bsdtar (macOS), and checks the command everywhere.
+- D6 (2026-12-17, adviser): only `release passed` becomes a required check: the build jobs run only on pull requests that change the release files (and on calls), and the gate passes when they are skipped, so other pull requests are never held up by five slow builds.
 
 ## Handoff
 
