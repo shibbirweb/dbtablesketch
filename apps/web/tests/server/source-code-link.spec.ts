@@ -5,7 +5,7 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 
 import { admin, setUpThroughApi, signInPage } from "./account-steps";
-import { onlineShopText, openOnlineShop, openOnlineShopFromServer } from "./diagram-steps";
+import { onlineShopText, openOnlineShop, storeOnlineShop } from "./diagram-steps";
 import { expect, test } from "./server-fixture";
 
 /** The link of a build made from a known commit (SV-09.1). */
@@ -38,10 +38,13 @@ async function expectAboutLink(page: Page, sourceUrl: string): Promise<void> {
   await expect(about.getByRole("link", { name: "Source code" })).toHaveAttribute("href", sourceUrl);
 }
 
-/** Opens the dashboard, signed in, and checks its header's and footer's source links. */
+/**
+ * Opens the dashboard, signed in, and checks its header's and footer's source links. Tests open it
+ * before any diagram, since entering the dashboard reopens the diagram opened last (PG-08.9).
+ */
 async function expectDashboardLinks(page: Page, sourceUrl: string): Promise<void> {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Your diagrams" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Your diagrams" })).toBeVisible();
   await expect(page.getByRole("banner").getByRole("link", { name: "Source code" })).toHaveAttribute(
     "href",
     sourceUrl,
@@ -73,9 +76,10 @@ test("SV-09.2 the dashboard footer and Help > About link the source in server mo
 }) => {
   const sourceUrl = await publicSourceUrl(page.request);
   expect(sourceUrl).toMatch(exactSourceLink);
-  await openOnlineShopFromServer(page);
-  await expectAboutLink(page, sourceUrl);
+  await storeOnlineShop(page);
   await expectDashboardLinks(page, sourceUrl);
+  await openOnlineShop(page);
+  await expectAboutLink(page, sourceUrl);
 });
 
 test.describe("with DBTABLESKETCH_SOURCE_URL", () => {
