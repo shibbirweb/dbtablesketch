@@ -3,6 +3,7 @@
 //! `update_check` mode setting itself stays in `features/instance/`.
 
 pub mod build;
+pub mod daily_check;
 pub mod dto;
 pub mod handlers;
 pub mod offer;

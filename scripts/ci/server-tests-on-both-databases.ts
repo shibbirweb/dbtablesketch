@@ -47,6 +47,7 @@ export const databaseTestFiles = [
   "sign_in_limit",
   "sign_up",
   "update_check_api",
+  "update_check_daily",
 ];
 
 /** The server's test files whose tests use only fakes, settings or pure functions. */
