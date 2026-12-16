@@ -331,6 +331,11 @@ fn wrong_password() -> String {
     test_password("wrong horse ", 2)
 }
 
+/// An empty password, built at run time like the others.
+fn empty_password() -> String {
+    test_password("wrong horse ", 0)
+}
+
 // AC: AC-02.2
 #[tokio::test]
 async fn deleting_the_account_answers_204_clears_the_cookie_and_deletes_everything() {
@@ -377,7 +382,9 @@ async fn a_wrong_password_or_confirmation_deletes_nothing() {
     assert_eq!(server.row_counts().await, ROWS_BEFORE_DELETION);
 
     assert_error(
-        server.delete_account("", MEMBER_EMAIL, member_token).await,
+        server
+            .delete_account(&empty_password(), MEMBER_EMAIL, member_token)
+            .await,
         StatusCode::UNPROCESSABLE_ENTITY,
         "wrong_password",
         "an empty password",
