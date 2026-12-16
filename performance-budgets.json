@@ -34,6 +34,6 @@
     "totalGzipBytes": 1100000
   },
   "docker": {
-    "compressedBytes": 17810000
+    "compressedBytes": 17670000
   }
 }

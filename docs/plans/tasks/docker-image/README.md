@@ -77,7 +77,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - [x] Part 3 Docker workflow (SV-02.1, SV-02.3, SV-02.4, SV-02.5, SV-02.8)
 - [ ] Part 4 Smoke spec (SV-02.6)
 - [x] Part 5 Release images (SV-02.2, SV-02.7)
-- [ ] Part 6 Size budget and ready (SV-02.9)
+- [x] Part 6 Size budget and ready (SV-02.9)
 
 ## Decisions
 
@@ -98,5 +98,10 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- In progress: part 6, step 3. First commit pushed with the provisional budget `17810000` (Known fact 3) to read CI's level-9 size; the real budget follows in a second commit.
-- Part 5's notes for part 4 and the adviser stand: new required checks `docker release (linux/amd64)`, `docker release (linux/arm64)`, `docker release manifest` (D4); for part 4, start the image after the run check in `docker image` or a new `docker ...` job gated on `needs.changes.outputs.docker == 'true'`, joined to `docker passed`.
+- Done: part 6. `scripts/ci/docker-image-size.ts` (`DockerBudget`, `dockerSizeProblems`, `compressedImageBytes`: `docker save` streamed through gzip level 9 in Bun; CLI `<image>`, exit 1 over budget, 2 on usage) with `docker-image-size.test.ts` (SV-02.9 at, under and over the budget; the budget is a positive number). `performance-budgets.json` has `docker.compressedBytes` `17670000` and its `$comment` sentence: CI on `97578566` printed `Image: 16058669 bytes gzip` (level 9; level 6 was 16,189,945), plus 10% rounded up to the next 10 kB. `docker.yml`'s `docker image` step is now "Check the image's size against its budget" (unpacked size echo, then the script), tested in `docker-workflow.test.ts` (SV-02.9). `changes.ts`'s `docker` area gains the script and `performance-budgets.json` (checked in `workflow-gates.test.ts`); `performance-budgets.test.ts` lists the `docker` group and the script as a reader. CHANGELOG: the Docker image line, first under Unreleased, Added. Local: `bun test scripts/ci scripts/performance-budgets.test.ts` 132 pass, format, lint and root typecheck pass (the app typecheck fails only for the unbuilt WebAssembly modules); the script measured a local image (7,009,428 bytes, `gzip -9` gave 7,057,286) and failed with exit 1 on a missing image. No Rust change, no local `docker build`. CI on the final commit: see the head commit's check runs (`97578566` had passed every finished check, including all Docker jobs, when this was written).
+- Left: part 4 (the smoke spec, the pull request description and `gh pr ready`), after the `server-saving` task merges (D10, D13).
+- For the adviser (D4): no new or renamed CI job in this part. Part 5's new required checks still to sync once they pass: `docker release (linux/amd64)`, `docker release (linux/arm64)`, `docker release manifest`.
+- For part 4: start the image after the run check in `docker image` or in a new `docker ...` job gated on `needs.changes.outputs.docker == 'true'`, joined to `docker passed`; Playwright jobs on ubuntu-24.04, `workflow-gates.test.ts` counts 5 Chromium jobs. On a call from a publish workflow `docker image` is skipped by design (D11 b). The CHANGELOG line is already in; part 4 adds none unless it changes what users see.
+- Decisions: none new.
+- Files: `scripts/ci/docker-image-size.ts` and its test, `performance-budgets.json`, `scripts/performance-budgets.test.ts`, `.github/workflows/docker.yml`, `scripts/ci/docker-workflow.test.ts`, `scripts/ci/changes.ts`, `scripts/ci/workflow-gates.test.ts`, `CHANGELOG.md`, this README.
+- Open questions: none.
