@@ -16,7 +16,7 @@
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
-  import { appVersion } from "#lib/app-info.ts";
+  import { appVersion, isServerMode } from "#lib/app-info.ts";
   import { applyEdit } from "#lib/commands/apply-edit.ts";
   import {
     ClipboardActions,
@@ -148,6 +148,7 @@
       recoveryDrafts: storage.recoveryDrafts,
       persistence: storage.persistence,
       isAutosaveOn: () => savingPreferences.isAutosaveOn,
+      isServerStorage: isServerMode,
     }),
   );
   crashRecovery.attach({
@@ -693,9 +694,11 @@
     }
   });
 
+  /** A hidden tab may be closed or frozen: write the draft, and save to the server (SV-06.9). */
   function flushDraftWhenHidden() {
     if (document.visibilityState === "hidden") {
       void controller.flushDraft();
+      void controller.saveWhenHidden();
     }
   }
 

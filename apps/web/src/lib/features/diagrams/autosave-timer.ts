@@ -37,6 +37,14 @@ export class AutosaveTimer {
     }
   }
 
+  /**
+   * Saves at once, without waiting for the quiet time (the tab is being hidden, SV-06.9). A save
+   * that is running finishes first, and this one runs right after it.
+   */
+  saveNow(): Promise<void> {
+    return this.#fire();
+  }
+
   /** Stops a waiting save, for example when autosave is turned off. A running save finishes. */
   cancel(): void {
     this.#clearTimers();

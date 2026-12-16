@@ -7,13 +7,18 @@
   import { ModeWatcher } from "@dbtablesketch/ui/theme.js";
 
   import { prefetchAppCodeWhenIdle } from "#lib/app-prefetch.ts";
+  import { isServerMode } from "#lib/app-info.ts";
   import { provideOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
-  import { createBrowserAppStorage, provideAppStorage } from "#lib/storage/storage-context.ts";
+  import {
+    createBrowserAppStorage,
+    createServerAppStorage,
+    provideAppStorage,
+  } from "#lib/storage/storage-context.ts";
 
   let { children }: { children: Snippet } = $props();
 
-  // Static mode keeps diagrams in this browser (D10); server mode provides ServerStorage here.
-  provideAppStorage(createBrowserAppStorage());
+  // Static mode keeps diagrams in this browser (D10); server mode on the server (SV-06.9).
+  provideAppStorage(isServerMode ? createServerAppStorage() : createBrowserAppStorage());
   provideOpenedFileHandOff();
   // Loads the code the app fetches on demand once the first page is idle (PG-10.2).
   onMount(prefetchAppCodeWhenIdle);

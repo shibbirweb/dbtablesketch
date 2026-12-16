@@ -18,6 +18,8 @@ import {
   type OpenedFile,
 } from "#lib/storage/file-storage.ts";
 import { RecoveryDrafts } from "#lib/storage/recovery-drafts.ts";
+import { ServerStorage } from "#lib/storage/server-storage.ts";
+import type { StorageAdapter } from "#lib/storage/storage-adapter.ts";
 import { StoragePersistence } from "#lib/storage/storage-persistence.svelte.ts";
 
 import { DiagramStorageController } from "./diagram-storage-controller.svelte.ts";
@@ -182,6 +184,10 @@ function browser(
     persistence?: StoragePersistence;
     /** Autosave (PG-17), off unless a test turns it on. */
     isAutosaveOn?: () => boolean;
+    /** Server mode (SV-06.9): saved diagrams on this fake server instead of IndexedDB. */
+    server?: ReturnType<typeof fakeDiagramServer>;
+    /** How long after the last change autosave runs; 5 milliseconds unless a test sets it. */
+    autosaveQuietMilliseconds?: number;
   } = {},
 ) {
   const databaseFactory = new IDBFactory();
@@ -201,7 +207,10 @@ function browser(
       const session = new CoreSession(startCoreWorker());
       sessions.push(session);
       await session.start("test");
-      const storage = new BrowserStorage({ database });
+      const server = options.server;
+      const storage: StorageAdapter = server
+        ? new ServerStorage({ fetchFunction: server.fetchFunction })
+        : new BrowserStorage({ database });
       const controller = new DiagramStorageController({
         session,
         storage,
@@ -212,12 +221,65 @@ function browser(
         persistence: options.persistence,
         isAutosaveOn: options.isAutosaveOn,
         // Short waits so the tests do not sleep for a second (the timing has its own tests).
-        autosaveQuietMilliseconds: 5,
-        autosaveLongestWaitMilliseconds: 200,
+        autosaveQuietMilliseconds: options.autosaveQuietMilliseconds ?? 5,
+        autosaveLongestWaitMilliseconds: Math.max(200, options.autosaveQuietMilliseconds ?? 0),
+        isServerStorage: server !== undefined,
       });
       return { session, storage, controller };
     },
   };
+}
+
+/**
+ * A server holding one diagram at revision 1 (SV-06.9), answering `/api/diagrams` as the real one
+ * does for the requests the controller sends, and recording every save.
+ */
+function fakeDiagramServer(documentText: string) {
+  const stored = { text: documentText, revision: 1, updatedAt: "2026-12-16T10:00:00Z" };
+  const saves: Array<{ baseRevision: number; text: string }> = [];
+  const json = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+  const fetchFunction = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const address = new URL(String(input), "http://server.test");
+    const method = init?.method ?? "GET";
+    if (method === "GET" && address.pathname === "/api/diagrams") {
+      const document = JSON.parse(stored.text) as { id: string; name: string; dialect: string };
+      return json(200, [
+        {
+          id: document.id,
+          name: document.name,
+          dialect: document.dialect,
+          table_count: 3,
+          revision: stored.revision,
+          updated_at: stored.updatedAt,
+        },
+      ]);
+    }
+    if (method === "GET") {
+      return new Response(
+        `{"revision":${stored.revision},"updated_at":"${stored.updatedAt}","document":${stored.text}}`,
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    if (method === "PUT") {
+      const baseRevision = Number(address.searchParams.get("base_revision"));
+      const text = new TextDecoder().decode(init?.body as ArrayBuffer);
+      saves.push({ baseRevision, text });
+      if (baseRevision !== stored.revision) {
+        return json(409, {
+          error: { code: "revision_conflict", message: "Changed.", revision: stored.revision },
+        });
+      }
+      stored.text = text;
+      stored.revision += 1;
+      return json(200, { revision: stored.revision, updated_at: stored.updatedAt });
+    }
+    return json(500, { error: { code: "internal", message: "Not in this fake." } });
+  }) as typeof fetch;
+  return { stored, saves, fetchFunction };
 }
 
 function openedFile(
@@ -985,6 +1047,89 @@ describe("DiagramStorageController", () => {
       fileName: null,
       savedAt: "2026-11-30T12:05:00.000Z",
     });
+  });
+
+  test("SV-06.9 in server mode autosave saves with the opened revision, only with unsaved changes", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    const thisBrowser = browser({ isAutosaveOn: () => true, server });
+    const { controller } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+    expect(controller.status).toBe("ready");
+    expect(controller.savePlace).toBe("server");
+    expect(controller.saveStatus).toEqual({
+      kind: "saved",
+      place: "server",
+      fileName: null,
+      savedAt: "2026-12-16T10:00:00Z",
+    });
+
+    // Nothing changed: the timer runs, but no save is sent.
+    controller.noteChange();
+    await waitLongerThanAutosave();
+    expect(server.saves).toEqual([]);
+
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await vi.waitFor(() => expect(controller.hasUnsavedChanges).toBe(false));
+    expect(server.saves.map((save) => save.baseRevision)).toEqual([1]);
+    expect(server.stored.text).toContain('"name": "Company blog"');
+
+    // The next save sends the revision the first one answered.
+    await controller.rename("Team blog");
+    controller.noteChange();
+    await vi.waitFor(() => expect(controller.hasUnsavedChanges).toBe(false));
+    expect(server.saves.map((save) => save.baseRevision)).toEqual([1, 2]);
+    expect(server.stored.revision).toBe(3);
+  });
+
+  test("SV-06.9 in server mode hiding the tab with unsaved changes saves at once", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    // The quiet wait is a minute, so only the hidden tab's save can send the request.
+    const thisBrowser = browser({
+      isAutosaveOn: () => true,
+      server,
+      autosaveQuietMilliseconds: 60_000,
+    });
+    const { controller } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+
+    // Hidden without unsaved changes: nothing is sent.
+    await controller.saveWhenHidden();
+    expect(server.saves).toEqual([]);
+
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await controller.saveWhenHidden();
+    expect(server.saves.map((save) => save.baseRevision)).toEqual([1]);
+    expect(controller.hasUnsavedChanges).toBe(false);
+    controller.stopAutosave();
+  });
+
+  test("SV-06.9 in server mode a hidden tab does not save while autosave is off", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    const thisBrowser = browser({ isAutosaveOn: () => false, server });
+    const { controller } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await controller.saveWhenHidden();
+    expect(server.saves).toEqual([]);
+    expect(controller.hasUnsavedChanges).toBe(true);
+  });
+
+  test("a hidden tab in static mode leaves the save to the autosave timer", async () => {
+    const thisBrowser = browser({ isAutosaveOn: () => true, autosaveQuietMilliseconds: 60_000 });
+    const { controller, storage } = await thisBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await saveInBrowser(controller);
+
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await controller.saveWhenHidden();
+    expect(controller.hasUnsavedChanges).toBe(true);
+    expect(textOf(await storage.load(blogId))).toBe(blogFileText);
+    controller.stopAutosave();
   });
 
   test("PG-17.2 with autosave off nothing saves by itself", async () => {

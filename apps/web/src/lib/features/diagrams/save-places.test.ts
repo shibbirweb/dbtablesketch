@@ -73,6 +73,22 @@ describe("save status", () => {
     );
   });
 
+  test("SV-06.9 a diagram saved on the server says its state with no place words", () => {
+    expect(
+      describeSaveStatus(
+        { kind: "saved", place: "server", fileName: null, savedAt: "2026-12-06T11:58:00.000Z" },
+        now,
+      ),
+    ).toBe("saved 2 minutes ago");
+    expect(describeSaveStatus({ kind: "unsaved", place: "server", fileName: null }, now)).toBe(
+      "unsaved changes",
+    );
+    expect(describeSaveStatus({ kind: "saving", place: "server", fileName: null }, now)).toBe(
+      "saving...",
+    );
+    expect(describeSavePlace("server", null)).toBe("on this server");
+  });
+
   test("PG-09.8 a linked file's path is its folder and file name, or the file name alone", () => {
     expect(linkedFilePath({ folderName: "Projects", fileName: "orders.dbts.json" })).toBe(
       "Projects/orders.dbts.json",

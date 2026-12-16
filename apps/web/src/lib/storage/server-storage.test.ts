@@ -1,0 +1,247 @@
+// ServerStorage on a fake `fetch` that records each request and answers from a list (SV-06.9).
+import { readFileSync } from "node:fs";
+
+import { describe, expect, test } from "vitest";
+
+import { ServerStorage } from "./server-storage.ts";
+import { StorageError } from "./storage-adapter.ts";
+
+const blogFileText = readFileSync(
+  new URL("../../../../../packages/file-format/fixtures/valid/blog.dbts.json", import.meta.url),
+  "utf8",
+);
+const blogDocument = JSON.parse(blogFileText) as { id: string; name: string };
+const blogId = blogDocument.id;
+
+const storageMessages = { unreachable: "No connection.", unexpectedAnswer: "Odd answer." };
+
+type RecordedRequest = { path: string; method: string; init: RequestInit };
+
+/** A fetch that answers each call with the next response and records what it was asked. */
+function fakeFetch(responses: Array<Response | Error>) {
+  const requests: RecordedRequest[] = [];
+  const fetchFunction = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    requests.push({ path: String(input), method: init?.method ?? "GET", init: init ?? {} });
+    const next = responses.shift();
+    if (next === undefined || next instanceof Error) {
+      throw next ?? new Error("no answer left");
+    }
+    return next;
+  }) as typeof fetch;
+  const storage = new ServerStorage({ fetchFunction, messages: storageMessages });
+  return { requests, storage };
+}
+
+function jsonResponse(status: number, body: unknown) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function errorResponse(status: number, code: string, message: string, extra = {}) {
+  return jsonResponse(status, { error: { code, message, ...extra } });
+}
+
+function diagramResponse(revision: number) {
+  return jsonResponse(200, {
+    revision,
+    updated_at: "2026-12-16T10:00:00Z",
+    document: blogDocument,
+  });
+}
+
+function savedResponse(status: number, revision: number) {
+  return jsonResponse(status, { id: blogId, revision, updated_at: "2026-12-16T10:05:00Z" });
+}
+
+function bytesOf(text: string): ArrayBuffer {
+  return new TextEncoder().encode(text).buffer as ArrayBuffer;
+}
+
+function textOf(bytes: ArrayBuffer): string {
+  return new TextDecoder().decode(bytes);
+}
+
+async function rejection(promise: Promise<unknown>): Promise<StorageError> {
+  try {
+    await promise;
+  } catch (error) {
+    expect(error).toBeInstanceOf(StorageError);
+    return error as StorageError;
+  }
+  throw new Error("expected the promise to reject");
+}
+
+describe("ServerStorage", () => {
+  test("SV-06.9 a save after load sends base_revision of the loaded revision", async () => {
+    const { requests, storage } = fakeFetch([diagramResponse(4), savedResponse(200, 5)]);
+
+    const bytes = await storage.load(blogId);
+    await storage.save(blogId, bytes);
+
+    expect(requests.map((request) => `${request.method} ${request.path}`)).toEqual([
+      `GET /api/diagrams/${blogId}`,
+      `PUT /api/diagrams/${blogId}?base_revision=4`,
+    ]);
+    expect(requests[1]?.init.body).toBe(bytes);
+    expect(requests[1]?.init.credentials).toBe("same-origin");
+    expect(requests[1]?.init.headers).toMatchObject({ "Content-Type": "application/json" });
+    expect(storage.revisionOf(blogId)).toBe(5);
+  });
+
+  test("SV-06.9 a second save sends the revision the first save answered", async () => {
+    const { requests, storage } = fakeFetch([
+      diagramResponse(1),
+      savedResponse(200, 2),
+      savedResponse(200, 3),
+    ]);
+
+    const bytes = await storage.load(blogId);
+    await storage.save(blogId, bytes);
+    await storage.save(blogId, bytes);
+
+    expect(requests.map((request) => request.path)).toEqual([
+      `/api/diagrams/${blogId}`,
+      `/api/diagrams/${blogId}?base_revision=1`,
+      `/api/diagrams/${blogId}?base_revision=2`,
+    ]);
+    expect(storage.revisionOf(blogId)).toBe(3);
+  });
+
+  test("SV-06.9 a diagram never loaded or saved is created with POST, then saved with PUT", async () => {
+    const { requests, storage } = fakeFetch([savedResponse(201, 1), savedResponse(200, 2)]);
+    const bytes = bytesOf(blogFileText);
+
+    await storage.save(blogId, bytes);
+    await storage.save(blogId, bytes);
+
+    expect(requests.map((request) => `${request.method} ${request.path}`)).toEqual([
+      "POST /api/diagrams",
+      `PUT /api/diagrams/${blogId}?base_revision=1`,
+    ]);
+  });
+
+  test("SV-06.9 a 409 revision_conflict is the conflict problem and keeps the remembered revision", async () => {
+    const { requests, storage } = fakeFetch([
+      diagramResponse(3),
+      errorResponse(409, "revision_conflict", "The diagram was changed.", { revision: 7 }),
+      savedResponse(200, 4),
+    ]);
+
+    const bytes = await storage.load(blogId);
+    const error = await rejection(storage.save(blogId, bytes));
+
+    expect(error.problem).toBe("conflict");
+    expect(error.storedRevision).toBe(7);
+    expect(error.message).toBe("The diagram was changed.");
+    expect(storage.revisionOf(blogId)).toBe(3);
+    // The next save still sends the revision this tab holds: the server keeps the other save.
+    await storage.save(blogId, bytes);
+    expect(requests[2]?.path).toBe(`/api/diagrams/${blogId}?base_revision=3`);
+  });
+
+  test("SV-06.9 a fetch that throws is the offline problem and keeps the remembered revision", async () => {
+    const { storage } = fakeFetch([diagramResponse(2), new TypeError("Failed to fetch")]);
+
+    const bytes = await storage.load(blogId);
+    const error = await rejection(storage.save(blogId, bytes));
+
+    expect(error.problem).toBe("offline");
+    expect(error.message).toBe(storageMessages.unreachable);
+    expect(storage.revisionOf(blogId)).toBe(2);
+  });
+
+  test("SV-06.9 a 500 is the failed problem with the server's message", async () => {
+    const { storage } = fakeFetch([
+      diagramResponse(2),
+      errorResponse(500, "internal", "Something went wrong."),
+    ]);
+
+    const bytes = await storage.load(blogId);
+    const error = await rejection(storage.save(blogId, bytes));
+
+    expect(error.problem).toBe("failed");
+    expect(error.message).toBe("Something went wrong.");
+  });
+
+  test("an answer that is not the API's, such as a proxy's page, is the failed problem", async () => {
+    const { storage } = fakeFetch([new Response("<html>Bad gateway</html>", { status: 502 })]);
+
+    const error = await rejection(storage.load(blogId));
+
+    expect(error.problem).toBe("failed");
+    expect(error.message).toBe(storageMessages.unexpectedAnswer);
+  });
+
+  test("load gives the document from the envelope, and a 404 is not_found", async () => {
+    const { storage } = fakeFetch([
+      diagramResponse(1),
+      errorResponse(404, "not_found", "The diagram was not found."),
+    ]);
+
+    const bytes = await storage.load(blogId);
+    expect(JSON.parse(textOf(bytes))).toEqual(blogDocument);
+    expect(textOf(bytes).endsWith("}\n")).toBe(true);
+
+    const error = await rejection(storage.load("0193b8a0-0000-7000-8000-00000000dead"));
+    expect(error.problem).toBe("not_found");
+  });
+
+  test("list maps the API's items to summaries", async () => {
+    const { storage } = fakeFetch([
+      jsonResponse(200, [
+        {
+          id: blogId,
+          name: "Blog",
+          description: "",
+          dialect: "postgresql",
+          revision: 3,
+          table_count: 3,
+          created_at: "2026-12-15T09:00:00Z",
+          updated_at: "2026-12-16T10:00:00Z",
+          thumbnail_revision: null,
+          is_favorite: false,
+        },
+      ]),
+    ]);
+
+    expect(await storage.list()).toEqual([
+      {
+        id: blogId,
+        name: "Blog",
+        dialect: "postgresql",
+        tableCount: 3,
+        savedAt: "2026-12-16T10:00:00Z",
+      },
+    ]);
+    // The list's revision is not the one this tab opened, so it is not remembered.
+    expect(storage.revisionOf(blogId)).toBeNull();
+  });
+
+  test("rename loads the document, saves it renamed with the loaded revision", async () => {
+    const { requests, storage } = fakeFetch([diagramResponse(6), savedResponse(200, 7)]);
+
+    const renamed = await storage.rename(blogId, "Journal");
+
+    expect(requests[1]?.path).toBe(`/api/diagrams/${blogId}?base_revision=6`);
+    const sentDocument = JSON.parse(textOf(requests[1]?.init.body as ArrayBuffer)) as {
+      name: string;
+    };
+    expect(sentDocument.name).toBe("Journal");
+    expect(renamed).toMatchObject({ id: blogId, name: "Journal", savedAt: "2026-12-16T10:05:00Z" });
+  });
+
+  test("remove sends DELETE and forgets the revision", async () => {
+    const { requests, storage } = fakeFetch([
+      diagramResponse(2),
+      new Response(null, { status: 204 }),
+    ]);
+
+    await storage.load(blogId);
+    await storage.remove(blogId);
+
+    expect(requests[1]).toMatchObject({ method: "DELETE", path: `/api/diagrams/${blogId}` });
+    expect(storage.revisionOf(blogId)).toBeNull();
+  });
+});

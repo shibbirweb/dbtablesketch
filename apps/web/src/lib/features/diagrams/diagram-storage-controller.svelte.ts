@@ -13,6 +13,7 @@ import {
   type LinkedFile,
   type SavePlace,
   type SaveStatus,
+  type SaveStatusPlace,
 } from "./save-places.ts";
 import { AutosaveTimer } from "./autosave-timer.ts";
 import { currentTimeIso } from "./saved-time.ts";
@@ -96,6 +97,11 @@ type ControllerOptions = {
   autosaveQuietMilliseconds?: number;
   /** The longest a change waits for autosave while changes keep coming (PG-17.1). */
   autosaveLongestWaitMilliseconds?: number;
+  /**
+   * Whether `storage` is the server's (server mode, SV-06.9): a saved diagram's place is then
+   * `server`, and hiding the tab with unsaved changes autosaves at once.
+   */
+  isServerStorage?: boolean;
 };
 
 export class DiagramStorageController {
@@ -109,6 +115,7 @@ export class DiagramStorageController {
   readonly #persistence: StoragePersistence | null;
   readonly #isAutosaveOn: () => boolean;
   readonly #autosaveTimer: AutosaveTimer;
+  readonly #isServerStorage: boolean;
 
   status = $state<DiagramLoadStatus>("loading");
   /** Why the diagram could not be opened, when status is `failed`. */
@@ -172,6 +179,7 @@ export class DiagramStorageController {
     this.#now = options.now ?? currentTimeIso;
     this.#persistence = options.persistence ?? null;
     this.#isAutosaveOn = options.isAutosaveOn ?? (() => false);
+    this.#isServerStorage = options.isServerStorage ?? false;
     this.#autosaveTimer = new AutosaveTimer({
       save: () => this.#autosave(),
       quietMilliseconds: options.autosaveQuietMilliseconds,
@@ -213,16 +221,20 @@ export class DiagramStorageController {
 
   /**
    * Where Save writes now (PG-11.2): the linked file (and the browser), the browser and a
-   * download (D4), or the browser alone. Null for a diagram never saved: Save then opens Save as.
+   * download (D4), or the browser alone; in server mode the server instead of the browser
+   * (SV-06.9). Null for a diagram never saved: Save then opens Save as.
    */
-  get savePlace(): SavePlace | null {
+  get savePlace(): SaveStatusPlace | null {
     if (this.link) {
       return "device";
     }
     if (this.downloadFileName !== null) {
       return "download";
     }
-    return this.savedAt !== null ? "browser" : null;
+    if (this.savedAt === null) {
+      return null;
+    }
+    return this.#isServerStorage ? "server" : "browser";
   }
 
   /** What the top bar's save status says (PG-11.3), as on the design preview. */
@@ -327,6 +339,18 @@ export class DiagramStorageController {
       return;
     }
     await this.#write({ isAutosave: true });
+  }
+
+  /**
+   * Server mode, when the tab is being hidden (SV-06.9): autosaves at once when it may run and
+   * there are unsaved changes, since a hidden tab may be closed or frozen before the timer fires.
+   * Static mode leaves this to the timer, as before. Never two saves at once (the timer's rule).
+   */
+  saveWhenHidden(): Promise<void> {
+    if (!this.#isServerStorage || !this.canAutosave || !this.hasUnsavedChanges) {
+      return Promise.resolve();
+    }
+    return this.#autosaveTimer.saveNow();
   }
 
   /** Writes a waiting draft now, for example when the page is being hidden. */

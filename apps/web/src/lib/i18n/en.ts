@@ -80,6 +80,9 @@ export const messages = {
       "This browser does not let DBTableSketch store anything (private windows and some privacy settings block it). Allow site data for this page, or use Save as to save it to a file and open the file next time.",
     not_found:
       "This diagram is not saved in this browser any more. It may have been deleted in another tab.",
+    conflict: "This diagram was changed in another tab or browser.",
+    offline:
+      "Could not reach the server, so the diagram is not saved. Your changes are kept in this tab; try again when the connection is back.",
     failed: "Browser storage did not work this time. Try again, or use Save as.",
   },
   linkedFileProblems: {
@@ -140,6 +143,7 @@ export const messages = {
     inBrowser: "in this browser",
     inBrowserAndDownloaded: "in this browser and downloaded",
     onThisDevice: "on this device",
+    onServer: "on this server",
     clickToSave: "Save now",
     clickToAllowFile: "click to let the browser save to the file",
   },
@@ -1266,5 +1270,10 @@ export const messages = {
       const minutes = Math.ceil(seconds / 60);
       return `You can try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
     },
+  },
+  /** What ServerStorage says when the server gives no API answer (server mode, SV-06). */
+  serverStorage: {
+    unreachable: "Could not reach the server. Check your connection and try again.",
+    unexpectedAnswer: "The server gave an unexpected answer. Try again in a moment.",
   },
 };

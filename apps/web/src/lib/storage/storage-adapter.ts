@@ -1,8 +1,8 @@
 // The storage port (docs/plans/09-core-interface.md, Persistence; 10-architecture.md, Frontend
 // patterns). The core produces and accepts the bytes of a `.dbts.json` file; an adapter keeps
 // them. Static mode uses BrowserStorage (IndexedDB) and FileStorage (files on disk); server mode
-// adds ServerStorage (Phase 1b). Version history (listVersions, saveVersion, loadVersion) joins
-// the port with VH-01.
+// uses ServerStorage (server-storage.ts, SV-06.9). Version history (listVersions, saveVersion,
+// loadVersion) joins the port with VH-01.
 
 import type { Dialect } from "@dbtablesketch/core-protocol";
 
@@ -36,18 +36,28 @@ export interface StorageAdapter {
  * - `full`: the browser has no room left for this site (the quota is used up)
  * - `blocked`: the browser does not let this site store anything (private windows in some
  *   browsers, storage turned off in the settings, or a sandboxed page)
- * - `not_found`: the diagram is not saved in this browser
+ * - `not_found`: the diagram is not saved in this browser (or on the server, in server mode)
+ * - `conflict`: server mode, the diagram was saved elsewhere since this tab opened or last saved
+ *   it (409 `revision_conflict`); the error holds the server's revision
+ * - `offline`: server mode, the request got no answer (the network or the server is down)
  * - `failed`: anything else
  */
-export type StorageProblem = "full" | "blocked" | "not_found" | "failed";
+export type StorageProblem = "full" | "blocked" | "not_found" | "conflict" | "offline" | "failed";
 
 export class StorageError extends Error {
   readonly problem: StorageProblem;
+  /** The revision the server holds, for the `conflict` problem; null otherwise. */
+  readonly storedRevision: number | null;
 
-  constructor(problem: StorageProblem, message: string, options?: { cause?: unknown }) {
+  constructor(
+    problem: StorageProblem,
+    message: string,
+    options?: { cause?: unknown; storedRevision?: number | null },
+  ) {
     super(message, options);
     this.name = "StorageError";
     this.problem = problem;
+    this.storedRevision = options?.storedRevision ?? null;
   }
 }
 

@@ -8,6 +8,12 @@ import { describeSavedTime } from "./saved-time.ts";
 /** Where Save as writes a diagram (PG-11.1, D4, D8 of the saving plan). */
 export type SavePlace = "device" | "browser" | "download";
 
+/**
+ * Where Save writes a diagram now, as the save status says it: a Save as place, or `server` for a
+ * diagram saved on the server in server mode (SV-06.9), which Save as never offers.
+ */
+export type SaveStatusPlace = SavePlace | "server";
+
 /** This device needs the File System Access API; Download is offered instead elsewhere (D8). */
 export function savePlacesFor(canWriteFiles: boolean): SavePlace[] {
   return canWriteFiles ? ["device", "browser"] : ["browser", "download"];
@@ -25,13 +31,14 @@ export function initialSavePlace(places: SavePlace[], lastPlace: SavePlace | nul
 /** What the save status in the top bar shows (PG-11.3). */
 export type SaveStatus =
   | { kind: "never_saved" }
-  | { kind: "saving"; place: SavePlace; fileName: string | null }
-  | { kind: "unsaved"; place: SavePlace; fileName: string | null }
-  | { kind: "saved"; place: SavePlace; fileName: string | null; savedAt: string };
+  | { kind: "saving"; place: SaveStatusPlace; fileName: string | null }
+  | { kind: "unsaved"; place: SaveStatusPlace; fileName: string | null }
+  | { kind: "saved"; place: SaveStatusPlace; fileName: string | null; savedAt: string };
 
 /**
  * "saved 2 minutes ago · in this browser", "unsaved changes", "not saved yet". A linked file
- * (This device with a file name) adds no place: the top bar shows its folder and name (D9).
+ * (This device with a file name) adds no place: the top bar shows its folder and name (D9). The
+ * server adds no place either: in server mode every diagram is saved there (SV-06.9).
  */
 export function describeSaveStatus(status: SaveStatus, now: Date): string {
   const labels = messages.saveStatus;
@@ -44,15 +51,21 @@ export function describeSaveStatus(status: SaveStatus, now: Date): string {
       : status.kind === "unsaved"
         ? labels.unsaved
         : messages.savedAgo(describeSavedTime(status.savedAt, now));
-  if (status.place === "device" && status.fileName !== null) {
+  if (status.place === "server" || (status.place === "device" && status.fileName !== null)) {
     return stateText;
   }
   return `${stateText} · ${describeSavePlace(status.place, status.fileName)}`;
 }
 
-/** device: the file name; browser: "in this browser"; download: "in this browser and downloaded". */
-export function describeSavePlace(place: SavePlace, fileName: string | null): string {
+/**
+ * device: the file name; browser: "in this browser"; download: "in this browser and downloaded";
+ * server: "on this server".
+ */
+export function describeSavePlace(place: SaveStatusPlace, fileName: string | null): string {
   const labels = messages.saveStatus;
+  if (place === "server") {
+    return labels.onServer;
+  }
   if (place === "browser") {
     return labels.inBrowser;
   }
