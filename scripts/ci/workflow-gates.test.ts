@@ -126,6 +126,7 @@ describe("ci.yml", () => {
       canvas: false,
       docker: false,
       dockerRelease: false,
+      binaryRelease: false,
     });
     expect(areasFor(["crates/dbtablesketch-core/src/lib.rs"])).toEqual({
       rust: true,
@@ -134,6 +135,7 @@ describe("ci.yml", () => {
       canvas: true,
       docker: true,
       dockerRelease: false,
+      binaryRelease: false,
     });
     expect(areasFor(["crates/dbtablesketch-core-harness/src/main.rs"])).toEqual({
       rust: true,
@@ -142,6 +144,7 @@ describe("ci.yml", () => {
       canvas: false,
       docker: false,
       dockerRelease: false,
+      binaryRelease: false,
     });
     expect(areasFor(["scripts/ci/gate.ts"])).toEqual({
       rust: false,
@@ -150,6 +153,7 @@ describe("ci.yml", () => {
       canvas: false,
       docker: false,
       dockerRelease: false,
+      binaryRelease: false,
     });
     expect(areasFor([".github/dependabot.yml"])).toEqual({
       rust: false,
@@ -158,6 +162,7 @@ describe("ci.yml", () => {
       canvas: false,
       docker: false,
       dockerRelease: false,
+      binaryRelease: false,
     });
     expect(areasFor(["Cargo.lock", "bun.lock"])).toEqual({
       rust: true,
@@ -166,6 +171,7 @@ describe("ci.yml", () => {
       canvas: true,
       docker: true,
       dockerRelease: false,
+      binaryRelease: false,
     });
     expect(areasFor([".github/workflows/ci.yml"])).toEqual({
       rust: true,
@@ -174,6 +180,7 @@ describe("ci.yml", () => {
       canvas: true,
       docker: true,
       dockerRelease: false,
+      binaryRelease: false,
     });
     for (const file of [
       ".github/workflows/docker.yml",
@@ -187,8 +194,29 @@ describe("ci.yml", () => {
       expect(areasFor([file]).dockerRelease, file).toBe(true);
     }
     expect(areasFor(["crates/dbtablesketch-server/src/main.rs"]).dockerRelease).toBe(false);
+    expect(areasFor([".github/workflows/release.yml"]).dockerRelease).toBe(false);
     for (const file of ["scripts/ci/docker-image-size.ts", "performance-budgets.json"]) {
       expect(areasFor([file]).docker, file).toBe(true);
+    }
+  });
+
+  test("DR-05.9 only release.yml and its scripts build the release binaries on a pull request", () => {
+    for (const file of [
+      ".github/workflows/release.yml",
+      "scripts/release/release-assets.ts",
+      "scripts/release/smoke-test-binary.ts",
+      "scripts/release/schemas/release-manifest.schema.json",
+    ]) {
+      expect(areasFor([file]).binaryRelease, file).toBe(true);
+    }
+    for (const file of [
+      ".github/workflows/ci.yml",
+      ".github/workflows/docker.yml",
+      "crates/dbtablesketch-server/src/main.rs",
+      "scripts/release/docker-tags.ts",
+      "scripts/release/release-assets.test.ts",
+    ]) {
+      expect(areasFor([file]).binaryRelease, file).toBe(false);
     }
   });
 

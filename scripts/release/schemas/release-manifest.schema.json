@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shibbirweb/dbtablesketch/blob/develop/scripts/release/schemas/release-manifest.schema.json",
+  "title": "DBTableSketch release manifest",
+  "description": "The release-manifest.json asset of a release (DR-05.6): the version, its channel and Docker image, and every server archive with its size and SHA-256.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "channel", "release_date", "docker_image", "archives"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-beta\\.(0|[1-9][0-9]*))?$"
+    },
+    "channel": {
+      "enum": ["beta", "stable"]
+    },
+    "release_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "docker_image": {
+      "type": "string",
+      "pattern": "^ghcr\\.io/shibbirweb/dbtablesketch:(beta|latest)$"
+    },
+    "archives": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target", "os", "architecture", "file_name", "size", "sha256"],
+        "properties": {
+          "target": {
+            "enum": [
+              "x86_64-unknown-linux-musl",
+              "aarch64-unknown-linux-musl",
+              "x86_64-apple-darwin",
+              "aarch64-apple-darwin",
+              "x86_64-pc-windows-msvc"
+            ]
+          },
+          "os": {
+            "enum": ["linux", "macos", "windows"]
+          },
+          "architecture": {
+            "enum": ["x86_64", "aarch64"]
+          },
+          "file_name": {
+            "type": "string",
+            "pattern": "^dbtablesketch-[0-9A-Za-z._-]+\\.(tar\\.gz|zip)$"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  }
+}

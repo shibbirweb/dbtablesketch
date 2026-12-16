@@ -5,11 +5,13 @@ use axum::Json;
 use axum::extract::State;
 use axum::extract::rejection::JsonRejection;
 use axum::http::StatusCode;
+use axum::response::Response;
 
-use super::account_service::{AccountService, PasswordChange, ProfileChange};
-use super::dto::{ChangePasswordRequest, UpdateAccountRequest};
+use super::account_service::{AccountDeletion, AccountService, PasswordChange, ProfileChange};
+use super::dto::{ChangePasswordRequest, DeleteAccountRequest, UpdateAccountRequest};
 use crate::error::AppError;
 use crate::features::auth::client_address::ClientAddress;
+use crate::features::auth::cookie::{SessionCookies, cleared_cookie_answer};
 use crate::features::auth::current_user::CurrentUser;
 use crate::features::auth::dto::UserBody;
 
@@ -62,4 +64,28 @@ pub async fn change_password(
         )
         .await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// `DELETE /api/account` (AC-02.2, AC-02.5): 204 with the cookie cleared, the user, their
+/// diagrams and sessions deleted; 400 `invalid_json`, 409 `last_admin`, 422
+/// `confirmation_mismatch` or `wrong_password`, 429 `too_many_sign_ins`, each deleting nothing.
+pub async fn delete_account(
+    State(account_service): State<AccountService>,
+    State(session_cookies): State<SessionCookies>,
+    ClientAddress(client_address): ClientAddress,
+    current_user: CurrentUser,
+    request: Result<Json<DeleteAccountRequest>, JsonRejection>,
+) -> Result<Response, AppError> {
+    let Json(request) = request.map_err(|_| AppError::InvalidJson)?;
+    account_service
+        .delete_account(
+            &current_user.user,
+            AccountDeletion {
+                password: request.password,
+                confirmation: request.confirmation,
+                client_address,
+            },
+        )
+        .await?;
+    Ok(cleared_cookie_answer(session_cookies))
 }

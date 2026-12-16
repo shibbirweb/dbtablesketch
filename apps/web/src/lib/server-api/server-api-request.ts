@@ -48,7 +48,7 @@ export type AuthClientMessages = {
 };
 
 /** The HTTP methods the server's JSON API takes. */
-export type ApiMethod = "GET" | "POST" | "PUT" | "PATCH";
+export type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 /** Sends requests to the server's JSON API on a `fetch` that tests can replace. */
 export class ServerApiRequester {

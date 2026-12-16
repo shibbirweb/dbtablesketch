@@ -1,5 +1,6 @@
-//! The signed-in user's own account (AC-01.5 to AC-01.7): changing the name and email, and
-//! changing the password. A wrong current password counts as a failed sign-in (SV-04.11).
+//! The signed-in user's own account (AC-01.5 to AC-01.7, AC-02): changing the name and email,
+//! changing the password and deleting the account. A wrong current password counts as a failed
+//! sign-in (SV-04.11).
 
 use std::borrow::Cow;
 use std::net::IpAddr;
@@ -7,7 +8,7 @@ use std::sync::Arc;
 
 use axum::extract::FromRef;
 
-use super::repository::{ProfileUpdate, User, UserRepository};
+use super::repository::{ADMIN_ROLE, ProfileUpdate, User, UserRepository};
 use super::{email_field_error, name_field_error};
 use crate::error::{AppError, FieldError};
 use crate::features::auth::clock::Clock;
@@ -37,6 +38,17 @@ pub struct PasswordChange {
     pub current_password: String,
     /// The new password, dropped once hashed.
     pub new_password: String,
+    /// Where the request came from, for the sign-in limit (AC-01.7).
+    pub client_address: IpAddr,
+}
+
+/// What the account page sends to delete the account. Not `Debug`, so the password never
+/// reaches a log line.
+pub struct AccountDeletion {
+    /// The current password.
+    pub password: String,
+    /// The user's email typed out.
+    pub confirmation: String,
     /// Where the request came from, for the sign-in limit (AC-01.7).
     pub client_address: IpAddr,
 }
@@ -156,6 +168,35 @@ impl AccountService {
         self.sessions
             .delete_other_user_sessions(&user.id, kept_session_token_hash)
             .await
+    }
+
+    /// Deletes the signed-in user's account (AC-02.2, AC-02.5, D4): the admin is refused first
+    /// (`last_admin`), then a confirmation other than the user's email, compared after trimming
+    /// and without case (`confirmation_mismatch`), then the password as `change_password` checks
+    /// it (`too_many_sign_ins`, then `wrong_password`, counted, AC-01.7); then the user, their
+    /// diagrams and their sessions go in one transaction.
+    pub async fn delete_account(
+        &self,
+        user: &User,
+        deletion: AccountDeletion,
+    ) -> Result<(), AppError> {
+        let AccountDeletion {
+            password,
+            confirmation,
+            client_address,
+        } = deletion;
+        if user.role == ADMIN_ROLE {
+            return Err(AppError::LastAdmin);
+        }
+        if !confirmation.trim().eq_ignore_ascii_case(user.email.trim()) {
+            return Err(AppError::ConfirmationMismatch);
+        }
+        self.check_current_password(user, Some(password), client_address)
+            .await?;
+        if !self.users.delete_account(&user.id).await? {
+            return Err(AppError::Unauthenticated);
+        }
+        Ok(())
     }
 
     /// Checks the user's current password as sign-in does (SV-04.11, AC-01.7): a locked address

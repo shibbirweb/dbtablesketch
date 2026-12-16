@@ -113,6 +113,13 @@ pub enum AppError {
     /// the field `current_password` (AC-01.5, AC-01.6).
     #[error("wrong password")]
     WrongPassword,
+    /// Deleting an account with a confirmation other than the account's email: 422, code
+    /// `confirmation_mismatch` (AC-02.2).
+    #[error("confirmation mismatch")]
+    ConfirmationMismatch,
+    /// The instance admin asked to delete their own account: 409, code `last_admin` (AC-02.5).
+    #[error("last admin")]
+    LastAdmin,
     /// Setup without the server's setup token, or with a wrong one: 403, code
     /// `setup_token_invalid`.
     #[error("setup token invalid")]
@@ -190,6 +197,8 @@ impl AppError {
             Self::SignUpClosed => "sign_up_closed",
             Self::EmailTaken => "email_taken",
             Self::WrongPassword => WRONG_PASSWORD_CODE,
+            Self::ConfirmationMismatch => "confirmation_mismatch",
+            Self::LastAdmin => "last_admin",
             Self::SetupTokenInvalid => "setup_token_invalid",
             Self::SetupRequired => "setup_required",
             Self::AlreadySetUp => "already_set_up",
@@ -213,6 +222,7 @@ impl AppError {
             Self::InvalidJson => StatusCode::BAD_REQUEST,
             Self::InvalidFields(_)
             | Self::WrongPassword
+            | Self::ConfirmationMismatch
             | Self::InvalidDocument
             | Self::FormatTooNew => StatusCode::UNPROCESSABLE_ENTITY,
             Self::InvalidCredentials | Self::Unauthenticated => StatusCode::UNAUTHORIZED,
@@ -222,6 +232,7 @@ impl AppError {
             Self::SetupRequired
             | Self::EmailTaken
             | Self::AlreadySetUp
+            | Self::LastAdmin
             | Self::DiagramExists
             | Self::RevisionConflict { .. }
             | Self::ThumbnailOutdated { .. } => StatusCode::CONFLICT,
@@ -247,6 +258,8 @@ impl AppError {
             }
             Self::EmailTaken => "An account with this email already exists.",
             Self::WrongPassword => WRONG_PASSWORD_MESSAGE,
+            Self::ConfirmationMismatch => "Type your email to confirm.",
+            Self::LastAdmin => "The instance admin cannot delete their account.",
             Self::SetupTokenInvalid => "The setup token is missing or wrong.",
             Self::SetupRequired => "Set up this server first.",
             Self::AlreadySetUp => "This server is already set up.",

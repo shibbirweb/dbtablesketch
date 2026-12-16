@@ -174,4 +174,76 @@ describe("the account client", () => {
     expect(error.code).toBe(unexpectedAnswerCode);
     expect(error.status).toBe(502);
   });
+
+  test("AC-02.2 deleting the account sends the password and confirmation and takes the 204", async () => {
+    const { client, requests } = fakeFetch([noContentResponse()]);
+
+    await client.deleteAccount({ password: currentPassword, confirmation: member.email });
+    expect(requests[0]?.path).toBe("/api/account");
+    expect(requests[0]?.init.method).toBe("DELETE");
+    expect(sentBody(requests[0])).toEqual({
+      password: currentPassword,
+      confirmation: member.email,
+    });
+  });
+
+  test("AC-02.2 a wrong password comes back with its field", async () => {
+    const { client } = fakeFetch([
+      jsonResponse(422, {
+        error: {
+          code: "wrong_password",
+          message: "Your current password is missing or wrong.",
+          fields: {
+            current_password: {
+              code: "wrong_password",
+              message: "Your current password is missing or wrong.",
+            },
+          },
+        },
+      }),
+    ]);
+
+    const error = await caughtError(
+      client.deleteAccount({ password: newPassword, confirmation: member.email }),
+    );
+    expect(error.code).toBe("wrong_password");
+    expect(error.status).toBe(422);
+    expect(error.fields.current_password?.code).toBe("wrong_password");
+  });
+
+  test("AC-02.5 the admin's deletion comes back as last_admin", async () => {
+    const { client } = fakeFetch([
+      jsonResponse(409, {
+        error: { code: "last_admin", message: "The instance admin cannot delete their account." },
+      }),
+    ]);
+
+    const error = await caughtError(
+      client.deleteAccount({ password: currentPassword, confirmation: member.email }),
+    );
+    expect(error.code).toBe("last_admin");
+    expect(error.status).toBe(409);
+    expect(error.fields).toEqual({});
+  });
+
+  test("AC-02.1 counting the diagrams answers the length of the diagram list", async () => {
+    const diagram = (id: string) => ({
+      id,
+      name: `Diagram ${id}`,
+      dialect: "postgresql",
+      table_count: 0,
+      updated_at: "2026-12-17T00:00:00Z",
+    });
+    const { client, requests } = fakeFetch([
+      jsonResponse(200, [diagram("a"), diagram("b"), diagram("c")]),
+      jsonResponse(200, { diagrams: [] }),
+    ]);
+
+    expect(await client.countDiagrams()).toBe(3);
+    expect(requests[0]?.path).toBe("/api/diagrams");
+    expect(requests[0]?.init.method).toBe("GET");
+
+    const error = await caughtError(client.countDiagrams());
+    expect(error.code).toBe(unexpectedAnswerCode);
+  });
 });

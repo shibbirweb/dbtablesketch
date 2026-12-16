@@ -28,3 +28,15 @@ pub struct ChangePasswordRequest {
     #[serde(default)]
     pub new_password: String,
 }
+
+/// `DELETE /api/account`'s body (AC-02.2). A missing field counts as empty. Not `Debug`, so the
+/// password never reaches a log line.
+#[derive(Deserialize)]
+pub struct DeleteAccountRequest {
+    /// The current password.
+    #[serde(default)]
+    pub password: String,
+    /// The user's email typed out.
+    #[serde(default)]
+    pub confirmation: String,
+}

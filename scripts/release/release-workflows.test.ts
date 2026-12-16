@@ -1,4 +1,4 @@
-// Checks the four release workflows from their YAML: pinned actions, least permissions, the
+// Checks the five release workflows from their YAML: pinned actions, least permissions, the
 // dry run short-circuits and the publish conditions (docs/plans/08-releases.md, Workflows).
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -11,8 +11,12 @@ type Step = {
   run?: string;
   name?: string;
   env?: Record<string, string>;
+  with?: Record<string, unknown>;
+  "working-directory"?: string;
 };
 type Job = {
+  "runs-on"?: string;
+  strategy?: { "fail-fast"?: boolean; matrix?: unknown };
   permissions?: Record<string, string>;
   needs?: string | string[];
   outputs?: Record<string, string>;
@@ -23,7 +27,7 @@ type Job = {
 type Workflow = {
   on: Record<string, unknown>;
   permissions?: Record<string, string>;
-  concurrency?: { group?: string; "cancel-in-progress"?: boolean };
+  concurrency?: { group?: string; "cancel-in-progress"?: boolean | string };
   jobs: Record<string, Job>;
 };
 
@@ -32,10 +36,11 @@ const workflowNames = [
   "beta-publish",
   "stable-promote",
   "stable-publish",
+  "release",
 ] as const;
 type WorkflowName = (typeof workflowNames)[number];
 
-function readWorkflow(name: WorkflowName): Workflow {
+function readWorkflow(name: WorkflowName | "docker"): Workflow {
   const workflowPath = join(import.meta.dir, "..", "..", ".github", "workflows", `${name}.yml`);
   return Bun.YAML.parse(readFileSync(workflowPath, "utf8")) as Workflow;
 }
@@ -94,7 +99,12 @@ describe("release workflows", () => {
       },
       "beta-publish": {
         publish: { contents: "write", "security-events": "read" },
-        docker: { contents: "read", packages: "write" },
+        release: {
+          contents: "write",
+          packages: "write",
+          "id-token": "write",
+          attestations: "write",
+        },
         passed: { contents: "read" },
       },
       "stable-promote": {
@@ -103,7 +113,26 @@ describe("release workflows", () => {
       },
       "stable-publish": {
         publish: { contents: "write", "security-events": "read" },
-        docker: { contents: "read", packages: "write" },
+        release: {
+          contents: "write",
+          packages: "write",
+          "id-token": "write",
+          attestations: "write",
+        },
+        passed: { contents: "read" },
+      },
+      release: {
+        changes: { contents: "read" },
+        app: { contents: "read" },
+        build: { contents: "read" },
+        docker: {
+          contents: "read",
+          packages: "write",
+          "id-token": "write",
+          attestations: "write",
+        },
+        publish: { contents: "write", "id-token": "write", attestations: "write" },
+        verify: { contents: "read", attestations: "read" },
         passed: { contents: "read" },
       },
     };
@@ -262,28 +291,79 @@ describe("release workflows", () => {
     });
   });
 
-  test("SV-02.2 SV-02.7 the publish workflows call docker.yml, which pushes the images only for a published release", () => {
+  test("DR-05.7 SV-02.2 SV-02.7 Publish beta and Publish stable call release.yml for their release, from the tag's commit", () => {
     for (const [name, channel] of [
       ["beta-publish", "beta"],
       ["stable-publish", "stable"],
     ] as const) {
       const workflow = readWorkflow(name);
-      const docker = workflow.jobs.docker;
-      expect(docker?.uses, name).toBe("./.github/workflows/docker.yml");
-      expect(docker?.needs, name).toEqual(["publish"]);
-      expect(docker?.with, name).toEqual({
-        version: "${{ needs.publish.outputs.docker_version }}",
+      const release = workflow.jobs.release;
+      expect(release?.uses, name).toBe("./.github/workflows/release.yml");
+      expect(release?.needs, name).toEqual(["publish"]);
+      expect(release?.with, name).toEqual({
+        version: "${{ needs.publish.outputs.release_version }}",
         channel,
         revision: "${{ github.event.workflow_run.head_sha || github.sha }}",
         dry_run: "${{ needs.publish.outputs.is_published != 'true' }}",
       });
+      expect(release?.permissions, name).toEqual({
+        contents: "write",
+        packages: "write",
+        "id-token": "write",
+        attestations: "write",
+      });
+      expect(workflow.jobs.docker, name).toBeUndefined();
       expect(workflow.jobs.publish?.outputs, name).toEqual({
-        docker_version:
+        release_version:
           "${{ steps.decision.outputs.should_act == 'true' && steps.decision.outputs.version || '' }}",
         is_published:
           "${{ steps.trigger.outputs.is_publish == 'true' && steps.decision.outputs.should_act == 'true' }}",
       });
-      expect(workflow.jobs.passed?.needs, name).toEqual(["publish", "docker"]);
+      expect(workflow.jobs.passed?.needs, name).toEqual(["publish", "release"]);
+      // The release is created on the same commit release.yml builds from.
+      const create = stepNamed(workflow, "publish", "Publish the");
+      expect(create.run).toContain('--target "$COMMIT_SHA"');
+      expect(create.env?.COMMIT_SHA).toBe("${{ github.event.workflow_run.head_sha }}");
+    }
+
+    // release.yml passes the release through to docker.yml for the image tags of SV-02.2.
+    const releaseWorkflow = readWorkflow("release");
+    const docker = releaseWorkflow.jobs.docker;
+    expect(docker?.uses).toBe("./.github/workflows/docker.yml");
+    expect(docker?.with).toEqual({
+      version: "${{ needs.changes.outputs.image_version }}",
+      channel: "${{ needs.changes.outputs.image_channel }}",
+      revision: "${{ needs.changes.outputs.revision }}",
+      dry_run: "${{ needs.changes.outputs.is_dry_run == 'true' }}",
+    });
+    const releaseOn = releaseWorkflow.on as { workflow_call: { inputs: Record<string, unknown> } };
+    expect(Object.keys(releaseOn.workflow_call.inputs).sort()).toEqual([
+      "channel",
+      "dry_run",
+      "revision",
+      "version",
+    ]);
+
+    // Every job that builds checks out the release commit the plan gives (the tag's commit).
+    const plan = stepsOf(releaseWorkflow, "changes").find((step) => step.id === "plan");
+    expect(plan?.env?.CALLED_REVISION).toBe("${{ inputs.revision }}");
+    const changesCheckout = stepsOf(releaseWorkflow, "changes").find((step) =>
+      step.uses?.startsWith("actions/checkout@"),
+    );
+    // Neither the release commit nor a run by hand's tag is checked out where the plan runs (D14).
+    expect(changesCheckout?.with?.ref).toBeUndefined();
+    expect(changesCheckout?.with?.["fetch-depth"]).toBe(0);
+    for (const jobName of ["app", "build", "publish", "verify"]) {
+      const checkout = stepsOf(releaseWorkflow, jobName).find((step) =>
+        step.uses?.startsWith("actions/checkout@"),
+      );
+      expect(checkout?.with?.ref, jobName).toBe("${{ needs.changes.outputs.revision }}");
+    }
+    for (const jobName of ["release", "release-manifest"]) {
+      const checkout = stepsOf(readWorkflow("docker"), jobName).find((step) =>
+        step.uses?.startsWith("actions/checkout@"),
+      );
+      expect(checkout?.with?.ref, jobName).toBe("${{ needs.changes.outputs.release_revision }}");
     }
   });
 
@@ -293,5 +373,260 @@ describe("release workflows", () => {
       const gateSteps = stepsOf(workflow, "passed");
       expect(gateSteps.some((step) => step.run === "bun scripts/ci/gate.ts")).toBe(true);
     }
+  });
+});
+
+/** A step that logs in, attests, or writes to or reads from a published release. */
+function publishesOrReadsTheRelease(step: Step): boolean {
+  return (
+    (step.uses ?? "").includes("login-action") ||
+    (step.uses ?? "").includes("attest-build-provenance") ||
+    /\b(docker login|gh release|gh attestation)\b/.test(step.run ?? "")
+  );
+}
+
+describe("the release build", () => {
+  const releaseWorkflow = readWorkflow("release");
+  const buildSteps = stepsOf(releaseWorkflow, "build");
+  const publishingPermissions = ["contents", "packages", "id-token", "attestations"];
+
+  test("DR-05.9 a pull request run publishes nothing: only the publish jobs can write, and only off a dry run", () => {
+    expect(Object.keys(releaseWorkflow.on).sort()).toEqual([
+      "pull_request",
+      "workflow_call",
+      "workflow_dispatch",
+    ]);
+    const writingJobs = (workflow: Workflow): string[] =>
+      Object.entries(workflow.jobs)
+        .filter(([, job]) =>
+          publishingPermissions.some((permission) => job.permissions?.[permission] === "write"),
+        )
+        .map(([jobName]) => jobName);
+    expect(writingJobs(releaseWorkflow)).toEqual(["docker", "publish"]);
+    const dockerWorkflow = readWorkflow("docker");
+    expect(writingJobs(dockerWorkflow)).toEqual(["release", "release-manifest"]);
+
+    const releaseGuard = "needs.changes.outputs.is_dry_run != 'true'";
+    const dockerGuard = "needs.changes.outputs.release_dry_run != 'true'";
+    for (const [workflow, guard, publishingJobs] of [
+      [releaseWorkflow, releaseGuard, ["publish", "verify"]],
+      [dockerWorkflow, dockerGuard, ["release", "release-manifest"]],
+    ] as const) {
+      for (const [jobName, job] of Object.entries(workflow.jobs)) {
+        const stepsThatPublish = (job.steps ?? []).filter(publishesOrReadsTheRelease);
+        if (!(publishingJobs as readonly string[]).includes(jobName)) {
+          expect(
+            stepsThatPublish.map((step) => step.name),
+            jobName,
+          ).toEqual([]);
+        }
+        for (const step of stepsThatPublish) {
+          expect(step.if ?? "", `${jobName} ${step.name}`).toContain(guard);
+        }
+      }
+    }
+    expect(stepsOf(releaseWorkflow, "publish").filter(publishesOrReadsTheRelease).length).toBe(2);
+    expect(stepsOf(releaseWorkflow, "verify").filter(publishesOrReadsTheRelease).length).toBe(3);
+
+    const plan = stepsOf(releaseWorkflow, "changes").find((step) => step.id === "plan");
+    expect(plan?.run).toBe("bun scripts/release/release-assets.ts plan");
+    expect(plan?.env?.RELEASE_FILES_CHANGED).toBe("${{ steps.areas.outputs.binaryRelease }}");
+  });
+
+  test("DR-05.8 the image push waits for every build and smoke test", () => {
+    const docker = releaseWorkflow.jobs.docker;
+    expect(docker?.needs).toEqual(["changes", "app", "build"]);
+    expect(docker?.uses).toBe("./.github/workflows/docker.yml");
+    expect(releaseWorkflow.jobs.verify?.needs).toContain("docker");
+    // In docker.yml only the release jobs push, and only off a dry run (the DR-05.9 test).
+    const dockerWorkflow = readWorkflow("docker");
+    expect(dockerWorkflow.jobs["release-manifest"]?.needs).toEqual(["changes", "release"]);
+  });
+
+  test("DR-05.8 a run by hand rebuilds an existing tag without creating a release", () => {
+    const dispatch = releaseWorkflow.on.workflow_dispatch as {
+      inputs: Record<string, { type?: string; default?: string }>;
+    };
+    expect(dispatch.inputs.tag).toMatchObject({ type: "string", default: "" });
+    const plan = stepsOf(releaseWorkflow, "changes").find((step) => step.id === "plan");
+    expect(plan?.env?.DISPATCH_TAG).toBe("${{ inputs.tag }}");
+    expect(releaseWorkflow.jobs.changes?.outputs?.release_tag).toBe(
+      "${{ steps.plan.outputs.release_tag }}",
+    );
+    // A rebuild is never cancelled by another run, so it never stops halfway through an upload.
+    expect(releaseWorkflow.concurrency?.group).toContain(
+      "inputs.tag && format('rebuild-{0}', inputs.tag)",
+    );
+    expect(releaseWorkflow.concurrency?.["cancel-in-progress"]).toBe(
+      "${{ !(inputs.channel || inputs.tag) }}",
+    );
+  });
+
+  test("DR-05.8 nothing is published from a failed build", () => {
+    expect(releaseWorkflow.jobs.publish?.needs).toEqual(["changes", "app", "build"]);
+    expect(releaseWorkflow.jobs.verify?.needs).toEqual(["changes", "docker", "publish"]);
+    const upload = stepNamed(releaseWorkflow, "publish", "Upload the assets to the release");
+    expect(upload.run).toBe(
+      'gh release upload "$RELEASE_TAG" "$ASSETS_FOLDER"/* --clobber --repo "$GITHUB_REPOSITORY"',
+    );
+    expect(upload.env?.RELEASE_TAG).toBe("${{ needs.changes.outputs.release_tag }}");
+    for (const [jobName, job] of Object.entries(releaseWorkflow.jobs)) {
+      for (const step of job.steps ?? []) {
+        expect(step.run ?? "", `${jobName} ${step.name}`).not.toContain("gh release create");
+      }
+    }
+  });
+
+  test("DR-05.4 SHA256SUMS is written after the manifest and checked after the upload", () => {
+    const publishSteps = stepsOf(releaseWorkflow, "publish");
+    const download = publishSteps.find((step) => step.uses?.includes("download-artifact"));
+    expect(download?.with).toEqual({
+      pattern: "release-archive-*",
+      path: "${{ runner.temp }}/release-assets",
+      "merge-multiple": true,
+    });
+    const write = stepNamed(
+      releaseWorkflow,
+      "publish",
+      "Write release-manifest.json, then SHA256SUMS",
+    );
+    const lines = (write.run ?? "").split("\n");
+    const manifestLine = lines.findIndex((line) => line.includes("release-assets.ts manifest"));
+    const sumsLine = lines.findIndex((line) => line.includes("release-assets.ts sums"));
+    expect(manifestLine).toBeGreaterThan(-1);
+    expect(sumsLine).toBeGreaterThan(manifestLine);
+    expect(lines[manifestLine]).toContain('--channel "$CHANNEL"');
+    expect(write.env?.CHANNEL).toBe("${{ needs.changes.outputs.channel }}");
+    expect(write.run).toContain("sha256sum -c SHA256SUMS");
+    expect(publishSteps.indexOf(write)).toBeLessThan(
+      publishSteps.indexOf(stepNamed(releaseWorkflow, "publish", "Upload the assets")),
+    );
+
+    const verifySteps = stepsOf(releaseWorkflow, "verify");
+    const releaseDownload = stepNamed(releaseWorkflow, "verify", "Download every asset");
+    expect(releaseDownload.run).toBe(
+      'gh release download "$RELEASE_TAG" --dir "$DOWNLOAD_FOLDER" --repo "$GITHUB_REPOSITORY"',
+    );
+    const sumsCheck = stepNamed(releaseWorkflow, "verify", "Check every asset against SHA256SUMS");
+    expect(sumsCheck.run).toBe("sha256sum -c SHA256SUMS");
+    expect(sumsCheck["working-directory"]).toBe("${{ runner.temp }}/release-download");
+    const manifestCheck = stepNamed(
+      releaseWorkflow,
+      "verify",
+      "Check the manifest against the release",
+    );
+    expect(manifestCheck.run).toBe(
+      'bun scripts/release/release-assets.ts verify "$DOWNLOAD_FOLDER"',
+    );
+    expect(verifySteps.indexOf(releaseDownload)).toBeLessThan(verifySteps.indexOf(sumsCheck));
+    expect(verifySteps.indexOf(sumsCheck)).toBeLessThan(verifySteps.indexOf(manifestCheck));
+  });
+
+  test("DR-05.5 the archives and the image are attested and verified", () => {
+    const attestAction = "actions/attest-build-provenance@";
+    const archiveAttest = stepNamed(releaseWorkflow, "publish", "Attest the archives");
+    expect(archiveAttest.uses).toStartWith(attestAction);
+    expect(archiveAttest.with).toEqual({
+      "subject-path": "${{ runner.temp }}/release-assets/dbtablesketch-*",
+    });
+    const publishSteps = stepsOf(releaseWorkflow, "publish");
+    expect(publishSteps.indexOf(archiveAttest)).toBeLessThan(
+      publishSteps.indexOf(stepNamed(releaseWorkflow, "publish", "Upload the assets")),
+    );
+
+    const dockerWorkflow = readWorkflow("docker");
+    const imageAttest = stepNamed(dockerWorkflow, "release-manifest", "Attest the image");
+    expect(imageAttest.uses).toStartWith(attestAction);
+    expect(imageAttest.with).toEqual({
+      "subject-name": "ghcr.io/shibbirweb/dbtablesketch",
+      "subject-digest": "${{ steps.image_digest.outputs.digest }}",
+      "push-to-registry": true,
+      "create-storage-record": false,
+    });
+    const manifestSteps = stepsOf(dockerWorkflow, "release-manifest");
+    const digest = manifestSteps.find((step) => step.id === "image_digest");
+    const create = stepNamed(dockerWorkflow, "release-manifest", "Create the manifest list");
+    expect(digest?.run).toContain("docker buildx imagetools inspect");
+    expect(manifestSteps.indexOf(create)).toBeLessThan(manifestSteps.indexOf(digest as Step));
+    expect(manifestSteps.indexOf(digest as Step)).toBeLessThan(manifestSteps.indexOf(imageAttest));
+    expect(dockerWorkflow.jobs["release-manifest"]?.permissions).toEqual({
+      contents: "read",
+      packages: "write",
+      "id-token": "write",
+      attestations: "write",
+    });
+
+    const archiveVerify = stepNamed(releaseWorkflow, "verify", "Verify the Linux x86_64 archive");
+    expect(archiveVerify.run).toBe(
+      'gh attestation verify "$DOWNLOAD_FOLDER/dbtablesketch-$VERSION-x86_64-unknown-linux-musl.tar.gz" --repo "$GITHUB_REPOSITORY"',
+    );
+    const imageVerify = stepNamed(releaseWorkflow, "verify", "Verify the Docker image");
+    expect(imageVerify.run).toBe(
+      'gh attestation verify "oci://ghcr.io/shibbirweb/dbtablesketch:$VERSION" --repo "$GITHUB_REPOSITORY"',
+    );
+    expect(imageVerify.if).toContain("needs.changes.outputs.image_version != ''");
+    const verifySteps = stepsOf(releaseWorkflow, "verify");
+    const manifestCheck = stepNamed(
+      releaseWorkflow,
+      "verify",
+      "Check the manifest against the release",
+    );
+    expect(verifySteps.indexOf(manifestCheck)).toBeLessThan(verifySteps.indexOf(archiveVerify));
+  });
+
+  test("DR-05.1 every target builds and packs", () => {
+    const build = releaseWorkflow.jobs.build;
+    expect(build?.["runs-on"]).toBe("${{ matrix.runner }}");
+    expect(build?.strategy).toEqual({
+      "fail-fast": false,
+      matrix: "${{ fromJSON(needs.changes.outputs.matrix) }}",
+    });
+    expect(releaseWorkflow.jobs.changes?.outputs?.matrix).toBe("${{ steps.plan.outputs.matrix }}");
+    const cargoBuild = buildSteps.find((step) => step.run?.startsWith("cargo build"));
+    expect(cargoBuild?.run).toBe(
+      'cargo build -p dbtablesketch-server --release --locked --target "$TARGET"',
+    );
+    const appDownload = buildSteps.findIndex((step) => step.uses?.includes("download-artifact"));
+    expect(appDownload).toBeGreaterThan(-1);
+    expect(appDownload).toBeLessThan(buildSteps.indexOf(cargoBuild as Step));
+    const appBuild = stepNamed(releaseWorkflow, "app", "Build the app in server mode");
+    expect(appBuild.run).toBe("bun run build:server");
+    const pack = buildSteps.find((step) => step.id === "pack");
+    expect(pack?.run).toContain("bun scripts/release/release-assets.ts pack");
+  });
+
+  test("DR-05.2 every archive is smoke-tested on its own runner", () => {
+    const packIndex = buildSteps.findIndex((step) => step.id === "pack");
+    const smokeIndex = buildSteps.findIndex((step) =>
+      step.run?.includes("bun scripts/release/smoke-test-binary.ts"),
+    );
+    const uploadIndex = buildSteps.findIndex((step) => step.uses?.includes("upload-artifact"));
+    expect(packIndex).toBeGreaterThan(-1);
+    expect(smokeIndex).toBeGreaterThan(packIndex);
+    expect(uploadIndex).toBeGreaterThan(smokeIndex);
+    expect(buildSteps[smokeIndex]?.run).toContain("--static");
+    expect(buildSteps[smokeIndex]?.env?.TARGET_OS).toBe("${{ matrix.os }}");
+  });
+
+  test("DR-05.3 the tag check runs before the builds", () => {
+    const tagCheck = stepNamed(
+      releaseWorkflow,
+      "changes",
+      "Check the tag against the repository's version",
+    );
+    expect(tagCheck.run).toBe(
+      'bun scripts/release/release-assets.ts check-tag "v$VERSION" --revision "$REVISION"',
+    );
+    expect(tagCheck.env?.REVISION).toBe("${{ steps.plan.outputs.revision }}");
+    expect(releaseWorkflow.jobs.app?.needs).toBe("changes");
+    expect(releaseWorkflow.jobs.build?.needs).toEqual(["changes", "app"]);
+    expect(releaseWorkflow.jobs.passed?.needs).toEqual([
+      "changes",
+      "app",
+      "build",
+      "docker",
+      "publish",
+      "verify",
+    ]);
   });
 });
