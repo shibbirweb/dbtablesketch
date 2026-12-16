@@ -23,6 +23,7 @@ import type { StorageAdapter } from "#lib/storage/storage-adapter.ts";
 import { StoragePersistence } from "#lib/storage/storage-persistence.svelte.ts";
 
 import { DiagramStorageController } from "./diagram-storage-controller.svelte.ts";
+import { makeDiagramCopy } from "./make-diagram-copy.ts";
 
 const blogId = (JSON.parse(blogFileText) as { id: string }).id;
 
@@ -232,19 +233,40 @@ function browser(
 
 /**
  * A server holding one diagram at revision 1 (SV-06.9), answering `/api/diagrams` as the real one
- * does for the requests the controller sends, and recording every save.
+ * does for the requests the controller sends, and recording every save. `failure` makes the next
+ * requests fail (SV-06.11): `offline` throws as `fetch` does without a network, `server_error`
+ * answers 500; `created` holds the diagrams made with `POST` (SV-06.10's copy).
  */
 function fakeDiagramServer(documentText: string) {
   const stored = { text: documentText, revision: 1, updatedAt: "2026-12-16T10:00:00Z" };
   const saves: Array<{ baseRevision: number; text: string }> = [];
+  const created = new Map<string, { text: string; revision: number }>();
+  const failure: { kind: "offline" | "server_error" | null } = { kind: null };
   const json = (status: number, body: unknown) =>
     new Response(JSON.stringify(body), {
       status,
       headers: { "Content-Type": "application/json" },
     });
+  /** Another tab or browser saves the diagram: the stored revision moves on. */
+  function saveElsewhere(text: string): void {
+    stored.text = text;
+    stored.revision += 1;
+  }
   const fetchFunction = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const address = new URL(String(input), "http://server.test");
     const method = init?.method ?? "GET";
+    if (failure.kind === "offline") {
+      throw new TypeError("Failed to fetch");
+    }
+    if (failure.kind === "server_error") {
+      return json(500, { error: { code: "internal", message: "The database is busy." } });
+    }
+    if (method === "POST" && address.pathname === "/api/diagrams") {
+      const text = new TextDecoder().decode(init?.body as ArrayBuffer);
+      const { id } = JSON.parse(text) as { id: string };
+      created.set(id, { text, revision: 1 });
+      return json(201, { id, revision: 1, updated_at: stored.updatedAt });
+    }
     if (method === "GET" && address.pathname === "/api/diagrams") {
       const document = JSON.parse(stored.text) as { id: string; name: string; dialect: string };
       return json(200, [
@@ -279,7 +301,7 @@ function fakeDiagramServer(documentText: string) {
     }
     return json(500, { error: { code: "internal", message: "Not in this fake." } });
   }) as typeof fetch;
-  return { stored, saves, fetchFunction };
+  return { stored, saves, created, failure, saveElsewhere, fetchFunction };
 }
 
 function openedFile(
@@ -1116,6 +1138,184 @@ describe("DiagramStorageController", () => {
     await controller.saveWhenHidden();
     expect(server.saves).toEqual([]);
     expect(controller.hasUnsavedChanges).toBe(true);
+  });
+
+  test("SV-06.10 a revision conflict asks Reload or Save as a copy and pauses autosave", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    const thisBrowser = browser({ isAutosaveOn: () => true, server });
+    const { controller } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+    server.saveElsewhere(blogFileText.replace('"name": "Blog"', '"name": "Other tab blog"'));
+
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await vi.waitFor(() => expect(controller.conflictQuestion).toEqual({ storedRevision: 2 }));
+    expect(controller.isConflictDialogOpen).toBe(true);
+    expect(controller.storageProblem).toBe("conflict");
+    expect(controller.hasUnsavedChanges).toBe(true);
+    expect(controller.canAutosave).toBe(false);
+    expect(controller.saveStatus).toEqual({
+      kind: "not_saved",
+      place: "server",
+      fileName: null,
+      reason: messages.storageProblems.conflict,
+    });
+
+    // Autosave waits for the answer: more edits send nothing, and the server keeps its version.
+    await controller.rename("Team blog");
+    controller.noteChange();
+    await waitLongerThanAutosave();
+    expect(server.saves.map((save) => save.baseRevision)).toEqual([1]);
+    expect(server.stored.revision).toBe(2);
+    expect(server.stored.text).toContain('"name": "Other tab blog"');
+
+    // Closed without an answer, the question waits; Save writes nothing and shows it again.
+    controller.closeConflictDialog();
+    expect(controller.isConflictDialogOpen).toBe(false);
+    expect(await controller.save()).toEqual({ ok: false, reason: "storage", problem: "conflict" });
+    expect(controller.isConflictDialogOpen).toBe(true);
+    expect(server.saves).toHaveLength(1);
+  });
+
+  test("SV-06.10 Reload opens the stored revision and drops this tab's changes", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    const thisBrowser = browser({ isAutosaveOn: () => true, server });
+    const { controller, session, storage } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+    server.saveElsewhere(blogFileText.replace('"name": "Blog"', '"name": "Other tab blog"'));
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await vi.waitFor(() => expect(controller.conflictQuestion).not.toBeNull());
+    await controller.flushDraft();
+
+    await controller.reloadStoredVersion();
+    expect(controller.status).toBe("ready");
+    expect(controller.conflictQuestion).toBeNull();
+    expect(controller.isConflictDialogOpen).toBe(false);
+    expect(session.diagramName).toBe("Other tab blog");
+    expect(controller.hasUnsavedChanges).toBe(false);
+    expect(controller.storageProblem).toBeNull();
+    expect(controller.saveStatus.kind).toBe("saved");
+    expect((storage as ServerStorage).revisionOf(blogId)).toBe(2);
+    expect(await thisBrowser.recoveryDrafts.read(blogId)).toBeNull();
+
+    // Autosave runs again, from the stored revision.
+    await controller.rename("Team blog");
+    controller.noteChange();
+    await vi.waitFor(() => expect(controller.hasUnsavedChanges).toBe(false));
+    expect(server.saves.map((save) => save.baseRevision)).toEqual([1, 2]);
+    expect(server.stored.text).toContain('"name": "Team blog"');
+  });
+
+  test("SV-06.10 Save as a copy creates a new diagram and leaves the stored one unchanged", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    const thisBrowser = browser({ isAutosaveOn: () => true, server });
+    const { controller, session, storage } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+    const otherTabText = blogFileText.replace('"name": "Blog"', '"name": "Other tab blog"');
+    server.saveElsewhere(otherTabText);
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await vi.waitFor(() => expect(controller.conflictQuestion).not.toBeNull());
+    await controller.flushDraft();
+
+    const copyId = await makeDiagramCopy({
+      source: session,
+      startSession: async () => {
+        const copySession = new CoreSession(startCoreWorker());
+        sessions.push(copySession);
+        await copySession.start("test");
+        return copySession;
+      },
+      storage,
+      copyName: messages.makeCopy.copyName,
+      now: () => thisBrowser.clock.time,
+    });
+    await controller.dropChangesKeptInCopy();
+
+    expect(copyId).not.toBe(blogId);
+    expect([...server.created.keys()]).toEqual([copyId]);
+    expect(server.created.get(copyId)?.text).toContain('"name": "Copy of Company blog"');
+    expect(server.stored).toMatchObject({ revision: 2, text: otherTabText });
+    expect(server.saves).toHaveLength(1);
+    expect(controller.conflictQuestion).toBeNull();
+    expect(controller.isConflictDialogOpen).toBe(false);
+    expect(await thisBrowser.recoveryDrafts.read(blogId)).toBeNull();
+  });
+
+  test("SV-06.11 a failed save says not saved with the reason, keeps the changes and tries again", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    // The longest wait is 200 milliseconds here (browser()); the app's 20 seconds has a timer test.
+    const thisBrowser = browser({ isAutosaveOn: () => true, server });
+    const { controller } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+
+    server.failure.kind = "offline";
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await vi.waitFor(() => expect(controller.storageProblem).toBe("offline"));
+    expect(controller.hasUnsavedChanges).toBe(true);
+    expect(controller.saveStatus).toEqual({
+      kind: "not_saved",
+      place: "server",
+      fileName: null,
+      reason: messages.storageProblems.offline,
+    });
+
+    // A 500 says the server's own message, never the browser storage sentence.
+    server.failure.kind = "server_error";
+    await vi.waitFor(() => expect(controller.storageProblem).toBe("failed"));
+    expect(controller.storageProblemReason).toBe("The database is busy.");
+    expect(controller.saveStatus).toMatchObject({
+      kind: "not_saved",
+      reason: "The database is busy.",
+    });
+    expect(controller.hasUnsavedChanges).toBe(true);
+
+    // Back online, the next try saves without another edit, and the status reads saved again.
+    server.failure.kind = null;
+    await vi.waitFor(() => expect(controller.hasUnsavedChanges).toBe(false));
+    expect(controller.storageProblem).toBeNull();
+    expect(controller.saveStatus.kind).toBe("saved");
+    expect(server.saves.map((save) => save.baseRevision)).toEqual([1]);
+    expect(server.stored.text).toContain('"name": "Company blog"');
+
+    // Saved: no more tries.
+    await waitLongerThanAutosave();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(server.saves).toHaveLength(1);
+  });
+
+  test("SV-06.11 Save after a failed save tries again and clears not saved", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    const thisBrowser = browser({ isAutosaveOn: () => false, server });
+    const { controller } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+
+    server.failure.kind = "server_error";
+    await controller.rename("Company blog");
+    expect(await controller.save()).toEqual({ ok: false, reason: "storage", problem: "failed" });
+    expect(controller.saveStatus.kind).toBe("not_saved");
+    // Autosave is off: nothing tries again by itself.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(server.saves).toEqual([]);
+
+    server.failure.kind = null;
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(controller.saveStatus.kind).toBe("saved");
+    expect(controller.storageProblemReason).toBeNull();
+  });
+
+  test("a failed save in static mode keeps its status words", async () => {
+    const thisBrowser = browser();
+    const { controller } = await thisBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await saveInBrowser(controller);
+    await controller.rename("Company blog");
+    // Without the server the problem is the browser's, and the status stays "unsaved".
+    controller.storageProblem = "failed";
+    expect(controller.saveStatus.kind).toBe("unsaved");
+    expect(controller.storageProblemReason).toBe(messages.storageProblems.failed);
   });
 
   test("a hidden tab in static mode leaves the save to the autosave timer", async () => {

@@ -89,6 +89,15 @@ describe("save status", () => {
     expect(describeSavePlace("server", null)).toBe("on this server");
   });
 
+  test("SV-06.11 a failed server save says not saved, with no place words", () => {
+    expect(
+      describeSaveStatus(
+        { kind: "not_saved", place: "server", fileName: null, reason: "Could not reach it." },
+        now,
+      ),
+    ).toBe("not saved");
+  });
+
   test("PG-09.8 a linked file's path is its folder and file name, or the file name alone", () => {
     expect(linkedFilePath({ folderName: "Projects", fileName: "orders.dbts.json" })).toBe(
       "Projects/orders.dbts.json",

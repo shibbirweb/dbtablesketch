@@ -27,6 +27,7 @@
     savedState,
     linkedFile = null,
     saveStatusHint,
+    saveProblem,
     onSaveStatusClick,
     afterViewSwitch,
   }: {
@@ -39,6 +40,11 @@
      * example while a linked file waits for permission (PG-17.3).
      */
     saveStatusHint?: string;
+    /**
+     * Why the last save failed (SV-06.11, server mode): the status's tooltip, in the destructive
+     * color, so "not saved" says why; a click saves again.
+     */
+    saveProblem?: string;
     /** When given, the save status is a button that saves (PG-11.3). */
     onSaveStatusClick?: () => void;
     /** Rendered beside the Canvas / Code / Split switch (the design preview's Present toggle). */
@@ -90,8 +96,11 @@
     {#if onSaveStatusClick}
       <button
         type="button"
-        class="hidden rounded px-1 font-mono text-xs whitespace-nowrap text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none lg:inline"
-        title={saveStatusHint ?? messages.saveStatus.clickToSave}
+        class={[
+          "hidden rounded px-1 font-mono text-xs whitespace-nowrap hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none lg:inline",
+          saveProblem ? "text-destructive" : "text-muted-foreground",
+        ]}
+        title={saveProblem ?? saveStatusHint ?? messages.saveStatus.clickToSave}
         data-testid="saved-state"
         onclick={onSaveStatusClick}
       >

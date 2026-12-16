@@ -140,6 +140,8 @@ export const messages = {
     neverSaved: "not saved yet",
     saving: "saving...",
     unsaved: "unsaved changes",
+    /** A failed server save (SV-06.11); the reason is the status's hint. */
+    notSaved: "not saved",
     inBrowser: "in this browser",
     inBrowserAndDownloaded: "in this browser and downloaded",
     onThisDevice: "on this device",
@@ -257,6 +259,17 @@ export const messages = {
     askOnFirstVisit: "Ask where new diagrams are saved when the app opens",
     autosave: "Autosave diagrams in the browser or a linked file",
     done: "Done",
+  },
+  /** A server save answered 409 `revision_conflict` (SV-06.10); autosave waits for a choice. */
+  revisionConflict: {
+    title: "Saved somewhere else",
+    /** Under `storageProblems.conflict`, which the dialog says first. */
+    choices:
+      "Reload opens the saved version and drops this tab's changes. Save as a copy keeps this tab's version as a new diagram.",
+    reload: "Reload",
+    saveAsCopy: "Save as a copy",
+    reloaded: "Reloaded the saved version",
+    copySaved: "Saved this tab's version as a copy",
   },
   fileChanged: {
     title: "The file changed on disk",

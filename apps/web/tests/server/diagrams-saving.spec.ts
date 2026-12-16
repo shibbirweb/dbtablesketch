@@ -2,35 +2,18 @@
 // Each test starts its own fresh server (server-fixture.ts), sets it up through the page's own
 // `request`, which shares the page's cookies so the page is signed in, and posts the online shop
 // diagram through the API before opening it.
-import { readFileSync } from "node:fs";
-
 import type { Page, Request } from "@playwright/test";
 
-import { setUpThroughApi } from "./account-steps";
+import {
+  onlineShopId,
+  openOnlineShopFromServer,
+  renameDiagram,
+  storedDiagram,
+} from "./diagram-steps";
 import { expect, test } from "./server-fixture";
-
-const onlineShopText = readFileSync(
-  new URL("../design-parity/fixtures/online-shop.dbts.json", import.meta.url),
-  "utf8",
-);
-const onlineShopId = (JSON.parse(onlineShopText) as { id: string }).id;
 
 /** Longer than autosave's quiet wait (one second, PG-17.1), for a check that nothing was sent. */
 const longerThanAutosaveMilliseconds = 2500;
-
-/** Sets the server up, signs the page in and stores the online shop at revision 1. */
-async function openOnlineShopFromServer(page: Page): Promise<void> {
-  await setUpThroughApi(page.request);
-  const created = await page.request.post("/api/diagrams", {
-    data: onlineShopText,
-    headers: { "Content-Type": "application/json" },
-  });
-  expect(created.status()).toBe(201);
-  expect(await created.json()).toMatchObject({ id: onlineShopId, revision: 1 });
-  await page.goto(`/d/${onlineShopId}`);
-  await expect(page.getByTestId("editor-title")).toHaveText("Online shop");
-  await expect(page.getByTestId("saved-state")).toHaveText(/^saved /);
-}
 
 function isDiagramSave(request: Request): boolean {
   return request.method() === "PUT" && request.url().includes(`/api/diagrams/${onlineShopId}`);
@@ -47,29 +30,8 @@ function recordSaves(page: Page): Request[] {
   return saves;
 }
 
-/** File > Diagram settings, a new name and Apply: one unsaved change. */
-async function renameDiagram(page: Page, diagramName: string): Promise<void> {
-  await page
-    .getByRole("navigation", { name: "Menu" })
-    .getByRole("button", { name: "File" })
-    .click();
-  await page.getByRole("menuitem", { name: "Diagram settings" }).click();
-  const dialog = page.getByRole("dialog", { name: "Diagram settings" });
-  await dialog.getByRole("textbox", { name: "Name" }).fill(diagramName);
-  await dialog.getByRole("button", { name: "Apply" }).click();
-  await expect(page.getByTestId("editor-title")).toHaveText(diagramName);
-}
-
 function baseRevisionOf(request: Request): string | null {
   return new URL(request.url()).searchParams.get("base_revision");
-}
-
-/** The diagram the server holds now, through the API. */
-async function storedDiagram(page: Page): Promise<{ revision: number; name: string }> {
-  const answer = await page.request.get(`/api/diagrams/${onlineShopId}`);
-  expect(answer.status()).toBe(200);
-  const body = (await answer.json()) as { revision: number; document: { name: string } };
-  return { revision: body.revision, name: body.document.name };
 }
 
 test("SV-06.9 autosave saves an edit with the opened revision, and sends nothing while nothing changes", async ({

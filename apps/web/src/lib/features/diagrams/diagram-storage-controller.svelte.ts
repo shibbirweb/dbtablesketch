@@ -136,6 +136,14 @@ export class DiagramStorageController {
   replaceQuestion = $state<{ fileName: string; folderName: string } | null>(null);
   /** Why the last Save to browser storage failed (PG-08.5); null after a successful one. */
   storageProblem = $state<StorageProblem | null>(null);
+  /**
+   * Server mode (SV-06.10): the last save answered 409 `revision_conflict`, so the diagram was
+   * saved in another tab or browser. Autosave and Save wait until Reload or Save as a copy
+   * answers it; closing the dialog keeps it. Null when not asking.
+   */
+  conflictQuestion = $state<{ storedRevision: number | null } | null>(null);
+  /** Whether the conflict dialog is on screen; closed, the question still waits. */
+  isConflictDialogOpen = $state(false);
   isSaving = $state(false);
   /**
    * The linked file changed on disk since the app last read or wrote it (PG-09.7): Save stopped
@@ -165,6 +173,8 @@ export class DiagramStorageController {
   #lastKnownBytes: ArrayBuffer | null = null;
   #lastKnownAt = "";
   #lastKnownDiagramId: string | null = null;
+  /** The server's own sentence for the last failed save (server mode, `failed`); null otherwise. */
+  #storageProblemMessage = $state<string | null>(null);
   /** Whether the diagram had unsaved changes when the core crashed (the restart clears isDirty). */
   #wasDirtyAtCrash = false;
   /** The Save as > This device choice waiting for the Replace answer (D9). */
@@ -247,10 +257,26 @@ export class DiagramStorageController {
     if (this.isSaving) {
       return { kind: "saving", place, fileName };
     }
+    // SV-06.11: static mode keeps its words (the save's toast says what went wrong).
+    const reason = this.storageProblemReason;
+    if (this.#isServerStorage && reason !== null) {
+      return { kind: "not_saved", place, fileName, reason };
+    }
     if (this.hasUnsavedChanges || this.savedAt === null) {
       return { kind: "unsaved", place, fileName };
     }
     return { kind: "saved", place, fileName, savedAt: this.savedAt };
+  }
+
+  /**
+   * Why the last save failed, in words for the user: the server's own message for a failed server
+   * save (SV-06.11), otherwise the sentence for the storage problem; null after a successful save.
+   */
+  get storageProblemReason(): string | null {
+    if (this.storageProblem === null) {
+      return null;
+    }
+    return this.#storageProblemMessage ?? messages.storageProblems[this.storageProblem];
   }
 
   /** Whether there are changes that are neither in browser storage nor in a file. */
@@ -315,8 +341,8 @@ export class DiagramStorageController {
   }
 
   /**
-   * Whether autosave may run now (PG-17.2, PG-17.4): it is on, the diagram is editable, has been
-   * saved somewhere, is open, and no file changed question is waiting.
+   * Whether autosave may run now (PG-17.2, PG-17.4, SV-06.10): it is on, the diagram is editable,
+   * has been saved somewhere, is open, and no file changed or revision conflict question is waiting.
    */
   get canAutosave(): boolean {
     return (
@@ -324,6 +350,7 @@ export class DiagramStorageController {
       !this.#session.isReadOnly &&
       this.savePlace !== null &&
       this.fileChangedQuestion === null &&
+      this.conflictQuestion === null &&
       this.status === "ready"
     );
   }
@@ -434,7 +461,8 @@ export class DiagramStorageController {
    * problem never stops the browser save: it is reported in the result, the changes stay unsaved
    * and the recovery draft stays (PG-09.9). A linked file changed on disk stops the save before
    * anything is written and asks first (PG-09.7), unless `isOverwriteAllowed` says the user chose
-   * Overwrite.
+   * Overwrite. While a revision conflict waits for its answer (SV-06.10), Save writes nothing and
+   * shows the question again.
    */
   async save(options: { isOverwriteAllowed?: boolean } = {}): Promise<SaveResult> {
     if (this.#session.isReadOnly) {
@@ -442,6 +470,10 @@ export class DiagramStorageController {
     }
     if (this.savePlace === null) {
       return { ok: false, reason: "never_saved" };
+    }
+    if (this.conflictQuestion !== null) {
+      this.isConflictDialogOpen = true;
+      return { ok: false, reason: "storage", problem: "conflict" };
     }
     return this.#write(options);
   }
@@ -488,19 +520,19 @@ export class DiagramStorageController {
         await this.#storage.save(summary.id, bytes, summary);
       } catch (error) {
         this.#hasUnwrittenChanges = true;
-        this.storageProblem = storageProblemOf(error);
+        const problem = this.#keepStorageProblem(error);
         if (!link && this.downloadFileName !== null && !isAutosave) {
           this.#files.download(bytes, this.downloadFileName);
           return {
             ok: false,
             reason: "storage",
-            problem: this.storageProblem,
+            problem,
             downloadedAs: this.downloadFileName,
           };
         }
-        return { ok: false, reason: "storage", problem: this.storageProblem };
+        return { ok: false, reason: "storage", problem };
       }
-      this.storageProblem = null;
+      this.#clearStorageProblem();
       this.savedAt = summary.savedAt;
       // PG-08.8: the first browser save of the page asks the browser to keep the app's storage.
       void this.#persistence?.askOnce();
@@ -522,6 +554,90 @@ export class DiagramStorageController {
       return { ok: true, fileProblem };
     } finally {
       this.isSaving = false;
+    }
+  }
+
+  /**
+   * Keeps why a save failed. In server mode (SV-06.10, SV-06.11) a revision conflict asks Reload or
+   * Save as a copy and pauses autosave; any other failure keeps the server's message and, while
+   * autosave may run, tries again after the timer's longest wait even when nothing else changes.
+   * Returns the problem.
+   */
+  #keepStorageProblem(error: unknown): StorageProblem {
+    const problem = storageProblemOf(error);
+    this.storageProblem = problem;
+    this.#storageProblemMessage =
+      this.#isServerStorage && problem === "failed" && error instanceof Error && error.message
+        ? error.message
+        : null;
+    if (!this.#isServerStorage) {
+      return problem;
+    }
+    if (problem === "conflict") {
+      const storedRevision = error instanceof StorageError ? error.storedRevision : null;
+      this.conflictQuestion = { storedRevision };
+      this.isConflictDialogOpen = true;
+      this.#autosaveTimer.cancel();
+    } else if (this.canAutosave) {
+      this.#autosaveTimer.retryLater();
+    }
+    return problem;
+  }
+
+  #clearStorageProblem(): void {
+    this.storageProblem = null;
+    this.#storageProblemMessage = null;
+  }
+
+  /** Closes the conflict dialog without an answer: the question waits (SV-06.10). */
+  closeConflictDialog(): void {
+    this.isConflictDialogOpen = false;
+  }
+
+  /**
+   * Reload in the conflict question (SV-06.10): opens the version the server holds, with its
+   * revision, and drops this tab's changes and their recovery draft once it opened. A reload that
+   * fails shows the editor's failure screen and keeps the draft, so the changes are offered when
+   * the diagram opens again.
+   */
+  async reloadStoredVersion(): Promise<void> {
+    const diagramId = this.#session.documentId;
+    this.conflictQuestion = null;
+    this.isConflictDialogOpen = false;
+    this.#autosaveTimer.cancel();
+    this.#draftWriter.cancel();
+    if (!diagramId) {
+      return;
+    }
+    await this.#open(async () => {
+      await this.#openBytes(await this.#storage.load(diagramId));
+      const summary = await this.#savedSummaryOf(diagramId);
+      this.savedAt = summary?.savedAt ?? null;
+    });
+    if (this.status !== "ready") {
+      return;
+    }
+    this.#clearStorageProblem();
+    this.recoveryDraft = null;
+    await this.#recoveryDrafts.remove(diagramId).catch(() => undefined);
+  }
+
+  /**
+   * Save as a copy in the conflict question (SV-06.10), once the copy is saved: this tab's changes
+   * live on in the copy, so the question, autosave and the recovery draft of this diagram are
+   * dropped, and the editor opens the copy without asking about leaving unsaved changes. The saved
+   * diagram keeps the other tab's version.
+   */
+  async dropChangesKeptInCopy(): Promise<void> {
+    const diagramId = this.#session.documentId;
+    this.conflictQuestion = null;
+    this.isConflictDialogOpen = false;
+    this.#autosaveTimer.cancel();
+    this.#draftWriter.cancel();
+    this.#clearStorageProblem();
+    this.recoveryDraft = null;
+    if (diagramId) {
+      await this.#recoveryDrafts.remove(diagramId).catch(() => undefined);
     }
   }
 
@@ -564,10 +680,10 @@ export class DiagramStorageController {
     } catch (error) {
       // Browser storage still holds the older version: the next Save writes it.
       this.#hasUnwrittenChanges = true;
-      this.storageProblem = storageProblemOf(error);
+      this.#keepStorageProblem(error);
       return;
     }
-    this.storageProblem = null;
+    this.#clearStorageProblem();
     this.savedAt = summary.savedAt;
     this.#draftWriter.cancel();
     this.recoveryDraft = null;

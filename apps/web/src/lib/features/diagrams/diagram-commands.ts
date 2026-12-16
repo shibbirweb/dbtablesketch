@@ -43,6 +43,12 @@ export type DiagramCommands = {
   openFileVersion: () => Promise<void>;
   /** Cancel in the file changed on disk question (PG-09.7): nothing is written. */
   cancelFileChanged: () => void;
+  /** Reload in the revision conflict question (SV-06.10): opens the version the server holds. */
+  reloadStoredVersion: () => Promise<void>;
+  /** Save as a copy in the revision conflict question (SV-06.10): a new diagram, opened. */
+  saveConflictAsCopy: () => Promise<void>;
+  /** Closes the revision conflict question without an answer; Save shows it again (SV-06.10). */
+  closeConflictQuestion: () => void;
   /** File > Unlink file (PG-09.8): Save stops writing to the file, which stays on disk. */
   unlinkFile: () => Promise<void>;
   /** Whether the diagram is linked to a file (PG-09.5); false for the sample. */

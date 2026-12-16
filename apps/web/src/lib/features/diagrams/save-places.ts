@@ -33,10 +33,16 @@ export type SaveStatus =
   | { kind: "never_saved" }
   | { kind: "saving"; place: SaveStatusPlace; fileName: string | null }
   | { kind: "unsaved"; place: SaveStatusPlace; fileName: string | null }
+  /**
+   * A server save failed (SV-06.11, server mode only): the changes are kept and tried again; the
+   * reason is the top bar's hint.
+   */
+  | { kind: "not_saved"; place: SaveStatusPlace; fileName: string | null; reason: string }
   | { kind: "saved"; place: SaveStatusPlace; fileName: string | null; savedAt: string };
 
 /**
- * "saved 2 minutes ago · in this browser", "unsaved changes", "not saved yet". A linked file
+ * "saved 2 minutes ago · in this browser", "unsaved changes", "not saved yet", "not saved" (a failed
+ * server save, whose reason the top bar shows as a hint). A linked file
  * (This device with a file name) adds no place: the top bar shows its folder and name (D9). The
  * server adds no place either: in server mode every diagram is saved there (SV-06.9).
  */
@@ -50,7 +56,9 @@ export function describeSaveStatus(status: SaveStatus, now: Date): string {
       ? labels.saving
       : status.kind === "unsaved"
         ? labels.unsaved
-        : messages.savedAgo(describeSavedTime(status.savedAt, now));
+        : status.kind === "not_saved"
+          ? labels.notSaved
+          : messages.savedAgo(describeSavedTime(status.savedAt, now));
   if (status.place === "server" || (status.place === "device" && status.fileName !== null)) {
     return stateText;
   }
