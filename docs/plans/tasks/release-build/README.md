@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/release-build` (runs beside other independent feature worktrees, owner 2026-12-16) | 2026-12-17 |
 | Branch | `feat/release-build` from `origin/develop` at `f9fe5080`; each part pulls it first | 2026-12-17 |
 | Commits | `<type>:[#276] summary` | 2026-12-17 |
-| Pull request | #PR (draft; part 4 marks it ready) | 2026-12-17 |
+| Pull request | #790 (draft; part 4 marks it ready) | 2026-12-17 |
 | CI | every part | 2026-12-17 |
 | Issues | #276 (DR-05); part sub-issues #786 to #789 (label `part`) | 2026-12-17 |
 | Criteria | DR-05.1 to DR-05.9 (tests name them; the adviser ticks them at the fold) | 2026-12-17 |
