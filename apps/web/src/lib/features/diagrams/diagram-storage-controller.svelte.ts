@@ -8,6 +8,7 @@ import type { Operation, RelationshipStyle } from "@dbtablesketch/core-protocol"
 import { getContext, setContext } from "svelte";
 
 import {
+  describeStorageProblem,
   diagramFileName,
   linkedFilePath,
   type LinkedFile,
@@ -78,6 +79,9 @@ export type SaveAsOutcome =
 /** What Save as was given: the place and the typed file name (PG-11.1). */
 export type SaveAsChoice = { place: SavePlace; fileName: string };
 
+/** What a `settings.update` operation changes. */
+type SettingsChanges = Extract<Operation, { op: "settings.update" }>["set"];
+
 type ControllerOptions = {
   session: CoreSession;
   storage: StorageAdapter;
@@ -91,12 +95,23 @@ type ControllerOptions = {
   now?: () => string;
   /** Asked to keep the app's storage after the first browser save of the page (PG-08.8). */
   persistence?: StoragePersistence;
-  /** Whether autosave is on (PG-17.2); off when not given, so tests opt in. */
+  /**
+   * Whether autosave is on in static mode (PG-17.2); off when not given, so tests opt in. Server
+   * mode reads the diagram's `autosave_seconds` instead (DM-03.4) and ignores this.
+   */
   isAutosaveOn?: () => boolean;
   /** How long after the last change autosave runs (PG-17.1). */
   autosaveQuietMilliseconds?: number;
-  /** The longest a change waits for autosave while changes keep coming (PG-17.1). */
+  /**
+   * The longest a change waits for autosave while changes keep coming in static mode (PG-17.1).
+   * Server mode waits the diagram's `autosave_seconds` (DM-03.3).
+   */
   autosaveLongestWaitMilliseconds?: number;
+  /**
+   * How long one second of `autosave_seconds` lasts in server mode: 1000, unless a test shortens
+   * the waits.
+   */
+  autosaveSecondMilliseconds?: number;
   /**
    * Whether `storage` is the server's (server mode, SV-06.9): a saved diagram's place is then
    * `server`, and hiding the tab with unsaved changes autosaves at once.
@@ -116,6 +131,9 @@ export class DiagramStorageController {
   readonly #isAutosaveOn: () => boolean;
   readonly #autosaveTimer: AutosaveTimer;
   readonly #isServerStorage: boolean;
+  readonly #autosaveSecondMilliseconds: number;
+  /** The `autosave_seconds` the timer was last set to follow (server mode, DM-05.6). */
+  #followedAutosaveSeconds: number | null | undefined = undefined;
 
   status = $state<DiagramLoadStatus>("loading");
   /** Why the diagram could not be opened, when status is `failed`. */
@@ -177,6 +195,10 @@ export class DiagramStorageController {
   #storageProblemMessage = $state<string | null>(null);
   /** Whether the diagram had unsaved changes when the core crashed (the restart clears isDirty). */
   #wasDirtyAtCrash = false;
+  /** Server mode (DM-03.7): settles once the last save started has answered; saves wait for it. */
+  #saveQueue: Promise<void> = Promise.resolve();
+  /** Server mode: the saves started and not yet answered or skipped, this one included. */
+  #unfinishedServerSaveCount = 0;
   /** The Save as > This device choice waiting for the Replace answer (D9). */
   #choiceToReplace: { folder: FileSystemDirectoryHandle; fileName: string } | null = null;
 
@@ -188,8 +210,12 @@ export class DiagramStorageController {
     this.#recoveryDrafts = options.recoveryDrafts;
     this.#now = options.now ?? currentTimeIso;
     this.#persistence = options.persistence ?? null;
-    this.#isAutosaveOn = options.isAutosaveOn ?? (() => false);
     this.#isServerStorage = options.isServerStorage ?? false;
+    // Server mode: autosave is a setting of the diagram, the same in every browser (DM-03.4).
+    this.#isAutosaveOn = this.#isServerStorage
+      ? () => this.#session.autosaveSeconds !== null
+      : (options.isAutosaveOn ?? (() => false));
+    this.#autosaveSecondMilliseconds = options.autosaveSecondMilliseconds ?? 1000;
     this.#autosaveTimer = new AutosaveTimer({
       save: () => this.#autosave(),
       quietMilliseconds: options.autosaveQuietMilliseconds,
@@ -231,10 +257,14 @@ export class DiagramStorageController {
 
   /**
    * Where Save writes now (PG-11.2): the linked file (and the browser), the browser and a
-   * download (D4), or the browser alone; in server mode the server instead of the browser
-   * (SV-06.9). Null for a diagram never saved: Save then opens Save as.
+   * download (D4), or the browser alone. Null for a diagram never saved: Save then opens Save as.
+   * In server mode always the server (DM-03.1, D2 of the server-saving plan): a diagram the server
+   * does not have yet is created there by its first save, so Save never asks where.
    */
   get savePlace(): SaveStatusPlace | null {
+    if (this.#isServerStorage) {
+      return "server";
+    }
     if (this.link) {
       return "device";
     }
@@ -276,12 +306,23 @@ export class DiagramStorageController {
     if (this.storageProblem === null) {
       return null;
     }
-    return this.#storageProblemMessage ?? messages.storageProblems[this.storageProblem];
+    return (
+      this.#storageProblemMessage ??
+      describeStorageProblem(this.storageProblem, this.#isServerStorage)
+    );
   }
 
   /** Whether there are changes that are neither in browser storage nor in a file. */
   get hasUnsavedChanges(): boolean {
     return this.#session.isDirty || this.#hasUnwrittenChanges;
+  }
+
+  /**
+   * Server mode (DM-03.1): whether Save has nothing to send, so it sends no request. A diagram the
+   * server never saved always has something to send.
+   */
+  get #hasNothingToSaveOnServer(): boolean {
+    return this.#isServerStorage && !this.hasUnsavedChanges && this.savedAt !== null;
   }
 
   /** Opens a diagram saved in this browser, and finds unsaved changes from an earlier visit. */
@@ -308,7 +349,8 @@ export class DiagramStorageController {
     await this.#open(async () => {
       await this.#openBytes(file.bytes, isSqlFile ? file.name.slice(0, -".sql".length) : undefined);
       const documentId = this.#session.documentId ?? "";
-      if (!isSqlFile && file.handle && isDiagramFileName(file.name)) {
+      // In server mode the diagram's only save place is the server (D2), so a file is never linked.
+      if (!this.#isServerStorage && !isSqlFile && file.handle && isDiagramFileName(file.name)) {
         await this.#keepLink({
           diagramId: documentId,
           fileHandle: file.handle,
@@ -335,7 +377,40 @@ export class DiagramStorageController {
       this.#draftWriter.diagramId = this.#session.documentId;
       this.#draftWriter.schedule();
     }
+    this.followAutosaveSetting();
     if (this.canAutosave) {
+      this.#autosaveTimer.noteChange();
+    }
+  }
+
+  /** The diagram's autosave interval in seconds (DM-05.6); null when autosave is off. */
+  get autosaveSeconds(): number | null {
+    return this.#session.autosaveSeconds;
+  }
+
+  /**
+   * Server mode (DM-03.3, DM-05.6): sets the autosave timer to the diagram's `autosave_seconds`
+   * once it changed (Diagram settings, undo, another diagram opened), so the change takes effect
+   * at once: off drops a waiting autosave, a new interval restarts the longest wait, and turning
+   * it on with unsaved changes starts the timing. Static mode keeps its File menu switch.
+   */
+  followAutosaveSetting(): void {
+    if (!this.#isServerStorage) {
+      return;
+    }
+    const autosaveSeconds = this.#session.autosaveSeconds;
+    if (autosaveSeconds === this.#followedAutosaveSeconds) {
+      return;
+    }
+    this.#followedAutosaveSeconds = autosaveSeconds;
+    if (autosaveSeconds === null) {
+      this.#autosaveTimer.cancel();
+      return;
+    }
+    this.#autosaveTimer.setLongestWaitMilliseconds(
+      autosaveSeconds * this.#autosaveSecondMilliseconds,
+    );
+    if (this.canAutosave && this.hasUnsavedChanges) {
       this.#autosaveTimer.noteChange();
     }
   }
@@ -462,7 +537,8 @@ export class DiagramStorageController {
    * and the recovery draft stays (PG-09.9). A linked file changed on disk stops the save before
    * anything is written and asks first (PG-09.7), unless `isOverwriteAllowed` says the user chose
    * Overwrite. While a revision conflict waits for its answer (SV-06.10), Save writes nothing and
-   * shows the question again.
+   * shows the question again. In server mode (DM-03.1) Save always writes to the server, and sends
+   * nothing when there are no unsaved changes.
    */
   async save(options: { isOverwriteAllowed?: boolean } = {}): Promise<SaveResult> {
     if (this.#session.isReadOnly) {
@@ -475,7 +551,80 @@ export class DiagramStorageController {
       this.isConflictDialogOpen = true;
       return { ok: false, reason: "storage", problem: "conflict" };
     }
+    if (this.#hasNothingToSaveOnServer) {
+      return { ok: true, fileProblem: null };
+    }
     return this.#write(options);
+  }
+
+  /**
+   * Server mode (DM-03.7): one save at a time. Save, autosave and saving before leaving wait for
+   * the save that runs, so the next one sends the revision the server answered and never gets a
+   * 409 from this tab. Static mode writes at once, as before.
+   */
+  async #write(options: {
+    isOverwriteAllowed?: boolean;
+    isAutosave?: boolean;
+  }): Promise<SaveResult> {
+    if (!this.#isServerStorage) {
+      return this.#writeNow(options);
+    }
+    // The status reads "Saving..." from the click, also while this save waits its turn (DM-03.2).
+    this.#unfinishedServerSaveCount += 1;
+    this.isSaving = true;
+    const previousSave = this.#saveQueue;
+    let releaseQueue!: () => void;
+    this.#saveQueue = new Promise<void>((resolve) => {
+      releaseQueue = resolve;
+    });
+    try {
+      await previousSave;
+      // Checked again after waiting, as save() checks before: the save before may have sent
+      // every change, or answered with a conflict.
+      if (this.conflictQuestion !== null) {
+        return { ok: false, reason: "storage", problem: "conflict" };
+      }
+      if (this.#hasNothingToSaveOnServer) {
+        return { ok: true, fileProblem: null };
+      }
+      if (options.isAutosave && !this.canAutosave) {
+        return { ok: true, fileProblem: null };
+      }
+      return await this.#writeNow(options);
+    } finally {
+      this.#unfinishedServerSaveCount -= 1;
+      if (this.#unfinishedServerSaveCount === 0) {
+        this.isSaving = false;
+      }
+      releaseQueue();
+    }
+  }
+
+  /** Server mode: resolves once every save started so far has answered (DM-03.6, DM-03.7). */
+  waitForSaves(): Promise<void> {
+    return this.#saveQueue;
+  }
+
+  /**
+   * Server mode with autosave on (DM-03.6): leaving the editor inside the app saves first. Leaving
+   * does not ask when this is true and the editor is not saving.
+   */
+  get savesBeforeLeaving(): boolean {
+    return this.#isServerStorage && this.canAutosave;
+  }
+
+  /**
+   * Server mode with autosave on (DM-03.6): saves what is unsaved before the editor is left, after
+   * the save that runs. True when nothing unsaved is left, false when the save failed or a
+   * conflict question waits, so the editor asks Save, Don't save or Cancel.
+   */
+  async saveBeforeLeaving(): Promise<boolean> {
+    this.#autosaveTimer.cancel();
+    await this.waitForSaves();
+    if (this.hasUnsavedChanges) {
+      await this.#write({ isAutosave: true });
+    }
+    return !this.hasUnsavedChanges;
   }
 
   /**
@@ -483,7 +632,7 @@ export class DiagramStorageController {
    * asks for permission (PG-17.3), never asks about a file changed on disk and never downloads
    * (D4): the file it cannot write then waits for Save, while browser storage is still written.
    */
-  async #write(options: {
+  async #writeNow(options: {
     isOverwriteAllowed?: boolean;
     isAutosave?: boolean;
   }): Promise<SaveResult> {
@@ -553,7 +702,8 @@ export class DiagramStorageController {
       }
       return { ok: true, fileProblem };
     } finally {
-      this.isSaving = false;
+      // Server mode: a save waiting its turn keeps the status at "Saving..." (DM-03.7).
+      this.isSaving = this.#unfinishedServerSaveCount > 1;
     }
   }
 
@@ -567,7 +717,10 @@ export class DiagramStorageController {
     const problem = storageProblemOf(error);
     this.storageProblem = problem;
     this.#storageProblemMessage =
-      this.#isServerStorage && problem === "failed" && error instanceof Error && error.message
+      this.#isServerStorage &&
+      (problem === "failed" || problem === "exists") &&
+      error instanceof Error &&
+      error.message
         ? error.message
         : null;
     if (!this.#isServerStorage) {
@@ -579,6 +732,7 @@ export class DiagramStorageController {
       this.isConflictDialogOpen = true;
       this.#autosaveTimer.cancel();
     } else if (this.canAutosave) {
+      this.followAutosaveSetting();
       this.#autosaveTimer.retryLater();
     }
     return problem;
@@ -792,20 +946,33 @@ export class DiagramStorageController {
   }
 
   /**
-   * Applies the Diagram settings dialog: the name and the line notation, as one undo step. Does
-   * nothing when neither changed.
+   * Applies the Diagram settings dialog as one undo step: the name, the line notation and, in
+   * server mode, autosave (`autosave_seconds`, null when off; DM-05.6). Does nothing when none
+   * changed. Autosave follows the new setting at once.
    */
-  async updateSettings(diagramName: string, relationshipStyle: RelationshipStyle): Promise<void> {
+  async updateSettings(
+    diagramName: string,
+    relationshipStyle: RelationshipStyle,
+    autosaveSeconds: number | null = this.autosaveSeconds,
+  ): Promise<void> {
     const trimmedName = diagramName.trim();
     const operations: Operation[] = [];
     if (trimmedName !== "" && trimmedName !== this.diagramName) {
       operations.push({ op: "diagram.update", set: { name: trimmedName } });
     }
+    const settingsChanges: SettingsChanges = {};
     if (relationshipStyle !== this.relationshipStyle) {
-      operations.push({ op: "settings.update", set: { relationship_style: relationshipStyle } });
+      settingsChanges.relationship_style = relationshipStyle;
+    }
+    if (this.#isServerStorage && autosaveSeconds !== this.autosaveSeconds) {
+      settingsChanges.autosave_seconds = autosaveSeconds;
+    }
+    if (Object.keys(settingsChanges).length > 0) {
+      operations.push({ op: "settings.update", set: settingsChanges });
     }
     if (operations.length > 0) {
       await this.#session.apply(messages.diagramSettings.settingsLabel, operations);
+      this.followAutosaveSetting();
     }
   }
 

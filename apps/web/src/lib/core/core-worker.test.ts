@@ -4,7 +4,7 @@
 import { describe, expect, test } from "vitest";
 
 import { conformanceChecks, runConformance } from "@dbtablesketch/core-protocol/conformance";
-import newerBlogFile from "../../../../../packages/file-format/fixtures/newer/blog-version-6.dbts.json?raw";
+import newerBlogFile from "../../../../../packages/file-format/fixtures/newer/blog-version-7.dbts.json?raw";
 
 import { CoreClient, CoreRequestError } from "./core-client";
 import { workerTransport } from "./worker-transport";

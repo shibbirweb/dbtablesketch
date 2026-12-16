@@ -2,15 +2,18 @@
 // the real binary. A conflict needs one diagram open in two browsers (two browser contexts, since
 // two tabs of one browser open the second read-only, PG-08.6); a failed save is a route that
 // aborts the save request (no answer) or answers 500.
-import type { Page, Response, Route } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import {
+  failSaves,
+  isOnlineShopSave,
   onlineShopId,
   openOnlineShop,
   openOnlineShopFromServer,
   pageInAnotherBrowser,
   renameDiagram,
   storeOnlineShop,
+  stopFailingSaves,
   storedDiagram,
 } from "./diagram-steps";
 import { expect, test } from "./server-fixture";
@@ -21,33 +24,6 @@ const offlineReason =
 const serverErrorMessage = "The database is busy.";
 /** Longer than autosave's quiet wait (one second, PG-17.1), for a check that nothing was sent. */
 const longerThanAutosaveMilliseconds = 2500;
-/** The online shop's own address; its saves add `?base_revision=`. */
-function isOnlineShopAddress(url: URL): boolean {
-  return url.pathname === `/api/diagrams/${onlineShopId}`;
-}
-
-/** Fails the online shop's saves (PUT) with `failSave`; any other request goes through. */
-async function failSaves(page: Page, failSave: (route: Route) => Promise<void>): Promise<void> {
-  await page.route(isOnlineShopAddress, async (route) => {
-    if (route.request().method() === "PUT") {
-      await failSave(route);
-      return;
-    }
-    await route.continue();
-  });
-}
-
-/** Lets the online shop's saves through again. */
-async function stopFailingSaves(page: Page): Promise<void> {
-  await page.unroute(isOnlineShopAddress);
-}
-
-function isOnlineShopSave(response: Response): boolean {
-  return (
-    response.request().method() === "PUT" &&
-    response.url().includes(`/api/diagrams/${onlineShopId}?`)
-  );
-}
 
 /**
  * The online shop open in two browsers at revision 1; the first renames it to "Corner shop" and

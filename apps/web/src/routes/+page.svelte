@@ -24,7 +24,11 @@
   import { appChannel, appVersion, isServerMode, sourceCodeUrl } from "#lib/app-info.ts";
   import AppLogo from "#lib/components/app-logo.svelte";
   import { startCoreWorker } from "#lib/core";
-  import { createNewDiagram } from "#lib/features/diagrams/create-new-diagram.ts";
+  import {
+    createNewDiagram,
+    createServerDiagram,
+    createServerDiagramFromFile,
+  } from "#lib/features/diagrams/create-new-diagram.ts";
   import DeleteDiagramDialog from "#lib/features/diagrams/delete-diagram-dialog.svelte";
   import { provideDiagramListState } from "#lib/features/diagrams/diagram-list-state.svelte.ts";
   import {
@@ -34,6 +38,10 @@
   } from "#lib/features/diagrams/driver-link.ts";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
   import FirstVisitDialog from "#lib/features/diagrams/first-visit-dialog.svelte";
+  import LaunchpadDialog, {
+    type DiagramStart,
+    type LaunchpadChoice,
+  } from "#lib/features/diagrams/launchpad-dialog.svelte";
   import {
     diagramToReopen,
     forgetLastDiagram,
@@ -46,8 +54,10 @@
   import NewDiagramDialog from "#lib/features/diagrams/new-diagram-dialog.svelte";
   import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
+  import { usePendingImportHandOff } from "#lib/features/diagrams/pending-imports.ts";
   import PreferencesDialog from "#lib/features/diagrams/preferences-dialog.svelte";
   import RenameDiagramDialog from "#lib/features/diagrams/rename-diagram-dialog.svelte";
+  import { describeStorageProblem } from "#lib/features/diagrams/save-places.ts";
   import ReplaceFileDialog from "#lib/features/diagrams/replace-file-dialog.svelte";
   import SampleDiagramCard from "#lib/features/diagrams/sample-diagram-card.svelte";
   import { sampleDiagrams } from "#lib/features/diagrams/sample-diagrams.ts";
@@ -61,21 +71,30 @@
   import { messages } from "#lib/i18n/en.ts";
   import { CoreSession } from "#lib/state/core-session.svelte.ts";
   import { hasFileNamed, type OpenedFile } from "#lib/storage/file-storage.ts";
+  import { ServerStorage } from "#lib/storage/server-storage.ts";
   import { storageProblemOf, type DiagramSummary } from "#lib/storage/storage-adapter.ts";
   import { useAppStorage } from "#lib/storage/storage-context.ts";
 
   const storage = useAppStorage();
   const handOff = useOpenedFileHandOff();
+  const pendingImports = usePendingImportHandOff();
   const diagramList = provideDiagramListState(storage.diagrams, storage.fileLinks);
 
   let now = $state(new Date());
   let diagramToRename = $state<DiagramSummary | null>(null);
   let diagramToDelete = $state<DiagramSummary | null>(null);
   let isNewDiagramOpen = $state(false);
+  /** The launchpad's start and file when a file was dropped on the page (DM-07.5). */
+  let launchpadStart = $state<{ start: DiagramStart; file: OpenedFile | null }>({
+    start: "empty",
+    file: null,
+  });
 
   /** Where new diagrams are saved (PG-11.4, D6 of the saving plan), remembered in this browser. */
   const savingPreferences = new SavingPreferences();
-  let isFirstVisitOpen = $state(savingPreferences.shouldAskOnFirstVisit);
+  // Server mode never asks where new diagrams are saved: the server is the only place (D2 of the
+  // server-saving plan).
+  let isFirstVisitOpen = $state(!isServerMode && savingPreferences.shouldAskOnFirstVisit);
   let isPreferencesOpen = $state(false);
 
   // PG-08.9: entering the app at the list reopens the diagram open last; the logo and File > Close
@@ -107,7 +126,7 @@
     address.searchParams.delete(newDiagramSearchParameter);
     // eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address, already resolved
     replaceState(address, page.state);
-    isNewDiagramOpen = true;
+    openLaunchpad();
   }
 
   async function startDiagramFromDriverLink(driverLink: DriverLink) {
@@ -119,12 +138,34 @@
     if (!driverLink.isKnown) {
       toast.info(messages.driverLink.unknownDriver(driverLink.driver));
     }
+    if (isServerMode) {
+      await startServerDiagramFromDriverLink(driverLink.dialect);
+      return;
+    }
     // "This device" needs a folder window, which needs a click: a link saves it for later.
     const place = newDiagramPlace() === "device" ? "later" : newDiagramPlace();
     await saveNewDiagram(
       { diagramName: messages.newDiagramDialog.defaultName, dialect: driverLink.dialect, place },
       { replaceState: true },
     );
+  }
+
+  /** Server mode: a driver link creates the diagram on the server with the default name. */
+  async function startServerDiagramFromDriverLink(dialect: Dialect) {
+    try {
+      const diagramId = await createServerDiagram({
+        diagramName: messages.newDiagramDialog.defaultName,
+        dialect,
+        startSession,
+        storage: storage.diagrams,
+        now: currentTimeIso,
+      });
+      await goto(resolve("/d/[id]", { id: diagramId }), { replaceState: true });
+    } catch (error) {
+      toast.error(messages.newDiagramDialog.notCreated, {
+        description: (error as Error).message,
+      });
+    }
   }
 
   async function reopenLastDiagram() {
@@ -241,6 +282,57 @@
     }
   }
 
+  /**
+   * Server mode's Create (DM-07.2 to DM-07.4, DM-07.6): Empty and Import SQL create the empty
+   * diagram on the server, Import SQL leaving the Import dialog (with a dropped file) for the
+   * editor; Open a file creates the file's document as it is. Then the editor opens. A failure
+   * answers its reason, which the launchpad shows with the values kept.
+   */
+  async function createOnServer(choice: LaunchpadChoice): Promise<string | null> {
+    let diagramId: string;
+    try {
+      // Server mode's storage is always ServerStorage (createServerAppStorage).
+      diagramId =
+        choice.start === "open_file" && choice.file && storage.diagrams instanceof ServerStorage
+          ? await createServerDiagramFromFile({ file: choice.file, storage: storage.diagrams })
+          : await createServerDiagram({
+              diagramName: choice.diagramName,
+              dialect: choice.dialect,
+              startSession,
+              storage: storage.diagrams,
+              now: currentTimeIso,
+            });
+    } catch (error) {
+      return (error as Error).message;
+    }
+    if (choice.start === "import_sql") {
+      pendingImports.put(diagramId, { file: choice.file });
+    }
+    isNewDiagramOpen = false;
+    await goto(resolve("/d/[id]", { id: diagramId }));
+    return null;
+  }
+
+  /** Opens the launchpad with Empty, as the New diagram button and `?new` do. */
+  function openLaunchpad() {
+    launchpadStart = { start: "empty", file: null };
+    isNewDiagramOpen = true;
+  }
+
+  /**
+   * Server mode's drop (DM-07.5): an SQL file opens the launchpad with Import SQL and the file,
+   * which then waits in the editor's Import dialog; any other file with Open a file and the file,
+   * which the launchpad checks.
+   */
+  function openLaunchpadWithFile(file: OpenedFile | null) {
+    if (!file) {
+      return;
+    }
+    const isSqlFile = file.name.toLowerCase().endsWith(".sql");
+    launchpadStart = { start: isSqlFile ? "import_sql" : "open_file", file };
+    isNewDiagramOpen = true;
+  }
+
   /** Opens a chosen or dropped file; a file dropped with Shift held opens in a new tab (PG-09.10). */
   function openFile(file: OpenedFile | null, { isShiftHeld } = { isShiftHeld: false }) {
     void openFileInEditor(file, {
@@ -306,9 +398,12 @@
         href={sourceCodeUrl}
         rel="external noopener">{messages.sourceCode}</a
       >
-      <Button variant="ghost" size="sm" onclick={() => (isPreferencesOpen = true)}>
-        <SettingsIcon aria-hidden="true" />{messages.preferences.open}
-      </Button>
+      {#if !isServerMode}
+        <!-- Preferences holds static mode's save places and autosave only (D5 of the server-saving plan). -->
+        <Button variant="ghost" size="sm" onclick={() => (isPreferencesOpen = true)}>
+          <SettingsIcon aria-hidden="true" />{messages.preferences.open}
+        </Button>
+      {/if}
       {#if isServerMode}
         <!-- The server build's account and instance settings (SV-05.1). -->
         <Button variant="ghost" size="sm" href={resolve("/settings")}>
@@ -338,10 +433,12 @@
       <div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 class="text-3xl font-semibold tracking-tight">{messages.yourDiagrams}</h1>
-          <p class="mt-2 text-muted-foreground">{messages.diagramsStoredLocally}</p>
+          <p class="mt-2 text-muted-foreground">
+            {isServerMode ? messages.diagramsStoredOnServer : messages.diagramsStoredLocally}
+          </p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <Button onclick={() => (isNewDiagramOpen = true)}>
+          <Button onclick={openLaunchpad}>
             <PlusIcon aria-hidden="true" />{messages.newDiagram}
           </Button>
           <Button variant="outline" onclick={chooseFileToOpen}>
@@ -352,7 +449,7 @@
       <p class="mt-3 font-mono text-xs text-muted-foreground sm:text-right">
         {messages.dropFileHint}
       </p>
-      {#if storage.persistence.isRefused}
+      {#if !isServerMode && storage.persistence.isRefused}
         <p class="mt-2 text-sm text-muted-foreground" role="note" data-storage-note>
           {messages.storageNote}
         </p>
@@ -372,14 +469,18 @@
             <div>
               <p class="font-medium">{messages.listProblemTitle}</p>
               <p class="mt-1 text-sm text-muted-foreground">
-                {messages.storageProblems[diagramList.problem ?? "failed"]}
+                {describeStorageProblem(diagramList.problem ?? "failed", isServerMode)}
               </p>
             </div>
           </div>
         {:else if diagramList.diagrams.length === 0}
           <div class="rounded-lg border border-dashed bg-card/60 p-6 text-center">
-            <p class="font-medium">{messages.noDiagramsYet}</p>
-            <p class="mt-1 text-sm text-muted-foreground">{messages.noDiagramsHint}</p>
+            <p class="font-medium">
+              {isServerMode ? messages.noDiagramsOnServerYet : messages.noDiagramsYet}
+            </p>
+            <p class="mt-1 text-sm text-muted-foreground">
+              {isServerMode ? messages.noDiagramsOnServerHint : messages.noDiagramsHint}
+            </p>
           </div>
         {:else}
           <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={messages.yourDiagrams}>
@@ -422,14 +523,25 @@
   </footer>
 </div>
 
-<FileDropTarget onFile={openFile} />
+<FileDropTarget onFile={isServerMode ? openLaunchpadWithFile : openFile} />
 
-<NewDiagramDialog
-  isOpen={isNewDiagramOpen}
-  onClose={() => (isNewDiagramOpen = false)}
-  onCreate={createDiagram}
-  newDiagramPlace={newDiagramPlace()}
-/>
+{#if isServerMode}
+  <!-- The launchpad (DM-07): the server is the only place, so it asks how to start instead. -->
+  <LaunchpadDialog
+    isOpen={isNewDiagramOpen}
+    onClose={() => (isNewDiagramOpen = false)}
+    onCreate={createOnServer}
+    initialStart={launchpadStart.start}
+    initialFile={launchpadStart.file}
+  />
+{:else}
+  <NewDiagramDialog
+    isOpen={isNewDiagramOpen}
+    onClose={() => (isNewDiagramOpen = false)}
+    onCreate={createDiagram}
+    newDiagramPlace={newDiagramPlace()}
+  />
+{/if}
 <RenameDiagramDialog
   diagram={diagramToRename}
   onClose={() => (diagramToRename = null)}
@@ -442,20 +554,22 @@
   onReplace={() => void replaceWithNewDiagram()}
   onCancel={() => (replaceQuestion = null)}
 />
-<FirstVisitDialog
-  isOpen={isFirstVisitOpen}
-  canWriteFiles={storage.files.canChooseFolders}
-  onAnswer={(answer) => {
-    savingPreferences.answerFirstVisit(answer);
-    isFirstVisitOpen = false;
-  }}
-/>
-<PreferencesDialog
-  isOpen={isPreferencesOpen}
-  onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
-  preferences={savingPreferences}
-  canWriteFiles={storage.files.canChooseFolders}
-/>
+{#if !isServerMode}
+  <FirstVisitDialog
+    isOpen={isFirstVisitOpen}
+    canWriteFiles={storage.files.canChooseFolders}
+    onAnswer={(answer) => {
+      savingPreferences.answerFirstVisit(answer);
+      isFirstVisitOpen = false;
+    }}
+  />
+  <PreferencesDialog
+    isOpen={isPreferencesOpen}
+    onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
+    preferences={savingPreferences}
+    canWriteFiles={storage.files.canChooseFolders}
+  />
+{/if}
 <DeleteDiagramDialog
   diagram={diagramToDelete}
   onClose={() => (diagramToDelete = null)}

@@ -18,7 +18,8 @@ pub use file_name::diagram_file_name;
 pub use read::{ReadDocument, read_document, read_document_with_upgrade_steps};
 pub use upgrade::{MissingUpgradeStep, UpgradeStep, upgrade_document, upgrade_step_problems};
 pub use upgrade_steps::{
-    FromVersion1To2, FromVersion2To3, FromVersion3To4, FromVersion4To5, SHIPPED_UPGRADE_STEPS,
+    DEFAULT_AUTOSAVE_SECONDS, FromVersion1To2, FromVersion2To3, FromVersion3To4, FromVersion4To5,
+    FromVersion5To6, SHIPPED_UPGRADE_STEPS,
 };
 pub use write::{javascript_number_text, write_compact_json, write_document};
 
@@ -26,7 +27,7 @@ pub use write::{javascript_number_text, write_compact_json, write_document};
 pub const FORMAT_NAME: &str = "dbtablesketch";
 
 /// The `format_version` this crate reads and writes.
-pub const CURRENT_FORMAT_VERSION: u32 = 5;
+pub const CURRENT_FORMAT_VERSION: u32 = 6;
 
 /// The extension of saved files; any extension opens, files are recognised by `format`.
 pub const FILE_EXTENSION: &str = ".dbts.json";

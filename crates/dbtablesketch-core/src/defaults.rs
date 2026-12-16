@@ -38,7 +38,8 @@ pub fn default_settings(dialect: Dialect) -> Settings {
         default_table_color: "auto".to_string(),
         default_column_type: default_column_type(dialect),
         comments_collapsed: false,
-        autosave_seconds: None,
+        // Autosave on, at least every 20 seconds while editing goes on (DM-03.4).
+        autosave_seconds: Some(20.0),
         // Crow's foot, as the design preview draws every line (owner, 2026-12-02).
         relationship_style: RelationshipStyle::CrowsFoot,
     }

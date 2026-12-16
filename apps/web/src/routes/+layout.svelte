@@ -9,6 +9,7 @@
   import { prefetchAppCodeWhenIdle } from "#lib/app-prefetch.ts";
   import { isServerMode } from "#lib/app-info.ts";
   import { provideOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
+  import { providePendingImportHandOff } from "#lib/features/diagrams/pending-imports.ts";
   import {
     createBrowserAppStorage,
     createServerAppStorage,
@@ -20,6 +21,7 @@
   // Static mode keeps diagrams in this browser (D10); server mode on the server (SV-06.9).
   provideAppStorage(isServerMode ? createServerAppStorage() : createBrowserAppStorage());
   provideOpenedFileHandOff();
+  providePendingImportHandOff();
   // Loads the code the app fetches on demand once the first page is idle (PG-10.2).
   onMount(prefetchAppCodeWhenIdle);
 </script>

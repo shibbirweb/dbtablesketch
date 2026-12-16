@@ -2,16 +2,20 @@
 // on the server through the API, opened in the editor, renamed, and read back through the API.
 import { readFileSync } from "node:fs";
 
-import type { Browser, Page } from "@playwright/test";
+import type { Browser, Page, Response, Route } from "@playwright/test";
 
 import { answeredStorageState } from "../e2e/first-visit-answered";
 import { admin, setUpThroughApi } from "./account-steps";
 import { expect } from "./server-fixture";
 
+/**
+ * The design preview's online shop with autosave on at 20 seconds, as a new diagram has it
+ * (DM-03.4): the preview's file keeps `autosave_seconds: null`, which is autosave off.
+ */
 export const onlineShopText = readFileSync(
   new URL("../design-parity/fixtures/online-shop.dbts.json", import.meta.url),
   "utf8",
-);
+).replace('"autosave_seconds": null', '"autosave_seconds": 20');
 export const onlineShopId = (JSON.parse(onlineShopText) as { id: string }).id;
 
 /** Sets the server up, signs the page in and stores the online shop at revision 1. */
@@ -68,9 +72,57 @@ export async function renameDiagram(page: Page, diagramName: string): Promise<vo
   await expect(page.getByTestId("editor-title")).toHaveText(diagramName);
 }
 
+/** File > Diagram settings, Autosave unchecked and Apply: only Save saves from now on. */
+export async function turnAutosaveOff(page: Page): Promise<void> {
+  await page
+    .getByRole("navigation", { name: "Menu" })
+    .getByRole("button", { name: "File" })
+    .click();
+  await page.getByRole("menuitem", { name: "Diagram settings" }).click();
+  const dialog = page.getByRole("dialog", { name: "Diagram settings" });
+  const autosave = dialog.getByRole("checkbox", { name: "Autosave" });
+  await expect(autosave).toBeChecked();
+  await autosave.uncheck();
+  await dialog.getByRole("button", { name: "Apply" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+/** The online shop's own address; its saves add `?base_revision=`. */
+export function isOnlineShopAddress(url: URL): boolean {
+  return url.pathname === `/api/diagrams/${onlineShopId}`;
+}
+
+/** A save (PUT) of the online shop, answered. */
+export function isOnlineShopSave(response: Response): boolean {
+  return (
+    response.request().method() === "PUT" &&
+    response.url().includes(`/api/diagrams/${onlineShopId}?`)
+  );
+}
+
+/** Fails the online shop's saves (PUT) with `failSave`; any other request goes through. */
+export async function failSaves(
+  page: Page,
+  failSave: (route: Route) => Promise<void>,
+): Promise<void> {
+  await page.route(isOnlineShopAddress, async (route) => {
+    if (route.request().method() === "PUT") {
+      await failSave(route);
+      return;
+    }
+    await route.continue();
+  });
+}
+
+/** Lets the online shop's saves through again. */
+export async function stopFailingSaves(page: Page): Promise<void> {
+  await page.unroute(isOnlineShopAddress);
+}
+
 /** The parts of a stored document the server diagram tests read. */
 export type StoredDocument = {
   name: string;
+  settings: { autosave_seconds: number | null };
   schema: { tables: { id: string; name: string; columns: { id: string; name: string }[] }[] };
   layout: { tables: Record<string, { x: number; y: number }> };
 };

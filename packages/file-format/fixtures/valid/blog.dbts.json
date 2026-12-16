@@ -1,6 +1,6 @@
 {
   "format": "dbtablesketch",
-  "format_version": 5,
+  "format_version": 6,
   "id": "01a2291d-7571-713d-9fe5-38a9bf9a473e",
   "name": "Blog",
   "description": "",
@@ -13,7 +13,7 @@
       "array_dims": 0
     },
     "comments_collapsed": false,
-    "autosave_seconds": null,
+    "autosave_seconds": 20,
     "relationship_style": "labels"
   },
   "schema": {

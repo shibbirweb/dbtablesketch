@@ -15,9 +15,19 @@
     onStay: () => void;
     onLeave: () => void;
     onSaveAndLeave: () => void;
+    /** Server mode (D2 of the server-saving plan): the words name this server, not the browser. */
+    isOnServer?: boolean;
   };
 
-  let { isOpen, diagramName, canSave, onStay, onLeave, onSaveAndLeave }: Props = $props();
+  let {
+    isOpen,
+    diagramName,
+    canSave,
+    onStay,
+    onLeave,
+    onSaveAndLeave,
+    isOnServer = false,
+  }: Props = $props();
   const labels = messages.leaveDialog;
 </script>
 
@@ -33,7 +43,7 @@
     <Dialog.Header>
       <Dialog.Title>{labels.title}</Dialog.Title>
       <Dialog.Description class="text-sm text-muted-foreground">
-        {labels.description(diagramName)}
+        {isOnServer ? labels.descriptionOnServer(diagramName) : labels.description(diagramName)}
       </Dialog.Description>
     </Dialog.Header>
     <Dialog.Footer>

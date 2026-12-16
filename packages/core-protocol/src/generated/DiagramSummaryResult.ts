@@ -23,6 +23,11 @@ dialect: Dialect,
  */
 relationship_style: RelationshipStyle, 
 /**
+ * The most an autosave waits in server mode while editing goes on, in seconds; `null` is
+ * autosave off (DM-03.4), so the editor follows a change at once (DM-05.6).
+ */
+autosave_seconds: number | null, 
+/**
  * Whether the diagram is read only (a file from a newer format_version).
  */
 read_only: boolean, 
