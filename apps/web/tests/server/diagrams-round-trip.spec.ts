@@ -6,7 +6,7 @@
 // server (server-fixture.ts).
 import type { Page } from "@playwright/test";
 
-import { card, header, tableCount } from "../e2e/canvas-behavior-pages";
+import { card, emptyCanvasPoint, header, tableCount } from "../e2e/canvas-behavior-pages";
 import { nodePosition, tableNode } from "../e2e/canvas-diagrams";
 import {
   onlineShopId,
@@ -78,10 +78,15 @@ async function renameOrdersNote(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
-/** Adds a table with T in the middle of the view and names it. */
+/**
+ * Adds a table with T in the middle of the view and names it. A click on empty canvas first takes
+ * the focus out of the Tables list (Tab left it in the column's type field), as T is a canvas key.
+ */
 async function addNamedTable(page: Page): Promise<void> {
   await page.keyboard.press("Escape");
-  await page.locator("body").press("t");
+  const spot = await emptyCanvasPoint(page);
+  await page.mouse.click(spot.x, spot.y);
+  await page.keyboard.press("t");
   const nameField = page.getByRole("textbox", { name: "Name", exact: true });
   await expect(nameField).toBeFocused();
   await nameField.fill(addedTableName);
