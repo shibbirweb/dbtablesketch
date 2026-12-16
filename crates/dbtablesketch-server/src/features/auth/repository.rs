@@ -59,4 +59,12 @@ pub trait SessionRepository: Send + Sync {
 
     /// Deletes every session of the user (SV-04.9).
     async fn delete_user_sessions(&self, user_id: &str) -> Result<(), AppError>;
+
+    /// Deletes every session of the user but the one with this token hash, after a password
+    /// change (AC-01.6).
+    async fn delete_other_user_sessions(
+        &self,
+        user_id: &str,
+        kept_token_hash: &str,
+    ) -> Result<(), AppError>;
 }

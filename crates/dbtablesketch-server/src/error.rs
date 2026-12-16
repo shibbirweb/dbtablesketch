@@ -17,7 +17,12 @@
 //!   instance admin changing the instance settings (SV-05.2).
 //! - `cross_origin` (403): an unsafe API request (`POST`, `PUT`, `PATCH`, `DELETE`) came from
 //!   another site (SV-04.13).
+//! - `sign_up_closed` (403): sign-up while the instance admin has it off (SV-05.6).
 //! - `setup_token_invalid` (403): setup without the server's setup token (SV-03.6).
+//! - `email_taken` (409): an account with this email exists, compared without case (AC-01.3,
+//!   AC-01.5).
+//! - `wrong_password` (422): the account page's `current_password` is missing or wrong; the
+//!   answer adds `fields` with `current_password` under the same code (AC-01.5, AC-01.6).
 //! - `setup_required` (409): no user exists yet, so every API path but health and setup waits for
 //!   setup (SV-03.1).
 //! - `already_set_up` (409): the instance already has its first user (SV-03.4, SV-03.5).
@@ -48,6 +53,12 @@ use serde_json::{Map, Value, json};
 
 /// The message an unexpected failure answers with; its cause goes to the log only.
 pub const INTERNAL_ERROR_MESSAGE: &str = "Something went wrong on the server.";
+
+/// The code of a missing or wrong current password on the account page (AC-01.5, AC-01.6).
+pub const WRONG_PASSWORD_CODE: &str = "wrong_password";
+
+/// What a missing or wrong current password answers.
+const WRONG_PASSWORD_MESSAGE: &str = "Your current password is missing or wrong.";
 
 /// One field that breaks its rule, in an `invalid_fields` answer.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -92,10 +103,14 @@ pub enum AppError {
     /// Sign-up while the instance admin has it off: 403, code `sign_up_closed` (SV-05.6).
     #[error("sign-up closed")]
     SignUpClosed,
-    /// Sign-up with the email of an existing account, compared without case: 409, code
-    /// `email_taken` (AC-01.3).
+    /// Sign-up, or an account's new email, with the email of another account, compared without
+    /// case: 409, code `email_taken` (AC-01.3, AC-01.5).
     #[error("email taken")]
     EmailTaken,
+    /// The account page's current password is missing or wrong: 422, code `wrong_password`, with
+    /// the field `current_password` (AC-01.5, AC-01.6).
+    #[error("wrong password")]
+    WrongPassword,
     /// Setup without the server's setup token, or with a wrong one: 403, code
     /// `setup_token_invalid`.
     #[error("setup token invalid")]
@@ -168,6 +183,7 @@ impl AppError {
             Self::CrossOrigin => "cross_origin",
             Self::SignUpClosed => "sign_up_closed",
             Self::EmailTaken => "email_taken",
+            Self::WrongPassword => WRONG_PASSWORD_CODE,
             Self::SetupTokenInvalid => "setup_token_invalid",
             Self::SetupRequired => "setup_required",
             Self::AlreadySetUp => "already_set_up",
@@ -188,9 +204,10 @@ impl AppError {
         match self {
             Self::NotFound { .. } => StatusCode::NOT_FOUND,
             Self::InvalidJson => StatusCode::BAD_REQUEST,
-            Self::InvalidFields(_) | Self::InvalidDocument | Self::FormatTooNew => {
-                StatusCode::UNPROCESSABLE_ENTITY
-            }
+            Self::InvalidFields(_)
+            | Self::WrongPassword
+            | Self::InvalidDocument
+            | Self::FormatTooNew => StatusCode::UNPROCESSABLE_ENTITY,
             Self::InvalidCredentials | Self::Unauthenticated => StatusCode::UNAUTHORIZED,
             Self::Forbidden | Self::CrossOrigin | Self::SignUpClosed | Self::SetupTokenInvalid => {
                 StatusCode::FORBIDDEN
@@ -222,6 +239,7 @@ impl AppError {
                 "Sign-up is closed on this instance. Ask its admin for an account."
             }
             Self::EmailTaken => "An account with this email already exists.",
+            Self::WrongPassword => WRONG_PASSWORD_MESSAGE,
             Self::SetupTokenInvalid => "The setup token is missing or wrong.",
             Self::SetupRequired => "Set up this server first.",
             Self::AlreadySetUp => "This server is already set up.",
@@ -246,7 +264,20 @@ impl IntoResponse for AppError {
         let mut error = Map::new();
         error.insert("code".to_owned(), json!(self.code()));
         error.insert("message".to_owned(), json!(self.public_message()));
-        if let Self::InvalidFields(field_errors) = &self {
+        let wrong_password_fields;
+        let field_errors = match &self {
+            Self::InvalidFields(field_errors) => Some(field_errors),
+            Self::WrongPassword => {
+                wrong_password_fields = vec![FieldError {
+                    field: Cow::Borrowed("current_password"),
+                    code: WRONG_PASSWORD_CODE,
+                    message: WRONG_PASSWORD_MESSAGE,
+                }];
+                Some(&wrong_password_fields)
+            }
+            _ => None,
+        };
+        if let Some(field_errors) = field_errors {
             let fields: Map<String, Value> = field_errors
                 .iter()
                 .map(|field_error| {

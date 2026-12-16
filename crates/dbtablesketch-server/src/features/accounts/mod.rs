@@ -1,7 +1,14 @@
-//! The people who use the instance: the users repository and the rules for a user's fields.
+//! The people who use the instance: the users repository, the rules for a user's fields and the
+//! signed-in user's own account (AC-01.5 to AC-01.7).
 
+pub mod account_service;
+pub mod dto;
+mod handlers;
 pub mod repository;
 pub mod reset_password;
+mod routes;
+
+pub use routes::account_routes;
 
 use std::borrow::Cow;
 

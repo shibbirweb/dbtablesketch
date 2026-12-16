@@ -12,16 +12,29 @@ use axum::middleware::Next;
 use axum::response::Response;
 
 use super::cookie::{SESSION_COOKIE_NAME, SessionCookies, session_token_from_headers};
-use super::session_service::SessionService;
+use super::session_service::{SessionService, session_token_hash};
 use crate::error::AppError;
 use crate::features::accounts::repository::User;
 
 /// The user whose session cookie came with the request. A handler that takes it answers 401
 /// `unauthenticated` when the cookie is missing, unknown or expired.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct CurrentUser {
     /// The signed-in user.
     pub user: User,
+    /// The hash of this request's session token, so a password change keeps this session and
+    /// ends the others (AC-01.6).
+    pub session_token_hash: String,
+}
+
+/// Shows the user only: the session's token hash stays out of every log line.
+impl std::fmt::Debug for CurrentUser {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("CurrentUser")
+            .field("user", &self.user)
+            .finish_non_exhaustive()
+    }
 }
 
 impl<State> FromRequestParts<State> for CurrentUser
@@ -43,7 +56,10 @@ where
         {
             renewed_cookie.store(SessionCookies::from_ref(state).set(&token));
         }
-        Ok(Self { user: session.user })
+        Ok(Self {
+            user: session.user,
+            session_token_hash: session_token_hash(&token),
+        })
     }
 }
 

@@ -10,11 +10,14 @@ use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use time::OffsetDateTime;
 
 use super::{
-    DatabaseError, DiagramListRow, migration_error, read_time, sort_newest_first, stored_time,
+    DatabaseError, DiagramListRow, is_unique_violation, migration_error, read_time,
+    sort_newest_first, stored_time,
 };
 use crate::config::Settings;
 use crate::error::AppError;
-use crate::features::accounts::repository::{NewUser, User, UserRepository, UserWithPasswordHash};
+use crate::features::accounts::repository::{
+    NewUser, ProfileUpdate, User, UserRepository, UserWithPasswordHash,
+};
 use crate::features::auth::repository::{NewSession, SessionRepository, SetupState, StoredSession};
 use crate::features::diagrams::repository::{
     CreateOutcome, DiagramChange, DiagramListEntry, DiagramListFields, DiagramRepository,
@@ -241,6 +244,62 @@ impl UserRepository for SqliteDatabase {
         ))
     }
 
+    async fn find_with_password_hash(
+        &self,
+        user_id: &str,
+    ) -> Result<Option<UserWithPasswordHash>, AppError> {
+        let row = sqlx::query_as::<_, (String, String, String, String, String)>(
+            "SELECT id, name, email, role, password_hash FROM users WHERE id = ?",
+        )
+        .bind(user_id)
+        .fetch_optional(&self.readers)
+        .await
+        .map_err(AppError::internal)?;
+        Ok(row.map(
+            |(id, name, email, role, password_hash)| UserWithPasswordHash {
+                user: User {
+                    id,
+                    name,
+                    email,
+                    role,
+                },
+                password_hash,
+            },
+        ))
+    }
+
+    async fn update_profile(
+        &self,
+        user_id: &str,
+        name: &str,
+        email: &str,
+        updated_at: OffsetDateTime,
+    ) -> Result<ProfileUpdate, AppError> {
+        // The unique index on the email refuses another user's email inside this statement, so
+        // two changes at the same time cannot both store it (AC-01.5).
+        let updated = sqlx::query_as::<_, (String, String, String, String)>(
+            "UPDATE users SET name = ?, email = ?, updated_at = ? WHERE id = ? \
+             RETURNING id, name, email, role",
+        )
+        .bind(name)
+        .bind(email)
+        .bind(stored_time(updated_at)?)
+        .bind(user_id)
+        .fetch_optional(&self.writer)
+        .await;
+        match updated {
+            Ok(Some((id, name, email, role))) => Ok(ProfileUpdate::Updated(User {
+                id,
+                name,
+                email,
+                role,
+            })),
+            Ok(None) => Ok(ProfileUpdate::NotFound),
+            Err(error) if is_unique_violation(&error) => Ok(ProfileUpdate::EmailTaken),
+            Err(error) => Err(AppError::internal(error)),
+        }
+    }
+
     async fn set_password_hash(
         &self,
         user_id: &str,
@@ -333,6 +392,20 @@ impl SessionRepository for SqliteDatabase {
     async fn delete_user_sessions(&self, user_id: &str) -> Result<(), AppError> {
         sqlx::query("DELETE FROM sessions WHERE user_id = ?")
             .bind(user_id)
+            .execute(&self.writer)
+            .await
+            .map_err(AppError::internal)?;
+        Ok(())
+    }
+
+    async fn delete_other_user_sessions(
+        &self,
+        user_id: &str,
+        kept_token_hash: &str,
+    ) -> Result<(), AppError> {
+        sqlx::query("DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?")
+            .bind(user_id)
+            .bind(kept_token_hash)
             .execute(&self.writer)
             .await
             .map_err(AppError::internal)?;

@@ -15,7 +15,7 @@ use async_trait::async_trait;
 use dbtablesketch_server::assets::EmbeddedFolder;
 use dbtablesketch_server::error::AppError;
 use dbtablesketch_server::features::accounts::repository::{
-    NewUser, User, UserRepository, UserWithPasswordHash,
+    NewUser, ProfileUpdate, User, UserRepository, UserWithPasswordHash,
 };
 use dbtablesketch_server::features::auth::clock::Clock;
 use dbtablesketch_server::features::auth::cookie::SESSION_COOKIE_NAME;
@@ -208,6 +208,46 @@ impl UserRepository for FakeUserRepository {
             }))
     }
 
+    async fn find_with_password_hash(
+        &self,
+        user_id: &str,
+    ) -> Result<Option<UserWithPasswordHash>, AppError> {
+        let users = self.users.lock().expect("the users lock is not poisoned");
+        Ok(users
+            .iter()
+            .find(|(user, _)| user.id == user_id)
+            .map(|(user, password_hash)| UserWithPasswordHash {
+                user: user.clone(),
+                password_hash: password_hash.clone(),
+            }))
+    }
+
+    async fn update_profile(
+        &self,
+        user_id: &str,
+        name: &str,
+        email: &str,
+        _updated_at: OffsetDateTime,
+    ) -> Result<ProfileUpdate, AppError> {
+        let mut users = self.users.lock().expect("the users lock is not poisoned");
+        if users
+            .iter()
+            .any(|(user, _)| user.id != user_id && user.email.eq_ignore_ascii_case(email))
+        {
+            return Ok(ProfileUpdate::EmailTaken);
+        }
+        Ok(
+            match users.iter_mut().find(|(user, _)| user.id == user_id) {
+                Some((user, _)) => {
+                    user.name = name.to_owned();
+                    user.email = email.to_owned();
+                    ProfileUpdate::Updated(user.clone())
+                }
+                None => ProfileUpdate::NotFound,
+            },
+        )
+    }
+
     async fn set_password_hash(
         &self,
         user_id: &str,
@@ -348,6 +388,14 @@ impl SessionRepository for SignedInSessionRepository {
     }
 
     async fn delete_user_sessions(&self, _user_id: &str) -> Result<(), AppError> {
+        Ok(())
+    }
+
+    async fn delete_other_user_sessions(
+        &self,
+        _user_id: &str,
+        _kept_token_hash: &str,
+    ) -> Result<(), AppError> {
         Ok(())
     }
 }

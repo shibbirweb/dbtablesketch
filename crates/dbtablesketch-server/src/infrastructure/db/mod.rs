@@ -113,6 +113,13 @@ fn stored_time(time: OffsetDateTime) -> Result<String, AppError> {
     time.format(&Rfc3339).map_err(AppError::internal)
 }
 
+/// Whether a statement failed on a unique index, such as another user's email (AC-01.5). Both
+/// drivers read their database's own code: PostgreSQL's `23505`, SQLite's
+/// `SQLITE_CONSTRAINT_UNIQUE`.
+fn is_unique_violation(error: &sqlx::Error) -> bool {
+    matches!(error, sqlx::Error::Database(database_error) if database_error.is_unique_violation())
+}
+
 /// A time read back from its RFC 3339 text.
 fn read_time(text: &str) -> Result<OffsetDateTime, AppError> {
     OffsetDateTime::parse(text, &Rfc3339).map_err(AppError::internal)

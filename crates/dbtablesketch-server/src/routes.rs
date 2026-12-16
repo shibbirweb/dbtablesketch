@@ -11,6 +11,7 @@ use axum::routing::get;
 
 use crate::assets::{AppFile, INDEX_FILE, cache_control_for, content_type_for};
 use crate::error::AppError;
+use crate::features::accounts::account_routes;
 use crate::features::auth::auth_routes;
 use crate::features::auth::current_user::{CurrentUser, send_renewed_session_cookie};
 use crate::features::auth::guards::{
@@ -56,6 +57,7 @@ pub fn api_routes(state: &AppState) -> Router<AppState> {
     let routes = Router::new()
         .merge(health_routes())
         .merge(auth_routes())
+        .merge(account_routes())
         .merge(diagram_routes())
         .merge(instance_routes());
     #[cfg(debug_assertions)]

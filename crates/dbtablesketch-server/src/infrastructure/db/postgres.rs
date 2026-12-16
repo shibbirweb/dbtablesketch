@@ -11,11 +11,13 @@ use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use time::OffsetDateTime;
 
 use super::{
-    DatabaseError, DiagramListRow, PostgresUrl, migration_error, read_time,
+    DatabaseError, DiagramListRow, PostgresUrl, is_unique_violation, migration_error, read_time,
     redacted_database_address, sort_newest_first, stored_time,
 };
 use crate::error::AppError;
-use crate::features::accounts::repository::{NewUser, User, UserRepository, UserWithPasswordHash};
+use crate::features::accounts::repository::{
+    NewUser, ProfileUpdate, User, UserRepository, UserWithPasswordHash,
+};
 use crate::features::auth::repository::{NewSession, SessionRepository, SetupState, StoredSession};
 use crate::features::diagrams::repository::{
     CreateOutcome, DiagramChange, DiagramListEntry, DiagramListFields, DiagramRepository,
@@ -232,6 +234,62 @@ impl UserRepository for PostgresDatabase {
         ))
     }
 
+    async fn find_with_password_hash(
+        &self,
+        user_id: &str,
+    ) -> Result<Option<UserWithPasswordHash>, AppError> {
+        let row = sqlx::query_as::<_, (String, String, String, String, String)>(
+            "SELECT id, name, email, role, password_hash FROM users WHERE id = $1",
+        )
+        .bind(user_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        Ok(row.map(
+            |(id, name, email, role, password_hash)| UserWithPasswordHash {
+                user: User {
+                    id,
+                    name,
+                    email,
+                    role,
+                },
+                password_hash,
+            },
+        ))
+    }
+
+    async fn update_profile(
+        &self,
+        user_id: &str,
+        name: &str,
+        email: &str,
+        updated_at: OffsetDateTime,
+    ) -> Result<ProfileUpdate, AppError> {
+        // The unique index on the email refuses another user's email inside this statement, so
+        // two changes at the same time cannot both store it (AC-01.5).
+        let updated = sqlx::query_as::<_, (String, String, String, String)>(
+            "UPDATE users SET name = $1, email = $2, updated_at = $3 WHERE id = $4 \
+             RETURNING id, name, email, role",
+        )
+        .bind(name)
+        .bind(email)
+        .bind(stored_time(updated_at)?)
+        .bind(user_id)
+        .fetch_optional(&self.pool)
+        .await;
+        match updated {
+            Ok(Some((id, name, email, role))) => Ok(ProfileUpdate::Updated(User {
+                id,
+                name,
+                email,
+                role,
+            })),
+            Ok(None) => Ok(ProfileUpdate::NotFound),
+            Err(error) if is_unique_violation(&error) => Ok(ProfileUpdate::EmailTaken),
+            Err(error) => Err(AppError::internal(error)),
+        }
+    }
+
     async fn set_password_hash(
         &self,
         user_id: &str,
@@ -324,6 +382,20 @@ impl SessionRepository for PostgresDatabase {
     async fn delete_user_sessions(&self, user_id: &str) -> Result<(), AppError> {
         sqlx::query("DELETE FROM sessions WHERE user_id = $1")
             .bind(user_id)
+            .execute(&self.pool)
+            .await
+            .map_err(AppError::internal)?;
+        Ok(())
+    }
+
+    async fn delete_other_user_sessions(
+        &self,
+        user_id: &str,
+        kept_token_hash: &str,
+    ) -> Result<(), AppError> {
+        sqlx::query("DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2")
+            .bind(user_id)
+            .bind(kept_token_hash)
             .execute(&self.pool)
             .await
             .map_err(AppError::internal)?;

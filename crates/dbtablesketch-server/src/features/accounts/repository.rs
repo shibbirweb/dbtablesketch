@@ -49,6 +49,17 @@ pub struct UserWithPasswordHash {
     pub password_hash: String,
 }
 
+/// What [`UserRepository::update_profile`] did.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ProfileUpdate {
+    /// The name and email are stored; the user as it is now.
+    Updated(User),
+    /// Another user has this email, compared without case; nothing changed (AC-01.5).
+    EmailTaken,
+    /// No user has this id.
+    NotFound,
+}
+
 /// Where users are stored.
 #[async_trait]
 pub trait UserRepository: Send + Sync {
@@ -62,6 +73,23 @@ pub trait UserRepository: Send + Sync {
 
     /// The user with this email address, compared without case after trimming.
     async fn find_by_email(&self, email: &str) -> Result<Option<UserWithPasswordHash>, AppError>;
+
+    /// The user with this id and the hash its password is checked against (AC-01.5, AC-01.6).
+    async fn find_with_password_hash(
+        &self,
+        user_id: &str,
+    ) -> Result<Option<UserWithPasswordHash>, AppError>;
+
+    /// Stores the user's name and email and moves its `updated_at` on, in one statement, so
+    /// another user's email, compared without case, is refused by the unique index even when two
+    /// changes run at the same time (AC-01.5).
+    async fn update_profile(
+        &self,
+        user_id: &str,
+        name: &str,
+        email: &str,
+        updated_at: OffsetDateTime,
+    ) -> Result<ProfileUpdate, AppError>;
 
     /// Stores a new password hash for the user and moves its `updated_at` on; `false` when no
     /// user has this id.
