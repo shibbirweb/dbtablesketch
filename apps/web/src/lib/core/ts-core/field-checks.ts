@@ -19,6 +19,9 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 
 export const isText: FieldCheck = (value) => typeof value === "string";
 export const isNonEmptyText: FieldCheck = (value) => typeof value === "string" && value.length > 0;
+/** Text that is not empty after trimming spaces (DM-08.3: a diagram needs a name). */
+export const isNonBlankText: FieldCheck = (value) =>
+  typeof value === "string" && value.trim().length > 0;
 export const isBoolean: FieldCheck = (value) => typeof value === "boolean";
 export const isFiniteNumber: FieldCheck = (value) =>
   typeof value === "number" && Number.isFinite(value);
@@ -135,7 +138,7 @@ export const isRecords: FieldCheck = (value) =>
   listOf(listOf(isRecordValue))(value.rows);
 
 export const diagramFieldChecks: FieldChecks = {
-  name: isText,
+  name: isNonBlankText,
   description: isText,
 };
 

@@ -276,6 +276,103 @@ describe("ServerStorage", () => {
     expect(storage.revisionOf(blogId)).toBeNull();
   });
 
+  test("DM-01.1 listDashboard maps every list field for the dashboard's cards in one request", async () => {
+    const { requests, storage } = fakeFetch([
+      jsonResponse(200, [
+        {
+          id: blogId,
+          name: "Blog",
+          description: "Posts and comments",
+          dialect: "postgresql",
+          revision: 3,
+          table_count: 3,
+          created_at: "2026-12-15T09:00:00Z",
+          updated_at: "2026-12-16T10:00:00Z",
+          thumbnail_revision: 2,
+          is_favorite: true,
+        },
+      ]),
+    ]);
+
+    expect(await storage.listDashboard()).toEqual([
+      {
+        id: blogId,
+        name: "Blog",
+        description: "Posts and comments",
+        dialect: "postgresql",
+        tableCount: 3,
+        editedAt: "2026-12-16T10:00:00Z",
+        createdAt: "2026-12-15T09:00:00Z",
+        thumbnailRevision: 2,
+        isFavorite: true,
+      },
+    ]);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({ method: "GET", path: "/api/diagrams" });
+  });
+
+  test("listDashboard reads missing or wrong-typed fields as empty", async () => {
+    const { storage } = fakeFetch([
+      jsonResponse(200, [
+        {
+          id: blogId,
+          name: "Blog",
+          description: 7,
+          dialect: "mysql",
+          table_count: 0,
+          updated_at: "2026-12-16T10:00:00Z",
+          thumbnail_revision: "2",
+          is_favorite: "yes",
+        },
+      ]),
+    ]);
+
+    expect(await storage.listDashboard()).toEqual([
+      {
+        id: blogId,
+        name: "Blog",
+        description: "",
+        dialect: "mysql",
+        tableCount: 0,
+        editedAt: "2026-12-16T10:00:00Z",
+        createdAt: "2026-12-16T10:00:00Z",
+        thumbnailRevision: null,
+        isFavorite: false,
+      },
+    ]);
+  });
+
+  test("listDashboard fails with the unexpected answer when the list is not an array", async () => {
+    const { storage } = fakeFetch([jsonResponse(200, { diagrams: [] })]);
+
+    const error = await rejection(storage.listDashboard());
+
+    expect(error).toMatchObject({ problem: "failed", message: "Odd answer." });
+  });
+
+  test("DM-10.1 setFavorite sends PUT to star and DELETE to unstar", async () => {
+    const { requests, storage } = fakeFetch([
+      new Response(null, { status: 204 }),
+      new Response(null, { status: 204 }),
+    ]);
+
+    await storage.setFavorite(blogId, true);
+    await storage.setFavorite(blogId, false);
+
+    expect(requests.map(({ method, path }) => ({ method, path }))).toEqual([
+      { method: "PUT", path: `/api/diagrams/${blogId}/favorite` },
+      { method: "DELETE", path: `/api/diagrams/${blogId}/favorite` },
+    ]);
+  });
+
+  test("setFavorite on another user's diagram is the not_found problem", async () => {
+    const { storage } = fakeFetch([errorResponse(404, "not_found", "No such diagram.")]);
+
+    const error = await rejection(storage.setFavorite(blogId, true));
+
+    expect(error.problem).toBe("not_found");
+  });
+
   test("rename loads the document, saves it renamed with the loaded revision", async () => {
     const { requests, storage } = fakeFetch([diagramResponse(6), savedResponse(200, 7)]);
 

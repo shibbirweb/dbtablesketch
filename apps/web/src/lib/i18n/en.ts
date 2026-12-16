@@ -1435,4 +1435,9 @@ export const messages = {
     unreachable: "Could not reach the server. Check your connection and try again.",
     unexpectedAnswer: "The server gave an unexpected answer. Try again in a moment.",
   },
+  /** The server dashboard (DM-01, DM-11). */
+  dashboard: {
+    /** A card's edited or created time under a minute ago (DM-11.2). */
+    justNow: "just now",
+  },
 };

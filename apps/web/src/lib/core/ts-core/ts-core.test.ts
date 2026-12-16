@@ -81,6 +81,33 @@ describe("TypeScript core, in process", () => {
     client.close();
   });
 
+  test("DM-08.3 diagram.update refuses a name that is empty after trimming spaces and keeps the name", async () => {
+    const client = startInProcessCore();
+    await client.request("open", { bytes: encodeDocument(blogDiagram()) });
+    for (const blankName of ["", "   ", "\t\n "]) {
+      const failure = await client
+        .request("apply", {
+          label: "Rename",
+          merge_key: null,
+          ops: [{ op: "diagram.update", set: { name: blankName } }],
+        })
+        .catch((error: unknown) => error);
+      expect(failure).toBeInstanceOf(CoreRequestError);
+      expect((failure as CoreRequestError).code).toBe("invalid_op");
+      expect((failure as CoreRequestError).details).toMatchObject({ field: "name" });
+    }
+    const { bytes } = await client.request("serialize", { format: "dbtablesketch" });
+    expect(JSON.parse(new TextDecoder().decode(bytes)).name).toBe(blogDiagram().name);
+    await client.request("apply", {
+      label: "Rename",
+      merge_key: null,
+      ops: [{ op: "diagram.update", set: { name: "  Shop  " } }],
+    });
+    const renamed = await client.request("serialize", { format: "dbtablesketch" });
+    expect(JSON.parse(new TextDecoder().decode(renamed.bytes)).name).toBe("  Shop  ");
+    client.close();
+  });
+
   test("DB-14.2 dialect.change is a capability; a pair with no conversion is refused", async () => {
     const client = startInProcessCore();
     await client.request("open", { bytes: encodeDocument(blogDiagram()) });

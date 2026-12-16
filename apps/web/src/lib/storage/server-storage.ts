@@ -17,6 +17,27 @@ type DiagramListItem = {
   dialect: DiagramSummary["dialect"];
   table_count: number;
   updated_at: string;
+  description?: unknown;
+  created_at?: unknown;
+  thumbnail_revision?: unknown;
+  is_favorite?: unknown;
+};
+
+/** One diagram on the server dashboard (DM-01.1, DM-11.1): the list's fields for its card. */
+export type DashboardDiagram = {
+  id: string;
+  name: string;
+  description: string;
+  dialect: DiagramSummary["dialect"];
+  tableCount: number;
+  /** When the diagram was last saved, as an ISO 8601 date and time. */
+  editedAt: string;
+  /** When the diagram was first saved on the server, as an ISO 8601 date and time. */
+  createdAt: string;
+  /** The revision of its thumbnail (SV-06.13), or null when it has none. */
+  thumbnailRevision: number | null;
+  /** Whether the signed-in user starred it (DM-10.1). */
+  isFavorite: boolean;
 };
 
 /** `GET /api/diagrams/{id}`: the document as JSON inside the envelope (D9). */
@@ -63,6 +84,20 @@ export class ServerStorage implements StorageAdapter {
     }
     // The server lists the newest first (decision D6).
     return items.map((item) => summaryOf(item as DiagramListItem));
+  }
+
+  /** The signed-in user's diagrams with every field the dashboard's cards show, in one request. */
+  async listDashboard(): Promise<DashboardDiagram[]> {
+    const items = await this.#request<unknown>("GET", diagramsPath);
+    if (!Array.isArray(items)) {
+      throw this.#unexpectedAnswer();
+    }
+    return items.map((item) => dashboardDiagramOf(item as DiagramListItem));
+  }
+
+  /** Stars or unstars a diagram for the signed-in user (DM-10.1); both are idempotent. */
+  async setFavorite(diagramId: string, isFavorite: boolean): Promise<void> {
+    await this.#request<unknown>(isFavorite ? "PUT" : "DELETE", favoritePath(diagramId));
   }
 
   async load(diagramId: string): Promise<ArrayBuffer> {
@@ -199,6 +234,29 @@ export class ServerStorage implements StorageAdapter {
 
 function diagramPath(diagramId: string): string {
   return `${diagramsPath}/${encodeURIComponent(diagramId)}`;
+}
+
+function favoritePath(diagramId: string): string {
+  return `${diagramPath(diagramId)}/favorite`;
+}
+
+/** The dashboard's fields; a field that is missing or of the wrong type reads as empty. */
+function dashboardDiagramOf(item: DiagramListItem): DashboardDiagram {
+  const { thumbnail_revision } = item;
+  return {
+    id: item.id,
+    name: item.name,
+    description: typeof item.description === "string" ? item.description : "",
+    dialect: item.dialect,
+    tableCount: item.table_count,
+    editedAt: item.updated_at,
+    createdAt: typeof item.created_at === "string" ? item.created_at : item.updated_at,
+    thumbnailRevision:
+      typeof thumbnail_revision === "number" && Number.isInteger(thumbnail_revision)
+        ? thumbnail_revision
+        : null,
+    isFavorite: item.is_favorite === true,
+  };
 }
 
 function summaryOf(item: DiagramListItem): DiagramSummary {

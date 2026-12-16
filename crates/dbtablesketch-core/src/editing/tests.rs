@@ -904,3 +904,24 @@ fn a_paste_makes_new_ids_joins_schemas_by_name_and_places_the_copies_at_the_posi
     ]));
     assert_eq!(error_of(&refused)["code"], json!("invalid_op"));
 }
+
+// AC: DM-08.3
+#[test]
+fn diagram_update_refuses_a_name_that_is_empty_after_trimming_spaces() {
+    let mut session = EditingSession::new();
+    let before = session.document();
+    for blank_name in ["", "   ", "\t\n ", "\u{feff} "] {
+        let response = session.apply(json!([
+            { "op": "diagram.update", "set": { "name": blank_name } },
+        ]));
+        let error = error_of(&response);
+        assert_eq!(error["code"], json!("invalid_op"));
+        assert_eq!(error["details"]["field"], json!("name"));
+        assert_eq!(session.document(), before);
+    }
+    let renamed = session.apply(json!([
+        { "op": "diagram.update", "set": { "name": "  Shop  " } },
+    ]));
+    assert_eq!(renamed["ok"], json!(true), "{renamed}");
+    assert_eq!(session.document()["name"], json!("  Shop  "));
+}
