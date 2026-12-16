@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/server-storage` (the only feature worktree) | 2026-12-16 |
 | Branch | `feat/server-storage` from `origin/develop` at `9ea0e53`; each part pulls it first | 2026-12-16 |
 | Commits | `<type>:[#268] summary` | 2026-12-16 |
-| Pull request | opened with the plan commit (draft; part 7 marks it ready) | 2026-12-16 |
+| Pull request | #747 (draft; part 7 marks it ready) | 2026-12-16 |
 | CI | every part | 2026-12-16 |
 | Issues | #268 (SV-06, the feature); part sub-issues #740 to #746 (label `part`) | 2026-12-16 |
 | Criteria | SV-06.1 to SV-06.14 and SV-07.6 (tests name them; the adviser ticks them at the fold) | 2026-12-16 |
