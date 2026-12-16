@@ -82,6 +82,19 @@ export class ServerStorage implements StorageAdapter {
   }
 
   /**
+   * Creates the diagram with `POST` even when this tab already holds its id (DM-07.4: a file
+   * opened from the launchpad never replaces a diagram on the server); an id the server holds
+   * answers the `exists` problem.
+   */
+  async create(diagramId: string, bytes: ArrayBuffer): Promise<void> {
+    const answer = await this.#request<SavedAnswer>("POST", diagramsPath, bytes);
+    if (!isSavedAnswer(answer)) {
+      throw this.#unexpectedAnswer();
+    }
+    this.#revisions.set(diagramId, answer.revision);
+  }
+
+  /**
    * Loads the document, changes its name and saves it with the revision it loaded (decision D15).
    * Only the static diagram list renames through the port; the server's list comes with DM-01.
    */

@@ -71,6 +71,7 @@
   import { messages } from "#lib/i18n/en.ts";
   import { CoreSession } from "#lib/state/core-session.svelte.ts";
   import { hasFileNamed, type OpenedFile } from "#lib/storage/file-storage.ts";
+  import { ServerStorage } from "#lib/storage/server-storage.ts";
   import { storageProblemOf, type DiagramSummary } from "#lib/storage/storage-adapter.ts";
   import { useAppStorage } from "#lib/storage/storage-context.ts";
 
@@ -290,13 +291,10 @@
   async function createOnServer(choice: LaunchpadChoice): Promise<string | null> {
     let diagramId: string;
     try {
+      // Server mode's storage is always ServerStorage (createServerAppStorage).
       diagramId =
-        choice.start === "open_file" && choice.file
-          ? await createServerDiagramFromFile({
-              file: choice.file,
-              storage: storage.diagrams,
-              now: currentTimeIso,
-            })
+        choice.start === "open_file" && choice.file && storage.diagrams instanceof ServerStorage
+          ? await createServerDiagramFromFile({ file: choice.file, storage: storage.diagrams })
           : await createServerDiagram({
               diagramName: choice.diagramName,
               dialect: choice.dialect,

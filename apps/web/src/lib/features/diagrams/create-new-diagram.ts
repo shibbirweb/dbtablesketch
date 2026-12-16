@@ -11,11 +11,7 @@ import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import { describeDiagramFile } from "#lib/storage/diagram-summary.ts";
 import type { FileLinks } from "#lib/storage/file-links.ts";
 import { writeLinkedFile, type OpenedFile } from "#lib/storage/file-storage.ts";
-import {
-  StorageError,
-  type DiagramSummary,
-  type StorageAdapter,
-} from "#lib/storage/storage-adapter.ts";
+import { StorageError, type StorageAdapter } from "#lib/storage/storage-adapter.ts";
 import type { StoragePersistence } from "#lib/storage/storage-persistence.svelte.ts";
 
 import { diagramFileName } from "./save-places.ts";
@@ -119,13 +115,19 @@ export async function createServerDiagram(options: ServerDiagramOptions): Promis
   }
 }
 
+/** Creates a diagram on the server with `POST`, whatever the tab already holds (`ServerStorage`). */
+export type ServerDiagramCreator = {
+  create(diagramId: string, bytes: ArrayBuffer): Promise<void>;
+};
+
 type ServerDiagramFromFileOptions = {
   /** A `.dbts.json` file chosen or dropped on the launchpad. */
   file: OpenedFile;
-  /** The server's storage: a diagram it never loaded is created with `POST` (revision 1). */
-  storage: StorageAdapter;
-  /** The current time as ISO 8601, used as the saved time. */
-  now: () => string;
+  /**
+   * Always creates, never saves over: the port's `save` would `PUT` over a diagram this tab
+   * already created or opened (D8 of the server-saving plan).
+   */
+  storage: ServerDiagramCreator;
 };
 
 /**
@@ -139,15 +141,8 @@ export async function createServerDiagramFromFile(
   options: ServerDiagramFromFileOptions,
 ): Promise<string> {
   const described = describeDiagramFile(options.file.bytes);
-  const summary = (diagramId: string): DiagramSummary => ({
-    id: diagramId,
-    name: described.name,
-    dialect: described.dialect,
-    tableCount: described.tableCount,
-    savedAt: options.now(),
-  });
   try {
-    await options.storage.save(described.id, options.file.bytes, summary(described.id));
+    await options.storage.create(described.id, options.file.bytes);
     return described.id;
   } catch (error) {
     if (!(error instanceof StorageError) || error.problem !== "exists") {
@@ -162,6 +157,6 @@ export async function createServerDiagramFromFile(
   const diagramId = newObjectId();
   const text = writeDiagramFile({ ...read.diagram, id: diagramId });
   const bytes = new TextEncoder().encode(text).buffer as ArrayBuffer;
-  await options.storage.save(diagramId, bytes, summary(diagramId));
+  await options.storage.create(diagramId, bytes);
   return diagramId;
 }

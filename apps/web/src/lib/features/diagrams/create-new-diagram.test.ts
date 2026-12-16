@@ -21,6 +21,7 @@ import {
   createNewDiagram,
   createServerDiagram,
   createServerDiagramFromFile,
+  type ServerDiagramCreator,
 } from "./create-new-diagram.ts";
 
 const sessions: CoreSession[] = [];
@@ -228,74 +229,71 @@ function blogFile(): OpenedFile {
   };
 }
 
-/** A server stand-in that holds the ids it created and answers 409 `diagram_exists` for them. */
-function serverWithIds(existingIds: string[]) {
+/**
+ * A server stand-in that holds the ids it created, answers 409 `diagram_exists` for them, or
+ * fails each create with `failure`.
+ */
+function serverWithIds(existingIds: string[], failure: Error | null = null) {
   const ids = new Set(existingIds);
-  const saves: { diagramId: string; bytes: ArrayBuffer; summary: DiagramSummary }[] = [];
-  const storage = {
-    save: async (diagramId: string, bytes: ArrayBuffer, summary: DiagramSummary) => {
+  const creates: { diagramId: string; bytes: ArrayBuffer }[] = [];
+  const storage: ServerDiagramCreator = {
+    create: async (diagramId, bytes) => {
+      if (failure) {
+        throw failure;
+      }
       if (ids.has(diagramId)) {
         throw new StorageError("exists", "A diagram with this id already exists.");
       }
       ids.add(diagramId);
-      saves.push({ diagramId, bytes, summary });
+      creates.push({ diagramId, bytes });
     },
-  } as unknown as StorageAdapter;
-  return { saves, storage };
+  };
+  return { creates, storage };
 }
 
 describe("createServerDiagramFromFile", () => {
   test("DM-07.4 creates the file's document as it is under its id", async () => {
-    const { saves, storage } = serverWithIds([]);
+    const { creates, storage } = serverWithIds([]);
     const file = blogFile();
 
-    const diagramId = await createServerDiagramFromFile({ file, storage, now });
+    const diagramId = await createServerDiagramFromFile({ file, storage });
 
     expect(diagramId).toBe(blogDocument.id);
-    expect(saves).toHaveLength(1);
-    expect(saves[0]?.diagramId).toBe(blogDocument.id);
+    expect(creates).toHaveLength(1);
+    expect(creates[0]?.diagramId).toBe(blogDocument.id);
     // The bytes go to the server unchanged.
-    expect(saves[0]?.bytes).toBe(file.bytes);
-    expect(saves[0]?.summary).toEqual({
-      id: blogDocument.id,
-      name: blogDocument.name,
-      dialect: blogDocument.dialect,
-      tableCount: blogDocument.schema.tables.length,
-      savedAt: now(),
-    });
+    expect(creates[0]?.bytes).toBe(file.bytes);
   });
 
   test("DM-07.4 an id that exists is created again with a new id", async () => {
-    const { saves, storage } = serverWithIds([]);
+    const { creates, storage } = serverWithIds([]);
 
-    const firstId = await createServerDiagramFromFile({ file: blogFile(), storage, now });
-    const secondId = await createServerDiagramFromFile({ file: blogFile(), storage, now });
+    const firstId = await createServerDiagramFromFile({ file: blogFile(), storage });
+    const secondId = await createServerDiagramFromFile({ file: blogFile(), storage });
 
     expect(firstId).toBe(blogDocument.id);
     expect(secondId).not.toBe(firstId);
     expect(secondId).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     );
-    expect(saves.map((save) => save.diagramId)).toEqual([firstId, secondId]);
-    const copy = JSON.parse(textOf(saves[1]?.bytes ?? new ArrayBuffer(0)));
+    expect(creates.map((created) => created.diagramId)).toEqual([firstId, secondId]);
+    const copy = JSON.parse(textOf(creates[1]?.bytes ?? new ArrayBuffer(0)));
     expect(copy.id).toBe(secondId);
     expect(copy.name).toBe(blogDocument.name);
+    expect(copy.dialect).toBe(blogDocument.dialect);
     expect(copy.schema.tables).toHaveLength(blogDocument.schema.tables.length);
-    expect(saves[1]?.summary.id).toBe(secondId);
   });
 
   test("DM-07.4 a refused file passes on the server's reason and creates nothing", async () => {
     const refusal = new StorageError("failed", "The document is not valid: tables[0] has no name.");
-    const { saves, storage } = recordingStorage(refusal);
+    const { creates, storage } = serverWithIds([], refusal);
 
-    await expect(createServerDiagramFromFile({ file: blogFile(), storage, now })).rejects.toBe(
-      refusal,
-    );
-    expect(saves).toEqual([]);
+    await expect(createServerDiagramFromFile({ file: blogFile(), storage })).rejects.toBe(refusal);
+    expect(creates).toEqual([]);
   });
 
   test("DM-07.4 a file that is not a diagram says why and sends nothing", async () => {
-    const { saves, storage } = serverWithIds([]);
+    const { creates, storage } = serverWithIds([]);
     const file: OpenedFile = {
       name: "notes.dbts.json",
       bytes: new TextEncoder().encode("{ not json").buffer as ArrayBuffer,
@@ -303,9 +301,9 @@ describe("createServerDiagramFromFile", () => {
       stamp: null,
     };
 
-    await expect(createServerDiagramFromFile({ file, storage, now })).rejects.toThrow(
+    await expect(createServerDiagramFromFile({ file, storage })).rejects.toThrow(
       "The file is not valid JSON.",
     );
-    expect(saves).toEqual([]);
+    expect(creates).toEqual([]);
   });
 });
