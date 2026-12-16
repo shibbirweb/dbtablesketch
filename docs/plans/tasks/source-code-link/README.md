@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/source-code-link` (the only feature worktree) | 2026-12-17 |
 | Branch | `feat/source-code-link` from `origin/develop` at `714d337b`; each part pulls it first | 2026-12-17 |
 | Commits | `<type>:[#271] summary` | 2026-12-17 |
-| Pull request | #PR (draft; part 3 marks it ready) | 2026-12-17 |
+| Pull request | #795 (draft; part 3 marks it ready) | 2026-12-17 |
 | CI | every part | 2026-12-17 |
 | Issues | #271 (SV-09); part sub-issues #792 to #794 (label `part`) | 2026-12-17 |
 | Criteria | SV-09.1 to SV-09.3 (tests name them; the adviser ticks them at the fold) | 2026-12-17 |
