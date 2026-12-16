@@ -1,0 +1,481 @@
+// What the release workflow decides about its files (DR-05, docs/plans/08-releases.md, What each
+// channel publishes): the five server targets with their runners, each archive's name, packing an
+// archive, the SHA256SUMS text, the release-manifest.json and the check that a tag matches the
+// repository's version.
+//
+//     bun scripts/release/release-assets.ts targets
+//     bun scripts/release/release-assets.ts check-tag <tag>
+//     bun scripts/release/release-assets.ts pack <target> <binary> <out-folder> --version <version>
+//     bun scripts/release/release-assets.ts sums <folder>
+//     bun scripts/release/release-assets.ts manifest <folder> --version <version> --channel <beta|stable> --date <YYYY-MM-DD>
+//
+// `targets` prints the build matrix (`{ "include": [...] }`) and writes it as `matrix` to
+// GITHUB_OUTPUT when that is set. `check-tag` exits 1 when the tag is not `v` plus the root
+// Cargo.toml's version. `pack` writes `dbtablesketch-<version>-<target>.tar.gz` (`.zip` for
+// Windows) with the binary, LICENSE and README.md at its top and prints its path. `sums` writes
+// SHA256SUMS for every other file in the folder, so the workflow writes the manifest first.
+// `manifest` writes release-manifest.json for the five archives in the folder, checked against
+// `schemas/release-manifest.schema.json` before it is written.
+import { spawnSync } from "node:child_process";
+import {
+  appendFileSync,
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+
+import Ajv2020, { type ValidateFunction } from "ajv/dist/2020";
+import addFormats from "ajv-formats";
+
+import { parseVersion, workspaceVersion } from "../version";
+import { imageName, type ReleaseChannel, releaseChannelOf } from "./docker-tags";
+
+const repositoryRoot = join(import.meta.dir, "..", "..");
+
+// Targets
+
+export type ReleaseTarget = {
+  target: string;
+  os: "linux" | "macos" | "windows";
+  architecture: "x86_64" | "aarch64";
+  runner: string;
+  archiveFormat: "tar.gz" | "zip";
+  binaryName: string;
+};
+
+/** The five server targets (DR-05.1), each built on a runner of its own OS and architecture (D1, D4). */
+export const releaseTargets: readonly ReleaseTarget[] = [
+  {
+    target: "x86_64-unknown-linux-musl",
+    os: "linux",
+    architecture: "x86_64",
+    runner: "ubuntu-24.04",
+    archiveFormat: "tar.gz",
+    binaryName: "dbtablesketch",
+  },
+  {
+    target: "aarch64-unknown-linux-musl",
+    os: "linux",
+    architecture: "aarch64",
+    runner: "ubuntu-24.04-arm",
+    archiveFormat: "tar.gz",
+    binaryName: "dbtablesketch",
+  },
+  {
+    target: "x86_64-apple-darwin",
+    os: "macos",
+    architecture: "x86_64",
+    runner: "macos-15-intel",
+    archiveFormat: "tar.gz",
+    binaryName: "dbtablesketch",
+  },
+  {
+    target: "aarch64-apple-darwin",
+    os: "macos",
+    architecture: "aarch64",
+    runner: "macos-15",
+    archiveFormat: "tar.gz",
+    binaryName: "dbtablesketch",
+  },
+  {
+    target: "x86_64-pc-windows-msvc",
+    os: "windows",
+    architecture: "x86_64",
+    runner: "windows-2025",
+    archiveFormat: "zip",
+    binaryName: "dbtablesketch.exe",
+  },
+];
+
+/** The release target with this triple; throws for any other. */
+export function releaseTargetNamed(targetTriple: string): ReleaseTarget {
+  const releaseTarget = releaseTargets.find((candidate) => candidate.target === targetTriple);
+  if (!releaseTarget) {
+    throw new Error(
+      `"${targetTriple}" is not a release target (${releaseTargets.map((candidate) => candidate.target).join(", ")})`,
+    );
+  }
+  return releaseTarget;
+}
+
+/** `dbtablesketch-<version>-<target>.tar.gz`, or `.zip` for Windows (DR-05.1). */
+export function archiveFileName(version: string, releaseTarget: ReleaseTarget): string {
+  releaseChannelOf(version);
+  return `dbtablesketch-${version}-${releaseTarget.target}.${releaseTarget.archiveFormat}`;
+}
+
+// The tag
+
+/** Why a tag cannot be released from a repository at this version, or null when it can (DR-05.3). */
+export function tagVersionProblem(tag: string, repositoryVersion: string): string | null {
+  if (!tag.startsWith("v")) {
+    return `The tag "${tag}" does not start with "v"; release tags are v<version>.`;
+  }
+  if (parseVersion(tag) === null) {
+    return `The tag "${tag}" is not a release version (vX.Y.Z or vX.Y.Z-beta.N).`;
+  }
+  if (tag !== `v${repositoryVersion}`) {
+    return `The tag ${tag} differs from the repository's version ${repositoryVersion} (expected v${repositoryVersion}).`;
+  }
+  return null;
+}
+
+// Checksums
+
+export type ArchiveRecord = {
+  file_name: string;
+  size: number;
+  sha256: string;
+  target: string;
+  os: ReleaseTarget["os"];
+  architecture: ReleaseTarget["architecture"];
+};
+
+/** The text `sha256sum -c` reads: `<sha256>  <file name>` per file, sorted by name (DR-05.4). */
+export function sha256SumsText(files: { file_name: string; sha256: string }[]): string {
+  const sorted = [...files].sort((left, right) =>
+    left.file_name < right.file_name ? -1 : left.file_name > right.file_name ? 1 : 0,
+  );
+  return sorted.map((file) => `${file.sha256}  ${file.file_name}\n`).join("");
+}
+
+/** The SHA-256 of a file's bytes, as 64 lowercase hex characters. */
+export function sha256OfFile(filePath: string): string {
+  const hasher = new Bun.CryptoHasher("sha256");
+  hasher.update(readFileSync(filePath));
+  return hasher.digest("hex");
+}
+
+// The manifest
+
+export type ReleaseManifest = {
+  version: string;
+  channel: ReleaseChannel;
+  release_date: string;
+  docker_image: string;
+  archives: ArchiveRecord[];
+};
+
+/** The Docker image a channel's manifest names: `beta` for a beta, `latest` for a stable (SV-02.2). */
+export function dockerImageFor(channel: ReleaseChannel): string {
+  return `${imageName}:${channel === "beta" ? "beta" : "latest"}`;
+}
+
+/** The release-manifest.json content (DR-05.6, D3); throws when the channel is not the version's. */
+export function releaseManifest({
+  version,
+  channel,
+  releaseDate,
+  archives,
+}: {
+  version: string;
+  channel: ReleaseChannel;
+  releaseDate: string;
+  archives: ArchiveRecord[];
+}): ReleaseManifest {
+  const versionChannel = releaseChannelOf(version);
+  if (versionChannel !== channel) {
+    throw new Error(`${version} is a ${versionChannel} version, not ${channel}`);
+  }
+  return {
+    version,
+    channel,
+    release_date: releaseDate,
+    docker_image: dockerImageFor(channel),
+    archives,
+  };
+}
+
+let manifestValidator: ValidateFunction | null = null;
+
+function validateManifestSchema(): ValidateFunction {
+  if (manifestValidator === null) {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const schema = JSON.parse(
+      readFileSync(join(import.meta.dir, "schemas", "release-manifest.schema.json"), "utf8"),
+    ) as object;
+    manifestValidator = ajv.compile(schema);
+  }
+  return manifestValidator;
+}
+
+/** What is wrong with a manifest: its JSON schema first, then names, channel and image that disagree. */
+export function manifestProblems(manifest: unknown): string[] {
+  const validate = validateManifestSchema();
+  if (!validate(manifest)) {
+    return (validate.errors ?? []).map(
+      (error) => `${error.instancePath || "/"} ${error.message ?? "is invalid"}`,
+    );
+  }
+  const checked = manifest as ReleaseManifest;
+  const problems: string[] = [];
+  const versionChannel = releaseChannelOf(checked.version);
+  if (checked.channel !== versionChannel) {
+    problems.push(`/channel ${checked.channel} differs from the version's ${versionChannel}`);
+  }
+  if (checked.docker_image !== dockerImageFor(checked.channel)) {
+    problems.push(
+      `/docker_image ${checked.docker_image} is not ${dockerImageFor(checked.channel)}`,
+    );
+  }
+  for (const releaseTarget of releaseTargets) {
+    const records = checked.archives.filter((record) => record.target === releaseTarget.target);
+    if (records.length !== 1) {
+      problems.push(
+        `/archives lists ${releaseTarget.target} ${records.length} times instead of once`,
+      );
+      continue;
+    }
+    const [record] = records;
+    const expectedName = archiveFileName(checked.version, releaseTarget);
+    if (record?.file_name !== expectedName) {
+      problems.push(
+        `/archives ${releaseTarget.target} is named ${record?.file_name}, not ${expectedName}`,
+      );
+    }
+    if (record?.os !== releaseTarget.os || record.architecture !== releaseTarget.architecture) {
+      problems.push(
+        `/archives ${releaseTarget.target} says ${record?.os} ${record?.architecture}, not ${releaseTarget.os} ${releaseTarget.architecture}`,
+      );
+    }
+  }
+  return problems;
+}
+
+// Packing
+
+/** The command that packs the staged entries into an archive of the target's format. */
+export function archiveCommand({
+  archiveFormat,
+  archivePath,
+  stagingFolder,
+  entryNames,
+  platform,
+}: {
+  archiveFormat: ReleaseTarget["archiveFormat"];
+  archivePath: string;
+  stagingFolder: string;
+  entryNames: string[];
+  platform: NodeJS.Platform;
+}): { command: string; args: string[] } {
+  if (archiveFormat === "tar.gz") {
+    return { command: "tar", args: ["-czf", archivePath, "-C", stagingFolder, ...entryNames] };
+  }
+  // A zip comes from bsdtar, which picks the format from the name with -a: Windows' own
+  // tar.exe (not the GNU tar of Git Bash, which writes no zip) and macOS' tar.
+  const command =
+    platform === "win32"
+      ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe")
+      : "tar";
+  return { command, args: ["-a", "-c", "-f", archivePath, "-C", stagingFolder, ...entryNames] };
+}
+
+/** Packs the binary, LICENSE and README.md into the target's archive in the out folder; returns its path. */
+export function packArchive({
+  releaseTarget,
+  binaryPath,
+  outFolder,
+  version,
+  licensePath = join(repositoryRoot, "LICENSE"),
+  readmePath = join(repositoryRoot, "README.md"),
+}: {
+  releaseTarget: ReleaseTarget;
+  binaryPath: string;
+  outFolder: string;
+  version: string;
+  licensePath?: string;
+  readmePath?: string;
+}): string {
+  const archivePath = resolve(outFolder, archiveFileName(version, releaseTarget));
+  const stagingFolder = mkdtempSync(join(tmpdir(), "dbtablesketch-pack-"));
+  try {
+    const stagedBinary = join(stagingFolder, releaseTarget.binaryName);
+    copyFileSync(binaryPath, stagedBinary);
+    if (releaseTarget.os !== "windows") {
+      chmodSync(stagedBinary, 0o755);
+    }
+    copyFileSync(licensePath, join(stagingFolder, "LICENSE"));
+    copyFileSync(readmePath, join(stagingFolder, "README.md"));
+    mkdirSync(outFolder, { recursive: true });
+    rmSync(archivePath, { force: true });
+    const { command, args } = archiveCommand({
+      archiveFormat: releaseTarget.archiveFormat,
+      archivePath,
+      stagingFolder,
+      entryNames: [releaseTarget.binaryName, "LICENSE", "README.md"],
+      platform: process.platform,
+    });
+    // COPYFILE_DISABLE keeps macOS' tar from adding ._ metadata entries.
+    const result = spawnSync(command, args, {
+      encoding: "utf8",
+      env: { ...process.env, COPYFILE_DISABLE: "1" },
+    });
+    if (result.status !== 0) {
+      throw new Error(
+        `${command} ${args.join(" ")} failed: ${result.stderr || result.error?.message}`,
+      );
+    }
+    return archivePath;
+  } finally {
+    rmSync(stagingFolder, { recursive: true, force: true });
+  }
+}
+
+// Files in a release folder
+
+export const sumsFileName = "SHA256SUMS";
+export const manifestFileName = "release-manifest.json";
+
+/** Writes SHA256SUMS for every other file in the folder; returns its path. */
+export function writeSha256Sums(folder: string): string {
+  const files = readdirSync(folder)
+    .filter((name) => name !== sumsFileName && statSync(join(folder, name)).isFile())
+    .map((name) => ({ file_name: name, sha256: sha256OfFile(join(folder, name)) }));
+  if (files.length === 0) {
+    throw new Error(`${folder} has no file to list in ${sumsFileName}`);
+  }
+  const sumsPath = join(folder, sumsFileName);
+  writeFileSync(sumsPath, sha256SumsText(files));
+  return sumsPath;
+}
+
+/** The archive records of the five targets' archives in the folder; throws when one is missing. */
+export function archiveRecordsIn(folder: string, version: string): ArchiveRecord[] {
+  return releaseTargets.map((releaseTarget) => {
+    const fileName = archiveFileName(version, releaseTarget);
+    const filePath = join(folder, fileName);
+    if (!existsSync(filePath)) {
+      throw new Error(`${folder} has no ${fileName}`);
+    }
+    return {
+      target: releaseTarget.target,
+      os: releaseTarget.os,
+      architecture: releaseTarget.architecture,
+      file_name: fileName,
+      size: statSync(filePath).size,
+      sha256: sha256OfFile(filePath),
+    };
+  });
+}
+
+/** Writes release-manifest.json for the folder's archives once it passes its checks; returns its path. */
+export function writeReleaseManifest({
+  folder,
+  version,
+  channel,
+  releaseDate,
+}: {
+  folder: string;
+  version: string;
+  channel: ReleaseChannel;
+  releaseDate: string;
+}): string {
+  const manifest = releaseManifest({
+    version,
+    channel,
+    releaseDate,
+    archives: archiveRecordsIn(folder, version),
+  });
+  const problems = manifestProblems(manifest);
+  if (problems.length > 0) {
+    throw new Error(`The manifest fails its checks:\n${problems.join("\n")}`);
+  }
+  const manifestPath = join(folder, manifestFileName);
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  return manifestPath;
+}
+
+// Command line
+
+function requiredOption(value: string | undefined, name: string): string {
+  if (value === undefined || value === "") {
+    throw new Error(`Give --${name}.`);
+  }
+  return value;
+}
+
+function parseChannel(value: string | undefined): ReleaseChannel {
+  if (value !== "beta" && value !== "stable") {
+    throw new Error(`Give --channel beta or --channel stable, not "${value ?? ""}".`);
+  }
+  return value;
+}
+
+const usage = [
+  "Usage: bun scripts/release/release-assets.ts",
+  "  targets",
+  "  check-tag <tag>",
+  "  pack <target> <binary> <out-folder> --version <version>",
+  "  sums <folder>",
+  "  manifest <folder> --version <version> --channel <beta|stable> --date <YYYY-MM-DD>",
+].join("\n");
+
+if (import.meta.main) {
+  const { values, positionals } = parseArgs({
+    args: Bun.argv.slice(2),
+    allowPositionals: true,
+    options: {
+      version: { type: "string" },
+      channel: { type: "string" },
+      date: { type: "string" },
+    },
+  });
+  const [command, ...rest] = positionals;
+  try {
+    if (command === "targets") {
+      const matrix = JSON.stringify({ include: releaseTargets });
+      console.log(matrix);
+      const outputPath = process.env.GITHUB_OUTPUT;
+      if (outputPath) {
+        appendFileSync(outputPath, `matrix=${matrix}\n`);
+      }
+    } else if (command === "check-tag" && rest.length === 1) {
+      const repositoryVersion = workspaceVersion(
+        readFileSync(join(repositoryRoot, "Cargo.toml"), "utf8"),
+      );
+      const problem = tagVersionProblem(rest[0] ?? "", repositoryVersion);
+      if (problem !== null) {
+        throw new Error(problem);
+      }
+      console.log(`The tag ${rest[0]} matches the repository's version ${repositoryVersion}.`);
+    } else if (command === "pack" && rest.length === 3) {
+      const [targetTriple = "", binaryPath = "", outFolder = ""] = rest;
+      console.log(
+        packArchive({
+          releaseTarget: releaseTargetNamed(targetTriple),
+          binaryPath,
+          outFolder,
+          version: requiredOption(values.version, "version"),
+        }),
+      );
+    } else if (command === "sums" && rest.length === 1) {
+      console.log(writeSha256Sums(rest[0] ?? ""));
+    } else if (command === "manifest" && rest.length === 1) {
+      console.log(
+        writeReleaseManifest({
+          folder: rest[0] ?? "",
+          version: requiredOption(values.version, "version"),
+          channel: parseChannel(values.channel),
+          releaseDate: requiredOption(values.date, "date"),
+        }),
+      );
+    } else {
+      console.error(usage);
+      process.exit(2);
+    }
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  }
+}

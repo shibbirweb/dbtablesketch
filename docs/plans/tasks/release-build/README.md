@@ -69,7 +69,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-17.
-- [ ] Part 1 Release assets script (DR-05.1, DR-05.3, DR-05.4, DR-05.6)
+- [x] Part 1 Release assets script (DR-05.1, DR-05.3, DR-05.4, DR-05.6), 2026-12-17.
 - [ ] Part 2 Build and smoke test (DR-05.1, DR-05.2, DR-05.3, DR-05.9)
 - [ ] Part 3 Publish and verify (DR-05.4, DR-05.5, DR-05.6, DR-05.8, DR-05.9)
 - [ ] Part 4 Publish workflows and ready (DR-05.7, DR-05.8)
@@ -79,11 +79,18 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D1 (2026-12-17, adviser): every target builds natively on a runner of its own OS and architecture, and the same job packs and smoke-tests it (no cross-compiling, no `cross` or zig toolchain): Linux `x86_64` on `ubuntu-24.04` and `aarch64` on `ubuntu-24.04-arm`, both `musl` with `musl-tools`; macOS `aarch64` on `macos-15` and `x86_64` on an Intel macOS runner (part 1 checks the current label in GitHub's runner list and records it); Windows on `windows-2025`. Reason: DR-05.2 wants each archive tested on its own OS and architecture, and the server's `ring` needs a C toolchain for its target, which a native runner already has.
 - D2 (2026-12-17, adviser): the app (`build:server`) and the WASM modules are built once in a first job and passed to the five build jobs as an artifact, so every binary embeds the same app.
 - D3 (2026-12-17, adviser): the manifest's keys are snake case (`version`, `channel`, `release_date`, `docker_image`, `archives[]` with `target`, `os`, `architecture`, `file_name`, `size`, `sha256`), as the repository's other wire formats; the schema lives beside the script and is checked with `ajv` (already a dependency).
+- D4 (2026-12-17, part 1): the runner labels, checked in GitHub's hosted runner list (docs.github.com, Standard GitHub-hosted runners for public repositories) on 2026-12-17: Intel macOS is `macos-15-intel` (also `macos-26-intel`), Linux ARM is `ubuntu-24.04-arm`. The five runners are `ubuntu-24.04`, `ubuntu-24.04-arm`, `macos-15-intel`, `macos-15` and `windows-2025`, held in `releaseTargets`.
+- D5 (2026-12-17, part 1): archives are packed with the system `tar`, no new dependency: `tar -czf` for the `.tar.gz` targets, and for the Windows `.zip` bsdtar with `-a -c -f` (Windows' own `C:\Windows\System32\tar.exe`, called by full path because Git Bash's GNU `tar` writes no zip). Each target is packed on its own runner (D1), so the zip is only made on Windows; the unit test packs a real zip only where `tar` is bsdtar (macOS), and checks the command everywhere.
 
 ## Handoff
 
-- Done: the plan.
-- Left: parts 1 to 4; part 1 next.
-- Decisions: D1 to D3.
-- Files: this folder.
+- Done: part 1. `scripts/release/release-assets.ts` with `releaseTargets` (the five targets with `target`, `os`, `architecture`, `runner`, `archiveFormat`, `binaryName`), `archiveFileName`, `tagVersionProblem`, `sha256SumsText`, `releaseManifest`, `manifestProblems` (the schema, then names, channel, image and one record per target), `archiveCommand`, `packArchive`, `writeSha256Sums`, `writeReleaseManifest`; `scripts/release/schemas/release-manifest.schema.json` (draft 2020-12, read with `ajv/dist/2020`); 10 tests in `scripts/release/release-assets.test.ts` (DR-05.1, DR-05.3, DR-05.4, DR-05.6) passing locally. No CI job added or renamed.
+- Left: parts 2 to 4; part 2 next.
+- For part 2 (the CLI, from the repository root):
+  - `bun scripts/release/release-assets.ts targets` prints `{"include":[...]}` and appends `matrix=<that json>` to `GITHUB_OUTPUT`; use `fromJSON(needs.<job>.outputs.matrix)`, keys `matrix.target`, `matrix.runner`, `matrix.os`, `matrix.architecture`, `matrix.archiveFormat`, `matrix.binaryName`.
+  - `check-tag <tag>` exits 1 with the problem unless the tag is `v` plus the root `Cargo.toml` version.
+  - `pack <target> <binary> <out-folder> --version <version>` prints the archive's absolute path; the binary is renamed to `dbtablesketch` (`dbtablesketch.exe`) inside, with `LICENSE` and `README.md`, all at the top. On Windows it calls `System32\tar.exe` itself, so any shell works.
+  - `manifest <folder> --version <v> --channel <beta|stable> --date <YYYY-MM-DD>` needs all five archives in the folder (fails naming the missing one) and writes `release-manifest.json`; then `sums <folder>` writes `SHA256SUMS` for every other file, so run `manifest` before `sums` (part 3).
+- Decisions: D4 (runner labels), D5 (packing with the system tar).
+- Files: `scripts/release/release-assets.ts`, `scripts/release/release-assets.test.ts`, `scripts/release/schemas/release-manifest.schema.json`, this README.
 - Open questions: none.
