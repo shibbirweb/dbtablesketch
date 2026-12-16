@@ -91,6 +91,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D4 (2026-12-16, adviser): the server depends on `dbtablesketch-core` with `default-features = false` (no `import`, so no sqlparser) and reads each document with `read_document`: an error is 422 `invalid_document`, a read-only result (a newer `format_version`) is 422 `format_too_new`. The list fields come from the read diagram.
 - D5 (2026-12-16, adviser): a save is one conditional statement (`UPDATE ... WHERE id = ? AND owner_user_id = ? AND revision = ?`), so two saves with the same base revision give one 200 and one 409 on both databases without a lock; when it changes no row, a read tells 404 from 409.
 - D6 (2026-12-16, part 1): `list` sorts newest first on the read times in Rust (`sort_newest_first` in `infrastructure/db/mod.rs`, the newer id first on a tie), after `ORDER BY updated_at DESC`. Times are RFC 3339 text whose fraction of a second has no fixed length (`10:00:00Z`, `10:00:00.5Z`, `10:00:00.55Z`), so the text alone does not sort in time order; a test covers it.
+- D7 (2026-12-16, adviser): `POST` and `PUT` take the document itself as the body, stored as the bytes received; `PUT` takes `base_revision` as a query parameter; `GET` answers `{"revision", "updated_at", "document"}` with the document as raw JSON text, byte for byte the stored one. A `PUT` whose document `id` is not the path's answers 422 `invalid_document`. Reason: SV-06.2's byte-for-byte round trip and SV-06.7's "a body that is not a D7 document" both read the body as the document.
 
 ## Handoff
 
