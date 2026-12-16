@@ -30,6 +30,8 @@ export const testDatabaseSource = join(
 /** The server's test files (`tests/<file>.rs`) whose tests open a real database. */
 export const databaseTestFiles = [
   "account",
+  "account_deletion",
+  "account_deletion_api",
   "binary",
   "database_choice",
   "diagram_api",

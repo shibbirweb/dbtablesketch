@@ -341,6 +341,13 @@ impl UserRepository for FakeUserRepository {
             None => false,
         })
     }
+
+    async fn delete_account(&self, user_id: &str) -> Result<bool, AppError> {
+        let mut users = self.users.lock().expect("the users lock is not poisoned");
+        let count_before = users.len();
+        users.retain(|(user, _)| user.id != user_id);
+        Ok(users.len() < count_before)
+    }
 }
 
 /// An instance settings store that keeps nothing, for the router tests over fakes: every setting

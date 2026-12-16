@@ -8,7 +8,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 
 use super::client_address::ClientAddress;
-use super::cookie::{SessionCookies, session_token_from_headers};
+use super::cookie::{SessionCookies, cleared_cookie_answer, session_token_from_headers};
 use super::current_user::CurrentUser;
 use super::dto::{SetupRequest, SetupStatusBody, SignInRequest, SignUpRequest, UserBody};
 use super::session_service::{SessionService, SignInInput, StartedSession};
@@ -146,13 +146,4 @@ fn signed_in_answer(
     let cookie = session_cookies.set(started_session.token.as_str());
     let body: UserBody = started_session.user.into();
     (status, [(SET_COOKIE, cookie)], Json(body)).into_response()
-}
-
-/// 204 with the cookie cleared.
-fn cleared_cookie_answer(session_cookies: SessionCookies) -> Response {
-    (
-        StatusCode::NO_CONTENT,
-        [(SET_COOKIE, session_cookies.clear())],
-    )
-        .into_response()
 }

@@ -3,8 +3,10 @@
   // AC-01.8): the profile (name and email; a new email needs the current password, decision D8 of
   // the instance-settings-and-accounts plan), the password (this session stays, every other one
   // ends) and the session (Sign out, and Sign out everywhere after a confirmation, both ending on
-  // /login). The user comes from the settings layout's session, which each save updates. Field
-  // errors and messages are the server's.
+  // /login) and Delete account (AC-02.1: a dialog that counts the diagrams and asks for the
+  // password and the email typed out, ending on /login; the admin sees why they cannot, AC-02.5).
+  // The user comes from the settings layout's session, which each save updates. Field errors and
+  // messages are the server's.
   import LoaderCircleIcon from "@lucide/svelte/icons/loader-circle";
   import { tick } from "svelte";
 
@@ -16,6 +18,7 @@
   import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
 
   import AccountFormField from "#lib/features/accounts/account-form-field.svelte";
+  import DeleteAccountDialog from "#lib/features/accounts/delete-account-dialog.svelte";
   import FormProblem from "#lib/features/accounts/form-problem.svelte";
   import { useSettingsSession } from "#lib/features/settings/settings-session.svelte.ts";
   import { messages } from "#lib/i18n/en.ts";
@@ -56,6 +59,9 @@
   let isSigningOut = $state(false);
   let isSignOutEverywhereDialogOpen = $state(false);
   let sessionProblem = $state<string[] | null>(null);
+
+  // The delete account section.
+  let isDeleteAccountDialogOpen = $state(false);
 
   /** The server asks for the password only for another address, not for a change of case (D8). */
   const isEmailChangeNeedingPassword = $derived(
@@ -178,6 +184,12 @@
       }
     }
     isSignOutEverywhereDialogOpen = false;
+    await goto(resolve("/login"), { replaceState: true });
+  }
+
+  /** The account is gone and its cookie cleared: /login, as after signing out (AC-02.1). */
+  async function leaveAfterDeletion() {
+    isDeleteAccountDialogOpen = false;
     await goto(resolve("/login"), { replaceState: true });
   }
 
@@ -381,7 +393,39 @@
       </div>
     </div>
   </section>
+
+  <section
+    class="rounded-lg border bg-card p-5 shadow-xs sm:p-6"
+    aria-labelledby="delete-account-heading"
+  >
+    <h2 id="delete-account-heading" class="text-lg font-semibold tracking-tight">
+      {labels.deleteAccount}
+    </h2>
+    {#if session.isAdmin}
+      <p class="mt-1 text-sm text-muted-foreground" data-testid="admin-cannot-delete-account">
+        {labels.adminCannotDeleteAccount}
+      </p>
+    {:else}
+      <p class="mt-1 text-sm text-muted-foreground">{labels.deleteAccountDescription}</p>
+      <div class="mt-6">
+        <Button
+          variant="outline"
+          class="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          onclick={() => (isDeleteAccountDialogOpen = true)}>{labels.deleteAccount}</Button
+        >
+      </div>
+    {/if}
+  </section>
 </div>
+
+{#if !session.isAdmin}
+  <DeleteAccountDialog
+    isOpen={isDeleteAccountDialogOpen}
+    email={session.user?.email ?? ""}
+    onOpenChange={(isOpen) => (isDeleteAccountDialogOpen = isOpen)}
+    onDeleted={leaveAfterDeletion}
+  />
+{/if}
 
 <Dialog.Root bind:open={isSignOutEverywhereDialogOpen}>
   <Dialog.Content>

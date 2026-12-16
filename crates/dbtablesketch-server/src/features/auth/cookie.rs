@@ -2,8 +2,9 @@
 //! its token from a request.
 
 use axum::extract::FromRef;
-use axum::http::header::COOKIE;
-use axum::http::{HeaderMap, HeaderValue};
+use axum::http::header::{COOKIE, SET_COOKIE};
+use axum::http::{HeaderMap, HeaderValue, StatusCode};
+use axum::response::{IntoResponse, Response};
 
 use super::session_service::SESSION_LIFETIME;
 use crate::state::AppState;
@@ -51,6 +52,15 @@ impl SessionCookies {
         // The token is hex and the attributes are fixed text, so the value is always valid.
         HeaderValue::from_str(&cookie).unwrap_or_else(|_| HeaderValue::from_static(""))
     }
+}
+
+/// 204 with the cookie cleared: sign-out, sign-out everywhere and a deleted account.
+pub fn cleared_cookie_answer(session_cookies: SessionCookies) -> Response {
+    (
+        StatusCode::NO_CONTENT,
+        [(SET_COOKIE, session_cookies.clear())],
+    )
+        .into_response()
 }
 
 /// The session cookie's token from the request's `Cookie` headers, `None` when there is none or
