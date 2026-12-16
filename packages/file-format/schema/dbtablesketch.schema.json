@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/shibbirweb/dbtablesketch/develop/packages/file-format/schema/dbtablesketch.schema.json",
   "title": "DBTableSketch diagram file (.dbts.json)",
-  "description": "One database diagram, format_version 5 (docs/plans/06-data-model.md). Property order is the key order of saved files.",
+  "description": "One database diagram, format_version 6 (docs/plans/06-data-model.md). Property order is the key order of saved files.",
   "type": "object",
   "properties": {
     "format": {
       "const": "dbtablesketch"
     },
     "format_version": {
-      "const": 5
+      "const": 6
     },
     "id": {
       "$ref": "#/$defs/id"
@@ -84,6 +84,7 @@
           "type": "boolean"
         },
         "autosave_seconds": {
+          "description": "The most an autosave waits while editing goes on, in seconds; null is autosave off (from format_version 6).",
           "anyOf": [
             {
               "type": "integer",

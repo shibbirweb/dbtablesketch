@@ -106,6 +106,7 @@ fn every_upgrade_fixture_is_upgraded_to_the_current_version() {
             "blog-version-2.dbts.json",
             "blog-version-3.dbts.json",
             "blog-version-4.dbts.json",
+            "blog-version-5.dbts.json",
         ]
     );
     let blog_text = fixture_text("valid", "blog.dbts.json");
@@ -122,7 +123,7 @@ fn every_upgrade_fixture_is_upgraded_to_the_current_version() {
         assert_eq!(
             read_result.warnings,
             [format!(
-                "The diagram was saved in file format version {version}; it was upgraded to version 5 and will be saved in that version."
+                "The diagram was saved in file format version {version}; it was upgraded to version {CURRENT_FORMAT_VERSION} and will be saved in that version."
             )],
             "{name}"
         );
@@ -137,7 +138,7 @@ fn every_upgrade_fixture_is_upgraded_to_the_current_version() {
 // AC: CR-03.2
 #[test]
 fn the_shipped_steps_upgrade_from_version_1_on_without_a_test_step() {
-    for version in 1..=4 {
+    for version in 1..=5 {
         let name = format!("blog-version-{version}.dbts.json");
         let read_result = read_document(&fixture_bytes("upgrade", &name))
             .unwrap_or_else(|problem| panic!("{name} reads: {problem}"));
@@ -162,6 +163,54 @@ fn the_shipped_steps_upgrade_from_version_1_on_without_a_test_step() {
             .all(|relationship_layout| relationship_layout.route.is_none()),
         "no line shaped by hand (RL-12.4)"
     );
+}
+
+// AC: DM-03.5
+#[test]
+fn a_version_5_document_upgrades_to_version_6_with_autosave_on_every_20_seconds() {
+    let version_5_text = fixture_text("upgrade", "blog-version-5.dbts.json");
+    let version_5: Value = serde_json::from_str(&version_5_text).unwrap();
+    assert_eq!(version_5["settings"]["autosave_seconds"], Value::Null);
+    let read_result = read_document(version_5_text.as_bytes())
+        .unwrap_or_else(|problem| panic!("blog-version-5 reads: {problem}"));
+    assert!(!read_result.is_read_only);
+    assert_eq!(read_result.upgraded_from, Some(5));
+    assert_eq!(read_result.diagram.format_version, 6);
+    assert_eq!(read_result.diagram.settings.autosave_seconds, Some(20.0));
+    assert_eq!(
+        read_result.warnings,
+        [
+            "The diagram was saved in file format version 5; it was upgraded to version 6 and will be saved in that version."
+        ]
+    );
+    assert_eq!(
+        write_document(&read_result.diagram),
+        fixture_text("valid", "blog.dbts.json")
+    );
+}
+
+// AC: DM-03.5
+#[test]
+fn a_version_5_document_keeps_its_autosave_interval_when_it_upgrades() {
+    let mut version_5: Value =
+        serde_json::from_str(&fixture_text("upgrade", "blog-version-5.dbts.json")).unwrap();
+    version_5["settings"]["autosave_seconds"] = json!(60);
+    let read_result = read_document(version_5.to_string().as_bytes())
+        .unwrap_or_else(|problem| panic!("version 5 with 60 seconds reads: {problem}"));
+    assert_eq!(read_result.upgraded_from, Some(5));
+    assert_eq!(read_result.diagram.settings.autosave_seconds, Some(60.0));
+}
+
+// AC: DM-03.5
+#[test]
+fn a_version_6_documents_null_autosave_stays_null_autosave_off() {
+    let empty_text = fixture_text("valid", "empty.dbts.json");
+    let read_result = read_document(empty_text.as_bytes())
+        .unwrap_or_else(|problem| panic!("empty reads: {problem}"));
+    assert_eq!(read_result.upgraded_from, None);
+    assert_eq!(read_result.diagram.format_version, 6);
+    assert_eq!(read_result.diagram.settings.autosave_seconds, None);
+    assert_eq!(write_document(&read_result.diagram), empty_text);
 }
 
 // AC: CR-03.2

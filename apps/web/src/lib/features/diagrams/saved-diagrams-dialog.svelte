@@ -24,10 +24,23 @@
     now: Date;
     currentDiagramId: string;
     onOpen: (diagramId: string) => void;
+    /** Server mode (D2 of the server-saving plan): the words name this server, not the browser. */
+    isOnServer?: boolean;
   };
 
-  let { isOpen, onOpenChange, diagrams, now, currentDiagramId, onOpen }: Props = $props();
+  let {
+    isOpen,
+    onOpenChange,
+    diagrams,
+    now,
+    currentDiagramId,
+    onOpen,
+    isOnServer = false,
+  }: Props = $props();
   const labels = messages.savedDiagramsDialog;
+  const title = $derived(isOnServer ? labels.titleOnServer : labels.title);
+  const description = $derived(isOnServer ? labels.descriptionOnServer : labels.description);
+  const emptyText = $derived(isOnServer ? labels.emptyOnServer : labels.empty);
 </script>
 
 <Dialog.Root
@@ -43,15 +56,15 @@
     class="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
   >
     <Dialog.Header class="border-b p-4 pr-12">
-      <Dialog.Title>{labels.title}</Dialog.Title>
+      <Dialog.Title>{title}</Dialog.Title>
       <Dialog.Description class="text-sm text-muted-foreground">
-        {labels.description}
+        {description}
       </Dialog.Description>
     </Dialog.Header>
 
     <div class="min-h-0 flex-1 p-2">
       {#if diagrams.length === 0}
-        <p class="p-4 text-center text-sm text-muted-foreground">{labels.empty}</p>
+        <p class="p-4 text-center text-sm text-muted-foreground">{emptyText}</p>
       {:else}
         <ul class="flex max-h-80 flex-col gap-1 overflow-y-auto">
           {#each diagrams as diagram (diagram.id)}

@@ -1,15 +1,28 @@
 // New diagrams saved where the first-visit answer says (PG-11.4, D5 of the saving plan), with the
 // real core in a worker and IndexedDB from fake-indexeddb.
+import { readFileSync } from "node:fs";
+
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { startCoreWorker } from "#lib/core";
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
+import type { OpenedFile } from "#lib/storage/file-storage.ts";
 import { openBrowserDatabase, sharedDatabaseConnection } from "#lib/storage/browser-database.ts";
 import { BrowserStorage } from "#lib/storage/browser-storage.ts";
 import type { FileLink, FileLinks } from "#lib/storage/file-links.ts";
+import {
+  StorageError,
+  type DiagramSummary,
+  type StorageAdapter,
+} from "#lib/storage/storage-adapter.ts";
 
-import { createNewDiagram } from "./create-new-diagram.ts";
+import {
+  createNewDiagram,
+  createServerDiagram,
+  createServerDiagramFromFile,
+  type ServerDiagramCreator,
+} from "./create-new-diagram.ts";
 
 const sessions: CoreSession[] = [];
 
@@ -138,5 +151,159 @@ describe("createNewDiagram", () => {
     expect(JSON.parse(textOf(created.unsavedFile?.bytes ?? new ArrayBuffer(0))).id).toBe(
       created.diagramId,
     );
+  });
+});
+
+/** A server storage stand-in that records each save, or fails each with `failure`. */
+function recordingStorage(failure: Error | null = null) {
+  const saves: { diagramId: string; bytes: ArrayBuffer; summary: DiagramSummary }[] = [];
+  const storage = {
+    save: async (diagramId: string, bytes: ArrayBuffer, summary: DiagramSummary) => {
+      if (failure) {
+        throw failure;
+      }
+      saves.push({ diagramId, bytes, summary });
+    },
+  } as unknown as StorageAdapter;
+  return { saves, storage };
+}
+
+describe("createServerDiagram", () => {
+  test("DM-07.2 createServerDiagram creates the trimmed name and the dialect on the server and returns its id", async () => {
+    const { saves, storage } = recordingStorage();
+
+    const diagramId = await createServerDiagram({
+      diagramName: "  Orders  ",
+      dialect: "postgresql",
+      startSession,
+      storage,
+      now,
+    });
+
+    expect(saves).toHaveLength(1);
+    const saved = saves[0];
+    if (!saved) {
+      throw new Error("The diagram was not saved.");
+    }
+    expect(saved.diagramId).toBe(diagramId);
+    expect(saved.summary).toEqual({
+      id: diagramId,
+      name: "Orders",
+      dialect: "postgresql",
+      tableCount: 0,
+      savedAt: now(),
+    });
+    const document = JSON.parse(textOf(saved.bytes));
+    expect(document).toMatchObject({ id: diagramId, name: "Orders", dialect: "postgresql" });
+    expect(document.schema.tables).toEqual([]);
+  });
+
+  test("DM-07.6 createServerDiagram passes on the storage's error", async () => {
+    const failure = new StorageError("offline", "Could not reach the server.");
+    const { saves, storage } = recordingStorage(failure);
+
+    await expect(
+      createServerDiagram({ diagramName: "Orders", dialect: "mysql", startSession, storage, now }),
+    ).rejects.toBe(failure);
+    expect(saves).toEqual([]);
+  });
+});
+
+const blogFileText = readFileSync(
+  new URL("../../../../../../packages/file-format/fixtures/valid/blog.dbts.json", import.meta.url),
+  "utf8",
+);
+const blogDocument = JSON.parse(blogFileText) as {
+  id: string;
+  name: string;
+  dialect: string;
+  schema: { tables: unknown[] };
+};
+
+function blogFile(): OpenedFile {
+  return {
+    name: "blog.dbts.json",
+    bytes: new TextEncoder().encode(blogFileText).buffer as ArrayBuffer,
+    handle: null,
+    stamp: null,
+  };
+}
+
+/**
+ * A server stand-in that holds the ids it created, answers 409 `diagram_exists` for them, or
+ * fails each create with `failure`.
+ */
+function serverWithIds(existingIds: string[], failure: Error | null = null) {
+  const ids = new Set(existingIds);
+  const creates: { diagramId: string; bytes: ArrayBuffer }[] = [];
+  const storage: ServerDiagramCreator = {
+    create: async (diagramId, bytes) => {
+      if (failure) {
+        throw failure;
+      }
+      if (ids.has(diagramId)) {
+        throw new StorageError("exists", "A diagram with this id already exists.");
+      }
+      ids.add(diagramId);
+      creates.push({ diagramId, bytes });
+    },
+  };
+  return { creates, storage };
+}
+
+describe("createServerDiagramFromFile", () => {
+  test("DM-07.4 creates the file's document as it is under its id", async () => {
+    const { creates, storage } = serverWithIds([]);
+    const file = blogFile();
+
+    const diagramId = await createServerDiagramFromFile({ file, storage });
+
+    expect(diagramId).toBe(blogDocument.id);
+    expect(creates).toHaveLength(1);
+    expect(creates[0]?.diagramId).toBe(blogDocument.id);
+    // The bytes go to the server unchanged.
+    expect(creates[0]?.bytes).toBe(file.bytes);
+  });
+
+  test("DM-07.4 an id that exists is created again with a new id", async () => {
+    const { creates, storage } = serverWithIds([]);
+
+    const firstId = await createServerDiagramFromFile({ file: blogFile(), storage });
+    const secondId = await createServerDiagramFromFile({ file: blogFile(), storage });
+
+    expect(firstId).toBe(blogDocument.id);
+    expect(secondId).not.toBe(firstId);
+    expect(secondId).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+    expect(creates.map((created) => created.diagramId)).toEqual([firstId, secondId]);
+    const copy = JSON.parse(textOf(creates[1]?.bytes ?? new ArrayBuffer(0)));
+    expect(copy.id).toBe(secondId);
+    expect(copy.name).toBe(blogDocument.name);
+    expect(copy.dialect).toBe(blogDocument.dialect);
+    expect(copy.schema.tables).toHaveLength(blogDocument.schema.tables.length);
+  });
+
+  test("DM-07.4 a refused file passes on the server's reason and creates nothing", async () => {
+    const refusal = new StorageError("failed", "The document is not valid: tables[0] has no name.");
+    const { creates, storage } = serverWithIds([], refusal);
+
+    await expect(createServerDiagramFromFile({ file: blogFile(), storage })).rejects.toBe(refusal);
+    expect(creates).toEqual([]);
+  });
+
+  test("DM-07.4 a file that is not a diagram says why and sends nothing", async () => {
+    const { creates, storage } = serverWithIds([]);
+    const file: OpenedFile = {
+      name: "notes.dbts.json",
+      bytes: new TextEncoder().encode("{ not json").buffer as ArrayBuffer,
+      handle: null,
+      stamp: null,
+    };
+
+    await expect(createServerDiagramFromFile({ file, storage })).rejects.toThrow(
+      "The file is not valid JSON.",
+    );
+    expect(creates).toEqual([]);
   });
 });

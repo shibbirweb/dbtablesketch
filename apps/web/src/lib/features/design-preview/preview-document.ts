@@ -239,7 +239,7 @@ export function documentFromSample(sample: SampleDiagramData, identity: DiagramI
   }
   return {
     format: "dbtablesketch",
-    format_version: 5,
+    format_version: 6,
     id: identity.id,
     name: identity.name,
     description: identity.description ?? "",

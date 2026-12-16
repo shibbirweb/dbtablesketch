@@ -1,7 +1,8 @@
 <script lang="ts">
-  // Diagram settings (11-ui-architecture.md, Dialogs and flows): the diagram's name and its line
-  // notation (RL-10.1, labels or crow's foot, a diagram setting so everyone sees the same ends),
-  // changed through the core as one undo step. Defaults join later.
+  // Diagram settings (11-ui-architecture.md, Dialogs and flows): the diagram's name, its line
+  // notation (RL-10.1, labels or crow's foot, a diagram setting so everyone sees the same ends)
+  // and, in server mode, autosave with its interval (DM-05.6), changed through the core as one
+  // undo step. Defaults join later.
   import type { RelationshipStyle } from "@dbtablesketch/core-protocol";
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
   import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
@@ -15,22 +16,33 @@
     controller: DiagramStorageController;
     isOpen: boolean;
     onClose: () => void;
+    /** Server mode: autosave is a setting of the diagram, shown here (DM-05.6). */
+    isOnServer?: boolean;
   };
 
-  let { controller, isOpen, onClose }: Props = $props();
+  let { controller, isOpen, onClose, isOnServer = false }: Props = $props();
   const labels = messages.diagramSettings;
+  /** The autosave intervals offered, in seconds (DM-05.6); 20 is a new diagram's. */
+  const autosaveIntervals = [20, 60, 300];
 
   // Starts from the current name each time the dialog opens; typing changes it.
   let diagramName = $derived(isOpen ? controller.diagramName : "");
   let relationshipStyle = $derived<RelationshipStyle>(
     isOpen ? controller.relationshipStyle : "labels",
   );
+  let isAutosaveOn = $derived(isOpen && controller.autosaveSeconds !== null);
+  let autosaveInterval = $derived(isOpen ? (controller.autosaveSeconds ?? 20) : 20);
+  /** What Apply stores as `autosave_seconds`: the interval, or null when autosave is off. */
+  const chosenAutosaveSeconds = $derived(
+    isOnServer ? (isAutosaveOn ? autosaveInterval : null) : controller.autosaveSeconds,
+  );
   let isApplying = $state(false);
   const notations: RelationshipStyle[] = ["labels", "crows_foot"];
   const canApply = $derived(
     diagramName.trim() !== "" &&
       (diagramName.trim() !== controller.diagramName ||
-        relationshipStyle !== controller.relationshipStyle) &&
+        relationshipStyle !== controller.relationshipStyle ||
+        chosenAutosaveSeconds !== controller.autosaveSeconds) &&
       !isApplying,
   );
 
@@ -41,7 +53,7 @@
     }
     isApplying = true;
     try {
-      await controller.updateSettings(diagramName, relationshipStyle);
+      await controller.updateSettings(diagramName, relationshipStyle, chosenAutosaveSeconds);
       onClose();
     } catch (error) {
       toast.error(labels.settingsFailed, { description: (error as Error).message });
@@ -102,6 +114,45 @@
           {/each}
         </div>
       </fieldset>
+      {#if isOnServer}
+        <div class="grid gap-1.5">
+          <label class="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              bind:checked={isAutosaveOn}
+              aria-describedby="autosave-hint"
+              class="size-4 shrink-0 accent-(--blueprint)"
+            />
+            {labels.autosave}
+          </label>
+          <p id="autosave-hint" class="-mt-1 mb-1 pl-6 text-xs text-muted-foreground">
+            {labels.autosaveHint}
+          </p>
+          {#if isAutosaveOn}
+            <div
+              class="grid gap-1.5 pl-6"
+              role="radiogroup"
+              aria-label={labels.autosaveIntervalLabel}
+            >
+              <span class="text-xs text-muted-foreground">{labels.autosaveIntervalLabel}</span>
+              <div class="flex gap-4">
+                {#each autosaveIntervals as interval (interval)}
+                  <label class="flex items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="autosave-interval"
+                      value={interval}
+                      bind:group={autosaveInterval}
+                      class="accent-(--blueprint)"
+                    />
+                    {labels.autosaveIntervals[interval]}
+                  </label>
+                {/each}
+              </div>
+            </div>
+          {/if}
+        </div>
+      {/if}
       <Dialog.Footer>
         <Dialog.Close>
           {#snippet child({ props })}

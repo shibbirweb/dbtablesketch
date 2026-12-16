@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest";
 import {
   describeSavePlace,
   describeSaveStatus,
+  describeStorageProblem,
   diagramFileName,
   initialSavePlace,
   linkedFilePath,
@@ -110,5 +111,14 @@ describe("save status", () => {
   test("a file on this device without a known name says on this device", () => {
     expect(describeSavePlace("device", null)).toBe("on this device");
     expect(describeSavePlace("browser", "ignored.dbts.json")).toBe("in this browser");
+  });
+
+  test("DM-03.1 a failed save on the server never names the browser", () => {
+    expect(describeStorageProblem("not_found", true)).not.toContain("browser");
+    expect(describeStorageProblem("failed", true)).not.toContain("browser");
+    expect(describeStorageProblem("offline", true)).toContain("server");
+    // Static mode keeps its sentences (PG-08.5).
+    expect(describeStorageProblem("failed", false)).toContain("Browser storage");
+    expect(describeStorageProblem("full", false)).toContain("Browser storage is full");
   });
 });

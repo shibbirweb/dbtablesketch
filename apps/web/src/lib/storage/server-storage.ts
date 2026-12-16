@@ -82,6 +82,19 @@ export class ServerStorage implements StorageAdapter {
   }
 
   /**
+   * Creates the diagram with `POST` even when this tab already holds its id (DM-07.4: a file
+   * opened from the launchpad never replaces a diagram on the server); an id the server holds
+   * answers the `exists` problem.
+   */
+  async create(diagramId: string, bytes: ArrayBuffer): Promise<void> {
+    const answer = await this.#request<SavedAnswer>("POST", diagramsPath, bytes);
+    if (!isSavedAnswer(answer)) {
+      throw this.#unexpectedAnswer();
+    }
+    this.#revisions.set(diagramId, answer.revision);
+  }
+
+  /**
    * Loads the document, changes its name and saves it with the revision it loaded (decision D15).
    * Only the static diagram list renames through the port; the server's list comes with DM-01.
    */
@@ -118,7 +131,8 @@ export class ServerStorage implements StorageAdapter {
   /**
    * Sends one same-origin request and returns its JSON body (undefined for 204). No answer is the
    * `offline` problem; 404 `not_found`; 409 `revision_conflict` is `conflict` with the server's
-   * revision; any other failure is `failed` with the server's message.
+   * revision; 409 `diagram_exists` is `exists` (DM-07.4); any other failure is `failed` with the
+   * server's message.
    */
   async #request<Answer>(
     method: "GET" | "POST" | "PUT" | "DELETE",
@@ -171,6 +185,9 @@ export class ServerStorage implements StorageAdapter {
     if (code === "revision_conflict") {
       const storedRevision = typeof revision === "number" ? revision : null;
       return new StorageError("conflict", message, { storedRevision });
+    }
+    if (code === "diagram_exists") {
+      return new StorageError("exists", message);
     }
     return new StorageError("failed", message);
   }

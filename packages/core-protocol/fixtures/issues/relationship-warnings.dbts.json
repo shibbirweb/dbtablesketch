@@ -1,6 +1,6 @@
 {
   "format": "dbtablesketch",
-  "format_version": 5,
+  "format_version": 6,
   "id": "d-blog",
   "name": "Blog",
   "description": "",

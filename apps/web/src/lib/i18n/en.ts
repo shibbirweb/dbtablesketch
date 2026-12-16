@@ -13,6 +13,8 @@ export const messages = {
   // Diagram list (/)
   yourDiagrams: "Your diagrams",
   diagramsStoredLocally: "Diagrams are kept in this browser. Nothing is uploaded.",
+  /** Server mode's words for the list (D2 of the server-saving plan). */
+  diagramsStoredOnServer: "Diagrams are saved on this server.",
   newDiagram: "New diagram",
   openFile: "Open file",
   dropFileHint: "or drop a .dbts.json diagram file anywhere on the page",
@@ -25,6 +27,9 @@ export const messages = {
   loadingDiagrams: "Loading your diagrams...",
   noDiagramsYet: "No diagrams in this browser yet",
   noDiagramsHint: "Diagrams you save appear here. They stay in this browser until you delete them.",
+  noDiagramsOnServerYet: "No diagrams on this server yet",
+  noDiagramsOnServerHint:
+    "Diagrams you save appear here. They stay on this server until you delete them.",
   designPreviews: "Design previews",
   designPreviewsHint:
     "Demos of the full editor as it is being designed, with sample data. They show features that are not built yet, so use them to look around. For what the editor can do today, create your own diagram. Changes to a demo are not saved.",
@@ -60,6 +65,25 @@ export const messages = {
     cancel: "Cancel",
     notCreated: "The diagram was not created",
   },
+  /** Server mode's New diagram, the launchpad (DM-07.1); name, dialect and buttons as above. */
+  launchpad: {
+    title: "New diagram",
+    description: "An empty diagram or a start from SQL or a file, saved on this server.",
+    startLabel: "Start with",
+    starts: {
+      empty: "Empty",
+      import_sql: "Import SQL",
+      open_file: "Open a file (.dbts.json)",
+    },
+    notCreated: "The diagram was not created.",
+    chooseFile: "Choose a file",
+    noFileChosen: "No file chosen",
+    fileDetails: "The name and database come from the file. Rename the diagram in the editor.",
+    sqlFileIsImport: (fileName: string) =>
+      `${fileName} is an SQL file. Choose Import SQL to start from it.`,
+    sqlFileWaits: (fileName: string) =>
+      `${fileName} waits in the Import dialog once the diagram is created.`,
+  },
   driverLink: {
     unknownDriver: (driver: string) =>
       `"${driver}" is not a database DBTableSketch knows, so the new diagram uses MySQL.`,
@@ -81,9 +105,15 @@ export const messages = {
     not_found:
       "This diagram is not saved in this browser any more. It may have been deleted in another tab.",
     conflict: "This diagram was changed in another tab or browser.",
+    exists: "A diagram with this id is already saved on the server.",
     offline:
       "Could not reach the server, so the diagram is not saved. Your changes are kept in this tab; try again when the connection is back.",
     failed: "Browser storage did not work this time. Try again, or use Save as.",
+  },
+  /** Server mode's words for the storage problems that would name the browser (DM-03). */
+  serverStorageProblems: {
+    not_found: "This diagram is not on this server any more. It may have been deleted.",
+    failed: "The server did not save the diagram this time. Try again.",
   },
   linkedFileProblems: {
     permission_denied:
@@ -102,6 +132,8 @@ export const messages = {
   },
   saving: {
     savedInBrowser: "Saved in this browser",
+    /** Server mode (DM-03.1): the server is the only save place, so the toast names none. */
+    saved: "Saved",
     savedToFile: (fileName: string) => `Saved to ${fileName}`,
     downloaded: (fileName: string) => `Downloaded ${fileName}`,
     downloadedWithoutBrowserCopy: (fileName: string) =>
@@ -154,6 +186,8 @@ export const messages = {
     notFoundTitle: "This diagram is not in this browser",
     notFoundText:
       "It may have been deleted, saved in another browser, or opened from a file and never saved here. Open the file again to keep working on it.",
+    notFoundOnServerTitle: "This diagram is not on this server",
+    notFoundOnServerText: "It may have been deleted, or the link may be wrong.",
     failedTitle: "The diagram could not be opened",
     backToList: "Back to your diagrams",
   },
@@ -198,10 +232,20 @@ export const messages = {
     sampleNotEditable:
       "The sample diagram's settings cannot be changed. Open your own diagram file.",
     renameFailed: "The diagram was not renamed",
+    autosave: "Autosave",
+    autosaveHint:
+      "Saves to the server about a second after you stop editing. The setting is saved with the diagram.",
+    autosaveIntervalLabel: "Save at least every",
+    autosaveIntervals: {
+      20: "20 seconds",
+      60: "1 minute",
+      300: "5 minutes",
+    } as Record<number, string>,
   },
   makeCopy: {
     copyName: (diagramName: string) => `Copy of ${diagramName}`,
     made: "Copy made and saved in this browser",
+    madeOnServer: "Copy made and saved",
     notMade: "The copy was not made",
     sampleNotCopied: "The sample diagram cannot be copied. Open your own diagram file.",
   },
@@ -209,6 +253,8 @@ export const messages = {
     title: "Save changes before leaving?",
     description: (diagramName: string) =>
       `Your changes to "${diagramName}" are not saved in this browser or in a file.`,
+    descriptionOnServer: (diagramName: string) =>
+      `Your changes to "${diagramName}" are not saved on this server.`,
     cancel: "Cancel",
     dontSave: "Don't save",
     save: "Save",
@@ -217,6 +263,9 @@ export const messages = {
     title: "Open from this browser",
     description: "Diagrams saved in this browser, the most recently saved first.",
     empty: "No diagrams are saved in this browser yet.",
+    titleOnServer: "Open from this server",
+    descriptionOnServer: "Diagrams saved on this server, the most recently saved first.",
+    emptyOnServer: "No diagrams are saved on this server yet.",
     isOpenNow: "(open)",
     cancel: "Cancel",
   },
@@ -326,6 +375,8 @@ export const messages = {
     open: "Open",
     openFromDevice: "This device...",
     openFromBrowser: "Browser...",
+    /** File > Open's diagram list in server mode (PG-09.10, D2 of the server-saving plan). */
+    openFromServer: "This server...",
     linkedFile: (fileName: string) => `Linked to ${fileName}`,
     unlinkFile: "Unlink file",
     autosave: "Autosave",

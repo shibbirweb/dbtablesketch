@@ -11,7 +11,7 @@ import { withoutFileSystemAccess } from "./diagram-files";
 
 const fixturesFolder = new URL("../../../../packages/file-format/fixtures/", import.meta.url);
 const newerBlogFileText = readFileSync(
-  new URL("newer/blog-version-6.dbts.json", fixturesFolder),
+  new URL("newer/blog-version-7.dbts.json", fixturesFolder),
   "utf8",
 );
 const currentBlogFileText = readFileSync(new URL("valid/blog.dbts.json", fixturesFolder), "utf8");

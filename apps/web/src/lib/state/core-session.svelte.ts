@@ -69,6 +69,12 @@ export class CoreSession {
   dialect = $state<Dialect | "">("");
   /** The diagram's line notation (RL-10), kept in step like the name. */
   relationshipStyle = $state<RelationshipStyle>("crows_foot");
+  /**
+   * The diagram's `autosave_seconds` (DM-03.4), kept in step like the name, so server mode's
+   * autosave follows Diagram settings and undo at once (DM-05.6); null is autosave off, and so is
+   * no open diagram.
+   */
+  autosaveSeconds = $state<number | null>(null);
   /** Counts documents opened in this session (open, new, restore), so views reload their data. */
   openCount = $state(0);
   readonly #changeListeners = new Set<(change: EventPayload<"changed">) => void>();
@@ -475,6 +481,7 @@ export class CoreSession {
       this.diagramName = summary.name;
       this.dialect = summary.dialect;
       this.relationshipStyle = summary.relationship_style;
+      this.autosaveSeconds = summary.autosave_seconds;
     } catch {
       // Closed or replaced meanwhile: the next open or change refreshes it.
     }

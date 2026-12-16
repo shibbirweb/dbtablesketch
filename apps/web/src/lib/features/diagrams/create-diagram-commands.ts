@@ -21,7 +21,7 @@ import type { MakeCopyChoice } from "./make-copy-dialog.svelte";
 import { copyIntoDiagram, makeDiagramCopy } from "./make-diagram-copy.ts";
 import { openFileInEditor, type OpenFilePlace } from "./open-file-command.ts";
 import type { OpenedFileHandOff } from "./opened-files.ts";
-import { linkedFilePath } from "./save-places.ts";
+import { describeStorageProblem, linkedFilePath } from "./save-places.ts";
 
 type CommandOptions = {
   /** Null for the sample diagram, which is never saved. */
@@ -59,6 +59,11 @@ type CommandOptions = {
   openDiagram: (diagramId: string, openOptions?: { isLeavingChanges?: boolean }) => Promise<void>;
   /** The current time as ISO 8601. */
   now: () => string;
+  /**
+   * Server mode (DM-03.1, D2 of the server-saving plan): the server is the only save place, so the
+   * toasts name no place and offer no Save as. False when not given.
+   */
+  isServerMode?: boolean;
 };
 
 /** How long a storage problem stays on screen, so there is time to choose Save as. */
@@ -66,10 +71,16 @@ const storageProblemToastMilliseconds = 20_000;
 
 export function createDiagramCommands(options: CommandOptions): DiagramCommands {
   const { controller, session, files, handOff, diagramId, isReadOnly, openSettings } = options;
+  const isServerMode = options.isServerMode ?? false;
 
   const openSaveAsDialog = options.openSaveAs ?? (() => undefined);
-  /** Save as on the problem toasts (PG-08.5, PG-09.6), in place of the save that failed. */
-  const saveAsInstead = { label: messages.saving.saveAsInstead, onClick: openSaveAsDialog };
+  /**
+   * Save as on the problem toasts (PG-08.5, PG-09.6), in place of the save that failed; none in
+   * server mode, which has no Save as (D2 of the server-saving plan).
+   */
+  const saveAsInstead = isServerMode
+    ? {}
+    : { action: { label: messages.saving.saveAsInstead, onClick: openSaveAsDialog } };
 
   function openSaveAs(): void {
     if (!controller) {
@@ -156,14 +167,14 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
       toast.error(messages.saving.fileNotWritten(linkedFile?.fileName ?? ""), {
         description: messages.linkedFileProblems[result.fileProblem],
         duration: storageProblemToastMilliseconds,
-        action: saveAsInstead,
+        ...saveAsInstead,
       });
     } else if (result.ok && linkedFile) {
       toast.success(messages.saving.savedToFile(linkedFilePath(linkedFile)));
     } else if (result.ok && controller.downloadFileName !== null) {
       toast.success(messages.saving.downloaded(controller.downloadFileName));
     } else if (result.ok) {
-      toast.success(messages.saving.savedInBrowser);
+      toast.success(isServerMode ? messages.saving.saved : messages.saving.savedInBrowser);
     } else if (result.reason === "read_only") {
       toast.error(messages.saving.notSaved, { description: messages.saving.readOnly });
     } else if (result.downloadedAs !== undefined) {
@@ -174,9 +185,10 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
       });
     } else {
       toast.error(messages.saving.notSaved, {
-        description: controller.storageProblemReason ?? messages.storageProblems[result.problem],
+        description:
+          controller.storageProblemReason ?? describeStorageProblem(result.problem, isServerMode),
         duration: storageProblemToastMilliseconds,
-        action: saveAsInstead,
+        ...saveAsInstead,
       });
     }
   }
@@ -301,7 +313,7 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
         now: options.now,
       });
       await options.openDiagram(copyId);
-      toast.success(messages.makeCopy.made);
+      toast.success(isServerMode ? messages.makeCopy.madeOnServer : messages.makeCopy.made);
     } catch (error) {
       toast.error(messages.makeCopy.notMade, { description: (error as Error).message });
     }

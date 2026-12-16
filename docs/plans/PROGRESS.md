@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 432 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, 2026-12-16) |
+| **Feature acceptance** | 0 / 175 features accepted, 448 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, 2026-12-16) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 184 Todo, 149 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -136,9 +136,13 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     `/api/diagrams` API with thumbnails, the editor's `ServerStorage`,
     autosave on a hidden tab, the revision conflict question and "not
     saved" with a retry; SV-06 has all 14 criteria ticked, and SV-07.6).
-    Next, in dependency order (adviser, 2026-12-13): SV-05 instance settings, SV-02 the Docker image (its
-    restart and smoke tests need setup, sign-in and saved diagrams), then
-    SV-08, SV-09, AC-01, AC-02, the DM features, DR-05 and WS-07. The writer
+    Instance settings, sign-up and the account page merged (#757 for
+    #267 and #230, one task: SV-05 and AC-01 have every criterion ticked;
+    `/settings/instance` shows only Public sign-up until SV-08, D10 of
+    its plan). Next, in dependency order (adviser, 2026-12-16): SV-02
+    the Docker image (its restart and smoke tests need setup, sign-in and
+    saved diagrams), then SV-08, SV-09, AC-02, the DM features, DR-05
+    and WS-07. The writer
     should refuse a document that breaks the schema as `writeDiagramFile`
     does. Owner points from #307 (adviser's defaults
     meanwhile): the DBML parser lives where code mode runs (D15); brotli
@@ -164,8 +168,21 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-16): nothing; SV-05 instance settings next (Next
-  up 2). SV-06 merged and folded (#747 for #268, part issues #740 to
+- In flight (2026-12-16): nothing; SV-02 the Docker image next (Next
+  up 2). SV-05 and AC-01 merged and folded as one task (#757, part
+  issues #750 to #756 under #267, all on Opus; plan in
+  `archive/instance-settings-and-accounts/`, choices in its D1 to D10):
+  instance settings one row per key (`sign_up_open`, `update_check`)
+  with the admin's API and `/settings/instance`, `GET
+  /api/instance/public`, sign-up (`/sign-up`, closed by default, one
+  account per email, clashes counted by the sign-in limit), the account
+  API and `/settings/account` (name, email with the current password,
+  password keeping only this session, sign out everywhere), and
+  `DBTABLESKETCH_MAX_DIAGRAM_BYTES` (64 MiB, 413 `diagram_too_large`,
+  replacing server-storage's D8). Left for later: the update check
+  control on `/settings/instance` (SV-08, D10), `source_url` in the
+  public answer (SV-09.3, D3), delete account (AC-02).
+- SV-06 merged and folded (#747 for #268, part issues #740 to
   #746, all on Opus; plan in `archive/server-storage/`, choices in its D1
   to D22). The server stores diagrams per user (`diagrams`,
   `diagram_favorites`, `diagram_thumbnails`, migrations 0004 to 0006 in
@@ -354,3 +371,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   parts on Opus): SV-06.1 to SV-06.14 and SV-07.6 ticked, 432 / 537; the
   plan archived. Finished bullets and log lines from 2026-12-13 and
   earlier moved to HISTORY.md. SV-05 next.
+- 2026-12-16: Instance settings, sign-up and the account page merged
+  (#757 for #267 and #230, seven parts on Opus): SV-05.1 to SV-05.8
+  and AC-01.1 to AC-01.8 ticked, 448 / 537; the plan archived. SV-02
+  next.

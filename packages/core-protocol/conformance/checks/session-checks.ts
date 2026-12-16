@@ -58,7 +58,7 @@ export const sessionChecks: ConformanceCheck[] = [
       });
       const document = await session.document();
       expect(document.format === "dbtablesketch", `format is ${document.format}`);
-      expect(document.format_version === 5, `format_version is ${document.format_version}`);
+      expect(document.format_version === 6, `format_version is ${document.format_version}`);
       expect(document.id === documentId, "the document id is not the one new returned");
       expect(document.name === "Shop" && document.dialect === "mysql", "name or dialect is wrong");
       expect(
@@ -72,6 +72,11 @@ export const sessionChecks: ConformanceCheck[] = [
           array_dims: 0,
         }),
         `default_column_type is ${JSON.stringify(document.settings.default_column_type)}`,
+      );
+      // DM-03.4: autosave is on for a new diagram, at least every 20 seconds.
+      expect(
+        document.settings.autosave_seconds === 20,
+        `autosave_seconds is ${String(document.settings.autosave_seconds)}`,
       );
       expect(
         document.schema.tables.length === 0 && document.schema.relationships.length === 0,
@@ -202,6 +207,7 @@ export const sessionChecks: ConformanceCheck[] = [
           name: "Blog",
           dialect: "postgresql",
           relationship_style: "labels",
+          autosave_seconds: null,
           read_only: false,
           tables: 2,
           columns: 4,

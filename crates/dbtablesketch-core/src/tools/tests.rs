@@ -18,7 +18,7 @@ const EVERY_FIELD_FILE: &str =
     include_str!("../../../../packages/file-format/fixtures/valid/every-field.dbts.json");
 /// A diagram file from a newer `format_version`, which opens read-only.
 const NEWER_DIAGRAM_FILE: &str =
-    include_str!("../../../../packages/file-format/fixtures/newer/blog-version-6.dbts.json");
+    include_str!("../../../../packages/file-format/fixtures/newer/blog-version-7.dbts.json");
 
 const USERS_TABLE_ID: &str = "01a2291d-7571-7137-9195-a41b879f8eca";
 const POSTS_TABLE_ID: &str = "01a2291d-7571-713b-bbb7-9ca1f3ea590a";

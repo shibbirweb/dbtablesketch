@@ -91,6 +91,10 @@
   import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import OpenWithUnsavedChangesDialog from "#lib/features/diagrams/open-with-unsaved-changes-dialog.svelte";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
+  import {
+    usePendingImportHandOff,
+    type PendingImport,
+  } from "#lib/features/diagrams/pending-imports.ts";
   import { currentTimeIso, describeSavedTime } from "#lib/features/diagrams/saved-time.ts";
   import { createEditorExportSource } from "#lib/features/import-export/editor-export-source.ts";
   import { createEditorImportSource } from "#lib/features/import-export/editor-import-source.ts";
@@ -135,6 +139,7 @@
 
   const storage = useAppStorage();
   const handOff = useOpenedFileHandOff();
+  const pendingImports = usePendingImportHandOff();
   // A crashed core worker restarts with the diagram reopened (CR-02.4).
   const crashRecovery = new CoreCrashRecovery(startCoreWorker);
   // One live region says every change, undo and redo (TH-04.3).
@@ -148,6 +153,7 @@
       fileLinks: storage.fileLinks,
       recoveryDrafts: storage.recoveryDrafts,
       persistence: storage.persistence,
+      // Static mode's File menu switch; server mode reads the diagram's setting (DM-03.4).
       isAutosaveOn: () => savingPreferences.isAutosaveOn,
       isServerStorage: isServerMode,
     }),
@@ -192,7 +198,8 @@
     if (passedLimits.length > 0 && takeSessionWarning()) {
       showMemoryWarning(
         () => layout.setColumnDisplay("names"),
-        () => layout.openSaveAs(),
+        // Server mode has no Save as (D2 of the server-saving plan): Export writes the file.
+        () => (isServerMode ? layout.openExport() : layout.openSaveAs()),
       );
     }
   });
@@ -313,7 +320,8 @@
    * asks (PG-11.4), remembered in this browser.
    */
   const savingPreferences = new SavingPreferences();
-  let isFirstVisitOpen = $state(savingPreferences.shouldAskOnFirstVisit);
+  // Server mode never asks where new diagrams are saved: the server is the only place (D2).
+  let isFirstVisitOpen = $state(!isServerMode && savingPreferences.shouldAskOnFirstVisit);
   let isPreferencesOpen = $state(false);
   let isShortcutsSheetOpen = $state(false);
   let isAboutDialogOpen = $state(false);
@@ -347,6 +355,7 @@
       return goto(resolve("/d/[id]", { id: copyId }));
     },
     now: currentTimeIso,
+    isServerMode,
   });
   /** File > Import (IM-01): read and applied by the editor's own core session. */
   const importFlow = new ImportFlow(createEditorImportSource(session));
@@ -400,6 +409,7 @@
     selection,
     viewport,
     isEditable,
+    isServerMode,
   });
   commands.register(...editorCommandList);
 
@@ -656,14 +666,19 @@
   onMount(() => {
     const clock = setInterval(() => (now = new Date()), 30_000);
     const opening = openedFile();
+    // Server mode's Import SQL start (DM-07.3): taken now, so it opens once, never after a reload.
+    const pendingImport = pendingImports.take(diagramId);
     void session
       .start(appVersion)
       .then(() => opening)
       .then((file) => (file ? controller.openFile(file) : controller.openSaved(diagramId)))
-      .then(() => {
+      .then(async () => {
         if (controller.status === "ready") {
           rememberLastDiagram(diagramId);
-          return tabLock.start();
+          await tabLock.start();
+          if (pendingImport) {
+            openPendingImport(pendingImport);
+          }
         }
       });
     return () => clearInterval(clock);
@@ -696,9 +711,16 @@
 
   // Turning Autosave off drops a waiting autosave; the changes wait for Save (PG-17.2).
   $effect(() => {
-    if (!savingPreferences.isAutosaveOn) {
+    if (!isServerMode && !savingPreferences.isAutosaveOn) {
       untrack(() => controller.stopAutosave());
     }
+  });
+
+  // Server mode: autosave follows the diagram's setting at once, from Diagram settings or undo
+  // (DM-05.6). Reading it here makes every change run this again.
+  $effect(() => {
+    void session.autosaveSeconds;
+    untrack(() => controller.followAutosaveSetting());
   });
 
   /** A hidden tab may be closed or frozen: write the draft, and save to the server (SV-06.9). */
@@ -729,11 +751,30 @@
   // Leaving with unsaved changes (PG-08.4): the browser asks when the tab closes or reloads;
   // moving to another page of the app, such as the list through File > Close or the logo
   // (PG-08.7), opens our own dialog. Leaving destroys this component, which closes the session.
+  // In server mode with autosave on (DM-03.6) leaving inside the app saves first and asks nothing,
+  // unless that save fails; with autosave off it asks as static mode does.
   let pendingLeaveUrl = $state<URL | null>(null);
   let isLeaveConfirmed = false;
+  /** Server mode: the save before leaving runs; another way back waits for it. */
+  let isSavingBeforeLeaving = false;
 
   beforeNavigate((navigation) => {
-    if (!controller.hasUnsavedChanges || isLeaveConfirmed) {
+    if (isLeaveConfirmed) {
+      return;
+    }
+    const isInAppNavigation = !navigation.willUnload && navigation.to !== null;
+    if (
+      isInAppNavigation &&
+      controller.savesBeforeLeaving &&
+      (controller.hasUnsavedChanges || controller.isSaving)
+    ) {
+      navigation.cancel();
+      if (navigation.to) {
+        void saveThenLeave(navigation.to.url);
+      }
+      return;
+    }
+    if (!controller.hasUnsavedChanges) {
       return;
     }
     navigation.cancel();
@@ -741,6 +782,28 @@
       pendingLeaveUrl = navigation.to.url;
     }
   });
+
+  /**
+   * Server mode with autosave on (DM-03.6): saves, then leaves to `url`. A failed save or a
+   * conflict question waiting opens the leave dialog instead (Save, Don't save or Cancel).
+   */
+  async function saveThenLeave(url: URL) {
+    if (isSavingBeforeLeaving) {
+      return;
+    }
+    isSavingBeforeLeaving = true;
+    try {
+      if (await controller.saveBeforeLeaving()) {
+        isLeaveConfirmed = true;
+        // eslint-disable-next-line svelte/no-navigation-without-resolve -- SvelteKit's own navigation target, already resolved
+        await goto(url);
+      } else {
+        pendingLeaveUrl = url;
+      }
+    } finally {
+      isSavingBeforeLeaving = false;
+    }
+  }
 
   /** Reload or Save as a copy in the revision conflict question (SV-06.10), one at a time. */
   let isAnsweringConflict = $state(false);
@@ -913,6 +976,20 @@
     void importFlow.readFileBytes(file.name, file.bytes);
   }
 
+  /**
+   * Opens the Import dialog the launchpad asked for (DM-07.3), with the dropped SQL file read into
+   * it (DM-07.5), once the diagram is open and editable here.
+   */
+  function openPendingImport(pendingImport: PendingImport) {
+    if (!isEditable()) {
+      return;
+    }
+    layout.openImport();
+    if (pendingImport.file) {
+      void importFlow.readFileBytes(pendingImport.file.name, pendingImport.file.bytes);
+    }
+  }
+
   /** Brings a table into view and selects it (the Issues panel's "Show on canvas"). */
   function locateTable(tableId: string) {
     selection.select(tableId);
@@ -1022,14 +1099,18 @@
       <p class="text-muted-foreground" role="status">{messages.editorStates.loading}</p>
     {:else}
       <h1 class="text-xl font-semibold" data-testid="editor-problem">
-        {controller.status === "not_found"
-          ? messages.editorStates.notFoundTitle
-          : messages.editorStates.failedTitle}
+        {controller.status !== "not_found"
+          ? messages.editorStates.failedTitle
+          : isServerMode
+            ? messages.editorStates.notFoundOnServerTitle
+            : messages.editorStates.notFoundTitle}
       </h1>
       <p class="max-w-md text-sm text-muted-foreground">
-        {controller.status === "not_found"
-          ? messages.editorStates.notFoundText
-          : controller.loadProblem}
+        {controller.status !== "not_found"
+          ? controller.loadProblem
+          : isServerMode
+            ? messages.editorStates.notFoundOnServerText
+            : messages.editorStates.notFoundText}
       </p>
       {#if controller.recoveryDraft}
         <p class="max-w-md text-sm" data-testid="recovery-offer">
@@ -1172,6 +1253,7 @@
 
     <DiagramSettingsDialog
       {controller}
+      isOnServer={isServerMode}
       isOpen={isSettingsOpen}
       onClose={() => (isSettingsOpen = false)}
     />
@@ -1237,39 +1319,42 @@
       onOpenFileVersion={() => void diagramCommands.openFileVersion()}
       onCancel={() => diagramCommands.cancelFileChanged()}
     />
-    <SaveAsDialog
-      isOpen={layout.isSaveAsDialogOpen}
-      onOpenChange={(isOpen) => {
-        if (!isOpen) {
-          layout.closeSaveAs();
-        }
-      }}
-      {diagramName}
-      places={savePlacesFor(storage.files.canChooseFolders)}
-      lastPlace={savingPreferences.lastSavePlace}
-      onSave={(choice) => void diagramCommands.saveAs(choice)}
-    />
-    <ReplaceFileDialog
-      isOpen={controller.replaceQuestion !== null}
-      fileName={controller.replaceQuestion?.fileName ?? ""}
-      folderName={controller.replaceQuestion?.folderName ?? ""}
-      onReplace={() => void diagramCommands.replaceFile()}
-      onCancel={() => diagramCommands.cancelReplace()}
-    />
-    <FirstVisitDialog
-      isOpen={isFirstVisitOpen}
-      canWriteFiles={storage.files.canChooseFolders}
-      onAnswer={(answer) => {
-        savingPreferences.answerFirstVisit(answer);
-        isFirstVisitOpen = false;
-      }}
-    />
-    <PreferencesDialog
-      isOpen={isPreferencesOpen}
-      onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
-      preferences={savingPreferences}
-      canWriteFiles={storage.files.canChooseFolders}
-    />
+    <!-- Static mode's save places (D2 of the server-saving plan): the server build has none. -->
+    {#if !isServerMode}
+      <SaveAsDialog
+        isOpen={layout.isSaveAsDialogOpen}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) {
+            layout.closeSaveAs();
+          }
+        }}
+        {diagramName}
+        places={savePlacesFor(storage.files.canChooseFolders)}
+        lastPlace={savingPreferences.lastSavePlace}
+        onSave={(choice) => void diagramCommands.saveAs(choice)}
+      />
+      <ReplaceFileDialog
+        isOpen={controller.replaceQuestion !== null}
+        fileName={controller.replaceQuestion?.fileName ?? ""}
+        folderName={controller.replaceQuestion?.folderName ?? ""}
+        onReplace={() => void diagramCommands.replaceFile()}
+        onCancel={() => diagramCommands.cancelReplace()}
+      />
+      <FirstVisitDialog
+        isOpen={isFirstVisitOpen}
+        canWriteFiles={storage.files.canChooseFolders}
+        onAnswer={(answer) => {
+          savingPreferences.answerFirstVisit(answer);
+          isFirstVisitOpen = false;
+        }}
+      />
+      <PreferencesDialog
+        isOpen={isPreferencesOpen}
+        onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
+        preferences={savingPreferences}
+        canWriteFiles={storage.files.canChooseFolders}
+      />
+    {/if}
     <SavedDiagramsDialog
       isOpen={isSavedDiagramsDialogOpen}
       onOpenChange={(isOpen) => (isSavedDiagramsDialogOpen = isOpen)}
@@ -1277,6 +1362,7 @@
       {now}
       currentDiagramId={diagramId}
       onOpen={openSavedDiagram}
+      isOnServer={isServerMode}
     />
     <MakeCopyDialog
       isOpen={isMakeCopyOpen}
@@ -1305,6 +1391,7 @@
       onStay={() => (pendingLeaveUrl = null)}
       onLeave={leave}
       onSaveAndLeave={saveAndLeave}
+      isOnServer={isServerMode}
     />
 
     <p class="sr-only" aria-live="polite">{announcer.message}</p>

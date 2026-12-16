@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 175 features, 432 / 537 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 175 features, 448 / 537 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before they start.
 
@@ -230,7 +230,7 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [PG-10](02-diagrams-and-storage.md#pg-10-static-mode-on-github-pages) | Static mode on GitHub Pages | Phase 1 | 3 | In progress |
 | [PG-11](02-diagrams-and-storage.md#pg-11-save-as-dialog) | Save as dialog | Phase 1 | 4 | In progress |
 | [PG-17](02-diagrams-and-storage.md#pg-17-autosave-for-browser-and-linked-files) | Autosave for browser and linked files | Phase 1 | 4 | In progress |
-| [AC-01](02-diagrams-and-storage.md#ac-01-sign-up-log-in-profile-manage-account) | Sign up, log in, profile, manage account | Phase 1b | 8 | Not started |
+| [AC-01](02-diagrams-and-storage.md#ac-01-sign-up-log-in-profile-manage-account) | Sign up, log in, profile, manage account | Phase 1b | 8 | In progress |
 | [AC-02](02-diagrams-and-storage.md#ac-02-delete-account) | Delete account | Phase 1b | 5 | Not started |
 | [IM-01](03-import-export.md#im-01-import-entry-and-sources) | Import entry and sources | Phase 1 | 2 | In progress |
 | [IM-02](03-import-export.md#im-02-format-detection) | Format detection | Phase 1 | 1 | In progress |
@@ -260,7 +260,7 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [SV-02](07-platform.md#sv-02-docker-image) | Docker image | Phase 1b | 9 | Not started |
 | [SV-03](07-platform.md#sv-03-first-run-setup) | First-run setup | Phase 1b | 6 | In progress |
 | [SV-04](07-platform.md#sv-04-email-and-password-accounts-sessions) | Email and password accounts, sessions | Phase 1b | 15 | In progress |
-| [SV-05](07-platform.md#sv-05-instance-settings) | Instance settings | Phase 1b | 8 | Not started |
+| [SV-05](07-platform.md#sv-05-instance-settings) | Instance settings | Phase 1b | 8 | In progress |
 | [SV-06](07-platform.md#sv-06-server-storage-with-autosave) | Server storage with autosave | Phase 1b | 14 | In progress |
 | [SV-07](07-platform.md#sv-07-sqlite-by-default-postgresql-optional) | SQLite by default, PostgreSQL optional | Phase 1b | 8 | In progress |
 | [SV-08](07-platform.md#sv-08-update-check) | Update check | Phase 1b | 8 | Not started |

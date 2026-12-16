@@ -2,6 +2,7 @@
 // decisions D4 and D8 of the saving plan). Pure functions, shared by the design preview and the
 // real editor.
 import { messages } from "#lib/i18n/en.ts";
+import type { StorageProblem } from "#lib/storage/storage-adapter.ts";
 
 import { describeSavedTime } from "./saved-time.ts";
 
@@ -81,6 +82,17 @@ export function describeSavePlace(place: SaveStatusPlace, fileName: string | nul
     return labels.inBrowserAndDownloaded;
   }
   return fileName ?? labels.onThisDevice;
+}
+
+/**
+ * Why a save or the diagram list failed, in words for the user. On the server (DM-03, D2 of the
+ * server-saving plan) the sentences that would name the browser name the server instead.
+ */
+export function describeStorageProblem(problem: StorageProblem, isOnServer: boolean): string {
+  if (isOnServer && (problem === "not_found" || problem === "failed")) {
+    return messages.serverStorageProblems[problem];
+  }
+  return messages.storageProblems[problem];
 }
 
 /**

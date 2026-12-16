@@ -32,7 +32,7 @@ schemas, check constraints).
 ```json
 {
   "format": "dbtablesketch",
-  "format_version": 5,
+  "format_version": 6,
   "id": "0193b2c4-...",
   "name": "Blog",
   "description": "",
@@ -71,7 +71,7 @@ schemas, check constraints).
 | `default_table_color` | color or `"auto"` | `"auto"` | DM-05 |
 | `default_column_type` | ColumnType | `bigint` (dialect equivalent) | CO-18 |
 | `comments_collapsed` | boolean | false | DM-05 |
-| `autosave_seconds` | integer or null | 20 | DM-03: in server mode the most an autosave waits while editing goes on (a save also runs about a second after editing stops, as PG-17.1); `null` is autosave off. Diagram settings offers 20, 60 and 300 (DM-05.6). Static mode ignores it and keeps its File menu switch (PG-17.2). From the next `format_version` (Phase 1b); its upgrade step turns an older file's `null`, which no app could set, into 20 (DM-03.5, decided 2026-12-12) |
+| `autosave_seconds` | integer or null | 20 | DM-03: in server mode the most an autosave waits while editing goes on (a save also runs about a second after editing stops, as PG-17.1); `null` is autosave off. Diagram settings offers 20, 60 and 300 (DM-05.6). Static mode ignores it and keeps its File menu switch (PG-17.2). From format version 6 (Phase 1b); its upgrade step turns an older file's `null`, which no app could set, into 20 (DM-03.5, decided 2026-12-12) |
 | `relationship_style` | enum | `crows_foot` | RL-10: `labels` (`1`, `0..*`) or `crows_foot`. A diagram setting, not a user preference, so exports and shared views look the same for everyone. New diagrams start with crow's foot, as the design preview draws every line (owner, 2026-12-02; it was `labels`) |
 
 ## Schema section
@@ -507,7 +507,7 @@ compresses about 10x for saving and transfer.
 ```json
 {
   "format": "dbtablesketch",
-  "format_version": 5,
+  "format_version": 6,
   "id": "d1",
   "name": "Blog",
   "description": "",
@@ -516,7 +516,7 @@ compresses about 10x for saving and transfer.
     "default_table_color": "auto",
     "default_column_type": { "name": "bigint", "params": [], "array_dims": 0 },
     "comments_collapsed": false,
-    "autosave_seconds": null,
+    "autosave_seconds": 20,
     "relationship_style": "labels"
   },
   "schema": {

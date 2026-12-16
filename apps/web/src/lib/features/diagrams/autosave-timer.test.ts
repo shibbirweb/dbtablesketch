@@ -75,6 +75,35 @@ describe("AutosaveTimer", () => {
     expect(mostRunningSaves).toBe(1);
   });
 
+  test("DM-05.6 a new longest wait takes effect at once, restarting a running one", async () => {
+    const save = vi.fn(async () => undefined);
+    const timer = new AutosaveTimer({ save, longestWaitMilliseconds: 20_000 });
+    for (let elapsed = 0; elapsed < 10_000; elapsed += 500) {
+      timer.noteChange();
+      await vi.advanceTimersByTimeAsync(500);
+    }
+    // Ten seconds into a 20 second wait, the interval becomes a minute from now.
+    timer.setLongestWaitMilliseconds(60_000);
+    for (let elapsed = 0; elapsed < 59_500; elapsed += 500) {
+      timer.noteChange();
+      await vi.advanceTimersByTimeAsync(500);
+    }
+    expect(save).not.toHaveBeenCalled();
+    timer.noteChange();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(save).toHaveBeenCalledTimes(1);
+
+    // The same length again changes nothing; a shorter one is used by the next wait.
+    timer.setLongestWaitMilliseconds(60_000);
+    timer.setLongestWaitMilliseconds(5000);
+    for (let elapsed = 0; elapsed < 5000; elapsed += 500) {
+      timer.noteChange();
+      await vi.advanceTimersByTimeAsync(500);
+    }
+    expect(save).toHaveBeenCalledTimes(2);
+    timer.cancel();
+  });
+
   test("cancel stops a waiting save", async () => {
     const save = vi.fn(async () => undefined);
     const timer = new AutosaveTimer({ save });
