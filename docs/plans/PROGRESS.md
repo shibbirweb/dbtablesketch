@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 479 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, 2026-12-17) |
+| **Feature acceptance** | 0 / 175 features accepted, 484 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, 2026-12-17) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 184 Todo, 149 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -151,10 +151,14 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     check merged (#781 for #270: `off`, `manual` or `daily` on
     `/settings/instance`, the admin only, GitHub's Releases API at most
     once a day, the offer with its notes as text and the upgrade
-    command; SV-08 has every criterion ticked). Next, in dependency
+    command; SV-08 has every criterion ticked). Delete account merged
+    (#785 for #231: a member deletes their account and diagrams from
+    `/settings/account` after typing their email and password, in one
+    transaction; the admin cannot; AC-02 has every criterion ticked).
+    Next, in dependency
     order (adviser, 2026-12-16; independent tasks in parallel
-    worktrees, owner 2026-12-16 and 2026-12-17): AC-02 and DR-05 under
-    way, SV-09 next, then the remaining DM features (DM-01, DM-08,
+    worktrees, owner 2026-12-16 and 2026-12-17): SV-09 and DR-05 under
+    way, then the remaining DM features (DM-01, DM-08,
     DM-10, DM-11, after SV-09 since both change `/`) and WS-07 (after
     DR-05);
     once a release has published an image, the landing page's Self-host
@@ -184,13 +188,22 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-17), in parallel worktrees: AC-02 delete account
-  (`worktrees/delete-account`, `feat/delete-account`, draft #785, part
-  issues #782 to #784; part 1 checked, part 2 running) and DR-05 the
-  release build (`worktrees/release-build`, `feat/release-build`, draft
-  #790, part issues #786 to #789; part 1 running). SV-09 next: its plan
-  is drafted in the adviser's scratch folder and gets its branch now
-  that #781 is on `develop`.
+- In flight (2026-12-17), in parallel worktrees: SV-09 the source code
+  link (`worktrees/source-code-link`, `feat/source-code-link`, #795,
+  part issues #792 to #794; every part's code done, CI re-runs on the
+  `performance` flake) and DR-05 the release build
+  (`worktrees/release-build`, `feat/release-build`, draft #790, part
+  issues #786 to #789; part 4 running). The dashboard (DM-01, DM-08,
+  DM-10, DM-11, one task) is planned in the adviser's scratch folder
+  and starts once SV-09 is on `develop`.
+- AC-02 merged and folded (#785 for #231, part issues #782 to #784,
+  all on Opus; plan in `archive/delete-account/`, choices in its D1 to
+  D5): `UserRepository::delete_account` (sessions, diagrams, then the
+  user, one transaction; a test trigger proves all or nothing),
+  `DELETE /api/account` (the admin refused with 409 `last_admin`, then
+  the typed email, 422 `confirmation_mismatch`, then the password,
+  `wrong_password` counted as a failed sign-in), and the Delete account
+  dialog with the diagram count on `/settings/account`.
 - SV-08 merged and folded (#781 for #270, part issues #776 to #780,
   all on Opus; plan in `archive/update-check/`, choices in its D1 to
   D9): the server's channel from `DBTABLESKETCH_CHANNEL` at build time
@@ -445,3 +458,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   Opus): SV-08.1 to SV-08.8 ticked, 479 / 537; the plan archived. On
   the owner's ask, independent tasks run in parallel worktrees: AC-02
   (#785) and DR-05 (#790) started; SV-09 next.
+- 2026-12-17: Delete account merged (#785 for #231, three parts on
+  Opus): AC-02.1 to AC-02.5 ticked, 484 / 537; the plan archived. SV-09
+  (#795) waits on `performance` re-runs; DR-05 (#790) runs part 4. A
+  Docker Hub outage failed image pulls on every branch for about an
+  hour (re-run once it answered).
