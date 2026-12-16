@@ -124,42 +124,49 @@ describe("ci.yml", () => {
       js: false,
       website: false,
       canvas: false,
+      docker: false,
     });
     expect(areasFor(["crates/dbtablesketch-core/src/lib.rs"])).toEqual({
       rust: true,
       js: true,
       website: true,
       canvas: true,
+      docker: true,
     });
     expect(areasFor(["crates/dbtablesketch-core-harness/src/main.rs"])).toEqual({
       rust: true,
       js: false,
       website: false,
       canvas: false,
+      docker: false,
     });
     expect(areasFor(["scripts/ci/gate.ts"])).toEqual({
       rust: false,
       js: true,
       website: false,
       canvas: false,
+      docker: false,
     });
     expect(areasFor([".github/dependabot.yml"])).toEqual({
       rust: false,
       js: true,
       website: false,
       canvas: false,
+      docker: false,
     });
     expect(areasFor(["Cargo.lock", "bun.lock"])).toEqual({
       rust: true,
       js: true,
       website: true,
       canvas: true,
+      docker: true,
     });
     expect(areasFor([".github/workflows/ci.yml"])).toEqual({
       rust: true,
       js: true,
       website: true,
       canvas: true,
+      docker: true,
     });
   });
 

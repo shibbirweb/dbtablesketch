@@ -5,9 +5,15 @@
 import { spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 
-export type Areas = { rust: boolean; js: boolean; website: boolean; canvas: boolean };
+export type Areas = {
+  rust: boolean;
+  js: boolean;
+  website: boolean;
+  canvas: boolean;
+  docker: boolean;
+};
 
-const allAreas: Areas = { rust: true, js: true, website: true, canvas: true };
+const allAreas: Areas = { rust: true, js: true, website: true, canvas: true, docker: true };
 
 const rustPatterns = [
   /^crates\//,
@@ -84,6 +90,27 @@ const canvasPatterns = [
   /^bun\.lock$/,
 ];
 
+// Everything the server image is built from (docker.yml, SV-02.1): the crates in the binary, the
+// app it embeds and the packages the app uses, the shared setup the builds read, the WebAssembly
+// build, the Dockerfile and its context, and the image checks. Hand-written docs in them do not
+// change the image.
+const dockerPatterns = [
+  /^crates\/dbtablesketch-(core|server|wasm)\//,
+  /^apps\/web\//,
+  /^packages\//,
+  /^Cargo\.(toml|lock)$/,
+  /^rust-toolchain\.toml$/,
+  /^\.cargo\//,
+  /^package\.json$/,
+  /^bun\.lock$/,
+  /^website\/package\.json$/,
+  /^tsconfig\.base\.json$/,
+  /^Dockerfile$/,
+  /^\.dockerignore$/,
+  /^scripts\/build-wasm\.ts$/,
+  /^scripts\/ci\/(install-wasm-bindgen|wasm-bindgen-version|docker-image-checks)\.ts$/,
+];
+
 /** Areas touched by a list of changed paths. A change to CI itself runs everything. */
 export function areasFor(files: string[]): Areas {
   if (files.some((file) => file.startsWith(".github/workflows/"))) {
@@ -103,6 +130,9 @@ export function areasFor(files: string[]): Areas {
     ),
     canvas: files.some(
       (file) => canvasPatterns.some((pattern) => pattern.test(file)) || isWasmModuleInput(file),
+    ),
+    docker: files.some(
+      (file) => !isNotJs(file) && dockerPatterns.some((pattern) => pattern.test(file)),
     ),
   };
 }
