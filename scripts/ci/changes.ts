@@ -12,6 +12,7 @@ export type Areas = {
   canvas: boolean;
   docker: boolean;
   dockerRelease: boolean;
+  binaryRelease: boolean;
 };
 
 const allAreas: Areas = {
@@ -21,6 +22,7 @@ const allAreas: Areas = {
   canvas: true,
   docker: true,
   dockerRelease: true,
+  binaryRelease: true,
 };
 
 const rustPatterns = [
@@ -132,13 +134,25 @@ const dockerReleasePatterns = [
   /^scripts\/ci\/(install-wasm-bindgen|wasm-bindgen-version|docker-image-checks)\.ts$/,
 ];
 
+// What release.yml builds the server binaries with (DR-05.9): the workflow itself, the assets
+// script, the smoke test and the manifest's schema. A pull request that changes one builds and
+// smoke-tests the five targets as a dry run; nothing else does, since the five builds are slow.
+const binaryReleasePatterns = [
+  /^\.github\/workflows\/release\.yml$/,
+  /^scripts\/release\/(release-assets|smoke-test-binary)\.ts$/,
+  /^scripts\/release\/schemas\//,
+];
+
 /** Areas touched by a list of changed paths. A change to CI itself runs everything. */
 export function areasFor(files: string[]): Areas {
   const dockerRelease = files.some((file) =>
     dockerReleasePatterns.some((pattern) => pattern.test(file)),
   );
+  const binaryRelease = files.some((file) =>
+    binaryReleasePatterns.some((pattern) => pattern.test(file)),
+  );
   if (files.some((file) => file.startsWith(".github/workflows/"))) {
-    return { ...allAreas, dockerRelease };
+    return { ...allAreas, dockerRelease, binaryRelease };
   }
   const isRust = (file: string) => rustPatterns.some((pattern) => pattern.test(file));
   const isNotJs = (file: string) => notJsPatterns.some((pattern) => pattern.test(file));
@@ -159,6 +173,7 @@ export function areasFor(files: string[]): Areas {
       (file) => !isNotJs(file) && dockerPatterns.some((pattern) => pattern.test(file)),
     ),
     dockerRelease,
+    binaryRelease,
   };
 }
 
