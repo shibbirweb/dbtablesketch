@@ -15,7 +15,7 @@ use async_trait::async_trait;
 use dbtablesketch_server::assets::EmbeddedFolder;
 use dbtablesketch_server::error::AppError;
 use dbtablesketch_server::features::accounts::repository::{
-    NewUser, User, UserRepository, UserWithPasswordHash,
+    NewUser, ProfileUpdate, User, UserRepository, UserWithPasswordHash,
 };
 use dbtablesketch_server::features::auth::clock::Clock;
 use dbtablesketch_server::features::auth::cookie::SESSION_COOKIE_NAME;
@@ -28,7 +28,9 @@ use dbtablesketch_server::features::diagrams::repository::{
     CreateOutcome, DiagramChange, DiagramListEntry, DiagramRepository, NewDiagram, SaveOutcome,
     StoredDiagram, ThumbnailOutcome,
 };
+use dbtablesketch_server::features::diagrams::routes::DEFAULT_MAX_DIAGRAM_BYTES;
 use dbtablesketch_server::features::health::HealthCheck;
+use dbtablesketch_server::features::instance::repository::InstanceSettingsRepository;
 use dbtablesketch_server::state::AppState;
 use rust_embed::RustEmbed;
 use time::OffsetDateTime;
@@ -178,6 +180,24 @@ impl UserRepository for FakeUserRepository {
         Ok(Some(user))
     }
 
+    async fn create_member(&self, new_user: NewUser) -> Result<Option<User>, AppError> {
+        let mut users = self.users.lock().expect("the users lock is not poisoned");
+        if users
+            .iter()
+            .any(|(user, _)| user.email.eq_ignore_ascii_case(&new_user.email))
+        {
+            return Ok(None);
+        }
+        let user = User {
+            id: new_user.id,
+            name: new_user.name,
+            email: new_user.email,
+            role: new_user.role,
+        };
+        users.push((user.clone(), new_user.password_hash));
+        Ok(Some(user))
+    }
+
     async fn find_by_email(&self, email: &str) -> Result<Option<UserWithPasswordHash>, AppError> {
         let users = self.users.lock().expect("the users lock is not poisoned");
         Ok(users
@@ -187,6 +207,46 @@ impl UserRepository for FakeUserRepository {
                 user: user.clone(),
                 password_hash: password_hash.clone(),
             }))
+    }
+
+    async fn find_with_password_hash(
+        &self,
+        user_id: &str,
+    ) -> Result<Option<UserWithPasswordHash>, AppError> {
+        let users = self.users.lock().expect("the users lock is not poisoned");
+        Ok(users
+            .iter()
+            .find(|(user, _)| user.id == user_id)
+            .map(|(user, password_hash)| UserWithPasswordHash {
+                user: user.clone(),
+                password_hash: password_hash.clone(),
+            }))
+    }
+
+    async fn update_profile(
+        &self,
+        user_id: &str,
+        name: &str,
+        email: &str,
+        _updated_at: OffsetDateTime,
+    ) -> Result<ProfileUpdate, AppError> {
+        let mut users = self.users.lock().expect("the users lock is not poisoned");
+        if users
+            .iter()
+            .any(|(user, _)| user.id != user_id && user.email.eq_ignore_ascii_case(email))
+        {
+            return Ok(ProfileUpdate::EmailTaken);
+        }
+        Ok(
+            match users.iter_mut().find(|(user, _)| user.id == user_id) {
+                Some((user, _)) => {
+                    user.name = name.to_owned();
+                    user.email = email.to_owned();
+                    ProfileUpdate::Updated(user.clone())
+                }
+                None => ProfileUpdate::NotFound,
+            },
+        )
     }
 
     async fn set_password_hash(
@@ -204,6 +264,25 @@ impl UserRepository for FakeUserRepository {
             }
             None => false,
         })
+    }
+}
+
+/// An instance settings store that keeps nothing, for the router tests over fakes: every setting
+/// reads its default.
+pub struct NoStoredInstanceSettings;
+
+#[async_trait]
+impl InstanceSettingsRepository for NoStoredInstanceSettings {
+    async fn read_all(&self) -> Result<Vec<(String, String)>, AppError> {
+        Ok(Vec::new())
+    }
+
+    async fn save(
+        &self,
+        _values: Vec<(String, String)>,
+        _updated_at: OffsetDateTime,
+    ) -> Result<(), AppError> {
+        Ok(())
     }
 }
 
@@ -312,6 +391,14 @@ impl SessionRepository for SignedInSessionRepository {
     async fn delete_user_sessions(&self, _user_id: &str) -> Result<(), AppError> {
         Ok(())
     }
+
+    async fn delete_other_user_sessions(
+        &self,
+        _user_id: &str,
+        _kept_token_hash: &str,
+    ) -> Result<(), AppError> {
+        Ok(())
+    }
 }
 
 /// A `Cookie` header value with a session token, which [`SignedInSessionRepository`] takes as
@@ -360,10 +447,12 @@ pub fn fixture_state_with(database_answers: bool, setup: FakeSetupState) -> AppS
         clock: Arc::new(FixedClock::default()),
         sessions: Arc::new(SignedInSessionRepository),
         diagrams: Arc::new(NoDiagramRepository),
+        instance_settings: Arc::new(NoStoredInstanceSettings),
         public_url: None,
         setup_token: None,
         sign_in_limiter: Arc::new(SignInLimiter::default()),
         trust_proxy: false,
+        max_diagram_bytes: DEFAULT_MAX_DIAGRAM_BYTES,
     }
 }
 

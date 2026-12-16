@@ -3,6 +3,7 @@
 //! the revision on only from the revision stored now, and a thumbnail never goes back to an older
 //! revision.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use axum::body::Bytes;
@@ -28,7 +29,7 @@ pub const THUMBNAIL_CONTENT_TYPE: &str = "image/webp";
 
 /// The field error a thumbnail's missing, non-integer or unknown `revision` answers with.
 const THUMBNAIL_REVISION_INVALID: FieldError = FieldError {
-    field: "revision",
+    field: Cow::Borrowed("revision"),
     code: "thumbnail_revision_invalid",
     message: "Give the revision the thumbnail was made from, one the diagram has had.",
 };

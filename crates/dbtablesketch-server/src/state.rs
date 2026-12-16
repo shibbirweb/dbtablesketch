@@ -11,7 +11,9 @@ use crate::features::auth::repository::{SessionRepository, SetupState};
 use crate::features::auth::setup_service::SetupToken;
 use crate::features::auth::sign_in_limit::SignInLimiter;
 use crate::features::diagrams::repository::DiagramRepository;
+use crate::features::diagrams::routes::DEFAULT_MAX_DIAGRAM_BYTES;
 use crate::features::health::HealthCheck;
+use crate::features::instance::repository::InstanceSettingsRepository;
 use crate::infrastructure::argon2_hasher::Argon2PasswordHasher;
 use crate::infrastructure::db::AppDatabase;
 use crate::infrastructure::system_clock::SystemClock;
@@ -36,6 +38,8 @@ pub struct AppState {
     pub sessions: Arc<dyn SessionRepository>,
     /// Where diagrams are stored (SV-06).
     pub diagrams: Arc<dyn DiagramRepository>,
+    /// Where the instance settings are stored (SV-05).
+    pub instance_settings: Arc<dyn InstanceSettingsRepository>,
     /// The address people open the server at (`DBTABLESKETCH_PUBLIC_URL`), when it is set.
     pub public_url: Option<String>,
     /// The secret setup asks for (`DBTABLESKETCH_SETUP_TOKEN`), when it is set (SV-03.6).
@@ -45,6 +49,9 @@ pub struct AppState {
     /// Whether the client address comes from `X-Forwarded-For` (`DBTABLESKETCH_TRUST_PROXY`,
     /// SV-04.12).
     pub trust_proxy: bool,
+    /// The largest diagram document the diagram routes take, in bytes
+    /// (`DBTABLESKETCH_MAX_DIAGRAM_BYTES`, SV-05.8).
+    pub max_diagram_bytes: usize,
 }
 
 impl AppState {
@@ -61,10 +68,12 @@ impl AppState {
             clock: Arc::new(SystemClock),
             sessions: database.sessions,
             diagrams: database.diagrams,
+            instance_settings: database.instance_settings,
             public_url: None,
             setup_token: None,
             sign_in_limiter: Arc::new(SignInLimiter::default()),
             trust_proxy: false,
+            max_diagram_bytes: DEFAULT_MAX_DIAGRAM_BYTES,
         }
     }
 
@@ -85,6 +94,14 @@ impl AppState {
     pub fn with_trust_proxy(self, trust_proxy: bool) -> Self {
         Self {
             trust_proxy,
+            ..self
+        }
+    }
+
+    /// The same state with the diagram size bound (`DBTABLESKETCH_MAX_DIAGRAM_BYTES`, SV-05.8).
+    pub fn with_max_diagram_bytes(self, max_diagram_bytes: usize) -> Self {
+        Self {
+            max_diagram_bytes,
             ..self
         }
     }

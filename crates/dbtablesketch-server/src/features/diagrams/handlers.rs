@@ -1,5 +1,7 @@
 //! The diagram endpoints: parse, call the service, answer.
 
+use std::borrow::Cow;
+
 use axum::Json;
 use axum::body::Bytes;
 use axum::extract::rejection::{BytesRejection, QueryRejection};
@@ -19,7 +21,7 @@ use crate::features::auth::current_user::CurrentUser;
 
 /// The field error a missing or non-integer `base_revision` answers with.
 const BASE_REVISION_REQUIRED: FieldError = FieldError {
-    field: "base_revision",
+    field: Cow::Borrowed("base_revision"),
     code: "base_revision_required",
     message: "Give the revision this save started from as a whole number.",
 };
@@ -173,11 +175,11 @@ fn thumbnail_rejection_error(rejection: BytesRejection) -> AppError {
     }
 }
 
-/// A body over the routes' limit answers 413 `body_too_large`; one that could not be read is not
-/// a document.
+/// A document over `DBTABLESKETCH_MAX_DIAGRAM_BYTES` answers 413 `diagram_too_large` (SV-05.8);
+/// one that could not be read is not a document.
 fn body_rejection_error(rejection: BytesRejection) -> AppError {
     if rejection.status() == StatusCode::PAYLOAD_TOO_LARGE {
-        AppError::BodyTooLarge
+        AppError::DiagramTooLarge
     } else {
         AppError::InvalidDocument
     }

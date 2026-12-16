@@ -157,6 +157,7 @@ pub async fn test_database(test_name: &str) -> TestDatabase {
         data_dir,
         database_url: None,
         database_connect_seconds: 30,
+        max_diagram_bytes: 64 * 1024 * 1024,
         log_format: LogFormat::Text,
         log_level: LogLevel::Info,
     };

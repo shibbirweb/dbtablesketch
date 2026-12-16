@@ -22,6 +22,20 @@ export async function setUpThroughApi(request: APIRequestContext): Promise<void>
   expect(answer.status()).toBe(201);
 }
 
+/**
+ * Opens or closes sign-up as the admin (`PUT /api/instance/settings`, SV-05.5) with `request`,
+ * which holds the admin's cookie after `setUpThroughApi`.
+ */
+export async function openSignUpThroughApi(
+  request: APIRequestContext,
+  isSignUpOpen: boolean,
+): Promise<void> {
+  const answer = await request.put("/api/instance/settings", {
+    data: { sign_up_open: isSignUpOpen },
+  });
+  expect(answer.status()).toBe(200);
+}
+
 /** The signed-in user of the page's browser context, through `GET /api/auth/session`. */
 export async function signedInUser(page: Page): Promise<{ email: string; role: string } | null> {
   const answer = await page.request.get("/api/auth/session");

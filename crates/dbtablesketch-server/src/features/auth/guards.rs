@@ -16,8 +16,9 @@ use super::repository::SetupState;
 use crate::error::AppError;
 use crate::state::AppState;
 
-/// The API paths that answer before setup (SV-03.1): health, and setup itself.
-const PATHS_OPEN_BEFORE_SETUP: [&str; 2] = ["/api/health", "/api/setup"];
+/// The API paths that answer before setup (SV-03.1): health, setup itself, and the public answer
+/// the signed-out pages read (SV-05.7), which says sign-up is closed until the admin opens it.
+const PATHS_OPEN_BEFORE_SETUP: [&str; 3] = ["/api/health", "/api/setup", "/api/instance/public"];
 
 /// The debug build's test paths (`routes::SLOW_TEST_PATH`) answer before setup too, so the
 /// shutdown test can run on a fresh server. The release build has no such paths.

@@ -1,7 +1,16 @@
-//! The people who use the instance: the users repository and the rules for a user's fields.
+//! The people who use the instance: the users repository, the rules for a user's fields and the
+//! signed-in user's own account (AC-01.5 to AC-01.7).
 
+pub mod account_service;
+pub mod dto;
+mod handlers;
 pub mod repository;
 pub mod reset_password;
+mod routes;
+
+pub use routes::account_routes;
+
+use std::borrow::Cow;
 
 use crate::error::FieldError;
 
@@ -17,14 +26,14 @@ pub fn name_field_error(name: &str) -> Option<FieldError> {
     let name = name.trim();
     if name.is_empty() {
         return Some(FieldError {
-            field: "name",
+            field: Cow::Borrowed("name"),
             code: "name_required",
             message: "Enter a name.",
         });
     }
     if name.chars().count() > NAME_MAX_CHARACTERS {
         return Some(FieldError {
-            field: "name",
+            field: Cow::Borrowed("name"),
             code: "name_too_long",
             message: "Use at most 100 characters.",
         });
@@ -48,7 +57,7 @@ pub fn email_field_error(email: &str) -> Option<FieldError> {
         None
     } else {
         Some(FieldError {
-            field: "email",
+            field: Cow::Borrowed("email"),
             code: "email_invalid",
             message: "Enter an email address like name@example.com.",
         })

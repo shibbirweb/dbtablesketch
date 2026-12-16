@@ -10,20 +10,23 @@ use super::handlers::{
 };
 use crate::state::AppState;
 
-/// The largest document the diagram endpoints take: 32 MiB. A 2,000-table diagram with groups,
-/// notes, enums and badges is about 3.6 MB, so this leaves room for wide tables and long notes
-/// (decision D8 of the server-storage plan).
-pub const DIAGRAM_BODY_LIMIT_BYTES: usize = 32 * 1024 * 1024;
+/// The largest document the diagram endpoints take unless `DBTABLESKETCH_MAX_DIAGRAM_BYTES` says
+/// otherwise: 64 MiB (SV-05.8). A 2,000-table diagram with groups, notes, enums and badges is
+/// about 3.6 MB, so this is a safety bound well above the largest supported diagram, not a
+/// feature limit. It replaces server-storage's fixed 32 MiB (its decision D8; decision D4 of the
+/// instance-settings-and-accounts plan).
+pub const DEFAULT_MAX_DIAGRAM_BYTES: usize = 64 * 1024 * 1024;
 
 /// The largest thumbnail the upload takes: 256 KiB of WebP (SV-06.13).
 pub const THUMBNAIL_BODY_LIMIT_BYTES: usize = 256 * 1024;
 
 /// `GET /diagrams` (SV-06.6, SV-06.12), `POST /diagrams` (SV-06.1) and `GET`, `PUT` and
-/// `DELETE /diagrams/{diagram_id}` (SV-06.2 to SV-06.5), with their own body limit, and `PUT`
+/// `DELETE /diagrams/{diagram_id}` (SV-06.2 to SV-06.5), whose bodies are bounded by
+/// `max_diagram_bytes` (SV-05.8), and `PUT`
 /// and `GET /diagrams/{diagram_id}/thumbnail` (SV-06.13, SV-06.14), whose upload has a smaller
 /// limit of its own: set on the method, it sits closer to the handler than the router's, so it
 /// is the one that counts.
-pub fn diagram_routes() -> Router<AppState> {
+pub fn diagram_routes(max_diagram_bytes: usize) -> Router<AppState> {
     Router::new()
         .route("/diagrams", get(list_diagrams).post(create_diagram))
         .route(
@@ -36,5 +39,5 @@ pub fn diagram_routes() -> Router<AppState> {
                 .layer(DefaultBodyLimit::max(THUMBNAIL_BODY_LIMIT_BYTES))
                 .get(read_thumbnail),
         )
-        .layer(DefaultBodyLimit::max(DIAGRAM_BODY_LIMIT_BYTES))
+        .layer(DefaultBodyLimit::max(max_diagram_bytes))
 }

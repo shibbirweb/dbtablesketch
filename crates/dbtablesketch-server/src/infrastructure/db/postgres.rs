@@ -11,17 +11,20 @@ use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use time::OffsetDateTime;
 
 use super::{
-    DatabaseError, DiagramListRow, PostgresUrl, migration_error, read_time,
+    DatabaseError, DiagramListRow, PostgresUrl, is_unique_violation, migration_error, read_time,
     redacted_database_address, sort_newest_first, stored_time,
 };
 use crate::error::AppError;
-use crate::features::accounts::repository::{NewUser, User, UserRepository, UserWithPasswordHash};
+use crate::features::accounts::repository::{
+    NewUser, ProfileUpdate, User, UserRepository, UserWithPasswordHash,
+};
 use crate::features::auth::repository::{NewSession, SessionRepository, SetupState, StoredSession};
 use crate::features::diagrams::repository::{
     CreateOutcome, DiagramChange, DiagramListEntry, DiagramListFields, DiagramRepository,
     NewDiagram, SaveOutcome, StoredDiagram, ThumbnailOutcome,
 };
 use crate::features::health::HealthCheck;
+use crate::features::instance::repository::InstanceSettingsRepository;
 
 /// The PostgreSQL migrations from `migrations/postgres/`, built into the binary: the same versions
 /// and names as the SQLite ones (SV-07.4). sqlx runs each one in a transaction of its own
@@ -180,6 +183,35 @@ impl UserRepository for PostgresDatabase {
         }))
     }
 
+    async fn create_member(&self, new_user: NewUser) -> Result<Option<User>, AppError> {
+        let created_at = stored_time(new_user.created_at)?;
+        // `ON CONFLICT DO NOTHING` with no target covers the unique index on `lower(email)`, so an
+        // email that differs only in case is skipped in the same statement as the insert (AC-01.3).
+        let inserted = sqlx::query(
+            "INSERT INTO users (id, name, email, password_hash, role, created_at, updated_at) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING",
+        )
+        .bind(&new_user.id)
+        .bind(&new_user.name)
+        .bind(&new_user.email)
+        .bind(&new_user.password_hash)
+        .bind(&new_user.role)
+        .bind(&created_at)
+        .bind(&created_at)
+        .execute(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        if inserted.rows_affected() == 0 {
+            return Ok(None);
+        }
+        Ok(Some(User {
+            id: new_user.id,
+            name: new_user.name,
+            email: new_user.email,
+            role: new_user.role,
+        }))
+    }
+
     async fn find_by_email(&self, email: &str) -> Result<Option<UserWithPasswordHash>, AppError> {
         // The unique index `users_email_lower` is on `lower(email)`.
         let row = sqlx::query_as::<_, (String, String, String, String, String)>(
@@ -200,6 +232,62 @@ impl UserRepository for PostgresDatabase {
                 password_hash,
             },
         ))
+    }
+
+    async fn find_with_password_hash(
+        &self,
+        user_id: &str,
+    ) -> Result<Option<UserWithPasswordHash>, AppError> {
+        let row = sqlx::query_as::<_, (String, String, String, String, String)>(
+            "SELECT id, name, email, role, password_hash FROM users WHERE id = $1",
+        )
+        .bind(user_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        Ok(row.map(
+            |(id, name, email, role, password_hash)| UserWithPasswordHash {
+                user: User {
+                    id,
+                    name,
+                    email,
+                    role,
+                },
+                password_hash,
+            },
+        ))
+    }
+
+    async fn update_profile(
+        &self,
+        user_id: &str,
+        name: &str,
+        email: &str,
+        updated_at: OffsetDateTime,
+    ) -> Result<ProfileUpdate, AppError> {
+        // The unique index on the email refuses another user's email inside this statement, so
+        // two changes at the same time cannot both store it (AC-01.5).
+        let updated = sqlx::query_as::<_, (String, String, String, String)>(
+            "UPDATE users SET name = $1, email = $2, updated_at = $3 WHERE id = $4 \
+             RETURNING id, name, email, role",
+        )
+        .bind(name)
+        .bind(email)
+        .bind(stored_time(updated_at)?)
+        .bind(user_id)
+        .fetch_optional(&self.pool)
+        .await;
+        match updated {
+            Ok(Some((id, name, email, role))) => Ok(ProfileUpdate::Updated(User {
+                id,
+                name,
+                email,
+                role,
+            })),
+            Ok(None) => Ok(ProfileUpdate::NotFound),
+            Err(error) if is_unique_violation(&error) => Ok(ProfileUpdate::EmailTaken),
+            Err(error) => Err(AppError::internal(error)),
+        }
     }
 
     async fn set_password_hash(
@@ -294,6 +382,20 @@ impl SessionRepository for PostgresDatabase {
     async fn delete_user_sessions(&self, user_id: &str) -> Result<(), AppError> {
         sqlx::query("DELETE FROM sessions WHERE user_id = $1")
             .bind(user_id)
+            .execute(&self.pool)
+            .await
+            .map_err(AppError::internal)?;
+        Ok(())
+    }
+
+    async fn delete_other_user_sessions(
+        &self,
+        user_id: &str,
+        kept_token_hash: &str,
+    ) -> Result<(), AppError> {
+        sqlx::query("DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2")
+            .bind(user_id)
+            .bind(kept_token_hash)
             .execute(&self.pool)
             .await
             .map_err(AppError::internal)?;
@@ -526,5 +628,40 @@ impl DiagramRepository for PostgresDatabase {
         .fetch_optional(&self.pool)
         .await
         .map_err(AppError::internal)
+    }
+}
+
+#[async_trait]
+impl InstanceSettingsRepository for PostgresDatabase {
+    async fn read_all(&self) -> Result<Vec<(String, String)>, AppError> {
+        sqlx::query_as::<_, (String, String)>(
+            "SELECT key, value FROM instance_settings ORDER BY key",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(AppError::internal)
+    }
+
+    async fn save(
+        &self,
+        values: Vec<(String, String)>,
+        updated_at: OffsetDateTime,
+    ) -> Result<(), AppError> {
+        let updated_at = stored_time(updated_at)?;
+        let mut transaction = self.pool.begin().await.map_err(AppError::internal)?;
+        for (key, value) in &values {
+            sqlx::query(
+                "INSERT INTO instance_settings (key, value, updated_at) VALUES ($1, $2, $3) \
+                 ON CONFLICT (key) DO UPDATE SET value = excluded.value, \
+                 updated_at = excluded.updated_at",
+            )
+            .bind(key)
+            .bind(value)
+            .bind(&updated_at)
+            .execute(&mut *transaction)
+            .await
+            .map_err(AppError::internal)?;
+        }
+        transaction.commit().await.map_err(AppError::internal)
     }
 }

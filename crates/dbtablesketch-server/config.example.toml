@@ -39,6 +39,12 @@
 # Environment variable: DBTABLESKETCH_DATABASE_CONNECT_SECONDS. Default: 30.
 # database_connect_seconds = 30
 
+# The largest diagram document the server takes, in bytes (1 or more): a safety bound well above
+# the largest supported diagram, not a feature limit. A larger save answers 413. 64 MiB is
+# 67108864 bytes.
+# Environment variable: DBTABLESKETCH_MAX_DIAGRAM_BYTES. Default: 67108864.
+# max_diagram_bytes = 67108864
+
 # How log lines are written: text or json (one JSON object per line).
 # Environment variable: DBTABLESKETCH_LOG_FORMAT. Default: text.
 # log_format = "text"

@@ -10,17 +10,21 @@ use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use time::OffsetDateTime;
 
 use super::{
-    DatabaseError, DiagramListRow, migration_error, read_time, sort_newest_first, stored_time,
+    DatabaseError, DiagramListRow, is_unique_violation, migration_error, read_time,
+    sort_newest_first, stored_time,
 };
 use crate::config::Settings;
 use crate::error::AppError;
-use crate::features::accounts::repository::{NewUser, User, UserRepository, UserWithPasswordHash};
+use crate::features::accounts::repository::{
+    NewUser, ProfileUpdate, User, UserRepository, UserWithPasswordHash,
+};
 use crate::features::auth::repository::{NewSession, SessionRepository, SetupState, StoredSession};
 use crate::features::diagrams::repository::{
     CreateOutcome, DiagramChange, DiagramListEntry, DiagramListFields, DiagramRepository,
     NewDiagram, SaveOutcome, StoredDiagram, ThumbnailOutcome,
 };
 use crate::features::health::HealthCheck;
+use crate::features::instance::repository::InstanceSettingsRepository;
 
 /// The app database's file in the data folder when no database setting is given (decision D6).
 pub const DATABASE_FILE_NAME: &str = "dbtablesketch.sqlite3";
@@ -189,6 +193,35 @@ impl UserRepository for SqliteDatabase {
         }))
     }
 
+    async fn create_member(&self, new_user: NewUser) -> Result<Option<User>, AppError> {
+        let created_at = stored_time(new_user.created_at)?;
+        // The email column is `UNIQUE COLLATE NOCASE`, so `ON CONFLICT DO NOTHING` skips an email
+        // that differs only in case, in the same statement as the insert (AC-01.3).
+        let inserted = sqlx::query(
+            "INSERT INTO users (id, name, email, password_hash, role, created_at, updated_at) \
+             VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+        )
+        .bind(&new_user.id)
+        .bind(&new_user.name)
+        .bind(&new_user.email)
+        .bind(&new_user.password_hash)
+        .bind(&new_user.role)
+        .bind(&created_at)
+        .bind(&created_at)
+        .execute(&self.writer)
+        .await
+        .map_err(AppError::internal)?;
+        if inserted.rows_affected() == 0 {
+            return Ok(None);
+        }
+        Ok(Some(User {
+            id: new_user.id,
+            name: new_user.name,
+            email: new_user.email,
+            role: new_user.role,
+        }))
+    }
+
     async fn find_by_email(&self, email: &str) -> Result<Option<UserWithPasswordHash>, AppError> {
         // The email column compares with `COLLATE NOCASE`.
         let row = sqlx::query_as::<_, (String, String, String, String, String)>(
@@ -209,6 +242,62 @@ impl UserRepository for SqliteDatabase {
                 password_hash,
             },
         ))
+    }
+
+    async fn find_with_password_hash(
+        &self,
+        user_id: &str,
+    ) -> Result<Option<UserWithPasswordHash>, AppError> {
+        let row = sqlx::query_as::<_, (String, String, String, String, String)>(
+            "SELECT id, name, email, role, password_hash FROM users WHERE id = ?",
+        )
+        .bind(user_id)
+        .fetch_optional(&self.readers)
+        .await
+        .map_err(AppError::internal)?;
+        Ok(row.map(
+            |(id, name, email, role, password_hash)| UserWithPasswordHash {
+                user: User {
+                    id,
+                    name,
+                    email,
+                    role,
+                },
+                password_hash,
+            },
+        ))
+    }
+
+    async fn update_profile(
+        &self,
+        user_id: &str,
+        name: &str,
+        email: &str,
+        updated_at: OffsetDateTime,
+    ) -> Result<ProfileUpdate, AppError> {
+        // The unique index on the email refuses another user's email inside this statement, so
+        // two changes at the same time cannot both store it (AC-01.5).
+        let updated = sqlx::query_as::<_, (String, String, String, String)>(
+            "UPDATE users SET name = ?, email = ?, updated_at = ? WHERE id = ? \
+             RETURNING id, name, email, role",
+        )
+        .bind(name)
+        .bind(email)
+        .bind(stored_time(updated_at)?)
+        .bind(user_id)
+        .fetch_optional(&self.writer)
+        .await;
+        match updated {
+            Ok(Some((id, name, email, role))) => Ok(ProfileUpdate::Updated(User {
+                id,
+                name,
+                email,
+                role,
+            })),
+            Ok(None) => Ok(ProfileUpdate::NotFound),
+            Err(error) if is_unique_violation(&error) => Ok(ProfileUpdate::EmailTaken),
+            Err(error) => Err(AppError::internal(error)),
+        }
     }
 
     async fn set_password_hash(
@@ -303,6 +392,20 @@ impl SessionRepository for SqliteDatabase {
     async fn delete_user_sessions(&self, user_id: &str) -> Result<(), AppError> {
         sqlx::query("DELETE FROM sessions WHERE user_id = ?")
             .bind(user_id)
+            .execute(&self.writer)
+            .await
+            .map_err(AppError::internal)?;
+        Ok(())
+    }
+
+    async fn delete_other_user_sessions(
+        &self,
+        user_id: &str,
+        kept_token_hash: &str,
+    ) -> Result<(), AppError> {
+        sqlx::query("DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?")
+            .bind(user_id)
+            .bind(kept_token_hash)
             .execute(&self.writer)
             .await
             .map_err(AppError::internal)?;
@@ -536,5 +639,40 @@ impl DiagramRepository for SqliteDatabase {
         .fetch_optional(&self.readers)
         .await
         .map_err(AppError::internal)
+    }
+}
+
+#[async_trait]
+impl InstanceSettingsRepository for SqliteDatabase {
+    async fn read_all(&self) -> Result<Vec<(String, String)>, AppError> {
+        sqlx::query_as::<_, (String, String)>(
+            "SELECT key, value FROM instance_settings ORDER BY key",
+        )
+        .fetch_all(&self.readers)
+        .await
+        .map_err(AppError::internal)
+    }
+
+    async fn save(
+        &self,
+        values: Vec<(String, String)>,
+        updated_at: OffsetDateTime,
+    ) -> Result<(), AppError> {
+        let updated_at = stored_time(updated_at)?;
+        let mut transaction = self.writer.begin().await.map_err(AppError::internal)?;
+        for (key, value) in &values {
+            sqlx::query(
+                "INSERT INTO instance_settings (key, value, updated_at) VALUES (?, ?, ?) \
+                 ON CONFLICT (key) DO UPDATE SET value = excluded.value, \
+                 updated_at = excluded.updated_at",
+            )
+            .bind(key)
+            .bind(value)
+            .bind(&updated_at)
+            .execute(&mut *transaction)
+            .await
+            .map_err(AppError::internal)?;
+        }
+        transaction.commit().await.map_err(AppError::internal)
     }
 }

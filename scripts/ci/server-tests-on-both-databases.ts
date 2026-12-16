@@ -29,6 +29,7 @@ export const testDatabaseSource = join(
 
 /** The server's test files (`tests/<file>.rs`) whose tests open a real database. */
 export const databaseTestFiles = [
+  "account",
   "binary",
   "database_choice",
   "diagram_api",
@@ -37,12 +38,14 @@ export const databaseTestFiles = [
   "diagram_thumbnails",
   "first_run",
   "guards",
+  "instance_settings",
   "migrations",
   "reset_password",
   "secrets",
   "sessions",
   "setup",
   "sign_in_limit",
+  "sign_up",
 ];
 
 /** The server's test files whose tests use only fakes, settings or pure functions. */

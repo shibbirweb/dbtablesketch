@@ -1,6 +1,7 @@
 //! Sessions (SV-04.2 to SV-04.5, SV-04.7 to SV-04.9): signing in, finding the signed-in user from
 //! a cookie's token, renewing and expiring sessions, and signing out.
 
+use std::borrow::Cow;
 use std::net::IpAddr;
 use std::sync::Arc;
 
@@ -225,7 +226,7 @@ impl SessionService {
 }
 
 /// Whole seconds from `now` to `later`, rounded up and at least 1, for `Retry-After`.
-fn seconds_until(now: OffsetDateTime, later: OffsetDateTime) -> u64 {
+pub(crate) fn seconds_until(now: OffsetDateTime, later: OffsetDateTime) -> u64 {
     let wait = later - now;
     let whole_seconds = wait.whole_seconds() + i64::from(wait.subsec_nanoseconds() > 0);
     u64::try_from(whole_seconds).unwrap_or(0).max(1)
@@ -235,7 +236,7 @@ fn seconds_until(now: OffsetDateTime, later: OffsetDateTime) -> u64 {
 /// answer, so its shape is not checked here.
 fn sign_in_email_field_error(email: &str) -> Option<FieldError> {
     email.trim().is_empty().then_some(FieldError {
-        field: "email",
+        field: Cow::Borrowed("email"),
         code: "email_required",
         message: "Enter your email address.",
     })
@@ -244,7 +245,7 @@ fn sign_in_email_field_error(email: &str) -> Option<FieldError> {
 /// Sign-in only asks for a password; the length rule (SV-04.10) applies where passwords are set.
 fn sign_in_password_field_error(password: &str) -> Option<FieldError> {
     password.is_empty().then_some(FieldError {
-        field: "password",
+        field: Cow::Borrowed("password"),
         code: "password_required",
         message: "Enter your password.",
     })

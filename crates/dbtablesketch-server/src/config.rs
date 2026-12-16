@@ -127,6 +127,14 @@ pub const DATABASE_CONNECT_SECONDS_SETTING: SettingDefinition = SettingDefinitio
     default: SettingDefault::Value("30"),
 };
 
+/// The largest diagram document the server takes, in bytes (SV-05.8): a safety bound well above
+/// the largest supported diagram, not a feature limit.
+pub const MAX_DIAGRAM_BYTES_SETTING: SettingDefinition = SettingDefinition {
+    key: "max_diagram_bytes",
+    variable: "DBTABLESKETCH_MAX_DIAGRAM_BYTES",
+    default: SettingDefault::Value("67108864"),
+};
+
 /// How log lines are written.
 pub const LOG_FORMAT_SETTING: SettingDefinition = SettingDefinition {
     key: "log_format",
@@ -142,7 +150,7 @@ pub const LOG_LEVEL_SETTING: SettingDefinition = SettingDefinition {
 };
 
 /// Every setting the file can hold, in the order `--help` lists them.
-pub const SETTING_DEFINITIONS: [SettingDefinition; 10] = [
+pub const SETTING_DEFINITIONS: [SettingDefinition; 11] = [
     HOST_SETTING,
     PORT_SETTING,
     PUBLIC_URL_SETTING,
@@ -151,6 +159,7 @@ pub const SETTING_DEFINITIONS: [SettingDefinition; 10] = [
     DATA_DIR_SETTING,
     DATABASE_URL_SETTING,
     DATABASE_CONNECT_SECONDS_SETTING,
+    MAX_DIAGRAM_BYTES_SETTING,
     LOG_FORMAT_SETTING,
     LOG_LEVEL_SETTING,
 ];
@@ -175,6 +184,8 @@ pub struct Settings {
     pub database_url: Option<SecretSetting>,
     /// How many seconds startup waits for PostgreSQL to answer, 1 or more (SV-07.7).
     pub database_connect_seconds: u64,
+    /// The largest diagram document the server takes, in bytes, 1 or more (SV-05.8).
+    pub max_diagram_bytes: usize,
     /// How log lines are written.
     pub log_format: LogFormat,
     /// The lowest level that is logged.
@@ -339,6 +350,9 @@ struct CommandLine {
     /// How long startup waits for a PostgreSQL database to answer, in seconds (1 or more).
     #[arg(long, global = true, value_name = "SECONDS")]
     database_connect_seconds: Option<String>,
+    /// The largest diagram document the server takes, in bytes: a safety bound well above the largest supported diagram, not a feature limit.
+    #[arg(long, global = true, value_name = "BYTES")]
+    max_diagram_bytes: Option<String>,
     /// How log lines are written: text or json (one JSON object per line).
     #[arg(long, global = true, value_name = "FORMAT")]
     log_format: Option<String>,
@@ -378,6 +392,7 @@ struct SettingsFile {
     data_dir: Option<String>,
     database_url: Option<String>,
     database_connect_seconds: Option<i64>,
+    max_diagram_bytes: Option<i64>,
     log_format: Option<String>,
     log_level: Option<String>,
 }
@@ -536,6 +551,9 @@ fn merge_settings(
             DATABASE_CONNECT_SECONDS_SETTING,
             command_line.database_connect_seconds,
         ))?,
+        max_diagram_bytes: parse_max_diagram_bytes(
+            sources.pick_required(MAX_DIAGRAM_BYTES_SETTING, command_line.max_diagram_bytes),
+        )?,
         log_format: parse_log_format(
             sources.pick_required(LOG_FORMAT_SETTING, command_line.log_format),
         )?,
@@ -640,6 +658,11 @@ fn read_settings_file(path: PathBuf) -> Result<FileValues, SettingsError> {
             file.database_connect_seconds
                 .map(|connect_seconds| connect_seconds.to_string()),
         ),
+        (
+            MAX_DIAGRAM_BYTES_SETTING.key,
+            file.max_diagram_bytes
+                .map(|max_diagram_bytes| max_diagram_bytes.to_string()),
+        ),
         (LOG_FORMAT_SETTING.key, file.log_format),
         (LOG_LEVEL_SETTING.key, file.log_level),
     ];
@@ -717,6 +740,13 @@ fn parse_connect_seconds(value: SettingValue<'_>) -> Result<u64, SettingsError> 
     match value.text.parse::<u64>() {
         Ok(connect_seconds) if connect_seconds > 0 => Ok(connect_seconds),
         _ => Err(value.invalid("a whole number of seconds (1 or more)")),
+    }
+}
+
+fn parse_max_diagram_bytes(value: SettingValue<'_>) -> Result<usize, SettingsError> {
+    match value.text.parse::<usize>() {
+        Ok(max_diagram_bytes) if max_diagram_bytes > 0 => Ok(max_diagram_bytes),
+        _ => Err(value.invalid("a whole number of bytes (1 or more)")),
     }
 }
 

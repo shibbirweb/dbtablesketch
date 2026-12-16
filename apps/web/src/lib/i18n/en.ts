@@ -1256,8 +1256,9 @@ export const messages = {
     },
   },
 
-  // The server build's first-run setup (/setup, SV-03) and sign-in (/login, SV-04) pages. Errors
-  // the server answers show its own message; these are the pages' own words.
+  // The server build's first-run setup (/setup, SV-03), sign-in (/login, SV-04) and sign-up
+  // (/sign-up, AC-01) pages. Errors the server answers show its own message; these are the pages'
+  // own words.
   accountPages: {
     setupTitle: "Set up this server",
     setupDescription: "Create the first account. It becomes this server's admin.",
@@ -1273,6 +1274,15 @@ export const messages = {
     creatingAccount: "Creating account...",
     signIn: "Sign in",
     signingIn: "Signing in...",
+    signUpTitle: "Create an account",
+    signUpDescription: "Create your account on this server.",
+    signUp: "Create account",
+    signingUp: "Creating account...",
+    noAccountYet: "No account yet?",
+    createAnAccount: "Create an account",
+    alreadyHaveAccount: "Already have an account?",
+    signUpClosed: "Sign-up is closed on this instance. Ask its admin for an account.",
+    backToSignIn: "Back to sign in",
     unreachable: "Could not reach the server. Check your connection and try again.",
     unexpectedAnswer: "The server gave an unexpected answer. Try again in a moment.",
     setupStatusFailed: (reason: string) => `Could not check this server's setup: ${reason}`,
@@ -1283,6 +1293,48 @@ export const messages = {
       const minutes = Math.ceil(seconds / 60);
       return `You can try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
     },
+  },
+  /** The server build's settings pages (/settings/..., SV-05.1, AC-01.5). */
+  settingsPages: {
+    open: "Settings",
+    title: "Settings",
+    backToDiagrams: "Back to diagrams",
+    navigationLabel: "Settings sections",
+    account: "Account",
+    instance: "Instance",
+    instanceDescription: "Settings for everyone on this server. Only its admin sees them.",
+    nameLabel: "Name",
+    emailLabel: "Email",
+    signUpOpenLabel: "Public sign-up",
+    signUpOpenHint:
+      "Anyone who can reach this server can create an account. While it is off, the sign-in page has no link to sign-up.",
+    save: "Save",
+    saving: "Saving...",
+    saved: "Settings saved.",
+    loading: "Loading...",
+    loadFailed: "Could not load the settings.",
+    tryAgain: "Try again",
+    profile: "Profile",
+    profileDescription: "Your name and the email you sign in with.",
+    currentPasswordLabel: "Current password",
+    emailChangeHint: "Enter your current password to change your email.",
+    profileSaved: "Profile saved.",
+    password: "Password",
+    passwordDescription: "Change the password you sign in with.",
+    newPasswordLabel: "New password",
+    changePassword: "Change password",
+    changingPassword: "Changing password...",
+    passwordChanged:
+      "Password changed. You stay signed in here; every other browser and device is signed out.",
+    session: "Session",
+    sessionDescription: "Sign out of this browser, or of every browser and device at once.",
+    signOut: "Sign out",
+    signingOut: "Signing out...",
+    signOutEverywhere: "Sign out everywhere",
+    signOutEverywhereTitle: "Sign out on every device and browser?",
+    signOutEverywhereDescription:
+      "Every session of your account ends, this one too. You sign in again on each device.",
+    cancel: "Cancel",
   },
   /** What ServerStorage says when the server gives no API answer (server mode, SV-06). */
   serverStorage: {

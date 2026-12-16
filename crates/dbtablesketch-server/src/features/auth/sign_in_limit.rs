@@ -73,6 +73,19 @@ impl SignInLimiter {
         address_locked_until.max(email_locked_until)
     }
 
+    /// When this address opens again over every email, `None` when it is open now: what sign-up
+    /// checks before it reads the body (AC-01.3), since the email is in the body.
+    pub fn address_locked_until(
+        &self,
+        client_address: IpAddr,
+        now: OffsetDateTime,
+    ) -> Option<OffsetDateTime> {
+        let mut failures_by_address = self.lock_failures();
+        let address_failures = failures_by_address.get_mut(&client_address)?;
+        address_failures.forget_failures_before(now - SIGN_IN_LIMIT_WINDOW);
+        unlock_time(&address_failures.all_failures, FAILED_SIGN_INS_PER_ADDRESS)
+    }
+
     /// Counts a failed sign-in for this email from this address.
     pub fn record_failure(&self, client_address: IpAddr, email: &str, now: OffsetDateTime) {
         let window_start = now - SIGN_IN_LIMIT_WINDOW;
