@@ -9,6 +9,7 @@ import {
   openOnlineShopFromServer,
   renameDiagram,
   storedDiagram,
+  turnAutosaveOff,
 } from "./diagram-steps";
 import { expect, test } from "./server-fixture";
 
@@ -48,21 +49,6 @@ function recordSaves(page: Page): Request[] {
 async function expectTheStartPage(page: Page, origin: string): Promise<void> {
   await expect(page).toHaveURL(`${origin}/`);
   await expect(page.getByRole("heading", { level: 1, name: "Your diagrams" })).toBeVisible();
-}
-
-/** File > Diagram settings, Autosave unchecked and Apply: only Save saves from now on. */
-async function turnAutosaveOff(page: Page): Promise<void> {
-  await page
-    .getByRole("navigation", { name: "Menu" })
-    .getByRole("button", { name: "File" })
-    .click();
-  await page.getByRole("menuitem", { name: "Diagram settings" }).click();
-  const dialog = page.getByRole("dialog", { name: "Diagram settings" });
-  const autosave = dialog.getByRole("checkbox", { name: "Autosave" });
-  await expect(autosave).toBeChecked();
-  await autosave.uncheck();
-  await dialog.getByRole("button", { name: "Apply" }).click();
-  await expect(dialog).toBeHidden();
 }
 
 for (const { wayName, goBack } of waysBackToTheStartPage) {
