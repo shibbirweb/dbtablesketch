@@ -86,7 +86,7 @@ Phase 0.
 Phase 1.
 
 - [x] WS-02.1 The landing page has the sections in `07-site.md` (hero with Open the app and Self-host, how it works, two ways to design, quick start, works with, features, numbers, open source, footer), each describing only what works in the release it ships with (for 0.1.0, `07-site.md` Landing page for the first beta: the hero has Open the app only, no Self-host button until the Docker image ships in Phase 1b, and the landing page does not mention the GitHub Pages copy (owner, 2026-12-12: Self-host means the Docker image with every feature, on the user's own machine or server); the two ways are drawing and importing; the quick start has one Browser tab). (#636)
-- [ ] WS-02.2 Animations respect reduced motion, and the page loads nothing from other sites and sets no cookies, apart from the analytics beacon the host adds to the live site (Cloudflare Web Analytics, which the owner keeps on, 2026-12-16).
+- [x] WS-02.2 Animations respect reduced motion, and the page loads nothing from other sites and sets no cookies, apart from the analytics beacon the host adds to the live site (Cloudflare Web Analytics, which the owner keeps on, 2026-12-16). (#636, #739)
 - [x] WS-02.3 The numbers section's counts come from the same source as the sections or pages they link to, and a test checks that source against the app's own lists (for 0.1.0: databases, import formats and export formats; keyboard shortcuts join with their generated docs page). (#636)
 
 ## WS-03 Docs pages with search
