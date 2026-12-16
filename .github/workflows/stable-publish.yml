@@ -116,9 +116,12 @@ jobs:
   docker:
     name: publish stable docker image
     needs: [publish]
+    # docker.yml's manifest job attests the image (DR-05.5), and a called job gets no more than this.
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     uses: ./.github/workflows/docker.yml
     with:
       version: ${{ needs.publish.outputs.docker_version }}

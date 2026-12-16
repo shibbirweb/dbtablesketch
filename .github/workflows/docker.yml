@@ -316,7 +316,8 @@ jobs:
           retention-days: 1
 
   # SV-02.2, SV-02.7: one manifest list for both architectures, tagged with every tag of the
-  # release, then inspected for both platforms. A dry run prints the tags it would give.
+  # release, then inspected for both platforms. A dry run prints the tags it would give. DR-05.5:
+  # a release attests the list's build provenance and pushes the attestation to the registry.
   release-manifest:
     name: docker release manifest
     needs: [changes, release]
@@ -324,6 +325,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     steps:
       - if: needs.changes.outputs.release != 'true'
         run: echo "No release and no change to the release images, no manifest to make."
@@ -392,6 +395,29 @@ jobs:
         env:
           IMAGE_NAME: ghcr.io/shibbirweb/dbtablesketch
           VERSION: ${{ needs.changes.outputs.release_version }}
+      - if: needs.changes.outputs.release == 'true' && needs.changes.outputs.release_dry_run != 'true'
+        id: image_digest
+        name: Read the manifest list's digest
+        run: |
+          digest=$(docker buildx imagetools inspect "$IMAGE_NAME:$VERSION" --format '{{json .Manifest}}' | jq -r '.digest')
+          if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "Could not read the digest of $IMAGE_NAME:$VERSION (read \"$digest\")."
+            exit 1
+          fi
+          echo "$IMAGE_NAME:$VERSION is $digest"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+        env:
+          IMAGE_NAME: ghcr.io/shibbirweb/dbtablesketch
+          VERSION: ${{ needs.changes.outputs.release_version }}
+      # A user-owned repository cannot hold storage records, so none is made.
+      - if: needs.changes.outputs.release == 'true' && needs.changes.outputs.release_dry_run != 'true'
+        name: Attest the image's build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/shibbirweb/dbtablesketch
+          subject-digest: ${{ steps.image_digest.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
 
   passed:
     name: docker passed

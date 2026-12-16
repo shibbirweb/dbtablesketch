@@ -8,7 +8,8 @@
 //     bun scripts/release/release-assets.ts check-tag <tag>
 //     bun scripts/release/release-assets.ts pack <target> <binary> <out-folder> --version <version>
 //     bun scripts/release/release-assets.ts sums <folder>
-//     bun scripts/release/release-assets.ts manifest <folder> --version <version> --channel <beta|stable> --date <YYYY-MM-DD>
+//     bun scripts/release/release-assets.ts manifest <folder> --version <version> --channel <beta|stable|dev> --date <YYYY-MM-DD>
+//     bun scripts/release/release-assets.ts verify <folder>
 //
 // `targets` prints the build matrix (`{ "include": [...] }`) and writes it as `matrix` to
 // GITHUB_OUTPUT when that is set. `plan` decides for release.yml's `changes` job whether the
@@ -23,7 +24,10 @@
 // Windows) with the binary, LICENSE and README.md at its top and prints its path. `sums` writes
 // SHA256SUMS for every other file in the folder, so the workflow writes the manifest first.
 // `manifest` writes release-manifest.json for the five archives in the folder, checked against
-// `schemas/release-manifest.schema.json` before it is written.
+// `schemas/release-manifest.schema.json` before it is written; its channel is the version's own on a
+// dry run (`--channel dev`, D9). `verify` reads a folder of assets downloaded from a release and
+// exits 1 listing every archive the manifest names that is missing, resized or changed, and every
+// asset SHA256SUMS does not name.
 import { spawnSync } from "node:child_process";
 import {
   appendFileSync,
@@ -485,6 +489,136 @@ export function writeReleaseManifest({
   return manifestPath;
 }
 
+// Checking a release
+
+/** One asset downloaded from a release: its name, size and SHA-256. */
+export type ReleaseAssetFile = { file_name: string; size: number; sha256: string };
+
+/** The hash SHA256SUMS gives each file name, and the lines that do not read as `<sha256>  <file name>`. */
+export function parseSha256Sums(sha256Sums: string): {
+  hashes: Map<string, string>;
+  problems: string[];
+} {
+  const hashes = new Map<string, string>();
+  const problems: string[] = [];
+  sha256Sums.split("\n").forEach((line, index) => {
+    if (line === "") {
+      return;
+    }
+    const match = /^([0-9a-f]{64}) {2}(\S.*)$/.exec(line);
+    if (match === null) {
+      problems.push(`${sumsFileName} line ${index + 1} does not read as "<sha256>  <file name>"`);
+      return;
+    }
+    const [, hash = "", fileName = ""] = match;
+    if (hashes.has(fileName)) {
+      problems.push(`${sumsFileName} names ${fileName} more than once`);
+    }
+    hashes.set(fileName, hash);
+  });
+  return { hashes, problems };
+}
+
+/**
+ * Everything that differs between the manifest, SHA256SUMS and the assets a release holds (DR-05.4,
+ * DR-05.6): every archive the manifest names is in the release with the manifest's size and the
+ * hash SHA256SUMS gives, SHA256SUMS names every other asset with its hash, and nothing is missing
+ * or extra. An empty list means the release matches.
+ */
+export function releaseAssetProblems({
+  manifest,
+  sha256Sums,
+  files,
+}: {
+  manifest: unknown;
+  sha256Sums: string;
+  files: ReleaseAssetFile[];
+}): string[] {
+  const problems = manifestProblems(manifest).map((problem) => `${manifestFileName} ${problem}`);
+  if (!validateManifestSchema()(manifest)) {
+    return problems;
+  }
+  const checked = manifest as ReleaseManifest;
+  const sums = parseSha256Sums(sha256Sums);
+  problems.push(...sums.problems);
+  const filesByName = new Map(files.map((file) => [file.file_name, file]));
+
+  for (const record of checked.archives) {
+    const file = filesByName.get(record.file_name);
+    if (file === undefined) {
+      problems.push(`${record.file_name} is in the manifest but not in the release`);
+    } else if (file.size !== record.size) {
+      problems.push(
+        `${record.file_name} is ${file.size} bytes in the release, the manifest says ${record.size}`,
+      );
+    }
+    const listedHash = sums.hashes.get(record.file_name);
+    if (listedHash === undefined) {
+      problems.push(`${record.file_name} is in the manifest but not in ${sumsFileName}`);
+    } else if (listedHash !== record.sha256) {
+      problems.push(
+        `${record.file_name} has another SHA-256 in the manifest than in ${sumsFileName}`,
+      );
+    }
+  }
+
+  const expectedNames = new Set([
+    ...checked.archives.map((record) => record.file_name),
+    manifestFileName,
+    sumsFileName,
+  ]);
+  for (const name of [manifestFileName, sumsFileName]) {
+    if (!filesByName.has(name)) {
+      problems.push(`${name} is not in the release`);
+    }
+  }
+  for (const file of files) {
+    if (!expectedNames.has(file.file_name)) {
+      problems.push(`${file.file_name} is in the release but the manifest does not name it`);
+    }
+    if (file.file_name === sumsFileName) {
+      continue;
+    }
+    const listedHash = sums.hashes.get(file.file_name);
+    if (listedHash === undefined) {
+      problems.push(`${file.file_name} is in the release but not in ${sumsFileName}`);
+    } else if (listedHash !== file.sha256) {
+      problems.push(`${file.file_name}'s SHA-256 in the release differs from ${sumsFileName}`);
+    }
+  }
+  for (const fileName of sums.hashes.keys()) {
+    if (!filesByName.has(fileName)) {
+      problems.push(`${fileName} is in ${sumsFileName} but not in the release`);
+    }
+  }
+  return problems;
+}
+
+/** The release check for a folder of downloaded assets (`verify`). */
+export function releaseFolderProblems(folder: string): string[] {
+  const files = readdirSync(folder)
+    .filter((name) => statSync(join(folder, name)).isFile())
+    .map((name) => ({
+      file_name: name,
+      size: statSync(join(folder, name)).size,
+      sha256: sha256OfFile(join(folder, name)),
+    }));
+  const manifestPath = join(folder, manifestFileName);
+  const sumsPath = join(folder, sumsFileName);
+  let manifest: unknown = null;
+  if (existsSync(manifestPath)) {
+    try {
+      manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    } catch (error) {
+      return [
+        `${manifestFileName} is not JSON: ${error instanceof Error ? error.message : String(error)}`,
+      ];
+    }
+  }
+  const sha256Sums = existsSync(sumsPath) ? readFileSync(sumsPath, "utf8") : "";
+  return releaseAssetProblems({ manifest, sha256Sums, files });
+}
+
 // Command line
 
 function writeOutputs(lines: string[]): void {
@@ -502,11 +636,18 @@ function requiredOption(value: string | undefined, name: string): string {
   return value;
 }
 
-function parseChannel(value: string | undefined): ReleaseChannel {
-  if (value !== "beta" && value !== "stable") {
-    throw new Error(`Give --channel beta or --channel stable, not "${value ?? ""}".`);
+/** The manifest's channel: the given one, or on a dry run (`dev`) the version's own (D9). */
+export function manifestChannelFor(
+  channelOption: string | undefined,
+  version: string,
+): ReleaseChannel {
+  if (channelOption === "dev") {
+    return releaseChannelOf(version);
   }
-  return value;
+  if (channelOption !== "beta" && channelOption !== "stable") {
+    throw new Error(`Give --channel beta, stable or dev, not "${channelOption ?? ""}".`);
+  }
+  return channelOption;
 }
 
 const usage = [
@@ -516,7 +657,8 @@ const usage = [
   "  check-tag <tag>",
   "  pack <target> <binary> <out-folder> --version <version>",
   "  sums <folder>",
-  "  manifest <folder> --version <version> --channel <beta|stable> --date <YYYY-MM-DD>",
+  "  manifest <folder> --version <version> --channel <beta|stable|dev> --date <YYYY-MM-DD>",
+  "  verify <folder>",
 ].join("\n");
 
 if (import.meta.main) {
@@ -582,14 +724,24 @@ if (import.meta.main) {
     } else if (command === "sums" && rest.length === 1) {
       console.log(writeSha256Sums(rest[0] ?? ""));
     } else if (command === "manifest" && rest.length === 1) {
+      const version = requiredOption(values.version, "version");
       console.log(
         writeReleaseManifest({
           folder: rest[0] ?? "",
-          version: requiredOption(values.version, "version"),
-          channel: parseChannel(values.channel),
+          version,
+          channel: manifestChannelFor(values.channel, version),
           releaseDate: requiredOption(values.date, "date"),
         }),
       );
+    } else if (command === "verify" && rest.length === 1) {
+      const folder = rest[0] ?? "";
+      const problems = releaseFolderProblems(folder);
+      if (problems.length > 0) {
+        throw new Error(
+          `The release does not match its manifest and ${sumsFileName}:\n${problems.join("\n")}`,
+        );
+      }
+      console.log(`Every asset in ${folder} matches ${manifestFileName} and ${sumsFileName}.`);
     } else {
       console.error(usage);
       process.exit(2);

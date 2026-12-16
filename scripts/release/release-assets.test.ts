@@ -11,8 +11,12 @@ import {
   type BinaryReleaseRunContext,
   binaryReleasePlan,
   buildMatrix,
+  manifestChannelFor,
   manifestProblems,
   packArchive,
+  type ReleaseAssetFile,
+  releaseAssetProblems,
+  releaseFolderProblems,
   releaseManifest,
   releaseTargetNamed,
   releaseTargets,
@@ -419,5 +423,123 @@ describe("the release manifest", () => {
       releaseTargets.map((releaseTarget) => releaseTarget.target),
     );
     expect(schema.properties.archives.minItems).toBe(releaseTargets.length);
+  });
+});
+
+describe("checking a release", () => {
+  const version = "0.2.0-beta.3";
+  const manifest = releaseManifest({
+    version,
+    channel: "beta",
+    releaseDate: "2026-12-17",
+    archives: archiveRecords(version),
+  });
+  const manifestFile: ReleaseAssetFile = {
+    file_name: "release-manifest.json",
+    size: 900,
+    sha256: fakeHash("a"),
+  };
+  const archiveFiles: ReleaseAssetFile[] = manifest.archives.map((record) => ({
+    file_name: record.file_name,
+    size: record.size,
+    sha256: record.sha256,
+  }));
+  const sha256Sums = sha256SumsText([...archiveFiles, manifestFile]);
+  const sumsFile: ReleaseAssetFile = { file_name: "SHA256SUMS", size: 600, sha256: fakeHash("b") };
+  const releaseFiles = [...archiveFiles, manifestFile, sumsFile];
+
+  test("DR-05.6 the verify check passes a release that matches its manifest and SHA256SUMS", () => {
+    expect(releaseAssetProblems({ manifest, sha256Sums, files: releaseFiles })).toEqual([]);
+  });
+
+  test("DR-05.6 the verify check finds a missing, resized or changed archive", () => {
+    const [linux, linuxArm, intelMac] = archiveFiles;
+    const missing = releaseFiles.filter((file) => file !== linux);
+    expect(releaseAssetProblems({ manifest, sha256Sums, files: missing })).toEqual([
+      `${linux?.file_name} is in the manifest but not in the release`,
+      `${linux?.file_name} is in SHA256SUMS but not in the release`,
+    ]);
+
+    const resized = releaseFiles.map((file) =>
+      file === linuxArm ? { ...file, size: file.size + 1 } : file,
+    );
+    expect(releaseAssetProblems({ manifest, sha256Sums, files: resized })).toEqual([
+      `${linuxArm?.file_name} is ${(linuxArm?.size ?? 0) + 1} bytes in the release, the manifest says ${linuxArm?.size}`,
+    ]);
+
+    const changed = releaseFiles.map((file) =>
+      file === intelMac ? { ...file, sha256: fakeHash("f") } : file,
+    );
+    expect(releaseAssetProblems({ manifest, sha256Sums, files: changed })).toEqual([
+      `${intelMac?.file_name}'s SHA-256 in the release differs from SHA256SUMS`,
+    ]);
+  });
+
+  test("DR-05.4 the verify check finds an asset SHA256SUMS does not name, an extra asset and a hash the manifest disagrees with", () => {
+    const sumsWithoutManifest = sha256SumsText(archiveFiles);
+    expect(
+      releaseAssetProblems({ manifest, sha256Sums: sumsWithoutManifest, files: releaseFiles }),
+    ).toEqual(["release-manifest.json is in the release but not in SHA256SUMS"]);
+
+    const extra: ReleaseAssetFile = { file_name: "notes.txt", size: 5, sha256: fakeHash("e") };
+    expect(
+      releaseAssetProblems({
+        manifest,
+        sha256Sums: sha256SumsText([...archiveFiles, manifestFile, extra]),
+        files: [...releaseFiles, extra],
+      }),
+    ).toEqual(["notes.txt is in the release but the manifest does not name it"]);
+
+    const otherHash = structuredClone(manifest);
+    otherHash.archives[4]!.sha256 = fakeHash("d");
+    expect(releaseAssetProblems({ manifest: otherHash, sha256Sums, files: releaseFiles })).toEqual([
+      `${otherHash.archives[4]?.file_name} has another SHA-256 in the manifest than in SHA256SUMS`,
+    ]);
+
+    expect(
+      releaseAssetProblems({
+        manifest,
+        sha256Sums: `${sha256Sums}not a checksum line\n`,
+        files: releaseFiles,
+      }),
+    ).toEqual([`SHA256SUMS line 7 does not read as "<sha256>  <file name>"`]);
+
+    expect(
+      releaseAssetProblems({ manifest: { version }, sha256Sums, files: releaseFiles })[0],
+    ).toStartWith("release-manifest.json /");
+  });
+
+  test("DR-05.6 the verify command reads a downloaded folder written by manifest and sums", () => {
+    const folder = newFolder("verify");
+    for (const releaseTarget of releaseTargets) {
+      writeFileSync(
+        join(folder, archiveFileName("1.4.2", releaseTarget)),
+        `archive for ${releaseTarget.target}`,
+      );
+    }
+    writeReleaseManifest({
+      folder,
+      version: "1.4.2",
+      channel: "stable",
+      releaseDate: "2026-12-17",
+    });
+    writeSha256Sums(folder);
+    expect(releaseFolderProblems(folder)).toEqual([]);
+
+    const changedArchive = join(folder, archiveFileName("1.4.2", releaseTargets[0]!));
+    writeFileSync(changedArchive, "archive for x86_64-unknown-linux-mus!");
+    expect(releaseFolderProblems(folder)).toEqual([
+      `${archiveFileName("1.4.2", releaseTargets[0]!)}'s SHA-256 in the release differs from SHA256SUMS`,
+    ]);
+    rmSync(join(folder, "release-manifest.json"));
+    expect(releaseFolderProblems(folder).join("\n")).toContain("release-manifest.json /");
+  });
+
+  test("DR-05.6 a dry run's manifest takes the version's own channel", () => {
+    expect(manifestChannelFor("dev", "0.0.0")).toBe("stable");
+    expect(manifestChannelFor("dev", "0.2.0-beta.3")).toBe("beta");
+    expect(manifestChannelFor("beta", "0.2.0-beta.3")).toBe("beta");
+    expect(() => manifestChannelFor("edge", "1.4.2")).toThrow("Give --channel beta, stable or dev");
+    expect(() => manifestChannelFor(undefined, "1.4.2")).toThrow("Give --channel");
   });
 });

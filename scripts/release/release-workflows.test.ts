@@ -11,6 +11,8 @@ type Step = {
   run?: string;
   name?: string;
   env?: Record<string, string>;
+  with?: Record<string, unknown>;
+  "working-directory"?: string;
 };
 type Job = {
   "runs-on"?: string;
@@ -38,7 +40,7 @@ const workflowNames = [
 ] as const;
 type WorkflowName = (typeof workflowNames)[number];
 
-function readWorkflow(name: WorkflowName): Workflow {
+function readWorkflow(name: WorkflowName | "docker"): Workflow {
   const workflowPath = join(import.meta.dir, "..", "..", ".github", "workflows", `${name}.yml`);
   return Bun.YAML.parse(readFileSync(workflowPath, "utf8")) as Workflow;
 }
@@ -97,7 +99,12 @@ describe("release workflows", () => {
       },
       "beta-publish": {
         publish: { contents: "write", "security-events": "read" },
-        docker: { contents: "read", packages: "write" },
+        docker: {
+          contents: "read",
+          packages: "write",
+          "id-token": "write",
+          attestations: "write",
+        },
         passed: { contents: "read" },
       },
       "stable-promote": {
@@ -106,13 +113,20 @@ describe("release workflows", () => {
       },
       "stable-publish": {
         publish: { contents: "write", "security-events": "read" },
-        docker: { contents: "read", packages: "write" },
+        docker: {
+          contents: "read",
+          packages: "write",
+          "id-token": "write",
+          attestations: "write",
+        },
         passed: { contents: "read" },
       },
       release: {
         changes: { contents: "read" },
         app: { contents: "read" },
         build: { contents: "read" },
+        publish: { contents: "write", "id-token": "write", attestations: "write" },
+        verify: { contents: "read", attestations: "read" },
         passed: { contents: "read" },
       },
     };
@@ -305,33 +319,173 @@ describe("release workflows", () => {
   });
 });
 
+/** A step that logs in, attests, or writes to or reads from a published release. */
+function publishesOrReadsTheRelease(step: Step): boolean {
+  return (
+    (step.uses ?? "").includes("login-action") ||
+    (step.uses ?? "").includes("attest-build-provenance") ||
+    /\b(docker login|gh release|gh attestation)\b/.test(step.run ?? "")
+  );
+}
+
 describe("the release build", () => {
   const releaseWorkflow = readWorkflow("release");
   const buildSteps = stepsOf(releaseWorkflow, "build");
   const publishingPermissions = ["contents", "packages", "id-token", "attestations"];
 
-  test("DR-05.9 a pull request run publishes nothing", () => {
+  test("DR-05.9 a pull request run publishes nothing: only the publish jobs can write, and only off a dry run", () => {
     expect(Object.keys(releaseWorkflow.on).sort()).toEqual([
       "pull_request",
       "workflow_call",
       "workflow_dispatch",
     ]);
-    for (const [jobName, job] of Object.entries(releaseWorkflow.jobs)) {
-      for (const permission of publishingPermissions) {
-        expect(job.permissions?.[permission], `${jobName} ${permission}`).not.toBe("write");
-      }
-      for (const step of job.steps ?? []) {
-        expect(step.uses ?? "", `${jobName} ${step.name ?? step.uses}`).not.toContain(
-          "login-action",
-        );
-        expect(step.run ?? "", `${jobName} ${step.name ?? step.run}`).not.toMatch(
-          /\b(docker login|gh release|gh attestation)\b/,
-        );
+    const writingJobs = (workflow: Workflow): string[] =>
+      Object.entries(workflow.jobs)
+        .filter(([, job]) =>
+          publishingPermissions.some((permission) => job.permissions?.[permission] === "write"),
+        )
+        .map(([jobName]) => jobName);
+    expect(writingJobs(releaseWorkflow)).toEqual(["publish"]);
+    const dockerWorkflow = readWorkflow("docker");
+    expect(writingJobs(dockerWorkflow)).toEqual(["release", "release-manifest"]);
+
+    const releaseGuard = "needs.changes.outputs.is_dry_run != 'true'";
+    const dockerGuard = "needs.changes.outputs.release_dry_run != 'true'";
+    for (const [workflow, guard, publishingJobs] of [
+      [releaseWorkflow, releaseGuard, ["publish", "verify"]],
+      [dockerWorkflow, dockerGuard, ["release", "release-manifest"]],
+    ] as const) {
+      for (const [jobName, job] of Object.entries(workflow.jobs)) {
+        const stepsThatPublish = (job.steps ?? []).filter(publishesOrReadsTheRelease);
+        if (!(publishingJobs as readonly string[]).includes(jobName)) {
+          expect(
+            stepsThatPublish.map((step) => step.name),
+            jobName,
+          ).toEqual([]);
+        }
+        for (const step of stepsThatPublish) {
+          expect(step.if ?? "", `${jobName} ${step.name}`).toContain(guard);
+        }
       }
     }
+    expect(stepsOf(releaseWorkflow, "publish").filter(publishesOrReadsTheRelease).length).toBe(2);
+    expect(stepsOf(releaseWorkflow, "verify").filter(publishesOrReadsTheRelease).length).toBe(3);
+
     const plan = stepsOf(releaseWorkflow, "changes").find((step) => step.id === "plan");
     expect(plan?.run).toBe("bun scripts/release/release-assets.ts plan");
     expect(plan?.env?.RELEASE_FILES_CHANGED).toBe("${{ steps.areas.outputs.binaryRelease }}");
+  });
+
+  test("DR-05.8 nothing is published from a failed build", () => {
+    expect(releaseWorkflow.jobs.publish?.needs).toEqual(["changes", "app", "build"]);
+    expect(releaseWorkflow.jobs.verify?.needs).toEqual(["changes", "publish"]);
+    const upload = stepNamed(releaseWorkflow, "publish", "Upload the assets to the release");
+    expect(upload.run).toBe(
+      'gh release upload "$RELEASE_TAG" "$ASSETS_FOLDER"/* --clobber --repo "$GITHUB_REPOSITORY"',
+    );
+    expect(upload.env?.RELEASE_TAG).toBe("${{ needs.changes.outputs.release_tag }}");
+    for (const [jobName, job] of Object.entries(releaseWorkflow.jobs)) {
+      for (const step of job.steps ?? []) {
+        expect(step.run ?? "", `${jobName} ${step.name}`).not.toContain("gh release create");
+      }
+    }
+  });
+
+  test("DR-05.4 SHA256SUMS is written after the manifest and checked after the upload", () => {
+    const publishSteps = stepsOf(releaseWorkflow, "publish");
+    const download = publishSteps.find((step) => step.uses?.includes("download-artifact"));
+    expect(download?.with).toEqual({
+      pattern: "release-archive-*",
+      path: "${{ runner.temp }}/release-assets",
+      "merge-multiple": true,
+    });
+    const write = stepNamed(
+      releaseWorkflow,
+      "publish",
+      "Write release-manifest.json, then SHA256SUMS",
+    );
+    const lines = (write.run ?? "").split("\n");
+    const manifestLine = lines.findIndex((line) => line.includes("release-assets.ts manifest"));
+    const sumsLine = lines.findIndex((line) => line.includes("release-assets.ts sums"));
+    expect(manifestLine).toBeGreaterThan(-1);
+    expect(sumsLine).toBeGreaterThan(manifestLine);
+    expect(lines[manifestLine]).toContain('--channel "$CHANNEL"');
+    expect(write.env?.CHANNEL).toBe("${{ needs.changes.outputs.channel }}");
+    expect(write.run).toContain("sha256sum -c SHA256SUMS");
+    expect(publishSteps.indexOf(write)).toBeLessThan(
+      publishSteps.indexOf(stepNamed(releaseWorkflow, "publish", "Upload the assets")),
+    );
+
+    const verifySteps = stepsOf(releaseWorkflow, "verify");
+    const releaseDownload = stepNamed(releaseWorkflow, "verify", "Download every asset");
+    expect(releaseDownload.run).toBe(
+      'gh release download "$RELEASE_TAG" --dir "$DOWNLOAD_FOLDER" --repo "$GITHUB_REPOSITORY"',
+    );
+    const sumsCheck = stepNamed(releaseWorkflow, "verify", "Check every asset against SHA256SUMS");
+    expect(sumsCheck.run).toBe("sha256sum -c SHA256SUMS");
+    expect(sumsCheck["working-directory"]).toBe("${{ runner.temp }}/release-download");
+    const manifestCheck = stepNamed(
+      releaseWorkflow,
+      "verify",
+      "Check the manifest against the release",
+    );
+    expect(manifestCheck.run).toBe(
+      'bun scripts/release/release-assets.ts verify "$DOWNLOAD_FOLDER"',
+    );
+    expect(verifySteps.indexOf(releaseDownload)).toBeLessThan(verifySteps.indexOf(sumsCheck));
+    expect(verifySteps.indexOf(sumsCheck)).toBeLessThan(verifySteps.indexOf(manifestCheck));
+  });
+
+  test("DR-05.5 the archives and the image are attested and verified", () => {
+    const attestAction = "actions/attest-build-provenance@";
+    const archiveAttest = stepNamed(releaseWorkflow, "publish", "Attest the archives");
+    expect(archiveAttest.uses).toStartWith(attestAction);
+    expect(archiveAttest.with).toEqual({
+      "subject-path": "${{ runner.temp }}/release-assets/dbtablesketch-*",
+    });
+    const publishSteps = stepsOf(releaseWorkflow, "publish");
+    expect(publishSteps.indexOf(archiveAttest)).toBeLessThan(
+      publishSteps.indexOf(stepNamed(releaseWorkflow, "publish", "Upload the assets")),
+    );
+
+    const dockerWorkflow = readWorkflow("docker");
+    const imageAttest = stepNamed(dockerWorkflow, "release-manifest", "Attest the image");
+    expect(imageAttest.uses).toStartWith(attestAction);
+    expect(imageAttest.with).toEqual({
+      "subject-name": "ghcr.io/shibbirweb/dbtablesketch",
+      "subject-digest": "${{ steps.image_digest.outputs.digest }}",
+      "push-to-registry": true,
+      "create-storage-record": false,
+    });
+    const manifestSteps = stepsOf(dockerWorkflow, "release-manifest");
+    const digest = manifestSteps.find((step) => step.id === "image_digest");
+    const create = stepNamed(dockerWorkflow, "release-manifest", "Create the manifest list");
+    expect(digest?.run).toContain("docker buildx imagetools inspect");
+    expect(manifestSteps.indexOf(create)).toBeLessThan(manifestSteps.indexOf(digest as Step));
+    expect(manifestSteps.indexOf(digest as Step)).toBeLessThan(manifestSteps.indexOf(imageAttest));
+    expect(dockerWorkflow.jobs["release-manifest"]?.permissions).toEqual({
+      contents: "read",
+      packages: "write",
+      "id-token": "write",
+      attestations: "write",
+    });
+
+    const archiveVerify = stepNamed(releaseWorkflow, "verify", "Verify the Linux x86_64 archive");
+    expect(archiveVerify.run).toBe(
+      'gh attestation verify "$DOWNLOAD_FOLDER/dbtablesketch-$VERSION-x86_64-unknown-linux-musl.tar.gz" --repo "$GITHUB_REPOSITORY"',
+    );
+    const imageVerify = stepNamed(releaseWorkflow, "verify", "Verify the Docker image");
+    expect(imageVerify.run).toBe(
+      'gh attestation verify "oci://ghcr.io/shibbirweb/dbtablesketch:$VERSION" --repo "$GITHUB_REPOSITORY"',
+    );
+    expect(imageVerify.if).toContain("inputs.verify_image");
+    const verifySteps = stepsOf(releaseWorkflow, "verify");
+    const manifestCheck = stepNamed(
+      releaseWorkflow,
+      "verify",
+      "Check the manifest against the release",
+    );
+    expect(verifySteps.indexOf(manifestCheck)).toBeLessThan(verifySteps.indexOf(archiveVerify));
   });
 
   test("DR-05.1 every target builds and packs", () => {
@@ -377,6 +531,12 @@ describe("the release build", () => {
     expect(tagCheck.run).toBe('bun scripts/release/release-assets.ts check-tag "v$VERSION"');
     expect(releaseWorkflow.jobs.app?.needs).toBe("changes");
     expect(releaseWorkflow.jobs.build?.needs).toEqual(["changes", "app"]);
-    expect(releaseWorkflow.jobs.passed?.needs).toEqual(["changes", "app", "build"]);
+    expect(releaseWorkflow.jobs.passed?.needs).toEqual([
+      "changes",
+      "app",
+      "build",
+      "publish",
+      "verify",
+    ]);
   });
 });
