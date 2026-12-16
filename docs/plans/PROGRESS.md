@@ -5,7 +5,7 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-12-16
+**Last updated:** 2026-12-17
 
 ## Current position
 
@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 471 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16) |
+| **Feature acceptance** | 0 / 175 features accepted, 479 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, 2026-12-17) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 184 Todo, 149 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -147,9 +147,16 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     amd64 and arm64 from the publish workflows, a distroless non-root
     image with `/data`, port 8080 and a health check, CI's image checks,
     restart and smoke spec, a size budget; SV-02 has every criterion
-    ticked; the first image comes with the first release). Next, in
-    dependency order (adviser, 2026-12-16): SV-08, SV-09, AC-02, the
-    remaining DM features (DM-01, DM-08, DM-10, DM-11), DR-05 and WS-07;
+    ticked; the first image comes with the first release). The update
+    check merged (#781 for #270: `off`, `manual` or `daily` on
+    `/settings/instance`, the admin only, GitHub's Releases API at most
+    once a day, the offer with its notes as text and the upgrade
+    command; SV-08 has every criterion ticked). Next, in dependency
+    order (adviser, 2026-12-16; independent tasks in parallel
+    worktrees, owner 2026-12-16 and 2026-12-17): AC-02 and DR-05 under
+    way, SV-09 next, then the remaining DM features (DM-01, DM-08,
+    DM-10, DM-11, after SV-09 since both change `/`) and WS-07 (after
+    DR-05);
     once a release has published an image, the landing page's Self-host
     and WS-05.2. The writer
     should refuse a document that breaks the schema as `writeDiagramFile`
@@ -177,8 +184,25 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-16): nothing; SV-08 next (Next up 2). SV-02
-  merged and folded (#765 for #264, part issues #759 to #764, all on
+- In flight (2026-12-17), in parallel worktrees: AC-02 delete account
+  (`worktrees/delete-account`, `feat/delete-account`, draft #785, part
+  issues #782 to #784; part 1 checked, part 2 running) and DR-05 the
+  release build (`worktrees/release-build`, `feat/release-build`, draft
+  #790, part issues #786 to #789; part 1 running). SV-09 next: its plan
+  is drafted in the adviser's scratch folder and gets its branch now
+  that #781 is on `develop`.
+- SV-08 merged and folded (#781 for #270, part issues #776 to #780,
+  all on Opus; plan in `archive/update-check/`, choices in its D1 to
+  D9): the server's channel from `DBTABLESKETCH_CHANNEL` at build time
+  (`dev` never asks), hand-parsed versions, the `ReleaseSource` port
+  with a GitHub adapter on `hyper-rustls` with native roots, `GET` and
+  `POST /api/instance/update-check` for the admin only (24 hour cache,
+  no retry after a failure until a click or the next daily check), the
+  daily check on a `CheckTimer` port (hourly beat, aborted after
+  `serve`), the Updates section with the mode radios, and
+  `DBTABLESKETCH_INSTALL_METHOD=docker` in the image (its own image
+  check). No test calls the real GitHub (D3).
+- SV-02 merged and folded (#765 for #264, part issues #759 to #764, all on
   Opus; plan in `archive/docker-image/`, choices in its D1 to D14):
   `dbtablesketch healthcheck` (exit 1 on any failure, D5), the
   `Dockerfile` (builder `rust:1.100.1-slim-bookworm`, runtime
@@ -417,3 +441,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   Opus, part 6 before part 4 by D13): SV-02.1 to SV-02.9 ticked,
   471 / 537; the six Docker jobs made required; the plan archived.
   SV-08 next.
+- 2026-12-17: The update check merged (#781 for #270, five parts on
+  Opus): SV-08.1 to SV-08.8 ticked, 479 / 537; the plan archived. On
+  the owner's ask, independent tasks run in parallel worktrees: AC-02
+  (#785) and DR-05 (#790) started; SV-09 next.

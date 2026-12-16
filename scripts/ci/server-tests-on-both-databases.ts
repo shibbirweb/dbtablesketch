@@ -48,6 +48,8 @@ export const databaseTestFiles = [
   "setup",
   "sign_in_limit",
   "sign_up",
+  "update_check_api",
+  "update_check_daily",
 ];
 
 /** The server's test files whose tests use only fakes, settings or pure functions. */
@@ -58,6 +60,7 @@ export const otherTestFiles = [
   "router",
   "settings",
   "test_database",
+  "update_check_source",
 ];
 
 /** A server test in a report: `<file>::<test>` for `tests/<file>.rs`, `lib::<path>` for unit tests. */

@@ -46,3 +46,35 @@ export async function signedInUser(page: Page): Promise<{ email: string; role: s
   const body = (await answer.json()) as { user: { email: string; role: string } };
   return body.user;
 }
+
+/** The member a settings test signs up; the password is built at run time (decision D8). */
+export const member = {
+  name: "Bea Member",
+  email: "bea@example.com",
+  password: "battery staple ".repeat(2),
+};
+
+/** Signs the page's own browser context in, so its cookie is the browser's. */
+export async function signInPage(
+  page: Page,
+  account: { email: string; password: string },
+): Promise<void> {
+  const answer = await page.request.post("/api/auth/sign-in", {
+    data: { email: account.email, password: account.password },
+  });
+  expect(answer.status()).toBe(200);
+}
+
+/** Signs the member up with the page's own context (sign-up must be open), which signs them in. */
+export async function signUpMemberInPage(page: Page): Promise<void> {
+  const answer = await page.request.post("/api/auth/sign-up", { data: member });
+  expect(answer.status()).toBe(201);
+}
+
+/** Opens /settings/instance and waits until the admin's settings show. */
+export async function openInstanceSettings(page: Page): Promise<void> {
+  const settingsAnswer = page.waitForResponse("**/api/instance/settings");
+  await page.goto("/settings/instance");
+  await settingsAnswer;
+  await expect(page.getByRole("switch", { name: "Public sign-up" })).toBeVisible();
+}

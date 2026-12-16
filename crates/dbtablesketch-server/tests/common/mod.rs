@@ -1,5 +1,5 @@
 //! What the router tests share: the app's fixture build, fakes of the ports (database, password
-//! hasher, clock) and a state that serves them. Each test binary uses only some of these.
+//! hasher, clock, release source) and a state that serves them. Each test binary uses only some of these.
 #![allow(dead_code)]
 
 mod test_database;
@@ -7,6 +7,7 @@ mod test_database;
 #[allow(unused_imports)]
 pub use test_database::*;
 
+use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -31,6 +32,12 @@ use dbtablesketch_server::features::diagrams::repository::{
 use dbtablesketch_server::features::diagrams::routes::DEFAULT_MAX_DIAGRAM_BYTES;
 use dbtablesketch_server::features::health::HealthCheck;
 use dbtablesketch_server::features::instance::repository::InstanceSettingsRepository;
+use dbtablesketch_server::features::update_check::build::{
+    BuildChannel, InstallMethod, RunningBuild,
+};
+use dbtablesketch_server::features::update_check::offer::PublishedRelease;
+use dbtablesketch_server::features::update_check::service::UpdateCheckState;
+use dbtablesketch_server::features::update_check::source::{ReleaseSource, ReleaseSourceProblem};
 use dbtablesketch_server::state::AppState;
 use rust_embed::RustEmbed;
 use time::OffsetDateTime;
@@ -110,6 +117,75 @@ impl Default for FixedClock {
 impl Clock for FixedClock {
     fn now(&self) -> OffsetDateTime {
         *self.now.lock().expect("the clock lock is not poisoned")
+    }
+}
+
+/// One answer of a release source: the release list or the problem.
+pub type ReleaseSourceAnswer = Result<Vec<PublishedRelease>, ReleaseSourceProblem>;
+
+/// A release source that gives its answers in order, repeating the last one once the others are
+/// used, and counts the requests made (SV-08.2 to SV-08.4, SV-08.7). With no answers it is
+/// unreachable.
+pub struct RecordingReleaseSource {
+    pub answers: Mutex<VecDeque<ReleaseSourceAnswer>>,
+    pub requests: AtomicUsize,
+}
+
+impl RecordingReleaseSource {
+    /// A source that gives the same answer to every request.
+    pub fn answering(answer: ReleaseSourceAnswer) -> Self {
+        Self::answering_in_order(vec![answer])
+    }
+
+    /// A source that gives these answers in order, then the last one again.
+    pub fn answering_in_order(answers: Vec<ReleaseSourceAnswer>) -> Self {
+        Self {
+            answers: Mutex::new(answers.into()),
+            requests: AtomicUsize::new(0),
+        }
+    }
+
+    /// How many requests were made.
+    pub fn request_count(&self) -> usize {
+        self.requests.load(Ordering::SeqCst)
+    }
+}
+
+#[async_trait]
+impl ReleaseSource for RecordingReleaseSource {
+    async fn fetch_releases(&self) -> ReleaseSourceAnswer {
+        self.requests.fetch_add(1, Ordering::SeqCst);
+        let mut answers = self
+            .answers
+            .lock()
+            .expect("the answers lock is not poisoned");
+        if answers.len() > 1 {
+            return answers.pop_front().expect("an answer is left");
+        }
+        answers
+            .front()
+            .cloned()
+            .unwrap_or(Err(ReleaseSourceProblem::Unreachable))
+    }
+}
+
+/// A published, non-draft release of `version_tag` (`v0.2.1`), published at [`fixed_now`], with
+/// short notes and its GitHub page.
+pub fn published_release(version_tag: &str) -> PublishedRelease {
+    PublishedRelease {
+        version_tag: version_tag.to_owned(),
+        is_draft: false,
+        published_at: fixed_now(),
+        notes: format!("Notes for {version_tag}."),
+        url: format!("https://github.com/shibbirweb/dbtablesketch/releases/tag/{version_tag}"),
+    }
+}
+
+/// A stable release build of `version` (`0.2.0`).
+pub fn stable_build(version: &str) -> RunningBuild {
+    RunningBuild {
+        version: Some(version.parse().expect("a release version")),
+        channel: BuildChannel::Stable,
     }
 }
 
@@ -460,6 +536,12 @@ pub fn fixture_state_with(database_answers: bool, setup: FakeSetupState) -> AppS
         sign_in_limiter: Arc::new(SignInLimiter::default()),
         trust_proxy: false,
         max_diagram_bytes: DEFAULT_MAX_DIAGRAM_BYTES,
+        release_source: Arc::new(RecordingReleaseSource::answering(Ok(vec![
+            published_release("v0.2.1"),
+        ]))),
+        running_build: stable_build("0.2.0"),
+        install_method: InstallMethod::Binary,
+        update_check: Arc::new(UpdateCheckState::default()),
     }
 }
 
