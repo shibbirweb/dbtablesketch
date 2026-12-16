@@ -1,4 +1,4 @@
-//! The rules of stored diagrams (SV-06.1 to SV-06.5, SV-06.7): each document is read with the core
+//! The rules of stored diagrams (SV-06.1 to SV-06.7, SV-06.12): each document is read with the core
 //! before it is stored, a diagram belongs to the user who created it, and a save moves the
 //! revision on only from the revision stored now.
 
@@ -11,8 +11,8 @@ use dbtablesketch_core::model::Dialect;
 use time::OffsetDateTime;
 
 use super::repository::{
-    CreateOutcome, DiagramChange, DiagramListFields, DiagramRepository, NewDiagram, SaveOutcome,
-    StoredDiagram,
+    CreateOutcome, DiagramChange, DiagramListEntry, DiagramListFields, DiagramRepository,
+    NewDiagram, SaveOutcome, StoredDiagram,
 };
 use crate::error::AppError;
 use crate::features::accounts::repository::User;
@@ -55,7 +55,7 @@ struct CheckedDocument {
     list_fields: DiagramListFields,
 }
 
-/// Creates, reads, saves and deletes the signed-in user's diagrams, with the ports it needs.
+/// Creates, reads, saves, deletes and lists the signed-in user's diagrams, with the ports it needs.
 #[derive(Clone)]
 pub struct DiagramService {
     diagrams: Arc<dyn DiagramRepository>,
@@ -148,6 +148,12 @@ impl DiagramService {
             }
             SaveOutcome::NotFound => Err(diagram_not_found()),
         }
+    }
+
+    /// The owner's diagrams, newest `updated_at` first, with the fields the list shows and never
+    /// the documents (SV-06.6, SV-06.12).
+    pub async fn list(&self, owner: &User) -> Result<Vec<DiagramListEntry>, AppError> {
+        self.diagrams.list(&owner.id).await
     }
 
     /// Deletes the owner's diagram (SV-06.5); another user's diagram answers as a missing one.

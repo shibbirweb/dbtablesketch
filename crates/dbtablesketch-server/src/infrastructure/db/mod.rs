@@ -113,6 +113,21 @@ fn read_time(text: &str) -> Result<OffsetDateTime, AppError> {
     OffsetDateTime::parse(text, &Rfc3339).map_err(AppError::internal)
 }
 
+/// A row of the diagram list as both adapters select it: `id`, `revision`, `name`,
+/// `description`, `dialect`, `table_count`, `created_at`, `updated_at` and whether the owner
+/// marked it as a favorite.
+type DiagramListRow = (
+    String,
+    i64,
+    String,
+    String,
+    String,
+    i64,
+    String,
+    String,
+    bool,
+);
+
 /// Puts list entries newest `updated_at` first, the newer id first on a tie. Done on the read
 /// times rather than in SQL, since RFC 3339 text with fractions of a second of different lengths
 /// (`10:00:00Z`, `10:00:00.5Z`) does not sort as text in time order.

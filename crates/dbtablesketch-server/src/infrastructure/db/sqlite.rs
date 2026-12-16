@@ -9,7 +9,9 @@ use sqlx::migrate::Migrator;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use time::OffsetDateTime;
 
-use super::{DatabaseError, migration_error, read_time, sort_newest_first, stored_time};
+use super::{
+    DatabaseError, DiagramListRow, migration_error, read_time, sort_newest_first, stored_time,
+};
 use crate::config::Settings;
 use crate::error::AppError;
 use crate::features::accounts::repository::{NewUser, User, UserRepository, UserWithPasswordHash};
@@ -424,10 +426,14 @@ impl DiagramRepository for SqliteDatabase {
     }
 
     async fn list(&self, owner_user_id: &str) -> Result<Vec<DiagramListEntry>, AppError> {
-        let rows = sqlx::query_as::<_, (String, i64, String, String, String, i64, String, String)>(
-            "SELECT id, revision, name, description, dialect, table_count, created_at, updated_at \
+        let rows = sqlx::query_as::<_, DiagramListRow>(
+            "SELECT id, revision, name, description, dialect, table_count, created_at, updated_at, \
+             EXISTS (SELECT 1 FROM diagram_favorites \
+                     WHERE diagram_favorites.diagram_id = diagrams.id \
+                     AND diagram_favorites.user_id = ?) \
              FROM diagrams WHERE owner_user_id = ? ORDER BY updated_at DESC",
         )
+        .bind(owner_user_id)
         .bind(owner_user_id)
         .fetch_all(&self.readers)
         .await
@@ -444,6 +450,7 @@ impl DiagramRepository for SqliteDatabase {
                     table_count,
                     created_at,
                     updated_at,
+                    is_favorite,
                 )| {
                     Ok(DiagramListEntry {
                         id,
@@ -456,6 +463,8 @@ impl DiagramRepository for SqliteDatabase {
                         },
                         created_at: read_time(&created_at)?,
                         updated_at: read_time(&updated_at)?,
+                        thumbnail_revision: None,
+                        is_favorite,
                     })
                 },
             )

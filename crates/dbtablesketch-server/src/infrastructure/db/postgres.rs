@@ -11,8 +11,8 @@ use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use time::OffsetDateTime;
 
 use super::{
-    DatabaseError, PostgresUrl, migration_error, read_time, redacted_database_address,
-    sort_newest_first, stored_time,
+    DatabaseError, DiagramListRow, PostgresUrl, migration_error, read_time,
+    redacted_database_address, sort_newest_first, stored_time,
 };
 use crate::error::AppError;
 use crate::features::accounts::repository::{NewUser, User, UserRepository, UserWithPasswordHash};
@@ -417,8 +417,11 @@ impl DiagramRepository for PostgresDatabase {
     }
 
     async fn list(&self, owner_user_id: &str) -> Result<Vec<DiagramListEntry>, AppError> {
-        let rows = sqlx::query_as::<_, (String, i64, String, String, String, i64, String, String)>(
-            "SELECT id, revision, name, description, dialect, table_count, created_at, updated_at \
+        let rows = sqlx::query_as::<_, DiagramListRow>(
+            "SELECT id, revision, name, description, dialect, table_count, created_at, updated_at, \
+             EXISTS (SELECT 1 FROM diagram_favorites \
+                     WHERE diagram_favorites.diagram_id = diagrams.id \
+                     AND diagram_favorites.user_id = $1) \
              FROM diagrams WHERE owner_user_id = $1 ORDER BY updated_at DESC",
         )
         .bind(owner_user_id)
@@ -437,6 +440,7 @@ impl DiagramRepository for PostgresDatabase {
                     table_count,
                     created_at,
                     updated_at,
+                    is_favorite,
                 )| {
                     Ok(DiagramListEntry {
                         id,
@@ -449,6 +453,8 @@ impl DiagramRepository for PostgresDatabase {
                         },
                         created_at: read_time(&created_at)?,
                         updated_at: read_time(&updated_at)?,
+                        thumbnail_revision: None,
+                        is_favorite,
                     })
                 },
             )

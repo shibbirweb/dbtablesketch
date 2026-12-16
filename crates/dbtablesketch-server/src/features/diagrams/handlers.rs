@@ -7,7 +7,9 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use serde_json::value::RawValue;
 
-use super::dto::{CreatedDiagramBody, DiagramBody, SaveQuery, SavedDiagramBody, wire_time};
+use super::dto::{
+    CreatedDiagramBody, DiagramBody, DiagramListItemBody, SaveQuery, SavedDiagramBody, wire_time,
+};
 use super::service::DiagramService;
 use crate::error::{AppError, FieldError};
 use crate::features::auth::current_user::CurrentUser;
@@ -36,6 +38,20 @@ pub async fn create_diagram(
             updated_at: wire_time(created.updated_at)?,
         }),
     ))
+}
+
+/// `GET /api/diagrams` (SV-06.6, SV-06.12): 200 with the signed-in user's diagrams, newest
+/// `updated_at` first, without their documents.
+pub async fn list_diagrams(
+    State(diagram_service): State<DiagramService>,
+    current_user: CurrentUser,
+) -> Result<Json<Vec<DiagramListItemBody>>, AppError> {
+    let entries = diagram_service.list(&current_user.user).await?;
+    let items = entries
+        .into_iter()
+        .map(DiagramListItemBody::from_entry)
+        .collect::<Result<Vec<_>, AppError>>()?;
+    Ok(Json(items))
 }
 
 /// `GET /api/diagrams/{diagram_id}` (SV-06.2): 200 with `revision`, `updated_at` and the

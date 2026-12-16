@@ -70,6 +70,10 @@ pub struct DiagramListEntry {
     pub created_at: OffsetDateTime,
     /// When the diagram was last saved.
     pub updated_at: OffsetDateTime,
+    /// The revision the stored thumbnail was made from; `None` without a thumbnail.
+    pub thumbnail_revision: Option<i64>,
+    /// Whether the user asking marked the diagram as a favorite (decision D3).
+    pub is_favorite: bool,
 }
 
 /// What storing a new diagram did.
@@ -136,6 +140,7 @@ pub trait DiagramRepository: Send + Sync {
     /// Deletes the owner's diagram; `false` when the owner has no diagram with this id.
     async fn delete(&self, owner_user_id: &str, diagram_id: &str) -> Result<bool, AppError>;
 
-    /// The owner's diagrams, newest `updated_at` first, without documents.
+    /// The owner's diagrams, newest `updated_at` first, without documents, each with whether the
+    /// owner marked it as a favorite.
     async fn list(&self, owner_user_id: &str) -> Result<Vec<DiagramListEntry>, AppError>;
 }

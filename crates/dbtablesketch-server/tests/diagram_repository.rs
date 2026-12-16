@@ -433,6 +433,44 @@ async fn the_list_holds_only_the_owners_diagrams_newest_first() {
     assert_eq!(listed[0].list_fields, list_fields("Diagram 2", 1));
     assert_eq!(listed[0].created_at, fixed_now() + Duration::seconds(2));
     assert_eq!(listed[0].updated_at, fixed_now() + Duration::seconds(2));
+    assert_eq!(listed[0].thumbnail_revision, None);
+    assert!(listed.iter().all(|entry| !entry.is_favorite));
+}
+
+#[tokio::test]
+async fn the_list_marks_only_the_owners_own_favorites() {
+    let database = database_with_two_users("list-favorites").await;
+    create_owner_diagram(&database).await;
+    let favorite_id = "0193b8a0-0000-7000-8000-0000000000d2";
+    diagrams(&database)
+        .create(new_diagram(
+            OWNER_USER_ID,
+            favorite_id,
+            "Favorite",
+            fixed_now() + Duration::minutes(1),
+        ))
+        .await
+        .expect("the second diagram is stored");
+    // The other user's favorite row on the first diagram does not mark it for the owner.
+    for (diagram_id, user_id) in [(favorite_id, OWNER_USER_ID), (DIAGRAM_ID, OTHER_USER_ID)] {
+        database
+            .execute(
+                "INSERT INTO diagram_favorites (diagram_id, user_id, created_at) VALUES (?, ?, ?)",
+                &[diagram_id, user_id, "2026-12-16T10:00:00Z"],
+            )
+            .await;
+    }
+
+    let listed = diagrams(&database)
+        .list(OWNER_USER_ID)
+        .await
+        .expect("the list is read");
+
+    let favorites: Vec<(&str, bool)> = listed
+        .iter()
+        .map(|entry| (entry.id.as_str(), entry.is_favorite))
+        .collect();
+    assert_eq!(favorites, [(favorite_id, true), (DIAGRAM_ID, false)]);
 }
 
 #[tokio::test]
