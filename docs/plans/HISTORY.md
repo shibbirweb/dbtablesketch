@@ -1995,3 +1995,8 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
   #265 and #266, seven parts on Opus): SV-03.1 to SV-03.6 and SV-04.1 to
   SV-04.15 ticked, 410 / 537; the `server e2e` job added and required.
   The plan archived. SV-07 next.
+- 2026-12-14: SQLite by default, PostgreSQL optional merged (#735 for
+  #269, four parts on Opus): SV-07.1 to SV-07.5, SV-07.7 and SV-07.8
+  ticked, 417 / 537; SV-07.6 moves to SV-06's task. The `server tests
+  (PostgreSQL 15)` job added and required. The plan archived. Paused by
+  the owner; SV-06 next when the owner resumes.
