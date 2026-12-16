@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 175 features, 462 / 537 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 175 features, 471 / 537 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before they start.
 
@@ -257,7 +257,7 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [TH-01](07-platform.md#th-01-light-and-dark-theme) | Light and dark theme | Phase 1 | 3 | In progress |
 | [TH-04](07-platform.md#th-04-keyboard-and-screen-reader-support) | Keyboard and screen reader support | Phase 1 | 5 | In progress |
 | [SV-01](07-platform.md#sv-01-rust-server) | Rust server | Phase 1b | 12 | In progress |
-| [SV-02](07-platform.md#sv-02-docker-image) | Docker image | Phase 1b | 9 | Not started |
+| [SV-02](07-platform.md#sv-02-docker-image) | Docker image | Phase 1b | 9 | In progress |
 | [SV-03](07-platform.md#sv-03-first-run-setup) | First-run setup | Phase 1b | 6 | In progress |
 | [SV-04](07-platform.md#sv-04-email-and-password-accounts-sessions) | Email and password accounts, sessions | Phase 1b | 15 | In progress |
 | [SV-05](07-platform.md#sv-05-instance-settings) | Instance settings | Phase 1b | 8 | In progress |

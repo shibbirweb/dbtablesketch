@@ -137,15 +137,15 @@ Phase 1b. Plan: [10-architecture.md](../10-architecture.md#folder-structure), de
 
 Phase 1b. Plan: [08-releases.md](../08-releases.md#workflows) (`docker.yml`, Docker tags), decision D10 in [04-decisions.md](../04-decisions.md). Self-host means this image, with every feature. Release binaries are DR-05.
 
-- [ ] SV-02.1 `Dockerfile` at the repository root builds the app with `PUBLIC_APP_MODE=server` and the server in release mode with the app embedded; `docker.yml` builds and tests the image on every pull request and every push to `develop` and pushes no image from them (a workflow test checks that only the release job logs in and pushes).
-- [ ] SV-02.2 A release publishes `ghcr.io/shibbirweb/dbtablesketch` with the tags in `08-releases.md` (beta: `beta`, `X.Y.Z-beta.N`; stable: `latest`, `X`, `X.Y`, `X.Y.Z`), worked out by one script whose tests cover a beta and a stable version, and `dbtablesketch --version` in the image prints the tag's version.
-- [ ] SV-02.3 The image runs as a non-root user: `Config.User` is a numeric user id other than 0, the server process runs as it, and a fresh named volume mounted at `/data` is writable by it.
-- [ ] SV-02.4 The image declares one volume, `/data`, where the server keeps everything (`DBTABLESKETCH_DATA_DIR=/data`), and listens on `0.0.0.0:8080` (`EXPOSE 8080`); a container started again on the same volume keeps the admin, sessions and diagrams (CI: set up, stop, start a new container, the session still works).
-- [ ] SV-02.5 The image's `HEALTHCHECK` runs `dbtablesketch healthcheck`, which needs no shell or other tool, calls `/api/health` and exits 0 on 200 and 1 otherwise; in CI the container reports `healthy` within 30 seconds.
-- [ ] SV-02.6 CI starts the built image with `docker run -p 8080:8080 -v <volume>:/data` and no other setting, and a Playwright smoke spec against it sets up the admin, signs in, creates a diagram, adds a table, imports a SQL file, reloads and finds both.
-- [ ] SV-02.7 Release images are one manifest for `linux/amd64` and `linux/arm64`; the arm64 image is built and health-checked on an arm64 runner (pull requests and `develop` build `linux/amd64` only).
-- [ ] SV-02.8 The image has the OCI labels `org.opencontainers.image.source` (the repository), `version`, `revision` (the commit) and `licenses` (`AGPL-3.0-only`).
-- [ ] SV-02.9 `performance-budgets.json` has a `docker` block with `compressedBytes`, set from the first real image plus about 10%, and the `docker.yml` job fails when the `linux/amd64` image's compressed size is over it.
+- [x] SV-02.1 `Dockerfile` at the repository root builds the app with `PUBLIC_APP_MODE=server` and the server in release mode with the app embedded; `docker.yml` builds and tests the image on every pull request and every push to `develop` and pushes no image from them (a workflow test checks that only the release job logs in and pushes). (#765)
+- [x] SV-02.2 A release publishes `ghcr.io/shibbirweb/dbtablesketch` with the tags in `08-releases.md` (beta: `beta`, `X.Y.Z-beta.N`; stable: `latest`, `X`, `X.Y`, `X.Y.Z`), worked out by one script whose tests cover a beta and a stable version, and `dbtablesketch --version` in the image prints the tag's version. (#765)
+- [x] SV-02.3 The image runs as a non-root user: `Config.User` is a numeric user id other than 0, the server process runs as it, and a fresh named volume mounted at `/data` is writable by it. (#765)
+- [x] SV-02.4 The image declares one volume, `/data`, where the server keeps everything (`DBTABLESKETCH_DATA_DIR=/data`), and listens on `0.0.0.0:8080` (`EXPOSE 8080`); a container started again on the same volume keeps the admin, sessions and diagrams (CI: set up, stop, start a new container, the session still works). (#765)
+- [x] SV-02.5 The image's `HEALTHCHECK` runs `dbtablesketch healthcheck`, which needs no shell or other tool, calls `/api/health` and exits 0 on 200 and 1 otherwise; in CI the container reports `healthy` within 30 seconds. (#765)
+- [x] SV-02.6 CI starts the built image with `docker run -p 8080:8080 -v <volume>:/data` and no other setting, and a Playwright smoke spec against it sets up the admin, signs in, creates a diagram, adds a table, imports a SQL file, reloads and finds both. (#765)
+- [x] SV-02.7 Release images are one manifest for `linux/amd64` and `linux/arm64`; the arm64 image is built and health-checked on an arm64 runner (pull requests and `develop` build `linux/amd64` only). (#765)
+- [x] SV-02.8 The image has the OCI labels `org.opencontainers.image.source` (the repository), `version`, `revision` (the commit) and `licenses` (`AGPL-3.0-only`). (#765)
+- [x] SV-02.9 `performance-budgets.json` has a `docker` block with `compressedBytes`, set from the first real image plus about 10%, and the `docker.yml` job fails when the `linux/amd64` image's compressed size is over it. (#765)
 
 ## SV-03 First-run setup
 
