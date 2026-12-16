@@ -18,7 +18,7 @@ use crate::features::accounts::repository::{NewUser, User, UserRepository, UserW
 use crate::features::auth::repository::{NewSession, SessionRepository, SetupState, StoredSession};
 use crate::features::diagrams::repository::{
     CreateOutcome, DiagramChange, DiagramListEntry, DiagramListFields, DiagramRepository,
-    NewDiagram, SaveOutcome, StoredDiagram,
+    NewDiagram, SaveOutcome, StoredDiagram, ThumbnailOutcome,
 };
 use crate::features::health::HealthCheck;
 
@@ -428,6 +428,8 @@ impl DiagramRepository for SqliteDatabase {
     async fn list(&self, owner_user_id: &str) -> Result<Vec<DiagramListEntry>, AppError> {
         let rows = sqlx::query_as::<_, DiagramListRow>(
             "SELECT id, revision, name, description, dialect, table_count, created_at, updated_at, \
+             (SELECT diagram_thumbnails.revision FROM diagram_thumbnails \
+              WHERE diagram_thumbnails.diagram_id = diagrams.id), \
              EXISTS (SELECT 1 FROM diagram_favorites \
                      WHERE diagram_favorites.diagram_id = diagrams.id \
                      AND diagram_favorites.user_id = ?) \
@@ -450,6 +452,7 @@ impl DiagramRepository for SqliteDatabase {
                     table_count,
                     created_at,
                     updated_at,
+                    thumbnail_revision,
                     is_favorite,
                 )| {
                     Ok(DiagramListEntry {
@@ -463,7 +466,7 @@ impl DiagramRepository for SqliteDatabase {
                         },
                         created_at: read_time(&created_at)?,
                         updated_at: read_time(&updated_at)?,
-                        thumbnail_revision: None,
+                        thumbnail_revision,
                         is_favorite,
                     })
                 },
@@ -471,5 +474,67 @@ impl DiagramRepository for SqliteDatabase {
             .collect::<Result<Vec<_>, AppError>>()?;
         sort_newest_first(&mut entries);
         Ok(entries)
+    }
+
+    async fn save_thumbnail(
+        &self,
+        owner_user_id: &str,
+        diagram_id: &str,
+        revision: i64,
+        image: Vec<u8>,
+        updated_at: OffsetDateTime,
+    ) -> Result<ThumbnailOutcome, AppError> {
+        // One statement: the owner check, and a stored thumbnail replaced only by one of its own
+        // revision or a newer one, so a slow upload never replaces a newer thumbnail (SV-06.13).
+        let stored = sqlx::query(
+            "INSERT INTO diagram_thumbnails (diagram_id, revision, image, updated_at) \
+             SELECT id, ?, ?, ? FROM diagrams WHERE id = ? AND owner_user_id = ? \
+             ON CONFLICT (diagram_id) DO UPDATE SET revision = excluded.revision, \
+             image = excluded.image, updated_at = excluded.updated_at \
+             WHERE diagram_thumbnails.revision <= excluded.revision",
+        )
+        .bind(revision)
+        .bind(image)
+        .bind(stored_time(updated_at)?)
+        .bind(diagram_id)
+        .bind(owner_user_id)
+        .execute(&self.writer)
+        .await
+        .map_err(AppError::internal)?;
+        if stored.rows_affected() > 0 {
+            return Ok(ThumbnailOutcome::Saved);
+        }
+        // No row changed: the diagram is missing, or a newer thumbnail is stored.
+        let stored_revision = sqlx::query_scalar::<_, i64>(
+            "SELECT diagram_thumbnails.revision FROM diagram_thumbnails \
+             JOIN diagrams ON diagrams.id = diagram_thumbnails.diagram_id \
+             WHERE diagrams.id = ? AND diagrams.owner_user_id = ?",
+        )
+        .bind(diagram_id)
+        .bind(owner_user_id)
+        .fetch_optional(&self.readers)
+        .await
+        .map_err(AppError::internal)?;
+        Ok(match stored_revision {
+            Some(stored_revision) => ThumbnailOutcome::Outdated { stored_revision },
+            None => ThumbnailOutcome::NotFound,
+        })
+    }
+
+    async fn find_thumbnail(
+        &self,
+        owner_user_id: &str,
+        diagram_id: &str,
+    ) -> Result<Option<Vec<u8>>, AppError> {
+        sqlx::query_scalar::<_, Vec<u8>>(
+            "SELECT diagram_thumbnails.image FROM diagram_thumbnails \
+             JOIN diagrams ON diagrams.id = diagram_thumbnails.diagram_id \
+             WHERE diagrams.id = ? AND diagrams.owner_user_id = ?",
+        )
+        .bind(diagram_id)
+        .bind(owner_user_id)
+        .fetch_optional(&self.readers)
+        .await
+        .map_err(AppError::internal)
     }
 }

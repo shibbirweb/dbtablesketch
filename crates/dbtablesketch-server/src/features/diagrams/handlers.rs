@@ -4,13 +4,16 @@ use axum::Json;
 use axum::body::Bytes;
 use axum::extract::rejection::{BytesRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
+use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
+use axum::http::{HeaderMap, HeaderValue, StatusCode};
+use axum::response::IntoResponse;
 use serde_json::value::RawValue;
 
 use super::dto::{
-    CreatedDiagramBody, DiagramBody, DiagramListItemBody, SaveQuery, SavedDiagramBody, wire_time,
+    CreatedDiagramBody, DiagramBody, DiagramListItemBody, SaveQuery, SavedDiagramBody,
+    ThumbnailQuery, wire_time,
 };
-use super::service::DiagramService;
+use super::service::{DiagramService, THUMBNAIL_CONTENT_TYPE};
 use crate::error::{AppError, FieldError};
 use crate::features::auth::current_user::CurrentUser;
 
@@ -108,6 +111,66 @@ pub async fn delete_diagram(
         .delete(&current_user.user, &diagram_id)
         .await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// `PUT /api/diagrams/{diagram_id}/thumbnail?revision=<n>` (SV-06.13): 204; 404 `not_found`, 415
+/// `unsupported_media_type`, 413 `body_too_large`, 422 `invalid_fields`, 409
+/// `thumbnail_outdated` with the stored thumbnail's `revision`.
+pub async fn upload_thumbnail(
+    State(diagram_service): State<DiagramService>,
+    current_user: CurrentUser,
+    Path(diagram_id): Path<String>,
+    query: Result<Query<ThumbnailQuery>, QueryRejection>,
+    headers: HeaderMap,
+    image: Result<Bytes, BytesRejection>,
+) -> Result<StatusCode, AppError> {
+    let revision = query.ok().map(|Query(query)| query.revision);
+    let content_type = headers
+        .get(CONTENT_TYPE)
+        .and_then(|content_type| content_type.to_str().ok());
+    diagram_service
+        .save_thumbnail(
+            &current_user.user,
+            &diagram_id,
+            revision,
+            content_type,
+            image.map_err(thumbnail_rejection_error),
+        )
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// `GET /api/diagrams/{diagram_id}/thumbnail` (SV-06.14): 200 with the stored WebP image; 404
+/// `not_found` when the diagram is not the user's or has no thumbnail. The dashboard adds the
+/// revision to the address to load a newer one, so the browser checks before it reuses its copy.
+pub async fn read_thumbnail(
+    State(diagram_service): State<DiagramService>,
+    current_user: CurrentUser,
+    Path(diagram_id): Path<String>,
+) -> Result<impl IntoResponse, AppError> {
+    let image = diagram_service
+        .find_thumbnail(&current_user.user, &diagram_id)
+        .await?;
+    Ok((
+        [
+            (
+                CONTENT_TYPE,
+                HeaderValue::from_static(THUMBNAIL_CONTENT_TYPE),
+            ),
+            (CACHE_CONTROL, HeaderValue::from_static("private, no-cache")),
+        ],
+        image,
+    ))
+}
+
+/// A thumbnail over the route's limit answers 413 `body_too_large`; one whose body could not be
+/// read at all is an unexpected failure.
+fn thumbnail_rejection_error(rejection: BytesRejection) -> AppError {
+    if rejection.status() == StatusCode::PAYLOAD_TOO_LARGE {
+        AppError::BodyTooLarge
+    } else {
+        AppError::internal(rejection)
+    }
 }
 
 /// A body over the routes' limit answers 413 `body_too_large`; one that could not be read is not

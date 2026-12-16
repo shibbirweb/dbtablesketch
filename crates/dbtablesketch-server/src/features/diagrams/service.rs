@@ -1,6 +1,7 @@
-//! The rules of stored diagrams (SV-06.1 to SV-06.7, SV-06.12): each document is read with the core
-//! before it is stored, a diagram belongs to the user who created it, and a save moves the
-//! revision on only from the revision stored now.
+//! The rules of stored diagrams (SV-06.1 to SV-06.7, SV-06.12 to SV-06.14): each document is read
+//! with the core before it is stored, a diagram belongs to the user who created it, a save moves
+//! the revision on only from the revision stored now, and a thumbnail never goes back to an older
+//! revision.
 
 use std::sync::Arc;
 
@@ -12,15 +13,25 @@ use time::OffsetDateTime;
 
 use super::repository::{
     CreateOutcome, DiagramChange, DiagramListEntry, DiagramListFields, DiagramRepository,
-    NewDiagram, SaveOutcome, StoredDiagram,
+    NewDiagram, SaveOutcome, StoredDiagram, ThumbnailOutcome,
 };
-use crate::error::AppError;
+use crate::error::{AppError, FieldError};
 use crate::features::accounts::repository::User;
 use crate::features::auth::clock::Clock;
 use crate::state::AppState;
 
 /// The message a missing diagram answers with; another user's diagram answers the same (SV-06.6).
 pub const DIAGRAM_NOT_FOUND_MESSAGE: &str = "No diagram has this id.";
+
+/// The one content type a thumbnail is stored with and answered with (SV-06.13, SV-06.14).
+pub const THUMBNAIL_CONTENT_TYPE: &str = "image/webp";
+
+/// The field error a thumbnail's missing, non-integer or unknown `revision` answers with.
+const THUMBNAIL_REVISION_INVALID: FieldError = FieldError {
+    field: "revision",
+    code: "thumbnail_revision_invalid",
+    message: "Give the revision the thumbnail was made from, one the diagram has had.",
+};
 
 /// A leading byte order mark, which the core reads past and the stored text leaves out.
 const BYTE_ORDER_MARK: char = '\u{feff}';
@@ -156,6 +167,59 @@ impl DiagramService {
         self.diagrams.list(&owner.id).await
     }
 
+    /// Stores `image` as the thumbnail of the owner's diagram at `revision` (SV-06.13). Checked in
+    /// this order: the diagram is the owner's (else 404 `not_found`), the content type is
+    /// `image/webp` (else 415), the body fits the route's limit (else the 413 in `image`), and the
+    /// revision is one the diagram has had, from 1 to its current one (else 422). An upload for an
+    /// older revision than the stored thumbnail's answers `thumbnail_outdated` and keeps it.
+    pub async fn save_thumbnail(
+        &self,
+        owner: &User,
+        diagram_id: &str,
+        revision: Option<i64>,
+        content_type: Option<&str>,
+        image: Result<Bytes, AppError>,
+    ) -> Result<(), AppError> {
+        let stored = self.find(owner, diagram_id).await?;
+        if !content_type.is_some_and(is_thumbnail_content_type) {
+            return Err(AppError::UnsupportedMediaType);
+        }
+        let image = image?;
+        let revision = revision
+            .filter(|revision| (1..=stored.revision).contains(revision))
+            .ok_or_else(|| AppError::InvalidFields(vec![THUMBNAIL_REVISION_INVALID]))?;
+        let outcome = self
+            .diagrams
+            .save_thumbnail(
+                &owner.id,
+                diagram_id,
+                revision,
+                image.to_vec(),
+                self.clock.now(),
+            )
+            .await?;
+        match outcome {
+            ThumbnailOutcome::Saved => Ok(()),
+            ThumbnailOutcome::Outdated { stored_revision } => {
+                Err(AppError::ThumbnailOutdated { stored_revision })
+            }
+            ThumbnailOutcome::NotFound => Err(diagram_not_found()),
+        }
+    }
+
+    /// The stored thumbnail of the owner's diagram (SV-06.14); a diagram without one, and another
+    /// user's, answers as a missing diagram.
+    pub async fn find_thumbnail(
+        &self,
+        owner: &User,
+        diagram_id: &str,
+    ) -> Result<Vec<u8>, AppError> {
+        self.diagrams
+            .find_thumbnail(&owner.id, diagram_id)
+            .await?
+            .ok_or_else(diagram_not_found)
+    }
+
     /// Deletes the owner's diagram (SV-06.5); another user's diagram answers as a missing one.
     pub async fn delete(&self, owner: &User, diagram_id: &str) -> Result<(), AppError> {
         if self.diagrams.delete(&owner.id, diagram_id).await? {
@@ -171,6 +235,14 @@ fn diagram_not_found() -> AppError {
     AppError::NotFound {
         message: DIAGRAM_NOT_FOUND_MESSAGE.to_owned(),
     }
+}
+
+/// Whether a request's content type is WebP, compared without its parameters and case.
+fn is_thumbnail_content_type(content_type: &str) -> bool {
+    let media_type = content_type.split(';').next().unwrap_or_default();
+    media_type
+        .trim()
+        .eq_ignore_ascii_case(THUMBNAIL_CONTENT_TYPE)
 }
 
 /// Reads a document with the core (decision D4): its id, text and list fields, or why it cannot

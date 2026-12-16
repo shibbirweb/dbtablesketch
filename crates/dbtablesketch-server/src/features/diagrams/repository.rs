@@ -112,6 +112,23 @@ pub enum SaveOutcome {
     NotFound,
 }
 
+/// What storing a thumbnail did.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ThumbnailOutcome {
+    /// The image is stored as the diagram's thumbnail, replacing an older one or one of the same
+    /// revision.
+    Saved,
+    /// A thumbnail of a newer revision is stored, so a slow upload never replaces it (SV-06.13);
+    /// nothing changed.
+    Outdated {
+        /// The revision the stored thumbnail was made from.
+        stored_revision: i64,
+    },
+    /// The user has no diagram with this id: it never existed, was deleted or belongs to another
+    /// user.
+    NotFound,
+}
+
 /// Where diagrams are stored. Every method but `create` takes the owner, and another user's
 /// diagram answers exactly as a missing one.
 #[async_trait]
@@ -141,6 +158,25 @@ pub trait DiagramRepository: Send + Sync {
     async fn delete(&self, owner_user_id: &str, diagram_id: &str) -> Result<bool, AppError>;
 
     /// The owner's diagrams, newest `updated_at` first, without documents, each with whether the
-    /// owner marked it as a favorite.
+    /// owner marked it as a favorite and its thumbnail's revision.
     async fn list(&self, owner_user_id: &str) -> Result<Vec<DiagramListEntry>, AppError>;
+
+    /// Stores the image as the thumbnail of `revision` unless a newer one is stored (one
+    /// statement), so of two uploads the newer revision's stays (SV-06.13).
+    async fn save_thumbnail(
+        &self,
+        owner_user_id: &str,
+        diagram_id: &str,
+        revision: i64,
+        image: Vec<u8>,
+        updated_at: OffsetDateTime,
+    ) -> Result<ThumbnailOutcome, AppError>;
+
+    /// The stored image of the owner's diagram, `None` when the diagram is not theirs or has none
+    /// (SV-06.14).
+    async fn find_thumbnail(
+        &self,
+        owner_user_id: &str,
+        diagram_id: &str,
+    ) -> Result<Option<Vec<u8>>, AppError>;
 }

@@ -27,6 +27,10 @@
 //! - `format_too_new` (422): the document's `format_version` is newer than this server reads
 //!   (SV-06.7).
 //! - `body_too_large` (413): the body is larger than the endpoint takes.
+//! - `unsupported_media_type` (415): a thumbnail upload whose body is not a WebP image
+//!   (SV-06.13).
+//! - `thumbnail_outdated` (409): a thumbnail upload for an older revision than the stored
+//!   thumbnail's; the answer adds `revision`, the stored thumbnail's revision (SV-06.13).
 //! - `internal` (500): an unexpected failure, whose cause only the log holds.
 //!
 //! Later features add theirs here.
@@ -114,6 +118,17 @@ pub enum AppError {
     /// The body is larger than the endpoint takes: 413, code `body_too_large`.
     #[error("body too large")]
     BodyTooLarge,
+    /// A thumbnail upload whose content type is not `image/webp`: 415, code
+    /// `unsupported_media_type`.
+    #[error("unsupported media type")]
+    UnsupportedMediaType,
+    /// A thumbnail upload for an older revision than the stored thumbnail's: 409, code
+    /// `thumbnail_outdated`, with the stored thumbnail's revision.
+    #[error("thumbnail outdated")]
+    ThumbnailOutdated {
+        /// The revision the stored thumbnail was made from.
+        stored_revision: i64,
+    },
     /// An unexpected failure: 500, code `internal`. The cause is logged and never sent.
     #[error("internal error: {0}")]
     Internal(Box<dyn std::error::Error + Send + Sync>),
@@ -143,6 +158,8 @@ impl AppError {
             Self::InvalidDocument => "invalid_document",
             Self::FormatTooNew => "format_too_new",
             Self::BodyTooLarge => "body_too_large",
+            Self::UnsupportedMediaType => "unsupported_media_type",
+            Self::ThumbnailOutdated { .. } => "thumbnail_outdated",
             Self::Internal(_) => "internal",
         }
     }
@@ -160,8 +177,10 @@ impl AppError {
             Self::SetupRequired
             | Self::AlreadySetUp
             | Self::DiagramExists
-            | Self::RevisionConflict { .. } => StatusCode::CONFLICT,
+            | Self::RevisionConflict { .. }
+            | Self::ThumbnailOutdated { .. } => StatusCode::CONFLICT,
             Self::BodyTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
+            Self::UnsupportedMediaType => StatusCode::UNSUPPORTED_MEDIA_TYPE,
             Self::TooManySignIns { .. } => StatusCode::TOO_MANY_REQUESTS,
             Self::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
@@ -185,6 +204,8 @@ impl AppError {
             Self::InvalidDocument => "The body is not a DBTableSketch diagram document.",
             Self::FormatTooNew => "This diagram was saved by a newer version of DBTableSketch.",
             Self::BodyTooLarge => "The request body is too large.",
+            Self::UnsupportedMediaType => "Thumbnails must be WebP images.",
+            Self::ThumbnailOutdated { .. } => "A thumbnail of a newer revision is already stored.",
             Self::Internal(_) => INTERNAL_ERROR_MESSAGE,
         }
     }
@@ -210,7 +231,9 @@ impl IntoResponse for AppError {
                 .collect();
             error.insert("fields".to_owned(), Value::Object(fields));
         }
-        if let Self::RevisionConflict { stored_revision } = &self {
+        if let Self::RevisionConflict { stored_revision }
+        | Self::ThumbnailOutdated { stored_revision } = &self
+        {
             error.insert("revision".to_owned(), json!(stored_revision));
         }
         let mut response = (self.status(), Json(json!({ "error": error }))).into_response();

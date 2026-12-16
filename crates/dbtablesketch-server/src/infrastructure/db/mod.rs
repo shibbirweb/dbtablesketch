@@ -114,8 +114,8 @@ fn read_time(text: &str) -> Result<OffsetDateTime, AppError> {
 }
 
 /// A row of the diagram list as both adapters select it: `id`, `revision`, `name`,
-/// `description`, `dialect`, `table_count`, `created_at`, `updated_at` and whether the owner
-/// marked it as a favorite.
+/// `description`, `dialect`, `table_count`, `created_at`, `updated_at`, the stored thumbnail's
+/// revision (`NULL` without one) and whether the owner marked it as a favorite.
 type DiagramListRow = (
     String,
     i64,
@@ -125,6 +125,7 @@ type DiagramListRow = (
     i64,
     String,
     String,
+    Option<i64>,
     bool,
 );
 

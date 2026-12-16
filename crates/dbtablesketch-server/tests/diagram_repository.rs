@@ -1,12 +1,13 @@
 //! The diagrams repository (SV-06) on a real database (SQLite, or PostgreSQL when
-//! `DBTABLESKETCH_TEST_DATABASE_URL` is set): create, find, save from a base revision, delete and
-//! list, each scoped to the owner. These back SV-06.1 to SV-06.6, whose API tests name them.
+//! `DBTABLESKETCH_TEST_DATABASE_URL` is set): create, find, save from a base revision, delete,
+//! list and the thumbnails, each scoped to the owner. These back SV-06.1 to SV-06.6, SV-06.13 and
+//! SV-06.14, whose API tests name them.
 
 mod common;
 
 use dbtablesketch_server::features::diagrams::repository::{
     CreateOutcome, DiagramChange, DiagramListFields, DiagramRepository, NewDiagram, SaveOutcome,
-    StoredDiagram,
+    StoredDiagram, ThumbnailOutcome,
 };
 use time::{Duration, OffsetDateTime};
 
@@ -543,5 +544,152 @@ async fn deleting_a_user_deletes_their_diagrams() {
     assert_eq!(
         database.count("SELECT COUNT(*) FROM diagrams", &[]).await,
         1
+    );
+}
+
+/// Stores `image` as the owner's diagram's thumbnail of `revision`, `seconds` after the fixed time.
+async fn save_owner_thumbnail(
+    database: &TestDatabase,
+    revision: i64,
+    image: &[u8],
+    seconds: i64,
+) -> ThumbnailOutcome {
+    diagrams(database)
+        .save_thumbnail(
+            OWNER_USER_ID,
+            DIAGRAM_ID,
+            revision,
+            image.to_vec(),
+            fixed_now() + Duration::seconds(seconds),
+        )
+        .await
+        .expect("the thumbnail statement runs")
+}
+
+/// The owner's diagram's stored thumbnail.
+async fn find_owner_thumbnail(database: &TestDatabase) -> Option<Vec<u8>> {
+    diagrams(database)
+        .find_thumbnail(OWNER_USER_ID, DIAGRAM_ID)
+        .await
+        .expect("the thumbnail is read")
+}
+
+/// The owner's diagram's thumbnail revision as the list gives it.
+async fn listed_thumbnail_revision(database: &TestDatabase) -> Option<i64> {
+    diagrams(database)
+        .list(OWNER_USER_ID)
+        .await
+        .expect("the list is read")[0]
+        .thumbnail_revision
+}
+
+#[tokio::test]
+async fn a_thumbnail_is_replaced_by_its_own_revision_or_a_newer_one_and_never_by_an_older_one() {
+    let database = database_with_two_users("thumbnail-revisions").await;
+    create_owner_diagram(&database).await;
+    diagrams(&database)
+        .save(
+            OWNER_USER_ID,
+            DIAGRAM_ID,
+            1,
+            renaming_change("Renamed", fixed_now()),
+        )
+        .await
+        .expect("the diagram is saved");
+    assert_eq!(find_owner_thumbnail(&database).await, None);
+    assert_eq!(listed_thumbnail_revision(&database).await, None);
+
+    assert_eq!(
+        save_owner_thumbnail(&database, 1, b"first", 1).await,
+        ThumbnailOutcome::Saved
+    );
+    assert_eq!(
+        find_owner_thumbnail(&database).await.as_deref(),
+        Some(&b"first"[..])
+    );
+    assert_eq!(listed_thumbnail_revision(&database).await, Some(1));
+
+    assert_eq!(
+        save_owner_thumbnail(&database, 2, b"second", 2).await,
+        ThumbnailOutcome::Saved
+    );
+    assert_eq!(
+        save_owner_thumbnail(&database, 1, b"late first", 3).await,
+        ThumbnailOutcome::Outdated { stored_revision: 2 }
+    );
+    assert_eq!(
+        find_owner_thumbnail(&database).await.as_deref(),
+        Some(&b"second"[..])
+    );
+
+    // The same revision rendered again replaces the stored one.
+    assert_eq!(
+        save_owner_thumbnail(&database, 2, b"second again", 4).await,
+        ThumbnailOutcome::Saved
+    );
+    assert_eq!(
+        find_owner_thumbnail(&database).await.as_deref(),
+        Some(&b"second again"[..])
+    );
+    assert_eq!(listed_thumbnail_revision(&database).await, Some(2));
+    assert_eq!(
+        database
+            .count("SELECT COUNT(*) FROM diagram_thumbnails", &[])
+            .await,
+        1
+    );
+}
+
+#[tokio::test]
+async fn another_users_or_a_missing_diagram_has_no_thumbnail_to_save_or_find() {
+    let database = database_with_two_users("thumbnail-owner").await;
+    create_owner_diagram(&database).await;
+    assert_eq!(
+        save_owner_thumbnail(&database, 1, b"owner", 0).await,
+        ThumbnailOutcome::Saved
+    );
+
+    for (case, user_id, diagram_id) in [
+        ("another user", OTHER_USER_ID, DIAGRAM_ID),
+        (
+            "a missing diagram",
+            OWNER_USER_ID,
+            "0193b8a0-0000-7000-8000-0000000000ff",
+        ),
+    ] {
+        let outcome = diagrams(&database)
+            .save_thumbnail(user_id, diagram_id, 1, b"not theirs".to_vec(), fixed_now())
+            .await
+            .expect("the thumbnail statement runs");
+        assert_eq!(outcome, ThumbnailOutcome::NotFound, "{case}");
+        let found = diagrams(&database)
+            .find_thumbnail(user_id, diagram_id)
+            .await
+            .expect("the thumbnail is read");
+        assert_eq!(found, None, "{case}");
+    }
+    assert_eq!(
+        find_owner_thumbnail(&database).await.as_deref(),
+        Some(&b"owner"[..])
+    );
+}
+
+#[tokio::test]
+async fn deleting_a_diagram_deletes_its_thumbnail() {
+    let database = database_with_two_users("thumbnail-delete").await;
+    create_owner_diagram(&database).await;
+    save_owner_thumbnail(&database, 1, b"image", 0).await;
+
+    let deleted = diagrams(&database)
+        .delete(OWNER_USER_ID, DIAGRAM_ID)
+        .await
+        .expect("the diagram is deleted");
+
+    assert!(deleted);
+    assert_eq!(
+        database
+            .count("SELECT COUNT(*) FROM diagram_thumbnails", &[])
+            .await,
+        0
     );
 }

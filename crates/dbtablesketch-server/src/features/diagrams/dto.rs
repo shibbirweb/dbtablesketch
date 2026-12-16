@@ -91,6 +91,13 @@ pub struct SaveQuery {
     pub base_revision: i64,
 }
 
+/// `PUT /api/diagrams/{diagram_id}/thumbnail`'s query: the revision the thumbnail was made from.
+#[derive(Debug, Deserialize)]
+pub struct ThumbnailQuery {
+    /// The diagram's revision the editor rendered the thumbnail from.
+    pub revision: i64,
+}
+
 /// A time as the API writes it, RFC 3339 text.
 pub fn wire_time(time: OffsetDateTime) -> Result<String, AppError> {
     time.format(&Rfc3339).map_err(AppError::internal)

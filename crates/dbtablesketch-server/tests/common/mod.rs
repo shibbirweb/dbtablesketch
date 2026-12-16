@@ -26,7 +26,7 @@ use dbtablesketch_server::features::auth::repository::{
 use dbtablesketch_server::features::auth::sign_in_limit::SignInLimiter;
 use dbtablesketch_server::features::diagrams::repository::{
     CreateOutcome, DiagramChange, DiagramListEntry, DiagramRepository, NewDiagram, SaveOutcome,
-    StoredDiagram,
+    StoredDiagram, ThumbnailOutcome,
 };
 use dbtablesketch_server::features::health::HealthCheck;
 use dbtablesketch_server::state::AppState;
@@ -208,7 +208,7 @@ impl UserRepository for FakeUserRepository {
 }
 
 /// A diagram store that keeps nothing, for the router tests over fakes: creating answers
-/// `Created` and every diagram is missing.
+/// `Created` and every diagram and thumbnail is missing.
 pub struct NoDiagramRepository;
 
 #[async_trait]
@@ -244,6 +244,25 @@ impl DiagramRepository for NoDiagramRepository {
 
     async fn list(&self, _owner_user_id: &str) -> Result<Vec<DiagramListEntry>, AppError> {
         Ok(Vec::new())
+    }
+
+    async fn save_thumbnail(
+        &self,
+        _owner_user_id: &str,
+        _diagram_id: &str,
+        _revision: i64,
+        _image: Vec<u8>,
+        _updated_at: OffsetDateTime,
+    ) -> Result<ThumbnailOutcome, AppError> {
+        Ok(ThumbnailOutcome::NotFound)
+    }
+
+    async fn find_thumbnail(
+        &self,
+        _owner_user_id: &str,
+        _diagram_id: &str,
+    ) -> Result<Option<Vec<u8>>, AppError> {
+        Ok(None)
     }
 }
 
